@@ -11,8 +11,6 @@ const releases = readReleasePages(fileURLToPath(new URL('../../', import.meta.ur
 // https://astro.build/config
 export default defineConfig({
   site: docsSiteUrl,
-  // Paseo's route points to one allocated port. Fail instead of switching ports.
-  vite: { server: { strictPort: Boolean(process.env.PASEO_PORT) } },
   redirects: {
     '/how-chatto-works/architecture': '/guides/deployment/read-this-first',
     '/how-chatto-works/encryption': '/guides/operations/security#encryption-and-data-erasure',

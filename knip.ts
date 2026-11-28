@@ -28,15 +28,10 @@ export default {
       entry: ['runling.config.ts', 'workflows/*.ts']
     },
     '.': {
-      // The lifecycle tests launch the fixture in a child process.
-      entry: [
-        'tools/*.mjs',
-        'tools/slack/test-slack-markdown.mjs',
-        'tools/fixtures/paseo-lifecycle.mjs'
-      ],
+      entry: ['tools/*.mjs', 'tools/slack/test-slack-markdown.mjs'],
       project: ['tools/**/*.mjs'],
-      // These commands come from mise, the operating system, or Paseo.
-      ignoreBinaries: ['go', 'buf', 'gofmt', 'traefik', 'paseo', 'python3'],
+      // These commands come from mise or the operating system.
+      ignoreBinaries: ['go', 'buf', 'gofmt', 'python3'],
       ignoreDependencies: [
         // createRequire in check-server-compatibility.mjs resolves semver from the client package.
         'semver',
