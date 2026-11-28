@@ -10,7 +10,7 @@ examples use it. See
 [docs/realtime.md](docs/realtime.md) records how the client and the bundled
 frontend use the realtime protocol. Keep it current when you change the
 transport, the projection, recovery, or resource reads. The server side is in
-[the realtime delivery inventory](../../docs/architecture/realtime-delivery.md).
+[FDR-045](../../docs/fdr/FDR-045-realtime-event-stream.md).
 
 ## Boundary
 

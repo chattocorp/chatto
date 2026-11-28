@@ -17,6 +17,12 @@ import (
 
 // operatorOperation fences one root-equivalent operation across replicas. A
 // receipt commits with its facts; it is not an import session or archive cursor.
+//
+// The receipt is an OperatorOperationCompletedEvent on
+// evt.operator_operation.{uuid}.operator_operation_completed. It holds an HMAC
+// of the arguments and the result ID. An exact subject guard prevents
+// concurrent reuse of a key. Core reads receipts directly from EVT: no
+// projection or KV family holds them, and they have no TTL.
 type operatorOperation struct {
 	core                           *ChattoCore
 	subject, fingerprint, resource string

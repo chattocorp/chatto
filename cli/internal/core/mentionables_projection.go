@@ -377,6 +377,8 @@ type MentionableAvailability struct {
 	OwnerID   string
 }
 
+// MentionablesModel owns lookups in the global mention-handle namespace and
+// the readiness of the Mentionables projection.
 type MentionablesModel struct {
 	mentionables events.ProjectionHandle[*MentionablesProjection]
 }

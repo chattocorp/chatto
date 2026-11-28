@@ -1,5 +1,10 @@
 // Package search implements Chatto's trusted NATS boundary for replaceable
 // message-search providers.
+//
+// A provider returns ordered message and room IDs only. The result grants no
+// room visibility. Chatto Core loads and authorizes the current message state
+// before it responds to a caller. Provider cursors are trusted integration
+// coordinates, not public API cursors.
 package search
 
 import (

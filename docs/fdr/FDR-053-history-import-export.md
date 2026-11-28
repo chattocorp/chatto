@@ -1,7 +1,7 @@
 # FDR-053: History Import and Export
 
 **Status:** Experimental
-**Last reviewed:** 2026-10-30
+**Last reviewed:** 2026-11-28
 
 ## Overview
 
@@ -40,6 +40,9 @@ subset and implementation limits.
 - Missing files and other losses will be explicit. Import will not silently
   rename users, merge accounts, make private rooms public, or discard records.
 - Import will not send historical notifications, invitations, or webhooks.
+- Realtime live delivery and resume replay do not send imported facts,
+  including imported retractions and membership changes. The public event
+  mapper also rejects them. Clients read imported state through resource reads.
 - User records can reference avatar assets. Imports fill empty avatars and
   preserve existing ones under user-aggregate concurrency checks. Both assignment
   and preservation commit permanent receipts; retries cannot restore an image

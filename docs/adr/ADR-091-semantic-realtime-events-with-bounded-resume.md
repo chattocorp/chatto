@@ -255,7 +255,11 @@ The direct-read path performs work in proportion to the bounded EVT gap. The
 process-wide live hub continues to make live NATS subscriptions, decoding, and
 projection waits scale with Chatto processes instead of connected clients.
 
-The public mapper must cover every durable fact that has public meaning. Tests
+The public mapper must cover every durable fact that has public meaning. A
+durable fact that the server cannot map or reconcile closes a live connection,
+and replay selects the requested fallback. Neither path advances the cursor
+past the fact. An EVT fact with an unknown aggregate namespace needs the same
+reset, because an older replica cannot know its effect on snapshot state. Tests
 must verify semantic mapping, authorization, current-state replay, cursor
 handoff, snapshot fallback, and unknown-event handling.
 

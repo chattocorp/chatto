@@ -61,6 +61,10 @@ var (
 	backupIncludeKeys     bool
 )
 
+// Restore limits. Restore extracts into an owner-only temporary directory. It
+// rejects non-local stream names and unsupported tar entry types, and it bounds
+// the entry count, the size of each file, and the total expanded size before
+// it connects restored data to JetStream.
 const (
 	maxRestoreArchiveCompressedBytes = int64(128 * 1024 * 1024 * 1024)
 	maxRestoreArchiveEntries         = 100_000
@@ -250,6 +254,10 @@ func createBackupArchive(ctx context.Context, js jetstream.JetStream, mgr *jsm.M
 	return manifest, nil
 }
 
+// backupStaging is an owner-only random directory beside the destination
+// archive. Backup always removes this plaintext staging data. It publishes the
+// owner-only archive through a temporary file in the same directory and an
+// atomic rename.
 type backupStaging struct {
 	root       string
 	backupDir  string

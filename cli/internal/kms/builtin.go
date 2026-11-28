@@ -87,6 +87,11 @@ func NewBuiltin(kv *jetstreamutil.KeyValue, logger *log.Logger) *Builtin {
 	return &Builtin{kv: kv, logger: logger}
 }
 
+// LegacyUserKeyRef returns the key of a user's raw 32-byte legacy key. Only
+// message bodies written before envelope encryption use it, and new writes
+// never do. Upgrades and key-bearing backups must keep it while those bodies
+// stay readable. Crypto-shredding must remove it together with the user's
+// current KEK.
 func LegacyUserKeyRef(userID string) string {
 	return "user." + userID
 }
