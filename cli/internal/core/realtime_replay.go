@@ -232,14 +232,20 @@ func (c *ChattoCore) PlanRealtimeReplay(ctx context.Context, userID, resumeCurso
 			if !legacyAssetEvent && roomIDOfEvent(&event) != roomID {
 				continue
 			}
-			if _, authorized := memberRooms[roomID]; !authorized {
+			if sender, recipient, invitation := roomInvitationParticipants(&event); invitation {
+				// Invitation facts are participant-scoped, not membership-scoped.
+				// Only the sender and the recipient get them, as in live delivery
+				// (filterReadyEVTRoomSubjectEvent). Room membership gives no access,
+				// and an invitation changes room visibility for its recipient only.
+				if sender != userID && recipient != userID {
+					continue
+				}
+			} else if _, authorized := memberRooms[roomID]; !authorized {
 				// A visibility-closing fact for this viewer is safe and necessary:
 				// it removes state that the client could have retained before the
 				// gap. Other visibility changes need a new snapshot because current
 				// state cannot prove that this viewer saw the earlier room.
-				if sender, recipient, invitation := roomInvitationParticipants(&event); invitation && (sender == userID || recipient == userID) {
-					// Invitation facts are participant-scoped, not membership-scoped.
-				} else if eventClosesUserRoomVisibility(&event, userID) {
+				if eventClosesUserRoomVisibility(&event, userID) {
 					// Continue and deliver the closing fact.
 				} else if eventChangesRoomVisibility(&event) || isRoomDirectoryProjectionEvent(&event) {
 					plan.Reset = true
