@@ -628,7 +628,7 @@ describe('ServerSidebarEntry', () => {
     signOut?.click();
 
     await vi.waitFor(() => {
-      expect(mocks.signOutCurrentServer).toHaveBeenCalledWith('remote');
+      expect(mocks.signOutCurrentServer).toHaveBeenCalledWith('remote', undefined);
       expect(mocks.goto).toHaveBeenCalledWith('/chat/remote.example.com');
     });
     expect(mocks.hardRedirectAfterSignOut).not.toHaveBeenCalled();
@@ -644,7 +644,9 @@ describe('ServerSidebarEntry', () => {
     );
     q(document.body, '[data-testid="server-sign-out"]')?.click();
 
-    await vi.waitFor(() => expect(mocks.signOutCurrentServer).toHaveBeenCalledWith('remote'));
+    await vi.waitFor(() =>
+      expect(mocks.signOutCurrentServer).toHaveBeenCalledWith('remote', undefined)
+    );
     expect(mocks.goto).toHaveBeenCalledWith('/chat/remote.example.com');
     expect(mocks.hardRedirectAfterSignOut).not.toHaveBeenCalled();
   });
@@ -680,7 +682,7 @@ describe('ServerSidebarEntry', () => {
     q(document.body, '[data-testid="server-sign-out"]')?.click();
 
     await vi.waitFor(() => {
-      expect(mocks.signOutCurrentServer).toHaveBeenCalledWith('remote');
+      expect(mocks.signOutCurrentServer).toHaveBeenCalledWith('remote', undefined);
       expect(mocks.hardRedirectAfterSignOut).toHaveBeenCalledWith('/');
     });
     expect(mocks.goto).not.toHaveBeenCalled();

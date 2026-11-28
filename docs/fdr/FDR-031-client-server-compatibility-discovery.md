@@ -43,7 +43,7 @@ Chatto's pre-1.0 API remains experimental.
   `0.6.0-beta.0`. Older servers activate all eligible privileges together ([FDR-046](FDR-046-privileged-mode.md)). Below the
   connection threshold, it blocks chat routes and the realtime connection.
 - A connected server's version stays current without a reload. The client
-  reads the server profile again at each full realtime catch-up. A full
+  applies the server profile from each full realtime catch-up. A full
   catch-up occurs when the live connection reconnects, for example after a
   server upgrade, and at each poll of an inactive server. A limited-version
   warning clears when the updated version meets the full-support threshold.
@@ -67,7 +67,7 @@ Chatto's pre-1.0 API remains experimental.
   only features introduced after that Chatto release. It requires
   a full Semantic Version; invalid values return `INVALID_ARGUMENT`. Omit the
   filter for the complete catalog. Third-party clients should omit it.
-  The client also reads the unfiltered catalog during server profile refresh, for both origin and remote servers. The `allSessionsSignOut` entry enables the optional global sign-out action. A missing catalog or failed read hides that action without blocking sign-in. The app loads the advisory catalog on Server information for remote servers.
+  The bundled frontend enables `discoverFeatures` in the client. It reads the unfiltered catalog after successful profile discovery, for both origin and remote servers. It also reads the catalog when a new store receives a retained discovery profile after authentication changes. Other hosts, such as bots, do not make these requests unless they enable this option. A recovery attempt can repeat profile discovery. Full realtime catch-up and inactive-server polling do not read the catalog. The `allSessionsSignOut` entry enables the optional global sign-out action. A missing catalog or failed read hides that action without blocking sign-in. The app loads the advisory catalog on Server information for remote servers.
   It sends its selected language and normalized frontend release. Responses
   are cached in memory by server, server version, language, and version filter.
   A language or server version change selects a new cache entry. The app does
@@ -188,7 +188,7 @@ server state owns current discovery facts.
 Full realtime catch-up refreshes the version of a connected server, because an
 upgrade restarts the server without an event that reports the new version.
 **Tradeoff:** Compatibility is unknown until discovery completes after the
-client starts. Each full catch-up makes one more small request.
+client starts. Full catch-up carries the profile in the realtime projection.
 
 ### 4. Pre-1.0 compatibility remains advisory
 

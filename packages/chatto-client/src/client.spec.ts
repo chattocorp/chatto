@@ -33,6 +33,7 @@ vi.mock('./api/viewer.js', async (original) => ({
   getCurrentUserViaConnect: mocks.viewer
 }));
 
+import * as serverApi from './api/server.js';
 import { emptyServerSession as emptyNativeSession } from './server/sessions.js';
 import { createClient, type ChattoClient } from './client.js';
 import { RealtimeProjectionUpdate } from './realtime/eventBus.js';
@@ -62,6 +63,36 @@ afterEach(() => {
 });
 
 describe('isolated clients', () => {
+  it.each([false, true])(
+    'reads the catalog only with discoverFeatures=%s',
+    async (discoverFeatures) => {
+      const catalog = vi.spyOn(serverApi, 'listServerFeatures').mockResolvedValue([
+        {
+          id: 'allSessionsSignOut',
+          name: 'Sign out',
+          description: 'All sessions',
+          introducedVersion: '0.7.0-beta.0'
+        }
+      ]);
+      try {
+        const server = client({ discoverFeatures }).connect({
+          serverUrl: 'https://bot.example',
+          apiKey: 'bot'
+        });
+        await server.ready();
+        if (discoverFeatures) {
+          await vi.waitFor(() => expect(server.serverInfo.supportsAllSessionsSignOut).toBe(true));
+          expect(catalog).toHaveBeenCalledTimes(1);
+        } else {
+          expect(catalog).not.toHaveBeenCalled();
+          expect(server.serverInfo.supportsAllSessionsSignOut).toBe(false);
+        }
+      } finally {
+        catalog.mockRestore();
+      }
+    }
+  );
+
   it('keep servers, viewers, and events apart', async () => {
     const eu = client().connect({ serverUrl: 'https://eu.example', apiKey: 'eu' });
     const us = client().connect({ serverUrl: 'https://us.example', apiKey: 'us' });

@@ -407,7 +407,7 @@ func (c *ChattoCore) RevokeUserSessions(ctx context.Context, userID string) erro
 // ValidateLogoutCredential checks current authority without deleting it. Global
 // logout must keep this proof available until its durable fact commits, so an
 // append failure can be retried. Invalid credentials return no user ID.
-func (c *ChattoCore) ValidateLogoutCredential(ctx context.Context, token string, presentation AuthTokenPresentation, _ string) (string, bool, error) {
+func (c *ChattoCore) ValidateLogoutCredential(ctx context.Context, token string, presentation AuthTokenPresentation) (string, bool, error) {
 	credential, err := c.validateRuntimeCredential(ctx, token, presentation, authoritativeCredentialRead)
 	if errors.Is(err, ErrAuthTokenNotFound) {
 		return "", false, nil
@@ -421,7 +421,7 @@ func (c *ChattoCore) ValidateLogoutCredential(ctx context.Context, token string,
 // ValidateLogoutRefreshToken checks the signed refresh proof, current authority,
 // expiry, client policy, and strict auth generation without rotating or deleting
 // a valid session. Superseded proofs cannot authorize user-wide revocation.
-func (c *ChattoCore) ValidateLogoutRefreshToken(ctx context.Context, token, _ string) (string, bool, error) {
+func (c *ChattoCore) ValidateLogoutRefreshToken(ctx context.Context, token string) (string, bool, error) {
 	id, generation, resourceBound, ok := c.parseRefreshTokenDetails(token)
 	if !ok {
 		return "", false, nil

@@ -119,7 +119,12 @@ func serverFeatureCatalog(locale string) []*discoveryv1.ServerFeature {
 			Description:       "Choose how direct calls and room calls notify you.",
 			IntroducedVersion: "0.6.1",
 		},
-		{Id: "allSessionsSignOut", Name: "Sign out of all devices", Description: "End all sessions and app authorizations for your account on this server.", IntroducedVersion: "0.7.0-alpha.0"},
+		{
+			Id:                "allSessionsSignOut",
+			Name:              "Sign out of all devices",
+			Description:       "End all sessions and app authorizations for your account on this server.",
+			IntroducedVersion: "0.7.0-beta.0",
+		},
 	}
 	for _, feature := range features {
 		if text, ok := featureTranslation(locale, feature.Id); ok {

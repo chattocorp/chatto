@@ -99,6 +99,8 @@ export interface ServerStoreContext {
   readonly realtime: EventBusManager;
   /** The number of recently used rooms and threads to keep; see {@link KeepRecent}. */
   readonly keepRecent?: KeepRecent;
+  /** Whether the host needs the public feature catalog. Default: false. */
+  readonly discoverFeatures?: boolean;
 }
 
 export class ServerStateStore {
@@ -379,7 +381,8 @@ export class ServerStateStore {
       registration.url,
       publicServerInfoLoader,
       () => this.projection.serverState,
-      originServer
+      originServer,
+      context.discoverFeatures
     );
     this.notifications = new NotificationStore(notificationAPI);
     this.roomList = new RoomListView(this.projection, this.realtimeSync);

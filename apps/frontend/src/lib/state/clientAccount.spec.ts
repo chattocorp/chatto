@@ -57,7 +57,7 @@ describe('ClientAccountCoordinator', () => {
   it('keeps a remote registration while clearing its local session', async () => {
     const result = await clientAccount.signOutCurrentServer('remote');
 
-    expect(mocks.signOutServer).toHaveBeenCalledWith(mocks.servers[1], false);
+    expect(mocks.signOutServer).toHaveBeenCalledWith(mocks.servers[1], false, undefined);
     expect(mocks.unsubscribePushBeforeLeaving).toHaveBeenCalledWith('remote');
     expect(mocks.clearLastRoom).toHaveBeenCalledWith('remote');
     expect(mocks.clearServerAuthentication).toHaveBeenCalledWith('remote');

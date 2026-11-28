@@ -1,4 +1,3 @@
-import { serverRegistry } from '$lib/client';
 import { resolve } from '$app/paths';
 import { m } from '$lib/i18n/messages';
 import { serverStorageKey } from '@chatto/client/storage/serverStorage';
@@ -27,6 +26,8 @@ export function getSettingsNavGroups(server?: {
   serverId: string;
   serverSegment: string;
   managementNavItems: SettingsNavItem[];
+  /** Capability of the current server scope; omitted until discovery confirms support. */
+  supportsAllSessionsSignOut?: boolean;
 }): SettingsNavGroup[] {
   const appPreferences: SettingsNavGroup = {
     id: 'app-preferences',
@@ -81,7 +82,7 @@ export function getSettingsNavGroups(server?: {
           onclick: () => void signOutOfServer(serverId),
           disabled: isSigningOut(serverId)
         },
-        ...(serverRegistry.getStore(serverId).serverInfo.supportsAllSessionsSignOut
+        ...(server.supportsAllSessionsSignOut
           ? [
               {
                 id: 'sign-out-all',

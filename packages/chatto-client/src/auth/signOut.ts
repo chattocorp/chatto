@@ -35,8 +35,7 @@ function withSignOutTimeout<T>(request: (signal: AbortSignal) => Promise<T>): Pr
 export async function signOutServer(
   server: RegisteredServer,
   isOriginServer: boolean,
-  options: { allSessions?: boolean } = {},
-  signal?: AbortSignal
+  options: { allSessions?: boolean } = {}
 ): Promise<Response> {
   const headers: Record<string, string> = {};
   if (server.token) headers.Authorization = `Bearer ${server.token}`;
@@ -57,7 +56,7 @@ export async function signOutServer(
         method: 'POST',
         headers,
         body: body ?? '{}',
-        signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal
+        signal: timeoutSignal
       })
     );
     if (!response.ok) throw new ServerLogoutRejectedError(response.status);
@@ -71,7 +70,7 @@ export async function signOutServer(
       credentials: 'omit',
       headers,
       body,
-      signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal
+      signal: timeoutSignal
     })
   );
   if (!response.ok) throw new ServerLogoutRejectedError(response.status);

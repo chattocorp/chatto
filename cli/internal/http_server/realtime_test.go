@@ -1601,6 +1601,10 @@ func TestLogoutSessionScope(t *testing.T) {
 			require.NoError(t, err)
 			resp.Body.Close()
 			require.Equal(t, http.StatusOK, resp.StatusCode)
+			if mode == "plain" {
+				_, err = env.core.ValidateAuthToken(core.WithStrictAuthGenerationCheck(env.ctx), first)
+				require.ErrorIs(t, err, core.ErrAuthTokenNotFound)
+			}
 			_, err = env.core.ValidateAuthToken(core.WithStrictAuthGenerationCheck(env.ctx), second)
 			if mode == "all" || mode == "refresh_all" {
 				require.ErrorIs(t, err, core.ErrAuthTokenNotFound)

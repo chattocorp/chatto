@@ -36,8 +36,12 @@ describe('ServerInfoState.init()', () => {
   });
 
   it.each(['0.5.0', '0.6.0'])('hides global logout without a capability on %s', async (version) => {
-    const state = new ServerInfoState('https://acme.test', async () =>
-      publicServerInfo({ version })
+    const state = new ServerInfoState(
+      'https://acme.test',
+      async () => publicServerInfo({ version }),
+      () => null,
+      false,
+      true
     );
     await state.init();
     expect(state.supportsAllSessionsSignOut).toBe(false);
@@ -49,13 +53,14 @@ describe('ServerInfoState.init()', () => {
         id: 'allSessionsSignOut',
         name: 'Sign out',
         description: 'All sessions',
-        introducedVersion: '0.7.0-alpha.0'
+        introducedVersion: '0.7.0-beta.0'
       }
     ]);
     const state = new ServerInfoState(
       'https://acme.test',
       async () => publicServerInfo(),
       () => null,
+      true,
       true
     );
     await state.init();
@@ -64,6 +69,72 @@ describe('ServerInfoState.init()', () => {
     await state.refreshProfile();
     expect(state.supportsAllSessionsSignOut).toBe(false);
   });
+
+  it('does not read the catalog unless the host opts in', async () => {
+    const state = new ServerInfoState('https://bot.test', async () => publicServerInfo());
+    await state.init();
+    await state.refreshProfile();
+    expect(serverApi.listServerFeatures).not.toHaveBeenCalled();
+    expect(state.supportsAllSessionsSignOut).toBe(false);
+  });
+
+  it('reads capabilities when the registry supplies a profile after sign-in', async () => {
+    vi.mocked(serverApi.listServerFeatures).mockResolvedValue([
+      {
+        id: 'allSessionsSignOut',
+        name: 'Sign out',
+        description: 'All sessions',
+        introducedVersion: '0.7.0-beta.0'
+      }
+    ]);
+    const state = new ServerInfoState('https://acme.test', undefined, undefined, false, true);
+    state.applyDiscovery(publicServerInfo());
+    expect(state.supportsAllSessionsSignOut).toBe(false);
+    await vi.waitFor(() => expect(state.supportsAllSessionsSignOut).toBe(true));
+    expect(serverApi.listServerFeatures).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['resolve', 'reject'] as const)(
+    'ignores a stale catalog %s after a newer discovery',
+    async (outcome) => {
+      type Features = Awaited<ReturnType<typeof serverApi.listServerFeatures>>;
+      let resolve!: (features: Features) => void;
+      let reject!: (error: Error) => void;
+      const pending = new Promise<Features>((yes, no) => {
+        resolve = yes;
+        reject = no;
+      });
+      vi.mocked(serverApi.listServerFeatures).mockReturnValueOnce(pending);
+      const state = new ServerInfoState(
+        'https://acme.test',
+        async () => publicServerInfo(),
+        undefined,
+        false,
+        true
+      );
+      await state.init();
+      expect(state.supportsAllSessionsSignOut).toBe(false);
+      await state.refreshProfile();
+      expect(state.supportsAllSessionsSignOut).toBe(false);
+      if (outcome === 'resolve') {
+        resolve([
+          {
+            id: 'allSessionsSignOut',
+            name: 'Sign out',
+            description: 'All sessions',
+            introducedVersion: '0.7.0-beta.0'
+          }
+        ]);
+      } else {
+        reject(new Error('stale failure'));
+      }
+      await pending.catch(() => {});
+      // Flush the catalog catch/then chain before checking its rejected generation.
+      await Promise.resolve();
+      expect(state.supportsAllSessionsSignOut).toBe(false);
+      expect(serverApi.listServerFeatures).toHaveBeenCalledTimes(2);
+    }
+  );
 
   it('populates fields and clears loading on success', async () => {
     const loader = vi.fn<() => Promise<PublicServerInfo>>().mockResolvedValue(publicServerInfo());
@@ -323,8 +394,12 @@ describe('ServerInfoState.init()', () => {
 describe('ServerInfoState.compatibilityProblem', () => {
   it('refreshes feature limitations after an upgrade', async () => {
     let version = '0.5.0-beta.11';
-    const state = new ServerInfoState('https://acme.test', async () =>
-      publicServerInfo({ version })
+    const state = new ServerInfoState(
+      'https://acme.test',
+      async () => publicServerInfo({ version }),
+      () => null,
+      false,
+      true
     );
     expect(state.limitedFeatures).toEqual([]);
     await state.init();
@@ -356,8 +431,12 @@ describe('ServerInfoState.compatibilityProblem', () => {
     ['0.5.0-beta.16', true, null],
     ['dev', true, null]
   ] as const)('uses the connection floor for %s', async (version, connectable, problem) => {
-    const state = new ServerInfoState('https://acme.test', async () =>
-      publicServerInfo({ version })
+    const state = new ServerInfoState(
+      'https://acme.test',
+      async () => publicServerInfo({ version }),
+      () => null,
+      false,
+      true
     );
     expect(state.canConnect).toBe(false);
     await state.init();

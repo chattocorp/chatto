@@ -77,6 +77,8 @@ export interface ServerRegistryContext {
   readonly realtime: EventBusManager;
   /** The number of recently used rooms and threads that each server keeps. */
   readonly keepRecent?: KeepRecent;
+  /** Whether the host needs the public feature catalog. Default: false. */
+  readonly discoverFeatures?: boolean;
 }
 
 /**
@@ -896,6 +898,7 @@ export class ServerRegistry {
       {
         realtime: this.#context.realtime,
         keepRecent: this.#context.keepRecent,
+        discoverFeatures: this.#context.discoverFeatures,
         remove: () => this.removeServer(serverId),
         fixedToken: this.#fixedTokenServers.has(serverId)
       },

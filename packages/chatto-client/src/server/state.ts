@@ -281,7 +281,8 @@ export class ServerInfoState {
     label = 'unknown',
     publicServerInfoLoader = getPublicServerInfo,
     getProjectedState: () => ProjectedServerState | null = () => null,
-    private readonly originServer = false
+    private readonly originServer = false,
+    private readonly discoverFeatures = false
   ) {
     this.#label = label;
     this.#getPublicServerInfo = publicServerInfoLoader;
@@ -310,19 +311,12 @@ export class ServerInfoState {
   async refreshProfile(): Promise<void> {
     const generation = ++this.#capabilityGeneration;
     this.#allSessionsSignOut.set(false);
-    // Advisory capability reads must not delay profile discovery or sign-in.
-    const capabilities = listServerFeatures(this.#label).catch(() => []);
     try {
       const info = await this.#getPublicServerInfo(this.#label);
+      if (generation !== this.#capabilityGeneration) return;
       this.applyDiscovery(info);
-      void capabilities.then((features) => {
-        if (generation === this.#capabilityGeneration && this.error === null) {
-          this.#allSessionsSignOut.set(
-            features.some((feature) => feature.id === 'allSessionsSignOut')
-          );
-        }
-      });
     } catch (err) {
+      if (generation !== this.#capabilityGeneration) return;
       this.#allSessionsSignOut.set(false);
       this.error = err;
       console.error(`[server:${this.#label}] failed to load server info`, err);
@@ -331,6 +325,8 @@ export class ServerInfoState {
 
   /** Adopt discovery already fetched by a caller, including before registration. */
   applyDiscovery(info: PublicServerInfo): void {
+    const generation = ++this.#capabilityGeneration;
+    this.#allSessionsSignOut.set(false);
     batch(() => {
       this.#discoverySignal.set(info);
       this.error = null;
@@ -346,6 +342,19 @@ export class ServerInfoState {
       this.#accountCreationPolicySignal.set(info.accountCreationPolicy);
       this.#authProvidersSignal.set(info.authProviders);
     });
+    // Also read capabilities when the registry supplies an existing profile.
+    // This read must not delay discovery or sign-in. Hosts such as bots opt out.
+    if (this.discoverFeatures) {
+      void listServerFeatures(this.#label)
+        .catch(() => [])
+        .then((features) => {
+          if (generation === this.#capabilityGeneration && this.error === null) {
+            this.#allSessionsSignOut.set(
+              features.some((feature) => feature.id === 'allSessionsSignOut')
+            );
+          }
+        });
+    }
   }
 
   /** Apply the public profile carried by the realtime projection stream. */

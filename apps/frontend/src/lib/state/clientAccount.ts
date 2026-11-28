@@ -36,8 +36,7 @@ class ClientAccountCoordinator {
     await unsubscribePushBeforeLeaving(serverId);
     if (origin) beginExplicitSignOutRedirect();
     try {
-      if (options?.allSessions) await signOutServer(server, origin, options);
-      else await signOutServer(server, origin);
+      await signOutServer(server, origin, options);
     } catch (error) {
       if (options?.allSessions || error instanceof ServerLogoutRejectedError) {
         if (origin) cancelExplicitSignOutRedirect();

@@ -32,9 +32,7 @@ export async function signOutOfServer(
   if (signingOut.has(serverId)) return;
   signingOut.add(serverId);
   try {
-    const navigation = await (options?.allSessions
-      ? clientAccount.signOutCurrentServer(serverId, options)
-      : clientAccount.signOutCurrentServer(serverId));
+    const navigation = await clientAccount.signOutCurrentServer(serverId, options);
     if (!navigation) return;
     const href = navigation.serverId
       ? resolve('/chat/[serverId]', { serverId: serverIdToSegment(navigation.serverId) })

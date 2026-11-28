@@ -164,12 +164,18 @@ func (s *HTTPServer) setupAuthRoutes() {
 				}
 			}
 
-			revokeCredential := s.core.RevokePresentedRuntimeCredentialWithReason
-			revokeRefresh := s.core.RevokeRefreshTokenWithReasonResult
-			if logoutRequest.AllSessions {
-				// Do not consume the proof before the durable revocation commits.
-				revokeCredential = s.core.ValidateLogoutCredential
-				revokeRefresh = s.core.ValidateLogoutRefreshToken
+			logoutCredential := func(token string, presentation core.AuthTokenPresentation) (string, bool, error) {
+				if logoutRequest.AllSessions {
+					// Do not consume the proof before the durable revocation commits.
+					return s.core.ValidateLogoutCredential(ctx, token, presentation)
+				}
+				return s.core.RevokePresentedRuntimeCredentialWithReason(ctx, token, presentation, "logout")
+			}
+			logoutRefresh := func(token string) (string, bool, error) {
+				if logoutRequest.AllSessions {
+					return s.core.ValidateLogoutRefreshToken(ctx, token)
+				}
+				return s.core.RevokeRefreshTokenWithReasonResult(ctx, token, "logout")
 			}
 
 			loggedOutUserIDs := make(map[string]struct{}, 2)
@@ -186,7 +192,7 @@ func (s *HTTPServer) setupAuthRoutes() {
 
 			if authHeader := c.GetHeader("Authorization"); authHeader != "" {
 				if token, ok := strings.CutPrefix(authHeader, "Bearer "); ok && strings.TrimSpace(token) != "" {
-					userID, revoked, err := revokeCredential(ctx, strings.TrimSpace(token), core.AuthTokenPresentationBearer, "logout")
+					userID, revoked, err := logoutCredential(strings.TrimSpace(token), core.AuthTokenPresentationBearer)
 					if err != nil {
 						log.Warn("Failed to revoke bearer runtime credential on logout", "error", err)
 						revocationFailed = true
@@ -198,7 +204,7 @@ func (s *HTTPServer) setupAuthRoutes() {
 			}
 
 			if strings.TrimSpace(logoutRequest.RefreshToken) != "" {
-				userID, revoked, err := revokeRefresh(ctx, strings.TrimSpace(logoutRequest.RefreshToken), "logout")
+				userID, revoked, err := logoutRefresh(strings.TrimSpace(logoutRequest.RefreshToken))
 				if err != nil {
 					log.Warn("Failed to revoke renewable session on logout", "error", err)
 					revocationFailed = true
@@ -210,7 +216,7 @@ func (s *HTTPServer) setupAuthRoutes() {
 
 			if browserOnly {
 				for _, session := range cookieCredential.presentedSessions {
-					userID, revoked, err := revokeCredential(ctx, session.handle, core.AuthTokenPresentationCookie, "logout")
+					userID, revoked, err := logoutCredential(session.handle, core.AuthTokenPresentationCookie)
 					if err != nil {
 						log.Warn("Failed to revoke cookie runtime credential on logout", "error", err)
 						revocationFailed = true

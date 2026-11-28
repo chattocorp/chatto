@@ -20,7 +20,7 @@ func TestRevokeUserSessions(t *testing.T) {
 	oauth, err := c.CreateOAuthBearerSessionForClient(ctx, userID, "https://client.example.test", mustCurrentAuthGeneration(t, c, userID))
 	require.NoError(t, err)
 	// Authorizing global logout must preserve the proof until its fact commits.
-	id, valid, err := c.ValidateLogoutCredential(ctx, bearer.AccessToken, AuthTokenPresentationBearer, "logout")
+	id, valid, err := c.ValidateLogoutCredential(ctx, bearer.AccessToken, AuthTokenPresentationBearer)
 	require.NoError(t, err)
 	require.True(t, valid)
 	require.Equal(t, userID, id)
@@ -34,7 +34,7 @@ func TestRevokeUserSessions(t *testing.T) {
 	require.NoError(t, err)
 	_, err = c.ValidatePresentedRuntimeCredential(ctx, oauth.AccessToken, AuthTokenPresentationBearer)
 	require.ErrorIs(t, err, ErrAuthTokenNotFound)
-	_, valid, err = c.ValidateLogoutRefreshToken(ctx, oauth.RefreshToken, "logout")
+	_, valid, err = c.ValidateLogoutRefreshToken(ctx, oauth.RefreshToken)
 	require.NoError(t, err)
 	require.False(t, valid)
 	_, err = c.ValidateCookieCredential(ctx, cookie)

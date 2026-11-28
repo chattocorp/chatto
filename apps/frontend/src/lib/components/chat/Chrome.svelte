@@ -124,7 +124,12 @@
           : []
   );
   const settingsNavGroups = $derived(
-    getSettingsNavGroups({ serverId: serverScope.serverId, serverSegment, managementNavItems })
+    getSettingsNavGroups({
+      serverId: serverScope.serverId,
+      serverSegment,
+      managementNavItems,
+      supportsAllSessionsSignOut: serverScope.store.serverInfo.supportsAllSessionsSignOut
+    })
   );
 </script>
 
