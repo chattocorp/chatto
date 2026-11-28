@@ -32,6 +32,9 @@ const (
 	RemovedSubject       = "notifications.removed"
 	AlertResolvedSubject = "notifications.alert_resolved"
 
+	// IdentityMetadataKey stores the NOTIFICATIONS stream incarnation. It is
+	// independent of the EVT identity. Notification projection snapshots bind
+	// to this identity and to the NOTIFICATIONS sequence.
 	IdentityMetadataKey = "chatto.notifications.incarnation"
 )
 

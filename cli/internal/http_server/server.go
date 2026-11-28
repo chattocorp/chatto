@@ -452,6 +452,8 @@ func (s *HTTPServer) runHTTP(ctx context.Context) error {
 		}(srv)
 	}
 
+	// Log readiness only after every enabled listener is bound. Optional
+	// runtime units and automatic TLS certificate issuance do not delay it.
 	s.logger.Info("Server ready", "version", s.version,
 		"duration", time.Since(started).Round(time.Millisecond), "addr", listeners[appServer].Addr().String(), "url", s.config.Webserver.URL)
 

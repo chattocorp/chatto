@@ -21,7 +21,9 @@ type botWebhookEndpoint struct {
 	Enabled       bool
 }
 
-// botWebhookProjection retains encrypted endpoints.
+// botWebhookProjection retains encrypted endpoints. Delivery failure history
+// is not projection state: reads come from LOG, and records disappear when
+// they expire.
 type botWebhookProjection struct {
 	events.MemoryProjection
 	endpoints map[string]*botWebhookEndpoint

@@ -19,6 +19,11 @@ var (
 	errOAuthClientMutationRetryExhausted = errors.New("OAuth client mutation OCC retry exhausted")
 )
 
+// OAuthClientModel owns the records of successful OAuth client authorizations
+// and the administrative default, trusted, and blocked policy. Authorization
+// checks read the projection and fail closed. A block notifies the active
+// realtime connections of that client on every replica and removes its OAuth
+// tokens.
 type OAuthClientModel struct {
 	projection events.ProjectionHandle[*OAuthClientProjection]
 }

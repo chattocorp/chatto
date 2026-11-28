@@ -21,8 +21,11 @@ import (
 )
 
 const (
-	renewableSessionKeyPrefix  = "renewable_session."
-	refreshTokenPrefix         = "cht_RT_"
+	renewableSessionKeyPrefix = "renewable_session."
+	refreshTokenPrefix        = "cht_RT_"
+	// resourceRefreshTokenPrefix marks refresh credentials that are bound to
+	// an OAuth resource. They also use a different MAC purpose, so a general
+	// bearer parser rejects them.
 	resourceRefreshTokenPrefix = "cht_RRT_"
 	accessTokenPrefix          = "cht_AT"
 	refreshRecoveryClockSkew   = time.Minute

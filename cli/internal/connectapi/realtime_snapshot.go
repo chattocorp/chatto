@@ -58,6 +58,10 @@ type realtimeSnapshotCapture struct {
 
 // BuildRealtimeSnapshot creates one authorized resource snapshot at an exact
 // EVT boundary. It does not include the complete user directory.
+//
+// The content-view read captures only encrypted user content. Key resolution,
+// user assembly, and encoding run after the read releases the view, so slow
+// key storage or a KMS cannot stop event application to the view.
 func (a *API) BuildRealtimeSnapshot(ctx context.Context, userID string) (*RealtimeSnapshotResources, error) {
 	ctx = core.WithDEKRequestCache(ctx)
 	capture := &realtimeSnapshotCapture{}

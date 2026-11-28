@@ -1001,7 +1001,9 @@ func validateConsumerIdentity(name, description string) error {
 // the context's error on shutdown. On exit it stops consumption and attempts
 // to delete only its own ephemeral consumer. Cleanup failure does not replace
 // the run error; inactivity expiry remains the fallback after a crash or loss
-// of the NATS connection.
+// of the NATS connection. Any other error from restore, consumer setup, or
+// event application moves the projector into its failed state before Run
+// returns, so readiness cannot stay healthy after an incomplete startup.
 func (p *Projector) Run(ctx context.Context) (runErr error) {
 	defer func() {
 		if runErr != nil && !errors.Is(runErr, ErrProjectorAlreadyStarted) && !errors.Is(runErr, context.Canceled) && !errors.Is(runErr, context.DeadlineExceeded) {
@@ -1039,6 +1041,10 @@ func (p *Projector) Run(ctx context.Context) (runErr error) {
 		DeliverPolicy:     jetstream.DeliverAllPolicy,
 		InactiveThreshold: projectionConsumerInactiveThreshold,
 	}
+	// Each projector run owns one ordered consumer. Its metadata names the
+	// projection. On exit the projector deletes only its current consumer. The
+	// inactivity threshold removes the consumer when cleanup fails or the
+	// process stops.
 	if p.consumerName != "" {
 		consumerConfig.NamePrefix = "projection-" + p.consumerName + "-" + rand.Text()
 		consumerConfig.Metadata = map[string]string{

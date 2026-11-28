@@ -3,8 +3,7 @@
 This document records how `@chatto/client` and the bundled frontend use the
 realtime protocol: the event bus, the projection, recovery, resource reads,
 and the frontend state that depends on them. The server side of the protocol
-is in the
-[realtime delivery inventory](../../../docs/architecture/realtime-delivery.md).
+is in [FDR-045](../../../docs/fdr/FDR-045-realtime-event-stream.md).
 
 Each server has one [`EventBus`](../src/realtime/eventBus.ts).
 The bus sends every update to the `ServerStateStore` reducer first. Then it sends
@@ -284,10 +283,149 @@ The frontend keeps its resource view during access-token rotation, cookie-sessio
 renewal, server switches, network reconnects, and tab wake. It replaces the
 socket and sends the same cursor. The server closes the connection when a
 credential expires, needs renewal, or is no longer valid. See
-[Credential checks](../../../docs/architecture/realtime-delivery.md#credential-checks).
+[FDR-023](../../../docs/fdr/FDR-023-authentication-and-sessions.md).
 
 The browser resets its liveness timer on every server frame. A heartbeat can
 carry a fresh cursor for the last durable sequence that this socket has
 delivered. The client retains it only after earlier reconciliation succeeds. It replaces a
 socket after a heartbeat stall. An undecodable or unknown top-level frame
 causes a reconnect without cursor advancement.
+
+## Bots and headless hosts
+
+[`@chatto/client`](../README.md) consumes the realtime protocol for the
+bundled frontend and for headless hosts. Bots connect with
+`createClient().connect()` and a bearer API key. They use the same realtime
+transport, projection, and recovery as the frontend, through the same `Server`
+object. A bot client keeps every connected server live. A server handles
+events in order, reports a gap when a later snapshot replaces the stream, and
+supplies addressing recognition and process-local accepted-delivery tracking.
+The [ChattoBot package](../../chattobot/README.md) routes message events into
+new or active Runling conversations. It accepts a delivery after inbox
+insertion or successful run registration. Runling itself has no Chatto runtime
+dependency.
+
+## Message reconciliation
+
+An authorized message-post event carries `body_plaintext` for immediate
+display. EVT does not store this field. The frontend inserts a temporary
+timeline row from the event ID, actor, time, reply references, and plaintext
+body. Values that belong only to the complete message resource start empty.
+These values include attachments, link previews, reactions, pin state, thread
+counts, thread participants, and the timeline cursor. The server-scoped
+[`TimelineSync`](../src/server/timelineSync.ts) keeps the loaded timelines,
+files, and pins current. Its
+[`MessageReconciler`](../src/server/messageReconciler.ts) collects affected
+message IDs for 10 milliseconds, then reads at most 100 IDs per room with
+`BatchGetMessages`. It uses the latest received event cursor as the minimum
+read boundary. Opaque cursor strings are never sorted.
+
+Each result supplies the same authoritative message to room timelines, open
+threads, Files, and pins. Loaded thread roots and echo rows join the same
+batch. Related IDs first found in a response use a follow-up batch. Closed
+threads do not need a mounted timeline for their files to update. Text-only
+posts leave file rows unchanged. File and pin updates preserve loaded pages;
+they do not restart the lists. Initial loads, pagination, system-event rows,
+and snapshot recovery still use their collection APIs. Message updates do not
+replace pagination cursors or imply that a gap in a loaded window is complete.
+After a successful thread-read acknowledgement, the root message also uses
+this queue. Acknowledgements that arrive during an active read can require a
+follow-up batch; they do not refresh the timeline window.
+
+The temporary row uses the connection-scoped user store to resolve its author.
+If that store has no profile, the row keeps its body visible and shows a
+neutral avatar and a name skeleton. A failed message read fails
+reconciliation. An omitted message is removed or tombstoned through the
+existing message-deletion rules. Neither case marks the account as deleted.
+The shared response replaces a temporary row only if no newer row change
+occurred during the read. Account deletion clears copied author data and the
+loading state. Deletion fences also apply to late responses and cached-author
+fallback.
+
+Message command responses and shared message reads use the same user store as
+room directories and the realtime projection. They fetch only missing users
+and share concurrent reads for the same user. A profile-change event
+invalidates that user's summary; account deletion, projection reset, and store
+disposal fence pending cache loads. A missing result from a shared read at a
+different cursor is retried at the caller's cursor. Each user request contains
+at most 100 IDs.
+
+Public asset processing and deletion events include the owning room and
+message IDs. The server omits events without a message target. The frontend
+uses these IDs to read each affected message once and update its loaded
+timeline, file, and pin rows.
+
+Echo post frames resolve body, mentions, and reply attribution from the
+original reply after projection readiness. Canonical edit and reaction events
+refresh loaded echo rows through their original-message links. No extra
+durable echo edit is required.
+
+## Snapshot recovery and timelines
+
+Room and thread timelines are not unconditional bootstrap families. The
+frontend reloads each mounted timeline at the snapshot boundary through
+`RoomService` or `ThreadService`. A read caused by a later durable event uses
+that event's cursor as its minimum boundary. Files and pins retain independent
+paginated reads for their collection membership. Changes to their message
+content use the shared message queue, whose completion is part of cursor
+reconciliation. Search and other lazy data retain their own reads. Canonical
+events update resources that the client already uses; they do not open lazy
+collections.
+
+The bundled frontend gives each cursor-bounded ConnectRPC call a 10-second
+deadline. A timeout fails reconciliation and closes the socket without cursor
+advance. A new resource reset also starts a new local projection generation.
+Late bootstrap, user, resource, and timeline responses from an older
+generation cannot change the newer projection.
+
+The room family of a snapshot includes joined DMs that do not yet contain a
+message. Each DM summary says whether it has root-message history and gives
+the latest message and root-message posting times. The server derives these
+times from retained timeline facts, including replies, without a new event or
+a persisted marker. Current `message.read` authority protects this
+message-derived value. The bundled client retains an
+empty DM for routing but omits it from navigation until it contains a root
+message.
+
+## Permission changes
+
+RBAC facts use normal public events in both live delivery and replay. Role
+creation, metadata changes, and ordering changes refresh role data without a
+full reload. Role catalogue, individual role, and role-member reads wait for
+the committed RBAC boundary before the server reads its local projection. Thus
+a follow-up read can use a different replica from the realtime connection.
+Assignment and removal events name the user and role so member lists can
+update. Role permission events name only the role; direct user permission
+events go only to that viewer and contain no private decisions or scope IDs.
+Bots also receive a viewer permission event for changes to their owner's
+direct decisions or assignments. Role permission changes and deletion
+conservatively notify bots because deleted roles no longer retain their former
+owner assignments. Cosmetic changes do not reset bots.
+
+The client checks effective authority when its own assignments, a retained
+role's permissions, the `everyone` role, or its direct permissions change.
+Cursor-bounded resource reads refresh authority in place for every viewer.
+Active snapshot queries reauthorize their own scopes; inactive private
+snapshots are discarded. The page remains visible and interactive during the
+check. Denied or failed reads clear the affected resource, not the server
+projection. Permission events do not clear the resume cursor or request a new
+WebSocket snapshot.
+
+## Browser push notification cleanup
+
+[`PushNotificationSync`](../../../apps/frontend/src/lib/components/PushNotificationSync.svelte)
+exists once per authenticated server account. It serializes checks after
+notification-store revisions, focus, visibility, network recovery, and the
+service worker's visible-app refresh message. Unmount and identity or revision
+checks discard stale asynchronous results.
+
+The browser adapter enumerates notifications across service-worker
+registrations before a fresh server read. Optional `serverOrigin` and
+`recipientId` push data scope each occurrence ID to its owner. The
+notification store keeps at most 1,024 confirmed local read or delete IDs as a
+memory-only fast path. Otherwise it reads the first server page: explicit read
+rows can close, but absence proves handling only for a complete page or an
+exact zero unread count. Optimistic state and reset placeholders cannot close
+notifications. Unknown older rows remain displayed when the response is
+partial. Checks with no matching browser notifications make no server request.
+This path adds no persisted state or background control push.

@@ -32,6 +32,10 @@ import (
 // deny from another named role (for example suspended) still blocks the action.
 // Scope specificity is evaluated independently for each subject, so a room
 // decision replaces that subject's group/server decision for the room.
+//
+// One resolution runs inside one ServerContentView read transaction, so
+// account, room, membership, Room Group, and RBAC state come from one applied
+// EVT position.
 type PermissionResolver struct {
 	rooms *RoomModel
 	users *UserModel

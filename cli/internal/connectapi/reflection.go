@@ -17,6 +17,9 @@ import (
 	"google.golang.org/protobuf/types/descriptorpb"
 )
 
+// publicReflectionServiceNames lists the services that gRPC reflection
+// publishes. The reflection resolver holds only the files of these services and
+// the files that they import, so internal chatto.core types stay hidden.
 var publicReflectionServiceNames = []string{
 	authv1connect.ServerSetupServiceName,
 	authv1connect.ExternalIdentityAuthServiceName,
