@@ -132,7 +132,9 @@
       "notifications_count": {
         "one": "{count} melding",
         "other": "{count} meldingen"
-      }
+      },
+      "sign_out_all": "Uitloggen op alle apparaten",
+      "sign_out_all_prompt": "Je wordt uitgelogd van deze server op dit apparaat en alle andere apparaten en apps."
     },
     "server_unavailable": {
       "too_old_title": "Serverupgrade vereist",

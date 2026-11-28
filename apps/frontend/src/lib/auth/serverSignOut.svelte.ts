@@ -4,7 +4,7 @@
  * same progress state and lands on the same page afterwards.
  */
 
-import { goto } from '$app/navigation';
+import { goto, pushState } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { SvelteSet } from 'svelte/reactivity';
 import { hardRedirectAfterSignOut } from '$lib/auth/signOutRedirect';
@@ -25,11 +25,16 @@ export function isSigningOut(serverId: string): boolean {
  * Sign out of `serverId` and open the page that the client account selects.
  * A second call while one runs does nothing. A failure shows a toast.
  */
-export async function signOutOfServer(serverId: string): Promise<void> {
+export async function signOutOfServer(
+  serverId: string,
+  options?: { allSessions?: boolean }
+): Promise<void> {
   if (signingOut.has(serverId)) return;
   signingOut.add(serverId);
   try {
-    const navigation = await clientAccount.signOutCurrentServer(serverId);
+    const navigation = await (options?.allSessions
+      ? clientAccount.signOutCurrentServer(serverId, options)
+      : clientAccount.signOutCurrentServer(serverId));
     if (!navigation) return;
     const href = navigation.serverId
       ? resolve('/chat/[serverId]', { serverId: serverIdToSegment(navigation.serverId) })
@@ -44,4 +49,9 @@ export async function signOutOfServer(serverId: string): Promise<void> {
   } finally {
     signingOut.delete(serverId);
   }
+}
+
+/** Open the shared confirmation before revoking every session on one server. */
+export function confirmSignOutAllSessions(serverId: string): void {
+  pushState('', { modal: { type: 'signOutAllSessions', serverId } });
 }

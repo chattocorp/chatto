@@ -67,11 +67,11 @@ Chatto's pre-1.0 API remains experimental.
   only features introduced after that Chatto release. It requires
   a full Semantic Version; invalid values return `INVALID_ARGUMENT`. Omit the
   filter for the complete catalog. Third-party clients should omit it.
-  The app loads the catalog only on Server information for remote servers.
+  The client also reads the unfiltered catalog during server profile refresh, for both origin and remote servers. The `allSessionsSignOut` entry enables the optional global sign-out action. A missing catalog or failed read hides that action without blocking sign-in. The app loads the advisory catalog on Server information for remote servers.
   It sends its selected language and normalized frontend release. Responses
   are cached in memory by server, server version, language, and version filter.
   A language or server version change selects a new cache entry. The app does
-  not request the catalog for its origin server. `GetServer` and
+  not request the advisory catalog for its origin server. `GetServer` and
   `/.well-known/chatto` do not include the catalog.
   Older servers that return `UNIMPLEMENTED` produce no frontend upgrade advice.
   Other catalog errors show a retry action without blocking chat. Unknown

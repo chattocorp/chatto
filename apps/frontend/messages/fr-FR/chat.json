@@ -132,7 +132,9 @@
       "notifications_count": {
         "one": "{count} notification",
         "other": "{count} notifications"
-      }
+      },
+      "sign_out_all": "Se déconnecter de tous les appareils",
+      "sign_out_all_prompt": "Vous serez déconnecté de ce serveur sur cet appareil et sur tous les autres appareils et applications."
     },
     "server_unavailable": {
       "too_old_title": "Mise à niveau du serveur requise",

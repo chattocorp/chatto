@@ -132,7 +132,9 @@
       "notifications_count": {
         "one": "{count} avisering",
         "other": "{count} aviseringar"
-      }
+      },
+      "sign_out_all": "Logga ut på alla enheter",
+      "sign_out_all_prompt": "Du loggas ut från den här servern på den här enheten och alla andra enheter och appar."
     },
     "server_unavailable": {
       "too_old_title": "Servern behöver uppgraderas",

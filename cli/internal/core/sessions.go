@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	pubsubv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/pubsub/v1"
 	runtimestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
 	"github.com/chattocorp/chatto/pkg/jetstreamutil"
@@ -377,7 +378,8 @@ func (c *ChattoCore) RevokeCookieSessionsForUser(ctx context.Context, userID str
 // their session has been terminated. The subscription handler closes the stream
 // after forwarding this event, tearing down the WebSocket connection server-side.
 //
-// Reasons: "logout", "admin_boot", "account_deleted"
+// Reasons include "logout_all", "password_changed", "password_reset", and
+// "account_deleted". Ordinary session-scoped logout must not publish this event.
 func (c *ChattoCore) PublishSessionTerminated(ctx context.Context, userID, reason string) error {
 	event := newPubSubEvent(userID, &pubsubv1.PubSubEvent{
 		Event: &pubsubv1.PubSubEvent_SessionTerminated{
@@ -387,4 +389,53 @@ func (c *ChattoCore) PublishSessionTerminated(ctx context.Context, userID, reaso
 		},
 	})
 	return c.publishUserPubSubEvent(ctx, userID, event)
+}
+
+// RevokeUserSessions starts a new auth generation after the caller has proved
+// a valid session for userID. It waits for local projection application before
+// returning. Other replicas use the same ADR-127 bound as password changes.
+// An older replica that does not know this fact keeps accepting old sessions
+// until upgraded. Bot API keys belong to separate bot accounts and are unchanged.
+func (c *ChattoCore) RevokeUserSessions(ctx context.Context, userID string) error {
+	event := newEvent(userID, &evtv1.Event{Event: &evtv1.Event_UserSessionsRevoked{
+		UserSessionsRevoked: &evtv1.UserSessionsRevokedEvent{UserId: userID},
+	}})
+	_, err := c.appendUserEvent(ctx, userID, event, "", nil)
+	return err
+}
+
+// ValidateLogoutCredential checks current authority without deleting it. Global
+// logout must keep this proof available until its durable fact commits, so an
+// append failure can be retried. Invalid credentials return no user ID.
+func (c *ChattoCore) ValidateLogoutCredential(ctx context.Context, token string, presentation AuthTokenPresentation, _ string) (string, bool, error) {
+	credential, err := c.validateRuntimeCredential(ctx, token, presentation, authoritativeCredentialRead)
+	if errors.Is(err, ErrAuthTokenNotFound) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	return credential.UserID, true, nil
+}
+
+// ValidateLogoutRefreshToken checks the signed refresh proof, current authority,
+// expiry, client policy, and strict auth generation without rotating or deleting
+// a valid session. Superseded proofs cannot authorize user-wide revocation.
+func (c *ChattoCore) ValidateLogoutRefreshToken(ctx context.Context, token, _ string) (string, bool, error) {
+	id, generation, resourceBound, ok := c.parseRefreshTokenDetails(token)
+	if !ok {
+		return "", false, nil
+	}
+	session, _, err := c.validateRenewableSession(ctx, id, time.Now())
+	if errors.Is(err, ErrRefreshTokenNotFound) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	valid := generation == session.CurrentGeneration || (generation < session.CurrentGeneration && session.UsedGeneration != nil && *session.UsedGeneration <= generation)
+	if !valid || renewableSessionIsResourceBound(session) != resourceBound {
+		return "", false, nil
+	}
+	return session.UserID, true, nil
 }

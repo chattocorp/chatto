@@ -132,7 +132,9 @@
       "notifications_count": {
         "one": "{count} teatis",
         "other": "{count} teatist"
-      }
+      },
+      "sign_out_all": "Logi kõigist seadmetest välja",
+      "sign_out_all_prompt": "Teid logitakse sellest serverist välja selles seadmes ning kõigis teistes seadmetes ja rakendustes."
     },
     "server_unavailable": {
       "too_old_title": "Serverit tuleb uuendada",

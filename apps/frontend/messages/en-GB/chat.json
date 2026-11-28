@@ -132,7 +132,9 @@
       "notifications_count": {
         "one": "{count} notification",
         "other": "{count} notifications"
-      }
+      },
+      "sign_out_all": "Sign out of all devices",
+      "sign_out_all_prompt": "This device and all other devices and apps will be signed out of this server."
     },
     "server_unavailable": {
       "too_old_title": "Server upgrade required",

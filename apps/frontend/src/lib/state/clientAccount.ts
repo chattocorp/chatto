@@ -25,7 +25,10 @@ export interface ClientAccountNavigation {
 /** Coordinates user commands that cross the device-local catalogue and sessions. */
 class ClientAccountCoordinator {
   /** Clear one session and return to that server's signed-out view. */
-  async signOutCurrentServer(serverId: string): Promise<ClientAccountNavigation | null> {
+  async signOutCurrentServer(
+    serverId: string,
+    options?: { allSessions?: boolean }
+  ): Promise<ClientAccountNavigation | null> {
     const server = serverRegistry.getServer(serverId);
     if (!server) return null;
 
@@ -33,9 +36,10 @@ class ClientAccountCoordinator {
     await unsubscribePushBeforeLeaving(serverId);
     if (origin) beginExplicitSignOutRedirect();
     try {
-      await signOutServer(server, origin);
+      if (options?.allSessions) await signOutServer(server, origin, options);
+      else await signOutServer(server, origin);
     } catch (error) {
-      if (error instanceof ServerLogoutRejectedError) {
+      if (options?.allSessions || error instanceof ServerLogoutRejectedError) {
         if (origin) cancelExplicitSignOutRedirect();
         throw error;
       }

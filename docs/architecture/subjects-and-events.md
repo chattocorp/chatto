@@ -377,6 +377,7 @@ reaction projection and read behavior.
 | `evt.user.{userId}.custom_status_cleared` | `UserCustomStatusClearedEvent` |
 | `evt.user.{userId}.verified_email_added` | `UserVerifiedEmailAddedEvent` |
 | `evt.user.{userId}.primary_email_changed` | `UserPrimaryEmailChangedEvent`; references the selected verified-email event without duplicating user PII |
+| `evt.user.{userId}.sessions_revoked` | `UserSessionsRevokedEvent`: starts a new auth generation; private, skipped by live delivery and replay |
 | `evt.user.{userId}.password_hash_changed` | `UserPasswordHashChangedEvent` |
 | `evt.user.{userId}.oidc_subject_linked` | `UserOIDCSubjectLinkedEvent` (legacy replay) |
 | `evt.user.{userId}.external_identity_linked` | `UserExternalIdentityLinkedEvent` |

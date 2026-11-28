@@ -188,7 +188,7 @@ func TestCurrentAuthGenerationReadsOnlySubjectsOfTheUser(t *testing.T) {
 	var want []string
 	for _, eventType := range []string{
 		"account_created", "password_hash_changed", "external_identity_unlinked", "account_deleted",
-		"account_deactivation_changed", "user_key_shredding_requested", "user_key_shredded",
+		"account_deactivation_changed", "user_key_shredding_requested", "user_key_shredded", "sessions_revoked",
 	} {
 		want = append(want, "evt.user."+userID+"."+eventType)
 	}

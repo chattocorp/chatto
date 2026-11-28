@@ -134,7 +134,9 @@
       "notifications_count": {
         "one": "{count} oznámení",
         "other": "{count} oznámení"
-      }
+      },
+      "sign_out_all": "Odhlásit se ze všech zařízení",
+      "sign_out_all_prompt": "Budete odhlášeni z tohoto serveru na tomto zařízení i na všech ostatních zařízeních a v aplikacích."
     },
     "server_unavailable": {
       "too_old_title": "Je nutná aktualizace serveru",

@@ -5,6 +5,7 @@
 import { batch, signal } from '../reactivity/index.js';
 import {
   getPublicServerInfo,
+  listServerFeatures,
   type PublicAuthProvider,
   type PublicServerInfo
 } from '../api/server.js';
@@ -38,6 +39,12 @@ export function serverDisplayName(
 }
 
 export class ServerInfoState {
+  #capabilityGeneration = 0;
+  readonly #allSessionsSignOut = signal(false);
+  /** True only after this server advertises global session revocation. */
+  get supportsAllSessionsSignOut(): boolean {
+    return this.#allSessionsSignOut.get();
+  }
   #label: string;
   #getPublicServerInfo: (baseUrl: string) => Promise<PublicServerInfo>;
   #initializing: Promise<void> | null = null;
@@ -301,10 +308,22 @@ export class ServerInfoState {
 
   /** Refresh discovery without changing loading; retain the error on failure. */
   async refreshProfile(): Promise<void> {
+    const generation = ++this.#capabilityGeneration;
+    this.#allSessionsSignOut.set(false);
+    // Advisory capability reads must not delay profile discovery or sign-in.
+    const capabilities = listServerFeatures(this.#label).catch(() => []);
     try {
       const info = await this.#getPublicServerInfo(this.#label);
       this.applyDiscovery(info);
+      void capabilities.then((features) => {
+        if (generation === this.#capabilityGeneration && this.error === null) {
+          this.#allSessionsSignOut.set(
+            features.some((feature) => feature.id === 'allSessionsSignOut')
+          );
+        }
+      });
     } catch (err) {
+      this.#allSessionsSignOut.set(false);
       this.error = err;
       console.error(`[server:${this.#label}] failed to load server info`, err);
     }

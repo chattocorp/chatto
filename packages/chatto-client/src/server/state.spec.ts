@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as serverApi from '../api/server.js';
 import type { PublicServerInfo } from '../api/server.js';
 import { ServerRuntimeConfig } from '@chatto/api-types/api/v1/server_state_pb';
 import type { ProjectedServerState } from './projection.js';
@@ -26,10 +27,42 @@ describe('ServerInfoState.init()', () => {
 
   beforeEach(() => {
     consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(serverApi, 'listServerFeatures').mockResolvedValue([]);
   });
 
   afterEach(() => {
     consoleError.mockRestore();
+    vi.restoreAllMocks();
+  });
+
+  it.each(['0.5.0', '0.6.0'])('hides global logout without a capability on %s', async (version) => {
+    const state = new ServerInfoState('https://acme.test', async () =>
+      publicServerInfo({ version })
+    );
+    await state.init();
+    expect(state.supportsAllSessionsSignOut).toBe(false);
+  });
+
+  it('uses the advertised capability, including for the origin server', async () => {
+    vi.mocked(serverApi.listServerFeatures).mockResolvedValue([
+      {
+        id: 'allSessionsSignOut',
+        name: 'Sign out',
+        description: 'All sessions',
+        introducedVersion: '0.7.0-alpha.0'
+      }
+    ]);
+    const state = new ServerInfoState(
+      'https://acme.test',
+      async () => publicServerInfo(),
+      () => null,
+      true
+    );
+    await state.init();
+    await vi.waitFor(() => expect(state.supportsAllSessionsSignOut).toBe(true));
+    vi.mocked(serverApi.listServerFeatures).mockRejectedValue(new Error('offline'));
+    await state.refreshProfile();
+    expect(state.supportsAllSessionsSignOut).toBe(false);
   });
 
   it('populates fields and clears loading on success', async () => {

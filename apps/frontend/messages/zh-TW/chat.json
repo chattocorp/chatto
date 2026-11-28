@@ -131,7 +131,9 @@
       "notifications_count": {
         "one": "{count} 則通知",
         "other": "{count} 則通知"
-      }
+      },
+      "sign_out_all": "登出所有裝置",
+      "sign_out_all_prompt": "你將在此裝置以及所有其他裝置和應用程式上登出此伺服器。"
     },
     "server_unavailable": {
       "too_old_title": "需要升級伺服器",

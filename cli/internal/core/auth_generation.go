@@ -231,6 +231,7 @@ func userAuthGenerationSubjects(userID string) []string {
 		agg.Subject(evtstream.EventUserAccountCreated),
 		agg.Subject(evtstream.EventUserKeyShreddingRequested),
 		agg.Subject(evtstream.EventUserKeyShredded),
+		agg.Subject(evtstream.EventUserSessionsRevoked),
 	}
 }
 

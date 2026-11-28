@@ -72,6 +72,7 @@ func (p *UserAuthProjection) Subjects() []string {
 	return []string{
 		evtstream.UserEventTypeFilter(evtstream.EventUserAccountCreated),
 		evtstream.UserEventTypeFilter(evtstream.EventUserPasswordHashChanged),
+		evtstream.UserEventTypeFilter(evtstream.EventUserSessionsRevoked),
 		evtstream.UserEventTypeFilter(evtstream.EventUserOIDCSubjectLinked),
 		evtstream.UserEventTypeFilter(evtstream.EventUserExternalIdentityLinked),
 		evtstream.UserEventTypeFilter(evtstream.EventUserExternalIdentityUnlinked),
@@ -129,6 +130,13 @@ func (p *UserAuthProjection) Apply(event *evtv1.Event, seq uint64) error {
 		p.applyBotIncomingWebhookRotated(e.BotIncomingWebhookRotated)
 	case *evtv1.Event_BotIncomingWebhookRevoked:
 		p.applyBotIncomingWebhookRevoked(e.BotIncomingWebhookRevoked)
+	case *evtv1.Event_UserSessionsRevoked:
+		if id := e.UserSessionsRevoked.GetUserId(); id != "" {
+			u := p.ensureUserLocked(id)
+			if !u.deleted {
+				u.authGeneration = seq
+			}
+		}
 	case *evtv1.Event_UserPasswordHashChanged:
 		p.applyPasswordHashChanged(e.UserPasswordHashChanged, seq)
 	case *evtv1.Event_UserOidcSubjectLinked:

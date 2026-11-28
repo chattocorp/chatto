@@ -1562,3 +1562,64 @@ func TestRealtimeCredentialRevalidationIsStrictInsideWindow(t *testing.T) {
 		})
 	}
 }
+
+func TestLogoutSessionScope(t *testing.T) {
+	for _, mode := range []string{"plain", "all", "refresh_all", "invalid", "revoked"} {
+		t.Run(mode, func(t *testing.T) {
+			env := setupWebSocketTestServer(t)
+			user, err := env.core.CreateUser(env.ctx, core.SystemActorID, "logout-scope", "Logout Scope", "password123")
+			require.NoError(t, err)
+			first, err := env.core.CreateAuthToken(env.ctx, user.Id)
+			require.NoError(t, err)
+			second, err := env.core.CreateAuthToken(env.ctx, user.Id)
+			require.NoError(t, err)
+			conn := env.dialRealtime(t)
+			subscribeRealtime(t, conn, second, realtimev1.RealtimeInitialState_REALTIME_INITIAL_STATE_LIVE_ONLY, "")
+			readRealtimeCaughtUp(t, conn)
+			body := "{}"
+			if mode != "plain" {
+				body = `{"allSessions":true}`
+			}
+			if mode == "refresh_all" {
+				credentials, err := env.core.CreateBearerSessionWithSource(env.ctx, user.Id, "password_login")
+				require.NoError(t, err)
+				body = fmt.Sprintf(`{"allSessions":true,"refreshToken":%q}`, credentials.RefreshToken)
+				first = ""
+			}
+			if mode == "invalid" {
+				first = "invalid"
+			}
+			if mode == "revoked" {
+				_, _, err = env.core.RevokePresentedRuntimeCredentialWithReason(env.ctx, first, core.AuthTokenPresentationBearer, "logout")
+				require.NoError(t, err)
+			}
+			req, err := http.NewRequest(http.MethodPost, env.server.URL+"/auth/logout", strings.NewReader(body))
+			require.NoError(t, err)
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Authorization", "Bearer "+first)
+			resp, err := http.DefaultClient.Do(req)
+			require.NoError(t, err)
+			resp.Body.Close()
+			require.Equal(t, http.StatusOK, resp.StatusCode)
+			_, err = env.core.ValidateAuthToken(core.WithStrictAuthGenerationCheck(env.ctx), second)
+			if mode == "all" || mode == "refresh_all" {
+				require.ErrorIs(t, err, core.ErrAuthTokenNotFound)
+			} else {
+				require.NoError(t, err)
+				// An ordered user-scoped termination is the sentinel. If plain logout
+				// emitted one, its earlier reason is observed instead. No sleeps needed.
+				require.NoError(t, env.core.PublishSessionTerminated(env.ctx, user.Id, "test_sentinel"))
+			}
+			frame, ok := readRealtimeServerFrame(t, conn, 5*time.Second)
+			require.True(t, ok)
+			require.NotNil(t, frame.GetClose())
+			require.Equal(t, realtimev1.RealtimeCloseCode_REALTIME_CLOSE_CODE_SESSION_TERMINATED, frame.GetClose().GetCode())
+			// The close payload carries the termination reason in its message.
+			want := "test_sentinel"
+			if mode == "all" || mode == "refresh_all" {
+				want = "logout_all"
+			}
+			require.Equal(t, "session terminated: "+want, frame.GetClose().GetMessage())
+		})
+	}
+}

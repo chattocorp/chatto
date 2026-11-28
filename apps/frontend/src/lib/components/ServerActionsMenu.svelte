@@ -17,7 +17,11 @@ gutter-only actions, such as reordering, in `ordering`.
   import { markNavigationServerAsRead } from '$lib/navigation/readActions';
   import { beginOriginReauthentication } from '$lib/auth/reauth';
   import { isRemoteSignInPending, startRemoteSignIn } from '$lib/auth/remoteSignIn.svelte';
-  import { isSigningOut, signOutOfServer } from '$lib/auth/serverSignOut.svelte';
+  import {
+    isSigningOut,
+    signOutOfServer,
+    confirmSignOutAllSessions
+  } from '$lib/auth/serverSignOut.svelte';
   import { serverUi } from '$lib/state/server/serverUi';
   import type { ServerStatus } from '$lib/state/server/serverStatus.svelte';
   import { ContextMenu, MenuItem, MenuSection } from '$lib/ui';
@@ -203,6 +207,20 @@ gutter-only actions, such as reordering, in `ordering`.
         >
           {m('chat.server_gutter.sign_out')}
         </MenuItem>
+        {#if stores.serverInfo.supportsAllSessionsSignOut}
+          <MenuItem
+            icon="icon-[uil--sign-out-alt]"
+            mirrorIconInRtl
+            onclick={() => {
+              onclose();
+              confirmSignOutAllSessions(serverId);
+            }}
+            disabled={isSigningOut(serverId)}
+            dataTestid="server-sign-out-all"
+          >
+            {m('chat.server_gutter.sign_out_all')}
+          </MenuItem>
+        {/if}
       {/if}
       {#if !status.isOrigin}
         <MenuItem icon="icon-[uil--minus-circle]" tone="danger" onclick={handleRemoveServer}>

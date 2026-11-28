@@ -132,7 +132,9 @@
       "notifications_count": {
         "one": "{count} notificação",
         "other": "{count} notificações"
-      }
+      },
+      "sign_out_all": "Sair de todos os dispositivos",
+      "sign_out_all_prompt": "Você sairá deste servidor neste dispositivo e em todos os outros dispositivos e aplicativos."
     },
     "server_unavailable": {
       "too_old_title": "Atualização do servidor necessária",

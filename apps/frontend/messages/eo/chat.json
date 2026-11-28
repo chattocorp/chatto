@@ -132,7 +132,9 @@
       "notifications_count": {
         "one": "{count} sciigo",
         "other": "{count} sciigoj"
-      }
+      },
+      "sign_out_all": "Elsaluti el ĉiuj aparatoj",
+      "sign_out_all_prompt": "Vi elsalutos el ĉi tiu servilo en ĉi tiu aparato kaj ĉiuj aliaj aparatoj kaj aplikaĵoj."
     },
     "server_unavailable": {
       "too_old_title": "Necesas ĝisdatigi la servilon",

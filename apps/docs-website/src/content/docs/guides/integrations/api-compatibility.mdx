@@ -86,6 +86,33 @@ The 0.5 bundled web client does not connect to remote 0.4 servers. Select
 **Compatibility** section shows known feature limitations and the required
 server versions. Follow its upgrade recommendation if one appears.
 
+## Sign-out scope
+
+Normal sign-out now revokes only the presented session. It does not send a
+user-wide realtime termination signal. Close the client's socket and clear its
+local authentication after sign-out. Other sessions of the user stay valid.
+
+For an explicit global sign-out, send `allSessions: true` in the JSON body of
+`POST /auth/logout` or the same-origin, CSRF-protected
+`POST /auth/browser/logout`. Keep `refreshToken` when using a renewable bearer
+session. A valid presented credential is sufficient; fresh authentication and
+privileged mode are not required. This ends the user's sessions and OAuth app
+authorizations on that server. Bot API keys are unchanged.
+
+Offer global sign-out only when the unfiltered
+`ServerDiscoveryService.ListFeatures` catalog contains `allSessionsSignOut`.
+Older servers ignore the new JSON field. A missing catalog or entry means the
+client must hide the action. Existing plain sign-out calls need no wire change.
+
+The existing validation delays still apply. After ordinary logout, an HTTP
+read from a lagging runtime-state replica can accept the deleted credential
+until that replica catches up. Global revocation has the same maximum
+60-second auth generation check window as a password change on updated
+replicas. Remaining receive-only realtime sockets end within the credential
+check interval of one minute. The global action also sends an immediate,
+best-effort termination signal. Older replicas do not enforce the new global
+revocation fact until upgraded.
+
 ## Before upgrading
 
 <Steps>

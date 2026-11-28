@@ -135,7 +135,9 @@
         "zero": "{count} paziņojumu",
         "one": "{count} paziņojums",
         "other": "{count} paziņojumi"
-      }
+      },
+      "sign_out_all": "Izrakstīties visās ierīcēs",
+      "sign_out_all_prompt": "Jūs tiksiet izrakstīts no šī servera šajā ierīcē un visās pārējās ierīcēs un lietotnēs."
     },
     "server_unavailable": {
       "too_old_title": "Nepieciešams servera jauninājums",

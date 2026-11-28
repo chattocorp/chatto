@@ -146,6 +146,7 @@ func isUserAuthEvent(event *evtv1.Event) bool {
 		*evtv1.Event_BotApiKeyRevoked,
 		*evtv1.Event_BotOwnerReassigned,
 		*evtv1.Event_UserPasswordHashChanged,
+		*evtv1.Event_UserSessionsRevoked,
 		*evtv1.Event_UserOidcSubjectLinked,
 		*evtv1.Event_UserExternalIdentityLinked,
 		*evtv1.Event_UserExternalIdentityUnlinked,

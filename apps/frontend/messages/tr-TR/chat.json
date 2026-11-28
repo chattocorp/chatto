@@ -132,7 +132,9 @@
       "notifications_count": {
         "one": "{count} bildirim",
         "other": "{count} bildirim"
-      }
+      },
+      "sign_out_all": "Tüm cihazlardan çıkış yap",
+      "sign_out_all_prompt": "Bu cihazda ve diğer tüm cihaz ve uygulamalarda bu sunucudan çıkış yapacaksınız."
     },
     "server_unavailable": {
       "too_old_title": "Sunucu yükseltmesi gerekli",

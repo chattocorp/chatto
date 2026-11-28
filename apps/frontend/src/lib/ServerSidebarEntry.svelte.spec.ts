@@ -81,6 +81,7 @@ const { mocks } = vi.hoisted(() => {
         },
         pendingHighlights: { set: vi.fn() },
         serverInfo: {
+          supportsAllSessionsSignOut: false,
           get blockingCompatibilityProblem() {
             return this.compatibility.status === 'unsupported' ? 'server-too-old' : null;
           },
@@ -587,6 +588,26 @@ describe('ServerSidebarEntry', () => {
       )
     ).toBe(false);
     expect(mocks.pushState).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])('gates global sign-out on advertised support (%s)', async (supported) => {
+    mocks.store.serverInfo.supportsAllSessionsSignOut = supported;
+    const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+    q(container, '[data-testid="server-icon"]')?.dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    );
+    await vi.waitFor(() =>
+      expect(q(document.body, '[data-testid="server-sign-out"]')).not.toBeNull()
+    );
+    const action = q(document.body, '[data-testid="server-sign-out-all"]');
+    expect(action !== null).toBe(supported);
+    if (supported) {
+      action?.click();
+      expect(mocks.pushState).toHaveBeenCalledWith('', {
+        modal: { type: 'signOutAllSessions', serverId: 'remote' }
+      });
+    }
+    mocks.store.serverInfo.supportsAllSessionsSignOut = false;
   });
 
   it('signs out the active remote server and returns to its signed-out view', async () => {
