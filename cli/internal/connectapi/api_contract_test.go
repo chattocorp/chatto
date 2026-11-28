@@ -7,13 +7,11 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"sort"
 	"strings"
 	"testing"
 
 	"connectrpc.com/authn"
 	"connectrpc.com/connect"
-	"connectrpc.com/grpcreflect"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
 
@@ -26,62 +24,6 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/auth/v1/authv1connect"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/discovery/v1/discoveryv1connect"
 )
-
-func TestAPIHandlers(t *testing.T) {
-	api := New(nil, config.ChattoConfig{}, "test")
-	handlers := api.Handlers()
-
-	paths := make([]string, 0, len(handlers))
-	for _, handler := range handlers {
-		if handler.Handler == nil {
-			t.Fatalf("handler for %q is nil", handler.ServicePath)
-		}
-		paths = append(paths, handler.ServicePath)
-	}
-	sort.Strings(paths)
-
-	want := []string{
-		"/" + apiv1connect.MyAccountServiceName + "/",
-		"/" + apiv1connect.AssetServiceName + "/",
-		"/" + apiv1connect.AssetUploadServiceName + "/",
-		"/" + apiv1connect.BotServiceName + "/",
-		"/" + adminv1connect.AdminServerServiceName + "/",
-		"/" + authv1connect.ExternalIdentityAuthServiceName + "/",
-		"/" + authv1connect.ServerSetupServiceName + "/",
-		"/" + authv1connect.PushSubscriptionCleanupServiceName + "/",
-		"/" + adminv1connect.AdminDiagnosticsServiceName + "/",
-		"/" + adminv1connect.AdminJobServiceName + "/",
-		"/" + adminv1connect.AdminEventLogServiceName + "/",
-		"/" + adminv1connect.AdminInvitationCodeServiceName + "/",
-		"/" + adminv1connect.AdminOAuthClientServiceName + "/",
-		"/" + adminv1connect.AdminRoomLayoutServiceName + "/",
-		"/" + adminv1connect.AdminUserServiceName + "/",
-		"/" + grpcreflect.ReflectV1AlphaServiceName + "/",
-		"/" + grpcreflect.ReflectV1ServiceName + "/",
-		"/" + apiv1connect.MessageServiceName + "/",
-		"/" + apiv1connect.MessageSearchServiceName + "/",
-		"/" + apiv1connect.NotificationServiceName + "/",
-		"/" + apiv1connect.NotificationPolicyServiceName + "/",
-		"/" + adminv1connect.AdminPermissionServiceName + "/",
-		"/" + apiv1connect.PermissionServiceName + "/",
-		"/" + apiv1connect.PushNotificationServiceName + "/",
-		"/" + adminv1connect.AdminRoleServiceName + "/",
-		"/" + apiv1connect.RoleServiceName + "/",
-		"/" + apiv1connect.RoomDirectoryServiceName + "/",
-		"/" + apiv1connect.RoomServiceName + "/",
-		"/" + apiv1connect.RoomInvitationServiceName + "/",
-		"/" + discoveryv1connect.ServerDiscoveryServiceName + "/",
-		"/" + apiv1connect.ServerServiceName + "/",
-		"/" + apiv1connect.ThreadServiceName + "/",
-		"/" + apiv1connect.UserServiceName + "/",
-		"/" + apiv1connect.ViewerServiceName + "/",
-		"/" + apiv1connect.VoiceCallServiceName + "/",
-	}
-	sort.Strings(want)
-	if strings.Join(paths, ",") != strings.Join(want, ",") {
-		t.Fatalf("handler paths = %v, want %v", paths, want)
-	}
-}
 
 func TestNotificationServiceDoesNotMountPolicyMethods(t *testing.T) {
 	api := New(nil, config.ChattoConfig{}, "test")
@@ -99,63 +41,6 @@ func TestNotificationServiceDoesNotMountPolicyMethods(t *testing.T) {
 				t.Fatalf("retired policy route returned %d, want 404", response.Code)
 			}
 		})
-	}
-}
-
-func TestAPIHandlerAuthPolicies(t *testing.T) {
-	api := New(nil, config.ChattoConfig{}, "test")
-	got := make(map[string]AuthPolicy)
-	for _, handler := range api.Handlers() {
-		if _, exists := got[handler.ServicePath]; exists {
-			t.Fatalf("duplicate handler path %q", handler.ServicePath)
-		}
-		got[handler.ServicePath] = handler.AuthPolicy
-	}
-
-	want := map[string]AuthPolicy{
-		"/" + authv1connect.ServerSetupServiceName + "/":             AuthPolicyPublic,
-		"/" + apiv1connect.MyAccountServiceName + "/":                AuthPolicyAuthenticatedUser,
-		"/" + apiv1connect.AssetServiceName + "/":                    AuthPolicyAuthenticatedUser,
-		"/" + apiv1connect.AssetUploadServiceName + "/":              AuthPolicyAuthenticatedUser,
-		"/" + apiv1connect.BotServiceName + "/":                      AuthPolicyAuthenticatedUser,
-		"/" + adminv1connect.AdminServerServiceName + "/":            AuthPolicyAuthenticatedUser,
-		"/" + authv1connect.ExternalIdentityAuthServiceName + "/":    AuthPolicyPublic,
-		"/" + authv1connect.PushSubscriptionCleanupServiceName + "/": AuthPolicyPublic,
-		"/" + adminv1connect.AdminJobServiceName + "/":                   AuthPolicyAuthenticatedUser,
-		"/" + adminv1connect.AdminDiagnosticsServiceName + "/":       AuthPolicyAuthenticatedUser,
-		"/" + adminv1connect.AdminEventLogServiceName + "/":          AuthPolicyAuthenticatedUser,
-		"/" + adminv1connect.AdminInvitationCodeServiceName + "/":    AuthPolicyAuthenticatedUser,
-		"/" + adminv1connect.AdminOAuthClientServiceName + "/":       AuthPolicyAuthenticatedUser,
-		"/" + adminv1connect.AdminRoomLayoutServiceName + "/":        AuthPolicyAuthenticatedUser,
-		"/" + adminv1connect.AdminUserServiceName + "/":              AuthPolicyAuthenticatedUser,
-		"/" + grpcreflect.ReflectV1AlphaServiceName + "/":            AuthPolicyPublic,
-		"/" + grpcreflect.ReflectV1ServiceName + "/":                 AuthPolicyPublic,
-		"/" + apiv1connect.MessageServiceName + "/":                  AuthPolicyAuthenticatedUser,
-		"/" + apiv1connect.MessageSearchServiceName + "/":            AuthPolicyAuthenticatedUser,
-		"/" + apiv1connect.NotificationServiceName + "/":             AuthPolicyAuthenticatedUser,
-		"/" + apiv1connect.NotificationPolicyServiceName + "/":       AuthPolicyAuthenticatedUser,
-		"/" + adminv1connect.AdminPermissionServiceName + "/":        AuthPolicyAuthenticatedUser,
-		"/" + apiv1connect.PermissionServiceName + "/":               AuthPolicyAuthenticatedUser,
-		"/" + apiv1connect.PushNotificationServiceName + "/":         AuthPolicyAuthenticatedUser,
-		"/" + adminv1connect.AdminRoleServiceName + "/":              AuthPolicyAuthenticatedUser,
-		"/" + apiv1connect.RoleServiceName + "/":                     AuthPolicyAuthenticatedUser,
-		"/" + apiv1connect.RoomDirectoryServiceName + "/":            AuthPolicyAuthenticatedUser,
-		"/" + apiv1connect.RoomInvitationServiceName + "/":           AuthPolicyAuthenticatedUser,
-		"/" + apiv1connect.RoomServiceName + "/":                     AuthPolicyAuthenticatedUser,
-		"/" + discoveryv1connect.ServerDiscoveryServiceName + "/":    AuthPolicyPublic,
-		"/" + apiv1connect.ServerServiceName + "/":                   AuthPolicyAuthenticatedUser,
-		"/" + apiv1connect.ThreadServiceName + "/":                   AuthPolicyAuthenticatedUser,
-		"/" + apiv1connect.UserServiceName + "/":                     AuthPolicyAuthenticatedUser,
-		"/" + apiv1connect.ViewerServiceName + "/":                   AuthPolicyAuthenticatedUser,
-		"/" + apiv1connect.VoiceCallServiceName + "/":                AuthPolicyAuthenticatedUser,
-	}
-	if len(got) != len(want) {
-		t.Fatalf("auth policy count = %d, want %d (%v)", len(got), len(want), got)
-	}
-	for servicePath, wantPolicy := range want {
-		if gotPolicy := got[servicePath]; gotPolicy != wantPolicy {
-			t.Fatalf("auth policy for %s = %q, want %q", servicePath, gotPolicy, wantPolicy)
-		}
 	}
 }
 

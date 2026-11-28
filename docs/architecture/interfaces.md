@@ -20,25 +20,52 @@ The public listener mounts every handler that `connectapi.API.Handlers()` in
   before protobuf decoding and validation. Method authorization stays in the
   core operation models.
 
-Services:
+Services, each with its policy:
 
-- `chatto.auth.v1` (public): `ServerSetupService`,
-  `ExternalIdentityAuthService`, `PushSubscriptionCleanupService`.
-- `chatto.discovery.v1` (public): `ServerDiscoveryService`.
-- `chatto.api.v1` (authenticated user): `AssetService`, `AssetUploadService`,
-  `BotService`, `MessageSearchService`, `MessageService`, `MyAccountService`,
-  `NotificationPolicyService`, `NotificationService`, `PermissionService`,
-  `PushNotificationService`, `RoleService`, `RoomDirectoryService`,
-  `RoomInvitationService`, `RoomService`, `ServerService`, `ThreadService`,
-  `UserService`, `ViewerService`, `VoiceCallService`.
-- `chatto.admin.v1` (authenticated user; methods check administrative
-  permissions): `AdminDiagnosticsService`, `AdminEventLogService`,
-  `AdminInvitationCodeService`, `AdminJobService`, `AdminOAuthClientService`,
-  `AdminPermissionService`, `AdminRoleService`, `AdminRoomLayoutService`,
-  `AdminServerService`, `AdminUserService`.
-- `grpc.reflection.v1` and `grpc.reflection.v1alpha` (public): descriptors of
-  the services in `publicReflectionServiceNames`
-  ([`reflection.go`](../../cli/internal/connectapi/reflection.go)).
+<!-- inventory:connectrpc-services -->
+
+- `chatto.auth.v1.ExternalIdentityAuthService`: `public`
+- `chatto.auth.v1.PushSubscriptionCleanupService`: `public`
+- `chatto.auth.v1.ServerSetupService`: `public`
+- `chatto.discovery.v1.ServerDiscoveryService`: `public`
+- `grpc.reflection.v1.ServerReflection`: `public`
+- `grpc.reflection.v1alpha.ServerReflection`: `public`
+- `chatto.api.v1.AssetService`: `authenticated_user`
+- `chatto.api.v1.AssetUploadService`: `authenticated_user`
+- `chatto.api.v1.BotService`: `authenticated_user`
+- `chatto.api.v1.MessageSearchService`: `authenticated_user`
+- `chatto.api.v1.MessageService`: `authenticated_user`
+- `chatto.api.v1.MyAccountService`: `authenticated_user`
+- `chatto.api.v1.NotificationPolicyService`: `authenticated_user`
+- `chatto.api.v1.NotificationService`: `authenticated_user`
+- `chatto.api.v1.PermissionService`: `authenticated_user`
+- `chatto.api.v1.PushNotificationService`: `authenticated_user`
+- `chatto.api.v1.RoleService`: `authenticated_user`
+- `chatto.api.v1.RoomDirectoryService`: `authenticated_user`
+- `chatto.api.v1.RoomInvitationService`: `authenticated_user`
+- `chatto.api.v1.RoomService`: `authenticated_user`
+- `chatto.api.v1.ServerService`: `authenticated_user`
+- `chatto.api.v1.ThreadService`: `authenticated_user`
+- `chatto.api.v1.UserService`: `authenticated_user`
+- `chatto.api.v1.ViewerService`: `authenticated_user`
+- `chatto.api.v1.VoiceCallService`: `authenticated_user`
+- `chatto.admin.v1.AdminDiagnosticsService`: `authenticated_user`
+- `chatto.admin.v1.AdminEventLogService`: `authenticated_user`
+- `chatto.admin.v1.AdminInvitationCodeService`: `authenticated_user`
+- `chatto.admin.v1.AdminJobService`: `authenticated_user`
+- `chatto.admin.v1.AdminOAuthClientService`: `authenticated_user`
+- `chatto.admin.v1.AdminPermissionService`: `authenticated_user`
+- `chatto.admin.v1.AdminRoleService`: `authenticated_user`
+- `chatto.admin.v1.AdminRoomLayoutService`: `authenticated_user`
+- `chatto.admin.v1.AdminServerService`: `authenticated_user`
+- `chatto.admin.v1.AdminUserService`: `authenticated_user`
+
+<!-- /inventory:connectrpc-services -->
+
+The methods of the `chatto.admin.v1` services check administrative permissions.
+The reflection services publish the descriptors of the services in
+`publicReflectionServiceNames`
+([`reflection.go`](../../cli/internal/connectapi/reflection.go)).
 
 ## Operator services
 
@@ -46,12 +73,20 @@ Services:
 The server mounts them only on the configured Unix socket, never on the public
 listener:
 
-- `OperatorUserService`: accounts and external identities.
-- `OperatorRoomService`: channel lookup, creation, and membership add.
-- `OperatorAssetService`: attachment upload for a mapped author.
-- `OperatorMessageService`: historical messages, threads, and reactions.
-- `OperatorSeedService`: synthetic data; compiled only with the `bootstrap` or
-  `test_endpoints` build tag.
+<!-- inventory:operator-services -->
+
+- `chatto.operator.v1.OperatorUserService`: accounts and external identities.
+- `chatto.operator.v1.OperatorRoomService`: channel lookup, creation, and
+  membership add.
+- `chatto.operator.v1.OperatorAssetService`: attachment upload for a mapped
+  author.
+- `chatto.operator.v1.OperatorMessageService`: historical messages, threads,
+  and reactions.
+
+<!-- /inventory:operator-services -->
+
+`chatto.operator.v1.OperatorSeedService` creates synthetic data. It is compiled
+only with the `bootstrap` or `test_endpoints` build tag.
 
 ## HTTP routes
 

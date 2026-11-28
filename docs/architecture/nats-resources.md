@@ -24,6 +24,8 @@ Key and subject shapes are in the [runtime state](runtime-state.md) and
 
 Format: name, kind, storage, backup policy, then contents.
 
+<!-- inventory:current-resources -->
+
 - `EVT`: stream, file, included. Durable `chatto.core.evt.v1.Event` facts on
   `evt.>`; republishes to `live.evt.>`.
 - `NOTIFICATIONS`: stream, file, included. `chatto.core.notification.v1`
@@ -44,12 +46,23 @@ Format: name, kind, storage, backup policy, then contents.
   projection snapshots; TTL `core.projection_snapshot_retention` (default seven
   days).
 
+<!-- /inventory:current-resources -->
+
 NATS Core subjects without storage: `live.sync.>` (pubsub) and `live.evt.>`
 (EVT republish).
 
-Legacy resources (not provisioned, always skipped by backups):
-`NEIGHBORHOOD_IMAGES`, `USER_PRESENCE`, `CALL_STATE`, `LINK_PREVIEW_CACHE`,
-`AUTH_TOKENS`.
+Legacy resources. Current binaries do not provision them, and backups always
+skip them:
+
+<!-- inventory:legacy-resources -->
+
+- `NEIGHBORHOOD_IMAGES`
+- `USER_PRESENCE`
+- `CALL_STATE`
+- `LINK_PREVIEW_CACHE`
+- `AUTH_TOKENS`
+
+<!-- /inventory:legacy-resources -->
 
 ## Stream identities
 
@@ -72,6 +85,8 @@ notification consumers write notification output. Format: consumer, filter,
 deliver policy.
 
 On `EVT`:
+
+<!-- inventory:durable-consumers-evt -->
 
 - `chatto-asset-processing-v1`: `evt.asset.*.asset_processing_started` and
   `evt.room.*.asset_processing_started`; all.
@@ -98,9 +113,15 @@ On `EVT`:
 - `chatto-configured-did-owners-v1`: `evt.user.*.external_identity_linked`;
   new.
 
+<!-- /inventory:durable-consumers-evt -->
+
 On `NOTIFICATIONS`:
 
+<!-- inventory:durable-consumers-notifications -->
+
 - `chatto-notification-alert-delivery-v1`: `notifications.signalled`; all.
+
+<!-- /inventory:durable-consumers-notifications -->
 
 Retired durable consumers: none.
 
@@ -112,6 +133,8 @@ with `_` replaced by `-` (`JobsConsumerName`). The filter is
 (`JobsConsumerConfig`): explicit acknowledgement, unlimited deliveries, no
 pending limit, and an acknowledgement wait of two minutes (one minute for
 `notification_alert`). Worker diagnostics name each consumer `{type}_jobs`.
+
+<!-- inventory:job-consumers -->
 
 | Job type                     | Consumer                                    | Runs on                                       |
 | ---------------------------- | ------------------------------------------- | --------------------------------------------- |
@@ -127,3 +150,5 @@ pending limit, and an acknowledgement wait of two minutes (one minute for
 | `runtime_credential_cleanup` | `chatto-jobs-runtime-credential-cleanup-v1` | Server replicas                               |
 | `push_subscription_cleanup`  | `chatto-jobs-push-subscription-cleanup-v1`  | Server replicas                               |
 | `user_key_shredding`         | `chatto-jobs-user-key-shredding-v1`         | Server replicas                               |
+
+<!-- /inventory:job-consumers -->

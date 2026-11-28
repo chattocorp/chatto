@@ -98,6 +98,8 @@ jobs:
               - 'pkg/**'
               - 'proto/**'
               - 'docker/**'
+              # The server tests check the inventory lists against the code.
+              - 'docs/architecture/**'
               # The server tests build the frontend and test its build tooling.
               - 'apps/frontend/{package.json,vite.config.*,svelte.config.*,tsconfig.json}'
               - 'apps/frontend/scripts/**'

@@ -210,7 +210,9 @@ Never leave a dev stack running in a detached or yielded terminal session.
   clause. Do not add prose to the inventory. Put behavior in an FDR, a
   decision in an ADR, and an invariant in a comment on the code that keeps
   it. The inventory records the server only. Do not add client runtimes,
-  browser behavior, or development tools to it.
+  browser behavior, or development tools to it. Go tests with names that
+  start with `TestInventory` check the marked lists of the inventory against
+  the code. When one fails, correct the list.
 - Update `docs/GLOSSARY.md` when introducing, renaming, or clarifying canonical
   vocabulary.
 - The public docs website serves self-hosted server operators first. Update

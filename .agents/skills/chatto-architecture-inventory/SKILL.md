@@ -51,6 +51,13 @@ Paths below are relative to the repository root.
 - Keep retired resources out of the current resource inventory.
 - Update the index when categories change. Keep `docs/ARCHITECTURE.md` as a
   short link to the inventory.
+- A list between `<!-- inventory:NAME -->` markers is checked against the
+  code by a `TestInventory…` Go test. The index lists the checked lists. After
+  you change a checked list or its code source, run the test of the package
+  that owns the source, for example
+  `mise x -- go test ./internal/evtstream -run TestInventory -timeout 60s`
+  from `cli/`. To check a new list, add markers and a test that calls
+  `inventorydoc.Check`.
 - Verify changed claims against code and check source and document links.
 - Report the categories checked and any unresolved findings. Do not describe
   a partial check as a complete audit.

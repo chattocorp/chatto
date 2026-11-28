@@ -43,7 +43,10 @@ authorization, live events, backup and restore, and backend tests.
   cache-state, projection-snapshot, and transient live contracts.
 - `proto/chatto/api/v1` holds public ConnectRPC API protobufs.
 - The relevant `docs/architecture/` inventories, FDRs, and ADRs should move
-  with architectural changes.
+  with architectural changes. The `TestInventory…` tests check the marked
+  lists of the inventory against the code, for example the EVT events, the
+  mounted services, and the durable consumers. When one fails, correct the
+  list in `docs/architecture/`.
 - Use the `chatto-jobs-implementation` skill before you add, change, or
   remove a background job type.
 - Translate server texts with `internal/i18n` (ADR-129). Put the catalogs in

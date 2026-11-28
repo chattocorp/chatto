@@ -89,6 +89,11 @@ test('Go changes skip the workspace and desktop jobs', () => {
   assert.deepEqual(selected(['authling/internal/server.go']), ['authling', 'chatto', 'go']);
 });
 
+test('inventory changes select the Go jobs, other records do not', () => {
+  assert.deepEqual(selected(['docs/architecture/interfaces.md']), ['chatto', 'go']);
+  assert.deepEqual(selected(['docs/fdr/FDR-001.md']), []);
+});
+
 /**
  * Evaluates the publishing condition's JavaScript-compatible expression subset.
  * Model the implicit success() guard too: without a status function, GitHub

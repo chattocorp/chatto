@@ -105,6 +105,31 @@ and [`my_events_hub.go`](../../cli/internal/core/my_events_hub.go).
 - [Interfaces](interfaces.md): mounted services, HTTP routes, and access
   rules.
 
+## Checked lists
+
+A list between `<!-- inventory:NAME -->` and `<!-- /inventory:NAME -->` markers
+is checked against the code. A Go test with a name that starts with
+`TestInventory` gives the items that the code defines. The test fails when the
+list does not have an entry for an item, has an entry that the code does not
+define, or has an entry without a fact that the code defines, such as a payload
+type. The first code span of an entry is its key. A checked list can contain
+entries and headings only.
+
+When such a test fails, correct the list. Do not change the test to make an
+incorrect list pass.
+
+- [Interfaces](interfaces.md): the ConnectRPC services with their
+  authentication policy, and the operator services. An entry of a ConnectRPC
+  service must be exactly the service and its policy, with no other text.
+- [Subjects and events](subjects-and-events.md): the EVT events with their
+  payload types, and the notification subjects.
+- [NATS resources](nats-resources.md): the current resources with their kind
+  and backup policy, the legacy resources, the durable consumers, and the job
+  consumers.
+
+The other lists are not checked yet. The helper is
+[`inventorydoc`](../../cli/internal/testutil/inventorydoc/inventorydoc.go).
+
 ## Inventory rules
 
 - An entry is one row or one line: the name, a source link, and a short

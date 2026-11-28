@@ -814,6 +814,8 @@ sources = [
     "../pkg/*/go.sum",
     "../mise.toml",
     "../tools/dev-seed-smoke.mjs",
+    # The inventory tests read these files.
+    "../docs/architecture/*.md",
 ]
 
 [tasks.test-cli-stability]

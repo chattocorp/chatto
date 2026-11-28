@@ -57,10 +57,12 @@ type has an `evt.{aggregateType}.>` filter.
 
 ## Durable EVT event inventory
 
-One line for each `evtv1.Event` oneof variant that has a subject token (150).
-The token comes from `evtstream.EventTypeOf`. The variant
+One line for each `evtv1.Event` oneof variant that has a subject token. The
+token comes from `evtstream.EventTypeOf`. The variant
 `ServerMemberDeletedEvent server_member_deleted = 320` has no token.
 `AssetProjection` also reads beta-era `evt.room.{roomId}.asset_*` facts.
+
+<!-- inventory:evt-events -->
 
 ### `room`
 
@@ -254,14 +256,20 @@ The token comes from `evtstream.EventTypeOf`. The variant
 
 - `evt.operator_operation.{uuid}.operator_operation_completed`: `OperatorOperationCompletedEvent`
 
+<!-- /inventory:evt-events -->
+
 ## Notification subjects
 
-`NOTIFICATIONS` stores these four fixed subjects (`notificationstream.Subjects`):
+`NOTIFICATIONS` stores these fixed subjects (`notificationstream.Subjects`):
+
+<!-- inventory:notification-subjects -->
 
 - `notifications.signalled`
 - `notifications.read`
 - `notifications.removed`
 - `notifications.alert_resolved`
+
+<!-- /inventory:notification-subjects -->
 
 ## Pubsub subjects
 
@@ -299,9 +307,5 @@ Subject: `jobs.{type}.{jobId}.{fact}` in `JOBS`.
 
 - Facts: `queued`, `started`, `attempt_failed`, `succeeded`, `failed`,
   `retried`, `deleted` ([`pkg/jobs/queue.go`](../../pkg/jobs/queue.go)).
-- Job types (`jobTypes` in [`jobs.go`](../../cli/internal/core/jobs.go)):
-  `email`, `webhook`, `media`, `notification_alert`, `neighborhood_refresh`,
-  `asset_cleanup`, `branding_cleanup`, `message_body_erasure`,
-  `call_key_cleanup`, `push_subscription_cleanup`,
-  `runtime_credential_cleanup`, `user_key_shredding`.
+- Job types: see [job consumers](nats-resources.md#job-consumers).
 - The `webhook` job payload is `chatto.core.job.v1.WebhookJob`.
