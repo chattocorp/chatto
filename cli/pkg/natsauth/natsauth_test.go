@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/chattocorp/chatto/cli/pkg/natsauth"
+	"github.com/nats-io/nkeys"
 )
 
 func TestConnectOptions(t *testing.T) {
@@ -115,14 +116,18 @@ func TestConnectOptions(t *testing.T) {
 	})
 
 	t.Run("nkey method with valid seed", func(t *testing.T) {
-		seed, _, err := natsauth.GenerateUserNKey()
+		pair, err := nkeys.CreateUser()
 		if err != nil {
 			t.Fatalf("failed to generate nkey: %v", err)
+		}
+		seed, err := pair.Seed()
+		if err != nil {
+			t.Fatalf("failed to read nkey seed: %v", err)
 		}
 
 		opts, err := natsauth.ConnectOptions(natsauth.Config{
 			AuthMethod: natsauth.AuthNKey,
-			NKeySeed:   seed,
+			NKeySeed:   string(seed),
 		})
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -209,82 +214,4 @@ func makeCAPEM(t *testing.T) string {
 		t.Fatalf("create certificate: %v", err)
 	}
 	return string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))
-}
-
-func TestGenerateUserNKey(t *testing.T) {
-	seed, pubKey, err := natsauth.GenerateUserNKey()
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-
-	if len(seed) < 2 || seed[:2] != "SU" {
-		t.Errorf("seed should start with SU, got %q", seed[:2])
-	}
-
-	if len(pubKey) < 1 || pubKey[0] != 'U' {
-		t.Errorf("public key should start with U, got %q", string(pubKey[0]))
-	}
-}
-
-func TestPublicKeyFromSeed(t *testing.T) {
-	t.Run("valid seed round-trips", func(t *testing.T) {
-		seed, expectedPub, err := natsauth.GenerateUserNKey()
-		if err != nil {
-			t.Fatalf("failed to generate nkey: %v", err)
-		}
-
-		pubKey, err := natsauth.PublicKeyFromSeed(seed)
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-
-		if pubKey != expectedPub {
-			t.Errorf("public key mismatch: got %q, want %q", pubKey, expectedPub)
-		}
-	})
-
-	t.Run("empty seed returns error", func(t *testing.T) {
-		_, err := natsauth.PublicKeyFromSeed("")
-		if err == nil {
-			t.Fatal("expected error for empty seed")
-		}
-	})
-
-	t.Run("garbage seed returns error", func(t *testing.T) {
-		_, err := natsauth.PublicKeyFromSeed("not-a-valid-nkey-seed")
-		if err == nil {
-			t.Fatal("expected error for garbage seed")
-		}
-	})
-
-	t.Run("truncated seed returns error", func(t *testing.T) {
-		seed, _, err := natsauth.GenerateUserNKey()
-		if err != nil {
-			t.Fatalf("failed to generate nkey: %v", err)
-		}
-		// Truncate to half length
-		_, err = natsauth.PublicKeyFromSeed(seed[:len(seed)/2])
-		if err == nil {
-			t.Fatal("expected error for truncated seed")
-		}
-	})
-}
-
-func TestGenerateUserNKey_Uniqueness(t *testing.T) {
-	seed1, pub1, err := natsauth.GenerateUserNKey()
-	if err != nil {
-		t.Fatalf("first generation failed: %v", err)
-	}
-
-	seed2, pub2, err := natsauth.GenerateUserNKey()
-	if err != nil {
-		t.Fatalf("second generation failed: %v", err)
-	}
-
-	if seed1 == seed2 {
-		t.Error("two generated seeds should be different")
-	}
-	if pub1 == pub2 {
-		t.Error("two generated public keys should be different")
-	}
 }
