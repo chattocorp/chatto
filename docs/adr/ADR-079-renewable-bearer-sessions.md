@@ -86,6 +86,7 @@ window. See [ADR-071](ADR-071-cimd-identified-open-oauth-clients.md) and
   checks therefore read through the leader. In this first pass, the auth
   generation check can also read the local User Auth projection for the auth
   generation check window of 60 seconds after a strict check accepted the user
+  or the replica took a replica proof
   ([ADR-127](ADR-127-bounded-staleness-for-credential-validation.md)). Only an
   acceptance can come from that read.
 - `session.{hmac}` is one short-lived access-token verifier record. It includes

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -66,6 +67,21 @@ func installAuthClock(core *ChattoCore) *fakeAuthClock {
 // helper ignores them.
 func userLeaderReads(t *testing.T, nc *nats.Conn, userID string, fn func()) []string {
 	t.Helper()
+	var got []string
+	for _, subject := range leaderPositionReads(t, nc, fn) {
+		if strings.HasPrefix(subject, "evt.user."+userID+".") {
+			got = append(got, subject)
+		}
+	}
+	return got
+}
+
+// leaderPositionReads runs fn and returns every subject or subject filter
+// whose newest position a client read from the EVT stream leader meanwhile.
+// The result can contain reads of background source checks, which use
+// filters of the form evt.user.*.{type} too.
+func leaderPositionReads(t *testing.T, nc *nats.Conn, fn func()) []string {
+	t.Helper()
 	sub, err := nc.SubscribeSync("$JS.API.STREAM.MSG.GET.EVT")
 	if err != nil {
 		t.Fatalf("subscribe: %v", err)
@@ -96,24 +112,52 @@ func userLeaderReads(t *testing.T, nc *nats.Conn, userID string, fn func()) []st
 		if err := json.Unmarshal(msg.Data, &request); err != nil {
 			t.Fatalf("decode request: %v", err)
 		}
-		if subject := request.LastBySubject; strings.HasPrefix(subject, "evt.user."+userID+".") {
-			got = append(got, subject)
+		if request.LastBySubject != "" {
+			got = append(got, request.LastBySubject)
 		}
 	}
 	return got
+}
+
+// proofReads splits position reads into the reads of a replica proof, which
+// use a filter for all users, and the reads for one user. It returns the
+// number of proof reads for each event type of userAuthGenerationEventTypes,
+// and the reads for one user.
+func proofReads(reads []string) (proof map[string]int, perUser []string) {
+	proof = make(map[string]int)
+	for _, subject := range reads {
+		parts := strings.Split(subject, ".")
+		if len(parts) != 4 || parts[0] != "evt" || parts[1] != "user" {
+			continue
+		}
+		if parts[2] != "*" {
+			perUser = append(perUser, subject)
+			continue
+		}
+		if slices.Contains(userAuthGenerationEventTypes, parts[3]) {
+			proof[parts[3]]++
+		}
+	}
+	return proof, perUser
 }
 
 // authCheckCounts is the change of the auth generation check counters.
 type authCheckCounts struct {
 	fast   uint64
 	strict map[string]uint64
+	// proofs is the number of replica proofs that read the stream leader.
+	proofs uint64
 }
 
 func countAuthChecks(core *ChattoCore, fn func()) authCheckCounts {
 	before := core.AuthGenerationCheckMetrics()
 	fn()
 	after := core.AuthGenerationCheckMetrics()
-	counts := authCheckCounts{fast: after.Fast - before.Fast, strict: map[string]uint64{}}
+	counts := authCheckCounts{
+		fast:   after.Fast - before.Fast,
+		strict: map[string]uint64{},
+		proofs: after.ReplicaProofs - before.ReplicaProofs,
+	}
 	for reason, count := range after.Strict {
 		if delta := count - before.Strict[reason]; delta != 0 {
 			counts.strict[reason] = delta
@@ -342,7 +386,7 @@ func TestAuthGenerationWindowRecords(t *testing.T) {
 
 // The window exists and has exact bounds: inside it, validation sends no
 // position read to the stream leader; at its boundary and after it, the next
-// validation is strict.
+// validation takes a new replica proof from the stream leader.
 func TestAuthGenerationWindowBounds(t *testing.T) {
 	core, nc := setupTestCore(t)
 	ctx := testContext(t)
@@ -358,11 +402,18 @@ func TestAuthGenerationWindowBounds(t *testing.T) {
 	}
 	clock.Advance(authGenerationCheckWindow)
 
-	validate := func(step string, wantReads bool) {
+	validate := func(step string, wantProof bool) {
 		t.Helper()
-		reads := userLeaderReads(t, nc, user.Id, func() { mustValidateCookie(t, core, sessionID) })
-		if got := len(reads) > 0; got != wantReads {
-			t.Fatalf("%s: position reads = %v, want reads: %v", step, reads, wantReads)
+		var reads []string
+		counts := countAuthChecks(core, func() {
+			reads = userLeaderReads(t, nc, user.Id, func() { mustValidateCookie(t, core, sessionID) })
+		})
+		// The proof reads positions for all users, not for this user.
+		if len(reads) != 0 || len(counts.strict) != 0 || counts.fast != 1 {
+			t.Fatalf("%s: position reads of the user = %v, checks = %+v, want one fast check and no strict check", step, reads, counts)
+		}
+		if got := counts.proofs == 1; got != wantProof {
+			t.Fatalf("%s: replica proofs = %d, want a proof: %v", step, counts.proofs, wantProof)
 		}
 	}
 	validate("first validation", true)
@@ -396,21 +447,36 @@ func TestAuthGenerationWindowLeaderReadsForFiftyValidations(t *testing.T) {
 	sessionID := mustCreateCookieSession(t, core, user.Id)
 	installAuthClock(core)
 
-	measure := func(ctx context.Context) int {
-		return len(userLeaderReads(t, nc, user.Id, func() {
-			for range 50 {
-				if _, err := core.ValidateCookieCredential(ctx, sessionID); err != nil {
-					t.Fatalf("ValidateCookieCredential: %v", err)
+	measure := func(ctx context.Context) (perUser int, proof map[string]int, proofs uint64) {
+		counts := countAuthChecks(core, func() {
+			var perUserReads []string
+			proof, perUserReads = proofReads(leaderPositionReads(t, nc, func() {
+				for range 50 {
+					if _, err := core.ValidateCookieCredential(ctx, sessionID); err != nil {
+						t.Fatalf("ValidateCookieCredential: %v", err)
+					}
 				}
-			}
-		}))
+			}))
+			perUser = len(perUserReads)
+		})
+		return perUser, proof, counts.proofs
 	}
-	strict := measure(WithStrictAuthGenerationCheck(ctx))
-	installAuthClock(core)
-	windowed := measure(ctx)
-	t.Logf("position reads for 50 validations: strict on every call = %d, with the window = %d", strict, windowed)
-	if subjects := len(userAuthGenerationSubjects(user.Id)); strict != 50*subjects || windowed != subjects {
-		t.Fatalf("position reads = %d strict, %d windowed; want %d and %d", strict, windowed, 50*subjects, subjects)
+	strict, _, strictProofs := measure(WithStrictAuthGenerationCheck(ctx))
+	clock := installAuthClock(core)
+	clock.Advance(authGenerationCheckWindow)
+	windowed, proof, windowedProofs := measure(ctx)
+	t.Logf("50 validations: strict on every call = %d position reads for the user; with the window = %d, and %d replica proof with reads %v", strict, windowed, windowedProofs, proof)
+	types := len(userAuthGenerationEventTypes)
+	if strict != 50*types || strictProofs != 0 {
+		t.Fatalf("strict on every call: %d position reads for the user and %d proofs, want %d and 0", strict, strictProofs, 50*types)
+	}
+	// With the window, one replica proof serves all 50 validations. The proof
+	// reads each event type one time, with a filter for all users: the number
+	// of reads of one strict check. A background source check can add reads
+	// of the same filters, so the test accepts more than one read of a type.
+	if windowed != 0 || windowedProofs != 1 || len(proof) != types {
+		t.Fatalf("with the window: %d position reads for the user, %d proofs, proof reads %v; want 0, 1, and a read of each of the %d event types",
+			windowed, windowedProofs, proof, types)
 	}
 }
 
@@ -580,7 +646,7 @@ func TestAuthGenerationWindowHasNoStaleNegative(t *testing.T) {
 	t.Run("new auth generation inside a window", func(t *testing.T) {
 		userID := newUser(t, "stale-negative-generation")
 		mustValidateCookie(t, second, mustCreateCookieSession(t, first, userID))
-		if !second.authWindow.allows(userID, second.natsReconnects()) {
+		if reconnects := second.natsReconnects(); !second.authWindow.allows(userID, reconnects) && !second.authWindow.proofAllows(userID, reconnects) {
 			t.Fatal("no window on the second replica")
 		}
 		checkOnLaggingReplica(t, func() string {
@@ -768,8 +834,8 @@ func TestAuthGenerationWindowStrictContext(t *testing.T) {
 }
 
 // Gate 1: while NATS recovery is not complete, every validation is strict.
-// The closed gate ends the window, so the first validation after recovery is
-// strict too. The test sets the recovery state that runNATSRecovery sets.
+// The closed gate ends the window and every replica proof, so the first
+// validation after recovery takes a new proof. The test sets the recovery state that runNATSRecovery sets.
 func TestAuthGenerationWindowConnectionGate(t *testing.T) {
 	core, _ := setupTestCore(t)
 	clock := installAuthClock(core)
@@ -789,16 +855,26 @@ func TestAuthGenerationWindowConnectionGate(t *testing.T) {
 			t.Fatalf("recovery in progress: checks = %+v, want one strict check for the gate", counts)
 		}
 	}
-	if core.authWindow.size() != 0 {
-		t.Fatal("strict check while the gate was closed started a window")
+	if core.authWindow.size() != 0 || core.authWindow.proofAllows("", core.natsReconnects()) {
+		t.Fatal("a check while the gate was closed started a window")
 	}
 	core.natsRecoveryState.Store(natsRecoveryReady)
 	clock.Advance(time.Millisecond)
-	if counts := countAuthChecks(core, func() { mustValidateCookie(t, core, sessionID) }); counts.fast != 0 || counts.strict["window"] != 1 {
-		t.Fatalf("after recovery: checks = %+v, want one strict check for the window", counts)
+	if counts := countAuthChecks(core, func() { mustValidateCookie(t, core, sessionID) }); counts.proofs != 1 || counts.fast != 1 || len(counts.strict) != 0 {
+		t.Fatalf("after recovery: checks = %+v, want one new replica proof and one fast check", counts)
 	}
-	if counts := countAuthChecks(core, func() { mustValidateCookie(t, core, sessionID) }); counts.fast != 1 {
-		t.Fatalf("after a strict check: checks = %+v, want one fast check", counts)
+	if counts := countAuthChecks(core, func() { mustValidateCookie(t, core, sessionID) }); counts.fast != 1 || counts.proofs != 0 {
+		t.Fatalf("after the proof: checks = %+v, want one fast check without a proof", counts)
+	}
+	// A gate that closes after the proof ends it.
+	core.natsRecoveryState.Store(natsRecoveryInProgress)
+	if counts := countAuthChecks(core, func() { mustValidateCookie(t, core, sessionID) }); counts.strict["gate"] != 1 {
+		t.Fatalf("gate closed after a proof: checks = %+v, want one strict check for the gate", counts)
+	}
+	core.natsRecoveryState.Store(natsRecoveryReady)
+	clock.Advance(time.Millisecond)
+	if counts := countAuthChecks(core, func() { mustValidateCookie(t, core, sessionID) }); counts.proofs != 1 {
+		t.Fatalf("after the second recovery: checks = %+v, want a new replica proof", counts)
 	}
 }
 
@@ -944,10 +1020,10 @@ func TestAuthGenerationWindowConcurrentValidationAndRevocation(t *testing.T) {
 	}
 }
 
-// The window starts when the strict check starts, not when its wait for the
-// projection ends. A revocation that the check did not see was written after
+// The window starts when the replica proof starts, not when its wait for the
+// projection ends. A revocation that the proof did not see was written after
 // it started, so the exposure stays below one window from that moment.
-func TestAuthGenerationWindowStartsWithTheStrictCheck(t *testing.T) {
+func TestAuthGenerationWindowStartsWithTheReplicaProof(t *testing.T) {
 	ns, _ := testutil.StartNATS(t)
 	first := startReplica(t, ns, testCoreConfig())
 	second := startReplica(t, ns, testCoreConfig())
@@ -962,7 +1038,7 @@ func TestAuthGenerationWindowStartsWithTheStrictCheck(t *testing.T) {
 		t.Fatalf("wait for projection: %v", err)
 	}
 
-	// The strict check on the second replica waits for a new auth generation
+	// The replica proof on the second replica waits for a new auth generation
 	// while the clock moves half a window.
 	release := holdProjection(t, second.userModel.auth.Projector())
 	mustAppendUserEvent(t, first, user.Id, passwordChangedEvent(user.Id))
@@ -984,12 +1060,12 @@ func TestAuthGenerationWindowStartsWithTheStrictCheck(t *testing.T) {
 	}
 
 	clock.Advance(authGenerationCheckWindow/2 - time.Nanosecond)
-	if counts := countAuthChecks(second, func() { mustValidateCookie(t, second, sessionID) }); counts.fast != 1 {
-		t.Fatalf("inside the window: checks = %+v, want one fast check", counts)
+	if counts := countAuthChecks(second, func() { mustValidateCookie(t, second, sessionID) }); counts.fast != 1 || counts.proofs != 0 {
+		t.Fatalf("inside the window: checks = %+v, want one fast check without a proof", counts)
 	}
 	clock.Advance(time.Nanosecond)
-	if counts := countAuthChecks(second, func() { mustValidateCookie(t, second, sessionID) }); counts.fast != 0 {
-		t.Fatalf("one window after the strict check started: checks = %+v, want a strict check", counts)
+	if counts := countAuthChecks(second, func() { mustValidateCookie(t, second, sessionID) }); counts.proofs != 1 {
+		t.Fatalf("one window after the proof started: checks = %+v, want a new replica proof", counts)
 	}
 }
 
@@ -998,4 +1074,379 @@ func (w *authGenerationWindow) size() int {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	return len(w.entries)
+}
+
+// One replica proof serves every user of the replica: after the windows of
+// all users ended, the validations of many users cost one proof and no strict
+// check. This is the property that keeps the cost of the window independent
+// of the number of users.
+func TestAuthGenerationReplicaProofServesAllUsers(t *testing.T) {
+	core, nc := setupTestCore(t)
+	ctx := testContext(t)
+	clock := installAuthClock(core)
+	const users = 12
+	sessions := make([]string, users)
+	for i := range sessions {
+		user, err := core.CreateUser(ctx, SystemActorID, fmt.Sprintf("proof-user-%d", i), "Proof User", "password123")
+		if err != nil {
+			t.Fatalf("CreateUser: %v", err)
+		}
+		sessions[i] = mustCreateCookieSession(t, core, user.Id)
+	}
+	// End the windows that session creation started.
+	clock.Advance(authGenerationCheckWindow)
+
+	var proof map[string]int
+	var perUserReads []string
+	counts := countAuthChecks(core, func() {
+		proof, perUserReads = proofReads(leaderPositionReads(t, nc, func() {
+			for _, sessionID := range sessions {
+				mustValidateCookie(t, core, sessionID)
+			}
+		}))
+	})
+	if len(perUserReads) != 0 {
+		t.Fatalf("position reads for single users: %v, want only reads for all users", perUserReads)
+	}
+	if len(proof) != len(userAuthGenerationEventTypes) {
+		t.Fatalf("proof reads = %v, want a read of each auth generation event type", proof)
+	}
+	if counts.proofs != 1 || counts.fast != users || len(counts.strict) != 0 {
+		t.Fatalf("checks = %+v, want one replica proof, %d fast checks, and no strict check", counts, users)
+	}
+}
+
+// Requests that need a proof at the same time share one proof.
+func TestAuthGenerationReplicaProofIsShared(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	first := startReplica(t, ns, testCoreConfig())
+	second := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	clock := installAuthClock(second)
+	user, err := first.CreateUser(ctx, SystemActorID, "shared-proof", "Shared Proof", "password123")
+	if err != nil {
+		t.Fatalf("CreateUser: %v", err)
+	}
+	sessionID := mustCreateCookieSession(t, first, user.Id)
+	mustValidateCookie(t, second, sessionID)
+	clock.Advance(authGenerationCheckWindow)
+
+	// Hold the projection, and write an event that the proof must wait for.
+	// Every validation then waits in the same proof.
+	release := holdProjection(t, second.userModel.auth.Projector())
+	mustAppendUserEvent(t, first, user.Id, deactivationEvent(user.Id, true))
+	mustAppendUserEvent(t, first, user.Id, deactivationEvent(user.Id, false))
+	const requests = 8
+	before := second.AuthGenerationCheckMetrics()
+	results := make(chan error, requests)
+	for range requests {
+		go func() {
+			_, err := second.validateRuntimeCredential(ctx, sessionID, AuthTokenPresentationCookie, fastCredentialRead)
+			results <- err
+		}()
+	}
+	select {
+	case err := <-results:
+		t.Fatalf("validation returned %v before the projection applied the events", err)
+	case <-time.After(100 * time.Millisecond):
+	}
+	release()
+	for range requests {
+		// The deactivation and reactivation started a new auth generation, so
+		// the session of the old generation is rejected. The answer comes
+		// from a strict check, never from the proof.
+		if err := <-results; !errors.Is(err, ErrAuthTokenNotFound) {
+			t.Fatalf("validation: err = %v, want ErrAuthTokenNotFound", err)
+		}
+	}
+	if proofs := second.AuthGenerationCheckMetrics().ReplicaProofs - before.ReplicaProofs; proofs != 1 {
+		t.Fatalf("replica proofs = %d for %d concurrent validations, want 1", proofs, requests)
+	}
+}
+
+// A replica proof has the same fences as the record of a strict check: the
+// window from its start, a closed gate, and the NATS reconnect count.
+func TestAuthGenerationWindowReplicaProofFences(t *testing.T) {
+	newWindow := func() (*authGenerationWindow, *fakeAuthClock) {
+		w := newAuthGenerationWindow()
+		clock := &fakeAuthClock{now: time.Now()}
+		w.now = clock.Now
+		return w, clock
+	}
+
+	t.Run("window from the start of the proof", func(t *testing.T) {
+		w, clock := newWindow()
+		startedAt := clock.Now()
+		clock.Advance(authGenerationCheckWindow / 2)
+		w.proved(startedAt, 0)
+		clock.Advance(authGenerationCheckWindow/2 - time.Nanosecond)
+		if !w.proofAllows("", 0) {
+			t.Fatal("proof is not valid inside the window from its start")
+		}
+		clock.Advance(time.Nanosecond)
+		if w.proofAllows("", 0) {
+			t.Fatal("proof is valid at the window boundary")
+		}
+	})
+	t.Run("proof that started outside the window is ignored", func(t *testing.T) {
+		w, clock := newWindow()
+		startedAt := clock.Now()
+		clock.Advance(authGenerationCheckWindow)
+		w.proved(startedAt, 0)
+		if w.proofAllows("", 0) {
+			t.Fatal("a proof that ended after its window is valid")
+		}
+	})
+	t.Run("closed gate", func(t *testing.T) {
+		w, clock := newWindow()
+		startedAt := clock.Now()
+		clock.Advance(time.Second)
+		w.closeAll()
+		// A proof that started before the closure, and ends after it, has no value.
+		w.proved(startedAt, 0)
+		if w.proofAllows("", 0) {
+			t.Fatal("a proof that started before a closed gate is valid")
+		}
+		clock.Advance(time.Second)
+		w.proved(clock.Now(), 0)
+		if !w.proofAllows("", 0) {
+			t.Fatal("a proof after the closure is not valid")
+		}
+		w.closeAll()
+		if w.proofAllows("", 0) {
+			t.Fatal("a closed gate did not end the proof")
+		}
+	})
+	t.Run("reconnect count", func(t *testing.T) {
+		w, clock := newWindow()
+		w.proved(clock.Now(), 3)
+		if !w.proofAllows("", 3) || w.proofAllows("", 4) {
+			t.Fatal("proof must be valid only for the reconnect count at its start")
+		}
+	})
+	t.Run("a clear of one user ends the proof for that user only", func(t *testing.T) {
+		w, clock := newWindow()
+		w.proved(clock.Now(), 0)
+		clock.Advance(time.Second)
+		// A strict check did not accept the user after the proof started.
+		w.clear("cleared")
+		if w.proofAllows("cleared", 0) {
+			t.Fatal("an older proof permits the fast check for a user that a strict check did not accept")
+		}
+		if !w.proofAllows("other", 0) || !w.proofAllows("", 0) {
+			t.Fatal("the clear of one user ended the proof for other users")
+		}
+		// A proof that started at the moment of the clear does not count either.
+		clock.Advance(time.Second)
+		w.clear("same-moment")
+		w.proved(w.entries["same-moment"].clearedAt, 0)
+		if w.proofAllows("same-moment", 0) {
+			t.Fatal("a proof that started at the clear permits the fast check")
+		}
+		// A proof that started after the clear applies to the user again.
+		clock.Advance(time.Second)
+		w.proved(clock.Now(), 0)
+		if !w.proofAllows("cleared", 0) {
+			t.Fatal("a proof that started after the clear does not apply to the user")
+		}
+	})
+	t.Run("a proof that ends after a clear does not apply to the cleared user", func(t *testing.T) {
+		w, clock := newWindow()
+		startedAt := clock.Now()
+		clock.Advance(time.Second)
+		w.clear("cleared")
+		clock.Advance(time.Second)
+		w.proved(startedAt, 0)
+		if w.proofAllows("cleared", 0) || !w.proofAllows("other", 0) {
+			t.Fatal("a proof that started before the clear must serve other users only")
+		}
+	})
+	t.Run("a clear that the full table cannot store ends the proof for all users", func(t *testing.T) {
+		w, clock := newWindow()
+		w.capacity = 1
+		clock.Advance(time.Second)
+		w.accepted("recorded", clock.Now(), 0)
+		inProgress := clock.Now()
+		w.proved(clock.Now(), 0)
+		clock.Advance(time.Second)
+		w.clear("no-room")
+		if _, stored := w.entries["no-room"]; stored {
+			t.Fatal("test setup: the clear was stored")
+		}
+		if w.proofAllows("no-room", 0) || w.proofAllows("", 0) {
+			t.Fatal("a proof serves a user whose clear the table could not store")
+		}
+		// A proof that was in progress at the clear has no value either.
+		w.proved(inProgress, 0)
+		if w.proofAllows("no-room", 0) {
+			t.Fatal("a proof that started before the lost clear serves the user")
+		}
+		clock.Advance(time.Second)
+		w.proved(clock.Now(), 0)
+		if !w.proofAllows("no-room", 0) {
+			t.Fatal("a proof that started after the lost clear does not apply")
+		}
+	})
+	t.Run("no new proof for the retry delay after a failed proof", func(t *testing.T) {
+		w, clock := newWindow()
+		if !w.proofDue() {
+			t.Fatal("a new window permits no proof")
+		}
+		w.proofFailed()
+		clock.Advance(replicaProofRetryDelay - time.Nanosecond)
+		if w.proofDue() {
+			t.Fatal("a proof is due inside the retry delay")
+		}
+		clock.Advance(time.Nanosecond)
+		if !w.proofDue() {
+			t.Fatal("no proof is due after the retry delay")
+		}
+	})
+	t.Run("older proof does not replace a newer proof", func(t *testing.T) {
+		w, clock := newWindow()
+		older := clock.Now()
+		clock.Advance(time.Second)
+		w.proved(clock.Now(), 0)
+		w.proved(older, 0)
+		// One window after the older proof started: only the newer proof is
+		// inside its window.
+		clock.Advance(authGenerationCheckWindow - time.Second)
+		if !w.proofAllows("", 0) {
+			t.Fatal("an older proof replaced a newer proof")
+		}
+	})
+}
+
+// A strict check that does not accept a user is newer evidence than a replica
+// proof that started before it. Here the strict check fails because the
+// replica is behind for the user. The older proof must not permit the fast
+// check for that user: the next validation waits for the projection and
+// rejects the revoked credential.
+func TestAuthGenerationReplicaProofDoesNotOverrideFailedStrictCheck(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	first := startReplica(t, ns, testCoreConfig())
+	second := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	clock := installAuthClock(second)
+	user, err := first.CreateUser(ctx, SystemActorID, "proof-after-failure", "Proof After Failure", "password123")
+	if err != nil {
+		t.Fatalf("CreateUser: %v", err)
+	}
+	sessionID := mustCreateCookieSession(t, first, user.Id)
+	// The first validation on the second replica takes a replica proof.
+	if counts := countAuthChecks(second, func() { mustValidateCookie(t, second, sessionID) }); counts.proofs != 1 {
+		t.Fatalf("first validation: checks = %+v, want one replica proof", counts)
+	}
+	clock.Advance(time.Second)
+
+	// The second replica stops applying events, and the first replica revokes
+	// the credential.
+	release := holdProjection(t, second.userModel.auth.Projector())
+	mustAppendUserEvent(t, first, user.Id, passwordChangedEvent(user.Id))
+
+	// A strict check cannot confirm the user on this replica and fails.
+	strictCtx, cancel := context.WithTimeout(WithStrictAuthGenerationCheck(ctx), 200*time.Millisecond)
+	_, err = second.validateRuntimeCredential(strictCtx, sessionID, AuthTokenPresentationCookie, fastCredentialRead)
+	cancel()
+	if err == nil || errors.Is(err, ErrAuthTokenNotFound) {
+		t.Fatalf("strict check on the lagging replica: err = %v, want a failed wait", err)
+	}
+
+	// The proof is still inside its window, and the projection still shows the
+	// old generation. The fast check must not accept the user from them.
+	result := make(chan error, 1)
+	go func() {
+		_, err := second.validateRuntimeCredential(ctx, sessionID, AuthTokenPresentationCookie, fastCredentialRead)
+		result <- err
+	}()
+	select {
+	case err := <-result:
+		t.Fatalf("validation after the failed strict check returned %v before the projection applied the revocation", err)
+	case <-time.After(100 * time.Millisecond):
+	}
+	release()
+	if err := <-result; !errors.Is(err, ErrAuthTokenNotFound) {
+		t.Fatalf("validation after the projection applied the revocation: err = %v, want ErrAuthTokenNotFound", err)
+	}
+}
+
+// A request does not wait in a replica proof longer than its own deadline.
+// The proof waits for the events of all users, so without this rule a replica
+// that is behind for one user makes every request wait for the proof timeout.
+func TestAuthGenerationReplicaProofRespectsRequestDeadline(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	first := startReplica(t, ns, testCoreConfig())
+	second := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	installAuthClock(second)
+	user, err := first.CreateUser(ctx, SystemActorID, "proof-deadline", "Proof Deadline", "password123")
+	if err != nil {
+		t.Fatalf("CreateUser: %v", err)
+	}
+	other, err := first.CreateUser(ctx, SystemActorID, "proof-deadline-other", "Other", "password123")
+	if err != nil {
+		t.Fatalf("CreateUser other: %v", err)
+	}
+	sessionID := mustCreateCookieSession(t, first, user.Id)
+	if err := second.waitForUserAuthGenerationCurrent(ctx, user.Id); err != nil {
+		t.Fatalf("wait for projection: %v", err)
+	}
+
+	// The second replica falls behind for the other user only.
+	release := holdProjection(t, second.userModel.auth.Projector())
+	defer release()
+	mustAppendUserEvent(t, first, other.Id, passwordChangedEvent(other.Id))
+
+	// The request has a short deadline. Its proof cannot end, because the
+	// proof waits for the event of the other user. The request must leave the
+	// proof at its deadline and run the strict check for its own user, which
+	// needs no event that the replica has not applied.
+	requestCtx, cancel := context.WithTimeout(ctx, 150*time.Millisecond)
+	defer cancel()
+	proofsBefore := second.authWindow.replicaProofs.Load()
+	started := time.Now()
+	_, err = second.validateRuntimeCredential(requestCtx, sessionID, AuthTokenPresentationCookie, fastCredentialRead)
+	if elapsed := time.Since(started); elapsed >= replicaProofTimeout {
+		t.Fatalf("request with a 150 ms deadline waited %v, the proof timeout or longer", elapsed)
+	}
+	// The request reached the proof, and its deadline is what ended it.
+	if got := second.authWindow.replicaProofs.Load() - proofsBefore; got != 1 {
+		t.Fatalf("request started %d proofs, want 1", got)
+	}
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("request error = %v, want the deadline of the request", err)
+	}
+	// The deadline of the request ended before the strict check, so the
+	// request fails. It must not accept from an unfinished proof.
+	if err == nil {
+		t.Fatal("request accepted the credential although its proof did not end")
+	}
+}
+
+// After a failed proof, validations that find no record run the strict check
+// for their user at once, until the retry delay has passed.
+func TestAuthGenerationReplicaProofRetryDelay(t *testing.T) {
+	core, _ := setupTestCore(t)
+	ctx := testContext(t)
+	clock := installAuthClock(core)
+	user, err := core.CreateUser(ctx, SystemActorID, "proof-retry", "Proof Retry", "password123")
+	if err != nil {
+		t.Fatalf("CreateUser: %v", err)
+	}
+	other, err := core.CreateUser(ctx, SystemActorID, "proof-retry-other", "Other", "password123")
+	if err != nil {
+		t.Fatalf("CreateUser other: %v", err)
+	}
+	sessionID := mustCreateCookieSession(t, core, user.Id)
+	otherSessionID := mustCreateCookieSession(t, core, other.Id)
+	clock.Advance(authGenerationCheckWindow)
+
+	core.authWindow.proofFailed()
+	if counts := countAuthChecks(core, func() { mustValidateCookie(t, core, sessionID) }); counts.proofs != 0 || counts.strict["window"] != 1 {
+		t.Fatalf("inside the retry delay: checks = %+v, want one strict check for the user and no proof", counts)
+	}
+	clock.Advance(replicaProofRetryDelay)
+	if counts := countAuthChecks(core, func() { mustValidateCookie(t, core, otherSessionID) }); counts.proofs != 1 || counts.fast != 1 {
+		t.Fatalf("after the retry delay: checks = %+v, want one replica proof and one fast check", counts)
+	}
 }

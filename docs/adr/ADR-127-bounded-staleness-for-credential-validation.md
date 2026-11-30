@@ -3,6 +3,12 @@
 **Status:** Accepted
 **Date:** 2026-11-22
 
+> **Amended 2026-11-30:** Section 8 adds the replica proof. When no record is
+> in the window, a replica proves one time that its projections are current
+> for all users, and does not run a strict check for each user. The guarantee
+> and the window of 60 seconds do not change. The cost of the window no
+> longer increases with the number of users.
+
 ## Summary
 
 Today a replica accepts a runtime credential only after it has confirmed, with
@@ -213,6 +219,95 @@ it and never shares it. A replica that restarts has no records and starts with
 strict checks. The implementation must limit the size of this state. A record
 that is older than the window has no value and can be removed.
 
+### 8. A replica proof serves all users
+
+_Added 2026-11-30._
+
+Sections 1 to 7 give each user a window, and each window starts with a strict
+check for that user. The cost thus increases with the number of active users.
+A measurement on the largest production instance on 2026-11-30 showed this:
+approximately 38 active users caused approximately 13 position reads each
+second on the stream leader, and 86% of all JetStream API requests of that
+instance were position reads that found nothing.
+
+A strict check proves that the projections are current for one user. A
+replica proof proves the same for all users:
+
+- The replica reads, from the stream leader, the newest position of each
+  event type in `userAuthGenerationEventTypes`, with a subject filter for all
+  users (`evt.user.*.{type}`). This is the same number of reads as one strict
+  check.
+- It waits until its Users and User Auth projections have applied those
+  positions.
+- It records the time at which the proof started.
+
+While a replica proof is less than 60 seconds old, the read-only first pass
+of request validation uses the fast check for every user. The rules of
+sections 2, 3, 4, 6, and 7 apply without change:
+
+- The fast check can only accept. A mismatch in the local projection runs the
+  strict check for that user, and that result is final.
+- Issuance, credential changes, revocation, the authoritative second pass,
+  and the realtime timer stay strict for each user. A replica proof does not
+  apply to them.
+- A closed gate ends the proof, as it ends the records of the users. A proof
+  is valid only for the NATS reconnect count at its start.
+- A strict check that does not accept a user ends the proof for that user. A
+  proof applies to a user only if it started after the last such check. That
+  check is newer evidence than the proof: for example, it can fail because
+  the replica is behind for that user. The table of user records has a size
+  limit. When it is full and cannot store such a check, the replica ends the
+  proof for all users, also a proof that is in progress. While the table
+  stays full and such checks continue, the replica keeps no proof. Each
+  request without a record then pays for the proof reads and for its strict
+  check. This is safe, but it is slower than no proof.
+- The window starts when the proof starts, not when its wait ends.
+- The proof is process-local acceleration state.
+
+A proof starts only when a request finds no record in the window. A replica
+without requests sends nothing, so this is not the background probe that the
+alternatives reject. Requests that need a proof at the same time share one
+proof. A proof that fails, for example because NATS is not reachable, gives
+no acceptance. The request then runs the strict check, which fails closed.
+
+A replica usually takes one proof in each window. It takes one more when a
+request finds that the proof does not apply to its user.
+
+**A user without a record gets the window too.** Before section 8, the first
+validation of a user on a replica was always strict, because only a strict
+check started a window. A proof now starts the window for all users. A user
+whom the replica has not validated before can thus get an acceptance that is
+stale by one window at most. The maximum time does not change.
+
+**The proof waits for the events of all users.** When a replica is behind for
+one user, a proof also makes the requests of other users wait. Three rules
+bound that cost:
+
+- A request leaves the proof when its own deadline ends or its caller cancels
+  it. The proof continues for the other requests.
+- A proof ends after 2 seconds (`replicaProofTimeout`).
+- After a failed proof, the replica starts no proof for 5 seconds
+  (`replicaProofRetryDelay`).
+
+In each case the request runs the strict check for its user, as before
+section 8. That check waits only for the events of that user. A failed proof
+thus adds the reads of one proof, one time in 5 seconds, to the reads of the
+strict checks.
+
+**The guarantee does not change.** A replica that is behind, and does not
+know it, can accept a revoked credential for a maximum of 60 seconds after the
+start of its last proof, and only while its User Auth projection has not
+applied the revoking event.
+
+**Why not one broad subject filter.** The alternative "One shared currency
+check for each replica" needs a User Auth projection that reads all user
+events. The User Auth projection is replayed from the start of the stream at
+each process start, and two tests keep its subject filters narrow for that
+reason. On the largest production instance, 14% of the user events are events
+that the projection reads. The other events are mostly sign-in and token
+audit facts, and their number increases with each sign-in. The replica proof
+gets the shared check with the narrow filters.
+
 ## Consequences
 
 - **The security guarantee changes.** Today every replica sees a revocation
@@ -225,9 +320,10 @@ that is older than the window has no value and can be removed.
   reads the projection, and the projection usually applies an event in
   milliseconds. The window is the worst case, for a replica that is behind
   and whose gates have not detected it.
-- **Cost.** For sequential requests, a replica runs one strict check for each
-  active user in each 60-second window, and one each minute for each realtime
-  connection. Concurrent requests that find no valid window each run a strict
+- **Cost.** With the replica proof of section 8, a replica that serves
+  requests usually takes one proof in each 60-second window, for all users. It also
+  runs one strict check each minute for each realtime connection. Before
+  section 8, it ran one strict check for each active user in each window. Concurrent requests that find no valid window each run a strict
   check, and each strict path of section 3 runs one on each call. Today it runs
   one for each request.
 - **Availability does not change.** Gate 1 ends all windows when the replica
@@ -330,6 +426,18 @@ this decision contradicts. No persisted contract changes.
   - A shorter NATS ping interval makes gate 1 detect a silent partition
     faster. It is a connection option, and it changes the reconnect behavior
     of all NATS clients in the process.
+- **A proof without reads.** Each projector already reads the newest position
+  of its subject filters from the stream leader at an interval
+  (`projectionSourceCheckInterval`, 30 seconds). If the projector status gave
+  the start time and the result of the last successful source check, a replica
+  could use that check as its proof and send no additional reads. This needs a
+  new status field in `pkg/events`.
+- **The realtime timer.** Each realtime connection runs one strict check each
+  minute (section 5). This cost increases with the number of connections. A
+  proof that serves all timers of a replica must start after each timer
+  request, so that section 5 keeps its guarantee. This is not designed here.
 - **Measurements after rollout.** Confirm the effect with the JetStream API
   request rate on the stream leader, the number of strict checks each second,
-  and the ratio of fast checks to strict checks.
+  the number of replica proofs each second
+  (`chatto_auth_generation_replica_proofs_total`), and the ratio of fast
+  checks to strict checks.

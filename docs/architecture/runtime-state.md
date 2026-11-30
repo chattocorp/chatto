@@ -162,7 +162,8 @@ S3 asset keys (`path_prefix` applies only at the S3 boundary):
 Each process keeps this state in memory. It is not shared between replicas
 and is empty after a restart.
 
-- Auth generation check window: recent strict auth-generation checks per user
+- Auth generation check window: recent strict auth-generation checks per user,
+  and the last replica proof
   ([`auth_generation_window.go`](../../cli/internal/core/auth_generation_window.go),
   ADR-127).
 - LiveKit webhook diagnostics: times of the last accepted and the last
