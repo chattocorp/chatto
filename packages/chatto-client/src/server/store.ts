@@ -1317,12 +1317,24 @@ export class ServerStateStore {
         break;
     }
   }
+  /**
+   * Discard every copy of a deleted account's data. The server does not close
+   * the connection for an account deletion, so this is the only purge: profile
+   * data, and the messages, files, and pins that the account posted.
+   */
   private scrubRemovedUser(userId: string): void {
     this.projection.users.delete(userId);
     for (const [roomId, { members }] of this.#rooms.entries())
       if (members) this.updateRoomMembership(roomId, userId, false);
     this.notifications.scrubUser(userId);
+    // Each timeline makes the account's messages tombstones at once.
     for (const store of this.#rooms.timelines()) store.scrubUserReferences(userId);
+    // File and pin lists have no author IDs. Clear them; an open panel loads again.
+    for (const store of this.#rooms.all('files')) store.reset({ rehydrateRetained: true });
+    for (const store of this.#rooms.all('pins')) store.reset({ rehydrateRetained: true });
+    // Read the loaded timelines again for the server's state: it omits a
+    // deleted message that has no replies and keeps others as tombstones.
+    this.#timelines.refreshWindows('', null);
     if (!this.#events.userDeleted.emit(userId).complete) this.#privacyCleanupFailed = true;
   }
 

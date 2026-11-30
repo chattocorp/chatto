@@ -1323,3 +1323,71 @@ func TestMyEventsHubDiscardsSessionsRevoked(t *testing.T) {
 		t.Fatalf("decoded events = %d, want one validated private event", got)
 	}
 }
+
+// An account deletion must not close the sessions of other users. The hub
+// delivers the key-shredding request after the timeline holds the tombstones,
+// keeps the stream open, and does not deliver the internal completion fact.
+func TestMyEventsHubKeepsSessionsThroughAccountDeletion(t *testing.T) {
+	core, _ := setupTestCore(t)
+	ctx := testContext(t)
+	viewer, err := core.CreateUser(ctx, SystemActorID, "shred-live-viewer", "Viewer", "password123")
+	if err != nil {
+		t.Fatalf("CreateUser viewer: %v", err)
+	}
+	author, err := core.CreateUser(ctx, SystemActorID, "shred-live-author", "Author", "password123")
+	if err != nil {
+		t.Fatalf("CreateUser author: %v", err)
+	}
+	room, err := core.CreateRoom(ctx, viewer.Id, KindChannel, "", "shred-live-room", "")
+	if err != nil {
+		t.Fatalf("CreateRoom: %v", err)
+	}
+	for _, userID := range []string{viewer.Id, author.Id} {
+		if _, err := core.JoinRoom(ctx, userID, KindChannel, userID, room.Id); err != nil {
+			t.Fatalf("JoinRoom %q: %v", userID, err)
+		}
+	}
+	message, err := core.PostMessage(ctx, KindChannel, room.Id, author.Id, "must be purged", nil, "", "", nil, false)
+	if err != nil {
+		t.Fatalf("PostMessage: %v", err)
+	}
+	stream, err := core.StreamMyEventsWithOptions(ctx, viewer.Id, StreamMyEventsOptions{})
+	if err != nil {
+		t.Fatalf("StreamMyEvents: %v", err)
+	}
+	if err := core.DeleteUser(ctx, SystemActorID, author.Id); err != nil {
+		t.Fatalf("DeleteUser: %v", err)
+	}
+
+	timer := time.NewTimer(5 * time.Second)
+	defer timer.Stop()
+	requested := false
+	for {
+		select {
+		case envelope, ok := <-stream:
+			if !ok {
+				t.Fatal("account deletion closed the stream of another user")
+			}
+			event := envelope.EVTEvent()
+			if event.GetUserKeyShredded() != nil {
+				t.Fatal("hub delivered the internal key-shredding completion fact")
+			}
+			if event.GetUserKeyShreddingRequested().GetUserId() == author.Id {
+				requested = true
+				// The client reads its timelines again after this event.
+				if !core.roomModel.timeline.Projection().MessageTombstoned(message.Id) {
+					t.Fatal("timeline does not hold the tombstone when the request is delivered")
+				}
+			}
+			// The deletion fact follows the request in the same operation.
+			if event.GetUserAccountDeleted().GetUserId() == author.Id {
+				if !requested {
+					t.Fatal("account deletion arrived before the key-shredding request")
+				}
+				return
+			}
+		case <-timer.C:
+			t.Fatalf("timed out waiting for account deletion events (request delivered: %t)", requested)
+		}
+	}
+}

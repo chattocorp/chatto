@@ -3174,6 +3174,41 @@ describe('ServerStateStore unified realtime resources', () => {
     expect(eventMocks.userDeleted).toHaveBeenCalledWith('U2');
   });
 
+  it('purges loaded message views of a deleted user without a reconnect', async () => {
+    const store = makeStore(new FakeServerConnection([]));
+    const messages = store.rooms.messages('R1');
+    const files = store.rooms.files('R1');
+    const pins = store.rooms.pins('R1');
+    await flushPromises(20);
+    const scrub = vi.spyOn(messages, 'scrubUserReferences');
+    const refreshWindow = vi.spyOn(messages, 'refreshCurrentWindow');
+    const resetFiles = vi.spyOn(files, 'reset');
+    const resetPins = vi.spyOn(pins, 'reset');
+    const resetGeneration = store.realtimeSync.resetGeneration;
+
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        cursor: 'deleted-cursor',
+        event: new RealtimeEvent({
+          cursor: 'deleted-cursor',
+          event: {
+            case: 'userAccountDeleted',
+            value: new UserAccountDeletedEvent({ userId: 'U2' })
+          }
+        })
+      })
+    );
+    await store.waitForRealtimeReconciliation();
+
+    expect(scrub).toHaveBeenCalledWith('U2');
+    expect(resetFiles).toHaveBeenCalledWith({ rehydrateRetained: true });
+    expect(resetPins).toHaveBeenCalledWith({ rehydrateRetained: true });
+    // The loaded window is read again at the cursor of the deletion event.
+    expect(refreshWindow.mock.calls[0]?.[2]).toBe('deleted-cursor');
+    // The projection and its resume cursor stay: no snapshot is necessary.
+    expect(store.realtimeSync.resetGeneration).toBe(resetGeneration);
+  });
+
   it('coalesces the resource hints from a post before starting reads', async () => {
     const store = makeStore(new FakeServerConnection([]));
     store.rooms.messages('R1');
