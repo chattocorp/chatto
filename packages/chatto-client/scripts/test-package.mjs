@@ -78,10 +78,6 @@ assert.equal(signal(42).get(), 42);
 for (const path of ${JSON.stringify(modules)}) {
   await import('@chatto/client/' + path.slice(0, -3));
 }
-// The release has no test helpers, and its manifest does not export them.
-await assert.rejects(import('@chatto/client/testing/fakeServer'), {
-  code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'
-});
 `
   );
   execFileSync(process.execPath, ['smoke.mjs'], {

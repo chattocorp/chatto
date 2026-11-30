@@ -75,9 +75,7 @@ transport, the projection, recovery, or resource reads. The server side is in
   the source with their own settings. `tsconfig.strict.json` applies
   ChattoBot's stricter settings, such as `noUncheckedIndexedAccess`, to the
   production source; the package check runs it.
-- npm releases contain compiled JavaScript and declarations. They contain no
-  specs and no `src/testing/` helpers, and the published manifest does not
-  export `./testing/`. `build` includes
+- npm releases contain compiled JavaScript and declarations. `build` includes
   the private API types and rewrites their imports in the output. `prepack`
   builds the publication directory. `test:package` checks the tarball outside
   the workspace. See `MAINTAINING.md` for release instructions.

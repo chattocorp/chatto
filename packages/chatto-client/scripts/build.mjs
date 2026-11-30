@@ -53,8 +53,6 @@ manifest.exports = Object.fromEntries(
       : target
   ])
 );
-// The release does not contain the test helpers, so it does not export them.
-manifest.exports['./testing/*'] = null;
 await writeFile(resolve(dist, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
 for (const file of ['README.md', 'LICENSE', 'NOTICE'])
   await copyFile(resolve(root, file), resolve(dist, file));
