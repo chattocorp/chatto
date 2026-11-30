@@ -1,6 +1,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import SectionCard from './SectionCard.svelte';
+  import SectionCardRow from './SectionCardRow.svelte';
 
   const { Story } = defineMeta({
     title: 'UI/Section Card',
@@ -9,7 +10,7 @@
       docs: {
         description: {
           component:
-            'A titled group of content in a pane or sidebar. The title aligns with the card text. The card has the quiet raised finish of the user card and follows the Depth preference.'
+            'A titled group of content in a pane or sidebar, with a fixed icon column. Pass icon for one block of content, or use SectionCardRow for several rows. The card bevel follows the Depth preference, without a gradient.'
         }
       }
     }
@@ -23,18 +24,12 @@
 </script>
 
 {#snippet profileSections()}
-  <SectionCard title="About">
+  <SectionCard title="About" icon="icon-[uil--user]">
     <p>Runs this server. Ask me about anything — and if I don't know, I know who does.</p>
   </SectionCard>
-  <SectionCard title="Details" bodyClass="flex flex-col gap-2">
-    <div class="flex items-center gap-2">
-      <span class="iconify icon-[uil--clock-three] text-muted" aria-hidden="true"></span>
-      09:28 local time
-    </div>
-    <div class="flex items-center gap-2">
-      <span class="iconify icon-[uil--calendar-alt] text-muted" aria-hidden="true"></span>
-      Member since 30 Nov 2026
-    </div>
+  <SectionCard title="Details">
+    <SectionCardRow icon="icon-[uil--clock-three]">09:28 local time</SectionCardRow>
+    <SectionCardRow icon="icon-[uil--calendar-alt]">Member since 30 Nov 2026</SectionCardRow>
   </SectionCard>
 {/snippet}
 
@@ -61,8 +56,8 @@
 
 <Story name="Without title" asChild>
   <div class="w-80 bg-background p-4">
-    <SectionCard>
-      <p>A card without a title keeps the same padding and finish.</p>
+    <SectionCard icon="icon-[uil--info-circle]">
+      <p>A card without a title keeps the same padding, icon column, and finish.</p>
     </SectionCard>
   </div>
 </Story>

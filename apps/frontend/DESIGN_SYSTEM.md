@@ -174,7 +174,7 @@ The 48 px server frame has a corner radius 2 px larger than the 44 px logo's
 | Durable content container                    | `Panel` or `panel-shell`                                                               | Ad hoc card borders, radius, and elevation                    |
 | Compact nested row                           | `surface-box`                                                                          | A panel nested inside another panel                           |
 | Grid of small item cards                     | `tile`; add `tile-interactive` when the tile opens something                           | A `Panel` for each item; ad hoc borderless cards              |
-| Titled group of content in a pane or sidebar | `SectionCard`                                                                          | A `section-label` above a hand-built card                     |
+| Titled group of content in a pane or sidebar | `SectionCard`, with `SectionCardRow` for several rows                                  | A `section-label` above a hand-built card                     |
 | Name for a group of items                    | `section-label` with a text colour                                                     | Repeating `text-xs` uppercase recipes                         |
 | Status or scope label                        | `Pill`; `ToggleChip` when independently interactive                                    | One-off colored badges                                        |
 | Inline contextual notice                     | `Hint`                                                                                 | A panel used as an alert                                      |
@@ -248,12 +248,20 @@ main target when it has one.
 
 `SectionCard` is a titled group of related content in a pane or sidebar, such
 as a section of the room sidebar's Profile View. The `section-card-title` sits
-above the card and aligns with the card text. The `section-card` body uses the
-tile fill and corners with the lit edges of the user card's `shell-lighting`
+above the card and aligns with the card's padding. The `section-card` body uses
+the tile fill and corners with the lit edges of the user card's `shell-lighting`
 finish. Depth controls only this bevel: the card has no gradient at any level,
-and it is completely flat at Flat. Use one
-card for each group. Do not put tiles or another card inside it. **UI/Section
-Card** shows it at each depth level.
+and it is completely flat at Flat.
+
+Every Section Card has a fixed icon column (`section-card-grid`). Pass `icon`
+for one block of content, such as About. For several rows, such as Details or
+a bot's permissions, put `SectionCardRow` elements in the card: each row shows
+its icon in the shared column, so icons and text align across rows. Content
+that is not a row, such as a notice, spans both columns with `col-span-2`. A
+nested block repeats `section-card-grid` to keep its rows on the same columns.
+Use one card for each group. Do not put tiles or another card inside it.
+**UI/Section Card** shows it at each depth level; **UI/Section Card Row** shows
+rows and grouped lists.
 
 `section-label` is the small uppercase label for a group of items. The room
 groups in the sidebar and the sections of the server Overview use it, so the

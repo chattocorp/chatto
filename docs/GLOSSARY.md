@@ -64,7 +64,7 @@ Names for visible surfaces and component groupings. When a name here disagrees w
 
 **Inset Frame** — Shared visual treatment for context menus, palettes, dialog trays, and previews: a raised outer rim around recessed content. `inset-frame` defines the border, corners, fill, and default rim; `inset-content` defines the inner surface. Consumer variants add layout and elevation. See [the design system](../apps/frontend/DESIGN_SYSTEM.md#inset-frame).
 
-**Section Card** — A titled group of related content in a pane or sidebar, such as a section of a profile: a small uppercase title above a card. The title aligns with the card text. The card has the tile fill and a bevel that follows the Depth preference, with no gradient. `SectionCard` renders it. See [the design system](../apps/frontend/DESIGN_SYSTEM.md#tiles-and-section-labels).
+**Section Card** — A titled group of related content in a pane or sidebar, such as a section of a profile: a small uppercase title above a card. The card has a fixed icon column; each row shows its icon there, so icons and text align. The card has the tile fill and a bevel that follows the Depth preference, with no gradient. `SectionCard` and `SectionCardRow` render it. See [the design system](../apps/frontend/DESIGN_SYSTEM.md#tiles-and-section-labels).
 
 **Preview Actions** — The one place for the actions of a preview, such as an image, file, or link preview: a small pill in the top end corner of its frame. It shows on hover or keyboard focus, and always for touch input. It never covers text. `PreviewToolbar` renders it. See [the design system](../apps/frontend/DESIGN_SYSTEM.md#preview-actions).
 

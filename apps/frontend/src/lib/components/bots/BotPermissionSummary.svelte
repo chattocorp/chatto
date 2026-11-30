@@ -8,7 +8,7 @@ every 30 seconds while mounted and discards cached data when the profile closes.
   import { serverSessionQueryRoot } from '$lib/query/keys';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { Button } from '$lib/ui/form';
-  import { LoadingDots, SectionCard } from '$lib/ui';
+  import { LoadingDots, SectionCard, SectionCardRow } from '$lib/ui';
   import {
     groupBotPermissions,
     compactEffectivePermissions,
@@ -61,24 +61,17 @@ every 30 seconds while mounted and discards cached data when the profile closes.
 </script>
 
 {#snippet permissionGroups(groups: BotPermissionGroup[])}
-  {#each groups as group (group.id)}
-    <!-- Two columns: the scope icon and the action check marks share the first,
-         so each action keeps the full text width. -->
-    <div class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1.5">
-      <span class="mt-0.5 sidebar-icon text-muted" aria-hidden="true">
-        <span aria-hidden="true" class={['iconify', group.icon]}></span>
-      </span>
+  {#each groups as group, index (group.id)}
+    <SectionCardRow icon={group.icon} class={index > 0 ? 'mt-3' : undefined}>
       <h4 class="font-medium break-words"><bdi>{group.label}</bdi></h4>
-      <ul role="list" class="col-span-2 grid grid-cols-subgrid gap-y-1.5 text-muted">
-        {#each group.actions as action (action.id)}
-          <li class="col-span-2 grid grid-cols-subgrid items-start">
-            <span class="mt-1 flex justify-center" aria-hidden="true">
-              <span class="iconify icon-[uil--check]" aria-hidden="true"></span>
-            </span>
-            <span class="min-w-0 break-words">{action.text}</span>
-          </li>
-        {/each}
-      </ul>
+    </SectionCardRow>
+    <!-- Check marks share the scope icon column, so each action keeps the full text width. -->
+    <div role="list" class="col-span-2 grid grid-cols-subgrid gap-y-2 text-muted">
+      {#each group.actions as action (action.id)}
+        <SectionCardRow icon="icon-[uil--check]" role="listitem">
+          <span class="break-words">{action.text}</span>
+        </SectionCardRow>
+      {/each}
     </div>
   {/each}
 {/snippet}
@@ -86,22 +79,23 @@ every 30 seconds while mounted and discards cached data when the profile closes.
 <SectionCard
   title={m('chat.profile.permissions.title')}
   class={className}
-  bodyClass="space-y-4"
   data-testid="bot-permissions"
 >
   {#if query.isError}
-    <p role="alert" class="text-muted">{m('chat.profile.permissions.error')}</p>
-    <Button variant="secondary" onclick={() => query.refetch()}>{m('common.retry')}</Button>
+    <div class="col-span-2 space-y-3">
+      <p role="alert" class="text-muted">{m('chat.profile.permissions.error')}</p>
+      <Button variant="secondary" onclick={() => query.refetch()}>{m('common.retry')}</Button>
+    </div>
   {:else if query.isPending}
-    <LoadingDots class="h-24 w-full" />
+    <LoadingDots class="col-span-2 h-24 w-full" />
   {:else}
     {#if active.length > 0}
       {@render permissionGroups(active)}
     {:else}
-      <p class="text-muted">{m('chat.profile.permissions.empty')}</p>
+      <p class="col-span-2 text-muted">{m('chat.profile.permissions.empty')}</p>
     {/if}
     {#if inactive.length > 0 || (canManage && configuration.isError)}
-      <details class="space-y-3 text-muted">
+      <details class="col-span-2 mt-3 space-y-3 text-muted">
         <summary class="cursor-pointer font-medium"
           >{m('chat.profile.permissions.inactive_title')}</summary
         >
@@ -112,7 +106,7 @@ every 30 seconds while mounted and discards cached data when the profile closes.
             >{m('common.retry')}</Button
           >
         {:else}
-          {@render permissionGroups(inactive)}
+          <div class="section-card-grid">{@render permissionGroups(inactive)}</div>
         {/if}
       </details>
     {/if}

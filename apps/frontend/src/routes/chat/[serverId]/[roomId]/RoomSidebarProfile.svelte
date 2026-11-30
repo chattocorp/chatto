@@ -156,23 +156,23 @@ fields as realtime changes arrive.
     <div class="flex flex-col gap-6 px-4 pt-2 pb-6">
       {#if baseUser.isBot && baseUser.bot?.ownerUserId}
         {#key baseUser.bot?.ownerUserId}
-          <BotOwnerRow
-            ownerId={baseUser.bot?.ownerUserId}
-            {onSendMessage}
-            {onOpenProfile}
-          />
+          <BotOwnerRow ownerId={baseUser.bot?.ownerUserId} {onSendMessage} {onOpenProfile} />
         {/key}
       {/if}
 
       {#if bio}
-        <SectionCard title={m('settings.profile.bio.label')} data-testid="profile-bio">
+        <SectionCard
+          title={m('settings.profile.bio.label')}
+          icon="icon-[uil--user]"
+          data-testid="profile-bio"
+        >
           <UserBio {bio} timestampSettings={viewerTimeSettings} />
         </SectionCard>
       {/if}
 
       {#if hasDetails && !baseUser.deleted}
         <SectionCard title={m('chat.profile.details')} data-testid="profile-details-section">
-          <ProfileDetails {userId} {timezone} {viewerSettings} showRoles={false} />
+          <ProfileDetails {userId} {timezone} {viewerSettings} />
         </SectionCard>
       {/if}
 
