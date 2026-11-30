@@ -21,7 +21,7 @@ Paths below are relative to the repository root.
 | Category | Check against |
 | --- | --- |
 | Runtime components | Core construction, runtime units, service and worker constructors; record ownership and lifecycle. |
-| Projections | Projector registration, `Subjects()`, `projection_subjects_test.go`, and snapshot code; distinguish registered projectors from nested read models. |
+| Projections | The file links to `initializeCoreProjections` for the registered projectors and their components; check the projectors outside the registry and the snapshot storage facts. |
 | NATS resources | The file links to `natsresources.go`, `storage.go`, and `durableWorkerDiagnosticSpecs`; check that the links and the stream identities are correct. |
 | Subjects and events | Subject helpers and live publishers; check subject roots, aggregate subject patterns, and transient subjects. The file links to the `Event` oneof for the durable events. |
 | Runtime state | KV operations and object-key construction; record encoding, TTL, backup status, and security properties. |
