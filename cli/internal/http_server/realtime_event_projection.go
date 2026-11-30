@@ -176,6 +176,12 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 		target.Event = &realtimev1.RealtimeEvent_UserProfileChanged{UserProfileChanged: &realtimev1.UserProfileChangedEvent{UserId: userID}}
 	case *evtv1.Event_UserAccountDeleted:
 		target.Event = &realtimev1.RealtimeEvent_UserAccountDeleted{UserAccountDeleted: &realtimev1.UserAccountDeletedEvent{UserId: e.UserAccountDeleted.GetUserId()}}
+	case *evtv1.Event_UserKeyShreddingRequested:
+		// Account deletion records this request first. From this fact, reads
+		// return the user's profile and messages as deleted, so clients must
+		// discard their copies now. The account-deleted fact follows and maps
+		// to the same public event; clients apply it a second time safely.
+		target.Event = &realtimev1.RealtimeEvent_UserAccountDeleted{UserAccountDeleted: &realtimev1.UserAccountDeletedEvent{UserId: e.UserKeyShreddingRequested.GetUserId()}}
 	case *evtv1.Event_UserAccountDeactivationChanged:
 		v := e.UserAccountDeactivationChanged
 		target.ActorId = nil

@@ -549,6 +549,43 @@ describe('MessagesStore — room lifecycle ownership', () => {
     store.dispose();
   });
 
+  it('makes the messages of a deleted user tombstones, also for later rows', () => {
+    const fake = new FakeQueryClient();
+    const store = new MessagesStore(
+      fake as unknown as ServerConnection,
+      () => null,
+      { roomId: 'room-1' },
+      timelineFromFixtures(fake)
+    );
+    const authored = (id: string, actorId: string) => {
+      const message = threadMessageEvent(id);
+      return {
+        ...message,
+        actorId,
+        actor: { id: actorId, displayName: actorId },
+        event: { ...message.event, body: `text of ${id}` }
+      } as never;
+    };
+    store.events = [authored('m1', 'deleted-user'), authored('m2', 'remaining-user')];
+
+    store.scrubUserReferences('deleted-user');
+
+    const deleted = store.getEventById('m1')?.event as { body: unknown; deletedAt: unknown };
+    expect(deleted.body).toBeNull();
+    expect(deleted.deletedAt).toEqual(expect.any(String));
+    expect(store.getEventById('m2')?.event).toMatchObject({ body: 'text of m2' });
+    expect(
+      (store.getEventById('m2')?.event as { deletedAt?: unknown }).deletedAt ?? null
+    ).toBeNull();
+
+    // A read that started before the deletion must not restore the content.
+    store.ingestEvent(authored('m3', 'deleted-user'));
+    expect(store.getEventById('m3')?.event).toMatchObject({ body: null });
+    expect(JSON.stringify(store.events)).not.toContain('text of m1');
+    expect(JSON.stringify(store.events)).not.toContain('text of m3');
+    store.dispose();
+  });
+
   it('scrubs deleted-user render data from off-window preview events', async () => {
     const preview = threadMessageEvent('preview');
     const deletedUserPreview = {
@@ -3489,7 +3526,10 @@ describe('MessagesStore — room lifecycle ownership', () => {
         actor: null,
         actorResolution: deleted ? 'deleted' : 'unavailable'
       });
-      expect(store.events[0]?.event).toMatchObject({ body: threadMessageEvent('m3').event.body });
+      // The content of a deleted author is discarded, also when a late read returns it.
+      expect(store.events[0]?.event).toMatchObject({
+        body: deleted ? null : threadMessageEvent('m3').event.body
+      });
       store.dispose();
     }
   );

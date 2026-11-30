@@ -709,11 +709,15 @@ func (h *MyEventsHub) handleLiveEVT(ctx context.Context, msg *nats.Msg) bool {
 			return true
 		}
 	}
-	if event.GetUserKeyShreddingRequested() != nil || event.GetUserKeyShredded() != nil {
-		// One shredded author can invalidate plaintext in many room windows.
-		// Reconnect all clients so protocol 4 snapshots current tombstones.
-		return true
-	}
+	// A key-shredding request is delivered like other user facts. The public
+	// mapper reports it as an account deletion, and each client discards the
+	// content of that user. The hub does not close sessions for it: one account
+	// deletion must not make every client of the server synchronize again.
+	// Clients read their loaded timelines again after this event. The wait for
+	// the Users projection above covers that: the room timeline and threads are
+	// components of the same Server Content View projector, which applies one
+	// fact to all its components together. This replica thus returns the
+	// tombstones before the event leaves.
 	h.fanoutAll(NewEVTEventEnvelopeWithDeliverySeq(&event, seq), bytes)
 	return false
 }

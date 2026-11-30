@@ -206,13 +206,6 @@ func (c *ChattoCore) PlanRealtimeReplay(ctx context.Context, userID, resumeCurso
 			plan.Events = nil
 			return plan, nil
 		}
-		if event.GetUserKeyShreddingRequested() != nil || event.GetUserKeyShredded() != nil {
-			// Key shredding can tombstone messages across many retained rooms.
-			// A reset purges every cached plaintext row in one ordered operation.
-			plan.Reset = true
-			plan.Events = nil
-			return plan, nil
-		}
 		roomID, roomSubject := realtimeReplayRoomSubject(msg.Subject)
 		assetID, assetSubject := evtstream.ParseAssetSubject(msg.Subject)
 		userIDFromSubject, userSubject := evtstream.ParseUserSubject(msg.Subject)

@@ -163,11 +163,30 @@ function isMessagePostedPayload(
   return timelineEventKind(event) === TimelineEventKind.MessagePosted;
 }
 
-function scrubUserFromEvent(event: TimelineEventView, userId: string): TimelineEventView {
+/**
+ * Remove the data of a deleted account from one timeline row. A message that
+ * the account posted becomes a tombstone at `deletedAt`: the server deleted
+ * its content, and the client must not keep a copy.
+ */
+function scrubUserFromEvent(
+  event: TimelineEventView,
+  userId: string,
+  deletedAt: string
+): TimelineEventView {
   const scrubActor = event.actorId === userId || event.actor?.id === userId;
   const payload = event.event;
   if (!isMessagePostedPayload(payload)) {
     return scrubActor ? { ...event, actor: null, actorResolution: 'deleted' } : event;
+  }
+  if (scrubActor && !payload.deletedAt) {
+    return scrubUserFromEvent(
+      {
+        ...event,
+        event: { ...payload, body: null, attachments: [], linkPreview: null, deletedAt }
+      },
+      userId,
+      deletedAt
+    );
   }
 
   const threadParticipants = payload.threadParticipants.filter(
@@ -286,7 +305,8 @@ export class MessagesStore {
   private seenIds = new Set<string>();
   private previewEvents = new ReactiveMap<string, TimelineEventView | null>();
   private pendingPreviewFetches = new ReactiveMap<string, Promise<void>>();
-  private scrubbedUserIds = new ReactiveSet<string>();
+  /** Deleted accounts, with the time at which this store learned of the deletion. */
+  private scrubbedUserIds = new ReactiveMap<string, string>();
   private messageTombstones = new ReactiveMap<string, string>();
   private removedMessageEventIds = new ReactiveSet<string>();
   private oldestCursor: string | undefined;
@@ -822,12 +842,16 @@ export class MessagesStore {
 
   /**
    * Remove copied render data for a deleted account while preserving stable
-   * actor and participant IDs on historical facts.
+   * actor and participant IDs on historical facts. Messages that the account
+   * posted become tombstones in this store at once. Later rows of that account
+   * get the same treatment, so a late read cannot restore deleted content.
    */
   scrubUserReferences(userId: string): void {
     this.invalidatePendingPreviewFetches();
     this.optimisticReactions.clearAll();
-    this.scrubbedUserIds.add(userId);
+    if (!this.scrubbedUserIds.has(userId)) {
+      this.scrubbedUserIds.set(userId, new Date().toISOString());
+    }
     const events = this.events.map((event) => this.scrubKnownUserReferences(event));
     if (events.some((event, index) => event !== this.events[index])) this.events = events;
 
@@ -1578,7 +1602,9 @@ export class MessagesStore {
 
   /** Remove render-only data for every account deleted during this store's lifetime. */
   private scrubKnownUserReferences(event: TimelineEventView): TimelineEventView {
-    for (const userId of this.scrubbedUserIds) event = scrubUserFromEvent(event, userId);
+    for (const [userId, deletedAt] of this.scrubbedUserIds) {
+      event = scrubUserFromEvent(event, userId, deletedAt);
+    }
     return event;
   }
 

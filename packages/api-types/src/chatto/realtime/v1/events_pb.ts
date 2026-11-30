@@ -2191,6 +2191,13 @@ export class UserAccountDeactivationChangedEvent extends Message<UserAccountDeac
  * IDs identify the affected resources; this is not their current state.
  * Read UserService for current account state.
  *
+ * The server deleted the profile of this user and the content of the messages
+ * that this user posted. The server does not close the connection. A client
+ * must discard its copies when it gets this event: the profile, and the body,
+ * attachments, and link previews of each loaded message of this user. Read a
+ * timeline again to get its current rows. One account deletion can send this
+ * event more than one time for the same user.
+ *
  * @generated from message chatto.realtime.v1.UserAccountDeletedEvent
  */
 export class UserAccountDeletedEvent extends Message<UserAccountDeletedEvent> {

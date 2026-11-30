@@ -262,6 +262,16 @@ This applies to profile refreshes, DM user reads, and catch-up user batches.
 The deletion record stays in memory until the next exact snapshot resets the
 projection. Reads from an earlier reset generation cannot update that snapshot.
 
+The server does not close the connection for an account deletion. Thus the
+client discards that user's content itself when it gets the deletion event.
+Each loaded room and thread timeline makes the messages of that user
+tombstones at once. It applies the same rule to rows of that user that arrive
+later, so a read that started before the deletion cannot restore content.
+Loaded file and pin lists are cleared, and an open panel loads again. Then the
+client reads its loaded timelines again at the event cursor to get the
+server's rows. The server can send the deletion event two times for one
+account; the second event repeats the same steps.
+
 The user page calls `StartDM` after navigation. Before it renders the
 conversation, it uses
 `ServerStateStore.ensureRoomAvailable` to refresh a missing room through the

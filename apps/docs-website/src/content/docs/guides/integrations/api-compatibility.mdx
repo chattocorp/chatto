@@ -120,6 +120,20 @@ check interval of one minute. The global action also sends an immediate,
 best-effort termination signal. Older replicas do not enforce the global
 revocation fact until upgraded.
 
+## Account deletion and cached content
+
+When a user account is deleted, the server deletes the user's profile and the
+content of the messages that the user posted. The server does not close
+realtime connections for this. A client that keeps message content must
+discard it when it gets `UserAccountDeletedEvent`: the profile of that user,
+and the body, attachments, and link previews of each loaded message of that
+user. Read a timeline again to get its current rows.
+
+One account deletion can send the event more than one time for the same user.
+A resume across an account deletion delivers the event and does not select a
+snapshot. Clients that relied on a forced reconnect and a new snapshot after
+an account deletion must handle the event instead.
+
 ## Before upgrading
 
 <Steps>
