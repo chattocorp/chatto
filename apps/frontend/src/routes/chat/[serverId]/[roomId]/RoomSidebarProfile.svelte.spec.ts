@@ -177,7 +177,7 @@ describe('RoomSidebarProfile', () => {
   it('offers Mention only with a host composer and passes the login', async () => {
     userStore().set(user.id, userProfileFixture(user));
     const withoutHost = renderProfile();
-    await expect.element(page.getByTestId('profile-quick-actions')).toBeVisible();
+    await expect.element(page.getByTestId('profile-action-search')).toBeVisible();
     expect(q(withoutHost.container, '[data-testid="profile-action-mention"]')).toBeNull();
     withoutHost.unmount();
 
@@ -403,7 +403,7 @@ describe('RoomSidebarProfile', () => {
     expect(dialog.textContent).not.toContain('View profile');
     expect(dialog.textContent).not.toContain('Manage bot');
     const sendMessage = Array.from(dialog.querySelectorAll('button')).find(
-      (button) => button.textContent?.trim() === 'Open conversation'
+      (button) => button.getAttribute('aria-label') === 'Open conversation'
     );
     sendMessage!.click();
     expect(onSendMessage).toHaveBeenCalledWith('user-1');

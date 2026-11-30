@@ -116,7 +116,7 @@ describe('UserIdentity', () => {
     button.click();
     await tick();
     const send = [...container.querySelectorAll('button')].find(
-      (item) => item.textContent?.trim() === 'Open conversation'
+      (item) => item.getAttribute('aria-label') === 'Open conversation'
     );
     expect(send).toBeTruthy();
     send!.click();

@@ -213,15 +213,19 @@ profile settings.
       {presence}
       {customStatus}
       class={user.deleted ? 'pb-4' : undefined}
-    />
+    >
+      {#snippet actions()}
+        {#if !user.deleted}
+          <ProfileQuickActions
+            onSendMessage={canSendMessage ? handleSendMessage : undefined}
+            onMention={onMention ? handleMention : undefined}
+            onSearchMessages={handleSearchMessages}
+          />
+        {/if}
+      {/snippet}
+    </ProfileHeader>
     {#if !user.deleted}
-      <div class="flex flex-col gap-4 px-4 pt-3 pb-4">
-        <ProfileQuickActions
-          variant="row"
-          onSendMessage={canSendMessage ? handleSendMessage : undefined}
-          onMention={onMention ? handleMention : undefined}
-          onSearchMessages={handleSearchMessages}
-        />
+      <div class="flex flex-col gap-4 px-4 pt-4 pb-4">
         {#if bio}
           <ScrollFader
             top
@@ -235,7 +239,7 @@ profile settings.
             <UserBio {bio} />
           </ScrollFader>
         {/if}
-        <ProfileDetails userId={user.id} {timezone} {viewerSettings} />
+        <ProfileDetails userId={user.id} {timezone} {viewerSettings} showRoles={false} />
         {#if !user.isBot}
           <ProfileVerifiedIdentities userId={user.id} plain />
         {/if}

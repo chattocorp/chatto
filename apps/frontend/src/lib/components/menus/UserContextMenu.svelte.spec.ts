@@ -328,12 +328,12 @@ describe('UserContextMenu', () => {
 
   it('shows Open conversation only when allowed', async () => {
     const hidden = renderMenu({ canSendMessage: false });
-    expect(hidden.container.textContent).not.toContain('Open conversation');
+    expect(q(hidden.container, '[data-testid="profile-action-message"]')).toBeNull();
     hidden.unmount();
 
     const visible = renderMenu({ canSendMessage: true });
     await expect
-      .element(buttonWithText(visible.container, 'Open conversation'))
+      .element(q(visible.container, '[data-testid="profile-action-message"]'))
       .toBeInTheDocument();
   });
 
@@ -383,7 +383,7 @@ describe('UserContextMenu', () => {
     const profile = q(dialog, '[data-testid="user-menu-profile"]')!;
     const sections = dialog.querySelectorAll('.menu-section');
     const quickActions = Array.from(
-      profile.querySelectorAll('[data-testid="profile-quick-actions"] button')
+      profile.querySelectorAll('[data-testid^="profile-action-"]')
     ).map((action) => action.getAttribute('aria-label') ?? action.textContent?.trim());
     const actionLabels = Array.from(sections[0]!.querySelectorAll('button, a')).map((action) =>
       action.textContent?.trim()
@@ -427,7 +427,7 @@ describe('UserContextMenu', () => {
     withoutHost.unmount();
 
     const deleted = renderMenu({ user: { ...user, deleted: true }, onMention: vi.fn() });
-    expect(q(deleted.container, '[data-testid="profile-quick-actions"]')).toBeNull();
+    expect(q(deleted.container, '[data-testid^="profile-action-"]')).toBeNull();
   });
 
   it("searches the user's newest messages and opens the search page", () => {
@@ -443,10 +443,20 @@ describe('UserContextMenu', () => {
     expect(gotoMock).toHaveBeenCalledWith('/chat/server-1.example.test/search');
   });
 
-  it('colours the profile band from the user ID', () => {
+  it('shows assigned roles in the header, below the name', async () => {
+    serverScopeMock.getProfileDetails.mockResolvedValue({
+      roles: ['moderator'],
+      createdAt: null,
+      verifiedIdentities: []
+    });
     const { container } = renderMenu();
-    const band = q(container, '[data-testid="profile-band"]') as HTMLElement;
-    expect(band.style.background).toContain('linear-gradient');
+    const header = q(container, '[data-testid="profile-header"]')!;
+    await expect
+      .poll(() => header.querySelector('[data-testid="profile-roles"]')?.textContent)
+      .toContain('moderator');
+    expect(
+      q(container, '[data-testid="profile-details"] [data-testid="profile-roles"]')
+    ).toBeNull();
   });
 
   it('shows Copy user ID last and copies the exact user ID', async () => {
@@ -473,7 +483,7 @@ describe('UserContextMenu', () => {
     const onClose = vi.fn();
     const { container } = renderMenu({ canSendMessage: true, onSendMessage, onClose });
 
-    buttonWithText(container, 'Open conversation')?.click();
+    (q(container, '[data-testid="profile-action-message"]') as HTMLButtonElement | null)?.click();
 
     expect(onSendMessage).toHaveBeenCalledOnce();
     expect(onClose).toHaveBeenCalledOnce();

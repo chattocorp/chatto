@@ -1,10 +1,10 @@
 <!--
 @component
 
-Shared header of the Profile Card and the Profile View. A band in a stable,
-user-specific colour sits above the avatar, followed by the name, login, and
-custom status. Callers supply live values; `actions` renders at the end of the
-avatar row, for example the Profile View's menu button.
+Shared header of the Profile Card and the Profile View: the avatar with
+presence, the name, login, custom status, and assigned roles. Callers supply
+live values; `actions` renders at the end of the avatar row, for example the
+quick actions and the Profile View's menu button.
 -->
 <script lang="ts">
   import type { ComponentProps, Snippet } from 'svelte';
@@ -13,7 +13,7 @@ avatar row, for example the Profile View's menu button.
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import UserCustomStatusBadge from '$lib/components/UserCustomStatusBadge.svelte';
   import AccountName from './AccountName.svelte';
-  import { profileBandBackground } from './profileBand';
+  import ProfileRoles from './ProfileRoles.svelte';
 
   let {
     user,
@@ -45,43 +45,30 @@ avatar row, for example the Profile View's menu button.
   const view = $derived(size === 'view');
 </script>
 
-<div class={['min-w-0 text-start', className]} data-testid="profile-header">
-  <div
-    class={['w-full', view ? 'h-28' : 'h-12 rounded-t-md']}
-    style:background={profileBandBackground(user.id)}
-    aria-hidden="true"
-    data-testid="profile-band"
-  ></div>
-  <div class="px-4">
-    <div class={['flex items-end justify-between gap-2', view ? '-mt-12' : '-mt-8']}>
-      <div class={['rounded-full bg-background', view ? 'p-1' : 'p-0.5']}>
-        <UserAvatar
-          {user}
-          {presence}
-          size={view ? '2xl' : 'xl'}
-          showPresence={presence !== undefined}
-        />
-      </div>
-      {@render actions?.()}
-    </div>
-    <div class="mt-2 min-w-0">
-      <svelte:element this={heading ? 'h2' : 'div'} class="min-w-0" data-testid="profile-name">
-        <AccountName
-          {name}
-          identity={user}
-          class={['font-semibold', view ? 'text-2xl' : 'text-base']}
-        />
-      </svelte:element>
-      <div class="truncate leading-snug text-muted" dir="auto">@{login}</div>
-    </div>
-    {#if view}
-      {#if customStatus}
-        <div class="mt-4 flex min-w-0 items-center tile px-3 py-2">
-          <UserCustomStatusBadge status={customStatus} showText class="max-w-full" />
-        </div>
-      {/if}
-    {:else}
-      <UserCustomStatusBadge status={customStatus} showText class="mt-1 max-w-full text-muted" />
+<div class={['min-w-0 px-4 pt-4 text-start', className]} data-testid="profile-header">
+  <div class="flex items-end justify-between gap-2">
+    <UserAvatar
+      {user}
+      {presence}
+      size={view ? '2xl' : 'xl'}
+      showPresence={presence !== undefined}
+    />
+    {#if actions}
+      <div class="flex items-center gap-1">{@render actions()}</div>
     {/if}
   </div>
+  <div class="mt-3 min-w-0">
+    <svelte:element this={heading ? 'h2' : 'div'} class="min-w-0" data-testid="profile-name">
+      <AccountName
+        {name}
+        identity={user}
+        class={['font-semibold', view ? 'text-2xl' : 'text-base']}
+      />
+    </svelte:element>
+    <div class="truncate leading-snug text-muted" dir="auto">@{login}</div>
+  </div>
+  <UserCustomStatusBadge status={customStatus} showText class="mt-1 max-w-full text-muted" />
+  {#if !user.deleted}
+    <ProfileRoles userId={user.id} class="mt-3" />
+  {/if}
 </div>

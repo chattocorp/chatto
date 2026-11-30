@@ -72,9 +72,10 @@ export function createMessageSearchAPI(config: ConnectAPIConfig) {
       const actorIds = [
         ...new Set(scoredMessages.map(({ message }) => message.actorId).filter(Boolean))
       ];
+      // Batch reads require at least one ID; an empty result needs no hydration.
       const [roomRows, userRows] = await Promise.all([
-        rooms.batchGetRooms(roomIds).catch(() => []),
-        users.batchGetUsers(actorIds).catch(() => [])
+        roomIds.length ? rooms.batchGetRooms(roomIds).catch(() => []) : [],
+        actorIds.length ? users.batchGetUsers(actorIds).catch(() => []) : []
       ]);
       const roomsById = new Map(roomRows.map((room) => [room.id, room]));
       const actors = new Map(userRows.map((user) => [user.id, user]));

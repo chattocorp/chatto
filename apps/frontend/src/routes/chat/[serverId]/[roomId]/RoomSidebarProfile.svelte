@@ -12,7 +12,6 @@ fields as realtime changes arrive.
   import ProfileVerifiedIdentities from '$lib/components/users/ProfileVerifiedIdentities.svelte';
   import type { Snippet } from 'svelte';
   import ProfileDetails from '$lib/components/users/ProfileDetails.svelte';
-  import ProfileRoles from '$lib/components/users/ProfileRoles.svelte';
   import ProfileRecentMessages from './ProfileRecentMessages.svelte';
   import { useProfileDetails } from '$lib/components/users/profileDetailsQuery.svelte';
   import ProfileHeader from '$lib/components/users/ProfileHeader.svelte';
@@ -101,7 +100,6 @@ fields as realtime changes arrive.
       !!details.data?.createdAt ||
       (!baseUser?.isBot && !!details.data?.verifiedIdentities.length)
   );
-  const hasRoles = $derived(!baseUser?.deleted && !!details.data?.roles.length);
 </script>
 
 {#snippet section(label: string, testid: string, content: Snippet)}
@@ -141,6 +139,20 @@ fields as realtime changes arrive.
         heading
       >
         {#snippet actions()}
+          {#if !baseUser.deleted}
+            <ProfileQuickActions
+              onSendMessage={onSendMessage ? () => onSendMessage(userId) : undefined}
+              onMention={onMention && userId !== serverScope.store.accountId
+                ? () => onMention(login)
+                : undefined}
+              onSearchMessages={() =>
+                searchUserMessages(
+                  serverScope.serverId,
+                  serverUi(serverScope.store).messageSearch,
+                  login
+                )}
+            />
+          {/if}
           <CompactActionButton
             label={m('chat.profile.open_card', { name: formatAccountName(displayName, baseUser) })}
             data-testid="profile-user-menu-button"
@@ -166,21 +178,6 @@ fields as realtime changes arrive.
     />
 
     <div class="flex flex-col gap-6 px-4 pt-4 pb-6">
-      {#if !baseUser.deleted}
-        <ProfileQuickActions
-          onSendMessage={onSendMessage ? () => onSendMessage(userId) : undefined}
-          onMention={onMention && userId !== serverScope.store.accountId
-            ? () => onMention(login)
-            : undefined}
-          onSearchMessages={() =>
-            searchUserMessages(
-              serverScope.serverId,
-              serverUi(serverScope.store).messageSearch,
-              login
-            )}
-        />
-      {/if}
-
       {#if baseUser.isBot && baseUser.bot?.ownerUserId}
         {#key baseUser.bot?.ownerUserId}
           <BotOwnerRow
@@ -198,13 +195,6 @@ fields as realtime changes arrive.
 
       {#if hasDetails && !baseUser.deleted}
         {@render section(m('chat.profile.details'), 'profile-details-section', detailsContent)}
-      {/if}
-
-      {#if hasRoles}
-        <section class="flex flex-col gap-2">
-          <h3 class="section-label text-muted">{m('chat.profile.roles')}</h3>
-          <ProfileRoles {userId} />
-        </section>
       {/if}
 
       {#if !baseUser.deleted}
