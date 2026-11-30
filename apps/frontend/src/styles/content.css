@@ -98,6 +98,21 @@
   @apply rounded-md bg-background floating-inset;
 }
 
+/* Inset Card: a titled Inset Frame for grouped content outside menus, such as
+ * sidebar sections. The title sits on the rim; its inline padding plus the
+ * frame rim equals the body padding plus the rim, so title and text align. */
+@utility inset-card {
+  @apply inset-frame;
+}
+
+@utility inset-card-title {
+  @apply px-3 pt-1.5 pb-2 section-label text-muted;
+}
+
+@utility inset-card-body {
+  @apply inset-content p-3;
+}
+
 /* Preview rims stay filled at Flat; the border and lighting follow depth. */
 @utility preview-frame {
   @apply overflow-hidden inset-frame shadow-[var(--preview-shadow)];

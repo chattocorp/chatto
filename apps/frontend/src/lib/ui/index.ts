@@ -25,6 +25,7 @@ export { default as Frame } from './Frame.svelte';
 export { default as HeaderIconButton } from './HeaderIconButton.svelte';
 export { default as HelpTooltip } from './HelpTooltip.svelte';
 export { default as Hint } from './Hint.svelte';
+export { default as InsetCard } from './InsetCard.svelte';
 export { default as LoadingPage } from './LoadingPage.svelte';
 export { default as LoadingDots } from './LoadingDots.svelte';
 export { default as LoadingFog } from './LoadingFog.svelte';

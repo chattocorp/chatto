@@ -10,9 +10,7 @@ fields as realtime changes arrive.
 -->
 <script lang="ts">
   import ProfileVerifiedIdentities from '$lib/components/users/ProfileVerifiedIdentities.svelte';
-  import type { Snippet } from 'svelte';
   import ProfileDetails from '$lib/components/users/ProfileDetails.svelte';
-  import ProfileRecentMessages from './ProfileRecentMessages.svelte';
   import { useProfileDetails } from '$lib/components/users/profileDetailsQuery.svelte';
   import ProfileHeader from '$lib/components/users/ProfileHeader.svelte';
   import ProfileQuickActions from '$lib/components/users/ProfileQuickActions.svelte';
@@ -37,7 +35,7 @@ fields as realtime changes arrive.
     getLiveTimezone
   } from '$lib/state/userProfiles.svelte';
   import { formatAccountName } from '@chatto/client/timeline/accountName';
-  import { CompactActionButton, Hint, LoadingDots } from '$lib/ui';
+  import { CompactActionButton, Hint, InsetCard, LoadingDots } from '$lib/ui';
   import { timeFormatSettingsFor } from '$lib/utils/formatTime';
 
   let {
@@ -95,32 +93,8 @@ fields as realtime changes arrive.
   const profileMenu = new UserMenuState<string>();
   // Shares the cache entry that ProfileDetails reads, so the section appears with its rows.
   const details = useProfileDetails(() => userId);
-  const hasDetails = $derived(
-    !!timezone ||
-      !!details.data?.createdAt ||
-      (!baseUser?.isBot && !!details.data?.verifiedIdentities.length)
-  );
+  const hasDetails = $derived(!!timezone || !!details.data?.createdAt);
 </script>
-
-{#snippet section(label: string, testid: string, content: Snippet)}
-  <section class="flex flex-col gap-2" data-testid={testid}>
-    <h3 class="section-label text-muted">{label}</h3>
-    <div class="tile p-3">{@render content()}</div>
-  </section>
-{/snippet}
-
-{#snippet bioContent()}
-  <UserBio bio={bio ?? ''} timestampSettings={viewerTimeSettings} />
-{/snippet}
-
-{#snippet detailsContent()}
-  <div class="flex flex-col gap-3">
-    <ProfileDetails {userId} {timezone} {viewerSettings} showRoles={false} />
-    {#if !baseUser?.isBot}
-      <ProfileVerifiedIdentities {userId} plain />
-    {/if}
-  </div>
-{/snippet}
 
 <div class="flex min-h-0 flex-1 flex-col overflow-y-auto" data-testid="room-sidebar-profile">
   {#if loading}
@@ -163,6 +137,9 @@ fields as realtime changes arrive.
             <span class="iconify icon-[uil--ellipsis-v]" aria-hidden="true"></span>
           </CompactActionButton>
         {/snippet}
+        {#if !baseUser.isBot && !baseUser.deleted}
+          <ProfileVerifiedIdentities {userId} plain />
+        {/if}
       </ProfileHeader>
     </div>
 
@@ -190,15 +167,15 @@ fields as realtime changes arrive.
       {/if}
 
       {#if bio}
-        {@render section(m('settings.profile.bio.label'), 'profile-bio', bioContent)}
+        <InsetCard title={m('settings.profile.bio.label')} data-testid="profile-bio">
+          <UserBio {bio} timestampSettings={viewerTimeSettings} />
+        </InsetCard>
       {/if}
 
       {#if hasDetails && !baseUser.deleted}
-        {@render section(m('chat.profile.details'), 'profile-details-section', detailsContent)}
-      {/if}
-
-      {#if !baseUser.deleted}
-        <ProfileRecentMessages {userId} {login} />
+        <InsetCard title={m('chat.profile.details')} data-testid="profile-details-section">
+          <ProfileDetails {userId} {timezone} {viewerSettings} showRoles={false} />
+        </InsetCard>
       {/if}
 
       {#if baseUser.isBot}
