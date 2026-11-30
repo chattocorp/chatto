@@ -1,5 +1,5 @@
-<!-- @component Public bot permissions. The query refreshes every 30 seconds
-while mounted and discards cached data when the profile closes. -->
+<!-- @component Public bot permissions as a Section Card. The query refreshes
+every 30 seconds while mounted and discards cached data when the profile closes. -->
 <script lang="ts">
   import { createPermissionAPI } from '@chatto/client/api/permissions';
   import { createEffectivePermissionAPI } from '@chatto/client/api/effectivePermissions';
@@ -7,10 +7,8 @@ while mounted and discards cached data when the profile closes. -->
   import { createQuery } from '$lib/query/client';
   import { serverSessionQueryRoot } from '$lib/query/keys';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import RoomGroupSection from '$lib/components/chat/RoomGroupSection.svelte';
-  import { serverStorageKey } from '@chatto/client/storage/serverStorage';
   import { Button } from '$lib/ui/form';
-  import { LoadingDots } from '$lib/ui';
+  import { LoadingDots, SectionCard } from '$lib/ui';
   import {
     groupBotPermissions,
     compactEffectivePermissions,
@@ -21,7 +19,7 @@ while mounted and discards cached data when the profile closes. -->
   let {
     botId,
     botOwnerId,
-    class: className = 'mt-6'
+    class: className
   }: {
     botId: string;
     botOwnerId?: string;
@@ -80,45 +78,38 @@ while mounted and discards cached data when the profile closes. -->
   {/each}
 {/snippet}
 
-{#snippet permissionContent()}
-  <div class="space-y-4 px-1 pt-2 pb-2">
-    {#if query.isError}
-      <p role="alert" class="text-muted">{m('chat.profile.permissions.error')}</p>
-      <Button variant="secondary" onclick={() => query.refetch()}>{m('common.retry')}</Button>
-    {:else if query.isPending}
-      <LoadingDots class="h-24 w-full" />
+<SectionCard
+  title={m('chat.profile.permissions.title')}
+  class={className}
+  bodyClass="space-y-4"
+  data-testid="bot-permissions"
+>
+  {#if query.isError}
+    <p role="alert" class="text-muted">{m('chat.profile.permissions.error')}</p>
+    <Button variant="secondary" onclick={() => query.refetch()}>{m('common.retry')}</Button>
+  {:else if query.isPending}
+    <LoadingDots class="h-24 w-full" />
+  {:else}
+    {#if active.length > 0}
+      {@render permissionGroups(active)}
     {:else}
-      {#if active.length > 0}
-        {@render permissionGroups(active)}
-      {:else}
-        <p class="text-muted">{m('chat.profile.permissions.empty')}</p>
-      {/if}
-      {#if inactive.length > 0 || (canManage && configuration.isError)}
-        <details class="space-y-3 text-muted">
-          <summary class="cursor-pointer font-medium"
-            >{m('chat.profile.permissions.inactive_title')}</summary
-          >
-          <p>{m('chat.profile.permissions.inactive_note')}</p>
-          {#if configuration.isError}
-            <p role="alert">{m('chat.profile.permissions.error')}</p>
-            <Button variant="secondary" onclick={() => configuration.refetch()}
-              >{m('common.retry')}</Button
-            >
-          {:else}
-            {@render permissionGroups(inactive)}
-          {/if}
-        </details>
-      {/if}
+      <p class="text-muted">{m('chat.profile.permissions.empty')}</p>
     {/if}
-  </div>
-{/snippet}
-
-<div class={['-mx-4', className]}>
-  <RoomGroupSection
-    label={m('chat.profile.permissions.title')}
-    persistKey={serverStorageKey(scope.serverId, 'bot-profile-permissions-collapsed')}
-    items={[{ id: 'permissions' }]}
-    item={permissionContent}
-    separated
-  />
-</div>
+    {#if inactive.length > 0 || (canManage && configuration.isError)}
+      <details class="space-y-3 text-muted">
+        <summary class="cursor-pointer font-medium"
+          >{m('chat.profile.permissions.inactive_title')}</summary
+        >
+        <p>{m('chat.profile.permissions.inactive_note')}</p>
+        {#if configuration.isError}
+          <p role="alert">{m('chat.profile.permissions.error')}</p>
+          <Button variant="secondary" onclick={() => configuration.refetch()}
+            >{m('common.retry')}</Button
+          >
+        {:else}
+          {@render permissionGroups(inactive)}
+        {/if}
+      </details>
+    {/if}
+  {/if}
+</SectionCard>

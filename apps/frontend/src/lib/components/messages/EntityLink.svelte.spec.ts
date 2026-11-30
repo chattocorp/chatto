@@ -670,7 +670,7 @@ describe('entity links in messages', () => {
         new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true })
       );
     await vi.waitFor(() => expect(container.textContent).toContain('Copy user ID'));
-    expect(!!document.querySelector('[aria-label="Open conversation"]')).toBe(allowed);
+    expect(container.textContent?.includes('Open conversation')).toBe(allowed);
   });
 
   it('falls back to a neutral chip when its server is removed', async () => {

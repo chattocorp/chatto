@@ -1,6 +1,5 @@
 <!-- @component Public bot owner identity, outside the collapsible permission section. -->
 <script lang="ts">
-  import type { ViewerTimeSettings } from '$lib/utils/formatTime';
   import { createUserAPI } from '@chatto/client/api/users';
   import UserIdentity from '$lib/components/users/UserIdentity.svelte';
   import { m } from '$lib/i18n/messages';
@@ -14,13 +13,11 @@
   let {
     ownerId,
     onSendMessage,
-    onOpenProfile,
-    viewerSettings
+    onOpenProfile
   }: {
     ownerId: string;
     onSendMessage?: (userId: string) => void;
     onOpenProfile?: (userId: string) => void;
-    viewerSettings?: ViewerTimeSettings | null;
   } = $props();
   const scope = useServerScope();
   const users = $derived(scope.store.projection.users);
@@ -56,7 +53,6 @@
         openOnClick
         {onSendMessage}
         {onOpenProfile}
-        {viewerSettings}
       />
     {/key}
   {:else if query.isPending}

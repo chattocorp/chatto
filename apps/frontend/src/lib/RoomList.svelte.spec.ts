@@ -1276,7 +1276,7 @@ describe('RoomList', () => {
     const { container } = render(RoomList);
     const menu = await openDMMenu(container);
     expect(menu.textContent).toContain('[deleted user]');
-    expect(menu.querySelector('[aria-label="Open conversation"]')).toBeNull();
+    expect(menu.textContent).not.toContain('Open conversation');
     q(menu, '[data-testid="copy-user-id"]')!.click();
     await vi.waitFor(() => expect(mocks.writeClipboardText).toHaveBeenCalledWith('deleted-peer'));
   });
@@ -1312,7 +1312,7 @@ describe('RoomList', () => {
     const { container } = render(RoomList);
     const menu = await openDMMenu(container);
     const send = Array.from(menu.querySelectorAll('button')).find(
-      (button) => button.getAttribute('aria-label') === 'Open conversation'
+      (button) => button.textContent?.trim() === 'Open conversation'
     );
     expect(!!send).toBe(allowed);
     if (send) {

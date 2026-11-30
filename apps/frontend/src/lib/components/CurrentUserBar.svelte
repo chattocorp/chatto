@@ -257,7 +257,7 @@ or touch long-press opens the profile menu; avatar clicks open presence settings
   </div>
 {/if}
 
-<UserMenu state={profileMenu} user={activeServerUser} viewerSettings={activeServerUser?.settings} />
+<UserMenu state={profileMenu} user={activeServerUser} />
 
 {#if statusMenuAnchor && activeServerUser}
   <ContextMenu

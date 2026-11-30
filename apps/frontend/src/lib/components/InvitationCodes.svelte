@@ -196,7 +196,6 @@
         {#if creator}
           <UserIdentity
             user={creator}
-            viewerSettings={serverScope.store.currentUser.user?.settings}
           />
         {:else}
           <bdi class="text-muted">{invitation.createdBy}</bdi>

@@ -190,17 +190,9 @@ describe('RoomSidebarProfile', () => {
     expect(
       q(container, '[data-testid="profile-header"] ul[aria-label="Verified identities"]')
     ).not.toBeNull();
+    // The popup shows only names and roles; identities live in the full profile.
     const menu = await openProfileMenu(container);
-    await expect.poll(() => menu.textContent).toContain('alice.example');
-    const section = menu.querySelector('ul[aria-label="Verified identities"]')!;
-    expect(menu.textContent).not.toContain('Verified identities');
-    expect(section.textContent).toContain('alice.example');
-    expect(section.textContent).toContain('Member 123');
-    // The card lists linked identities in the identity section, before the bio.
-    expect(
-      section.compareDocumentPosition(menu.querySelector('[data-testid="user-bio"]')!) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+    expect(menu.textContent).not.toContain('alice.example');
   });
 
   it('omits the identities section in both views after an empty lookup', async () => {
@@ -344,7 +336,7 @@ describe('RoomSidebarProfile', () => {
     expect(dialog.textContent).not.toContain('View profile');
     expect(dialog.textContent).not.toContain('Manage bot');
     const sendMessage = Array.from(dialog.querySelectorAll('button')).find(
-      (button) => button.getAttribute('aria-label') === 'Open conversation'
+      (button) => button.textContent?.trim() === 'Open conversation'
     );
     sendMessage!.click();
     expect(onSendMessage).toHaveBeenCalledWith('user-1');

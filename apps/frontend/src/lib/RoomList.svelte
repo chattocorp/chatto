@@ -1308,7 +1308,6 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 <UserMenu
   state={dmUserMenu}
   user={dmMenuUser}
-  viewerSettings={stores.currentUser.user?.settings}
   canSendMessage={stores.permissions.canStartDMs && !!dmMenuUser && !dmMenuUser.deleted}
   onSendMessage={openSelectedDM}
 />

@@ -116,7 +116,6 @@ function renderMenu(props: Record<string, unknown> = {}) {
     props: {
       user,
       anchorRect: { top: 10, bottom: 30, left: 20 },
-      viewerSettings: viewerSettingsState,
       onClose: vi.fn(),
       ...props
     }
@@ -163,42 +162,6 @@ beforeEach(() => {
 });
 
 describe('UserContextMenu', () => {
-  it('shows cached identities on reopen while a stale lookup refreshes', async () => {
-    const first = renderMenu();
-    await expect.poll(() => first.container.textContent).toContain('alice.example');
-    first.unmount();
-    // Let any zero-delay cache eviction run before reopening.
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    // Move past the session cache's freshness window while the popup is closed.
-    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31_000);
-    const refresh = Promise.withResolvers<UserProfileDetails>();
-    serverScopeMock.getProfileDetails.mockReturnValueOnce(refresh.promise);
-    const second = renderMenu();
-    await expect.poll(() => serverScopeMock.getProfileDetails.mock.calls.length).toBe(2);
-    expect(second.container.textContent).toContain('alice.example');
-    refresh.resolve(details([]));
-    await expect.poll(() => second.container.textContent).not.toContain('alice.example');
-  });
-
-  it.each(['server-1', 'server-2'])(
-    'links own profile settings within %s and closes the menu',
-    (serverId) => {
-      serverScopeMock.serverId = serverId;
-      serverScopeMock.accountId = user.id;
-      serverScopeMock.permissions.loaded = false;
-      const onClose = vi.fn();
-      const { container } = renderMenu({ onClose });
-      const link = linkWithText(container, 'Edit profile')!;
-
-      expect(link).not.toBeNull();
-      expect(link.getAttribute('href')).toBe(`/chat/${serverId}.example.test/settings/profile`);
-      link.addEventListener('click', (event) => event.preventDefault());
-      link.click();
-      expect(onClose).toHaveBeenCalledOnce();
-    }
-  );
-
   it('does not offer own-profile settings for another account', () => {
     const { container } = renderMenu();
     expect(linkWithText(container, 'Edit profile')).toBeNull();
@@ -219,44 +182,6 @@ describe('UserContextMenu', () => {
     await expect.element(q(container, '[role="dialog"]')).toBeInTheDocument();
     expect(container.textContent).toContain('Alice Example');
     expect(container.textContent).toContain('@alice');
-  });
-
-  it('shows a bio and local time when the user shares them', () => {
-    vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2025-04-27T14:30:00Z'));
-    liveProfileState.bio = 'I build chat software.';
-    liveProfileState.timezone = 'Europe/Berlin';
-    const { container } = renderMenu();
-    const dialog = q(container, '[role="dialog"]');
-
-    expect(q(dialog ?? document.body, '[data-testid="user-bio"]')?.textContent).toBe(
-      'I build chat software.'
-    );
-    expect(dialog?.textContent).toContain('Europe/Berlin');
-    expect(dialog?.textContent).toContain('16:30');
-  });
-
-  it('uses the viewer preferred 12-hour format for another user local time', () => {
-    vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2025-04-27T14:30:00Z'));
-    viewerSettingsState.timeFormat = TimeFormat.TIME_FORMAT_12_HOUR;
-    liveProfileState.timezone = 'Europe/Berlin';
-    const { container } = renderMenu();
-
-    expect(q(container, '[role="dialog"]')?.textContent).toMatch(/04:30\s*pm/i);
-  });
-
-  it('uses profile fields from the supplied user before a live update arrives', () => {
-    vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2025-04-27T14:30:00Z'));
-    const { container } = renderMenu({
-      user: {
-        ...user,
-        bio: 'Cached profile bio',
-        timezone: 'Europe/Berlin'
-      }
-    });
-
-    expect(q(container, '[role="dialog"]')?.textContent).toContain('Cached profile bio');
-    expect(q(container, '[role="dialog"]')?.textContent).toContain('Europe/Berlin');
-    expect(q(container, '[role="dialog"]')?.textContent).toContain('16:30');
   });
 
   it('calls the supplied profile callback and closes the menu', () => {
@@ -308,32 +233,33 @@ describe('UserContextMenu', () => {
     expect(buttonWithText(container, 'View profile')).toBeNull();
   });
 
-  it('renders custom status as its own profile line', async () => {
+  it('shows only the avatar, names, and roles above the commands', async () => {
+    liveProfileState.bio = 'I build chat software.';
+    liveProfileState.timezone = 'Europe/Berlin';
     const { container } = renderMenu({
       user: {
         ...user,
-        customStatus: {
-          emoji: '🍜',
-          text: 'chatto:status:out_for_lunch',
-          expiresAt: null
-        }
-      }
+        customStatus: { emoji: '🍜', text: 'chatto:status:out_for_lunch', expiresAt: null }
+      } as typeof user
     });
 
     await expect.element(q(container, '[role="dialog"]')).toBeInTheDocument();
     expect(q(container, '[data-testid="profile-name"]')?.textContent?.trim()).toBe('Alice Example');
-    expect(q(container, '[aria-label="🍜 Out for lunch"]')).toBeTruthy();
-    expect(container.textContent).toContain('Out for lunch');
+    expect(container.textContent).toContain('@alice');
+    expect(container.textContent).not.toContain('I build chat software.');
+    expect(container.textContent).not.toContain('Europe/Berlin');
+    expect(container.textContent).not.toContain('Out for lunch');
+    expect(q(container, '[data-testid^="profile-action-"]')).toBeNull();
   });
 
   it('shows Open conversation only when allowed', async () => {
     const hidden = renderMenu({ canSendMessage: false });
-    expect(q(hidden.container, '[data-testid="profile-action-message"]')).toBeNull();
+    expect(hidden.container.textContent).not.toContain('Open conversation');
     hidden.unmount();
 
     const visible = renderMenu({ canSendMessage: true });
     await expect
-      .element(q(visible.container, '[data-testid="profile-action-message"]'))
+      .element(buttonWithText(visible.container, 'Open conversation'))
       .toBeInTheDocument();
   });
 
@@ -382,17 +308,15 @@ describe('UserContextMenu', () => {
     const dialog = q(container, '[role="dialog"]')!;
     const profile = q(dialog, '[data-testid="user-menu-profile"]')!;
     const sections = dialog.querySelectorAll('.menu-section');
-    const quickActions = Array.from(
-      profile.querySelectorAll('[data-testid^="profile-action-"]')
-    ).map((action) => action.getAttribute('aria-label') ?? action.textContent?.trim());
     const actionLabels = Array.from(sections[0]!.querySelectorAll('button, a')).map((action) =>
       action.textContent?.trim()
     );
 
     expect(profile.textContent).toContain('Alice Example');
-    expect(quickActions).toEqual(['Open conversation', 'Search messages']);
     expect(sections).toHaveLength(1);
     expect(actionLabels).toEqual([
+      'Open conversation',
+      'Search messages',
       'View profile',
       'View in Server Admin',
       'Copy user ID',
@@ -404,6 +328,8 @@ describe('UserContextMenu', () => {
         Array.from(icon.classList).find((className) => className.startsWith('icon-[uil--'))
       )
     ).toEqual([
+      'icon-[uil--comment-alt-message]',
+      'icon-[uil--search]',
       'icon-[uil--user]',
       'icon-[uil--servers]',
       'icon-[uil--copy]',
@@ -418,26 +344,27 @@ describe('UserContextMenu', () => {
     const onClose = vi.fn();
     const { container } = renderMenu({ onMention, onClose });
 
-    (q(container, '[data-testid="profile-action-mention"]') as HTMLButtonElement).click();
+    (q(container, '[data-testid="mention-user"]') as HTMLButtonElement).click();
 
     expect(onMention).toHaveBeenCalledWith('alice');
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('hides Mention without a host composer and all quick actions for a deleted user', () => {
+  it('hides Mention without a host composer and user commands for a deleted user', () => {
     const withoutHost = renderMenu({ canSendMessage: true });
-    expect(q(withoutHost.container, '[data-testid="profile-action-mention"]')).toBeNull();
+    expect(q(withoutHost.container, '[data-testid="mention-user"]')).toBeNull();
     withoutHost.unmount();
 
     const deleted = renderMenu({ user: { ...user, deleted: true }, onMention: vi.fn() });
-    expect(q(deleted.container, '[data-testid^="profile-action-"]')).toBeNull();
+    expect(q(deleted.container, '[data-testid="mention-user"]')).toBeNull();
+    expect(q(deleted.container, '[data-testid="search-user-messages"]')).toBeNull();
   });
 
   it("searches the user's newest messages and opens the search page", () => {
     const onClose = vi.fn();
     const { container } = renderMenu({ onClose });
 
-    (q(container, '[data-testid="profile-action-search"]') as HTMLButtonElement).click();
+    (q(container, '[data-testid="search-user-messages"]') as HTMLButtonElement).click();
 
     expect(onClose).toHaveBeenCalledOnce();
     expect(serverScopeMock.messageSearch.search).toHaveBeenCalledWith(
@@ -486,7 +413,7 @@ describe('UserContextMenu', () => {
     const onClose = vi.fn();
     const { container } = renderMenu({ canSendMessage: true, onSendMessage, onClose });
 
-    (q(container, '[data-testid="profile-action-message"]') as HTMLButtonElement | null)?.click();
+    buttonWithText(container, 'Open conversation')?.click();
 
     expect(onSendMessage).toHaveBeenCalledOnce();
     expect(onClose).toHaveBeenCalledOnce();

@@ -73,17 +73,12 @@ it('groups effective grants without issuing an admin read for ordinary members',
   expect(view.container.textContent).not.toContain('Inactive grants');
 });
 
-it('keeps the disclosure collapsed across profile mounts', async () => {
+it('shows the permissions as a titled Section Card', async () => {
   mocks.listEffectivePermissions.mockResolvedValue([grant('message.read')]);
   view = render(BotPermissionSummary, { botId: 'bot' });
+  await expect.element(page.getByRole('heading', { name: 'What it can do' })).toBeVisible();
+  await expect.element(page.getByRole('region', { name: 'What it can do' })).toBeVisible();
   await expect.element(page.getByText('Read all messages')).toBeVisible();
-  await page.getByRole('button', { name: 'What it can do' }).click();
-  await expect.element(page.getByText('Read all messages')).not.toBeInTheDocument();
-  await view.unmount();
-  view = render(BotPermissionSummary, { botId: 'bot' });
-  await expect
-    .element(page.getByRole('button', { name: 'What it can do' }))
-    .toHaveAttribute('aria-expanded', 'false');
 });
 
 it('hides stale effective grants after a read error and permits retry', async () => {

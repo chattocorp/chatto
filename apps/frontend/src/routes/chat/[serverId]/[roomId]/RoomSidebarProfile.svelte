@@ -146,7 +146,6 @@ fields as realtime changes arrive.
     <UserMenu
       state={profileMenu}
       user={menuUser}
-      {viewerSettings}
       canSendMessage={!!onSendMessage}
       onSendMessage={() => onSendMessage?.(userId)}
       onMention={onMention && !baseUser.deleted && userId !== serverScope.store.accountId
@@ -161,7 +160,6 @@ fields as realtime changes arrive.
             ownerId={baseUser.bot?.ownerUserId}
             {onSendMessage}
             {onOpenProfile}
-            {viewerSettings}
           />
         {/key}
       {/if}

@@ -1003,7 +1003,6 @@ Room sidebar panel for voice/video calls.
     audioSource={userMenu.target.screen ? 'streamVolume' : 'voiceVolume'}
     user={selectedParticipant.avatarUser}
     canSendMessage={canStartDMs}
-    viewerSettings={serverScope.store.currentUser.user?.settings}
     onSendMessage={() => startDMWith(activeServerId, userMenu.target!.participant.avatarUser.id)}
     {onOpenProfile}
   >

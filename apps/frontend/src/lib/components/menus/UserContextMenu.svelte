@@ -14,22 +14,22 @@ profile settings.
 - `anchorRect` - Bounding rect of the trigger element (used for desktop positioning)
 - `position` - Viewport point used by right-click and long-press triggers
 - `presentation` - Optional floating/sheet presentation selected by the trigger
-- `canSendMessage` - Whether to show the "Open conversation" quick action
+The card shows the avatar, display name, login, and visible roles. All actions
+are commands in one menu section.
+
+- `canSendMessage` - Whether to show the "Open conversation" command
 - `onSendMessage` - Callback when "Open conversation" is clicked
 - `onMention` - Optional callback that mentions the user in the host's composer
+  (shows "Mention")
 - `canBanFromRoom` - Whether to show the room removal action
 - `banningFromRoom` - Whether the room removal action is currently running
 - `onBanFromRoom` - Callback when "Remove from room" is clicked
 - `onOpenProfile` - Optional callback that opens the full room-sidebar profile
 - `extraActions` - Optional host actions, rendered before profile actions
-- `viewerSettings` - Optional viewer preferences for the user's local-time display
 - `onClose` - Callback to close the popover/sheet
 -->
 <script lang="ts">
-  import ProfileVerifiedIdentities from '$lib/components/users/ProfileVerifiedIdentities.svelte';
-  import ProfileDetails from '$lib/components/users/ProfileDetails.svelte';
   import ProfileHeader from '$lib/components/users/ProfileHeader.svelte';
-  import ProfileQuickActions from '$lib/components/users/ProfileQuickActions.svelte';
   import { searchUserMessages } from '$lib/components/users/searchUserMessages';
   import { serverUi } from '$lib/state/server/serverUi';
   import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
@@ -37,23 +37,17 @@ profile settings.
 
   import ParticipantAudioControls from '$lib/components/voice/ParticipantAudioControls.svelte';
   import type { ParticipantVolumeControl } from '$lib/state/server/callPreferences.svelte';
-  import UserBio from '$lib/components/users/UserBio.svelte';
   import { serverIdToSegment } from '$lib/navigation';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { ContextMenu, ScrollFader, MenuItem, MenuSection } from '$lib/ui';
+  import { ContextMenu, MenuItem, MenuSection } from '$lib/ui';
   import {
-    getLiveBio,
-    getLiveCustomStatus,
     getLiveDisplayName,
     getLiveLogin,
-    getLiveBotOwnerUserId,
-    getLiveTimezone
+    getLiveBotOwnerUserId
   } from '$lib/state/userProfiles.svelte';
-  import type { CustomUserStatus } from '@chatto/client/api/userSummary';
   import { m } from '$lib/i18n/messages';
   import { toast } from '$lib/ui/toast';
   import type { Snippet } from 'svelte';
-  import type { ViewerTimeSettings } from '$lib/utils/formatTime';
 
   let {
     user,
@@ -63,7 +57,6 @@ profile settings.
     canSendMessage = false,
     canBanFromRoom = false,
     banningFromRoom = false,
-    viewerSettings,
     audioSource = 'voiceVolume',
     extraActions,
     header,
@@ -82,10 +75,7 @@ profile settings.
       bot?: { ownerUserId: string };
       deleted?: boolean;
       avatarUrl?: string | null;
-      bio?: string | null;
-      timezone?: string | null;
       presenceStatus: PresenceStatus;
-      customStatus?: CustomUserStatus | null;
     };
     anchorRect?: { top: number; bottom: number; left: number } | null;
     position?: { x: number; y: number };
@@ -93,7 +83,6 @@ profile settings.
     canSendMessage?: boolean;
     canBanFromRoom?: boolean;
     banningFromRoom?: boolean;
-    viewerSettings?: ViewerTimeSettings | null;
     /** Defaults to microphone controls; screen-share cards select streamVolume. */
     audioSource?: ParticipantVolumeControl;
     /** Host-owned actions rendered before profile actions, within this menu's context. */
@@ -119,9 +108,6 @@ profile settings.
       : undefined
   );
   const displayName = $derived(getLiveDisplayName(user.id, user.displayName || user.login));
-  const customStatus = $derived(getLiveCustomStatus(user.id, user.customStatus));
-  const bio = $derived(getLiveBio(user.id, user.bio ?? null));
-  const timezone = $derived(getLiveTimezone(user.id, user.timezone ?? null));
   const login = $derived(getLiveLogin(user.id, user.login));
   const presence = $derived(serverScope.store.presence.get(user.id) ?? user.presenceStatus);
   const botOwnerUserId = $derived(
@@ -204,54 +190,33 @@ profile settings.
   onclose={() => onClose?.()}
 >
   {@render header?.()}
-  <!-- Sections: identity, bio, metadata, then the menu commands. -->
   <div class="overflow-hidden inset-content" data-testid="user-menu-profile">
-    <ProfileHeader {user} name={displayName} {login} {presence} {customStatus}>
-      {#snippet actions()}
-        {#if !user.deleted}
-          <ProfileQuickActions
-            onSendMessage={canSendMessage ? handleSendMessage : undefined}
-            onMention={onMention ? handleMention : undefined}
-            onSearchMessages={handleSearchMessages}
-          />
-        {/if}
-      {/snippet}
-      {#if !user.isBot && !user.deleted}
-        <ProfileVerifiedIdentities userId={user.id} plain />
-      {/if}
-    </ProfileHeader>
+    <ProfileHeader {user} name={displayName} {login} {presence} />
   </div>
-
-  {#if bio && !user.deleted}
-    <div class="menu-section px-4 py-3 text-start">
-      <ScrollFader
-        top
-        bottom
-        fill={false}
-        fadeHeight="h-5"
-        scrollClass="max-h-40 overscroll-contain"
-        aria-label={m('settings.profile.bio.label')}
-        data-testid="user-menu-bio-scroll"
-      >
-        <UserBio {bio} />
-      </ScrollFader>
-    </div>
-  {/if}
-
-  {#if !user.deleted}
-    <ProfileDetails
-      userId={user.id}
-      {timezone}
-      {viewerSettings}
-      showRoles={false}
-      class="menu-section px-4 py-3"
-    />
-  {/if}
 
   {@render extraActions?.()}
 
   <!-- One section for every command; the destructive one comes last. -->
   <MenuSection>
+    {#if canSendMessage}
+      <MenuItem icon="icon-[uil--comment-alt-message]" onclick={handleSendMessage}>
+        {m('chat.user_menu.send_message')}
+      </MenuItem>
+    {/if}
+    {#if onMention && !user.deleted}
+      <MenuItem icon="icon-[uil--at]" onclick={handleMention} dataTestid="mention-user">
+        {m('chat.profile.actions.mention')}
+      </MenuItem>
+    {/if}
+    {#if !user.deleted}
+      <MenuItem
+        icon="icon-[uil--search]"
+        onclick={handleSearchMessages}
+        dataTestid="search-user-messages"
+      >
+        {m('chat.profile.actions.search_messages')}
+      </MenuItem>
+    {/if}
     {#if onOpenProfile}
       <MenuItem icon="icon-[uil--user]" onclick={handleOpenProfile}>
         {m('chat.user_menu.view_profile')}

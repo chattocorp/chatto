@@ -195,7 +195,6 @@ owner reassignment and deletion actions.
           {#if owner}
             <UserIdentity
               user={{ ...owner, presenceStatus: PresenceStatus.OFFLINE }}
-              viewerSettings={serverScope.store.currentUser.user?.settings}
             />
           {:else if ownerQuery.isPending}
             <LoadingDots class="h-5 w-28" />
