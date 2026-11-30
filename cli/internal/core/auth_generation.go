@@ -91,8 +91,7 @@ func authGenerationCheckFor(read credentialRead) authGenerationCheck {
 //
 // The fast check reads the local User Auth projection without a request to
 // the stream leader. It is used only when all of these are true:
-//   - check is windowedAuthGenerationCheck, and ctx does not require the
-//     strict check (WithStrictAuthGenerationCheck);
+//   - check is windowedAuthGenerationCheck;
 //   - both gates are open (authGenerationGatesOpen);
 //   - a strict check accepted the user less than authGenerationCheckWindow
 //     ago, on the current NATS connection, and nothing cleared it since, or
@@ -110,7 +109,7 @@ func authGenerationCheckFor(read credentialRead) authGenerationCheck {
 // not come from a strict check.
 func (c *ChattoCore) requireAuthenticationAllowed(ctx context.Context, userID string, authGeneration uint64, check authGenerationCheck) error {
 	reason := strictReasonPath
-	if check == windowedAuthGenerationCheck && userID != "" && !strictAuthGenerationCheckRequired(ctx) {
+	if check == windowedAuthGenerationCheck && userID != "" {
 		reason = c.fastAuthGenerationCheck(userID, authGeneration)
 		if reason == strictReasonWindow && c.proveUserAuthCurrent(ctx) {
 			reason = c.fastAuthGenerationCheck(userID, authGeneration)
@@ -204,21 +203,6 @@ func (c *ChattoCore) natsReconnects() uint64 {
 // this process.
 func (c *ChattoCore) AuthGenerationCheckMetrics() AuthGenerationCheckMetrics {
 	return c.authWindow.metrics()
-}
-
-type strictAuthGenerationCheckKey struct{}
-
-// WithStrictAuthGenerationCheck returns a context in which every auth
-// generation check is strict, also in the first pass of request validation.
-// No server path uses it at this time: the tests use it to get an answer
-// that does not depend on the auth generation check window.
-func WithStrictAuthGenerationCheck(ctx context.Context) context.Context {
-	return context.WithValue(ctx, strictAuthGenerationCheckKey{}, true)
-}
-
-func strictAuthGenerationCheckRequired(ctx context.Context) bool {
-	required, _ := ctx.Value(strictAuthGenerationCheckKey{}).(bool)
-	return required
 }
 
 // userAuthGenerationEventTypes lists the event types that can change the

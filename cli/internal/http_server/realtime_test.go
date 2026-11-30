@@ -1575,6 +1575,16 @@ func TestRealtimeCredentialRevalidationIsFastInsideWindow(t *testing.T) {
 	}
 }
 
+// waitForAuthProjection waits until the User Auth projection has applied the
+// newest auth generation events of the user. A validation after it reads the
+// current auth generation, also inside the auth generation check window.
+func waitForAuthProjection(t *testing.T, ctx context.Context, c *core.ChattoCore, userID string) {
+	t.Helper()
+	if _, err := c.CurrentAuthGeneration(ctx, userID); err != nil {
+		t.Fatalf("CurrentAuthGeneration: %v", err)
+	}
+}
+
 func TestLogoutSessionScope(t *testing.T) {
 	for _, mode := range []string{"plain", "all", "refresh_all", "missing", "invalid", "revoked", "invalid_refresh"} {
 		t.Run(mode, func(t *testing.T) {
@@ -1624,11 +1634,12 @@ func TestLogoutSessionScope(t *testing.T) {
 			} else {
 				require.Equal(t, http.StatusUnauthorized, resp.StatusCode)
 			}
+			waitForAuthProjection(t, env.ctx, env.core, user.Id)
 			if mode == "plain" {
-				_, err = env.core.ValidateAuthToken(core.WithStrictAuthGenerationCheck(env.ctx), first)
+				_, err = env.core.ValidateAuthToken(env.ctx, first)
 				require.ErrorIs(t, err, core.ErrAuthTokenNotFound)
 			}
-			_, err = env.core.ValidateAuthToken(core.WithStrictAuthGenerationCheck(env.ctx), second)
+			_, err = env.core.ValidateAuthToken(env.ctx, second)
 			if mode == "all" || mode == "refresh_all" {
 				require.ErrorIs(t, err, core.ErrAuthTokenNotFound)
 			} else {
@@ -1675,9 +1686,10 @@ func TestLogoutScopedRefreshToken(t *testing.T) {
 				wantStatus = http.StatusUnauthorized
 			}
 			require.Equal(t, wantStatus, resp.StatusCode)
-			_, err = env.core.ValidateAuthToken(core.WithStrictAuthGenerationCheck(env.ctx), other)
+			waitForAuthProjection(t, env.ctx, env.core, user.Id)
+			_, err = env.core.ValidateAuthToken(env.ctx, other)
 			require.NoError(t, err)
-			_, err = env.core.ValidatePresentedRuntimeCredential(core.WithStrictAuthGenerationCheck(env.ctx), scoped.AccessToken, core.AuthTokenPresentationResourceBearer)
+			_, err = env.core.ValidatePresentedRuntimeCredential(env.ctx, scoped.AccessToken, core.AuthTokenPresentationResourceBearer)
 			if all {
 				require.NoError(t, err)
 			} else {
