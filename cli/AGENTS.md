@@ -472,6 +472,9 @@ authorization, live events, backup and restore, and backend tests.
   evidence, not proof of a race fix.
 - Mise enables `-trimpath`. Locate test fixtures from the working directory
   or embed them; `runtime.Caller` no longer gives absolute source paths.
+- Tests keep their JetStream stores in the system temporary directory. To
+  make fixtures faster, set `CHATTO_TEST_JETSTREAM_DIR` to a directory on a
+  memory-backed file system, such as `/dev/shm` on Linux. CI sets it.
 - Iterate with targeted tests:
 
 ```sh

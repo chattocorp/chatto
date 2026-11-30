@@ -915,6 +915,10 @@ jobs:
         run: mise x -- node tools/dev-seed-smoke.mjs
 
       - name: Run Go tests
+        env:
+          # Keep the JetStream test stores in memory. JetStream syncs files
+          # for each stream and consumer that a test creates.
+          CHATTO_TEST_JETSTREAM_DIR: /dev/shm
         run: cd cli && go test -trimpath -shuffle="${CHATTO_GO_TEST_SHUFFLE:-on}" -tags test_endpoints ./...
 
   lint-cli:

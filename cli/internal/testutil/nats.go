@@ -86,6 +86,15 @@ func deleteAllStreams(ns *server.Server, nc *nats.Conn) {
 	}
 }
 
+// storeParentEnv names the environment variable that selects the parent
+// directory of the JetStream test stores. Empty selects the system temporary
+// directory.
+//
+// JetStream writes and syncs files for each stream and consumer that a test
+// creates, and a complete core creates about 40 of them. On a memory-backed
+// file system, such as /dev/shm on Linux, this costs almost nothing.
+const storeParentEnv = "CHATTO_TEST_JETSTREAM_DIR"
+
 // StoreDir returns a new temporary JetStream store directory for one test.
 // Unlike t.TempDir, its cleanup retries the removal. nats-server can still
 // write consumer state after Shutdown returns: a consumer store does not wait
@@ -94,7 +103,7 @@ func deleteAllStreams(ns *server.Server, nc *nats.Conn) {
 func StoreDir(t testing.TB) string {
 	t.Helper()
 
-	dir, err := os.MkdirTemp("", "chatto-nats-*")
+	dir, err := os.MkdirTemp(os.Getenv(storeParentEnv), "chatto-nats-*")
 	if err != nil {
 		t.Fatalf("create JetStream store directory: %v", err)
 	}
@@ -254,7 +263,7 @@ func sharedNATS(t testing.TB) *server.Server {
 	t.Helper()
 
 	sharedNATSOnce.Do(func() {
-		storeDir, err := os.MkdirTemp("", "chatto-shared-nats-*")
+		storeDir, err := os.MkdirTemp(os.Getenv(storeParentEnv), "chatto-shared-nats-*")
 		if err != nil {
 			sharedNATSErr = err
 			return
