@@ -1,5 +1,4 @@
-<!-- @component Public bot permissions as a Section Card, in small text: the
-lists are long, so this card is a reviewed exception to base-size body text. The query refreshes
+<!-- @component Public bot permissions as a Section Card. The query refreshes
 every 30 seconds while mounted and discards cached data when the profile closes. -->
 <script lang="ts">
   import { createPermissionAPI } from '@chatto/client/api/permissions';
@@ -69,7 +68,7 @@ every 30 seconds while mounted and discards cached data when the profile closes.
       </span>
       <div class="min-w-0 flex-1 space-y-1">
         <h4 class="font-medium break-words"><bdi>{group.label}</bdi></h4>
-        <ul role="list" class="space-y-1 leading-snug text-muted">
+        <ul role="list" class="space-y-1 text-muted">
           {#each group.actions as action (action.id)}
             <li class="break-words">{action.text}</li>
           {/each}
@@ -82,7 +81,7 @@ every 30 seconds while mounted and discards cached data when the profile closes.
 <SectionCard
   title={m('chat.profile.permissions.title')}
   class={className}
-  bodyClass="space-y-4 text-sm"
+  bodyClass="space-y-4"
   data-testid="bot-permissions"
 >
   {#if query.isError}
