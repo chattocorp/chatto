@@ -3,10 +3,10 @@
 
 Shared header of the Profile Card and the Profile View: the avatar, the name,
 login, presence, custom status, and assigned roles. The card shows presence as
-a dot on the avatar. The view shows an avatar that fills its width and names
-the presence in text before the custom status. Callers supply live values.
-`children` renders after the roles, for example verified identities; `actions`
-renders last, as a grid of equal-width actions.
+a dot on the avatar. The view shows the avatar in a blurred halo
+(ProfileHeroAvatar) and names the presence in text before the custom status.
+Callers supply live values. `children` renders after the roles, for example
+verified identities; `actions` renders last, as a grid of equal-width actions.
 -->
 <script lang="ts">
   import type { ComponentProps, Snippet } from 'svelte';
@@ -16,6 +16,7 @@ renders last, as a grid of equal-width actions.
   import UserCustomStatusBadge from '$lib/components/UserCustomStatusBadge.svelte';
   import { presenceDotColorClasses, presenceStatusLabel } from './presence';
   import AccountName from './AccountName.svelte';
+  import ProfileHeroAvatar from './ProfileHeroAvatar.svelte';
   import ProfileRoles from './ProfileRoles.svelte';
 
   let {
@@ -51,12 +52,11 @@ renders last, as a grid of equal-width actions.
 </script>
 
 <div class={['min-w-0 px-4 pt-4 pb-4 text-start', className]} data-testid="profile-header">
-  <UserAvatar
-    {user}
-    {presence}
-    size={view ? 'hero' : 'xl'}
-    showPresence={!view && presence !== undefined}
-  />
+  {#if view}
+    <ProfileHeroAvatar {user} />
+  {:else}
+    <UserAvatar {user} {presence} size="xl" showPresence={presence !== undefined} />
+  {/if}
   <div class="mt-3 min-w-0">
     <svelte:element this={heading ? 'h2' : 'div'} class="min-w-0" data-testid="profile-name">
       <AccountName

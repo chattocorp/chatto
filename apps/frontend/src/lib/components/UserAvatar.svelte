@@ -19,7 +19,7 @@
     lg: 'h-12 w-12',
     xl: 'h-16 w-16',
     '2xl': 'h-24 w-24',
-    // Fills the width of its container.
+    // Fills the width of its container, for example the Profile View's halo.
     hero: 'aspect-square w-full'
   };
 
