@@ -108,68 +108,33 @@ func (c *ChattoCore) GetAssetCount(ctx context.Context) (int, error) {
 }
 
 // ============================================================================
-// Server Member Listing (for management UI)
+// Server Member Listing
 // ============================================================================
 
-// ServerMemberWithRoles represents a server member with their assigned roles.
-type ServerMemberWithRoles struct {
-	UserID string
-	User   *readmodel.User
-	Roles  []string
-}
-
-// GetServerMembers retrieves server members with optional search and pagination.
-// Search matches against login and displayName (case-insensitive partial match).
-// Returns members, total count (matching search), and error.
+// ListServerMemberIDs selects one page of the server member directory and
+// returns its account IDs in directory order, with the count of all matches.
+// Search matches against login and displayName (case-insensitive partial
+// match). Callers read the profiles of the page themselves.
 //
 // Post-#330 every authenticated user is implicitly a server member, so this
 // iterates the full user list rather than space-membership records.
 //
 // A request without a search selects the page from projection metadata and
-// reads only the profiles of that page. Each profile read costs NATS round
-// trips for its keys, so reading every profile makes each page as slow as the
-// full directory. A search must read every profile to match names. An account
-// in the page that has no readable profile is omitted, but stays in the total
-// count.
-func (c *ChattoCore) GetServerMembers(ctx context.Context, search string, limit, offset int) ([]ServerMemberWithRoles, int, error) {
-	ctx = WithDEKRequestCache(ctx)
+// reads no profiles. Each profile read costs NATS round trips for its keys, so
+// reading every profile makes each page as slow as the full directory. A
+// search must read every profile to match names. An account without a readable
+// profile can be in an unfiltered page and in its count.
+func (c *ChattoCore) ListServerMemberIDs(ctx context.Context, search string, limit, offset int) ([]string, int, error) {
 	candidates, err := c.userModel.directoryCandidates(ctx, search)
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to list users: %w", err)
 	}
-
-	matches, totalCount := serverMemberUserPage(candidates, search, limit, offset)
-	hasProfiles := strings.TrimSpace(search) != ""
-	result := make([]ServerMemberWithRoles, 0, len(matches))
-	for _, user := range matches {
-		if !hasProfiles {
-			user, err = c.GetUser(ctx, user.GetId())
-			if errors.Is(err, ErrNotFound) {
-				continue
-			}
-			if err != nil {
-				return nil, 0, fmt.Errorf("failed to read listed user: %w", err)
-			}
-		}
-		// The caller is iterating server members, so the virtual "everyone"
-		// role applies. Prepend it to the selected page's explicit assignments.
-		assigned, err := c.GetUserRoles(ctx, user.GetId())
-		if err != nil {
-			c.logger.Warn("Failed to get user roles for server member listing", "user_id", user.GetId(), "error", err)
-			assigned = nil
-		}
-		var roles []string
-		if !user.GetIsBot() {
-			roles = append([]string{RoleEveryone}, assigned...)
-		}
-		result = append(result, ServerMemberWithRoles{
-			UserID: user.GetId(),
-			User:   user,
-			Roles:  roles,
-		})
+	members, totalCount := serverMemberUserPage(candidates, search, limit, offset)
+	ids := make([]string, 0, len(members))
+	for _, member := range members {
+		ids = append(ids, member.GetId())
 	}
-
-	return result, totalCount, nil
+	return ids, totalCount, nil
 }
 
 func serverMemberUserPage(allUsers []*readmodel.User, search string, limit, offset int) ([]*readmodel.User, int) {

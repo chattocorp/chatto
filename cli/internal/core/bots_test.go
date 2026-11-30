@@ -128,10 +128,6 @@ func TestBotAccountLifecycleAndAuthentication(t *testing.T) {
 	if !strings.HasPrefix(bot.APIKey, botAPIKeyPrefix+bot.User.GetId()+".") {
 		t.Fatalf("API key has unexpected shape")
 	}
-	members, _, err := c.GetServerMembers(ctx, bot.User.GetLogin(), 10, 0)
-	if err != nil || len(members) != 1 || len(members[0].Roles) != 0 {
-		t.Fatalf("bot server roles = %+v, %v; want no implicit everyone role", members, err)
-	}
 	if authenticated, err := c.ValidateBotAPIKey(ctx, bot.APIKey); err != nil || authenticated.GetId() != bot.User.GetId() {
 		t.Fatalf("ValidateBotAPIKey = %v, %v", authenticated, err)
 	}

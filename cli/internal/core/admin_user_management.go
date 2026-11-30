@@ -87,15 +87,9 @@ func (c *ChattoCore) ListAdminMembers(ctx context.Context, actorID string, input
 	}
 	limit, offset := adminMemberPagination(input.Limit, input.Offset)
 
-	allUsers, err := c.userModel.directoryCandidates(ctx, input.Search)
+	ids, totalCount, err := c.ListServerMemberIDs(ctx, input.Search, limit, offset)
 	if err != nil {
 		return nil, err
-	}
-
-	members, totalCount := serverMemberUserPage(allUsers, input.Search, limit, offset)
-	ids := make([]string, 0, len(members))
-	for _, member := range members {
-		ids = append(ids, member.GetId())
 	}
 
 	return &AdminMemberIDPage{
