@@ -95,7 +95,7 @@ func (c *ChattoCore) CreateNeighbor(ctx context.Context, actorID, rawOrigin stri
 	return retryOnConflict(ctx, "create Neighbor", nil, func(int) (Neighbor, error) {
 		prepared, err := c.prepareNeighborMutation(ctx, actorID)
 		if err != nil {
-			return Neighbor{}, err
+			return Neighbor{}, stopRetry(err)
 		}
 		neighbors := c.ConfigModel().ListNeighbors()
 		if c.isServerOrigin(origin) {
@@ -123,7 +123,7 @@ func (c *ChattoCore) UpdateNeighbor(ctx context.Context, actorID, neighborID, ra
 	return retryOnConflict(ctx, "update Neighbor", nil, func(int) (Neighbor, error) {
 		prepared, err := c.prepareNeighborMutation(ctx, actorID)
 		if err != nil {
-			return Neighbor{}, err
+			return Neighbor{}, stopRetry(err)
 		}
 		current, exists := c.ConfigModel().GetNeighbor(neighborID)
 		if !exists {
@@ -164,7 +164,7 @@ func (c *ChattoCore) DeleteNeighbor(ctx context.Context, actorID, neighborID, re
 	_, err := retryOnConflict(ctx, "delete Neighbor", nil, func(int) (struct{}, error) {
 		prepared, err := c.prepareNeighborMutation(ctx, actorID)
 		if err != nil {
-			return struct{}{}, err
+			return struct{}{}, stopRetry(err)
 		}
 		current, exists := c.ConfigModel().GetNeighbor(neighborID)
 		if !exists {

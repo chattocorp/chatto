@@ -27,7 +27,9 @@ const maxMutationAttempts = 5
 // retryOnConflict calls afterConflict, waits a short time that grows with
 // each conflict, and calls attempt again. afterConflict can be nil. A model
 // uses it to wait until its projection has the write that caused the
-// conflict. An attempt can mark a conflict error with stopRetry; then
+// conflict. afterConflict and the wait run only before another attempt:
+// after the last conflict, retryOnConflict returns the exhaustion error at
+// once. An attempt can mark a conflict error with stopRetry; then
 // retryOnConflict does not retry and returns the error that stopRetry got.
 // Every other result of attempt, success included, ends the command with that
 // result.
