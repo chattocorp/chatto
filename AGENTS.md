@@ -204,10 +204,13 @@ Never leave a dev stack running in a detached or yielded terminal session.
 
 - Use FDRs for feature behavior/rationale and ADRs for cross-cutting decisions.
 - Update the relevant file in `docs/architecture/` when you add, remove, or
-  rename a server runtime component, projection, EVT event or subject, NATS
-  resource, runtime-state key family, durable effect, or mounted service. An
-  inventory entry is one row or one line: the name, a source link, and a short
-  clause. Do not add prose to the inventory. Put behavior in an FDR, a
+  rename a server runtime component, EVT aggregate or subject pattern,
+  runtime-state key family, durable effect, or HTTP route. The inventory does
+  not copy a list that the code holds in one place, such as the EVT events,
+  the NATS resources, the durable consumers, the registered projectors, or the
+  mounted ConnectRPC services. It links to that code. An inventory entry is one row or
+  one line: the name, a source link, and a short clause. Do not add prose to
+  the inventory. Put behavior in an FDR, a
   decision in an ADR, and an invariant in a comment on the code that keeps
   it. The inventory records the server only. Do not add client runtimes,
   browser behavior, or development tools to it.

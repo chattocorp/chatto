@@ -223,6 +223,9 @@ func (p *UserAuthProjection) applyPasswordHashChanged(e *evtv1.UserPasswordHashC
 	}
 }
 
+// applyOIDCSubjectLinked replays the legacy OIDC link fact of older history.
+// Current servers write UserExternalIdentityLinkedEvent and do not write this
+// fact.
 func (p *UserAuthProjection) applyOIDCSubjectLinked(e *evtv1.UserOIDCSubjectLinkedEvent) {
 	if e == nil || e.GetUserId() == "" {
 		return

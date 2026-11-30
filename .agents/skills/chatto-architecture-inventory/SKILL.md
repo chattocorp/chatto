@@ -21,18 +21,20 @@ Paths below are relative to the repository root.
 | Category | Check against |
 | --- | --- |
 | Runtime components | Core construction, runtime units, service and worker constructors; record ownership and lifecycle. |
-| Projections | Projector registration, `Subjects()`, `projection_subjects_test.go`, and snapshot code; distinguish registered projectors from nested read models. |
-| NATS resources | Stream, KV, and Object Store creation calls; record retention, storage, backup status, and owner. |
-| Subjects and events | Subject helpers, persisted protobuf variants, and live publishers; check event tokens and aggregate subjects. |
+| Projections | The file links to `initializeCoreProjections` for the registered projectors and their components; check the projectors outside the registry and the snapshot storage facts. |
+| NATS resources | The file links to `natsresources.go`, `storage.go`, and `durableWorkerDiagnosticSpecs`; check that the links and the stream identities are correct. |
+| Subjects and events | Subject helpers and live publishers; check subject roots, aggregate subject patterns, and transient subjects. The file links to the `Event` oneof for the durable events. |
 | Runtime state | KV operations and object-key construction; record encoding, TTL, backup status, and security properties. |
 | Durable effects | Workers and recovery tests; check durable triggers, retries, restart recovery, duplicate delivery, and multiple replicas. |
-| Interfaces | Declared protobuf services, `API.Handlers()`, `API.OperatorHandlers()`, and HTTP mounts; check authentication and listener boundaries. |
+| Interfaces | HTTP mounts; check the routes and the access rules. The file links to `API.Handlers()` and `API.OperatorHandlers()` for the services. |
 
 ## Editing And Verification
 
 - The inventory covers the Chatto server only. Do not add client runtimes,
   browser behavior, or development tools. Follow the inventory rules in the
   index.
+- Do not copy a list that the code holds in one place. Link to that code. Keep
+  a list in the inventory only when the code does not hold it in one place.
 - An entry is one row or one line: the name, a source link, and a short
   clause. Do not add paragraphs. The inventory answers "what exists and where
   is it". It does not describe how a component works.
