@@ -4,12 +4,12 @@ package core
 
 import (
 	"bytes"
-	"io"
-	"slices"
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
