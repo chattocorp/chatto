@@ -33,7 +33,9 @@ const (
 	// notificationAlertRetryDelay is the first delay of the job backoff. With
 	// doubling delays, attempts run 0, 15, 45, and 105 seconds after the
 	// first one, so four attempts fit into the delivery window.
-	notificationAlertRetryDelay  = 15 * time.Second
+	notificationAlertRetryDelay = 15 * time.Second
+	// notificationAlertDeliveryTTL counts from the immutable source time, so a
+	// restored backup cannot renew an old alert.
 	notificationAlertDeliveryTTL = 2 * time.Minute
 	// notificationAlertReconcileInterval is the interval of reconcileExpired.
 	notificationAlertReconcileInterval = 15 * time.Second

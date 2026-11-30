@@ -445,6 +445,10 @@ func (s *HTTPServer) resolveAttachmentForViewer(c *gin.Context, ctx context.Cont
 	return attachment, true
 }
 
+// resolveHLS authorizes one HLS playlist or segment request. Every request
+// checks the source-video access ticket and the room membership of its user
+// again, so membership loss revokes a playlist ticket that was already issued.
+// Callers accept only segment IDs and roles from the durable HLS manifest.
 func (s *HTTPServer) resolveHLS(c *gin.Context) (*evtv1.AssetProcessedHLS, string, bool) {
 	assetID := c.Param("assetID")
 	access := c.Query("access")

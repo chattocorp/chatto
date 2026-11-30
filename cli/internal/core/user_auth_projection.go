@@ -16,7 +16,9 @@ import (
 
 // UserAuthProjection retains credential and external-identity state. It is a
 // separate cold-replay projection so profile snapshots can never serialize
-// authentication material by construction.
+// authentication material by construction. It keeps only credential
+// verifiers; a raw bot API key or incoming webhook credential is never a
+// projection value.
 type UserAuthProjection struct {
 	events.MemoryProjection
 	users                   map[string]*projectedUserAuth

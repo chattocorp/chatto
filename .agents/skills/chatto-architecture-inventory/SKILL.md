@@ -1,11 +1,11 @@
 ---
 name: chatto-architecture-inventory
-description: Maintain Chatto runtime documentation in docs/architecture/ when runtime structures change, or audit it when requested.
+description: Maintain the Chatto runtime inventory in docs/architecture/ when runtime structures change, or audit it when requested.
 ---
 
 # Chatto Architecture Inventory
 
-Read [the inventory index](../../../../docs/architecture/INDEX.md). It defines
+Read [the inventory index](../../../docs/architecture/INDEX.md). It defines
 the categories and documentation boundaries. Read only the categories relevant
 to the task. Run a complete audit only when requested.
 
@@ -27,17 +27,22 @@ Paths below are relative to the repository root.
 | Runtime state | KV operations and object-key construction; record encoding, TTL, backup status, and security properties. |
 | Durable effects | Workers and recovery tests; check durable triggers, retries, restart recovery, duplicate delivery, and multiple replicas. |
 | Interfaces | Declared protobuf services, `API.Handlers()`, `API.OperatorHandlers()`, and HTTP mounts; check authentication and listener boundaries. |
-| Realtime delivery | Protocol, handler, event models, and client event bus; check projection waits, authorization, queues, and failure behavior. |
 
 ## Editing And Verification
 
 - The inventory covers the Chatto server only. Do not add client runtimes,
   browser behavior, or development tools. Follow the inventory rules in the
   index.
+- An entry is one row or one line: the name, a source link, and a short
+  clause. Do not add paragraphs. The inventory answers "what exists and where
+  is it". It does not describe how a component works.
+- Before you write a sentence, find its correct home. Feature behavior goes
+  into an FDR. A decision and its reason go into an ADR. An invariant, a
+  lifecycle rule, or a tuning value goes into a comment on the code that
+  keeps it. Public API details go into protobuf comments. The realtime
+  protocol is in the protobuf comments and the public realtime guide.
 - Link to source code and relevant decisions. Do not copy tables from other
   categories or reproduce the generated per-RPC reference.
-- Keep each entry to its owner, lifecycle, and links. Put feature behavior in
-  an FDR and tuning values in source.
 - Prefer lists to wide tables. Prettier pads every table cell to the widest
   cell in its column.
 - Replace stale facts in place. Keep compatibility details only while they

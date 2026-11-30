@@ -532,6 +532,11 @@ func (h *MyEventsHub) hasTypingAudience(roomID, senderID string) bool {
 	return false
 }
 
+// handleLiveEVT authorizes and fans out one live EVT fact. It returns true, so
+// that every current subscriber reconnects, when the hub cannot prove that the
+// subscribers stay correct: an unknown aggregate, a key-shredding fact, or a
+// failed projection wait. Role and permission facts do not close connections;
+// the client decides when to rebuild its data.
 func (h *MyEventsHub) handleLiveEVT(ctx context.Context, msg *nats.Msg) bool {
 	evtSubject := evtstream.SubjectRoot + strings.TrimPrefix(msg.Subject, evtstream.LiveSubjectRoot)
 	isRBACSubject := strings.HasPrefix(evtSubject, strings.TrimSuffix(evtstream.RBACSubjectFilter(), ">"))

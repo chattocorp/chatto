@@ -268,6 +268,13 @@ update these statements:
   "Authentication checks the account’s durable auth generation before cleanup
   finishes." The inventory also needs an entry for the new process-local
   state.
+
+  The inventory no longer holds these two sentences, because it records only
+  what exists. This record and the comment on
+  [`auth_generation.go`](../../cli/internal/core/auth_generation.go) state the
+  rule. The entry for the process-local state is in
+  [`runtime-state.md`](../architecture/runtime-state.md).
+
 - [FDR-018](../fdr/FDR-018-account-lifecycle.md): deactivation "invalidates
   cookie and bearer sessions". The statement stays true but must name the
   window.

@@ -126,9 +126,9 @@ frontends use it. See ADR-111.
 - `docs/fdr/INDEX.md` — Chatto feature behavior and rationale.
 - `docs/adr/INDEX.md` — Chatto and explicitly repository-wide architecture
   decisions.
-- `docs/architecture/INDEX.md` — current Chatto runtime inventory, split by
-  components, projections, NATS resources, subjects, runtime state, effects,
-  interfaces, and realtime delivery.
+- `docs/architecture/INDEX.md` — the Chatto system map and the current
+  runtime inventory, split by components, projections, NATS resources,
+  subjects, runtime state, effects, and interfaces.
 - `docs/GLOSSARY.md` — canonical Chatto terminology.
 
 ## Installed Skills
@@ -203,11 +203,14 @@ Never leave a dev stack running in a detached or yielded terminal session.
 ## Chatto Documentation Updates
 
 - Use FDRs for feature behavior/rationale and ADRs for cross-cutting decisions.
-- Update the relevant file in `docs/architecture/` when changing server
-  runtime components, projections, EVT events or subjects, NATS resources, runtime
-  state, durable effects, realtime delivery, or mounted ConnectRPC services.
-  The inventory records the server only. Do not add client runtimes, browser
-  behavior, or development tools to it.
+- Update the relevant file in `docs/architecture/` when you add, remove, or
+  rename a server runtime component, projection, EVT event or subject, NATS
+  resource, runtime-state key family, durable effect, or mounted service. An
+  inventory entry is one row or one line: the name, a source link, and a short
+  clause. Do not add prose to the inventory. Put behavior in an FDR, a
+  decision in an ADR, and an invariant in a comment on the code that keeps
+  it. The inventory records the server only. Do not add client runtimes,
+  browser behavior, or development tools to it.
 - Update `docs/GLOSSARY.md` when introducing, renaming, or clarifying canonical
   vocabulary.
 - The public docs website serves self-hosted server operators first. Update

@@ -67,6 +67,14 @@ placement fact separately, with its own mixed-version and rollback plan.
 - Structural commands have more OCC inputs and can retry when an unrelated
   mutation advances one of those inputs.
 - The change adds no durable protobuf type, subject, stream, or data migration.
+- During a deployment with older writers, a request that an older writer
+  handles keeps its former partial-write behavior. The atomic command guarantee
+  starts only after all writers have the change. A rollback can read the
+  committed data, but it restores the old command behavior. This limit also
+  applies to the other compound commands that commit one batch of existing
+  facts: the room-settings patch
+  ([FDR-019](../fdr/FDR-019-room-lifecycle.md)) and the reply with an echo
+  ([FDR-003](../fdr/FDR-003-thread-reply-echo.md)).
 - The current group and layout aggregate split remains in place. This ADR fixes
   its atomicity but does not claim that the split is the final domain model.
 

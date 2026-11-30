@@ -968,8 +968,8 @@ func (s *HTTPServer) publicRealtimeEvent(ctx context.Context, viewerID string, e
 // myEventsSubscriberByteLimit) and realtimeWriteTimeout bound this time for a
 // slow session. After an edit, a retraction, or a key-shredding request, a
 // viewer does not get the cached body, but the body stays in memory until the
-// envelope is released. The maintainer accepted this retention; see
-// docs/architecture/realtime-delivery.md.
+// envelope is released. The maintainer accepted this retention; see the
+// 2026-11-28 amendment of ADR-049.
 type sharedMessagePost struct {
 	// event is the complete public event without a resume cursor. Its mentions
 	// have includes_viewer set to false for all targets.

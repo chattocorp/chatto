@@ -1,7 +1,7 @@
 # FDR-045: Realtime Event Stream
 
 **Status:** Experimental
-**Last reviewed:** 2026-10-16
+**Last reviewed:** 2026-11-28
 
 ## Overview
 
@@ -31,6 +31,14 @@ the stream to build and maintain its local server projection.
   without historical events.
 - The stream sends authorized public events for messages, edits, retractions,
   reactions, membership, rooms, profiles, calls, and other public activity.
+- Message, asset, and typing events go only to room members. The viewer also
+  needs `message.read`, or `message.read-interactions` and a relationship to
+  the canonical thread root. This rule applies to channels and DMs. Before
+  delivery, the server waits for the Threads projection, so that a post can
+  establish its relationship before the server authorizes it.
+- Live delivery and replay send the viewer's own leave, removal, or suspension
+  fact after membership ends. This closing fact lets the client remove the room
+  state that it retained.
 - Public events contain the canonical event ID, source time, visible actor ID,
   a dedicated public payload message, and an optional opaque resume cursor.
   These are sibling fields in the public event shape.

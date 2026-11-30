@@ -878,7 +878,9 @@ const (
 	EventServerInitialized  = "server_initialized"
 )
 
-// SetupAggregate owns first-run eligibility and permanent completion.
+// SetupAggregate owns first-run eligibility and permanent completion. Its
+// facts hold no credentials or PII. Core reads the latest setup fact directly
+// from EVT; no projection or snapshot controls eligibility (FDR-047).
 func SetupAggregate() Aggregate { return Aggregate{Type: AggregateSetup, ID: "server"} }
 
 // ImportAggregate binds the initial destination import and its durable receipts.
