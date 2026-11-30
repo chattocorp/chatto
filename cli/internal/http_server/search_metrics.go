@@ -42,14 +42,14 @@ type searchProviderCollector struct {
 
 func newSearchProviderCollector(client searchStatusReader) *searchProviderCollector {
 	return &searchProviderCollector{
-		client:    client,
-		up:        prometheus.NewDesc("chatto_search_provider_status_up", "Whether a search provider answered the status request of this scrape.", nil, nil),
-		state:     prometheus.NewDesc("chatto_search_provider_state", "Reported search provider state; value is 1 for the current state.", []string{"state"}, nil),
-		freshness: prometheus.NewDesc("chatto_search_provider_index_freshness", "Reported search index freshness; value is 1 for the current freshness.", []string{"freshness"}, nil),
-		stalled:   prometheus.NewDesc("chatto_search_provider_stalled", "Whether the reported search index has pending events without committed progress for the stall threshold.", nil, nil),
-		lag:       prometheus.NewDesc("chatto_search_provider_lag_events", "Reported observed EVT sequence minus the last committed sequence; absent when the provider does not report both.", nil, nil),
-		pending:   prometheus.NewDesc("chatto_search_provider_pending_seconds", "Seconds that pending events of the reported search index had no committed progress; zero when current.", nil, nil),
-		operation: prometheus.NewDesc("chatto_search_provider_current_operation_seconds", "Seconds that the current index operation of the reported provider has run; zero when idle.", nil, nil),
+		client:        client,
+		up:            prometheus.NewDesc("chatto_search_provider_status_up", "Whether a search provider answered the status request of this scrape.", nil, nil),
+		state:         prometheus.NewDesc("chatto_search_provider_state", "Reported search provider state; value is 1 for the current state.", []string{"state"}, nil),
+		freshness:     prometheus.NewDesc("chatto_search_provider_index_freshness", "Reported search index freshness; value is 1 for the current freshness.", []string{"freshness"}, nil),
+		stalled:       prometheus.NewDesc("chatto_search_provider_stalled", "Whether the reported search index has pending events without committed progress for the stall threshold.", nil, nil),
+		lag:           prometheus.NewDesc("chatto_search_provider_lag_events", "Reported observed EVT sequence minus the last committed sequence; absent when the provider does not report both.", nil, nil),
+		pending:       prometheus.NewDesc("chatto_search_provider_pending_seconds", "Seconds that pending events of the reported search index had no committed progress; zero when current.", nil, nil),
+		operation:     prometheus.NewDesc("chatto_search_provider_current_operation_seconds", "Seconds that the current index operation of the reported provider has run; zero when idle.", nil, nil),
 		probeFailures: prometheus.NewDesc("chatto_search_provider_query_probe_consecutive_failures", "Completed query probes of the reported provider that failed or timed out since its last success; absent before the first probe.", nil, nil),
 		probeInFlight: prometheus.NewDesc("chatto_search_provider_query_probe_in_flight_seconds", "Age of the running query probe of the reported provider, or 0 when no probe runs; absent before the first probe.", nil, nil),
 	}

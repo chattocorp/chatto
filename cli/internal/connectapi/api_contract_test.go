@@ -159,8 +159,20 @@ func TestAPIHandlerAuthPolicies(t *testing.T) {
 	}
 }
 
+// mountedChattoServiceNames returns the names of the Chatto services of the
+// public listener, without the reflection services.
+func mountedChattoServiceNames() []string {
+	var names []string
+	for _, name := range serviceNames(New(nil, config.ChattoConfig{}, "test").Handlers()) {
+		if strings.HasPrefix(name, "chatto.") {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
 func TestPublicReflectionResolver(t *testing.T) {
-	resolver, err := publicReflectionResolver(publicReflectionServiceNames)
+	resolver, err := publicReflectionResolver(mountedChattoServiceNames())
 	if err != nil {
 		t.Fatalf("publicReflectionResolver: %v", err)
 	}
