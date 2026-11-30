@@ -68,11 +68,15 @@ roles, for example verified identities.
         class={['font-semibold', view ? 'text-2xl' : 'text-base']}
       />
     </svelte:element>
-    <div class="truncate leading-snug text-muted" dir="auto">@{login}</div>
+    <!-- Reviewed exception to one text size per popover: the card's login and
+         roles are one step smaller than its commands, so the name leads. -->
+    <div class={['truncate leading-snug text-muted', !view && 'text-xs']} dir="auto">
+      @{login}
+    </div>
   </div>
   <UserCustomStatusBadge status={customStatus} showText class="mt-1 max-w-full text-muted" />
   {#if !user.deleted}
-    <ProfileRoles userId={user.id} class="mt-3" />
+    <ProfileRoles userId={user.id} class={['mt-3', !view && 'text-xs']} />
   {/if}
   {#if children}
     <div class="mt-3 min-w-0">{@render children()}</div>
