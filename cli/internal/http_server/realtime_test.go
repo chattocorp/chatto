@@ -1519,10 +1519,10 @@ func TestRealtimeWebSocketReportsCookieUserLookupFailureAsTemporary(t *testing.T
 	readRealtimeCaughtUp(t, conn)
 }
 
-// The periodic credential validation of a realtime connection always uses the
-// strict auth generation check, also inside the auth generation check window
-// (ADR-127 section 5).
-func TestRealtimeCredentialRevalidationIsStrictInsideWindow(t *testing.T) {
+// The periodic credential validation of a realtime connection uses the fast
+// auth generation check inside the auth generation check window, as request
+// validation does (ADR-127 section 5).
+func TestRealtimeCredentialRevalidationIsFastInsideWindow(t *testing.T) {
 	env := setupWebSocketTestServer(t)
 	user, err := env.core.CreateUser(env.ctx, core.SystemActorID, "strict-realtime", "Strict Realtime", "password123")
 	if err != nil {
@@ -1556,10 +1556,32 @@ func TestRealtimeCredentialRevalidationIsStrictInsideWindow(t *testing.T) {
 				t.Fatal(err)
 			}
 			after := env.core.AuthGenerationCheckMetrics()
-			if after.Fast != before.Fast || after.Strict["path"] != before.Strict["path"]+1 {
-				t.Fatalf("realtime revalidation: fast %d -> %d, strict path %d -> %d; want one strict check", before.Fast, after.Fast, before.Strict["path"], after.Strict["path"])
+			if after.Fast != before.Fast+1 || after.Strict["path"] != before.Strict["path"] {
+				t.Fatalf("realtime revalidation: fast %d -> %d, strict path %d -> %d; want one fast check", before.Fast, after.Fast, before.Strict["path"], after.Strict["path"])
+			}
+
+			// Connection setup registers the account watch with the same check.
+			before = env.core.AuthGenerationCheckMetrics()
+			_, stop, err := s.watchRealtimeAccountAccess(authctx.WithCredential(env.ctx, credential), user.Id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			stop()
+			after = env.core.AuthGenerationCheckMetrics()
+			if after.Fast != before.Fast+1 || after.Strict["path"] != before.Strict["path"] {
+				t.Fatalf("connection setup: fast %d -> %d, strict path %d -> %d; want one fast check", before.Fast, after.Fast, before.Strict["path"], after.Strict["path"])
 			}
 		})
+	}
+}
+
+// waitForAuthProjection waits until the User Auth projection has applied the
+// newest auth generation events of the user. A validation after it reads the
+// current auth generation, also inside the auth generation check window.
+func waitForAuthProjection(t *testing.T, ctx context.Context, c *core.ChattoCore, userID string) {
+	t.Helper()
+	if _, err := c.CurrentAuthGeneration(ctx, userID); err != nil {
+		t.Fatalf("CurrentAuthGeneration: %v", err)
 	}
 }
 
@@ -1612,11 +1634,12 @@ func TestLogoutSessionScope(t *testing.T) {
 			} else {
 				require.Equal(t, http.StatusUnauthorized, resp.StatusCode)
 			}
+			waitForAuthProjection(t, env.ctx, env.core, user.Id)
 			if mode == "plain" {
-				_, err = env.core.ValidateAuthToken(core.WithStrictAuthGenerationCheck(env.ctx), first)
+				_, err = env.core.ValidateAuthToken(env.ctx, first)
 				require.ErrorIs(t, err, core.ErrAuthTokenNotFound)
 			}
-			_, err = env.core.ValidateAuthToken(core.WithStrictAuthGenerationCheck(env.ctx), second)
+			_, err = env.core.ValidateAuthToken(env.ctx, second)
 			if mode == "all" || mode == "refresh_all" {
 				require.ErrorIs(t, err, core.ErrAuthTokenNotFound)
 			} else {
@@ -1663,9 +1686,10 @@ func TestLogoutScopedRefreshToken(t *testing.T) {
 				wantStatus = http.StatusUnauthorized
 			}
 			require.Equal(t, wantStatus, resp.StatusCode)
-			_, err = env.core.ValidateAuthToken(core.WithStrictAuthGenerationCheck(env.ctx), other)
+			waitForAuthProjection(t, env.ctx, env.core, user.Id)
+			_, err = env.core.ValidateAuthToken(env.ctx, other)
 			require.NoError(t, err)
-			_, err = env.core.ValidatePresentedRuntimeCredential(core.WithStrictAuthGenerationCheck(env.ctx), scoped.AccessToken, core.AuthTokenPresentationResourceBearer)
+			_, err = env.core.ValidatePresentedRuntimeCredential(env.ctx, scoped.AccessToken, core.AuthTokenPresentationResourceBearer)
 			if all {
 				require.NoError(t, err)
 			} else {

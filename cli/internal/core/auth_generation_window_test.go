@@ -434,8 +434,8 @@ func TestAuthGenerationWindowBounds(t *testing.T) {
 }
 
 // The read budget of ADR-127: 50 validations of one credential within one
-// window cost one strict check. Before ADR-127, each validation was strict;
-// WithStrictAuthGenerationCheck gives that behavior for the comparison.
+// window cost one replica proof. Before ADR-127, each validation was strict;
+// CurrentAuthGeneration gives that cost for the comparison.
 func TestAuthGenerationWindowLeaderReadsForFiftyValidations(t *testing.T) {
 	core, nc := setupTestCore(t)
 	installAuthClock(core)
@@ -447,13 +447,13 @@ func TestAuthGenerationWindowLeaderReadsForFiftyValidations(t *testing.T) {
 	sessionID := mustCreateCookieSession(t, core, user.Id)
 	installAuthClock(core)
 
-	measure := func(ctx context.Context) (perUser int, proof map[string]int, proofs uint64) {
+	measure := func(validate func() error) (perUser int, proof map[string]int, proofs uint64) {
 		counts := countAuthChecks(core, func() {
 			var perUserReads []string
 			proof, perUserReads = proofReads(leaderPositionReads(t, nc, func() {
 				for range 50 {
-					if _, err := core.ValidateCookieCredential(ctx, sessionID); err != nil {
-						t.Fatalf("ValidateCookieCredential: %v", err)
+					if err := validate(); err != nil {
+						t.Fatalf("validation: %v", err)
 					}
 				}
 			}))
@@ -461,10 +461,16 @@ func TestAuthGenerationWindowLeaderReadsForFiftyValidations(t *testing.T) {
 		})
 		return perUser, proof, counts.proofs
 	}
-	strict, _, strictProofs := measure(WithStrictAuthGenerationCheck(ctx))
+	strict, _, strictProofs := measure(func() error {
+		_, err := core.CurrentAuthGeneration(ctx, user.Id)
+		return err
+	})
 	clock := installAuthClock(core)
 	clock.Advance(authGenerationCheckWindow)
-	windowed, proof, windowedProofs := measure(ctx)
+	windowed, proof, windowedProofs := measure(func() error {
+		_, err := core.ValidateCookieCredential(ctx, sessionID)
+		return err
+	})
 	t.Logf("50 validations: strict on every call = %d position reads for the user; with the window = %d, and %d replica proof with reads %v", strict, windowed, windowedProofs, proof)
 	types := len(userAuthGenerationEventTypes)
 	if strict != 50*types || strictProofs != 0 {
@@ -802,35 +808,6 @@ func ignoreFreshAuthRequired(err error) error {
 		return nil
 	}
 	return err
-}
-
-// The realtime timer and other callers can require the strict check in the
-// first pass with WithStrictAuthGenerationCheck.
-func TestAuthGenerationWindowStrictContext(t *testing.T) {
-	core, _ := setupTestCore(t)
-	installAuthClock(core)
-	ctx := testContext(t)
-	user, err := core.CreateUser(ctx, SystemActorID, "strict-context", "Strict Context", "password123")
-	if err != nil {
-		t.Fatalf("CreateUser: %v", err)
-	}
-	sessionID := mustCreateCookieSession(t, core, user.Id)
-	bearer, err := core.CreateBearerSessionWithSource(ctx, user.Id, "password_login")
-	if err != nil {
-		t.Fatalf("CreateBearerSessionWithSource: %v", err)
-	}
-	strictCtx := WithStrictAuthGenerationCheck(ctx)
-	counts := countAuthChecks(core, func() {
-		if _, err := core.ValidateCookieCredential(strictCtx, sessionID); err != nil {
-			t.Fatalf("ValidateCookieCredential: %v", err)
-		}
-		if _, err := core.ValidatePublicBearerCredential(strictCtx, bearer.AccessToken); err != nil {
-			t.Fatalf("ValidatePublicBearerCredential: %v", err)
-		}
-	})
-	if counts.fast != 0 || counts.strict["path"] != 2 {
-		t.Fatalf("checks = %+v, want two strict checks", counts)
-	}
 }
 
 // Gate 1: while NATS recovery is not complete, every validation is strict.
@@ -1345,10 +1322,10 @@ func TestAuthGenerationReplicaProofDoesNotOverrideFailedStrictCheck(t *testing.T
 	mustAppendUserEvent(t, first, user.Id, passwordChangedEvent(user.Id))
 
 	// A strict check cannot confirm the user on this replica and fails.
-	strictCtx, cancel := context.WithTimeout(WithStrictAuthGenerationCheck(ctx), 200*time.Millisecond)
-	_, err = second.validateRuntimeCredential(strictCtx, sessionID, AuthTokenPresentationCookie, fastCredentialRead)
+	strictCtx, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
+	_, err = second.CurrentAuthGeneration(strictCtx, user.Id)
 	cancel()
-	if err == nil || errors.Is(err, ErrAuthTokenNotFound) {
+	if err == nil || errors.Is(err, ErrAuthenticationRevoked) {
 		t.Fatalf("strict check on the lagging replica: err = %v, want a failed wait", err)
 	}
 

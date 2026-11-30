@@ -4227,7 +4227,8 @@ func TestAuthRoutes_BrowserLogoutScope(t *testing.T) {
 			if resp.StatusCode != http.StatusOK {
 				t.Fatal(resp.StatusCode)
 			}
-			_, err = c.ValidateCookieCredential(core.WithStrictAuthGenerationCheck(ctx), other)
+			waitForAuthProjection(t, ctx, c, user.Id)
+			_, err = c.ValidateCookieCredential(ctx, other)
 			if all && !errors.Is(err, core.ErrCookieSessionNotFound) {
 				t.Fatalf("global logout: %v", err)
 			}
@@ -4265,7 +4266,8 @@ func TestAuthRoutes_BrowserLogoutWithoutSession(t *testing.T) {
 			if resp.StatusCode != want {
 				t.Fatalf("status = %d, want %d", resp.StatusCode, want)
 			}
-			if _, err := c.ValidateCookieCredential(core.WithStrictAuthGenerationCheck(ctx), other); err != nil {
+			waitForAuthProjection(t, ctx, c, user.Id)
+			if _, err := c.ValidateCookieCredential(ctx, other); err != nil {
 				t.Fatalf("unauthenticated logout ended another session: %v", err)
 			}
 		})
