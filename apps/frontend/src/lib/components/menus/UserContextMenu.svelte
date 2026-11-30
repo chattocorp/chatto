@@ -40,7 +40,8 @@ profile settings.
   import UserBio from '$lib/components/users/UserBio.svelte';
   import { serverIdToSegment } from '$lib/navigation';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { ContextMenu, ScrollFader, MenuItem, MenuSection } from '$lib/ui';
+  import { ContextMenu, ScrollFader, MenuItem, MenuSection, SectionCard } from '$lib/ui';
+  import { useProfileDetails } from '$lib/components/users/profileDetailsQuery.svelte';
   import {
     getLiveBio,
     getLiveCustomStatus,
@@ -124,6 +125,9 @@ profile settings.
   const timezone = $derived(getLiveTimezone(user.id, user.timezone ?? null));
   const login = $derived(getLiveLogin(user.id, user.login));
   const presence = $derived(serverScope.store.presence.get(user.id) ?? user.presenceStatus);
+  // Shares the cache entry that ProfileDetails reads, so the card appears with its rows.
+  const details = useProfileDetails(() => user.id);
+  const hasDetails = $derived(!!timezone || !!details.data?.createdAt);
   const botOwnerUserId = $derived(
     user.isBot ? getLiveBotOwnerUserId(user.id, user.bot?.ownerUserId ?? null) : null
   );
@@ -204,7 +208,7 @@ profile settings.
   onclose={() => onClose?.()}
 >
   {@render header?.()}
-  <!-- Sections: identity, bio, metadata, then the menu commands. -->
+  <!-- The person: identity header, then About and Details as Section Cards. -->
   <div class="overflow-hidden inset-content" data-testid="user-menu-profile">
     <ProfileHeader {user} name={displayName} {login} {presence} {customStatus}>
       {#snippet actions()}
@@ -220,33 +224,32 @@ profile settings.
         <ProfileVerifiedIdentities userId={user.id} plain />
       {/if}
     </ProfileHeader>
+    {#if !user.deleted && (bio || hasDetails)}
+      <div class="flex flex-col gap-4 px-3 pb-3">
+        {#if bio}
+          <SectionCard title={m('settings.profile.bio.label')} data-testid="user-menu-bio">
+            <ScrollFader
+              top
+              bottom
+              fill={false}
+              fadeHeight="h-5"
+              fadeColorClass="from-surface"
+              scrollClass="max-h-40 overscroll-contain"
+              aria-label={m('settings.profile.bio.label')}
+              data-testid="user-menu-bio-scroll"
+            >
+              <UserBio {bio} />
+            </ScrollFader>
+          </SectionCard>
+        {/if}
+        {#if hasDetails}
+          <SectionCard title={m('chat.profile.details')} data-testid="user-menu-details">
+            <ProfileDetails userId={user.id} {timezone} {viewerSettings} showRoles={false} />
+          </SectionCard>
+        {/if}
+      </div>
+    {/if}
   </div>
-
-  {#if bio && !user.deleted}
-    <div class="menu-section px-4 py-3 text-start">
-      <ScrollFader
-        top
-        bottom
-        fill={false}
-        fadeHeight="h-5"
-        scrollClass="max-h-40 overscroll-contain"
-        aria-label={m('settings.profile.bio.label')}
-        data-testid="user-menu-bio-scroll"
-      >
-        <UserBio {bio} />
-      </ScrollFader>
-    </div>
-  {/if}
-
-  {#if !user.deleted}
-    <ProfileDetails
-      userId={user.id}
-      {timezone}
-      {viewerSettings}
-      showRoles={false}
-      class="menu-section px-4 py-3"
-    />
-  {/if}
 
   {@render extraActions?.()}
 
