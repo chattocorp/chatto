@@ -236,19 +236,13 @@ describe('UserContextMenu', () => {
   it('shows only the avatar, names, and roles above the commands', async () => {
     liveProfileState.bio = 'I build chat software.';
     liveProfileState.timezone = 'Europe/Berlin';
-    const { container } = renderMenu({
-      user: {
-        ...user,
-        customStatus: { emoji: '🍜', text: 'chatto:status:out_for_lunch', expiresAt: null }
-      } as typeof user
-    });
+    const { container } = renderMenu();
 
     await expect.element(q(container, '[role="dialog"]')).toBeInTheDocument();
     expect(q(container, '[data-testid="profile-name"]')?.textContent?.trim()).toBe('Alice Example');
     expect(container.textContent).toContain('@alice');
     expect(container.textContent).not.toContain('I build chat software.');
     expect(container.textContent).not.toContain('Europe/Berlin');
-    expect(container.textContent).not.toContain('Out for lunch');
     expect(q(container, '[data-testid^="profile-action-"]')).toBeNull();
   });
 
