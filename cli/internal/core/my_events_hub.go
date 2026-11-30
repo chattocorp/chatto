@@ -709,23 +709,15 @@ func (h *MyEventsHub) handleLiveEVT(ctx context.Context, msg *nats.Msg) bool {
 			return true
 		}
 	}
-	if event.GetUserKeyShreddingRequested() != nil {
-		// A key-shredding request is delivered like other user facts. The
-		// public mapper reports it as an account deletion, and each client
-		// discards the content of that user. The hub does not close sessions
-		// for it: one account deletion must not make every client of the
-		// server synchronize again. Clients read their loaded timelines again
-		// after this event, so this replica must return tombstones by then.
-		pos := events.SubjectPosition(evtSubject, seq)
-		if err := h.model.core.roomModel.waitForTimeline(waitCtx, pos); err != nil {
-			h.model.core.logger.Warn("Live EVT key-shredding timeline readiness failed", "subject", msg.Subject, "sequence", seq, "error", err)
-			return true
-		}
-		if err := h.model.core.roomModel.waitForThreads(waitCtx, pos); err != nil {
-			h.model.core.logger.Warn("Live EVT key-shredding thread readiness failed", "subject", msg.Subject, "sequence", seq, "error", err)
-			return true
-		}
-	}
+	// A key-shredding request is delivered like other user facts. The public
+	// mapper reports it as an account deletion, and each client discards the
+	// content of that user. The hub does not close sessions for it: one account
+	// deletion must not make every client of the server synchronize again.
+	// Clients read their loaded timelines again after this event. The wait for
+	// the Users projection above covers that: the room timeline and threads are
+	// components of the same Server Content View projector, which applies one
+	// fact to all its components together. This replica thus returns the
+	// tombstones before the event leaves.
 	h.fanoutAll(NewEVTEventEnvelopeWithDeliverySeq(&event, seq), bytes)
 	return false
 }
