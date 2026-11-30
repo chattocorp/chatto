@@ -27,8 +27,10 @@ const maxMutationAttempts = 5
 // retryOnConflict calls afterConflict, waits a short time that grows with
 // each conflict, and calls attempt again. afterConflict can be nil. A model
 // uses it to wait until its projection has the write that caused the
-// conflict. Every other result of attempt, success included, ends the
-// command with that result.
+// conflict. An attempt can mark a conflict error with stopRetry; then
+// retryOnConflict does not retry and returns the error that stopRetry got.
+// Every other result of attempt, success included, ends the command with that
+// result.
 //
 // name identifies the command in the error that reports too many conflicts.
 // That error wraps events.ErrConflict.
@@ -41,6 +43,9 @@ func retryOnConflict[T any](
 	var zero T
 	for conflicts := range maxMutationAttempts {
 		result, err := attempt(conflicts)
+		if stopped, ok := errors.AsType[*stoppedRetryError](err); ok {
+			return result, stopped.err
+		}
 		if !errors.Is(err, events.ErrConflict) {
 			return result, err
 		}
@@ -72,3 +77,27 @@ func waitBeforeConflictRetry(ctx context.Context, conflicts int) error {
 		return nil
 	}
 }
+
+// stopRetry marks err so that retryOnConflict returns it without a retry.
+//
+// Only the OCC-guarded append of an attempt decides whether the command runs
+// again. Use stopRetry on every other return of an attempt whose error can
+// wrap events.ErrConflict, for example a stable-input authorization that did
+// not become stable, or another command with its own retry. stopRetry(nil)
+// returns nil.
+func stopRetry(err error) error {
+	if err == nil {
+		return nil
+	}
+	return &stoppedRetryError{err: err}
+}
+
+// stoppedRetryError carries an error that retryOnConflict returns unchanged.
+// It never leaves retryOnConflict.
+type stoppedRetryError struct {
+	err error
+}
+
+func (e *stoppedRetryError) Error() string { return e.err.Error() }
+
+func (e *stoppedRetryError) Unwrap() error { return e.err }

@@ -102,3 +102,30 @@ func TestRetryOnConflictWithoutAfterConflict(t *testing.T) {
 		t.Fatalf("attempts = %d, error = %v; want 2 attempts and no error", attempts, err)
 	}
 }
+
+func TestRetryOnConflictStopRetry(t *testing.T) {
+	stopped := fmt.Errorf("stable authorization: %w", events.ErrConflict)
+	attempts, afterCalls := 0, 0
+	result, err := retryOnConflict(context.Background(), "test command", func(context.Context) error {
+		afterCalls++
+		return nil
+	}, func(int) (string, error) {
+		attempts++
+		return "partial", stopRetry(stopped)
+	})
+	if attempts != 1 || afterCalls != 0 {
+		t.Fatalf("attempts = %d, afterConflict calls = %d; want 1 and 0", attempts, afterCalls)
+	}
+	if err != stopped {
+		t.Fatalf("error = %v, want the error passed to stopRetry", err)
+	}
+	if !errors.Is(err, events.ErrConflict) {
+		t.Fatalf("error = %v, want it to wrap events.ErrConflict", err)
+	}
+	if result != "partial" {
+		t.Fatalf("result = %q, want the result of the stopped attempt", result)
+	}
+	if stopRetry(nil) != nil {
+		t.Fatal("stopRetry(nil) is not nil")
+	}
+}
