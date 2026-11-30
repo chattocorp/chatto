@@ -6,7 +6,6 @@ from the shared catalogue; a role missing from it shows its stored name. The
 list renders nothing for a user without roles.
 -->
 <script lang="ts">
-  import type { ClassValue } from 'svelte/elements';
   import { m } from '$lib/i18n/messages';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { useProfileDetails } from './profileDetailsQuery.svelte';
@@ -19,7 +18,7 @@ list renders nothing for a user without roles.
     userId: string;
     /** Chip fill: one surface level above the chips' container. */
     chipClass?: string;
-    class?: ClassValue;
+    class?: string;
   } = $props();
 
   const serverScope = useServerScope();

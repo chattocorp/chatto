@@ -1536,7 +1536,6 @@ to the standard primitives unless their purpose changes.
 | Custom native dialogs               | `QuickSwitcher` owns a native `<dialog>` for the command palette.                                                                                                         |
 | Draggable room groups               | `AdminRoomLayoutEditor` assembles `panel-shell` directly, as described in the panel rules above.                                                                          |
 | First-run setup                     | `setup/+page.svelte` uses a pane page instead of `AuthLayout` because it runs inside the client shell.                                                                    |
-| Profile Card text sizes             | The Profile Card (`UserContextMenu`) shows the login and role chips one step smaller than its commands, so the name leads. Other popovers keep one text size.             |
 
 ## Automated Guardrails
 
