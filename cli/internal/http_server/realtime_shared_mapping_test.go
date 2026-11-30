@@ -8,6 +8,7 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
+	"github.com/chattocorp/chatto/cli/internal/connectapi"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	realtimev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/realtime/v1"
@@ -35,7 +36,7 @@ func legacyMessagePostedEvent(t *testing.T, s *HTTPServer, viewerID string, dura
 	if err != nil {
 		t.Fatalf("FindRoomKind: %v", err)
 	}
-	projected.GetMessagePosted().RoomKind = realtimeRoomKind(core.ProtoKindForRoomKind(kind))
+	projected.GetMessagePosted().RoomKind = connectapi.APIRoomKind(core.ProtoKindForRoomKind(kind))
 	if body != nil {
 		projected.GetMessagePosted().BodyPlaintext = new(body.Body)
 	}

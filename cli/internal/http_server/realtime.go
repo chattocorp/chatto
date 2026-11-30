@@ -1036,7 +1036,7 @@ func (s *HTTPServer) mapSharedMessagePost(ctx context.Context, durable *evtv1.Ev
 	if err != nil {
 		return nil, fmt.Errorf("resolve realtime room kind: %w", err)
 	}
-	message.RoomKind = realtimeRoomKind(core.ProtoKindForRoomKind(kind))
+	message.RoomKind = connectapi.APIRoomKind(core.ProtoKindForRoomKind(kind))
 	if body != nil {
 		message.BodyPlaintext = new(body.Body)
 	}
