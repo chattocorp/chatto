@@ -201,15 +201,15 @@ func (c *ChattoCore) DeleteUser(ctx context.Context, actorID, userID string) err
 		c.credentialUsage.ForgetAll(ctx, userID)
 	}
 
-	// Clean per-kind user artifacts after the user projection marks the
-	// account deleted.
+	// Remove the room memberships of each kind after the user projection
+	// marks the account deleted. The step is idempotent.
 	for _, kind := range allKinds {
-		if err := c.CleanupUserState(ctx, userID, kind); err != nil {
-			c.logger.Warn("Failed to clean up user state during deletion", "user_id", userID, "kind", kind, "error", err)
+		if err := c.deleteUserRoomMembershipsOfKind(ctx, userID, kind); err != nil {
+			c.logger.Warn("Failed to delete room memberships during deletion", "user_id", userID, "kind", kind, "error", err)
 		}
 	}
 
-	// Revoke all role assignments (server-wide, no per-space loop needed).
+	// Revoke all role assignments (server-wide).
 	if err := c.RevokeAllUserRoles(ctx, actorID, userID); err != nil {
 		c.logger.Warn("Failed to revoke user roles during deletion", "user_id", userID, "error", err)
 	}

@@ -505,14 +505,14 @@ func (m *RoomMembershipModel) GetUserRoomMemberships(ctx context.Context, kind R
 	return out, nil
 }
 
-// deleteUserRoomMembershipsInSpace removes all of a user's memberships of
-// the given kind. Called when a user is deleted or leaves a space.
+// deleteUserRoomMembershipsOfKind removes all of a user's memberships of
+// the given kind. Called when a user is deleted.
 // Publishes UserLeftRoomEvent for each affected room, which projections apply.
 //
 // ADR-035 phase 6: event-only. The list of rooms to leave is read
 // from the projection rather than scanning the KV bucket. The kind
 // filter is applied via GetRoom to skip rooms of other kinds.
-func (m *RoomMembershipModel) deleteUserRoomMembershipsInSpace(ctx context.Context, user_id string, kind RoomKind) error {
+func (m *RoomMembershipModel) deleteUserRoomMembershipsOfKind(ctx context.Context, user_id string, kind RoomKind) error {
 	allRoomIDs := m.rooms.explicitRoomIDsForUser(user_id)
 	if len(allRoomIDs) == 0 {
 		return nil
