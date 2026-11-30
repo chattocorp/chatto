@@ -557,7 +557,9 @@ mise x -- go test -tags test_endpoints ./internal/http_server -run TestName -tim
     concurrent replacement can stop the listing for 5 seconds.
 - Treat fixture and setup errors as fatal before using returned values. Never
   discard an error from helpers such as `CreateRoom` or `CreateUser` and then
-  dereference the result; fail the test at the setup call instead.
+  dereference the result; fail the test at the setup call instead. In core
+  tests, use `mustCreateUser`, `mustCreateRoom`, and `mustCreateRoomGroup`
+  from `fixtures_test.go`.
 - `JoinRoom` is a self-service operation. The actor must be the account that
   joins. Use `AddMember` when an authorized account adds a different account
   during test setup.

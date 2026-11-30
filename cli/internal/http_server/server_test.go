@@ -2215,7 +2215,10 @@ func TestAuthRoutes_Register_EmailEnumeration(t *testing.T) {
 	ctx := testContext(t)
 
 	// Create a user with verified email
-	user, _ := chattoCore.CreateUser(ctx, "system", "existing", "Existing", "password123")
+	user, err := chattoCore.CreateUser(ctx, "system", "existing", "Existing", "password123")
+	if err != nil {
+		t.Fatalf("create user: %v", err)
+	}
 	chattoCore.AddVerifiedEmailDirect(ctx, user.Id, "taken@example.com")
 
 	// Request registration for taken email — should return 200 (same as available email)
@@ -2532,7 +2535,10 @@ func TestAuthRoutes_RegisterComplete_DuplicateEmail(t *testing.T) {
 	ctx := testContext(t)
 
 	// Create a user and verify their email
-	user, _ := chattoCore.CreateUser(ctx, "system", "existinguser", "Existing User", "password123")
+	user, err := chattoCore.CreateUser(ctx, "system", "existinguser", "Existing User", "password123")
+	if err != nil {
+		t.Fatalf("create user: %v", err)
+	}
 	chattoCore.AddVerifiedEmailDirect(ctx, user.Id, "taken@example.com")
 
 	// Create a registration completion token for the same email
@@ -3749,7 +3755,10 @@ func TestAuthRoutes_CompletePasswordResetFlow(t *testing.T) {
 	ctx := testContext(t)
 
 	// 1. Create user with verified email
-	user, _ := chattoCore.CreateUser(ctx, "system", "flowuser", "Flow User", "originalpass")
+	user, err := chattoCore.CreateUser(ctx, "system", "flowuser", "Flow User", "originalpass")
+	if err != nil {
+		t.Fatalf("create user: %v", err)
+	}
 	chattoCore.AddVerifiedEmailDirect(ctx, user.Id, "flow@example.com")
 
 	// 2. Login with original password works

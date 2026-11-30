@@ -632,7 +632,7 @@ func TestStreamMyEvents_ClosesOnSessionTerminated(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	user, _ := core.CreateUser(ctx, "system", "sessionterm1", "Session Term User", "")
+	user := mustCreateUser(t, ctx, core, "system", "sessionterm1", "Session Term User", "")
 
 	// Start streaming server events
 	subCtx, cancel := context.WithCancel(ctx)
@@ -694,8 +694,8 @@ func TestStreamMyEvents_FiltersOwnTypingEvents(t *testing.T) {
 	ctx := testContext(t)
 
 	// Create two users
-	user1, _ := core.CreateUser(ctx, "system", "typing1", "Typing User 1", "")
-	user2, _ := core.CreateUser(ctx, "system", "typing2", "Typing User 2", "")
+	user1 := mustCreateUser(t, ctx, core, "system", "typing1", "Typing User 1", "")
+	user2 := mustCreateUser(t, ctx, core, "system", "typing2", "Typing User 2", "")
 
 	// Create a space and room
 

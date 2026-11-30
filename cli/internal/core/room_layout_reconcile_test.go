@@ -23,9 +23,9 @@ func TestReconcile_OrderMatchesLayoutWhenConsistent(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	a, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "A", "")
-	b, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "B", "")
-	c, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "C", "")
+	a := mustCreateRoomGroup(t, ctx, core, "actor", "A", "")
+	b := mustCreateRoomGroup(t, ctx, core, "actor", "B", "")
+	c := mustCreateRoomGroup(t, ctx, core, "actor", "C", "")
 
 	// Explicit reorder via the validated path.
 	seed, _ := core.ListRoomGroupsOrdered(ctx, KindChannel)
@@ -61,8 +61,8 @@ func TestReorderRoomGroups_RejectsDuplicates(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	a, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "A", "")
-	b, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "B", "")
+	a := mustCreateRoomGroup(t, ctx, core, "actor", "A", "")
+	b := mustCreateRoomGroup(t, ctx, core, "actor", "B", "")
 
 	seed, _ := core.ListRoomGroupsOrdered(ctx, KindChannel)
 	var seedID string

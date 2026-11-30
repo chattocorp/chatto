@@ -30,7 +30,7 @@ func TestCreateVerifiedUser_RollsBackOnEmailConflict(t *testing.T) {
 	ctx := testContext(t)
 
 	// Pre-claim the email under another user.
-	other, _ := core.CreateUser(ctx, "system", "other-user", "Other", "password123")
+	other := mustCreateUser(t, ctx, core, "system", "other-user", "Other", "password123")
 	if err := core.AddVerifiedEmailDirect(ctx, other.Id, "shared@example.com"); err != nil {
 		t.Fatalf("setup: %v", err)
 	}
@@ -54,7 +54,7 @@ func TestCreateVerifiedUser_LoginCanBeReusedAfterRollback(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	pre, _ := core.CreateUser(ctx, "system", "pre", "Pre", "password123")
+	pre := mustCreateUser(t, ctx, core, "system", "pre", "Pre", "password123")
 	if err := core.AddVerifiedEmailDirect(ctx, pre.Id, "blocked@example.com"); err != nil {
 		t.Fatalf("setup: %v", err)
 	}

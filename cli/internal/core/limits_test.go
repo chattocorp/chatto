@@ -35,12 +35,12 @@ func TestCountVerifiedAccounts(t *testing.T) {
 
 	baselineUsers, _ := core.CountVerifiedAccounts(ctx)
 
-	emailUser, _ := core.CreateUser(ctx, "system", "count-email-user", "Count Email", "password123")
+	emailUser := mustCreateUser(t, ctx, core, "system", "count-email-user", "Count Email", "password123")
 	if err := core.AddVerifiedEmailDirect(ctx, emailUser.Id, "count@example.com"); err != nil {
 		t.Fatalf("verify email: %v", err)
 	}
 
-	ssoUser, _ := core.CreateUser(ctx, "system", "count-sso-user", "Count SSO", "password123")
+	ssoUser := mustCreateUser(t, ctx, core, "system", "count-sso-user", "Count SSO", "password123")
 	if err := core.LinkExternalIdentity(ctx, "oidc-main", "oidc", "https://id.example", "subject-1", ssoUser.Id); err != nil {
 		t.Fatalf("link external identity: %v", err)
 	}

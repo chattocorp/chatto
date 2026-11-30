@@ -221,7 +221,7 @@ func TestChattoCore_DeleteAttachment(t *testing.T) {
 	ctx := testContext(t)
 
 	// Setup
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "test-room", "Test room")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "test-room", "Test room")
 
 	// Upload an attachment
 	attachment, err := core.UploadAttachment(
@@ -513,7 +513,7 @@ func TestGetAttachmentReader_ProbesWhenStorageMissing(t *testing.T) {
 		core, _ := setupTestCore(t)
 		ctx := testContext(t)
 
-		room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "r", "r")
+		room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "r", "r")
 		attachment, err := core.UploadAttachment(ctx, SystemActorID, room.Id, "x.txt", "text/plain", bytes.NewReader([]byte("nats-binary")))
 		if err != nil {
 			t.Fatalf("UploadAttachment: %v", err)
@@ -539,7 +539,7 @@ func TestGetAttachmentReader_ProbesWhenStorageMissing(t *testing.T) {
 		core, _, _ := setupTestCoreWithS3(t)
 		ctx := testContext(t)
 
-		room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "r", "r")
+		room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "r", "r")
 		attachment, err := core.UploadAttachment(ctx, SystemActorID, room.Id, "y.txt", "text/plain", bytes.NewReader([]byte("s3-binary")))
 		if err != nil {
 			t.Fatalf("UploadAttachment: %v", err)
@@ -671,7 +671,7 @@ func TestAttachment_FullLifecycle(t *testing.T) {
 	ctx := testContext(t)
 
 	// Setup
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "test-room", "Test room")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "test-room", "Test room")
 
 	originalContent := []byte("Integration test attachment content!")
 
@@ -722,7 +722,7 @@ func TestAttachment_MultipleInSpace(t *testing.T) {
 	ctx := testContext(t)
 
 	// Setup
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "test-room", "Test room")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "test-room", "Test room")
 
 	// Upload multiple attachments
 	attachmentCount := 5
@@ -764,7 +764,7 @@ func TestAttachment_ImageDimensions(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "test-room", "Test room")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "test-room", "Test room")
 
 	testCases := []struct {
 		name   string

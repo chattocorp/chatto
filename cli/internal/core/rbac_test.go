@@ -2243,7 +2243,7 @@ func TestChattoCore_GrantRoomRolePermission(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "test-room", "Test channel")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "test-room", "Test channel")
 
 	// Grant message.post at room level for member role
 	err := core.GrantRoomPermission(ctx, SystemActorID, room.Id, RoleEveryone, PermMessagePost)
@@ -2268,7 +2268,7 @@ func TestChattoCore_DenyRoomRolePermission(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "test-room", "Test channel")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "test-room", "Test channel")
 
 	// Deny message.post at room level
 	err := core.DenyRoomPermission(ctx, SystemActorID, room.Id, RoleEveryone, PermMessagePost)
@@ -2292,7 +2292,7 @@ func TestChattoCore_ClearRoomRolePermission(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "test-room", "Test channel")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "test-room", "Test channel")
 
 	// Grant, then clear
 	core.GrantRoomPermission(ctx, SystemActorID, room.Id, RoleEveryone, PermMessagePost)
@@ -2317,7 +2317,7 @@ func TestChattoCore_GrantRoomRolePermission_InvalidScope(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "general", "General")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "general", "General")
 
 	// space.manage is not room-scoped — should fail
 	err := core.GrantRoomPermission(ctx, SystemActorID, room.Id, RoleEveryone, PermServerManage)
@@ -2330,8 +2330,8 @@ func TestChattoCore_RoomPermissions_PerRoomIsolation(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room1, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "room-alpha", "Room Alpha")
-	room2, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "room-beta", "Room Beta")
+	room1 := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "room-alpha", "Room Alpha")
+	room2 := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "room-beta", "Room Beta")
 
 	// Deny message.post only in room1
 	core.DenyRoomPermission(ctx, SystemActorID, room1.Id, RoleEveryone, PermMessagePost)
@@ -2360,7 +2360,7 @@ func TestChattoCore_GrantRoomRolePermission_GrantClearsDenial(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "general", "General")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "general", "General")
 
 	// Deny, then grant — should clear the denial
 	core.DenyRoomPermission(ctx, SystemActorID, room.Id, RoleEveryone, PermMessagePost)
@@ -2384,8 +2384,8 @@ func TestChattoCore_GetUserEffectiveSpacePermissions_SpaceRoles(t *testing.T) {
 	ctx := testContext(t)
 
 	// Create creator and regular user
-	_, _ = core.CreateUser(ctx, SystemActorID, "creator", "Creator", "password123")
-	user, _ := core.CreateUser(ctx, SystemActorID, "user", "User", "password123")
+	_ = mustCreateUser(t, ctx, core, SystemActorID, "creator", "Creator", "password123")
+	user := mustCreateUser(t, ctx, core, SystemActorID, "user", "User", "password123")
 
 	// Create a space (creator becomes owner)
 
@@ -2424,11 +2424,11 @@ func TestChattoCore_GetUserEffectiveSpacePermissions_ServerRoleGrants(t *testing
 	ctx := testContext(t)
 
 	// Create a user with moderator role
-	user, _ := core.CreateUser(ctx, SystemActorID, "staffuser", "Staff User", "password123")
+	user := mustCreateUser(t, ctx, core, SystemActorID, "staffuser", "Staff User", "password123")
 	core.AssignServerRole(ctx, SystemActorID, user.Id, RoleModerator)
 
 	// Create a space
-	_, _ = core.CreateUser(ctx, SystemActorID, "creator2", "Creator", "password123")
+	_ = mustCreateUser(t, ctx, core, SystemActorID, "creator2", "Creator", "password123")
 
 	// User joins space
 	// Initially user should NOT have role.manage
@@ -2466,8 +2466,8 @@ func TestChattoCore_GetUserEffectiveSpacePermissions_DenyAlwaysWins(t *testing.T
 	ctx := testContext(t)
 
 	// Create user and space
-	_, _ = core.CreateUser(ctx, SystemActorID, "creator3", "Creator", "password123")
-	user, _ := core.CreateUser(ctx, SystemActorID, "user3", "User", "password123")
+	_ = mustCreateUser(t, ctx, core, SystemActorID, "creator3", "Creator", "password123")
+	user := mustCreateUser(t, ctx, core, SystemActorID, "user3", "User", "password123")
 
 	// User joins space
 	// First grant room.create to everyone role (not granted by default)
@@ -2511,11 +2511,11 @@ func TestChattoCore_GetUserEffectiveSpacePermissions_ServerRoleDenialInSpace(t *
 	ctx := testContext(t)
 
 	// Create a user with moderator role
-	user, _ := core.CreateUser(ctx, SystemActorID, "verifieduser", "Verified User", "password123")
+	user := mustCreateUser(t, ctx, core, SystemActorID, "verifieduser", "Verified User", "password123")
 	core.AssignServerRole(ctx, SystemActorID, user.Id, RoleModerator)
 
 	// Create a space
-	_, _ = core.CreateUser(ctx, SystemActorID, "creator4", "Creator", "password123")
+	_ = mustCreateUser(t, ctx, core, SystemActorID, "creator4", "Creator", "password123")
 
 	// Moderators do not get admin.view-users by default.
 	perms1, _ := core.GetUserEffectiveSpacePermissions(ctx, KindChannel, user.Id)

@@ -17,7 +17,7 @@ import (
 func TestAttachmentBinaryStatus_TriState(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "r", "r")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "r", "r")
 
 	present, err := core.UploadAttachment(ctx, SystemActorID, room.Id, "clip.mp4", "video/mp4", bytes.NewReader([]byte("video")))
 	if err != nil {
@@ -71,7 +71,7 @@ func TestScheduleVideoProcessing_BinaryStateDecision(t *testing.T) {
 	t.Run("present binary → durable queue marker", func(t *testing.T) {
 		core, _ := setupTestCore(t)
 		ctx := testContext(t)
-		room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "r", "r")
+		room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "r", "r")
 		att, err := core.UploadAttachment(ctx, SystemActorID, room.Id, "clip.mp4", "video/mp4", bytes.NewReader([]byte("video")))
 		if err != nil {
 			t.Fatalf("UploadAttachment: %v", err)
@@ -96,7 +96,7 @@ func TestScheduleVideoProcessing_BinaryStateDecision(t *testing.T) {
 	t.Run("definitively missing binary → SOURCE_MISSING", func(t *testing.T) {
 		core, _ := setupTestCore(t)
 		ctx := testContext(t)
-		room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "r", "r")
+		room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "r", "r")
 		att, err := core.UploadAttachment(ctx, SystemActorID, room.Id, "clip.mp4", "video/mp4", bytes.NewReader([]byte("video")))
 		if err != nil {
 			t.Fatalf("UploadAttachment: %v", err)
@@ -128,8 +128,8 @@ func TestScheduleVideoProcessing_BinaryStateDecision(t *testing.T) {
 func TestRecoverUnmanifestedVideoAttachments_ReschedulesUnmanifested(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "General", "General")
-	user, _ := core.CreateUser(ctx, "system", "recuser", "recuser", "password123")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General")
+	user := mustCreateUser(t, ctx, core, "system", "recuser", "recuser", "password123")
 	core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
 
 	att, err := core.UploadAttachment(ctx, user.Id, room.Id, "clip.mp4", "video/mp4", bytes.NewReader([]byte("video")))

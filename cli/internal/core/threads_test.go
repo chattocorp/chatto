@@ -192,8 +192,8 @@ func TestChattoCore_PostMessage_Threading(t *testing.T) {
 	ctx := testContext(t)
 
 	// Create space, room, and user
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "General", "General discussion")
-	user, _ := core.CreateUser(ctx, "system", "testuser", "testuser", "password123")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
+	user := mustCreateUser(t, ctx, core, "system", "testuser", "testuser", "password123")
 	core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
 
 	t.Run("root message has empty inReplyTo", func(t *testing.T) {
@@ -662,8 +662,8 @@ func TestChattoCore_ThreadLastOpened(t *testing.T) {
 	ctx := testContext(t)
 
 	// Setup
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "General", "General discussion")
-	user, _ := core.CreateUser(ctx, "system", "testuser", "testuser", "password123")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
+	user := mustCreateUser(t, ctx, core, "system", "testuser", "testuser", "password123")
 	core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
 	root, err := core.PostMessage(ctx, KindChannel, room.Id, user.Id, "Root message", nil, "", "", nil, false)
 	if err != nil {
@@ -780,8 +780,8 @@ func TestChattoCore_ThreadFollow(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "General", "General discussion")
-	user, _ := core.CreateUser(ctx, "system", "testuser", "testuser", "password123")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
+	user := mustCreateUser(t, ctx, core, "system", "testuser", "testuser", "password123")
 	threadRootEventId := "test-thread-root-123"
 
 	t.Run("IsFollowingThread returns false for unfollowed thread", func(t *testing.T) {
@@ -876,10 +876,10 @@ func TestChattoCore_GetThreadFollowers(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "General", "General discussion")
-	userA, _ := core.CreateUser(ctx, "system", "usera", "usera", "password123")
-	userB, _ := core.CreateUser(ctx, "system", "userb", "userb", "password123")
-	userC, _ := core.CreateUser(ctx, "system", "userc", "userc", "password123")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
+	userA := mustCreateUser(t, ctx, core, "system", "usera", "usera", "password123")
+	userB := mustCreateUser(t, ctx, core, "system", "userb", "userb", "password123")
+	userC := mustCreateUser(t, ctx, core, "system", "userc", "userc", "password123")
 	threadRootEventId := "test-thread-root-456"
 
 	t.Run("returns empty list for thread with no followers", func(t *testing.T) {
@@ -941,10 +941,10 @@ func TestChattoCore_ListFollowedThreads(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room1, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "room-one", "First room")
-	room2, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "room-two", "Second room")
-	userA, _ := core.CreateUser(ctx, "system", "usera", "usera", "password123")
-	userB, _ := core.CreateUser(ctx, "system", "userb", "userb", "password123")
+	room1 := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "room-one", "First room")
+	room2 := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "room-two", "Second room")
+	userA := mustCreateUser(t, ctx, core, "system", "usera", "usera", "password123")
+	userB := mustCreateUser(t, ctx, core, "system", "userb", "userb", "password123")
 	core.JoinRoom(ctx, userA.Id, KindChannel, userA.Id, room1.Id)
 	core.JoinRoom(ctx, userA.Id, KindChannel, userA.Id, room2.Id)
 	core.JoinRoom(ctx, userB.Id, KindChannel, userB.Id, room1.Id)
@@ -961,16 +961,21 @@ func TestChattoCore_ListFollowedThreads(t *testing.T) {
 	})
 
 	// Create thread 1 in room1: User A posts root, User B replies
-	rootMsg1, _ := core.PostMessage(ctx, KindChannel, room1.Id, userA.Id, "Root message 1", nil, "", "", nil, false)
+	rootMsg1, err := core.PostMessage(ctx, KindChannel, room1.Id, userA.Id, "Root message 1", nil, "", "", nil, false)
+	require.NoError(t, err)
 	time.Sleep(10 * time.Millisecond) // Ensure distinct timestamps
-	_, _ = core.PostMessage(ctx, KindChannel, room1.Id, userB.Id, "Reply to thread 1", nil, rootMsg1.Id, "", nil, false)
+	_, err = core.PostMessage(ctx, KindChannel, room1.Id, userB.Id, "Reply to thread 1", nil, rootMsg1.Id, "", nil, false)
+	require.NoError(t, err)
 
 	// Create thread 2 in room2: User A posts root, User B replies twice (to get a newer lastReplyAt)
-	rootMsg2, _ := core.PostMessage(ctx, KindChannel, room2.Id, userA.Id, "Root message 2", nil, "", "", nil, false)
+	rootMsg2, err := core.PostMessage(ctx, KindChannel, room2.Id, userA.Id, "Root message 2", nil, "", "", nil, false)
+	require.NoError(t, err)
 	time.Sleep(10 * time.Millisecond)
-	_, _ = core.PostMessage(ctx, KindChannel, room2.Id, userB.Id, "First reply to thread 2", nil, rootMsg2.Id, "", nil, false)
+	_, err = core.PostMessage(ctx, KindChannel, room2.Id, userB.Id, "First reply to thread 2", nil, rootMsg2.Id, "", nil, false)
+	require.NoError(t, err)
 	time.Sleep(10 * time.Millisecond)
-	_, _ = core.PostMessage(ctx, KindChannel, room2.Id, userB.Id, "Second reply to thread 2", nil, rootMsg2.Id, "", nil, false)
+	_, err = core.PostMessage(ctx, KindChannel, room2.Id, userB.Id, "Second reply to thread 2", nil, rootMsg2.Id, "", nil, false)
+	require.NoError(t, err)
 
 	t.Run("returns followed threads sorted by last activity", func(t *testing.T) {
 		// User A auto-follows both threads (root author auto-follow on first reply)
@@ -1248,9 +1253,9 @@ func TestChattoCore_PostMessage_AutoFollowsThread(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "General", "General discussion")
-	userA, _ := core.CreateUser(ctx, "system", "usera", "usera", "password123")
-	userB, _ := core.CreateUser(ctx, "system", "userb", "userb", "password123")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
+	userA := mustCreateUser(t, ctx, core, "system", "usera", "usera", "password123")
+	userB := mustCreateUser(t, ctx, core, "system", "userb", "userb", "password123")
 	core.JoinRoom(ctx, userA.Id, KindChannel, userA.Id, room.Id)
 	core.JoinRoom(ctx, userB.Id, KindChannel, userB.Id, room.Id)
 
@@ -1286,14 +1291,15 @@ func TestChattoCore_PostMessage_ReFollowsAfterUnfollow(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "General", "General discussion")
-	userA, _ := core.CreateUser(ctx, "system", "usera", "usera", "password123")
-	userB, _ := core.CreateUser(ctx, "system", "userb", "userb", "password123")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
+	userA := mustCreateUser(t, ctx, core, "system", "usera", "usera", "password123")
+	userB := mustCreateUser(t, ctx, core, "system", "userb", "userb", "password123")
 	core.JoinRoom(ctx, userA.Id, KindChannel, userA.Id, room.Id)
 	core.JoinRoom(ctx, userB.Id, KindChannel, userB.Id, room.Id)
 
 	// Create thread
-	rootMsg, _ := core.PostMessage(ctx, KindChannel, room.Id, userA.Id, "Root", nil, "", "", nil, false)
+	rootMsg, err := core.PostMessage(ctx, KindChannel, room.Id, userA.Id, "Root", nil, "", "", nil, false)
+	require.NoError(t, err)
 	core.PostMessage(ctx, KindChannel, room.Id, userB.Id, "Reply 1", nil, rootMsg.Id, "", nil, false)
 
 	// User B explicitly unfollows
@@ -1304,7 +1310,7 @@ func TestChattoCore_PostMessage_ReFollowsAfterUnfollow(t *testing.T) {
 	}
 
 	// User B posts again - should be re-followed (posting always re-follows)
-	_, err := core.PostMessage(ctx, KindChannel, room.Id, userB.Id, "Reply 2", nil, rootMsg.Id, "", nil, false)
+	_, err = core.PostMessage(ctx, KindChannel, room.Id, userB.Id, "Reply 2", nil, rootMsg.Id, "", nil, false)
 	if err != nil {
 		t.Fatalf("Failed to post second reply: %v", err)
 	}
@@ -1319,16 +1325,17 @@ func TestChattoCore_PostMessage_RootAuthorUnfollowRespected(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "General", "General discussion")
-	userA, _ := core.CreateUser(ctx, "system", "usera", "usera", "password123")
-	userB, _ := core.CreateUser(ctx, "system", "userb", "userb", "password123")
-	userC, _ := core.CreateUser(ctx, "system", "userc", "userc", "password123")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
+	userA := mustCreateUser(t, ctx, core, "system", "usera", "usera", "password123")
+	userB := mustCreateUser(t, ctx, core, "system", "userb", "userb", "password123")
+	userC := mustCreateUser(t, ctx, core, "system", "userc", "userc", "password123")
 	core.JoinRoom(ctx, userA.Id, KindChannel, userA.Id, room.Id)
 	core.JoinRoom(ctx, userB.Id, KindChannel, userB.Id, room.Id)
 	core.JoinRoom(ctx, userC.Id, KindChannel, userC.Id, room.Id)
 
 	// User A posts root message, User B replies (auto-follows both)
-	rootMsg, _ := core.PostMessage(ctx, KindChannel, room.Id, userA.Id, "Root", nil, "", "", nil, false)
+	rootMsg, err := core.PostMessage(ctx, KindChannel, room.Id, userA.Id, "Root", nil, "", "", nil, false)
+	require.NoError(t, err)
 	core.PostMessage(ctx, KindChannel, room.Id, userB.Id, "Reply 1", nil, rootMsg.Id, "", nil, false)
 
 	// Verify User A was auto-followed on first reply
@@ -1345,7 +1352,7 @@ func TestChattoCore_PostMessage_RootAuthorUnfollowRespected(t *testing.T) {
 	}
 
 	// Same user posts another reply — root author should NOT be re-followed (2-user case)
-	_, err := core.PostMessage(ctx, KindChannel, room.Id, userB.Id, "Reply 2", nil, rootMsg.Id, "", nil, false)
+	_, err = core.PostMessage(ctx, KindChannel, room.Id, userB.Id, "Reply 2", nil, rootMsg.Id, "", nil, false)
 	if err != nil {
 		t.Fatalf("Failed to post reply: %v", err)
 	}
@@ -1371,10 +1378,10 @@ func TestChattoCore_PostMessage_DirectMentionAutoFollowsThread(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, SystemActorID, KindChannel, "", "General", "General discussion")
-	rootAuthor, _ := core.CreateUser(ctx, SystemActorID, "mention-root", "Mention Root", "password123")
-	replyAuthor, _ := core.CreateUser(ctx, SystemActorID, "mention-reply", "Mention Reply", "password123")
-	mentioned, _ := core.CreateUser(ctx, SystemActorID, "mention-target", "Mention Target", "password123")
+	room := mustCreateRoom(t, ctx, core, SystemActorID, KindChannel, "", "General", "General discussion")
+	rootAuthor := mustCreateUser(t, ctx, core, SystemActorID, "mention-root", "Mention Root", "password123")
+	replyAuthor := mustCreateUser(t, ctx, core, SystemActorID, "mention-reply", "Mention Reply", "password123")
+	mentioned := mustCreateUser(t, ctx, core, SystemActorID, "mention-target", "Mention Target", "password123")
 	core.JoinRoom(ctx, rootAuthor.Id, KindChannel, rootAuthor.Id, room.Id)
 	core.JoinRoom(ctx, replyAuthor.Id, KindChannel, replyAuthor.Id, room.Id)
 	core.JoinRoom(ctx, mentioned.Id, KindChannel, mentioned.Id, room.Id)
@@ -1410,15 +1417,16 @@ func TestChattoCore_PostMessage_DirectMentionRespectsExplicitUnfollow(t *testing
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, SystemActorID, KindChannel, "", "General", "General discussion")
-	rootAuthor, _ := core.CreateUser(ctx, SystemActorID, "unfollow-root", "Unfollow Root", "password123")
-	replyAuthor, _ := core.CreateUser(ctx, SystemActorID, "unfollow-reply", "Unfollow Reply", "password123")
-	mentioned, _ := core.CreateUser(ctx, SystemActorID, "unfollow-target", "Unfollow Target", "password123")
+	room := mustCreateRoom(t, ctx, core, SystemActorID, KindChannel, "", "General", "General discussion")
+	rootAuthor := mustCreateUser(t, ctx, core, SystemActorID, "unfollow-root", "Unfollow Root", "password123")
+	replyAuthor := mustCreateUser(t, ctx, core, SystemActorID, "unfollow-reply", "Unfollow Reply", "password123")
+	mentioned := mustCreateUser(t, ctx, core, SystemActorID, "unfollow-target", "Unfollow Target", "password123")
 	core.JoinRoom(ctx, rootAuthor.Id, KindChannel, rootAuthor.Id, room.Id)
 	core.JoinRoom(ctx, replyAuthor.Id, KindChannel, replyAuthor.Id, room.Id)
 	core.JoinRoom(ctx, mentioned.Id, KindChannel, mentioned.Id, room.Id)
 
-	rootMsg, _ := core.PostMessage(ctx, KindChannel, room.Id, rootAuthor.Id, "Root", nil, "", "", nil, false)
+	rootMsg, err := core.PostMessage(ctx, KindChannel, room.Id, rootAuthor.Id, "Root", nil, "", "", nil, false)
+	require.NoError(t, err)
 	if err := core.FollowThread(ctx, KindChannel, mentioned.Id, room.Id, rootMsg.Id); err != nil {
 		t.Fatalf("FollowThread: %v", err)
 	}
@@ -1459,10 +1467,10 @@ func TestChattoCore_PostMessage_BroadMentionsDoNotAutoFollowThread(t *testing.T)
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, SystemActorID, KindChannel, "", "General", "General discussion")
-	rootAuthor, _ := core.CreateUser(ctx, SystemActorID, "broad-root", "Broad Root", "password123")
-	replyAuthor, _ := core.CreateUser(ctx, SystemActorID, "broad-reply", "Broad Reply", "password123")
-	mentioned, _ := core.CreateUser(ctx, SystemActorID, "broad-target", "Broad Target", "password123")
+	room := mustCreateRoom(t, ctx, core, SystemActorID, KindChannel, "", "General", "General discussion")
+	rootAuthor := mustCreateUser(t, ctx, core, SystemActorID, "broad-root", "Broad Root", "password123")
+	replyAuthor := mustCreateUser(t, ctx, core, SystemActorID, "broad-reply", "Broad Reply", "password123")
+	mentioned := mustCreateUser(t, ctx, core, SystemActorID, "broad-target", "Broad Target", "password123")
 	core.JoinRoom(ctx, rootAuthor.Id, KindChannel, rootAuthor.Id, room.Id)
 	core.JoinRoom(ctx, replyAuthor.Id, KindChannel, replyAuthor.Id, room.Id)
 	core.JoinRoom(ctx, mentioned.Id, KindChannel, mentioned.Id, room.Id)
@@ -1473,7 +1481,8 @@ func TestChattoCore_PostMessage_BroadMentionsDoNotAutoFollowThread(t *testing.T)
 		t.Fatalf("AssignServerRole: %v", err)
 	}
 
-	rootMsg, _ := core.PostMessage(ctx, KindChannel, room.Id, rootAuthor.Id, "Root", nil, "", "", nil, false)
+	rootMsg, err := core.PostMessage(ctx, KindChannel, room.Id, rootAuthor.Id, "Root", nil, "", "", nil, false)
+	require.NoError(t, err)
 	if _, err := core.PostMessage(ctx, KindChannel, room.Id, replyAuthor.Id, "@supportthread @all please look", nil, rootMsg.Id, "", nil, false); err != nil {
 		t.Fatalf("Post broad mention reply: %v", err)
 	}
@@ -1491,10 +1500,10 @@ func TestChattoCore_PostMessage_DisabledDirectMentionDoesNotAutoFollowThread(t *
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, SystemActorID, KindChannel, "", "General", "General discussion")
-	rootAuthor, _ := core.CreateUser(ctx, SystemActorID, "muted-root", "Muted Root", "password123")
-	replyAuthor, _ := core.CreateUser(ctx, SystemActorID, "muted-reply", "Muted Reply", "password123")
-	mentioned, _ := core.CreateUser(ctx, SystemActorID, "muted-target", "Muted Target", "password123")
+	room := mustCreateRoom(t, ctx, core, SystemActorID, KindChannel, "", "General", "General discussion")
+	rootAuthor := mustCreateUser(t, ctx, core, SystemActorID, "muted-root", "Muted Root", "password123")
+	replyAuthor := mustCreateUser(t, ctx, core, SystemActorID, "muted-reply", "Muted Reply", "password123")
+	mentioned := mustCreateUser(t, ctx, core, SystemActorID, "muted-target", "Muted Target", "password123")
 	core.JoinRoom(ctx, rootAuthor.Id, KindChannel, rootAuthor.Id, room.Id)
 	core.JoinRoom(ctx, replyAuthor.Id, KindChannel, replyAuthor.Id, room.Id)
 	core.JoinRoom(ctx, mentioned.Id, KindChannel, mentioned.Id, room.Id)
@@ -1502,7 +1511,8 @@ func TestChattoCore_PostMessage_DisabledDirectMentionDoesNotAutoFollowThread(t *
 		t.Fatalf("SetRoomNotificationMode: %v", err)
 	}
 
-	rootMsg, _ := core.PostMessage(ctx, KindChannel, room.Id, rootAuthor.Id, "Root", nil, "", "", nil, false)
+	rootMsg, err := core.PostMessage(ctx, KindChannel, room.Id, rootAuthor.Id, "Root", nil, "", "", nil, false)
+	require.NoError(t, err)
 	if _, err := core.PostMessage(ctx, KindChannel, room.Id, replyAuthor.Id, "Muted ping @muted-target", nil, rootMsg.Id, "", nil, false); err != nil {
 		t.Fatalf("Post muted direct mention reply: %v", err)
 	}
@@ -1549,16 +1559,17 @@ func TestChattoCore_NotifyThreadFollowers(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "General", "General discussion")
-	userA, _ := core.CreateUser(ctx, "system", "usera", "usera", "password123")
-	userB, _ := core.CreateUser(ctx, "system", "userb", "userb", "password123")
-	userC, _ := core.CreateUser(ctx, "system", "userc", "userc", "password123")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
+	userA := mustCreateUser(t, ctx, core, "system", "usera", "usera", "password123")
+	userB := mustCreateUser(t, ctx, core, "system", "userb", "userb", "password123")
+	userC := mustCreateUser(t, ctx, core, "system", "userc", "userc", "password123")
 	core.JoinRoom(ctx, userA.Id, KindChannel, userA.Id, room.Id)
 	core.JoinRoom(ctx, userB.Id, KindChannel, userB.Id, room.Id)
 	core.JoinRoom(ctx, userC.Id, KindChannel, userC.Id, room.Id)
 
 	// User A creates thread, User B replies (both auto-followed)
-	rootMsg, _ := core.PostMessage(ctx, KindChannel, room.Id, userA.Id, "Root", nil, "", "", nil, false)
+	rootMsg, err := core.PostMessage(ctx, KindChannel, room.Id, userA.Id, "Root", nil, "", "", nil, false)
+	require.NoError(t, err)
 	core.PostMessage(ctx, KindChannel, room.Id, userB.Id, "Reply from B", nil, rootMsg.Id, "", nil, false)
 
 	// User C also replies (auto-followed), then unfollows
@@ -1594,8 +1605,8 @@ func TestChattoCore_PostMessage_ThreadReplyEcho(t *testing.T) {
 	ctx := testContext(t)
 
 	// Create space, room, and user
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "General", "General discussion")
-	user, _ := core.CreateUser(ctx, "system", "echo-user", "Echo User", "password123")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
+	user := mustCreateUser(t, ctx, core, "system", "echo-user", "Echo User", "password123")
 	core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
 
 	t.Run("echo publishes two events", func(t *testing.T) {
@@ -1693,7 +1704,8 @@ func TestChattoCore_PostMessage_ThreadReplyEcho(t *testing.T) {
 
 	t.Run("echo resolves the original body without storing a copy", func(t *testing.T) {
 		// Post root and reply with echo.
-		rootEvent, _ := core.PostMessage(ctx, KindChannel, room.Id, user.Id, "Root for body test", nil, "", "", nil, false)
+		rootEvent, err := core.PostMessage(ctx, KindChannel, room.Id, user.Id, "Root for body test", nil, "", "", nil, false)
+		require.NoError(t, err)
 		replyEvent, err := core.PostMessage(ctx, KindChannel, room.Id, user.Id, "Shared body content", nil, rootEvent.Id, "", nil, true)
 		if err != nil {
 			t.Fatalf("Failed to post reply: %v", err)
@@ -1771,9 +1783,9 @@ func TestChattoCore_PostMessage_EchoMentionNotification(t *testing.T) {
 	ctx := testContext(t)
 
 	// Create space, room, and two users
-	room, _ := core.CreateRoom(ctx, "system", KindChannel, "", "General", "General discussion")
-	author, _ := core.CreateUser(ctx, "system", "mention-author", "Author", "password123")
-	target, _ := core.CreateUser(ctx, "system", "mention-target", "Target", "password123")
+	room := mustCreateRoom(t, ctx, core, "system", KindChannel, "", "General", "General discussion")
+	author := mustCreateUser(t, ctx, core, "system", "mention-author", "Author", "password123")
+	target := mustCreateUser(t, ctx, core, "system", "mention-target", "Target", "password123")
 	core.JoinRoom(ctx, author.Id, KindChannel, author.Id, room.Id)
 	core.JoinRoom(ctx, target.Id, KindChannel, target.Id, room.Id)
 	// Isolate the mention cause so current thread-follow state cannot add a
@@ -1853,9 +1865,9 @@ func TestChattoCore_PostMessage_InReplyToNotification(t *testing.T) {
 	ctx := testContext(t)
 
 	// Setup: space, room, two users joined
-	room, _ := core.CreateRoom(ctx, "system", KindChannel, "", "general", "")
-	alice, _ := core.CreateUser(ctx, "system", "alice", "Alice", "password123")
-	bob, _ := core.CreateUser(ctx, "system", "bob", "Bob", "password123")
+	room := mustCreateRoom(t, ctx, core, "system", KindChannel, "", "general", "")
+	alice := mustCreateUser(t, ctx, core, "system", "alice", "Alice", "password123")
+	bob := mustCreateUser(t, ctx, core, "system", "bob", "Bob", "password123")
 	core.JoinRoom(ctx, alice.Id, KindChannel, alice.Id, room.Id)
 	core.JoinRoom(ctx, bob.Id, KindChannel, bob.Id, room.Id)
 
@@ -2033,7 +2045,7 @@ func TestChattoCore_PostMessage_InReplyToNotification(t *testing.T) {
 		testDeleteAllNotificationOccurrences(t, core, bob.Id)
 
 		// Create a third user for this test
-		charlie, _ := core.CreateUser(ctx, "system", "charlie", "Charlie", "password123")
+		charlie := mustCreateUser(t, ctx, core, "system", "charlie", "Charlie", "password123")
 		core.JoinRoom(ctx, charlie.Id, KindChannel, charlie.Id, room.Id)
 
 		// Alice posts a root message (starts the thread)
@@ -2108,8 +2120,8 @@ func TestChattoCore_SetThreadLastReadEventIDDoesNotRegress(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "General", "General discussion")
-	user, _ := core.CreateUser(ctx, "system", "threadreader", "threadreader", "password123")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
+	user := mustCreateUser(t, ctx, core, "system", "threadreader", "threadreader", "password123")
 	core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
 
 	root, err := core.PostMessage(ctx, KindChannel, room.Id, user.Id, "Root message", nil, "", "", nil, false)

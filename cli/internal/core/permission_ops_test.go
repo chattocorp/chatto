@@ -130,7 +130,7 @@ func TestGrantSpaceRolePermission(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	_, _ = core.CreateUser(ctx, "system", "testuser", "Test User", "password123")
+	_ = mustCreateUser(t, ctx, core, "system", "testuser", "Test User", "password123")
 
 	t.Run("creates allow decision for role", func(t *testing.T) {
 		err := core.GrantServerPermission(ctx, SystemActorID, RoleEveryone, PermRoomCreate)
@@ -164,7 +164,7 @@ func TestDenySpaceRolePermission(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	_, _ = core.CreateUser(ctx, "system", "testuser", "Test User", "password123")
+	_ = mustCreateUser(t, ctx, core, "system", "testuser", "Test User", "password123")
 
 	t.Run("creates deny decision in server RBAC", func(t *testing.T) {
 		err := core.DenyServerPermission(ctx, SystemActorID, RoleEveryone, PermMessagePost)
@@ -182,7 +182,7 @@ func TestClearSpaceRolePermission(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	_, _ = core.CreateUser(ctx, "system", "testuser", "Test User", "password123")
+	_ = mustCreateUser(t, ctx, core, "system", "testuser", "Test User", "password123")
 
 	t.Run("clears both grant and denial at space level", func(t *testing.T) {
 		// Grant then clear
@@ -207,8 +207,8 @@ func TestGrantRoomRolePermission(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	user, _ := core.CreateUser(ctx, "system", "testuser", "Test User", "password123")
-	room, _ := core.CreateRoom(ctx, user.Id, KindChannel, "", "General", "General chat")
+	user := mustCreateUser(t, ctx, core, "system", "testuser", "Test User", "password123")
+	room := mustCreateRoom(t, ctx, core, user.Id, KindChannel, "", "General", "General chat")
 
 	t.Run("creates allow decision for room-level permission", func(t *testing.T) {
 		err := core.GrantRoomPermission(ctx, SystemActorID, room.Id, RoleEveryone, PermMessagePost)
@@ -233,8 +233,8 @@ func TestDenyRoomRolePermission(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	user, _ := core.CreateUser(ctx, "system", "testuser", "Test User", "password123")
-	room, _ := core.CreateRoom(ctx, user.Id, KindChannel, "", "General", "General chat")
+	user := mustCreateUser(t, ctx, core, "system", "testuser", "Test User", "password123")
+	room := mustCreateRoom(t, ctx, core, user.Id, KindChannel, "", "General", "General chat")
 
 	t.Run("creates deny decision at room level", func(t *testing.T) {
 		err := core.DenyRoomPermission(ctx, SystemActorID, room.Id, RoleEveryone, PermMessagePost)
@@ -259,8 +259,8 @@ func TestClearRoomRolePermission(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	user, _ := core.CreateUser(ctx, "system", "testuser", "Test User", "password123")
-	room, _ := core.CreateRoom(ctx, user.Id, KindChannel, "", "General", "General chat")
+	user := mustCreateUser(t, ctx, core, "system", "testuser", "Test User", "password123")
+	room := mustCreateRoom(t, ctx, core, user.Id, KindChannel, "", "General", "General chat")
 
 	t.Run("clears both grant and denial at room level", func(t *testing.T) {
 		// Grant then clear
@@ -410,7 +410,7 @@ func TestDefaultRBACSeed(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	_, _ = core.CreateUser(ctx, "system", "testuser", "Test User", "password123")
+	_ = mustCreateUser(t, ctx, core, "system", "testuser", "Test User", "password123")
 
 	t.Run("owner role stores no default server permissions", func(t *testing.T) {
 		for _, perm := range PermissionsForScope(ScopeServer) {
