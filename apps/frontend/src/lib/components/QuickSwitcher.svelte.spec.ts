@@ -477,6 +477,9 @@ describe('QuickSwitcher', () => {
   });
 
   it('shows local conversations while another server loads and preserves selection on arrival', async () => {
+    // Without DM permission there is no user search, so the indicator shows
+    // only the catalogue state.
+    mocks.store.permissions.canStartDMs = false;
     mocks.servers.push({ id: 'second', url: 'https://second.example.test', name: 'Second' });
     publishNavigation('second', { rooms: [], isInitialLoading: true });
     const { container } = await renderOpenSwitcher();
@@ -504,6 +507,9 @@ describe('QuickSwitcher', () => {
   });
 
   it('distinguishes incomplete catalogues from an empty local search', async () => {
+    // Without DM permission there is no user search, so the indicator shows
+    // only the catalogue state.
+    mocks.store.permissions.canStartDMs = false;
     mocks.store.navigation.isInitialLoading = true;
     const { container } = await renderOpenSwitcher();
     setSearch(container, 'missing');
@@ -660,6 +666,26 @@ describe('QuickSwitcher', () => {
     );
     resultButtons(container)[0].click();
     await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalledWith('/chat/-/user/newcomer'));
+  });
+
+  it('reports no results only after the server search ends', async () => {
+    let finish!: (page: { members: never[]; totalCount: number; hasMore: boolean }) => void;
+    mocks.listUsers.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    const { container } = await renderOpenSwitcher();
+    setSearch(container, 'nobody-here');
+    expect(container.textContent).not.toContain('No results');
+    expect(container.querySelector('[class~="icon-[uil--spinner-alt]"]')).not.toBeNull();
+
+    await vi.waitFor(() => expect(mocks.listUsers).toHaveBeenCalled());
+    expect(container.textContent).not.toContain('No results');
+
+    finish({ members: [], totalCount: 0, hasMore: false });
+    await vi.waitFor(() => expect(container.textContent).toContain('No results'));
+    expect(container.querySelector('[class~="icon-[uil--spinner-alt]"]')).toBeNull();
   });
 
   it('searches the server only for the last text of a typing burst', async () => {

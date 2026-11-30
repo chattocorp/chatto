@@ -118,6 +118,8 @@ export class QuickSwitcherModel {
   #messageSearchServerKey = '';
   #userSearchDebounce = useDebounce();
   #userSearchAbort: AbortController | null = null;
+  /** Whether a user search waits for its delay or for a server. */
+  #userSearchPending = $state(false);
 
   constructor(private readonly onNextUnread?: () => Promise<void> | undefined) {
     onDestroy(() => this.deactivate());
@@ -188,7 +190,9 @@ export class QuickSwitcherModel {
   });
 
   get loading(): boolean {
-    return this.query.trim().startsWith('?') ? this.#messageSearch.loading : this.#catalogLoading;
+    return this.query.trim().startsWith('?')
+      ? this.#messageSearch.loading
+      : this.#catalogLoading || this.#userSearchPending;
   }
 
   activate(): void {
@@ -345,6 +349,7 @@ export class QuickSwitcherModel {
     this.#userSearchDebounce.cancel();
     this.#userSearchAbort?.abort();
     this.#userSearchAbort = null;
+    this.#userSearchPending = false;
   }
 
   /**
@@ -353,6 +358,8 @@ export class QuickSwitcherModel {
    * user that the viewer shares no room or conversation with. The results go
    * into each server's shared user store, and `syncCatalog` then adds them to
    * the catalog. Local results stay visible while the search is in progress.
+   * `loading` stays true until every server answered, so the palette does not
+   * report "no results" before the search ends.
    */
   #scheduleUserSearch(raw: string): void {
     this.#cancelUserSearch();
@@ -364,33 +371,38 @@ export class QuickSwitcherModel {
       query.startsWith('#')
     )
       return;
-    this.#userSearchDebounce.run(() => this.#searchUsers(query), SEARCH_DEBOUNCE_MS);
+    // Only a server where the viewer can start a DM shows user results.
+    const serverIds = serverRegistry.servers.flatMap((instance) => {
+      const store = serverRegistry.tryGetStore(instance.id);
+      return store?.isAuthenticated &&
+        store.realtimeSync.hasUsableProjection &&
+        store.permissions.canStartDMs
+        ? [instance.id]
+        : [];
+    });
+    if (serverIds.length === 0) return;
+    this.#userSearchPending = true;
+    this.#userSearchDebounce.run(
+      () => void this.#searchUsers(query, serverIds),
+      SEARCH_DEBOUNCE_MS
+    );
   }
 
-  #searchUsers(query: string): void {
+  async #searchUsers(query: string, serverIds: string[]): Promise<void> {
     const abort = new AbortController();
     this.#userSearchAbort = abort;
-    for (const instance of serverRegistry.servers) {
-      const store = serverRegistry.tryGetStore(instance.id);
-      // Only a server where the viewer can start a DM shows user results.
-      if (
-        !store?.isAuthenticated ||
-        !store.realtimeSync.hasUsableProjection ||
-        !store.permissions.canStartDMs
+    // The search only adds users. After a failed request, the known users
+    // stay available, so the palette shows no error.
+    await Promise.allSettled(
+      serverIds.map((serverId) =>
+        serverConnectionManager
+          .getClient(serverId)
+          .getAPI(createMemberDirectoryAPI)
+          .listUsers(query, USER_SEARCH_LIMIT, 0, { signal: abort.signal })
       )
-        continue;
-      void (async () => {
-        try {
-          await serverConnectionManager
-            .getClient(instance.id)
-            .getAPI(createMemberDirectoryAPI)
-            .listUsers(query, USER_SEARCH_LIMIT, 0, { signal: abort.signal });
-        } catch {
-          // The search only adds users. After a failure or a newer search,
-          // the known users stay available.
-        }
-      })();
-    }
+    );
+    // A newer search or a closed palette owns the state now.
+    if (this.#userSearchAbort === abort) this.#userSearchPending = false;
   }
 
   #loadCatalog(): void {
