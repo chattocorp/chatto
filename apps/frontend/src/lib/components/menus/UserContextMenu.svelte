@@ -250,55 +250,61 @@ profile settings.
 
   {@render extraActions?.()}
 
-  {#if onOpenProfile || editProfileHref || manageBotHref || adminUserHref || canBanFromRoom}
-    <MenuSection>
-      {#if onOpenProfile}
-        <MenuItem icon="icon-[uil--user]" onclick={handleOpenProfile}>
-          {m('chat.user_menu.view_profile')}
-        </MenuItem>
-      {/if}
-      {#if editProfileHref}
-        <MenuItem
-          href={editProfileHref}
-          icon="icon-[uil--edit]"
-          onclick={() => onClose?.()}
-          dataTestid="edit-own-profile"
-        >
-          {m('chat.user_menu.edit_profile')}
-        </MenuItem>
-      {/if}
-      {#if manageBotHref}
-        <MenuItem
-          href={manageBotHref}
-          icon="icon-[uil--robot]"
-          onclick={() => onClose?.()}
-          dataTestid="manage-bot"
-        >
-          {m('chat.user_menu.manage_bot')}
-        </MenuItem>
-      {/if}
-      {#if adminUserHref}
-        <MenuItem
-          href={adminUserHref}
-          icon="icon-[uil--servers]"
-          onclick={() => onClose?.()}
-          dataTestid="view-user-admin"
-        >
-          {m('chat.user_menu.view_in_admin')}
-        </MenuItem>
-      {/if}
-      {#if canBanFromRoom}
-        <MenuItem
-          icon="icon-[uil--user-minus]"
-          tone="danger"
-          onclick={handleBanFromRoom}
-          disabled={banningFromRoom}
-        >
-          {banningFromRoom ? m('room.moderation.removing') : m('room.moderation.remove_action')}
-        </MenuItem>
-      {/if}
-    </MenuSection>
-  {/if}
+  <!-- One section for every command; the destructive one comes last. -->
+  <MenuSection>
+    {#if onOpenProfile}
+      <MenuItem icon="icon-[uil--user]" onclick={handleOpenProfile}>
+        {m('chat.user_menu.view_profile')}
+      </MenuItem>
+    {/if}
+    {#if editProfileHref}
+      <MenuItem
+        href={editProfileHref}
+        icon="icon-[uil--edit]"
+        onclick={() => onClose?.()}
+        dataTestid="edit-own-profile"
+      >
+        {m('chat.user_menu.edit_profile')}
+      </MenuItem>
+    {/if}
+    {#if manageBotHref}
+      <MenuItem
+        href={manageBotHref}
+        icon="icon-[uil--robot]"
+        onclick={() => onClose?.()}
+        dataTestid="manage-bot"
+      >
+        {m('chat.user_menu.manage_bot')}
+      </MenuItem>
+    {/if}
+    {#if adminUserHref}
+      <MenuItem
+        href={adminUserHref}
+        icon="icon-[uil--servers]"
+        onclick={() => onClose?.()}
+        dataTestid="view-user-admin"
+      >
+        {m('chat.user_menu.view_in_admin')}
+      </MenuItem>
+    {/if}
+    <MenuItem
+      icon="icon-[uil--copy]"
+      onclick={() => void handleCopyUserId()}
+      dataTestid="copy-user-id"
+    >
+      {m('chat.user_menu.copy_user_id')}
+    </MenuItem>
+    {#if canBanFromRoom}
+      <MenuItem
+        icon="icon-[uil--user-minus]"
+        tone="danger"
+        onclick={handleBanFromRoom}
+        disabled={banningFromRoom}
+      >
+        {banningFromRoom ? m('room.moderation.removing') : m('room.moderation.remove_action')}
+      </MenuItem>
+    {/if}
+  </MenuSection>
 
   {#if audioParticipant}
     <ParticipantAudioControls
@@ -308,14 +314,4 @@ profile settings.
       onVolumeChange={(source, value) => voiceCall.setParticipantVolume(user.id, source, value)}
     />
   {/if}
-
-  <MenuSection>
-    <MenuItem
-      icon="icon-[uil--copy]"
-      onclick={() => void handleCopyUserId()}
-      dataTestid="copy-user-id"
-    >
-      {m('chat.user_menu.copy_user_id')}
-    </MenuItem>
-  </MenuSection>
 </ContextMenu>

@@ -391,8 +391,13 @@ describe('UserContextMenu', () => {
 
     expect(profile.textContent).toContain('Alice Example');
     expect(quickActions).toEqual(['Open conversation', 'Search messages']);
-    expect(sections).toHaveLength(2);
-    expect(actionLabels).toEqual(['View profile', 'View in Server Admin', 'Remove from room']);
+    expect(sections).toHaveLength(1);
+    expect(actionLabels).toEqual([
+      'View profile',
+      'View in Server Admin',
+      'Copy user ID',
+      'Remove from room'
+    ]);
     const actionIcons = Array.from(dialog.querySelectorAll('.menu-entry > .menu-entry-leading'));
     expect(
       actionIcons.map((icon) =>
@@ -401,12 +406,10 @@ describe('UserContextMenu', () => {
     ).toEqual([
       'icon-[uil--user]',
       'icon-[uil--servers]',
-      'icon-[uil--user-minus]',
-      'icon-[uil--copy]'
+      'icon-[uil--copy]',
+      'icon-[uil--user-minus]'
     ]);
-    expect(sections[1]?.textContent).toContain('Copy user ID');
     expect(profile.parentElement).toBe(sections[0]?.parentElement);
-    expect(sections[0]?.parentElement).toBe(sections[1]?.parentElement);
     expect(dialog.querySelector('[class~="border-t"], [role="separator"]')).toBeNull();
   });
 
@@ -459,7 +462,7 @@ describe('UserContextMenu', () => {
     ).toBeNull();
   });
 
-  it('shows Copy user ID last and copies the exact user ID', async () => {
+  it('shows Copy user ID as the last command without removal and copies the exact user ID', async () => {
     const onClose = vi.fn();
     const { container } = renderMenu({ onClose });
     const copyUserId = q(container, '[data-testid="copy-user-id"]') as HTMLButtonElement;
