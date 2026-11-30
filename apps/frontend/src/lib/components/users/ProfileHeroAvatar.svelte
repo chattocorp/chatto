@@ -43,7 +43,8 @@ placeholder.
       onerror={() => (failedUrl = avatarUrl)}
     />
   {/if}
-  <div class="relative w-3/5 max-w-64 rounded-full shadow-lg">
+  <!-- A grid wrapper has no line box, so the shadow matches the circle. -->
+  <div class="relative grid w-3/5 max-w-64 rounded-full shadow-lg">
     <!-- This component resolves the live URL, so the avatar uses it as given. -->
     <UserAvatar user={{ ...user, avatarUrl: largeAvatarUrl }} size="hero" useLiveProfile={false} />
   </div>
