@@ -163,23 +163,6 @@ vi.mock('$lib/ui/Dialog.svelte', async () => {
   return { default: DialogMock };
 });
 
-vi.mock('$lib/ui', async () => {
-  const [{ default: ConfirmDialog }, { default: Dialog }] = await Promise.all([
-    import('./ModalContainerConfirmDialogMock.svelte'),
-    import('./ModalContainerDialogMock.svelte')
-  ]);
-  return {
-    MarkdownHtml: (await import('$lib/ui/MarkdownHtml.svelte')).default,
-    ConfirmDialog,
-    Dialog
-  };
-});
-
-vi.mock('$lib/ui/form', async () => {
-  const { default: ButtonMock } = await import('./ModalContainerButtonMock.svelte');
-  return { Button: ButtonMock };
-});
-
 vi.mock('./modals/EditAttachmentDescriptionModal.svelte', async () => {
   const { default: DialogMock } = await import('./ModalContainerDialogMock.svelte');
   return { default: DialogMock };
@@ -240,6 +223,7 @@ beforeEach(() => {
   mocks.deleteAttachment.mockResolvedValue(true);
   mocks.deleteLinkPreview.mockResolvedValue(true);
   mocks.tryGetStore.mockReturnValue({
+    serverInfo: { supportsAllSessionsSignOut: true },
     roomList: {
       get rooms() {
         return mocks.leaveRoomDirectory;
@@ -262,6 +246,27 @@ beforeEach(() => {
   mocks.servers = [mocks.originServer];
   mocks.authenticated = { origin: true };
   vi.clearAllMocks();
+});
+
+describe('ModalContainer sign-out modal', () => {
+  it('opens the scope dialog and dismisses it through history', async () => {
+    mocks.modal = { type: 'serverSignOut', serverId: 'origin' };
+    const view = render(ModalContainer);
+    await expect
+      .element(view.getByRole('dialog', { name: 'Sign out of server' }))
+      .toBeInTheDocument();
+    await expect
+      .element(view.getByRole('radio', { name: 'This device' }))
+      .toHaveAttribute('aria-checked', 'true');
+    await view.getByRole('radio', { name: 'All devices and apps' }).click();
+    await expect
+      .element(view.getByRole('radio', { name: 'All devices and apps' }))
+      .toHaveAttribute('aria-checked', 'true');
+    await view.getByRole('button', { name: 'Cancel', exact: true }).click();
+    expect(window.history.back).toHaveBeenCalledOnce();
+    setModal(undefined);
+    await expect.element(view.getByRole('dialog')).not.toBeInTheDocument();
+  });
 });
 
 describe('ModalContainer About Chatto modal', () => {
