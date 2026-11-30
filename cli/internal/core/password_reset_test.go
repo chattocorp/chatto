@@ -199,7 +199,7 @@ func TestChattoCore_CreatePasswordResetToken(t *testing.T) {
 	})
 
 	t.Run("email lookup is case-insensitive", func(t *testing.T) {
-		user, _ := core.CreateUser(ctx, "system", "case-reset-user", "Test User", "password123")
+		user := mustCreateUser(t, ctx, core, "system", "case-reset-user", "Test User", "password123")
 		core.AddVerifiedEmailDirect(ctx, user.Id, "CaseTest@Example.COM")
 
 		// Create token with different casing
@@ -218,7 +218,7 @@ func TestChattoCore_ValidatePasswordResetToken(t *testing.T) {
 	ctx := testContext(t)
 
 	t.Run("validates valid token", func(t *testing.T) {
-		user, _ := core.CreateUser(ctx, "system", "validate-token-user", "Test User", "password123")
+		user := mustCreateUser(t, ctx, core, "system", "validate-token-user", "Test User", "password123")
 		core.AddVerifiedEmailDirect(ctx, user.Id, "validate@example.com")
 
 		token, _ := core.CreatePasswordResetToken(ctx, "validate@example.com")
@@ -245,7 +245,7 @@ func TestChattoCore_ResetPassword(t *testing.T) {
 	ctx := testContext(t)
 
 	t.Run("resets password successfully", func(t *testing.T) {
-		user, _ := core.CreateUser(ctx, "system", "reset-pw-user", "Test User", "oldpassword")
+		user := mustCreateUser(t, ctx, core, "system", "reset-pw-user", "Test User", "oldpassword")
 		core.AddVerifiedEmailDirect(ctx, user.Id, "resetpw@example.com")
 
 		token, _ := core.CreatePasswordResetToken(ctx, "resetpw@example.com")
@@ -273,9 +273,9 @@ func TestChattoCore_ResetPassword(t *testing.T) {
 	})
 
 	t.Run("revokes credentials for reset user only", func(t *testing.T) {
-		user, _ := core.CreateUser(ctx, "system", "reset-revoke-user", "Reset Revoke User", "oldpassword")
+		user := mustCreateUser(t, ctx, core, "system", "reset-revoke-user", "Reset Revoke User", "oldpassword")
 		core.AddVerifiedEmailDirect(ctx, user.Id, "resetrevoke@example.com")
-		otherUser, _ := core.CreateUser(ctx, "system", "reset-revoke-other", "Reset Revoke Other", "password123")
+		otherUser := mustCreateUser(t, ctx, core, "system", "reset-revoke-other", "Reset Revoke Other", "password123")
 
 		token1, _ := core.CreateAuthToken(ctx, user.Id)
 		token2, _ := core.CreateAuthToken(ctx, user.Id)
@@ -322,7 +322,7 @@ func TestChattoCore_ResetPassword(t *testing.T) {
 	})
 
 	t.Run("token can only be used once", func(t *testing.T) {
-		user, _ := core.CreateUser(ctx, "system", "single-use-user", "Test User", "password123")
+		user := mustCreateUser(t, ctx, core, "system", "single-use-user", "Test User", "password123")
 		core.AddVerifiedEmailDirect(ctx, user.Id, "singleuse@example.com")
 
 		token, _ := core.CreatePasswordResetToken(ctx, "singleuse@example.com")
@@ -351,7 +351,7 @@ func TestChattoCore_ResetPassword(t *testing.T) {
 	})
 
 	t.Run("does not reset deleted user", func(t *testing.T) {
-		user, _ := core.CreateUser(ctx, "system", "deleted-reset-user", "Deleted Reset", "password123")
+		user := mustCreateUser(t, ctx, core, "system", "deleted-reset-user", "Deleted Reset", "password123")
 		core.AddVerifiedEmailDirect(ctx, user.Id, "deleted-reset@example.com")
 		token, _ := core.CreatePasswordResetToken(ctx, "deleted-reset@example.com")
 		if err := core.DeleteUser(ctx, SystemActorID, user.Id); err != nil {
@@ -371,7 +371,7 @@ func TestChattoCore_PasswordResetTokenExpiration(t *testing.T) {
 	ctx := testContext(t)
 
 	t.Run("token expires after TTL", func(t *testing.T) {
-		user, _ := core.CreateUser(ctx, "system", "expire-user", "Test User", "password123")
+		user := mustCreateUser(t, ctx, core, "system", "expire-user", "Test User", "password123")
 		core.AddVerifiedEmailDirect(ctx, user.Id, "expire@example.com")
 
 		// Create token

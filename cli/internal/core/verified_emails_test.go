@@ -57,13 +57,13 @@ func TestChattoCore_VerifyEmailCode(t *testing.T) {
 
 	t.Run("returns error when email already claimed by another user", func(t *testing.T) {
 		// Create first user and verify email
-		user1, _ := core.CreateUser(ctx, "system", "claim-test-user1", "User 1", "password123")
+		user1 := mustCreateUser(t, ctx, core, "system", "claim-test-user1", "User 1", "password123")
 		if err := core.AddVerifiedEmailDirect(ctx, user1.Id, "claimed@example.com"); err != nil {
 			t.Fatalf("Failed to verify email for user1: %v", err)
 		}
 
 		// Create second user and try to verify same email
-		user2, _ := core.CreateUser(ctx, "system", "claim-test-user2", "User 2", "password123")
+		user2 := mustCreateUser(t, ctx, core, "system", "claim-test-user2", "User 2", "password123")
 		code, _ := core.CreateEmailVerificationCode(ctx, user2.Id, "claimed@example.com")
 
 		_, err := core.VerifyEmailCode(ctx, user2.Id, "claimed@example.com", code)
@@ -77,7 +77,7 @@ func TestChattoCore_VerifyEmailCode(t *testing.T) {
 		// If a user already has a claim and addVerifiedEmail fails,
 		// we should not delete the existing claim.
 
-		user, _ := core.CreateUser(ctx, "system", "idempotent-test-user", "Test User", "password123")
+		user := mustCreateUser(t, ctx, core, "system", "idempotent-test-user", "Test User", "password123")
 
 		// First verification succeeds
 		code1, _ := core.CreateEmailVerificationCode(ctx, user.Id, "idempotent@example.com")
@@ -108,7 +108,7 @@ func TestChattoCore_VerifyEmailCode(t *testing.T) {
 	})
 
 	t.Run("unknown code does not consume valid code", func(t *testing.T) {
-		user, _ := core.CreateUser(ctx, "system", "unknown-email-user", "Unknown User", "password123")
+		user := mustCreateUser(t, ctx, core, "system", "unknown-email-user", "Unknown User", "password123")
 		code, err := core.CreateEmailVerificationCode(ctx, user.Id, "unknown-email@example.com")
 		if err != nil {
 			t.Fatalf("CreateEmailVerificationCode: %v", err)
@@ -128,7 +128,7 @@ func TestChattoCore_VerifyEmailCode(t *testing.T) {
 	})
 
 	t.Run("invalid attempts exhaust code", func(t *testing.T) {
-		user, _ := core.CreateUser(ctx, "system", "attempt-email-user", "Attempt User", "password123")
+		user := mustCreateUser(t, ctx, core, "system", "attempt-email-user", "Attempt User", "password123")
 		code, err := core.CreateEmailVerificationCode(ctx, user.Id, "attempt-email@example.com")
 		if err != nil {
 			t.Fatalf("CreateEmailVerificationCode: %v", err)
@@ -157,7 +157,7 @@ func TestChattoCore_VerifyEmailCode(t *testing.T) {
 	})
 
 	t.Run("concurrent valid code consumes once", func(t *testing.T) {
-		user, _ := core.CreateUser(ctx, "system", "parallel-email-user", "Parallel User", "password123")
+		user := mustCreateUser(t, ctx, core, "system", "parallel-email-user", "Parallel User", "password123")
 		code, err := core.CreateEmailVerificationCode(ctx, user.Id, "parallel-email@example.com")
 		if err != nil {
 			t.Fatalf("CreateEmailVerificationCode: %v", err)
@@ -191,7 +191,7 @@ func TestChattoCore_VerifyEmailCode(t *testing.T) {
 	})
 
 	t.Run("multiple requests remain valid until success", func(t *testing.T) {
-		user, _ := core.CreateUser(ctx, "system", "resend-email-user", "Resend User", "password123")
+		user := mustCreateUser(t, ctx, core, "system", "resend-email-user", "Resend User", "password123")
 		firstCode, err := core.CreateEmailVerificationCode(ctx, user.Id, "resend-email@example.com")
 		if err != nil {
 			t.Fatalf("first CreateEmailVerificationCode: %v", err)
@@ -210,7 +210,7 @@ func TestChattoCore_VerifyEmailCode(t *testing.T) {
 	})
 
 	t.Run("active code limit", func(t *testing.T) {
-		user, _ := core.CreateUser(ctx, "system", "limit-email-user", "Limit User", "password123")
+		user := mustCreateUser(t, ctx, core, "system", "limit-email-user", "Limit User", "password123")
 
 		for i := 0; i < core.emailOTPMaxDeliveredCodes(); i++ {
 			if _, err := core.CreateEmailVerificationCode(ctx, user.Id, "limit-email@example.com"); err != nil {
@@ -290,8 +290,8 @@ func TestChattoCore_ListUsersWithVerifiedEmail(t *testing.T) {
 	})
 
 	t.Run("returns users with verified emails", func(t *testing.T) {
-		user1, _ := core.CreateUser(ctx, "system", "list-email-user1", "User 1", "password123")
-		user2, _ := core.CreateUser(ctx, "system", "list-email-user2", "User 2", "password123")
+		user1 := mustCreateUser(t, ctx, core, "system", "list-email-user1", "User 1", "password123")
+		user2 := mustCreateUser(t, ctx, core, "system", "list-email-user2", "User 2", "password123")
 
 		// Verify emails for both users
 		if err := core.AddVerifiedEmailDirect(ctx, user1.Id, "list1@example.com"); err != nil {
@@ -511,7 +511,7 @@ func TestChattoCore_AddVerifiedEmailDirect(t *testing.T) {
 	ctx := testContext(t)
 
 	t.Run("adds verified email directly", func(t *testing.T) {
-		user, _ := core.CreateUser(ctx, "system", "direct-verify-user", "Direct User", "password123")
+		user := mustCreateUser(t, ctx, core, "system", "direct-verify-user", "Direct User", "password123")
 
 		err := core.AddVerifiedEmailDirect(ctx, user.Id, "direct@example.com")
 		if err != nil {
@@ -525,7 +525,7 @@ func TestChattoCore_AddVerifiedEmailDirect(t *testing.T) {
 	})
 
 	t.Run("is idempotent for same user", func(t *testing.T) {
-		user, _ := core.CreateUser(ctx, "system", "idempotent-direct-user", "Idempotent User", "password123")
+		user := mustCreateUser(t, ctx, core, "system", "idempotent-direct-user", "Idempotent User", "password123")
 
 		// Add same email twice
 		err := core.AddVerifiedEmailDirect(ctx, user.Id, "idempotent-direct@example.com")
@@ -540,7 +540,7 @@ func TestChattoCore_AddVerifiedEmailDirect(t *testing.T) {
 	})
 
 	t.Run("normalizes direct email before storing", func(t *testing.T) {
-		user, _ := core.CreateUser(ctx, "system", "normalized-direct-user", "Normalized User", "password123")
+		user := mustCreateUser(t, ctx, core, "system", "normalized-direct-user", "Normalized User", "password123")
 
 		if err := core.AddVerifiedEmailDirect(ctx, user.Id, " Normalized@Example.COM "); err != nil {
 			t.Fatalf("AddVerifiedEmailDirect: %v", err)
@@ -558,8 +558,8 @@ func TestChattoCore_AddVerifiedEmailDirect(t *testing.T) {
 	})
 
 	t.Run("returns error when email claimed by another user", func(t *testing.T) {
-		user1, _ := core.CreateUser(ctx, "system", "direct-claim-user1", "User 1", "password123")
-		user2, _ := core.CreateUser(ctx, "system", "direct-claim-user2", "User 2", "password123")
+		user1 := mustCreateUser(t, ctx, core, "system", "direct-claim-user1", "User 1", "password123")
+		user2 := mustCreateUser(t, ctx, core, "system", "direct-claim-user2", "User 2", "password123")
 
 		// First user claims email
 		err := core.AddVerifiedEmailDirect(ctx, user1.Id, "direct-claimed@example.com")
@@ -575,8 +575,8 @@ func TestChattoCore_AddVerifiedEmailDirect(t *testing.T) {
 	})
 
 	t.Run("returns error when email claimed by another user (case-insensitive)", func(t *testing.T) {
-		user1, _ := core.CreateUser(ctx, "system", "case-claim-user1", "User 1", "password123")
-		user2, _ := core.CreateUser(ctx, "system", "case-claim-user2", "User 2", "password123")
+		user1 := mustCreateUser(t, ctx, core, "system", "case-claim-user1", "User 1", "password123")
+		user2 := mustCreateUser(t, ctx, core, "system", "case-claim-user2", "User 2", "password123")
 
 		// First user claims email with uppercase
 		err := core.AddVerifiedEmailDirect(ctx, user1.Id, "CASE-CLAIMED@EXAMPLE.COM")
@@ -608,7 +608,7 @@ func TestChattoCore_GetUserByVerifiedEmail(t *testing.T) {
 	ctx := testContext(t)
 
 	t.Run("returns user when email is verified", func(t *testing.T) {
-		user, _ := core.CreateUser(ctx, "system", "lookup-by-email-user", "Lookup User", "password123")
+		user := mustCreateUser(t, ctx, core, "system", "lookup-by-email-user", "Lookup User", "password123")
 		err := core.AddVerifiedEmailDirect(ctx, user.Id, "lookup@example.com")
 		if err != nil {
 			t.Fatalf("Failed to add verified email: %v", err)
@@ -631,7 +631,7 @@ func TestChattoCore_GetUserByVerifiedEmail(t *testing.T) {
 	})
 
 	t.Run("lookup is case-insensitive", func(t *testing.T) {
-		user, _ := core.CreateUser(ctx, "system", "case-insensitive-user", "Case User", "password123")
+		user := mustCreateUser(t, ctx, core, "system", "case-insensitive-user", "Case User", "password123")
 		err := core.AddVerifiedEmailDirect(ctx, user.Id, "CaseTest@Example.COM")
 		if err != nil {
 			t.Fatalf("Failed to add verified email: %v", err)

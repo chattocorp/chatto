@@ -11,7 +11,7 @@ func TestCanSeeRoom_VisibilityFollowsListPermission(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	owner, _ := core.CreateUser(ctx, SystemActorID, "vis-owner", "Owner", "password123")
+	owner := mustCreateUser(t, ctx, core, SystemActorID, "vis-owner", "Owner", "password123")
 	if err := core.AssignServerRole(ctx, SystemActorID, owner.Id, RoleOwner); err != nil {
 		t.Fatalf("AssignServerRole: %v", err)
 	}
@@ -21,7 +21,7 @@ func TestCanSeeRoom_VisibilityFollowsListPermission(t *testing.T) {
 	}
 
 	t.Run("default everyone-grant: non-member sees the room", func(t *testing.T) {
-		stranger, _ := core.CreateUser(ctx, SystemActorID, "vis-stranger-default", "Stranger", "password123")
+		stranger := mustCreateUser(t, ctx, core, SystemActorID, "vis-stranger-default", "Stranger", "password123")
 		got, err := core.CanSeeRoom(ctx, stranger.Id, KindChannel, room.Id)
 		if err != nil {
 			t.Fatalf("CanSeeRoom: %v", err)
@@ -39,7 +39,7 @@ func TestCanSeeRoom_VisibilityFollowsListPermission(t *testing.T) {
 			_ = core.GrantRoomPermission(ctx, SystemActorID, room.Id, RoleEveryone, PermRoomList)
 		}()
 
-		stranger, _ := core.CreateUser(ctx, SystemActorID, "vis-stranger-denied", "Stranger", "password123")
+		stranger := mustCreateUser(t, ctx, core, SystemActorID, "vis-stranger-denied", "Stranger", "password123")
 		got, err := core.CanSeeRoom(ctx, stranger.Id, KindChannel, room.Id)
 		if err != nil {
 			t.Fatalf("CanSeeRoom: %v", err)
@@ -57,7 +57,7 @@ func TestCanSeeRoom_VisibilityFollowsListPermission(t *testing.T) {
 			_ = core.GrantRoomPermission(ctx, SystemActorID, room.Id, RoleEveryone, PermRoomJoin)
 		}()
 
-		stranger, _ := core.CreateUser(ctx, SystemActorID, "vis-stranger-no-join", "Stranger", "password123")
+		stranger := mustCreateUser(t, ctx, core, SystemActorID, "vis-stranger-no-join", "Stranger", "password123")
 		got, err := core.CanSeeRoom(ctx, stranger.Id, KindChannel, room.Id)
 		if err != nil {
 			t.Fatalf("CanSeeRoom: %v", err)
@@ -68,7 +68,7 @@ func TestCanSeeRoom_VisibilityFollowsListPermission(t *testing.T) {
 	})
 
 	t.Run("existing member keeps visibility even when room.list is denied for everyone", func(t *testing.T) {
-		member, _ := core.CreateUser(ctx, SystemActorID, "vis-member", "Member", "password123")
+		member := mustCreateUser(t, ctx, core, SystemActorID, "vis-member", "Member", "password123")
 		if _, err := core.JoinRoom(ctx, member.Id, KindChannel, member.Id, room.Id); err != nil {
 			t.Fatalf("JoinRoom: %v", err)
 		}
@@ -103,13 +103,13 @@ func TestCanSeeRoom_NamedRoleOverridesEveryoneBaseline(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	owner, _ := core.CreateUser(ctx, SystemActorID, "private-owner", "Owner", "password123")
+	owner := mustCreateUser(t, ctx, core, SystemActorID, "private-owner", "Owner", "password123")
 	if err := core.AssignServerRole(ctx, SystemActorID, owner.Id, RoleOwner); err != nil {
 		t.Fatalf("AssignServerRole owner: %v", err)
 	}
-	allowed, _ := core.CreateUser(ctx, SystemActorID, "private-allowed", "Allowed", "password123")
-	stranger, _ := core.CreateUser(ctx, SystemActorID, "private-stranger", "Stranger", "password123")
-	admin, _ := core.CreateUser(ctx, SystemActorID, "private-admin", "Admin", "password123")
+	allowed := mustCreateUser(t, ctx, core, SystemActorID, "private-allowed", "Allowed", "password123")
+	stranger := mustCreateUser(t, ctx, core, SystemActorID, "private-stranger", "Stranger", "password123")
+	admin := mustCreateUser(t, ctx, core, SystemActorID, "private-admin", "Admin", "password123")
 	if err := core.AssignServerRole(ctx, SystemActorID, admin.Id, RoleAdmin); err != nil {
 		t.Fatalf("AssignServerRole admin: %v", err)
 	}

@@ -55,7 +55,7 @@ func TestReactionModel_AddReactionWrite(t *testing.T) {
 	}
 
 	// Create space and room
-	room, _ := core.CreateRoom(ctx, user.Id, KindChannel, "", "test-room", "Test room")
+	room := mustCreateRoom(t, ctx, core, user.Id, KindChannel, "", "test-room", "Test room")
 
 	// Join room before posting
 	core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
@@ -337,7 +337,7 @@ func TestReactionModel_RemoveReactionWrite(t *testing.T) {
 	}
 
 	// Create space and room
-	room, _ := core.CreateRoom(ctx, user.Id, KindChannel, "", "test-room", "Test room")
+	room := mustCreateRoom(t, ctx, core, user.Id, KindChannel, "", "test-room", "Test room")
 
 	// Join room before posting
 	core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
@@ -404,7 +404,7 @@ func TestChattoCore_GetReactions(t *testing.T) {
 	}
 
 	// Create space and room
-	room, _ := core.CreateRoom(ctx, user.Id, KindChannel, "", "test-room", "Test room")
+	room := mustCreateRoom(t, ctx, core, user.Id, KindChannel, "", "test-room", "Test room")
 
 	// Join room before posting
 	core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
@@ -470,7 +470,10 @@ func TestChattoCore_GetReactions(t *testing.T) {
 
 	t.Run("reactions isolated to message", func(t *testing.T) {
 		// Post another message
-		event2, _ := core.PostMessage(ctx, KindChannel, room.Id, user.Id, "Another message", nil, "", "", nil, false)
+		event2, err := core.PostMessage(ctx, KindChannel, room.Id, user.Id, "Another message", nil, "", "", nil, false)
+		if err != nil {
+			t.Fatalf("post message: %v", err)
+		}
 		eventID2 := event2.Id
 
 		// Check that the new message has no reactions
@@ -493,12 +496,18 @@ func TestChattoCore_GetReactionsBatch(t *testing.T) {
 		t.Fatalf("CreateUser failed: %v", err)
 	}
 
-	room, _ := core.CreateRoom(ctx, user.Id, KindChannel, "", "test-room", "Test room")
+	room := mustCreateRoom(t, ctx, core, user.Id, KindChannel, "", "test-room", "Test room")
 	core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
 
 	// Post two messages
-	event1, _ := core.PostMessage(ctx, KindChannel, room.Id, user.Id, "Message 1", nil, "", "", nil, false)
-	event2, _ := core.PostMessage(ctx, KindChannel, room.Id, user.Id, "Message 2", nil, "", "", nil, false)
+	event1, err := core.PostMessage(ctx, KindChannel, room.Id, user.Id, "Message 1", nil, "", "", nil, false)
+	if err != nil {
+		t.Fatalf("post message: %v", err)
+	}
+	event2, err := core.PostMessage(ctx, KindChannel, room.Id, user.Id, "Message 2", nil, "", "", nil, false)
+	if err != nil {
+		t.Fatalf("post message: %v", err)
+	}
 
 	// Add reactions to message 1
 	user2 := joinedReactionTestUser(t, core, room.Id, "reactionuser2")
@@ -531,7 +540,10 @@ func TestChattoCore_GetReactionsBatch(t *testing.T) {
 	})
 
 	t.Run("batch fetch with no reactions returns empty map", func(t *testing.T) {
-		event3, _ := core.PostMessage(ctx, KindChannel, room.Id, user.Id, "Message 3", nil, "", "", nil, false)
+		event3, err := core.PostMessage(ctx, KindChannel, room.Id, user.Id, "Message 3", nil, "", "", nil, false)
+		if err != nil {
+			t.Fatalf("post message: %v", err)
+		}
 		result, err := core.GetReactionsBatch(ctx, []string{event3.Id})
 		if err != nil {
 			t.Fatalf("GetReactionsBatch failed: %v", err)
@@ -584,7 +596,7 @@ func TestReactionModel_EchoReactionsCanonicalizeToOriginal(t *testing.T) {
 		t.Fatalf("CreateUser failed: %v", err)
 	}
 
-	room, _ := core.CreateRoom(ctx, user.Id, KindChannel, "", "test-room", "Test room")
+	room := mustCreateRoom(t, ctx, core, user.Id, KindChannel, "", "test-room", "Test room")
 	core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
 
 	// Post a root message, then a thread reply with "also send to channel" to create an echo

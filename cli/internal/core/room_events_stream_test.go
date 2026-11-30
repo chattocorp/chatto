@@ -14,11 +14,11 @@ func TestChattoCore_StreamRoomEventsLive(t *testing.T) {
 	ctx := testContext(t)
 
 	// Create space and room
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "General", "General discussion")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
 
 	// Create users and set up memberships
-	user1, _ := core.CreateUser(ctx, "system", "user1", "user1", "password123")
-	user2, _ := core.CreateUser(ctx, "system", "user2", "user2", "password123")
+	user1 := mustCreateUser(t, ctx, core, "system", "user1", "user1", "password123")
+	user2 := mustCreateUser(t, ctx, core, "system", "user2", "user2", "password123")
 	core.JoinRoom(ctx, user1.Id, KindChannel, user1.Id, room.Id)
 	core.JoinRoom(ctx, user2.Id, KindChannel, user2.Id, room.Id)
 

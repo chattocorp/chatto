@@ -28,9 +28,9 @@ func TestChattoCore_DeleteRoom_RemovesFromGroup(t *testing.T) {
 	ctx := testContext(t)
 
 	// Three rooms in the seed group via CreateRoom's default-group lookup.
-	_, _ = core.CreateRoom(ctx, "test-user", KindChannel, "", "Keep", "")
-	room2, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "Delete", "")
-	_, _ = core.CreateRoom(ctx, "test-user", KindChannel, "", "AlsoKeep", "")
+	_ = mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "Keep", "")
+	room2 := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "Delete", "")
+	_ = mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "AlsoKeep", "")
 
 	if err := core.roomCommands.DeleteRoom(ctx, "test-user", KindChannel, room2.Id); err != nil {
 		t.Fatalf("DeleteRoom failed: %v", err)
@@ -56,7 +56,7 @@ func TestChattoCore_DeleteRoom_NoLayout(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "Delete", "")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "Delete", "")
 
 	// Delete room — should not error even though we just rely on the
 	// seed group.
