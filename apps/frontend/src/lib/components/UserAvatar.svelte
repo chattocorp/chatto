@@ -9,7 +9,7 @@
   import UserCustomStatusBadge from './UserCustomStatusBadge.svelte';
 
   type AvatarUser = Omit<UserAvatarUserView, 'deleted'> & { deleted?: boolean };
-  type Size = 'xs' | 'sm' | 'md' | 'message' | 'lg' | 'xl' | '2xl' | '3xl';
+  type Size = 'xs' | 'sm' | 'md' | 'message' | 'lg' | 'xl' | '2xl' | 'hero';
 
   const sizeClasses: Record<Size, string> = {
     xs: 'h-5 w-5',
@@ -19,7 +19,8 @@
     lg: 'h-12 w-12',
     xl: 'h-16 w-16',
     '2xl': 'h-24 w-24',
-    '3xl': 'h-32 w-32'
+    // Fills its container up to the 256 px size of stored avatars.
+    hero: 'aspect-square w-full max-w-64'
   };
 
   const textSizeClasses: Record<Size, string> = {
@@ -30,7 +31,7 @@
     lg: 'text-lg',
     xl: 'text-xl',
     '2xl': 'text-3xl',
-    '3xl': 'text-5xl'
+    hero: 'text-6xl'
   };
 
   const presenceDotSizeClasses: Record<Size, string> = {
@@ -41,7 +42,7 @@
     lg: 'h-3 w-3',
     xl: 'h-3.5 w-3.5',
     '2xl': 'h-5 w-5',
-    '3xl': 'h-6 w-6'
+    hero: 'h-6 w-6'
   };
 
   const presenceDotShellSizeClasses: Record<Size, string> = {
@@ -52,7 +53,7 @@
     lg: 'h-[18px] w-[18px]',
     xl: 'h-5 w-5',
     '2xl': 'h-7 w-7',
-    '3xl': 'h-8 w-8'
+    hero: 'h-8 w-8'
   };
 
   const customStatusTextSizeClasses: Record<Size, string> = {
@@ -63,7 +64,7 @@
     lg: 'text-base',
     xl: 'text-lg',
     '2xl': 'text-xl',
-    '3xl': 'text-2xl'
+    hero: 'text-2xl'
   };
   let {
     user,
@@ -130,13 +131,15 @@
         presence === PresenceStatus.AWAY ||
         presence === PresenceStatus.DO_NOT_DISTURB)
   );
+  // The hero avatar is a rounded square; all other sizes are circles.
+  const shapeClass = $derived(size === 'hero' ? 'rounded-2xl' : 'rounded-full');
   const hasOverlay = $derived(showCustomStatusBadge || showPresenceDot);
   const wrapperClass = $derived(
-    [sizeClasses[size], 'inline-grid shrink-0 rounded-full', hasOverlay && 'relative', className]
+    [sizeClasses[size], 'inline-grid shrink-0', shapeClass, hasOverlay && 'relative', className]
       .filter(Boolean)
       .join(' ')
   );
-  const avatarClass = 'h-full w-full overflow-hidden rounded-full';
+  const avatarClass = $derived(`h-full w-full overflow-hidden ${shapeClass}`);
   const placeholderClass = $derived(
     [
       avatarClass,
