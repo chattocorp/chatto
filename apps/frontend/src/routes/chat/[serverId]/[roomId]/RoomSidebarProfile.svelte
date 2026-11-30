@@ -177,7 +177,7 @@ fields as realtime changes arrive.
         : undefined}
     />
 
-    <div class="flex flex-col gap-6 px-4 pt-4 pb-6">
+    <div class="flex flex-col gap-6 px-4 pt-2 pb-6">
       {#if baseUser.isBot && baseUser.bot?.ownerUserId}
         {#key baseUser.bot?.ownerUserId}
           <BotOwnerRow

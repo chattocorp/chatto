@@ -4,7 +4,8 @@
 Shared header of the Profile Card and the Profile View: the avatar with
 presence, the name, login, custom status, and assigned roles. Callers supply
 live values; `actions` renders at the end of the avatar row, for example the
-quick actions and the Profile View's menu button.
+quick actions and the Profile View's menu button. `children` renders after the
+roles, for example verified identities.
 -->
 <script lang="ts">
   import type { ComponentProps, Snippet } from 'svelte';
@@ -24,6 +25,7 @@ quick actions and the Profile View's menu button.
     size = 'card',
     heading = false,
     actions,
+    children,
     class: className
   }: {
     user: ComponentProps<typeof UserAvatar>['user'] &
@@ -39,13 +41,14 @@ quick actions and the Profile View's menu button.
     /** Render the name as the page's `h2`. */
     heading?: boolean;
     actions?: Snippet;
+    children?: Snippet;
     class?: string;
   } = $props();
 
   const view = $derived(size === 'view');
 </script>
 
-<div class={['min-w-0 px-4 pt-4 text-start', className]} data-testid="profile-header">
+<div class={['min-w-0 px-4 pt-4 pb-4 text-start', className]} data-testid="profile-header">
   <div class="flex items-end justify-between gap-2">
     <UserAvatar
       {user}
@@ -70,5 +73,8 @@ quick actions and the Profile View's menu button.
   <UserCustomStatusBadge status={customStatus} showText class="mt-1 max-w-full text-muted" />
   {#if !user.deleted}
     <ProfileRoles userId={user.id} class="mt-3" />
+  {/if}
+  {#if children}
+    <div class="mt-3 min-w-0">{@render children()}</div>
   {/if}
 </div>

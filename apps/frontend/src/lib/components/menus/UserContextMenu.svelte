@@ -204,16 +204,9 @@ profile settings.
   onclose={() => onClose?.()}
 >
   {@render header?.()}
-  <!-- One surface for the person: header, actions, bio, and details. -->
+  <!-- Sections: identity, bio, metadata, then the menu commands. -->
   <div class="overflow-hidden inset-content" data-testid="user-menu-profile">
-    <ProfileHeader
-      {user}
-      name={displayName}
-      {login}
-      {presence}
-      {customStatus}
-      class={user.deleted ? 'pb-4' : undefined}
-    >
+    <ProfileHeader {user} name={displayName} {login} {presence} {customStatus}>
       {#snippet actions()}
         {#if !user.deleted}
           <ProfileQuickActions
@@ -223,29 +216,37 @@ profile settings.
           />
         {/if}
       {/snippet}
+      {#if !user.isBot && !user.deleted}
+        <ProfileVerifiedIdentities userId={user.id} plain />
+      {/if}
     </ProfileHeader>
-    {#if !user.deleted}
-      <div class="flex flex-col gap-4 px-4 pt-4 pb-4">
-        {#if bio}
-          <ScrollFader
-            top
-            bottom
-            fill={false}
-            fadeHeight="h-5"
-            scrollClass="max-h-40 overscroll-contain"
-            aria-label={m('settings.profile.bio.label')}
-            data-testid="user-menu-bio-scroll"
-          >
-            <UserBio {bio} />
-          </ScrollFader>
-        {/if}
-        <ProfileDetails userId={user.id} {timezone} {viewerSettings} showRoles={false} />
-        {#if !user.isBot}
-          <ProfileVerifiedIdentities userId={user.id} plain />
-        {/if}
-      </div>
-    {/if}
   </div>
+
+  {#if bio && !user.deleted}
+    <div class="menu-section px-4 py-3 text-start">
+      <ScrollFader
+        top
+        bottom
+        fill={false}
+        fadeHeight="h-5"
+        scrollClass="max-h-40 overscroll-contain"
+        aria-label={m('settings.profile.bio.label')}
+        data-testid="user-menu-bio-scroll"
+      >
+        <UserBio {bio} />
+      </ScrollFader>
+    </div>
+  {/if}
+
+  {#if !user.deleted}
+    <ProfileDetails
+      userId={user.id}
+      {timezone}
+      {viewerSettings}
+      showRoles={false}
+      class="menu-section px-4 py-3"
+    />
+  {/if}
 
   {@render extraActions?.()}
 

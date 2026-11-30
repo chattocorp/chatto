@@ -52,6 +52,12 @@ users:
     timezone: Europe/Oslo
     bio: |
       Support lead. Twenty years of answering "have you tried turning it off and on again" — kindly.
+
+      Before this I ran the help desk for a regional hospital network, which taught me two things: people are almost never "just being difficult", and the best documentation is the one somebody actually reads at 3am. I try to write every reply as if it might end up in the docs, because it often does.
+
+      These days I mostly look after escalations, triage the support queue every morning, and turn recurring questions into help articles. If a customer issue looks like a bug, I'll loop in the owning team with a reproduction, logs, and the customer's exact words.
+
+      Outside work: cross-country skiing in winter, sea kayaking in summer, and an embarrassing number of houseplants all year round. 🌿
   - login: maggie
     display_name: Maggie Doyle
     avatar: ../profile-photos/female/08.jpg
@@ -94,7 +100,24 @@ users:
     display_name: Kenji Watanabe
     avatar: ../profile-photos/male/03.jpg
     timezone: Asia/Tokyo
-    bio: Frontend engineer. Svelte, TypeScript, and mechanical keyboards. ⌨️
+    bio: |
+      ## Frontend engineer
+
+      Svelte, TypeScript, and mechanical keyboards. ⌨️
+
+      **Currently working on**
+
+      - Profile cards and the room sidebar
+      - Keyboard navigation in the composer
+      - Shaving milliseconds off the initial load
+
+      **Ask me about**
+
+      1. Svelte 5 runes and why `$effect` is usually the wrong answer
+      2. CSS grid layouts that survive translation into German
+      3. Split keyboards (you have been warned)
+
+      > "Make it work, make it right, make it fast" — in that order, please.
   - login: danpark
     display_name: Daniel Park
     avatar: ../profile-photos/male/04.jpg
