@@ -418,14 +418,10 @@ func TestAsset_HEICPreviewAndOriginal(t *testing.T) {
 func TestAsset_TransformedImage_CacheHitMiss(t *testing.T) {
 	env := setupAssetTestServer(t)
 
-	// Create user and space with room
+	// Create user and room
 	user, err := env.core.CreateUser(env.ctx, "system", "cacheuser", "Cache User", "password123")
 	if err != nil {
 		t.Fatalf("Failed to create user: %v", err)
-	}
-
-	if err != nil {
-		t.Fatalf("Failed to create space: %v", err)
 	}
 
 	room, err := env.core.CreateRoom(env.ctx, user.Id, "channel", "", "testroom", "Test Room")
@@ -546,14 +542,10 @@ func TestAsset_TransformedAttachmentUsesCompressedProfileAndVersionedCache(t *te
 func TestAsset_DeleteAttachment_CleansUpCache(t *testing.T) {
 	env := setupAssetTestServer(t)
 
-	// Create user and space with room
+	// Create user and room
 	user, err := env.core.CreateUser(env.ctx, "system", "cleanupuser", "Cleanup User", "password123")
 	if err != nil {
 		t.Fatalf("Failed to create user: %v", err)
-	}
-
-	if err != nil {
-		t.Fatalf("Failed to create space: %v", err)
 	}
 
 	room, err := env.core.CreateRoom(env.ctx, user.Id, "channel", "", "testroom", "Test Room")
@@ -628,14 +620,10 @@ func TestAsset_DeleteAttachment_CleansUpCache(t *testing.T) {
 func TestAsset_OriginalAttachment_ServesCorrectly(t *testing.T) {
 	env := setupAssetTestServer(t)
 
-	// Create user and space with room
+	// Create user and room
 	user, err := env.core.CreateUser(env.ctx, "system", "serveuser", "Serve User", "password123")
 	if err != nil {
 		t.Fatalf("Failed to create user: %v", err)
-	}
-
-	if err != nil {
-		t.Fatalf("Failed to create space: %v", err)
 	}
 
 	room, err := env.core.CreateRoom(env.ctx, user.Id, "channel", "", "testroom", "Test Room")
@@ -1204,14 +1192,10 @@ func assertSandboxedOriginalAttachment(t *testing.T, resp *http.Response, wantCo
 func TestAsset_OriginalAttachment_HasCacheHeaders(t *testing.T) {
 	env := setupAssetTestServer(t)
 
-	// Create user and space with room
+	// Create user and room
 	user, err := env.core.CreateUser(env.ctx, "system", "cacheheaderuser", "Cache Header User", "password123")
 	if err != nil {
 		t.Fatalf("Failed to create user: %v", err)
-	}
-
-	if err != nil {
-		t.Fatalf("Failed to create space: %v", err)
 	}
 
 	room, err := env.core.CreateRoom(env.ctx, user.Id, "channel", "", "testroom", "Test Room")

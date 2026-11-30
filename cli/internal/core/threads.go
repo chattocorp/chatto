@@ -24,7 +24,7 @@ type ThreadMetadata struct {
 
 // FollowedThread represents a thread the user is following, enriched with metadata for display.
 type FollowedThread struct {
-	SpaceID           string
+	Kind              RoomKind
 	RoomID            string
 	ThreadRootEventID string
 	Exists            bool
@@ -50,7 +50,7 @@ func newFollowedThread(kind RoomKind, roomID, rootEventID string, metadata *Thre
 		activityAt = rootCreatedAt
 	}
 	return &FollowedThread{
-		SpaceID:            LegacySpaceIDForRoomKind(kind),
+		Kind:               kind,
 		RoomID:             roomID,
 		ThreadRootEventID:  rootEventID,
 		Exists:             metadata.Exists,
@@ -408,6 +408,6 @@ func followedThreadSortKey(thread *FollowedThread) string {
 
 // HasUnreadFollowedThreads reports whether any followed thread has unread
 // replies without materializing the public result.
-func (c *ChattoCore) HasUnreadFollowedThreads(ctx context.Context, userID string, spaceIDs []string) (bool, error) {
-	return c.threadFollows.hasUnreadFollowedThreads(ctx, userID, spaceIDs)
+func (c *ChattoCore) HasUnreadFollowedThreads(ctx context.Context, userID string, kinds []RoomKind) (bool, error) {
+	return c.threadFollows.hasUnreadFollowedThreads(ctx, userID, kinds)
 }

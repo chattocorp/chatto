@@ -636,7 +636,7 @@ func TestChattoCore_DenyWins_EveryoneDenyBlocksMember(t *testing.T) {
 	// Regular user with no special roles — only has "everyone"
 	userID := "denywins-regular"
 
-	// Deny space.create on the everyone role
+	// Deny message.post on the everyone role
 	if err := core.DenyServerPermission(ctx, SystemActorID, RoleEveryone, PermMessagePost); err != nil {
 		t.Fatalf("Failed to deny permission: %v", err)
 	}
@@ -1987,7 +1987,7 @@ func TestChattoCore_RevokeRole_CanDemotePeerWhenAPIGatePermits(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create two admins (must be space members for permission checks)
+	// Create two admins (must be server members for permission checks)
 	adminA := "admin-a"
 	adminB := "admin-b"
 	core.AssignServerRole(ctx, SystemActorID, adminA, RoleOwner)
@@ -2010,7 +2010,7 @@ func TestChattoCore_RevokeRole_AdminCanDemoteLowerRankedUser(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create admin and moderator (must be space members for permission checks)
+	// Create admin and moderator (must be server members for permission checks)
 	admin := "admin-user"
 	mod := "mod-user"
 	core.AssignServerRole(ctx, SystemActorID, admin, RoleOwner)
@@ -2120,7 +2120,7 @@ func TestChattoCore_GetRoleUsers_Empty(t *testing.T) {
 // Permission Checking Tests
 // ============================================================================
 
-func TestChattoCore_hasSpacePermission(t *testing.T) {
+func TestChattoCore_hasServerPermission(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
@@ -2147,7 +2147,7 @@ func TestChattoCore_hasSpacePermission(t *testing.T) {
 	}
 }
 
-func TestChattoCore_hasSpacePermission_MultipleRoles(t *testing.T) {
+func TestChattoCore_hasServerPermission_MultipleRoles(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
@@ -2319,7 +2319,7 @@ func TestChattoCore_GrantRoomRolePermission_InvalidScope(t *testing.T) {
 
 	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "general", "General")
 
-	// space.manage is not room-scoped — should fail
+	// server.manage is not room-scoped — should fail
 	err := core.GrantRoomPermission(ctx, SystemActorID, room.Id, RoleEveryone, PermServerManage)
 	if err == nil {
 		t.Error("Expected error for non-room-scoped permission, got nil")
@@ -2376,10 +2376,10 @@ func TestChattoCore_GrantRoomRolePermission_GrantClearsDenial(t *testing.T) {
 }
 
 // ============================================================================
-// GetUserEffectiveSpacePermissions Tests
+// GetUserEffectiveKindPermissions Tests
 // ============================================================================
 
-func TestChattoCore_GetUserEffectiveSpacePermissions_SpaceRoles(t *testing.T) {
+func TestChattoCore_GetUserEffectiveKindPermissions_EveryoneRole(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
@@ -2387,13 +2387,10 @@ func TestChattoCore_GetUserEffectiveSpacePermissions_SpaceRoles(t *testing.T) {
 	_ = mustCreateUser(t, ctx, core, SystemActorID, "creator", "Creator", "password123")
 	user := mustCreateUser(t, ctx, core, SystemActorID, "user", "User", "password123")
 
-	// Create a space (creator becomes owner)
-
-	// User joins space (becomes member with everyone role)
 	// Get user's effective permissions
-	perms, err := core.GetUserEffectiveSpacePermissions(ctx, KindChannel, user.Id)
+	perms, err := core.GetUserEffectiveKindPermissions(ctx, KindChannel, user.Id)
 	if err != nil {
-		t.Fatalf("GetUserEffectiveSpacePermissions failed: %v", err)
+		t.Fatalf("GetUserEffectiveKindPermissions failed: %v", err)
 	}
 
 	// Convert to set for easier checking
@@ -2411,7 +2408,7 @@ func TestChattoCore_GetUserEffectiveSpacePermissions_SpaceRoles(t *testing.T) {
 	}
 
 	// User should NOT have admin permissions
-	adminPerms := []string{"space.manage", "space.delete", "role.manage", "role.assign"}
+	adminPerms := []string{"server.manage", "role.manage", "role.assign"}
 	for _, admin := range adminPerms {
 		if permSet[admin] {
 			t.Errorf("User should not have %s permission", admin)
@@ -2419,7 +2416,7 @@ func TestChattoCore_GetUserEffectiveSpacePermissions_SpaceRoles(t *testing.T) {
 	}
 }
 
-func TestChattoCore_GetUserEffectiveSpacePermissions_ServerRoleGrants(t *testing.T) {
+func TestChattoCore_GetUserEffectiveKindPermissions_ServerRoleGrants(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
@@ -2430,9 +2427,8 @@ func TestChattoCore_GetUserEffectiveSpacePermissions_ServerRoleGrants(t *testing
 	// Create a space
 	_ = mustCreateUser(t, ctx, core, SystemActorID, "creator2", "Creator", "password123")
 
-	// User joins space
 	// Initially user should NOT have role.manage
-	perms1, _ := core.GetUserEffectiveSpacePermissions(ctx, KindChannel, user.Id)
+	perms1, _ := core.GetUserEffectiveKindPermissions(ctx, KindChannel, user.Id)
 	permSet1 := make(map[string]bool)
 	for _, p := range perms1 {
 		permSet1[string(p)] = true
@@ -2448,9 +2444,9 @@ func TestChattoCore_GetUserEffectiveSpacePermissions_ServerRoleGrants(t *testing
 	}
 
 	// Now user should have role.manage via role
-	perms2, err := core.GetUserEffectiveSpacePermissions(ctx, KindChannel, user.Id)
+	perms2, err := core.GetUserEffectiveKindPermissions(ctx, KindChannel, user.Id)
 	if err != nil {
-		t.Fatalf("GetUserEffectiveSpacePermissions failed: %v", err)
+		t.Fatalf("GetUserEffectiveKindPermissions failed: %v", err)
 	}
 	permSet2 := make(map[string]bool)
 	for _, p := range perms2 {
@@ -2461,15 +2457,13 @@ func TestChattoCore_GetUserEffectiveSpacePermissions_ServerRoleGrants(t *testing
 	}
 }
 
-func TestChattoCore_GetUserEffectiveSpacePermissions_DenyAlwaysWins(t *testing.T) {
+func TestChattoCore_GetUserEffectiveKindPermissions_DenyAlwaysWins(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create user and space
 	_ = mustCreateUser(t, ctx, core, SystemActorID, "creator3", "Creator", "password123")
 	user := mustCreateUser(t, ctx, core, SystemActorID, "user3", "User", "password123")
 
-	// User joins space
 	// First grant room.create to everyone role (not granted by default)
 	err := core.GrantServerPermission(ctx, SystemActorID, RoleEveryone, PermRoomCreate)
 	if err != nil {
@@ -2477,7 +2471,7 @@ func TestChattoCore_GetUserEffectiveSpacePermissions_DenyAlwaysWins(t *testing.T
 	}
 
 	// Verify user has room.create after grant
-	perms1, _ := core.GetUserEffectiveSpacePermissions(ctx, KindChannel, user.Id)
+	perms1, _ := core.GetUserEffectiveKindPermissions(ctx, KindChannel, user.Id)
 	permSet1 := make(map[string]bool)
 	for _, p := range perms1 {
 		permSet1[string(p)] = true
@@ -2493,9 +2487,9 @@ func TestChattoCore_GetUserEffectiveSpacePermissions_DenyAlwaysWins(t *testing.T
 	}
 
 	// Now user should NOT have room.create (deny wins)
-	perms2, err := core.GetUserEffectiveSpacePermissions(ctx, KindChannel, user.Id)
+	perms2, err := core.GetUserEffectiveKindPermissions(ctx, KindChannel, user.Id)
 	if err != nil {
-		t.Fatalf("GetUserEffectiveSpacePermissions failed: %v", err)
+		t.Fatalf("GetUserEffectiveKindPermissions failed: %v", err)
 	}
 	permSet2 := make(map[string]bool)
 	for _, p := range perms2 {
@@ -2506,7 +2500,7 @@ func TestChattoCore_GetUserEffectiveSpacePermissions_DenyAlwaysWins(t *testing.T
 	}
 }
 
-func TestChattoCore_GetUserEffectiveSpacePermissions_ServerRoleDenialInSpace(t *testing.T) {
+func TestChattoCore_GetUserEffectiveKindPermissions_ServerRoleDenial(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
@@ -2518,7 +2512,7 @@ func TestChattoCore_GetUserEffectiveSpacePermissions_ServerRoleDenialInSpace(t *
 	_ = mustCreateUser(t, ctx, core, SystemActorID, "creator4", "Creator", "password123")
 
 	// Moderators do not get admin.view-users by default.
-	perms1, _ := core.GetUserEffectiveSpacePermissions(ctx, KindChannel, user.Id)
+	perms1, _ := core.GetUserEffectiveKindPermissions(ctx, KindChannel, user.Id)
 	permSet1 := make(map[string]bool)
 	for _, p := range perms1 {
 		permSet1[string(p)] = true
@@ -2538,9 +2532,9 @@ func TestChattoCore_GetUserEffectiveSpacePermissions_ServerRoleDenialInSpace(t *
 	}
 
 	// Now user should NOT have admin.view-users (role denial wins).
-	perms2, err := core.GetUserEffectiveSpacePermissions(ctx, KindChannel, user.Id)
+	perms2, err := core.GetUserEffectiveKindPermissions(ctx, KindChannel, user.Id)
 	if err != nil {
-		t.Fatalf("GetUserEffectiveSpacePermissions failed: %v", err)
+		t.Fatalf("GetUserEffectiveKindPermissions failed: %v", err)
 	}
 	permSet2 := make(map[string]bool)
 	for _, p := range perms2 {

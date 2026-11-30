@@ -44,7 +44,7 @@ func followedThreadsResponse(ctx context.Context, api *API, viewerID string, pag
 			return nil, nil
 		}
 
-		kind := core.RoomKindFromLegacySpaceID(thread.SpaceID)
+		kind := thread.Kind
 		threadHydrator := &timelineHydrator{
 			api: api, ctx: ctx, viewerID: viewerID, kind: kind,
 			reactionsByMessageID: reactionsByMessageID,

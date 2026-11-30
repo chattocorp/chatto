@@ -191,7 +191,7 @@ func TestChattoCore_PostMessage_Threading(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create space, room, and user
+	// Create room and user
 	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
 	user := mustCreateUser(t, ctx, core, "system", "testuser", "testuser", "password123")
 	core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
@@ -951,7 +951,7 @@ func TestChattoCore_ListFollowedThreads(t *testing.T) {
 	core.JoinRoom(ctx, userB.Id, KindChannel, userB.Id, room2.Id)
 
 	t.Run("returns empty list when no threads are followed", func(t *testing.T) {
-		threads, err := core.threadFollows.listFollowedThreads(ctx, userA.Id, []string{LegacyServerSpaceID})
+		threads, err := core.threadFollows.listFollowedThreads(ctx, userA.Id, []RoomKind{KindChannel})
 		if err != nil {
 			t.Fatalf("Failed to list followed threads: %v", err)
 		}
@@ -979,7 +979,7 @@ func TestChattoCore_ListFollowedThreads(t *testing.T) {
 
 	t.Run("returns followed threads sorted by last activity", func(t *testing.T) {
 		// User A auto-follows both threads (root author auto-follow on first reply)
-		threads, err := core.threadFollows.listFollowedThreads(ctx, userA.Id, []string{LegacyServerSpaceID})
+		threads, err := core.threadFollows.listFollowedThreads(ctx, userA.Id, []RoomKind{KindChannel})
 		if err != nil {
 			t.Fatalf("Failed to list followed threads: %v", err)
 		}
@@ -997,7 +997,7 @@ func TestChattoCore_ListFollowedThreads(t *testing.T) {
 	})
 
 	t.Run("returns a paged followed thread list", func(t *testing.T) {
-		page, err := core.threadFollows.ListFollowedThreadsPage(ctx, userA.Id, []string{LegacyServerSpaceID}, false, 1, 0, ThreadRootAuthorAll, ThreadOrderDefault)
+		page, err := core.threadFollows.ListFollowedThreadsPage(ctx, userA.Id, []RoomKind{KindChannel}, false, 1, 0, ThreadRootAuthorAll, ThreadOrderDefault)
 		if err != nil {
 			t.Fatalf("Failed to list followed thread page: %v", err)
 		}
@@ -1014,7 +1014,7 @@ func TestChattoCore_ListFollowedThreads(t *testing.T) {
 			t.Errorf("first page root = %q, want %q", page.Threads[0].ThreadRootEventID, rootMsg2.Id)
 		}
 
-		page, err = core.threadFollows.ListFollowedThreadsPage(ctx, userA.Id, []string{LegacyServerSpaceID}, false, 1, 1, ThreadRootAuthorAll, ThreadOrderDefault)
+		page, err = core.threadFollows.ListFollowedThreadsPage(ctx, userA.Id, []RoomKind{KindChannel}, false, 1, 1, ThreadRootAuthorAll, ThreadOrderDefault)
 		if err != nil {
 			t.Fatalf("Failed to list followed thread second page: %v", err)
 		}
@@ -1030,7 +1030,7 @@ func TestChattoCore_ListFollowedThreads(t *testing.T) {
 	})
 
 	t.Run("includes correct metadata", func(t *testing.T) {
-		threads, err := core.threadFollows.listFollowedThreads(ctx, userA.Id, []string{LegacyServerSpaceID})
+		threads, err := core.threadFollows.listFollowedThreads(ctx, userA.Id, []RoomKind{KindChannel})
 		if err != nil {
 			t.Fatalf("Failed to list followed threads: %v", err)
 		}
@@ -1043,8 +1043,8 @@ func TestChattoCore_ListFollowedThreads(t *testing.T) {
 		if thread2.RoomID != room2.Id {
 			t.Errorf("Expected room2 ID, got %s", thread2.RoomID)
 		}
-		if thread2.SpaceID != LegacySpaceIDForRoomKind(KindChannel) {
-			t.Errorf("Expected canonical space ID, got %s", thread2.SpaceID)
+		if thread2.Kind != KindChannel {
+			t.Errorf("Expected channel kind, got %s", thread2.Kind)
 		}
 		if thread2.LastReplyAt == nil {
 			t.Error("Expected LastReplyAt to be set for thread 2")
@@ -1058,7 +1058,7 @@ func TestChattoCore_ListFollowedThreads(t *testing.T) {
 	})
 
 	t.Run("hasUnreadReplies is true when thread has activity after last opened", func(t *testing.T) {
-		threads, err := core.threadFollows.listFollowedThreads(ctx, userA.Id, []string{LegacyServerSpaceID})
+		threads, err := core.threadFollows.listFollowedThreads(ctx, userA.Id, []RoomKind{KindChannel})
 		if err != nil {
 			t.Fatalf("Failed to list followed threads: %v", err)
 		}
@@ -1075,7 +1075,7 @@ func TestChattoCore_ListFollowedThreads(t *testing.T) {
 		// User A opens thread 2
 		core.readStateModel.SetThreadLastOpened(ctx, KindChannel, userA.Id, room2.Id, rootMsg2.Id)
 
-		threads, err := core.threadFollows.listFollowedThreads(ctx, userA.Id, []string{LegacyServerSpaceID})
+		threads, err := core.threadFollows.listFollowedThreads(ctx, userA.Id, []RoomKind{KindChannel})
 		if err != nil {
 			t.Fatalf("Failed to list followed threads: %v", err)
 		}
@@ -1095,7 +1095,7 @@ func TestChattoCore_ListFollowedThreads(t *testing.T) {
 
 	t.Run("unread-only page counts and returns only unread threads", func(t *testing.T) {
 		// Thread 2 was opened in the previous subtest; thread 1 remains unread.
-		page, err := core.threadFollows.ListFollowedThreadsPage(ctx, userA.Id, []string{LegacyServerSpaceID}, true, 1, 0, ThreadRootAuthorAll, ThreadOrderDefault)
+		page, err := core.threadFollows.ListFollowedThreadsPage(ctx, userA.Id, []RoomKind{KindChannel}, true, 1, 0, ThreadRootAuthorAll, ThreadOrderDefault)
 		if err != nil {
 			t.Fatalf("Failed to list unread followed thread page: %v", err)
 		}
@@ -1112,7 +1112,7 @@ func TestChattoCore_ListFollowedThreads(t *testing.T) {
 			t.Error("HasUnreadReplies = false, want true")
 		}
 
-		page, err = core.threadFollows.ListFollowedThreadsPage(ctx, userA.Id, []string{LegacyServerSpaceID}, false, 0, 0, ThreadRootAuthorAll, ThreadOrderDefault)
+		page, err = core.threadFollows.ListFollowedThreadsPage(ctx, userA.Id, []RoomKind{KindChannel}, false, 0, 0, ThreadRootAuthorAll, ThreadOrderDefault)
 		if err != nil {
 			t.Fatalf("Failed to list all followed threads: %v", err)
 		}
@@ -1125,7 +1125,7 @@ func TestChattoCore_ListFollowedThreads(t *testing.T) {
 		// User A unfollows thread 1
 		core.UnfollowThread(ctx, KindChannel, userA.Id, room1.Id, rootMsg1.Id)
 
-		threads, err := core.threadFollows.listFollowedThreads(ctx, userA.Id, []string{LegacyServerSpaceID})
+		threads, err := core.threadFollows.listFollowedThreads(ctx, userA.Id, []RoomKind{KindChannel})
 		if err != nil {
 			t.Fatalf("Failed to list followed threads: %v", err)
 		}
@@ -1139,7 +1139,7 @@ func TestChattoCore_ListFollowedThreads(t *testing.T) {
 
 	t.Run("only returns threads for the specified user", func(t *testing.T) {
 		// User B followed both threads (auto-follow from posting replies)
-		threadsB, err := core.threadFollows.listFollowedThreads(ctx, userB.Id, []string{LegacyServerSpaceID})
+		threadsB, err := core.threadFollows.listFollowedThreads(ctx, userB.Id, []RoomKind{KindChannel})
 		if err != nil {
 			t.Fatalf("Failed to list followed threads for user B: %v", err)
 		}
@@ -1148,7 +1148,7 @@ func TestChattoCore_ListFollowedThreads(t *testing.T) {
 		}
 
 		// User A should still only have 1 (unfollowed thread 1 above)
-		threadsA, err := core.threadFollows.listFollowedThreads(ctx, userA.Id, []string{LegacyServerSpaceID})
+		threadsA, err := core.threadFollows.listFollowedThreads(ctx, userA.Id, []RoomKind{KindChannel})
 		if err != nil {
 			t.Fatalf("Failed to list followed threads for user A: %v", err)
 		}
@@ -1161,7 +1161,7 @@ func TestChattoCore_ListFollowedThreads(t *testing.T) {
 		// Manually follow a thread that has no metadata (orphaned)
 		core.FollowThread(ctx, KindChannel, userA.Id, room1.Id, "nonexistent-thread-id")
 
-		threads, err := core.threadFollows.listFollowedThreads(ctx, userA.Id, []string{LegacyServerSpaceID})
+		threads, err := core.threadFollows.listFollowedThreads(ctx, userA.Id, []RoomKind{KindChannel})
 		if err != nil {
 			t.Fatalf("Failed to list followed threads: %v", err)
 		}
@@ -1184,13 +1184,13 @@ func TestChattoCore_ListFollowedThreads(t *testing.T) {
 		core.UnfollowThread(ctx, KindChannel, userA.Id, room1.Id, "nonexistent-thread-id")
 	})
 
-	t.Run("returns empty list for empty spaceIDs slice", func(t *testing.T) {
-		threads, err := core.threadFollows.listFollowedThreads(ctx, userA.Id, []string{})
+	t.Run("returns empty list for empty kinds slice", func(t *testing.T) {
+		threads, err := core.threadFollows.listFollowedThreads(ctx, userA.Id, []RoomKind{})
 		if err != nil {
 			t.Fatalf("Failed to list followed threads: %v", err)
 		}
 		if len(threads) != 0 {
-			t.Errorf("Expected 0 followed threads for empty spaceIDs, got %d", len(threads))
+			t.Errorf("Expected 0 followed threads for empty kinds, got %d", len(threads))
 		}
 	})
 
@@ -1234,7 +1234,7 @@ func TestChattoCore_ListFollowedThreadsUsesRootActivityForThreadsWithoutReplies(
 		t.Fatalf("FollowThread newer root: %v", err)
 	}
 
-	threads, err := core.threadFollows.listFollowedThreads(ctx, alice.Id, []string{LegacyServerSpaceID})
+	threads, err := core.threadFollows.listFollowedThreads(ctx, alice.Id, []RoomKind{KindChannel})
 	if err != nil {
 		t.Fatalf("ListFollowedThreads: %v", err)
 	}
@@ -1604,7 +1604,7 @@ func TestChattoCore_PostMessage_ThreadReplyEcho(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create space, room, and user
+	// Create room and user
 	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
 	user := mustCreateUser(t, ctx, core, "system", "echo-user", "Echo User", "password123")
 	core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
@@ -1782,7 +1782,7 @@ func TestChattoCore_PostMessage_EchoMentionNotification(t *testing.T) {
 	core, nc := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create space, room, and two users
+	// Create room and two users
 	room := mustCreateRoom(t, ctx, core, "system", KindChannel, "", "General", "General discussion")
 	author := mustCreateUser(t, ctx, core, "system", "mention-author", "Author", "password123")
 	target := mustCreateUser(t, ctx, core, "system", "mention-target", "Target", "password123")
@@ -1864,7 +1864,7 @@ func TestChattoCore_PostMessage_InReplyToNotification(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Setup: space, room, two users joined
+	// Setup: room, two users joined
 	room := mustCreateRoom(t, ctx, core, "system", KindChannel, "", "general", "")
 	alice := mustCreateUser(t, ctx, core, "system", "alice", "Alice", "password123")
 	bob := mustCreateUser(t, ctx, core, "system", "bob", "Bob", "password123")
@@ -2195,13 +2195,13 @@ func eventIDsForTest(events []*RoomEvent) []string {
 	return ids
 }
 
-// listFollowedThreads returns all threads followed by the user in the given
-// spaces, sorted by last activity (newest first).
+// listFollowedThreads returns all threads followed by the user in rooms of
+// the given kinds, sorted by last activity (newest first).
 // The result includes only rooms where the user is still a member and has
 // applicable message-read authority. Threads with a deleted root and no visible
 // replies are omitted before pagination and total counts.
-func (s *ThreadFollowModel) listFollowedThreads(ctx context.Context, userID string, spaceIDs []string) ([]*FollowedThread, error) {
-	page, err := s.ListFollowedThreadsPage(ctx, userID, spaceIDs, false, 0, 0, ThreadRootAuthorAll, ThreadOrderDefault)
+func (s *ThreadFollowModel) listFollowedThreads(ctx context.Context, userID string, kinds []RoomKind) ([]*FollowedThread, error) {
+	page, err := s.ListFollowedThreadsPage(ctx, userID, kinds, false, 0, 0, ThreadRootAuthorAll, ThreadOrderDefault)
 	if err != nil {
 		return nil, err
 	}

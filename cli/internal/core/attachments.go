@@ -870,12 +870,12 @@ func (c *MediaModel) GetTransformedServerAssetURL(key string, width, height int,
 // ============================================================================
 
 // ImageCacheKey generates a cache key for a resized image.
-// Format: {spaceId}.{attachmentId}.{paramsHash}
+// Format: {cachePrefix}.{attachmentId}.{paramsHash}
 // Uses NATS subject notation (dots as separators).
-func ImageCacheKey(spaceID, attachmentID string, width, height int, fit string) string {
+func ImageCacheKey(cachePrefix, attachmentID string, width, height int, fit string) string {
 	params := fmt.Sprintf("%dx%d_%s", width, height, fit)
 	hash := sha256.Sum256([]byte(params))
-	return fmt.Sprintf("%s.%s.%x", spaceID, attachmentID, hash[:8])
+	return fmt.Sprintf("%s.%s.%x", cachePrefix, attachmentID, hash[:8])
 }
 
 // GetCachedResize retrieves a cached resized image.

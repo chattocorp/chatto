@@ -84,7 +84,7 @@ func TestPermissionExplainer_AgreesWithHas(t *testing.T) {
 
 	// A space owned by adminUser, with an extra member (regular) and a non-member (denyUser).
 
-	// A room in the space; adminUser is auto-member of all rooms (creator).
+	// A room on the server; adminUser is auto-member of all rooms (creator).
 	room, err := core.CreateRoom(ctx, adminUser.Id, KindChannel, "", "general", "")
 	if err != nil {
 		t.Fatalf("create room: %v", err)
@@ -112,7 +112,7 @@ func TestPermissionExplainer_AgreesWithHas(t *testing.T) {
 		for _, s := range subjects {
 			t.Run(s.name, func(t *testing.T) {
 				for _, meta := range PermissionsForScope(ScopeServer) {
-					assertAgreement(t, ctx, core, s.id, "", "", meta.Permission, ScopeServer)
+					assertAgreement(t, ctx, core, s.id, KindChannel, "", meta.Permission, ScopeServer)
 				}
 			})
 		}
@@ -122,7 +122,7 @@ func TestPermissionExplainer_AgreesWithHas(t *testing.T) {
 		for _, s := range subjects {
 			t.Run(s.name, func(t *testing.T) {
 				for _, meta := range PermissionsForScope(ScopeRoom) {
-					assertAgreement(t, ctx, core, s.id, LegacyServerSpaceID, room.Id, meta.Permission, ScopeRoom)
+					assertAgreement(t, ctx, core, s.id, KindChannel, room.Id, meta.Permission, ScopeRoom)
 				}
 			})
 		}
@@ -151,9 +151,9 @@ func TestPermissionExplainer_AgreesWithHas(t *testing.T) {
 		}
 	})
 
-	t.Run("roomID without spaceID is an error", func(t *testing.T) {
+	t.Run("roomID without a room kind is an error", func(t *testing.T) {
 		if _, err := core.permissionResolver.ExplainAllPermissions(ctx, regular.Id, "", room.Id); err == nil {
-			t.Error("expected error for roomID without spaceID")
+			t.Error("expected error for roomID without a room kind")
 		}
 	})
 }
@@ -357,7 +357,9 @@ func assertAgreement(
 	t *testing.T,
 	ctx context.Context,
 	core *ChattoCore,
-	userID, spaceID, roomID string,
+	userID string,
+	kind RoomKind,
+	roomID string,
 	perm Permission,
 	scope PermissionScope,
 ) {
@@ -374,8 +376,8 @@ func assertAgreement(
 		hasResult, hasErr = core.permissionResolver.HasServerPermission(ctx, userID, perm)
 		exp, expErr = core.permissionResolver.ExplainServerPermission(ctx, userID, perm)
 	case ScopeRoom:
-		hasResult, hasErr = core.permissionResolver.HasRoomPermission(ctx, userID, RoomKindFromLegacySpaceID(spaceID), roomID, perm)
-		exp, expErr = core.permissionResolver.ExplainRoomPermission(ctx, userID, RoomKindFromLegacySpaceID(spaceID), roomID, perm)
+		hasResult, hasErr = core.permissionResolver.HasRoomPermission(ctx, userID, kind, roomID, perm)
+		exp, expErr = core.permissionResolver.ExplainRoomPermission(ctx, userID, kind, roomID, perm)
 	default:
 		t.Fatalf("unknown scope %v", scope)
 	}
@@ -391,7 +393,7 @@ func assertAgreement(
 	expectedAllow := exp.State == DecisionAllow
 	if hasResult != expectedAllow {
 		t.Errorf("perm %s (%s/%s/%s): Has=%v but Explain.State=%s (decidedAt=%s by=%s)",
-			perm, userID, spaceID, roomID, hasResult, exp.State, exp.DecidedAt, exp.DecidedByRole)
+			perm, userID, kind, roomID, hasResult, exp.State, exp.DecidedAt, exp.DecidedByRole)
 	}
 
 	// State / DecidedAt / DecidedByRole must identify a trace entry. Do not

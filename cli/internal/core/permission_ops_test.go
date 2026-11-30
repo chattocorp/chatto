@@ -123,10 +123,10 @@ func TestClearServerPermissionState(t *testing.T) {
 }
 
 // ============================================================================
-// Space-Level Operations Tests
+// Server-Level Operations Tests
 // ============================================================================
 
-func TestGrantSpaceRolePermission(t *testing.T) {
+func TestGrantServerRolePermission(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
@@ -135,7 +135,7 @@ func TestGrantSpaceRolePermission(t *testing.T) {
 	t.Run("creates allow decision for role", func(t *testing.T) {
 		err := core.GrantServerPermission(ctx, SystemActorID, RoleEveryone, PermRoomCreate)
 		if err != nil {
-			t.Fatalf("GrantSpaceRolePermission() error = %v", err)
+			t.Fatalf("GrantServerPermission() error = %v", err)
 		}
 
 		if got := core.rbacModel.decision(ScopeServer, "", RoleEveryone, PermRoomCreate); got != DecisionAllow {
@@ -143,24 +143,24 @@ func TestGrantSpaceRolePermission(t *testing.T) {
 		}
 	})
 
-	t.Run("works for role override at space level", func(t *testing.T) {
-		// Instance role override at space level
+	t.Run("works for role override at server level", func(t *testing.T) {
+		// Instance role override at server level
 		err := core.GrantServerPermission(ctx, SystemActorID, RoleModerator, PermRoomJoin)
 		if err != nil {
-			t.Fatalf("GrantSpaceRolePermission() for role error = %v", err)
+			t.Fatalf("GrantServerPermission() for role error = %v", err)
 		}
 	})
 
-	t.Run("rejects room-only permission at space scope", func(t *testing.T) {
+	t.Run("rejects room-only permission at server scope", func(t *testing.T) {
 		// room.manage only applies at space and room scopes, but not instance
 		// Actually room.manage applies at space and room, so it should work...
 		// Let me use a room-only permission if there is one... Looking at the code,
 		// room.join applies at all three scopes. Let's skip this test as there's no
-		// purely room-only permission that can't be used at space level.
+		// purely room-only permission that can't be used at server level.
 	})
 }
 
-func TestDenySpaceRolePermission(t *testing.T) {
+func TestDenyServerRolePermission(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
@@ -169,7 +169,7 @@ func TestDenySpaceRolePermission(t *testing.T) {
 	t.Run("creates deny decision in server RBAC", func(t *testing.T) {
 		err := core.DenyServerPermission(ctx, SystemActorID, RoleEveryone, PermMessagePost)
 		if err != nil {
-			t.Fatalf("DenySpaceRolePermission() error = %v", err)
+			t.Fatalf("DenyServerPermission() error = %v", err)
 		}
 
 		if got := core.rbacModel.decision(ScopeServer, "", RoleEveryone, PermMessagePost); got != DecisionDeny {
@@ -178,19 +178,19 @@ func TestDenySpaceRolePermission(t *testing.T) {
 	})
 }
 
-func TestClearSpaceRolePermission(t *testing.T) {
+func TestClearServerRolePermission(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
 	_ = mustCreateUser(t, ctx, core, "system", "testuser", "Test User", "password123")
 
-	t.Run("clears both grant and denial at space level", func(t *testing.T) {
+	t.Run("clears both grant and denial at server level", func(t *testing.T) {
 		// Grant then clear
 		_ = core.GrantServerPermission(ctx, SystemActorID, RoleEveryone, PermRoomJoin)
 
 		err := core.ClearServerPermissionState(ctx, SystemActorID, RoleEveryone, PermRoomJoin)
 		if err != nil {
-			t.Fatalf("ClearSpaceRolePermission() error = %v", err)
+			t.Fatalf("ClearServerPermission() error = %v", err)
 		}
 
 		if got := core.rbacModel.decision(ScopeServer, "", RoleEveryone, PermRoomJoin); got != DecisionNone {
@@ -606,7 +606,7 @@ func TestDefaultChannelRoomPermissions(t *testing.T) {
 			t.Error("Regular member should NOT be able to post in announcements room")
 		}
 
-		// Regular member SHOULD be able to post in threads (default space permission)
+		// Regular member SHOULD be able to post in threads (default server permission)
 		canMemberPostInThread, err := core.CanPostInThread(ctx, member.Id, KindChannel, annRoom.Id)
 		if err != nil {
 			t.Fatalf("CanPostInThread (member) failed: %v", err)

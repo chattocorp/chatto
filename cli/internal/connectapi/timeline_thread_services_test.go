@@ -1513,7 +1513,7 @@ func TestFollowedThreadsResponseOmitsUnavailableRooms(t *testing.T) {
 	env := newConnectAPITestEnv(t)
 	page := &core.FollowedThreadsPage{
 		Threads: []*core.FollowedThread{{
-			SpaceID:           core.LegacySpaceIDForRoomKind(core.KindChannel),
+			Kind:              core.KindChannel,
 			RoomID:            "missing-room",
 			ThreadRootEventID: "missing-root",
 		}},

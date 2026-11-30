@@ -341,12 +341,9 @@ func assignBootstrapRole(ctx context.Context, logger *log.Logger, c *core.Chatto
 }
 
 // applyBootstrapServer seeds the server's user-visible config (name)
-// and ensures the deployment's primary room group exists. The underlying
-// primary-space record is a transitional storage detail (per ADR-027 the
-// data model still routes through a Space until PR(c) collapses the RBAC
-// engines) — operators don't configure or see it directly. Returns true if
-// a primary space was newly created, false otherwise (already-existing or
-// skipped).
+// creates the configured rooms, and joins the bootstrap users to the channel
+// rooms. Returns false when the section has no name and is skipped, and true
+// otherwise.
 func applyBootstrapServer(ctx context.Context, logger *log.Logger, c *core.ChattoCore, inst config.BootstrapServer, ownerID string, bootstrapUserIDs []string) bool {
 	if inst.Name == "" {
 		logger.Error("Skipping [bootstrap.server] with empty name")
