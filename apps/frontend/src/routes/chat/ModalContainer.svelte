@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ServerSignOutModal from './modals/ServerSignOutModal.svelte';
   import { page } from '$app/state';
   import type { ChatModal } from '$lib/modal';
   import AboutChattoModal from './modals/AboutChattoModal.svelte';
@@ -26,6 +27,8 @@
     {@const closeModal = closeModalFor(modal)}
     {#if modal.type === 'aboutChatto'}
       <AboutChattoModal onclose={closeModal} />
+    {:else if modal.type === 'serverSignOut'}
+      <ServerSignOutModal serverId={modal.serverId} onclose={closeModal} />
     {:else if modal.type === 'motd'}
       <MotdModal motd={modal.motd} onclose={closeModal} />
     {:else if modal.type === 'serverRecommendation'}

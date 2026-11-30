@@ -50,7 +50,9 @@ Presence and push:
   subscription revision of one endpoint.
 - `push_test_notification_throttle.{userId}`: one byte, 10 seconds.
 
-Credentials and sessions:
+Credentials and sessions (auth-generation validation in
+[`auth_generation.go`](../../cli/internal/core/auth_generation.go); global revocation
+in [`sessions.go`](../../cli/internal/core/sessions.go), [FDR-023](../fdr/FDR-023-authentication-and-sessions.md)):
 
 - `session.{hmac}`: JSON, explicit expiry. First-party cookie session or
   bearer access credential (ADR-079, ADR-081).

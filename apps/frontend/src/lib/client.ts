@@ -13,7 +13,8 @@ import { serverUi } from '$lib/state/server/serverUi';
 export const client = createClient({
   storage: 'device',
   originServer: true,
-  liveServers: 'selected'
+  liveServers: 'selected',
+  discoverFeatures: true
 });
 
 // Create each store's UI state when the registry creates the store, outside

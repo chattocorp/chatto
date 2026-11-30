@@ -1922,6 +1922,52 @@ func (x *UserDEKGeneratedEvent) GetWrappingMetadata() []byte {
 	return nil
 }
 
+// Starts a new auth generation for all human credentials of this user.
+// Replicas that do not know this fact cannot enforce this revocation.
+type UserSessionsRevokedEvent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UserSessionsRevokedEvent) Reset() {
+	*x = UserSessionsRevokedEvent{}
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserSessionsRevokedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserSessionsRevokedEvent) ProtoMessage() {}
+
+func (x *UserSessionsRevokedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserSessionsRevokedEvent.ProtoReflect.Descriptor instead.
+func (*UserSessionsRevokedEvent) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *UserSessionsRevokedEvent) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
 var File_chatto_core_evt_v1_user_events_proto protoreflect.FileDescriptor
 
 const file_chatto_core_evt_v1_user_events_proto_rawDesc = "" +
@@ -2049,7 +2095,9 @@ const file_chatto_core_evt_v1_user_events_proto_rawDesc = "" +
 	"\x0fcontent_key_ref\x18\x04 \x01(\tR\rcontentKeyRef\x12(\n" +
 	"\x10wrapping_key_ref\x18\x05 \x01(\tR\x0ewrappingKeyRef\x12-\n" +
 	"\x12wrapping_algorithm\x18\x06 \x01(\tR\x11wrappingAlgorithm\x12+\n" +
-	"\x11wrapping_metadata\x18\a \x01(\fR\x10wrappingMetadata*t\n" +
+	"\x11wrapping_metadata\x18\a \x01(\fR\x10wrappingMetadata\"3\n" +
+	"\x18UserSessionsRevokedEvent\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId*t\n" +
 	"\x0eUserDEKPurpose\x12 \n" +
 	"\x1cUSER_DEK_PURPOSE_UNSPECIFIED\x10\x00\x12!\n" +
 	"\x1dUSER_DEK_PURPOSE_MESSAGE_BODY\x10\x01\x12\x1d\n" +
@@ -2069,7 +2117,7 @@ func file_chatto_core_evt_v1_user_events_proto_rawDescGZIP() []byte {
 }
 
 var file_chatto_core_evt_v1_user_events_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chatto_core_evt_v1_user_events_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
+var file_chatto_core_evt_v1_user_events_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_chatto_core_evt_v1_user_events_proto_goTypes = []any{
 	(UserDEKPurpose)(0),                         // 0: chatto.core.evt.v1.UserDEKPurpose
 	(*EncryptedUserString)(nil),                 // 1: chatto.core.evt.v1.EncryptedUserString
@@ -2103,9 +2151,10 @@ var file_chatto_core_evt_v1_user_events_proto_goTypes = []any{
 	(*UserKeyShreddedEvent)(nil),                // 29: chatto.core.evt.v1.UserKeyShreddedEvent
 	(*UserKeyShreddingRequestedEvent)(nil),      // 30: chatto.core.evt.v1.UserKeyShreddingRequestedEvent
 	(*UserDEKGeneratedEvent)(nil),               // 31: chatto.core.evt.v1.UserDEKGeneratedEvent
-	(*DeprecatedAsset)(nil),                     // 32: chatto.core.evt.v1.DeprecatedAsset
-	(*ServerUserPreferences)(nil),               // 33: chatto.core.evt.v1.ServerUserPreferences
-	(*CustomUserStatus)(nil),                    // 34: chatto.core.evt.v1.CustomUserStatus
+	(*UserSessionsRevokedEvent)(nil),            // 32: chatto.core.evt.v1.UserSessionsRevokedEvent
+	(*DeprecatedAsset)(nil),                     // 33: chatto.core.evt.v1.DeprecatedAsset
+	(*ServerUserPreferences)(nil),               // 34: chatto.core.evt.v1.ServerUserPreferences
+	(*CustomUserStatus)(nil),                    // 35: chatto.core.evt.v1.CustomUserStatus
 }
 var file_chatto_core_evt_v1_user_events_proto_depIdxs = []int32{
 	1,  // 0: chatto.core.evt.v1.UserAccountCreatedEvent.encrypted_login:type_name -> chatto.core.evt.v1.EncryptedUserString
@@ -2113,10 +2162,10 @@ var file_chatto_core_evt_v1_user_events_proto_depIdxs = []int32{
 	1,  // 2: chatto.core.evt.v1.UserLoginChangedEvent.encrypted_login:type_name -> chatto.core.evt.v1.EncryptedUserString
 	1,  // 3: chatto.core.evt.v1.UserDisplayNameChangedEvent.encrypted_display_name:type_name -> chatto.core.evt.v1.EncryptedUserString
 	1,  // 4: chatto.core.evt.v1.UserBioChangedEvent.encrypted_bio:type_name -> chatto.core.evt.v1.EncryptedUserString
-	32, // 5: chatto.core.evt.v1.UserAvatarSetEvent.avatar:type_name -> chatto.core.evt.v1.DeprecatedAsset
+	33, // 5: chatto.core.evt.v1.UserAvatarSetEvent.avatar:type_name -> chatto.core.evt.v1.DeprecatedAsset
 	1,  // 6: chatto.core.evt.v1.UserVerifiedEmailAddedEvent.encrypted_email:type_name -> chatto.core.evt.v1.EncryptedUserString
-	33, // 7: chatto.core.evt.v1.UserServerPreferencesChangedEvent.preferences:type_name -> chatto.core.evt.v1.ServerUserPreferences
-	34, // 8: chatto.core.evt.v1.UserCustomStatusSetEvent.status:type_name -> chatto.core.evt.v1.CustomUserStatus
+	34, // 7: chatto.core.evt.v1.UserServerPreferencesChangedEvent.preferences:type_name -> chatto.core.evt.v1.ServerUserPreferences
+	35, // 8: chatto.core.evt.v1.UserCustomStatusSetEvent.status:type_name -> chatto.core.evt.v1.CustomUserStatus
 	0,  // 9: chatto.core.evt.v1.UserDEKGeneratedEvent.purpose:type_name -> chatto.core.evt.v1.UserDEKPurpose
 	10, // [10:10] is the sub-list for method output_type
 	10, // [10:10] is the sub-list for method input_type
@@ -2138,7 +2187,7 @@ func file_chatto_core_evt_v1_user_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_core_evt_v1_user_events_proto_rawDesc), len(file_chatto_core_evt_v1_user_events_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   31,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -274,3 +274,9 @@ message UserDEKGeneratedEvent {
   string wrapping_algorithm = 6;
   bytes wrapping_metadata = 7;
 }
+
+// Starts a new auth generation for all human credentials of this user.
+// Replicas that do not know this fact cannot enforce this revocation.
+message UserSessionsRevokedEvent {
+  string user_id = 1;
+}

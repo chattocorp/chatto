@@ -23,6 +23,10 @@
     "incomingCallAlerts": {
       "name": "Benachrichtigungen für eingehende Anrufe",
       "description": "Wähle, wie du über Direktanrufe und Raumanrufe benachrichtigt wirst."
+    },
+    "allSessionsSignOut": {
+      "name": "Auf allen Geräten abmelden",
+      "description": "Du wirst auf diesem Gerät und allen anderen Geräten und Apps von diesem Server abgemeldet."
     }
   },
   "fr": {
@@ -49,6 +53,10 @@
     "incomingCallAlerts": {
       "name": "Alertes d’appel entrant",
       "description": "Choisissez comment recevoir les alertes pour les appels directs et les appels de salon."
+    },
+    "allSessionsSignOut": {
+      "name": "Se déconnecter de tous les appareils",
+      "description": "Vous serez déconnecté de ce serveur sur cet appareil et sur tous les autres appareils et applications."
     }
   },
   "es": {
@@ -75,6 +83,10 @@
     "incomingCallAlerts": {
       "name": "Avisos de llamadas entrantes",
       "description": "Elige cómo recibir avisos de llamadas directas y de sala."
+    },
+    "allSessionsSignOut": {
+      "name": "Cerrar sesión en todos los dispositivos",
+      "description": "Se cerrará tu sesión en este servidor en este dispositivo y en todos los demás dispositivos y aplicaciones."
     }
   },
   "nl": {
@@ -101,6 +113,10 @@
     "incomingCallAlerts": {
       "name": "Meldingen voor inkomende oproepen",
       "description": "Kies hoe je meldingen ontvangt voor directe oproepen en oproepen in kamers."
+    },
+    "allSessionsSignOut": {
+      "name": "Uitloggen op alle apparaten",
+      "description": "Je wordt uitgelogd van deze server op dit apparaat en alle andere apparaten en apps."
     }
   },
   "sv": {
@@ -127,6 +143,10 @@
     "incomingCallAlerts": {
       "name": "Aviseringar för inkommande samtal",
       "description": "Välj hur du vill bli aviserad om direktsamtal och samtal i rum."
+    },
+    "allSessionsSignOut": {
+      "name": "Logga ut på alla enheter",
+      "description": "Du loggas ut från den här servern på den här enheten och alla andra enheter och appar."
     }
   },
   "pt": {
@@ -153,6 +173,10 @@
     "incomingCallAlerts": {
       "name": "Alertas de chamadas recebidas",
       "description": "Escolha como receber alertas de chamadas diretas e de chamadas em salas."
+    },
+    "allSessionsSignOut": {
+      "name": "Terminar sessão em todos os dispositivos",
+      "description": "A sessão neste servidor será terminada neste dispositivo e em todos os outros dispositivos e aplicações."
     }
   },
   "pt-BR": {
@@ -179,6 +203,10 @@
     "incomingCallAlerts": {
       "name": "Alertas de chamadas recebidas",
       "description": "Escolha como receber alertas de chamadas diretas e de chamadas em salas."
+    },
+    "allSessionsSignOut": {
+      "name": "Sair de todos os dispositivos",
+      "description": "Você sairá deste servidor neste dispositivo e em todos os outros dispositivos e aplicativos."
     }
   },
   "nb": {
@@ -205,6 +233,10 @@
     "incomingCallAlerts": {
       "name": "Varsler om innkommende anrop",
       "description": "Velg hvordan du varsles om direkteanrop og anrop i rom."
+    },
+    "allSessionsSignOut": {
+      "name": "Logg ut på alle enheter",
+      "description": "Du blir logget ut fra denne serveren på denne enheten og alle andre enheter og apper."
     }
   },
   "pl": {
@@ -231,6 +263,10 @@
     "incomingCallAlerts": {
       "name": "Powiadomienia o połączeniach przychodzących",
       "description": "Wybierz sposób powiadamiania o połączeniach bezpośrednich i połączeniach w pokojach."
+    },
+    "allSessionsSignOut": {
+      "name": "Wyloguj się ze wszystkich urządzeń",
+      "description": "Wylogujesz się z tego serwera na tym urządzeniu oraz na wszystkich innych urządzeniach i w aplikacjach."
     }
   },
   "uk": {
@@ -257,6 +293,10 @@
     "incomingCallAlerts": {
       "name": "Сповіщення про вхідні виклики",
       "description": "Виберіть, як отримувати сповіщення про особисті виклики та виклики в кімнатах."
+    },
+    "allSessionsSignOut": {
+      "name": "Вийти на всіх пристроях",
+      "description": "Ви вийдете з цього сервера на цьому пристрої та на всіх інших пристроях і в застосунках."
     }
   },
   "it": {
@@ -283,6 +323,10 @@
     "incomingCallAlerts": {
       "name": "Avvisi per le chiamate in arrivo",
       "description": "Scegli come ricevere gli avvisi per le chiamate dirette e quelle nelle stanze."
+    },
+    "allSessionsSignOut": {
+      "name": "Esci da tutti i dispositivi",
+      "description": "Uscirai da questo server su questo dispositivo e su tutti gli altri dispositivi e app."
     }
   },
   "lv": {
@@ -309,6 +353,10 @@
     "incomingCallAlerts": {
       "name": "Paziņojumi par ienākošajiem zvaniem",
       "description": "Izvēlieties, kā saņemt paziņojumus par tiešajiem zvaniem un zvaniem istabās."
+    },
+    "allSessionsSignOut": {
+      "name": "Izrakstīties visās ierīcēs",
+      "description": "Jūs tiksiet izrakstīts no šī servera šajā ierīcē un visās pārējās ierīcēs un lietotnēs."
     }
   },
   "et": {
@@ -335,6 +383,10 @@
     "incomingCallAlerts": {
       "name": "Saabuvate kõnede teavitused",
       "description": "Valige, kuidas teid otsekõnedest ja ruumide kõnedest teavitatakse."
+    },
+    "allSessionsSignOut": {
+      "name": "Logi kõigist seadmetest välja",
+      "description": "Teid logitakse sellest serverist välja selles seadmes ning kõigis teistes seadmetes ja rakendustes."
     }
   },
   "tr": {
@@ -361,6 +413,10 @@
     "incomingCallAlerts": {
       "name": "Gelen arama bildirimleri",
       "description": "Doğrudan aramalar ve oda aramaları için nasıl bildirim alacağınızı seçin."
+    },
+    "allSessionsSignOut": {
+      "name": "Tüm cihazlardan çıkış yap",
+      "description": "Bu cihazda ve diğer tüm cihaz ve uygulamalarda bu sunucudan çıkış yapacaksınız."
     }
   },
   "cs": {
@@ -387,6 +443,10 @@
     "incomingCallAlerts": {
       "name": "Upozornění na příchozí hovory",
       "description": "Vyberte způsob upozornění na přímé hovory a hovory v místnostech."
+    },
+    "allSessionsSignOut": {
+      "name": "Odhlásit se ze všech zařízení",
+      "description": "Budete odhlášeni z tohoto serveru na tomto zařízení i na všech ostatních zařízeních a v aplikacích."
     }
   },
   "ru": {
@@ -413,6 +473,10 @@
     "incomingCallAlerts": {
       "name": "Уведомления о входящих вызовах",
       "description": "Выберите способ получения уведомлений о личных вызовах и вызовах в комнатах."
+    },
+    "allSessionsSignOut": {
+      "name": "Выйти на всех устройствах",
+      "description": "Вы выйдете с этого сервера на этом устройстве и на всех других устройствах и в приложениях."
     }
   },
   "el": {
@@ -439,6 +503,10 @@
     "incomingCallAlerts": {
       "name": "Ειδοποιήσεις εισερχόμενων κλήσεων",
       "description": "Επίλεξε πώς θα ειδοποιείσαι για απευθείας κλήσεις και κλήσεις σε δωμάτια."
+    },
+    "allSessionsSignOut": {
+      "name": "Αποσύνδεση από όλες τις συσκευές",
+      "description": "Θα αποσυνδεθείτε από αυτόν τον διακομιστή σε αυτή τη συσκευή και σε όλες τις άλλες συσκευές και εφαρμογές."
     }
   },
   "ar": {
@@ -465,6 +533,10 @@
     "incomingCallAlerts": {
       "name": "تنبيهات المكالمات الواردة",
       "description": "اختر كيف تتلقى تنبيهات المكالمات المباشرة ومكالمات الغرف."
+    },
+    "allSessionsSignOut": {
+      "name": "تسجيل الخروج من جميع الأجهزة",
+      "description": "سيتم تسجيل خروجك من هذا الخادم على هذا الجهاز وجميع الأجهزة والتطبيقات الأخرى."
     }
   },
   "he": {
@@ -491,6 +563,10 @@
     "incomingCallAlerts": {
       "name": "התראות על שיחות נכנסות",
       "description": "בחר איך לקבל התראות על שיחות ישירות ועל שיחות בחדרים."
+    },
+    "allSessionsSignOut": {
+      "name": "התנתק מכל המכשירים",
+      "description": "תנותק מהשרת הזה במכשיר הזה ובכל שאר המכשירים והיישומים."
     }
   },
   "ja": {
@@ -517,6 +593,10 @@
     "incomingCallAlerts": {
       "name": "着信通知",
       "description": "ダイレクト通話とルーム通話の通知方法を選べます。"
+    },
+    "allSessionsSignOut": {
+      "name": "すべてのデバイスからログアウト",
+      "description": "このデバイスと他のすべてのデバイスおよびアプリで、このサーバーからログアウトします。"
     }
   },
   "zh": {
@@ -543,6 +623,10 @@
     "incomingCallAlerts": {
       "name": "来电通知",
       "description": "选择如何接收私聊通话和房间通话的通知。"
+    },
+    "allSessionsSignOut": {
+      "name": "退出所有设备",
+      "description": "你将在此设备以及所有其他设备和应用上退出此服务器。"
     }
   },
   "zh-Hant": {
@@ -569,6 +653,10 @@
     "incomingCallAlerts": {
       "name": "來電通知",
       "description": "選擇如何接收私聊通話和聊天室通話的通知。"
+    },
+    "allSessionsSignOut": {
+      "name": "登出所有裝置",
+      "description": "你將在此裝置以及所有其他裝置和應用程式上登出此伺服器。"
     }
   },
   "eo": {
@@ -595,6 +683,10 @@
     "incomingCallAlerts": {
       "name": "Sciigoj pri alvenantaj vokoj",
       "description": "Elektu kiel ricevi sciigojn pri rektaj vokoj kaj vokoj en ĉambroj."
+    },
+    "allSessionsSignOut": {
+      "name": "Elsaluti el ĉiuj aparatoj",
+      "description": "Vi elsalutos el ĉi tiu servilo en ĉi tiu aparato kaj ĉiuj aliaj aparatoj kaj aplikaĵoj."
     }
   },
   "zh-TW": {
@@ -621,6 +713,10 @@
     "incomingCallAlerts": {
       "name": "來電通知",
       "description": "選擇如何接收私訊通話和聊天室通話的通知。"
+    },
+    "allSessionsSignOut": {
+      "name": "登出所有裝置",
+      "description": "你將在此裝置以及所有其他裝置和應用程式上登出此伺服器。"
     }
   }
 }

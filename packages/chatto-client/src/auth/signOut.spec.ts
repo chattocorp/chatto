@@ -145,3 +145,20 @@ describe('explicit sign-out redirect', () => {
     expect(isExplicitSignOutRedirectInProgress()).toBe(false);
   });
 });
+
+it.each([false, true])('sends allSessions only when requested (origin=%s)', async (origin) => {
+  const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+  vi.stubGlobal('fetch', fetchMock);
+  await signOutServer(remoteServer, origin, { allSessions: true });
+  expect(JSON.parse(fetchMock.mock.calls.at(-1)![1].body)).toEqual({ allSessions: true });
+  fetchMock.mockClear();
+  await signOutServer(remoteServer, origin);
+  expect(fetchMock.mock.calls.at(-1)![1].body).toBe(origin ? '{}' : undefined);
+});
+
+it.each([false, true])('rejects unauthorized global sign-out (origin=%s)', async (origin) => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 401 })));
+  await expect(signOutServer(remoteServer, origin, { allSessions: true })).rejects.toEqual(
+    new ServerLogoutRejectedError(401)
+  );
+});

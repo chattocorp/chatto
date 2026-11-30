@@ -5,6 +5,7 @@
 import { batch, signal } from '../reactivity/index.js';
 import {
   getPublicServerInfo,
+  listServerFeatures,
   type PublicAuthProvider,
   type PublicServerInfo
 } from '../api/server.js';
@@ -38,6 +39,12 @@ export function serverDisplayName(
 }
 
 export class ServerInfoState {
+  #capabilityGeneration = 0;
+  readonly #allSessionsSignOut = signal(false);
+  /** True only after this server advertises global session revocation. */
+  get supportsAllSessionsSignOut(): boolean {
+    return this.#allSessionsSignOut.get();
+  }
   #label: string;
   #getPublicServerInfo: (baseUrl: string) => Promise<PublicServerInfo>;
   #initializing: Promise<void> | null = null;
@@ -274,7 +281,8 @@ export class ServerInfoState {
     label = 'unknown',
     publicServerInfoLoader = getPublicServerInfo,
     getProjectedState: () => ProjectedServerState | null = () => null,
-    private readonly originServer = false
+    private readonly originServer = false,
+    private readonly discoverFeatures = false
   ) {
     this.#label = label;
     this.#getPublicServerInfo = publicServerInfoLoader;
@@ -301,10 +309,15 @@ export class ServerInfoState {
 
   /** Refresh discovery without changing loading; retain the error on failure. */
   async refreshProfile(): Promise<void> {
+    const generation = ++this.#capabilityGeneration;
+    this.#allSessionsSignOut.set(false);
     try {
       const info = await this.#getPublicServerInfo(this.#label);
+      if (generation !== this.#capabilityGeneration) return;
       this.applyDiscovery(info);
     } catch (err) {
+      if (generation !== this.#capabilityGeneration) return;
+      this.#allSessionsSignOut.set(false);
       this.error = err;
       console.error(`[server:${this.#label}] failed to load server info`, err);
     }
@@ -312,6 +325,8 @@ export class ServerInfoState {
 
   /** Adopt discovery already fetched by a caller, including before registration. */
   applyDiscovery(info: PublicServerInfo): void {
+    const generation = ++this.#capabilityGeneration;
+    this.#allSessionsSignOut.set(false);
     batch(() => {
       this.#discoverySignal.set(info);
       this.error = null;
@@ -327,6 +342,19 @@ export class ServerInfoState {
       this.#accountCreationPolicySignal.set(info.accountCreationPolicy);
       this.#authProvidersSignal.set(info.authProviders);
     });
+    // Also read capabilities when the registry supplies an existing profile.
+    // This read must not delay discovery or sign-in. Hosts such as bots opt out.
+    if (this.discoverFeatures) {
+      void listServerFeatures(this.#label)
+        .catch(() => [])
+        .then((features) => {
+          if (generation === this.#capabilityGeneration && this.error === null) {
+            this.#allSessionsSignOut.set(
+              features.some((feature) => feature.id === 'allSessionsSignOut')
+            );
+          }
+        });
+    }
   }
 
   /** Apply the public profile carried by the realtime projection stream. */

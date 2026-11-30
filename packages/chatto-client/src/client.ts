@@ -53,6 +53,12 @@ export interface ClientOptions {
    * as a bot that answers in many threads at once, sets higher values.
    */
   keepRecent?: KeepRecent;
+  /**
+   * Read the public feature catalog with server discovery. Default: false.
+   * Enable this for hosts that offer actions gated by server capabilities.
+   * Catalog failures leave those actions unavailable and do not block sign-in.
+   */
+  discoverFeatures?: boolean;
 }
 
 /** Clients that use device storage or the origin server; a process can have one of each. */
@@ -98,7 +104,12 @@ export class ChattoClient {
     this.realtime = new EventBusManager({ liveServers: options.liveServers ?? 'all' });
     this.connections = new ServerConnectionManager(() => this.registry);
     this.registry = new ServerRegistry(
-      { connections: this.connections, realtime: this.realtime, keepRecent },
+      {
+        connections: this.connections,
+        realtime: this.realtime,
+        keepRecent,
+        discoverFeatures: options.discoverFeatures
+      },
       {
         deviceStorage: options.storage === 'device',
         originServer: options.originServer ?? false,

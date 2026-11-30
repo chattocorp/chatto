@@ -4187,3 +4187,78 @@ func TestAuthRoutes_PasswordByteLimits(t *testing.T) {
 		})
 	}
 }
+
+func TestAuthRoutes_BrowserLogoutScope(t *testing.T) {
+	for _, all := range []bool{false, true} {
+		t.Run(fmt.Sprint(all), func(t *testing.T) {
+			ts, client, c := setupTestHTTPServer(t)
+			ctx := testContext(t)
+			user, err := c.CreateUser(ctx, core.SystemActorID, "browser-scope", "Browser Scope", "password123")
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp, err := postBrowserAuthentication(client, ts.URL+"/auth/browser/login", []byte(`{"login":"browser-scope","password":"password123"}`))
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp.Body.Close()
+			if resp.StatusCode != http.StatusOK {
+				t.Fatal(resp.StatusCode)
+			}
+			other, _, err := c.CreateCookieSession(ctx, user.Id, "password_login")
+			if err != nil {
+				t.Fatal(err)
+			}
+			body := []byte(fmt.Sprintf(`{"allSessions":%t}`, all))
+			resp, err = postBrowserAuthentication(client, ts.URL+"/auth/browser/logout", body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp.Body.Close()
+			if resp.StatusCode != http.StatusOK {
+				t.Fatal(resp.StatusCode)
+			}
+			_, err = c.ValidateCookieCredential(core.WithStrictAuthGenerationCheck(ctx), other)
+			if all && !errors.Is(err, core.ErrCookieSessionNotFound) {
+				t.Fatalf("global logout: %v", err)
+			}
+			if !all && err != nil {
+				t.Fatalf("plain logout ended another session: %v", err)
+			}
+		})
+	}
+}
+
+// An absent cookie must not make global logout appear successful. Plain logout
+// can still discard local browser state, including on a repeated request.
+func TestAuthRoutes_BrowserLogoutWithoutSession(t *testing.T) {
+	for _, all := range []bool{false, true} {
+		t.Run(fmt.Sprint(all), func(t *testing.T) {
+			ts, client, c := setupTestHTTPServer(t)
+			ctx := testContext(t)
+			user, err := c.CreateUser(ctx, core.SystemActorID, "missing-session", "Missing Session", "password123")
+			if err != nil {
+				t.Fatal(err)
+			}
+			other, _, err := c.CreateCookieSession(ctx, user.Id, "password_login")
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp, err := postBrowserAuthentication(client, ts.URL+"/auth/browser/logout", []byte(fmt.Sprintf(`{"allSessions":%t}`, all)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer resp.Body.Close()
+			want := http.StatusOK
+			if all {
+				want = http.StatusUnauthorized
+			}
+			if resp.StatusCode != want {
+				t.Fatalf("status = %d, want %d", resp.StatusCode, want)
+			}
+			if _, err := c.ValidateCookieCredential(core.WithStrictAuthGenerationCheck(ctx), other); err != nil {
+				t.Fatalf("unauthenticated logout ended another session: %v", err)
+			}
+		})
+	}
+}

@@ -1297,3 +1297,29 @@ func TestMyEventsHubDrainsPendingQueueBeforeAdmission(t *testing.T) {
 		t.Fatalf("drained messages = %d, want %d", got, total)
 	}
 }
+
+func TestMyEventsHubDiscardsSessionsRevoked(t *testing.T) {
+	core := &ChattoCore{logger: testCoreLogger()}
+	hub := NewMyEventsModel(core).hub
+	event := &evtv1.Event{
+		Event: &evtv1.Event_UserSessionsRevoked{
+			UserSessionsRevoked: &evtv1.UserSessionsRevokedEvent{},
+		},
+	}
+	data, err := proto.Marshal(event)
+	if err != nil {
+		t.Fatalf("marshal private user event: %v", err)
+	}
+	msg := &nats.Msg{
+		Subject: evtstream.LiveSubjectRoot + evtstream.AggregateUser + ".user-1." + evtstream.EventUserSessionsRevoked,
+		Header:  nats.Header{nats.JSSequence: []string{"42"}},
+		Data:    data,
+	}
+
+	if discontinuity := hub.handleLiveEVT(context.Background(), msg); discontinuity {
+		t.Fatal("known private user event caused a delivery discontinuity")
+	}
+	if got := hub.decoded.Load(); got != 1 {
+		t.Fatalf("decoded events = %d, want one validated private event", got)
+	}
+}
