@@ -927,6 +927,21 @@ func TestUserServiceAvatarAndMyAccountServiceDeletion(t *testing.T) {
 	if user := uploadAvatarResp.Msg.GetUser(); user.GetId() != env.viewer.Id || user.GetAvatarUrl() == "" {
 		t.Fatalf("UploadAvatar user = %+v, want viewer with avatar URL", user)
 	}
+	// Responses send resized avatars, never the stored image.
+	if got := uploadAvatarResp.Msg.GetUser().GetAvatarUrl(); !strings.Contains(got, "/t/") {
+		t.Fatalf("UploadAvatar avatar URL = %q, want a transform URL", got)
+	}
+	batchResp, err := env.users.BatchGetUsers(ctx, connect.NewRequest(&apiv1.BatchGetUsersRequest{UserIds: []string{env.viewer.Id}}))
+	if err != nil {
+		t.Fatalf("BatchGetUsers: %v", err)
+	}
+	if len(batchResp.Msg.GetUsers()) != 1 {
+		t.Fatalf("BatchGetUsers returned %d users, want 1", len(batchResp.Msg.GetUsers()))
+	}
+	directoryUser := batchResp.Msg.GetUsers()[0].GetUser()
+	if small, large := directoryUser.GetAvatarUrl(), directoryUser.GetAvatarUrlLarge(); !strings.Contains(large, "/t/") || large == small {
+		t.Fatalf("BatchGetUsers avatar URLs = %q / %q, want a distinct large transform URL", small, large)
+	}
 
 	deleteAvatarResp, err := env.users.DeleteAvatar(ctx, connect.NewRequest(&apiv1.DeleteAvatarRequest{UserId: env.viewer.Id}))
 	if err != nil {

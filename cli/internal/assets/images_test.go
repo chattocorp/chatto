@@ -161,8 +161,8 @@ func TestProcessAvatarImage_ValidPNG(t *testing.T) {
 }
 
 func TestProcessAvatarImage_ResizesLargeImage(t *testing.T) {
-	// Create an image larger than MaxAvatarDim
-	input := createTestImageReader(512, 512)
+	// Create an image larger than MaxAvatarStoreDim
+	input := createTestImageReader(1024, 1024)
 
 	result, err := ProcessAvatarImage(input)
 	if err != nil {
@@ -179,14 +179,14 @@ func TestProcessAvatarImage_ResizesLargeImage(t *testing.T) {
 	}
 
 	bounds := decoded.Bounds()
-	if bounds.Dx() > MaxAvatarDim || bounds.Dy() > MaxAvatarDim {
-		t.Errorf("Image not resized: got %dx%d, max should be %d",
-			bounds.Dx(), bounds.Dy(), MaxAvatarDim)
+	if bounds.Dx() != MaxAvatarStoreDim || bounds.Dy() != MaxAvatarStoreDim {
+		t.Errorf("Image not resized: got %dx%d, want %d",
+			bounds.Dx(), bounds.Dy(), MaxAvatarStoreDim)
 	}
 }
 
 func TestProcessAvatarImage_PreservesSmallImage(t *testing.T) {
-	// Create an image smaller than MaxAvatarDim
+	// Create an image smaller than MaxAvatarStoreDim
 	input := createTestImageReader(64, 64)
 
 	result, err := ProcessAvatarImage(input)
@@ -209,7 +209,7 @@ func TestProcessAvatarImage_PreservesSmallImage(t *testing.T) {
 
 func TestProcessAvatarImage_PreservesAspectRatio(t *testing.T) {
 	// Create a wide image (2:1 aspect ratio)
-	input := createTestImageReader(800, 400)
+	input := createTestImageReader(1600, 800)
 
 	result, err := ProcessAvatarImage(input)
 	if err != nil {
@@ -226,10 +226,10 @@ func TestProcessAvatarImage_PreservesAspectRatio(t *testing.T) {
 	width := bounds.Dx()
 	height := bounds.Dy()
 
-	// Should be resized to fit within 256x256 while maintaining 2:1 ratio
-	// Expected: 256x128
-	if width != 256 || height != 128 {
-		t.Errorf("Aspect ratio not preserved: got %dx%d, expected 256x128",
+	// Should be resized to fit within 512x512 while maintaining 2:1 ratio
+	// Expected: 512x256
+	if width != 512 || height != 256 {
+		t.Errorf("Aspect ratio not preserved: got %dx%d, expected 512x256",
 			width, height)
 	}
 }

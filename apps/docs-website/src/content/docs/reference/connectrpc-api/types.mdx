@@ -150,13 +150,14 @@ Public user fields.
 | `login` | `string` | Login name. |
 | `display_name` | `string` | Display name, when set. |
 | `deleted` | `bool` | True when the user account has been deleted. |
-| `avatar_url` | `optional string` | Avatar image URL, when available. |
+| `avatar_url` | `optional string` | Avatar image URL for list and message sizes, when available. |
 | `presence_status` | [`PresenceStatus`](#chatto-api-v1-PresenceStatus) | Current live presence status. |
 | `custom_status` | [`CustomUserStatus`](#chatto-api-v1-CustomUserStatus) | Custom profile status, when set. |
 | `bio` | `optional string` | Short Markdown biography shown on the user's profile, when set. |
 | `timezone` | `optional string` | IANA time zone the user chose to share on their profile (for example "Europe/Berlin"). Absent means the user has not enabled time-zone sharing or has no stored time zone. |
 | `bot` | [`BotInfo`](#chatto-api-v1-BotInfo) | Present for a bot identity; absent for humans and deleted-account references. |
 | `deactivated` | `bool` | True while the account cannot use this server. Data is retained and access can be restored. |
+| `avatar_url_large` | `optional string` | Larger avatar image URL for profile views, up to 384 px square. Set with avatar_url; older servers omit it, so fall back to avatar_url. |
 
 <a id="chatto-api-v1-VerifiedIdentity"></a>
 

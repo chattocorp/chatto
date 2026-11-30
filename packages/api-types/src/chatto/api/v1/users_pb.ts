@@ -144,7 +144,7 @@ export class User extends Message<User> {
   deleted = false;
 
   /**
-   * Avatar image URL, when available.
+   * Avatar image URL for list and message sizes, when available.
    *
    * @generated from field: optional string avatar_url = 5;
    */
@@ -194,6 +194,14 @@ export class User extends Message<User> {
    */
   deactivated = false;
 
+  /**
+   * Larger avatar image URL for profile views, up to 384 px square. Set
+   * with avatar_url; older servers omit it, so fall back to avatar_url.
+   *
+   * @generated from field: optional string avatar_url_large = 13;
+   */
+  avatarUrlLarge?: string;
+
   constructor(data?: PartialMessage<User>) {
     super();
     proto3.util.initPartial(data, this);
@@ -213,6 +221,7 @@ export class User extends Message<User> {
     { no: 10, name: "timezone", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
     { no: 11, name: "bot", kind: "message", T: BotInfo },
     { no: 12, name: "deactivated", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 13, name: "avatar_url_large", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): User {

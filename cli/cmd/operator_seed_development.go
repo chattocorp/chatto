@@ -127,7 +127,7 @@ func downloadSeedAvatars(ctx context.Context, client *http.Client, seed int64, u
 			response.Body.Close()
 			return nil, fmt.Errorf("Pravatar image %d returned HTTP %d", i+1, response.StatusCode)
 		}
-		processed, processErr := assets.ProcessAvatarImageWithConfig(response.Body, assets.Config{MaxUploadSize: 1 << 20})
+		processed, processErr := assets.ProcessAvatarImageToDim(response.Body, assets.Config{MaxUploadSize: 1 << 20}, assets.MaxAvatarDim)
 		closeErr := response.Body.Close()
 		if err := errors.Join(processErr, closeErr); err != nil {
 			return nil, fmt.Errorf("decode Pravatar image %d: %w", i+1, err)
@@ -173,7 +173,8 @@ func readSeedAvatarImages(directory string) ([][]byte, error) {
 		if err != nil {
 			return nil, fmt.Errorf("open seed avatar: %w", err)
 		}
-		processed, readErr := assets.ProcessAvatarImage(file)
+		// Seed avatars use the smaller size so that the pool fits the request limit.
+		processed, readErr := assets.ProcessAvatarImageToDim(file, assets.DefaultConfig(), assets.MaxAvatarDim)
 		closeErr := file.Close()
 		if err := errors.Join(readErr, closeErr); err != nil {
 			return nil, fmt.Errorf("read seed avatar: %w", err)

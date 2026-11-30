@@ -234,6 +234,14 @@ describe('createUserAPI', () => {
     });
   });
 
+  it('maps the large avatar URL when the server sends one', () => {
+    expect(
+      mapUserSummary(
+        new APIUser({ id: 'U3', login: 'cy', avatarUrl: 'small.jpg', avatarUrlLarge: 'large.jpg' })
+      )
+    ).toMatchObject({ avatarUrl: 'small.jpg', avatarUrlLarge: 'large.jpg' });
+  });
+
   it('updates profiles without a server store and rejects answers without a user', async () => {
     const api = createUserAPI(fakeServer((router) => router.service(UserService, mocks)));
     mocks.deleteAvatar.mockReturnValue({ user: { id: 'u1', login: 'ada' } });

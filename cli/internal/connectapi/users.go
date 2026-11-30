@@ -58,13 +58,38 @@ func userSummaryWithPresence(ctx context.Context, api *API, user *readmodel.User
 	}
 	if avatarURL != "" {
 		summary.AvatarUrl = new(api.absolutizeServerURL(ctx, avatarURL))
+		// Profile views show the avatar larger than lists do.
+		largeURL, err := userAvatarURL(ctx, api, user.GetId(), squareAvatar(largeAvatarSize))
+		if err != nil {
+			return nil, err
+		}
+		summary.AvatarUrlLarge = new(api.absolutizeServerURL(ctx, largeURL))
 	}
 	return summary, nil
 }
 
+// Avatar sizes in pixels. Stored avatars can be up to 512 px, so responses
+// send signed transform URLs instead of the stored image.
+const (
+	// listAvatarSize is the avatar size for lists, timelines, calls, and
+	// realtime payloads.
+	listAvatarSize = 96
+	// defaultAvatarSize is used when a response does not choose a size.
+	defaultAvatarSize = 192
+	// largeAvatarSize is the size of User.avatar_url_large for profile views.
+	largeAvatarSize = 384
+)
+
+// squareAvatar returns transform options for a square, cropped avatar.
+func squareAvatar(size int32) *apiv1.ImageTransformOptions {
+	return &apiv1.ImageTransformOptions{Width: size, Height: size, Fit: apiv1.ImageFitMode_IMAGE_FIT_MODE_COVER}
+}
+
+// userAvatarURL returns the user's avatar URL at the given transform, or at
+// defaultAvatarSize when avatar is nil. It returns "" without an avatar.
 func userAvatarURL(ctx context.Context, api *API, userID string, avatar *apiv1.ImageTransformOptions) (string, error) {
 	if avatar == nil {
-		return api.core.GetUserAvatarURL(ctx, userID, nil, nil, "")
+		avatar = squareAvatar(defaultAvatarSize)
 	}
 
 	width, height := int(avatar.GetWidth()), int(avatar.GetHeight())

@@ -93,7 +93,7 @@
         "drop_title": "Rilascia l'immagine",
         "drop_subtitle": "Carica come avatar",
         "alt": "Il tuo avatar",
-        "description": "Carica un avatar. Le immagini verranno ridimensionate a 256x256 pixel.",
+        "description": "Carica un avatar. Le immagini verranno ridimensionate a 512x512 pixel.",
         "uploading": "Caricamento...",
         "upload": "Carica l'avatar",
         "change": "Cambia avatar",

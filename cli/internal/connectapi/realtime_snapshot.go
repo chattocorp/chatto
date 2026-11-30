@@ -273,9 +273,11 @@ func (a *API) realtimeSnapshotUser(ctx context.Context, content *core.HydratedUs
 		if assetKey == "" {
 			return nil, fmt.Errorf("unknown avatar asset type")
 		}
-		avatarURL := a.core.GetTransformedServerAssetURL(assetKey, 96, 96, "cover")
+		avatarURL := a.core.GetTransformedServerAssetURL(assetKey, listAvatarSize, listAvatarSize, "cover")
 		avatarURL = a.absolutizeServerURL(ctx, avatarURL)
 		summary.AvatarUrl = &avatarURL
+		largeURL := a.absolutizeServerURL(ctx, a.core.GetTransformedServerAssetURL(assetKey, largeAvatarSize, largeAvatarSize, "cover"))
+		summary.AvatarUrlLarge = &largeURL
 	}
 	return summary, nil
 }

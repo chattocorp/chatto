@@ -93,7 +93,7 @@
         "drop_title": "Resmi bırak",
         "drop_subtitle": "Avatarınız olarak yükleyin",
         "alt": "Avatarınız",
-        "description": "Bir avatar yükleyin. Resimler 256x256 piksele yeniden boyutlandırılacaktır.",
+        "description": "Bir avatar yükleyin. Resimler 512x512 piksele yeniden boyutlandırılacaktır.",
         "uploading": "Yükleniyor...",
         "upload": "Avatarı Yükle",
         "change": "Avatarı Değiştir",

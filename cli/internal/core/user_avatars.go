@@ -171,7 +171,7 @@ func (c *ChattoCore) appendManagedAvatarEvent(ctx context.Context, actorID, targ
 	return nil, false, fmt.Errorf("avatar mutation OCC retry exhausted after %d attempts: %w", maxUserMutationRetries, events.ErrConflict)
 }
 
-// UploadUserAvatar processes an image (resizes to 256x256 max, converts to WebP),
+// UploadUserAvatar processes an image (resizes to 512x512 max, converts to WebP),
 // uploads it to the object store (NATS or S3), and returns the asset reference.
 // If the user already has an avatar, the old one is deleted after successful upload.
 func (c *ChattoCore) UploadUserAvatar(ctx context.Context, userID string, reader io.Reader) (*evtv1.AssetRecord, error) {

@@ -93,7 +93,7 @@
         "drop_title": "拖放图片",
         "drop_subtitle": "上传为头像",
         "alt": "你的头像",
-        "description": "上传头像。图片将调整为 256x256 像素。",
+        "description": "上传头像。图片将调整为 512x512 像素。",
         "uploading": "正在上传...",
         "upload": "上传头像",
         "change": "更换头像",

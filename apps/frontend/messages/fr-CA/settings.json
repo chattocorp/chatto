@@ -93,7 +93,7 @@
         "drop_title": "Déposer l'image",
         "drop_subtitle": "Télécharger en tant qu'avatar",
         "alt": "Votre avatar",
-        "description": "Télécharger un avatar. Les images seront redimensionnées à 256 x 256 pixels.",
+        "description": "Télécharger un avatar. Les images seront redimensionnées à 512 x 512 pixels.",
         "uploading": "Téléchargement...",
         "upload": "Télécharger l'avatar",
         "change": "Changer d'avatar",

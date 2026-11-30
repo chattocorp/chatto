@@ -32,7 +32,8 @@ verified identities; `actions` renders last, as a grid of equal-width actions.
     class: className
   }: {
     user: ComponentProps<typeof UserAvatar>['user'] &
-      ComponentProps<typeof AccountName>['identity'];
+      ComponentProps<typeof AccountName>['identity'] &
+      ComponentProps<typeof ProfileHeroAvatar>['user'];
     /** Live display name, with the login as fallback. */
     name: string;
     /** Live login, shown with an `@` prefix. */

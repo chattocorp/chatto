@@ -93,7 +93,7 @@
         "drop_title": "Upuść obraz",
         "drop_subtitle": "Prześlij jako swój awatar",
         "alt": "Twój awatar",
-        "description": "Prześlij awatar. Rozmiar obrazów zostanie zmniejszony do 256 x 256 pikseli.",
+        "description": "Prześlij awatar. Rozmiar obrazów zostanie zmniejszony do 512 x 512 pikseli.",
         "uploading": "Przesyłanie...",
         "upload": "Prześlij awatar",
         "change": "Zmień awatar",

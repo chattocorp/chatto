@@ -2,24 +2,29 @@
 @component
 
 The Profile View's avatar: a centred circle up to 16rem wide that shows a
-blurred, enlarged copy of the avatar, with the sharp avatar at 60% of its
-width in the middle. It uses the avatar URL that the server sends, which is
-usually a 96 px variant. Without an avatar image, the circle has a quiet fill
-around the placeholder.
+blurred, enlarged copy of the avatar, with the sharp avatar at 73% of its
+width in the middle. The sharp avatar uses the large avatar URL; the blurred
+copy uses the list-size URL, which browsers usually have cached already.
+Without an avatar image, the circle has a quiet fill around the placeholder.
 -->
 <script lang="ts">
   import type { ComponentProps } from 'svelte';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
-  import { getLiveAvatarUrl } from '$lib/state/userProfiles.svelte';
+  import { getLiveAvatarUrl, getLiveAvatarUrlLarge } from '$lib/state/userProfiles.svelte';
 
   let {
     user
   }: {
-    user: ComponentProps<typeof UserAvatar>['user'];
+    user: ComponentProps<typeof UserAvatar>['user'] & { avatarUrlLarge?: string | null };
   } = $props();
 
   const avatarUrl = $derived(
     user.deleted ? null : getLiveAvatarUrl(user.id, user.avatarUrl ?? null)
+  );
+  const largeAvatarUrl = $derived(
+    user.deleted
+      ? null
+      : getLiveAvatarUrlLarge(user.id, user.avatarUrlLarge || user.avatarUrl || null)
   );
   let failedUrl = $state<string | null>(null);
 </script>
@@ -37,7 +42,8 @@ around the placeholder.
       onerror={() => (failedUrl = avatarUrl)}
     />
   {/if}
-  <div class="relative w-3/5">
-    <UserAvatar {user} size="hero" />
+  <div class="relative w-[73%]">
+    <!-- This component resolves the live URL, so the avatar uses it as given. -->
+    <UserAvatar user={{ ...user, avatarUrl: largeAvatarUrl }} size="hero" useLiveProfile={false} />
   </div>
 </div>

@@ -93,7 +93,7 @@
         "drop_title": "Soltar imagen",
         "drop_subtitle": "Subir como tu avatar",
         "alt": "Tu avatar",
-        "description": "Sube un avatar. Las imágenes cambiarán de tamaño a 256x256 píxeles.",
+        "description": "Sube un avatar. Las imágenes cambiarán de tamaño a 512x512 píxeles.",
         "uploading": "Subiendo...",
         "upload": "Subir Avatar",
         "change": "Cambiar Avatar",

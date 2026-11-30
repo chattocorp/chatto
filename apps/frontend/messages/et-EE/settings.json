@@ -93,7 +93,7 @@
         "drop_title": "Pildi kukutamine",
         "drop_subtitle": "Laadige üles oma avatarina",
         "alt": "Sinu avatar",
-        "description": "Laadige üles avatar. Piltide suurus muudetakse 256x256 pikslile.",
+        "description": "Laadige üles avatar. Piltide suurus muudetakse 512x512 pikslile.",
         "uploading": "Üleslaadimine...",
         "upload": "Avatari üleslaadimine",
         "change": "Muuda avatari",
