@@ -138,4 +138,25 @@ describe('createRealtimeResourceAPI', () => {
     expect(update.resource.value.users).toHaveLength(101);
     expect(users.listUsers).not.toHaveBeenCalled();
   });
+  it('reads one page of the user directory as a partial user resource', async () => {
+    users.listUsers.mockReturnValue({
+      users: [{ user: { id: 'U1' } }, { user: { id: 'U2' } }],
+      page: { totalCount: 1200n, hasMore: true }
+    });
+
+    const page = await realtimeAPI().readUserDirectoryPage(500, 500);
+
+    expect(receivedRequest(users.listUsers)).toMatchObject({
+      search: '',
+      page: { limit: 500, offset: 500 }
+    });
+    expect(page.count).toBe(2);
+    expect(page.totalCount).toBe(1200);
+    expect(page.hasMore).toBe(true);
+    expect(page.update.replace).toBe(false);
+    expect(page.update.resource).toMatchObject({
+      case: 'users',
+      value: { users: [{ user: { id: 'U1' } }, { user: { id: 'U2' } }] }
+    });
+  });
 });
