@@ -229,32 +229,32 @@ func (m *RoomCommandModel) DeleteRoom(ctx context.Context, actorID string, kind 
 	var deletedSeq uint64
 	var groupRemovedSubject string
 	var groupRemovedSeq uint64
-	for attempt := range maxJoinRoomRetries {
+	_, err := retryOnConflict(ctx, "publish room deletion", nil, func(int) (struct{}, error) {
 		streamSeq, err := m.publisher.LastStreamSeq(ctx)
 		if err != nil {
-			return fmt.Errorf("read stream OCC tail before room deletion: %w", err)
+			return struct{}{}, fmt.Errorf("read stream OCC tail before room deletion: %w", err)
 		}
 		roomPosition, err := m.publisher.LastSubjectPosition(ctx, filter)
 		if err != nil {
-			return fmt.Errorf("read room deletion OCC tail: %w", err)
+			return struct{}{}, fmt.Errorf("read room deletion OCC tail: %w", err)
 		}
 		groupPosition, err := m.publisher.LastSubjectPosition(ctx, evtstream.GroupSubjectFilter())
 		if err != nil {
-			return fmt.Errorf("read room-group OCC tail before room deletion: %w", err)
+			return struct{}{}, fmt.Errorf("read room-group OCC tail before room deletion: %w", err)
 		}
 		if !roomPosition.IsZero() {
 			if err := m.rooms.waitForDirectory(ctx, roomPosition); err != nil {
-				return fmt.Errorf("wait for room before deletion: %w", err)
+				return struct{}{}, fmt.Errorf("wait for room before deletion: %w", err)
 			}
 		}
 		if !groupPosition.IsZero() {
 			if err := m.rooms.waitForGroupLayout(ctx, groupPosition); err != nil {
-				return fmt.Errorf("wait for room-group layout before room deletion: %w", err)
+				return struct{}{}, fmt.Errorf("wait for room-group layout before room deletion: %w", err)
 			}
 		}
 		room, err := m.rooms.GetRoom(ctx, kind, room_id)
 		if err != nil {
-			return err
+			return struct{}{}, err
 		}
 		event := newEvent(actorID, &evtv1.Event{
 			Event: &evtv1.Event_RoomDeleted{
@@ -287,28 +287,20 @@ func (m *RoomCommandModel) DeleteRoom(ctx context.Context, actorID string, kind 
 			entries[0].Expect = entries[0].Expect.AndStreamSeq(streamSeq)
 		}
 		seqs, err := m.publisher.AppendBatch(ctx, entries)
-		if errors.Is(err, events.ErrConflict) {
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
-			}
-			continue
-		}
 		if err != nil {
-			return fmt.Errorf("publish RoomDeletedEvent: %w", err)
+			return struct{}{}, fmt.Errorf("publish RoomDeletedEvent: %w", err)
 		}
 		if len(seqs) == 0 {
-			return errors.New("room deletion committed no event")
+			return struct{}{}, errors.New("room deletion committed no event")
 		}
 		deletedSeq = seqs[0]
 		if groupRemovedSubject != "" {
 			groupRemovedSeq = seqs[1]
 		}
-		break
-	}
-	if deletedSeq == 0 {
-		return fmt.Errorf("publish room deletion retry exhausted after %d attempts: %w", maxJoinRoomRetries, events.ErrConflict)
+		return struct{}{}, nil
+	})
+	if err != nil {
+		return err
 	}
 
 	m.logger.Info("Room deleted", "kind", kind, "room_id", room_id)
