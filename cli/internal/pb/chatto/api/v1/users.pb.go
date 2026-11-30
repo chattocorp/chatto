@@ -161,7 +161,7 @@ type User struct {
 	Bot *BotInfo `protobuf:"bytes,11,opt,name=bot,proto3" json:"bot,omitempty"`
 	// True while the account cannot use this server. Data is retained and access can be restored.
 	Deactivated bool `protobuf:"varint,12,opt,name=deactivated,proto3" json:"deactivated,omitempty"`
-	// Larger avatar image URL for profile views, up to 384 px square. Set
+	// Larger avatar image URL for profile views, up to 512 px square. Set
 	// with avatar_url; older servers omit it, so fall back to avatar_url.
 	AvatarUrlLarge *string `protobuf:"bytes,13,opt,name=avatar_url_large,json=avatarUrlLarge,proto3,oneof" json:"avatar_url_large,omitempty"`
 	unknownFields  protoimpl.UnknownFields

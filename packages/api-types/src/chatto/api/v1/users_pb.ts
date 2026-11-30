@@ -195,7 +195,7 @@ export class User extends Message<User> {
   deactivated = false;
 
   /**
-   * Larger avatar image URL for profile views, up to 384 px square. Set
+   * Larger avatar image URL for profile views, up to 512 px square. Set
    * with avatar_url; older servers omit it, so fall back to avatar_url.
    *
    * @generated from field: optional string avatar_url_large = 13;

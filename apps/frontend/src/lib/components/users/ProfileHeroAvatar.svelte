@@ -1,8 +1,8 @@
 <!--
 @component
 
-The Profile View's avatar: a centred circle up to 16rem wide that shows a
-blurred, enlarged copy of the avatar, with the sharp avatar at 73% of its
+The Profile View's avatar: a centred circle up to 20rem wide that shows a
+blurred, enlarged copy of the avatar, with the sharp, shadowed avatar at 82% of its
 width in the middle. The sharp avatar uses the large avatar URL; the blurred
 copy uses the list-size URL, which browsers usually have cached already.
 Without an avatar image, the circle has a quiet fill around the placeholder.
@@ -30,7 +30,7 @@ Without an avatar image, the circle has a quiet fill around the placeholder.
 </script>
 
 <div
-  class="relative mx-auto grid aspect-square w-full max-w-64 place-items-center overflow-hidden rounded-full bg-surface-emphasized/40"
+  class="relative mx-auto grid aspect-square w-full max-w-80 place-items-center overflow-hidden rounded-full bg-surface-emphasized/40"
   data-testid="profile-hero-avatar"
 >
   {#if avatarUrl && failedUrl !== avatarUrl}
@@ -42,7 +42,7 @@ Without an avatar image, the circle has a quiet fill around the placeholder.
       onerror={() => (failedUrl = avatarUrl)}
     />
   {/if}
-  <div class="relative w-[73%]">
+  <div class="relative w-[82%] rounded-full shadow-lg">
     <!-- This component resolves the live URL, so the avatar uses it as given. -->
     <UserAvatar user={{ ...user, avatarUrl: largeAvatarUrl }} size="hero" useLiveProfile={false} />
   </div>

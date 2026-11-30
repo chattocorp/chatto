@@ -52,7 +52,7 @@ message User {
   BotInfo bot = 11;
   // True while the account cannot use this server. Data is retained and access can be restored.
   bool deactivated = 12;
-  // Larger avatar image URL for profile views, up to 384 px square. Set
+  // Larger avatar image URL for profile views, up to 512 px square. Set
   // with avatar_url; older servers omit it, so fall back to avatar_url.
   optional string avatar_url_large = 13;
 }

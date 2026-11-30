@@ -77,7 +77,7 @@ const (
 	// defaultAvatarSize is used when a response does not choose a size.
 	defaultAvatarSize = 192
 	// largeAvatarSize is the size of User.avatar_url_large for profile views.
-	largeAvatarSize = 384
+	largeAvatarSize = 512
 )
 
 // squareAvatar returns transform options for a square, cropped avatar.
