@@ -76,7 +76,8 @@ rows; the rows appear when the shared owner receives those profiles. Deleted
 accounts retain a deleted-user row through the shared owner's tombstone. Connected
 rooms do not keep another profile copy. Typing labels prefer that owner when a
 member row also has profile fields. The quick finder
-reads that owner directly without starting profile requests. Server-scoped name
+reads that owner directly. For a typed name, it also searches the user
+directory of the server, and the results enter that owner. Server-scoped name
 and avatar views read the same current profiles. The current-user bar also reads
 custom status from this owner for its badge, menu actions, and initial editor
 value. Its viewer snapshot is only a fallback when the profile is not loaded.

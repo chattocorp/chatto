@@ -11,6 +11,7 @@ import {
   MessageSearchOrder,
   type MessageSearchResult
 } from '@chatto/client/api/messageSearch';
+import { createMemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
 import { useDebounce } from '$lib/hooks/useDebounce.svelte';
 import { startDMWith } from '$lib/dm/startDM';
 import { conversationPath } from '$lib/navigation/conversationPath';
@@ -55,6 +56,10 @@ export type QuickSwitcherItem = {
 };
 
 const SEARCH_DEBOUNCE_MS = 200;
+/** The shortest search text that starts a user search on the servers. */
+const USER_SEARCH_MIN_LENGTH = 2;
+/** The number of users that one server returns for a search. */
+const USER_SEARCH_LIMIT = 10;
 const MESSAGE_SEARCH_SERVER_TIMEOUT_MS = 3_000;
 
 class SearchChannel<T> {
@@ -111,6 +116,8 @@ export class QuickSwitcherModel {
   #catalogLoading = $state(false);
   #messageSearch = new SearchChannel<QuickSwitcherItem>();
   #messageSearchServerKey = '';
+  #userSearchDebounce = useDebounce();
+  #userSearchAbort: AbortController | null = null;
 
   constructor(private readonly onNextUnread?: () => Promise<void> | undefined) {
     onDestroy(() => this.deactivate());
@@ -190,12 +197,14 @@ export class QuickSwitcherModel {
     this.#allItems = [];
     this.#catalogLoading = false;
     this.#messageSearch.fence();
+    this.#cancelUserSearch();
   }
 
   deactivate(): void {
     this.#allItems = [];
     this.#catalogLoading = false;
     this.#messageSearch.fence();
+    this.#cancelUserSearch();
   }
 
   setQuery(raw: string): void {
@@ -203,6 +212,7 @@ export class QuickSwitcherModel {
     this.selectedIndex = 0;
 
     this.#scheduleMessageSearch(raw);
+    this.#scheduleUserSearch(raw);
   }
 
   moveSelection(delta: number): void {
@@ -329,6 +339,58 @@ export class QuickSwitcherModel {
       quickSwitcher.visible && query ? query : null,
       (search, requestId) => void this.#loadMessageResults(search, requestId)
     );
+  }
+
+  #cancelUserSearch(): void {
+    this.#userSearchDebounce.cancel();
+    this.#userSearchAbort?.abort();
+    this.#userSearchAbort = null;
+  }
+
+  /**
+   * Search the user directory of each server for the typed text. The catalog
+   * has only the users that this client already knows, so it cannot find a
+   * user that the viewer shares no room or conversation with. The results go
+   * into each server's shared user store, and `syncCatalog` then adds them to
+   * the catalog. Local results stay visible while the search is in progress.
+   */
+  #scheduleUserSearch(raw: string): void {
+    this.#cancelUserSearch();
+    const query = raw.trim();
+    if (
+      !quickSwitcher.visible ||
+      query.length < USER_SEARCH_MIN_LENGTH ||
+      query.startsWith('?') ||
+      query.startsWith('#')
+    )
+      return;
+    this.#userSearchDebounce.run(() => this.#searchUsers(query), SEARCH_DEBOUNCE_MS);
+  }
+
+  #searchUsers(query: string): void {
+    const abort = new AbortController();
+    this.#userSearchAbort = abort;
+    for (const instance of serverRegistry.servers) {
+      const store = serverRegistry.tryGetStore(instance.id);
+      // Only a server where the viewer can start a DM shows user results.
+      if (
+        !store?.isAuthenticated ||
+        !store.realtimeSync.hasUsableProjection ||
+        !store.permissions.canStartDMs
+      )
+        continue;
+      void (async () => {
+        try {
+          await serverConnectionManager
+            .getClient(instance.id)
+            .getAPI(createMemberDirectoryAPI)
+            .listUsers(query, USER_SEARCH_LIMIT, 0, { signal: abort.signal });
+        } catch {
+          // The search only adds users. After a failure or a newer search,
+          // the known users stay available.
+        }
+      })();
+    }
   }
 
   #loadCatalog(): void {

@@ -335,7 +335,7 @@ beforeEach(() => {
   mocks.startDM.mockClear();
   mocks.listRooms.mockClear();
   mocks.listRoomMembers.mockClear();
-  mocks.listUsers.mockClear();
+  mocks.listUsers.mockReset().mockResolvedValue({ members: [], totalCount: 0, hasMore: false });
   mocks.searchMessages.mockReset();
   mocks.store.messageSearch.availability.ensureStatus.mockReset();
   mocks.store.messageSearch.availability.available = true;
@@ -632,6 +632,89 @@ describe('QuickSwitcher', () => {
     expect(mocks.listUsers).not.toHaveBeenCalled();
     resultButtons(container)[0].click();
     await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalledWith('/chat/-/user/known'));
+  });
+
+  it('searches the server for a user that this client does not know yet', async () => {
+    // The server result enters the shared user store, as a real directory read does.
+    mocks.listUsers.mockImplementation(async (search: string) => {
+      getUserStore('origin', 'test-session').set(
+        'newcomer',
+        new DirectoryMember({
+          user: { id: 'newcomer', login: 'juniper_new', displayName: 'Juniper Newcomer' }
+        })
+      );
+      return { members: [], totalCount: 1, hasMore: false, search };
+    });
+    const { container } = await renderOpenSwitcher();
+    setSearch(container, 'juniper');
+    expect(resultButtons(container)).toHaveLength(0);
+
+    await vi.waitFor(() => expect(resultButtons(container)).toHaveLength(1));
+
+    expect(container.textContent).toContain('Juniper Newcomer');
+    expect(mocks.listUsers).toHaveBeenCalledExactlyOnceWith(
+      'juniper',
+      10,
+      0,
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
+    resultButtons(container)[0].click();
+    await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalledWith('/chat/-/user/newcomer'));
+  });
+
+  it('searches the server only for the last text of a typing burst', async () => {
+    const { container } = await renderOpenSwitcher();
+    setSearch(container, 'ju');
+    setSearch(container, 'jun');
+    setSearch(container, 'juni');
+
+    await vi.waitFor(() => expect(mocks.listUsers).toHaveBeenCalled());
+
+    expect(mocks.listUsers).toHaveBeenCalledExactlyOnceWith('juni', 10, 0, expect.anything());
+  });
+
+  it('does not search the server for one character, a channel filter, or a message search', async () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = await renderOpenSwitcher();
+      for (const text of ['j', '#general', '?hello']) {
+        setSearch(container, text);
+        await vi.advanceTimersByTimeAsync(1_000);
+      }
+      expect(mocks.listUsers).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not search the server where the viewer cannot start a DM', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.store.permissions.canStartDMs = false;
+      const { container } = await renderOpenSwitcher();
+      setSearch(container, 'juniper');
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(mocks.listUsers).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the known users when the server search fails', async () => {
+    mocks.listUsers.mockRejectedValue(new Error('offline'));
+    mocks.store.projection.users.set(
+      'known',
+      new DirectoryMember({
+        user: { id: 'known', login: 'cedar_handle', displayName: 'Cedar Person' }
+      })
+    );
+    const { container } = await renderOpenSwitcher();
+    setSearch(container, 'cedar');
+
+    await vi.waitFor(() => expect(mocks.listUsers).toHaveBeenCalled());
+
+    expect(resultButtons(container)).toHaveLength(1);
+    expect(mocks.toastError).not.toHaveBeenCalled();
   });
 
   it('finds a bot loaded only by the room directory and opens its DM', async () => {

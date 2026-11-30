@@ -20,8 +20,14 @@ fuzzy matching and remembers recent destinations on the device.
   navigation state. The empty catalogue contains every registered server,
   joined channel room, visible DM, and Notifications.
 - Ordinary queries search the loaded navigation catalogue and users already
-  known to each authenticated server's live client state. They do not request
-  server member directories.
+  known to each authenticated server's live client state.
+- An ordinary query of two or more characters also searches the user directory
+  of each server where the viewer can start DMs. The search starts 200 ms after
+  the last keystroke and requests at most 10 users from each server. Its
+  results join the known users, so a user that the viewer shares no room with
+  can be found. Local results stay visible during the search. A failed search
+  shows no error and keeps the local results. `#` and `?` queries do not start
+  this search.
 - Known users appear in a separate section after matching destinations, only
   while typing and where the viewer can start DMs. Selecting a user opens the
   DM-start destination. A visible one-to-one or self-DM replaces the duplicate
@@ -71,8 +77,24 @@ and can change after a reload. Profile updates, deletion, loss of DM-start
 permission, and session resets update these results through the existing state
 lifecycle. Rooms, DMs, and timelines share known user profiles within the current
 connection. Profile updates and removal markers also update the palette.
-Profiles from other connection sessions are excluded; searching does not fetch
-missing users. See ADR-101.
+Profiles from other connection sessions are excluded. See ADR-101.
+
+### 1a. Search the user directory for a typed name
+
+**Decision:** While the user types an ordinary query, the palette asks each
+eligible server for the users that match it (`UserService.ListUsers` with the
+search text and a limit of 10). The results go into the shared user store of
+that server, and the palette shows them as known users.
+**Why:** Without this search, a user could find only people from shared rooms,
+DMs, and loaded message history. A member reported that newly added users
+could not be found and could be messaged only from a shared channel. The
+palette is the only place to start a DM with a person by name.
+**Tradeoff:** Decision 1 avoided directory requests because a name search
+makes the server read every profile. The search is bounded instead: it needs
+two characters, waits 200 ms, and has one request per server for each pause in
+typing. On a server with 10,000 users, one search took approximately 200 ms in
+a measurement on a development server. The typed text goes to each server
+where the viewer can start DMs, as it does for message search.
 
 ### 2. Fuzzy match with prefix-bias and recent-boost
 
