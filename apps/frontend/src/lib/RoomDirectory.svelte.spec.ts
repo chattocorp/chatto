@@ -1,7 +1,7 @@
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import '../app.css';
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page } from 'vitest/browser';
 import { flushSync } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import Harness from './RoomDirectoryTestHarness.svelte';
@@ -99,8 +99,9 @@ describe('RoomDirectory', () => {
     });
     flushSync();
 
-    expect(container.textContent).toContain('Universal');
-    expect(container.textContent?.match(/Universal/g)?.length).toBe(1);
+    // Only the globe icon marks the room; no text label takes the name's width.
+    expect(container.textContent).not.toContain('Universal');
+    expect(container.querySelector('[role="img"][aria-label="Universal"]')).not.toBeNull();
     // Scope to the room list: the membership filter also has a "Joined" option.
     expect(container.querySelector('ul')?.textContent).not.toContain('Joined');
     expect(container.textContent).not.toContain('Leave');
@@ -180,24 +181,16 @@ describe('RoomDirectory', () => {
     expect(container.textContent).toContain('Restricted');
   });
 
-  it('explains Universal and Restricted labels in touch-readable help', async () => {
+  it('explains the Restricted label in touch-readable help', async () => {
     render(Harness, {
       props: {
-        initialRooms: [
-          room('general', { isUniversal: true }),
-          room('locked', { viewerCanJoinRoom: false })
-        ],
-        joinedRooms: [joined('general')],
+        initialRooms: [room('locked', { viewerCanJoinRoom: false })],
+        joinedRooms: [],
         roomGroups: null
       }
     });
 
-    const help = page.getByRole('button', { name: 'More information' });
-    await help.first().click();
-    await expect.element(page.getByText('Universal rooms are joined automatically')).toBeVisible();
-    // The pinned popover covers the next row until it closes.
-    await userEvent.keyboard('{Escape}');
-    await help.nth(1).click();
+    await page.getByRole('button', { name: 'More information' }).click();
     await expect
       .element(page.getByText("You don't have permission to join this room"))
       .toBeVisible();
