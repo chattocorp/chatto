@@ -42,16 +42,20 @@ manifest.publishConfig = { access: 'public', registry: 'https://registry.npmjs.o
 manifest.files = ['chatto-client', 'api-types', 'README.md', 'LICENSE', 'NOTICE'];
 manifest.sideEffects = ['./chatto-client/src/svelte/index.js'];
 manifest.types = './chatto-client/src/index.d.ts';
+// The exports of the source manifest are the public modules. The release does
+// not contain the test helpers, so their exports stay in the workspace.
 manifest.exports = Object.fromEntries(
-  Object.entries(manifest.exports).map(([key, target]) => [
-    key,
-    target.endsWith('.ts')
-      ? {
-          types: target.replace('./src/', './chatto-client/src/').replace(/\.ts$/, '.d.ts'),
-          import: target.replace('./src/', './chatto-client/src/').replace(/\.ts$/, '.js')
-        }
-      : target
-  ])
+  Object.entries(manifest.exports)
+    .filter(([key]) => !key.startsWith('./testing/'))
+    .map(([key, target]) => [
+      key,
+      target.endsWith('.ts')
+        ? {
+            types: target.replace('./src/', './chatto-client/src/').replace(/\.ts$/, '.d.ts'),
+            import: target.replace('./src/', './chatto-client/src/').replace(/\.ts$/, '.js')
+          }
+        : target
+    ])
 );
 await writeFile(resolve(dist, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
 for (const file of ['README.md', 'LICENSE', 'NOTICE'])

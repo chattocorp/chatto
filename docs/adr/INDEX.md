@@ -143,3 +143,4 @@ rollout decision whose implementation and cleanup are finished.
 | [ADR-127](ADR-127-bounded-staleness-for-credential-validation.md)        | Bounded Staleness for Runtime Credential Validation              | Accepted             | 2026-11-22 |
 | [ADR-128](ADR-128-remote-image-proxy.md)                                 | Serve Remote Images Through a Signed Server Proxy                | Accepted             | 2026-11-23 |
 | [ADR-129](ADR-129-server-texts-use-the-frontend-catalogs.md)             | Server Texts Use the Frontend Translation Catalogs               | Accepted             | 2026-11-27 |
+| [ADR-130](ADR-130-declare-the-public-modules-of-the-client.md)           | Declare the Public Modules of `@chatto/client`                   | Accepted             | 2026-11-30 |

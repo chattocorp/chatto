@@ -69,8 +69,15 @@ transport, the projection, recovery, or resource reads. The server side is in
 ## Modules And Exports
 
 - Relative imports use `.js` extensions (NodeNext).
-- Every module is importable as `@chatto/client/<path>`. The exports point to
-  TypeScript source in the workspace (ADR-116). Workspace consumers load it
+- The `exports` map in `package.json` lists the public modules
+  ([ADR-130](../../docs/adr/ADR-130-declare-the-public-modules-of-the-client.md)).
+  A consumer imports a public module as `@chatto/client/<path>`. A module
+  without a line in the map is private to the package. Add a line when code
+  outside the package needs the module. The removal of a line is a breaking
+  change for npm consumers. The release build makes the npm exports from the
+  same map, without the `./testing/` helpers.
+- The exports point to TypeScript source in the workspace (ADR-116).
+  Workspace consumers load it
   through a compiling tool; plain Node cannot load it. Consumers type-check
   the source with their own settings. `tsconfig.strict.json` applies
   ChattoBot's stricter settings, such as `noUncheckedIndexedAccess`, to the

@@ -46,7 +46,7 @@ try {
   assert.equal(manifest.dependencies['@chatto/api-types'], undefined);
   assert.equal(manifest.private, undefined);
   assert.deepEqual(manifest.sideEffects, ['./chatto-client/src/svelte/index.js']);
-  // Import every compiled module, including deep exports and the optional Svelte adapter.
+  // Import every public module, including the optional Svelte adapter.
   execFileSync(
     process.execPath,
     [
@@ -60,9 +60,15 @@ try {
     cwd: consumer,
     stdio: 'inherit'
   });
-  const modules = (
+  // The exports of the manifest are the public modules. Each one must load,
+  // and no other compiled module can be imported.
+  const publicModules = Object.keys(manifest.exports).filter((key) => key !== './package.json');
+  assert(!publicModules.some((key) => key.startsWith('./testing/')));
+  const targets = new Set(Object.values(manifest.exports).map((target) => target.import));
+  const privateModules = (
     await readdir(resolve(installed, 'chatto-client/src'), { recursive: true })
-  ).filter((file) => file.endsWith('.js'));
+  ).filter((file) => file.endsWith('.js') && !targets.has(`./chatto-client/src/${file}`));
+  assert(privateModules.length > 0);
   await writeFile(
     resolve(consumer, 'smoke.mjs'),
     `
@@ -75,8 +81,13 @@ assert.equal(typeof createApi, 'function');
 const client = createClient();
 client.close();
 assert.equal(signal(42).get(), 42);
-for (const path of ${JSON.stringify(modules)}) {
-  await import('@chatto/client/' + path.slice(0, -3));
+for (const key of ${JSON.stringify(publicModules)}) {
+  await import('@chatto/client' + key.slice(1));
+}
+for (const path of ${JSON.stringify(privateModules)}) {
+  await assert.rejects(import('@chatto/client/' + path.slice(0, -3)), {
+    code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'
+  });
 }
 `
   );

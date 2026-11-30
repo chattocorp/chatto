@@ -10,7 +10,9 @@ Chatto frontend, ChattoBot, and the Runling bot example use it.
 Install with `npm install @chatto/client`. The npm package contains ES modules
 and TypeScript declarations, including generated protocol types. Use Node.js
 22 or later for bots. Svelte is optional; install Svelte 5 when you use
-`@chatto/client/svelte`. Module paths can change before 1.0.
+`@chatto/client/svelte`. The `exports` of the package list the modules that
+you can import. Other files of the package are internal. Module paths can
+change before 1.0.
 
 ## Clients and servers
 
