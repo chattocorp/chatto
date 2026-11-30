@@ -321,6 +321,11 @@ func (c *ChattoCore) proveUserAuthCurrent(ctx context.Context) bool {
 		// the leader reads, as strictAuthGeneration does.
 		startedAt := c.authWindow.now()
 		reconnects := c.natsReconnects()
+		// A request can pass the check above, then start this function after
+		// another proof failed. Check again, so that the retry delay holds.
+		if !c.authWindow.proofDue() {
+			return nil, errAuthGenerationProofNotDue
+		}
 		err := func() error {
 			if !c.gatesOpenOrCloseAll() {
 				return errAuthGenerationGateClosed
@@ -354,4 +359,9 @@ func (c *ChattoCore) proveUserAuthCurrent(ctx context.Context) bool {
 	}
 }
 
-var errAuthGenerationGateClosed = errors.New("auth generation gate is closed")
+var (
+	errAuthGenerationGateClosed = errors.New("auth generation gate is closed")
+	// errAuthGenerationProofNotDue ends a proof that started in the retry
+	// delay of a failed proof. It does not start a new retry delay.
+	errAuthGenerationProofNotDue = errors.New("auth generation proof is not due")
+)

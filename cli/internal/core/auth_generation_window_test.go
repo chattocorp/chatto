@@ -1403,10 +1403,18 @@ func TestAuthGenerationReplicaProofRespectsRequestDeadline(t *testing.T) {
 	// needs no event that the replica has not applied.
 	requestCtx, cancel := context.WithTimeout(ctx, 150*time.Millisecond)
 	defer cancel()
+	proofsBefore := second.authWindow.replicaProofs.Load()
 	started := time.Now()
 	_, err = second.validateRuntimeCredential(requestCtx, sessionID, AuthTokenPresentationCookie, fastCredentialRead)
 	if elapsed := time.Since(started); elapsed >= replicaProofTimeout {
 		t.Fatalf("request with a 150 ms deadline waited %v, the proof timeout or longer", elapsed)
+	}
+	// The request reached the proof, and its deadline is what ended it.
+	if got := second.authWindow.replicaProofs.Load() - proofsBefore; got != 1 {
+		t.Fatalf("request started %d proofs, want 1", got)
+	}
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("request error = %v, want the deadline of the request", err)
 	}
 	// The deadline of the request ended before the strict check, so the
 	// request fails. It must not accept from an unfinished proof.

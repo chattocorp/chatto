@@ -257,7 +257,10 @@ sections 2, 3, 4, 6, and 7 apply without change:
   check is newer evidence than the proof: for example, it can fail because
   the replica is behind for that user. The table of user records has a size
   limit. When it is full and cannot store such a check, the replica ends the
-  proof for all users, also a proof that is in progress.
+  proof for all users, also a proof that is in progress. While the table
+  stays full and such checks continue, the replica keeps no proof. Each
+  request without a record then pays for the proof reads and for its strict
+  check. This is safe, but it is slower than no proof.
 - The window starts when the proof starts, not when its wait ends.
 - The proof is process-local acceleration state.
 
