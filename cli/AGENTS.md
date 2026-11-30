@@ -493,7 +493,12 @@ mise x -- go test -tags test_endpoints ./internal/http_server -run TestName -tim
   -- modernize -fix ./...`. Do not add pointer helpers such as `stringPtr`;
   use `new(value)`.
 - Do not keep production code that only tests call. The U1000 check counts
-  test usage, so it does not find this code.
+  test usage, so it does not find this code. `mise lint-cli` also runs
+  `tools/go-deadcode-check.sh`. It reports each function that the `chatto`
+  binary cannot reach in the default build and in the build with all tags. Delete the function, or move a
+  helper that only tests use into a `_test.go` file. If a test of a different
+  package uses the helper, change the test to use production code, or move
+  the helper into `internal/testutil`.
 - Use table-driven tests where practical.
 - Do not use `t.Parallel()`. Tests in each package run one at a time; let Go
   build and test different packages with its default concurrency. Tests that

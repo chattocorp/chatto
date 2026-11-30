@@ -46,7 +46,7 @@ func TestAuthorizeAtStableInputsReturnsStableDecision(t *testing.T) {
 func TestAuthorityChangesDoNotWriteLegacyFence(t *testing.T) {
 	chattoCore, _ := setupTestCore(t)
 	ctx := testContext(t)
-	before, err := chattoCore.EventPublisher.LastSubjectSeq(ctx, evtstream.AuthorizationSubjectFilter())
+	before, err := chattoCore.EventPublisher.LastSubjectSeq(ctx, evtstream.SubjectRoot+evtstream.AggregateAuthorization+".>")
 	if err != nil {
 		t.Fatalf("read legacy authorization fence before mutations: %v", err)
 	}
@@ -73,7 +73,7 @@ func TestAuthorityChangesDoNotWriteLegacyFence(t *testing.T) {
 		t.Fatalf("RemoveMember removed=%v error=%v", removed, err)
 	}
 
-	after, err := chattoCore.EventPublisher.LastSubjectSeq(ctx, evtstream.AuthorizationSubjectFilter())
+	after, err := chattoCore.EventPublisher.LastSubjectSeq(ctx, evtstream.SubjectRoot+evtstream.AggregateAuthorization+".>")
 	if err != nil {
 		t.Fatalf("read legacy authorization fence after mutations: %v", err)
 	}

@@ -66,7 +66,6 @@ type HTTPServer struct {
 	metricsExtra        []prometheus.Collector
 	realtimeCatchUps    *realtimeCatchUpAdmission
 	imageTransforms     imageTransforms
-	trustedProxies      trustedProxySet
 	oauthClientResolver *OAuthClientResolver
 	browserSessions     *scs.SessionManager
 
@@ -159,8 +158,7 @@ func NewHTTPServer(cfg HTTPServerConfig) (*HTTPServer, error) {
 		router.Use(requestLogger(logger))
 	}
 
-	trustedProxies, err := newTrustedProxySet(cfg.Config.Webserver.TrustedProxies)
-	if err != nil {
+	if err := validateTrustedProxies(cfg.Config.Webserver.TrustedProxies); err != nil {
 		return nil, err
 	}
 	s := &HTTPServer{
@@ -179,7 +177,6 @@ func NewHTTPServer(cfg HTTPServerConfig) (*HTTPServer, error) {
 		logger:           logger,
 		metrics:          newProcessMetrics(),
 		realtimeCatchUps: newRealtimeCatchUpAdmission(),
-		trustedProxies:   trustedProxies,
 	}
 	oauthClientResolver, err := newOAuthClientResolver(cfg.Config.Webserver.URL, nil)
 	if err != nil {

@@ -178,14 +178,12 @@ func (s *adminUserManagementService) ChangeUserPassword(ctx context.Context, req
 	if caller.UserID == req.Msg.GetUserId() {
 		return nil, core.ErrPermissionDenied
 	}
-	if caller.UserID != req.Msg.GetUserId() {
-		canManage, err := s.api.core.CanManageUserAccounts(ctx, caller.UserID)
-		if err != nil {
-			return nil, err
-		}
-		if !canManage {
-			return nil, core.ErrPermissionDenied
-		}
+	canManage, err := s.api.core.CanManageUserAccounts(ctx, caller.UserID)
+	if err != nil {
+		return nil, err
+	}
+	if !canManage {
+		return nil, core.ErrPermissionDenied
 	}
 	if err := s.api.requireFreshCredential(ctx, caller, ""); err != nil {
 		return nil, err

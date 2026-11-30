@@ -170,7 +170,9 @@ func TestHistoricalReactionImportConcurrentReplayAndRemoval(t *testing.T) {
 	restored := NewReactionProjection()
 	require.NoError(t, restored.Restore(snapshot))
 	// The mapped user can remove an imported reaction through the ordinary path.
-	removed, err := c.reactionModel.removeReaction(ctx, KindChannel, room.Id, root.Id, emoji, reactor.Id)
+	_, err = c.JoinRoom(ctx, reactor.Id, KindChannel, reactor.Id, room.Id)
+	require.NoError(t, err)
+	removed, err := c.reactionModel.RemoveReaction(ctx, ReactionMutationInput{ActorID: reactor.Id, RoomID: room.Id, MessageEventID: root.Id, Emoji: emoji})
 	require.NoError(t, err)
 	require.True(t, removed)
 	removal := newReactionRemovedEvent(reactor.Id, room.Id, root.Id, emoji)
@@ -221,7 +223,7 @@ func TestHistoricalReactionSuppressesMaterializedNotifications(t *testing.T) {
 	require.True(t, added)
 	require.NoError(t, c.notificationMaterializer.WaitCurrent(ctx))
 	require.Empty(t, testNotificationOccurrences(t, c, author.Id))
-	added, err = c.reactionModel.addReaction(ctx, KindChannel, room.Id, messageID, "tada", reactor.Id)
+	added, err = c.reactionModel.AddReaction(ctx, ReactionMutationInput{ActorID: reactor.Id, RoomID: room.Id, MessageEventID: messageID, Emoji: "tada"})
 	require.NoError(t, err)
 	require.True(t, added)
 	require.NoError(t, c.notificationMaterializer.WaitCurrent(ctx))
@@ -306,6 +308,6 @@ func TestHistoricalReactionImportEchoAndInteractiveLimit(t *testing.T) {
 	added, err := c.ImportHistoricalReaction(ctx, input)
 	require.NoError(t, err)
 	require.False(t, added, "echo and original must share one reaction set")
-	_, err = c.reactionModel.addReaction(ctx, KindChannel, room.Id, reply.Id, "joy", user.Id)
+	_, err = c.reactionModel.AddReaction(ctx, ReactionMutationInput{ActorID: user.Id, RoomID: room.Id, MessageEventID: reply.Id, Emoji: "joy"})
 	require.ErrorIs(t, err, ErrReactionLimitExceeded)
 }

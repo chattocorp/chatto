@@ -371,7 +371,7 @@ func TestRealtimeEVTRequiresSnapshotClassifiesServerConfig(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			subject := evtstream.ConfigAggregate().Subject(test.eventType)
+			subject := evtstream.ConfigSubjectAggregate(evtstream.ConfigSingletonID).Subject(test.eventType)
 			if got := realtimeEVTRequiresSnapshot(subject, test.eventType); got != test.want {
 				t.Fatalf("realtimeEVTRequiresSnapshot(%q, %q) = %t, want %t", subject, test.eventType, got, test.want)
 			}

@@ -90,15 +90,10 @@ func New(core *core.ChattoCore, config config.ChattoConfig, version string, opti
 	return api
 }
 
-// HandlerOptions returns the common Connect handler options used for Chatto's
-// public API. HTTP middleware that writes Connect errors should use the same
+// HandlerOptionsForWebserver returns the common Connect handler options for
+// Chatto's public API, with the webserver's response-compression policy
+// applied. HTTP middleware that writes Connect errors should use the same
 // options so errors are encoded consistently with the generated handlers.
-func HandlerOptions() []connect.HandlerOption {
-	return HandlerOptionsForWebserver(config.WebserverConfig{})
-}
-
-// HandlerOptionsForWebserver returns the common Connect handler options with
-// the webserver's response-compression policy applied.
 func HandlerOptionsForWebserver(webserver config.WebserverConfig) []connect.HandlerOption {
 	return handlerOptionsWithReadMax(MaxRequestMessageBytes, webserver)
 }

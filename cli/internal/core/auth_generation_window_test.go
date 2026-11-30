@@ -681,11 +681,11 @@ func TestAuthGenerationStrictPathsStayStrictInsideWindow(t *testing.T) {
 			return err
 		}},
 		{name: "create auth code", run: func(f fixture) error {
-			_, err := core.CreateAuthCode(f.ctx, f.userID, redirectURI, GenerateCodeChallenge(verifier), "S256")
+			_, err := core.CreateAuthCode(f.ctx, f.userID, redirectURI, testutil.GenerateCodeChallenge(verifier), "S256")
 			return err
 		}},
 		{name: "create auth code for generation", run: func(f fixture) error {
-			_, err := core.CreateAuthCodeForGeneration(f.ctx, f.userID, redirectURI, GenerateCodeChallenge(verifier), "S256", f.generation)
+			_, err := core.CreateAuthCodeForGeneration(f.ctx, f.userID, redirectURI, testutil.GenerateCodeChallenge(verifier), "S256", f.generation)
 			return err
 		}},
 		{name: "exchange auth code", run: func(f fixture) error {
@@ -705,7 +705,7 @@ func TestAuthGenerationStrictPathsStayStrictInsideWindow(t *testing.T) {
 			if f.bearer, err = core.CreateBearerSessionWithSource(ctx, user.Id, "password_login"); err != nil {
 				t.Fatalf("CreateBearerSessionWithSource: %v", err)
 			}
-			if f.code, err = core.CreateAuthCode(ctx, user.Id, redirectURI, GenerateCodeChallenge(verifier), "S256"); err != nil {
+			if f.code, err = core.CreateAuthCode(ctx, user.Id, redirectURI, testutil.GenerateCodeChallenge(verifier), "S256"); err != nil {
 				t.Fatalf("CreateAuthCode: %v", err)
 			}
 			f.generation = mustCurrentAuthGeneration(t, core, user.Id)
@@ -991,4 +991,11 @@ func TestAuthGenerationWindowStartsWithTheStrictCheck(t *testing.T) {
 	if counts := countAuthChecks(second, func() { mustValidateCookie(t, second, sessionID) }); counts.fast != 0 {
 		t.Fatalf("one window after the strict check started: checks = %+v, want a strict check", counts)
 	}
+}
+
+// size returns the number of entries.
+func (w *authGenerationWindow) size() int {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return len(w.entries)
 }

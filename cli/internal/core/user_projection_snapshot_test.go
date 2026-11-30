@@ -133,7 +133,7 @@ func TestUserProjectionSnapshotPreservesPrimaryVerifiedEmail(t *testing.T) {
 	// references the second fact and must survive snapshot restore.
 	for index, address := range []string{"first@example.com", "second@example.com"} {
 		eventID := fmt.Sprintf("E%d", index+2)
-		encryptedEmail, err := encryptUserPIIStringWithContentKey(contentKey, eventID, "U1", evtstream.EventUserVerifiedEmailAdded, "email", address)
+		encryptedEmail, err := encryptUserPIIStringWithDEK(contentKey, eventID, "U1", evtstream.EventUserVerifiedEmailAdded, "email", address)
 		require.NoError(t, err)
 		require.NoError(t, original.Apply(userEvent(eventID, createdAt.Add(time.Duration(index+1)*time.Minute), &evtv1.Event{
 			Event: &evtv1.Event_UserVerifiedEmailAdded{UserVerifiedEmailAdded: &evtv1.UserVerifiedEmailAddedEvent{
@@ -172,7 +172,7 @@ func TestUserProjectionSnapshotPreservesCanonicalOwnersForDuplicateDigests(t *te
 	require.NoError(t, original.Apply(userEvent("E2", createdAt.Add(time.Minute), accountCreated(t, contentKey, "E2", "U2", "Alice", "Alice Two")), 4))
 	for seq, userID := range []string{"U1", "U2"} {
 		eventID := fmt.Sprintf("M%d", seq+1)
-		encryptedEmail, err := encryptUserPIIStringWithContentKey(contentKey, eventID, userID, evtstream.EventUserVerifiedEmailAdded, "email", "alice@example.com")
+		encryptedEmail, err := encryptUserPIIStringWithDEK(contentKey, eventID, userID, evtstream.EventUserVerifiedEmailAdded, "email", "alice@example.com")
 		require.NoError(t, err)
 		require.NoError(t, original.Apply(&evtv1.Event{
 			Id: eventID,
@@ -209,7 +209,7 @@ func TestUserProjectionSnapshotPreservesUnclaimedDuplicateDigests(t *testing.T) 
 	require.NoError(t, original.Apply(userEvent("E2", createdAt.Add(time.Minute), accountCreated(t, contentKey, "E2", "U2", "Alice", "Alice Two")), 4))
 	for seq, userID := range []string{"U1", "U2"} {
 		eventID := fmt.Sprintf("M%d", seq+1)
-		encryptedEmail, err := encryptUserPIIStringWithContentKey(contentKey, eventID, userID, evtstream.EventUserVerifiedEmailAdded, "email", "alice@example.com")
+		encryptedEmail, err := encryptUserPIIStringWithDEK(contentKey, eventID, userID, evtstream.EventUserVerifiedEmailAdded, "email", "alice@example.com")
 		require.NoError(t, err)
 		require.NoError(t, original.Apply(&evtv1.Event{
 			Id: eventID,

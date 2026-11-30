@@ -52,8 +52,9 @@ func testEventPublisher(t *testing.T) *evtstream.Publisher {
 	return newTestEventHarness(t).publisher
 }
 
-func (h *testEventHarness) projector(proj evtstream.Projection) *events.Projector {
-	return mustProjector(evtstream.NewProjector(h.js, h.stream, proj, events.ProjectorOptions{}))
+// testProjector returns the projector of a production projection handle for proj.
+func testProjector[T any, P evtstream.ProjectionPointer[T]](h *testEventHarness, proj P) *events.Projector {
+	return testProjectionHandle(h, proj).Projector()
 }
 
 func testProjectionHandle[T any, P evtstream.ProjectionPointer[T]](

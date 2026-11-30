@@ -172,7 +172,7 @@ func TestOAuthClientAuthorizationCodeFailureDoesNotRecordClient(t *testing.T) {
 
 	publisher := c.EventPublisher
 	c.EventPublisher = nil // Fail the durable auth-code issuance audit append.
-	if code, err := c.CreateOAuthClientAuthorizationCode(ctx, request, "https://code-failure.example/callback", GenerateCodeChallenge("verifier"), "S256", mustCurrentAuthGeneration(t, c, member.Id)); err == nil || code != "" {
+	if code, err := c.CreateOAuthClientAuthorizationCode(ctx, request, "https://code-failure.example/callback", testutil.GenerateCodeChallenge("verifier"), "S256", mustCurrentAuthGeneration(t, c, member.Id)); err == nil || code != "" {
 		t.Fatalf("CreateOAuthClientAuthorizationCode = %q, %v; want failed issuance", code, err)
 	}
 	c.EventPublisher = publisher
@@ -207,7 +207,7 @@ func TestOAuthClientAuthorizationRecordFailureDiscardsCode(t *testing.T) {
 		Source:         evtv1.OAuthClientSource_OAUTH_CLIENT_SOURCE_UNSPECIFIED,
 	}
 
-	if code, err := c.CreateOAuthClientAuthorizationCode(ctx, request, "https://record-failure.example/callback", GenerateCodeChallenge("verifier"), "S256", mustCurrentAuthGeneration(t, c, member.Id)); !errors.Is(err, ErrInvalidArgument) || code != "" {
+	if code, err := c.CreateOAuthClientAuthorizationCode(ctx, request, "https://record-failure.example/callback", testutil.GenerateCodeChallenge("verifier"), "S256", mustCurrentAuthGeneration(t, c, member.Id)); !errors.Is(err, ErrInvalidArgument) || code != "" {
 		t.Fatalf("CreateOAuthClientAuthorizationCode = %q, %v; want invalid record", code, err)
 	}
 	if clients, err := c.ListOAuthClients(ctx, admin); err != nil || len(clients) != 0 {
@@ -241,7 +241,7 @@ func TestOAuthClientAuthorizationPostCommitWaitFailureKeepsCode(t *testing.T) {
 	}
 	waitErr := errors.New("forced post-commit projection wait failure")
 
-	code, err := c.createOAuthClientAuthorizationCode(ctx, request, "", nil, "https://wait-failure.example/callback", GenerateCodeChallenge("verifier"), "S256", mustCurrentAuthGeneration(t, c, member.Id), func(context.Context, events.StreamPosition) error {
+	code, err := c.createOAuthClientAuthorizationCode(ctx, request, "", nil, "https://wait-failure.example/callback", testutil.GenerateCodeChallenge("verifier"), "S256", mustCurrentAuthGeneration(t, c, member.Id), func(context.Context, events.StreamPosition) error {
 		return waitErr
 	})
 	if err != nil || code == "" {

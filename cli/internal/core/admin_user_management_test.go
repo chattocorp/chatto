@@ -278,14 +278,14 @@ func TestChattoCore_AdminRoleAssignmentAuthorization(t *testing.T) {
 			t.Fatal("missing user was assigned moderator role")
 		}
 
-		beforeRevocations, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.RBACAggregate().Subject(evtstream.EventRBACRoleRevoked))
+		beforeRevocations, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.RBACServerAggregate().Subject(evtstream.EventRBACRoleRevoked))
 		if err != nil {
 			t.Fatalf("SubjectEvents role revoked before: %v", err)
 		}
 		if err := c.AdminRevokeServerRole(ctx, admin.Id, missingUserID, RoleModerator); !errors.Is(err, ErrNotFound) {
 			t.Fatalf("AdminRevokeServerRole missing user err = %v, want ErrNotFound", err)
 		}
-		afterRevocations, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.RBACAggregate().Subject(evtstream.EventRBACRoleRevoked))
+		afterRevocations, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.RBACServerAggregate().Subject(evtstream.EventRBACRoleRevoked))
 		if err != nil {
 			t.Fatalf("SubjectEvents role revoked after: %v", err)
 		}

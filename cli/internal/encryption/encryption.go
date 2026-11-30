@@ -3,7 +3,6 @@
 package encryption
 
 import (
-	"crypto/rand"
 	"fmt"
 
 	"github.com/chattocorp/chatto/pkg/datacrypto"
@@ -38,33 +37,6 @@ type EncryptedData struct {
 type WrappedContentKey struct {
 	EncryptedContentKey []byte
 	Nonce               []byte
-}
-
-// Encrypt encrypts plaintext using ChaCha20-Poly1305 AEAD.
-// Returns the ciphertext (with auth tag) and nonce, or an error.
-func Encrypt(key, plaintext []byte) (*EncryptedData, error) {
-	if len(key) != KeySize {
-		return nil, fmt.Errorf("%w: expected %d, got %d", ErrInvalidKeySize, KeySize, len(key))
-	}
-
-	aead, err := chacha20poly1305.New(key)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create AEAD cipher: %w", err)
-	}
-
-	// Generate random nonce
-	nonce := make([]byte, NonceSize)
-	if _, err := rand.Read(nonce); err != nil {
-		return nil, fmt.Errorf("failed to generate nonce: %w", err)
-	}
-
-	// Encrypt with AEAD (authenticates ciphertext)
-	ciphertext := aead.Seal(nil, nonce, plaintext, nil)
-
-	return &EncryptedData{
-		Ciphertext: ciphertext,
-		Nonce:      nonce,
-	}, nil
 }
 
 // Decrypt decrypts ciphertext using ChaCha20-Poly1305 AEAD.
@@ -138,14 +110,6 @@ func GenerateKey() ([]byte, error) {
 		return nil, fmt.Errorf("failed to generate key: %w", err)
 	}
 	return key, nil
-}
-
-func randomBytes(size int) ([]byte, error) {
-	b := make([]byte, size)
-	if _, err := rand.Read(b); err != nil {
-		return nil, err
-	}
-	return b, nil
 }
 
 func aadForBody(aad []byte) []byte {

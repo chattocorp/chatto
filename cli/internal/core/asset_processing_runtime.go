@@ -95,8 +95,3 @@ func (r *AssetProcessingRuntime) Run(ctx context.Context) error {
 func (r *AssetProcessingRuntime) WaitForStartup(ctx context.Context) error {
 	return r.assets.Projector().WaitForStartup(ctx)
 }
-
-// AssetState returns the worker's projected lifecycle view.
-func (r *AssetProcessingRuntime) AssetState(assetID string) AssetState {
-	return r.core.GetAssetState(assetID)
-}

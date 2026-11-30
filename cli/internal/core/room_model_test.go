@@ -1,6 +1,7 @@
 package core
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"testing"
@@ -132,7 +133,7 @@ func TestNewRoomModelWiresDependencies(t *testing.T) {
 func TestRoomModelAppendDirectoryEventuallyPublishesAndWaits(t *testing.T) {
 	harness := newTestEventHarness(t)
 	directory := NewRoomDirectoryProjection()
-	directoryProjector := harness.projector(directory)
+	directoryProjector := testProjector(harness, directory)
 	startTestProjector(t, directoryProjector)
 	service := newTestRoomModel(t, directory, directoryProjector, nil, nil, nil, nil, nil, nil, nil, nil)
 	ctx := testContext(t)
@@ -158,10 +159,10 @@ func TestRoomModelAppendDirectoryEventuallyPublishesAndWaits(t *testing.T) {
 func TestRoomModelWaitForDirectoryAndTimeline(t *testing.T) {
 	harness := newTestEventHarness(t)
 	directory := NewRoomDirectoryProjection()
-	directoryProjector := harness.projector(directory)
+	directoryProjector := testProjector(harness, directory)
 	startTestProjector(t, directoryProjector)
 	timeline := NewRoomTimelineProjection()
-	timelineProjector := harness.projector(timeline)
+	timelineProjector := testProjector(harness, timeline)
 	startTestProjector(t, timelineProjector)
 	service := newTestRoomModel(t, directory, directoryProjector, nil, nil, timeline, timelineProjector, nil, nil, nil, nil)
 	ctx := testContext(t)
@@ -187,10 +188,10 @@ func TestRoomModelWaitForDirectoryAndTimeline(t *testing.T) {
 func TestRoomModelWaitForTimelineAndThreads(t *testing.T) {
 	harness := newTestEventHarness(t)
 	timeline := NewRoomTimelineProjection()
-	timelineProjector := harness.projector(timeline)
+	timelineProjector := testProjector(harness, timeline)
 	startTestProjector(t, timelineProjector)
 	threads := NewThreadProjection()
-	threadsProjector := harness.projector(threads)
+	threadsProjector := testProjector(harness, threads)
 	startTestProjector(t, threadsProjector)
 	service := newTestRoomModel(t, nil, nil, nil, nil, timeline, timelineProjector, threads, threadsProjector, nil, nil)
 	ctx := testContext(t)
@@ -220,13 +221,13 @@ func TestRoomModelWaitForTimelineAndThreads(t *testing.T) {
 func TestRoomModelWaitForLiveEVTEventSkipsThreadsForReaction(t *testing.T) {
 	harness := newTestEventHarness(t)
 	timeline := NewRoomTimelineProjection()
-	timelineProjector := harness.projector(timeline)
+	timelineProjector := testProjector(harness, timeline)
 	startTestProjector(t, timelineProjector)
 	threads := NewThreadProjection()
-	threadsProjector := harness.projector(threads)
+	threadsProjector := testProjector(harness, threads)
 	startTestProjector(t, threadsProjector)
 	reactions := NewReactionProjection()
-	reactionsProjector := harness.projector(reactions)
+	reactionsProjector := testProjector(harness, reactions)
 	startTestProjector(t, reactionsProjector)
 	service := newTestRoomModel(t, nil, nil, nil, nil, timeline, timelineProjector, threads, threadsProjector, reactions, reactionsProjector)
 	ctx := testContext(t)
@@ -253,10 +254,10 @@ func TestRoomModelWaitForLiveEVTEventSkipsThreadsForReaction(t *testing.T) {
 func TestRoomModelWaitForLiveEVTEventSkipsThreadsForCall(t *testing.T) {
 	harness := newTestEventHarness(t)
 	timeline := NewRoomTimelineProjection()
-	timelineProjector := harness.projector(timeline)
+	timelineProjector := testProjector(harness, timeline)
 	startTestProjector(t, timelineProjector)
 	threads := NewThreadProjection()
-	threadsProjector := harness.projector(threads)
+	threadsProjector := testProjector(harness, threads)
 	startTestProjector(t, threadsProjector)
 	service := newTestRoomModel(t, nil, nil, nil, nil, timeline, timelineProjector, threads, threadsProjector, nil, nil)
 	ctx := testContext(t)
@@ -280,7 +281,7 @@ func TestRoomModelWaitForLiveEVTEventSkipsThreadsForCall(t *testing.T) {
 func TestRoomModelWaitForThreads(t *testing.T) {
 	harness := newTestEventHarness(t)
 	threads := NewThreadProjection()
-	threadsProjector := harness.projector(threads)
+	threadsProjector := testProjector(harness, threads)
 	startTestProjector(t, threadsProjector)
 	service := newTestRoomModel(t, nil, nil, nil, nil, nil, nil, threads, threadsProjector, nil, nil)
 	ctx := testContext(t)
@@ -307,7 +308,7 @@ func TestRoomModelWaitForThreads(t *testing.T) {
 func TestRoomModelWaitForReactionsCurrent(t *testing.T) {
 	harness := newTestEventHarness(t)
 	reactions := NewReactionProjection()
-	reactionsProjector := harness.projector(reactions)
+	reactionsProjector := testProjector(harness, reactions)
 	startTestProjector(t, reactionsProjector)
 	service := newTestRoomModel(t, nil, nil, nil, nil, nil, nil, nil, nil, reactions, reactionsProjector)
 	ctx := testContext(t)
@@ -332,7 +333,7 @@ func TestRoomModelWaitForReactionsCurrent(t *testing.T) {
 func TestRoomModelWaitForReactions(t *testing.T) {
 	harness := newTestEventHarness(t)
 	reactions := NewReactionProjection()
-	reactionsProjector := harness.projector(reactions)
+	reactionsProjector := testProjector(harness, reactions)
 	startTestProjector(t, reactionsProjector)
 	service := newTestRoomModel(t, nil, nil, nil, nil, nil, nil, nil, nil, reactions, reactionsProjector)
 	ctx := testContext(t)
@@ -398,4 +399,11 @@ func TestRoomModelCatalogReadsWithoutCore(t *testing.T) {
 	if err != nil || len(ordered) != 1 || ordered[0].GetName() != "Group" {
 		t.Fatalf("detached group reads: groups=%v err=%v", ordered, err)
 	}
+}
+
+func (m *RoomModel) waitForTimelineAndThreads(ctx context.Context, pos events.StreamPosition) error {
+	return waitForPositionAll(ctx, pos,
+		waitForProjection("room timeline", m.timeline.Projector()),
+		waitForProjection("threads", m.threads.Projector()),
+	)
 }

@@ -900,7 +900,7 @@ func TestWaitForRoomLeaveTail_PropagatesCallProjectionReadinessFailure(t *testin
 	}
 
 	directoryProjection := NewRoomDirectoryProjection()
-	directoryProjector := harness.projector(directoryProjection)
+	directoryProjector := testProjector(harness, directoryProjection)
 	startTestProjector(t, directoryProjector)
 	model := &RoomMembershipModel{
 		rooms: newTestRoomModel(t,

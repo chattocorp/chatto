@@ -1050,7 +1050,7 @@ func TestOperatorUserServiceAssignRoleRejectsMissingUserWithoutPersistingRole(t 
 		t.Fatalf("missing user roles = %v after NotFound response, want none", roles)
 	}
 
-	beforeRevocations, _, err := env.core.EventPublisher.SubjectEvents(env.ctx, evtstream.RBACAggregate().Subject(evtstream.EventRBACRoleRevoked))
+	beforeRevocations, _, err := env.core.EventPublisher.SubjectEvents(env.ctx, evtstream.RBACServerAggregate().Subject(evtstream.EventRBACRoleRevoked))
 	if err != nil {
 		t.Fatalf("SubjectEvents role revoked before: %v", err)
 	}
@@ -1061,7 +1061,7 @@ func TestOperatorUserServiceAssignRoleRejectsMissingUserWithoutPersistingRole(t 
 	if errorCode(err) != connect.CodeNotFound {
 		t.Fatalf("RevokeRole error = %v, want not found", err)
 	}
-	afterRevocations, _, err := env.core.EventPublisher.SubjectEvents(env.ctx, evtstream.RBACAggregate().Subject(evtstream.EventRBACRoleRevoked))
+	afterRevocations, _, err := env.core.EventPublisher.SubjectEvents(env.ctx, evtstream.RBACServerAggregate().Subject(evtstream.EventRBACRoleRevoked))
 	if err != nil {
 		t.Fatalf("SubjectEvents role revoked after: %v", err)
 	}

@@ -887,7 +887,7 @@ func TestProjector_AppliesEventsInOrder(t *testing.T) {
 func TestProjectorSkipsBroadReplaySubjectsBeforeDecoding(t *testing.T) {
 	js, stream := setupTestStream(t)
 	ctx := testContext(t)
-	if _, err := js.Publish(ctx, ConfigAggregate().Subject(EventServerNameChanged), []byte("not protobuf")); err != nil {
+	if _, err := js.Publish(ctx, ConfigSubjectAggregate(ConfigSingletonID).Subject(EventServerNameChanged), []byte("not protobuf")); err != nil {
 		t.Fatalf("publish malformed unrelated event: %v", err)
 	}
 	pub := NewPublisher(js, stream, testLogger())
@@ -2302,14 +2302,6 @@ func TestSubjectHelpers(t *testing.T) {
 		}
 	})
 
-	t.Run("ConfigEventTypeFilter", func(t *testing.T) {
-		got := ConfigEventTypeFilter(EventServerNameChanged)
-		want := "evt.config.*.server_name_changed"
-		if got != want {
-			t.Errorf("ConfigEventTypeFilter: got %q, want %q", got, want)
-		}
-	})
-
 	t.Run("UserEventTypeFilter", func(t *testing.T) {
 		got := UserEventTypeFilter(EventUserKeyShredded)
 		want := "evt.user.*.user_key_shredded"
@@ -2749,9 +2741,6 @@ func TestAuthAggregate_Subject(t *testing.T) {
 	want := "evt.auth.server.registration_verification_code_issued"
 	if got != want {
 		t.Fatalf("AuthAggregate subject = %q, want %q", got, want)
-	}
-	if AuthSubjectFilter() != "evt.auth.>" {
-		t.Fatalf("AuthSubjectFilter = %q", AuthSubjectFilter())
 	}
 }
 

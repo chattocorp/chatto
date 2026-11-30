@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"connectrpc.com/connect"
+	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
@@ -21,7 +22,7 @@ func TestHandlerOptionsEstablishDEKRequestCache(t *testing.T) {
 			}
 			return connect.NewResponse(&emptypb.Empty{}), nil
 		},
-		HandlerOptions()...,
+		HandlerOptionsForWebserver(config.WebserverConfig{})...,
 	)
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)

@@ -319,7 +319,7 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 		} {
 			notif := notificationOccurrenceForTest("notification", "recipient", "actor", "room", "event", "", notificationTestSignalReaction)
 			notif.AttentionLevel = test.level
-			payload := BuildPayloadFromOccurrence(notif, "Actor", baseURL, nil)
+			payload := BuildPayloadFromOccurrenceForSubscription(notif, "Actor", baseURL, nil, nil)
 			encoded, err := json.Marshal(payload)
 			if err != nil {
 				t.Fatal(err)
@@ -342,7 +342,7 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 	t.Run("builds DM message payload without context", func(t *testing.T) {
 		notif := notificationOccurrenceForTest("notif-123", "user-1", "user-2", "dm-room-456", "event-789", "", notificationTestSignalDirectMessage)
 
-		payload := BuildPayloadFromOccurrence(notif, "Alice", baseURL, nil)
+		payload := BuildPayloadFromOccurrenceForSubscription(notif, "Alice", baseURL, nil, nil)
 
 		if payload.Title != "@Alice sent you a new DM" {
 			t.Errorf("Expected '@Alice sent you a new DM', got %s", payload.Title)
@@ -365,7 +365,7 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 		notif := notificationOccurrenceForTest("notif-123", "", "", "dm-room-456", "", "", notificationTestSignalDirectMessage)
 		ctx := &PayloadContext{MessagePreview: "Hey, how are you?"}
 
-		payload := BuildPayloadFromOccurrence(notif, "Alice", baseURL, ctx)
+		payload := BuildPayloadFromOccurrenceForSubscription(notif, "Alice", baseURL, nil, ctx)
 
 		if payload.Title != "@Alice sent you a new DM" {
 			t.Errorf("Expected '@Alice sent you a new DM', got %s", payload.Title)
@@ -378,7 +378,7 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 	t.Run("builds mention payload without context", func(t *testing.T) {
 		notif := notificationOccurrenceForTest("notif-456", "", "", "room-2", "event-3", "", notificationTestSignalDirectMention)
 
-		payload := BuildPayloadFromOccurrence(notif, "Bob", baseURL, nil)
+		payload := BuildPayloadFromOccurrenceForSubscription(notif, "Bob", baseURL, nil, nil)
 
 		if payload.Title != "@Bob mentioned you" {
 			t.Errorf("Expected '@Bob mentioned you', got %s", payload.Title)
@@ -395,7 +395,7 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 		notif := notificationOccurrenceForTest("notif-456", "", "", "room-2", "event-3", "", notificationTestSignalDirectMention)
 		ctx := &PayloadContext{MessagePreview: "Hey @Bob check this out", RoomName: "general"}
 
-		payload := BuildPayloadFromOccurrence(notif, "Alice", baseURL, ctx)
+		payload := BuildPayloadFromOccurrenceForSubscription(notif, "Alice", baseURL, nil, ctx)
 
 		if payload.Title != "@Alice mentioned you in #general" {
 			t.Errorf("Expected '@Alice mentioned you in #general', got %s", payload.Title)
@@ -408,7 +408,7 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 	t.Run("builds mention payload without event ID", func(t *testing.T) {
 		notif := notificationOccurrenceForTest("notif-789", "", "", "room-2", "", "", notificationTestSignalDirectMention)
 
-		payload := BuildPayloadFromOccurrence(notif, "Charlie", baseURL, nil)
+		payload := BuildPayloadFromOccurrenceForSubscription(notif, "Charlie", baseURL, nil, nil)
 
 		if payload.URL != "https://chatto.example.com/chat/-/room-2" {
 			t.Errorf("Expected URL without event param, got %s", payload.URL)
@@ -418,7 +418,7 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 	t.Run("builds thread mention payload", func(t *testing.T) {
 		notif := notificationOccurrenceForTest("notif-thread-mention", "", "", "room-2", "mention-event", "thread-root", notificationTestSignalDirectMention)
 
-		payload := BuildPayloadFromOccurrence(notif, "Bob", baseURL, nil)
+		payload := BuildPayloadFromOccurrenceForSubscription(notif, "Bob", baseURL, nil, nil)
 
 		expectedURL := "https://chatto.example.com/chat/-/room-2/thread-root?highlight=mention-event"
 		if payload.URL != expectedURL {
@@ -429,7 +429,7 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 	t.Run("builds room-level reply payload without context", func(t *testing.T) {
 		notif := notificationOccurrenceForTest("notif-abc", "", "", "room-y", "reply-event", "", notificationTestSignalReply)
 
-		payload := BuildPayloadFromOccurrence(notif, "Diana", baseURL, nil)
+		payload := BuildPayloadFromOccurrenceForSubscription(notif, "Diana", baseURL, nil, nil)
 
 		if payload.Title != "@Diana replied to you" {
 			t.Errorf("Expected '@Diana replied to you', got %s", payload.Title)
@@ -449,7 +449,7 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 	t.Run("builds thread reply payload without context", func(t *testing.T) {
 		notif := notificationOccurrenceForTest("notif-abc", "", "", "room-y", "reply-event", "thread-root", notificationTestSignalReply)
 
-		payload := BuildPayloadFromOccurrence(notif, "Diana", baseURL, nil)
+		payload := BuildPayloadFromOccurrenceForSubscription(notif, "Diana", baseURL, nil, nil)
 
 		if payload.Title != "@Diana replied to you" {
 			t.Errorf("Expected '@Diana replied to you', got %s", payload.Title)
@@ -465,7 +465,7 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 		notif := notificationOccurrenceForTest("notif-abc", "", "", "room-y", "reply-event", "", notificationTestSignalReply)
 		ctx := &PayloadContext{MessagePreview: "Thanks for the update!"}
 
-		payload := BuildPayloadFromOccurrence(notif, "Diana", baseURL, ctx)
+		payload := BuildPayloadFromOccurrenceForSubscription(notif, "Diana", baseURL, nil, ctx)
 
 		if payload.Title != "@Diana replied to you" {
 			t.Errorf("Expected '@Diana replied to you', got %s", payload.Title)
@@ -479,7 +479,7 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 		notif := notificationOccurrenceForTest("notif-abc", "", "", "room-y", "reply-event", "", notificationTestSignalReply)
 		ctx := &PayloadContext{MessagePreview: "Thanks for the update!", RoomName: "general"}
 
-		payload := BuildPayloadFromOccurrence(notif, "Diana", baseURL, ctx)
+		payload := BuildPayloadFromOccurrenceForSubscription(notif, "Diana", baseURL, nil, ctx)
 
 		if payload.Title != "@Diana replied to you in #general" {
 			t.Errorf("Expected '@Diana replied to you in #general', got %s", payload.Title)
@@ -494,7 +494,7 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 		notif.GetSignal().GetReactionReceived().Emoji = "thumbsup"
 		ctx := &PayloadContext{MessagePreview: "The message that was reacted to", RoomName: "general"}
 
-		payload := BuildPayloadFromOccurrence(notif, "Diana", baseURL, ctx)
+		payload := BuildPayloadFromOccurrenceForSubscription(notif, "Diana", baseURL, nil, ctx)
 
 		if payload.Title != "@Diana reacted to your message in #general" {
 			t.Errorf("unexpected reaction title: %s", payload.Title)
@@ -514,7 +514,7 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 		notif := notificationOccurrenceForTest("notif-room-message", "", "", "room-news", "room-event", "", notificationTestSignalRoomMessage)
 		ctx := &PayloadContext{MessagePreview: "A watched room has a new message", RoomName: "news"}
 
-		payload := BuildPayloadFromOccurrence(notif, "Eve", baseURL, ctx)
+		payload := BuildPayloadFromOccurrenceForSubscription(notif, "Eve", baseURL, nil, ctx)
 
 		if payload.Title != "@Eve posted in #news" {
 			t.Errorf("Expected '@Eve posted in #news', got %s", payload.Title)
@@ -534,7 +534,7 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 	t.Run("escapes notification URL path segments and highlight query", func(t *testing.T) {
 		notif := notificationOccurrenceForTest("notif-escaped", "", "", "room with spaces", "event+plus", "", notificationTestSignalDirectMention)
 
-		payload := BuildPayloadFromOccurrence(notif, "Bob", baseURL, nil)
+		payload := BuildPayloadFromOccurrenceForSubscription(notif, "Bob", baseURL, nil, nil)
 
 		expectedURL := "https://chatto.example.com/chat/-/room%20with%20spaces?highlight=event%2Bplus"
 		if payload.URL != expectedURL {
@@ -545,7 +545,7 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 	t.Run("builds default payload for unknown type", func(t *testing.T) {
 		notif := notificationOccurrenceForTest("notif-unknown", "", "", "", "", "")
 
-		payload := BuildPayloadFromOccurrence(notif, "Unknown", baseURL, nil)
+		payload := BuildPayloadFromOccurrenceForSubscription(notif, "Unknown", baseURL, nil, nil)
 
 		if payload.Title != "New notification" {
 			t.Errorf("Expected 'New notification', got %s", payload.Title)
@@ -558,7 +558,7 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 	t.Run("sets icon and badge URLs", func(t *testing.T) {
 		notif := notificationOccurrenceForTest("notif-icons", "", "", "room", "", "", notificationTestSignalDirectMessage)
 
-		payload := BuildPayloadFromOccurrence(notif, "Test", baseURL, nil)
+		payload := BuildPayloadFromOccurrenceForSubscription(notif, "Test", baseURL, nil, nil)
 
 		expectedIcon := "https://chatto.example.com/icons/icon-192.png"
 		if payload.Icon != expectedIcon {
@@ -598,7 +598,7 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 		longPreview := "This is a very long message that exceeds the maximum preview length and should be truncated with an ellipsis at the end to fit within the allowed characters"
 		ctx := &PayloadContext{MessagePreview: longPreview}
 
-		payload := BuildPayloadFromOccurrence(notif, "Test", baseURL, ctx)
+		payload := BuildPayloadFromOccurrenceForSubscription(notif, "Test", baseURL, nil, ctx)
 
 		// Body should be truncated (just the preview, no prefix)
 		if len(payload.Body) > maxPreviewLength+3 { // +3 for ellipsis
@@ -1283,7 +1283,7 @@ func newTestPushSubscription(t *testing.T, endpoint string) *runtimestatev1.Push
 
 func TestOccurrencePayloadCleanupIdentity(t *testing.T) {
 	occurrence := notificationOccurrenceForTest("occurrence", "recipient", "actor", "room", "event", "", notificationTestSignalDirectMessage)
-	payload := BuildPayloadFromOccurrence(occurrence, "", "https://chat.example.com/", nil)
+	payload := BuildPayloadFromOccurrenceForSubscription(occurrence, "", "https://chat.example.com/", nil, nil)
 	if payload.ServerOrigin != "https://chat.example.com" || payload.RecipientID != "recipient" {
 		t.Fatal("payload must identify the source server and recipient")
 	}
@@ -1316,7 +1316,7 @@ func TestRoomInvitationPayloadUsesRoomOnlyURL(t *testing.T) {
 		Signal:         &notificationv1.NotificationSignal{Kind: &notificationv1.NotificationSignal_RoomInvitationReceived{RoomInvitationReceived: &notificationv1.RoomInvitationReceived{RoomId: "private-room", InvitationId: "invitation"}}},
 		AttentionLevel: notificationv1.NotificationAttentionLevel_NOTIFICATION_ATTENTION_LEVEL_IMPORTANT,
 	}
-	payload := BuildPayloadFromOccurrence(occurrence, "Alice", "https://chat.example", &PayloadContext{RoomName: "private"})
+	payload := BuildPayloadFromOccurrenceForSubscription(occurrence, "Alice", "https://chat.example", nil, &PayloadContext{RoomName: "private"})
 	if payload.URL != "https://chat.example/chat/-/private-room" {
 		t.Fatalf("URL = %q", payload.URL)
 	}
@@ -1330,7 +1330,7 @@ func TestRoomInvitationPayloadUsesRoomOnlyURL(t *testing.T) {
 
 func TestIncomingCallPayloadOpensRoom(t *testing.T) {
 	occurrence := &notificationv1.NotificationOccurrence{Signal: &notificationv1.NotificationSignal{Kind: &notificationv1.NotificationSignal_IncomingCall{IncomingCall: &notificationv1.IncomingCall{RoomId: "room", CallId: "first"}}}}
-	payload := BuildPayloadFromOccurrence(occurrence, "Alice", "https://chat.example", nil)
+	payload := BuildPayloadFromOccurrenceForSubscription(occurrence, "Alice", "https://chat.example", nil, nil)
 	if payload.URL != "https://chat.example/chat/-/room" || payload.Tag != "call-first" || payload.Title != "Incoming call" {
 		t.Fatalf("unexpected call push: %+v", payload)
 	}

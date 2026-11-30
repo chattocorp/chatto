@@ -21,6 +21,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/core"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-contrib/sessions/cookie"
@@ -328,7 +329,7 @@ func TestOIDCProviderWithoutEmailAutoProvisionLinkAndLogin(t *testing.T) {
 		"response_type":         {"code"},
 		"client_id":             {testOAuthClientID},
 		"redirect_uri":          {redirectURI},
-		"code_challenge":        {core.GenerateCodeChallenge(verifier)},
+		"code_challenge":        {testutil.GenerateCodeChallenge(verifier)},
 		"code_challenge_method": {"S256"},
 		"state":                 {state},
 	}.Encode())

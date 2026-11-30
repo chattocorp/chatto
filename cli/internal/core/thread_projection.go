@@ -250,12 +250,6 @@ type threadProjectionState struct {
 	shreddedUsers  map[string]struct{}
 }
 
-// NewThreadProjection returns an empty projection with a private event ID
-// table.
-func NewThreadProjection() *ThreadProjection {
-	return newThreadProjection(nil)
-}
-
 // newThreadProjection returns an empty projection that interns event IDs in
 // eventIDs. A nil table gives the projection a private table.
 func newThreadProjection(eventIDs *eventIDTable) *ThreadProjection {

@@ -210,13 +210,6 @@ func (w *authGenerationWindow) prune(now time.Time) {
 	}
 }
 
-// size returns the number of entries.
-func (w *authGenerationWindow) size() int {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	return len(w.entries)
-}
-
 // AuthGenerationCheckMetrics counts auth generation checks in this process.
 // The counters contain no user data.
 type AuthGenerationCheckMetrics struct {

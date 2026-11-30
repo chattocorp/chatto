@@ -53,13 +53,6 @@ type RoleWithPermissions struct {
 // Initialization
 // ============================================================================
 
-// initServerRBAC exists for older tests and tools that explicitly ask for the
-// historical bootstrap step. NewChattoCore seeds the default RBAC aggregate
-// directly on fresh servers.
-func (c *ChattoCore) initServerRBAC(ctx context.Context) error {
-	return c.CreateDefaultRoles(ctx)
-}
-
 // CreateDefaultRoles appends the system roles and their default permissions to
 // the RBAC aggregate. It is idempotent at the projection level.
 func (c *ChattoCore) CreateDefaultRoles(ctx context.Context) error {

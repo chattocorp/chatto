@@ -63,12 +63,6 @@ type reactionProjectionEntry struct {
 	user         reactionHandle
 }
 
-// NewReactionProjection returns an empty projection with a private message ID
-// table.
-func NewReactionProjection() *ReactionProjection {
-	return newReactionProjection(nil)
-}
-
 // newReactionProjection returns an empty projection that interns message IDs
 // in messages. A nil table gives the projection a private table.
 func newReactionProjection(messages *eventIDTable) *ReactionProjection {

@@ -58,7 +58,7 @@ func TestUserModelOwnsProfileAndAuthenticationReads(t *testing.T) {
 	require.NoError(t, users.Apply(account, 2))
 	require.NoError(t, auth.Apply(account, 2))
 
-	encryptedEmail, err := encryptUserPIIStringWithContentKey(
+	encryptedEmail, err := encryptUserPIIStringWithDEK(
 		contentKey,
 		"E2",
 		"U1",
@@ -223,7 +223,7 @@ func TestUserModelPreservesPIIFailuresAndShreddedReferences(t *testing.T) {
 func TestUserModelWaitForContentKeysProjectsDEKGenerated(t *testing.T) {
 	harness := newTestEventHarness(t)
 	contentKeys := NewContentKeyProjection()
-	contentKeysProjector := harness.projector(contentKeys)
+	contentKeysProjector := testProjector(harness, contentKeys)
 	startTestProjector(t, contentKeysProjector)
 	service := newTestUserModel(t, harness.publisher, nil, nil, nil, nil, contentKeys, contentKeysProjector)
 	ctx := testContext(t)
@@ -263,7 +263,7 @@ func TestUserModelWaitForContentKeysProjectsDEKGenerated(t *testing.T) {
 func TestUserModelWaitForUsersProjectsUserAvatar(t *testing.T) {
 	harness := newTestEventHarness(t)
 	users := NewUserProjection(nil, nil)
-	usersProjector := harness.projector(users)
+	usersProjector := testProjector(harness, users)
 	startTestProjector(t, usersProjector)
 	service := newTestUserModel(t, harness.publisher, users, usersProjector, users.AuthProjection(), nil, nil, nil)
 	ctx := testContext(t)
@@ -299,10 +299,10 @@ func TestUserModelWaitForUsersProjectsUserAvatar(t *testing.T) {
 func TestUserModelCurrentWaitsUsePublisherTail(t *testing.T) {
 	harness := newTestEventHarness(t)
 	users := NewUserProjection(nil, nil)
-	usersProjector := harness.projector(users)
+	usersProjector := testProjector(harness, users)
 	startTestProjector(t, usersProjector)
 	contentKeys := NewContentKeyProjection()
-	contentKeysProjector := harness.projector(contentKeys)
+	contentKeysProjector := testProjector(harness, contentKeys)
 	startTestProjector(t, contentKeysProjector)
 	service := newTestUserModel(t, harness.publisher, users, usersProjector, users.AuthProjection(), nil, contentKeys, contentKeysProjector)
 	ctx := testContext(t)
