@@ -450,7 +450,13 @@ test.describe('Account Deletion', () => {
         await waitForRoomReady(page2, 'general');
 
         // User B opens Room information and sees the pinned message.
-        await (await roomHeaderAction(page2, 'Room information')).click();
+        // The new pin adds an unseen-pin note to the button's name, so match its start.
+        const header = page2.getByTestId('room-main-pane').locator('[data-page-reveal]').first();
+        const information = header.getByRole('button', { name: /^Room information/ });
+        const disclosure = header.getByRole('button', { name: /^Actions for #/ });
+        await expect(information.or(disclosure).first()).toBeVisible();
+        if (!(await information.isVisible())) await disclosure.click();
+        await information.click();
         const pin = page2
           .locator('aside[aria-label="Room extras"]')
           .locator(`[data-room-pin-id="${messageEventId}"]`);
