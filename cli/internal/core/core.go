@@ -26,7 +26,7 @@ import (
 // ============================================================================
 
 // ChattoCore is the central hub for all Chatto operations.
-// It provides a unified API for spaces, users, rooms, and messages,
+// It provides a unified API for users, rooms, and messages,
 // managing current JetStream resources internally.
 type ChattoCore struct {
 	jobs                *jobqueue.Queue
@@ -319,7 +319,7 @@ func (c *ChattoCore) ConfigModel() *ConfigModel {
 }
 
 // PermResolver returns the hierarchical permission resolver for permission checks.
-// This implements the server < space < room specificity model.
+// This implements the server < room specificity model.
 func (c *ChattoCore) PermResolver() *PermissionResolver {
 	return c.permissionResolver
 }

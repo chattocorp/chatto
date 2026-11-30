@@ -57,10 +57,8 @@ func (c BootstrapConfig) ServerOrDefault() *BootstrapServer {
 }
 
 // BootstrapServer describes the server to seed on startup in bootstrap-tag
-// builds. Per ADR-027 there is no separate "space" concept any more — the
-// server is the product surface. The bootstrap creates whatever underlying storage
-// records (notably a primary space) the data layer still needs, but those
-// are internal: operators only configure the server's name.
+// builds. Operators configure only the server's name; the bootstrap creates
+// the records that the data layer needs.
 type BootstrapServer struct {
 	Name  string   `toml:"name" comment:"Required. The instance's display name."`
 	Rooms []string `toml:"rooms,commented" comment:"Optional. Auto-join rooms created on the instance; defaults to announcements + general."`

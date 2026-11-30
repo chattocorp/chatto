@@ -29,7 +29,7 @@ type OpenGraphMeta struct {
 
 // Regex patterns for route matching.
 var (
-	spaceRoutePattern = regexp.MustCompile(`^/chat/([a-zA-Z0-9._-]+)/([a-zA-Z0-9_-]+)(?:/.*)?$`)
+	roomRoutePattern = regexp.MustCompile(`^/chat/([a-zA-Z0-9._-]+)/([a-zA-Z0-9_-]+)(?:/.*)?$`)
 )
 
 // generateTags returns the HTML string for OpenGraph meta tags.
@@ -130,17 +130,17 @@ func (s *HTTPServer) getOpenGraphMeta(ctx context.Context, urlPath string) *Open
 		SiteName:    serverName,
 	}
 
-	// Check for space routes: /chat/{serverSegment}/{spaceId}/*
-	var serverSegment, spaceID string
-	if matches := spaceRoutePattern.FindStringSubmatch(urlPath); len(matches) > 2 {
+	// Check for room routes: /chat/{serverSegment}/{roomSegment}/*
+	var serverSegment, roomSegment string
+	if matches := roomRoutePattern.FindStringSubmatch(urlPath); len(matches) > 2 {
 		serverSegment = matches[1]
-		spaceID = matches[2]
+		roomSegment = matches[2]
 	}
 
 	// Remote server: we can't look up the resource locally, but we can
 	// point crawlers to the canonical URL on the server that owns it.
-	if spaceID != "" && !isSpecialRoute(spaceID) && serverSegment != "" && serverSegment != "-" {
-		canonicalURL := fmt.Sprintf("https://%s/chat/-/%s", serverSegment, spaceID)
+	if roomSegment != "" && !isSpecialRoute(roomSegment) && serverSegment != "" && serverSegment != "-" {
+		canonicalURL := fmt.Sprintf("https://%s/chat/-/%s", serverSegment, roomSegment)
 		defaultMeta.CanonicalURL = canonicalURL
 		defaultMeta.URL = canonicalURL
 		return defaultMeta

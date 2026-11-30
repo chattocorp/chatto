@@ -56,11 +56,11 @@ func TestRoomMemberships_CreateOrUpdate(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Setup: Create space, user, and room first
+	// Setup: create user and room first
 	user := mustCreateUser(t, ctx, core, "actor1", "testuser", "Test User", "password")
 	room := mustCreateRoom(t, ctx, core, "actor1", KindChannel, "", "test-room", "test-room Desc")
 
-	// User must be a space member first
+	// User must be a server member first
 
 	// Create room membership
 	membership, err := core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
@@ -171,8 +171,6 @@ func TestRoomMemberships_ConcurrentJoinPublishesSingleEvent(t *testing.T) {
 func TestRoomMemberships_Get_NotFound(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
-
-	// Setup space (required for per-space bucket)
 
 	_, err := core.roomMemberships.GetRoomMembership(ctx, KindChannel, "nonexistent-user", "nonexistent-room")
 	if err == nil {
@@ -351,8 +349,6 @@ func TestRoomMemberships_GetForRoom(t *testing.T) {
 	user2 := mustCreateUser(t, ctx, core, "actor1", "user2", "User 2", "password")
 	user3 := mustCreateUser(t, ctx, core, "actor1", "user3", "User 3", "password")
 	room := mustCreateRoom(t, ctx, core, "actor1", KindChannel, "", "test-room", "test-room Desc")
-
-	// All users must be space members first
 
 	// Create memberships for multiple users in the same room
 	_, err := core.JoinRoom(ctx, user1.Id, KindChannel, user1.Id, room.Id)
@@ -608,7 +604,7 @@ func TestChattoCore_JoinRoom_ArchivedRoom(t *testing.T) {
 			t.Fatalf("ArchiveRoom failed: %v", err)
 		}
 
-		// New user joins the space
+		// New user joins the server
 		newUser := "new-user"
 
 		// Try to join the archived room

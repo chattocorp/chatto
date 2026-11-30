@@ -313,10 +313,10 @@ func TestPermissionResolver_HasServerPermission_EveryoneFallbackAndNamedRoleDeni
 }
 
 // ============================================================================
-// HasSpacePermission Tests
+// HasKindPermission Tests
 // ============================================================================
 
-func TestPermissionResolver_HasSpacePermission(t *testing.T) {
+func TestPermissionResolver_HasKindPermission(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
@@ -327,36 +327,36 @@ func TestPermissionResolver_HasSpacePermission(t *testing.T) {
 	}
 
 	t.Run("returns true when user has permission via space role", func(t *testing.T) {
-		// Space admin gets space.manage
-		has, err := core.permissionResolver.HasSpacePermission(ctx, user.Id, KindChannel, PermServerManage)
+		// Server owner gets server.manage
+		has, err := core.permissionResolver.HasKindPermission(ctx, user.Id, KindChannel, PermServerManage)
 		if err != nil {
-			t.Fatalf("HasSpacePermission() error = %v", err)
+			t.Fatalf("HasKindPermission() error = %v", err)
 		}
 		if !has {
-			t.Error("Expected space admin to have space.manage")
+			t.Error("Expected server owner to have server.manage")
 		}
 	})
 
-	t.Run("returns false when user lacks permission at space level", func(t *testing.T) {
+	t.Run("returns false when user lacks permission at server level", func(t *testing.T) {
 		// Create another user who is not a member
 		otherUser := mustCreateUser(t, ctx, core, "system", "otheruser", "Other User", "password123")
 
-		// Non-member should not have space.manage
-		has, err := core.permissionResolver.HasSpacePermission(ctx, otherUser.Id, KindChannel, PermServerManage)
+		// Non-member should not have server.manage
+		has, err := core.permissionResolver.HasKindPermission(ctx, otherUser.Id, KindChannel, PermServerManage)
 		if err != nil {
-			t.Fatalf("HasSpacePermission() error = %v", err)
+			t.Fatalf("HasKindPermission() error = %v", err)
 		}
 		if has {
-			t.Error("Expected non-member NOT to have space.manage")
+			t.Error("Expected non-member NOT to have server.manage")
 		}
 	})
 
-	// "instance-only permission returns false at space level" was a dual-tier
+	// "instance-only permission returns false at server level" was a dual-tier
 	// assertion that no longer applies: post-Phase-5 there's only one tier, so
 	// an admin-permission grant on a role propagates everywhere.
 }
 
-func TestPermissionResolver_HasSpacePermission_ServerFallback(t *testing.T) {
+func TestPermissionResolver_HasKindPermission_ServerFallback(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
@@ -366,37 +366,37 @@ func TestPermissionResolver_HasSpacePermission_ServerFallback(t *testing.T) {
 		t.Fatalf("AssignServerRole: %v", err)
 	}
 
-	t.Run("owner gets space-scoped permissions from effective-owner override", func(t *testing.T) {
-		has, err := core.permissionResolver.HasSpacePermission(ctx, user.Id, KindChannel, PermRoomCreate)
+	t.Run("owner gets server-scoped permissions from effective-owner override", func(t *testing.T) {
+		has, err := core.permissionResolver.HasKindPermission(ctx, user.Id, KindChannel, PermRoomCreate)
 		if err != nil {
-			t.Fatalf("HasSpacePermission() error = %v", err)
+			t.Fatalf("HasKindPermission() error = %v", err)
 		}
 		if !has {
 			t.Error("Expected owner to have room.create via effective-owner override")
 		}
 	})
 
-	t.Run("non-member does NOT get space-scoped permissions", func(t *testing.T) {
-		// Create user who is NOT a space member
+	t.Run("non-member does NOT get server-scoped permissions", func(t *testing.T) {
+		// Create user who is NOT a server member
 		nonMember := mustCreateUser(t, ctx, core, "system", "nonmember", "Non Member", "password123")
 
 		// Non-member should NOT get room.create
-		has, err := core.permissionResolver.HasSpacePermission(ctx, nonMember.Id, KindChannel, PermRoomCreate)
+		has, err := core.permissionResolver.HasKindPermission(ctx, nonMember.Id, KindChannel, PermRoomCreate)
 		if err != nil {
-			t.Fatalf("HasSpacePermission() error = %v", err)
+			t.Fatalf("HasKindPermission() error = %v", err)
 		}
 		if has {
-			t.Error("Expected non-member NOT to have space-scoped permission")
+			t.Error("Expected non-member NOT to have server-scoped permission")
 		}
 	})
 
 	t.Run("authenticated user gets server-scope message.post by default", func(t *testing.T) {
-		// Create user who is NOT a space member
+		// Create user who is NOT a server member
 		nonMember := mustCreateUser(t, ctx, core, "system", "nonmember2", "Non Member 2", "password123")
 
-		has, err := core.permissionResolver.HasSpacePermission(ctx, nonMember.Id, KindChannel, PermMessagePost)
+		has, err := core.permissionResolver.HasKindPermission(ctx, nonMember.Id, KindChannel, PermMessagePost)
 		if err != nil {
-			t.Fatalf("HasSpacePermission() error = %v", err)
+			t.Fatalf("HasKindPermission() error = %v", err)
 		}
 		if !has {
 			t.Error("Expected authenticated user to have server-scope message.post by default")
@@ -424,9 +424,9 @@ func TestPermissionResolver_ExplicitDenyOnHighestRole(t *testing.T) {
 			t.Fatalf("Failed to deny permission: %v", err)
 		}
 
-		has, err := core.permissionResolver.HasSpacePermission(ctx, user.Id, KindChannel, PermMessagePost)
+		has, err := core.permissionResolver.HasKindPermission(ctx, user.Id, KindChannel, PermMessagePost)
 		if err != nil {
-			t.Fatalf("HasSpacePermission() error = %v", err)
+			t.Fatalf("HasKindPermission() error = %v", err)
 		}
 		if has {
 			t.Error("Expected admin deny to beat everyone grant")
@@ -434,32 +434,31 @@ func TestPermissionResolver_ExplicitDenyOnHighestRole(t *testing.T) {
 	})
 }
 
-func TestPermissionResolver_HasSpacePermission_ServerRoleOverride(t *testing.T) {
+func TestPermissionResolver_HasKindPermission_ServerRoleOverride(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create user and space
 	user := mustCreateUser(t, ctx, core, "system", "testuser", "Test User", "password123")
 
-	t.Run("space can override role permissions", func(t *testing.T) {
-		// Grant permission to instance-everyone at space level (override)
+	t.Run("server grant on the everyone role applies", func(t *testing.T) {
+		// Grant permission to instance-everyone at server level (override)
 		err := core.GrantServerPermission(ctx, SystemActorID, RoleEveryone, PermRoomManage)
 		if err != nil {
 			t.Fatalf("Failed to grant permission: %v", err)
 		}
 
-		// User should have the permission via the space-level override
-		has, err := core.permissionResolver.HasSpacePermission(ctx, user.Id, KindChannel, PermRoomManage)
+		// User should have the permission via the server-level override
+		has, err := core.permissionResolver.HasKindPermission(ctx, user.Id, KindChannel, PermRoomManage)
 		if err != nil {
-			t.Fatalf("HasSpacePermission() error = %v", err)
+			t.Fatalf("HasKindPermission() error = %v", err)
 		}
 		if !has {
-			t.Error("Expected space-level override for role to work")
+			t.Error("Expected server-level override for role to work")
 		}
 	})
 }
 
-func TestPermissionResolver_HasSpacePermission_DMKind(t *testing.T) {
+func TestPermissionResolver_HasKindPermission_DMKind(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
@@ -467,9 +466,9 @@ func TestPermissionResolver_HasSpacePermission_DMKind(t *testing.T) {
 	user := mustCreateUser(t, ctx, core, "system", "testuser", "Test User", "password123")
 
 	t.Run("DM rooms allow message.post", func(t *testing.T) {
-		has, err := core.permissionResolver.HasSpacePermission(ctx, user.Id, KindDM, PermMessagePost)
+		has, err := core.permissionResolver.HasKindPermission(ctx, user.Id, KindDM, PermMessagePost)
 		if err != nil {
-			t.Fatalf("HasSpacePermission() error = %v", err)
+			t.Fatalf("HasKindPermission() error = %v", err)
 		}
 		if !has {
 			t.Error("Expected DM rooms to allow message.post")
@@ -477,9 +476,9 @@ func TestPermissionResolver_HasSpacePermission_DMKind(t *testing.T) {
 	})
 
 	t.Run("DM rooms deny server.manage", func(t *testing.T) {
-		has, err := core.permissionResolver.HasSpacePermission(ctx, user.Id, KindDM, PermServerManage)
+		has, err := core.permissionResolver.HasKindPermission(ctx, user.Id, KindDM, PermServerManage)
 		if err != nil {
-			t.Fatalf("HasSpacePermission() error = %v", err)
+			t.Fatalf("HasKindPermission() error = %v", err)
 		}
 		if has {
 			t.Error("Expected DM rooms NOT to allow server.manage")
@@ -487,9 +486,9 @@ func TestPermissionResolver_HasSpacePermission_DMKind(t *testing.T) {
 	})
 
 	t.Run("DM rooms keep room.join outside the scope", func(t *testing.T) {
-		has, err := core.permissionResolver.HasSpacePermission(ctx, user.Id, KindDM, PermRoomJoin)
+		has, err := core.permissionResolver.HasKindPermission(ctx, user.Id, KindDM, PermRoomJoin)
 		if err != nil {
-			t.Fatalf("HasSpacePermission() error = %v", err)
+			t.Fatalf("HasKindPermission() error = %v", err)
 		}
 		if has {
 			t.Error("Expected DM rooms not to resolve room.join")
@@ -528,12 +527,12 @@ func TestPermissionResolver_HasRoomPermission(t *testing.T) {
 		}
 	})
 
-	t.Run("falls back to space level", func(t *testing.T) {
-		// User is space admin, should have space.manage which doesn't apply at room level
+	t.Run("falls back to server level", func(t *testing.T) {
+		// User is server owner, should have server.manage which doesn't apply at room level
 		// but room.manage does apply at space and room levels
 		err := core.GrantServerPermission(ctx, SystemActorID, RoleOwner, PermRoomManage)
 		if err != nil {
-			t.Fatalf("Failed to grant space permission: %v", err)
+			t.Fatalf("Failed to grant server permission: %v", err)
 		}
 
 		has, err := core.permissionResolver.HasRoomPermission(ctx, user.Id, KindChannel, room.Id, PermRoomManage)
@@ -541,7 +540,7 @@ func TestPermissionResolver_HasRoomPermission(t *testing.T) {
 			t.Fatalf("HasRoomPermission() error = %v", err)
 		}
 		if !has {
-			t.Error("Expected fallback to space level to work")
+			t.Error("Expected fallback to server level to work")
 		}
 	})
 }
@@ -579,12 +578,12 @@ func TestPermissionResolver_HasRoomPermission_DenyWins(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create space owner and room
-	spaceAdmin := mustCreateUser(t, ctx, core, "system", "spaceadmindenywins", "Admin User", "password123")
-	if err := core.AssignServerRole(ctx, SystemActorID, spaceAdmin.Id, RoleOwner); err != nil {
+	// Create server owner and room
+	serverOwner := mustCreateUser(t, ctx, core, "system", "serverownerdenywins", "Admin User", "password123")
+	if err := core.AssignServerRole(ctx, SystemActorID, serverOwner.Id, RoleOwner); err != nil {
 		t.Fatalf("AssignServerRole: %v", err)
 	}
-	room := mustCreateRoom(t, ctx, core, spaceAdmin.Id, KindChannel, "", "General", "General chat")
+	room := mustCreateRoom(t, ctx, core, serverOwner.Id, KindChannel, "", "General", "General chat")
 
 	// Create regular member
 	member := mustCreateUser(t, ctx, core, "system", "memberdenywins", "Member User", "password123")
@@ -606,7 +605,7 @@ func TestPermissionResolver_HasRoomPermission_DenyWins(t *testing.T) {
 		}
 
 		// Assign muted role to member
-		core.AssignServerRole(ctx, spaceAdmin.Id, member.Id, "muted")
+		core.AssignServerRole(ctx, serverOwner.Id, member.Id, "muted")
 
 		// Member should NOT have permission because the named muted-role deny wins.
 		has, err := core.permissionResolver.HasRoomPermission(ctx, member.Id, KindChannel, room.Id, PermMessagePost)
@@ -671,7 +670,7 @@ func TestPermissionResolver_HasRoomPermission_RoomGrantOverridesAbsentSetGrant(t
 	}
 }
 
-func TestPermissionResolver_HasRoomPermission_RoomDenialOverridesSpaceGrant(t *testing.T) {
+func TestPermissionResolver_HasRoomPermission_RoomDenialOverridesServerGrant(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
@@ -679,7 +678,7 @@ func TestPermissionResolver_HasRoomPermission_RoomDenialOverridesSpaceGrant(t *t
 	room := mustCreateRoom(t, ctx, core, admin.Id, KindChannel, "", "general", "General")
 
 	member := mustCreateUser(t, ctx, core, "system", "roomdeny1member", "Member", "password123")
-	// Ensure message.post is granted at space level
+	// Ensure message.post is granted at server level
 	core.GrantServerPermission(ctx, SystemActorID, RoleEveryone, PermMessagePost)
 
 	// Deny at room level
@@ -690,7 +689,7 @@ func TestPermissionResolver_HasRoomPermission_RoomDenialOverridesSpaceGrant(t *t
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if has {
-		t.Error("Expected room denial to block space grant")
+		t.Error("Expected room denial to block server grant")
 	}
 }
 
@@ -795,7 +794,7 @@ func TestPermissionResolver_HasRoomPermission_IsolationBetweenRooms(t *testing.T
 	roomB := mustCreateRoom(t, ctx, core, admin.Id, KindChannel, "", "roomb", "Room B")
 
 	member := mustCreateUser(t, ctx, core, "system", "roomisomember", "Member", "password123")
-	// Ensure message.post is granted at space level for everyone
+	// Ensure message.post is granted at server level for everyone
 	core.GrantServerPermission(ctx, SystemActorID, RoleEveryone, PermMessagePost)
 
 	// Deny message.post only in room A
@@ -810,7 +809,7 @@ func TestPermissionResolver_HasRoomPermission_IsolationBetweenRooms(t *testing.T
 		t.Error("Expected member to be denied in room A")
 	}
 
-	// Room B: allowed (no room override, falls back to space grant)
+	// Room B: allowed (no room override, falls back to server grant)
 	hasB, err := core.permissionResolver.HasRoomPermission(ctx, member.Id, KindChannel, roomB.Id, PermMessagePost)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -828,7 +827,7 @@ func TestPermissionResolver_HasRoomPermission_ServerRoleRoomDenial(t *testing.T)
 	room := mustCreateRoom(t, ctx, core, admin.Id, KindChannel, "", "general", "General")
 
 	member := mustCreateUser(t, ctx, core, "system", "instroomdeny1member", "Member", "password123")
-	// Ensure message.post is granted at space level
+	// Ensure message.post is granted at server level
 	core.GrantServerPermission(ctx, SystemActorID, RoleEveryone, PermMessagePost)
 
 	// Deny message.post for instance-everyone at room level
@@ -851,7 +850,7 @@ func TestPermissionResolver_HasRoomPermission_ServerRoleRoomGrant(t *testing.T) 
 	room := mustCreateRoom(t, ctx, core, admin.Id, KindChannel, "", "general", "General")
 
 	member := mustCreateUser(t, ctx, core, "system", "instroomgrant1member", "Member", "password123")
-	// Clear message.react from everyone at space level (no grant)
+	// Clear message.react from everyone at server level (no grant)
 	core.ClearServerPermissionState(ctx, SystemActorID, RoleEveryone, PermMessageReact)
 
 	// Grant message.react to instance-everyone at room level
@@ -866,7 +865,7 @@ func TestPermissionResolver_HasRoomPermission_ServerRoleRoomGrant(t *testing.T) 
 	}
 }
 
-func TestPermissionResolver_HasRoomPermission_ClearFallsBackToSpace(t *testing.T) {
+func TestPermissionResolver_HasRoomPermission_ClearFallsBackToServer(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
@@ -874,7 +873,7 @@ func TestPermissionResolver_HasRoomPermission_ClearFallsBackToSpace(t *testing.T
 	room := mustCreateRoom(t, ctx, core, admin.Id, KindChannel, "", "general", "General")
 
 	member := mustCreateUser(t, ctx, core, "system", "clearfallbackmember", "Member", "password123")
-	// Grant at space level
+	// Grant at server level
 	core.GrantServerPermission(ctx, SystemActorID, RoleEveryone, PermMessagePost)
 
 	// Deny at room level
@@ -889,13 +888,13 @@ func TestPermissionResolver_HasRoomPermission_ClearFallsBackToSpace(t *testing.T
 	// Clear room override
 	core.ClearRoomPermissionState(ctx, SystemActorID, room.Id, RoleEveryone, PermMessagePost)
 
-	// Should fall back to space grant
+	// Should fall back to server grant
 	has, err := core.permissionResolver.HasRoomPermission(ctx, member.Id, KindChannel, room.Id, PermMessagePost)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if !has {
-		t.Error("Expected clearing room override to fall back to space grant")
+		t.Error("Expected clearing room override to fall back to server grant")
 	}
 }
 
@@ -1286,9 +1285,9 @@ func TestPermissionResolver_RoomOverridesServerForSameRole(t *testing.T) {
 		}
 
 		// Deny operation clears the prior grant, so only the deny remains in the projection.
-		has, err := core.permissionResolver.HasSpacePermission(ctx, newUser.Id, KindChannel, PermMessagePost)
+		has, err := core.permissionResolver.HasKindPermission(ctx, newUser.Id, KindChannel, PermMessagePost)
 		if err != nil {
-			t.Fatalf("HasSpacePermission: %v", err)
+			t.Fatalf("HasKindPermission: %v", err)
 		}
 		if has {
 			t.Error("expected deny on everyone to block message.post")
@@ -1307,20 +1306,20 @@ func TestPermissionResolver_ServerAuthority(t *testing.T) {
 	_ = mustCreateUser(t, ctx, core, "system", "authadmin", "Admin User", "password123")
 
 	member := mustCreateUser(t, ctx, core, "system", "authmember", "Member User", "password123")
-	t.Run("instance grant applies for space member", func(t *testing.T) {
+	t.Run("instance grant applies for server member", func(t *testing.T) {
 		// Grant at instance level for instance-everyone
 		err := core.GrantServerPermission(ctx, SystemActorID, RoleEveryone, PermMessagePost)
 		if err != nil {
 			t.Fatalf("Failed to grant server permission: %v", err)
 		}
 
-		// Instance grant should apply (no space-level decision)
-		has, err := core.permissionResolver.HasSpacePermission(ctx, member.Id, KindChannel, PermMessagePost)
+		// Instance grant should apply (no server-level decision)
+		has, err := core.permissionResolver.HasKindPermission(ctx, member.Id, KindChannel, PermMessagePost)
 		if err != nil {
-			t.Fatalf("HasSpacePermission() error = %v", err)
+			t.Fatalf("HasKindPermission() error = %v", err)
 		}
 		if !has {
-			t.Error("Expected instance grant to apply for space member")
+			t.Error("Expected instance grant to apply for server member")
 		}
 	})
 }

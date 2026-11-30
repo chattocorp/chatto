@@ -38,8 +38,7 @@ func ProtoKindForRoomKind(kind RoomKind) evtv1.RoomKind {
 }
 
 // KindOfRoom returns the canonical RoomKind for a Room. Reads
-// Room.kind directly; legacy `space_id`-based fallback was removed
-// when the field was retired from the proto.
+// Room.kind directly.
 func KindOfRoom(room *readmodel.Room) RoomKind {
 	switch room.Kind {
 	case evtv1.RoomKind_ROOM_KIND_DM:

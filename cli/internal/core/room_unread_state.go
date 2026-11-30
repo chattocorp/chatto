@@ -11,7 +11,7 @@ import (
 )
 
 // NotifyRoomMarkedAsRead publishes a live event to notify the user that they marked
-// a room as read. This enables real-time updates to space unread indicators.
+// a room as read. This enables real-time updates to unread indicators.
 // This is best-effort - failures are logged but don't affect the mark-as-read operation.
 func (s *ReadStateModel) NotifyRoomMarkedAsRead(ctx context.Context, userID string, kind RoomKind, roomID string) {
 	event := newPubSubEvent(userID, &pubsubv1.PubSubEvent{

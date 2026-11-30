@@ -160,8 +160,8 @@ func (s *ThreadFollowModel) GetThreadFollowers(ctx context.Context, kind RoomKin
 	return userIDs, nil
 }
 
-// ListFollowedThreadsPage returns followed threads for the user in the given
-// spaces, sorted by last activity (newest first), with pagination applied before
+// ListFollowedThreadsPage returns followed threads for the user in rooms of
+// the given kinds, sorted by last activity (newest first), with pagination applied before
 // per-thread read-marker lookups.
 //
 // When unreadOnly is set, the function reads the markers of all followed
@@ -170,7 +170,7 @@ func (s *ThreadFollowModel) GetThreadFollowers(ctx context.Context, kind RoomKin
 //
 // The result includes only rooms where the user is still a member and has
 // applicable message-read authority.
-func (s *ThreadFollowModel) ListFollowedThreadsPage(ctx context.Context, userID string, spaceIDs []string, unreadOnly bool, limit, offset int, rootAuthor ThreadRootAuthorFilter, order ThreadOrder) (*FollowedThreadsPage, error) {
+func (s *ThreadFollowModel) ListFollowedThreadsPage(ctx context.Context, userID string, kinds []RoomKind, unreadOnly bool, limit, offset int, rootAuthor ThreadRootAuthorFilter, order ThreadOrder) (*FollowedThreadsPage, error) {
 	if err := order.Validate(); err != nil {
 		return nil, err
 	}
@@ -179,10 +179,10 @@ func (s *ThreadFollowModel) ListFollowedThreadsPage(ctx context.Context, userID 
 	}
 	var allThreads []*FollowedThread
 
-	for _, spaceID := range spaceIDs {
-		threads, err := s.listFollowedThreadsInSpace(ctx, userID, RoomKindFromLegacySpaceID(spaceID), order == ThreadOrderCreated)
+	for _, kind := range kinds {
+		threads, err := s.listFollowedThreadsOfKind(ctx, userID, kind, order == ThreadOrderCreated)
 		if err != nil {
-			s.logger.Warn("Failed to list followed threads for space", "space_id", spaceID, "error", err)
+			s.logger.Warn("Failed to list followed threads", "kind", kind, "error", err)
 			continue
 		}
 		allThreads = append(allThreads, threads...)
@@ -251,8 +251,8 @@ func (s *ThreadFollowModel) ListFollowedThreadsPage(ctx context.Context, userID 
 	}, nil
 }
 
-// listFollowedThreadsInSpace returns all threads followed by the user in a single space.
-func (s *ThreadFollowModel) listFollowedThreadsInSpace(ctx context.Context, userID string, kind RoomKind, includeRootDate bool) ([]*FollowedThread, error) {
+// listFollowedThreadsOfKind returns all threads followed by the user in rooms of one kind.
+func (s *ThreadFollowModel) listFollowedThreadsOfKind(ctx context.Context, userID string, kind RoomKind, includeRootDate bool) ([]*FollowedThread, error) {
 	var result []*FollowedThread
 	for _, ref := range s.rooms.followedThreadsForUser(userID) {
 		roomID := ref.roomID
@@ -323,7 +323,7 @@ func (s *ThreadFollowModel) hydrateFollowedThreadViewerStates(ctx context.Contex
 		if thread == nil || thread.LastReplyAt == nil {
 			continue
 		}
-		kind := RoomKindFromLegacySpaceID(thread.SpaceID)
+		kind := thread.Kind
 		lastOpened, err := s.readState.GetThreadLastOpened(ctx, kind, userID, thread.RoomID, thread.ThreadRootEventID)
 		if err != nil {
 			return fmt.Errorf("read followed thread cursor %s: %w", thread.ThreadRootEventID, err)
@@ -335,11 +335,11 @@ func (s *ThreadFollowModel) hydrateFollowedThreadViewerStates(ctx context.Contex
 
 // hasUnreadFollowedThreads reports whether any followed thread has unread
 // replies without materializing the public result.
-func (s *ThreadFollowModel) hasUnreadFollowedThreads(ctx context.Context, userID string, spaceIDs []string) (bool, error) {
-	for _, spaceID := range spaceIDs {
-		threads, err := s.listFollowedThreadsInSpace(ctx, userID, RoomKindFromLegacySpaceID(spaceID), false)
+func (s *ThreadFollowModel) hasUnreadFollowedThreads(ctx context.Context, userID string, kinds []RoomKind) (bool, error) {
+	for _, kind := range kinds {
+		threads, err := s.listFollowedThreadsOfKind(ctx, userID, kind, false)
 		if err != nil {
-			s.logger.Warn("Failed to list followed threads for space", "space_id", spaceID, "error", err)
+			s.logger.Warn("Failed to list followed threads", "kind", kind, "error", err)
 			continue
 		}
 		if err := s.hydrateFollowedThreadViewerStates(ctx, userID, threads); err != nil {

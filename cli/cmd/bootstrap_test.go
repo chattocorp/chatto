@@ -399,9 +399,8 @@ func TestApplyBootstrap_EmptySectionIsNoOp(t *testing.T) {
 	}
 }
 
-// Bootstrap users are auto-joined to the deployment's primary space so non-owner
-// users (alice/bob in the dev config) actually land on the server rather than
-// existing as orphan members of the server.
+// Bootstrap users are auto-joined to the channel rooms, so non-owner users
+// (alice/bob in the dev config) land in a room.
 func TestApplyBootstrap_AutoJoinsServer(t *testing.T) {
 	c := setupCore(t)
 	ctx := context.Background()
@@ -444,7 +443,7 @@ func TestApplyBootstrap_AutoJoinsServer(t *testing.T) {
 }
 
 // When no user is marked as role=owner, the bootstrap falls back to
-// the first defined user as the underlying primary-space owner.
+// the first defined user as the server owner.
 func TestApplyBootstrap_DerivesOwnerFromFirstUser(t *testing.T) {
 	c := setupCore(t)
 	ctx := context.Background()

@@ -27,7 +27,7 @@ func TestChattoCore_PostMessage(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create space, room, and user
+	// Create room and user
 	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
 	user := mustCreateUser(t, ctx, core, "system", "testuser", "testuser", "password123")
 
@@ -687,7 +687,7 @@ func TestChattoCore_PostMessage_BodyStoredInMessageBodyEvent(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create space, room, and user
+	// Create room and user
 	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
 	user := mustCreateUser(t, ctx, core, "system", "testuser", "testuser", "password123")
 
@@ -1085,7 +1085,7 @@ func TestChattoCore_PostMessage_ConcurrentOCC(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create space, room, and user
+	// Create room and user
 	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
 	user := mustCreateUser(t, ctx, core, "system", "testuser", "testuser", "password123")
 
@@ -1916,8 +1916,6 @@ func TestChattoCore_PostMessage_InvalidRoom(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create space
-
 	// Try to post to non-existent room
 	_, err := core.PostMessage(ctx, KindChannel, "nonexistent", "user123", "Hello", nil, "", "", nil, false)
 	if err == nil {
@@ -1931,7 +1929,7 @@ func TestChattoCore_PostMessage_BodyTooLong(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create space, room, and user
+	// Create room and user
 	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
 	user := mustCreateUser(t, ctx, core, "system", "testuser", "testuser", "password123")
 
@@ -2241,7 +2239,7 @@ func TestChattoCore_PostMessage_InvisibleChars(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create space, room, and user
+	// Create room and user
 	room, err := core.CreateRoom(ctx, "test-user", KindChannel, "", "invisible-characters", "Invisible character validation")
 	require.NoError(t, err)
 	user, err := core.CreateUser(ctx, "system", "invisiblechars", "Invisible Characters", "password123")
@@ -2299,7 +2297,7 @@ func TestChattoCore_DeleteMessage_GDPR(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create space, room, and user
+	// Create room and user
 	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
 	user := mustCreateUser(t, ctx, core, "system", "testuser", "testuser", "password123")
 
@@ -2553,7 +2551,7 @@ func TestChattoCore_DeleteMessage_DeletesAttachments(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create space, room, and user
+	// Create room and user
 	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
 	user := mustCreateUser(t, ctx, core, "system", "testuser", "testuser", "password123")
 
@@ -2615,7 +2613,7 @@ func TestChattoCore_DeleteAttachmentFromMessage(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create space, room, and user
+	// Create room and user
 	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
 	user := mustCreateUser(t, ctx, core, "system", "testuser", "testuser", "password123")
 
@@ -2749,7 +2747,7 @@ func TestChattoCore_DeleteAttachmentFromMessage_NotAuthor(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create space, room, and two users
+	// Create room and two users
 	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
 	author := mustCreateUser(t, ctx, core, "system", "author", "author", "password123")
 	otherUser := mustCreateUser(t, ctx, core, "system", "other", "other", "password123")

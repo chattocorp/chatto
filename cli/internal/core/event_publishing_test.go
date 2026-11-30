@@ -150,7 +150,7 @@ func TestRoomMutationsDoNotWriteServerEvents(t *testing.T) {
 // the room-id-extraction switch in StreamMyEvents (cli/internal/core/core.go).
 // If a future refactor drops the MessageRetracted case from that switch, the
 // event would be silently dropped (the rule doc explicitly warns about this).
-// This test catches that regression by subscribing as a real space member and
+// This test catches that regression by subscribing as a real server member and
 // asserting the event flows through end-to-end.
 func TestStreamMyEvents_DeliversMessageRetracted(t *testing.T) {
 	core, _ := setupTestCore(t)

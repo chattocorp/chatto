@@ -64,8 +64,8 @@ func TestChattoCore_GetAccountInfo(t *testing.T) {
 	})
 
 	t.Run("returns positive numbers for storage usage", func(t *testing.T) {
-		// Current storage is deployment-wide and created at boot. Creating a
-		// Space record (or rooms within it) doesn't add streams; what's there
+		// Current storage is deployment-wide and created at boot. Creating
+		// rooms doesn't add streams; what's there
 		// at boot is what's there. We just check the numbers look sensible.
 		info, err := core.GetAccountInfo(ctx)
 		if err != nil {

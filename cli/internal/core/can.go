@@ -38,8 +38,7 @@ func (a *AuthorizationModel) CanAssignRoles(ctx context.Context, userID string) 
 }
 
 // CanManageRoles checks if a user can create, edit, delete, and reorder
-// roles and their permissions. Subsumes the previous CanAdminRolesManage /
-// CanSpaceRolesManage pair (which were duplicates).
+// roles and their permissions.
 func (a *AuthorizationModel) CanManageRoles(ctx context.Context, userID string) (bool, error) {
 	return a.HasServerPermission(ctx, userID, PermRoleManage)
 }

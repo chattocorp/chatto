@@ -244,7 +244,7 @@ func TestChattoCore_GetRoomEvents_DeletedMessageBody(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create space, room, and user
+	// Create room and user
 	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
 	user := mustCreateUser(t, ctx, core, "system", "testuser", "testuser", "password123")
 
@@ -314,7 +314,7 @@ func TestChattoCore_GetRoomEvents_Pagination(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create space, room, and user
+	// Create room and user
 	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "General discussion")
 	user := mustCreateUser(t, ctx, core, "system", "testuser", "testuser", "password123")
 	core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
@@ -472,7 +472,7 @@ func TestChattoCore_GetRoomEventByEventID(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create space, room, and user
+	// Create room and user
 
 	user, err := core.CreateUser(ctx, "system", "testuser", "testuser", "password123")
 	if err != nil {

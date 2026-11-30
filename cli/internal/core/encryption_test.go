@@ -81,7 +81,7 @@ func TestPostMessage_EncryptsMessageBody(t *testing.T) {
 	core := setupTestCoreWithEncryption(t)
 	ctx := testContext(t)
 
-	// Setup: create user, space, room
+	// Setup: create user and room
 	user, err := core.CreateUser(ctx, "system", "testuser", "Test User", "password123")
 	require.NoError(t, err)
 
@@ -397,7 +397,7 @@ func TestGetMessageBody_CryptoShredding(t *testing.T) {
 	core := setupTestCoreWithEncryption(t)
 	ctx := testContext(t)
 
-	// Setup: create user, space, room
+	// Setup: create user and room
 	user, err := core.CreateUser(ctx, "system", "testuser", "Test User", "password123")
 	require.NoError(t, err)
 
@@ -645,7 +645,7 @@ func TestEditMessage_PreservesEncryptionState(t *testing.T) {
 	core := setupTestCoreWithEncryption(t)
 	ctx := testContext(t)
 
-	// Setup: create user, space, room
+	// Setup: create user and room
 	user, err := core.CreateUser(ctx, "system", "testuser", "Test User", "password123")
 	require.NoError(t, err)
 

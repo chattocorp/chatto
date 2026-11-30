@@ -920,7 +920,7 @@ func TestChattoCore_RoomName_ReuseAfterRename(t *testing.T) {
 // RoomCatalog projection's FindByName; there's no backfill path left
 // to exercise.)
 
-func TestChattoCore_ListRoomsBySpace(t *testing.T) {
+func TestChattoCore_ListRoomsByKind(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
@@ -955,7 +955,7 @@ func TestChattoCore_ListRoomsBySpace(t *testing.T) {
 		ids[room.Id] = true
 	}
 	if !ids[room1.Id] || !ids[room2.Id] || !ids[room3.Id] {
-		t.Error("Not all created rooms were returned by ListRoomsBySpace")
+		t.Error("Not all created rooms were returned by ListRooms")
 	}
 }
 

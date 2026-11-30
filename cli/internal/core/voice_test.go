@@ -39,10 +39,10 @@ func (f fakeLiveKitParticipantLister) ListCallParticipants(ctx context.Context) 
 }
 
 type removedLiveKitParticipant struct {
-	spaceID string
-	roomID  string
-	callID  string
-	userID  string
+	legacySpaceID string
+	roomID        string
+	callID        string
+	userID        string
 }
 
 type recordingLiveKitParticipantClient struct {
@@ -55,15 +55,15 @@ func (r *recordingLiveKitParticipantClient) ListCallParticipants(context.Context
 	return append([]liveKitParticipantSnapshot(nil), r.snapshots...), nil
 }
 
-func (r *recordingLiveKitParticipantClient) RemoveCallParticipant(_ context.Context, spaceID, roomID, callID, userID string) error {
+func (r *recordingLiveKitParticipantClient) RemoveCallParticipant(_ context.Context, legacySpaceID, roomID, callID, userID string) error {
 	if r.removeErr != nil {
 		return r.removeErr
 	}
 	r.removed = append(r.removed, removedLiveKitParticipant{
-		spaceID: spaceID,
-		roomID:  roomID,
-		callID:  callID,
-		userID:  userID,
+		legacySpaceID: legacySpaceID,
+		roomID:        roomID,
+		callID:        callID,
+		userID:        userID,
 	})
 	return nil
 }
@@ -263,76 +263,76 @@ func TestLiveKitRoomName(t *testing.T) {
 
 func TestParseLiveKitRoomIdentity(t *testing.T) {
 	tests := []struct {
-		name        string
-		lkRoomName  string
-		wantSpaceID string
-		wantRoomID  string
-		wantCallID  string
+		name              string
+		lkRoomName        string
+		wantLegacySpaceID string
+		wantRoomID        string
+		wantCallID        string
 	}{
 		{
-			name:        "unprefixed basic",
-			lkRoomName:  "space123_room456",
-			wantSpaceID: "space123",
-			wantRoomID:  "room456",
+			name:              "unprefixed basic",
+			lkRoomName:        "space123_room456",
+			wantLegacySpaceID: "space123",
+			wantRoomID:        "room456",
 		},
 		{
-			name:        "unprefixed room ID with underscores",
-			lkRoomName:  "space123_room_with_underscores",
-			wantSpaceID: "space123",
-			wantRoomID:  "room_with_underscores",
+			name:              "unprefixed room ID with underscores",
+			lkRoomName:        "space123_room_with_underscores",
+			wantLegacySpaceID: "space123",
+			wantRoomID:        "room_with_underscores",
 		},
 		{
-			name:        "prefixed basic",
-			lkRoomName:  "my-instance.space123_room456",
-			wantSpaceID: "space123",
-			wantRoomID:  "room456",
+			name:              "prefixed basic",
+			lkRoomName:        "my-instance.space123_room456",
+			wantLegacySpaceID: "space123",
+			wantRoomID:        "room456",
 		},
 		{
-			name:        "prefixed room ID with underscores",
-			lkRoomName:  "my-instance.space123_room_with_underscores",
-			wantSpaceID: "space123",
-			wantRoomID:  "room_with_underscores",
+			name:              "prefixed room ID with underscores",
+			lkRoomName:        "my-instance.space123_room_with_underscores",
+			wantLegacySpaceID: "space123",
+			wantRoomID:        "room_with_underscores",
 		},
 		{
-			name:        "unprefixed with call ID",
-			lkRoomName:  "space123_room456@call789",
-			wantSpaceID: "space123",
-			wantRoomID:  "room456",
-			wantCallID:  "call789",
+			name:              "unprefixed with call ID",
+			lkRoomName:        "space123_room456@call789",
+			wantLegacySpaceID: "space123",
+			wantRoomID:        "room456",
+			wantCallID:        "call789",
 		},
 		{
-			name:        "prefixed with room underscores and call ID",
-			lkRoomName:  "my-instance.space123_room_with_underscores@call789",
-			wantSpaceID: "space123",
-			wantRoomID:  "room_with_underscores",
-			wantCallID:  "call789",
+			name:              "prefixed with room underscores and call ID",
+			lkRoomName:        "my-instance.space123_room_with_underscores@call789",
+			wantLegacySpaceID: "space123",
+			wantRoomID:        "room_with_underscores",
+			wantCallID:        "call789",
 		},
 		{
-			name:        "empty string",
-			lkRoomName:  "",
-			wantSpaceID: "",
-			wantRoomID:  "",
+			name:              "empty string",
+			lkRoomName:        "",
+			wantLegacySpaceID: "",
+			wantRoomID:        "",
 		},
 		{
-			name:        "no underscore",
-			lkRoomName:  "nounderscore",
-			wantSpaceID: "",
-			wantRoomID:  "",
+			name:              "no underscore",
+			lkRoomName:        "nounderscore",
+			wantLegacySpaceID: "",
+			wantRoomID:        "",
 		},
 		{
-			name:        "prefixed no underscore",
-			lkRoomName:  "instance.nounderscore",
-			wantSpaceID: "",
-			wantRoomID:  "",
+			name:              "prefixed no underscore",
+			lkRoomName:        "instance.nounderscore",
+			wantLegacySpaceID: "",
+			wantRoomID:        "",
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			gotSpace, gotRoom, gotCall := ParseLiveKitRoomIdentity(tt.lkRoomName)
-			if gotSpace != tt.wantSpaceID || gotRoom != tt.wantRoomID || gotCall != tt.wantCallID {
+			gotLegacySpaceID, gotRoom, gotCall := ParseLiveKitRoomIdentity(tt.lkRoomName)
+			if gotLegacySpaceID != tt.wantLegacySpaceID || gotRoom != tt.wantRoomID || gotCall != tt.wantCallID {
 				t.Errorf("ParseLiveKitRoomIdentity(%q) = (%q, %q, %q), want (%q, %q, %q)",
-					tt.lkRoomName, gotSpace, gotRoom, gotCall, tt.wantSpaceID, tt.wantRoomID, tt.wantCallID)
+					tt.lkRoomName, gotLegacySpaceID, gotRoom, gotCall, tt.wantLegacySpaceID, tt.wantRoomID, tt.wantCallID)
 			}
 		})
 	}
@@ -1783,7 +1783,7 @@ func TestCallState_ReconciliationCleansHistoricalMembershipOnlyLeave(t *testing.
 	}); !errors.Is(err, shredErr) {
 		t.Fatalf("reconcileWithLiveKit error = %v, want shred error", err)
 	}
-	if len(recorder.removed) != 1 || recorder.removed[0].spaceID != LegacySpaceIDForRoomKind(KindChannel) || recorder.removed[0].userID != user.Id {
+	if len(recorder.removed) != 1 || recorder.removed[0].legacySpaceID != LegacySpaceIDForRoomKind(KindChannel) || recorder.removed[0].userID != user.Id {
 		t.Fatalf("LiveKit removals = %#v, want historical participant eviction", recorder.removed)
 	}
 	if exists, err := workingKeys.CallKeyExists(ctx, session.E2EEKeyRef); err != nil || !exists {

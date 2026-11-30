@@ -24,7 +24,7 @@ const (
 	DefaultMaxUploadSize int64 = 25 * 1024 * 1024
 	// MaxAvatarDim is the maximum dimension for avatar images.
 	MaxAvatarDim = 256
-	// MaxLogoDim is the maximum dimension for space logo images.
+	// MaxLogoDim is the maximum dimension for server logo images.
 	MaxLogoDim = 512
 	// DefaultTransformJPEGQuality is the JPEG quality used by transformed images
 	// unless the caller selects a surface-specific quality (1-100).

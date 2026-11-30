@@ -51,21 +51,18 @@ func (s *ThreadFollowModel) ListFollowedThreads(ctx context.Context, actorID str
 	if err := requireAuthenticatedActor(actorID); err != nil {
 		return nil, err
 	}
-	spaceIDs := []string{LegacySpaceIDForRoomKind(KindChannel)}
+	kinds := []RoomKind{KindChannel}
 	if includeDM {
-		spaceIDs = append(spaceIDs, LegacySpaceIDForRoomKind(KindDM))
+		kinds = append(kinds, KindDM)
 	}
-	return s.ListFollowedThreadsPage(ctx, actorID, spaceIDs, unreadOnly, limit, offset, rootAuthor, order)
+	return s.ListFollowedThreadsPage(ctx, actorID, kinds, unreadOnly, limit, offset, rootAuthor, order)
 }
 
 func (s *ThreadFollowModel) HasUnreadFollowedThreads(ctx context.Context, actorID string) (bool, error) {
 	if err := requireAuthenticatedActor(actorID); err != nil {
 		return false, err
 	}
-	return s.hasUnreadFollowedThreads(ctx, actorID, []string{
-		LegacySpaceIDForRoomKind(KindChannel),
-		LegacySpaceIDForRoomKind(KindDM),
-	})
+	return s.hasUnreadFollowedThreads(ctx, actorID, []RoomKind{KindChannel, KindDM})
 }
 
 func (s *ThreadFollowModel) FollowThread(ctx context.Context, actorID, roomID, threadRootEventID string) error {

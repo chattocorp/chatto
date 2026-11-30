@@ -19,29 +19,6 @@ import (
 	"github.com/chattocorp/chatto/pkg/events"
 )
 
-func TestRoomKindFromLegacySpaceID(t *testing.T) {
-	tests := []struct {
-		spaceID string
-		want    RoomKind
-	}{
-		{LegacyDMRoomSpaceID, KindDM},
-		{"DM", KindDM},
-		{"some-other-space", KindChannel},
-		{"", KindChannel},
-		{"dm", KindChannel},
-		{"__dm__", KindChannel},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.spaceID, func(t *testing.T) {
-			got := RoomKindFromLegacySpaceID(tt.spaceID)
-			if got != tt.want {
-				t.Errorf("RoomKindFromLegacySpaceID(%q) = %v, want %v", tt.spaceID, got, tt.want)
-			}
-		})
-	}
-}
-
 func TestDMRoomID(t *testing.T) {
 	t.Run("two participants - order independent", func(t *testing.T) {
 		id1 := DMRoomID([]string{"user1", "user2"})

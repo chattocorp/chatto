@@ -42,8 +42,8 @@ func TestOpenGraphMetaGenerateTags(t *testing.T) {
 		{
 			name: "with image",
 			meta: OpenGraphMeta{
-				Title:       "Space Name",
-				Description: "Space Description",
+				Title:       "Room Name",
+				Description: "Room Description",
 				URL:         "https://example.com/chat/abc123",
 				Type:        "website",
 				SiteName:    "My Instance",
@@ -72,16 +72,16 @@ func TestOpenGraphMetaGenerateTags(t *testing.T) {
 			},
 		},
 		{
-			name: "no canonical URL for local space",
+			name: "no canonical URL for local room",
 			meta: OpenGraphMeta{
-				Title:       "Space Name | My Instance",
-				Description: "A cool space",
+				Title:       "Room Name | My Instance",
+				Description: "A cool room",
 				URL:         "https://example.com/chat/-/abc123",
 				Type:        "website",
 				SiteName:    "My Instance",
 			},
 			contains: []string{
-				`og:title" content="Space Name | My Instance"`,
+				`og:title" content="Room Name | My Instance"`,
 			},
 			excludes: []string{
 				`rel="canonical"`,
@@ -125,14 +125,14 @@ func TestOpenGraphMetaGenerateTags(t *testing.T) {
 
 func TestRoutePatternMatching(t *testing.T) {
 	tests := []struct {
-		path            string
-		expectServerSeg string
-		expectSpaceID   string
+		path              string
+		expectServerSeg   string
+		expectRoomSegment string
 	}{
 		{"/chat/-/abc123", "-", "abc123"},
 		{"/chat/-/abc123/rooms", "-", "abc123"},
 		{"/chat/-/abc123/rooms/general", "-", "abc123"},
-		{"/chat/myinstance/my-space_123", "myinstance", "my-space_123"},
+		{"/chat/myinstance/my-room_123", "myinstance", "my-room_123"},
 		{"/chat/other.host.com/S12345", "other.host.com", "S12345"},
 		{"/chat/abc123", "", ""}, // missing instance segment — no match
 		{"/join/xyz789", "", ""}, // /join/* removed — no longer matched
@@ -144,18 +144,18 @@ func TestRoutePatternMatching(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.path, func(t *testing.T) {
-			var serverSeg, spaceID string
+			var serverSeg, roomSegment string
 
-			if matches := spaceRoutePattern.FindStringSubmatch(tt.path); len(matches) > 2 {
+			if matches := roomRoutePattern.FindStringSubmatch(tt.path); len(matches) > 2 {
 				serverSeg = matches[1]
-				spaceID = matches[2]
+				roomSegment = matches[2]
 			}
 
 			if serverSeg != tt.expectServerSeg {
 				t.Errorf("path %q: got serverSeg %q, want %q", tt.path, serverSeg, tt.expectServerSeg)
 			}
-			if spaceID != tt.expectSpaceID {
-				t.Errorf("path %q: got spaceID %q, want %q", tt.path, spaceID, tt.expectSpaceID)
+			if roomSegment != tt.expectRoomSegment {
+				t.Errorf("path %q: got roomSegment %q, want %q", tt.path, roomSegment, tt.expectRoomSegment)
 			}
 		})
 	}
@@ -171,7 +171,7 @@ func TestIsSpecialRoute(t *testing.T) {
 		{"spaces", true},
 		{"dm", true},
 		{"abc123", false},
-		{"my-space", false},
+		{"my-room", false},
 	}
 
 	for _, tt := range tests {

@@ -45,10 +45,6 @@ var (
 	// admin password-reset path for their own account.
 	ErrAdminCannotSetOwnPassword = errors.New("cannot set your own password through admin user management")
 
-	// ErrNotSpaceMember is returned when a user attempts to access a space
-	// they are not a member of.
-	ErrNotSpaceMember = errors.New("not a member of this space")
-
 	// ErrNotRoomMember is returned when a user attempts to access a room
 	// they are not a member of.
 	ErrNotRoomMember = errors.New("not a member of this room")
@@ -132,13 +128,6 @@ var (
 	// ErrDescriptionTooLong is returned when a description exceeds the maximum length.
 	ErrDescriptionTooLong = errors.New("description exceeds maximum length")
 
-	// ErrSpaceNameTooLong is returned when a space name exceeds the maximum length.
-	ErrSpaceNameTooLong = errors.New("space name exceeds maximum length")
-
-	// ErrAdminCannotLeaveSpace is returned when a space admin tries to leave the space.
-	// Admins must transfer or remove their admin role before leaving.
-	ErrAdminCannotLeaveSpace = errors.New("space admin cannot leave: transfer or remove admin role first")
-
 	// ErrCannotLeaveDMConversation is returned when a user tries to leave a DM room.
 	// DM conversations are permanent and cannot be left.
 	ErrCannotLeaveDMConversation = errors.New("cannot leave DM conversations")
@@ -190,7 +179,7 @@ var (
 	ErrReactionLimitExceeded = errors.New("reaction limit reached")
 
 	// ErrServerNotBootstrapped is returned by API-layer helpers that need
-	// the deployment's primary space ID before its bootstrap has run.
+	// server state before the server bootstrap has run.
 	ErrServerNotBootstrapped = errors.New("instance not bootstrapped")
 
 	// ErrRoomArchived is returned when an operation is rejected because the
@@ -255,11 +244,8 @@ const (
 	// MaxDisplayNameLength is the maximum length of a user's display name in characters.
 	MaxDisplayNameLength = 32
 
-	// MaxDescriptionLength is the maximum length of space/room descriptions in bytes.
+	// MaxDescriptionLength is the maximum length of room descriptions in bytes.
 	MaxDescriptionLength = 2000
-
-	// MaxSpaceNameLength is the maximum length of a space name in bytes.
-	MaxSpaceNameLength = 42
 
 	// MaxLoginLength is the maximum length of a user login in characters.
 	MaxLoginLength = config.LoginLengthCeiling
