@@ -47,9 +47,7 @@ Use [chatto-experiments](../../.agents/skills/chatto-experiments/SKILL.md) when 
 - Server data lives in `@chatto/client` (`packages/chatto-client/`). Use the
   `chatto-client-placement` skill to decide whether code goes there or into
   `$lib`. Follow [its instructions](../../packages/chatto-client/AGENTS.md)
-  when you change it. Import its modules as `@chatto/client/<path>`. Only
-  the modules in the `exports` map of its `package.json` are importable; add
-  a line there when the frontend needs a new client module.
+  when you change it. Import its modules as `@chatto/client/<path>`.
   `$lib/client` creates the frontend's one client and exports it with its
   parts: `serverRegistry`, `serverConnectionManager`, and `eventBusManager`.
   Import them from there. The frontend's server catalogue policy, such as

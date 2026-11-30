@@ -9,8 +9,6 @@ which keeps the server catalogue in the frontend. Supersedes [ADR-100](ADR-100-s
 Amends [ADR-010](ADR-010-svelte5-reactive-cache-whitelisting.md),
 [ADR-025](ADR-025-multi-instance-client-architecture.md), and
 [ADR-062](ADR-062-tanstack-query-for-snapshot-reads.md).
-Amended by [ADR-130](ADR-130-declare-the-public-modules-of-the-client.md),
-which replaces the wildcard export with a list of public modules.
 
 ## Context
 
@@ -178,8 +176,6 @@ The package exports each module as `@chatto/client/<path>`. It also exports
 source. Workspace consumers compile it with their own tools, and Node hosts
 load it through tsx
 ([ADR-116](ADR-116-consume-internal-packages-from-source.md)).
-[ADR-130](ADR-130-declare-the-public-modules-of-the-client.md) later replaced
-the export of each module with a list of public modules.
 
 The package uses Apache-2.0 for npm publication. This replaces the earlier
 decision to keep the MIT license of the previous `@chatto/client` package.
@@ -216,8 +212,5 @@ Most of its code comes from `apps/frontend`, which also uses Apache-2.0.
   apply: put only renderable data into reactive collections.
 - Client code must not use `window`, `document`, or `localStorage` without a
   guard. Node hosts do not have them.
-- At the time of this decision, the package was not published to npm, and
-  its module paths were not a public API. Each Chatto release now publishes
-  the package.
-  [ADR-130](ADR-130-declare-the-public-modules-of-the-client.md) lists its
-  public modules.
+- At the time of this decision, the package was not published to npm. Each
+  Chatto release now publishes it. Its module paths can change before 1.0.

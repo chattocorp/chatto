@@ -69,20 +69,15 @@ transport, the projection, recovery, or resource reads. The server side is in
 ## Modules And Exports
 
 - Relative imports use `.js` extensions (NodeNext).
-- The `exports` map in `package.json` lists the public modules
-  ([ADR-130](../../docs/adr/ADR-130-declare-the-public-modules-of-the-client.md)).
-  A consumer imports a public module as `@chatto/client/<path>`. A module
-  without a line in the map is private to the package. Add a line when code
-  outside the package needs the module. The removal of a line is a breaking
-  change for npm consumers. The release build makes the npm exports from the
-  same map, without the `./testing/` helpers.
-- The exports point to TypeScript source in the workspace (ADR-116).
-  Workspace consumers load it
+- Every module is importable as `@chatto/client/<path>`. The exports point to
+  TypeScript source in the workspace (ADR-116). Workspace consumers load it
   through a compiling tool; plain Node cannot load it. Consumers type-check
   the source with their own settings. `tsconfig.strict.json` applies
   ChattoBot's stricter settings, such as `noUncheckedIndexedAccess`, to the
   production source; the package check runs it.
-- npm releases contain compiled JavaScript and declarations. `build` includes
+- npm releases contain compiled JavaScript and declarations. They contain no
+  specs and no `src/testing/` helpers, and the published manifest does not
+  export `./testing/`. `build` includes
   the private API types and rewrites their imports in the output. `prepack`
   builds the publication directory. `test:package` checks the tarball outside
   the workspace. See `MAINTAINING.md` for release instructions.
