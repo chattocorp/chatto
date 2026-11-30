@@ -650,7 +650,15 @@ export class AdminPage {
    * Markdown input rules, so `**bold**` becomes bold as it does for a person.
    */
   private async typeMarkdown(editor: Locator, text: string): Promise<void> {
-    await editor.fill('');
+    // `fill('')` on a rich-text editor can return before the editor accepts
+    // the edit, and the old text then stays. Clear the editor as a person
+    // does, and try again until it is empty.
+    await expect(async () => {
+      await editor.click();
+      await editor.press('ControlOrMeta+A');
+      await editor.press('Backspace');
+      await expect(editor).toHaveText('', { timeout: 1_000 });
+    }).toPass({ timeout: TIMEOUTS.UI_STANDARD });
     if (text) await editor.pressSequentially(text);
   }
 
