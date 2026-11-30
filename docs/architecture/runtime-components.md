@@ -5,9 +5,9 @@ that own them. Client runtimes and development tools are not in this file.
 
 [`ChattoCore`](../../cli/internal/core/core.go) is the application facade and
 composition root. [`ChattoCore.Run`](../../cli/internal/core/core.go) starts the
-registered projectors, the event reader, the read-state and
-notification-boundary indexes, the presence and realtime hubs, the NATS
-recovery check, the background workers, and the job pools.
+background components that
+[`backgroundComponents`](../../cli/internal/core/background_components.go)
+lists.
 
 ## Process and runtime units
 

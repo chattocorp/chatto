@@ -37,6 +37,9 @@ authorization, live events, backup and restore, and backend tests.
 ## Architecture Touchpoints
 
 - `cli/internal/core` is domain logic and service/projection code.
+- `backgroundComponents` in `core/background_components.go` lists the
+  background components that `ChattoCore.Run` starts. Add a new component
+  there. Do not start a goroutine in `Run` for it.
 - `cli/internal/connectapi` is the protobuf/ConnectRPC API.
 - `proto/chatto/core` holds lifecycle-specific internal protobuf packages. Its
   package names distinguish EVT, notification-log, runtime-state, key-material,
