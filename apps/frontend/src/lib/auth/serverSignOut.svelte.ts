@@ -12,7 +12,7 @@ import { hardRedirectAfterSignOut } from '$lib/auth/signOutRedirect';
 import { m } from '$lib/i18n/messages';
 import { serverIdToSegment } from '$lib/navigation';
 import { clientAccount } from '$lib/state/clientAccount';
-import { toast } from '$lib/ui/toast';
+import { toastError } from '$lib/utils/errorMessage';
 
 /** Servers with a sign-out in progress in this tab. */
 const signingOut = new SvelteSet<string>();
@@ -45,10 +45,13 @@ export async function signOutOfServer(
       await goto(href, { replaceState: true });
     }
   } catch (error) {
-    toast.error(
+    // HTTP rejection messages contain diagnostic status codes, so use the
+    // localized fallback. Other errors go through the shared error policy.
+    toastError(
+      error instanceof ServerLogoutRejectedError ? undefined : error,
       options?.allSessions && error instanceof ServerLogoutRejectedError && error.status === 401
         ? m('chat.server_gutter.sign_out_all_auth_required')
-        : m('common.error.network')
+        : m('chat.server_gutter.sign_out_failed')
     );
   } finally {
     signingOut.delete(serverId);

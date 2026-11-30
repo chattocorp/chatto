@@ -138,6 +138,7 @@
       "sign_out_this_device": "Toto zařízení",
       "sign_out_all_devices": "Všechna zařízení a aplikace",
       "sign_out_this_prompt": "Ukončí se pouze tato relace. Vaše ostatní zařízení a aplikace zůstanou přihlášené.",
+      "sign_out_failed": "Z tohoto serveru se nepodařilo odhlásit. Zkuste to znovu.",
       "sign_out_all_auth_required": "Chcete-li odhlásit ostatní zařízení a aplikace, přihlaste se znovu.",
       "sign_out_all_prompt": "Budete odhlášeni z tohoto serveru na tomto zařízení i na všech ostatních zařízeních a v aplikacích."
     },

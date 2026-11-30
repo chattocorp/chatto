@@ -1638,3 +1638,45 @@ func TestLogoutSessionScope(t *testing.T) {
 		})
 	}
 }
+
+func TestLogoutScopedRefreshToken(t *testing.T) {
+	for _, all := range []bool{false, true} {
+		t.Run(fmt.Sprint(all), func(t *testing.T) {
+			env := setupWebSocketTestServer(t)
+			user, err := env.core.CreateUser(env.ctx, core.SystemActorID, "scoped-logout", "Scoped Logout", "password123")
+			require.NoError(t, err)
+			generation, err := env.core.CurrentAuthGeneration(env.ctx, user.Id)
+			require.NoError(t, err)
+			scoped, err := env.core.CreateOAuthBearerSessionForClientGrant(env.ctx, user.Id, "https://client.example.test", "https://server.example.test/mcp", []string{"chatto:rooms:read"}, generation)
+			require.NoError(t, err)
+			other, err := env.core.CreateAuthToken(env.ctx, user.Id)
+			require.NoError(t, err)
+			conn := env.dialRealtime(t)
+			subscribeRealtime(t, conn, other, realtimev1.RealtimeInitialState_REALTIME_INITIAL_STATE_LIVE_ONLY, "")
+			readRealtimeCaughtUp(t, conn)
+			body := fmt.Sprintf(`{"allSessions":%t,"refreshToken":%q}`, all, scoped.RefreshToken)
+			resp, err := http.Post(env.server.URL+"/auth/logout", "application/json", strings.NewReader(body))
+			require.NoError(t, err)
+			resp.Body.Close()
+			wantStatus := http.StatusOK
+			if all {
+				wantStatus = http.StatusUnauthorized
+			}
+			require.Equal(t, wantStatus, resp.StatusCode)
+			_, err = env.core.ValidateAuthToken(core.WithStrictAuthGenerationCheck(env.ctx), other)
+			require.NoError(t, err)
+			_, err = env.core.ValidatePresentedRuntimeCredential(core.WithStrictAuthGenerationCheck(env.ctx), scoped.AccessToken, core.AuthTokenPresentationResourceBearer)
+			if all {
+				require.NoError(t, err)
+			} else {
+				require.ErrorIs(t, err, core.ErrAuthTokenNotFound)
+			}
+			// Neither a rejected global request nor scoped logout may terminate
+			// another session. An ordered sentinel detects an earlier close.
+			require.NoError(t, env.core.PublishSessionTerminated(env.ctx, user.Id, "test_sentinel"))
+			frame, ok := readRealtimeServerFrame(t, conn, 5*time.Second)
+			require.True(t, ok)
+			require.Equal(t, "session terminated: test_sentinel", frame.GetClose().GetMessage())
+		})
+	}
+}

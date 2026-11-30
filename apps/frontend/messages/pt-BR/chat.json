@@ -136,6 +136,7 @@
       "sign_out_this_device": "Este dispositivo",
       "sign_out_all_devices": "Todos os dispositivos e aplicativos",
       "sign_out_this_prompt": "Apenas esta sessão será encerrada. Seus outros dispositivos e aplicativos continuarão conectados.",
+      "sign_out_failed": "Não foi possível sair deste servidor. Tente novamente.",
       "sign_out_all_auth_required": "Entre novamente para sair dos outros dispositivos e aplicativos.",
       "sign_out_all_prompt": "Você sairá deste servidor neste dispositivo e em todos os outros dispositivos e aplicativos."
     },

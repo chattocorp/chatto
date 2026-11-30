@@ -136,6 +136,7 @@
       "sign_out_this_device": "Den här enheten",
       "sign_out_all_devices": "Alla enheter och appar",
       "sign_out_this_prompt": "Bara den här sessionen avslutas. Dina andra enheter och appar förblir inloggade.",
+      "sign_out_failed": "Det gick inte att logga ut från den här servern. Försök igen.",
       "sign_out_all_auth_required": "Logga in igen för att logga ut andra enheter och appar.",
       "sign_out_all_prompt": "Du loggas ut från den här servern på den här enheten och alla andra enheter och appar."
     },

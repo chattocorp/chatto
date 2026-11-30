@@ -653,6 +653,18 @@ describe('ServerSidebarEntry', () => {
     mocks.store.serverInfo.supportsAllSessionsSignOut = false;
   });
 
+  it('shows a localized sign-out failure when the server rejects the request', async () => {
+    const { ServerLogoutRejectedError } = await import('@chatto/client/auth/signOut');
+    mocks.signOutCurrentServer.mockRejectedValueOnce(new ServerLogoutRejectedError(503));
+    const screen = render(ServerSignOutModal, { props: { serverId: 'remote', onclose: vi.fn() } });
+    await screen.getByRole('button', { name: 'Sign out of server', exact: true }).click();
+    await vi.waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith('Could not sign out of this server. Try again.')
+    );
+    expect(mocks.goto).not.toHaveBeenCalled();
+    await expect.element(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
   it('opens an inactive remote server after signing out of it', async () => {
     const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
     q(container, '[data-testid="server-icon"]')?.dispatchEvent(

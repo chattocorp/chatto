@@ -70,3 +70,27 @@ func TestSessionsRevokedStrictCheckWaitsForOtherReplica(t *testing.T) {
 	}, func() uint64 { return mustCurrentAuthGeneration(t, second, id) })
 	require.Positive(t, generation)
 }
+
+func TestValidateLogoutRefreshTokenGrantBoundary(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	userID := createGenerationZeroPasswordUser(t, c, "logout-grant")
+	for _, scoped := range []bool{false, true} {
+		resource := ""
+		var scopes []string
+		if scoped {
+			resource = "https://server.example.test/mcp"
+			scopes = []string{"chatto:rooms:read"}
+		}
+		credentials, err := c.CreateOAuthBearerSessionForClientGrant(ctx, userID, "https://client.example.test", resource, scopes, mustCurrentAuthGeneration(t, c, userID))
+		require.NoError(t, err)
+		id, valid, err := c.ValidateLogoutRefreshToken(ctx, credentials.RefreshToken)
+		require.NoError(t, err)
+		require.Equal(t, !scoped, valid)
+		if scoped {
+			require.Empty(t, id)
+		} else {
+			require.Equal(t, userID, id)
+		}
+	}
+}

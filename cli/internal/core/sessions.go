@@ -420,10 +420,11 @@ func (c *ChattoCore) ValidateLogoutCredential(ctx context.Context, token string,
 
 // ValidateLogoutRefreshToken checks the signed refresh proof, current authority,
 // expiry, client policy, and strict auth generation without rotating or deleting
-// a valid session. Superseded proofs cannot authorize user-wide revocation.
+// a valid session. Superseded or resource-scoped proofs cannot authorize
+// user-wide revocation; a scoped grant can revoke only its own session.
 func (c *ChattoCore) ValidateLogoutRefreshToken(ctx context.Context, token string) (string, bool, error) {
 	id, generation, resourceBound, ok := c.parseRefreshTokenDetails(token)
-	if !ok {
+	if !ok || resourceBound {
 		return "", false, nil
 	}
 	session, _, err := c.validateRenewableSession(ctx, id, time.Now())
@@ -434,7 +435,7 @@ func (c *ChattoCore) ValidateLogoutRefreshToken(ctx context.Context, token strin
 		return "", false, err
 	}
 	valid := generation == session.CurrentGeneration || (generation < session.CurrentGeneration && session.UsedGeneration != nil && *session.UsedGeneration <= generation)
-	if !valid || renewableSessionIsResourceBound(session) != resourceBound {
+	if !valid || renewableSessionIsResourceBound(session) {
 		return "", false, nil
 	}
 	return session.UserID, true, nil
