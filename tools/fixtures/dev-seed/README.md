@@ -50,3 +50,8 @@ joins. Messages and reactions keep their back-dated times. A time that would be
 later than the seeding time is moved to just before it.
 
 All people in the fixture are fictional. Use photos from `../profile-photos`.
+
+`branding/` holds the server logo and banner. They are AI-generated (Recraft
+v4.1 and ByteDance Seedream 5 Pro, through ElevenLabs) and under CC0-1.0.
+The logo is a square crop; the banner is 1200 × 675 and Chatto crops it to the
+banner shape.

@@ -142,6 +142,28 @@ users:
     timezone: America/Mexico_City
     bio: Frontend developer. CSS grid evangelist. 🌮
 
+# Profiles for the bootstrap users from cli/chatto.toml.
+profiles:
+  - login: alice
+    avatar: ../profile-photos/female/13.jpg
+    timezone: Europe/Berlin
+    bio: |
+      Runs this server. 👋
+
+      Ask me about **anything** — and if I don't know, I know who does.
+    status: { emoji: '☕', text: 'Second coffee' }
+  - login: bob
+    avatar: ../profile-photos/male/13.jpg
+    timezone: America/New_York
+    bio: |
+      Generalist. Writes code, reviews code, occasionally deletes code. 🛠️
+
+      Usually around in the US afternoon.
+
+server:
+  logo: branding/logo.png
+  banner: branding/banner.jpg
+
 rooms:
   - name: engineering
     description: Day-to-day engineering chat, reviews, and incidents.

@@ -1,7 +1,8 @@
 # Profile Photos
 
 AI-generated portraits of fictional people for development seed data and tests.
-There are 12 female (`female/`) and 12 male (`male/`) portraits, 512 × 512 JPEG.
+There are 13 female (`female/`) and 13 male (`male/`) portraits, 512 × 512 JPEG.
+Number 13 in each folder is used for the bootstrap users alice and bob.
 They are under CC0-1.0 (see `REUSE.toml`).
 
 Use these photos when you need faces. Do not download portraits from external

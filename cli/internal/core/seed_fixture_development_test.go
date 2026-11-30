@@ -68,6 +68,9 @@ func TestApplySeedFixtureCreatesProfilesAndBackdatedConversations(t *testing.T) 
 	require.NoError(t, err)
 	portrait, err := io.ReadAll(createTestImage(64, 64))
 	require.NoError(t, err)
+	banner, err := io.ReadAll(createTestImage(1200, 630))
+	require.NoError(t, err)
+	images := map[string][]byte{"maya.png": portrait, "logo.png": portrait, "banner.png": banner}
 
 	fixture := &SeedFixture{
 		Users: []SeedFixtureUser{
@@ -75,6 +78,11 @@ func TestApplySeedFixtureCreatesProfilesAndBackdatedConversations(t *testing.T) 
 				Timezone: "Europe/Berlin", Status: &SeedFixtureUserStatus{Emoji: "🌴", Text: "On holiday"}},
 			{Login: "leo", DisplayName: "Leo Park"},
 		},
+		Profiles: []SeedFixtureUser{
+			{Login: "alice", Avatar: "maya.png", Bio: "Runs this server.", Timezone: "America/New_York"},
+			{Login: "ghost", Bio: "Skipped: no such account."},
+		},
+		Server: &SeedFixtureServer{Logo: "logo.png", Banner: "banner.png"},
 		Rooms: []SeedFixtureRoom{{
 			Name: "design", Description: "Design talk", Members: []string{"alice", "missing-user"},
 			Conversations: []SeedFixtureConversation{{Ago: "1d2h", Messages: []SeedFixtureMessage{
@@ -85,7 +93,7 @@ func TestApplySeedFixtureCreatesProfilesAndBackdatedConversations(t *testing.T) 
 		}},
 	}
 	now := time.Now()
-	applied, err := c.ApplySeedFixture(ctx, fixture, map[string][]byte{"maya.png": portrait}, now)
+	applied, err := c.ApplySeedFixture(ctx, fixture, images, now)
 	require.NoError(t, err)
 	require.True(t, applied)
 
@@ -100,6 +108,20 @@ func TestApplySeedFixtureCreatesProfilesAndBackdatedConversations(t *testing.T) 
 	require.NoError(t, err)
 	require.Equal(t, "Europe/Berlin", settings.GetTimezone())
 	require.True(t, settings.GetShareTimezone())
+
+	alice, err := c.GetUser(ctx, existing.Id)
+	require.NoError(t, err)
+	require.Equal(t, "Runs this server.", alice.Bio)
+	require.Equal(t, "Alice", alice.DisplayName, "a profile without display_name keeps the name")
+	aliceSettings, err := c.GetUserSettings(ctx, existing.Id)
+	require.NoError(t, err)
+	require.True(t, aliceSettings.GetShareTimezone())
+	logo, err := c.GetServerLogo(ctx)
+	require.NoError(t, err)
+	require.NotNil(t, logo)
+	serverBanner, err := c.GetServerBanner(ctx)
+	require.NoError(t, err)
+	require.NotNil(t, serverBanner)
 
 	rooms, err := c.ListRooms(ctx, KindChannel)
 	require.NoError(t, err)
@@ -131,7 +153,7 @@ func TestApplySeedFixtureCreatesProfilesAndBackdatedConversations(t *testing.T) 
 	require.Equal(t, 5*time.Minute, posts[1].Sub(posts[0]))
 	require.True(t, lastJoin.Before(posts[0]), "members join before the first conversation")
 
-	again, err := c.ApplySeedFixture(ctx, fixture, map[string][]byte{"maya.png": portrait}, time.Now())
+	again, err := c.ApplySeedFixture(ctx, fixture, images, time.Now())
 	require.NoError(t, err)
 	require.False(t, again, "a fixture applies once")
 }

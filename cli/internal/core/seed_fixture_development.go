@@ -4,6 +4,8 @@ package core
 
 import (
 	"bytes"
+	"io"
+	"slices"
 	"context"
 	"errors"
 	"fmt"
@@ -13,6 +15,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
 // SeedFixture is a curated development dataset: people with complete
@@ -20,7 +24,31 @@ import (
 // applies it once on `mise dev`; see tools/fixtures/dev-seed/README.md.
 type SeedFixture struct {
 	Users []SeedFixtureUser `yaml:"users"`
-	Rooms []SeedFixtureRoom `yaml:"rooms"`
+	// Profiles complete existing accounts, such as the bootstrap users. Only
+	// login is required; missing accounts are skipped.
+	Profiles []SeedFixtureUser `yaml:"profiles"`
+	Rooms    []SeedFixtureRoom `yaml:"rooms"`
+	// Server sets branding images that the server does not have yet.
+	Server *SeedFixtureServer `yaml:"server"`
+}
+
+// SeedFixtureServer holds image paths relative to the fixture file.
+type SeedFixtureServer struct {
+	Logo   string `yaml:"logo"`
+	Banner string `yaml:"banner"`
+}
+
+// ImagePaths lists every image path in the fixture, in order of appearance.
+// The loader reads these files; ApplySeedFixture receives them by path.
+func (f *SeedFixture) ImagePaths() []string {
+	paths := []string{}
+	if f.Server != nil {
+		paths = append(paths, f.Server.Logo, f.Server.Banner)
+	}
+	for _, u := range append(append([]SeedFixtureUser{}, f.Users...), f.Profiles...) {
+		paths = append(paths, u.Avatar)
+	}
+	return slices.DeleteFunc(paths, func(path string) bool { return path == "" })
 }
 
 // SeedFixtureUser is one passwordless person with a complete public profile.
@@ -101,9 +129,9 @@ func (f *SeedFixture) Validate() error {
 		return errors.New("fixture needs at least one user")
 	}
 	logins := map[string]bool{}
-	for i, u := range f.Users {
-		if u.Login == "" || u.DisplayName == "" {
-			return fmt.Errorf("user %d needs login and display_name", i+1)
+	for i, u := range append(append([]SeedFixtureUser{}, f.Users...), f.Profiles...) {
+		if u.Login == "" || (i < len(f.Users) && u.DisplayName == "") {
+			return fmt.Errorf("user %d needs login and display_name; profiles need login", i+1)
 		}
 		if logins[u.Login] {
 			return fmt.Errorf("duplicate user %q", u.Login)
@@ -165,8 +193,9 @@ func validateSeedFixtureMessages(messages []SeedFixtureMessage, roots bool) erro
 // historical import operations, so conversations keep their back-dated times.
 // It is additive and runs once: when the first fixture login already exists,
 // it returns false without writes. Avatars maps fixture avatar paths to image
-// bytes. A failure leaves the earlier writes in place.
-func (c *ChattoCore) ApplySeedFixture(ctx context.Context, f *SeedFixture, avatars map[string][]byte, now time.Time) (bool, error) {
+// bytes; images maps fixture image paths to their bytes. A failure leaves the
+// earlier writes in place.
+func (c *ChattoCore) ApplySeedFixture(ctx context.Context, f *SeedFixture, images map[string][]byte, now time.Time) (bool, error) {
 	if err := f.Validate(); err != nil {
 		return false, err
 	}
@@ -176,10 +205,25 @@ func (c *ChattoCore) ApplySeedFixture(ctx context.Context, f *SeedFixture, avata
 		return false, err
 	}
 
+	if err := c.applySeedFixtureServer(ctx, f.Server, images); err != nil {
+		return true, fmt.Errorf("seed server branding: %w", err)
+	}
 	ids := map[string]string{}
 	for _, u := range f.Users {
-		if err := c.applySeedFixtureUser(ctx, u, avatars, ids); err != nil {
+		if err := c.applySeedFixtureUser(ctx, u, images, ids); err != nil {
 			return true, fmt.Errorf("seed user %q: %w", u.Login, err)
+		}
+	}
+	for _, p := range f.Profiles {
+		user, err := c.GetUserByLogin(ctx, p.Login)
+		if errors.Is(err, ErrNotFound) {
+			continue
+		} else if err != nil {
+			return true, err
+		}
+		ids[p.Login] = user.Id
+		if err := c.applySeedFixtureProfile(ctx, user.Id, p, images); err != nil {
+			return true, fmt.Errorf("seed profile %q: %w", p.Login, err)
 		}
 	}
 	resolve := func(login string) (string, error) {
@@ -201,34 +245,81 @@ func (c *ChattoCore) ApplySeedFixture(ctx context.Context, f *SeedFixture, avata
 	return true, c.WaitForProjectionsCurrent(ctx)
 }
 
-func (c *ChattoCore) applySeedFixtureUser(ctx context.Context, u SeedFixtureUser, avatars map[string][]byte, ids map[string]string) error {
+// applySeedFixtureServer sets the fixture logo and banner where the server has none.
+func (c *ChattoCore) applySeedFixtureServer(ctx context.Context, s *SeedFixtureServer, images map[string][]byte) error {
+	if s == nil {
+		return nil
+	}
+	for _, item := range []struct {
+		path   string
+		get    func(context.Context) (*evtv1.AssetRecord, error)
+		upload func(context.Context, io.Reader) (*evtv1.AssetRecord, error)
+		set    func(context.Context, string, *evtv1.AssetRecord) error
+	}{
+		{s.Logo, c.GetServerLogo, c.UploadServerLogo, c.SetServerLogo},
+		{s.Banner, c.GetServerBanner, c.UploadServerBanner, c.SetServerBanner},
+	} {
+		if item.path == "" {
+			continue
+		}
+		if current, err := item.get(ctx); err != nil {
+			return err
+		} else if current != nil {
+			continue
+		}
+		image, ok := images[item.path]
+		if !ok {
+			return fmt.Errorf("image %q was not loaded", item.path)
+		}
+		asset, err := item.upload(ctx, bytes.NewReader(image))
+		if err != nil {
+			return fmt.Errorf("%s: %w", item.path, err)
+		}
+		if err := item.set(ctx, SystemActorID, asset); err != nil {
+			return fmt.Errorf("%s: %w", item.path, err)
+		}
+	}
+	return nil
+}
+
+func (c *ChattoCore) applySeedFixtureUser(ctx context.Context, u SeedFixtureUser, images map[string][]byte, ids map[string]string) error {
 	user, err := c.CreateUser(ctx, SystemActorID, u.Login, u.DisplayName, "")
 	if err != nil {
 		return err
 	}
 	ids[u.Login] = user.Id
+	return c.applySeedFixtureProfile(ctx, user.Id, u, images)
+}
+
+// applySeedFixtureProfile sets the optional profile fields of one account.
+func (c *ChattoCore) applySeedFixtureProfile(ctx context.Context, userID string, u SeedFixtureUser, images map[string][]byte) error {
+	if u.DisplayName != "" {
+		if _, err := c.UpdateUserDisplayName(ctx, userID, u.DisplayName); err != nil {
+			return fmt.Errorf("display name: %w", err)
+		}
+	}
 	if u.Avatar != "" {
-		image, ok := avatars[u.Avatar]
+		image, ok := images[u.Avatar]
 		if !ok {
 			return fmt.Errorf("avatar %q was not loaded", u.Avatar)
 		}
-		if _, err := c.UpdateUserAvatar(ctx, user.Id, user.Id, bytes.NewReader(image)); err != nil {
+		if _, err := c.UpdateUserAvatar(ctx, userID, userID, bytes.NewReader(image)); err != nil {
 			return fmt.Errorf("avatar: %w", err)
 		}
 	}
 	if u.Bio != "" {
-		if _, err := c.UpdateUserBio(ctx, user.Id, strings.TrimSpace(u.Bio)); err != nil {
+		if _, err := c.UpdateUserBio(ctx, userID, strings.TrimSpace(u.Bio)); err != nil {
 			return fmt.Errorf("bio: %w", err)
 		}
 	}
 	if u.Timezone != "" {
 		share := true
-		if _, err := c.UpdateUserSettings(ctx, user.Id, UserSettingsInput{Timezone: &u.Timezone, ShareTimezone: &share}); err != nil {
+		if _, err := c.UpdateUserSettings(ctx, userID, UserSettingsInput{Timezone: &u.Timezone, ShareTimezone: &share}); err != nil {
 			return fmt.Errorf("timezone: %w", err)
 		}
 	}
 	if u.Status != nil {
-		if _, err := c.SetUserCustomStatus(ctx, user.Id, u.Status.Emoji, u.Status.Text, nil); err != nil {
+		if _, err := c.SetUserCustomStatus(ctx, userID, u.Status.Emoji, u.Status.Text, nil); err != nil {
 			return fmt.Errorf("status: %w", err)
 		}
 	}

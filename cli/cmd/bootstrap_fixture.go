@@ -15,11 +15,11 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/core"
 )
 
-// maxBootstrapFixtureAvatarBytes bounds one source photo before avatar processing.
-const maxBootstrapFixtureAvatarBytes = 4 << 20
+// maxBootstrapFixtureImageBytes bounds one source image before image processing.
+const maxBootstrapFixtureImageBytes = 4 << 20
 
-// loadBootstrapFixture reads a seed fixture and the avatar files it names.
-// Avatar paths are relative to the fixture file.
+// loadBootstrapFixture reads a seed fixture and the image files it names.
+// Image paths are relative to the fixture file.
 func loadBootstrapFixture(path string) (*core.SeedFixture, map[string][]byte, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -32,24 +32,24 @@ func loadBootstrapFixture(path string) (*core.SeedFixture, map[string][]byte, er
 	if err := fixture.Validate(); err != nil {
 		return nil, nil, err
 	}
-	avatars := map[string][]byte{}
-	for _, user := range fixture.Users {
-		if user.Avatar == "" || avatars[user.Avatar] != nil {
+	images := map[string][]byte{}
+	for _, image := range fixture.ImagePaths() {
+		if images[image] != nil {
 			continue
 		}
-		file := filepath.Join(filepath.Dir(path), user.Avatar)
+		file := filepath.Join(filepath.Dir(path), image)
 		info, err := os.Stat(file)
 		if err != nil {
-			return nil, nil, fmt.Errorf("avatar for %q: %w", user.Login, err)
+			return nil, nil, fmt.Errorf("image %q: %w", image, err)
 		}
-		if info.Size() > maxBootstrapFixtureAvatarBytes {
-			return nil, nil, fmt.Errorf("avatar for %q exceeds %d bytes", user.Login, maxBootstrapFixtureAvatarBytes)
+		if info.Size() > maxBootstrapFixtureImageBytes {
+			return nil, nil, fmt.Errorf("image %q exceeds %d bytes", image, maxBootstrapFixtureImageBytes)
 		}
-		if avatars[user.Avatar], err = os.ReadFile(file); err != nil {
-			return nil, nil, fmt.Errorf("avatar for %q: %w", user.Login, err)
+		if images[image], err = os.ReadFile(file); err != nil {
+			return nil, nil, fmt.Errorf("image %q: %w", image, err)
 		}
 	}
-	return &fixture, avatars, nil
+	return &fixture, images, nil
 }
 
 // applyBootstrapFixture applies the configured seed fixture once. Errors are
@@ -58,13 +58,13 @@ func applyBootstrapFixture(ctx context.Context, logger *log.Logger, c *core.Chat
 	if path == "" {
 		return
 	}
-	fixture, avatars, err := loadBootstrapFixture(path)
+	fixture, images, err := loadBootstrapFixture(path)
 	if err != nil {
 		logger.Error("Could not load [bootstrap] fixture", "path", path, "error", err)
 		return
 	}
 	started := time.Now()
-	applied, err := c.ApplySeedFixture(ctx, fixture, avatars, started)
+	applied, err := c.ApplySeedFixture(ctx, fixture, images, started)
 	switch {
 	case err != nil:
 		logger.Error("Applying [bootstrap] fixture failed; earlier fixture writes remain", "error", err)

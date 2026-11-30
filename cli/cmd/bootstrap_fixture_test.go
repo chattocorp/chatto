@@ -17,8 +17,8 @@ func TestDevelopmentSeedFixtureLoads(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, fixture.Users)
 	require.NotEmpty(t, fixture.Rooms)
-	for _, user := range fixture.Users {
-		require.NotEmpty(t, avatars[user.Avatar], "avatar for %s", user.Login)
+	for _, avatar := range fixture.ImagePaths() {
+		require.NotEmpty(t, avatars[avatar], avatar)
 	}
 }
 
@@ -31,5 +31,5 @@ func TestLoadBootstrapFixtureReportsMissingAvatar(t *testing.T) {
     avatar: missing.jpg
 `), 0o600))
 	_, _, err := loadBootstrapFixture(path)
-	require.ErrorContains(t, err, "maya")
+	require.ErrorContains(t, err, "missing.jpg")
 }

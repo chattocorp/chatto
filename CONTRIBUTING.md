@@ -187,8 +187,9 @@ the migration steps in [Local Chatto Data](#local-chatto-data).
 
 ### Curated Seed Data
 
-`mise dev` adds a curated dataset on its first start: 24 fictional people with
-photos, bios, shared time zones, and some custom statuses, plus five channels
+`mise dev` adds a curated dataset on its first start: a server logo and banner,
+profiles for `alice` and `bob`, 24 fictional people with photos, bios, shared
+time zones, and some custom statuses, plus five channels
 with conversations from the last five days. The conversations include threads,
 reactions, Markdown, and mentions. The dataset is in
 `tools/fixtures/dev-seed/seed.yaml`, and `[bootstrap].fixture` in
@@ -201,8 +202,8 @@ To change the dataset, edit `seed.yaml` and see
 `tools/fixtures/dev-seed/README.md`. Seeding happens before the server accepts
 requests, so the first start takes a few seconds longer.
 
-`tools/fixtures/profile-photos/` holds 24 AI-generated portraits of fictional
-people (12 female, 12 male) under CC0. Use them for all seed data and tests
+`tools/fixtures/profile-photos/` holds 26 AI-generated portraits of fictional
+people (13 female, 13 male) under CC0. Use them for all seed data and tests
 that need faces; do not download portraits again.
 
 ### Generate Test Data
