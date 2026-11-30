@@ -940,7 +940,7 @@ func (c *ChattoCore) ReassignBotOwner(ctx context.Context, actorID, botID, owner
 
 	userFilter := evtstream.UserSubjectFilter()
 
-	for attempt := range maxUserMutationRetries {
+	return retryOnConflict(ctx, "reassign bot owner", nil, func(int) (*Bot, error) {
 		userSeq, err := c.EventPublisher.LastSubjectSeq(ctx, userFilter)
 		if err != nil {
 			return nil, fmt.Errorf("read user-family OCC filter seq: %w", err)
@@ -971,7 +971,7 @@ func (c *ChattoCore) ReassignBotOwner(ctx context.Context, actorID, botID, owner
 			}
 			return nil
 		}); err != nil {
-			return nil, err
+			return nil, stopRetry(err)
 		}
 		if bot.GetBotOwnerUserId() == ownerUserID {
 			return c.botFromUser(bot)
@@ -990,31 +990,22 @@ func (c *ChattoCore) ReassignBotOwner(ctx context.Context, actorID, botID, owner
 			Event:   event,
 			Expect:  events.ExpectFilterSeq(userFilter, userSeq),
 		}})
-		if err == nil {
-			position := events.SubjectPosition(subject, seqs[0])
-			if err := c.userModel.waitForUsers(ctx, position); err != nil {
-				return nil, fmt.Errorf("wait for reassigned bot projection: %w", err)
-			}
-			if err := c.userModel.waitForUserAuth(ctx, position); err != nil {
-				return nil, fmt.Errorf("wait for reassigned bot auth projection: %w", err)
-			}
-			updated, err := c.GetUser(ctx, botID)
-			if err != nil {
-				return nil, err
-			}
-			return c.botFromUser(updated)
-		}
-		if !errors.Is(err, events.ErrConflict) {
+		if err != nil {
 			return nil, err
 		}
-
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
+		position := events.SubjectPosition(subject, seqs[0])
+		if err := c.userModel.waitForUsers(ctx, position); err != nil {
+			return nil, fmt.Errorf("wait for reassigned bot projection: %w", err)
 		}
-	}
-	return nil, fmt.Errorf("bot owner reassignment OCC retry exhausted after %d attempts: %w", maxUserMutationRetries, events.ErrConflict)
+		if err := c.userModel.waitForUserAuth(ctx, position); err != nil {
+			return nil, fmt.Errorf("wait for reassigned bot auth projection: %w", err)
+		}
+		updated, err := c.GetUser(ctx, botID)
+		if err != nil {
+			return nil, err
+		}
+		return c.botFromUser(updated)
+	})
 }
 
 // DeleteBot permanently deletes a managed bot. Repeated calls are idempotent.

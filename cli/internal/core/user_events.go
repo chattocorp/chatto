@@ -20,7 +20,7 @@ func (c *ChattoCore) appendUserEvent(ctx context.Context, userID string, event *
 	}
 	subject := evtstream.UserAggregate(userID).SubjectFor(event)
 
-	for attempt := range maxUserMutationRetries {
+	return retryOnConflict(ctx, "append user event", nil, func(int) (uint64, error) {
 		filterSeq, err := c.EventPublisher.LastSubjectSeq(ctx, filter)
 		if err != nil {
 			return 0, fmt.Errorf("read user OCC filter seq: %w", err)
@@ -33,33 +33,24 @@ func (c *ChattoCore) appendUserEvent(ctx context.Context, userID string, event *
 		}
 		if check != nil {
 			if err := check(); err != nil {
-				return 0, err
+				return 0, stopRetry(err)
 			}
 		}
 
 		seq, err := c.EventPublisher.AppendAt(ctx, subject, event, events.ExpectFilterSeq(filter, filterSeq))
-		if err == nil {
-			if err := c.userModel.waitForUsers(ctx, events.SubjectPosition(subject, seq)); err != nil {
-				return 0, fmt.Errorf("wait for user projection: %w", err)
-			}
-			if isUserAuthEvent(event) {
-				if err := c.userModel.waitForUserAuth(ctx, events.SubjectPosition(subject, seq)); err != nil {
-					return 0, fmt.Errorf("wait for user auth projection: %w", err)
-				}
-			}
-			return seq, nil
-		}
-		if !errors.Is(err, events.ErrConflict) {
+		if err != nil {
 			return 0, err
 		}
-
-		select {
-		case <-ctx.Done():
-			return 0, ctx.Err()
-		case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
+		if err := c.userModel.waitForUsers(ctx, events.SubjectPosition(subject, seq)); err != nil {
+			return 0, fmt.Errorf("wait for user projection: %w", err)
 		}
-	}
-	return 0, fmt.Errorf("user OCC retry exhausted after %d attempts: %w", maxUserMutationRetries, events.ErrConflict)
+		if isUserAuthEvent(event) {
+			if err := c.userModel.waitForUserAuth(ctx, events.SubjectPosition(subject, seq)); err != nil {
+				return 0, fmt.Errorf("wait for user auth projection: %w", err)
+			}
+		}
+		return seq, nil
+	})
 }
 
 func (c *ChattoCore) appendUserBatch(ctx context.Context, userID string, entries []evtstream.BatchEntry, filter string, check func() error) (uint64, error) {

@@ -428,35 +428,35 @@ func (c *ChattoCore) DisconnectExternalIdentityAs(ctx context.Context, actorID, 
 	// commit in one atomic batch with user and RBAC OCC. A failure therefore
 	// cannot leave an unlinked account with the provider's roles.
 	var source ProviderRoleSource
-	for attempt := range maxUserMutationRetries {
+	_, err := retryOnConflict(ctx, "unlink external identity", nil, func(int) (struct{}, error) {
 		userSeq, err := c.EventPublisher.LastSubjectSeq(ctx, userFilter)
 		if err != nil {
-			return fmt.Errorf("read user OCC filter seq: %w", err)
+			return struct{}{}, fmt.Errorf("read user OCC filter seq: %w", err)
 		}
 		rbacSeq, err := c.EventPublisher.LastSubjectSeq(ctx, rbacFilter)
 		if err != nil {
-			return fmt.Errorf("read RBAC OCC filter seq: %w", err)
+			return struct{}{}, fmt.Errorf("read RBAC OCC filter seq: %w", err)
 		}
 		if err := c.userModel.waitForUsers(ctx, events.SubjectPosition(userFilter, userSeq)); err != nil {
-			return fmt.Errorf("wait for user projection: %w", err)
+			return struct{}{}, fmt.Errorf("wait for user projection: %w", err)
 		}
 		// checkExternalIdentityDisconnect reads the identity list and the
 		// password of this user only.
 		if err := c.userModel.waitForUserAuthSubjectsCurrent(ctx, "external identity unlink",
 			slices.Concat(userExternalIdentityAuthSubjects(userID), userPasswordAuthSubjects(userID))...); err != nil {
-			return fmt.Errorf("wait for user auth projection: %w", err)
+			return struct{}{}, fmt.Errorf("wait for user auth projection: %w", err)
 		}
 		if err := c.rbacModel.waitFor(ctx, events.SubjectPosition(rbacFilter, rbacSeq)); err != nil {
-			return fmt.Errorf("wait for RBAC projection: %w", err)
+			return struct{}{}, fmt.Errorf("wait for RBAC projection: %w", err)
 		}
 		// Check the account after the projection wait, so a replica that has
 		// not yet applied the user's creation does not reject it.
 		unlinked, err := c.checkExternalIdentityDisconnect(ctx, userID, subjectHash, policy)
 		if err != nil {
-			return err
+			return struct{}{}, err
 		}
 		if actorID != SystemActorID && c.IdentityUnlinkDisabled(unlinked) {
-			return ErrExternalIdentityUnlinkDisabled
+			return struct{}{}, ErrExternalIdentityUnlinkDisabled
 		}
 
 		entries := []evtstream.BatchEntry{{Subject: unlinkSubject, Event: unlink, Expect: events.ExpectFilterSeq(userFilter, userSeq)}}
@@ -473,38 +473,31 @@ func (c *ChattoCore) DisconnectExternalIdentityAs(ctx context.Context, actorID, 
 		}
 
 		seqs, err := c.EventPublisher.AppendBatch(ctx, entries)
-		if err == nil {
-			// A concurrent group role sync can commit a grant after the batch
-			// read the RBAC state. Check again; the check waits until the
-			// unlink is visible. It runs before the waits below, which end with
-			// the request. The unlink is committed, so a failed check is
-			// logged, not returned.
-			if err := c.revokeProviderGroupRolesWithoutIdentity(ctx, userID, source); err != nil {
-				c.logger.Error("Provider group role check after unlink failed", "provider_id", source.ProviderID, "user_id", userID, "error", err)
-			}
-			if err := c.userModel.waitForUsers(ctx, events.SubjectPosition(unlinkSubject, seqs[0])); err != nil {
-				return fmt.Errorf("wait for user projection: %w", err)
-			}
-			if err := c.userModel.waitForUserAuth(ctx, events.SubjectPosition(unlinkSubject, seqs[0])); err != nil {
-				return fmt.Errorf("wait for user auth projection: %w", err)
-			}
-			if last := len(entries) - 1; last > 0 {
-				if err := c.rbacModel.waitFor(ctx, events.SubjectPosition(entries[last].Subject, seqs[last])); err != nil {
-					return fmt.Errorf("wait for RBAC projection: %w", err)
-				}
-			}
-			return nil
+		if err != nil {
+			return struct{}{}, err
 		}
-		if !errors.Is(err, events.ErrConflict) {
-			return err
+		// A concurrent group role sync can commit a grant after the batch
+		// read the RBAC state. Check again; the check waits until the
+		// unlink is visible. It runs before the waits below, which end with
+		// the request. The unlink is committed, so a failed check is
+		// logged, not returned.
+		if err := c.revokeProviderGroupRolesWithoutIdentity(ctx, userID, source); err != nil {
+			c.logger.Error("Provider group role check after unlink failed", "provider_id", source.ProviderID, "user_id", userID, "error", err)
 		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
+		if err := c.userModel.waitForUsers(ctx, events.SubjectPosition(unlinkSubject, seqs[0])); err != nil {
+			return struct{}{}, fmt.Errorf("wait for user projection: %w", err)
 		}
-	}
-	return fmt.Errorf("external identity unlink OCC retry exhausted after %d attempts: %w", maxUserMutationRetries, events.ErrConflict)
+		if err := c.userModel.waitForUserAuth(ctx, events.SubjectPosition(unlinkSubject, seqs[0])); err != nil {
+			return struct{}{}, fmt.Errorf("wait for user auth projection: %w", err)
+		}
+		if last := len(entries) - 1; last > 0 {
+			if err := c.rbacModel.waitFor(ctx, events.SubjectPosition(entries[last].Subject, seqs[last])); err != nil {
+				return struct{}{}, fmt.Errorf("wait for RBAC projection: %w", err)
+			}
+		}
+		return struct{}{}, nil
+	})
+	return err
 }
 
 // checkExternalIdentityDisconnect returns the identity to unlink. It refuses

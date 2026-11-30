@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -124,7 +123,7 @@ func rbacAggregateForPermissionScope(scope *evtv1.RbacPermissionScope) evtstream
 func (c *ChattoCore) appendRBACEvent(ctx context.Context, event *evtv1.Event, check func() error) (uint64, error) {
 	filter := evtstream.RBACSubjectFilter()
 
-	for attempt := range maxRBACMutationRetries {
+	return retryOnConflict(ctx, "append RBAC event", nil, func(int) (uint64, error) {
 		filterSeq, err := c.EventPublisher.LastSubjectSeq(ctx, filter)
 		if err != nil {
 			return 0, fmt.Errorf("read RBAC OCC filter seq: %w", err)
@@ -133,7 +132,7 @@ func (c *ChattoCore) appendRBACEvent(ctx context.Context, event *evtv1.Event, ch
 			return 0, fmt.Errorf("wait for RBAC projection: %w", err)
 		}
 		if err := c.authorizeAtStableInputs(ctx, check); err != nil {
-			return 0, err
+			return 0, stopRetry(err)
 		}
 		subject := rbacSubjectForEvent(event)
 		entries := []evtstream.BatchEntry{{
@@ -143,24 +142,15 @@ func (c *ChattoCore) appendRBACEvent(ctx context.Context, event *evtv1.Event, ch
 		}}
 
 		seqs, err := c.EventPublisher.AppendBatch(ctx, entries)
-		if err == nil {
-			seq := seqs[0]
-			if err := c.rbacModel.waitFor(ctx, events.SubjectPosition(subject, seq)); err != nil {
-				return 0, fmt.Errorf("wait for RBAC projection: %w", err)
-			}
-			return seq, nil
-		}
-		if !errors.Is(err, events.ErrConflict) {
+		if err != nil {
 			return 0, err
 		}
-
-		select {
-		case <-ctx.Done():
-			return 0, ctx.Err()
-		case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
+		seq := seqs[0]
+		if err := c.rbacModel.waitFor(ctx, events.SubjectPosition(subject, seq)); err != nil {
+			return 0, fmt.Errorf("wait for RBAC projection: %w", err)
 		}
-	}
-	return 0, fmt.Errorf("RBAC OCC retry exhausted after %d attempts: %w", maxRBACMutationRetries, events.ErrConflict)
+		return seq, nil
+	})
 }
 
 // appendRoleAssignmentEvent waits for every projection used by role-assignment
@@ -169,7 +159,7 @@ func (c *ChattoCore) appendRBACEvent(ctx context.Context, event *evtv1.Event, ch
 func (c *ChattoCore) appendRoleAssignmentEvent(ctx context.Context, userID string, requireExistingUser bool, event *evtv1.Event, check func() error) (uint64, error) {
 	filter := evtstream.RBACSubjectFilter()
 
-	for attempt := range maxRBACMutationRetries {
+	return retryOnConflict(ctx, "append role assignment", nil, func(int) (uint64, error) {
 		rbacSeq, err := c.EventPublisher.LastSubjectSeq(ctx, filter)
 		if err != nil {
 			return 0, fmt.Errorf("read RBAC OCC filter seq: %w", err)
@@ -189,7 +179,7 @@ func (c *ChattoCore) appendRoleAssignmentEvent(ctx context.Context, userID strin
 			}
 			return nil
 		}); err != nil {
-			return 0, err
+			return 0, stopRetry(err)
 		}
 		subject := rbacSubjectForEvent(event)
 		entries := []evtstream.BatchEntry{{
@@ -199,30 +189,21 @@ func (c *ChattoCore) appendRoleAssignmentEvent(ctx context.Context, userID strin
 		}}
 
 		seqs, err := c.EventPublisher.AppendBatch(ctx, entries)
-		if err == nil {
-			seq := seqs[0]
-			if err := c.rbacModel.waitFor(ctx, events.SubjectPosition(subject, seq)); err != nil {
-				return 0, fmt.Errorf("wait for RBAC projection: %w", err)
-			}
-			return seq, nil
-		}
-		if !errors.Is(err, events.ErrConflict) {
+		if err != nil {
 			return 0, err
 		}
-
-		select {
-		case <-ctx.Done():
-			return 0, ctx.Err()
-		case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
+		seq := seqs[0]
+		if err := c.rbacModel.waitFor(ctx, events.SubjectPosition(subject, seq)); err != nil {
+			return 0, fmt.Errorf("wait for RBAC projection: %w", err)
 		}
-	}
-	return 0, fmt.Errorf("role assignment OCC retry exhausted after %d attempts: %w", maxRBACMutationRetries, events.ErrConflict)
+		return seq, nil
+	})
 }
 
 func (c *ChattoCore) appendRBACEventWithMentionableCheck(ctx context.Context, event *evtv1.Event, check func() error) (uint64, error) {
 	filter := evtstream.EventSubjectFilter()
 
-	for attempt := range maxRBACMutationRetries {
+	return retryOnConflict(ctx, "append mentionable RBAC event", nil, func(int) (uint64, error) {
 		filterSeq, err := c.EventPublisher.LastSubjectSeq(ctx, filter)
 		if err != nil {
 			return 0, fmt.Errorf("read mentionable OCC filter seq: %w", err)
@@ -240,7 +221,7 @@ func (c *ChattoCore) appendRBACEventWithMentionableCheck(ctx context.Context, ev
 		}
 
 		if err := c.authorizeAtStableInputs(ctx, check); err != nil {
-			return 0, err
+			return 0, stopRetry(err)
 		}
 		subject := rbacSubjectForEvent(event)
 		entries := []evtstream.BatchEntry{{
@@ -250,27 +231,18 @@ func (c *ChattoCore) appendRBACEventWithMentionableCheck(ctx context.Context, ev
 		}}
 
 		seqs, err := c.EventPublisher.AppendBatch(ctx, entries)
-		if err == nil {
-			seq := seqs[0]
-			if err := c.rbacModel.waitFor(ctx, events.SubjectPosition(subject, seq)); err != nil {
-				return 0, fmt.Errorf("wait for RBAC projection: %w", err)
-			}
-			if err := c.mentionables.waitFor(ctx, events.SubjectPosition(subject, seq)); err != nil {
-				return 0, fmt.Errorf("wait for mentionables projection: %w", err)
-			}
-			return seq, nil
-		}
-		if !errors.Is(err, events.ErrConflict) {
+		if err != nil {
 			return 0, err
 		}
-
-		select {
-		case <-ctx.Done():
-			return 0, ctx.Err()
-		case <-time.After(mentionableRetryDelay(attempt)):
+		seq := seqs[0]
+		if err := c.rbacModel.waitFor(ctx, events.SubjectPosition(subject, seq)); err != nil {
+			return 0, fmt.Errorf("wait for RBAC projection: %w", err)
 		}
-	}
-	return 0, fmt.Errorf("mentionable RBAC OCC retry exhausted after %d attempts: %w", maxRBACMutationRetries, events.ErrConflict)
+		if err := c.mentionables.waitFor(ctx, events.SubjectPosition(subject, seq)); err != nil {
+			return 0, fmt.Errorf("wait for mentionables projection: %w", err)
+		}
+		return seq, nil
+	})
 }
 
 func (c *ChattoCore) appendRBACBatch(ctx context.Context, entries []evtstream.BatchEntry, check func() error) (uint64, error) {
@@ -293,7 +265,7 @@ func (c *ChattoCore) appendRBACBatch(ctx context.Context, entries []evtstream.Ba
 func (c *ChattoCore) appendComputedRBACBatch(ctx context.Context, build func() ([]evtstream.BatchEntry, error)) (uint64, error) {
 	filter := evtstream.RBACSubjectFilter()
 
-	for attempt := range maxRBACMutationRetries {
+	return retryOnConflict(ctx, "append RBAC batch", nil, func(int) (uint64, error) {
 		filterSeq, err := c.EventPublisher.LastSubjectSeq(ctx, filter)
 		if err != nil {
 			return 0, fmt.Errorf("read RBAC OCC filter seq: %w", err)
@@ -303,7 +275,7 @@ func (c *ChattoCore) appendComputedRBACBatch(ctx context.Context, build func() (
 		}
 		entries, err := build()
 		if err != nil {
-			return 0, err
+			return 0, stopRetry(err)
 		}
 		if len(entries) == 0 {
 			return 0, nil
@@ -313,24 +285,15 @@ func (c *ChattoCore) appendComputedRBACBatch(ctx context.Context, build func() (
 		chunk[0].Expect = events.ExpectFilterSeq(filter, filterSeq)
 
 		seqs, err := c.EventPublisher.AppendBatch(ctx, chunk)
-		if err == nil {
-			lastDomainIndex := len(chunk) - 1
-			lastSeq := seqs[lastDomainIndex]
-			lastSubject := chunk[lastDomainIndex].Subject
-			if err := c.rbacModel.waitFor(ctx, events.SubjectPosition(lastSubject, lastSeq)); err != nil {
-				return 0, fmt.Errorf("wait for RBAC projection: %w", err)
-			}
-			return lastSeq, nil
-		}
-		if !errors.Is(err, events.ErrConflict) {
+		if err != nil {
 			return 0, err
 		}
-
-		select {
-		case <-ctx.Done():
-			return 0, ctx.Err()
-		case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
+		lastDomainIndex := len(chunk) - 1
+		lastSeq := seqs[lastDomainIndex]
+		lastSubject := chunk[lastDomainIndex].Subject
+		if err := c.rbacModel.waitFor(ctx, events.SubjectPosition(lastSubject, lastSeq)); err != nil {
+			return 0, fmt.Errorf("wait for RBAC projection: %w", err)
 		}
-	}
-	return 0, fmt.Errorf("RBAC batch OCC retry exhausted after %d attempts: %w", maxRBACMutationRetries, events.ErrConflict)
+		return lastSeq, nil
+	})
 }

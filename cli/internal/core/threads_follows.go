@@ -2,7 +2,6 @@ package core
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"sort"
 	"time"
@@ -19,9 +18,7 @@ func (s *ThreadFollowModel) threadFollowState(ctx context.Context, userID, roomI
 func (s *ThreadFollowModel) appendThreadFollowStateEvent(ctx context.Context, kind RoomKind, userID, roomID, threadRootEventID string, target ThreadFollowState, source evtv1.ThreadFollowSource, onlyIfNeverSet bool) (bool, error) {
 	agg := evtstream.RoomAggregate(roomID)
 	filter := agg.AllEventsFilter()
-	var lastErr error
-
-	for attempt := 1; attempt <= maxThreadCreateAppendAttempts; attempt++ {
+	return retryOnConflict(ctx, "append thread follow state", nil, func(int) (bool, error) {
 		pos, err := s.publisher.LastSubjectPosition(ctx, filter)
 		if err != nil {
 			return false, fmt.Errorf("read thread follow OCC tail: %w", err)
@@ -62,24 +59,14 @@ func (s *ThreadFollowModel) appendThreadFollowStateEvent(ctx context.Context, ki
 		}
 
 		seq, err := s.publisher.AppendAt(ctx, agg.SubjectFor(event), event, events.ExpectFilterSeq(filter, pos.Seq))
-		if err == nil {
-			if err := s.rooms.waitForThreads(ctx, events.SubjectPosition(agg.SubjectFor(event), seq)); err != nil {
-				return true, err
-			}
-			return true, nil
-		}
-		if !errors.Is(err, events.ErrConflict) {
+		if err != nil {
 			return false, err
 		}
-		lastErr = err
-		select {
-		case <-ctx.Done():
-			return false, ctx.Err()
-		case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
+		if err := s.rooms.waitForThreads(ctx, events.SubjectPosition(agg.SubjectFor(event), seq)); err != nil {
+			return true, err
 		}
-	}
-
-	return false, fmt.Errorf("append thread follow state after %d attempts: %w", maxThreadCreateAppendAttempts, lastErr)
+		return true, nil
+	})
 }
 
 func (s *ThreadFollowModel) waitForThreadFollowStateCurrent(ctx context.Context, agg evtstream.Aggregate) error {

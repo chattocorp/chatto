@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/url"
 	"time"
@@ -416,11 +415,10 @@ func (c *ChattoCore) appendHistoricalTombstone(ctx context.Context, input Histor
 		ThreadCreated: &evtv1.ThreadCreatedEvent{RoomId: input.RoomID, ThreadRootEventId: rootID, HistoricalImport: true},
 	}})
 	agg := evtstream.RoomAggregate(input.RoomID)
-	var lastErr error
-	for attempt := 1; attempt <= maxThreadCreateAppendAttempts; attempt++ {
+	return retryOnConflict(ctx, "append historical tombstone", nil, func(int) (*evtv1.Event, error) {
 		guard, err := c.prepareMessageAppendAttempt(ctx, agg, authorize)
 		if err != nil {
-			return nil, err
+			return nil, stopRetry(err)
 		}
 		if claim != nil && claim.committed != nil {
 			return claim.committed.Event, nil
@@ -444,25 +442,16 @@ func (c *ChattoCore) appendHistoricalTombstone(ctx context.Context, input Histor
 		retractionIndex := len(entries) - 1
 		entries = appendOperatorReceipt(entries, claim)
 		seqs, err := c.EventPublisher.AppendBatch(ctx, entries)
-		if err == nil {
-			position := events.SubjectPosition(agg.SubjectFor(retracted), seqs[retractionIndex])
-			if err := c.roomModel.waitForTimeline(ctx, position); err != nil {
-				return nil, err
-			}
-			if err := c.roomModel.waitForThreads(ctx, position); err != nil {
-				return nil, err
-			}
-			return posted, nil
-		}
-		if !errors.Is(err, events.ErrConflict) {
+		if err != nil {
 			return nil, err
 		}
-		lastErr = err
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
+		position := events.SubjectPosition(agg.SubjectFor(retracted), seqs[retractionIndex])
+		if err := c.roomModel.waitForTimeline(ctx, position); err != nil {
+			return nil, err
 		}
-	}
-	return nil, fmt.Errorf("append historical tombstone: %w", lastErr)
+		if err := c.roomModel.waitForThreads(ctx, position); err != nil {
+			return nil, err
+		}
+		return posted, nil
+	})
 }

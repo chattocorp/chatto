@@ -30,7 +30,6 @@ const (
 	assetCleanupAckWait      = 2 * time.Minute
 	assetCleanupRetryDelay   = 30 * time.Second
 	assetCommitCheckTimeout  = 5 * time.Second
-	maxAssetMutationAttempts = 5
 )
 
 // derivativeContext records that an upload is a derivative of another asset.
@@ -543,33 +542,31 @@ func (s *AssetModel) RecordAssetDeleted(ctx context.Context, actorID string, roo
 			AssetDeleted: &evtv1.AssetDeletedEvent{AssetId: assetID},
 		},
 	})
-	for attempt := 1; attempt <= maxAssetMutationAttempts; attempt++ {
+	_, err := retryOnConflict(ctx, "delete asset", nil, func(int) (struct{}, error) {
 		agg := evtstream.AssetAggregate(assetID)
 		filter := agg.AllEventsFilter()
 		tail, err := s.EventPublisher.LastSubjectPosition(ctx, filter)
 		if err != nil {
-			return fmt.Errorf("read asset deletion OCC tail: %w", err)
+			return struct{}{}, fmt.Errorf("read asset deletion OCC tail: %w", err)
 		}
 		if !tail.IsZero() {
 			if err := s.waitForAssets(ctx, tail); err != nil {
-				return err
+				return struct{}{}, err
 			}
 		}
 		if s.AssetDeleted(assetID) {
-			return nil
+			return struct{}{}, nil
 		}
 		seq, err := s.EventPublisher.AppendAt(ctx, agg.SubjectFor(event), event, events.ExpectFilterSeq(filter, tail.Seq))
-		if err == nil {
-			if err := s.waitForAssets(ctx, events.SubjectPosition(agg.SubjectFor(event), seq)); err != nil {
-				return errors.Join(errAssetEventCommitted, err)
-			}
-			return nil
+		if err != nil {
+			return struct{}{}, fmt.Errorf("publish asset deletion event: %w", err)
 		}
-		if !errors.Is(err, events.ErrConflict) {
-			return fmt.Errorf("publish asset deletion event: %w", err)
+		if err := s.waitForAssets(ctx, events.SubjectPosition(agg.SubjectFor(event), seq)); err != nil {
+			return struct{}{}, errors.Join(errAssetEventCommitted, err)
 		}
-	}
-	return fmt.Errorf("publish asset deletion event after %d attempts: %w", maxAssetMutationAttempts, events.ErrConflict)
+		return struct{}{}, nil
+	})
+	return err
 }
 
 func (s *AssetModel) validateAssetAttachment(assetID, actorID, roomID, messageEventID string, now time.Time) error {
@@ -626,7 +623,7 @@ func (s *AssetModel) RecordMessageAssetDeleted(ctx context.Context, actorID, roo
 	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_AssetDeleted{
 		AssetDeleted: &evtv1.AssetDeletedEvent{AssetId: assetID},
 	}})
-	for attempt := 1; attempt <= maxAssetMutationAttempts; attempt++ {
+	return retryOnConflict(ctx, "delete message asset", nil, func(int) (bool, error) {
 		agg := evtstream.AssetAggregate(assetID)
 		filter := agg.AllEventsFilter()
 		tail, err := s.EventPublisher.LastSubjectPosition(ctx, filter)
@@ -646,17 +643,14 @@ func (s *AssetModel) RecordMessageAssetDeleted(ctx context.Context, actorID, roo
 			return true, nil
 		}
 		seq, err := s.EventPublisher.AppendAt(ctx, agg.SubjectFor(event), event, events.ExpectFilterSeq(filter, tail.Seq))
-		if err == nil {
-			if err := s.waitForAssets(ctx, events.SubjectPosition(agg.SubjectFor(event), seq)); err != nil {
-				return true, errors.Join(errAssetEventCommitted, err)
-			}
-			return true, nil
-		}
-		if !errors.Is(err, events.ErrConflict) {
+		if err != nil {
 			return false, err
 		}
-	}
-	return false, fmt.Errorf("delete message asset after %d attempts: %w", maxAssetMutationAttempts, events.ErrConflict)
+		if err := s.waitForAssets(ctx, events.SubjectPosition(agg.SubjectFor(event), seq)); err != nil {
+			return true, errors.Join(errAssetEventCommitted, err)
+		}
+		return true, nil
+	})
 }
 
 // RecordExpiredPendingAssetDeleted atomically rechecks that an expired upload
@@ -665,7 +659,7 @@ func (s *AssetModel) RecordExpiredPendingAssetDeleted(ctx context.Context, roomI
 	event := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_AssetDeleted{
 		AssetDeleted: &evtv1.AssetDeletedEvent{AssetId: assetID},
 	}})
-	for attempt := 1; attempt <= maxAssetMutationAttempts; attempt++ {
+	return retryOnConflict(ctx, "delete expired pending asset", nil, func(int) (bool, error) {
 		agg := evtstream.AssetAggregate(assetID)
 		filter := agg.AllEventsFilter()
 		tail, err := s.EventPublisher.LastSubjectPosition(ctx, filter)
@@ -687,17 +681,14 @@ func (s *AssetModel) RecordExpiredPendingAssetDeleted(ctx context.Context, roomI
 			return false, nil
 		}
 		seq, err := s.EventPublisher.AppendAt(ctx, agg.SubjectFor(event), event, events.ExpectFilterSeq(filter, tail.Seq))
-		if err == nil {
-			if err := s.waitForAssets(ctx, events.SubjectPosition(agg.SubjectFor(event), seq)); err != nil {
-				return true, errors.Join(errAssetEventCommitted, err)
-			}
-			return true, nil
-		}
-		if !errors.Is(err, events.ErrConflict) {
+		if err != nil {
 			return false, err
 		}
-	}
-	return false, fmt.Errorf("delete expired pending asset after %d attempts: %w", maxAssetMutationAttempts, events.ErrConflict)
+		if err := s.waitForAssets(ctx, events.SubjectPosition(agg.SubjectFor(event), seq)); err != nil {
+			return true, errors.Join(errAssetEventCommitted, err)
+		}
+		return true, nil
+	})
 }
 
 func (s *AssetModel) appendAssetEventEventually(ctx context.Context, assetID string, event *evtv1.Event) error {

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/core/neighborhood"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
@@ -16,8 +15,7 @@ const (
 	// MaxNeighbors bounds the public directory and its API payloads.
 	MaxNeighbors = 100
 	// MaxNeighborOriginLength bounds each stored canonical origin.
-	MaxNeighborOriginLength    = 2048
-	maxNeighborMutationRetries = 5
+	MaxNeighborOriginLength = 2048
 )
 
 var (
@@ -94,10 +92,10 @@ func (c *ChattoCore) CreateNeighbor(ctx context.Context, actorID, rawOrigin stri
 	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_ServerNeighborCreated{
 		ServerNeighborCreated: &evtv1.ServerNeighborCreatedEvent{NeighborId: neighborID, Origin: origin},
 	}})
-	for attempt := range maxNeighborMutationRetries {
+	return retryOnConflict(ctx, "create Neighbor", nil, func(int) (Neighbor, error) {
 		prepared, err := c.prepareNeighborMutation(ctx, actorID)
 		if err != nil {
-			return Neighbor{}, err
+			return Neighbor{}, stopRetry(err)
 		}
 		neighbors := c.ConfigModel().ListNeighbors()
 		if c.isServerOrigin(origin) {
@@ -109,16 +107,11 @@ func (c *ChattoCore) CreateNeighbor(ctx context.Context, actorID, rawOrigin stri
 		if neighborOriginExists(neighbors, origin, "") {
 			return Neighbor{}, ErrNeighborAlreadyExists
 		}
-		if err := c.appendNeighborMutation(ctx, event, prepared); err == nil {
-			return Neighbor{ID: neighborID, Origin: origin, Revision: event.GetId()}, nil
-		} else if !errors.Is(err, events.ErrConflict) {
+		if err := c.appendNeighborMutation(ctx, event, prepared); err != nil {
 			return Neighbor{}, err
 		}
-		if err := waitNeighborRetry(ctx, attempt); err != nil {
-			return Neighbor{}, err
-		}
-	}
-	return Neighbor{}, fmt.Errorf("create Neighbor retry exhausted: %w", events.ErrConflict)
+		return Neighbor{ID: neighborID, Origin: origin, Revision: event.GetId()}, nil
+	})
 }
 
 // UpdateNeighbor changes one Neighbor origin if its revision is current.
@@ -127,10 +120,10 @@ func (c *ChattoCore) UpdateNeighbor(ctx context.Context, actorID, neighborID, ra
 	if err != nil {
 		return Neighbor{}, err
 	}
-	for attempt := range maxNeighborMutationRetries {
+	return retryOnConflict(ctx, "update Neighbor", nil, func(int) (Neighbor, error) {
 		prepared, err := c.prepareNeighborMutation(ctx, actorID)
 		if err != nil {
-			return Neighbor{}, err
+			return Neighbor{}, stopRetry(err)
 		}
 		current, exists := c.ConfigModel().GetNeighbor(neighborID)
 		if !exists {
@@ -151,16 +144,11 @@ func (c *ChattoCore) UpdateNeighbor(ctx context.Context, actorID, neighborID, ra
 		event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_ServerNeighborOriginChanged{
 			ServerNeighborOriginChanged: &evtv1.ServerNeighborOriginChangedEvent{NeighborId: neighborID, Origin: origin},
 		}})
-		if err := c.appendNeighborMutation(ctx, event, prepared); err == nil {
-			return Neighbor{ID: neighborID, Origin: origin, Revision: event.GetId()}, nil
-		} else if !errors.Is(err, events.ErrConflict) {
+		if err := c.appendNeighborMutation(ctx, event, prepared); err != nil {
 			return Neighbor{}, err
 		}
-		if err := waitNeighborRetry(ctx, attempt); err != nil {
-			return Neighbor{}, err
-		}
-	}
-	return Neighbor{}, fmt.Errorf("update Neighbor retry exhausted: %w", events.ErrConflict)
+		return Neighbor{ID: neighborID, Origin: origin, Revision: event.GetId()}, nil
+	})
 }
 
 func (c *ChattoCore) isServerOrigin(origin string) bool {
@@ -173,28 +161,21 @@ func (c *ChattoCore) DeleteNeighbor(ctx context.Context, actorID, neighborID, re
 	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_ServerNeighborDeleted{
 		ServerNeighborDeleted: &evtv1.ServerNeighborDeletedEvent{NeighborId: neighborID},
 	}})
-	for attempt := range maxNeighborMutationRetries {
+	_, err := retryOnConflict(ctx, "delete Neighbor", nil, func(int) (struct{}, error) {
 		prepared, err := c.prepareNeighborMutation(ctx, actorID)
 		if err != nil {
-			return err
+			return struct{}{}, stopRetry(err)
 		}
 		current, exists := c.ConfigModel().GetNeighbor(neighborID)
 		if !exists {
-			return ErrNeighborNotFound
+			return struct{}{}, ErrNeighborNotFound
 		}
 		if current.Revision != revision {
-			return ErrNeighborRevisionChanged
+			return struct{}{}, ErrNeighborRevisionChanged
 		}
-		if err := c.appendNeighborMutation(ctx, event, prepared); err == nil {
-			return nil
-		} else if !errors.Is(err, events.ErrConflict) {
-			return err
-		}
-		if err := waitNeighborRetry(ctx, attempt); err != nil {
-			return err
-		}
-	}
-	return fmt.Errorf("delete Neighbor retry exhausted: %w", events.ErrConflict)
+		return struct{}{}, c.appendNeighborMutation(ctx, event, prepared)
+	})
+	return err
 }
 
 type preparedNeighborMutation struct {
@@ -259,15 +240,6 @@ func neighborOriginExists(neighbors []Neighbor, origin, exceptID string) bool {
 		}
 	}
 	return false
-}
-
-func waitNeighborRetry(ctx context.Context, attempt int) error {
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
-		return nil
-	}
 }
 
 func canonicalNeighborOrigin(raw string) (string, error) {
