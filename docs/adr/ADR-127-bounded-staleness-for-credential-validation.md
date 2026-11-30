@@ -255,7 +255,9 @@ sections 2, 3, 4, 6, and 7 apply without change:
 - A strict check that does not accept a user ends the proof for that user. A
   proof applies to a user only if it started after the last such check. That
   check is newer evidence than the proof: for example, it can fail because
-  the replica is behind for that user.
+  the replica is behind for that user. The table of user records has a size
+  limit. When it is full and cannot store such a check, the replica ends the
+  proof for all users, also a proof that is in progress.
 - The window starts when the proof starts, not when its wait ends.
 - The proof is process-local acceleration state.
 
@@ -264,6 +266,30 @@ without requests sends nothing, so this is not the background probe that the
 alternatives reject. Requests that need a proof at the same time share one
 proof. A proof that fails, for example because NATS is not reachable, gives
 no acceptance. The request then runs the strict check, which fails closed.
+
+A replica usually takes one proof in each window. It takes one more when a
+request finds that the proof does not apply to its user.
+
+**A user without a record gets the window too.** Before section 8, the first
+validation of a user on a replica was always strict, because only a strict
+check started a window. A proof now starts the window for all users. A user
+whom the replica has not validated before can thus get an acceptance that is
+stale by one window at most. The maximum time does not change.
+
+**The proof waits for the events of all users.** When a replica is behind for
+one user, a proof also makes the requests of other users wait. Three rules
+bound that cost:
+
+- A request leaves the proof when its own deadline ends or its caller cancels
+  it. The proof continues for the other requests.
+- A proof ends after 2 seconds (`replicaProofTimeout`).
+- After a failed proof, the replica starts no proof for 5 seconds
+  (`replicaProofRetryDelay`).
+
+In each case the request runs the strict check for its user, as before
+section 8. That check waits only for the events of that user. A failed proof
+thus adds the reads of one proof, one time in 5 seconds, to the reads of the
+strict checks.
 
 **The guarantee does not change.** A replica that is behind, and does not
 know it, can accept a revoked credential for a maximum of 60 seconds after the
@@ -292,7 +318,7 @@ gets the shared check with the narrow filters.
   milliseconds. The window is the worst case, for a replica that is behind
   and whose gates have not detected it.
 - **Cost.** With the replica proof of section 8, a replica that serves
-  requests takes one proof in each 60-second window, for all users. It also
+  requests usually takes one proof in each 60-second window, for all users. It also
   runs one strict check each minute for each realtime connection. Before
   section 8, it ran one strict check for each active user in each window. Concurrent requests that find no valid window each run a strict
   check, and each strict path of section 3 runs one on each call. Today it runs

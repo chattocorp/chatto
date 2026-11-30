@@ -280,7 +280,13 @@ func (c *ChattoCore) waitForUserAuthGenerationCurrent(ctx context.Context, userI
 
 // replicaProofTimeout bounds one replica proof. The proof serves more than one
 // request, so it does not use the deadline of the request that started it.
-const replicaProofTimeout = 5 * time.Second
+// A proof on a replica that is current takes some milliseconds.
+const replicaProofTimeout = 2 * time.Second
+
+// replicaProofRetryDelay is the time after a failed proof in which the
+// replica starts no new proof. Validations that find no record then run the
+// strict check for their user at once, as they did before the replica proof.
+const replicaProofRetryDelay = 5 * time.Second
 
 // proveUserAuthCurrent takes a replica proof: it shows that the Users and User
 // Auth projections of this replica have applied the newest event, of every
@@ -299,33 +305,53 @@ const replicaProofTimeout = 5 * time.Second
 // without requests sends nothing. Requests that arrive while a proof runs
 // share it. A shared proof can have started before such a request arrived;
 // the window, counted from the start of the proof, covers that.
+//
+// The proof waits for the events of all users. When the replica is behind for
+// one user, the proof thus also makes the requests of other users wait. Three
+// rules bound that cost. A request leaves the proof when its own context ends.
+// A proof ends after replicaProofTimeout. After a failed proof the replica
+// starts no proof for replicaProofRetryDelay. In each case the request runs
+// the strict check for its user, which waits only for the events of that user.
 func (c *ChattoCore) proveUserAuthCurrent(ctx context.Context) bool {
-	if c.userModel == nil {
+	if c.userModel == nil || !c.authWindow.proofDue() {
 		return false
 	}
-	_, err, _ := c.authProofFlight.Do("", func() (any, error) {
+	proof := c.authProofFlight.DoChan("", func() (any, error) {
 		// Take the start time, the reconnect count, and the gate state before
 		// the leader reads, as strictAuthGeneration does.
 		startedAt := c.authWindow.now()
 		reconnects := c.natsReconnects()
-		if !c.gatesOpenOrCloseAll() {
-			return nil, errAuthGenerationGateClosed
-		}
-		proofCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), replicaProofTimeout)
-		defer cancel()
-		c.authWindow.replicaProofs.Add(1)
-		subjects := allUsersAuthGenerationSubjects()
-		if err := c.userModel.waitForUserProjectionsCurrent(proofCtx, "user auth generation proof", subjects[:usersProjectionAuthSubjects], subjects); err != nil {
+		err := func() error {
+			if !c.gatesOpenOrCloseAll() {
+				return errAuthGenerationGateClosed
+			}
+			proofCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), replicaProofTimeout)
+			defer cancel()
+			c.authWindow.replicaProofs.Add(1)
+			subjects := allUsersAuthGenerationSubjects()
+			if err := c.userModel.waitForUserProjectionsCurrent(proofCtx, "user auth generation proof", subjects[:usersProjectionAuthSubjects], subjects); err != nil {
+				return err
+			}
+			// A proof that a gate closure interrupted starts no window.
+			if !c.gatesOpenOrCloseAll() {
+				return errAuthGenerationGateClosed
+			}
+			return nil
+		}()
+		if err != nil {
+			c.authWindow.proofFailed()
 			return nil, err
-		}
-		// A proof that a gate closure interrupted starts no window.
-		if !c.gatesOpenOrCloseAll() {
-			return nil, errAuthGenerationGateClosed
 		}
 		c.authWindow.proved(startedAt, reconnects)
 		return nil, nil
 	})
-	return err == nil && c.authWindow.proofAllows("", c.natsReconnects())
+	select {
+	case result := <-proof:
+		return result.Err == nil && c.authWindow.proofAllows("", c.natsReconnects())
+	case <-ctx.Done():
+		// The proof continues for the other requests.
+		return false
+	}
 }
 
 var errAuthGenerationGateClosed = errors.New("auth generation gate is closed")
