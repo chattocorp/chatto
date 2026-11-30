@@ -1536,6 +1536,7 @@ to the standard primitives unless their purpose changes.
 | Custom native dialogs               | `QuickSwitcher` owns a native `<dialog>` for the command palette.                                                                                                         |
 | Draggable room groups               | `AdminRoomLayoutEditor` assembles `panel-shell` directly, as described in the panel rules above.                                                                          |
 | First-run setup                     | `setup/+page.svelte` uses a pane page instead of `AuthLayout` because it runs inside the client shell.                                                                    |
+| Bot permission summary              | `BotPermissionSummary` uses small text for its whole Section Card, because its permission lists are long. Other Section Cards use base-size body text.                    |
 
 ## Automated Guardrails
 
