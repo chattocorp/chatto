@@ -171,18 +171,26 @@ test.describe('Account Deletion', () => {
             page2.locator('[role="article"]').getByRole('button', { name: userA.displayName })
           ).toBeVisible();
 
+          // The server must not close User B's realtime connection for the
+          // deletion. Count the realtime sockets that User B opens from now on.
+          let realtimeReconnects = 0;
+          page2.on('websocket', (socket) => {
+            if (socket.url().includes('/api/realtime')) realtimeReconnects++;
+          });
+
           // User A deletes their account
           const accountPage = new AccountPage(page);
           await accountPage.goto();
           await accountPage.deleteAccount();
 
           // WITHOUT REFRESHING: User B should see the context-free row disappear
-          // in real time. The user-account-deleted event triggers a refetch, and the body
-          // has been crypto-shredded.
+          // in real time. The user-account-deleted event makes the client discard
+          // the content, and the body has been crypto-shredded.
           await expect(page2.getByText(messageText)).not.toBeVisible({
             timeout: TIMEOUTS.REALTIME_EVENT
           });
           await expect(roomPage2.getMessageByEventId(messageEventId!).locator).toHaveCount(0);
+          expect(realtimeReconnects).toBe(0);
 
           // User A's clickable display-name button is gone (the actor is gone).
           await expect(

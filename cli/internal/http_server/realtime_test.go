@@ -1680,3 +1680,64 @@ func TestLogoutScopedRefreshToken(t *testing.T) {
 		})
 	}
 }
+
+// An account deletion keeps the connection of another user open. The viewer
+// gets user_account_deleted with a resume cursor and no close frame, and a
+// resume from before the deletion replays the event without a snapshot.
+func TestRealtimeAccountDeletionKeepsConnectionAndResumes(t *testing.T) {
+	env := setupWebSocketTestServer(t)
+	viewer, err := env.core.CreateUser(env.ctx, core.SystemActorID, "deletion-viewer", "Viewer", "password123")
+	require.NoError(t, err)
+	author, err := env.core.CreateUser(env.ctx, core.SystemActorID, "deletion-author", "Author", "password123")
+	require.NoError(t, err)
+	room, err := env.core.CreateRoom(env.ctx, viewer.Id, core.KindChannel, "", "deletion-room", "")
+	require.NoError(t, err)
+	for _, userID := range []string{viewer.Id, author.Id} {
+		_, err = env.core.JoinRoom(env.ctx, userID, core.KindChannel, userID, room.Id)
+		require.NoError(t, err)
+	}
+	_, err = env.core.PostMessage(env.ctx, core.KindChannel, room.Id, author.Id, "must be purged", nil, "", "", nil, false)
+	require.NoError(t, err)
+	token, err := env.core.CreateAuthToken(env.ctx, viewer.Id)
+	require.NoError(t, err)
+
+	conn := env.dialRealtime(t)
+	subscribeRealtime(t, conn, token, realtimev1.RealtimeInitialState_REALTIME_INITIAL_STATE_SNAPSHOT, "")
+	before := readRealtimeCaughtUp(t, conn).GetCursor()
+	require.NotEmpty(t, before)
+
+	require.NoError(t, env.core.DeleteUser(env.ctx, core.SystemActorID, author.Id))
+
+	// The request and the deletion fact both map to user_account_deleted. The
+	// viewer also gets the author's leave. No frame closes the connection.
+	deletions := 0
+	for deletions < 2 {
+		frame, ok := readRealtimeServerFrame(t, conn, 5*time.Second)
+		require.True(t, ok, "timed out after %d account-deleted events", deletions)
+		require.Nil(t, frame.GetClose(), "account deletion closed another user's connection")
+		require.Nil(t, frame.GetSnapshot())
+		if deleted := frame.GetEvent().GetUserAccountDeleted(); deleted != nil {
+			require.Equal(t, author.Id, deleted.GetUserId())
+			require.NotEmpty(t, frame.GetEvent().GetCursor())
+			deletions++
+		}
+	}
+
+	resumed := env.dialRealtime(t)
+	subscribeRealtime(t, resumed, token, realtimev1.RealtimeInitialState_REALTIME_INITIAL_STATE_SNAPSHOT, before)
+	replayed := 0
+	for {
+		frame, ok := readRealtimeServerFrame(t, resumed, 5*time.Second)
+		require.True(t, ok, "timed out waiting for resumed caught_up")
+		require.Nil(t, frame.GetClose())
+		require.Nil(t, frame.GetSnapshot(), "resume across an account deletion sent a snapshot")
+		if frame.GetEvent().GetUserAccountDeleted().GetUserId() == author.Id {
+			replayed++
+		}
+		if caughtUp := frame.GetCaughtUp(); caughtUp != nil {
+			require.Equal(t, realtimev1.RealtimeRecovery_REALTIME_RECOVERY_RESUMED, caughtUp.GetRecovery())
+			break
+		}
+	}
+	require.Equal(t, 2, replayed)
+}
