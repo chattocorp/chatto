@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/authctx"
-	"github.com/chattocorp/chatto/cli/internal/core/subjects"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	configv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/config/v1"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -310,7 +309,7 @@ func liveSubscriptionCount(t *testing.T, ns *server.Server, nc *nats.Conn) int {
 	if len(connz.Conns) != 1 {
 		t.Fatalf("NATS connections with client ID %d = %d, want 1", cid, len(connz.Conns))
 	}
-	liveSyncRoot := strings.TrimSuffix(subjects.LiveSyncAllEvents(), ">")
+	const liveSyncRoot = "live.sync."
 	count := 0
 	for _, sub := range connz.Conns[0].SubsDetail {
 		if sub.Subject == myEventsIngressSubject || strings.HasPrefix(sub.Subject, evtstream.LiveSubjectRoot) || strings.HasPrefix(sub.Subject, liveSyncRoot) {

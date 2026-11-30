@@ -6,8 +6,8 @@ package http_server
 import (
 	"google.golang.org/protobuf/proto"
 
+	"github.com/chattocorp/chatto/cli/internal/connectapi"
 	"github.com/chattocorp/chatto/cli/internal/core"
-	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	pubsubv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/pubsub/v1"
 	realtimev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/realtime/v1"
@@ -61,7 +61,7 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 		target.Event = &realtimev1.RealtimeEvent_RoomInvitationDeclined{RoomInvitationDeclined: &realtimev1.RoomInvitationDeclinedEvent{RoomId: v.GetRoomId(), InvitationId: v.GetInvitationId()}}
 	case *evtv1.Event_RoomCreated:
 		v := e.RoomCreated
-		target.Event = &realtimev1.RealtimeEvent_RoomCreated{RoomCreated: &realtimev1.RoomCreatedEvent{RoomId: v.GetRoomId(), Name: v.GetName(), Description: v.GetDescription(), Kind: realtimeRoomKind(v.GetKind()), Universal: v.GetUniversal(), ThreadingMode: realtimeRoomThreadingMode(v.GetThreadingMode())}}
+		target.Event = &realtimev1.RealtimeEvent_RoomCreated{RoomCreated: &realtimev1.RoomCreatedEvent{RoomId: v.GetRoomId(), Name: v.GetName(), Description: v.GetDescription(), Kind: connectapi.APIRoomKind(v.GetKind()), Universal: v.GetUniversal(), ThreadingMode: connectapi.APIRoomThreadingModeValue(v.GetThreadingMode())}}
 	case *evtv1.Event_RoomUpdated:
 		v := e.RoomUpdated
 		target.Event = &realtimev1.RealtimeEvent_RoomUpdated{RoomUpdated: &realtimev1.RoomUpdatedEvent{RoomId: v.GetRoomId(), Name: v.GetName(), Description: v.GetDescription()}}
@@ -85,7 +85,7 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 		target.Event = &realtimev1.RealtimeEvent_RoomNoticeChanged{RoomNoticeChanged: &realtimev1.RoomNoticeChangedEvent{RoomId: e.RoomNoticeChanged.GetRoomId()}}
 	case *evtv1.Event_RoomThreadingModeChanged:
 		v := e.RoomThreadingModeChanged
-		target.Event = &realtimev1.RealtimeEvent_RoomThreadingModeChanged{RoomThreadingModeChanged: &realtimev1.RoomThreadingModeChangedEvent{RoomId: v.GetRoomId(), ThreadingMode: realtimeRoomThreadingMode(v.GetThreadingMode())}}
+		target.Event = &realtimev1.RealtimeEvent_RoomThreadingModeChanged{RoomThreadingModeChanged: &realtimev1.RoomThreadingModeChangedEvent{RoomId: v.GetRoomId(), ThreadingMode: connectapi.APIRoomThreadingModeValue(v.GetThreadingMode())}}
 	case *evtv1.Event_RoomMembershipEventsVisibilityChanged:
 		v := e.RoomMembershipEventsVisibilityChanged
 		target.Event = &realtimev1.RealtimeEvent_RoomMembershipEventsVisibilityChanged{RoomMembershipEventsVisibilityChanged: &realtimev1.RoomMembershipEventsVisibilityChangedEvent{RoomId: v.GetRoomId(), ShowMembershipEvents: v.GetShowMembershipEvents()}}
@@ -280,32 +280,6 @@ func projectRealtimePubSubEvent(source *pubsubv1.PubSubEvent) *realtimev1.Realti
 		return nil
 	}
 	return proto.Clone(target).(*realtimev1.RealtimeEvent)
-}
-
-func realtimeRoomKind(value evtv1.RoomKind) apiv1.RoomKind {
-	switch value {
-	case evtv1.RoomKind_ROOM_KIND_CHANNEL:
-		return apiv1.RoomKind_ROOM_KIND_CHANNEL
-	case evtv1.RoomKind_ROOM_KIND_DM:
-		return apiv1.RoomKind_ROOM_KIND_DM
-	default:
-		return apiv1.RoomKind_ROOM_KIND_UNSPECIFIED
-	}
-}
-
-func realtimeRoomThreadingMode(value evtv1.RoomThreadingMode) apiv1.RoomThreadingMode {
-	switch value {
-	case evtv1.RoomThreadingMode_ROOM_THREADING_MODE_REQUIRED:
-		return apiv1.RoomThreadingMode_ROOM_THREADING_MODE_REQUIRED
-	case evtv1.RoomThreadingMode_ROOM_THREADING_MODE_ENCOURAGED:
-		return apiv1.RoomThreadingMode_ROOM_THREADING_MODE_ENCOURAGED
-	case evtv1.RoomThreadingMode_ROOM_THREADING_MODE_ENABLED:
-		return apiv1.RoomThreadingMode_ROOM_THREADING_MODE_ENABLED
-	case evtv1.RoomThreadingMode_ROOM_THREADING_MODE_DISABLED:
-		return apiv1.RoomThreadingMode_ROOM_THREADING_MODE_DISABLED
-	default:
-		return apiv1.RoomThreadingMode_ROOM_THREADING_MODE_UNSPECIFIED
-	}
 }
 
 func realtimeAssetProcessingFailureCode(value evtv1.AssetProcessingFailureCode) realtimev1.AssetProcessingFailureCode {

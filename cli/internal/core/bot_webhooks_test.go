@@ -18,6 +18,7 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	"github.com/chattocorp/chatto/cli/internal/natsresources"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	logv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/log/v1"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
@@ -68,18 +69,70 @@ func waitWebhookDeliveriesDrained(t *testing.T, c *ChattoCore, replicas ...*Chat
 		if err != nil || source.AckFloor.Stream < target || source.NumPending != 0 || source.NumAckPending != 0 {
 			return false
 		}
+		// The job view applies a fact after JOBS stores it. Thus the view
+		// can lack a job that the source has just handed off, and a view
+		// without unfinished jobs does not prove that the work is done. Read
+		// the facts from the stream first.
+		finished, unfinished, err := webhookJobFacts(ctx, c)
+		if err != nil || unfinished {
+			return false
+		}
 		jobs, _, err := c.jobs.List(ctx, jobqueue.ListOptions{Limit: 200})
 		if err != nil {
 			return false
 		}
+		listed := make(map[string]bool, len(jobs))
 		for _, job := range jobs {
-			if job.Type == "webhook" && (job.Status == jobqueue.Queued || job.Status == jobqueue.Running) {
+			if job.Type != jobTypeWebhook {
+				continue
+			}
+			if job.Status == jobqueue.Queued || job.Status == jobqueue.Running {
+				return false
+			}
+			listed[job.ID] = true
+		}
+		// Callers read job results from the view, so it must have each
+		// finished job.
+		for id := range finished {
+			if !listed[id] {
 				return false
 			}
 		}
-
 		return true
 	}, 5*time.Second, 10*time.Millisecond)
+}
+
+// webhookJobFacts reads the facts of the webhook jobs from the JOBS stream. It
+// returns the IDs of the jobs with a final fact, and whether a job has a fact
+// that is not final. A finished job keeps only its final fact, because the
+// queue removes the earlier facts.
+func webhookJobFacts(ctx context.Context, c *ChattoCore) (finished map[string]bool, unfinished bool, err error) {
+	// Use a private handle: a refresh of the shared stream handle is a data
+	// race with the readers of its cached information.
+	stream, err := c.js.Stream(ctx, natsresources.Jobs)
+	if err != nil {
+		return nil, false, err
+	}
+	info, err := stream.Info(ctx, jetstream.WithSubjectFilter(jobSubjectPrefix+"."+jobTypeWebhook+".>"))
+	if err != nil {
+		return nil, false, err
+	}
+	finished = make(map[string]bool)
+	for subject := range info.State.Subjects {
+		// Subject: jobs.webhook.{jobId}.{fact}.
+		parts := strings.Split(subject, ".")
+		if len(parts) != 4 {
+			return nil, false, fmt.Errorf("unexpected job subject %q", subject)
+		}
+		switch parts[3] {
+		case "succeeded", "failed":
+			finished[parts[2]] = true
+		case "deleted":
+		default:
+			unfinished = true
+		}
+	}
+	return finished, unfinished, nil
 }
 func requireNoWebhookOutcomes(t *testing.T, c *ChattoCore) {
 	t.Helper()
