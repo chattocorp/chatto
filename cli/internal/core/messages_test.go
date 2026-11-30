@@ -506,7 +506,7 @@ func TestPublishMessageEditRejectsRetractionCommittedDuringAttempt(t *testing.T)
 
 	agg := evtstream.RoomAggregate(room.Id)
 	attempts := 0
-	_, err = chattoCore.publishMessageEdit(ctx, user.Id, agg, room.Id, posted.Id, func(_ context.Context, _ *evtv1.MessageBody, _ map[string]string) (string, error) {
+	_, err = chattoCore.publishMessageEditWithAuthorization(ctx, user.Id, agg, room.Id, posted.Id, nil, nil, "", "", nil, func(_ context.Context, _ *evtv1.MessageBody, _ map[string]string) (string, error) {
 		attempts++
 		if attempts == 1 {
 			_, published, err := chattoCore.publishMessageRetract(ctx, user.Id, KindChannel, agg, room.Id, posted.Id, nil)
@@ -543,7 +543,7 @@ func TestPublishMessageEditRebuildsBodyAfterOCCConflict(t *testing.T) {
 
 	agg := evtstream.RoomAggregate(room.Id)
 	attempts := 0
-	_, err = chattoCore.publishMessageEdit(ctx, user.Id, agg, room.Id, posted.Id, func(_ context.Context, _ *evtv1.MessageBody, _ map[string]string) (string, error) {
+	_, err = chattoCore.publishMessageEditWithAuthorization(ctx, user.Id, agg, room.Id, posted.Id, nil, nil, "", "", nil, func(_ context.Context, _ *evtv1.MessageBody, _ map[string]string) (string, error) {
 		attempts++
 		if attempts == 1 {
 			require.NoError(t, chattoCore.DeleteLinkPreviewFromMessage(ctx, user.Id, KindChannel, room.Id, posted.Id, preview.GetUrl()))
@@ -2974,7 +2974,7 @@ func TestChattoCore_ArchiveRoom_BlocksWrites(t *testing.T) {
 			t.Fatalf("ArchiveRoom failed: %v", err)
 		}
 
-		_, err = core.ReactionModel().addReaction(ctx, KindChannel, room.Id, eventID, "thumbsup", user.Id)
+		_, err = core.ReactionModel().AddReaction(ctx, ReactionMutationInput{ActorID: user.Id, RoomID: room.Id, MessageEventID: eventID, Emoji: "thumbsup"})
 		if !errors.Is(err, ErrRoomArchived) {
 			t.Errorf("Expected ErrRoomArchived reacting in archived room, got: %v", err)
 		}

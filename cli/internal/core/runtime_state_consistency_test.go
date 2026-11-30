@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/nats-io/nats.go/jetstream"
 )
 
@@ -123,7 +124,7 @@ func TestChattoCore_ExchangeAuthCodeIgnoresLaggingReplicaMiss(t *testing.T) {
 	}
 	verifier := "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
 	redirectURI := "https://example.com/callback"
-	code, err := chattoCore.CreateAuthCode(ctx, user.Id, redirectURI, GenerateCodeChallenge(verifier), "S256")
+	code, err := chattoCore.CreateAuthCode(ctx, user.Id, redirectURI, testutil.GenerateCodeChallenge(verifier), "S256")
 	if err != nil {
 		t.Fatalf("CreateAuthCode: %v", err)
 	}

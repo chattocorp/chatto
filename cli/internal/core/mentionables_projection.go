@@ -9,10 +9,8 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	"github.com/chattocorp/chatto/cli/internal/dekstore"
 	"github.com/chattocorp/chatto/cli/internal/encryption"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
-	"github.com/chattocorp/chatto/cli/internal/kms"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
 )
@@ -43,13 +41,6 @@ type MentionablesProjection struct {
 	userLoginSources map[string]*evtv1.Event
 	dekResolver      *unwrappedDEKResolver
 	dekEvents        map[string]map[evtv1.UserDEKPurpose]map[int32]*evtv1.UserDEKGeneratedEvent
-}
-
-// NewMentionablesProjection creates the global mentionable-handle read model.
-// It keeps encrypted DEK event references for replay, while raw key bytes are
-// resolved through the shared unwrapped-DEK resolver.
-func NewMentionablesProjection(keyWrapper kms.KeyWrapper, dekStore dekstore.Reader) *MentionablesProjection {
-	return newMentionablesProjectionWithDEKResolver(newUnwrappedDEKResolver(keyWrapper, dekStore))
 }
 
 func newMentionablesProjectionWithDEKResolver(dekResolver *unwrappedDEKResolver) *MentionablesProjection {

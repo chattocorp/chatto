@@ -459,7 +459,7 @@ func TestMoveRoomToSet_FromSourceRejectsChangedSourceAfterOCCRetry(t *testing.T)
 	ctx := testContext(t)
 
 	groupLayout := NewRoomGroupLayoutProjection()
-	groupLayoutProjector := harness.projector(groupLayout)
+	groupLayoutProjector := testProjector(harness, groupLayout)
 	model := &RoomLayoutModel{logger: testCoreLogger(), publisher: harness.publisher, policy: &AuthorizationModel{}}
 	model.rooms = newTestRoomModel(t, nil, nil, groupLayout, groupLayoutProjector, nil, nil, nil, nil, nil, nil)
 
@@ -519,7 +519,7 @@ func TestMoveRoomToSet_TargetCreatedBeforeProjectionCatchup(t *testing.T) {
 	ctx := testContext(t)
 
 	groupLayout := NewRoomGroupLayoutProjection()
-	groupLayoutProjector := harness.projector(groupLayout)
+	groupLayoutProjector := testProjector(harness, groupLayout)
 	model := &RoomLayoutModel{logger: testCoreLogger(), publisher: harness.publisher, policy: &AuthorizationModel{}}
 	model.rooms = newTestRoomModel(t, nil, nil, groupLayout, groupLayoutProjector, nil, nil, nil, nil, nil, nil)
 
@@ -565,7 +565,7 @@ func TestMoveRoomToSet_IdempotentNoopRefreshesStaleSnapshot(t *testing.T) {
 	ctx := testContext(t)
 
 	groupLayout := NewRoomGroupLayoutProjection()
-	groupLayoutProjector := harness.projector(groupLayout)
+	groupLayoutProjector := testProjector(harness, groupLayout)
 	model := &RoomLayoutModel{logger: testCoreLogger(), publisher: harness.publisher, policy: &AuthorizationModel{}}
 	model.rooms = newTestRoomModel(t, nil, nil, groupLayout, groupLayoutProjector, nil, nil, nil, nil, nil, nil)
 

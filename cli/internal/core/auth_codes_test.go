@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/nats-io/nats.go/jetstream"
 )
 
@@ -20,7 +21,7 @@ func TestChattoCore_ExchangeAuthCodeConcurrentSingleUse(t *testing.T) {
 	}
 	verifier := "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
 	redirectURI := "https://example.com/callback"
-	code, err := core.CreateAuthCode(ctx, user.Id, redirectURI, GenerateCodeChallenge(verifier), "S256")
+	code, err := core.CreateAuthCode(ctx, user.Id, redirectURI, testutil.GenerateCodeChallenge(verifier), "S256")
 	if err != nil {
 		t.Fatalf("CreateAuthCode: %v", err)
 	}
@@ -65,7 +66,7 @@ func TestChattoCore_CreateAuthCode(t *testing.T) {
 	}
 
 	verifier := "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
-	challenge := GenerateCodeChallenge(verifier)
+	challenge := testutil.GenerateCodeChallenge(verifier)
 
 	code, err := core.CreateAuthCode(ctx, user.Id, "https://example.com/callback", challenge, "S256")
 	if err != nil {
@@ -93,7 +94,7 @@ func TestChattoCore_CreateAuthCodeRejectsEmptyUser(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	challenge := GenerateCodeChallenge("verifier123")
+	challenge := testutil.GenerateCodeChallenge("verifier123")
 	if code, err := core.CreateAuthCodeForGeneration(ctx, "", "https://example.com/callback", challenge, "S256", 0); !errors.Is(err, ErrAuthCodeNotFound) {
 		t.Fatalf("CreateAuthCodeForGeneration err = %v, code = %q, want ErrAuthCodeNotFound", err, code)
 	}
@@ -109,7 +110,7 @@ func TestChattoCore_ExchangeAuthCode_HappyPath(t *testing.T) {
 	}
 
 	verifier := "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
-	challenge := GenerateCodeChallenge(verifier)
+	challenge := testutil.GenerateCodeChallenge(verifier)
 	redirectURI := "https://example.com/callback"
 
 	code, err := core.CreateAuthCode(ctx, user.Id, redirectURI, challenge, "S256")
@@ -161,7 +162,7 @@ func TestChattoCore_ExchangeAuthCodeBindsClientID(t *testing.T) {
 	const redirectURI = "https://client.example/callback"
 	const verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
 
-	code, err := core.CreateAuthCodeForClientGeneration(ctx, user.Id, clientID, redirectURI, GenerateCodeChallenge(verifier), "S256", authGeneration)
+	code, err := core.CreateAuthCodeForClientGeneration(ctx, user.Id, clientID, redirectURI, testutil.GenerateCodeChallenge(verifier), "S256", authGeneration)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +173,7 @@ func TestChattoCore_ExchangeAuthCodeBindsClientID(t *testing.T) {
 		t.Fatalf("consumed code exchange err = %v", err)
 	}
 
-	code, err = core.CreateAuthCodeForClientGeneration(ctx, user.Id, clientID, redirectURI, GenerateCodeChallenge(verifier), "S256", authGeneration)
+	code, err = core.CreateAuthCodeForClientGeneration(ctx, user.Id, clientID, redirectURI, testutil.GenerateCodeChallenge(verifier), "S256", authGeneration)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,7 +202,7 @@ func TestChattoCore_ExchangeAuthCodeCarriesResourceAndScopesIntoRefreshSession(t
 	const resource = "https://chat.example/mcp"
 	const verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
 	scopes := []string{"chatto:rooms:read"}
-	code, err := core.CreateAuthCodeForClientGrantGeneration(ctx, user.Id, clientID, resource, scopes, redirectURI, GenerateCodeChallenge(verifier), "S256", generation)
+	code, err := core.CreateAuthCodeForClientGrantGeneration(ctx, user.Id, clientID, resource, scopes, redirectURI, testutil.GenerateCodeChallenge(verifier), "S256", generation)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -258,7 +259,7 @@ func TestChattoCore_ExchangeAuthCodeRejectsStaleAuthGeneration(t *testing.T) {
 	}
 
 	verifier := "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
-	challenge := GenerateCodeChallenge(verifier)
+	challenge := testutil.GenerateCodeChallenge(verifier)
 	redirectURI := "https://example.com/callback"
 	code, err := core.CreateAuthCode(ctx, user.Id, redirectURI, challenge, "S256")
 	if err != nil {
@@ -287,7 +288,7 @@ func TestChattoCore_ExchangeAuthCodeRejectsGenerationZeroAfterPasswordChange(t *
 	}
 
 	verifier := "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
-	challenge := GenerateCodeChallenge(verifier)
+	challenge := testutil.GenerateCodeChallenge(verifier)
 	redirectURI := "https://example.com/callback"
 	legacyCreatedAt := time.Now()
 	if err := core.SetPasswordHash(ctx, user.Id, "newpassword456"); err != nil {
@@ -336,7 +337,7 @@ func TestChattoCore_CreateAuthCodeForGenerationRejectsStaleAuthGeneration(t *tes
 	}
 
 	verifier := "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
-	challenge := GenerateCodeChallenge(verifier)
+	challenge := testutil.GenerateCodeChallenge(verifier)
 	redirectURI := "https://example.com/callback"
 	if code, err := core.CreateAuthCodeForGeneration(ctx, user.Id, redirectURI, challenge, "S256", authGeneration); !errors.Is(err, ErrAuthCodeNotFound) {
 		t.Fatalf("CreateAuthCodeForGeneration err = %v, want ErrAuthCodeNotFound", err)
@@ -355,7 +356,7 @@ func TestChattoCore_ExchangeAuthCode_SingleUse(t *testing.T) {
 	}
 
 	verifier := "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
-	challenge := GenerateCodeChallenge(verifier)
+	challenge := testutil.GenerateCodeChallenge(verifier)
 	redirectURI := "https://example.com/callback"
 
 	code, err := core.CreateAuthCode(ctx, user.Id, redirectURI, challenge, "S256")
@@ -396,7 +397,7 @@ func TestChattoCore_ExchangeAuthCode_InvalidVerifier(t *testing.T) {
 	}
 
 	verifier := "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
-	challenge := GenerateCodeChallenge(verifier)
+	challenge := testutil.GenerateCodeChallenge(verifier)
 	redirectURI := "https://example.com/callback"
 
 	code, err := core.CreateAuthCode(ctx, user.Id, redirectURI, challenge, "S256")
@@ -427,7 +428,7 @@ func TestChattoCore_ExchangeAuthCode_RedirectMismatch(t *testing.T) {
 	}
 
 	verifier := "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
-	challenge := GenerateCodeChallenge(verifier)
+	challenge := testutil.GenerateCodeChallenge(verifier)
 
 	code, err := core.CreateAuthCode(ctx, user.Id, "https://example.com/callback", challenge, "S256")
 	if err != nil {
@@ -463,15 +464,15 @@ func TestGenerateCodeChallenge(t *testing.T) {
 	verifier := "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
 	expected := "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
 
-	challenge := GenerateCodeChallenge(verifier)
+	challenge := testutil.GenerateCodeChallenge(verifier)
 	if challenge != expected {
-		t.Errorf("GenerateCodeChallenge(%q) = %q, want %q", verifier, challenge, expected)
+		t.Errorf("testutil.GenerateCodeChallenge(%q) = %q, want %q", verifier, challenge, expected)
 	}
 }
 
 func TestVerifyCodeChallenge(t *testing.T) {
 	verifier := "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
-	challenge := GenerateCodeChallenge(verifier)
+	challenge := testutil.GenerateCodeChallenge(verifier)
 
 	tests := []struct {
 		name     string

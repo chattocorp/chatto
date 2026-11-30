@@ -61,7 +61,7 @@ func TestRoomCommandModelDMConflictWaitsAndChecksMembership(t *testing.T) {
 			harness := newTestEventHarness(t)
 			ctx := testContext(t)
 			directory := NewRoomDirectoryProjection()
-			projector := harness.projector(directory)
+			projector := testProjector(harness, directory)
 			rooms := newTestRoomModel(t, directory, projector, NewRoomGroupLayoutProjection(), nil, nil, nil, nil, nil, nil, nil)
 			commands := &RoomCommandModel{rooms: rooms, publisher: harness.publisher, logger: testCoreLogger(), memberships: dmTestMemberships{rooms: rooms}}
 			roomID := DMRoomID([]string{"U-one", "U-two"})

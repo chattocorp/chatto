@@ -176,11 +176,6 @@ func (c *ChattoCore) refreshTokenForGeneration(sessionID string, generation uint
 	return prefix + sessionID + "." + strconv.FormatUint(generation, 10) + "." + signature
 }
 
-func (c *ChattoCore) parseRefreshToken(token string) (string, uint64, bool) {
-	sessionID, generation, _, ok := c.parseRefreshTokenDetails(token)
-	return sessionID, generation, ok
-}
-
 func (c *ChattoCore) parseRefreshTokenDetails(token string) (string, uint64, bool, bool) {
 	raw, ok := strings.CutPrefix(token, refreshTokenPrefix)
 	resourceBound := false

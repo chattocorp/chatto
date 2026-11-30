@@ -117,20 +117,6 @@ func TestValidatePermission(t *testing.T) {
 	})
 }
 
-func TestValidatePermissionString(t *testing.T) {
-	t.Run("accepts valid permission string", func(t *testing.T) {
-		if err := ValidatePermissionString("message.post"); err != nil {
-			t.Errorf("ValidatePermissionString returned error: %v", err)
-		}
-	})
-
-	t.Run("rejects invalid permission string", func(t *testing.T) {
-		if err := ValidatePermissionString("invalid.perm"); err == nil {
-			t.Error("ValidatePermissionString should have returned error for invalid permission")
-		}
-	})
-}
-
 // ============================================================================
 // PermissionAppliesAtScope Tests
 // ============================================================================
@@ -224,63 +210,6 @@ func TestPermissionsForScope(t *testing.T) {
 		}
 		if found(PermServerManage) {
 			t.Error("server.manage should NOT be in room permissions")
-		}
-	})
-}
-
-// ============================================================================
-// PermissionsForCategory Tests
-// ============================================================================
-
-func TestPermissionsForCategory(t *testing.T) {
-	t.Run("returns server category permissions", func(t *testing.T) {
-		perms := PermissionsForCategory(CategoryServer)
-		if len(perms) == 0 {
-			t.Fatal("Expected at least one server-category permission")
-		}
-		found := false
-		for _, p := range perms {
-			if p.Permission == PermServerManage {
-				found = true
-			}
-			if p.Category != CategoryServer {
-				t.Errorf("Permission %v has category %v, expected %v",
-					p.Permission, p.Category, CategoryServer)
-			}
-		}
-		if !found {
-			t.Error("Expected server.manage in server category")
-		}
-	})
-
-	t.Run("returns admin category permissions", func(t *testing.T) {
-		perms := PermissionsForCategory(CategoryAdmin)
-		if len(perms) == 0 {
-			t.Fatal("Expected at least one admin permission")
-		}
-
-		for _, p := range perms {
-			if p.Category != CategoryAdmin {
-				t.Errorf("Permission %v has category %v, expected %v",
-					p.Permission, p.Category, CategoryAdmin)
-			}
-		}
-
-		foundAdminUsersView := false
-		for _, p := range perms {
-			if p.Permission == PermAdminUsersView {
-				foundAdminUsersView = true
-			}
-		}
-		if !foundAdminUsersView {
-			t.Error("Expected admin.view-users in admin category")
-		}
-	})
-
-	t.Run("returns empty for nonexistent category", func(t *testing.T) {
-		perms := PermissionsForCategory("nonexistent")
-		if len(perms) != 0 {
-			t.Errorf("Expected empty result for nonexistent category, got %d permissions", len(perms))
 		}
 	})
 }

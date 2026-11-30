@@ -597,17 +597,6 @@ func writeTarGz(sourceDir string, w io.Writer) error {
 	return nil
 }
 
-// extractTarGz extracts a .tar.gz archive into a destination directory.
-func extractTarGz(archiveFile, destDir string) error {
-	inFile, err := os.Open(archiveFile)
-	if err != nil {
-		return fmt.Errorf("failed to open archive: %w", err)
-	}
-	defer inFile.Close()
-
-	return readTarGz(inFile, destDir)
-}
-
 // readTarGz extracts tar.gz content from a reader into a destination directory.
 func readTarGz(r io.Reader, destDir string) error {
 	return readTarGzWithLimits(r, destDir, maxRestoreArchiveEntries, maxRestoreArchiveFileBytes, maxRestoreArchiveExpandedBytes)

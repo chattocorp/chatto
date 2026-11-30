@@ -11,6 +11,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/charmbracelet/log"
+	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
@@ -30,7 +31,7 @@ func TestHandlerOptionsLogUnmappedErrorsWithoutExposingCause(t *testing.T) {
 		func(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[emptypb.Empty], error) {
 			return nil, cause
 		},
-		HandlerOptions()...,
+		HandlerOptionsForWebserver(config.WebserverConfig{})...,
 	)
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -99,7 +100,7 @@ func TestHandlerOptionsMapCoreErrors(t *testing.T) {
 				func(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[emptypb.Empty], error) {
 					return nil, tt.err
 				},
-				HandlerOptions()...,
+				HandlerOptionsForWebserver(config.WebserverConfig{})...,
 			)
 			server := httptest.NewServer(handler)
 			t.Cleanup(server.Close)

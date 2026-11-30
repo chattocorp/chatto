@@ -100,13 +100,6 @@ func (m *RoomModel) waitForPostingState(ctx context.Context, pos events.StreamPo
 	)
 }
 
-func (m *RoomModel) waitForTimelineAndThreads(ctx context.Context, pos events.StreamPosition) error {
-	return waitForPositionAll(ctx, pos,
-		waitForProjection("room timeline", m.timeline.Projector()),
-		waitForProjection("threads", m.threads.Projector()),
-	)
-}
-
 func (m *RoomModel) waitForLiveEVTEvent(ctx context.Context, pos events.StreamPosition, event *evtv1.Event) error {
 	if err := m.waitForTimeline(ctx, pos); err != nil {
 		return err

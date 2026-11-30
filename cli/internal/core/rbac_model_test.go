@@ -27,7 +27,7 @@ func TestNewRBACModelWiresDependencies(t *testing.T) {
 func TestRBACModelWaitForRejectsUnconsumedSubject(t *testing.T) {
 	harness := newTestEventHarness(t)
 	projection := NewRBACProjection()
-	projector := harness.projector(projection)
+	projector := testProjector(harness, projection)
 	startTestProjector(t, projector)
 	service := newTestRBACModel(t, projection, projector)
 	ctx := testContext(t)
@@ -48,7 +48,7 @@ func TestRBACModelWaitForRejectsUnconsumedSubject(t *testing.T) {
 func TestRBACModelWaitForProjectsRoleCreation(t *testing.T) {
 	harness := newTestEventHarness(t)
 	projection := NewRBACProjection()
-	projector := harness.projector(projection)
+	projector := testProjector(harness, projection)
 	startTestProjector(t, projector)
 	service := newTestRBACModel(t, projection, projector)
 	ctx := testContext(t)
@@ -63,7 +63,7 @@ func TestRBACModelWaitForProjectsRoleCreation(t *testing.T) {
 			},
 		},
 	})
-	subject := evtstream.RBACAggregate().SubjectFor(event)
+	subject := evtstream.RBACServerAggregate().SubjectFor(event)
 	seq, err := harness.publisher.AppendEventually(ctx, subject, event)
 	if err != nil {
 		t.Fatalf("AppendEventually returned error: %v", err)

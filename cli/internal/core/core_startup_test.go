@@ -29,9 +29,9 @@ func (p *blockedBootProjection) CompleteStartupReplay() {
 func TestCoreBootWaitsForStartupCompletionBeforeSnapshots(t *testing.T) {
 	c, _ := newTestCore(t)
 	projection := &blockedBootProjection{entered: make(chan struct{}), release: make(chan struct{})}
-	projector, err := evtstream.NewProjector(c.js, c.storage.serverEvtStream, projection, events.ProjectorOptions{})
+	handle, err := evtstream.NewProjectionHandle(c.js, c.storage.serverEvtStream, projection, events.ProjectorOptions{})
 	require.NoError(t, err)
-	c.projections = append(c.projections, projectionRegistration{name: "blocked startup", projector: projector})
+	c.projections = append(c.projections, projectionRegistration{name: "blocked startup", projector: handle.Projector()})
 	lease := &fakeSnapshotWorkerLease{}
 	c.projectionSnapshotWorker = &projectionSnapshotWorker{lease: lease, logger: testCoreLogger(), done: make(chan struct{})}
 	ctx, cancel := context.WithCancel(context.Background())

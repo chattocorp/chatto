@@ -921,10 +921,10 @@ depends = ["setup-frontend"]
 run = ["pnpm run check:frontend", "pnpm run lint:frontend"]
 
 [tasks.lint-cli]
-description = "Vet the Chatto CLI module and check it for unused code and outdated idioms"
+description = "Vet the Chatto CLI module and check it for unused code, unreachable code, and outdated idioms"
 depends = ["setup-cli", "build-frontend"]
 dir = "cli"
-tools = { "go:honnef.co/go/tools/cmd/staticcheck" = "0.8.2", "go:golang.org/x/tools/go/analysis/passes/modernize/cmd/modernize" = "0.51.0" }
+tools = { "go:honnef.co/go/tools/cmd/staticcheck" = "0.8.2", "go:golang.org/x/tools/go/analysis/passes/modernize/cmd/modernize" = "0.51.0", "go:golang.org/x/tools/cmd/deadcode" = "0.51.0" }
 # The build matrix makes staticcheck report a symbol as unused only when no
 # build tag set uses it.
 run = [
@@ -939,6 +939,8 @@ EOF
 ''',
     # The default build covers negated tags; the combined set covers the rest.
     '../tools/go-modernize-check.sh "" "bootstrap,test_endpoints,integration"',
+    # U1000 counts test usage; deadcode reports code that only tests call.
+    "../tools/go-deadcode-check.sh",
 ]
 
 [tasks.lint-appconfig]

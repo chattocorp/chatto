@@ -305,7 +305,7 @@ func TestRealtimeCursorOutsideReplayWorkBudgetStillBoundsRPC(t *testing.T) {
 			Id:    fmt.Sprintf("budget-event-%d", index),
 			Event: &evtv1.Event_ServerWelcomeMessageChanged{ServerWelcomeMessageChanged: &evtv1.ServerWelcomeMessageChangedEvent{}},
 		}
-		if _, err := chatto.EventPublisher.AppendEventually(ctx, evtstream.ConfigAggregate().SubjectFor(event), event); err != nil {
+		if _, err := chatto.EventPublisher.AppendEventually(ctx, evtstream.ConfigSubjectAggregate(evtstream.ConfigSingletonID).SubjectFor(event), event); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -368,7 +368,7 @@ func TestRealtimeCursorReplayBudget(t *testing.T) {
 				ServerWelcomeMessageChanged: &evtv1.ServerWelcomeMessageChangedEvent{},
 			},
 		}
-		if _, err := chatto.EventPublisher.AppendEventually(ctx, evtstream.ConfigAggregate().SubjectFor(event), event); err != nil {
+		if _, err := chatto.EventPublisher.AppendEventually(ctx, evtstream.ConfigSubjectAggregate(evtstream.ConfigSingletonID).SubjectFor(event), event); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -498,10 +498,10 @@ func TestPlanRealtimeReplayReplaysAuthorizedReactionGap(t *testing.T) {
 		t.Fatalf("initial replay plan = %+v", before)
 	}
 
-	if added, err := chatto.ReactionModel().addReaction(ctx, KindChannel, room.Id, messageEventID, "thumbsup", user.Id); err != nil || !added {
+	if added, err := chatto.ReactionModel().AddReaction(ctx, ReactionMutationInput{ActorID: user.Id, RoomID: room.Id, MessageEventID: messageEventID, Emoji: "thumbsup"}); err != nil || !added {
 		t.Fatalf("AddReaction = %v, %v", added, err)
 	}
-	if removed, err := chatto.ReactionModel().removeReaction(ctx, KindChannel, room.Id, messageEventID, "thumbsup", user.Id); err != nil || !removed {
+	if removed, err := chatto.ReactionModel().RemoveReaction(ctx, ReactionMutationInput{ActorID: user.Id, RoomID: room.Id, MessageEventID: messageEventID, Emoji: "thumbsup"}); err != nil || !removed {
 		t.Fatalf("RemoveReaction = %v, %v", removed, err)
 	}
 

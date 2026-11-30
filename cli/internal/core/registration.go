@@ -75,15 +75,6 @@ const (
 	registrationCompletionTokenKeyPrefix = "registration_completion."
 )
 
-// registrationCodeKey returns the HMAC-derived KV key for one registration code.
-func (c *ChattoCore) registrationCodeKey(email, code string) string {
-	return c.emailOTPCodeKey(registrationOTPScope, normalizeRegistrationEmail(email), code)
-}
-
-func (c *ChattoCore) registrationCodeChallengeKey(email string) string {
-	return c.emailOTPChallengeKey(registrationOTPScope, normalizeRegistrationEmail(email))
-}
-
 // registrationTokenKey returns the HMAC-derived KV key for a registration completion token.
 func (c *ChattoCore) registrationTokenKey(token string) string {
 	return c.runtimeTokenKey(registrationCompletionTokenKeyPrefix, token)

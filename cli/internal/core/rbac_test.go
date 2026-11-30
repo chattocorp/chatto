@@ -96,11 +96,11 @@ func TestDefaultServerEveryonePermissions(t *testing.T) {
 // Instance RBAC Initialization Tests
 // ============================================================================
 
-func TestChattoCore_initServerRBAC(t *testing.T) {
+func TestChattoCore_DefaultRBAC(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// initServerRBAC is called during NewChattoCore, so just verify the state
+	// NewChattoCore seeds the default RBAC aggregate, so just verify the state
 
 	// Check that everyone can delete their own account.
 	hasPerm, err := core.HasServerPermission(ctx, "any-user", PermUserDeleteSelf)
@@ -130,18 +130,18 @@ func TestChattoCore_initServerRBAC(t *testing.T) {
 	}
 }
 
-func TestChattoCore_initServerRBAC_Idempotent(t *testing.T) {
+func TestChattoCore_CreateDefaultRoles_Idempotent(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Call initServerRBAC again - should not error (sentinel key already set)
-	err := core.initServerRBAC(ctx)
+	// Seed the default roles again - should not error
+	err := core.CreateDefaultRoles(ctx)
 	if err != nil {
-		t.Fatalf("Second initServerRBAC should be idempotent: %v", err)
+		t.Fatalf("Second CreateDefaultRoles should be idempotent: %v", err)
 	}
 }
 
-func TestChattoCore_initServerRBAC_PreservesPermissionChanges(t *testing.T) {
+func TestChattoCore_DefaultRBAC_PreservesPermissionChanges(t *testing.T) {
 	// This test verifies that permission changes made by admins are preserved
 	// when the instance restarts (a new ChattoCore is created).
 
@@ -2182,7 +2182,7 @@ func TestChattoCore_CreateDefaultRoles(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Default roles are seeded by initServerRBAC at boot; assign owner to a
+	// Default roles are seeded by NewChattoCore at boot; assign owner to a
 	// user so we can verify owner-role permission propagation.
 	if err := core.AssignServerRole(ctx, SystemActorID, "test-user", RoleOwner); err != nil {
 		t.Fatalf("Failed to assign owner role: %v", err)

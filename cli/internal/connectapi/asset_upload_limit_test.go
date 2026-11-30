@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"connectrpc.com/authn"
+	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
 )
 
@@ -32,7 +33,7 @@ func TestUploadChunkLimiterSlots(t *testing.T) {
 			}
 			w.WriteHeader(http.StatusOK)
 		})
-		limiter := newUploadChunkLimiter(next, HandlerOptions()...)
+		limiter := newUploadChunkLimiter(next, HandlerOptionsForWebserver(config.WebserverConfig{})...)
 		serve := func(ctx context.Context, userID, path string) *httptest.ResponseRecorder {
 			req := httptest.NewRequestWithContext(authn.SetInfo(ctx, Caller{UserID: userID}), http.MethodPost, path, strings.NewReader("{}"))
 			req.Header.Set("Content-Type", "application/json")
@@ -115,7 +116,7 @@ func TestUploadChunkLimiterReadTimeout(t *testing.T) {
 		_, err := io.ReadAll(r.Body)
 		readErr <- err
 	})
-	limiter := newUploadChunkLimiter(next, HandlerOptions()...)
+	limiter := newUploadChunkLimiter(next, HandlerOptionsForWebserver(config.WebserverConfig{})...)
 	limiter.readTimeout = 100 * time.Millisecond
 	server := httptest.NewServer(limiter)
 	defer server.Close()
@@ -158,7 +159,7 @@ func TestUploadChunkLimiterDeadlineEndsWithBody(t *testing.T) {
 		time.Sleep(300 * time.Millisecond)
 		ctxErr <- r.Context().Err()
 	})
-	limiter := newUploadChunkLimiter(next, HandlerOptions()...)
+	limiter := newUploadChunkLimiter(next, HandlerOptionsForWebserver(config.WebserverConfig{})...)
 	limiter.readTimeout = 100 * time.Millisecond
 	server := httptest.NewServer(limiter)
 	defer server.Close()

@@ -37,17 +37,6 @@ type PreparedProjectionPointer[T any] interface {
 // SequencedEvent pairs one decoded EVT event with its stable stream sequence.
 type SequencedEvent = events.SequencedEventOf[*evtv1.Event]
 
-// NewProjector binds a Chatto core-event projection to the generic ordered
-// projector lifecycle.
-func NewProjector(
-	js jetstream.JetStream,
-	stream jetstream.Stream,
-	projection Projection,
-	opts events.ProjectorOptions,
-) (*events.Projector, error) {
-	return events.NewDecodedProjector(js, stream, projection, decodeEvent, opts)
-}
-
 // NewProjectionHandle constructs a typed Chatto projection handle and its
 // owning projector.
 func NewProjectionHandle[T any, P ProjectionPointer[T]](

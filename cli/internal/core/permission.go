@@ -346,11 +346,6 @@ func ValidatePermission(perm Permission) error {
 	return nil
 }
 
-// ValidatePermissionString checks if a string is a valid permission.
-func ValidatePermissionString(perm string) error {
-	return ValidatePermission(Permission(perm))
-}
-
 // PermissionAppliesAtScope checks if a permission can be configured at a given scope.
 func PermissionAppliesAtScope(perm Permission, scope PermissionScope) bool {
 	meta, ok := permissionIndex[perm]
@@ -385,17 +380,6 @@ func PermissionsForScope(scope PermissionScope) []PermissionMetadata {
 	var result []PermissionMetadata
 	for _, p := range allPermissions {
 		if slices.Contains(p.Scopes, scope) {
-			result = append(result, p)
-		}
-	}
-	return result
-}
-
-// PermissionsForCategory returns all permissions in a given category.
-func PermissionsForCategory(category PermissionCategory) []PermissionMetadata {
-	var result []PermissionMetadata
-	for _, p := range allPermissions {
-		if p.Category == category {
 			result = append(result, p)
 		}
 	}

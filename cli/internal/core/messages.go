@@ -90,16 +90,6 @@ func withPostMessageCommitAuthorization(authorize func(context.Context, string) 
 	}
 }
 
-// withPostMessageAttemptPrepared installs a package-private test hook after
-// source-time mention resolution but before the guarded append. It lets
-// concurrency tests deterministically force an OCC retry at that exact
-// boundary without exposing another production API.
-func withPostMessageAttemptPrepared(hook func(context.Context) error) PostMessageOption {
-	return func(options *postMessageOptions) {
-		options.messageAttemptPrepared = hook
-	}
-}
-
 // WithMessageChannelEcho reconciles whether a thread reply should have a
 // visible echo in the channel timeline after the edit is saved.
 func WithMessageChannelEcho(enabled bool) EditMessageOption {
@@ -123,22 +113,6 @@ func withPreservedMessageBody() EditMessageOption {
 func withEditMessageAuthorization() EditMessageOption {
 	return func(options *editMessageOptions) {
 		options.authorize = true
-	}
-}
-
-// withEditMessageCommitAuthorization adds an operation-level check inside
-// every OCC attempt. The built-in message policy still runs first; this hook is
-// package-private so tests can deterministically place a concurrent authority
-// change between that decision and the append.
-func withEditMessageCommitAuthorization(authorize func(context.Context) error) EditMessageOption {
-	return func(options *editMessageOptions) {
-		options.commitAuthorize = authorize
-	}
-}
-
-func withEditMessageClock(now func() time.Time) EditMessageOption {
-	return func(options *editMessageOptions) {
-		options.now = now
 	}
 }
 
@@ -1451,20 +1425,10 @@ func (c *ChattoCore) publishMessageRetract(
 	return nil, false, fmt.Errorf("publish MessageRetractedEvent after %d attempts: %w", maxThreadCreateAppendAttempts, lastErr)
 }
 
-// publishMessageEdit emits a MessageEditedEvent on EVT. StreamMyEvents
-// receives the canonical live.evt.> republish directly. Factored out so
-// EditMessage / editEmbeddedBody can fan the same payload to linked messages.
+// messageEditMutation changes one message body inside a message edit attempt.
+// publishMessageEditWithAuthorization calls it once for each OCC attempt, so
+// EditMessage and editEmbeddedBody can fan the same payload to linked messages.
 type messageEditMutation func(context.Context, *evtv1.MessageBody, map[string]string) (plaintext string, err error)
-
-func (c *ChattoCore) publishMessageEdit(
-	ctx context.Context,
-	actorID string,
-	agg evtstream.Aggregate,
-	roomID, eventID string,
-	mutate messageEditMutation,
-) (string, error) {
-	return c.publishMessageEditWithAuthorization(ctx, actorID, agg, roomID, eventID, nil, nil, "", "", nil, mutate)
-}
 
 func (c *ChattoCore) publishAuthorizedMessageEdit(
 	ctx context.Context,

@@ -264,7 +264,7 @@ func TestUserPIIAADRejectsWrongContext(t *testing.T) {
 	require.NoError(t, err)
 	contentKey := &messageContentKey{epoch: 1, purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, key: key}
 
-	encrypted, err := encryptUserPIIStringWithContentKey(contentKey, "E1", "U1", evtstream.EventUserLoginChanged, "login", "alice")
+	encrypted, err := encryptUserPIIStringWithDEK(contentKey, "E1", "U1", evtstream.EventUserLoginChanged, "login", "alice")
 	require.NoError(t, err)
 
 	_, err = decryptUserPIIString(key, "E2", "U1", evtstream.EventUserLoginChanged, "login", encrypted)

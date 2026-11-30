@@ -2,7 +2,6 @@ package http_server
 
 import (
 	"fmt"
-	"net"
 	"net/netip"
 	"strings"
 )
@@ -30,22 +29,4 @@ func newTrustedProxySet(entries []string) (trustedProxySet, error) {
 		proxies = append(proxies, prefix.Masked())
 	}
 	return proxies, nil
-}
-
-func (p trustedProxySet) containsRemoteAddr(remoteAddr string) bool {
-	host, _, err := net.SplitHostPort(strings.TrimSpace(remoteAddr))
-	if err != nil {
-		host = strings.Trim(strings.TrimSpace(remoteAddr), "[]")
-	}
-	addr, err := netip.ParseAddr(host)
-	if err != nil {
-		return false
-	}
-	addr = addr.Unmap()
-	for _, prefix := range p {
-		if prefix.Contains(addr) {
-			return true
-		}
-	}
-	return false
 }

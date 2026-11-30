@@ -629,12 +629,6 @@ func LayoutAggregate() Aggregate {
 	return Aggregate{Type: AggregateLayout, ID: LayoutSingletonID}
 }
 
-// ConfigAggregate is the typed constructor for the singleton server-
-// config aggregate.
-func ConfigAggregate() Aggregate {
-	return Aggregate{Type: AggregateConfig, ID: ConfigSingletonID}
-}
-
 // ConfigSubjectAggregate is the typed constructor for dynamic config on any
 // configurable subject. Subjects are canonical IDs/sentinels such as `server`,
 // `U...`, or `R...`; callers should not add redundant type prefixes.
@@ -656,12 +650,6 @@ func AssetAggregate(assetID string) Aggregate {
 	return Aggregate{Type: AggregateAsset, ID: assetID}
 }
 
-// RBACAggregate is the typed constructor for server-level RBAC events:
-// role definitions/order and server-scoped permission decisions.
-func RBACAggregate() Aggregate {
-	return RBACServerAggregate()
-}
-
 // RBACServerAggregate is the typed constructor for server-level RBAC events.
 func RBACServerAggregate() Aggregate {
 	return Aggregate{Type: AggregateRBAC, ID: RBACServerID}
@@ -681,13 +669,6 @@ func RBACScopedAggregate(scopeID string) Aggregate {
 		return RBACServerAggregate()
 	}
 	return Aggregate{Type: AggregateRBAC, ID: scopeID}
-}
-
-// AuthorizationAggregate identifies the retired authorization-fence lane.
-// Current writers do not publish to it. Keep this constructor so historical
-// EVT records retain their stable subject mapping.
-func AuthorizationAggregate() Aggregate {
-	return Aggregate{Type: AggregateAuthorization, ID: AuthorizationSingletonID}
 }
 
 // AuthAggregate is the typed constructor for server-wide auth audit facts.
@@ -750,19 +731,6 @@ func AssetSubjectFilter() string { return SubjectRoot + AggregateAsset + ".>" }
 // Pattern: evt.rbac.>
 func RBACSubjectFilter() string { return SubjectRoot + AggregateRBAC + ".>" }
 
-// AuthorizationSubjectFilter matches the retired authorization-fence lane.
-// Current writers do not publish to it. Historical EVT tools and compatibility
-// tests still use this filter.
-// Pattern: evt.authorization.>
-func AuthorizationSubjectFilter() string {
-	return SubjectRoot + AggregateAuthorization + ".>"
-}
-
-// AuthSubjectFilter returns the wildcard filter matching server-wide auth
-// audit facts.
-// Pattern: evt.auth.>
-func AuthSubjectFilter() string { return SubjectRoot + AggregateAuth + ".>" }
-
 // InvitationSubjectFilter matches every server invitation aggregate.
 func InvitationSubjectFilter() string { return SubjectRoot + AggregateInvitation + ".>" }
 
@@ -789,12 +757,6 @@ func RoomEventTypeFilter(eventType string) string {
 // Pattern: evt.group.*.{eventType}
 func GroupEventTypeFilter(eventType string) string {
 	return AggregateEventTypeFilter(AggregateGroup, eventType)
-}
-
-// ConfigEventTypeFilter is the config analogue of RoomEventTypeFilter.
-// Pattern: evt.config.*.{eventType}
-func ConfigEventTypeFilter(eventType string) string {
-	return AggregateEventTypeFilter(AggregateConfig, eventType)
 }
 
 // UserEventTypeFilter is the user analogue of RoomEventTypeFilter.
@@ -879,9 +841,6 @@ const (
 // facts hold no credentials or PII. Core reads the latest setup fact directly
 // from EVT; no projection or snapshot controls eligibility (FDR-047).
 func SetupAggregate() Aggregate { return Aggregate{Type: AggregateSetup, ID: "server"} }
-
-// ImportAggregate binds the initial destination import and its durable receipts.
-func ImportAggregate() Aggregate { return Aggregate{Type: "import", ID: "server"} }
 
 // EventImportProgressed is a permanent import receipt, committed with its facts.
 const EventImportProgressed = "import_progressed"

@@ -864,3 +864,8 @@ func TestChattoCore_UseAfterGraceMarksGeneration(t *testing.T) {
 		t.Fatalf("used generation after grace = %v, want %d", used, generation)
 	}
 }
+
+func (c *ChattoCore) parseRefreshToken(token string) (string, uint64, bool) {
+	sessionID, generation, _, ok := c.parseRefreshTokenDetails(token)
+	return sessionID, generation, ok
+}

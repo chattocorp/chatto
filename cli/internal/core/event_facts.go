@@ -404,12 +404,6 @@ func isVisibleRoomTimelineEntry(event *evtv1.Event) bool {
 	return false
 }
 
-// IsVisibleRoomTimelineEntry reports whether an event should surface in the
-// public room timeline.
-func IsVisibleRoomTimelineEntry(event *evtv1.Event) bool {
-	return isVisibleRoomTimelineEntry(event)
-}
-
 func isDeliverableLiveEVTRoomEvent(event *evtv1.Event) bool {
 	if event.GetImportContext() != nil {
 		return false

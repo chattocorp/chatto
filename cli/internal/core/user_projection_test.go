@@ -56,11 +56,11 @@ func BenchmarkUserProjectionGetReferences(b *testing.B) {
 		eventID := fmt.Sprintf("event-%05d", i)
 		userIDs[i] = userID
 		contentKey := &messageContentKey{epoch: 1, purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, key: key}
-		encryptedLogin, err := encryptUserPIIStringWithContentKey(contentKey, eventID, userID, evtstream.EventUserAccountCreated, "login", userID)
+		encryptedLogin, err := encryptUserPIIStringWithDEK(contentKey, eventID, userID, evtstream.EventUserAccountCreated, "login", userID)
 		if err != nil {
 			b.Fatal(err)
 		}
-		encryptedDisplayName, err := encryptUserPIIStringWithContentKey(contentKey, eventID, userID, evtstream.EventUserAccountCreated, "display_name", userID)
+		encryptedDisplayName, err := encryptUserPIIStringWithDEK(contentKey, eventID, userID, evtstream.EventUserAccountCreated, "display_name", userID)
 		if err != nil {
 			b.Fatal(err)
 		}
@@ -206,9 +206,9 @@ func addHydratableTestUser(t *testing.T, p *UserProjection, key []byte, userID s
 	t.Helper()
 	eventID := "event-" + userID
 	contentKey := &messageContentKey{epoch: 1, purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, key: key}
-	encryptedLogin, err := encryptUserPIIStringWithContentKey(contentKey, eventID, userID, evtstream.EventUserAccountCreated, "login", userID)
+	encryptedLogin, err := encryptUserPIIStringWithDEK(contentKey, eventID, userID, evtstream.EventUserAccountCreated, "login", userID)
 	require.NoError(t, err)
-	encryptedDisplayName, err := encryptUserPIIStringWithContentKey(contentKey, eventID, userID, evtstream.EventUserAccountCreated, "display_name", "Name "+userID)
+	encryptedDisplayName, err := encryptUserPIIStringWithDEK(contentKey, eventID, userID, evtstream.EventUserAccountCreated, "display_name", "Name "+userID)
 	require.NoError(t, err)
 	p.users[userID] = &projectedUser{
 		user:        &readmodel.User{Id: userID},
@@ -276,9 +276,9 @@ func newEncryptedUserProjection(t *testing.T, userID string) (*UserProjection, *
 
 func accountCreated(t *testing.T, contentKey *messageContentKey, eventID, userID, login, displayName string) *evtv1.Event {
 	t.Helper()
-	encryptedLogin, err := encryptUserPIIStringWithContentKey(contentKey, eventID, userID, evtstream.EventUserAccountCreated, "login", login)
+	encryptedLogin, err := encryptUserPIIStringWithDEK(contentKey, eventID, userID, evtstream.EventUserAccountCreated, "login", login)
 	require.NoError(t, err)
-	encryptedDisplayName, err := encryptUserPIIStringWithContentKey(contentKey, eventID, userID, evtstream.EventUserAccountCreated, "display_name", displayName)
+	encryptedDisplayName, err := encryptUserPIIStringWithDEK(contentKey, eventID, userID, evtstream.EventUserAccountCreated, "display_name", displayName)
 	require.NoError(t, err)
 	return &evtv1.Event{Event: &evtv1.Event_UserAccountCreated{UserAccountCreated: &evtv1.UserAccountCreatedEvent{
 		UserId:               userID,
@@ -289,7 +289,7 @@ func accountCreated(t *testing.T, contentKey *messageContentKey, eventID, userID
 
 func loginChanged(t *testing.T, contentKey *messageContentKey, eventID, userID, login string) *evtv1.Event {
 	t.Helper()
-	encryptedLogin, err := encryptUserPIIStringWithContentKey(contentKey, eventID, userID, evtstream.EventUserLoginChanged, "login", login)
+	encryptedLogin, err := encryptUserPIIStringWithDEK(contentKey, eventID, userID, evtstream.EventUserLoginChanged, "login", login)
 	require.NoError(t, err)
 	return &evtv1.Event{Event: &evtv1.Event_UserLoginChanged{UserLoginChanged: &evtv1.UserLoginChangedEvent{
 		UserId:         userID,
@@ -305,7 +305,7 @@ func loginCooldownStarted(userID string) *evtv1.Event {
 
 func displayNameChanged(t *testing.T, contentKey *messageContentKey, eventID, userID, displayName string) *evtv1.Event {
 	t.Helper()
-	encryptedDisplayName, err := encryptUserPIIStringWithContentKey(contentKey, eventID, userID, evtstream.EventUserDisplayNameChanged, "display_name", displayName)
+	encryptedDisplayName, err := encryptUserPIIStringWithDEK(contentKey, eventID, userID, evtstream.EventUserDisplayNameChanged, "display_name", displayName)
 	require.NoError(t, err)
 	return &evtv1.Event{Event: &evtv1.Event_UserDisplayNameChanged{UserDisplayNameChanged: &evtv1.UserDisplayNameChangedEvent{
 		UserId:               userID,
@@ -370,7 +370,7 @@ func TestUserProjection_RetainsEncryptedPIIAndDecryptsOnRead(t *testing.T) {
 	require.Equal(t, "Alice A.", got.GetDisplayName())
 	require.Equal(t, 2, unwrapCalls, "one user hydration should reuse its DEK within the read")
 
-	encryptedEmail, err := encryptUserPIIStringWithContentKey(contentKey, "E2", "U1", evtstream.EventUserVerifiedEmailAdded, "email", "Alice@Example.com")
+	encryptedEmail, err := encryptUserPIIStringWithDEK(contentKey, "E2", "U1", evtstream.EventUserVerifiedEmailAdded, "email", "Alice@Example.com")
 	require.NoError(t, err)
 	require.NoError(t, p.Apply(&evtv1.Event{
 		Id: "E2",
@@ -425,7 +425,7 @@ func TestUserProjectionContentSnapshotDefersHydrationAndKeepsCapturedGeneration(
 func TestUserProjection_ReadErrorsDoNotBecomeAbsenceOrTombstones(t *testing.T) {
 	p, contentKey := newEncryptedUserProjection(t, "U1")
 	require.NoError(t, p.Apply(userEvent("E1", time.Now(), accountCreated(t, contentKey, "E1", "U1", "Alice", "Alice A.")), 2))
-	encryptedEmail, err := encryptUserPIIStringWithContentKey(contentKey, "E2", "U1", evtstream.EventUserVerifiedEmailAdded, "email", "alice@example.com")
+	encryptedEmail, err := encryptUserPIIStringWithDEK(contentKey, "E2", "U1", evtstream.EventUserVerifiedEmailAdded, "email", "alice@example.com")
 	require.NoError(t, err)
 	require.NoError(t, p.Apply(&evtv1.Event{
 		Id: "E2",
@@ -555,7 +555,7 @@ func TestUserProjection_VerifiedEmailAvatarOIDCAndDelete(t *testing.T) {
 	verifiedAt := createdAt.Add(time.Hour)
 
 	require.NoError(t, p.Apply(userEvent("E1", createdAt, accountCreated(t, contentKey, "E1", "U1", "Alice", "Alice A.")), 2))
-	encryptedEmail, err := encryptUserPIIStringWithContentKey(contentKey, "E3", "U1", evtstream.EventUserVerifiedEmailAdded, "email", "Alice@Example.com")
+	encryptedEmail, err := encryptUserPIIStringWithDEK(contentKey, "E3", "U1", evtstream.EventUserVerifiedEmailAdded, "email", "Alice@Example.com")
 	require.NoError(t, err)
 	require.NoError(t, p.Apply(&evtv1.Event{
 		Id:        "E3",

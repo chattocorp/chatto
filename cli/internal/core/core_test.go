@@ -736,7 +736,7 @@ func TestStreamMyEvents_FiltersOwnTypingEvents(t *testing.T) {
 	// user1 should NOT receive their own typing event
 	select {
 	case event := <-eventChan:
-		if EventUserTyping(event) != nil {
+		if event.PubSubEvent().GetUserTyping() != nil {
 			t.Error("User received their own typing event — should be filtered server-side")
 		}
 	case <-time.After(500 * time.Millisecond):
@@ -754,7 +754,7 @@ func TestStreamMyEvents_FiltersOwnTypingEvents(t *testing.T) {
 	for {
 		select {
 		case event := <-eventChan:
-			if typing := EventUserTyping(event); typing != nil {
+			if typing := event.PubSubEvent().GetUserTyping(); typing != nil {
 				if event.ActorID() != user2.Id {
 					t.Errorf("Expected typing event from user2 (%s), got %s", user2.Id, event.ActorID())
 				}
