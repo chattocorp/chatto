@@ -23,11 +23,12 @@
   ];
 </script>
 
-{#snippet profileSections()}
-  <SectionCard title="About" icon="icon-[uil--user]">
+<!-- A suffix keeps each section landmark name unique when one story repeats the sections. -->
+{#snippet profileSections(suffix = '')}
+  <SectionCard title={`About${suffix}`} icon="icon-[uil--user]">
     <p>Runs this server. Ask me about anything — and if I don't know, I know who does.</p>
   </SectionCard>
-  <SectionCard title="Details">
+  <SectionCard title={`Details${suffix}`}>
     <SectionCardRow icon="icon-[uil--clock-three]">09:28 local time</SectionCardRow>
     <SectionCardRow icon="icon-[uil--calendar-alt]">Member since 30 Nov 2026</SectionCardRow>
   </SectionCard>
@@ -48,7 +49,7 @@
         style:--depth-width={mode.width}
       >
         <h2 class="font-semibold">{mode.label}</h2>
-        {@render profileSections()}
+        {@render profileSections(` (${mode.label})`)}
       </div>
     {/each}
   </div>

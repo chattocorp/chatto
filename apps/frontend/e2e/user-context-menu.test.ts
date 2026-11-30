@@ -140,12 +140,15 @@ test.describe('User context menu', () => {
           const messageArticle = page.locator('[role="article"]', {
             hasText: 'Private timezone profile test'
           });
+          // The popup does not show time zones; the sidebar profile does.
           await messageArticle.locator('button').first().click({ button: 'right' });
-          const profileDialog = page.getByRole('dialog', { name: 'User profile' });
-          await expect(profileDialog).toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
-          await expect(profileDialog.getByText('America/New_York', { exact: false })).toHaveCount(
-            0
-          );
+          await page
+            .getByRole('dialog', { name: 'User profile' })
+            .getByRole('button', { name: 'View profile', exact: true })
+            .click();
+          const profile = page.getByTestId('room-sidebar-profile');
+          await expect(profile).toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
+          await expect(profile.getByText('America/New_York', { exact: false })).toHaveCount(0);
 
           const shareTimezone = page2.getByRole('checkbox', {
             name: 'Show my time zone on my profile'
@@ -154,19 +157,16 @@ test.describe('User context menu', () => {
           await shareTimezoneLabel.click();
           await expect(shareTimezone).toBeChecked();
           await save.click();
-          await expect(profileDialog.getByText('America/New_York', { exact: false })).toBeVisible({
+          await expect(profile.getByText('America/New_York', { exact: false })).toBeVisible({
             timeout: TIMEOUTS.REALTIME_EVENT
           });
 
           await shareTimezoneLabel.click();
           await expect(shareTimezone).not.toBeChecked();
           await save.click();
-          await expect(profileDialog.getByText('America/New_York', { exact: false })).toHaveCount(
-            0,
-            {
-              timeout: TIMEOUTS.REALTIME_EVENT
-            }
-          );
+          await expect(profile.getByText('America/New_York', { exact: false })).toHaveCount(0, {
+            timeout: TIMEOUTS.REALTIME_EVENT
+          });
           await expect(timezoneInput).toHaveValue('America/New_York');
         }
       );
