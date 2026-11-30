@@ -75,13 +75,16 @@ func (c *ChattoCore) AdminListUsers(ctx context.Context, search string, limit, o
 		}, nil
 	}
 
-	members, totalCount, err := c.GetServerMembers(ctx, search, limit, offset)
+	ids, totalCount, err := c.ListServerMemberIDs(ctx, search, limit, offset)
 	if err != nil {
 		return nil, err
 	}
-	users := make([]*AdminUserView, 0, len(members))
-	for _, member := range members {
-		user, err := c.AdminGetUser(ctx, member.UserID)
+	users := make([]*AdminUserView, 0, len(ids))
+	for _, id := range ids {
+		user, err := c.AdminGetUser(ctx, id)
+		if errors.Is(err, ErrNotFound) {
+			continue
+		}
 		if err != nil {
 			return nil, err
 		}

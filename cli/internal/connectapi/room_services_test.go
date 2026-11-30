@@ -1443,6 +1443,36 @@ func TestUserServiceListUsers(t *testing.T) {
 		t.Fatalf("bob roles = %q, want everyone,admin", roles)
 	}
 
+	// A page without a search has the same rows as a search page. A bot has
+	// no implicit everyone role.
+	allowBotCreation(t, env.ctx, env.core, env.viewer.Id)
+	bot, err := env.core.CreateBot(env.ctx, env.viewer.Id, "member_bot", "Member Bot")
+	if err != nil {
+		t.Fatalf("CreateBot: %v", err)
+	}
+	all, err := env.users.ListUsers(withCaller(env.ctx, env.viewer), connect.NewRequest(&apiv1.ListUsersRequest{
+		Page: &apiv1.PageRequest{Limit: 500},
+	}))
+	if err != nil {
+		t.Fatalf("ListUsers without search: %v", err)
+	}
+	allByID := map[string]*apiv1.DirectoryMember{}
+	for _, user := range all.Msg.GetUsers() {
+		allByID[user.GetUser().GetId()] = user
+	}
+	if int(all.Msg.GetPage().GetTotalCount()) != len(allByID) || all.Msg.GetPage().GetHasMore() {
+		t.Fatalf("unfiltered page = %d users, page %+v; want all users on one page", len(allByID), all.Msg.GetPage())
+	}
+	if got := allByID[alice.Id].GetUser(); got.GetLogin() != "member-alice" || got.GetPresenceStatus() != apiv1.PresenceStatus_PRESENCE_STATUS_AWAY {
+		t.Fatalf("unfiltered alice = %+v, want login and AWAY presence", got)
+	}
+	if roles := strings.Join(allByID[bob.Id].GetRoles(), ","); roles != "everyone,admin" {
+		t.Fatalf("unfiltered bob roles = %q, want everyone,admin", roles)
+	}
+	if member := allByID[bot.User.GetId()]; member == nil || len(member.GetRoles()) != 0 {
+		t.Fatalf("bot member = %+v, want a row without the implicit everyone role", member)
+	}
+
 	getResp, err := env.users.GetUser(withCaller(env.ctx, env.viewer), connect.NewRequest(&apiv1.GetUserRequest{Target: &apiv1.GetUserRequest_UserId{UserId: alice.Id}}))
 	if err != nil {
 		t.Fatalf("GetUser alice: %v", err)

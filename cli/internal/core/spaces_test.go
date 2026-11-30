@@ -103,9 +103,9 @@ func TestServerMemberUserPageTieOrder(t *testing.T) {
 	}
 }
 
-// A page without a search must not read the profiles of users outside the
-// page: each profile read costs NATS round trips for its keys.
-func TestGetServerMembersWithoutSearchReadsOnlyThePageProfiles(t *testing.T) {
+// A page without a search must not read profiles: each profile read costs
+// NATS round trips for its keys.
+func TestListServerMemberIDsWithoutSearchReadsNoProfiles(t *testing.T) {
 	c, _ := setupTestCore(t)
 	ctx := testContext(t)
 
@@ -115,7 +115,6 @@ func TestGetServerMembersWithoutSearchReadsOnlyThePageProfiles(t *testing.T) {
 		require.NoError(t, err)
 		created = append(created, user)
 	}
-	require.NoError(t, c.AssignServerRole(ctx, SystemActorID, created[1].Id, RoleModerator))
 	sort.SliceStable(created, func(i, j int) bool {
 		left, right := created[i].GetCreatedAt().AsTime(), created[j].GetCreatedAt().AsTime()
 		if left.Equal(right) {
@@ -123,27 +122,21 @@ func TestGetServerMembersWithoutSearchReadsOnlyThePageProfiles(t *testing.T) {
 		}
 		return left.Before(right)
 	})
-	want := created[1]
 
 	wrapper := &countingKeyWrapper{KeyWrapper: c.encryption.keyWrapper}
 	c.dekResolver.keyWrapper = wrapper
 
-	members, total, err := c.GetServerMembers(ctx, "", 1, 1)
+	ids, total, err := c.ListServerMemberIDs(ctx, "", 2, 1)
 	require.NoError(t, err)
 	require.Equal(t, len(created), total)
-	require.Len(t, members, 1)
-	require.Equal(t, want.Id, members[0].UserID)
-	require.Equal(t, want.Login, members[0].User.GetLogin())
-	require.Contains(t, members[0].Roles, RoleEveryone)
-	require.EqualValues(t, 1, wrapper.unwraps.Load(), "only the page's profile key is unwrapped")
+	require.Equal(t, []string{created[1].Id, created[2].Id}, ids)
+	require.Zero(t, wrapper.unwraps.Load(), "an unfiltered page unwraps no profile key")
 
 	// A search reads every profile, because it matches names.
-	wrapper.unwraps.Store(0)
-	members, total, err = c.GetServerMembers(ctx, want.Login, 10, 0)
+	ids, total, err = c.ListServerMemberIDs(ctx, created[1].Login, 10, 0)
 	require.NoError(t, err)
 	require.Equal(t, 1, total)
-	require.Len(t, members, 1)
-	require.Equal(t, want.Id, members[0].UserID)
+	require.Equal(t, []string{created[1].Id}, ids)
 	require.EqualValues(t, len(created), wrapper.unwraps.Load())
 }
 
