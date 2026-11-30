@@ -26,6 +26,3 @@ original copyright and license are in [packages/runling/LICENSE](packages/runlin
 
 The `@chatto/client` package under `packages/chatto-client/` uses Apache-2.0.
 See [packages/chatto-client/LICENSE](packages/chatto-client/LICENSE).
-
-The private ChattoBot package under `packages/chattobot/` also retains its MIT
-license. See [packages/chattobot/LICENSE](packages/chattobot/LICENSE).

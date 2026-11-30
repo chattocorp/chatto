@@ -310,9 +310,8 @@ transport, projection, and recovery as the frontend, through the same `Server`
 object. A bot client keeps every connected server live. A server handles
 events in order, reports a gap when a later snapshot replaces the stream, and
 supplies addressing recognition and process-local accepted-delivery tracking.
-The [ChattoBot package](../../chattobot/README.md) routes message events into
-new or active Runling conversations. It accepts a delivery after inbox
-insertion or successful run registration. Runling itself has no Chatto runtime
+The [Botto example](../../../examples/botto/README.md) routes message events
+into new or active Runling conversations. Runling itself has no Chatto runtime
 dependency.
 
 ## Message reconciliation

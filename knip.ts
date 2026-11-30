@@ -97,12 +97,6 @@ export default {
       entry: ['src/**/*.spec.ts', 'test/**/*.ts'],
       project: ['src/**/*.ts', 'test/**/*.ts']
     },
-    'packages/chattobot': {
-      // Evaluation scripts pass task paths to the Runling CLI.
-      entry: ['runling.config.ts', 'tasks/evaluate-*.ts', '**/*.test.ts'],
-      project: ['**/*.ts'],
-      ignoreBinaries: ['gh']
-    },
     'examples/botto': {
       entry: ['runling.config.ts']
     },

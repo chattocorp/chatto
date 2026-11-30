@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 export const RELEASE_BRANCH_PREFIX = 'sweet/release-';
 
 /** Products that one path filter selects, in addition to the `common` filter. */
-const PRODUCTS = ['authling', 'translatto', 'runling', 'chattobot', 'botto', 'docs'];
+const PRODUCTS = ['authling', 'translatto', 'runling', 'botto', 'docs'];
 
 /**
  * Returns true for a release pull request that changes only release files.

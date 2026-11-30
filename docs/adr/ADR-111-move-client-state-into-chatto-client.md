@@ -201,6 +201,10 @@ Most of its code comes from `apps/frontend`, which also uses Apache-2.0.
   generation. A new generation starts from a new realtime snapshot. Messages
   that arrive between generations are not replayed. The ADR-100 client
   replayed them from an in-memory checkpoint.
+
+  > **Amended 2026-11-30:** ChattoBot is removed. Botto in `examples/botto/`
+  > now runs the bot.
+
 - Signals compare values by reference. Stores replace arrays and objects to
   publish a change; they do not mutate reactive state in place.
 - In a Svelte app, a read of a reactive collection key outside a client

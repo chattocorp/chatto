@@ -372,26 +372,6 @@ description = "Check Runling types and Svelte components"
 depends = ["setup-frontend"]
 run = "pnpm turbo run check --filter=runling"
 
-[tasks.chattobot]
-description = "Build ChattoBot's dependencies and start it with its Runling console"
-depends = ["setup-frontend"]
-run = "pnpm -F @chattocorp/chattobot start"
-
-[tasks.dev-chattobot]
-description = "Run ChattoBot with its Runling console"
-depends = ["setup-frontend"]
-run = "pnpm -F @chattocorp/chattobot dev"
-
-[tasks.check-chattobot]
-description = "Check the ChattoBot package types"
-depends = ["setup-frontend"]
-run = "pnpm turbo run check --filter=@chattocorp/chattobot"
-
-[tasks.test-chattobot]
-description = "Test the ChattoBot package"
-depends = ["setup-frontend"]
-run = "pnpm turbo run test --filter=@chattocorp/chattobot"
-
 [tasks.test-runling]
 description = "Run Runling unit and integration tests"
 depends = ["setup-frontend"]

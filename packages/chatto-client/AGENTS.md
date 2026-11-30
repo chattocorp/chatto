@@ -3,8 +3,8 @@
 `@chatto/client` is the Chatto client: isolated client instances with their
 servers, realtime transports, and runtime; server data and its boundary
 events; ConnectRPC facades and sessions; and the request helpers and message
-loop for bots. The bundled frontend, ChattoBot, and the Runling
-examples use it. See
+loop for bots. The bundled frontend, Botto, and the Runling
+bot example use it. See
 [ADR-111](../../docs/adr/ADR-111-move-client-state-into-chatto-client.md).
 
 [docs/realtime.md](docs/realtime.md) records how the client and the bundled
@@ -73,8 +73,8 @@ transport, the projection, recovery, or resource reads. The server side is in
   TypeScript source in the workspace (ADR-116). Workspace consumers load it
   through a compiling tool; plain Node cannot load it. Consumers type-check
   the source with their own settings. `tsconfig.strict.json` applies
-  ChattoBot's stricter settings, such as `noUncheckedIndexedAccess`, to the
-  production source; the package check runs it.
+  stricter settings, such as `noUncheckedIndexedAccess`, to the production
+  source, so that strict consumers such as Botto can check it; the package check runs it.
 - npm releases contain compiled JavaScript and declarations. `build` includes
   the private API types and rewrites their imports in the output. `prepack`
   builds the publication directory. `test:package` checks the tarball outside
@@ -87,8 +87,8 @@ transport, the projection, recovery, or resource reads. The server side is in
   | `apps/frontend`: type checks            | svelte-check        |
   | `apps/frontend/e2e`: Node bot test      | `node --import tsx` |
   | Client package tests                    | Vitest              |
-  | ChattoBot: `runling serve`              | jiti                |
-  | ChattoBot: tests                        | Vitest              |
+  | Botto: `runling serve`                  | jiti                |
+  | Botto: tests                            | Vitest              |
   | Runling bot example: `runling serve`    | jiti                |
   | Runling bot example: tests              | `node --import tsx` |
 

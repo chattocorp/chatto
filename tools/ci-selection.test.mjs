@@ -53,7 +53,6 @@ const everything = [
   'authling',
   'botto',
   'chatto',
-  'chattobot',
   'desktop',
   'desktop-capture',
   'desktop-full',
@@ -189,7 +188,6 @@ test('shared desktop inputs build one platform for each operating system', () =>
   assert.deepEqual(selected(['packages/chatto-client/src/client.ts']), [
     'botto',
     'chatto',
-    'chattobot',
     'desktop',
     'runling',
     'web'
@@ -293,7 +291,7 @@ test('a release pull request selects no product jobs', () => {
 });
 
 test('release files select their products outside a release pull request', () => {
-  const jobs = ['botto', 'chatto', 'chattobot', 'desktop', 'desktop-full', 'go', 'runling', 'web'];
+  const jobs = ['botto', 'chatto', 'desktop', 'desktop-full', 'go', 'runling', 'web'];
   // An ordinary branch, a fork that uses the release branch name, and the
   // push to main after the merge.
   assert.deepEqual(selected(releaseFiles), jobs);
