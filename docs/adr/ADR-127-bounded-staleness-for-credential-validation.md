@@ -252,6 +252,10 @@ sections 2, 3, 4, 6, and 7 apply without change:
   apply to them.
 - A closed gate ends the proof, as it ends the records of the users. A proof
   is valid only for the NATS reconnect count at its start.
+- A strict check that does not accept a user ends the proof for that user. A
+  proof applies to a user only if it started after the last such check. That
+  check is newer evidence than the proof: for example, it can fail because
+  the replica is behind for that user.
 - The window starts when the proof starts, not when its wait ends.
 - The proof is process-local acceleration state.
 

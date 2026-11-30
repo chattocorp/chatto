@@ -171,15 +171,25 @@ func (w *authGenerationWindow) accepted(userID string, startedAt time.Time, reco
 	w.entries[userID] = entry
 }
 
-// proofAllows reports whether a replica proof that started less than the
-// window ago, on the current NATS connection, is valid. reconnects is the
-// current NATS reconnect count.
-func (w *authGenerationWindow) proofAllows(reconnects uint64) bool {
+// proofAllows reports whether a replica proof permits the fast check for the
+// user: the proof started less than the window ago, on the current NATS
+// connection, and after the last clear of the user. reconnects is the current
+// NATS reconnect count.
+//
+// A strict check that did not accept the user clears the user (clear). That
+// check is newer evidence than a proof that started before it: for example,
+// it can fail because this replica is behind for this user. Such a proof thus
+// does not apply to the user, and the next validation of the user is strict.
+// An empty userID asks only whether a valid proof exists.
+func (w *authGenerationWindow) proofAllows(userID string, reconnects uint64) bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	return w.provedReconnects == reconnects &&
-		w.provedFrom.After(w.notBefore) &&
-		w.inWindow(w.provedFrom, w.now())
+	if w.provedReconnects != reconnects ||
+		!w.provedFrom.After(w.notBefore) ||
+		!w.inWindow(w.provedFrom, w.now()) {
+		return false
+	}
+	return w.provedFrom.After(w.entries[userID].clearedAt)
 }
 
 // proved records a replica proof that started at startedAt with the NATS

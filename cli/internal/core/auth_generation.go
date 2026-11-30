@@ -143,7 +143,7 @@ func (c *ChattoCore) fastAuthGenerationCheck(userID string, authGeneration uint6
 	if !c.gatesOpenOrCloseAll() {
 		return strictReasonGate
 	}
-	if reconnects := c.natsReconnects(); !c.authWindow.allows(userID, reconnects) && !c.authWindow.proofAllows(reconnects) {
+	if reconnects := c.natsReconnects(); !c.authWindow.allows(userID, reconnects) && !c.authWindow.proofAllows(userID, reconnects) {
 		return strictReasonWindow
 	}
 	generation, active := c.userModel.authGeneration(userID)
@@ -325,7 +325,7 @@ func (c *ChattoCore) proveUserAuthCurrent(ctx context.Context) bool {
 		c.authWindow.proved(startedAt, reconnects)
 		return nil, nil
 	})
-	return err == nil && c.authWindow.proofAllows(c.natsReconnects())
+	return err == nil && c.authWindow.proofAllows("", c.natsReconnects())
 }
 
 var errAuthGenerationGateClosed = errors.New("auth generation gate is closed")
