@@ -185,9 +185,7 @@ const insetConsumers = {
   'menu-section': 'inset-content',
   'menu-section-sm': 'inset-content',
   'panel-inset': 'inset-content',
-  'preview-content': 'inset-content',
-  'inset-card': 'inset-frame',
-  'inset-card-body': 'inset-content'
+  'preview-content': 'inset-content'
 };
 for (const [consumer, primitive] of Object.entries(insetConsumers)) {
   const body = appCss.match(new RegExp(`@utility ${consumer} \\{([\\s\\S]*?)\\n\\}`))?.[1] ?? '';

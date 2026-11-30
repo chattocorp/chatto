@@ -35,7 +35,7 @@ fields as realtime changes arrive.
     getLiveTimezone
   } from '$lib/state/userProfiles.svelte';
   import { formatAccountName } from '@chatto/client/timeline/accountName';
-  import { CompactActionButton, Hint, InsetCard, LoadingDots } from '$lib/ui';
+  import { CompactActionButton, Hint, LoadingDots, SectionCard } from '$lib/ui';
   import { timeFormatSettingsFor } from '$lib/utils/formatTime';
 
   let {
@@ -167,15 +167,15 @@ fields as realtime changes arrive.
       {/if}
 
       {#if bio}
-        <InsetCard title={m('settings.profile.bio.label')} data-testid="profile-bio">
+        <SectionCard title={m('settings.profile.bio.label')} data-testid="profile-bio">
           <UserBio {bio} timestampSettings={viewerTimeSettings} />
-        </InsetCard>
+        </SectionCard>
       {/if}
 
       {#if hasDetails && !baseUser.deleted}
-        <InsetCard title={m('chat.profile.details')} data-testid="profile-details-section">
+        <SectionCard title={m('chat.profile.details')} data-testid="profile-details-section">
           <ProfileDetails {userId} {timezone} {viewerSettings} showRoles={false} />
-        </InsetCard>
+        </SectionCard>
       {/if}
 
       {#if baseUser.isBot}

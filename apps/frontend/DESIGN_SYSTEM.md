@@ -174,7 +174,7 @@ The 48 px server frame has a corner radius 2 px larger than the 44 px logo's
 | Durable content container                    | `Panel` or `panel-shell`                                                               | Ad hoc card borders, radius, and elevation                    |
 | Compact nested row                           | `surface-box`                                                                          | A panel nested inside another panel                           |
 | Grid of small item cards                     | `tile`; add `tile-interactive` when the tile opens something                           | A `Panel` for each item; ad hoc borderless cards              |
-| Titled group of content in a pane or sidebar | `InsetCard`                                                                            | A `section-label` above a hand-built card                     |
+| Titled group of content in a pane or sidebar | `SectionCard`                                                                          | A `section-label` above a hand-built card                     |
 | Name for a group of items                    | `section-label` with a text colour                                                     | Repeating `text-xs` uppercase recipes                         |
 | Status or scope label                        | `Pill`; `ToggleChip` when independently interactive                                    | One-off colored badges                                        |
 | Inline contextual notice                     | `Hint`                                                                                 | A panel used as an alert                                      |
@@ -245,6 +245,14 @@ surface level up. Do not put tiles inside a `Panel`; group them under a
 something: it takes the hover fill of selectable rows. Keep actions inside a
 tile compact (`Button size="compact"`), and make a stretched link the tile's
 main target when it has one.
+
+`SectionCard` is a titled group of related content in a pane or sidebar, such
+as a section of the room sidebar's Profile View. The `section-card-title` sits
+above the card and aligns with the card text. The `section-card` body uses the
+tile fill and corners with the quiet raised `shell-lighting` finish of the user
+card: it is flat at Flat depth and gains a soft bevel at higher levels. Use one
+card for each group. Do not put tiles or another card inside it. **UI/Section
+Card** shows it at each depth level.
 
 `section-label` is the small uppercase label for a group of items. The room
 groups in the sidebar and the sections of the server Overview use it, so the
@@ -615,7 +623,6 @@ recipes. Panels and sheets also use these finishes but keep their own geometry.
 | Hover cards      | `preview-surface` adds width, type size, and floating elevation to the preview frame.                                                      |
 | Code previews    | `preview-code` composes the preview frame and scrollable preview content.                                                                  |
 | Thumbnails       | `preview-thumbnail` uses the inset content and a thin border, without an outer rim.                                                        |
-| Inset cards      | `InsetCard` uses `inset-card` (the frame), `inset-card-title` on the rim, and `inset-card-body` (the content with 12px padding).           |
 
 Dialog trays also compose `inset-frame`, with an 8px rim, and `inset-content`.
 Settings Overview cards use `inset-frame` for the card and `inset-content`
@@ -624,12 +631,6 @@ Server Directory and Neighbors cards use the same composition for their banners,
 with a second `inset-content` surface for an optional status footer.
 Full-screen media dialogs apply the frame only at desktop sizes; task sheets
 keep their viewport-edge geometry.
-
-`InsetCard` is for titled groups of related content outside menus, such as
-the sections of the room sidebar's Profile View. Its title sits on the rim. The
-title's inline padding equals the body padding, so the title aligns with the
-body text. Use one card for each group, with a gap between cards. Do not put an
-`InsetCard` inside another Inset Frame. **UI/Inset Card** shows the card.
 
 Change the primitives to change the shared treatment. Do not repeat border,
 radius, or fill recipes in consumer utilities. The design-system check enforces

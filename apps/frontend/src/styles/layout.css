@@ -101,6 +101,19 @@
   @apply rounded-lg bg-surface;
 }
 
+/* Section card: the body of a titled group in a pane or sidebar, such as a
+ * profile section. The tile fill and corners, with the quiet raised finish of
+ * the user card, so it is flat at Flat depth and gains a soft bevel above it. */
+@utility section-card {
+  @apply rounded-lg bg-surface shell-lighting;
+}
+
+/* Title above a section card. Its inline padding matches the card's p-3 body,
+ * so the title aligns with the text inside the card. */
+@utility section-card-title {
+  @apply px-3 section-label text-muted;
+}
+
 /* A tile that opens something. It takes the hover fill of selectable rows. */
 @utility tile-interactive {
   @apply transition-colors feedback-quick hover:bg-surface-emphasized;
