@@ -136,6 +136,7 @@
       "sign_out_this_device": "Bu cihaz",
       "sign_out_all_devices": "Tüm cihazlar ve uygulamalar",
       "sign_out_this_prompt": "Yalnızca bu oturum sona erecek. Diğer cihazlarınız ve uygulamalarınızda oturum açık kalacak.",
+      "sign_out_all_auth_required": "Diğer cihaz ve uygulamalardan çıkış yapmak için yeniden giriş yapın.",
       "sign_out_all_prompt": "Bu cihazda ve diğer tüm cihaz ve uygulamalarda bu sunucudan çıkış yapacaksınız."
     },
     "server_unavailable": {

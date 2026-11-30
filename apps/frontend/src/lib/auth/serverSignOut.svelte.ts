@@ -4,6 +4,7 @@
  * same progress state and lands on the same page afterwards.
  */
 
+import { ServerLogoutRejectedError } from '@chatto/client/auth/signOut';
 import { goto, pushState } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { SvelteSet } from 'svelte/reactivity';
@@ -40,10 +41,15 @@ export async function signOutOfServer(
     if (navigation.kind === 'hard') {
       hardRedirectAfterSignOut(href);
     } else {
-      await goto(href);
+      // Replace the confirmation entry so Back cannot reopen a completed sign-out.
+      await goto(href, { replaceState: true });
     }
-  } catch {
-    toast.error(m('common.error.network'));
+  } catch (error) {
+    toast.error(
+      options?.allSessions && error instanceof ServerLogoutRejectedError && error.status === 401
+        ? m('chat.server_gutter.sign_out_all_auth_required')
+        : m('common.error.network')
+    );
   } finally {
     signingOut.delete(serverId);
   }

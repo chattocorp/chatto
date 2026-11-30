@@ -99,7 +99,10 @@ For an explicit global sign-out, send `allSessions: true` in the JSON body of
 `POST /auth/browser/logout`. Keep `refreshToken` when using a renewable bearer
 session. A valid presented credential is sufficient; fresh authentication and
 privileged mode are not required. This ends the user's sessions and OAuth app
-authorizations on that server. Bot API keys are unchanged.
+authorizations on that server. Bot API keys are unchanged. If no presented credential
+is valid, global sign-out returns HTTP 401 and does not revoke other sessions.
+Ask the user to sign in again before retrying. Do not report global sign-out as
+successful after an error. Plain sign-out remains idempotent.
 
 Offer global sign-out only when the unfiltered
 `ServerDiscoveryService.ListFeatures` catalog contains `allSessionsSignOut`.

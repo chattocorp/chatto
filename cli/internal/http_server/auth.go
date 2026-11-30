@@ -235,6 +235,13 @@ func (s *HTTPServer) setupAuthRoutes() {
 				return
 			}
 
+			// Plain logout is idempotent. Global logout must prove authority to
+			// revoke other sessions before it can report success.
+			if logoutRequest.AllSessions && len(loggedOutUserIDs) == 0 {
+				c.JSON(http.StatusUnauthorized, gin.H{"success": false, "error": "Authentication required"})
+				return
+			}
+
 			for userID := range loggedOutUserIDs {
 				if logoutRequest.AllSessions {
 					if err := s.core.RevokeUserSessions(ctx, userID); err != nil {

@@ -136,6 +136,7 @@
       "sign_out_this_device": "Denne enheten",
       "sign_out_all_devices": "Alle enheter og apper",
       "sign_out_this_prompt": "Bare denne økten avsluttes. De andre enhetene og appene dine forblir pålogget.",
+      "sign_out_all_auth_required": "Logg inn igjen for å logge ut andre enheter og apper.",
       "sign_out_all_prompt": "Du blir logget ut fra denne serveren på denne enheten og alle andre enheter og apper."
     },
     "server_unavailable": {

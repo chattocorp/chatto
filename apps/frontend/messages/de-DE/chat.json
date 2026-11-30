@@ -136,6 +136,7 @@
       "sign_out_this_device": "Dieses Gerät",
       "sign_out_all_devices": "Alle Geräte und Apps",
       "sign_out_this_prompt": "Nur diese Sitzung wird beendet. Deine anderen Geräte und Apps bleiben angemeldet.",
+      "sign_out_all_auth_required": "Melde dich erneut an, um andere Geräte und Apps abzumelden.",
       "sign_out_all_prompt": "Du wirst auf diesem Gerät und allen anderen Geräten und Apps von diesem Server abgemeldet."
     },
     "server_unavailable": {

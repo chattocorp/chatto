@@ -90,6 +90,20 @@ describe('ClientAccountCoordinator', () => {
     expect(mocks.notifyLogout).not.toHaveBeenCalled();
   });
 
+  it.each(['origin', 'remote'])(
+    'does not clear local state after unauthorized global logout on %s',
+    async (serverId) => {
+      const { ServerLogoutRejectedError } = await import('@chatto/client/auth/signOut');
+      mocks.signOutServer.mockRejectedValueOnce(new ServerLogoutRejectedError(401));
+      await expect(
+        clientAccount.signOutCurrentServer(serverId, { allSessions: true })
+      ).rejects.toBeInstanceOf(ServerLogoutRejectedError);
+      expect(mocks.clearLastRoom).not.toHaveBeenCalled();
+      expect(mocks.clearServerAuthentication).not.toHaveBeenCalled();
+      expect(mocks.notifyLogout).not.toHaveBeenCalled();
+    }
+  );
+
   it('preserves authentication when the server rejects logout', async () => {
     const { ServerLogoutRejectedError } = await import('@chatto/client/auth/signOut');
     mocks.signOutServer.mockRejectedValueOnce(new ServerLogoutRejectedError(503));

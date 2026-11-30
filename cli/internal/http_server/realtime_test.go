@@ -1564,7 +1564,7 @@ func TestRealtimeCredentialRevalidationIsStrictInsideWindow(t *testing.T) {
 }
 
 func TestLogoutSessionScope(t *testing.T) {
-	for _, mode := range []string{"plain", "all", "refresh_all", "invalid", "revoked"} {
+	for _, mode := range []string{"plain", "all", "refresh_all", "missing", "invalid", "revoked", "invalid_refresh"} {
 		t.Run(mode, func(t *testing.T) {
 			env := setupWebSocketTestServer(t)
 			user, err := env.core.CreateUser(env.ctx, core.SystemActorID, "logout-scope", "Logout Scope", "password123")
@@ -1586,6 +1586,13 @@ func TestLogoutSessionScope(t *testing.T) {
 				body = fmt.Sprintf(`{"allSessions":true,"refreshToken":%q}`, credentials.RefreshToken)
 				first = ""
 			}
+			if mode == "missing" {
+				first = ""
+			}
+			if mode == "invalid_refresh" {
+				first = ""
+				body = `{"allSessions":true,"refreshToken":"invalid"}`
+			}
 			if mode == "invalid" {
 				first = "invalid"
 			}
@@ -1600,7 +1607,11 @@ func TestLogoutSessionScope(t *testing.T) {
 			resp, err := http.DefaultClient.Do(req)
 			require.NoError(t, err)
 			resp.Body.Close()
-			require.Equal(t, http.StatusOK, resp.StatusCode)
+			if mode == "plain" || mode == "all" || mode == "refresh_all" {
+				require.Equal(t, http.StatusOK, resp.StatusCode)
+			} else {
+				require.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+			}
 			if mode == "plain" {
 				_, err = env.core.ValidateAuthToken(core.WithStrictAuthGenerationCheck(env.ctx), first)
 				require.ErrorIs(t, err, core.ErrAuthTokenNotFound)

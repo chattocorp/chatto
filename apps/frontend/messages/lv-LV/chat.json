@@ -139,6 +139,7 @@
       "sign_out_this_device": "Šī ierīce",
       "sign_out_all_devices": "Visas ierīces un lietotnes",
       "sign_out_this_prompt": "Tiks beigts tikai šis seanss. Jūsu pārējās ierīces un lietotnes paliks pierakstītas.",
+      "sign_out_all_auth_required": "Pierakstieties vēlreiz, lai izrakstītos no citām ierīcēm un lietotnēm.",
       "sign_out_all_prompt": "Jūs tiksiet izrakstīts no šī servera šajā ierīcē un visās pārējās ierīcēs un lietotnēs."
     },
     "server_unavailable": {

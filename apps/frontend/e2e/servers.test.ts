@@ -421,6 +421,14 @@ test.describe('Leave Server', () => {
       expect(ConnectError.from(error).code).toBe(Code.Unauthenticated);
     }
 
+    // A completed sign-out must replace its confirmation history entry.
+    await page.goBack();
+    await expect(page.getByTestId('server-signed-out')).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.goForward();
+    await expect(page.getByTestId('server-signed-out')).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
     let openedPopups = 0;
     page.on('popup', () => openedPopups++);
     // Selecting the signed-out icon opens the server without starting sign-in.

@@ -139,6 +139,7 @@
       "sign_out_this_device": "המכשיר הזה",
       "sign_out_all_devices": "כל המכשירים והיישומים",
       "sign_out_this_prompt": "רק ההפעלה הזו תסתיים. המכשירים והיישומים האחרים שלך יישארו מחוברים.",
+      "sign_out_all_auth_required": "התחבר שוב כדי להתנתק ממכשירים ומאפליקציות אחרים.",
       "sign_out_all_prompt": "תנותק מהשרת הזה במכשיר הזה ובכל שאר המכשירים והיישומים."
     },
     "server_unavailable": {
