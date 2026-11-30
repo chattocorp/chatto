@@ -383,7 +383,7 @@ func apiRoom(room *readmodel.Room) *apiv1.Room {
 	return &apiv1.Room{
 		CreatedAt:             room.GetCreatedAt(),
 		Id:                    room.Id,
-		Kind:                  apiRoomKind(room.Kind),
+		Kind:                  APIRoomKind(room.Kind),
 		Name:                  room.Name,
 		Description:           room.Description,
 		Archived:              room.Archived,
@@ -415,10 +415,12 @@ func coreRoomThreadingMode(mode apiv1.RoomThreadingMode, allowUnspecified bool) 
 }
 
 func apiRoomThreadingMode(room *readmodel.Room) apiv1.RoomThreadingMode {
-	return apiRoomThreadingModeValue(core.EffectiveRoomThreadingMode(room))
+	return APIRoomThreadingModeValue(core.EffectiveRoomThreadingMode(room))
 }
 
-func apiRoomThreadingModeValue(mode evtv1.RoomThreadingMode) apiv1.RoomThreadingMode {
+// APIRoomThreadingModeValue maps a stored room threading mode to its public API
+// value. An unknown stored value maps to UNSPECIFIED.
+func APIRoomThreadingModeValue(mode evtv1.RoomThreadingMode) apiv1.RoomThreadingMode {
 	switch mode {
 	case evtv1.RoomThreadingMode_ROOM_THREADING_MODE_REQUIRED:
 		return apiv1.RoomThreadingMode_ROOM_THREADING_MODE_REQUIRED
@@ -437,7 +439,7 @@ func apiRoomThreadingModeChangeValue(mode evtv1.RoomThreadingMode) apiv1.RoomThr
 	if !core.IsValidRoomThreadingMode(mode) {
 		return apiv1.RoomThreadingMode_ROOM_THREADING_MODE_DISABLED
 	}
-	return apiRoomThreadingModeValue(mode)
+	return APIRoomThreadingModeValue(mode)
 }
 
 func apiRoomSummary(room *readmodel.Room) *apiv1.RoomSummary {
@@ -446,12 +448,14 @@ func apiRoomSummary(room *readmodel.Room) *apiv1.RoomSummary {
 	}
 	return &apiv1.RoomSummary{
 		Id:   room.GetId(),
-		Kind: apiRoomKind(room.GetKind()),
+		Kind: APIRoomKind(room.GetKind()),
 		Name: room.GetName(),
 	}
 }
 
-func apiRoomKind(kind evtv1.RoomKind) apiv1.RoomKind {
+// APIRoomKind maps a stored room kind to its public API value. An unknown
+// stored value maps to UNSPECIFIED.
+func APIRoomKind(kind evtv1.RoomKind) apiv1.RoomKind {
 	switch kind {
 	case evtv1.RoomKind_ROOM_KIND_CHANNEL:
 		return apiv1.RoomKind_ROOM_KIND_CHANNEL
