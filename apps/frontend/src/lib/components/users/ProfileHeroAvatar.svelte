@@ -3,9 +3,9 @@
 
 The Profile View's avatar: a centred circle up to 16rem wide that shows a
 blurred, enlarged copy of the avatar, with the sharp avatar at 60% of its
-width in the middle. The sharp avatar thus stays near the resolution of the
-stored image. Without an avatar image, the circle has a quiet fill around the
-placeholder.
+width in the middle. It uses the avatar URL that the server sends, which is
+usually a 96 px variant. Without an avatar image, the circle has a quiet fill
+around the placeholder.
 -->
 <script lang="ts">
   import type { ComponentProps } from 'svelte';
