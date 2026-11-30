@@ -88,6 +88,32 @@ test.describe('Quick Switcher (Cmd-K)', () => {
     });
   });
 
+  test('finds a user who shares no conversation with the viewer', async ({
+    page,
+    chatPage,
+    browser,
+    serverURL
+  }) => {
+    await createAndLoginTestUser(page);
+    await chatPage.goto();
+
+    await withServerUser(browser, serverURL, async ({ user: userB }) => {
+      const dialog = await openSwitcher(page);
+
+      // Wait for the initial load to settle.
+      await expect(switcherResults(dialog).first()).toBeVisible({
+        timeout: TIMEOUTS.UI_STANDARD
+      });
+
+      // The client does not know this user: only the server search finds them.
+      await switcherInput(dialog).fill(userB.login);
+      const found = switcherResults(dialog).filter({ hasText: `@${userB.login}` });
+      await expect(found).toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
+      await found.click();
+      await expect(page).toHaveURL(new RegExp(`/chat/-/user/${userB.id}$`));
+    });
+  });
+
   test('uses a known user until their DM has message history', async ({
     page,
     chatPage,
@@ -106,11 +132,6 @@ test.describe('Quick Switcher (Cmd-K)', () => {
         timeout: TIMEOUTS.UI_STANDARD
       });
 
-      const memberSearches: string[] = [];
-      page.on('request', (request) => {
-        if (request.url().endsWith('/chatto.api.v1.UserService/ListUsers'))
-          memberSearches.push(request.url());
-      });
       const dm = await connectPost<{ room?: { id?: string } }>(
         page,
         'chatto.api.v1.RoomService/StartDM',
@@ -143,7 +164,6 @@ test.describe('Quick Switcher (Cmd-K)', () => {
       await expect(page).toHaveURL(new RegExp(`/chat/-/user/${userB.id}$`));
       await expect(page.getByText(body, { exact: true })).toBeVisible();
 
-      expect(memberSearches).toEqual([]);
       expect(startedDMs).toEqual([]);
     });
   });
