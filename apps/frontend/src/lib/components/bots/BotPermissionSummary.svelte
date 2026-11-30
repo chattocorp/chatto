@@ -62,18 +62,23 @@ every 30 seconds while mounted and discards cached data when the profile closes.
 
 {#snippet permissionGroups(groups: BotPermissionGroup[])}
   {#each groups as group (group.id)}
-    <div class="flex items-start gap-2">
+    <!-- Two columns: the scope icon and the action check marks share the first,
+         so each action keeps the full text width. -->
+    <div class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1.5">
       <span class="mt-0.5 sidebar-icon text-muted" aria-hidden="true">
         <span aria-hidden="true" class={['iconify', group.icon]}></span>
       </span>
-      <div class="min-w-0 flex-1 space-y-1">
-        <h4 class="font-medium break-words"><bdi>{group.label}</bdi></h4>
-        <ul role="list" class="space-y-1 text-muted">
-          {#each group.actions as action (action.id)}
-            <li class="break-words">{action.text}</li>
-          {/each}
-        </ul>
-      </div>
+      <h4 class="font-medium break-words"><bdi>{group.label}</bdi></h4>
+      <ul role="list" class="col-span-2 grid grid-cols-subgrid gap-y-1.5 text-muted">
+        {#each group.actions as action (action.id)}
+          <li class="col-span-2 grid grid-cols-subgrid items-start">
+            <span class="mt-1 flex justify-center" aria-hidden="true">
+              <span class="iconify icon-[uil--check]" aria-hidden="true"></span>
+            </span>
+            <span class="min-w-0 break-words">{action.text}</span>
+          </li>
+        {/each}
+      </ul>
     </div>
   {/each}
 {/snippet}
