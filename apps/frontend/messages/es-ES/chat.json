@@ -208,7 +208,6 @@
         "manage_messages": "Gestionar mensajes"
       },
       "owned_by": "Propietario",
-      "open_card": "Abrir la tarjeta de perfil de {name}",
       "time_offset": {
         "ahead": "{offset} por delante de ti",
         "behind": "{offset} por detrás de ti",
@@ -219,7 +218,10 @@
       "details": "Detalles",
       "actions": {
         "mention": "Mencionar",
-        "search_messages": "Buscar mensajes"
+        "search_messages": "Buscar mensajes",
+        "message": "Mensaje",
+        "more": "Más",
+        "search": "Buscar"
       }
     },
     "management_nav": {

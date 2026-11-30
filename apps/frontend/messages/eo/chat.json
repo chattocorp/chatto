@@ -208,7 +208,6 @@
         "manage_messages": "Administri mesaĝojn"
       },
       "owned_by": "Posedanto",
-      "open_card": "Malfermi la profilkarton de {name}",
       "time_offset": {
         "ahead": "{offset} antaŭ vi",
         "behind": "{offset} malantaŭ vi",
@@ -219,7 +218,10 @@
       "details": "Detaloj",
       "actions": {
         "mention": "Mencii",
-        "search_messages": "Serĉi mesaĝojn"
+        "search_messages": "Serĉi mesaĝojn",
+        "message": "Mesaĝi",
+        "more": "Pli",
+        "search": "Serĉi"
       }
     },
     "management_nav": {

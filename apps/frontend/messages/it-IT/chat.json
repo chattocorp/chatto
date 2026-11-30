@@ -208,7 +208,6 @@
         "manage_messages": "Gestire i messaggi"
       },
       "owned_by": "Proprietario",
-      "open_card": "Apri la scheda profilo di {name}",
       "time_offset": {
         "ahead": "{offset} avanti rispetto a te",
         "behind": "{offset} indietro rispetto a te",
@@ -219,7 +218,10 @@
       "details": "Dettagli",
       "actions": {
         "mention": "Menziona",
-        "search_messages": "Cerca messaggi"
+        "search_messages": "Cerca messaggi",
+        "message": "Messaggio",
+        "more": "Altro",
+        "search": "Cerca"
       }
     },
     "management_nav": {

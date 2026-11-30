@@ -208,7 +208,6 @@
         "manage_messages": "Hantera meddelanden"
       },
       "owned_by": "Ägs av",
-      "open_card": "Öppna profilkortet för {name}",
       "time_offset": {
         "ahead": "{offset} före dig",
         "behind": "{offset} efter dig",
@@ -219,7 +218,10 @@
       "details": "Detaljer",
       "actions": {
         "mention": "Nämn",
-        "search_messages": "Sök efter meddelanden"
+        "search_messages": "Sök efter meddelanden",
+        "message": "Meddelande",
+        "more": "Mer",
+        "search": "Sök"
       }
     },
     "management_nav": {

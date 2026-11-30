@@ -13,6 +13,7 @@ fields as realtime changes arrive.
   import ProfileDetails from '$lib/components/users/ProfileDetails.svelte';
   import { useProfileDetails } from '$lib/components/users/profileDetailsQuery.svelte';
   import ProfileHeader from '$lib/components/users/ProfileHeader.svelte';
+  import ProfileActionButton from '$lib/components/users/ProfileActionButton.svelte';
   import ProfileQuickActions from '$lib/components/users/ProfileQuickActions.svelte';
   import { searchUserMessages } from '$lib/components/users/searchUserMessages';
   import { createUserAPI } from '@chatto/client/api/users';
@@ -34,8 +35,7 @@ fields as realtime changes arrive.
     getLiveLogin,
     getLiveTimezone
   } from '$lib/state/userProfiles.svelte';
-  import { formatAccountName } from '@chatto/client/timeline/accountName';
-  import { CompactActionButton, Hint, LoadingDots, SectionCard } from '$lib/ui';
+  import { Hint, LoadingDots, SectionCard } from '$lib/ui';
   import { timeFormatSettingsFor } from '$lib/utils/formatTime';
 
   let {
@@ -127,15 +127,14 @@ fields as realtime changes arrive.
                 )}
             />
           {/if}
-          <CompactActionButton
-            label={m('chat.profile.open_card', { name: formatAccountName(displayName, baseUser) })}
+          <ProfileActionButton
+            icon="icon-[uil--ellipsis-h]"
+            label={m('chat.profile.actions.more')}
             data-testid="profile-user-menu-button"
             onclick={(event: MouseEvent) => profileMenu.toggle(userId, event)}
             aria-haspopup="dialog"
             aria-expanded={profileMenu.target === userId}
-          >
-            <span class="iconify icon-[uil--ellipsis-v]" aria-hidden="true"></span>
-          </CompactActionButton>
+          />
         {/snippet}
         {#if !baseUser.isBot && !baseUser.deleted}
           <ProfileVerifiedIdentities {userId} plain />

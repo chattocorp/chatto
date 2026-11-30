@@ -210,7 +210,6 @@
         "manage_messages": "Spravovat zprávy"
       },
       "owned_by": "Vlastník",
-      "open_card": "Otevřít profilovou kartu uživatele {name}",
       "time_offset": {
         "ahead": "{offset} před vámi",
         "behind": "{offset} za vámi",
@@ -221,7 +220,10 @@
       "details": "Podrobnosti",
       "actions": {
         "mention": "Zmínit",
-        "search_messages": "Hledat zprávy"
+        "search_messages": "Hledat zprávy",
+        "message": "Napsat",
+        "more": "Více",
+        "search": "Hledat"
       }
     },
     "management_nav": {

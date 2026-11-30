@@ -216,7 +216,6 @@
         "manage_messages": "Zarządzać wiadomościami"
       },
       "owned_by": "Właściciel",
-      "open_card": "Otwórz kartę profilu użytkownika {name}",
       "time_offset": {
         "ahead": "{offset} przed tobą",
         "behind": "{offset} za tobą",
@@ -227,7 +226,10 @@
       "details": "Szczegóły",
       "actions": {
         "mention": "Wspomnij",
-        "search_messages": "Szukaj wiadomości"
+        "search_messages": "Szukaj wiadomości",
+        "message": "Wiadomość",
+        "more": "Więcej",
+        "search": "Szukaj"
       }
     },
     "management_nav": {

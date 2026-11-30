@@ -312,7 +312,7 @@ describe('RoomSidebarProfile', () => {
       .toBeInTheDocument();
     await expect
       .element(q(container, '[data-testid="profile-user-menu-button"]'))
-      .toHaveAccessibleName('Open profile card of Alice Example');
+      .toHaveAccessibleName('More');
   });
 
   it('opens the shared user menu on right-click of the card', async () => {

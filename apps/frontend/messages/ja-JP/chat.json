@@ -208,7 +208,6 @@
         "manage_messages": "メッセージを管理"
       },
       "owned_by": "所有者",
-      "open_card": "{name} のプロフィールカードを開く",
       "time_offset": {
         "ahead": "あなたより{offset}進んでいます",
         "behind": "あなたより{offset}遅れています",
@@ -219,7 +218,10 @@
       "details": "詳細",
       "actions": {
         "mention": "メンション",
-        "search_messages": "メッセージを検索"
+        "search_messages": "メッセージを検索",
+        "message": "メッセージ",
+        "more": "その他",
+        "search": "検索"
       }
     },
     "management_nav": {

@@ -212,7 +212,6 @@
         "manage_messages": "לנהל הודעות"
       },
       "owned_by": "בבעלות",
-      "open_card": "פתיחת כרטיס הפרופיל של {name}",
       "time_offset": {
         "ahead": "{offset} לפניך",
         "behind": "{offset} אחריך",
@@ -223,7 +222,10 @@
       "details": "פרטים",
       "actions": {
         "mention": "הזכר",
-        "search_messages": "חפש הודעות"
+        "search_messages": "חפש הודעות",
+        "message": "הודעה",
+        "more": "עוד",
+        "search": "חיפוש"
       }
     },
     "management_nav": {

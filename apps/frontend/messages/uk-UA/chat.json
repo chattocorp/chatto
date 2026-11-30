@@ -216,7 +216,6 @@
         "manage_messages": "Керувати повідомленнями"
       },
       "owned_by": "Власник",
-      "open_card": "Відкрити картку профілю {name}",
       "time_offset": {
         "ahead": "На {offset} попереду вас",
         "behind": "На {offset} позаду вас",
@@ -227,7 +226,10 @@
       "details": "Подробиці",
       "actions": {
         "mention": "Згадати",
-        "search_messages": "Шукати повідомлення"
+        "search_messages": "Шукати повідомлення",
+        "message": "Написати",
+        "more": "Ще",
+        "search": "Шукати"
       }
     },
     "management_nav": {

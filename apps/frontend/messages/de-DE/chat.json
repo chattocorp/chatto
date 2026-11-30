@@ -208,7 +208,6 @@
         "manage_messages": "Nachrichten verwalten"
       },
       "owned_by": "Gehört",
-      "open_card": "Profilkarte von {name} öffnen",
       "time_offset": {
         "ahead": "{offset} vor dir",
         "behind": "{offset} hinter dir",
@@ -219,7 +218,10 @@
       "details": "Details",
       "actions": {
         "mention": "Erwähnen",
-        "search_messages": "Nachrichten durchsuchen"
+        "search_messages": "Nachrichten durchsuchen",
+        "message": "Nachricht",
+        "more": "Mehr",
+        "search": "Suchen"
       }
     },
     "management_nav": {

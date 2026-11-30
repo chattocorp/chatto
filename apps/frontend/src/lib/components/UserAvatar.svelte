@@ -5,10 +5,11 @@
   import { m } from '$lib/i18n/messages';
   import { getLiveAvatarUrl, getLiveCustomStatus } from '$lib/state/userProfiles.svelte';
   import { getAvatarLabel } from '$lib/utils/initials';
+  import { presenceDotColorClasses } from './users/presence';
   import UserCustomStatusBadge from './UserCustomStatusBadge.svelte';
 
   type AvatarUser = Omit<UserAvatarUserView, 'deleted'> & { deleted?: boolean };
-  type Size = 'xs' | 'sm' | 'md' | 'message' | 'lg' | 'xl' | '2xl';
+  type Size = 'xs' | 'sm' | 'md' | 'message' | 'lg' | 'xl' | '2xl' | '3xl';
 
   const sizeClasses: Record<Size, string> = {
     xs: 'h-5 w-5',
@@ -17,7 +18,8 @@
     message: 'h-11 w-11',
     lg: 'h-12 w-12',
     xl: 'h-16 w-16',
-    '2xl': 'h-24 w-24'
+    '2xl': 'h-24 w-24',
+    '3xl': 'h-32 w-32'
   };
 
   const textSizeClasses: Record<Size, string> = {
@@ -27,15 +29,8 @@
     message: 'text-base',
     lg: 'text-lg',
     xl: 'text-xl',
-    '2xl': 'text-3xl'
-  };
-
-  const presenceDotColorClasses: Record<PresenceStatus, string> = {
-    [PresenceStatus.UNSPECIFIED]: 'bg-presence-offline',
-    [PresenceStatus.ONLINE]: 'bg-presence-online',
-    [PresenceStatus.AWAY]: 'bg-presence-away',
-    [PresenceStatus.DO_NOT_DISTURB]: 'bg-presence-do-not-disturb',
-    [PresenceStatus.OFFLINE]: 'bg-presence-offline'
+    '2xl': 'text-3xl',
+    '3xl': 'text-5xl'
   };
 
   const presenceDotSizeClasses: Record<Size, string> = {
@@ -45,7 +40,8 @@
     message: 'h-2.5 w-2.5',
     lg: 'h-3 w-3',
     xl: 'h-3.5 w-3.5',
-    '2xl': 'h-5 w-5'
+    '2xl': 'h-5 w-5',
+    '3xl': 'h-6 w-6'
   };
 
   const presenceDotShellSizeClasses: Record<Size, string> = {
@@ -55,7 +51,8 @@
     message: 'h-4 w-4',
     lg: 'h-[18px] w-[18px]',
     xl: 'h-5 w-5',
-    '2xl': 'h-7 w-7'
+    '2xl': 'h-7 w-7',
+    '3xl': 'h-8 w-8'
   };
 
   const customStatusTextSizeClasses: Record<Size, string> = {
@@ -65,7 +62,8 @@
     message: 'text-sm',
     lg: 'text-base',
     xl: 'text-lg',
-    '2xl': 'text-xl'
+    '2xl': 'text-xl',
+    '3xl': 'text-2xl'
   };
   let {
     user,

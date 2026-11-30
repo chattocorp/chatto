@@ -208,7 +208,6 @@
         "manage_messages": "Hallata sõnumeid"
       },
       "owned_by": "Omanik",
-      "open_card": "Ava kasutaja {name} profiilikaart",
       "time_offset": {
         "ahead": "{offset} teie ees",
         "behind": "{offset} teie järel",
@@ -219,7 +218,10 @@
       "details": "Üksikasjad",
       "actions": {
         "mention": "Maini",
-        "search_messages": "Otsi sõnumeid"
+        "search_messages": "Otsi sõnumeid",
+        "message": "Sõnum",
+        "more": "Veel",
+        "search": "Otsi"
       }
     },
     "management_nav": {

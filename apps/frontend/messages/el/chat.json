@@ -208,7 +208,6 @@
         "manage_messages": "Διαχείριση μηνυμάτων"
       },
       "owned_by": "Ανήκει σε",
-      "open_card": "Άνοιγμα κάρτας προφίλ του χρήστη {name}",
       "time_offset": {
         "ahead": "{offset} μπροστά από εσάς",
         "behind": "{offset} πίσω από εσάς",
@@ -219,7 +218,10 @@
       "details": "Λεπτομέρειες",
       "actions": {
         "mention": "Αναφορά",
-        "search_messages": "Αναζήτηση μηνυμάτων"
+        "search_messages": "Αναζήτηση μηνυμάτων",
+        "message": "Μήνυμα",
+        "more": "Περισσότερα",
+        "search": "Αναζήτηση"
       }
     },
     "management_nav": {

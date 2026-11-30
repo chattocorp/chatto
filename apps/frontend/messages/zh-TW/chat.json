@@ -207,7 +207,6 @@
         "manage_messages": "管理訊息"
       },
       "owned_by": "擁有者",
-      "open_card": "開啟 {name} 的個人資料卡",
       "time_offset": {
         "ahead": "比你快{offset}",
         "behind": "比你慢{offset}",
@@ -218,7 +217,10 @@
       "details": "詳細資料",
       "actions": {
         "mention": "提及",
-        "search_messages": "搜尋訊息"
+        "search_messages": "搜尋訊息",
+        "message": "私訊",
+        "more": "更多",
+        "search": "搜尋"
       }
     },
     "management_nav": {

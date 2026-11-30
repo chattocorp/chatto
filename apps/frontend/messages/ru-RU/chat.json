@@ -216,7 +216,6 @@
         "manage_messages": "Управлять сообщениями"
       },
       "owned_by": "Владелец",
-      "open_card": "Открыть карточку профиля {name}",
       "time_offset": {
         "ahead": "На {offset} впереди вас",
         "behind": "На {offset} позади вас",
@@ -227,7 +226,10 @@
       "details": "Подробности",
       "actions": {
         "mention": "Упомянуть",
-        "search_messages": "Искать сообщения"
+        "search_messages": "Искать сообщения",
+        "message": "Написать",
+        "more": "Ещё",
+        "search": "Искать"
       }
     },
     "management_nav": {

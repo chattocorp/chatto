@@ -208,7 +208,6 @@
         "manage_messages": "Manage messages"
       },
       "owned_by": "Owned by",
-      "open_card": "Open profile card of {name}",
       "time_offset": {
         "ahead": "{offset} ahead of you",
         "behind": "{offset} behind you",
@@ -219,7 +218,10 @@
       "details": "Details",
       "actions": {
         "mention": "Mention",
-        "search_messages": "Search messages"
+        "search_messages": "Search messages",
+        "message": "Message",
+        "more": "More",
+        "search": "Search"
       }
     },
     "management_nav": {

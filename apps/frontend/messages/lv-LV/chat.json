@@ -212,7 +212,6 @@
         "manage_messages": "Pārvaldīt ziņojumus"
       },
       "owned_by": "Īpašnieks",
-      "open_card": "Atvērt lietotāja {name} profila karti",
       "time_offset": {
         "ahead": "{offset} pirms jums",
         "behind": "{offset} aiz jums",
@@ -223,7 +222,10 @@
       "details": "Detaļas",
       "actions": {
         "mention": "Pieminēt",
-        "search_messages": "Meklēt ziņojumus"
+        "search_messages": "Meklēt ziņojumus",
+        "message": "Ziņot",
+        "more": "Vairāk",
+        "search": "Meklēt"
       }
     },
     "management_nav": {

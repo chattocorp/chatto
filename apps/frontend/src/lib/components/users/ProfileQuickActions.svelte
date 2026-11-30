@@ -1,15 +1,14 @@
 <!--
 @component
 
-Compact icon actions for a profile: open a conversation, mention the user in
-the current composer, and search their messages. All actions have equal
-weight; each button has an accessible name and a tooltip. An action shows only
-when the host supplies its callback, so hosts decide availability and
-permissions. Renders inside the header's action row.
+Labelled actions for the Profile View: open a conversation, mention the user
+in the current composer, and search their messages. All actions have equal
+weight. An action shows only when the host supplies its callback, so hosts
+decide availability and permissions. Renders inside the header's action row.
 -->
 <script lang="ts">
   import { m } from '$lib/i18n/messages';
-  import { CompactActionButton } from '$lib/ui';
+  import ProfileActionButton from './ProfileActionButton.svelte';
 
   type QuickAction = {
     id: 'message' | 'mention' | 'search';
@@ -33,7 +32,7 @@ permissions. Renders inside the header's action row.
       onSendMessage && {
         id: 'message',
         icon: 'icon-[uil--comment-alt-message]',
-        label: m('chat.user_menu.send_message'),
+        label: m('chat.profile.actions.message'),
         run: onSendMessage
       },
       onMention && {
@@ -45,7 +44,7 @@ permissions. Renders inside the header's action row.
       onSearchMessages && {
         id: 'search',
         icon: 'icon-[uil--search]',
-        label: m('chat.profile.actions.search_messages'),
+        label: m('chat.profile.actions.search'),
         run: onSearchMessages
       }
     ].filter((action): action is QuickAction => !!action)
@@ -53,11 +52,10 @@ permissions. Renders inside the header's action row.
 </script>
 
 {#each actions as action (action.id)}
-  <CompactActionButton
+  <ProfileActionButton
+    icon={action.icon}
     label={action.label}
     data-testid={`profile-action-${action.id}`}
     onclick={action.run}
-  >
-    <span class={['iconify', action.icon]} aria-hidden="true"></span>
-  </CompactActionButton>
+  />
 {/each}

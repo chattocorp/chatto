@@ -224,7 +224,6 @@
         "manage_messages": "إدارة الرسائل"
       },
       "owned_by": "يملكه",
-      "open_card": "فتح بطاقة الملف الشخصي لـ {name}",
       "time_offset": {
         "ahead": "{offset} قبلك",
         "behind": "{offset} بعدك",
@@ -235,7 +234,10 @@
       "details": "التفاصيل",
       "actions": {
         "mention": "إشارة",
-        "search_messages": "البحث في الرسائل"
+        "search_messages": "البحث في الرسائل",
+        "message": "مراسلة",
+        "more": "المزيد",
+        "search": "بحث"
       }
     },
     "management_nav": {

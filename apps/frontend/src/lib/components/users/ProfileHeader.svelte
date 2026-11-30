@@ -1,11 +1,12 @@
 <!--
 @component
 
-Shared header of the Profile Card and the Profile View: the avatar with
-presence, the name, login, custom status, and assigned roles. Callers supply
-live values; `actions` renders at the end of the avatar row, for example the
-quick actions and the Profile View's menu button. `children` renders after the
-roles, for example verified identities.
+Shared header of the Profile Card and the Profile View: the avatar, the name,
+login, presence, custom status, and assigned roles. The card shows presence as
+a dot on the avatar; the view shows a larger avatar and names the presence in
+text before the custom status. Callers supply live values. `children` renders
+after the roles, for example verified identities; `actions` renders last, as a
+grid of equal-width actions.
 -->
 <script lang="ts">
   import type { ComponentProps, Snippet } from 'svelte';
@@ -13,6 +14,7 @@ roles, for example verified identities.
   import type { CustomUserStatus } from '@chatto/client/api/userSummary';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import UserCustomStatusBadge from '$lib/components/UserCustomStatusBadge.svelte';
+  import { presenceDotColorClasses, presenceStatusLabel } from './presence';
   import AccountName from './AccountName.svelte';
   import ProfileRoles from './ProfileRoles.svelte';
 
@@ -49,17 +51,12 @@ roles, for example verified identities.
 </script>
 
 <div class={['min-w-0 px-4 pt-4 pb-4 text-start', className]} data-testid="profile-header">
-  <div class="flex items-end justify-between gap-2">
-    <UserAvatar
-      {user}
-      {presence}
-      size={view ? '2xl' : 'xl'}
-      showPresence={presence !== undefined}
-    />
-    {#if actions}
-      <div class="flex items-center gap-1">{@render actions()}</div>
-    {/if}
-  </div>
+  <UserAvatar
+    {user}
+    {presence}
+    size={view ? '3xl' : 'xl'}
+    showPresence={!view && presence !== undefined}
+  />
   <div class="mt-3 min-w-0">
     <svelte:element this={heading ? 'h2' : 'div'} class="min-w-0" data-testid="profile-name">
       <AccountName
@@ -70,11 +67,30 @@ roles, for example verified identities.
     </svelte:element>
     <div class="truncate leading-snug text-muted" dir="auto">@{login}</div>
   </div>
-  <UserCustomStatusBadge status={customStatus} showText class="mt-1 max-w-full text-muted" />
+  {#if view && presence !== undefined && !user.deleted}
+    <div class="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 text-muted">
+      <span class="flex items-center gap-1.5" data-testid="profile-presence">
+        <span class={['h-2 w-2 rounded-full', presenceDotColorClasses[presence]]} aria-hidden="true"
+        ></span>
+        {presenceStatusLabel(presence)}
+      </span>
+      {#if customStatus}
+        <span aria-hidden="true">·</span>
+        <UserCustomStatusBadge status={customStatus} showText class="max-w-full min-w-0" />
+      {/if}
+    </div>
+  {:else}
+    <UserCustomStatusBadge status={customStatus} showText class="mt-1 max-w-full text-muted" />
+  {/if}
   {#if !user.deleted}
     <ProfileRoles userId={user.id} class="mt-3" />
   {/if}
   {#if children}
     <div class="mt-3 min-w-0">{@render children()}</div>
+  {/if}
+  {#if actions}
+    <div class="mt-4 grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-2">
+      {@render actions()}
+    </div>
   {/if}
 </div>

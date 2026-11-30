@@ -208,7 +208,6 @@
         "manage_messages": "Mesajları yönet"
       },
       "owned_by": "Sahibi",
-      "open_card": "{name} profil kartını aç",
       "time_offset": {
         "ahead": "Sizden {offset} ileride",
         "behind": "Sizden {offset} geride",
@@ -219,7 +218,10 @@
       "details": "Ayrıntılar",
       "actions": {
         "mention": "Bahset",
-        "search_messages": "Mesajlarda ara"
+        "search_messages": "Mesajlarda ara",
+        "message": "Mesaj",
+        "more": "Daha fazla",
+        "search": "Ara"
       }
     },
     "management_nav": {
