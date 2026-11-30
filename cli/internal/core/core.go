@@ -14,6 +14,7 @@ import (
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 	"golang.org/x/sync/errgroup"
+	"golang.org/x/sync/singleflight"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core/linkpreview"
@@ -94,6 +95,9 @@ type ChattoCore struct {
 	// authWindow is the process-local auth generation check window state
 	// (ADR-127). It is never persisted or shared.
 	authWindow *authGenerationWindow
+	// authProofFlight lets requests that need a replica proof at the same
+	// time share one proof (proveUserAuthCurrent).
+	authProofFlight singleflight.Group
 
 	// VideoUploadsEnabled makes message commits enqueue durable processing work
 	// for accepted video-shaped attachments. Worker placement is configured

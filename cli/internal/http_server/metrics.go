@@ -107,43 +107,44 @@ func registerPprofHandlers(mux *http.ServeMux) {
 type chattoCollector struct {
 	server *HTTPServer
 
-	buildInfo                *prometheus.Desc
-	ready                    *prometheus.Desc
-	realtimeWebSockets       *prometheus.Desc
-	realtimeCatchUps         *prometheus.Desc
-	realtimeCatchUpsStarted  *prometheus.Desc
-	realtimeCatchUpsTimedOut *prometheus.Desc
-	realtimeCatchUpsRejected *prometheus.Desc
-	realtimeSnapshotBytes    *prometheus.Desc
-	myEventsActive           *prometheus.Desc
-	myEventsDelivered        *prometheus.Desc
-	myEventsSlowDisconnects  *prometheus.Desc
-	presenceRefreshes        *prometheus.Desc
-	presenceFailures         *prometheus.Desc
-	modelInfo                *prometheus.Desc
-	natsConnected            *prometheus.Desc
-	natsRTT                  *prometheus.Desc
-	natsMessages             *prometheus.Desc
-	natsBytes                *prometheus.Desc
-	natsReconnects           *prometheus.Desc
-	projectionStarted        *prometheus.Desc
-	projectionStartup        *prometheus.Desc
-	projectionStartupMsgs    *prometheus.Desc
-	projectionFailed         *prometheus.Desc
-	projectionLastApplied    *prometheus.Desc
-	projectionTarget         *prometheus.Desc
-	projectionLag            *prometheus.Desc
-	projectionEntries        *prometheus.Desc
-	projectionBytes          *prometheus.Desc
-	projectionComponentBytes *prometheus.Desc
-	projectionStalled        *prometheus.Desc
-	projectionPending        *prometheus.Desc
-	projectionOperation      *prometheus.Desc
-	projectionLastCommit     *prometheus.Desc
-	projectionCommitDuration *prometheus.Desc
-	authGenerationChecks     *prometheus.Desc
-	authGenerationStrict     *prometheus.Desc
-	scrapeError              *prometheus.Desc
+	buildInfo                   *prometheus.Desc
+	ready                       *prometheus.Desc
+	realtimeWebSockets          *prometheus.Desc
+	realtimeCatchUps            *prometheus.Desc
+	realtimeCatchUpsStarted     *prometheus.Desc
+	realtimeCatchUpsTimedOut    *prometheus.Desc
+	realtimeCatchUpsRejected    *prometheus.Desc
+	realtimeSnapshotBytes       *prometheus.Desc
+	myEventsActive              *prometheus.Desc
+	myEventsDelivered           *prometheus.Desc
+	myEventsSlowDisconnects     *prometheus.Desc
+	presenceRefreshes           *prometheus.Desc
+	presenceFailures            *prometheus.Desc
+	modelInfo                   *prometheus.Desc
+	natsConnected               *prometheus.Desc
+	natsRTT                     *prometheus.Desc
+	natsMessages                *prometheus.Desc
+	natsBytes                   *prometheus.Desc
+	natsReconnects              *prometheus.Desc
+	projectionStarted           *prometheus.Desc
+	projectionStartup           *prometheus.Desc
+	projectionStartupMsgs       *prometheus.Desc
+	projectionFailed            *prometheus.Desc
+	projectionLastApplied       *prometheus.Desc
+	projectionTarget            *prometheus.Desc
+	projectionLag               *prometheus.Desc
+	projectionEntries           *prometheus.Desc
+	projectionBytes             *prometheus.Desc
+	projectionComponentBytes    *prometheus.Desc
+	projectionStalled           *prometheus.Desc
+	projectionPending           *prometheus.Desc
+	projectionOperation         *prometheus.Desc
+	projectionLastCommit        *prometheus.Desc
+	projectionCommitDuration    *prometheus.Desc
+	authGenerationChecks        *prometheus.Desc
+	authGenerationStrict        *prometheus.Desc
+	authGenerationReplicaProofs *prometheus.Desc
+	scrapeError                 *prometheus.Desc
 }
 
 func newChattoCollector(server *HTTPServer) *chattoCollector {
@@ -220,6 +221,12 @@ func newChattoCollector(server *HTTPServer) *chattoCollector {
 			"chatto_auth_generation_strict_checks_total",
 			"Total strict auth generation checks in this process, by reason: path (the caller requires it), window (no current window for the user), gate (NATS or User Auth projector gate closed), or mismatch (the local projection did not accept the credential).",
 			[]string{"reason"},
+			nil,
+		),
+		authGenerationReplicaProofs: prometheus.NewDesc(
+			"chatto_auth_generation_replica_proofs_total",
+			"Total replica proofs in this process. A proof reads positions from the EVT stream leader for all users and permits the fast auth generation check for one check window.",
+			nil,
 			nil,
 		),
 		myEventsSlowDisconnects: prometheus.NewDesc(
@@ -389,6 +396,7 @@ func (c *chattoCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.myEventsSlowDisconnects
 	ch <- c.authGenerationChecks
 	ch <- c.authGenerationStrict
+	ch <- c.authGenerationReplicaProofs
 	ch <- c.presenceRefreshes
 	ch <- c.presenceFailures
 	ch <- c.modelInfo
@@ -486,6 +494,7 @@ func (c *chattoCollector) collectCoreMetrics(ch chan<- prometheus.Metric) {
 	}
 	ch <- prometheus.MustNewConstMetric(c.authGenerationChecks, prometheus.CounterValue, float64(authChecks.Fast), "fast")
 	ch <- prometheus.MustNewConstMetric(c.authGenerationChecks, prometheus.CounterValue, float64(strictTotal), "strict")
+	ch <- prometheus.MustNewConstMetric(c.authGenerationReplicaProofs, prometheus.CounterValue, float64(authChecks.ReplicaProofs))
 	for _, modelKey := range core.ModelKeys() {
 		ch <- prometheus.MustNewConstMetric(c.modelInfo, prometheus.GaugeValue, 1, modelKey)
 	}
