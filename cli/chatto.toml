@@ -112,6 +112,11 @@ auth_token = 'a4a3102bf032b2d8ec14cf4c23fe54cb6a2054e1ad5e24aa4ada78768340e263'
 # Dev-only bootstrap. Creates these users + the initial instance only when the
 # server is otherwise empty. Plaintext passwords are fine because release
 # binaries don't compile this code path.
+[bootstrap]
+# People, profiles, channels, and conversations, applied once (also to existing
+# dev data). See tools/fixtures/dev-seed/README.md.
+fixture = '../tools/fixtures/dev-seed/seed.yaml'
+
 [[bootstrap.users]]
 login = 'alice'
 display_name = 'Alice'

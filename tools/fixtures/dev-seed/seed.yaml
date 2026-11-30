@@ -1,0 +1,424 @@
+# Curated development seed data. `mise dev` applies it once through
+# [bootstrap].fixture in cli/chatto.toml. See README.md in this directory.
+#
+# Everyone here is fictional. Photos come from ../profile-photos.
+# Times are relative to the seeding moment: `ago` starts a conversation,
+# `after` is the gap to the previous message (default 1m).
+
+users:
+  - login: amara
+    display_name: Amara Okafor
+    avatar: ../profile-photos/female/01.jpg
+    timezone: Europe/London
+    bio: |
+      Engineering manager for the **web** team. 🌍
+
+      Ask me about planning, hiring, or why the sprint board is purple.
+    status: { emoji: '📅', text: 'In planning until 3pm' }
+  - login: zuri
+    display_name: Zuri Mensah
+    avatar: ../profile-photos/female/02.jpg
+    timezone: Africa/Lagos
+    bio: QA lead. If it can break, I will find out how. 🔍
+  - login: meilin
+    display_name: Mei Lin Chen
+    avatar: ../profile-photos/female/03.jpg
+    timezone: Asia/Singapore
+    bio: |
+      Product designer. Typography nerd, Figma hoarder.
+
+      - Design system
+      - Onboarding flows
+      - Too many tabs open
+  - login: haruka
+    display_name: Haruka Sato
+    avatar: ../profile-photos/female/04.jpg
+    timezone: Asia/Tokyo
+    bio: Mobile engineer. Shipping the Android app one Gradle sync at a time. 📱
+  - login: priya
+    display_name: Priya Raman
+    avatar: ../profile-photos/female/05.jpg
+    timezone: Asia/Kolkata
+    bio: Backend engineer. Event sourcing, NATS, and strong opinions about idempotency.
+    status: { emoji: '🎧', text: 'Heads down' }
+  - login: ananya
+    display_name: Ananya Iyer
+    avatar: ../profile-photos/female/06.jpg
+    timezone: Europe/Berlin
+    bio: Data & analytics. I make dashboards that people actually read. 📊
+  - login: ingrid
+    display_name: Ingrid Halvorsen
+    avatar: ../profile-photos/female/07.jpg
+    timezone: Europe/Oslo
+    bio: |
+      Support lead. Twenty years of answering "have you tried turning it off and on again" — kindly.
+  - login: maggie
+    display_name: Maggie Doyle
+    avatar: ../profile-photos/female/08.jpg
+    timezone: Europe/Dublin
+    bio: Docs & release notes. I read every changelog so you don't have to. ✍️
+  - login: lucia
+    display_name: Lucía Fernández
+    avatar: ../profile-photos/female/09.jpg
+    timezone: Europe/Madrid
+    bio: Product manager. Turning "wouldn't it be cool if" into tickets since 2014.
+    status: { emoji: '🌴', text: 'On holiday' }
+  - login: camila
+    display_name: Camila Rojas
+    avatar: ../profile-photos/female/10.jpg
+    timezone: America/Bogota
+    bio: Community manager. Ping me for events, feedback, and stickers. 💛
+  - login: saoirse
+    display_name: Saoirse Byrne
+    avatar: ../profile-photos/female/11.jpg
+    timezone: America/Toronto
+    bio: Engineering intern. Learning Svelte, breaking prod (only once, I promise).
+  - login: freya
+    display_name: Freya Lindqvist
+    avatar: ../profile-photos/female/12.jpg
+    timezone: Europe/Stockholm
+    bio: Frontend developer. Accessibility first, animations second, coffee always.
+  - login: kwame
+    display_name: Kwame Asante
+    avatar: ../profile-photos/male/01.jpg
+    timezone: America/New_York
+    bio: |
+      DevOps. On call this week — ping me for **deploys**, not for passwords. 🚀
+    status: { emoji: '🚨', text: 'On call' }
+  - login: tunde
+    display_name: Tunde Bello
+    avatar: ../profile-photos/male/02.jpg
+    timezone: Europe/Amsterdam
+    bio: Security engineer. Threat models, audits, and the occasional CTF.
+  - login: kenji
+    display_name: Kenji Watanabe
+    avatar: ../profile-photos/male/03.jpg
+    timezone: Asia/Tokyo
+    bio: Frontend engineer. Svelte, TypeScript, and mechanical keyboards. ⌨️
+  - login: danpark
+    display_name: Daniel Park
+    avatar: ../profile-photos/male/04.jpg
+    timezone: America/Los_Angeles
+    bio: iOS engineer. SwiftUI by day, film photography by weekend. 📷
+  - login: arjun
+    display_name: Arjun Mehta
+    avatar: ../profile-photos/male/05.jpg
+    timezone: Asia/Kolkata
+    bio: Platform engineer. Kubernetes whisperer.
+  - login: rohan
+    display_name: Rohan Kapoor
+    avatar: ../profile-photos/male/06.jpg
+    timezone: America/Chicago
+    bio: Solutions engineer. I talk to customers so the rest of you don't have to.
+  - login: hans
+    display_name: Hans Becker
+    avatar: ../profile-photos/male/07.jpg
+    timezone: Europe/Berlin
+    bio: |
+      CTO. Old enough to remember IRC netsplits, young enough to still enjoy them.
+  - login: pierre
+    display_name: Pierre Lambert
+    avatar: ../profile-photos/male/08.jpg
+    timezone: Europe/Paris
+    bio: Infrastructure & ops. Bread, bikes, and backups. 🥖🚲
+  - login: omar
+    display_name: Omar Haddad
+    avatar: ../profile-photos/male/09.jpg
+    timezone: Asia/Dubai
+    bio: Backend engineer. Search, indexing, and making slow queries fast.
+  - login: karim
+    display_name: Karim Nasser
+    avatar: ../profile-photos/male/10.jpg
+    timezone: Europe/Istanbul
+    bio: Brand & illustration. If it has a gradient, I probably argued about it.
+  - login: mateo
+    display_name: Mateo Silva
+    avatar: ../profile-photos/male/11.jpg
+    timezone: America/Sao_Paulo
+    bio: Engineering intern. Currently learning Go and how to say no to meetings.
+  - login: diego
+    display_name: Diego Morales
+    avatar: ../profile-photos/male/12.jpg
+    timezone: America/Mexico_City
+    bio: Frontend developer. CSS grid evangelist. 🌮
+
+rooms:
+  - name: engineering
+    description: Day-to-day engineering chat, reviews, and incidents.
+    members:
+      [
+        alice,
+        bob,
+        amara,
+        priya,
+        kenji,
+        freya,
+        kwame,
+        arjun,
+        omar,
+        hans,
+        saoirse,
+        mateo,
+        diego,
+        tunde,
+        pierre,
+        haruka,
+        danpark
+      ]
+    conversations:
+      - ago: 4d2h
+        messages:
+          - from: priya
+            text: |
+              Morning! The projection replay for rooms is down from **42s to 9s** on the staging snapshot. 🎉
+            reactions: { '🎉': [kenji, amara, hans, arjun], '🚀': [kwame] }
+            replies:
+              - from: hans
+                text: That's huge. What changed?
+              - from: priya
+                after: 3m
+                text: |
+                  Mostly batching the KV reads. Before we did one `Get` per room, now it's one listing per pass.
+              - from: arjun
+                after: 4m
+                text: Nice. Does that also help the cold start on preview?
+              - from: priya
+                after: 2m
+                text: Should do. I'll measure it after lunch.
+          - from: kenji
+            after: 6m
+            text: Can someone review the profile card PR? It touches the composer, so I'd like a second pair of eyes. 🙏
+          - from: freya
+            after: 2m
+            text: On it after standup.
+      - ago: 2d5h
+        messages:
+          - from: kwame
+            text: |
+              Heads up: I'm rolling the new NATS version to staging in 10 minutes. Expect a couple of reconnects.
+            reactions: { '👍': [priya, pierre, omar] }
+          - from: pierre
+            after: 2m
+            text: Backups ran at 06:00, so we're covered if anything goes sideways.
+          - from: kwame
+            after: 18m
+            text: All three nodes are on the new version. Lag stayed under 200 ms the whole time. ✅
+            reactions: { '✅': [hans, amara, pierre], '💯': [arjun] }
+          - from: saoirse
+            after: 5m
+            text: Quick question — is there a way to run only the frontend tests for one component?
+            replies:
+              - from: diego
+                text: |
+                  Yes:
+
+                  ```sh
+                  mise x -- pnpm --filter chatto-frontend exec vitest --run src/path/Component.svelte.spec.ts
+                  ```
+              - from: saoirse
+                after: 3m
+                text: Perfect, thank you! 🙌
+      - ago: 1d3h
+        messages:
+          - from: tunde
+            text: |
+              Reminder: the dependency audit is due Friday. Please check the list in the tracker and mark anything you own.
+          - from: omar
+            after: 4m
+            text: Search service is clean. One minor bump in the tokenizer, already merged.
+          - from: mateo
+            after: 6m
+            text: I think I broke the Go build on my branch, but only on my machine? 🤔
+            replies:
+              - from: arjun
+                text: Did you run `mise install` after pulling? The Go version changed last week.
+              - from: mateo
+                after: 2m
+                text: That was it. Thanks! Pretending this never happened.
+                reactions: { '😂': [arjun, kenji, freya] }
+      - ago: 40m
+        messages:
+          - from: amara
+            text: Planning for next sprint starts at 3pm (London). Bring your carry-over tickets. 📋
+            reactions: { '👀': [kenji, freya, priya] }
+          - from: haruka
+            after: 3m
+            text: I'll join async — it's midnight here. I left notes on the Android tickets.
+          - from: danpark
+            after: 5m
+            text: Same for iOS, I'm still in bed. 😴 Notes are in the ticket comments.
+
+  - name: design
+    description: Design reviews, the design system, and pretty pictures.
+    members: [alice, meilin, karim, freya, kenji, lucia, diego, amara]
+    conversations:
+      - ago: 3d6h
+        messages:
+          - from: meilin
+            text: |
+              New profile card explorations are up. Three directions:
+
+              1. **Band + avatar** — colour from the user ID
+              2. **Minimal** — no band, bigger name
+              3. **Cover image** — user-uploaded banner
+            reactions: { '😍': [karim, freya], '1️⃣': [kenji, diego, lucia] }
+            replies:
+              - from: karim
+                text: Option 1 feels the most "us". Uploaded banners invite a lot of moderation work.
+              - from: lucia
+                after: 6m
+                text: Agree. Let's go with 1 and keep banners on the someday list.
+              - from: meilin
+                after: 2m
+                text: Done. Moving to hi-fi. ✏️
+          - from: freya
+            after: 15m
+            text: Contrast check on the band colours passes in both themes as long as there's no text on it.
+      - ago: 1d1h
+        messages:
+          - from: diego
+            text: Hot take — the quick action buttons should stack the icon above the label. Long labels wrap better.
+            reactions: { '👍': [meilin, freya] }
+          - from: meilin
+            after: 2m
+            text: Yes, especially for German. "Unterhaltung öffnen" is long. 😅
+          - from: karim
+            after: 8m
+            text: Pushed new avatar placeholder illustrations to the shared drive. Feedback welcome!
+            reactions: { '🎨': [meilin, diego], '❤️': [freya] }
+
+  - name: product
+    description: Roadmap, feedback, and release planning.
+    members: [alice, bob, lucia, amara, rohan, camila, maggie, ingrid, hans, ananya]
+    conversations:
+      - ago: 3d1h
+        messages:
+          - from: lucia
+            text: |
+              Roadmap update for this quarter:
+
+              - ✅ Shared time zones on profiles
+              - 🚧 Profile redesign
+              - 🔜 Better onboarding
+            reactions: { '🙌': [amara, camila, rohan] }
+          - from: rohan
+            after: 7m
+            text: Two customers asked about time zones last week, so that one will land well.
+          - from: ananya
+            after: 12m
+            text: |
+              FYI: 38% of weekly active users have set a time zone, but only 9% share it. Probably a discoverability issue.
+            replies:
+              - from: lucia
+                text: Interesting. Could we nudge it in onboarding?
+              - from: meilin
+                after: 4m
+                text: I can add a step to the onboarding flow mockups.
+      - ago: 6h
+        messages:
+          - from: maggie
+            text: Draft release notes for the next beta are ready for review. Please check the highlights especially.
+            reactions: { '👀': [lucia, hans] }
+            replies:
+              - from: hans
+                text: Looks great. Maybe lead with the profile redesign, it's the most visible change.
+              - from: maggie
+                after: 10m
+                text: Good call, swapped them. ✍️
+          - from: ingrid
+            after: 20m
+            text: Support angle — please mention that the old profile links still work. That's the first question we'll get.
+            reactions: { '💯': [maggie, camila] }
+
+  - name: support
+    description: Customer issues, escalations, and the occasional fire.
+    members: [alice, ingrid, zuri, rohan, camila, kwame, omar]
+    conversations:
+      - ago: 2d1h
+        messages:
+          - from: ingrid
+            text: Customer reports that search doesn't find messages older than a month. Can someone from search take a look?
+            replies:
+              - from: omar
+                text: Looking. Is it one server or several?
+              - from: ingrid
+                after: 3m
+                text: One so far. Self-hosted, upgraded last week.
+              - from: omar
+                after: 25m
+                text: Found it — the index rebuild after the upgrade hadn't finished. It's done now and old messages show up again.
+                reactions: { '🙏': [ingrid, rohan], '🎉': [camila] }
+          - from: zuri
+            after: 30m
+            text: I added a regression test for the rebuild status so we catch this earlier next time.
+            reactions: { '❤️': [ingrid, omar] }
+      - ago: 2h
+        messages:
+          - from: camila
+            text: Community call is Thursday. Anyone want to demo something? 🎤
+          - from: rohan
+            after: 4m
+            text: I can show the new profile cards if they're on staging by then.
+
+  - name: random
+    description: Anything goes. Pets, food, music, weekend plans.
+    members:
+      [
+        alice,
+        bob,
+        amara,
+        zuri,
+        meilin,
+        haruka,
+        priya,
+        ingrid,
+        maggie,
+        camila,
+        saoirse,
+        freya,
+        kwame,
+        kenji,
+        danpark,
+        hans,
+        pierre,
+        karim,
+        mateo,
+        diego,
+        lucia
+      ]
+    conversations:
+      - ago: 5d3h
+        messages:
+          - from: pierre
+            text: Weekend bike ride report — 92 km and only one flat tyre. 🚲
+            reactions: { '🔥': [hans, kwame, freya] }
+          - from: hans
+            after: 2m
+            text: Respect. My weekend highlight was finally fixing the garden gate.
+          - from: danpark
+            after: 30m
+            text: Developed my first roll of film in a year. Half of it is pictures of my cat. 📷🐈
+            reactions: { '😻': [maggie, camila, saoirse, haruka] }
+      - ago: 1d6h
+        messages:
+          - from: kenji
+            text: New keyboard arrived. It is extremely loud and I love it. ⌨️
+            reactions: { '😂': [freya, diego], '⌨️': [mateo] }
+            replies:
+              - from: freya
+                text: Please mute yourself in calls from now on. 😄
+              - from: kenji
+                after: 1m
+                text: No promises.
+          - from: camila
+            after: 20m
+            text: Who's up for a virtual coffee break tomorrow? ☕
+            reactions: { '☕': [zuri, saoirse, maggie, karim, haruka] }
+      - ago: 25m
+        messages:
+          - from: saoirse
+            text: Today's lunch is homemade ramen. It took three hours and was worth every minute. 🍜
+            reactions: { '🤤': [haruka, kenji, mateo], '🍜': [meilin] }
+          - from: haruka
+            after: 2m
+            text: Recipe please! 🙏

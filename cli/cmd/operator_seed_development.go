@@ -92,7 +92,7 @@ func operatorSeedCmd() *cobra.Command {
 	cmd.Flags().Int32Var(&request.Notifications, "notifications", 0, "additional historical notification fixtures (0-1000)")
 	cmd.Flags().Int32Var(&request.NotificationDays, "notification-days", 5, "days of notification history, including today (1-30)")
 	cmd.Flags().DurationVar(&timeout, "timeout", 10*time.Minute, "maximum time to wait for seeding")
-	cmd.Flags().StringVar(&avatarDir, "avatar-dir", "", "optional folder of JPEG, PNG, or WebP avatars (sorted by filename, resized and cycled across users; 50 files and 512 KiB converted total maximum; no network requests)")
+	cmd.Flags().StringVar(&avatarDir, "avatar-dir", "", "optional folder of JPEG, PNG, or WebP avatars (sorted by filename, resized and cycled across users; 50 files and 2 MiB converted total maximum; no network requests)")
 	cmd.Flags().BoolVar(&pravatar, "pravatar", false, "download up to 20 portraits from i.pravatar.cc before seeding (shares your IP and synthetic seed keys with Pravatar; stored locally)")
 	cmd.MarkFlagsMutuallyExclusive("avatar-dir", "pravatar")
 	return cmd
@@ -138,7 +138,7 @@ func downloadSeedAvatars(ctx context.Context, client *http.Client, seed int64, u
 		}
 		remaining -= int64(len(data))
 		if remaining < 0 {
-			return nil, fmt.Errorf("Pravatar images exceed the 512 KiB seed avatar limit")
+			return nil, fmt.Errorf("Pravatar images exceed the 2 MiB seed avatar limit")
 		}
 		images = append(images, data)
 	}
@@ -184,7 +184,7 @@ func readSeedAvatarImages(directory string) ([][]byte, error) {
 		}
 		remaining -= int64(len(data))
 		if remaining < 0 {
-			return nil, fmt.Errorf("seed avatar images must not exceed 512 KiB in total")
+			return nil, fmt.Errorf("seed avatar images must not exceed 2 MiB in total")
 		}
 		images = append(images, data)
 	}

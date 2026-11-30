@@ -29,6 +29,9 @@ func applyBootstrap(ctx context.Context, c *core.ChattoCore, cfg config.Bootstra
 
 	serverConfig := cfg.ServerOrDefault()
 	hasServer := serverConfig != nil
+	// The fixture checks its own marker, so it also seeds existing servers once.
+	defer applyBootstrapFixture(ctx, logger, c, cfg.Fixture)
+
 	if len(cfg.Users) == 0 && len(cfg.Bots) == 0 && !hasServer {
 		// Always log something so operators can confirm the bootstrap path ran.
 		// At debug level so a config without a [bootstrap] section doesn't add

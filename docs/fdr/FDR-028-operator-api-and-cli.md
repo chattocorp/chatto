@@ -61,7 +61,7 @@ The Operator API gives server operators local, root-equivalent user administrati
   and content for later operations and test assertions.
 - `mise seed -- --avatar-dir PATH` optionally reads JPEG, PNG, and WebP files
   in filename order and cycles them across generated users. The image pool is
-  limited to 50 files and 512 KiB in total after the CLI converts them to avatar
+  limited to 50 files and 2 MiB in total after the CLI converts them to avatar
   size. Input files use the normal image upload limit. Images use normal Chatto avatar
   storage. This local-file mode makes no requests to external image providers.
   Image headers are checked before seeding; a later decode or storage failure
