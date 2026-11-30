@@ -95,22 +95,27 @@ and [`my_events_hub.go`](../../cli/internal/core/my_events_hub.go).
   workers, and job pools.
 - [Projections](projections.md): registered projectors, Server Content View
   components, and snapshot contracts.
-- [NATS resources](nats-resources.md): streams, key-value buckets, Object
-  Stores, durable consumers, and backup policy.
+- [NATS resources](nats-resources.md): where the code lists the resources and
+  the durable consumers; stream identities.
 - [Subjects and events](subjects-and-events.md): subject roots, aggregates,
-  event tokens, job facts, and transient subjects.
+  transient subjects, and where the code lists the durable events.
 - [Runtime state](runtime-state.md): key families, encodings, and TTLs.
 - [Durable effects](durable-effects.md): external effects, their durable
   triggers, and known gaps.
-- [Interfaces](interfaces.md): mounted services, HTTP routes, and access
-  rules.
+- [Interfaces](interfaces.md): where the code lists the mounted services; HTTP
+  routes and access rules.
 
 ## Inventory rules
 
 - An entry is one row or one line: the name, a source link, and a short
   clause.
-- A list that the code can enumerate contains every item. Add an entry when
-  you add the item to the code. Remove the entry when you remove the item.
+- Do not copy a list that the code holds in one place, such as the EVT events
+  in the `Event` oneof, the resources in `natsresources.go`, or the services
+  in `Handlers()`. Link to that code. A copy becomes incorrect when the code
+  changes.
+- Keep a list here only when the code does not hold it in one place. Such a
+  list contains every item. Add an entry when you add the item to the code.
+  Remove the entry when you remove the item.
 - Do not add paragraphs. Do not record how a component works, tuning values,
   history, or reasons. The list at the top of this file gives the correct
   home for each of these.

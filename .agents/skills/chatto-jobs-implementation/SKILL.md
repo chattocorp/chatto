@@ -59,9 +59,7 @@ checklist below for the other parts.
 7. **Documentation.** Update these records:
    - the policy table in ADR-123,
    - the job types in FDR-056,
-   - the job type list in `docs/architecture/subjects-and-events.md`,
-   - the consumer table in `docs/architecture/nats-resources.md`,
-   - `docs/architecture/durable-effects.md`, and
+   - `docs/architecture/durable-effects.md` when the job is an effect job, and
      `docs/architecture/runtime-state.md` when the job keeps runtime state.
    Use the
    [chatto-architecture-inventory](../chatto-architecture-inventory/SKILL.md)
