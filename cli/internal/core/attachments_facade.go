@@ -2,6 +2,8 @@ package core
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"slices"
 	"time"
@@ -9,6 +11,8 @@ import (
 	runtimestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
 
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+
+	"github.com/nats-io/nats.go/jetstream"
 )
 
 func (c *ChattoCore) UploadAttachment(
@@ -179,4 +183,29 @@ func (c *ChattoCore) AssetMessageTarget(assetID string) (roomID, messageEventID 
 		}
 	}
 	return "", "", false
+}
+
+// GetAssetCount returns the number of assets (attachments) on the server.
+func (c *ChattoCore) GetAssetCount(ctx context.Context) (int, error) {
+	store, err := c.mediaModel.GetAttachmentsStore(ctx)
+	if err != nil {
+		// If the bucket doesn't exist, return 0
+		return 0, nil
+	}
+
+	objects, err := store.List(ctx)
+	if err != nil {
+		// ErrNoObjectsFound means empty bucket, not an error
+		if errors.Is(err, jetstream.ErrNoObjectsFound) {
+			return 0, nil
+		}
+		return 0, fmt.Errorf("failed to list objects: %w", err)
+	}
+
+	count := 0
+	for range objects {
+		count++
+	}
+
+	return count, nil
 }
