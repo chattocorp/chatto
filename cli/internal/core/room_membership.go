@@ -75,44 +75,38 @@ func (m *RoomMembershipModel) JoinRoom(ctx context.Context, actorID string, kind
 	})
 
 	joinSubject := evtstream.RoomAggregate(room_id).SubjectFor(event)
-	var seq uint64
-	for attempt := range maxJoinRoomRetries {
+	joined, err := retryOnConflict(ctx, "publish UserJoinedRoomEvent", nil, func(int) (bool, error) {
 		if m.rooms.hasExplicitRoomMembership(room_id, user_id) {
-			return membership, nil
+			return false, nil
 		}
 
 		expectedSeq, err := m.publisher.LastSubjectSeq(ctx, joinSubject)
 		if err != nil {
-			return nil, fmt.Errorf("read UserJoinedRoomEvent OCC seq: %w", err)
+			return false, fmt.Errorf("read UserJoinedRoomEvent OCC seq: %w", err)
 		}
 		if expectedSeq > 0 {
 			if err := m.rooms.waitForDirectory(ctx, events.SubjectPosition(joinSubject, expectedSeq)); err != nil {
-				return nil, fmt.Errorf("wait for room directory projection before join: %w", err)
+				return false, fmt.Errorf("wait for room directory projection before join: %w", err)
 			}
 			if m.rooms.hasExplicitRoomMembership(room_id, user_id) {
-				return membership, nil
+				return false, nil
 			}
 		}
 
-		seq, err = m.publisher.AppendAt(ctx, joinSubject, event, events.ExpectSubjectSeq(expectedSeq))
-		if err == nil {
-			if err := m.rooms.waitForDirectoryAndTimeline(ctx, events.SubjectPosition(joinSubject, seq)); err != nil {
-				return nil, err
-			}
-			break
+		seq, err := m.publisher.AppendAt(ctx, joinSubject, event, events.ExpectSubjectSeq(expectedSeq))
+		if err != nil {
+			return false, fmt.Errorf("publish UserJoinedRoomEvent: %w", err)
 		}
-		if !errors.Is(err, events.ErrConflict) {
-			return nil, fmt.Errorf("publish UserJoinedRoomEvent: %w", err)
+		if err := m.rooms.waitForDirectoryAndTimeline(ctx, events.SubjectPosition(joinSubject, seq)); err != nil {
+			return false, err
 		}
-
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
-		}
+		return true, nil
+	})
+	if err != nil {
+		return nil, err
 	}
-	if seq == 0 {
-		return nil, fmt.Errorf("publish UserJoinedRoomEvent retry exhausted after %d attempts: %w", maxJoinRoomRetries, events.ErrConflict)
+	if !joined {
+		return membership, nil
 	}
 
 	m.logger.Info("Created room membership", "user_id", user_id, "kind", kind, "room_id", room_id)
@@ -162,7 +156,7 @@ func (m *RoomMembershipModel) addMember(ctx context.Context, actorID string, kin
 
 	agg := evtstream.RoomAggregate(roomID)
 	filter := agg.AllEventsFilter()
-	for attempt := range maxJoinRoomRetries {
+	return retryOnConflict(ctx, "publish room member add", nil, func(int) (*readmodel.RoomMembership, error) {
 		expectedSeq, err := m.publisher.LastSubjectSeq(ctx, filter)
 		if err != nil {
 			return nil, fmt.Errorf("read room membership add OCC tail: %w", err)
@@ -173,7 +167,7 @@ func (m *RoomMembershipModel) addMember(ctx context.Context, actorID string, kin
 			}
 		}
 		if err := m.policy.authorizeAtStableInputs(ctx, authorize); err != nil {
-			return nil, err
+			return nil, stopRetry(err)
 		}
 		// Room lifecycle changes use the same room aggregate. Check the
 		// projected state after catching up to the OCC tail on every attempt.
@@ -210,21 +204,13 @@ func (m *RoomMembershipModel) addMember(ctx context.Context, actorID string, kin
 			},
 		})
 
-		if err := m.appendRoomMembershipAuditBatch(ctx, roomID, expectedSeq, auditEvent, joinEvent); err == nil {
-			m.initializeRoomReadMarker(ctx, kind, targetUserID, roomID)
-			m.logger.Info("Added room membership", "actor_id", actorID, "user_id", targetUserID, "kind", kind, "room_id", roomID)
-			return membership, nil
-		} else if !errors.Is(err, events.ErrConflict) {
+		if err := m.appendRoomMembershipAuditBatch(ctx, roomID, expectedSeq, auditEvent, joinEvent); err != nil {
 			return nil, err
 		}
-
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
-		}
-	}
-	return nil, fmt.Errorf("publish room member add retry exhausted after %d attempts: %w", maxJoinRoomRetries, events.ErrConflict)
+		m.initializeRoomReadMarker(ctx, kind, targetUserID, roomID)
+		m.logger.Info("Added room membership", "actor_id", actorID, "user_id", targetUserID, "kind", kind, "room_id", roomID)
+		return membership, nil
+	})
 }
 
 // LeaveRoom removes a room membership for a user.
@@ -256,32 +242,25 @@ func (m *RoomMembershipModel) LeaveRoom(ctx context.Context, actorID string, kin
 
 	agg := evtstream.RoomAggregate(room_id)
 	filter := agg.AllEventsFilter()
-	for attempt := range maxJoinRoomRetries {
+	_, err = retryOnConflict(ctx, "publish room leave", nil, func(int) (struct{}, error) {
 		expectedSeq, err := m.publisher.LastSubjectSeq(ctx, filter)
 		if err != nil {
-			return fmt.Errorf("read room leave OCC tail: %w", err)
+			return struct{}{}, fmt.Errorf("read room leave OCC tail: %w", err)
 		}
 		if err := m.waitForRoomLeaveTail(ctx, filter, expectedSeq); err != nil {
-			return fmt.Errorf("wait for room projections before leave: %w", err)
+			return struct{}{}, fmt.Errorf("wait for room projections before leave: %w", err)
 		}
 		if !m.rooms.hasExplicitRoomMembership(room_id, user_id) {
-			return nil
+			return struct{}{}, nil
 		}
 
-		if err := m.appendRoomLeaveBatch(ctx, kind, room_id, user_id, expectedSeq); err == nil {
-			m.logger.Info("Deleted room membership", "user_id", user_id, "kind", kind, "room_id", room_id)
-			return nil
-		} else if !errors.Is(err, events.ErrConflict) {
-			return err
+		if err := m.appendRoomLeaveBatch(ctx, kind, room_id, user_id, expectedSeq); err != nil {
+			return struct{}{}, err
 		}
-
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
-		}
-	}
-	return fmt.Errorf("publish room leave retry exhausted after %d attempts: %w", maxJoinRoomRetries, events.ErrConflict)
+		m.logger.Info("Deleted room membership", "user_id", user_id, "kind", kind, "room_id", room_id)
+		return struct{}{}, nil
+	})
+	return err
 }
 
 // RemoveMember removes another user's explicit channel-room membership.
@@ -316,7 +295,7 @@ func (m *RoomMembershipModel) removeMember(ctx context.Context, actorID string, 
 	}
 	agg := evtstream.RoomAggregate(roomID)
 	filter := agg.AllEventsFilter()
-	for attempt := range maxJoinRoomRetries {
+	return retryOnConflict(ctx, "publish room member remove", nil, func(int) (bool, error) {
 		expectedSeq, err := m.publisher.LastSubjectSeq(ctx, filter)
 		if err != nil {
 			return false, fmt.Errorf("read room membership remove OCC tail: %w", err)
@@ -327,7 +306,7 @@ func (m *RoomMembershipModel) removeMember(ctx context.Context, actorID string, 
 			}
 		}
 		if err := m.policy.authorizeAtStableInputs(ctx, authorize); err != nil {
-			return false, err
+			return false, stopRetry(err)
 		}
 		if !m.rooms.hasExplicitRoomMembership(roomID, targetUserID) {
 			return false, nil
@@ -342,20 +321,12 @@ func (m *RoomMembershipModel) removeMember(ctx context.Context, actorID string, 
 			},
 		})
 
-		if err := m.appendRoomLeaveBatch(ctx, kind, roomID, targetUserID, expectedSeq, auditEvent); err == nil {
-			m.logger.Info("Removed room membership", "actor_id", actorID, "user_id", targetUserID, "kind", kind, "room_id", roomID)
-			return true, nil
-		} else if !errors.Is(err, events.ErrConflict) {
+		if err := m.appendRoomLeaveBatch(ctx, kind, roomID, targetUserID, expectedSeq, auditEvent); err != nil {
 			return false, err
 		}
-
-		select {
-		case <-ctx.Done():
-			return false, ctx.Err()
-		case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
-		}
-	}
-	return false, fmt.Errorf("publish room member remove retry exhausted after %d attempts: %w", maxJoinRoomRetries, events.ErrConflict)
+		m.logger.Info("Removed room membership", "actor_id", actorID, "user_id", targetUserID, "kind", kind, "room_id", roomID)
+		return true, nil
+	})
 }
 
 type roomLeaveCallCleanup struct {
