@@ -294,13 +294,6 @@ func IsAnimatedGIF(data []byte) bool {
 	return err == nil && frames > 1
 }
 
-// ProcessAvatarImage reads an image from the input reader, resizes it to fit
-// within the configured max dimensions while maintaining aspect ratio, and
-// encodes it as WebP. Uses default config values.
-func ProcessAvatarImage(input io.Reader) (io.Reader, error) {
-	return ProcessAvatarImageWithConfig(input, DefaultConfig())
-}
-
 // ProcessAvatarImageWithConfig reads an image from the input reader, resizes it to fit
 // within MaxAvatarStoreDim x MaxAvatarStoreDim while maintaining aspect ratio, and
 // encodes it as WebP. Returns an error if the input exceeds cfg.MaxUploadSize.

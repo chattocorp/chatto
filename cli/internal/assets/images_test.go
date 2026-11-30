@@ -135,7 +135,7 @@ func createStaticGIF(width, height int) []byte {
 func TestProcessAvatarImage_ValidPNG(t *testing.T) {
 	input := createTestImageReader(100, 100)
 
-	result, err := ProcessAvatarImage(input)
+	result, err := ProcessAvatarImageWithConfig(input, DefaultConfig())
 	if err != nil {
 		t.Fatalf("ProcessAvatarImage() error = %v", err)
 	}
@@ -164,7 +164,7 @@ func TestProcessAvatarImage_ResizesLargeImage(t *testing.T) {
 	// Create an image larger than MaxAvatarStoreDim
 	input := createTestImageReader(1024, 1024)
 
-	result, err := ProcessAvatarImage(input)
+	result, err := ProcessAvatarImageWithConfig(input, DefaultConfig())
 	if err != nil {
 		t.Fatalf("ProcessAvatarImage() error = %v", err)
 	}
@@ -189,7 +189,7 @@ func TestProcessAvatarImage_PreservesSmallImage(t *testing.T) {
 	// Create an image smaller than MaxAvatarStoreDim
 	input := createTestImageReader(64, 64)
 
-	result, err := ProcessAvatarImage(input)
+	result, err := ProcessAvatarImageWithConfig(input, DefaultConfig())
 	if err != nil {
 		t.Fatalf("ProcessAvatarImage() error = %v", err)
 	}
@@ -211,7 +211,7 @@ func TestProcessAvatarImage_PreservesAspectRatio(t *testing.T) {
 	// Create a wide image (2:1 aspect ratio)
 	input := createTestImageReader(1600, 800)
 
-	result, err := ProcessAvatarImage(input)
+	result, err := ProcessAvatarImageWithConfig(input, DefaultConfig())
 	if err != nil {
 		t.Fatalf("ProcessAvatarImage() error = %v", err)
 	}
@@ -238,7 +238,7 @@ func TestProcessAvatarImage_InvalidInput(t *testing.T) {
 	// Pass invalid data
 	input := strings.NewReader("not an image")
 
-	_, err := ProcessAvatarImage(input)
+	_, err := ProcessAvatarImageWithConfig(input, DefaultConfig())
 	if err == nil {
 		t.Error("ProcessAvatarImage() should error on invalid input")
 	}
@@ -247,7 +247,7 @@ func TestProcessAvatarImage_InvalidInput(t *testing.T) {
 func TestProcessAvatarImage_EmptyInput(t *testing.T) {
 	input := strings.NewReader("")
 
-	_, err := ProcessAvatarImage(input)
+	_, err := ProcessAvatarImageWithConfig(input, DefaultConfig())
 	if err == nil {
 		t.Error("ProcessAvatarImage() should error on empty input")
 	}
