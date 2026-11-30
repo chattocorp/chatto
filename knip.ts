@@ -60,7 +60,6 @@ export default {
       ignoreDependencies: ['@iconify/json', 'svelte2tsx'],
       ignoreIssues: {
         'src/lib/i18n/messages.ts': ['exports', 'types'],
-        'src/lib/pb/**': ['exports', 'types', 'enumMembers'],
         // The default settings destination intentionally aliases the profile destination.
         'e2e/routes.ts': ['duplicates']
       }
