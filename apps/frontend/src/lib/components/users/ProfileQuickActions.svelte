@@ -4,7 +4,9 @@
 Grid of the main actions for a profile: open a conversation, mention the user in
 the current composer, and search their messages. Each action shows only when
 the host supplies its callback, so hosts decide availability and permissions.
-The first available action uses the primary style.
+The first available action uses the primary style. `tiles` stacks icons over
+labels in a grid; `row` is one compact row: the primary action with its label, the others as
+square icon buttons with accessible names.
 -->
 <script lang="ts">
   import { m } from '$lib/i18n/messages';
@@ -20,11 +22,13 @@ The first available action uses the primary style.
     onSendMessage,
     onMention,
     onSearchMessages,
+    variant = 'tiles',
     class: className
   }: {
     onSendMessage?: () => void;
     onMention?: () => void;
     onSearchMessages?: () => void;
+    variant?: 'tiles' | 'row';
     class?: string;
   } = $props();
 
@@ -52,7 +56,35 @@ The first available action uses the primary style.
   );
 </script>
 
-{#if actions.length}
+{#if actions.length && variant === 'row'}
+  <!-- The primary action keeps its label; the others are square icon buttons beside it. -->
+  <div class={['flex gap-2', className]} data-testid="profile-quick-actions">
+    {#each actions as action, index (action.id)}
+      {#if index === 0}
+        <button
+          type="button"
+          class="flex h-8 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-action/15 px-3 text-action transition-[background-color,scale] feedback-quick hover:bg-action/25 active:scale-[0.96]"
+          data-testid={`profile-action-${action.id}`}
+          onclick={action.run}
+        >
+          <span class={['iconify size-4 shrink-0', action.icon]} aria-hidden="true"></span>
+          <span class="min-w-0 truncate">{action.label}</span>
+        </button>
+      {:else}
+        <button
+          type="button"
+          class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md bg-surface text-text transition-[background-color,scale] feedback-quick hover:bg-surface-emphasized active:scale-[0.96]"
+          aria-label={action.label}
+          title={action.label}
+          data-testid={`profile-action-${action.id}`}
+          onclick={action.run}
+        >
+          <span class={['iconify size-4', action.icon]} aria-hidden="true"></span>
+        </button>
+      {/if}
+    {/each}
+  </div>
+{:else if actions.length}
   <!-- Two columns; with an odd count, the primary action takes the full first row. -->
   <div class={['grid grid-cols-2 gap-1.5', className]} data-testid="profile-quick-actions">
     {#each actions as action, index (action.id)}

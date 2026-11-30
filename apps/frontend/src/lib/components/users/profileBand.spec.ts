@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { profileBandColor, profileBandHue } from './profileBand';
+import { profileBandBackground, profileBandColor, profileBandHue } from './profileBand';
 
 describe('profileBandHue', () => {
   it('returns the same hue for the same user', () => {
@@ -26,5 +26,14 @@ describe('profileBandColor', () => {
     expect(profileBandColor('U1')).toBe(
       `oklch(var(--profile-band-lightness) var(--profile-band-chroma) ${profileBandHue('U1')})`
     );
+  });
+});
+
+describe('profileBandBackground', () => {
+  it('blends the user hue into a neighbouring hue', () => {
+    const hue = profileBandHue('U1');
+    const background = profileBandBackground('U1');
+    expect(background).toContain(`var(--profile-band-chroma) ${hue})`);
+    expect(background).toContain(`${(hue + 30) % 360})`);
   });
 });

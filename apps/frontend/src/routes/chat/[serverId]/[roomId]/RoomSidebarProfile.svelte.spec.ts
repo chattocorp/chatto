@@ -255,9 +255,10 @@ describe('RoomSidebarProfile', () => {
     expect(menu.textContent).not.toContain('Verified identities');
     expect(section.textContent).toContain('alice.example');
     expect(section.textContent).toContain('Member 123');
+    // The card lists linked identities after the bio and details.
     expect(
       section.compareDocumentPosition(menu.querySelector('[data-testid="user-bio"]')!) &
-        Node.DOCUMENT_POSITION_FOLLOWING
+        Node.DOCUMENT_POSITION_PRECEDING
     ).toBeTruthy();
   });
 

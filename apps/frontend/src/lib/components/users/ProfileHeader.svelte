@@ -13,7 +13,7 @@ avatar row, for example the Profile View's menu button.
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import UserCustomStatusBadge from '$lib/components/UserCustomStatusBadge.svelte';
   import AccountName from './AccountName.svelte';
-  import { profileBandColor } from './profileBand';
+  import { profileBandBackground } from './profileBand';
 
   let {
     user,
@@ -47,14 +47,14 @@ avatar row, for example the Profile View's menu button.
 
 <div class={['min-w-0 text-start', className]} data-testid="profile-header">
   <div
-    class={['w-full', view ? 'h-28' : 'h-14 rounded-t-md']}
-    style:background-color={profileBandColor(user.id)}
+    class={['w-full', view ? 'h-28' : 'h-12 rounded-t-md']}
+    style:background={profileBandBackground(user.id)}
     aria-hidden="true"
     data-testid="profile-band"
   ></div>
-  <div class={view ? 'px-4' : 'px-3 pb-3'}>
-    <div class={['flex items-end justify-between gap-2', view ? '-mt-12' : '-mt-9']}>
-      <div class="rounded-full bg-background p-1">
+  <div class="px-4">
+    <div class={['flex items-end justify-between gap-2', view ? '-mt-12' : '-mt-8']}>
+      <div class={['rounded-full bg-background', view ? 'p-1' : 'p-0.5']}>
         <UserAvatar
           {user}
           {presence}
@@ -64,12 +64,15 @@ avatar row, for example the Profile View's menu button.
       </div>
       {@render actions?.()}
     </div>
-    <div class={['min-w-0', view ? 'mt-2' : 'mt-1.5']}>
+    <div class="mt-2 min-w-0">
       <svelte:element this={heading ? 'h2' : 'div'} class="min-w-0" data-testid="profile-name">
-        <AccountName {name} identity={user} class={['font-semibold', view && 'text-2xl']} />
+        <AccountName
+          {name}
+          identity={user}
+          class={['font-semibold', view ? 'text-2xl' : 'text-base']}
+        />
       </svelte:element>
-      <!-- Popovers keep one text size; hierarchy comes from weight and colour. -->
-      <div class="truncate text-muted" dir="auto">@{login}</div>
+      <div class="truncate leading-snug text-muted" dir="auto">@{login}</div>
     </div>
     {#if view}
       {#if customStatus}
@@ -78,7 +81,7 @@ avatar row, for example the Profile View's menu button.
         </div>
       {/if}
     {:else}
-      <UserCustomStatusBadge status={customStatus} showText class="mt-2 max-w-full" />
+      <UserCustomStatusBadge status={customStatus} showText class="mt-1 max-w-full text-muted" />
     {/if}
   </div>
 </div>

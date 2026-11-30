@@ -80,9 +80,12 @@ hidden until their data is available.
         ></span>
         <div class="min-w-0">
           <div>{m('chat.profile.local_time', { time: localTime })}</div>
-          <div class="truncate text-muted">
-            <span dir="ltr">{timezone}</span>{#if offsetLabel}
-              · {offsetLabel}{/if}
+          <div class="flex min-w-0 gap-1 text-muted">
+            <span class="shrink-0" dir="ltr">{timezone}</span>
+            {#if offsetLabel}
+              <span aria-hidden="true">·</span>
+              <span class="min-w-0 truncate">{offsetLabel}</span>
+            {/if}
           </div>
         </div>
       </div>

@@ -204,41 +204,44 @@ profile settings.
   onclose={() => onClose?.()}
 >
   {@render header?.()}
+  <!-- One surface for the person: header, actions, bio, and details. -->
   <div class="overflow-hidden inset-content" data-testid="user-menu-profile">
-    <ProfileHeader {user} name={displayName} {login} {presence} {customStatus} />
+    <ProfileHeader
+      {user}
+      name={displayName}
+      {login}
+      {presence}
+      {customStatus}
+      class={user.deleted ? 'pb-4' : undefined}
+    />
     {#if !user.deleted}
-      <ProfileQuickActions
-        class="px-3 pb-3"
-        onSendMessage={canSendMessage ? handleSendMessage : undefined}
-        onMention={onMention ? handleMention : undefined}
-        onSearchMessages={handleSearchMessages}
-      />
+      <div class="flex flex-col gap-4 px-4 pt-3 pb-4">
+        <ProfileQuickActions
+          variant="row"
+          onSendMessage={canSendMessage ? handleSendMessage : undefined}
+          onMention={onMention ? handleMention : undefined}
+          onSearchMessages={handleSearchMessages}
+        />
+        {#if bio}
+          <ScrollFader
+            top
+            bottom
+            fill={false}
+            fadeHeight="h-5"
+            scrollClass="max-h-40 overscroll-contain"
+            aria-label={m('settings.profile.bio.label')}
+            data-testid="user-menu-bio-scroll"
+          >
+            <UserBio {bio} />
+          </ScrollFader>
+        {/if}
+        <ProfileDetails userId={user.id} {timezone} {viewerSettings} />
+        {#if !user.isBot}
+          <ProfileVerifiedIdentities userId={user.id} plain />
+        {/if}
+      </div>
     {/if}
   </div>
-
-  {#if !user.isBot && !user.deleted}
-    <ProfileVerifiedIdentities userId={user.id} />
-  {/if}
-
-  {#if bio && !user.deleted}
-    <div class="menu-section px-3 py-2 text-start">
-      <ScrollFader
-        top
-        bottom
-        fill={false}
-        fadeHeight="h-5"
-        scrollClass="max-h-40 overscroll-contain"
-        aria-label={m('settings.profile.bio.label')}
-        data-testid="user-menu-bio-scroll"
-      >
-        <UserBio {bio} />
-      </ScrollFader>
-    </div>
-  {/if}
-
-  {#if !user.deleted}
-    <ProfileDetails userId={user.id} {timezone} {viewerSettings} class="menu-section px-3 py-2" />
-  {/if}
 
   {@render extraActions?.()}
 

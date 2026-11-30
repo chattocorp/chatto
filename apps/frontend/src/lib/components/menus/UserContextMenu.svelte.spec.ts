@@ -384,7 +384,7 @@ describe('UserContextMenu', () => {
     const sections = dialog.querySelectorAll('.menu-section');
     const quickActions = Array.from(
       profile.querySelectorAll('[data-testid="profile-quick-actions"] button')
-    ).map((action) => action.textContent?.trim());
+    ).map((action) => action.getAttribute('aria-label') ?? action.textContent?.trim());
     const actionLabels = Array.from(sections[0]!.querySelectorAll('button, a')).map((action) =>
       action.textContent?.trim()
     );
@@ -415,7 +415,7 @@ describe('UserContextMenu', () => {
     const onClose = vi.fn();
     const { container } = renderMenu({ onMention, onClose });
 
-    buttonWithText(container, 'Mention')!.click();
+    (q(container, '[data-testid="profile-action-mention"]') as HTMLButtonElement).click();
 
     expect(onMention).toHaveBeenCalledWith('alice');
     expect(onClose).toHaveBeenCalledOnce();
@@ -423,7 +423,7 @@ describe('UserContextMenu', () => {
 
   it('hides Mention without a host composer and all quick actions for a deleted user', () => {
     const withoutHost = renderMenu({ canSendMessage: true });
-    expect(buttonWithText(withoutHost.container, 'Mention')).toBeNull();
+    expect(q(withoutHost.container, '[data-testid="profile-action-mention"]')).toBeNull();
     withoutHost.unmount();
 
     const deleted = renderMenu({ user: { ...user, deleted: true }, onMention: vi.fn() });
@@ -434,7 +434,7 @@ describe('UserContextMenu', () => {
     const onClose = vi.fn();
     const { container } = renderMenu({ onClose });
 
-    buttonWithText(container, 'Search messages')!.click();
+    (q(container, '[data-testid="profile-action-search"]') as HTMLButtonElement).click();
 
     expect(onClose).toHaveBeenCalledOnce();
     expect(serverScopeMock.messageSearch.search).toHaveBeenCalledWith(
@@ -446,7 +446,7 @@ describe('UserContextMenu', () => {
   it('colours the profile band from the user ID', () => {
     const { container } = renderMenu();
     const band = q(container, '[data-testid="profile-band"]') as HTMLElement;
-    expect(band.style.backgroundColor).not.toBe('');
+    expect(band.style.background).toContain('linear-gradient');
   });
 
   it('shows Copy user ID last and copies the exact user ID', async () => {

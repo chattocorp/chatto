@@ -18,3 +18,12 @@ export function profileBandHue(userId: string): number {
 export function profileBandColor(userId: string): string {
   return `oklch(var(--profile-band-lightness) var(--profile-band-chroma) ${profileBandHue(userId)})`;
 }
+
+/**
+ * Soft band background: a diagonal gradient from the user's hue to a slightly
+ * darker neighbouring hue, so the band reads as a surface rather than a block.
+ */
+export function profileBandBackground(userId: string): string {
+  const hue = profileBandHue(userId);
+  return `linear-gradient(135deg, oklch(var(--profile-band-lightness) var(--profile-band-chroma) ${hue}), oklch(calc(var(--profile-band-lightness) - 6%) var(--profile-band-chroma) ${(hue + 30) % 360}))`;
+}
