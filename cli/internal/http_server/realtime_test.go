@@ -1560,7 +1560,7 @@ func TestRealtimeCredentialRevalidationIsFastInsideWindow(t *testing.T) {
 				t.Fatalf("realtime revalidation: fast %d -> %d, strict path %d -> %d; want one fast check", before.Fast, after.Fast, before.Strict["path"], after.Strict["path"])
 			}
 
-			// Connection setup registers the account watch with the strict check.
+			// Connection setup registers the account watch with the same check.
 			before = env.core.AuthGenerationCheckMetrics()
 			_, stop, err := s.watchRealtimeAccountAccess(authctx.WithCredential(env.ctx, credential), user.Id)
 			if err != nil {
@@ -1568,8 +1568,8 @@ func TestRealtimeCredentialRevalidationIsFastInsideWindow(t *testing.T) {
 			}
 			stop()
 			after = env.core.AuthGenerationCheckMetrics()
-			if after.Fast != before.Fast || after.Strict["path"] != before.Strict["path"]+1 {
-				t.Fatalf("connection setup: fast %d -> %d, strict path %d -> %d; want one strict check", before.Fast, after.Fast, before.Strict["path"], after.Strict["path"])
+			if after.Fast != before.Fast+1 || after.Strict["path"] != before.Strict["path"] {
+				t.Fatalf("connection setup: fast %d -> %d, strict path %d -> %d; want one fast check", before.Fast, after.Fast, before.Strict["path"], after.Strict["path"])
 			}
 		})
 	}

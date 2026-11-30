@@ -11,7 +11,7 @@
 >
 > **Amended 2026-11-30:** Section 5 is replaced. The realtime credential timer
 > now uses the same check as request validation, and sends no request to the
-> stream leader for each connection. Connection setup stays strict. A realtime connection on a replica that
+> stream leader for each connection. Connection setup uses the same check. A realtime connection on a replica that
 > is behind can stay open for approximately two minutes after a revocation.
 
 ## Summary
@@ -209,9 +209,11 @@ It is the read-only first pass of section 3, so the fast check is permitted.
 The timer sends no request to the stream leader for each connection. Its
 cost does not increase with the number of connections.
 
-The setup of a realtime connection keeps the strict check. A new connection
-does not start with a credential that the stream leader shows as revoked.
-That cost increases with the rate of new connections, not with their number.
+The setup of a realtime connection uses the same check. On a replica that is
+behind, a new connection can thus start with a revoked credential inside the
+window, as a request can. The timer then closes it. Many clients that connect
+again at the same time, for example after a deployment, send no burst of
+requests to the stream leader.
 
 A connection on a replica that is behind, and whose gates have not detected
 it, can stay open for approximately two minutes after a revocation: one timer

@@ -354,9 +354,7 @@ func (s *HTTPServer) serveRealtimeWebSocket(parent context.Context, conn *websoc
 		}()
 	}
 
-	// Connection setup keeps the strict check: a new socket does not start
-	// with a credential that the stream leader shows as revoked.
-	selectionChanged, err := s.revalidateRealtimeCredential(core.WithStrictAuthGenerationCheck(ctx))
+	selectionChanged, err := s.revalidateRealtimeCredential(ctx)
 	if err != nil {
 		if errors.Is(err, core.ErrNotAuthenticated) {
 			writeClose(realtimev1.RealtimeCloseCode_REALTIME_CLOSE_CODE_AUTHENTICATION_REQUIRED, "authentication required", false, 0)
@@ -791,13 +789,12 @@ func (s *HTTPServer) realtimeAuthenticatedUser(ctx context.Context, subscribe *r
 	return ctx, nil, core.ErrNotAuthenticated
 }
 
-// watchRealtimeAccountAccess registers before validating the credential again,
-// with the strict auth generation check.
+// watchRealtimeAccountAccess registers before validating the credential again.
 // A completed deactivate/reactivate cycle before registration must still reject
 // the old credential; a transition after registration closes the watch.
 func (s *HTTPServer) watchRealtimeAccountAccess(ctx context.Context, userID string) (<-chan struct{}, func(), error) {
 	invalidated, stop := s.core.WatchAccountAccessInvalidated(userID)
-	if _, err := s.revalidateRealtimeCredential(core.WithStrictAuthGenerationCheck(ctx)); err != nil {
+	if _, err := s.revalidateRealtimeCredential(ctx); err != nil {
 		stop()
 		return nil, nil, err
 	}
@@ -807,12 +804,12 @@ func (s *HTTPServer) watchRealtimeAccountAccess(ctx context.Context, userID stri
 // revalidateRealtimeCredential checks the credential that authorized the socket and
 // reports whether the socket must reconnect to discard stale elevated authority.
 //
-// The auth generation check is the one that ctx selects. Connection setup
-// passes core.WithStrictAuthGenerationCheck. The timer does not: it uses the
-// same check as request validation and sends no request to the stream leader
-// for each socket. A socket on a replica that is behind can thus stay open for
-// one timer interval plus one auth generation check window after a revocation
-// (ADR-127 section 5).
+// Connection setup and the periodic timer call it. It uses the same auth
+// generation check as request validation, so it sends no request to the
+// stream leader for each socket. On a replica that is behind, a socket can
+// thus start with a revoked credential inside the auth generation check
+// window, and can stay open for one timer interval plus one window after a
+// revocation (ADR-127 section 5).
 func (s *HTTPServer) revalidateRealtimeCredential(ctx context.Context) (bool, error) {
 	credential, ok := authctx.CredentialForContext(ctx)
 	if !ok {
