@@ -65,8 +65,8 @@ Use [chatto-experiments](../../.agents/skills/chatto-experiments/SKILL.md) when 
   format them with `errorMessage()` where you show them.
 - Component-local `$state` is fine for UI-only state such as open/closed, hover,
   focus, draft text, and drag position.
-- Component render DTOs live in focused modules under `$lib/render`, or under
-  `@chatto/client/timeline` when client stores produce them; keep them narrow
+- Component render DTOs live in focused modules under `$lib/render`, or in the
+  client's `src/timeline/` directory when client stores produce them; keep them narrow
   and normalize generated protobuf data at API boundaries.
 - The URL is the source of truth for the active server. Pass explicit `serverId`
   values through helpers rather than relying on a global current server.

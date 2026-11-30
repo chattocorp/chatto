@@ -212,5 +212,5 @@ Most of its code comes from `apps/frontend`, which also uses Apache-2.0.
   apply: put only renderable data into reactive collections.
 - Client code must not use `window`, `document`, or `localStorage` without a
   guard. Node hosts do not have them.
-- The package is not published to npm yet. Its module paths are not a stable
-  public API.
+- At the time of this decision, the package was not published to npm. Each
+  Chatto release now publishes it. Its module paths can change before 1.0.
