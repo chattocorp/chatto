@@ -499,6 +499,8 @@ mise x -- go test -tags test_endpoints ./internal/http_server -run TestName -tim
   helper that only tests use into a `_test.go` file. If a test of a different
   package uses the helper, change the test to use production code, or move
   the helper into `internal/testutil`.
+- Format Go code with `gofmt`. `mise lint-cli` fails when `gofmt -l` reports a
+  file.
 - Use table-driven tests where practical.
 - Do not use `t.Parallel()`. Tests in each package run one at a time; let Go
   build and test different packages with its default concurrency. Tests that

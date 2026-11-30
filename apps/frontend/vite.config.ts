@@ -208,6 +208,7 @@ async function createTestConfig(): Promise<NonNullable<UserConfig['test']>> {
           environment: 'node',
           include: ['src/**/*.{test,spec}.{js,ts}'],
           exclude: ['src/**/*.svelte.{test,spec}.{js,ts}'],
+          setupFiles: ['./vitest-setup-server.ts'],
           testTimeout: 10000 // CI is slower with Svelte module transforms
         }
       },

@@ -921,13 +921,15 @@ depends = ["setup-frontend"]
 run = ["pnpm run check:frontend", "pnpm run lint:frontend"]
 
 [tasks.lint-cli]
-description = "Vet the Chatto CLI module and check it for unused code, unreachable code, and outdated idioms"
+description = "Vet the Chatto CLI module and check it for formatting, unused code, unreachable code, and outdated idioms"
 depends = ["setup-cli", "build-frontend"]
 dir = "cli"
 tools = { "go:honnef.co/go/tools/cmd/staticcheck" = "0.8.2", "go:golang.org/x/tools/go/analysis/passes/modernize/cmd/modernize" = "0.51.0", "go:golang.org/x/tools/cmd/deadcode" = "0.51.0" }
 # The build matrix makes staticcheck report a symbol as unused only when no
 # build tag set uses it.
 run = [
+    # gofmt lists the files that are not formatted.
+    'files=$(gofmt -l .); [ -z "$files" ] || { echo "Run gofmt -w on these files:" >&2; echo "$files" >&2; exit 1; }',
     "go vet ./...",
     '''
 staticcheck -checks U1000 -matrix ./... <<'EOF'
