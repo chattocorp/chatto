@@ -20,7 +20,6 @@ Chatto is built, designed and maintained by humans with the help of coding agent
 
 - **Chatto**: the [chat server and CLI](cli/) and [bundled web frontend](apps/frontend/).
 - **[@chatto/client](packages/chatto-client/README.md)**: the TypeScript client for Chatto frontends, bots, and integrations. It manages connections, sessions, and reactive server data without a UI framework dependency.
-- **[ChattoBot](packages/chattobot/README.md)**: the Chatto project's assistant for documentation questions and maintainer tasks.
 - **[Translatto](packages/translatto/README.md)**: a JavaScript and TypeScript internationalisation library, published as `@chatto/translatto`.
 - **[Runling](packages/runling/README.md)**: an independent workflow and agent orchestrator, published to npm as `runling`.
 - **[Authling](authling/README.md)**: an independent identity provider. It is here temporarily and will move to its own repository.

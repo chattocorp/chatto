@@ -62,7 +62,7 @@ SPDX-FileCopyrightText = "2007 Free Software Foundation, Inc."
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 
 [[annotations]]
-path = ["packages/runling/**", "packages/chattobot/**"]
+path = "packages/runling/**"
 SPDX-FileCopyrightText = "2026 Hendrik Mans and contributors"
 SPDX-License-Identifier = "MIT"
 

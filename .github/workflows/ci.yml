@@ -61,7 +61,6 @@ jobs:
       authling: ${{ steps.select.outputs.authling }}
       translatto: ${{ steps.select.outputs.translatto }}
       runling: ${{ steps.select.outputs.runling }}
-      chattobot: ${{ steps.select.outputs.chattobot }}
       botto: ${{ steps.select.outputs.botto }}
       docs: ${{ steps.select.outputs.docs }}
       knip: ${{ steps.select.outputs.knip }}
@@ -136,14 +135,6 @@ jobs:
               - 'packages/api-types/**'
               - 'examples/runling-bot/**'
               # Runling owns its release manifest.
-              - '!**/CHANGELOG.md'
-              - '!**/.sweet/**'
-            chattobot:
-              - 'packages/chattobot/**'
-              - 'packages/runling/**'
-              - 'packages/chatto-client/**'
-              - 'packages/api-types/**'
-              - 'proto/**'
               - '!**/CHANGELOG.md'
               - '!**/.sweet/**'
             botto:
@@ -287,21 +278,6 @@ jobs:
         # Pi tests use mocks or local transcripts. A separate network namespace
         # also prevents accidental provider requests, including from child processes.
         run: sudo unshare --net -- env PI_OFFLINE=1 "$(mise which node)" node_modules/vitest/vitest.mjs run
-
-  test-chattobot:
-    needs: changes
-    if: ${{ needs.changes.outputs.chattobot == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v6
-      - uses: ./.github/actions/setup
-        with:
-          install-cli-deps: 'false'
-      - run: mise check-chattobot
-      - run: mise test-chatto-client
-      - run: mise x -- pnpm --filter @chatto/client test:package
-      - run: mise test-chattobot
 
   build-main-image-contexts:
     needs: changes
@@ -827,6 +803,12 @@ jobs:
         env:
           TURBO_FILTER: ${{ matrix.filter }}
         run: pnpm turbo run test --concurrency=1 "--filter=$TURBO_FILTER" '--filter=!./experimental/*'
+
+      # The client npm package test packs and installs the tarball outside
+      # the workspace.
+      - name: Test the Chatto client npm package
+        if: ${{ !matrix.playwright }}
+        run: pnpm --filter @chatto/client test:package
 
   test-workspace:
     needs: [changes, test-workspace-packages]
@@ -1478,7 +1460,6 @@ jobs:
       - test-translatto-package
       - test-runling
       - test-botto
-      - test-chattobot
       - build-main-image-contexts
       - license-check
       - workflow-lint

@@ -31,8 +31,8 @@ as its permanent home. Do not add coupling that makes this move more difficult.
 ### Chatto Client And Bundled Frontend
 
 Chatto has one client: `@chatto/client` in `packages/chatto-client/`. The
-bundled frontend in `apps/frontend/`, ChattoBot, and third-party bots and
-frontends use it. See ADR-111.
+bundled frontend in `apps/frontend/`, the example bots in `examples/`, and
+third-party bots and frontends use it. See ADR-111.
 
 - Ask: does a bot or a different frontend need this behavior to use Chatto
   correctly? If yes, put it in `@chatto/client`, also when only the bundled
@@ -96,9 +96,8 @@ frontends use it. See ADR-111.
 - [packages/chatto-client/AGENTS.md](packages/chatto-client/AGENTS.md) — the
   framework-neutral Chatto client: what belongs in it, stores, realtime
   projection, sessions, reactivity, and its Svelte adapter.
-- [packages/chattobot/AGENTS.md](packages/chattobot/AGENTS.md) — ChattoBot rules:
-  one agent session per thread, capabilities as tools, background jobs, and
-  changes that a maintainer approves.
+- [examples/botto/README.md](examples/botto/README.md) — Botto, the example
+  Chatto bot that uses Runling, Pi, and `@chatto/client`.
 - [authling/AGENTS.md](authling/AGENTS.md) — mandatory Authling product,
   architecture, documentation, security, and testing rules.
 - [authling/docs/README.md](authling/docs/README.md) — Authling-owned ADR, FDR,

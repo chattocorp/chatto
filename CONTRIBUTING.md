@@ -69,17 +69,13 @@ exception does not waive the admission checklist for another tool.
 The root pnpm workspace contains the JavaScript apps, examples, and libraries.
 [`@chatto/client`](packages/chatto-client/README.md) is the Chatto client:
 connections, the realtime projection, the server and room stores, and the
-request helpers and message loop for bots. The bundled frontend and ChattoBot
-use it.
+request helpers and message loop for bots. The bundled frontend and the
+example bots in `examples/` use it.
 The independent [Runling](packages/runling/README.md) workflow and agent
 orchestrator lives in `packages/runling/` and is published to npm as `runling`.
 It keeps its own version and MIT license. The Chatto bot uses this local package.
 Use `mise check-runling`, `mise test-runling`, and `mise test-runling-package`
 to verify it without running the complete Chatto test suite.
-
-[ChattoBot](packages/chattobot/README.md) is a separate private workspace
-package. Run `mise dev-chattobot` to start its realtime bot and Runling console.
-Use `mise check-chattobot` and `mise test-chattobot` to verify it.
 
 Root pnpm scripts use Turborepo to build workspace dependencies before their
 consumers. Prefer `mise` tasks or root scripts such as `mise x -- pnpm run
