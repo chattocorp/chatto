@@ -130,10 +130,16 @@ explicit republishing changes it so a dismissed notice becomes visible again.
 
 ## Refresh presence and typing
 
-Call `MyAccountService.SetPresence` every 30 seconds while your client is
-visible. Presence expires after 60 seconds without a refresh. To appear
-offline, stop these calls. Another client of the same account can keep
-presence active.
+Call `MyAccountService.RefreshPresence` every 30 seconds while your client is
+connected. Presence expires after 60 seconds without a refresh. When you stop
+these calls, the account becomes offline, unless another client of the same
+account keeps presence active.
+
+A refresh does not change the availability choice that the account saved. To
+change this choice for all devices of the account, call
+`MyAccountService.SetPresencePreference`. The `OFFLINE` choice hides presence
+and typing, also while a client refreshes. `SetPresence` is the legacy call.
+Do not use it in a new client.
 
 Call `RoomService.RefreshTypingIndicator` at most every 2 seconds while the
 user types. Include `threadRootEventId` for a thread. Stop when typing stops.
