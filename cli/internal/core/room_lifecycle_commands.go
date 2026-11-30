@@ -2,9 +2,7 @@ package core
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 
@@ -191,14 +189,14 @@ func (s *RoomCommandModel) publishRoomEventWithNameOCCEntries(
 	publishSubject := evtstream.RoomAggregate(roomID).SubjectFor(event)
 	occFilter := evtstream.RoomSubjectFilter()
 
-	for attempt := range maxRoomNameClaimRetries {
+	return retryOnConflict(ctx, "publish room event with name claim", s.waitForDirectoryAfterConflict, func(int) ([]uint64, error) {
 		snapshot := s.rooms.nameClaimSnapshot(name, excludeRoomID)
 		if snapshot.ConflictingRoomID != "" {
 			return nil, ErrRoomNameExists
 		}
 		additionalEntries, err := buildAdditionalEntries(ctx)
 		if err != nil {
-			return nil, err
+			return nil, stopRetry(err)
 		}
 
 		var seqs []uint64
@@ -216,26 +214,20 @@ func (s *RoomCommandModel) publishRoomEventWithNameOCCEntries(
 			entries = append(entries, additionalEntries...)
 			seqs, err = s.publisher.AppendBatch(ctx, entries)
 		}
-		if err == nil {
-			return seqs, nil
-		}
-		if !errors.Is(err, events.ErrConflict) {
+		if err != nil {
 			return nil, err
 		}
+		return seqs, nil
+	})
+}
 
-		if err := s.rooms.waitForDirectoryCurrent(ctx, s.publisher); err != nil {
-			return nil, fmt.Errorf("wait for room directory after OCC conflict: %w", err)
-		}
-
-		// Filter advanced under us after the snapshot. Backoff briefly
-		// and retry — the next attempt reads a fresh projection snapshot.
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
-		}
+// waitForDirectoryAfterConflict waits until the room directory projection is
+// current after an OCC conflict, so the next attempt reads a fresh snapshot.
+func (s *RoomCommandModel) waitForDirectoryAfterConflict(ctx context.Context) error {
+	if err := s.rooms.waitForDirectoryCurrent(ctx, s.publisher); err != nil {
+		return fmt.Errorf("wait for room directory after OCC conflict: %w", err)
 	}
-	return nil, fmt.Errorf("room name OCC retry exhausted after %d attempts: %w", maxRoomNameClaimRetries, events.ErrConflict)
+	return nil
 }
 
 // archiveRoom serves trusted callers after authorization and waits for room views.
