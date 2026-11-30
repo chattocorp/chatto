@@ -25,9 +25,12 @@ fuzzy matching and remembers recent destinations on the device.
   of each server where the viewer can start DMs. The search starts 200 ms after
   the last keystroke and requests at most 10 users from each server. Its
   results join the known users, so a user that the viewer shares no room with
-  can be found. Local results stay visible during the search. A failed search
-  shows no error and keeps the local results. `#` and `?` queries do not start
-  this search.
+  can be found. Local results stay visible during the search, and the loading
+  indicator stays until each server answers or 3 seconds pass. A failed search
+  shows no error and keeps the local results. The palette selects the servers
+  again when the delay ends, so a server that the viewer left or where the
+  viewer lost the DM permission gets no request. `#` and `?` queries do not
+  start this search.
 - Known users appear in a separate section after matching destinations, only
   while typing and where the viewer can start DMs. Selecting a user opens the
   DM-start destination. A visible one-to-one or self-DM replaces the duplicate

@@ -60,6 +60,8 @@ const SEARCH_DEBOUNCE_MS = 200;
 const USER_SEARCH_MIN_LENGTH = 2;
 /** The number of users that one server returns for a search. */
 const USER_SEARCH_LIMIT = 10;
+/** The longest time that the palette waits for the user search of a server. */
+const USER_SEARCH_SERVER_TIMEOUT_MS = 3_000;
 const MESSAGE_SEARCH_SERVER_TIMEOUT_MS = 3_000;
 
 class SearchChannel<T> {
@@ -371,8 +373,14 @@ export class QuickSwitcherModel {
       query.startsWith('#')
     )
       return;
-    // Only a server where the viewer can start a DM shows user results.
-    const serverIds = serverRegistry.servers.flatMap((instance) => {
+    if (this.#userSearchServerIds().length === 0) return;
+    this.#userSearchPending = true;
+    this.#userSearchDebounce.run(() => void this.#searchUsers(query), SEARCH_DEBOUNCE_MS);
+  }
+
+  /** The servers that show user results: those where the viewer can start a DM. */
+  #userSearchServerIds(): string[] {
+    return serverRegistry.servers.flatMap((instance) => {
       const store = serverRegistry.tryGetStore(instance.id);
       return store?.isAuthenticated &&
         store.realtimeSync.hasUsableProjection &&
@@ -380,29 +388,33 @@ export class QuickSwitcherModel {
         ? [instance.id]
         : [];
     });
-    if (serverIds.length === 0) return;
-    this.#userSearchPending = true;
-    this.#userSearchDebounce.run(
-      () => void this.#searchUsers(query, serverIds),
-      SEARCH_DEBOUNCE_MS
-    );
   }
 
-  async #searchUsers(query: string, serverIds: string[]): Promise<void> {
+  async #searchUsers(query: string): Promise<void> {
     const abort = new AbortController();
     this.#userSearchAbort = abort;
-    // The search only adds users. After a failed request, the known users
-    // stay available, so the palette shows no error.
-    await Promise.allSettled(
-      serverIds.map((serverId) =>
-        serverConnectionManager
-          .getClient(serverId)
-          .getAPI(createMemberDirectoryAPI)
-          .listUsers(query, USER_SEARCH_LIMIT, 0, { signal: abort.signal })
-      )
-    );
-    // A newer search or a closed palette owns the state now.
-    if (this.#userSearchAbort === abort) this.#userSearchPending = false;
+    // A slow server must not keep the palette in its loading state.
+    const signal = AbortSignal.any([
+      abort.signal,
+      AbortSignal.timeout(USER_SEARCH_SERVER_TIMEOUT_MS)
+    ]);
+    try {
+      // Select the servers again: a server can be removed, or the viewer can
+      // sign out or lose the DM permission, during the delay. The search only
+      // adds users. After a failed request, the known users stay available,
+      // so the palette shows no error.
+      await Promise.allSettled(
+        this.#userSearchServerIds().map(async (serverId) => {
+          await serverConnectionManager
+            .getClient(serverId)
+            .getAPI(createMemberDirectoryAPI)
+            .listUsers(query, USER_SEARCH_LIMIT, 0, { signal });
+        })
+      );
+    } finally {
+      // A newer search or a closed palette owns the state now.
+      if (this.#userSearchAbort === abort) this.#userSearchPending = false;
+    }
   }
 
   #loadCatalog(): void {

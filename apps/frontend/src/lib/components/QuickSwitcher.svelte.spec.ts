@@ -688,6 +688,43 @@ describe('QuickSwitcher', () => {
     expect(container.querySelector('[class~="icon-[uil--spinner-alt]"]')).toBeNull();
   });
 
+  it('does not search a server where the viewer loses the DM permission during the delay', async () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = await renderOpenSwitcher();
+      setSearch(container, 'nobody-here');
+      expect(container.textContent).not.toContain('No results');
+
+      mocks.store.permissions.canStartDMs = false;
+      await vi.advanceTimersByTimeAsync(1_000);
+      flushSync();
+
+      expect(mocks.listUsers).not.toHaveBeenCalled();
+      expect(container.textContent).toContain('No results');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('stops waiting for a server that does not answer the user search', async () => {
+    // The request ends only when its signal aborts, as a stalled request does.
+    mocks.listUsers.mockImplementation(
+      (_search: string, _limit: number, _offset: number, options: { signal: AbortSignal }) =>
+        new Promise((_resolve, reject) => {
+          options.signal.addEventListener('abort', () => reject(options.signal.reason));
+        })
+    );
+    const { container } = await renderOpenSwitcher();
+    setSearch(container, 'nobody-here');
+    await vi.waitFor(() => expect(mocks.listUsers).toHaveBeenCalled());
+    expect(container.textContent).not.toContain('No results');
+
+    await vi.waitFor(() => expect(container.textContent).toContain('No results'), {
+      timeout: 5_000
+    });
+    expect(mocks.toastError).not.toHaveBeenCalled();
+  });
+
   it('searches the server only for the last text of a typing burst', async () => {
     const { container } = await renderOpenSwitcher();
     setSearch(container, 'ju');
