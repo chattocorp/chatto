@@ -204,6 +204,18 @@ for (const [consumer, primitive] of Object.entries(insetConsumers)) {
   }
 }
 
+// Section cards take their bevel from the shared shell finish, never a local
+// recipe, and Depth must not add a gradient to them.
+{
+  const body = appCss.match(/@utility section-card \{([\s\S]*?)\n\}/)?.[1] ?? '';
+  if (!/@apply[^;]*\bshell-lighting\b/.test(body)) {
+    failures.push('src/app.css: section-card must compose shell-lighting');
+  }
+  if (!/background-image:\s*none/.test(body)) {
+    failures.push('src/app.css: section-card must remove the shell-lighting gradient');
+  }
+}
+
 // Stylesheets apply rounded-inherit instead of repeating its declaration.
 // base.css defines the utility, so it is the one exception.
 for (const match of appCss.matchAll(/(?<![\w-])border-radius:\s*inherit/g)) {
