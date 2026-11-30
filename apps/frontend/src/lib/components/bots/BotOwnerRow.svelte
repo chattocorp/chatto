@@ -47,13 +47,7 @@
   <span class="shrink-0 text-muted">{m('chat.profile.owned_by')}</span>
   {#if identity}
     {#key ownerId}
-      <UserIdentity
-        user={identity}
-        size="xs"
-        openOnClick
-        {onSendMessage}
-        {onOpenProfile}
-      />
+      <UserIdentity user={identity} size="xs" openOnClick {onSendMessage} {onOpenProfile} />
     {/key}
   {:else if query.isPending}
     <LoadingDots class="h-5 w-28" />

@@ -251,9 +251,7 @@
             </td>
             <td class="px-4 py-3">
               {#if owner}
-                <UserIdentity
-                  user={{ ...owner, presenceStatus: PresenceStatus.OFFLINE }}
-                />
+                <UserIdentity user={{ ...owner, presenceStatus: PresenceStatus.OFFLINE }} />
               {:else if ownersQuery.isPending}
                 <LoadingDots class="h-5 w-28" />
               {:else}
