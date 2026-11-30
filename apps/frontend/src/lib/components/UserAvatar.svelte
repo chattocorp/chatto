@@ -19,8 +19,8 @@
     lg: 'h-12 w-12',
     xl: 'h-16 w-16',
     '2xl': 'h-24 w-24',
-    // Fills its container up to the 256 px size of stored avatars.
-    hero: 'aspect-square w-full max-w-64'
+    // Fills the width of its container.
+    hero: 'aspect-square w-full'
   };
 
   const textSizeClasses: Record<Size, string> = {
@@ -131,15 +131,13 @@
         presence === PresenceStatus.AWAY ||
         presence === PresenceStatus.DO_NOT_DISTURB)
   );
-  // The hero avatar is a rounded square; all other sizes are circles.
-  const shapeClass = $derived(size === 'hero' ? 'rounded-2xl' : 'rounded-full');
   const hasOverlay = $derived(showCustomStatusBadge || showPresenceDot);
   const wrapperClass = $derived(
-    [sizeClasses[size], 'inline-grid shrink-0', shapeClass, hasOverlay && 'relative', className]
+    [sizeClasses[size], 'inline-grid shrink-0 rounded-full', hasOverlay && 'relative', className]
       .filter(Boolean)
       .join(' ')
   );
-  const avatarClass = $derived(`h-full w-full overflow-hidden ${shapeClass}`);
+  const avatarClass = 'h-full w-full overflow-hidden rounded-full';
   const placeholderClass = $derived(
     [
       avatarClass,

@@ -3,7 +3,7 @@
 
 Shared header of the Profile Card and the Profile View: the avatar, the name,
 login, presence, custom status, and assigned roles. The card shows presence as
-a dot on the avatar. The view shows a large rounded-square avatar and names
+a dot on the avatar. The view shows an avatar that fills its width and names
 the presence in text before the custom status. Callers supply live values.
 `children` renders after the roles, for example verified identities; `actions`
 renders last, as a grid of equal-width actions.
