@@ -523,6 +523,10 @@ Use [chatto-experiments](../../.agents/skills/chatto-experiments/SKILL.md) when 
   option. A spec with a hand-written store mock replaces
   `$lib/state/server/serverUi` with `serverUiIsStore` from
   `$lib/test-utils/serverUiMock`.
+- `vitest-setup-server.ts` replaces `fetch` in the Node specs. A request that
+  a spec does not stub fails immediately, so no spec reaches the network.
+  Stub `fetch`, or the client module that sends the request, in each spec
+  that needs a response.
 - `vitest-setup-client.ts` imports `@chatto/client/svelte` and
   `$lib/query/client` before each browser spec. Because of this, `vi.mock` of
   `$lib/query/client`, `$lib/query/queryClient`, or
