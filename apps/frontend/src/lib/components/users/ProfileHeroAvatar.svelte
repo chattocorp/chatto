@@ -1,11 +1,12 @@
 <!--
 @component
 
-The Profile View's avatar: a centred circle up to 20rem wide that shows a
-blurred, enlarged copy of the avatar, with the sharp, shadowed avatar at 82% of its
-width in the middle. The sharp avatar uses the large avatar URL; the blurred
-copy uses the list-size URL, which browsers usually have cached already.
-Without an avatar image, the circle has a quiet fill around the placeholder.
+The Profile View's avatar: a full-width block filled with a blurred, enlarged
+copy of the avatar, with the sharp, shadowed round avatar centred on top at
+60% of the width, up to 16rem. The sharp avatar uses the large avatar URL; the
+blurred copy uses the list-size URL, which browsers usually have cached
+already. Without an avatar image, the block has a quiet fill around the
+placeholder.
 -->
 <script lang="ts">
   import type { ComponentProps } from 'svelte';
@@ -30,7 +31,7 @@ Without an avatar image, the circle has a quiet fill around the placeholder.
 </script>
 
 <div
-  class="relative mx-auto grid aspect-square w-full max-w-80 place-items-center overflow-hidden rounded-full bg-surface-emphasized/40"
+  class="relative grid w-full place-items-center overflow-hidden rounded-xl bg-surface-emphasized/40 py-6"
   data-testid="profile-hero-avatar"
 >
   {#if avatarUrl && failedUrl !== avatarUrl}
@@ -38,11 +39,11 @@ Without an avatar image, the circle has a quiet fill around the placeholder.
       src={avatarUrl}
       alt=""
       aria-hidden="true"
-      class="absolute inset-0 h-full w-full scale-110 object-cover blur-lg saturate-150"
+      class="absolute inset-0 h-full w-full scale-125 object-cover blur-xl saturate-150"
       onerror={() => (failedUrl = avatarUrl)}
     />
   {/if}
-  <div class="relative w-[82%] rounded-full shadow-lg">
+  <div class="relative w-3/5 max-w-64 rounded-full shadow-lg">
     <!-- This component resolves the live URL, so the avatar uses it as given. -->
     <UserAvatar user={{ ...user, avatarUrl: largeAvatarUrl }} size="hero" useLiveProfile={false} />
   </div>
