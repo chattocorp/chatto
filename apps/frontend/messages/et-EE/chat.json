@@ -133,7 +133,9 @@
         "one": "{count} teatis",
         "other": "{count} teatist"
       },
-      "sign_out_all": "Logi kõigist seadmetest välja",
+      "sign_out_this_device": "See seade",
+      "sign_out_all_devices": "Kõik seadmed ja rakendused",
+      "sign_out_this_prompt": "Lõpeb ainult see seanss. Teie teised seadmed ja rakendused jäävad sisse logituks.",
       "sign_out_all_prompt": "Teid logitakse sellest serverist välja selles seadmes ning kõigis teistes seadmetes ja rakendustes."
     },
     "server_unavailable": {

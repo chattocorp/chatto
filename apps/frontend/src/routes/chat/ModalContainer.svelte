@@ -1,7 +1,5 @@
 <script lang="ts">
-  import { ConfirmDialog } from '$lib/ui';
-  import { m } from '$lib/i18n/messages';
-  import { isSigningOut, signOutOfServer } from '$lib/auth/serverSignOut.svelte';
+  import ServerSignOutModal from './modals/ServerSignOutModal.svelte';
   import { page } from '$app/state';
   import type { ChatModal } from '$lib/modal';
   import AboutChattoModal from './modals/AboutChattoModal.svelte';
@@ -29,17 +27,8 @@
     {@const closeModal = closeModalFor(modal)}
     {#if modal.type === 'aboutChatto'}
       <AboutChattoModal onclose={closeModal} />
-    {:else if modal.type === 'signOutAllSessions'}
-      <ConfirmDialog
-        title={m('chat.server_gutter.sign_out_all')}
-        actionLabel={m('chat.server_gutter.sign_out_all')}
-        tone="info"
-        loading={isSigningOut(modal.serverId)}
-        onconfirm={() => void signOutOfServer(modal.serverId, { allSessions: true })}
-        onclose={closeModal}
-      >
-        <p>{m('chat.server_gutter.sign_out_all_prompt')}</p>
-      </ConfirmDialog>
+    {:else if modal.type === 'serverSignOut'}
+      <ServerSignOutModal serverId={modal.serverId} onclose={closeModal} />
     {:else if modal.type === 'motd'}
       <MotdModal motd={modal.motd} onclose={closeModal} />
     {:else if modal.type === 'serverRecommendation'}

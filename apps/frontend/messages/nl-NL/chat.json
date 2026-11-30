@@ -133,7 +133,9 @@
         "one": "{count} melding",
         "other": "{count} meldingen"
       },
-      "sign_out_all": "Uitloggen op alle apparaten",
+      "sign_out_this_device": "Dit apparaat",
+      "sign_out_all_devices": "Alle apparaten en apps",
+      "sign_out_this_prompt": "Alleen deze sessie eindigt. Je andere apparaten en apps blijven ingelogd.",
       "sign_out_all_prompt": "Je wordt uitgelogd van deze server op dit apparaat en alle andere apparaten en apps."
     },
     "server_unavailable": {

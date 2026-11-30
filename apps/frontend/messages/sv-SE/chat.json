@@ -133,7 +133,9 @@
         "one": "{count} avisering",
         "other": "{count} aviseringar"
       },
-      "sign_out_all": "Logga ut på alla enheter",
+      "sign_out_this_device": "Den här enheten",
+      "sign_out_all_devices": "Alla enheter och appar",
+      "sign_out_this_prompt": "Bara den här sessionen avslutas. Dina andra enheter och appar förblir inloggade.",
       "sign_out_all_prompt": "Du loggas ut från den här servern på den här enheten och alla andra enheter och appar."
     },
     "server_unavailable": {

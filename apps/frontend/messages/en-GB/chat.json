@@ -133,7 +133,9 @@
         "one": "{count} notification",
         "other": "{count} notifications"
       },
-      "sign_out_all": "Sign out of all devices",
+      "sign_out_this_device": "This device",
+      "sign_out_all_devices": "All devices and apps",
+      "sign_out_this_prompt": "Only this session will end. Your other devices and apps will stay signed in.",
       "sign_out_all_prompt": "This device and all other devices and apps will be signed out of this server."
     },
     "server_unavailable": {

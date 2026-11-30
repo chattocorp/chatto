@@ -136,7 +136,9 @@
         "two": "{count} התראות",
         "other": "{count} התראות"
       },
-      "sign_out_all": "התנתק מכל המכשירים",
+      "sign_out_this_device": "המכשיר הזה",
+      "sign_out_all_devices": "כל המכשירים והיישומים",
+      "sign_out_this_prompt": "רק ההפעלה הזו תסתיים. המכשירים והיישומים האחרים שלך יישארו מחוברים.",
       "sign_out_all_prompt": "תנותק מהשרת הזה במכשיר הזה ובכל שאר המכשירים והיישומים."
     },
     "server_unavailable": {

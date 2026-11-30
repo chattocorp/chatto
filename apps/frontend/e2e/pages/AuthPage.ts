@@ -357,6 +357,10 @@ export class AuthPage {
   async logoutViaUI(): Promise<void> {
     await this.openLogoutMenu();
     await this.logoutButton.click();
+    await this.page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Sign out of server', exact: true })
+      .click();
     await this.page.waitForURL('/login');
   }
 

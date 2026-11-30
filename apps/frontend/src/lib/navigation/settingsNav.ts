@@ -2,11 +2,7 @@ import { resolve } from '$app/paths';
 import { m } from '$lib/i18n/messages';
 import { serverStorageKey } from '@chatto/client/storage/serverStorage';
 import type { NavGroup, NavItem } from '$lib/components/SidebarNav.svelte';
-import {
-  isSigningOut,
-  signOutOfServer,
-  confirmSignOutAllSessions
-} from '$lib/auth/serverSignOut.svelte';
+import { isSigningOut, confirmServerSignOut } from '$lib/auth/serverSignOut.svelte';
 import { desktopUpdates } from '$lib/desktop/updates.svelte';
 
 /** Navigation details shared by the sidebar and the descriptive Overview cards. */
@@ -26,8 +22,6 @@ export function getSettingsNavGroups(server?: {
   serverId: string;
   serverSegment: string;
   managementNavItems: SettingsNavItem[];
-  /** Capability of the current server scope; omitted until discovery confirms support. */
-  supportsAllSessionsSignOut?: boolean;
 }): SettingsNavGroup[] {
   const appPreferences: SettingsNavGroup = {
     id: 'app-preferences',
@@ -79,20 +73,9 @@ export function getSettingsNavGroups(server?: {
           id: 'sign-out',
           label: m('chat.server_gutter.sign_out'),
           icon: 'iconify icon-[uil--sign-out-alt] rtl:-scale-x-100',
-          onclick: () => void signOutOfServer(serverId),
+          onclick: () => confirmServerSignOut(serverId),
           disabled: isSigningOut(serverId)
-        },
-        ...(server.supportsAllSessionsSignOut
-          ? [
-              {
-                id: 'sign-out-all',
-                label: m('chat.server_gutter.sign_out_all'),
-                icon: 'iconify icon-[uil--sign-out-alt] rtl:-scale-x-100',
-                onclick: () => confirmSignOutAllSessions(serverId),
-                disabled: isSigningOut(serverId)
-              }
-            ]
-          : [])
+        }
       ],
       persistKey: serverStorageKey(serverId, 'collapsible:settings:your-account')
     },

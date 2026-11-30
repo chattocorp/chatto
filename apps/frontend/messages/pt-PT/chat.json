@@ -133,7 +133,9 @@
         "one": "{count} notificação",
         "other": "{count} notificações"
       },
-      "sign_out_all": "Terminar sessão em todos os dispositivos",
+      "sign_out_this_device": "Este dispositivo",
+      "sign_out_all_devices": "Todos os dispositivos e aplicações",
+      "sign_out_this_prompt": "Apenas esta sessão será terminada. Os outros dispositivos e aplicações continuarão com sessão iniciada.",
       "sign_out_all_prompt": "A sessão neste servidor será terminada neste dispositivo e em todos os outros dispositivos e aplicações."
     },
     "server_unavailable": {

@@ -133,7 +133,9 @@
         "one": "{count} notifica",
         "other": "{count} notifiche"
       },
-      "sign_out_all": "Esci da tutti i dispositivi",
+      "sign_out_this_device": "Questo dispositivo",
+      "sign_out_all_devices": "Tutti i dispositivi e le app",
+      "sign_out_this_prompt": "Terminerà solo questa sessione. Gli altri dispositivi e app resteranno connessi.",
       "sign_out_all_prompt": "Uscirai da questo server su questo dispositivo e su tutti gli altri dispositivi e app."
     },
     "server_unavailable": {

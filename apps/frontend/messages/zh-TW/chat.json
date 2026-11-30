@@ -132,7 +132,9 @@
         "one": "{count} 則通知",
         "other": "{count} 則通知"
       },
-      "sign_out_all": "登出所有裝置",
+      "sign_out_this_device": "此裝置",
+      "sign_out_all_devices": "所有裝置和應用程式",
+      "sign_out_this_prompt": "僅結束此工作階段。你的其他裝置和應用程式將保持登入狀態。",
       "sign_out_all_prompt": "你將在此裝置以及所有其他裝置和應用程式上登出此伺服器。"
     },
     "server_unavailable": {

@@ -1,4 +1,5 @@
 import '../app.css';
+import ServerSignOutModal from '../routes/chat/modals/ServerSignOutModal.svelte';
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -137,6 +138,7 @@ vi.mock('$lib/client', async () => ({
     recoverServer: mocks.recoverServer,
     isOriginServer: mocks.isOriginServer,
     getServer: vi.fn((id: string) => (id === mocks.server.id ? mocks.server : undefined)),
+    tryGetStore: vi.fn(() => mocks.store),
     getStore: vi.fn(() => mocks.store)
   },
   serverConnectionManager: {
@@ -590,7 +592,7 @@ describe('ServerSidebarEntry', () => {
     expect(mocks.pushState).not.toHaveBeenCalled();
   });
 
-  it.each([false, true])('gates global sign-out on advertised support (%s)', async (supported) => {
+  it.each([false, true])('opens one sign-out dialog with server support=%s', async (supported) => {
     mocks.store.serverInfo.supportsAllSessionsSignOut = supported;
     const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
     q(container, '[data-testid="server-icon"]')?.dispatchEvent(
@@ -599,14 +601,12 @@ describe('ServerSidebarEntry', () => {
     await vi.waitFor(() =>
       expect(q(document.body, '[data-testid="server-sign-out"]')).not.toBeNull()
     );
-    const action = q(document.body, '[data-testid="server-sign-out-all"]');
-    expect(action !== null).toBe(supported);
-    if (supported) {
-      action?.click();
-      expect(mocks.pushState).toHaveBeenCalledWith('', {
-        modal: { type: 'signOutAllSessions', serverId: 'remote' }
-      });
-    }
+    expect(q(document.body, '[data-testid="server-sign-out-all"]')).toBeNull();
+    q(document.body, '[data-testid="server-sign-out"]')?.click();
+    expect(mocks.pushState).toHaveBeenCalledWith('', {
+      modal: { type: 'serverSignOut', serverId: 'remote' }
+    });
+    expect(mocks.signOutCurrentServer).not.toHaveBeenCalled();
     mocks.store.serverInfo.supportsAllSessionsSignOut = false;
   });
 
@@ -626,6 +626,7 @@ describe('ServerSidebarEntry', () => {
     expect(signOut?.closest('.menu-section')).toBe(removeServer?.closest('.menu-section'));
     expect(signOut?.compareDocumentPosition(removeServer!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     signOut?.click();
+    await confirmSignOut();
 
     await vi.waitFor(() => {
       expect(mocks.signOutCurrentServer).toHaveBeenCalledWith('remote', undefined);
@@ -643,6 +644,7 @@ describe('ServerSidebarEntry', () => {
       expect(q(document.body, '[data-testid="server-sign-out"]')).not.toBeNull()
     );
     q(document.body, '[data-testid="server-sign-out"]')?.click();
+    await confirmSignOut();
 
     await vi.waitFor(() =>
       expect(mocks.signOutCurrentServer).toHaveBeenCalledWith('remote', undefined)
@@ -660,6 +662,7 @@ describe('ServerSidebarEntry', () => {
         expect(q(document.body, '[data-testid="server-sign-out"]')).not.toBeNull()
       );
       q(document.body, '[data-testid="server-sign-out"]')?.click();
+      await confirmSignOut();
     };
 
     await openSignOutMenu();
@@ -680,6 +683,7 @@ describe('ServerSidebarEntry', () => {
       expect(q(document.body, '[data-testid="server-sign-out"]')).not.toBeNull()
     );
     q(document.body, '[data-testid="server-sign-out"]')?.click();
+    await confirmSignOut();
 
     await vi.waitFor(() => {
       expect(mocks.signOutCurrentServer).toHaveBeenCalledWith('remote', undefined);
@@ -1345,3 +1349,11 @@ describe('ServerSidebarEntry', () => {
     await expect.element(badge).not.toHaveClass('bg-attention');
   });
 });
+
+/** The menu opens shallow routing; mount its dialog to exercise confirmation. */
+async function confirmSignOut() {
+  const view = render(ServerSignOutModal, { serverId: 'remote', onclose: vi.fn() });
+  await view.getByRole('button', { name: 'Sign out of server', exact: true }).click();
+  await tick();
+  view.unmount();
+}

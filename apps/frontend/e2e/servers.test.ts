@@ -404,6 +404,10 @@ test.describe('Leave Server', () => {
       .first();
     await remoteSidebarIcon.click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Sign out of server' }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Sign out of server', exact: true })
+      .click();
 
     await expect(page).toHaveURL(new RegExp(`/chat/${remoteHostname.replace(/\./g, '\\.')}(/|$)`));
     await expect(page.getByTestId('server-signed-out')).toBeVisible();
@@ -461,6 +465,10 @@ test.describe('Leave Server', () => {
     await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
     await page.locator('[data-testid="server-icon"][href$="/chat/-"]').click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Sign out of server' }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Sign out of server', exact: true })
+      .click();
 
     const remoteHostnameEsc = remoteHostname.replace(/\./g, '\\.');
     await page.waitForURL(routes.login);

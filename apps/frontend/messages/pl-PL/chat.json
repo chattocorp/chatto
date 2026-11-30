@@ -139,7 +139,9 @@
         "many": "{count} powiadomień",
         "other": "{count} powiadomienia"
       },
-      "sign_out_all": "Wyloguj się ze wszystkich urządzeń",
+      "sign_out_this_device": "To urządzenie",
+      "sign_out_all_devices": "Wszystkie urządzenia i aplikacje",
+      "sign_out_this_prompt": "Zakończy się tylko ta sesja. Twoje pozostałe urządzenia i aplikacje pozostaną zalogowane.",
       "sign_out_all_prompt": "Wylogujesz się z tego serwera na tym urządzeniu oraz na wszystkich innych urządzeniach i w aplikacjach."
     },
     "server_unavailable": {

@@ -12,8 +12,7 @@
     getSettingsNavGroups({
       serverId: scope.serverId,
       serverSegment,
-      managementNavItems: managementItems(),
-      supportsAllSessionsSignOut: scope.store.serverInfo.supportsAllSessionsSignOut
+      managementNavItems: managementItems()
     })
   );
   const privilegedMode = $derived(scope.store.projection.viewer?.privilegedMode);

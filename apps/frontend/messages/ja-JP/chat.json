@@ -133,7 +133,9 @@
         "one": "{count} 件の通知",
         "other": "{count} 件の通知"
       },
-      "sign_out_all": "すべてのデバイスからログアウト",
+      "sign_out_this_device": "このデバイス",
+      "sign_out_all_devices": "すべてのデバイスとアプリ",
+      "sign_out_this_prompt": "このセッションのみ終了します。他のデバイスやアプリではログイン状態が維持されます。",
       "sign_out_all_prompt": "このデバイスと他のすべてのデバイスおよびアプリで、このサーバーからログアウトします。"
     },
     "server_unavailable": {

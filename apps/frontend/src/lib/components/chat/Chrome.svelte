@@ -127,8 +127,7 @@
     getSettingsNavGroups({
       serverId: serverScope.serverId,
       serverSegment,
-      managementNavItems,
-      supportsAllSessionsSignOut: serverScope.store.serverInfo.supportsAllSessionsSignOut
+      managementNavItems
     })
   );
 </script>

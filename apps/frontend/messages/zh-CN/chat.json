@@ -132,7 +132,9 @@
         "one": "{count} 条通知",
         "other": "{count} 条通知"
       },
-      "sign_out_all": "退出所有设备",
+      "sign_out_this_device": "此设备",
+      "sign_out_all_devices": "所有设备和应用",
+      "sign_out_this_prompt": "仅结束此会话。你的其他设备和应用将保持登录状态。",
       "sign_out_all_prompt": "你将在此设备以及所有其他设备和应用上退出此服务器。"
     },
     "server_unavailable": {

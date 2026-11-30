@@ -49,7 +49,7 @@ export async function signOutOfServer(
   }
 }
 
-/** Open the shared confirmation before revoking every session on one server. */
-export function confirmSignOutAllSessions(serverId: string): void {
-  pushState('', { modal: { type: 'signOutAllSessions', serverId } });
+/** Open the shared dialog to choose the sign-out scope for one server. */
+export function confirmServerSignOut(serverId: string): void {
+  pushState('', { modal: { type: 'serverSignOut', serverId } });
 }

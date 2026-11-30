@@ -133,7 +133,9 @@
         "one": "{count} notification",
         "other": "{count} notifications"
       },
-      "sign_out_all": "Se déconnecter de tous les appareils",
+      "sign_out_this_device": "Cet appareil",
+      "sign_out_all_devices": "Tous les appareils et applications",
+      "sign_out_this_prompt": "Seule cette session prendra fin. Vos autres appareils et applications resteront connectés.",
       "sign_out_all_prompt": "Vous serez déconnecté de ce serveur sur cet appareil et sur tous les autres appareils et applications."
     },
     "server_unavailable": {
