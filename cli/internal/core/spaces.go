@@ -124,15 +124,33 @@ type ServerMemberWithRoles struct {
 //
 // Post-#330 every authenticated user is implicitly a server member, so this
 // iterates the full user list rather than space-membership records.
+//
+// A request without a search selects the page from projection metadata and
+// reads only the profiles of that page. Each profile read costs NATS round
+// trips for its keys, so reading every profile makes each page as slow as the
+// full directory. A search must read every profile to match names. An account
+// in the page that has no readable profile is omitted, but stays in the total
+// count.
 func (c *ChattoCore) GetServerMembers(ctx context.Context, search string, limit, offset int) ([]ServerMemberWithRoles, int, error) {
-	allUsers, err := c.ListUsers(ctx)
+	ctx = WithDEKRequestCache(ctx)
+	candidates, err := c.userModel.directoryCandidates(ctx, search)
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to list users: %w", err)
 	}
 
-	matches, totalCount := serverMemberUserPage(allUsers, search, limit, offset)
+	matches, totalCount := serverMemberUserPage(candidates, search, limit, offset)
+	hasProfiles := strings.TrimSpace(search) != ""
 	result := make([]ServerMemberWithRoles, 0, len(matches))
 	for _, user := range matches {
+		if !hasProfiles {
+			user, err = c.GetUser(ctx, user.GetId())
+			if errors.Is(err, ErrNotFound) {
+				continue
+			}
+			if err != nil {
+				return nil, 0, fmt.Errorf("failed to read listed user: %w", err)
+			}
+		}
 		// The caller is iterating server members, so the virtual "everyone"
 		// role applies. Prepend it to the selected page's explicit assignments.
 		assigned, err := c.GetUserRoles(ctx, user.GetId())

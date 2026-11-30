@@ -969,8 +969,8 @@ func (p *UserProjection) AllActiveIDs() []string {
 	return ids
 }
 
-// UserDirectoryMetadata contains only the lifecycle fields needed to order an
-// admin member page. It does not retain decrypted profile data.
+// UserDirectoryMetadata contains only the lifecycle fields needed to order a
+// directory page. It does not retain decrypted profile data.
 type UserDirectoryMetadata struct {
 	ID        string
 	CreatedAt *timestamppb.Timestamp

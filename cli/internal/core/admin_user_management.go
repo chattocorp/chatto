@@ -87,7 +87,7 @@ func (c *ChattoCore) ListAdminMembers(ctx context.Context, actorID string, input
 	}
 	limit, offset := adminMemberPagination(input.Limit, input.Offset)
 
-	allUsers, err := c.userModel.adminDirectoryCandidates(ctx, input.Search)
+	allUsers, err := c.userModel.directoryCandidates(ctx, input.Search)
 	if err != nil {
 		return nil, err
 	}
