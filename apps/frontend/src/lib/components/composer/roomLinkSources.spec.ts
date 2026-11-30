@@ -1,12 +1,18 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createClient } from '@chatto/client';
 import { RoomWithViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
 import { RoomKind } from '@chatto/client/api/roomDirectory';
+import { ServerInfoState } from '@chatto/client/server/state';
 import { knownServers, serverRegistry } from '$lib/client';
 import { roomLinkSources } from './roomLinkSources';
 
 /** Exercise catalogue reads against real client room filtering and privacy resets. */
 describe('roomLinkSources', () => {
+  // A store starts server discovery. The request must not reach the network:
+  // its failure arrives after the test and breaks the teardown of the worker.
+  beforeEach(() => {
+    vi.spyOn(ServerInfoState.prototype, 'init').mockResolvedValue();
+  });
   afterEach(() => vi.restoreAllMocks());
 
   it('merges known servers and uses retained stores without creating missing stores', () => {

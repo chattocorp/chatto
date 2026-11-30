@@ -6,6 +6,7 @@ import { createClient } from '@chatto/client';
 import { RoomWithViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
 import { RoomKind } from '@chatto/client/api/roomDirectory';
 import { type RegisteredServer } from '@chatto/client/server/registry';
+import { ServerInfoState } from '@chatto/client/server/state';
 import {
   buildMessageLinkURL,
   buildRoomLinkURL,
@@ -50,6 +51,9 @@ describe('copied chat URLs', () => {
       addEventListener: vi.fn(),
       removeEventListener: vi.fn()
     });
+    // A store starts server discovery. The request must not reach the network:
+    // its failure arrives after the test and breaks the teardown of the worker.
+    vi.spyOn(ServerInfoState.prototype, 'init').mockResolvedValue();
     const client = createClient();
     onTestFinished(() => client.close());
     client.registry.addServer(remoteServer);

@@ -208,7 +208,7 @@ func (a *API) Handlers() []Handler {
 		{ServicePath: threadPath, Handler: threadHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: voicePath, Handler: voiceHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 	}
-	return append(handlers, reflectionHandlers(options)...)
+	return append(handlers, reflectionHandlers(options, serviceNames(handlers))...)
 }
 
 func (a *API) publicHandlerOptions(readMaxBytes int) []connect.HandlerOption {

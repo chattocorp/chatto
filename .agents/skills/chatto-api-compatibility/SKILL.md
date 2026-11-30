@@ -6,7 +6,7 @@ description: Review Chatto public API and protocol changes for compatibility, mi
 # Chatto API Compatibility
 
 Read root `AGENTS.md` for the current release policy. Follow
-[proto/AGENTS.md](../../../../proto/AGENTS.md) for shared API rules and the
+[proto/AGENTS.md](../../../proto/AGENTS.md) for shared API rules and the
 affected package's instructions for local requirements. Read ADR-045 for the
 decision history. Do not repeat these policies in the review.
 

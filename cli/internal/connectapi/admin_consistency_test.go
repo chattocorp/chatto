@@ -14,7 +14,7 @@ import (
 
 func TestPublicReflectionIncludesMountedServices(t *testing.T) {
 	env := newConnectAPITestEnv(t)
-	resolver, err := publicReflectionResolver(publicReflectionServiceNames)
+	resolver, err := publicReflectionResolver(mountedChattoServiceNames())
 	require.NoError(t, err)
 	for _, handler := range env.api.Handlers() {
 		if !strings.HasPrefix(handler.ServicePath, "/chatto.") {

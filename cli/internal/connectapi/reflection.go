@@ -4,61 +4,35 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
+	"strings"
 
 	"connectrpc.com/connect"
 	"connectrpc.com/grpcreflect"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1/adminv1connect"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/auth/v1/authv1connect"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/discovery/v1/discoveryv1connect"
 	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/descriptorpb"
 )
 
-// publicReflectionServiceNames lists the services that gRPC reflection
-// publishes. The reflection resolver holds only the files of these services and
-// the files that they import, so internal chatto.core types stay hidden.
-var publicReflectionServiceNames = []string{
-	authv1connect.ServerSetupServiceName,
-	authv1connect.ExternalIdentityAuthServiceName,
-	authv1connect.PushSubscriptionCleanupServiceName,
-	discoveryv1connect.ServerDiscoveryServiceName,
-	apiv1connect.MyAccountServiceName,
-	apiv1connect.AssetServiceName,
-	apiv1connect.AssetUploadServiceName,
-	apiv1connect.BotServiceName,
-	adminv1connect.AdminDiagnosticsServiceName,
-	adminv1connect.AdminJobServiceName,
-	adminv1connect.AdminEventLogServiceName,
-	adminv1connect.AdminInvitationCodeServiceName,
-	adminv1connect.AdminOAuthClientServiceName,
-	adminv1connect.AdminUserServiceName,
-	adminv1connect.AdminPermissionServiceName,
-	adminv1connect.AdminRoleServiceName,
-	adminv1connect.AdminRoomLayoutServiceName,
-	adminv1connect.AdminServerServiceName,
-	apiv1connect.MessageServiceName,
-	apiv1connect.MessageSearchServiceName,
-	apiv1connect.NotificationServiceName,
-	apiv1connect.NotificationPolicyServiceName,
-	apiv1connect.PushNotificationServiceName,
-	apiv1connect.RoleServiceName,
-	apiv1connect.RoomDirectoryServiceName,
-	apiv1connect.RoomServiceName,
-	apiv1connect.ServerServiceName,
-	apiv1connect.ThreadServiceName,
-	apiv1connect.UserServiceName,
-	apiv1connect.ViewerServiceName,
-	apiv1connect.VoiceCallServiceName,
+// serviceNames returns the names of the services that handlers mount.
+func serviceNames(handlers []Handler) []string {
+	names := make([]string, 0, len(handlers))
+	for _, handler := range handlers {
+		names = append(names, strings.Trim(handler.ServicePath, "/"))
+	}
+	return names
 }
 
-func reflectionHandlers(options []connect.HandlerOption) []Handler {
-	resolver := mustPublicReflectionResolver(publicReflectionServiceNames)
+// reflectionHandlers returns the gRPC reflection handlers. Reflection
+// publishes the services in serviceNames, which are the services that the
+// public listener mounts. The reflection resolver holds only the files of
+// these services and the files that they import, so internal chatto.core
+// types stay hidden.
+func reflectionHandlers(options []connect.HandlerOption, serviceNames []string) []Handler {
+	resolver := mustPublicReflectionResolver(serviceNames)
 	reflector := grpcreflect.NewReflector(
 		grpcreflect.NamerFunc(func() []string {
-			return append([]string(nil), publicReflectionServiceNames...)
+			return append([]string(nil), serviceNames...)
 		}),
 		grpcreflect.WithDescriptorResolver(resolver),
 		grpcreflect.WithExtensionResolver(publicExtensionResolver{files: resolver}),
