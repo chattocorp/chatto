@@ -1519,10 +1519,10 @@ func TestRealtimeWebSocketReportsCookieUserLookupFailureAsTemporary(t *testing.T
 	readRealtimeCaughtUp(t, conn)
 }
 
-// The periodic credential validation of a realtime connection always uses the
-// strict auth generation check, also inside the auth generation check window
-// (ADR-127 section 5).
-func TestRealtimeCredentialRevalidationIsStrictInsideWindow(t *testing.T) {
+// The periodic credential validation of a realtime connection uses the fast
+// auth generation check inside the auth generation check window, as request
+// validation does (ADR-127 section 5).
+func TestRealtimeCredentialRevalidationIsFastInsideWindow(t *testing.T) {
 	env := setupWebSocketTestServer(t)
 	user, err := env.core.CreateUser(env.ctx, core.SystemActorID, "strict-realtime", "Strict Realtime", "password123")
 	if err != nil {
@@ -1556,8 +1556,8 @@ func TestRealtimeCredentialRevalidationIsStrictInsideWindow(t *testing.T) {
 				t.Fatal(err)
 			}
 			after := env.core.AuthGenerationCheckMetrics()
-			if after.Fast != before.Fast || after.Strict["path"] != before.Strict["path"]+1 {
-				t.Fatalf("realtime revalidation: fast %d -> %d, strict path %d -> %d; want one strict check", before.Fast, after.Fast, before.Strict["path"], after.Strict["path"])
+			if after.Fast != before.Fast+1 || after.Strict["path"] != before.Strict["path"] {
+				t.Fatalf("realtime revalidation: fast %d -> %d, strict path %d -> %d; want one fast check", before.Fast, after.Fast, before.Strict["path"], after.Strict["path"])
 			}
 		})
 	}

@@ -210,9 +210,8 @@ type strictAuthGenerationCheckKey struct{}
 
 // WithStrictAuthGenerationCheck returns a context in which every auth
 // generation check is strict, also in the first pass of request validation.
-// The periodic credential validation of a realtime connection uses it, so a
-// connection on a replica that is behind cannot stay open for one timer
-// interval plus one window (ADR-127 section 5).
+// No server path uses it at this time: the tests use it to get an answer
+// that does not depend on the auth generation check window.
 func WithStrictAuthGenerationCheck(ctx context.Context) context.Context {
 	return context.WithValue(ctx, strictAuthGenerationCheckKey{}, true)
 }

@@ -8,6 +8,11 @@
 > for all users, and does not run a strict check for each user. The guarantee
 > and the window of 60 seconds do not change. The cost of the window no
 > longer increases with the number of users.
+>
+> **Amended 2026-11-30:** Section 5 is replaced. The realtime credential timer
+> now uses the same check as request validation, and sends no request to the
+> stream leader for each connection. A realtime connection on a replica that
+> is behind can stay open for approximately two minutes after a revocation.
 
 ## Summary
 
@@ -95,8 +100,7 @@ There is no background probe. A replica without requests sends nothing.
   only limits how long a replica that is behind, and does not know it, can
   stay wrong.
 - 60 seconds is the interval that realtime connections already use for their
-  strict validation. With this value, request validation and realtime
-  connections have the same worst case.
+  credential timer.
 - 5 seconds helps only during a burst of requests. A client that sends one
   request each 15 or 30 seconds gets no benefit. 60 seconds includes those
   clients.
@@ -123,7 +127,7 @@ that reads through the stream leader keeps the strict check on every call.
 | -------------------------------------------------------------------- | ------------------- | ------------------------- |
 | `ValidatePresentedRuntimeCredential`, first pass (cookie and bearer) | Validation          | Fast check permitted      |
 | `ValidatePresentedRuntimeCredential`, second pass after a rejection  | Validation, deletes | Strict                    |
-| `revalidateRealtimeCredential` (realtime timer, see section 5)       | Validation          | Strict                    |
+| `revalidateRealtimeCredential` (realtime timer, see section 5)       | Validation          | Fast check permitted      |
 | `RenewCookieSession`                                                 | Change, deletes     | Strict                    |
 | `MarkCookieSessionFresh`, `MarkBearerTokenFresh`                     | Change, deletes     | Strict                    |
 | `requireFreshCredential`                                             | Validation          | Strict                    |
@@ -197,14 +201,24 @@ of 60 seconds applies to both:
 
 Faster signals are an open point. This record does not design them.
 
-### 5. The realtime timer always uses the strict check
+### 5. The realtime timer uses the same check as request validation
 
 The realtime credential timer validates through
 `ValidatePresentedRuntimeCredential`, for cookie and for bearer credentials.
-With the fast check, a connection on a replica that is behind can stay open
-for approximately two minutes: one timer interval and one window. Thus the
-timer validation always uses the strict check. The cost is one strict check
-each minute for each connection, as today.
+It is the read-only first pass of section 3, so the fast check is permitted.
+The timer sends no request to the stream leader for each connection. Its
+cost does not increase with the number of connections.
+
+A connection on a replica that is behind, and whose gates have not detected
+it, can stay open for approximately two minutes after a revocation: one timer
+interval and one window. This is accepted. On a replica that is current, the
+timer reads a projection that has applied the revocation, and the connection
+closes at the next timer run. The account-access watcher and the termination
+signal of a global sign-out close connections sooner and do not change.
+
+The first decision kept the strict check for the timer, to hold the worst
+case at one timer interval. The cost was one strict check each minute for
+each connection, which increased with the number of connections.
 
 ### 6. Validation fails closed after the window
 
@@ -247,9 +261,8 @@ sections 2, 3, 4, 6, and 7 apply without change:
 
 - The fast check can only accept. A mismatch in the local projection runs the
   strict check for that user, and that result is final.
-- Issuance, credential changes, revocation, the authoritative second pass,
-  and the realtime timer stay strict for each user. A replica proof does not
-  apply to them.
+- Issuance, credential changes, revocation, and the authoritative second
+  pass stay strict for each user. A replica proof does not apply to them.
 - A closed gate ends the proof, as it ends the records of the users. A proof
   is valid only for the NATS reconnect count at its start.
 - A strict check that does not accept a user ends the proof for that user. A
@@ -321,8 +334,7 @@ gets the shared check with the narrow filters.
   milliseconds. The window is the worst case, for a replica that is behind
   and whose gates have not detected it.
 - **Cost.** With the replica proof of section 8, a replica that serves
-  requests usually takes one proof in each 60-second window, for all users. It also
-  runs one strict check each minute for each realtime connection. Before
+  requests usually takes one proof in each 60-second window, for all users. Before
   section 8, it ran one strict check for each active user in each window. Concurrent requests that find no valid window each run a strict
   check, and each strict path of section 3 runs one on each call. Today it runs
   one for each request.
@@ -337,8 +349,9 @@ gets the shared check with the narrow filters.
   boundaries.
 - **`userAuthGenerationSubjects` stays.** The strict check continues to use
   the list, and maintainers must continue to keep it complete.
-- **Realtime connections keep their guarantee.** They keep their watchers,
-  and their timer stays strict.
+- **Realtime connections have a longer worst case.** They keep their
+  watchers. Their timer uses the fast check (section 5), so the worst case on
+  a replica that is behind is approximately two minutes.
 
 ### Statements that the implementation must update
 
@@ -432,10 +445,6 @@ this decision contradicts. No persisted contract changes.
   the start time and the result of the last successful source check, a replica
   could use that check as its proof and send no additional reads. This needs a
   new status field in `pkg/events`.
-- **The realtime timer.** Each realtime connection runs one strict check each
-  minute (section 5). This cost increases with the number of connections. A
-  proof that serves all timers of a replica must start after each timer
-  request, so that section 5 keeps its guarantee. This is not designed here.
 - **Measurements after rollout.** Confirm the effect with the JetStream API
   request rate on the stream leader, the number of strict checks each second,
   the number of replica proofs each second
