@@ -8,6 +8,7 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/core"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
+	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
 type userService struct {
@@ -76,18 +77,27 @@ func squareAvatar(size int32) *apiv1.ImageTransformOptions {
 	return &apiv1.ImageTransformOptions{Width: size, Height: size, Fit: apiv1.ImageFitMode_IMAGE_FIT_MODE_COVER}
 }
 
-// setUserAvatarURLs sets summary.AvatarUrl at the given transform (at
-// defaultAvatarSize when avatar is nil) and summary.AvatarUrlLarge for profile
-// views. It reads the avatar record once and leaves both unset without an
-// avatar. Every response that includes a User sets both through this helper,
-// so the API never sends the stored image.
+// setUserAvatarURLs reads the user's avatar record once and sets both avatar
+// URLs with setAvatarURLsFromRecord. It leaves both unset without an avatar.
 func setUserAvatarURLs(ctx context.Context, api *API, summary *apiv1.User, avatar *apiv1.ImageTransformOptions) error {
+	record, err := api.core.GetUserAvatar(ctx, summary.GetId())
+	if err != nil {
+		return err
+	}
+	return setAvatarURLsFromRecord(ctx, api, summary, record, avatar)
+}
+
+// setAvatarURLsFromRecord sets summary.AvatarUrl at the given transform (at
+// defaultAvatarSize when avatar is nil) and summary.AvatarUrlLarge for profile
+// views, from an avatar record. A nil record leaves both unset. Every response
+// that includes a User sets both through this function, so the API never sends
+// the stored image.
+func setAvatarURLsFromRecord(ctx context.Context, api *API, summary *apiv1.User, record *evtv1.AssetRecord, avatar *apiv1.ImageTransformOptions) error {
+	if record == nil {
+		return nil
+	}
 	if avatar == nil {
 		avatar = squareAvatar(defaultAvatarSize)
-	}
-	record, err := api.core.GetUserAvatar(ctx, summary.GetId())
-	if err != nil || record == nil {
-		return err
 	}
 	assetKey := core.ServerAssetDeliveryKey(record)
 	if assetKey == "" {

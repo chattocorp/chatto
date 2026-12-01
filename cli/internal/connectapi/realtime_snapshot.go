@@ -272,16 +272,8 @@ func (a *API) realtimeSnapshotUser(ctx context.Context, content *core.HydratedUs
 		timezone := preferences.GetTimezone()
 		summary.Timezone = &timezone
 	}
-	if content.Avatar != nil {
-		assetKey := core.ServerAssetDeliveryKey(content.Avatar)
-		if assetKey == "" {
-			return nil, fmt.Errorf("unknown avatar asset type")
-		}
-		avatarURL := a.core.GetTransformedServerAssetURL(assetKey, listAvatarSize, listAvatarSize, "cover")
-		avatarURL = a.absolutizeServerURL(ctx, avatarURL)
-		summary.AvatarUrl = &avatarURL
-		largeURL := a.absolutizeServerURL(ctx, a.core.GetTransformedServerAssetURL(assetKey, largeAvatarSize, largeAvatarSize, "cover"))
-		summary.AvatarUrlLarge = &largeURL
+	if err := setAvatarURLsFromRecord(ctx, a, summary, content.Avatar, squareAvatar(listAvatarSize)); err != nil {
+		return nil, err
 	}
 	return summary, nil
 }
