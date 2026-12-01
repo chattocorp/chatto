@@ -205,6 +205,7 @@ consumer. Thus its pending count also includes facts of the other EVT effects.
 | Notification alert                                                                                                                                 | 5                           | 15 seconds    | 16                                     |
 | Email                                                                                                                                              | Unlimited until expiry      | 5 seconds     | 8 (HTTP server replicas)               |
 | Media                                                                                                                                              | Unlimited                   | 30 seconds    | `asset_processing.max_concurrent_jobs` |
+| Link-preview GIF conversion                                                                                                                        | 10 until 24-hour expiry     | 1 minute      | 1                                      |
 | Neighborhood refresh (jobs of earlier versions only, see ADR-106)                                                                                  | Unlimited                   | 1 minute      | 1 per replica                          |
 | Asset cleanup, branding cleanup, message-body erasure, call-key cleanup, push-subscription cleanup, runtime credential cleanup, user-key shredding | Unlimited                   | 30 seconds    | `core.job_concurrency`, shared         |
 
@@ -245,7 +246,11 @@ crashed replica held can still be delivered. The other job consumers wait two
 minutes. Unprocessable media records a
 terminal asset failure instead. The admin API omits the maximum for an
 unlimited budget. Server replicas with media processing and standalone media
-processes share the media consumer.
+processes share the media consumer. The same processes run the
+`link_preview_media` consumer, which converts the animated GIF of a media link
+preview to MP4 (FDR-009). Its job ID is the content-derived source asset ID, so
+repeated previews of one GIF queue it once. It expires after a day: the GIF
+plays without the MP4.
 
 Keep domain completion rules in handlers. Media handlers confirm a terminal
 asset outcome, including a failed conversion or deletion. Webhook handlers check

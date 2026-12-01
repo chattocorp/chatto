@@ -37,6 +37,7 @@ notification alerts, and transactional email.
 - A media job succeeds when processing reaches a terminal asset outcome. A
   failed conversion is shown on the attachment; retrying a worker failure does
   not restart an already completed conversion.
+- A link-preview GIF conversion job succeeds when the MP4 is stored. It stops after 10 attempts or one day; the preview then keeps playing the GIF. See [FDR-009](FDR-009-link-previews.md).
 - A cleanup or key-deletion job that keeps failing is unresolved work. It is
   not complete or abandoned. A manual retry of a permanently failed job repeats
   the idempotent deletion.

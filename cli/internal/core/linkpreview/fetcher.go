@@ -113,6 +113,17 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (*FetchResult, error
 		}, nil
 	}
 
+	// Giphy's media hosts send their HTML page to a request that accepts HTML,
+	// so ask them for the image only.
+	if isGiphyMediaURL(rawURL) {
+		result, err := f.fetchMediaURL(ctx, rawURL)
+		if err != nil {
+			return nil, err
+		}
+		result.SiteName = "GIPHY"
+		return result, nil
+	}
+
 	// Giphy pages have no Open Graph metadata for Chatto; oEmbed gives the GIF.
 	if IsGiphyPageURL(rawURL) {
 		result, err := f.fetchGiphy(ctx, rawURL)

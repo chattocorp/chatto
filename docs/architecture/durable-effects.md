@@ -21,6 +21,9 @@ lists every durable consumer for the owner-only diagnostics.
 - Video derivative processing: the processing-started fact;
   `chatto-effect-handoff-v2`; `media` job. Embedded and standalone media
   share the queue.
+- Link-preview GIF conversion: a media link preview of an animated GIF;
+  [`attachLinkPreviewVideo`](../../cli/internal/core/link_preview_media.go);
+  `link_preview_media` job. It runs where media jobs run.
 - Asset binary and transform-cache deletion: `AssetDeletedEvent`;
   `chatto-effect-handoff-v2`; `asset_cleanup` job.
 - Obsolete or retracted message-body erasure: room edit and retraction facts;

@@ -197,6 +197,24 @@ func TestFetchGiphyPage(t *testing.T) {
 	}
 }
 
+func TestFetchGiphyMediaURLAcceptsOnlyImages(t *testing.T) {
+	animated := encodeTestGIF(t, 2)
+	var stored []storedMedia
+	fetcher := newMediaTestFetcher(func(req *http.Request) (*http.Response, error) {
+		// Giphy answers a request that accepts HTML with its page.
+		if bytes.Contains([]byte(req.Header.Get("Accept")), []byte("text/html")) {
+			return response(http.StatusOK, "text/html", "<html></html>"), nil
+		}
+		return response(http.StatusOK, "image/gif", string(animated)), nil
+	}, &stored)
+
+	result, err := fetcher.Fetch(context.Background(), "https://media.giphy.com/media/abc123/giphy.gif")
+	require.NoError(t, err)
+	require.NotNil(t, result.Media)
+	assert.True(t, result.Media.GetAnimated())
+	assert.Equal(t, "GIPHY", result.SiteName)
+}
+
 func TestIsGiphyPageURL(t *testing.T) {
 	assert.True(t, IsGiphyPageURL("https://giphy.com/gifs/cat-abc123"))
 	assert.True(t, IsGiphyPageURL("https://www.giphy.com/stickers/cat-abc123"))

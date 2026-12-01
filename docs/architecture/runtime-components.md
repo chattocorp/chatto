@@ -23,7 +23,8 @@ lists.
 - [Search provider health listener](../../cli/internal/search/bleve/health.go):
   HTTP listener of `chatto search-provider` only, enabled by
   `[search_provider.health].enabled`.
-- [`video.Unit`](../../cli/internal/video/unit.go): standalone media job worker,
+- [`video.Unit`](../../cli/internal/video/unit.go): standalone media and
+  link-preview GIF conversion job worker,
   run as `chatto asset-processing`. It is not in the `chatto run` catalogue.
   With `[asset_processing].enabled`, core runs the same handler in its media
   job pool.
@@ -172,7 +173,8 @@ pools:
   consumer and worker pool for each job pool. See
   [durable effects](durable-effects.md#durable-background-jobs).
 - [Job pools](../../cli/internal/core/jobs.go): core runs the webhook,
-  cleanup, notification alert, and embedded media pools, and a pool that
+  cleanup, notification alert, embedded media, and embedded link-preview GIF
+  conversion pools, and a pool that
   completes Neighborhood refresh jobs of earlier versions.
 - [`EmailJobs`](../../cli/internal/core/email_jobs.go): the HTTP runtime runs
   the email pool.
