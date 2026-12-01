@@ -60,6 +60,8 @@ Account deletion cannot be undone, so the user must type a confirmation first (F
 
 The request is durable. A background worker reads the request facts from the log and tries again after a crash, on any server process. The order in step 3 makes a repeat safe: while a DEK record exists, the worker can find the KEK that still wraps it.
 
+One limit applies when more than one server process runs. Each process keeps the keys that it unwrapped in memory, for 5 minutes at most, so that it does not read the key store for each request. A process that applied the request returns no key, also from its memory. A process that has not yet applied the request can still use a key from its memory until the 5 minutes end (ADR-007).
+
 Other users see the result live. Their apps get a `UserAccountDeletedEvent` and discard the profile and the loaded message text of that user (FDR-018). The messages become placeholders.
 
 ## What the user key does not cover

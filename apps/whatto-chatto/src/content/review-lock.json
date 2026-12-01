@@ -3,7 +3,7 @@
     "reviewed": "2026-12-01",
     "records": {
       "ADR-002": "375bcc5aad7a",
-      "ADR-007": "cfb74901c72e",
+      "ADR-007": "0c8b71be6f65",
       "ADR-008": "d92294479305",
       "ADR-016": "786de2114b6e",
       "ADR-018": "48db8f14d3be",
@@ -99,7 +99,7 @@
   "encryption-and-deletion": {
     "reviewed": "2026-12-01",
     "records": {
-      "ADR-007": "cfb74901c72e",
+      "ADR-007": "0c8b71be6f65",
       "ADR-050": "9b5f53227427",
       "ADR-060": "92091fa2f7d0",
       "FDR-004": "573f565f54d5",
