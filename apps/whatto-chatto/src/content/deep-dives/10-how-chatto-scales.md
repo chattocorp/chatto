@@ -82,7 +82,7 @@ Some work needs much CPU or disk, but no direct part in a request. Chatto can mo
 - **Media processing.** The conversion of videos and animated images can run in the standalone unit `chatto asset-processing`.
 - **Metrics.** The metrics exporter reads NATS and does not need the main process.
 
-Background jobs share their work through durable consumers (ADR-123). Each job type has its own pool of workers. A slow job type cannot delay a different type. All processes share the same queue, so more processes give more workers.
+Background jobs share their work through durable consumers (ADR-123). Each job pool has its own workers, so a slow pool cannot delay a different pool. The rare cleanup job types share one pool. All processes share the same queue, so more processes give more workers.
 
 ## Files
 

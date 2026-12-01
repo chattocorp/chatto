@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
-	"golang.org/x/sync/errgroup"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/cli/internal/logbridge"
@@ -30,25 +29,13 @@ const (
 	effectHandoffMaxPending = 64
 	// effectHandoffConcurrency bounds concurrent handoffs in each replica.
 	effectHandoffConcurrency = 8
-	// retiredEffectConsumerGrace is the age of the handoff consumer from
-	// which replicas delete the retired consumers. A rolling or blue/green
-	// upgrade ends well before this, so no replica of an earlier version
-	// still uses them.
-	retiredEffectConsumerGrace = 15 * time.Minute
-	// retiredEffectConsumerCheckEvery is the time between two retirement
-	// passes in each replica. A pass reads the handoff consumer info and, after
-	// the grace period, sends one delete request for each retired consumer:
-	// at most eight JetStream API requests. Passes continue for the process
-	// lifetime, so they also remove consumers that an earlier version created
-	// again.
-	retiredEffectConsumerCheckEvery = 5 * time.Minute
 )
 
 // retiredEffectConsumerNames are the durable EVT consumers that each handed
 // off one effect before chatto-effect-handoff-v1 replaced them. Each one held
 // a replicated Raft group. Their positions set the start of the replacement
 // once. Replicas delete them when the replacement is older than
-// retiredEffectConsumerGrace (ADR-123).
+// retiredConsumerGrace (consumer_retirement.go, ADR-123).
 var retiredEffectConsumerNames = []string{
 	"chatto-asset-cleanup-v1",
 	"chatto-branding-cleanup-v1",
@@ -194,63 +181,10 @@ func retiredEffectConsumersStart(ctx context.Context, js jetstream.JetStream, st
 	return lowest + 1, found, nil
 }
 
-// deleteRetiredEffectConsumers deletes the retired effect consumers. An absent
-// consumer counts as deleted.
-//
-// This skips the rollback window of ADR-069 on purpose (ADR-123). An earlier
-// version creates the retired consumers again at their configured start, and
-// its idempotent handlers repeat the work of retained facts.
-func deleteRetiredEffectConsumers(ctx context.Context, stream jetstream.Stream) error {
-	for _, name := range retiredEffectConsumerNames {
-		if err := stream.DeleteConsumer(ctx, name); err != nil && !errors.Is(err, jetstream.ErrConsumerNotFound) {
-			return fmt.Errorf("delete retired consumer %s: %w", name, err)
-		}
-	}
-	return nil
-}
-
-// effectHandoffSettled reports whether the handoff consumer is older than
-// retiredEffectConsumerGrace, by the server clock of info.
-func effectHandoffSettled(info *jetstream.ConsumerInfo) bool {
-	return info.TimeStamp.Sub(info.Created) >= retiredEffectConsumerGrace
-}
-
-// retireEffectConsumersWhenSettled deletes the retired consumers once the
-// handoff consumer is older than retiredEffectConsumerGrace. A replica of an
-// earlier version fails when its consumer disappears, so the grace period lets
-// an upgrade finish first. It uses the server clock of the consumer info. A
-// failed pass is logged and repeated; it never stops the handoff.
-func (c *ChattoCore) retireEffectConsumersWhenSettled(ctx context.Context) error {
-	ticker := time.NewTicker(retiredEffectConsumerCheckEvery)
-	defer ticker.Stop()
-	for {
-		info, err := currentConsumerInfo(ctx, c.js, c.effectHandoffConsumer)
-		switch {
-		case err != nil:
-			if ctx.Err() == nil {
-				c.logger.Warn("Read effect handoff consumer failed", "error", err)
-			}
-		case effectHandoffSettled(info):
-			if err := deleteRetiredEffectConsumers(ctx, c.storage.serverEvtStream); err != nil && ctx.Err() == nil {
-				c.logger.Warn("Delete retired effect consumers failed", "error", err)
-			}
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-ticker.C:
-		}
-	}
-}
-
-// runEffectHandoff hands EVT facts to the effect jobs until cancellation, and
-// deletes the retired effect consumers after the grace period.
+// runEffectHandoff hands EVT facts to the effect jobs until cancellation.
 func (c *ChattoCore) runEffectHandoff(ctx context.Context) error {
 	if c.effectHandoff == nil {
 		return fmt.Errorf("effect handoff is not configured")
 	}
-	g, gctx := errgroup.WithContext(ctx)
-	g.Go(func() error { return c.effectHandoff.Run(gctx) })
-	g.Go(func() error { return c.retireEffectConsumersWhenSettled(gctx) })
-	return g.Wait()
+	return c.effectHandoff.Run(ctx)
 }

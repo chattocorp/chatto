@@ -35,8 +35,9 @@ type AssetCleanupAdminStatus struct {
 // AdminCleanupStatus derives shared queue health directly from JetStream.
 // Pending work is the facts that the effect handoff consumer has not handed to
 // the job queue, plus the cleanup jobs that have not finished, including jobs
-// that wait for a retry. The handoff consumer serves all EVT effect jobs, so
-// its part also counts facts of the other effects. Pass-oriented fields are retained for API compatibility
+// that wait for a retry. The handoff consumer and the cleanup job consumer
+// serve all cleanup effects, so both parts also count work of the other
+// effects. Pass-oriented fields are retained for API compatibility
 // but remain unknown for continuously delivered durable work.
 func (s *AssetModel) AdminCleanupStatus(ctx context.Context) (AssetCleanupAdminStatus, error) {
 	status := AssetCleanupAdminStatus{Health: AssetCleanupHealthUnavailable}

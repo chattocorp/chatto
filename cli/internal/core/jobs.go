@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -41,15 +42,62 @@ var (
 	ErrJobNotDeletable = errors.New("job cannot be deleted")
 )
 
-// JobsConsumerName returns the durable JOBS consumer of one job type. Each
-// type has its own consumer and worker pool, so one type cannot delay another.
+// JobsConsumerName returns the durable JOBS consumer of a job type with its
+// own job pool.
 func JobsConsumerName(kind string) string {
 	return "chatto-jobs-" + strings.ReplaceAll(kind, "_", "-") + "-v1"
 }
 
-// jobTypes lists every job type. Each has a JOBS consumer.
+// cleanupJobsConsumerName is the durable JOBS consumer of the cleanup job
+// pool: the job types of effectJobTypes. The name is a persisted resource
+// contract (ADR-069).
+const cleanupJobsConsumerName = "chatto-jobs-cleanup-v1"
+
+// retiredCleanupJobConsumerNames are the JOBS consumers that each ran one
+// cleanup job type before chatto-jobs-cleanup-v1 replaced them. Replicas
+// delete them when the replacement is older than retiredConsumerGrace
+// (ADR-123).
+var retiredCleanupJobConsumerNames = []string{
+	"chatto-jobs-asset-cleanup-v1",
+	"chatto-jobs-branding-cleanup-v1",
+	"chatto-jobs-call-key-cleanup-v1",
+	"chatto-jobs-message-body-erasure-v1",
+	"chatto-jobs-push-subscription-cleanup-v1",
+	"chatto-jobs-runtime-credential-cleanup-v1",
+	"chatto-jobs-user-key-shredding-v1",
+}
+
+// jobPool is one durable JOBS consumer and its worker pool. Each pool has its
+// own consumer, so a slow pool cannot delay another one. The job types of one
+// pool share its capacity.
+type jobPool struct {
+	// key names the pool in worker diagnostics.
+	key string
+	// consumer is the durable consumer name.
+	consumer string
+	// types are the job types that the pool runs.
+	types []string
+}
+
+// jobPools lists the job pools. Job types with a deadline, a different
+// policy, or heavy work have their own pool. The cleanup and key-deletion
+// effects are rare and share one pool: each separate consumer is a Raft group
+// on every NATS server (ADR-123).
+func jobPools() []jobPool {
+	var pools []jobPool
+	for _, kind := range []string{jobTypeEmail, jobTypeWebhook, JobTypeMedia, jobTypeNotificationAlertDelivery, jobTypeNeighborhoodRefresh} {
+		pools = append(pools, jobPool{key: jobWorkerKey(kind), consumer: JobsConsumerName(kind), types: []string{kind}})
+	}
+	return append(pools, jobPool{key: "cleanup_jobs", consumer: cleanupJobsConsumerName, types: effectJobTypes()})
+}
+
+// jobTypes lists every job type.
 func jobTypes() []string {
-	return append([]string{jobTypeEmail, jobTypeWebhook, JobTypeMedia, jobTypeNotificationAlertDelivery, jobTypeNeighborhoodRefresh}, effectJobTypes()...)
+	var types []string
+	for _, pool := range jobPools() {
+		types = append(types, pool.types...)
+	}
+	return types
 }
 
 // NewJobQueue binds Chatto's job queue contract to the JOBS stream.
@@ -63,21 +111,28 @@ func NewJobQueue(js jetstream.JetStream, stream jetstream.Stream, failedRetentio
 	})
 }
 
-// JobsConsumerConfig is the application-owned configuration of the JOBS
-// consumer of one job type. A job that waits for a retry holds an
+// JobsConsumerConfig is the configuration of the JOBS consumer of a job type
+// with its own job pool. Standalone media processes use it.
+func JobsConsumerConfig(q *jobqueue.Queue, kind string) jetstream.ConsumerConfig {
+	return jobPoolConsumerConfig(q, jobPool{consumer: JobsConsumerName(kind), types: []string{kind}})
+}
+
+// jobPoolConsumerConfig is the application-owned configuration of the JOBS
+// consumer of one job pool. A job that waits for a retry holds an
 // unacknowledged delivery, so pending acknowledgements have no limit; the
-// worker pool bounds running jobs.
+// worker pool bounds running jobs. The consumer starts at the start of JOBS:
+// a finished job keeps only its outcome fact, so a new consumer receives
+// exactly the unfinished jobs of its types.
 //
 // The acknowledgement wait is how long a job waits after a worker crash. It
 // is two minutes, but one minute for notification alerts: an alert expires
 // two minutes after its source, so a longer wait would always lose the alert.
-func JobsConsumerConfig(q *jobqueue.Queue, kind string) jetstream.ConsumerConfig {
-	name := JobsConsumerName(kind)
+func jobPoolConsumerConfig(q *jobqueue.Queue, pool jobPool) jetstream.ConsumerConfig {
 	ackWait := 2 * time.Minute
-	if kind == jobTypeNotificationAlertDelivery {
+	if slices.Contains(pool.types, jobTypeNotificationAlertDelivery) {
 		ackWait = notificationAlertAckWait
 	}
-	return jetstream.ConsumerConfig{Name: name, Durable: name, Description: "Durable background jobs", FilterSubjects: q.FilterSubjects(kind), AckPolicy: jetstream.AckExplicitPolicy, AckWait: ackWait, MaxAckPending: -1, MaxDeliver: -1, DeliverPolicy: jetstream.DeliverAllPolicy}
+	return jetstream.ConsumerConfig{Name: pool.consumer, Durable: pool.consumer, Description: "Durable background jobs", FilterSubjects: q.FilterSubjects(pool.types...), AckPolicy: jetstream.AckExplicitPolicy, AckWait: ackWait, MaxAckPending: -1, MaxDeliver: -1, DeliverPolicy: jetstream.DeliverAllPolicy}
 }
 
 func (c *ChattoCore) initializeJobs(ctx context.Context) error {
@@ -87,10 +142,13 @@ func (c *ChattoCore) initializeJobs(ctx context.Context) error {
 		return err
 	}
 	c.jobConsumers = map[string]jetstream.Consumer{}
-	for _, kind := range jobTypes() {
-		c.jobConsumers[kind], err = c.storage.jobsStream.CreateOrUpdateConsumer(ctx, JobsConsumerConfig(c.jobs, kind))
+	for _, pool := range jobPools() {
+		consumer, err := c.storage.jobsStream.CreateOrUpdateConsumer(ctx, jobPoolConsumerConfig(c.jobs, pool))
 		if err != nil {
-			return fmt.Errorf("create %s job consumer: %w", kind, err)
+			return fmt.Errorf("create %s consumer: %w", pool.consumer, err)
+		}
+		for _, kind := range pool.types {
+			c.jobConsumers[kind] = consumer
 		}
 	}
 	// Keep the persisted source consumer identity. Older media units can still
@@ -138,9 +196,8 @@ func (c *ChattoCore) runJobs(ctx context.Context) error {
 	}
 	work(jobTypeNeighborhoodRefresh, c.neighborhoodDiscovery.performJob, 1)
 	work(jobTypeWebhook, c.botWebhooks.performJob, concurrency)
-	for _, kind := range effectJobTypes() {
-		work(kind, c.effectJobs[kind].Handle, concurrency)
-	}
+	// One pool runs all cleanup job types, so its capacity is shared.
+	work(jobTypeAssetCleanup, c.runCleanupJob, concurrency)
 	// Alerts keep the pool size of the worker that they replace, so they meet
 	// their delivery deadline.
 	work(jobTypeNotificationAlertDelivery, c.effectJobs[jobTypeNotificationAlertDelivery].Handle, notificationAlertMaxPending)
@@ -149,6 +206,17 @@ func (c *ChattoCore) runJobs(ctx context.Context) error {
 		work(JobTypeMedia, MediaJobHandler(c.logger.WithPrefix("MediaJobs"), c.mediaJobHandler), c.mediaJobConcurrency)
 	}
 	return g.Wait()
+}
+
+// runCleanupJob runs a job of the cleanup pool with the effect handler of its
+// type. A newer replica can add a type to the shared consumer; a replica
+// without its handler returns the job, so that a newer replica runs it.
+func (c *ChattoCore) runCleanupJob(ctx context.Context, job jobqueue.Job) error {
+	effect := c.effectJobs[job.Type]
+	if effect == nil {
+		return fmt.Errorf("no handler for job type %s in this version", job.Type)
+	}
+	return effect.Handle(ctx, job)
 }
 
 func (c *ChattoCore) runMediaJobSource(ctx context.Context) error {

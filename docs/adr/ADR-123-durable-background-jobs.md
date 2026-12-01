@@ -66,9 +66,10 @@ broker position.
 
 ### A durable consumer runs the jobs
 
-Each job type has one durable consumer, filtered to the `queued` and `retried`
-facts of that type, with its own worker pool. A slow or blocked type cannot
-delay another type. The consumer gives the queue its execution rules:
+Each job pool has one durable consumer, filtered to the `queued` and `retried`
+facts of its job types, with its own worker pool. A slow or blocked pool cannot
+delay another pool. A job type with a deadline, a different policy, or heavy
+work has its own pool. The consumer gives the queue its execution rules:
 
 - The acknowledgement wait is the claim. The worker renews it with a progress
   heartbeat every fifteen seconds while the handler runs.
@@ -159,7 +160,7 @@ retries, acknowledgement wait, concurrency, and diagnostics. When this decision
 moved execution to JOBS, the source consumers kept their names to avoid a
 consumer migration and to let older replicas run effects directly from them
 during the rolling upgrade. Later effects followed that pattern. Isolation of
-execution stays with the JOBS consumer of each job type.
+execution stays with the job pools.
 
 This consumer replaces the seven consumers that each handed off one effect. A
 new handoff consumer starts after the lowest position of the retired
@@ -196,17 +197,36 @@ consumer. Thus its pending count also includes facts of the other EVT effects.
 | Email                                                                                                                                              | Unlimited until expiry      | 5 seconds     | 8 (HTTP server replicas)               |
 | Media                                                                                                                                              | Unlimited                   | 30 seconds    | `asset_processing.max_concurrent_jobs` |
 | Neighborhood refresh                                                                                                                               | Unlimited                   | 1 minute      | 1 per replica                          |
-| Asset cleanup, branding cleanup, message-body erasure, call-key cleanup, push-subscription cleanup, runtime credential cleanup, user-key shredding | Unlimited                   | 30 seconds    | `core.job_concurrency` for each type   |
+| Asset cleanup, branding cleanup, message-body erasure, call-key cleanup, push-subscription cleanup, runtime credential cleanup, user-key shredding | Unlimited                   | 30 seconds    | `core.job_concurrency`, shared         |
 
 Media, cleanup, and key deletion keep the unlimited retries of the workers that
 they replace. A long tool, KMS, or object-store outage must not leave
 attachments unprocessed or keys undeleted. Their timing changes: the workers
 that they replace retried every thirty seconds, and each cleanup and
 key-deletion worker ran sixteen attempts at a time. The jobs now retry with
-delays that double from thirty seconds to thirty minutes, and each type runs
-`core.job_concurrency` attempts at a time. After a long outage ends, a waiting
+delays that double from thirty seconds to thirty minutes, and these types
+together run `core.job_concurrency` attempts at a time (see below). After a long outage ends, a waiting
 job can therefore start up to thirty minutes later. An operator cannot start a
 waiting job early.
+
+**Updated 2026-12-01 (NATS Diet, #3951):** The seven cleanup and key-deletion
+job types share one pool with the consumer `chatto-jobs-cleanup-v1` and
+`core.job_concurrency` workers. The pool runs each job with the handler of its
+type. A replica without the handler of a type returns the job, so that a newer
+replica runs it. These types are rare and have the same policy, and each
+separate consumer is a Raft group on every NATS server. Before, each type had
+its own consumer and pool. Now a backlog or a slow attempt of one cleanup type
+can delay the others. A waiting retry holds no worker, so only running
+attempts take capacity.
+
+The shared consumer starts at the start of JOBS. A finished job keeps only its
+outcome fact, so the consumer receives exactly the unfinished jobs of these
+types. Their attempt count starts again, and their attempt budget is
+unlimited. During a rolling upgrade, a replica of the earlier version and a
+new replica can run the same job at the same time; the handlers are
+idempotent. The seven earlier consumers are retired like the effect source
+consumers above: replicas delete them when the shared consumer is fifteen
+minutes old.
 
 A notification alert expires two minutes after its source. Its attempts start
 0, 15, 45, and 105 seconds after the first one, so four attempts fit into that
@@ -283,7 +303,7 @@ actions, or separate dead-letter stream. Job state has no realtime event; the Jo
 - A restore that rewinds a source consumer past an expired succeeded fact can
   repeat an idempotent effect.
 - Effect source consumer diagnostics show handoff progress, not job
-  completion. Each job type consumer appears in worker diagnostics.
+  completion. Each job pool consumer appears in worker diagnostics.
 - Rolling back to a server version without the queue leaves accepted,
   unfinished jobs in the stream; their sources are already acknowledged. Roll
   forward again to run them.

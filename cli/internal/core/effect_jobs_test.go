@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"golang.org/x/sync/errgroup"
@@ -9,16 +10,41 @@ import (
 	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
 )
 
-// runWithEffectJobs runs one effect source with the job view and a worker pool
-// for every effect job type. It lets tests drive a model without a booted core.
+// runWithEffectJobs runs one effect source with the job view, the cleanup job
+// pool, and the notification alert pool. It lets tests drive a model without a
+// booted core.
 func runWithEffectJobs(ctx context.Context, c *ChattoCore, source func(context.Context) error) error {
 	g, ctx := errgroup.WithContext(ctx)
 	g.Go(func() error { return source(ctx) })
 	g.Go(func() error { return c.jobs.Run(ctx) })
-	for kind, effect := range c.effectJobs {
-		g.Go(func() error { return c.jobs.Work(ctx, c.jobConsumers[kind], effect.Handle, 4) })
-	}
+	g.Go(func() error { return c.jobs.Work(ctx, c.jobConsumers[jobTypeAssetCleanup], c.runCleanupJob, 4) })
+	alerts := c.effectJobs[jobTypeNotificationAlertDelivery]
+	g.Go(func() error {
+		return c.jobs.Work(ctx, c.jobConsumers[jobTypeNotificationAlertDelivery], alerts.Handle, 4)
+	})
 	return g.Wait()
+}
+
+// testJobPool returns the job pool with the consumer name.
+func testJobPool(t testing.TB, consumer string) jobPool {
+	t.Helper()
+	for _, pool := range jobPools() {
+		if pool.consumer == consumer {
+			return pool
+		}
+	}
+	t.Fatalf("no job pool with consumer %s", consumer)
+	return jobPool{}
+}
+
+// A job of a type without a handler in this version returns to the consumer
+// for a newer replica; it does not fail.
+func TestCleanupJobWithoutHandlerReturnsForANewerReplica(t *testing.T) {
+	c, _ := newTestCore(t)
+	err := c.runCleanupJob(testContext(t), jobqueue.Job{ID: "j", Type: "future_cleanup"})
+	if err == nil || errors.As(err, new(*jobqueue.Failure)) {
+		t.Fatalf("runCleanupJob = %v, want a plain retryable error", err)
+	}
 }
 
 // jobsOfType lists the jobs of one job type.

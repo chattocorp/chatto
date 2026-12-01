@@ -70,8 +70,17 @@ fifteen minutes old
 
 ## Job consumers
 
-Each job type of `jobTypes` in [`jobs.go`](../../cli/internal/core/jobs.go)
-has one durable consumer on `JOBS`. `JobsConsumerName` gives its name and
-`JobsConsumerConfig` gives its configuration.
+Each job pool of `jobPools` in [`jobs.go`](../../cli/internal/core/jobs.go)
+has one durable consumer on `JOBS`. `jobPoolConsumerConfig` gives its
+configuration. The cleanup job types share `chatto-jobs-cleanup-v1`.
+
+Retired job consumers: `chatto-jobs-asset-cleanup-v1`,
+`chatto-jobs-branding-cleanup-v1`, `chatto-jobs-call-key-cleanup-v1`,
+`chatto-jobs-message-body-erasure-v1`,
+`chatto-jobs-push-subscription-cleanup-v1`,
+`chatto-jobs-runtime-credential-cleanup-v1`, and
+`chatto-jobs-user-key-shredding-v1`. Replicas delete them when
+`chatto-jobs-cleanup-v1` is fifteen minutes old
+([`consumer_retirement.go`](../../cli/internal/core/consumer_retirement.go)).
 [Runtime components](runtime-components.md#background-jobs) says which
 process runs each pool.

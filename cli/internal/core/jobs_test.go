@@ -1,6 +1,8 @@
 package core
 
 import (
+	"strings"
+
 	"context"
 	"errors"
 	"testing"
@@ -84,31 +86,57 @@ func TestMediaJobRequiresTerminalAssetOutcome(t *testing.T) {
 	}))
 }
 
-// Each job type has its own consumer, so a backlog or slow work of one type
-// cannot hold the capacity of another.
-func TestEachJobTypeHasItsOwnConsumer(t *testing.T) {
+// Each job pool has its own consumer, so a backlog or slow work of one pool
+// cannot hold the capacity of another. The cleanup job types share one pool.
+func TestEachJobPoolHasItsOwnConsumer(t *testing.T) {
 	c, _ := newTestCore(t)
 	ctx := testContext(t)
 	require.Len(t, c.jobConsumers, len(jobTypes()))
 	names := map[string]bool{}
-	for _, kind := range jobTypes() {
-		info, err := c.jobConsumers[kind].Info(ctx)
-		require.NoError(t, err)
-		require.Equal(t, JobsConsumerName(kind), info.Config.Durable)
-		require.Equal(t, []string{"jobs." + kind + ".*.queued", "jobs." + kind + ".*.retried"}, info.Config.FilterSubjects)
-		// A job that waits for a retry holds a delivery; that must not block
-		// other jobs of its type.
-		require.Equal(t, -1, info.Config.MaxAckPending)
-		require.Equal(t, -1, info.Config.MaxDeliver)
-		// An alert expires two minutes after its source. Its job must return
-		// from a crashed worker before that.
-		wantAckWait := 2 * time.Minute
-		if kind == jobTypeNotificationAlertDelivery {
-			wantAckWait = time.Minute
+	for _, pool := range jobPools() {
+		var filters []string
+		for _, kind := range pool.types {
+			filters = append(filters, "jobs."+kind+".*.queued", "jobs."+kind+".*.retried")
 		}
-		require.Equal(t, wantAckWait, info.Config.AckWait)
-		names[info.Config.Durable] = true
+		for _, kind := range pool.types {
+			info, err := c.jobConsumers[kind].Info(ctx)
+			require.NoError(t, err)
+			require.Equal(t, pool.consumer, info.Config.Durable)
+			require.Equal(t, filters, info.Config.FilterSubjects)
+			// A job that waits for a retry holds a delivery; that must not
+			// block other jobs of the pool.
+			require.Equal(t, -1, info.Config.MaxAckPending)
+			require.Equal(t, -1, info.Config.MaxDeliver)
+			// An alert expires two minutes after its source. Its job must
+			// return from a crashed worker before that.
+			wantAckWait := 2 * time.Minute
+			if kind == jobTypeNotificationAlertDelivery {
+				wantAckWait = time.Minute
+			}
+			require.Equal(t, wantAckWait, info.Config.AckWait)
+		}
+		names[pool.consumer] = true
 	}
-	require.Len(t, names, len(jobTypes()))
-	require.Equal(t, "chatto-jobs-user-key-shredding-v1", JobsConsumerName(jobTypeUserKeyShredding))
+	require.Len(t, names, len(jobPools()))
+	require.Equal(t, effectJobTypes(), testJobPool(t, cleanupJobsConsumerName).types)
+	require.Equal(t, "chatto-jobs-media-v1", JobsConsumerName(JobTypeMedia))
+}
+
+// A job pool consumer created after jobs were accepted receives the
+// unfinished jobs of its types. The migration from the retired cleanup job
+// consumers depends on it.
+func TestNewCleanupJobConsumerReceivesUnfinishedJobs(t *testing.T) {
+	c, _ := newTestCore(t)
+	ctx := testContext(t)
+	stream := c.storage.jobsStream
+	require.NoError(t, stream.DeleteConsumer(ctx, cleanupJobsConsumerName))
+	for _, kind := range []string{jobTypeAssetCleanup, jobTypeUserKeyShredding} {
+		require.NoError(t, c.jobs.Enqueue(ctx, jobqueue.Spec{ID: "waiting-" + strings.ReplaceAll(kind, "_", "-"), Type: kind, Payload: []byte("ref"), MaxAttempts: 1, RetryDelay: time.Second}))
+	}
+	consumer, err := stream.CreateOrUpdateConsumer(ctx, jobPoolConsumerConfig(c.jobs, testJobPool(t, cleanupJobsConsumerName)))
+	require.NoError(t, err)
+	require.Eventually(t, func() bool {
+		info, err := consumer.Info(ctx)
+		return err == nil && info.NumPending == 2
+	}, 3*time.Second, 10*time.Millisecond)
 }

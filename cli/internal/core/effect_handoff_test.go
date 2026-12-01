@@ -62,7 +62,7 @@ func TestEffectHandoffConsumerStartsAfterTheLowestRetiredFloor(t *testing.T) {
 	if config.DeliverPolicy != jetstream.DeliverByStartSequencePolicy || config.OptStartSeq != 4 {
 		t.Fatalf("handoff start = %v at %d, want sequence 4", config.DeliverPolicy, config.OptStartSeq)
 	}
-	if err := deleteRetiredEffectConsumers(ctx, stream); err != nil {
+	if err := deleteRetiredConsumers(ctx, consumerRetirement{stream: stream, names: retiredEffectConsumerNames}); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range retiredEffectConsumerNames {
@@ -108,18 +108,18 @@ func TestRetiredEffectConsumerStartSkipsCaughtUpConsumers(t *testing.T) {
 	}
 }
 
-func TestEffectHandoffSettledAfterTheGracePeriod(t *testing.T) {
+func TestReplacementSettledAfterTheGracePeriod(t *testing.T) {
 	created := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
 	for _, tt := range []struct {
 		age  time.Duration
 		want bool
 	}{
 		{age: 0, want: false},
-		{age: retiredEffectConsumerGrace - time.Second, want: false},
-		{age: retiredEffectConsumerGrace, want: true},
+		{age: retiredConsumerGrace - time.Second, want: false},
+		{age: retiredConsumerGrace, want: true},
 	} {
 		info := &jetstream.ConsumerInfo{Created: created, TimeStamp: created.Add(tt.age)}
-		if got := effectHandoffSettled(info); got != tt.want {
+		if got := replacementSettled(info); got != tt.want {
 			t.Errorf("settled at age %v = %v, want %v", tt.age, got, tt.want)
 		}
 	}

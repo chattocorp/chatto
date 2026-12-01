@@ -1,6 +1,8 @@
 package core
 
 import (
+	"slices"
+
 	"github.com/chattocorp/chatto/cli/internal/natsresources"
 	"github.com/chattocorp/chatto/cli/internal/notificationstream"
 )
@@ -57,8 +59,8 @@ func durableWorkerDiagnosticSpecs(videoUploadsEnabled bool) []durableWorkerDiagn
 		{key: "bot_webhook_source", streamName: natsresources.EVT, consumerName: botWebhookSourceConsumer, required: true},
 		{key: "asset_processing", streamName: natsresources.EVT, consumerName: AssetProcessingConsumerName, required: true},
 	}
-	for _, kind := range jobTypes() {
-		specs = append(specs, durableWorkerDiagnosticSpec{key: jobWorkerKey(kind), streamName: natsresources.Jobs, consumerName: JobsConsumerName(kind), required: kind != JobTypeMedia || videoUploadsEnabled})
+	for _, pool := range jobPools() {
+		specs = append(specs, durableWorkerDiagnosticSpec{key: pool.key, streamName: natsresources.Jobs, consumerName: pool.consumer, required: !slices.Equal(pool.types, []string{JobTypeMedia}) || videoUploadsEnabled})
 	}
 	return specs
 }

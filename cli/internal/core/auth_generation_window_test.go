@@ -539,7 +539,7 @@ func TestAuthGenerationWindowRejectsAppliedRevocation(t *testing.T) {
 	core, _ := setupTestCore(t)
 	// Account deletion also schedules cookie removal. Keep the cookie present
 	// so validation reaches the generation check in every case.
-	_, err := core.storage.jobsStream.PauseConsumer(testContext(t), JobsConsumerName(jobTypeRuntimeCredentialCleanup), time.Now().Add(time.Hour))
+	_, err := core.storage.jobsStream.PauseConsumer(testContext(t), cleanupJobsConsumerName, time.Now().Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}

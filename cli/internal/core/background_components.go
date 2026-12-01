@@ -78,7 +78,10 @@ func (c *ChattoCore) backgroundComponents(natsStatus <-chan nats.Status) []backg
 		backgroundComponent{name: "key cache expiry", run: c.dekResolver.RunCacheExpiry},
 		backgroundComponent{name: "credential usage", run: c.credentialUsage.Run},
 	)
-	list = append(list, backgroundComponent{name: "effect handoff", run: c.runEffectHandoff})
+	list = append(list,
+		backgroundComponent{name: "effect handoff", run: c.runEffectHandoff},
+		backgroundComponent{name: "consumer retirement", run: c.runConsumerRetirement},
+	)
 	// Neighborhood discovery is optional public metadata, and snapshots are
 	// disposable acceleration data. Each one waits for boot.
 	if c.neighborhoodDiscovery != nil {

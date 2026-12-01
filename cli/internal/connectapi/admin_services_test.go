@@ -1744,7 +1744,7 @@ func TestAdminDiagnosticsServiceGetSystemInfoRequiresOwner(t *testing.T) {
 	if resp.Msg.GetAssetCleanup() == nil {
 		t.Fatal("AssetCleanup = nil")
 	}
-	for _, key := range []string{"effect_handoff", "branding_cleanup_jobs"} {
+	for _, key := range []string{"effect_handoff", "cleanup_jobs"} {
 		if !slices.ContainsFunc(resp.Msg.GetDurableWorkers(), func(worker *adminv1.AdminDurableWorkerStatus) bool {
 			return worker.GetKey() == key
 		}) {

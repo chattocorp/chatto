@@ -57,8 +57,9 @@ lists every durable consumer for the owner-only diagnostics.
 [`pkg/jobs`](../../pkg/jobs/README.md) owns job facts, the worker, retries, the
 job view, and retention (ADR-123, FDR-056). The `JOBS` stream stores the facts
 of each job on `jobs.{type}.{id}.{fact}`.
-[`jobTypes`](../../cli/internal/core/jobs.go) gives the job types. Each has
-its own durable consumer and worker pool. Each effect above names its effect
+[`jobPools`](../../cli/internal/core/jobs.go) gives the job pools and their
+job types. Each pool has one durable consumer and worker pool; the cleanup
+effects share one. Each effect above names its effect
 job ([`effectJobTypes`](../../cli/internal/core/effect_jobs.go)).
 
 ## Known gaps

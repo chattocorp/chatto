@@ -133,7 +133,7 @@ type CoreConfig struct {
 	// JobConcurrency bounds the worker pool of each webhook, cleanup, and
 	// key-deletion job type on each Chatto replica. Each type has its own
 	// pool; alerts and media have their own pool sizes.
-	JobConcurrency int `toml:"job_concurrency,commented" env:"CHATTO_CORE_JOB_CONCURRENCY" comment:"Maximum simultaneous jobs of each webhook, cleanup, and key-deletion job type per replica. Default: 8. Media processing uses asset_processing.max_concurrent_jobs."`
+	JobConcurrency int `toml:"job_concurrency,commented" env:"CHATTO_CORE_JOB_CONCURRENCY" comment:"Maximum simultaneous webhook jobs per replica, and maximum simultaneous cleanup and key-deletion jobs together per replica. Default: 8. Media processing uses asset_processing.max_concurrent_jobs."`
 
 	// JobFailedRetention is how long a failed background job stays. Zero keeps
 	// it until an operator retries or deletes it.
