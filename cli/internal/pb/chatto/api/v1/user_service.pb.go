@@ -707,11 +707,311 @@ func (x *DeleteAvatarResponse) GetUser() *User {
 	return nil
 }
 
+// Request for the users that changed after a sync cursor.
+//
+// A client that keeps a copy of the user directory uses this call to get the
+// complete directory one time, and then only the changes. Without a cursor,
+// the responses list every user. With a cursor, they list the users that
+// were created, changed, or deleted after the response that gave that cursor.
+//
+// A cursor is valid for 14 days and only for the account that received it.
+// When a cursor is not usable, the server ignores it, sets `reset`, and lists
+// every user.
+type SyncUsersRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Opaque cursor from `next_cursor` of an earlier response. Empty requests
+	// the complete directory.
+	Cursor string `protobuf:"bytes,1,opt,name=cursor,proto3" json:"cursor,omitempty"`
+	// Maximum number of users in the response. Zero uses the default of 500.
+	// Maximum: 500.
+	Limit         int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncUsersRequest) Reset() {
+	*x = SyncUsersRequest{}
+	mi := &file_chatto_api_v1_user_service_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncUsersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncUsersRequest) ProtoMessage() {}
+
+func (x *SyncUsersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_api_v1_user_service_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncUsersRequest.ProtoReflect.Descriptor instead.
+func (*SyncUsersRequest) Descriptor() ([]byte, []int) {
+	return file_chatto_api_v1_user_service_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *SyncUsersRequest) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
+func (x *SyncUsersRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+// One part of a user directory sync.
+//
+// Users are in the order of their last change, oldest first. A user that
+// changes during a sync with more than one response can occur again in a
+// later response; the later row is the current one. A response can have
+// fewer users than the limit, or none, when `has_more` is true: the server
+// omits accounts without a readable profile.
+type SyncUsersResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Changed users. A deleted account has only `user.id` and `user.deleted`.
+	// A complete listing has no deleted accounts.
+	Users []*DirectoryMember `protobuf:"bytes,1,rep,name=users,proto3" json:"users,omitempty"`
+	// Cursor for the next request. Store it only after you applied this
+	// response.
+	NextCursor string `protobuf:"bytes,2,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
+	// True when more users are available now. Send `next_cursor` again until
+	// this is false.
+	HasMore bool `protobuf:"varint,3,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
+	// True when the request cursor was not usable and this sync lists every
+	// user. After the last response of such a sync, remove each stored user
+	// that the sync did not list. Each response of that sync has this value.
+	Reset_ bool `protobuf:"varint,4,opt,name=reset,proto3" json:"reset,omitempty"`
+	// Number of users in the complete directory. A client can use it to decide
+	// whether to keep a complete copy.
+	DirectorySize int64 `protobuf:"varint,5,opt,name=directory_size,json=directorySize,proto3" json:"directory_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncUsersResponse) Reset() {
+	*x = SyncUsersResponse{}
+	mi := &file_chatto_api_v1_user_service_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncUsersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncUsersResponse) ProtoMessage() {}
+
+func (x *SyncUsersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_api_v1_user_service_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncUsersResponse.ProtoReflect.Descriptor instead.
+func (*SyncUsersResponse) Descriptor() ([]byte, []int) {
+	return file_chatto_api_v1_user_service_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *SyncUsersResponse) GetUsers() []*DirectoryMember {
+	if x != nil {
+		return x.Users
+	}
+	return nil
+}
+
+func (x *SyncUsersResponse) GetNextCursor() string {
+	if x != nil {
+		return x.NextCursor
+	}
+	return ""
+}
+
+func (x *SyncUsersResponse) GetHasMore() bool {
+	if x != nil {
+		return x.HasMore
+	}
+	return false
+}
+
+func (x *SyncUsersResponse) GetReset_() bool {
+	if x != nil {
+		return x.Reset_
+	}
+	return false
+}
+
+func (x *SyncUsersResponse) GetDirectorySize() int64 {
+	if x != nil {
+		return x.DirectorySize
+	}
+	return 0
+}
+
+// Request for the presence of all users who are not offline.
+type ListPresencesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPresencesRequest) Reset() {
+	*x = ListPresencesRequest{}
+	mi := &file_chatto_api_v1_user_service_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPresencesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPresencesRequest) ProtoMessage() {}
+
+func (x *ListPresencesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_api_v1_user_service_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPresencesRequest.ProtoReflect.Descriptor instead.
+func (*ListPresencesRequest) Descriptor() ([]byte, []int) {
+	return file_chatto_api_v1_user_service_proto_rawDescGZIP(), []int{14}
+}
+
+// Presence of one user.
+type UserPresence struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Stable user ID.
+	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Effective public presence. Never OFFLINE or UNSPECIFIED in a
+	// ListPresences response.
+	Status        PresenceStatus `protobuf:"varint,2,opt,name=status,proto3,enum=chatto.api.v1.PresenceStatus" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UserPresence) Reset() {
+	*x = UserPresence{}
+	mi := &file_chatto_api_v1_user_service_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserPresence) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserPresence) ProtoMessage() {}
+
+func (x *UserPresence) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_api_v1_user_service_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserPresence.ProtoReflect.Descriptor instead.
+func (*UserPresence) Descriptor() ([]byte, []int) {
+	return file_chatto_api_v1_user_service_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *UserPresence) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *UserPresence) GetStatus() PresenceStatus {
+	if x != nil {
+		return x.Status
+	}
+	return PresenceStatus_PRESENCE_STATUS_UNSPECIFIED
+}
+
+// Presence of all users who are not offline.
+type ListPresencesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// One row for each user who is online, away, or in do-not-disturb. A user
+	// who is not in the list is offline.
+	Presences     []*UserPresence `protobuf:"bytes,1,rep,name=presences,proto3" json:"presences,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPresencesResponse) Reset() {
+	*x = ListPresencesResponse{}
+	mi := &file_chatto_api_v1_user_service_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPresencesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPresencesResponse) ProtoMessage() {}
+
+func (x *ListPresencesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_api_v1_user_service_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPresencesResponse.ProtoReflect.Descriptor instead.
+func (*ListPresencesResponse) Descriptor() ([]byte, []int) {
+	return file_chatto_api_v1_user_service_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ListPresencesResponse) GetPresences() []*UserPresence {
+	if x != nil {
+		return x.Presences
+	}
+	return nil
+}
+
 var File_chatto_api_v1_user_service_proto protoreflect.FileDescriptor
 
 const file_chatto_api_v1_user_service_proto_rawDesc = "" +
 	"\n" +
-	" chatto/api/v1/user_service.proto\x12\rchatto.api.v1\x1a google/protobuf/field_mask.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1achatto/api/v1/common.proto\x1a$chatto/api/v1/member_directory.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x19chatto/api/v1/users.proto\"~\n" +
+	" chatto/api/v1/user_service.proto\x12\rchatto.api.v1\x1a google/protobuf/field_mask.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1achatto/api/v1/common.proto\x1a$chatto/api/v1/member_directory.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x1cchatto/api/v1/presence.proto\x1a\x19chatto/api/v1/users.proto\"~\n" +
 	"\x10ListUsersRequest\x12\x1f\n" +
 	"\x06search\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x18dR\x06search\x12.\n" +
 	"\x04page\x18\x04 \x01(\v2\x1a.chatto.api.v1.PageRequestR\x04pageJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\x05limitR\x06offset\"\x99\x01\n" +
@@ -752,11 +1052,30 @@ const file_chatto_api_v1_user_service_proto_rawDesc = "" +
 	"\x13DeleteAvatarRequest\x12 \n" +
 	"\auser_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06userId\"?\n" +
 	"\x14DeleteAvatarResponse\x12'\n" +
-	"\x04user\x18\x01 \x01(\v2\x13.chatto.api.v1.UserR\x04user2\xa2\x04\n" +
+	"\x04user\x18\x01 \x01(\v2\x13.chatto.api.v1.UserR\x04user\"V\n" +
+	"\x10SyncUsersRequest\x12 \n" +
+	"\x06cursor\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x18\x80 R\x06cursor\x12 \n" +
+	"\x05limit\x18\x02 \x01(\x05B\n" +
+	"\xbaH\a\x1a\x05\x18\xf4\x03(\x00R\x05limit\"\xc2\x01\n" +
+	"\x11SyncUsersResponse\x124\n" +
+	"\x05users\x18\x01 \x03(\v2\x1e.chatto.api.v1.DirectoryMemberR\x05users\x12\x1f\n" +
+	"\vnext_cursor\x18\x02 \x01(\tR\n" +
+	"nextCursor\x12\x19\n" +
+	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x14\n" +
+	"\x05reset\x18\x04 \x01(\bR\x05reset\x12%\n" +
+	"\x0edirectory_size\x18\x05 \x01(\x03R\rdirectorySize\"\x16\n" +
+	"\x14ListPresencesRequest\"^\n" +
+	"\fUserPresence\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x125\n" +
+	"\x06status\x18\x02 \x01(\x0e2\x1d.chatto.api.v1.PresenceStatusR\x06status\"R\n" +
+	"\x15ListPresencesResponse\x129\n" +
+	"\tpresences\x18\x01 \x03(\v2\x1b.chatto.api.v1.UserPresenceR\tpresences2\xce\x05\n" +
 	"\vUserService\x12N\n" +
 	"\tListUsers\x12\x1f.chatto.api.v1.ListUsersRequest\x1a .chatto.api.v1.ListUsersResponse\x12H\n" +
 	"\aGetUser\x12\x1d.chatto.api.v1.GetUserRequest\x1a\x1e.chatto.api.v1.GetUserResponse\x12Z\n" +
-	"\rBatchGetUsers\x12#.chatto.api.v1.BatchGetUsersRequest\x1a$.chatto.api.v1.BatchGetUsersResponse\x12f\n" +
+	"\rBatchGetUsers\x12#.chatto.api.v1.BatchGetUsersRequest\x1a$.chatto.api.v1.BatchGetUsersResponse\x12N\n" +
+	"\tSyncUsers\x12\x1f.chatto.api.v1.SyncUsersRequest\x1a .chatto.api.v1.SyncUsersResponse\x12Z\n" +
+	"\rListPresences\x12#.chatto.api.v1.ListPresencesRequest\x1a$.chatto.api.v1.ListPresencesResponse\x12f\n" +
 	"\x11UpdateUserProfile\x12'.chatto.api.v1.UpdateUserProfileRequest\x1a(.chatto.api.v1.UpdateUserProfileResponse\x12W\n" +
 	"\fUploadAvatar\x12\".chatto.api.v1.UploadAvatarRequest\x1a#.chatto.api.v1.UploadAvatarResponse\x12\\\n" +
 	"\fDeleteAvatar\x12\".chatto.api.v1.DeleteAvatarRequest\x1a#.chatto.api.v1.DeleteAvatarResponse\"\x03\x90\x02\x02B\xbd\x01\n" +
@@ -774,7 +1093,7 @@ func file_chatto_api_v1_user_service_proto_rawDescGZIP() []byte {
 	return file_chatto_api_v1_user_service_proto_rawDescData
 }
 
-var file_chatto_api_v1_user_service_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_chatto_api_v1_user_service_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_chatto_api_v1_user_service_proto_goTypes = []any{
 	(*ListUsersRequest)(nil),          // 0: chatto.api.v1.ListUsersRequest
 	(*ListUsersResponse)(nil),         // 1: chatto.api.v1.ListUsersResponse
@@ -788,43 +1107,56 @@ var file_chatto_api_v1_user_service_proto_goTypes = []any{
 	(*UploadAvatarResponse)(nil),      // 9: chatto.api.v1.UploadAvatarResponse
 	(*DeleteAvatarRequest)(nil),       // 10: chatto.api.v1.DeleteAvatarRequest
 	(*DeleteAvatarResponse)(nil),      // 11: chatto.api.v1.DeleteAvatarResponse
-	(*PageRequest)(nil),               // 12: chatto.api.v1.PageRequest
-	(*DirectoryMember)(nil),           // 13: chatto.api.v1.DirectoryMember
-	(*PageInfo)(nil),                  // 14: chatto.api.v1.PageInfo
-	(*VerifiedIdentity)(nil),          // 15: chatto.api.v1.VerifiedIdentity
-	(*fieldmaskpb.FieldMask)(nil),     // 16: google.protobuf.FieldMask
-	(*User)(nil),                      // 17: chatto.api.v1.User
-	(*ImageUpload)(nil),               // 18: chatto.api.v1.ImageUpload
+	(*SyncUsersRequest)(nil),          // 12: chatto.api.v1.SyncUsersRequest
+	(*SyncUsersResponse)(nil),         // 13: chatto.api.v1.SyncUsersResponse
+	(*ListPresencesRequest)(nil),      // 14: chatto.api.v1.ListPresencesRequest
+	(*UserPresence)(nil),              // 15: chatto.api.v1.UserPresence
+	(*ListPresencesResponse)(nil),     // 16: chatto.api.v1.ListPresencesResponse
+	(*PageRequest)(nil),               // 17: chatto.api.v1.PageRequest
+	(*DirectoryMember)(nil),           // 18: chatto.api.v1.DirectoryMember
+	(*PageInfo)(nil),                  // 19: chatto.api.v1.PageInfo
+	(*VerifiedIdentity)(nil),          // 20: chatto.api.v1.VerifiedIdentity
+	(*fieldmaskpb.FieldMask)(nil),     // 21: google.protobuf.FieldMask
+	(*User)(nil),                      // 22: chatto.api.v1.User
+	(*ImageUpload)(nil),               // 23: chatto.api.v1.ImageUpload
+	(PresenceStatus)(0),               // 24: chatto.api.v1.PresenceStatus
 }
 var file_chatto_api_v1_user_service_proto_depIdxs = []int32{
-	12, // 0: chatto.api.v1.ListUsersRequest.page:type_name -> chatto.api.v1.PageRequest
-	13, // 1: chatto.api.v1.ListUsersResponse.users:type_name -> chatto.api.v1.DirectoryMember
-	14, // 2: chatto.api.v1.ListUsersResponse.page:type_name -> chatto.api.v1.PageInfo
-	13, // 3: chatto.api.v1.GetUserResponse.user:type_name -> chatto.api.v1.DirectoryMember
-	15, // 4: chatto.api.v1.GetUserResponse.verified_identities:type_name -> chatto.api.v1.VerifiedIdentity
-	13, // 5: chatto.api.v1.BatchGetUsersResponse.users:type_name -> chatto.api.v1.DirectoryMember
-	16, // 6: chatto.api.v1.UpdateUserProfileRequest.update_mask:type_name -> google.protobuf.FieldMask
-	17, // 7: chatto.api.v1.UpdateUserProfileResponse.user:type_name -> chatto.api.v1.User
-	18, // 8: chatto.api.v1.UploadAvatarRequest.image:type_name -> chatto.api.v1.ImageUpload
-	17, // 9: chatto.api.v1.UploadAvatarResponse.user:type_name -> chatto.api.v1.User
-	17, // 10: chatto.api.v1.DeleteAvatarResponse.user:type_name -> chatto.api.v1.User
-	0,  // 11: chatto.api.v1.UserService.ListUsers:input_type -> chatto.api.v1.ListUsersRequest
-	2,  // 12: chatto.api.v1.UserService.GetUser:input_type -> chatto.api.v1.GetUserRequest
-	4,  // 13: chatto.api.v1.UserService.BatchGetUsers:input_type -> chatto.api.v1.BatchGetUsersRequest
-	6,  // 14: chatto.api.v1.UserService.UpdateUserProfile:input_type -> chatto.api.v1.UpdateUserProfileRequest
-	8,  // 15: chatto.api.v1.UserService.UploadAvatar:input_type -> chatto.api.v1.UploadAvatarRequest
-	10, // 16: chatto.api.v1.UserService.DeleteAvatar:input_type -> chatto.api.v1.DeleteAvatarRequest
-	1,  // 17: chatto.api.v1.UserService.ListUsers:output_type -> chatto.api.v1.ListUsersResponse
-	3,  // 18: chatto.api.v1.UserService.GetUser:output_type -> chatto.api.v1.GetUserResponse
-	5,  // 19: chatto.api.v1.UserService.BatchGetUsers:output_type -> chatto.api.v1.BatchGetUsersResponse
-	7,  // 20: chatto.api.v1.UserService.UpdateUserProfile:output_type -> chatto.api.v1.UpdateUserProfileResponse
-	9,  // 21: chatto.api.v1.UserService.UploadAvatar:output_type -> chatto.api.v1.UploadAvatarResponse
-	11, // 22: chatto.api.v1.UserService.DeleteAvatar:output_type -> chatto.api.v1.DeleteAvatarResponse
-	17, // [17:23] is the sub-list for method output_type
-	11, // [11:17] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	17, // 0: chatto.api.v1.ListUsersRequest.page:type_name -> chatto.api.v1.PageRequest
+	18, // 1: chatto.api.v1.ListUsersResponse.users:type_name -> chatto.api.v1.DirectoryMember
+	19, // 2: chatto.api.v1.ListUsersResponse.page:type_name -> chatto.api.v1.PageInfo
+	18, // 3: chatto.api.v1.GetUserResponse.user:type_name -> chatto.api.v1.DirectoryMember
+	20, // 4: chatto.api.v1.GetUserResponse.verified_identities:type_name -> chatto.api.v1.VerifiedIdentity
+	18, // 5: chatto.api.v1.BatchGetUsersResponse.users:type_name -> chatto.api.v1.DirectoryMember
+	21, // 6: chatto.api.v1.UpdateUserProfileRequest.update_mask:type_name -> google.protobuf.FieldMask
+	22, // 7: chatto.api.v1.UpdateUserProfileResponse.user:type_name -> chatto.api.v1.User
+	23, // 8: chatto.api.v1.UploadAvatarRequest.image:type_name -> chatto.api.v1.ImageUpload
+	22, // 9: chatto.api.v1.UploadAvatarResponse.user:type_name -> chatto.api.v1.User
+	22, // 10: chatto.api.v1.DeleteAvatarResponse.user:type_name -> chatto.api.v1.User
+	18, // 11: chatto.api.v1.SyncUsersResponse.users:type_name -> chatto.api.v1.DirectoryMember
+	24, // 12: chatto.api.v1.UserPresence.status:type_name -> chatto.api.v1.PresenceStatus
+	15, // 13: chatto.api.v1.ListPresencesResponse.presences:type_name -> chatto.api.v1.UserPresence
+	0,  // 14: chatto.api.v1.UserService.ListUsers:input_type -> chatto.api.v1.ListUsersRequest
+	2,  // 15: chatto.api.v1.UserService.GetUser:input_type -> chatto.api.v1.GetUserRequest
+	4,  // 16: chatto.api.v1.UserService.BatchGetUsers:input_type -> chatto.api.v1.BatchGetUsersRequest
+	12, // 17: chatto.api.v1.UserService.SyncUsers:input_type -> chatto.api.v1.SyncUsersRequest
+	14, // 18: chatto.api.v1.UserService.ListPresences:input_type -> chatto.api.v1.ListPresencesRequest
+	6,  // 19: chatto.api.v1.UserService.UpdateUserProfile:input_type -> chatto.api.v1.UpdateUserProfileRequest
+	8,  // 20: chatto.api.v1.UserService.UploadAvatar:input_type -> chatto.api.v1.UploadAvatarRequest
+	10, // 21: chatto.api.v1.UserService.DeleteAvatar:input_type -> chatto.api.v1.DeleteAvatarRequest
+	1,  // 22: chatto.api.v1.UserService.ListUsers:output_type -> chatto.api.v1.ListUsersResponse
+	3,  // 23: chatto.api.v1.UserService.GetUser:output_type -> chatto.api.v1.GetUserResponse
+	5,  // 24: chatto.api.v1.UserService.BatchGetUsers:output_type -> chatto.api.v1.BatchGetUsersResponse
+	13, // 25: chatto.api.v1.UserService.SyncUsers:output_type -> chatto.api.v1.SyncUsersResponse
+	16, // 26: chatto.api.v1.UserService.ListPresences:output_type -> chatto.api.v1.ListPresencesResponse
+	7,  // 27: chatto.api.v1.UserService.UpdateUserProfile:output_type -> chatto.api.v1.UpdateUserProfileResponse
+	9,  // 28: chatto.api.v1.UserService.UploadAvatar:output_type -> chatto.api.v1.UploadAvatarResponse
+	11, // 29: chatto.api.v1.UserService.DeleteAvatar:output_type -> chatto.api.v1.DeleteAvatarResponse
+	22, // [22:30] is the sub-list for method output_type
+	14, // [14:22] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_chatto_api_v1_user_service_proto_init() }
@@ -835,6 +1167,7 @@ func file_chatto_api_v1_user_service_proto_init() {
 	file_chatto_api_v1_common_proto_init()
 	file_chatto_api_v1_member_directory_proto_init()
 	file_chatto_api_v1_pagination_proto_init()
+	file_chatto_api_v1_presence_proto_init()
 	file_chatto_api_v1_users_proto_init()
 	file_chatto_api_v1_user_service_proto_msgTypes[2].OneofWrappers = []any{
 		(*GetUserRequest_UserId)(nil),
@@ -847,7 +1180,7 @@ func file_chatto_api_v1_user_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_api_v1_user_service_proto_rawDesc), len(file_chatto_api_v1_user_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -7,6 +7,7 @@ import "buf/validate/validate.proto";
 import "chatto/api/v1/common.proto";
 import "chatto/api/v1/member_directory.proto";
 import "chatto/api/v1/pagination.proto";
+import "chatto/api/v1/presence.proto";
 import "chatto/api/v1/users.proto";
 
 // Request for users visible to the authenticated user.
@@ -133,6 +134,73 @@ message DeleteAvatarResponse {
   User user = 1;
 }
 
+// Request for the users that changed after a sync cursor.
+//
+// A client that keeps a copy of the user directory uses this call to get the
+// complete directory one time, and then only the changes. Without a cursor,
+// the responses list every user. With a cursor, they list the users that
+// were created, changed, or deleted after the response that gave that cursor.
+//
+// A cursor is valid for 14 days and only for the account that received it.
+// When a cursor is not usable, the server ignores it, sets `reset`, and lists
+// every user.
+message SyncUsersRequest {
+  // Opaque cursor from `next_cursor` of an earlier response. Empty requests
+  // the complete directory.
+  string cursor = 1 [(buf.validate.field).string.max_len = 4096];
+  // Maximum number of users in the response. Zero uses the default of 500.
+  // Maximum: 500.
+  int32 limit = 2 [(buf.validate.field).int32 = {
+    gte: 0,
+    lte: 500
+  }];
+}
+
+// One part of a user directory sync.
+//
+// Users are in the order of their last change, oldest first. A user that
+// changes during a sync with more than one response can occur again in a
+// later response; the later row is the current one. A response can have
+// fewer users than the limit, or none, when `has_more` is true: the server
+// omits accounts without a readable profile.
+message SyncUsersResponse {
+  // Changed users. A deleted account has only `user.id` and `user.deleted`.
+  // A complete listing has no deleted accounts.
+  repeated DirectoryMember users = 1;
+  // Cursor for the next request. Store it only after you applied this
+  // response.
+  string next_cursor = 2;
+  // True when more users are available now. Send `next_cursor` again until
+  // this is false.
+  bool has_more = 3;
+  // True when the request cursor was not usable and this sync lists every
+  // user. After the last response of such a sync, remove each stored user
+  // that the sync did not list. Each response of that sync has this value.
+  bool reset = 4;
+  // Number of users in the complete directory. A client can use it to decide
+  // whether to keep a complete copy.
+  int64 directory_size = 5;
+}
+
+// Request for the presence of all users who are not offline.
+message ListPresencesRequest {}
+
+// Presence of one user.
+message UserPresence {
+  // Stable user ID.
+  string user_id = 1;
+  // Effective public presence. Never OFFLINE or UNSPECIFIED in a
+  // ListPresences response.
+  PresenceStatus status = 2;
+}
+
+// Presence of all users who are not offline.
+message ListPresencesResponse {
+  // One row for each user who is online, away, or in do-not-disturb. A user
+  // who is not in the list is offline.
+  repeated UserPresence presences = 1;
+}
+
 // Reads users and manages public user profiles and avatars.
 service UserService {
   // Lists users visible to the authenticated user. Admin-sensitive account
@@ -144,6 +212,15 @@ service UserService {
   // Gets visible user rows for multiple stable user IDs. Unknown IDs are
   // omitted from the response.
   rpc BatchGetUsers(BatchGetUsersRequest) returns (BatchGetUsersResponse);
+  // Lists the users that changed after a sync cursor, or every user when the
+  // request has no cursor. Use it to keep a copy of the user directory.
+  // Requires authentication only, as ListUsers does. Returns UNAVAILABLE
+  // when the server cannot yet answer for the cursor; try again.
+  rpc SyncUsers(SyncUsersRequest) returns (SyncUsersResponse);
+  // Lists the effective public presence of all users who are not offline.
+  // Realtime presence events report later changes. Requires authentication
+  // only.
+  rpc ListPresences(ListPresencesRequest) returns (ListPresencesResponse);
   // Updates the target user's login, display name, and/or bio. Users can
   // update themselves. Updating another human requires user.manage-accounts.
   // A caller who updates another bot needs ownership of the bot,

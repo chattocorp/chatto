@@ -1507,6 +1507,17 @@ Authenticated server runtime settings used by clients.
 | `max_video_upload_size` | `int64` | **Deprecated.** Deprecated alias of max_upload_size. Both fields have the same value. |
 | `message_edit_window_seconds` | `int32` | Message edit window in seconds. |
 
+<a id="chatto-api-v1-UserPresence"></a>
+
+### UserPresence
+
+Presence of one user.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `user_id` | `string` | Stable user ID. |
+| `status` | [`PresenceStatus`](#chatto-api-v1-PresenceStatus) | Effective public presence. Never OFFLINE or UNSPECIFIED in a ListPresences response. |
+
 <a id="chatto-api-v1-ActiveCall"></a>
 
 ### ActiveCall
