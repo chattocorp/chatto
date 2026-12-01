@@ -37,6 +37,7 @@ type coreProjections struct {
 	reactions             events.ProjectionHandle[*ReactionProjection]
 	users                 events.ProjectionHandle[*UserProjection]
 	userAuth              events.ProjectionHandle[*UserAuthProjection]
+	userDirectoryChanges  events.ProjectionHandle[*UserDirectoryChangeProjection]
 	contentKeys           events.ProjectionHandle[*ContentKeyProjection]
 	rbac                  events.ProjectionHandle[*RBACProjection]
 	mentionables          events.ProjectionHandle[*MentionablesProjection]
@@ -273,6 +274,15 @@ func initializeCoreProjections(
 
 	projections.userAuth, err = registerProjection(
 		registrar, userAuth, "user_auth", "User Auth", userAuth.adminProjectionEstimate, coldReplayOnly,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	userDirectoryChanges := newUserDirectoryChangeProjection()
+	projections.userDirectoryChanges, err = registerProjection(
+		registrar, userDirectoryChanges, "user_directory_changes", "User Directory Changes",
+		userDirectoryChanges.adminProjectionEstimate, coldReplayOnly,
 	)
 	if err != nil {
 		return nil, err
