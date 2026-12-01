@@ -64,8 +64,8 @@ Retired durable consumers: `chatto-asset-cleanup-v1`,
 `chatto-branding-cleanup-v1`, `chatto-call-key-cleanup-v1`,
 `chatto-message-body-erasure-v1`, `chatto-runtime-credential-cleanup-v1`,
 `chatto-user-key-shredding-v1`, and `chatto-user-push-subscription-cleanup-v1`.
-`chatto-effect-handoff-v1` replaces them, and each replica deletes them at
-start
+`chatto-effect-handoff-v1` replaces them; replicas delete them when it is
+fifteen minutes old
 ([`effect_handoff.go`](../../cli/internal/core/effect_handoff.go), ADR-123).
 
 ## Job consumers

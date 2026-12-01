@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/cli/internal/logbridge"
@@ -29,12 +30,25 @@ const (
 	effectHandoffMaxPending = 64
 	// effectHandoffConcurrency bounds concurrent handoffs in each replica.
 	effectHandoffConcurrency = 8
+	// retiredEffectConsumerGrace is the age of the handoff consumer from
+	// which replicas delete the retired consumers. A rolling or blue/green
+	// upgrade ends well before this, so no replica of an earlier version
+	// still uses them.
+	retiredEffectConsumerGrace = 15 * time.Minute
+	// retiredEffectConsumerCheckEvery is the time between two retirement
+	// passes in each replica. A pass reads the handoff consumer info and, after
+	// the grace period, sends one delete request for each retired consumer:
+	// at most eight JetStream API requests. Passes continue for the process
+	// lifetime, so they also remove consumers that an earlier version created
+	// again.
+	retiredEffectConsumerCheckEvery = 5 * time.Minute
 )
 
 // retiredEffectConsumerNames are the durable EVT consumers that each handed
 // off one effect before chatto-effect-handoff-v1 replaced them. Each one held
 // a replicated Raft group. Their positions set the start of the replacement
-// once, and then each replica deletes them at start (ADR-123).
+// once. Replicas delete them when the replacement is older than
+// retiredEffectConsumerGrace (ADR-123).
 var retiredEffectConsumerNames = []string{
 	"chatto-asset-cleanup-v1",
 	"chatto-branding-cleanup-v1",
@@ -61,12 +75,9 @@ func (c *ChattoCore) newEVTEffectJob(kind string, filters []string, handle event
 // Register every EVT effect job first.
 func (c *ChattoCore) configureEffectHandoff(ctx context.Context) error {
 	stream := c.storage.serverEvtStream
-	consumer, err := ensureEffectHandoffConsumer(ctx, stream, effectHandoffFilterSubjects(c.evtEffects))
+	consumer, err := ensureEffectHandoffConsumer(ctx, c.js, stream, effectHandoffFilterSubjects(c.evtEffects))
 	if err != nil {
 		return fmt.Errorf("create effect handoff consumer: %w", err)
-	}
-	if err := deleteRetiredEffectConsumers(ctx, stream); err != nil {
-		return err
 	}
 	c.effectHandoffConsumer = consumer
 	c.effectHandoff, err = jobqueue.NewEffectSource(consumer, c.evtEffects, jobqueue.EffectSourceOptions{
@@ -102,13 +113,13 @@ func effectHandoffConsumerConfig(filters []string) (jetstream.ConsumerConfig, er
 // filter of the existing one. The start position is set once, at creation;
 // an update keeps it.
 //
-// A new consumer starts after the lowest acknowledgement floor of the
-// retired consumers that still exist, so it delivers every fact that one of
-// them had not handed off. It delivers some facts again that another retired
+// A new consumer starts after the lowest position of the retired consumers
+// that still exist, so it delivers every fact that one of them had not handed
+// off (see retiredEffectConsumersStart). It delivers some facts again that another retired
 // consumer had handed off. Those handoffs make no new job while JOBS keeps the
 // job (ADR-123), and the effect handlers are idempotent. Without a retired
 // consumer, it starts at the start of EVT.
-func ensureEffectHandoffConsumer(ctx context.Context, stream jetstream.Stream, filters []string) (jetstream.Consumer, error) {
+func ensureEffectHandoffConsumer(ctx context.Context, js jetstream.JetStream, stream jetstream.Stream, filters []string) (jetstream.Consumer, error) {
 	for {
 		config, err := effectHandoffConsumerConfig(filters)
 		if err != nil {
@@ -130,7 +141,7 @@ func ensureEffectHandoffConsumer(ctx context.Context, stream jetstream.Stream, f
 		if !errors.Is(err, jetstream.ErrConsumerNotFound) {
 			return nil, err
 		}
-		start, found, err := retiredEffectConsumersStart(ctx, stream)
+		start, found, err := retiredEffectConsumersStart(ctx, js, stream)
 		if err != nil {
 			return nil, err
 		}
@@ -147,9 +158,20 @@ func ensureEffectHandoffConsumer(ctx context.Context, stream jetstream.Stream, f
 }
 
 // retiredEffectConsumersStart returns the first sequence after the lowest
-// acknowledgement floor of the retired consumers, and whether one exists.
-func retiredEffectConsumersStart(ctx context.Context, stream jetstream.Stream) (uint64, bool, error) {
-	var floor uint64
+// position of the retired consumers, and whether one exists.
+//
+// The position of a consumer is its acknowledgement floor, except when it has
+// no pending and no unacknowledged facts. Then it has handed off every
+// matching fact up to the stream tail that was read before its info. A
+// filtered consumer that never received a fact keeps floor zero, so the floor
+// alone would replay all of EVT.
+func retiredEffectConsumersStart(ctx context.Context, js jetstream.JetStream, stream jetstream.Stream) (uint64, bool, error) {
+	info, err := currentStreamInfo(ctx, js, stream.CachedInfo().Config.Name)
+	if err != nil {
+		return 0, false, fmt.Errorf("read stream tail: %w", err)
+	}
+	tail := info.State.LastSeq
+	var lowest uint64
 	found := false
 	for _, name := range retiredEffectConsumerNames {
 		consumer, err := stream.Consumer(ctx, name)
@@ -159,22 +181,23 @@ func retiredEffectConsumersStart(ctx context.Context, stream jetstream.Stream) (
 		if err != nil {
 			return 0, false, fmt.Errorf("read retired consumer %s: %w", name, err)
 		}
-		ackFloor := consumer.CachedInfo().AckFloor.Stream
-		if !found || ackFloor < floor {
-			floor = ackFloor
+		consumerInfo := consumer.CachedInfo()
+		position := consumerInfo.AckFloor.Stream
+		if consumerInfo.NumPending == 0 && consumerInfo.NumAckPending == 0 {
+			position = max(position, tail)
+		}
+		if !found || position < lowest {
+			lowest = position
 		}
 		found = true
 	}
-	return floor + 1, found, nil
+	return lowest + 1, found, nil
 }
 
-// deleteRetiredEffectConsumers deletes the retired effect consumers. Call it
-// only after the handoff consumer exists, because their positions set its
-// start. An absent consumer counts as deleted.
+// deleteRetiredEffectConsumers deletes the retired effect consumers. An absent
+// consumer counts as deleted.
 //
-// This skips the rollback window of ADR-069 on purpose (ADR-123). A replica
-// of an earlier version that still runs fails when its consumer disappears;
-// the upgrade note asks operators to stop those replicas first. An earlier
+// This skips the rollback window of ADR-069 on purpose (ADR-123). An earlier
 // version creates the retired consumers again at their configured start, and
 // its idempotent handlers repeat the work of retained facts.
 func deleteRetiredEffectConsumers(ctx context.Context, stream jetstream.Stream) error {
@@ -186,10 +209,48 @@ func deleteRetiredEffectConsumers(ctx context.Context, stream jetstream.Stream) 
 	return nil
 }
 
-// runEffectHandoff hands EVT facts to the effect jobs until cancellation.
+// effectHandoffSettled reports whether the handoff consumer is older than
+// retiredEffectConsumerGrace, by the server clock of info.
+func effectHandoffSettled(info *jetstream.ConsumerInfo) bool {
+	return info.TimeStamp.Sub(info.Created) >= retiredEffectConsumerGrace
+}
+
+// retireEffectConsumersWhenSettled deletes the retired consumers once the
+// handoff consumer is older than retiredEffectConsumerGrace. A replica of an
+// earlier version fails when its consumer disappears, so the grace period lets
+// an upgrade finish first. It uses the server clock of the consumer info. A
+// failed pass is logged and repeated; it never stops the handoff.
+func (c *ChattoCore) retireEffectConsumersWhenSettled(ctx context.Context) error {
+	ticker := time.NewTicker(retiredEffectConsumerCheckEvery)
+	defer ticker.Stop()
+	for {
+		info, err := currentConsumerInfo(ctx, c.js, c.effectHandoffConsumer)
+		switch {
+		case err != nil:
+			if ctx.Err() == nil {
+				c.logger.Warn("Read effect handoff consumer failed", "error", err)
+			}
+		case effectHandoffSettled(info):
+			if err := deleteRetiredEffectConsumers(ctx, c.storage.serverEvtStream); err != nil && ctx.Err() == nil {
+				c.logger.Warn("Delete retired effect consumers failed", "error", err)
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-ticker.C:
+		}
+	}
+}
+
+// runEffectHandoff hands EVT facts to the effect jobs until cancellation, and
+// deletes the retired effect consumers after the grace period.
 func (c *ChattoCore) runEffectHandoff(ctx context.Context) error {
 	if c.effectHandoff == nil {
 		return fmt.Errorf("effect handoff is not configured")
 	}
-	return c.effectHandoff.Run(ctx)
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error { return c.effectHandoff.Run(gctx) })
+	g.Go(func() error { return c.retireEffectConsumersWhenSettled(gctx) })
+	return g.Wait()
 }
