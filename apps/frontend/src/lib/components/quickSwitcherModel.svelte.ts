@@ -374,15 +374,17 @@ export class QuickSwitcherModel {
       query.startsWith('#')
     )
       return;
-    if (!this.#userSearchServerId()) return;
+    const serverId = this.#userSearchServerId();
+    if (!serverId) return;
     this.#userSearchPending = true;
-    this.#userSearchDebounce.run(() => void this.#searchUsers(query), SEARCH_DEBOUNCE_MS);
+    this.#userSearchDebounce.run(() => void this.#searchUsers(query, serverId), SEARCH_DEBOUNCE_MS);
   }
 
   /**
    * The server that the user search asks: the server in view, when the viewer
-   * can start a DM there. The typed text is often a room name or other
-   * navigation text, so it does not go to the other registered servers.
+   * can start a DM there. On a route without a server, this is the origin
+   * server. The typed text is often a room name or other navigation text, so
+   * it does not go to the other registered servers.
    */
   #userSearchServerId(): string | null {
     const serverId = getActiveServer();
@@ -394,7 +396,8 @@ export class QuickSwitcherModel {
       : null;
   }
 
-  async #searchUsers(query: string): Promise<void> {
+  /** Search `serverId`, the server that was in view when the user typed `query`. */
+  async #searchUsers(query: string, serverId: string): Promise<void> {
     const abort = new AbortController();
     this.#userSearchAbort = abort;
     // A slow server must not keep the palette in its loading state.
@@ -403,10 +406,10 @@ export class QuickSwitcherModel {
       AbortSignal.timeout(USER_SEARCH_SERVER_TIMEOUT_MS)
     ]);
     try {
-      // Select the server again: the viewer can change the server, sign out,
-      // or lose the DM permission during the delay.
-      const serverId = this.#userSearchServerId();
-      if (serverId)
+      // Check the server again: the viewer can change the server, sign out,
+      // or lose the DM permission during the delay. The text was typed for
+      // the first server, so a different server in view gets no request.
+      if (this.#userSearchServerId() === serverId)
         await serverConnectionManager
           .getClient(serverId)
           .getAPI(createMemberDirectoryAPI)

@@ -22,15 +22,18 @@ fuzzy matching and remembers recent destinations on the device.
 - Ordinary queries search the loaded navigation catalogue and users already
   known to each authenticated server's live client state.
 - An ordinary query of two or more characters also searches the user directory
-  of the server in view, if the viewer can start DMs there. The search starts
+  of the server in view, if the viewer can start DMs there. On a page that
+  belongs to no server, such as Notifications, this is the origin server; a
+  client without an origin server then starts no search. The search starts
   200 ms after the last keystroke and requests at most 10 users. Its results
   join the known users, so a user that the viewer shares no room with can be
   found. The other registered servers do not get the typed text; to find a
   user there, open that server first. Local results stay visible during the
   search, and the loading indicator stays until the server answers or 3
   seconds pass. A failed search shows no error and keeps the local results.
-  The palette selects the server again when the delay ends, so no request goes
-  out after a server change, a sign-out, or the loss of the DM permission.
+  The palette checks the server again when the delay ends. No request goes
+  out after a server change, a sign-out, or the loss of the DM permission: the
+  text was typed for the first server.
   `#` and `?` queries do not start this search.
 - Known users appear in a separate section after matching destinations, only
   while typing and where the viewer can start DMs. Selecting a user opens the

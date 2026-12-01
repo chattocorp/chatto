@@ -747,6 +747,24 @@ describe('QuickSwitcher', () => {
     expect(mocks.getClient.mock.calls.map(([serverId]) => serverId)).toEqual(['origin']);
   });
 
+  it('does not send the text to a server that comes into view during the delay', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.servers.push({ id: 'second', url: 'https://second.example.test', name: 'Second' });
+      const { container } = await renderOpenSwitcher();
+      setSearch(container, 'nobody-here');
+
+      mocks.activeServerId = 'second';
+      await vi.advanceTimersByTimeAsync(1_000);
+      flushSync();
+
+      expect(mocks.listUsers).not.toHaveBeenCalled();
+      expect(container.textContent).toContain('No results');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('searches the server only for the last text of a typing burst', async () => {
     const { container } = await renderOpenSwitcher();
     setSearch(container, 'ju');
