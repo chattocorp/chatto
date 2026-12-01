@@ -113,12 +113,9 @@ shared profile fields as realtime changes arrive.
 
     <!-- The same commands as the Profile Card, as plain menu entries. A full-width
       divider separates them from the header, as the sections below are
-      separated. px-2 puts their icons in line with the section rows. pb-1:
-      the next section's divider brings no space of its own. -->
-    <div
-      class="info-row-list gap-1 border-t border-border px-2 pb-1"
-      data-testid="profile-commands"
-    >
+      separated. px-2 puts their icons in line with the section rows. py-2: a
+      command's hover fill keeps 8px from both dividers. -->
+    <div class="info-row-list gap-1 border-t border-border p-2" data-testid="profile-commands">
       <UserCommands
         user={profileUser}
         canSendMessage={!!onSendMessage}

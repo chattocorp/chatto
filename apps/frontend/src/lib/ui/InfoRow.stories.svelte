@@ -37,7 +37,7 @@
         A long value wraps below its first line and keeps the icon on that line.
       </InfoRow>
     </div>
-    <div class="info-row-list gap-1 border-t border-border px-2 pb-1">
+    <div class="info-row-list gap-1 border-t border-border p-2">
       <MenuItem icon="icon-[uil--comment-alt-message]">Open conversation</MenuItem>
       <MenuItem icon="icon-[uil--copy]">Copy user ID</MenuItem>
     </div>

@@ -1169,8 +1169,9 @@ tells something.
 Put rows directly on a pane in `info-row-list`. Rows carry 4 px of vertical
 padding; the list adds 4 px above the first row, so the first text sits about
 10 px below a divider or heading. The divider or section that follows supplies
-the space below the last row. Add `gap-1` when the list holds commands, as
-`MenuSection` spaces them. Do not tune row spacing with local margins. See
+the space below the last row. When the list holds commands, add `gap-1`, as
+`MenuSection` spaces them, and `py-2`, so their hover fills keep 8 px from the
+dividers around them. Do not tune row spacing with local margins. See
 **UI/Info rows** in Storybook.
 
 Use `ResponsiveActions` from `$lib/ui/responsiveActions` when actions must move
