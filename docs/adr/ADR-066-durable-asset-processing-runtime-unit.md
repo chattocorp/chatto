@@ -40,7 +40,8 @@ orphan processing request, and a committed video message cannot lose its
 request in a post-commit crash window.
 
 All worker replicas share the durable pull consumer
-`chatto-asset-processing-v1` on `EVT`, filtered to canonical
+`chatto-asset-processing-v1` on `EVT` (ADR-123 later replaced it with a media
+job handoff on `chatto-effect-handoff-v2`), filtered to canonical
 `evt.asset.*.asset_processing_started` and legacy
 `evt.room.*.asset_processing_started` facts. Workers wait for their private
 `AssetProjection` through the delivery sequence, process with bounded local

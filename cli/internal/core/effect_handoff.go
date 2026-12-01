@@ -16,10 +16,12 @@ import (
 )
 
 // effectHandoffConsumerName is the one durable EVT consumer that hands the
-// facts of all EVT effect jobs to JOBS. The name is a persisted resource
-// contract (ADR-069). Its filter is the union of the effect filters, so an
-// effect added later receives facts from the consumer position at that time.
-const effectHandoffConsumerName = "chatto-effect-handoff-v1"
+// facts of all EVT effect jobs and of media jobs to JOBS. The name is a
+// persisted resource contract (ADR-069). Its filter is the union of the
+// handoff filters. A consumer delivers a subject that is added to its filter
+// only from its current position, so a handoff that must also receive earlier
+// facts needs a new version: v2 added the media handoff.
+const effectHandoffConsumerName = "chatto-effect-handoff-v2"
 
 const (
 	// effectHandoffAckWait bounds how long a crashed replica holds a handoff.
@@ -44,6 +46,9 @@ var retiredEffectConsumerNames = []string{
 	"chatto-runtime-credential-cleanup-v1",
 	"chatto-user-key-shredding-v1",
 	"chatto-user-push-subscription-cleanup-v1",
+	// v2 replaced these: the first handoff consumer and the media handoff.
+	"chatto-effect-handoff-v1",
+	"chatto-asset-processing-v1",
 }
 
 // newEVTEffectJob registers an effect job whose source facts are on EVT.
@@ -62,24 +67,29 @@ func (c *ChattoCore) newEVTEffectJob(kind string, filters []string, handle event
 // Register every EVT effect job first.
 func (c *ChattoCore) configureEffectHandoff(ctx context.Context) error {
 	stream := c.storage.serverEvtStream
-	consumer, err := ensureEffectHandoffConsumer(ctx, c.js, stream, effectHandoffFilterSubjects(c.evtEffects))
+	handoffs := []*jobqueue.Handoff{c.mediaHandoff}
+	consumer, err := ensureEffectHandoffConsumer(ctx, c.js, stream, effectHandoffFilterSubjects(c.evtEffects, handoffs))
 	if err != nil {
 		return fmt.Errorf("create effect handoff consumer: %w", err)
 	}
 	c.effectHandoffConsumer = consumer
 	c.effectHandoff, err = jobqueue.NewEffectSource(consumer, c.evtEffects, jobqueue.EffectSourceOptions{
+		Handoffs:    handoffs,
 		Concurrency: effectHandoffConcurrency,
 		Logger:      logbridge.Slog(c.logger.WithPrefix("EffectHandoff")),
 	})
 	return err
 }
 
-// effectHandoffFilterSubjects returns the sorted, distinct filters of effects.
-// A consumer rejects two equal filters.
-func effectHandoffFilterSubjects(effects []*jobqueue.Effect) []string {
+// effectHandoffFilterSubjects returns the sorted, distinct filters of effects
+// and handoffs. A consumer rejects two equal filters.
+func effectHandoffFilterSubjects(effects []*jobqueue.Effect, handoffs []*jobqueue.Handoff) []string {
 	var filters []string
 	for _, effect := range effects {
 		filters = append(filters, effect.FilterSubjects()...)
+	}
+	for _, handoff := range handoffs {
+		filters = append(filters, handoff.FilterSubjects()...)
 	}
 	slices.Sort(filters)
 	return slices.Compact(filters)

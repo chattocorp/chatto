@@ -59,7 +59,9 @@ SHA-256 digest of the message, then acknowledges the message. Each attempt
 reads the message again and runs the unchanged `events.DurableDeliveryHandler`.
 A handler error from `events.TerminateDelivery` fails the job permanently.
 `FilterSubjects` selects the subjects of an effect, and `Accept` skips further
-messages that need no job. `SourceMayExpire` lets a job succeed when stream
+messages that need no job. `EffectSourceOptions.Handoffs` adds custom
+handoffs (`NewHandoff`) for jobs whose payload is not a reference to the source
+message; each must accept its work once, before it returns. `SourceMayExpire` lets a job succeed when stream
 limits have removed its source and another process owns that outcome.
 
 ## Application responsibilities

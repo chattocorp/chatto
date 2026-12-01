@@ -32,7 +32,7 @@ import (
 type ChattoCore struct {
 	jobs                *jobqueue.Queue
 	jobConsumers        map[string]jetstream.Consumer // JOBS consumer of each job type.
-	mediaSourceConsumer jetstream.Consumer
+	mediaHandoff        *jobqueue.Handoff             // Media job handoff of the effect handoff consumer.
 	mediaJobHandler     func(context.Context, string, string) error
 	mediaJobConcurrency int
 	effectJobs          map[string]*jobqueue.Effect // Registered during construction; read-only after Run starts.

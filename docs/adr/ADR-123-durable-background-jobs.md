@@ -146,9 +146,18 @@ handler. A handler termination fails the job permanently. A missing source
 fails the job, except for notification alerts, where expiry reconciliation
 owns the outcome.
 
-**Updated 2026-12-01 (NATS Diet, #3950):** One durable EVT consumer,
-`chatto-effect-handoff-v1`, is the source of all EVT effect jobs. Its filter
-is the union of the effect filters, and each effect selects its own subjects.
+**Updated 2026-12-01 (NATS Diet, #3950, #3956):** One durable EVT consumer,
+`chatto-effect-handoff-v2`, is the source of all EVT effect jobs and of media
+jobs. Its filter is the union of the effect and handoff filters, and each
+effect selects its own subjects. The media handoff keeps its job payload, the
+asset and message IDs, because standalone media processes decode it; the
+source runs it as a custom handoff (`jobs.Handoff`). A consumer delivers a
+subject that is added to its filter only from its current position. So adding
+the media handoff needed a new version: `-v2` starts from the positions of
+`chatto-effect-handoff-v1` and `chatto-asset-processing-v1` and retires both
+like the consumers below. The webhook handoff keeps its own consumer: it reads
+every posted message and can wait for its projection, so on the shared
+consumer it could hold up privacy cleanups.
 Each replicated consumer holds a Raft group on every NATS server, so one
 consumer instead of one for each effect makes an idle server cheaper to host.
 The notification alert source on NOTIFICATIONS stays separate.
