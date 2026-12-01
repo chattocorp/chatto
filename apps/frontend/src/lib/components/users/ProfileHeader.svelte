@@ -3,10 +3,11 @@
 
 Shared header of the Profile Card and the Profile View, centred: the avatar on
 a blurred backdrop (ProfileHeroAvatar) with a presence badge in its lower
-corner, the name, the login, the custom status, and the assigned roles.
-`size` selects the compact card or the larger view. `avatarMenu` can make the
-avatar a menu button. Callers supply live values. `children` renders after the
-roles, for example verified identities; `actions` renders last, centred.
+corner, then two rows: the name with the assigned roles, and the login with
+the custom status. `size` selects the compact card or the larger view.
+`avatarMenu` can make the avatar a menu button. Callers supply live values.
+`children` renders after the rows, for example verified identities; `actions`
+renders last, centred.
 -->
 <script lang="ts">
   import type { ComponentProps, Snippet } from 'svelte';
@@ -103,7 +104,8 @@ roles, for example verified identities; `actions` renders last, centred.
       </span>
     {/if}
   </div>
-  <div class="mt-2 min-w-0 px-4">
+  <!-- Two rows: the name with its roles, then the login with the custom status. -->
+  <div class="mt-2 flex min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4">
     <svelte:element this={heading ? 'h2' : 'div'} class="min-w-0" data-testid="profile-name">
       <AccountName
         {name}
@@ -111,19 +113,17 @@ roles, for example verified identities; `actions` renders last, centred.
         class={['leading-tight font-semibold', view ? 'text-2xl' : 'text-lg']}
       />
     </svelte:element>
-    <div class="truncate leading-snug text-muted" dir="auto">@{login}</div>
+    {#if !user.deleted}
+      <ProfileRoles userId={user.id} class="justify-center" />
+    {/if}
   </div>
-  <div class="px-4">
-    <UserCustomStatusBadge
-      status={customStatus}
-      showText
-      textSize="base"
-      class="mt-0.5 max-w-full"
-    />
+  <div
+    class="mt-0.5 flex min-w-0 flex-wrap items-center justify-center gap-x-3 px-4 leading-snug text-muted"
+  >
+    <span class="truncate" dir="auto">@{login}</span>
+    <!-- The badge hides itself when the status expires. -->
+    <UserCustomStatusBadge status={customStatus} showText textSize="base" class="max-w-full" />
   </div>
-  {#if !user.deleted}
-    <ProfileRoles userId={user.id} class="mt-2 justify-center px-4" />
-  {/if}
   {#if children}
     <div class="mt-2 min-w-0 px-4">{@render children()}</div>
   {/if}
