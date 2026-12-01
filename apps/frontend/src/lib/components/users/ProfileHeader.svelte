@@ -102,6 +102,7 @@ verified identities.
     {/if}
   </div>
   {#if children}
-    <div class={['mt-2 min-w-0', textInset]}>{@render children()}</div>
+    <!-- Hidden when the snippet renders nothing, such as no verified identities. -->
+    <div class={['mt-2 min-w-0 empty:hidden', textInset]}>{@render children()}</div>
   {/if}
 </div>

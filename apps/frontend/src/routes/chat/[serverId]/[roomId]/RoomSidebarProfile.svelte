@@ -118,7 +118,7 @@ fields as realtime changes arrive.
       divider separates them from the header, as the sections below are
       separated. px-2 puts their icons in line with the section rows. -->
     <div
-      class="flex flex-col gap-1 border-t border-border px-2 py-2"
+      class="flex flex-col gap-1 border-t border-border px-2 py-1"
       data-testid="profile-commands"
     >
       <UserCommands
@@ -145,7 +145,7 @@ fields as realtime changes arrive.
             separated
           >
             {#snippet content()}
-              <ProfileInfoRow icon="icon-[uil--user]" class="my-1">
+              <ProfileInfoRow icon="icon-[uil--user]" class="mt-1">
                 <UserBio {bio} timestampSettings={viewerTimeSettings} />
               </ProfileInfoRow>
             {/snippet}
@@ -162,7 +162,7 @@ fields as realtime changes arrive.
             separated
           >
             {#snippet content()}
-              <div class="py-1">
+              <div class="pt-1">
                 <ProfileDetails {userId} {timezone} {viewerSettings} />
               </div>
             {/snippet}

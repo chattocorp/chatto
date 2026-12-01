@@ -82,7 +82,7 @@ every 30 seconds while mounted and discards cached data when the profile closes.
 {/snippet}
 
 {#snippet permissionContent()}
-  <div class="space-y-3 py-1">
+  <div class="space-y-3 pt-1">
     {#if query.isError}
       <p role="alert" class="text-muted">{m('chat.profile.permissions.error')}</p>
       <Button variant="secondary" onclick={() => query.refetch()}>{m('common.retry')}</Button>
