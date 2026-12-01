@@ -282,7 +282,13 @@ func TestSyncUserDirectoryWaitsForRowsToReachTheFrontier(t *testing.T) {
 		results <- syncResult{page: page, err: err, deactivated: core.userModel.deactivated(target.Id)}
 	}()
 	// Release the content view only while the request waits for it.
-	<-waiting
+	select {
+	case <-waiting:
+	case early := <-results:
+		t.Fatalf("sync ended before it waited for the content view: page %v, error %v", early.page, early.err)
+	case <-ctx.Done():
+		t.Fatalf("sync did not start to wait: %v", ctx.Err())
+	}
 	releaseBarrier()
 	result := <-results
 	require.NoError(t, result.err)
@@ -382,7 +388,13 @@ func TestSyncUserDirectoryContinuesCursorOfReplicaAhead(t *testing.T) {
 	}()
 	// Release the projector only while the request waits for it, so the
 	// request must be woken by the catch-up.
-	<-waiting
+	select {
+	case <-waiting:
+	case early := <-results:
+		t.Fatalf("sync ended before it waited for the projector: page %v, error %v", early, <-errs)
+	case <-ctx.Done():
+		t.Fatalf("sync did not start to wait: %v", ctx.Err())
+	}
 	release()
 	rest := <-results
 	require.NoError(t, <-errs)
