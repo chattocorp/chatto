@@ -14,12 +14,10 @@ import (
 
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/chattocorp/chatto/cli/internal/core/neighborhood"
 	cachestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/cache_state/v1"
-	"github.com/chattocorp/chatto/cli/internal/testutil"
 	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
 )
 
@@ -70,6 +68,7 @@ func newTestNeighborhoodDiscovery(t *testing.T) (*ChattoCore, *neighborhoodDisco
 	now := time.Now().UTC()
 	neighbors := []string{"https://a.example"}
 	discovery := &neighborhoodDiscovery{
+		wake:        make(chan struct{}, 1),
 		kv:          core.storage.memoryCacheKV,
 		fetcher:     fetcher,
 		selfOrigins: []string{neighborhoodTestSelf},
@@ -78,10 +77,8 @@ func newTestNeighborhoodDiscovery(t *testing.T) (*ChattoCore, *neighborhoodDisco
 		logger:      core.logger,
 		now:         func() time.Time { return now },
 	}
-	// Execute the handoff inline for tests of crawl and timing behavior.
-	discovery.enqueue = func(ctx context.Context, spec jobqueue.Spec) error {
-		return discovery.performJob(ctx, jobqueue.Job{ID: spec.ID})
-	}
+	// Reads of the core wake this discovery.
+	core.neighborhoodDiscovery = discovery
 	return core, discovery, fetcher, &now
 }
 
@@ -142,7 +139,6 @@ func TestNeighborhoodDiscoveryPicksUpNeighborChanges(t *testing.T) {
 		return slices.Clone(neighbors)
 	}
 	fetcher.profiles["https://c.example"] = neighborhood.Profile{Name: "C", Version: "0.5.0"}
-	discovery.checkInterval = 10 * time.Millisecond
 	bootDone := make(chan struct{})
 	close(bootDone)
 	runCtx, cancel := context.WithCancel(ctx)
@@ -174,58 +170,47 @@ func TestNeighborhoodDiscoveryPicksUpNeighborChanges(t *testing.T) {
 	}, 5*time.Second, 10*time.Millisecond)
 }
 
-// Simulate a storage outage after the remote crawl has completed.
-type unavailableDirectoryWrites struct{ jetstream.KeyValue }
-
-func (unavailableDirectoryWrites) Update(context.Context, string, []byte, uint64) (uint64, error) {
-	return 0, errors.New("storage unavailable")
-}
-
-func TestNeighborhoodRefreshRetriesFailedPublication(t *testing.T) {
-	core, discovery, _, _ := newTestNeighborhoodDiscovery(t)
+// A failed pass keeps its claim, so the next request does not crawl at once.
+// The claim expiry then permits a new pass.
+func TestNeighborhoodRefreshKeepsTheClaimAfterAFailedPass(t *testing.T) {
+	core, discovery, fetcher, _ := newTestNeighborhoodDiscovery(t)
 	ctx := testContext(t)
-	var job jobqueue.Job
-	discovery.enqueue = func(_ context.Context, spec jobqueue.Spec) error {
-		require.EqualValues(t, jobqueue.UnlimitedAttempts, spec.MaxAttempts)
-		require.Equal(t, neighborhoodFailureBackoff, spec.RetryDelay)
-		job.ID = spec.ID
-		return nil
-	}
+	kv := discovery.kv
+	discovery.kv = &failingDirectoryKV{KeyValue: kv}
+	require.ErrorContains(t, discovery.refreshIfDue(ctx), "storage unavailable")
+	lists := fetcher.counts()
+	discovery.kv = kv
 	require.NoError(t, discovery.refreshIfDue(ctx))
-	discovery.kv = unavailableDirectoryWrites{discovery.kv}
-	require.ErrorContains(t, discovery.performJob(ctx, job), "storage unavailable")
-	discovery.kv = core.storage.memoryCacheKV
-	require.NoError(t, discovery.performJob(ctx, job))
+	require.Equal(t, lists, fetcher.counts(), "the claim must hold off a new pass")
+	require.NoError(t, kv.Delete(ctx, neighborhoodRefreshClaimKey))
+	require.NoError(t, discovery.refreshIfDue(ctx))
 	directory, err := core.NeighborhoodDirectory(ctx)
 	require.NoError(t, err)
 	require.Len(t, directory.GetServers(), 2)
+	_, err = kv.Get(ctx, neighborhoodRefreshClaimKey)
+	require.ErrorIs(t, err, jetstream.ErrKeyNotFound, "a stored pass releases its claim")
+}
+
+// failingDirectoryKV simulates a storage outage after the remote crawl has
+// completed: each write of the directory fails.
+type failingDirectoryKV struct{ jetstream.KeyValue }
+
+func (f *failingDirectoryKV) Create(ctx context.Context, key string, value []byte, opts ...jetstream.KVCreateOpt) (uint64, error) {
+	if key == neighborhoodDirectoryKey {
+		return 0, errors.New("storage unavailable")
+	}
+	return f.KeyValue.Create(ctx, key, value, opts...)
 }
 
 func TestNeighborhoodRefreshAfterCacheLoss(t *testing.T) {
 	core, discovery, _, _ := newTestNeighborhoodDiscovery(t)
 	ctx := testContext(t)
-	var accepted []jobqueue.Spec
-	discovery.enqueue = func(_ context.Context, spec jobqueue.Spec) error {
-		accepted = append(accepted, spec)
-		return nil
-	}
 	require.NoError(t, discovery.refreshIfDue(ctx))
-	require.NoError(t, discovery.refreshIfDue(ctx))
-	require.Len(t, accepted, 1)
+	require.NoError(t, discovery.kv.Delete(ctx, neighborhoodDirectoryKey))
 	directory, err := core.NeighborhoodDirectory(ctx)
 	require.NoError(t, err)
 	require.Nil(t, directory)
-	first := jobqueue.Job{ID: accepted[0].ID}
-	require.NoError(t, discovery.performJob(ctx, first))
-	require.NoError(t, discovery.kv.Delete(ctx, neighborhoodDirectoryKey))
 	require.NoError(t, discovery.refreshIfDue(ctx))
-	require.Len(t, accepted, 2)
-	require.NotEqual(t, first.ID, accepted[1].ID)
-	require.NoError(t, discovery.performJob(ctx, first))
-	directory, err = core.NeighborhoodDirectory(ctx)
-	require.NoError(t, err)
-	require.Nil(t, directory)
-	require.NoError(t, discovery.performJob(ctx, jobqueue.Job{ID: accepted[1].ID}))
 	directory, err = core.NeighborhoodDirectory(ctx)
 	require.NoError(t, err)
 	require.Len(t, directory.GetServers(), 2)
@@ -236,15 +221,8 @@ func TestNeighborhoodRefreshWithoutNeighbors(t *testing.T) {
 	ctx := testContext(t)
 	var sources []string
 	discovery.neighbors = func() []string { return sources }
-	enqueue := discovery.enqueue
-	queued := 0
-	discovery.enqueue = func(ctx context.Context, spec jobqueue.Spec) error {
-		queued++
-		return enqueue(ctx, spec)
-	}
 	checkEmpty := func() {
 		t.Helper()
-		jobsBefore := queued
 		before := fetcher.counts()
 		require.NoError(t, discovery.refreshIfDue(ctx))
 		directory, err := core.NeighborhoodDirectory(ctx)
@@ -252,114 +230,57 @@ func TestNeighborhoodRefreshWithoutNeighbors(t *testing.T) {
 		require.Equal(t, now.UnixNano(), directory.GetRefreshedAt().AsTime().UnixNano())
 		require.Empty(t, directory.GetServers())
 		require.Equal(t, before, fetcher.counts())
-		require.Equal(t, jobsBefore, queued)
 	}
 	checkEmpty()
 	*now = now.Add(neighborhoodRefreshAge)
 	checkEmpty()
-	// Adding a Neighbor resumes queued discovery. Removing the last one
-	// clears the published directory at the normal debounce interval.
+	// Adding a Neighbor resumes discovery. Removing the last one clears the
+	// published directory at the normal debounce interval.
 	sources = []string{"https://a.example"}
 	*now = now.Add(neighborhoodSourceChangeDelay)
 	require.NoError(t, discovery.refreshIfDue(ctx))
 	directory, err := core.NeighborhoodDirectory(ctx)
 	require.NoError(t, err)
 	require.NotEmpty(t, directory.GetServers())
-	require.Equal(t, 1, queued)
 	sources = nil
 	*now = now.Add(neighborhoodSourceChangeDelay)
 	checkEmpty()
 }
 
-type blockedNeighborhoodCrawl struct {
-	*fakeNeighborhoodFetcher
-	started chan struct{}
+// One replica holds the claim; another replica with the same due directory
+// does not crawl.
+func TestNeighborhoodRefreshClaimAllowsOnePassAtATime(t *testing.T) {
+	_, discovery, fetcher, _ := newTestNeighborhoodDiscovery(t)
+	ctx := testContext(t)
+	_, err := discovery.kv.Create(ctx, neighborhoodRefreshClaimKey, nil, jetstream.KeyTTL(neighborhoodPassTimeout))
+	require.NoError(t, err)
+	require.NoError(t, discovery.refreshIfDue(ctx))
+	require.Zero(t, fetcher.counts())
 }
 
-func (f *blockedNeighborhoodCrawl) ListNeighbors(ctx context.Context, _ string) ([]string, error) {
-	close(f.started)
-	<-ctx.Done()
-	return nil, ctx.Err()
+// A read wakes discovery only when the directory is due, and never crawls
+// itself.
+func TestNeighborhoodReadRequestsRefreshOnlyWhenDue(t *testing.T) {
+	core, discovery, fetcher, now := newTestNeighborhoodDiscovery(t)
+	ctx := testContext(t)
+	_, err := core.NeighborhoodDirectory(ctx)
+	require.NoError(t, err)
+	require.Len(t, discovery.wake, 1, "a missing directory is due")
+	require.Zero(t, fetcher.counts())
+	<-discovery.wake
+	require.NoError(t, discovery.refreshIfDue(ctx))
+	_, err = core.NeighborhoodDirectory(ctx)
+	require.NoError(t, err)
+	require.Empty(t, discovery.wake, "a fresh directory is not due")
+	*now = now.Add(neighborhoodRefreshAge)
+	_, err = core.NeighborhoodDirectory(ctx)
+	require.NoError(t, err)
+	require.Len(t, discovery.wake, 1, "an old directory is due")
 }
 
-// Both schedulers observe the same stale cache before any worker can run.
-// Closing the accepting replica's connection models process loss at handoff.
-func TestNeighborhoodRefreshSurvivesWriterCrash(t *testing.T) {
-	for _, tc := range []struct {
-		name     string
-		midCrawl bool
-		attempts int
-	}{
-		{"after handoff", false, 1}, {"mid-crawl", true, 2},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			ctx := testContext(t)
-			ns, writerConn := testutil.StartNATS(t)
-			writer, err := NewChattoCore(ctx, writerConn, testCoreConfig())
-			require.NoError(t, err)
-			survivor, err := NewChattoCore(ctx, newReplicaConn(t, ns), testCoreConfig())
-			require.NoError(t, err)
-			const origin = "https://a.example"
-			fetcher := &fakeNeighborhoodFetcher{profiles: map[string]neighborhood.Profile{origin: {Name: "A"}}}
-			for _, replica := range []*ChattoCore{writer, survivor} {
-				replica.neighborhoodDiscovery.fetcher = fetcher
-				replica.neighborhoodDiscovery.neighbors = func() []string { return []string{origin} }
-			}
-			stale, err := proto.Marshal(&cachestatev1.NeighborhoodDirectory{RefreshedAt: timestamppb.New(time.Now().Add(-2 * neighborhoodRefreshAge)), SourceFingerprint: neighborhoodSourceFingerprint([]string{origin})})
-			require.NoError(t, err)
-			_, err = writer.storage.memoryCacheKV.Put(ctx, neighborhoodDirectoryKey, stale)
-			require.NoError(t, err)
-			require.NoError(t, writer.neighborhoodDiscovery.refreshIfDue(ctx))
-			require.NoError(t, survivor.neighborhoodDiscovery.refreshIfDue(ctx))
-			info, err := survivor.jobConsumers[jobTypeNeighborhoodRefresh].Info(ctx)
-			require.NoError(t, err)
-			require.EqualValues(t, 1, info.NumPending)
-			lists := fetcher.counts()
-			require.Zero(t, lists)
-			if tc.midCrawl {
-				blocked := &blockedNeighborhoodCrawl{fetcher, make(chan struct{})}
-				writer.neighborhoodDiscovery.fetcher = blocked
-				cfg := JobsConsumerConfig(writer.jobs, jobTypeNeighborhoodRefresh)
-				cfg.AckWait = time.Second
-				consumer, err := writer.storage.jobsStream.CreateOrUpdateConsumer(ctx, cfg)
-				require.NoError(t, err)
-				workerCtx, cancel := context.WithCancel(ctx)
-				done := make(chan error, 1)
-				go func() { done <- writer.jobs.Work(workerCtx, consumer, writer.neighborhoodDiscovery.performJob, 1) }()
-				t.Cleanup(func() { cancel(); require.NoError(t, <-done) })
-				select {
-				case <-blocked.started:
-				case <-time.After(5 * time.Second):
-					t.Fatal("writer did not start the crawl")
-				}
-				// Sever NATS before cancellation so no negative acknowledgement or
-				// result can reach the broker. The survivor needs broker redelivery.
-				writerConn.Close()
-				cancel()
-			} else {
-				writerConn.Close()
-			}
-			startCoreServices(t, survivor)
-			var job jobqueue.Job
-			require.Eventually(t, func() bool {
-				jobs := jobsOfType(t, ctx, survivor, jobTypeNeighborhoodRefresh)
-				if len(jobs) != 1 {
-					return false
-				}
-				job = jobs[0]
-				return job.Status == jobqueue.Succeeded
-			}, 5*time.Second, 10*time.Millisecond)
-			directory, err := survivor.NeighborhoodDirectory(ctx)
-			require.NoError(t, err)
-			require.Len(t, directory.GetServers(), 1)
-			require.Equal(t, "A", directory.Servers[0].Name)
-			require.EqualValues(t, tc.attempts, job.Attempts)
-			// Redelivery after publication cannot crawl again.
-			require.NoError(t, survivor.neighborhoodDiscovery.performJob(ctx, job))
-			lists = fetcher.counts()
-			require.Equal(t, 1, lists)
-		})
-	}
+// A job that an earlier version accepted completes without work.
+func TestLeftoverNeighborhoodJobCompletes(t *testing.T) {
+	require.NoError(t, completeLeftoverNeighborhoodJob(testContext(t), jobqueue.Job{ID: "left", Type: jobTypeNeighborhoodRefresh}))
 }
 
 func TestNeighborhoodDiscoveryDue(t *testing.T) {

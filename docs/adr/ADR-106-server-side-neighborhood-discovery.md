@@ -20,8 +20,9 @@ address.
 Each Chatto server discovers its own Neighborhood in the background and
 publishes the cached result through the public
 `ServerDiscoveryService.ListNeighborhoodServers` RPC. A call to this RPC reads
-only the cache. It never starts a remote request. A caller cannot supply a URL,
-so the RPC is not a general proxy.
+only the cache. It never makes a remote request itself; when the cache is due,
+it asks the background discovery for a pass (see the update below). A caller
+cannot supply a URL, so the RPC is not a general proxy.
 
 A discovery pass applies the FDR-042 rules on the server:
 
@@ -53,7 +54,7 @@ image as a signed, server-relative remote image path (ADR-128). The client
 resolves the path against the origin that it called, also when the server
 does not configure that origin.
 
-Every replica runs one worker that checks the directory every five seconds. A
+Until the update of 2026-12-01 (discovery on read), every replica ran one worker that checked the directory every five seconds. A
 check reads the directory and compares a hash of its Neighbor set with the
 local Neighbor projection. A pass is due when the directory is missing or one
 hour old. It is also due after ten minutes when a remote request failed in the
@@ -72,6 +73,41 @@ stops after enqueue, any replica can finish the job. After a failed job attempt,
 the first retry waits one minute. Each subsequent failure doubles the delay up
 to thirty minutes. Retries continue until the job succeeds or a newer cache
 generation supersedes it.
+
+## Discovery on read (2026-12-01)
+
+This update replaces the periodic check and the `neighborhood_refresh` job
+below (NATS Diet, #3959). Every replica checked the directory every five
+seconds, also when nobody read the Neighborhood. Each check read
+`MEMORY_CACHE`, and the job needed its own durable `JOBS` consumer.
+
+A read of the directory now checks whether it is due, with the same rules:
+missing, one hour old, ten minutes old after a pass with failed remote
+requests, or ten seconds old with a different Neighbor set. The check uses
+only the value that the read loaded and the local Neighbor projection. When
+the directory is due, the read wakes the discovery component of its replica
+and returns the cached directory. The component runs the pass in the
+background, never in the request.
+
+One replica runs a pass at a time. Before a pass, the replica creates
+`neighborhood.refresh_claim` in `MEMORY_CACHE`, only if it is absent, with a
+TTL of twenty minutes, the pass timeout. It deletes the claim after it stored
+the result. After a crash or a failed pass, the claim stays until its TTL
+ends; that limits the retry rate to one pass in twenty minutes. A pass stores
+its result only over the directory revision that it read, or creates the
+directory when it was missing.
+
+The job type stays for one release so that jobs that an earlier version
+accepted can finish; its pool completes them without work. #3955 removes it.
+
+Consequences of this update:
+
+- An idle server does no discovery and sends no requests to other servers.
+- The first read after the directory is due returns the previous directory. A
+  cold cache returns no directory until the first pass completes, as before.
+- A Neighbor change appears after the next read that comes ten seconds or more
+  after the previous pass. After a failed pass, the next pass can start twenty
+  minutes later. Before, a failed job retried after one minute.
 
 ## Consequences
 
