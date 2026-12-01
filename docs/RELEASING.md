@@ -163,6 +163,9 @@ documentation. The environments `chatto-release`, `desktop-signing`, and
 commit footers to request releases. A branch that does not contain this release
 workflow does not publish its tags.
 
+For the complete backport and patch release procedure, see the
+[chatto-patch-release](../.agents/skills/chatto-patch-release/SKILL.md) skill.
+
 ## Publication approval
 
 The Chatto release requests all environment approvals at the start. In
