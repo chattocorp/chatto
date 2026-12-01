@@ -43,7 +43,7 @@ type SeedOptions struct {
 
 // MaxSeedAvatarBytes keeps the image pool below the operator request size limit,
 // including base64 expansion when a caller uses JSON.
-const MaxSeedAvatarBytes = 512 << 10
+const MaxSeedAvatarBytes = 2 << 20
 
 // SeedUser identifies a passwordless synthetic account in generation order.
 type SeedUser struct {
@@ -92,7 +92,7 @@ func (o SeedOptions) Validate() error {
 	for i, data := range o.AvatarImages {
 		total += len(data)
 		if total > MaxSeedAvatarBytes {
-			return invalidArgument("seed avatar images must not exceed 512 KiB in total")
+			return invalidArgument("seed avatar images must not exceed 2 MiB in total")
 		}
 		if _, err := assets.InspectImage(bytes.NewReader(data)); err != nil {
 			return invalidArgument(fmt.Sprintf("seed avatar %d is not a supported image", i+1))

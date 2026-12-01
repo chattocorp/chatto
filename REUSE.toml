@@ -103,3 +103,9 @@ path = "apps/frontend/src/lib/assets/atmosphere/mu-social.svg"
 precedence = "override"
 SPDX-FileCopyrightText = "Stichting Modal and its licensors"
 SPDX-License-Identifier = "LicenseRef-Eurosky-Mu-Brand"
+
+# AI-generated portraits of fictional people and server branding for development seed data.
+[[annotations]]
+path = ["tools/fixtures/profile-photos/**", "tools/fixtures/dev-seed/branding/**"]
+SPDX-FileCopyrightText = "2026 ChattoCorp GmbH"
+SPDX-License-Identifier = "CC0-1.0"

@@ -131,6 +131,19 @@ describe('createMessageSearchAPI', () => {
     ]);
   });
 
+  it('skips room and actor hydration for an empty result', async () => {
+    search.searchMessages.mockReturnValue({ results: [] });
+
+    const page = await createAPI().searchMessages({
+      query: 'from:alice',
+      order: MessageSearchOrder.NEWEST
+    });
+
+    expect(page.results).toEqual([]);
+    expect(rooms.batchGetRooms).not.toHaveBeenCalled();
+    expect(users.batchGetUsers).not.toHaveBeenCalled();
+  });
+
   it('keeps results when room and actor hydration fail', async () => {
     search.getStatus.mockReturnValue({ state: MessageSearchState.READY });
     await expect(createAPI().getStatus()).resolves.toEqual({

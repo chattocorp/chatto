@@ -93,7 +93,7 @@
         "drop_title": "Drop image",
         "drop_subtitle": "Upload as your avatar",
         "alt": "Your avatar",
-        "description": "Upload an avatar. Images will be resized to 256x256 pixels.",
+        "description": "Upload an avatar. Images will be resized to 512x512 pixels.",
         "uploading": "Uploading...",
         "upload": "Upload avatar",
         "change": "Change avatar",

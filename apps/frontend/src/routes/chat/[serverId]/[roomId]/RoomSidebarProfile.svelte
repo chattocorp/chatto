@@ -1,26 +1,23 @@
 <!--
 @component
 
-Displays a user's complete public profile in the room sidebar. The header is
-the shared user card; right-click, touch long-press, and its menu button open
-the shared user menu, which includes bot management for permitted viewers. The
-component uses cached user data while it refreshes and updates shared profile
-fields as realtime changes arrive.
+Displays a user's complete public profile in the room sidebar (the Profile
+View): the shared profile header with verified identities, then collapsible
+sections for the profile commands (as menu entries), the bio, the details, and
+a bot's permissions. Bot management is among the commands for permitted
+viewers. The component uses cached user data while it refreshes and updates
+shared profile fields as realtime changes arrive.
 -->
 <script lang="ts">
   import ProfileVerifiedIdentities from '$lib/components/users/ProfileVerifiedIdentities.svelte';
+  import ProfileDetails from '$lib/components/users/ProfileDetails.svelte';
+  import { useProfileDetails } from '$lib/components/users/profileDetailsQuery.svelte';
+  import ProfileHeader from '$lib/components/users/ProfileHeader.svelte';
   import { createUserAPI } from '@chatto/client/api/users';
   import BotOwnerRow from '$lib/components/bots/BotOwnerRow.svelte';
   import BotPermissionSummary from '$lib/components/bots/BotPermissionSummary.svelte';
-  import UserAvatar from '$lib/components/UserAvatar.svelte';
-  import UserCustomStatusBadge from '$lib/components/UserCustomStatusBadge.svelte';
-  import UserMenu from '$lib/components/users/UserMenu.svelte';
-  import { UserMenuState } from '$lib/components/users/UserMenuState.svelte';
-  import RoomGroupSection from '$lib/components/chat/RoomGroupSection.svelte';
-  import { serverStorageKey } from '@chatto/client/storage/serverStorage';
   import UserBio from '$lib/components/users/UserBio.svelte';
   import { m } from '$lib/i18n/messages';
-  import Interval from '$lib/lifecycle/Interval.svelte';
   import { createQuery } from '$lib/query/client';
   import { serverSessionQueryRoot } from '$lib/query/keys';
   import { useServerScope } from '$lib/state/server/scope.svelte';
@@ -32,9 +29,11 @@ fields as realtime changes arrive.
     getLiveLogin,
     getLiveTimezone
   } from '$lib/state/userProfiles.svelte';
-  import { formatAccountName } from '@chatto/client/timeline/accountName';
-  import { Hint, LoadingDots, UserCard } from '$lib/ui';
-  import { formatMessageTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
+  import { Hint, InfoRow, LoadingDots, provideMenuContext } from '$lib/ui';
+  import UserCommands from '$lib/components/menus/UserCommands.svelte';
+  import RoomGroupSection from '$lib/components/chat/RoomGroupSection.svelte';
+  import { serverStorageKey } from '@chatto/client/storage/serverStorage';
+  import { timeFormatSettingsFor } from '$lib/utils/formatTime';
 
   let {
     userId,
@@ -47,10 +46,10 @@ fields as realtime changes arrive.
   } = $props();
 
   const serverScope = useServerScope();
-  const viewerTimeSettings = $derived(
-    timeFormatSettingsFor(serverScope.store.currentUser.user?.settings)
-  );
-  let localTimeNow = $state(Date.now());
+  // The commands are menu entries outside a menu: plain buttons and links.
+  provideMenuContext({ presentation: () => 'floating', containerRole: () => 'group' });
+  const viewerSettings = $derived(serverScope.store.currentUser.user?.settings);
+  const viewerTimeSettings = $derived(timeFormatSettingsFor(viewerSettings));
 
   const userQuery = createQuery(() => {
     const connection = serverScope.connection;
@@ -83,112 +82,108 @@ fields as realtime changes arrive.
   const presence = $derived(
     serverScope.store.presence.get(userId) ?? mapUserPresenceView(projectionUser).presenceStatus
   );
-  /** The profile user as the avatar and the shared user menu expect it. */
-  const menuUser = $derived(
-    baseUser ? { ...baseUser, bio, timezone, presenceStatus: presence, customStatus } : null
-  );
-  const profileMenu = new UserMenuState<string>();
-
-  function formatLocalTime(zone: string): string | null {
-    try {
-      return formatMessageTime(new Date(localTimeNow), {
-        ...viewerTimeSettings,
-        effectiveTimezone: zone
-      });
-    } catch {
-      return null;
-    }
-  }
-
-  const localTime = $derived(timezone ? formatLocalTime(timezone) : null);
+  /** The profile user with live presence, as the header and the commands read it. */
+  const profileUser = $derived(baseUser ? { ...baseUser, presenceStatus: presence } : null);
+  // Shares the cache entry that ProfileDetails reads, so the section appears with its rows.
+  // A deleted user shows no details, so once the profile says so, the read is
+  // skipped (an empty ID disables it).
+  const details = useProfileDetails(() => (baseUser?.deleted ? '' : userId));
+  const hasDetails = $derived(!!timezone || !!details.data?.createdAt);
 </script>
 
-<div class="flex min-h-0 flex-1 flex-col overflow-y-auto p-4" data-testid="room-sidebar-profile">
+<div class="flex min-h-0 flex-1 flex-col overflow-y-auto" data-testid="room-sidebar-profile">
   {#if loading}
-    <LoadingDots class="h-40 w-full" />
-  {:else if notFound || !baseUser || !menuUser}
-    <Hint tone="danger">{m('chat.profile.not_found')}</Hint>
+    <LoadingDots class="m-4 h-40" />
+  {:else if notFound || !baseUser || !profileUser}
+    <div class="p-4"><Hint tone="danger">{m('chat.profile.not_found')}</Hint></div>
   {:else}
-    <h2 class="sr-only">{formatAccountName(displayName, baseUser)}</h2>
-    <div {@attach profileMenu.trigger(() => userId)}>
-      <UserCard
-        variant="card"
+    <div data-testid="profile-user-card">
+      <ProfileHeader
+        user={profileUser}
         name={displayName}
-        identity={baseUser}
-        username={login}
-        testId="profile-user-card"
-        menu={{
-          label: m('chat.profile.open_card', { name: formatAccountName(displayName, baseUser) }),
-          onclick: (event) => profileMenu.toggle(userId, event),
-          expanded: profileMenu.target === userId,
-          testId: 'profile-user-menu-button'
-        }}
+        {login}
+        {presence}
+        {customStatus}
+        size="view"
+        heading
       >
-        {#snippet avatar()}
-          <UserAvatar user={menuUser} {presence} size="sm" showPresence />
-        {/snippet}
-      </UserCard>
+        {#if !baseUser.isBot && !baseUser.deleted}
+          <ProfileVerifiedIdentities {userId} plain />
+        {/if}
+      </ProfileHeader>
     </div>
-    <UserCustomStatusBadge status={customStatus} showText class="mt-3 max-w-full" />
 
-    <UserMenu
-      state={profileMenu}
-      user={menuUser}
-      viewerSettings={serverScope.store.currentUser.user?.settings}
-      canSendMessage={!!onSendMessage}
-      onSendMessage={() => onSendMessage?.(userId)}
-    />
+    <div class="flex flex-col px-4 pb-6">
+      {#if baseUser.isBot && baseUser.bot?.ownerUserId}
+        {#key baseUser.bot?.ownerUserId}
+          <BotOwnerRow ownerId={baseUser.bot?.ownerUserId} {onSendMessage} {onOpenProfile} />
+        {/key}
+      {/if}
 
-    {#if baseUser.isBot && baseUser.bot?.ownerUserId}
-      {#key baseUser.bot?.ownerUserId}
-        <BotOwnerRow
-          ownerId={baseUser.bot?.ownerUserId}
-          {onSendMessage}
-          {onOpenProfile}
-          viewerSettings={serverScope.store.currentUser.user?.settings}
-        />
-      {/key}
-    {/if}
-
-    {#if !baseUser.isBot && !baseUser.deleted}
-      <ProfileVerifiedIdentities
-        {userId}
-        sidebarKey={serverStorageKey(serverScope.serverId, 'profile-verified-identities-collapsed')}
-      />
-    {/if}
-
-    {#if bio}
-      <div class="-mx-4 mt-6">
+      <!-- The same commands as the Profile Card, as plain menu entries. pb-0.5 adds
+        to the section's own bottom space, so the last hover fill keeps 8px from
+        the next divider. -->
+      <div class="-mx-4" data-testid="profile-actions-section">
         <RoomGroupSection
-          label={m('settings.profile.bio.label')}
-          persistKey={serverStorageKey(serverScope.serverId, 'profile-bio-collapsed')}
+          label={m('chat.profile.actions')}
+          persistKey={serverStorageKey(serverScope.serverId, 'profile-actions-collapsed')}
           items={[]}
-          testid="profile-bio-heading"
           separated
         >
           {#snippet content()}
-            <UserBio {bio} timestampSettings={viewerTimeSettings} class="px-1 pt-2 pb-2" />
+            <div class="info-row-list gap-1 pb-0.5" data-testid="profile-commands">
+              <UserCommands
+                user={profileUser}
+                canSendMessage={!!onSendMessage}
+                onSendMessage={() => onSendMessage?.(userId)}
+              />
+            </div>
           {/snippet}
         </RoomGroupSection>
       </div>
-    {/if}
 
-    {#if baseUser.isBot}
-      {#key baseUser.id}
-        <BotPermissionSummary
-          botId={baseUser.id}
-          botOwnerId={baseUser.bot?.ownerUserId}
-          class={bio ? '' : 'mt-6'}
-        />
-      {/key}
-    {/if}
+      {#if bio}
+        <div class="-mx-4" data-testid="profile-bio">
+          <RoomGroupSection
+            label={m('settings.profile.bio.label')}
+            persistKey={serverStorageKey(serverScope.serverId, 'profile-bio-collapsed')}
+            items={[]}
+            testid="profile-bio-heading"
+            separated
+          >
+            {#snippet content()}
+              <div class="info-row-list">
+                <InfoRow icon="icon-[uil--user]">
+                  <UserBio {bio} timestampSettings={viewerTimeSettings} />
+                </InfoRow>
+              </div>
+            {/snippet}
+          </RoomGroupSection>
+        </div>
+      {/if}
 
-    {#if timezone && localTime}
-      <p class="mt-3 flex items-center gap-1.5 text-muted">
-        <span class="iconify icon-[uil--clock-three] shrink-0" aria-hidden="true"></span>
-        <span>{m('chat.profile.local_time', { time: localTime, zone: timezone })}</span>
-      </p>
-      <Interval milliseconds={60_000} ontick={() => (localTimeNow = Date.now())} />
-    {/if}
+      {#if hasDetails && !baseUser.deleted}
+        <div class="-mx-4" data-testid="profile-details-section">
+          <RoomGroupSection
+            label={m('chat.profile.details')}
+            persistKey={serverStorageKey(serverScope.serverId, 'profile-details-collapsed')}
+            items={[]}
+            separated
+          >
+            {#snippet content()}
+              <div class="info-row-list">
+                <ProfileDetails {userId} {timezone} {viewerSettings} />
+              </div>
+            {/snippet}
+          </RoomGroupSection>
+        </div>
+      {/if}
+
+      {#if baseUser.isBot}
+        {#key baseUser.id}
+          <BotPermissionSummary botId={baseUser.id} botOwnerId={baseUser.bot?.ownerUserId} />
+        {/key}
+      {/if}
+    </div>
   {/if}
 </div>

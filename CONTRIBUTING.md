@@ -181,6 +181,27 @@ returns, Authling uses its previous state again.
 If a worktree has NATS data in the former `cli/data/jetstream/` location, use
 the migration steps in [Local Chatto Data](#local-chatto-data).
 
+### Curated Seed Data
+
+`mise dev` adds a curated dataset on its first start: a server logo and banner,
+profiles for `alice` and `bob`, 24 fictional people with photos, bios, shared
+time zones, and some custom statuses, plus five channels
+with conversations from the last five days. The conversations include threads,
+reactions, Markdown, and mentions. The dataset is in
+`tools/fixtures/dev-seed/seed.yaml`, and `[bootstrap].fixture` in
+`cli/chatto.toml` selects it. Chatto applies it once, also to existing
+development data, and skips it when its first login already exists. To apply
+it again, stop the stack and run `mise reset`. Seeded people have no password.
+Sign in as `alice` to browse.
+
+To change the dataset, edit `seed.yaml` and see
+`tools/fixtures/dev-seed/README.md`. Seeding happens before the server accepts
+requests, so the first start takes a few seconds longer.
+
+`tools/fixtures/profile-photos/` holds 26 AI-generated portraits of fictional
+people (13 female, 13 male) under CC0. Use them for all seed data and tests
+that need faces; do not download portraits again.
+
 ### Generate Test Data
 
 With `mise dev` running, run this command in another terminal:
@@ -213,16 +234,16 @@ account names, credentials, or Chatto server data. Viewing the avatars contacts
 only your Chatto server. Downloads are bounded and must succeed before any seed
 data is created. The command does not retry failed downloads automatically.
 
-For an offline source, place JPEG, PNG, or WebP portraits in a
-local directory and add `--avatar-dir`:
+For an offline source, use a directory of the photo library, or place JPEG, PNG,
+or WebP portraits in a local directory, and add `--avatar-dir`:
 
 ```sh
-mise seed -- --seed 42 --users 20 --rooms 1 --messages 100 --thread-replies 99 --avatar-dir "$PWD/.context/avatars" --json
+mise seed -- --seed 42 --users 20 --rooms 1 --messages 100 --thread-replies 99 --avatar-dir "$PWD/tools/fixtures/profile-photos/female" --json
 ```
 
 The CLI converts images to avatar size, reads them in filename order, and cycles
 through them across users. Use up to 50 files, each within the normal 25 MiB image
-upload limit. The converted pool must fit within 512 KiB. Images are stored by
+upload limit. The converted pool must fit within 2 MiB. Images are stored by
 Chatto; neither seeding nor viewing the avatars contacts an external image
 provider. Obtain images separately from a source you can use. The example above
 creates one root message with 99 replies for a populated thread preview.

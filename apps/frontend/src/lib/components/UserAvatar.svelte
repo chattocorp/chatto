@@ -5,10 +5,11 @@
   import { m } from '$lib/i18n/messages';
   import { getLiveAvatarUrl, getLiveCustomStatus } from '$lib/state/userProfiles.svelte';
   import { getAvatarLabel } from '$lib/utils/initials';
+  import { presenceDotColorClasses, presenceStatusLabel, showsPresence } from './users/presence';
   import UserCustomStatusBadge from './UserCustomStatusBadge.svelte';
 
   type AvatarUser = Omit<UserAvatarUserView, 'deleted'> & { deleted?: boolean };
-  type Size = 'xs' | 'sm' | 'md' | 'message' | 'lg' | 'xl';
+  type Size = 'xs' | 'sm' | 'md' | 'message' | 'lg' | 'xl' | 'hero';
 
   const sizeClasses: Record<Size, string> = {
     xs: 'h-5 w-5',
@@ -16,7 +17,9 @@
     md: 'h-10 w-10',
     message: 'h-11 w-11',
     lg: 'h-12 w-12',
-    xl: 'h-16 w-16'
+    xl: 'h-16 w-16',
+    // Fills the width of its container, for example the Profile View's halo.
+    hero: 'aspect-square w-full'
   };
 
   const textSizeClasses: Record<Size, string> = {
@@ -25,15 +28,8 @@
     md: 'text-base',
     message: 'text-base',
     lg: 'text-lg',
-    xl: 'text-xl'
-  };
-
-  const presenceDotColorClasses: Record<PresenceStatus, string> = {
-    [PresenceStatus.UNSPECIFIED]: 'bg-presence-offline',
-    [PresenceStatus.ONLINE]: 'bg-presence-online',
-    [PresenceStatus.AWAY]: 'bg-presence-away',
-    [PresenceStatus.DO_NOT_DISTURB]: 'bg-presence-do-not-disturb',
-    [PresenceStatus.OFFLINE]: 'bg-presence-offline'
+    xl: 'text-xl',
+    hero: 'text-6xl'
   };
 
   const presenceDotSizeClasses: Record<Size, string> = {
@@ -42,7 +38,8 @@
     md: 'h-2.5 w-2.5',
     message: 'h-2.5 w-2.5',
     lg: 'h-3 w-3',
-    xl: 'h-3.5 w-3.5'
+    xl: 'h-3.5 w-3.5',
+    hero: 'h-6 w-6'
   };
 
   const presenceDotShellSizeClasses: Record<Size, string> = {
@@ -51,7 +48,8 @@
     md: 'h-4 w-4',
     message: 'h-4 w-4',
     lg: 'h-[18px] w-[18px]',
-    xl: 'h-5 w-5'
+    xl: 'h-5 w-5',
+    hero: 'h-8 w-8'
   };
 
   const customStatusTextSizeClasses: Record<Size, string> = {
@@ -60,7 +58,8 @@
     md: 'text-sm',
     message: 'text-sm',
     lg: 'text-base',
-    xl: 'text-lg'
+    xl: 'text-lg',
+    hero: 'text-2xl'
   };
   let {
     user,
@@ -116,16 +115,8 @@
       : null
   );
   const showCustomStatusBadge = $derived(!!user && showStatus && !user.deleted);
-  // A bot's public Offline state does not reveal whether it set a presence choice.
-  // Show a bot dot only while it has an active public presence state.
   const showPresenceDot = $derived(
-    !!presence &&
-      showPresence &&
-      size !== 'xs' &&
-      (!user?.isBot ||
-        presence === PresenceStatus.ONLINE ||
-        presence === PresenceStatus.AWAY ||
-        presence === PresenceStatus.DO_NOT_DISTURB)
+    !!presence && showPresence && size !== 'xs' && showsPresence(presence, user?.isBot)
   );
   const hasOverlay = $derived(showCustomStatusBadge || showPresenceDot);
   const wrapperClass = $derived(
@@ -147,15 +138,8 @@
       .join(' ')
   );
 
-  const presenceLabel = $derived(
-    presence === PresenceStatus.ONLINE
-      ? 'Online'
-      : presence === PresenceStatus.AWAY
-        ? 'Away'
-        : presence === PresenceStatus.DO_NOT_DISTURB
-          ? 'Do not disturb'
-          : 'Offline'
-  );
+  // The dot shows only for a set status, so the label never names an unspecified one.
+  const presenceLabel = $derived(presence ? presenceStatusLabel(presence) : '');
 </script>
 
 {#if user}

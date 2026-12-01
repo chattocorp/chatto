@@ -40,7 +40,7 @@ Names for visible surfaces and component groupings. When a name here disagrees w
 
 **User Page** — A user's page at `/chat/<server>/user/<userId>`. It shows their profile and the viewing user's direct conversation with them. See [FDR-007](fdr/FDR-007-direct-messages.md).
 
-**Profile View** — Complete public user profile shown in the current Room Sidebar. Context-menu profiles are temporary subviews of the Member List, with a back arrow to return to Members. One-to-one DMs also provide a profile through their header and desktop default view. See [FDR-022](fdr/FDR-022-user-profile.md).
+**Profile View** — Complete public user profile shown in the current Room Sidebar: the Profile Header, the profile commands, and collapsible sections for the bio and details. Context-menu profiles are temporary subviews of the Member List, with a back arrow to return to Members. One-to-one DMs also provide a profile through their header and desktop default view. See [FDR-022](fdr/FDR-022-user-profile.md).
 
 **Composer** — The message input at the bottom of the Room View. Includes text input, attachment picker, emoji picker, mentions autocomplete.
 
@@ -50,7 +50,11 @@ Names for visible surfaces and component groupings. When a name here disagrees w
 
 **About** — Public Markdown text on a human or bot account's profile. The API field is `bio`. See [FDR-022](fdr/FDR-022-user-profile.md).
 
-**Profile Card** — Compact user profile shown in a popover on pointer devices or a bottom sheet on touch devices. It contains public identity details and relevant actions. See [FDR-022](fdr/FDR-022-user-profile.md).
+**Profile Card** — Compact user profile shown in a popover on pointer devices or a bottom sheet on touch devices. It contains the Profile Header and the profile commands. The bio, verified identities, and profile details appear only in the Profile View. See [FDR-022](fdr/FDR-022-user-profile.md).
+
+**Profile Header** — The top of the Profile Card and the Profile View: the avatar on a blurred copy of itself with a presence badge, the display name and login, and one row each for the custom status and the roles. See [FDR-022](fdr/FDR-022-user-profile.md).
+
+**Info Row** — A static row of information with a muted icon or an emoji, shaped like a menu entry so that it aligns with commands. See `InfoRow` in [`apps/frontend/DESIGN_SYSTEM.md`](../apps/frontend/DESIGN_SYSTEM.md).
 
 **Role Badge** — Compact label that identifies one of a user's assigned roles. A server operator selects which roles provide badges. See [FDR-001](fdr/FDR-001-roles-and-permissions.md) and [FDR-022](fdr/FDR-022-user-profile.md).
 

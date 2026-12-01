@@ -12,7 +12,6 @@ A keyboard-accessible button also opens it on click or tap by default.
   import { m } from '$lib/i18n/messages';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import type { UserAvatarUserView } from '@chatto/client/timeline/users';
-  import type { ViewerTimeSettings } from '$lib/utils/formatTime';
   import UserMenu, { type UserContextMenuLoader } from './UserMenu.svelte';
   import { UserMenuState } from './UserMenuState.svelte';
 
@@ -28,7 +27,6 @@ A keyboard-accessible button also opens it on click or tap by default.
     size = 'sm',
     openOnClick = true,
     class: className,
-    viewerSettings,
     onSendMessage,
     onOpenProfile,
     userContextMenuLoader
@@ -38,7 +36,6 @@ A keyboard-accessible button also opens it on click or tap by default.
     /** Render a button that opens the shared profile card on click or tap. */
     openOnClick?: boolean;
     class?: string;
-    viewerSettings?: ViewerTimeSettings | null;
     /** Host-provided room actions; absent when unavailable in this surface. */
     onSendMessage?: (userId: string) => void;
     onOpenProfile?: (userId: string) => void;
@@ -98,7 +95,6 @@ A keyboard-accessible button also opens it on click or tap by default.
   state={profileMenu}
   user={profileUser}
   loader={userContextMenuLoader}
-  {viewerSettings}
   canSendMessage={!!onSendMessage}
   onSendMessage={() => onSendMessage?.(user.id)}
   {onOpenProfile}

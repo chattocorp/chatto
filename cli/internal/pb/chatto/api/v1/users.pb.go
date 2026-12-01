@@ -145,7 +145,7 @@ type User struct {
 	DisplayName string `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	// True when the user account has been deleted.
 	Deleted bool `protobuf:"varint,4,opt,name=deleted,proto3" json:"deleted,omitempty"`
-	// Avatar image URL, when available.
+	// Avatar image URL for list and message sizes, when available.
 	AvatarUrl *string `protobuf:"bytes,5,opt,name=avatar_url,json=avatarUrl,proto3,oneof" json:"avatar_url,omitempty"`
 	// Current live presence status.
 	PresenceStatus PresenceStatus `protobuf:"varint,6,opt,name=presence_status,json=presenceStatus,proto3,enum=chatto.api.v1.PresenceStatus" json:"presence_status,omitempty"`
@@ -160,9 +160,12 @@ type User struct {
 	// Present for a bot identity; absent for humans and deleted-account references.
 	Bot *BotInfo `protobuf:"bytes,11,opt,name=bot,proto3" json:"bot,omitempty"`
 	// True while the account cannot use this server. Data is retained and access can be restored.
-	Deactivated   bool `protobuf:"varint,12,opt,name=deactivated,proto3" json:"deactivated,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Deactivated bool `protobuf:"varint,12,opt,name=deactivated,proto3" json:"deactivated,omitempty"`
+	// Larger avatar image URL for profile views, up to 512 px square. Set
+	// with avatar_url; older servers omit it, so fall back to avatar_url.
+	AvatarUrlLarge *string `protobuf:"bytes,13,opt,name=avatar_url_large,json=avatarUrlLarge,proto3,oneof" json:"avatar_url_large,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *User) Reset() {
@@ -272,6 +275,13 @@ func (x *User) GetDeactivated() bool {
 	return false
 }
 
+func (x *User) GetAvatarUrlLarge() string {
+	if x != nil && x.AvatarUrlLarge != nil {
+		return *x.AvatarUrlLarge
+	}
+	return ""
+}
+
 var File_chatto_api_v1_users_proto protoreflect.FileDescriptor
 
 const file_chatto_api_v1_users_proto_rawDesc = "" +
@@ -282,7 +292,7 @@ const file_chatto_api_v1_users_proto_rawDesc = "" +
 	"\x10VerifiedIdentity\x12\x16\n" +
 	"\x06method\x18\x01 \x01(\tR\x06method\x12!\n" +
 	"\fmethod_label\x18\x02 \x01(\tR\vmethodLabel\x12\x14\n" +
-	"\x05value\x18\x03 \x01(\tR\x05value\"\xd1\x03\n" +
+	"\x05value\x18\x03 \x01(\tR\x05value\"\x95\x04\n" +
 	"\x04User\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05login\x18\x02 \x01(\tR\x05login\x12!\n" +
@@ -296,10 +306,12 @@ const file_chatto_api_v1_users_proto_rawDesc = "" +
 	"\btimezone\x18\n" +
 	" \x01(\tH\x02R\btimezone\x88\x01\x01\x12(\n" +
 	"\x03bot\x18\v \x01(\v2\x16.chatto.api.v1.BotInfoR\x03bot\x12 \n" +
-	"\vdeactivated\x18\f \x01(\bR\vdeactivatedB\r\n" +
+	"\vdeactivated\x18\f \x01(\bR\vdeactivated\x12-\n" +
+	"\x10avatar_url_large\x18\r \x01(\tH\x03R\x0eavatarUrlLarge\x88\x01\x01B\r\n" +
 	"\v_avatar_urlB\x06\n" +
 	"\x04_bioB\v\n" +
-	"\t_timezoneJ\x04\b\b\x10\tR\x06is_botB\xb7\x01\n" +
+	"\t_timezoneB\x13\n" +
+	"\x11_avatar_url_largeJ\x04\b\b\x10\tR\x06is_botB\xb7\x01\n" +
 	"\x11com.chatto.api.v1B\n" +
 	"UsersProtoP\x01Z@github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1;apiv1\xa2\x02\x03CAX\xaa\x02\rChatto.Api.V1\xca\x02\rChatto\\Api\\V1\xe2\x02\x19Chatto\\Api\\V1\\GPBMetadata\xea\x02\x0fChatto::Api::V1b\x06proto3"
 

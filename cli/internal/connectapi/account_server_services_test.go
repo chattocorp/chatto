@@ -927,6 +927,44 @@ func TestUserServiceAvatarAndMyAccountServiceDeletion(t *testing.T) {
 	if user := uploadAvatarResp.Msg.GetUser(); user.GetId() != env.viewer.Id || user.GetAvatarUrl() == "" {
 		t.Fatalf("UploadAvatar user = %+v, want viewer with avatar URL", user)
 	}
+	// Responses send resized avatars, never the stored image.
+	if got := uploadAvatarResp.Msg.GetUser().GetAvatarUrl(); !strings.Contains(got, "/t/") {
+		t.Fatalf("UploadAvatar avatar URL = %q, want a transform URL", got)
+	}
+	batchResp, err := env.users.BatchGetUsers(ctx, connect.NewRequest(&apiv1.BatchGetUsersRequest{UserIds: []string{env.viewer.Id}}))
+	if err != nil {
+		t.Fatalf("BatchGetUsers: %v", err)
+	}
+	if len(batchResp.Msg.GetUsers()) != 1 {
+		t.Fatalf("BatchGetUsers returned %d users, want 1", len(batchResp.Msg.GetUsers()))
+	}
+	directoryUser := batchResp.Msg.GetUsers()[0].GetUser()
+	if small, large := directoryUser.GetAvatarUrl(), directoryUser.GetAvatarUrlLarge(); !strings.Contains(large, "/t/") || large == small {
+		t.Fatalf("BatchGetUsers avatar URLs = %q / %q, want a distinct large transform URL", small, large)
+	}
+	// The admin member and realtime snapshot users follow the same contract.
+	adminMember, err := (&adminUserManagementService{api: env.api}).adminMember(ctx, core.AdminMember{ID: env.viewer.Id})
+	if err != nil {
+		t.Fatalf("adminMember: %v", err)
+	}
+	if small, large := adminMember.GetUser().GetAvatarUrl(), adminMember.GetUser().GetAvatarUrlLarge(); !strings.Contains(small, "/t/") || !strings.Contains(large, "/t/") || large == small {
+		t.Fatalf("admin member avatar URLs = %q / %q, want two distinct transform URLs", small, large)
+	}
+	avatarRecord, err := env.core.GetUserAvatar(ctx, env.viewer.Id)
+	if err != nil {
+		t.Fatalf("GetUserAvatar: %v", err)
+	}
+	viewerUser, err := env.core.GetUser(ctx, env.viewer.Id)
+	if err != nil {
+		t.Fatalf("GetUser: %v", err)
+	}
+	snapshotUser, err := env.api.realtimeSnapshotUser(ctx, &core.HydratedUserContent{User: viewerUser, Avatar: avatarRecord})
+	if err != nil {
+		t.Fatalf("realtimeSnapshotUser: %v", err)
+	}
+	if large := snapshotUser.GetAvatarUrlLarge(); !strings.Contains(large, "/t/") || large == snapshotUser.GetAvatarUrl() {
+		t.Fatalf("snapshot large avatar URL = %q, want a distinct transform URL", large)
+	}
 
 	deleteAvatarResp, err := env.users.DeleteAvatar(ctx, connect.NewRequest(&apiv1.DeleteAvatarRequest{UserId: env.viewer.Id}))
 	if err != nil {

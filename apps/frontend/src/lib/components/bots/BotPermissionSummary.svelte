@@ -1,5 +1,5 @@
-<!-- @component Public bot permissions. The query refreshes every 30 seconds
-while mounted and discards cached data when the profile closes. -->
+<!-- @component Public bot permissions as a Section Card. The query refreshes
+every 30 seconds while mounted and discards cached data when the profile closes. -->
 <script lang="ts">
   import { createPermissionAPI } from '@chatto/client/api/permissions';
   import { createEffectivePermissionAPI } from '@chatto/client/api/effectivePermissions';
@@ -7,10 +7,10 @@ while mounted and discards cached data when the profile closes. -->
   import { createQuery } from '$lib/query/client';
   import { serverSessionQueryRoot } from '$lib/query/keys';
   import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { Button } from '$lib/ui/form';
+  import { InfoRow, LoadingDots } from '$lib/ui';
   import RoomGroupSection from '$lib/components/chat/RoomGroupSection.svelte';
   import { serverStorageKey } from '@chatto/client/storage/serverStorage';
-  import { Button } from '$lib/ui/form';
-  import { LoadingDots } from '$lib/ui';
   import {
     groupBotPermissions,
     compactEffectivePermissions,
@@ -21,7 +21,7 @@ while mounted and discards cached data when the profile closes. -->
   let {
     botId,
     botOwnerId,
-    class: className = 'mt-6'
+    class: className
   }: {
     botId: string;
     botOwnerId?: string;
@@ -64,24 +64,24 @@ while mounted and discards cached data when the profile closes. -->
 
 {#snippet permissionGroups(groups: BotPermissionGroup[])}
   {#each groups as group (group.id)}
-    <div class="flex items-start gap-2">
-      <span class="mt-0.5 sidebar-icon text-muted" aria-hidden="true">
-        <span aria-hidden="true" class={['iconify', group.icon]}></span>
-      </span>
-      <div class="min-w-0 flex-1 space-y-1">
+    <div>
+      <InfoRow icon={group.icon}>
         <h4 class="font-medium break-words"><bdi>{group.label}</bdi></h4>
-        <ul role="list" class="space-y-1 text-muted">
-          {#each group.actions as action (action.id)}
-            <li class="break-words">{action.text}</li>
-          {/each}
-        </ul>
+      </InfoRow>
+      <!-- Check marks share the scope icon column, so each action keeps the full text width. -->
+      <div role="list" class="text-muted">
+        {#each group.actions as action (action.id)}
+          <InfoRow icon="icon-[uil--check]" role="listitem">
+            <span class="break-words">{action.text}</span>
+          </InfoRow>
+        {/each}
       </div>
     </div>
   {/each}
 {/snippet}
 
 {#snippet permissionContent()}
-  <div class="space-y-4 px-1 pt-2 pb-2">
+  <div class="info-row-list gap-3">
     {#if query.isError}
       <p role="alert" class="text-muted">{m('chat.profile.permissions.error')}</p>
       <Button variant="secondary" onclick={() => query.refetch()}>{m('common.retry')}</Button>
@@ -113,7 +113,7 @@ while mounted and discards cached data when the profile closes. -->
   </div>
 {/snippet}
 
-<div class={['-mx-4', className]}>
+<div class={['-mx-4', className]} data-testid="bot-permissions">
   <RoomGroupSection
     label={m('chat.profile.permissions.title')}
     persistKey={serverStorageKey(scope.serverId, 'bot-profile-permissions-collapsed')}

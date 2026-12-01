@@ -71,10 +71,10 @@ that the server resolved from the linked sign-in identity.
 written by every app that has write access to that repository, for example
 apps with app passwords. A modified server and one such app could link a
 user's identity to a different account (ADR-124).
-**Profile display:** The profile card and full profile show the handles of linked
-AT Protocol accounts to other server members. The card shows the pills between the identity header and the bio.
-The profile sidebar uses a collapsible **Verified identities** section before **About** and remembers its state per server. Both views omit the
-section when the account has no available identities. Each handle appears in a green
+**Profile display:** The full profile in the room sidebar shows the handles of
+linked AT Protocol accounts to other server members, in its identity header
+below the name and roles. The compact profile card does not show them. The
+header omits them when the account has no available identities. Each handle appears in a green
 self-verification pill. A 1px gap separates the @ icon from the handle.
 The pill stays on one line. If the handle is too long, an ellipsis marks
 the omitted text. Hovering over the pill shows the full handle. The
@@ -84,8 +84,8 @@ DID when a client requests verified identities. The AT Protocol entry uses
 the method key `atproto` and the handle as its public value. The directory caches successful lookups
 for up to a day, so a renamed handle can take time to change. A missing handle
 or failed lookup leaves that handle out. Disconnecting the account removes
-its handle from subsequent server reads. The popup and sidebar share a session
-cache. Reopening either view shows cached identities immediately. After 30 seconds,
+its handle from subsequent server reads. The profile view uses a session
+cache. Reopening it shows cached identities immediately. After 30 seconds,
 reopening also refreshes them in the background. The cache drops unused results
 after five minutes.
 **Account settings:** The Single Sign-On panel shows the handle of a linked AT

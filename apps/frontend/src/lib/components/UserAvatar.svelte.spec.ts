@@ -172,7 +172,7 @@ describe('UserAvatar', () => {
   it.each([
     [PresenceStatus.ONLINE, 'Online'],
     [PresenceStatus.AWAY, 'Away'],
-    [PresenceStatus.DO_NOT_DISTURB, 'Do not disturb']
+    [PresenceStatus.DO_NOT_DISTURB, 'Do Not Disturb']
   ] as const)('shows a bot presence dot for %s', (presenceStatus, label) => {
     const { container } = render(UserAvatarTestHarness, {
       size: 'sm',
@@ -192,7 +192,7 @@ describe('UserAvatar', () => {
       presence: PresenceStatus.DO_NOT_DISTURB
     });
 
-    expect(q(container, '[aria-label="Do not disturb"] [data-testid="presence-dot"]')).toBeTruthy();
+    expect(q(container, '[aria-label="Do Not Disturb"] [data-testid="presence-dot"]')).toBeTruthy();
     expect(q(container, '[aria-label="Online"]')).toBeFalsy();
   });
 

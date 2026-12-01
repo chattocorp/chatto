@@ -92,7 +92,7 @@ func operatorSeedCmd() *cobra.Command {
 	cmd.Flags().Int32Var(&request.Notifications, "notifications", 0, "additional historical notification fixtures (0-1000)")
 	cmd.Flags().Int32Var(&request.NotificationDays, "notification-days", 5, "days of notification history, including today (1-30)")
 	cmd.Flags().DurationVar(&timeout, "timeout", 10*time.Minute, "maximum time to wait for seeding")
-	cmd.Flags().StringVar(&avatarDir, "avatar-dir", "", "optional folder of JPEG, PNG, or WebP avatars (sorted by filename, resized and cycled across users; 50 files and 512 KiB converted total maximum; no network requests)")
+	cmd.Flags().StringVar(&avatarDir, "avatar-dir", "", "optional folder of JPEG, PNG, or WebP avatars (sorted by filename, resized and cycled across users; 50 files and 2 MiB converted total maximum; no network requests)")
 	cmd.Flags().BoolVar(&pravatar, "pravatar", false, "download up to 20 portraits from i.pravatar.cc before seeding (shares your IP and synthetic seed keys with Pravatar; stored locally)")
 	cmd.MarkFlagsMutuallyExclusive("avatar-dir", "pravatar")
 	return cmd
@@ -105,6 +105,11 @@ func seedAvatarRedirect(req *http.Request, via []*http.Request) error {
 	}
 	return nil
 }
+
+// seedAvatarDim is the maximum dimension of seed avatars. It is smaller than
+// stored avatars (assets.MaxAvatarStoreDim), so that a pool of photos fits the
+// core.MaxSeedAvatarBytes request limit.
+const seedAvatarDim = 256
 
 // downloadSeedAvatars prepares a bounded pool before the first durable seed write.
 // Keys contain only the random seed and index, never account identifiers. Larger
@@ -127,7 +132,7 @@ func downloadSeedAvatars(ctx context.Context, client *http.Client, seed int64, u
 			response.Body.Close()
 			return nil, fmt.Errorf("Pravatar image %d returned HTTP %d", i+1, response.StatusCode)
 		}
-		processed, processErr := assets.ProcessAvatarImageWithConfig(response.Body, assets.Config{MaxUploadSize: 1 << 20})
+		processed, processErr := assets.ProcessAvatarImageToDim(response.Body, assets.Config{MaxUploadSize: 1 << 20}, seedAvatarDim)
 		closeErr := response.Body.Close()
 		if err := errors.Join(processErr, closeErr); err != nil {
 			return nil, fmt.Errorf("decode Pravatar image %d: %w", i+1, err)
@@ -138,7 +143,7 @@ func downloadSeedAvatars(ctx context.Context, client *http.Client, seed int64, u
 		}
 		remaining -= int64(len(data))
 		if remaining < 0 {
-			return nil, fmt.Errorf("Pravatar images exceed the 512 KiB seed avatar limit")
+			return nil, fmt.Errorf("Pravatar images exceed the 2 MiB seed avatar limit")
 		}
 		images = append(images, data)
 	}
@@ -173,7 +178,7 @@ func readSeedAvatarImages(directory string) ([][]byte, error) {
 		if err != nil {
 			return nil, fmt.Errorf("open seed avatar: %w", err)
 		}
-		processed, readErr := assets.ProcessAvatarImage(file)
+		processed, readErr := assets.ProcessAvatarImageToDim(file, assets.DefaultConfig(), seedAvatarDim)
 		closeErr := file.Close()
 		if err := errors.Join(readErr, closeErr); err != nil {
 			return nil, fmt.Errorf("read seed avatar: %w", err)
@@ -184,7 +189,7 @@ func readSeedAvatarImages(directory string) ([][]byte, error) {
 		}
 		remaining -= int64(len(data))
 		if remaining < 0 {
-			return nil, fmt.Errorf("seed avatar images must not exceed 512 KiB in total")
+			return nil, fmt.Errorf("seed avatar images must not exceed 2 MiB in total")
 		}
 		images = append(images, data)
 	}

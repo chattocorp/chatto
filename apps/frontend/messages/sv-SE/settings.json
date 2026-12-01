@@ -93,7 +93,7 @@
         "drop_title": "Släpp bilden",
         "drop_subtitle": "Ladda upp som din avatar",
         "alt": "Din avatar",
-        "description": "Ladda upp en avatar. Bilderna kommer att ändras till 256x256 pixlar.",
+        "description": "Ladda upp en avatar. Bilderna kommer att ändras till 512x512 pixlar.",
         "uploading": "Laddar upp...",
         "upload": "Ladda upp avatar",
         "change": "Byt avatar",

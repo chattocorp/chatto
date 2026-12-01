@@ -93,7 +93,7 @@
         "drop_title": "Soltar imagem",
         "drop_subtitle": "Faça upload como seu avatar",
         "alt": "Seu avatar",
-        "description": "Carregue um avatar. As imagens serão redimensionadas para 256x256 pixels.",
+        "description": "Carregue um avatar. As imagens serão redimensionadas para 512x512 pixels.",
         "uploading": "Enviando...",
         "upload": "Enviar avatar",
         "change": "Alterar avatar",

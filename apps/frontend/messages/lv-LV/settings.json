@@ -93,7 +93,7 @@
         "drop_title": "Nometiet attēlu",
         "drop_subtitle": "Augšupielādējiet kā savu iemiesojumu",
         "alt": "Tavs iemiesojums",
-        "description": "Augšupielādējiet iemiesojumu. Attēlu izmērs tiks mainīts uz 256x256 pikseļiem.",
+        "description": "Augšupielādējiet iemiesojumu. Attēlu izmērs tiks mainīts uz 512x512 pikseļiem.",
         "uploading": "Notiek augšupielāde...",
         "upload": "Augšupielādējiet iemiesojumu",
         "change": "Mainīt Iemiesojumu",

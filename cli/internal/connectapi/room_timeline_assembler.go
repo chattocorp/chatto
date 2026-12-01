@@ -460,7 +460,6 @@ func (h *timelineHydrator) users() (map[string]*apiv1.User, error) {
 	}
 
 	result := make(map[string]*apiv1.User, len(ids))
-	avatarWidth, avatarHeight := 96, 96
 	for i, id := range ids {
 		user := coreUsers[i]
 		if user == nil {
@@ -468,11 +467,7 @@ func (h *timelineHydrator) users() (map[string]*apiv1.User, error) {
 			// projection can identify an account-deletion tombstone.
 			continue
 		}
-		summary, err := userSummaryWithPresence(h.ctx, h.api, user, &apiv1.ImageTransformOptions{
-			Width:  int32(avatarWidth),
-			Height: int32(avatarHeight),
-			Fit:    apiv1.ImageFitMode_IMAGE_FIT_MODE_COVER,
-		}, presences[id])
+		summary, err := userSummaryWithPresence(h.ctx, h.api, user, squareAvatar(listAvatarSize), presences[id])
 		if err != nil {
 			return nil, err
 		}

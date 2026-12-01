@@ -74,7 +74,7 @@
       <div class="truncate font-medium">{filename}</div>
       <div class="text-muted">PDF · 240 KB</div>
     </div>
-    <button type="button" class="btn-secondary attachment-action-button" aria-label="View document">
+    <button type="button" class="attachment-action-button btn-secondary" aria-label="View document">
       <span class="iconify icon-[uil--expand-alt]" aria-hidden="true"></span>
     </button>
   </div>

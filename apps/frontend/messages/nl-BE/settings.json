@@ -93,7 +93,7 @@
         "drop_title": "Afbeelding neerzetten",
         "drop_subtitle": "Upload als je avatar",
         "alt": "Je avatar",
-        "description": "Upload een avatar. Het formaat van afbeeldingen wordt gewijzigd naar 256 x 256 pixels.",
+        "description": "Upload een avatar. Het formaat van afbeeldingen wordt gewijzigd naar 512 x 512 pixels.",
         "uploading": "Uploaden...",
         "upload": "Avatar uploaden",
         "change": "Avatar wijzigen",

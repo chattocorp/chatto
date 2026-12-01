@@ -344,7 +344,6 @@
     state={participantMenu}
     user={menuParticipant}
     canSendMessage={stores.permissions.canStartDMs}
-    viewerSettings={stores.currentUser.user?.settings}
     onSendMessage={() => startDMWith(serverScope.serverId, menuParticipant!.id)}
     {onOpenProfile}
   />

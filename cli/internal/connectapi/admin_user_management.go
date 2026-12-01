@@ -73,8 +73,12 @@ func (s *adminUserManagementService) GetMember(ctx context.Context, req *connect
 	if err != nil {
 		return nil, err
 	}
+	member, err := s.adminMember(ctx, *details.Member)
+	if err != nil {
+		return nil, err
+	}
 	response := &adminv1.GetMemberResponse{
-		Member:                         s.adminMember(ctx, *details.Member),
+		Member:                         member,
 		Roles:                          adminAPIRolesFromAdminMemberRoles(details.Roles),
 		AvailablePermissions:           corePermissionsToStrings(details.AvailablePermissions),
 		ViewerCanAssignRoles:           details.ViewerCanAssignRoles,
@@ -248,7 +252,7 @@ func (s *adminUserManagementService) DeleteUser(ctx context.Context, req *connec
 	return connect.NewResponse(&adminv1.DeleteUserResponse{}), nil
 }
 
-func (s *adminUserManagementService) adminMember(ctx context.Context, member core.AdminMember) *adminv1.AdminMember {
+func (s *adminUserManagementService) adminMember(ctx context.Context, member core.AdminMember) (*adminv1.AdminMember, error) {
 	presence, err := s.api.core.GetUserPresence(ctx, member.ID)
 	if err != nil {
 		presence = core.PresenceStatusOffline
@@ -256,7 +260,7 @@ func (s *adminUserManagementService) adminMember(ctx context.Context, member cor
 	return s.adminMemberWithPresence(ctx, member, presence)
 }
 
-func (s *adminUserManagementService) adminMemberWithPresence(ctx context.Context, member core.AdminMember, presence string) *adminv1.AdminMember {
+func (s *adminUserManagementService) adminMemberWithPresence(ctx context.Context, member core.AdminMember, presence string) (*adminv1.AdminMember, error) {
 	response := &adminv1.AdminMember{
 		Roles:                       append([]string{}, member.Roles...),
 		CreatedAt:                   member.CreatedAt,
@@ -267,8 +271,8 @@ func (s *adminUserManagementService) adminMemberWithPresence(ctx context.Context
 		ViewerCanChangeDeactivation: new(member.ViewerCanChangeDeactivation),
 		User:                        adminMemberUserWithPresence(member, presence),
 	}
-	if member.AvatarURL != "" {
-		response.User.AvatarUrl = new(s.api.absolutizeServerURL(ctx, member.AvatarURL))
+	if err := setUserAvatarURLs(ctx, s.api, response.User, nil); err != nil {
+		return nil, err
 	}
 	if member.PrimaryVerifiedEmail != "" {
 		response.PrimaryVerifiedEmail = new(member.PrimaryVerifiedEmail)
@@ -276,7 +280,7 @@ func (s *adminUserManagementService) adminMemberWithPresence(ctx context.Context
 	if member.LastLoginChange != nil {
 		response.LastLoginChange = timestamppb.New(*member.LastLoginChange)
 	}
-	return response
+	return response, nil
 }
 
 func adminMemberUserWithPresence(member core.AdminMember, presence string) *apiv1.User {
@@ -315,7 +319,7 @@ func (s *adminUserManagementService) adminMemberAfterMutationForUser(ctx context
 	}
 	details, err := s.api.core.GetAdminMemberDetails(ctx, actorID, user.GetId())
 	if err == nil {
-		return s.adminMember(ctx, *details.Member), nil
+		return s.adminMember(ctx, *details.Member)
 	}
 	if !errors.Is(err, core.ErrPermissionDenied) {
 		return nil, err

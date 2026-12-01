@@ -9,6 +9,7 @@ import {
 type ProfileView = {
   displayName?: string;
   avatarUrl?: string | null;
+  avatarUrlLarge?: string | null;
   login?: string;
   customStatus?: CustomUserStatus | null;
   bio?: string | null;
@@ -30,6 +31,7 @@ function readProfile(userId: string): ProfileView | undefined {
       displayName: '',
       login: '',
       avatarUrl: null,
+      avatarUrlLarge: null,
       customStatus: null,
       bio: null,
       timezone: null
@@ -60,6 +62,16 @@ export function getLiveDisplayName(userId: string, fallback: string): string {
 export function getLiveAvatarUrl(userId: string, fallback: string | null): string | null {
   const update = readProfile(userId);
   return update && 'avatarUrl' in update ? (update.avatarUrl ?? null) : fallback;
+}
+
+/**
+ * Get the live large avatar URL for profile views. Falls back to the live
+ * list-size URL when the server sent no large URL, then to `fallback`.
+ */
+export function getLiveAvatarUrlLarge(userId: string, fallback: string | null): string | null {
+  const update = readProfile(userId);
+  if (!update || !('avatarUrl' in update)) return fallback;
+  return update.avatarUrlLarge || update.avatarUrl || null;
 }
 
 /**

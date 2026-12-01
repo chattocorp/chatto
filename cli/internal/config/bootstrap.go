@@ -11,6 +11,7 @@ type BootstrapConfig struct {
 	Bots           []BootstrapBot   `toml:"bots"`
 	Server         *BootstrapServer `toml:"server,commented" comment:"Seeds the server config (name) and the deployment's primary room group on first boot."`
 	LegacyInstance *BootstrapServer `toml:"instance,commented" comment:"Deprecated alias for [bootstrap.server]. Prefer [bootstrap.server]."`
+	Fixture        string           `toml:"fixture,commented" comment:"Optional YAML seed fixture with people, profiles, channels, and conversations. Applied once, also on a server that already has data; skipped when its first login exists."`
 }
 
 // BootstrapUser describes a user to create on startup in bootstrap-tag builds.

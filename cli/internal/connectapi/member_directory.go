@@ -346,13 +346,7 @@ func directoryMember(ctx context.Context, api *API, user *readmodel.User, roles 
 }
 
 func directoryMemberWithPresence(ctx context.Context, api *API, user *readmodel.User, roles []string, presence string) (*apiv1.DirectoryMember, error) {
-	avatarSize := 96
-	avatar := &apiv1.ImageTransformOptions{
-		Width:  int32(avatarSize),
-		Height: int32(avatarSize),
-		Fit:    apiv1.ImageFitMode_IMAGE_FIT_MODE_COVER,
-	}
-	apiUser, err := userSummaryWithPresence(ctx, api, user, avatar, presence)
+	apiUser, err := userSummaryWithPresence(ctx, api, user, squareAvatar(listAvatarSize), presence)
 	if err != nil {
 		return nil, err
 	}

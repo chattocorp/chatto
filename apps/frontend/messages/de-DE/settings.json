@@ -93,7 +93,7 @@
         "drop_title": "Bild ablegen",
         "drop_subtitle": "Als Avatar hochladen",
         "alt": "Dein Avatar",
-        "description": "Lade einen Avatar hoch. Bilder werden auf 256x256 Pixel verkleinert.",
+        "description": "Lade einen Avatar hoch. Bilder werden auf 512x512 Pixel verkleinert.",
         "uploading": "Wird hochgeladen...",
         "upload": "Avatar hochladen",
         "change": "Avatar ändern",

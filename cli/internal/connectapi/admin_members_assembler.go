@@ -24,7 +24,11 @@ func (s *adminUserManagementService) assembleAdminMembers(ctx context.Context, m
 		Roles:   make([]*apiv1.Role, 0, len(members.Roles)),
 	}
 	for _, member := range members.Users {
-		response.Members = append(response.Members, s.adminMemberWithPresence(ctx, member, presences[member.ID]))
+		apiMember, err := s.adminMemberWithPresence(ctx, member, presences[member.ID])
+		if err != nil {
+			return nil, err
+		}
+		response.Members = append(response.Members, apiMember)
 	}
 	for _, role := range members.Roles {
 		response.Roles = append(response.Roles, publicAPIRoleFromAdminMemberSummary(role))

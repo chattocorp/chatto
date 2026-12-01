@@ -38,8 +38,7 @@ credentials for other bots; those credentials use the target bot's authority.
 
 - Bot profiles show an **Owned by** row below the bot identity. The owner's
   avatar and name open the shared user profile card on click or tap. The card
-  includes the room’s message and profile actions, subject to viewer permissions. This row
-  stays visible when permissions are collapsed. Owner identity refreshes every
+  includes the room’s message and profile actions, subject to viewer permissions. Owner identity refreshes every
   30 seconds while the bot profile is open.
 
 - A bot's profile pane shows **What it can do** to all authenticated
@@ -47,11 +46,11 @@ credentials for other bots; those credentials use the target bot's authority.
   authority is applied. Channel rooms and direct messages have separate
   descriptions. Message and call actions still require membership and other
   action-specific conditions.
-- Actions appear as short lists aligned below scope headings, with bundled
-  icons in a separate column. Room browsing and
-  joining share one bullet when both apply to the same scope. The section
-  starts expanded and remembers its collapsed state for each server on this
-  device.
+- Actions appear as short lists below scope headings. Each scope heading has
+  a bundled icon, and each action has a check mark in the same column. Room
+  browsing and joining share one row when both apply to the same scope. The
+  section starts expanded and remembers its collapsed state for each server on
+  this device.
 - The profile reads `chatto.api.v1.PermissionService.ListEffectivePermissions`.
   Any authenticated member can read bot effective permissions. Human targets,
   including the caller, require `user.manage-permissions`. The read returns only

@@ -93,7 +93,7 @@
         "drop_title": "拖放圖片",
         "drop_subtitle": "上傳為您的大頭貼",
         "alt": "您的大頭貼",
-        "description": "上傳大頭貼。圖片將調整為 256x256 像素。",
+        "description": "上傳大頭貼。圖片將調整為 512x512 像素。",
         "uploading": "正在上傳...",
         "upload": "上傳大頭貼",
         "change": "更換大頭貼",
