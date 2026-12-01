@@ -7,9 +7,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/charmbracelet/log"
 	"github.com/nats-io/nats.go/jetstream"
-	"golang.org/x/sync/errgroup"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/cli/internal/logbridge"
@@ -31,23 +29,14 @@ const (
 	effectHandoffMaxPending = 64
 	// effectHandoffConcurrency bounds concurrent handoffs in each replica.
 	effectHandoffConcurrency = 8
-	// retiredEffectConsumerCheckEvery is the time between two retirement
-	// passes. A pass reads the info of each retired consumer that still
-	// exists: at most seven JetStream API requests. The passes stop when no
-	// retired consumer exists.
-	retiredEffectConsumerCheckEvery = 30 * time.Second
-	// retiredEffectConsumerIdlePasses is the number of passes in a row that
-	// must see a retired consumer without pulls and without unacknowledged
-	// deliveries before a replica deletes it. An idle older worker keeps a
-	// pull open almost all the time, so one pass alone can miss it.
-	retiredEffectConsumerIdlePasses = 3
 )
 
 // retiredEffectConsumerNames are the durable EVT consumers that each handed
 // off one effect before chatto-effect-handoff-v1 replaced them. Each one held
 // a replicated Raft group. Their positions set the start of the replacement
-// once. A replica deletes each one when no older replica uses it any more
-// (ADR-123, ADR-069).
+// once. This version does not read or delete them: older replicas can still
+// use them during a rolling upgrade, and a rollback resumes from them. The
+// next release deletes them (#3955, ADR-069, ADR-123).
 var retiredEffectConsumerNames = []string{
 	"chatto-asset-cleanup-v1",
 	"chatto-branding-cleanup-v1",
@@ -178,89 +167,10 @@ func retiredEffectConsumersStart(ctx context.Context, stream jetstream.Stream) (
 	return floor + 1, found, nil
 }
 
-// retiredEffectConsumers deletes the retired effect consumers when no older
-// replica uses them. An older replica fails when its consumer disappears, and
-// a restarted older replica creates the consumer again at its configured
-// start. Thus a replica deletes a retired consumer only after
-// retiredEffectConsumerIdlePasses passes in a row saw no pull and no
-// unacknowledged delivery on it. Each replica runs these passes; an absent
-// consumer counts as deleted.
-//
-// This skips ADR-069's rollback window on purpose. A server version from
-// before the handoff consumer creates the retired consumers again at their
-// configured start: it hands off retained facts again, and the idempotent
-// handlers do the work again for jobs that JOBS no longer keeps.
-type retiredEffectConsumers struct {
-	stream jetstream.Stream
-	// idle counts the passes in a row that saw each consumer idle.
-	idle map[string]int
-}
-
-func newRetiredEffectConsumers(stream jetstream.Stream) *retiredEffectConsumers {
-	return &retiredEffectConsumers{stream: stream, idle: map[string]int{}}
-}
-
-// pass checks each retired consumer once and deletes the idle ones. It
-// reports whether a retired consumer still exists.
-func (r *retiredEffectConsumers) pass(ctx context.Context) (bool, error) {
-	remaining := false
-	for _, name := range retiredEffectConsumerNames {
-		consumer, err := r.stream.Consumer(ctx, name)
-		if errors.Is(err, jetstream.ErrConsumerNotFound) {
-			continue
-		}
-		if err != nil {
-			return true, fmt.Errorf("read retired consumer %s: %w", name, err)
-		}
-		info := consumer.CachedInfo()
-		if info.NumWaiting > 0 || info.NumAckPending > 0 {
-			r.idle[name] = 0
-			remaining = true
-			continue
-		}
-		r.idle[name]++
-		if r.idle[name] < retiredEffectConsumerIdlePasses {
-			remaining = true
-			continue
-		}
-		if err := r.stream.DeleteConsumer(ctx, name); err != nil && !errors.Is(err, jetstream.ErrConsumerNotFound) {
-			return true, fmt.Errorf("delete retired consumer %s: %w", name, err)
-		}
-	}
-	return remaining, nil
-}
-
-// run repeats passes until no retired consumer exists or ctx ends. A failed
-// pass is logged and repeated; it does not stop the handoff.
-func (r *retiredEffectConsumers) run(ctx context.Context, logger *log.Logger) error {
-	ticker := time.NewTicker(retiredEffectConsumerCheckEvery)
-	defer ticker.Stop()
-	for {
-		remaining, err := r.pass(ctx)
-		if err != nil && ctx.Err() == nil {
-			logger.Warn("Retired effect consumer check failed", "error", err)
-		}
-		if !remaining {
-			return nil
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-ticker.C:
-		}
-	}
-}
-
-// runEffectHandoff hands EVT facts to the effect jobs until cancellation, and
-// deletes the retired effect consumers when they are idle.
+// runEffectHandoff hands EVT facts to the effect jobs until cancellation.
 func (c *ChattoCore) runEffectHandoff(ctx context.Context) error {
 	if c.effectHandoff == nil {
 		return fmt.Errorf("effect handoff is not configured")
 	}
-	g, gctx := errgroup.WithContext(ctx)
-	g.Go(func() error { return c.effectHandoff.Run(gctx) })
-	g.Go(func() error {
-		return newRetiredEffectConsumers(c.storage.serverEvtStream).run(gctx, c.logger.WithPrefix("EffectHandoff"))
-	})
-	return g.Wait()
+	return c.effectHandoff.Run(ctx)
 }

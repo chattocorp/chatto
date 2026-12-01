@@ -1,7 +1,6 @@
 package core
 
 import (
-	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -14,7 +13,7 @@ import (
 // TestEffectHandoffConsumerStartsAfterTheLowestRetiredFloor pins the
 // migration from the retired effect consumers: the replacement starts after
 // the lowest acknowledgement floor, keeps that start when its filter changes,
-// and the retired consumers are deleted.
+// and leaves the retired consumers in place.
 func TestEffectHandoffConsumerStartsAfterTheLowestRetiredFloor(t *testing.T) {
 	_, nc := testutil.StartNATS(t)
 	ctx := testContext(t)
@@ -56,44 +55,10 @@ func TestEffectHandoffConsumerStartsAfterTheLowestRetiredFloor(t *testing.T) {
 	if config.DeliverPolicy != jetstream.DeliverByStartSequencePolicy || config.OptStartSeq != 4 {
 		t.Fatalf("handoff start = %v at %d, want sequence 4", config.DeliverPolicy, config.OptStartSeq)
 	}
-	// A retired consumer stays while an older replica holds a delivery from
-	// it, and is deleted after enough idle passes in a row.
-	busy := retiredEffectConsumerNames[0]
-	pull, err := stream.Consumer(ctx, busy)
-	if err != nil {
-		t.Fatal(err)
-	}
-	held, err := pull.Next(jetstream.FetchMaxWait(5 * time.Second))
-	if err != nil {
-		t.Fatal(err)
-	}
-	retired := newRetiredEffectConsumers(stream)
-	for range retiredEffectConsumerIdlePasses + 1 {
-		if remaining, err := retired.pass(ctx); err != nil || !remaining {
-			t.Fatalf("pass with a held delivery = %v, %v; want remaining", remaining, err)
-		}
-	}
-	if _, err := stream.Consumer(ctx, busy); err != nil {
-		t.Fatalf("busy retired consumer: %v, want kept", err)
-	}
-	if err := held.DoubleAck(ctx); err != nil {
-		t.Fatal(err)
-	}
-	for pass := 1; ; pass++ {
-		remaining, err := retired.pass(ctx)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !remaining {
-			break
-		}
-		if pass > retiredEffectConsumerIdlePasses {
-			t.Fatalf("retired consumers remain after %d idle passes", pass)
-		}
-	}
-	for _, name := range retiredEffectConsumerNames {
-		if _, err := stream.Consumer(ctx, name); !errors.Is(err, jetstream.ErrConsumerNotFound) {
-			t.Fatalf("retired consumer %s: %v, want deleted", name, err)
+	// The retired consumers stay for older replicas and a rollback.
+	for _, name := range retiredEffectConsumerNames[:2] {
+		if _, err := stream.Consumer(ctx, name); err != nil {
+			t.Fatalf("retired consumer %s: %v, want kept", name, err)
 		}
 	}
 
