@@ -234,6 +234,55 @@ describe('UserContextMenu', () => {
       .toBeInTheDocument();
   });
 
+  it('shows the custom status the host knows, and announces an emoji-only status', async () => {
+    const withText = renderMenu({
+      user: { ...user, customStatus: { emoji: '🌴', text: 'Vacation' } }
+    });
+    await expect
+      .element(q(withText.container, '[data-testid="profile-custom-status"]'))
+      .toHaveTextContent('Vacation');
+    withText.unmount();
+
+    const emojiOnly = renderMenu({ user: { ...user, customStatus: { emoji: '🌴', text: '' } } });
+    const row = q(emojiOnly.container, '[data-testid="profile-custom-status"]');
+    await expect.element(row).toBeInTheDocument();
+    // The leading emoji is hidden from assistive technology; the row repeats it.
+    expect(row!.querySelector('.sr-only')?.textContent).toBe('🌴');
+  });
+
+  it('uses the large avatar for the sharp image and the list size for the backdrop', async () => {
+    const { container } = renderMenu({
+      user: { ...user, avatarUrl: '/small.jpg', avatarUrlLarge: '/large.jpg' }
+    });
+    const hero = q(container, '[data-testid="profile-hero-avatar"]');
+    await expect.element(hero).toBeInTheDocument();
+    const sources = Array.from(hero!.querySelectorAll('img')).map(
+      (img) => new URL(img.src).pathname
+    );
+    expect(sources).toEqual(['/small.jpg', '/large.jpg']);
+  });
+
+  it('shows the presence badge, except for an offline bot', async () => {
+    const human = renderMenu();
+    await expect
+      .element(q(human.container, '[data-testid="profile-presence"]'))
+      .toHaveTextContent('Online');
+    human.unmount();
+
+    const bot = renderMenu({
+      user: {
+        ...user,
+        isBot: true,
+        bot: { ownerUserId: 'owner-1' },
+        presenceStatus: PresenceStatus.OFFLINE
+      }
+    });
+    await expect
+      .element(q(bot.container, '[data-testid="profile-hero-avatar"]'))
+      .toBeInTheDocument();
+    expect(q(bot.container, '[data-testid="profile-presence"]')).toBeNull();
+  });
+
   it('never offers Open conversation for a deleted user', async () => {
     const { container } = renderMenu({
       user: { ...user, deleted: true },

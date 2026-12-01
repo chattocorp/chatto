@@ -27,12 +27,12 @@
       </MenuEntryContent>
     </div>
     <div class="menu-entry-layout">
-      <MenuEntryContent icon="icon-[uil--tag-alt] text-muted"
+      <MenuEntryContent icon="icon-[uil--tag-alt]"
         >Owner, Admin, Moderator</MenuEntryContent
       >
     </div>
     <div class="menu-entry-layout">
-      <MenuEntryContent icon="icon-[uil--clock-three] text-muted">
+      <MenuEntryContent icon="icon-[uil--clock-three]">
         A long value wraps below its own first line and keeps the icon on that line.
       </MenuEntryContent>
     </div>

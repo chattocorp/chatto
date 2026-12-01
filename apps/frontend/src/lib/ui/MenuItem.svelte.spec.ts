@@ -48,6 +48,16 @@ describe('MenuItem', () => {
     expect(link.getAttribute('role')).toBe('menuitem');
   });
 
+  it('mutes leading icons, except on danger commands', () => {
+    const { container } = render(MenuItemTestHarness);
+    const icon = q(container, '[data-testid="icon-button"] .menu-entry-leading')!;
+    const dangerIcon = q(container, '[data-testid="danger-button"] .menu-entry-leading')!;
+
+    expect(icon.classList).toContain('text-muted');
+    expect(dangerIcon.classList).not.toContain('text-muted');
+    expect(q(container, '[data-testid="danger-button"]')!.classList).toContain('text-danger');
+  });
+
   it('calls available actions and blocks disabled buttons and links', () => {
     const { container } = render(MenuItemTestHarness);
     const iconButton = q(container, '[data-testid="icon-button"]') as HTMLButtonElement;
