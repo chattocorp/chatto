@@ -2,6 +2,7 @@ package connectapi
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 
@@ -52,18 +53,8 @@ func userSummaryWithPresence(ctx context.Context, api *API, user *readmodel.User
 	if timezone != "" {
 		summary.Timezone = &timezone
 	}
-	avatarURL, err := userAvatarURL(ctx, api, user.GetId(), avatar)
-	if err != nil {
+	if err := setUserAvatarURLs(ctx, api, summary, avatar); err != nil {
 		return nil, err
-	}
-	if avatarURL != "" {
-		summary.AvatarUrl = new(api.absolutizeServerURL(ctx, avatarURL))
-		// Profile views show the avatar larger than lists do.
-		largeURL, err := userAvatarURL(ctx, api, user.GetId(), squareAvatar(largeAvatarSize))
-		if err != nil {
-			return nil, err
-		}
-		summary.AvatarUrlLarge = new(api.absolutizeServerURL(ctx, largeURL))
 	}
 	return summary, nil
 }
@@ -85,17 +76,30 @@ func squareAvatar(size int32) *apiv1.ImageTransformOptions {
 	return &apiv1.ImageTransformOptions{Width: size, Height: size, Fit: apiv1.ImageFitMode_IMAGE_FIT_MODE_COVER}
 }
 
-// userAvatarURL returns the user's avatar URL at the given transform, or at
-// defaultAvatarSize when avatar is nil. It returns "" without an avatar.
-func userAvatarURL(ctx context.Context, api *API, userID string, avatar *apiv1.ImageTransformOptions) (string, error) {
+// setUserAvatarURLs sets summary.AvatarUrl at the given transform (at
+// defaultAvatarSize when avatar is nil) and summary.AvatarUrlLarge for profile
+// views. It reads the avatar record once and leaves both unset without an
+// avatar. Every response that includes a User sets both through this helper,
+// so the API never sends the stored image.
+func setUserAvatarURLs(ctx context.Context, api *API, summary *apiv1.User, avatar *apiv1.ImageTransformOptions) error {
 	if avatar == nil {
 		avatar = squareAvatar(defaultAvatarSize)
 	}
-
-	width, height := int(avatar.GetWidth()), int(avatar.GetHeight())
+	record, err := api.core.GetUserAvatar(ctx, summary.GetId())
+	if err != nil || record == nil {
+		return err
+	}
+	assetKey := core.ServerAssetDeliveryKey(record)
+	if assetKey == "" {
+		return fmt.Errorf("unknown avatar asset type")
+	}
 	fit := "cover"
 	if avatar.GetFit() == apiv1.ImageFitMode_IMAGE_FIT_MODE_CONTAIN {
 		fit = "contain"
 	}
-	return api.core.GetUserAvatarURL(ctx, userID, &width, &height, fit)
+	url := api.core.GetTransformedServerAssetURL(assetKey, int(avatar.GetWidth()), int(avatar.GetHeight()), fit)
+	summary.AvatarUrl = new(api.absolutizeServerURL(ctx, url))
+	largeURL := api.core.GetTransformedServerAssetURL(assetKey, largeAvatarSize, largeAvatarSize, "cover")
+	summary.AvatarUrlLarge = new(api.absolutizeServerURL(ctx, largeURL))
+	return nil
 }

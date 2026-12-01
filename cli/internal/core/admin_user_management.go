@@ -36,7 +36,6 @@ type AdminMember struct {
 	Bio string
 	// SharedTimezone is public only while the user enables time-zone sharing.
 	SharedTimezone              string
-	AvatarURL                   string
 	Roles                       []string
 	CreatedAt                   *timestamppb.Timestamp
 	Deleted                     bool
@@ -338,17 +337,11 @@ func (c *ChattoCore) requireCanAssignAdminRole(ctx context.Context, actorID, tar
 }
 
 func (c *ChattoCore) adminMemberForViewer(ctx context.Context, actorID string, user *readmodel.User, roles []string) (*AdminMember, error) {
-	avatarURL, err := c.GetUserAvatarURL(ctx, user.GetId(), nil, nil, "")
-	if err != nil {
-		return nil, err
-	}
-
 	member := &AdminMember{
 		ID:             user.GetId(),
 		Login:          user.GetLogin(),
 		DisplayName:    user.GetDisplayName(),
 		Bio:            user.GetBio(),
-		AvatarURL:      avatarURL,
 		Roles:          roles,
 		CreatedAt:      user.GetCreatedAt(),
 		Deleted:        user.GetDeleted(),
