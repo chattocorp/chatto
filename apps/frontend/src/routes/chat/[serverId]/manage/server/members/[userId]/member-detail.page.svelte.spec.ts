@@ -530,33 +530,6 @@ describe('server member detail queries', () => {
     expect(rendered.container.querySelector('nav[aria-label="Member sections"]')).toBeNull();
   });
 
-  it('offers only deactivation in the account section of a bot', async () => {
-    api.getMember.mockResolvedValue(
-      details(member('helper_bot', { isBot: true, viewerCanChangeDeactivation: true }))
-    );
-    api.setUserDeactivated.mockResolvedValue(
-      member('helper_bot', { isBot: true, viewerCanChangeDeactivation: true, deactivated: true })
-    );
-    routeUserId = 'helper_bot';
-    const rendered = renderSection('account');
-    await settle();
-
-    expect(sectionLinks(rendered.container)).toEqual([
-      { label: 'Profile', current: null },
-      { label: 'Account', current: 'page' }
-    ]);
-    expect(rendered.container.textContent).not.toContain('Delete');
-    await rendered.getByRole('button', { name: 'Deactivate Account', exact: true }).click();
-    const dialog = rendered.getByRole('dialog');
-    await expect.element(dialog).toHaveTextContent('incoming webhooks will stop working');
-    await dialog.getByRole('button', { name: 'Deactivate Account', exact: true }).click();
-    await settle();
-    expect(api.setUserDeactivated).toHaveBeenCalledWith('helper_bot', true);
-    await expect
-      .element(rendered.getByRole('button', { name: 'Reactivate Account', exact: true }))
-      .toBeVisible();
-  });
-
   it('shows the permissions matrix in the permissions section', async () => {
     const rendered = renderSection('permissions');
     await settle();

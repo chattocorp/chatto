@@ -25,15 +25,6 @@
   const action = $derived(
     member.deactivated ? m('admin.members.reactivate') : m('admin.members.deactivate')
   );
-  const deactivationDescription = $derived(
-    member.isBot
-      ? member.deactivated
-        ? m('admin.members.bot_deactivated_description')
-        : m('admin.members.bot_deactivate_description')
-      : member.deactivated
-        ? m('admin.members.deactivated_description')
-        : m('admin.members.deactivate_description')
-  );
 
   async function confirmDeactivation() {
     if (saving || !member.viewerCanChangeDeactivation) return;
@@ -53,7 +44,11 @@
   <div class="flex flex-wrap gap-6">
     {#if member.viewerCanChangeDeactivation}
       <div class="flex min-w-0 flex-1 basis-80 flex-col items-start">
-        <p class="mb-4 flex-1 text-muted">{deactivationDescription}</p>
+        <p class="mb-4 flex-1 text-muted">
+          {member.deactivated
+            ? m('admin.members.deactivated_description')
+            : m('admin.members.deactivate_description')}
+        </p>
         <Button variant="secondary" onclick={() => (confirming = true)}>{action}</Button>
       </div>
     {/if}
@@ -96,6 +91,8 @@
         <UserAvatar user={{ ...member, presenceStatus: PresenceStatus.OFFLINE }} size="sm" />
       {/snippet}
     </UserCard>
-    {deactivationDescription}
+    {member.deactivated
+      ? m('admin.members.deactivated_description')
+      : m('admin.members.deactivate_description')}
   </ConfirmDialog>
 {/if}

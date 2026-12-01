@@ -69,7 +69,9 @@ const api = {
   revokeBotIncomingWebhook: vi.fn(),
   updateUserProfile: vi.fn(),
   uploadAvatar: vi.fn(),
-  deleteAvatar: vi.fn()
+  deleteAvatar: vi.fn(),
+  getMember: vi.fn(),
+  setUserDeactivated: vi.fn()
 };
 let server: TestServerScope;
 let routeBotId = $state('bot-user-id');
@@ -202,6 +204,57 @@ describe('Bot detail page', () => {
     const rendered = renderSection('overview');
     await expect.element(rendered.getByText('Helper Bot').first()).toBeVisible();
     expect(rendered.container.textContent).not.toContain('This bot is deactivated.');
+  });
+
+  it('lets an account manager deactivate and reactivate the bot', async () => {
+    server.permissions.canAdminViewUsers = true;
+    server.permissions.canAdminManageAccounts = true;
+    api.getMember.mockResolvedValue({
+      member: { id: 'bot-user-id', viewerCanChangeDeactivation: true }
+    });
+    api.setUserDeactivated.mockImplementation(() => {
+      // The server now reports the new state on every read.
+      api.getBot.mockResolvedValue({ ...mocks.bot, deactivated: true });
+      return Promise.resolve({
+        id: 'bot-user-id',
+        deactivated: true,
+        viewerCanChangeDeactivation: true
+      });
+    });
+    const rendered = renderSection('overview');
+    await rendered.getByRole('button', { name: 'Deactivate Account', exact: true }).click();
+    expect(api.setUserDeactivated).not.toHaveBeenCalled();
+    const dialog = rendered.getByRole('dialog');
+    await expect.element(dialog).toHaveTextContent('incoming webhooks will stop working');
+    await dialog.getByRole('button', { name: 'Deactivate Account', exact: true }).click();
+    await vi.waitFor(() =>
+      expect(api.setUserDeactivated).toHaveBeenCalledWith('bot-user-id', true)
+    );
+    await expect
+      .element(rendered.getByRole('button', { name: 'Reactivate Account', exact: true }))
+      .toBeVisible();
+    await expect
+      .element(rendered.getByText('This bot is deactivated.', { exact: false }))
+      .toBeVisible();
+  });
+
+  it('hides deactivation when the server does not authorize it', async () => {
+    server.permissions.canAdminViewUsers = true;
+    server.permissions.canAdminManageAccounts = true;
+    api.getMember.mockResolvedValue({
+      member: { id: 'bot-user-id', viewerCanChangeDeactivation: false }
+    });
+    const rendered = renderSection('overview');
+    await vi.waitFor(() => expect(api.getMember).toHaveBeenCalled());
+    await expect.element(rendered.getByText('Helper Bot').first()).toBeVisible();
+    expect(rendered.container.textContent).not.toContain('Deactivate Account');
+  });
+
+  it('does not read the admin member without account-management permissions', async () => {
+    const rendered = renderSection('overview');
+    await expect.element(rendered.getByText('Helper Bot').first()).toBeVisible();
+    expect(api.getMember).not.toHaveBeenCalled();
+    expect(rendered.container.textContent).not.toContain('Deactivate Account');
   });
 
   it('shows outbound webhook settings', async () => {

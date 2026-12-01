@@ -178,12 +178,7 @@ Roles, and Permissions pages through `memberDetailContext`.
         current: routeId === base
       }
     ];
-    // Bots have no identity or password settings here; their Account section
-    // offers only deactivation when the server authorizes it.
-    const canUseAccount = isBot
-      ? member?.viewerCanChangeDeactivation === true
-      : canAdminManageAccounts || canDeleteHere;
-    if (canUseAccount) {
+    if (!isBot && (canAdminManageAccounts || canDeleteHere)) {
       items.push({
         href: resolve(`${base}/account`, params),
         label: m('admin.members.tabs.account'),

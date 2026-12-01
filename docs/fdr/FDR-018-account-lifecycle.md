@@ -54,8 +54,9 @@ This FDR covers human accounts from registration through deletion: signup, email
 ### Account deactivation
 
 - An administrator with `admin.view-users` and `user.manage-accounts` can
-  deactivate another human or bot account in the member's **Account** section,
-  next to account deletion. The confirmation names the account and explains that
+  deactivate another human account in the member's **Account** section, next
+  to account deletion. The same administrator can deactivate a bot on the
+  bot's overview page in bot management (FDR-038). The confirmation names the account and explains that
   access stops but data remains intact.
 - Deactivation blocks password and external-provider sign-in, invalidates
   cookie and bearer sessions, and closes realtime connections. A replica whose
@@ -76,9 +77,7 @@ This FDR covers human accounts from registration through deletion: signup, email
 - A deactivated owner's bots cannot authenticate or exercise permissions.
   Their data and credentials remain stored.
 - A deactivated bot cannot use its API keys or incoming webhooks. Its realtime
-  connections close. Its data, API keys, and webhooks remain stored. For a bot,
-  the **Account** section shows only deactivation. Bot management keeps all
-  other bot controls.
+  connections close. Its data, API keys, and webhooks remain stored.
 - Reactivation permits new sign-ins. Old human sessions and pending sign-in
   proofs remain invalid. A reactivated bot and the bots of a reactivated owner
   can use their retained credentials again.
