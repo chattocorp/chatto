@@ -128,7 +128,8 @@ type Handoff struct {
 
 // NewHandoff returns a handoff with a name that is unique in its source.
 // filterSubjects selects its source messages and must not be empty. handle
-// returns an error to receive the message again.
+// returns an error to receive the message again, or an error from
+// events.TerminateDelivery to reject the message for this handoff only.
 func NewHandoff(name string, filterSubjects []string, handle events.DurableDeliveryHandler) (*Handoff, error) {
 	if handle == nil {
 		panic("jobs: handoff requires a handler")
@@ -201,18 +202,32 @@ func NewEffectSource(consumer jetstream.Consumer, effects []*Effect, options Eff
 		logger = slog.New(slog.DiscardHandler)
 	}
 	effects = slices.Clone(effects)
+	// handOff applies the result of one effect or handoff. A termination
+	// rejects the message only for that effect or handoff, so the others of
+	// the message still run. Any other error returns the message; the effects
+	// and handoffs that already accepted their work accept it only once.
+	handOff := func(name string, err error) error {
+		if err == nil {
+			return nil
+		}
+		if reason, terminated := events.TerminationReason(err); terminated {
+			logger.Warn("Handoff rejected a source message", "handoff", name, "reason", reason, "error", err)
+			return nil
+		}
+		return fmt.Errorf("hand off to %s: %w", name, err)
+	}
 	worker, err := events.NewDurableWorker(consumer, func(ctx context.Context, d events.DurableDelivery) error {
 		for _, effect := range effects {
-			if err := effect.enqueue(ctx, d); err != nil {
-				return fmt.Errorf("hand off to %s: %w", effect.kind, err)
+			if err := handOff(effect.kind, effect.enqueue(ctx, d)); err != nil {
+				return err
 			}
 		}
 		for _, handoff := range handoffs {
 			if !handoff.selects(d.Subject) {
 				continue
 			}
-			if err := handoff.handle(ctx, d); err != nil {
-				return fmt.Errorf("hand off to %s: %w", handoff.name, err)
+			if err := handOff(handoff.name, handoff.handle(ctx, d)); err != nil {
+				return err
 			}
 		}
 		return nil

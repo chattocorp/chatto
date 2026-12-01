@@ -229,3 +229,30 @@ func TestEffectSourceRunsHandoffsForTheirSubjects(t *testing.T) {
 		t.Fatal("a handoff with the name of an effect was accepted")
 	}
 }
+
+// A handoff that rejects a message does not stop another handoff of the same
+// message.
+func TestEffectSourceRejectionIsLocalToItsHandoff(t *testing.T) {
+	q, _ := testQueue(t, Options{})
+	stream := testSourceStream(t)
+	ctx := t.Context()
+	effect := must(NewEffect(q, "work", stream, func(context.Context, events.DurableDelivery) error { return nil }, EffectOptions{
+		MaxAttempts: 1, RetryDelay: time.Millisecond, FilterSubjects: []string{"source.none"},
+	}))
+	rejecting := must(NewHandoff("rejecting", []string{"source.shared"}, func(context.Context, events.DurableDelivery) error {
+		return events.TerminateDelivery("invalid", errors.New("invalid"))
+	}))
+	handled := make(chan struct{}, 1)
+	accepting := must(NewHandoff("accepting", []string{"source.shared"}, func(context.Context, events.DurableDelivery) error {
+		handled <- struct{}{}
+		return nil
+	}))
+	consumer := must(stream.CreateOrUpdateConsumer(ctx, jetstream.ConsumerConfig{Durable: "effect", AckPolicy: jetstream.AckExplicitPolicy, MaxDeliver: -1}))
+	runSource(t, must(NewEffectSource(consumer, []*Effect{effect}, EffectSourceOptions{Handoffs: []*Handoff{rejecting, accepting}})))
+	must(testJS.Publish(ctx, "source.shared", nil))
+	select {
+	case <-handled:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the second handoff did not run after the first rejected the message")
+	}
+}
