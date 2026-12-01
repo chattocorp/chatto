@@ -9,7 +9,7 @@ every 30 seconds while mounted and discards cached data when the profile closes.
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { Button } from '$lib/ui/form';
   import { InfoRow, LoadingDots } from '$lib/ui';
-  import RoomGroupSection from '$lib/components/chat/RoomGroupSection.svelte';
+  import PaneSection from '$lib/components/chat/PaneSection.svelte';
   import { serverStorageKey } from '@chatto/client/storage/serverStorage';
   import {
     groupBotPermissions,
@@ -114,7 +114,7 @@ every 30 seconds while mounted and discards cached data when the profile closes.
 {/snippet}
 
 <div class={['-mx-4', className]} data-testid="bot-permissions">
-  <RoomGroupSection
+  <PaneSection
     label={m('chat.profile.permissions.title')}
     persistKey={serverStorageKey(scope.serverId, 'bot-profile-permissions-collapsed')}
     items={[{ id: 'permissions' }]}

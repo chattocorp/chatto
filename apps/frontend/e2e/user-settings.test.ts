@@ -458,7 +458,7 @@ test.describe('App and User Preferences', () => {
     await createAndLoginTestUser(page);
     await page.goto(routes.settingsProfile);
 
-    const groups = page.getByTestId('room-group-section');
+    const groups = page.getByTestId('pane-section');
     await expect(groups).toHaveCount(3);
     await expect(groups.nth(0)).toContainText('App preferences');
     await expect(groups.nth(1)).toContainText('Your account');

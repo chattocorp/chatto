@@ -1,9 +1,9 @@
 <!--
 @component
 
-A persistent, collapsible section for Chatto sidebars. It provides the shared
-heading, full-width divider, item spacing, and disclosure behaviour used by room
-navigation, member presence groups, and attachment date groups. Collection
+A titled pane section can collapse. Untitled sections always show their content. It provides the shared
+heading, full-width divider, item spacing, and disclosure behaviour used in room navigation,
+profile details, call rosters, and room notices. Collection
 transitions belong to the outer conditional block so an empty collapsed group
 can slide out before its rows are removed.
 -->
@@ -14,16 +14,22 @@ can slide out before its rows are removed.
   import { SHADOW_ITEM_MARKER_PROPERTY_NAME, SHADOW_PLACEHOLDER_ITEM_ID } from 'svelte-dnd-action';
   import { slide } from 'svelte/transition';
   import { COMPACT_MOTION_DURATION_MS, expoOutTransition } from '$lib/ui/motion';
-  import RoomGroupSectionHeader from './RoomGroupSectionHeader.svelte';
-  import { loadCollapsed, saveCollapsed } from './roomGroupCollapse';
+  import { ScrollArea } from '$lib/ui';
+  import PaneSectionHeader from './PaneSectionHeader.svelte';
+  import { loadCollapsed, saveCollapsed } from './paneSectionCollapse';
 
   interface Props {
-    label: string;
+    /** Omit the label for an always-expanded section without a disclosure. */
+    label?: string;
+    /** Optional background utility, for example `bg-surface` or `bg-action/8`. */
+    backgroundClass?: string;
     items: T[];
     item?: Snippet<[T]>;
     /** Free-form content stays mounted while collapsed so async rendering cannot interrupt expansion. */
     content?: Snippet;
-    /** Optional controls aligned to the end of the section heading. */
+    /** Cap the section height and let its free-form content scroll beneath the heading. */
+    maxHeight?: string;
+    /** Supplementary heading content aligned at the inline end, such as a date and action buttons. */
     headerActions?: Snippet;
     /** Optional content below the items, visible only while expanded. */
     footer?: Snippet;
@@ -39,8 +45,8 @@ can slide out before its rows are removed.
     containItemDrag?: boolean;
     /** Whether this section is the temporary shadow for a containing drag zone. */
     isDndShadow?: boolean;
-    /** Unique localStorage key for persisting collapsed state. */
-    persistKey: string;
+    /** Remember a titled section's disclosure state on this device when supplied. */
+    persistKey?: string;
     /** Collapsed state when no preference is stored. */
     defaultCollapsed?: boolean;
     keepVisibleWhenCollapsed?: (item: T) => boolean;
@@ -50,9 +56,11 @@ can slide out before its rows are removed.
 
   let {
     label,
+    backgroundClass,
     items,
     item,
     content,
+    maxHeight,
     headerActions,
     footer,
     leadingOverlay,
@@ -67,13 +75,17 @@ can slide out before its rows are removed.
     testid
   }: Props = $props();
 
-  const collapsed = $derived(loadCollapsed(persistKey, defaultCollapsed));
+  let localCollapsed = $derived(defaultCollapsed);
+  const collapsed = $derived(
+    !!label && (persistKey ? loadCollapsed(persistKey, defaultCollapsed) : localCollapsed)
+  );
   const visibleItems = $derived(
     collapsed ? items.filter((entry) => keepVisibleWhenCollapsed?.(entry) ?? false) : items
   );
 
   function toggle(): void {
-    saveCollapsed(persistKey, !collapsed);
+    if (persistKey) saveCollapsed(persistKey, !collapsed);
+    else localCollapsed = !collapsed;
   }
 
   function isDndShadowItem(item: T): boolean {
@@ -101,33 +113,45 @@ can slide out before its rows are removed.
 </script>
 
 <section
-  class={[separated ? 'border-t border-border' : '', isDndShadow ? 'rounded-md' : '']}
+  class={[
+    backgroundClass,
+    separated ? 'border-t border-border' : '',
+    isDndShadow ? 'rounded-md' : ''
+  ]}
   data-is-dnd-shadow-item-hint={isDndShadow || undefined}
-  data-testid="room-group-section"
+  data-testid="pane-section"
   {@attach containNestedDragAttachment}
 >
-  <div class="px-2 py-1.5">
-    <RoomGroupSectionHeader
-      {label}
-      {collapsed}
-      ontoggle={toggle}
-      {headerActions}
-      {leadingOverlay}
-      {contextMenuTrigger}
-      {testid}
-    />
+  <div class={['px-2 py-1.5', maxHeight && 'flex flex-col']} style:max-height={maxHeight}>
+    {#if label}
+      <PaneSectionHeader
+        {label}
+        {collapsed}
+        ontoggle={toggle}
+        {headerActions}
+        {leadingOverlay}
+        {contextMenuTrigger}
+        {testid}
+      />
+    {/if}
 
     {#if content}
       <div
         class={[
-          'grid transition-[grid-template-rows] duration-180 ease-out motion-reduce:transition-none',
+          'grid min-h-0 transition-[grid-template-rows] duration-180 ease-out motion-reduce:transition-none',
           collapsed ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'
         ]}
         inert={collapsed}
       >
-        <div class="min-h-0 overflow-hidden">
-          {@render content()}
-        </div>
+        {#if maxHeight}
+          <ScrollArea fill={false} aria-label={label}>
+            {@render content()}
+          </ScrollArea>
+        {:else}
+          <div class="min-h-0 overflow-hidden">
+            {@render content()}
+          </div>
+        {/if}
       </div>
     {/if}
 
@@ -137,7 +161,7 @@ can slide out before its rows are removed.
         class="flex flex-col gap-0.5"
         class:min-h-8={visibleItems.length === 0}
         class:sidebar-drop-target={!!itemsAttachment}
-        data-testid={itemsAttachment ? 'room-group-items-dropzone' : undefined}
+        data-testid={itemsAttachment ? 'pane-section-items-dropzone' : undefined}
         {@attach itemsAttachment}
         transition:slide={expoOutTransition(COMPACT_MOTION_DURATION_MS)}
       >

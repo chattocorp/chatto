@@ -2,7 +2,7 @@ import '../../../../app.css';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { resetRoomGroupCollapseForTests } from '$lib/components/chat/roomGroupCollapse';
+import { resetPaneSectionCollapseForTests } from '$lib/components/chat/paneSectionCollapse';
 import { loadLocaleMessages } from '$lib/i18n/messages';
 import { setReactiveLocale } from '$lib/i18n/state.svelte';
 import RoomInformationPanel from './RoomInformationPanel.svelte';
@@ -14,7 +14,7 @@ import type { ServerConnection } from '@chatto/client/server/serverConnection';
 describe('RoomInformationPanel', () => {
   beforeEach(async () => {
     localStorage.clear();
-    resetRoomGroupCollapseForTests();
+    resetPaneSectionCollapseForTests();
     await loadLocaleMessages('en-GB');
     setReactiveLocale('en-GB');
   });

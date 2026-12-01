@@ -20,8 +20,7 @@ action, so this component does not depend on app-shell state.
 
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { callParticipantAvatarUser } from '$lib/state/server/activeCallRooms';
-  import UserAvatar from '$lib/components/UserAvatar.svelte';
+  import CallParticipantAvatars from '$lib/components/voice/CallParticipantAvatars.svelte';
   import { m } from '$lib/i18n/messages';
   import type { CatchUpRoom } from '$lib/serverOverview';
   import type { NotificationAttentionLevel } from '@chatto/client/api/notifications';
@@ -45,9 +44,6 @@ action, so this component does not depend on app-shell state.
     onopennotification: (roomId: string, attentionLevel: NotificationAttentionLevel) => void;
   } = $props();
 
-  /** Avatars shown for each call; an overflow count follows them. */
-  const VISIBLE_PARTICIPANTS = 3;
-
   function roomHref(roomId: string) {
     return resolve('/chat/[serverId]/[roomId]', { serverId: serverSegment, roomId });
   }
@@ -58,7 +54,6 @@ action, so this component does not depend on app-shell state.
     {#if calls.length > 0}
       <ul class="selectable-list" data-testid="server-overview-calls">
         {#each calls as call (call.roomId)}
-          {@const overflow = call.participants.length - VISIBLE_PARTICIPANTS}
           <!-- One row per call: the room, who is in it, and the join action. -->
           <li
             class="flex min-w-0 items-center gap-2 selectable-list-item pe-2"
@@ -71,30 +66,7 @@ action, so this component does not depend on app-shell state.
               <span class="sidebar-icon text-action"><PulseIcon icon="icon-[uil--phone]" /></span>
               <bdi class="min-w-0 truncate font-medium">{call.roomName}</bdi>
             </a>
-            <span
-              class="flex shrink-0 items-center -space-x-1"
-              role="img"
-              aria-label={m('chat.overview.call_participants_count', {
-                count: call.participants.length
-              })}
-            >
-              {#each call.participants.slice(0, VISIBLE_PARTICIPANTS) as participant (participant.userId)}
-                <span class="inline-flex rounded-full ring-2 ring-surface" aria-hidden="true">
-                  <UserAvatar
-                    user={callParticipantAvatarUser(participant)}
-                    size="xs"
-                    useLiveProfile={false}
-                  />
-                </span>
-              {/each}
-              {#if overflow > 0}
-                <span
-                  aria-hidden="true"
-                  class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-surface-emphasized px-1 text-xs text-muted ring-2 ring-surface"
-                  >+{overflow}</span
-                >
-              {/if}
-            </span>
+            <CallParticipantAvatars participants={call.participants} layout="overview" />
             <!-- The short visible label is part of the accessible name, which names the call. -->
             <Button
               variant="secondary"

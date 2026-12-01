@@ -52,7 +52,7 @@ describe('SidebarNav', () => {
       }
     });
 
-    const groups = container.querySelectorAll('[data-testid="room-group-section"]');
+    const groups = container.querySelectorAll('[data-testid="pane-section"]');
     expect(container.querySelectorAll('nav')).toHaveLength(1);
     await expect.element(getByRole('navigation', { name: 'Settings' })).toBeVisible();
     expect(groups).toHaveLength(3);

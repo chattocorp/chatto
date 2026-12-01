@@ -16,7 +16,7 @@ export interface VirtualListGroup<T extends { id: string }> {
   testid?: string;
 }
 
-/** A group whose collapsed state has been read from `roomGroupCollapse`. */
+/** A group whose collapsed state has been read from `paneSectionCollapse`. */
 export type ResolvedListGroup<T extends { id: string }> = VirtualListGroup<T> & {
   collapsed: boolean;
 };

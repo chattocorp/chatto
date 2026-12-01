@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import AppPreferencesLayout from './+layout.svelte';
 import { desktopUpdates } from '$lib/desktop/updates.svelte';
-import { resetRoomGroupCollapseForTests } from '$lib/components/chat/roomGroupCollapse';
+import { resetPaneSectionCollapseForTests } from '$lib/components/chat/paneSectionCollapse';
 
 const mocks = vi.hoisted(() => ({
   pathname: '/chat/preferences',
@@ -42,7 +42,7 @@ describe('App Preferences layout', () => {
     mocks.goto.mockReset();
     desktopUpdates.status = null;
     localStorage.clear();
-    resetRoomGroupCollapseForTests();
+    resetPaneSectionCollapseForTests();
   });
 
   it('uses the shared sidebar shell with section navigation', async () => {
@@ -55,7 +55,7 @@ describe('App Preferences layout', () => {
     await getByRole('button', { name: 'Back', exact: true }).click();
     expect(back).toHaveBeenCalledOnce();
     back.mockRestore();
-    expect(container.querySelectorAll('[data-testid="room-group-section"]')).toHaveLength(1);
+    expect(container.querySelectorAll('[data-testid="pane-section"]')).toHaveLength(1);
     await expect
       .element(getByRole('button', { name: 'App preferences' }))
       .toHaveAttribute('aria-expanded', 'true');
@@ -78,7 +78,7 @@ describe('App Preferences layout', () => {
     await expect.element(view.getByRole('link', { name: 'Appearance' })).not.toBeInTheDocument();
     await expect.element(view.getByRole('link', { name: 'Overview' })).toBeVisible();
     view.unmount();
-    resetRoomGroupCollapseForTests();
+    resetPaneSectionCollapseForTests();
 
     const nextView = render(AppPreferencesLayout);
     await expect

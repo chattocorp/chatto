@@ -27,7 +27,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   } from '$lib/navigation/sidebarLinkTarget';
   import { serverRegistry } from '$lib/client';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import RoomGroupSection from '$lib/components/chat/RoomGroupSection.svelte';
+  import PaneSection from '$lib/components/chat/PaneSection.svelte';
   import CreateRoomGroupControl from '$lib/components/chat/CreateRoomGroupControl.svelte';
   import {
     EmptyState,
@@ -61,7 +61,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     type RoomsListGroup,
     type RoomsListGroupItem
   } from '$lib/state/server/navigation';
-  import { callParticipantAvatarUser } from '$lib/state/server/activeCallRooms';
+  import CallParticipantAvatars from '$lib/components/voice/CallParticipantAvatars.svelte';
   import RoomContextMenu from '$lib/components/menus/RoomContextMenu.svelte';
   import { markNavigationRoomAsRead } from '$lib/navigation/readActions';
   import { toast } from '$lib/ui/toast';
@@ -893,38 +893,6 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   </span>
 {/snippet}
 
-{#snippet activeCallParticipants(roomId: string)}
-  {@const participants = activeCallRooms.getParticipants(roomId)}
-  {#if participants.length > 0}
-    <div
-      class="hidden shrink-0 items-center -space-x-1 @min-[220px]:flex"
-      aria-label={m('room_list.call_participants', { count: participants.length })}
-      data-testid="room-call-participants"
-    >
-      {#each participants.slice(0, 4) as participant, i (participant.userId)}
-        <span
-          class={[
-            'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full ring-1 ring-background',
-            i === 2 ? 'hidden @min-[280px]:inline-flex' : '',
-            i === 3 ? 'hidden @min-[340px]:inline-flex' : ''
-          ]}
-          data-testid="room-call-participant-avatar"
-        >
-          <UserAvatar user={callParticipantAvatarUser(participant)} size="xs" />
-        </span>
-      {/each}
-      {#if participants.length > 4}
-        <span
-          class="hidden h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-surface-emphasized px-1 text-[10px] leading-none font-medium text-muted ring-1 ring-background @min-[380px]:inline-flex"
-          data-testid="room-call-overflow"
-        >
-          +{participants.length - 4}
-        </span>
-      {/if}
-    </div>
-  {/if}
-{/snippet}
-
 {#snippet navigationRoomLink(room: RoomsListItem)}
   {@const isDM = room.type === RoomKind.DM}
   {@const isCurrentRoom = room.id === activeRoomId}
@@ -1026,7 +994,10 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     <div class="relative ms-auto flex shrink-0 items-center">
       <div class="flex shrink-0 items-center gap-2">
         {#if showActiveCall}
-          {@render activeCallParticipants(room.id)}
+          <CallParticipantAvatars
+            participants={activeCallRooms.getParticipants(room.id)}
+            layout="roomList"
+          />
           {@render activeCallIcon()}
         {/if}
 
@@ -1260,7 +1231,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
             {@render groupHeaderActions(section.group)}
           {/if}
         {/snippet}
-        <RoomGroupSection
+        <PaneSection
           label={section.label}
           items={section.items}
           item={sidebarLink}
@@ -1290,7 +1261,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
           {@render moreRooms(section)}
         {/if}
       {/snippet}
-      <RoomGroupSection
+      <PaneSection
         label={section.label}
         items={section.items}
         item={sidebarLink}

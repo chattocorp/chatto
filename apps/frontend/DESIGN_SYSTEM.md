@@ -1307,7 +1307,8 @@ the effective app motion preference requests reduced motion.
   fade and 96–100% zoom with exponential ease-out entry and cubic ease-in-out
   exit, anchored at the bottom start
   corner. Reduced motion skips the transition. The composer formatting bar
-  and current-user call toolbar use this component.
+  and current-user call toolbar use this component. Use `introOnly` when dismissal must
+  release the space immediately, as in the room notice.
 - Use `WipeReveal` for the start-call button and active call controls. Pass the
   connected state as `active` for a 320 ms left-to-right wipe with
   a feathered diagonal edge and cubic ease-in-out. Mounting or hiding the

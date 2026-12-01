@@ -1,16 +1,17 @@
 <script module lang="ts">
+  import { Button } from '$lib/ui/form';
   import { defineMeta } from '@storybook/addon-svelte-csf';
-  import RoomGroupSection from './RoomGroupSection.svelte';
+  import PaneSection from './PaneSection.svelte';
 
   const { Story } = defineMeta({
-    title: 'Chat/Room group section',
-    component: RoomGroupSection,
+    title: 'Chat/Pane section',
+    component: PaneSection,
     tags: ['autodocs'],
     parameters: {
       docs: {
         description: {
           component:
-            'Collapsible room-group navigation section. Highlighted rooms remain visible while the section is collapsed.'
+            'A pane section for navigation, room content, and profile details. Give it a label to add a collapsible heading.'
         }
       }
     }
@@ -44,14 +45,14 @@
 
 <Story name="Adjacent sections" asChild>
   <div class="w-72 bg-background">
-    <RoomGroupSection
+    <PaneSection
       label="Chatto"
       items={rooms}
       item={room}
       persistKey="storybook:room-group-section:first"
       keepVisibleWhenCollapsed={(entry) => entry.highlighted}
     />
-    <RoomGroupSection
+    <PaneSection
       label="Chatto Cloud"
       items={rooms.slice(0, 2)}
       item={room}
@@ -64,7 +65,7 @@
 
 <Story name="Collapsed with active room" asChild>
   <div class="w-72 bg-background">
-    <RoomGroupSection
+    <PaneSection
       label="Chatto"
       items={rooms}
       item={room}
@@ -77,7 +78,7 @@
 
 <Story name="Empty manageable group" asChild>
   <div class="w-72 bg-background">
-    <RoomGroupSection
+    <PaneSection
       label="Private projects"
       items={[]}
       item={room}
@@ -88,7 +89,7 @@
 
 <Story name="Room discovery footer" asChild>
   <div class="w-72 bg-background">
-    <RoomGroupSection
+    <PaneSection
       label="Projects"
       items={discoveryExpanded ? rooms : rooms.slice(0, 1)}
       item={room}
@@ -108,13 +109,13 @@
           <span>{discoveryExpanded ? 'Show less' : '2 more'}</span>
         </button>
       {/snippet}
-    </RoomGroupSection>
+    </PaneSection>
   </div>
 </Story>
 
 <Story name="Collapsible content" asChild>
   <div class="w-72 bg-background">
-    <RoomGroupSection
+    <PaneSection
       label="What it can do"
       items={[{ id: 'permissions' }]}
       persistKey="storybook:room-group-section:content"
@@ -129,16 +130,29 @@
           </ul>
         </div>
       {/snippet}
-    </RoomGroupSection>
+    </PaneSection>
+  </div>
+</Story>
+
+<Story name="Untitled activity" asChild>
+  <div class="w-72">
+    <PaneSection items={[]} backgroundClass="bg-action/8">
+      {#snippet content()}
+        <div class="flex items-center justify-between gap-2 px-2 text-sm">
+          <span>Mina and Tom</span>
+          <Button size="sm">Join call</Button>
+        </div>
+      {/snippet}
+    </PaneSection>
   </div>
 </Story>
 
 <Story name="Profile content" asChild>
   <div class="w-64 bg-background">
-    <RoomGroupSection label="Bio" items={[]} persistKey="storybook:profile-bio" separated>
+    <PaneSection label="Bio" items={[]} persistKey="storybook:profile-bio" separated>
       {#snippet content()}
         <p class="px-1 py-2">I build chat software and help with development.</p>
       {/snippet}
-    </RoomGroupSection>
+    </PaneSection>
   </div>
 </Story>

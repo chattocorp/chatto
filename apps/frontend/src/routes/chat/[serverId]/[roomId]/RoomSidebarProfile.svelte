@@ -31,7 +31,7 @@ shared profile fields as realtime changes arrive.
   } from '$lib/state/userProfiles.svelte';
   import { Hint, InfoRow, LoadingDots, provideMenuContext } from '$lib/ui';
   import UserCommands from '$lib/components/menus/UserCommands.svelte';
-  import RoomGroupSection from '$lib/components/chat/RoomGroupSection.svelte';
+  import PaneSection from '$lib/components/chat/PaneSection.svelte';
   import { serverStorageKey } from '@chatto/client/storage/serverStorage';
   import { timeFormatSettingsFor } from '$lib/utils/formatTime';
 
@@ -124,7 +124,7 @@ shared profile fields as realtime changes arrive.
         to the section's own bottom space, so the last hover fill keeps 8px from
         the next divider. -->
       <div class="-mx-4" data-testid="profile-actions-section">
-        <RoomGroupSection
+        <PaneSection
           label={m('chat.profile.actions')}
           persistKey={serverStorageKey(serverScope.serverId, 'profile-actions-collapsed')}
           items={[]}
@@ -139,12 +139,12 @@ shared profile fields as realtime changes arrive.
               />
             </div>
           {/snippet}
-        </RoomGroupSection>
+        </PaneSection>
       </div>
 
       {#if bio}
         <div class="-mx-4" data-testid="profile-bio">
-          <RoomGroupSection
+          <PaneSection
             label={m('settings.profile.bio.label')}
             persistKey={serverStorageKey(serverScope.serverId, 'profile-bio-collapsed')}
             items={[]}
@@ -158,13 +158,13 @@ shared profile fields as realtime changes arrive.
                 </InfoRow>
               </div>
             {/snippet}
-          </RoomGroupSection>
+          </PaneSection>
         </div>
       {/if}
 
       {#if hasDetails && !baseUser.deleted}
         <div class="-mx-4" data-testid="profile-details-section">
-          <RoomGroupSection
+          <PaneSection
             label={m('chat.profile.details')}
             persistKey={serverStorageKey(serverScope.serverId, 'profile-details-collapsed')}
             items={[]}
@@ -175,7 +175,7 @@ shared profile fields as realtime changes arrive.
                 <ProfileDetails {userId} {timezone} {viewerSettings} />
               </div>
             {/snippet}
-          </RoomGroupSection>
+          </PaneSection>
         </div>
       {/if}
 

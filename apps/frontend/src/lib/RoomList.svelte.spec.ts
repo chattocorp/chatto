@@ -912,7 +912,7 @@ describe('RoomList', () => {
     const groupHeaders = container.querySelectorAll<HTMLButtonElement>(
       'button[aria-expanded]:not([data-testid="room-group-more"])'
     );
-    const sections = roomList.querySelectorAll<HTMLElement>('[data-testid="room-group-section"]');
+    const sections = roomList.querySelectorAll<HTMLElement>('[data-testid="pane-section"]');
     const separatedSection = sections[1];
 
     expect(groupHeaders).toHaveLength(2);
@@ -1734,7 +1734,7 @@ describe('RoomList', () => {
       }
     ];
     const { container } = render(RoomList);
-    const sections = container.querySelectorAll('[data-testid="room-group-section"]');
+    const sections = container.querySelectorAll('[data-testid="pane-section"]');
     const first = sections[0]?.querySelector<HTMLButtonElement>('[data-testid="room-group-more"]');
     const second = sections[1]?.querySelector<HTMLButtonElement>('[data-testid="room-group-more"]');
     expect(sections[2]?.querySelector('[data-testid="room-group-more"]')).toBeNull();
@@ -2047,9 +2047,9 @@ describe('RoomList', () => {
 
     const { container } = render(RoomList);
 
-    await expect.element(q(container, '[data-testid="room-group-section"]')).toBeInTheDocument();
+    await expect.element(q(container, '[data-testid="pane-section"]')).toBeInTheDocument();
     await expect
-      .element(q(container, '[data-testid="room-group-section"] button'))
+      .element(q(container, '[data-testid="pane-section"] button'))
       .toHaveAttribute('aria-expanded', 'false');
     await expect.element(q(container, '[href="/chat/-/channel-1"]')).toBeInTheDocument();
     expect(container.querySelector('[href="/chat/-/joinable-channel"]')).toBeNull();
@@ -2195,7 +2195,7 @@ describe('RoomList', () => {
       }
     ];
     const { container } = render(RoomList, { props: { canReorderGroups: true } });
-    const header = q(container, '[data-testid="room-group-section"] button') as HTMLButtonElement;
+    const header = q(container, '[data-testid="pane-section"] button') as HTMLButtonElement;
     await userEvent.click(header);
     await expect.element(header).toHaveAttribute('aria-expanded', 'false');
     const trigger = q(container, '[data-testid="room-group-create-button"]') as HTMLButtonElement;
@@ -2453,7 +2453,7 @@ describe('RoomList', () => {
 
     const { container, getByRole } = render(RoomList, { props: { canReorderGroups } });
     const heading = getByRole('button', { name: 'Projects', exact: true });
-    const icon = q(container, '[data-testid="room-group-disclosure-icon"]')!;
+    const icon = q(container, '[data-testid="pane-section-disclosure-icon"]')!;
     const handle = q(container, '[data-testid="room-group-drag-handle"]');
     const hasOverlay = canReorderGroups;
 
@@ -2560,7 +2560,7 @@ describe('RoomList', () => {
       'room-groups-dropzone'
     );
     expect(control.previousElementSibling?.classList).toContain('sidebar-drop-target');
-    expect(control.nextElementSibling?.getAttribute('data-testid')).toBe('room-group-section');
+    expect(control.nextElementSibling?.getAttribute('data-testid')).toBe('pane-section');
   });
 
   it('starts room-group dragging only from the group drag handle', async () => {
@@ -2660,7 +2660,7 @@ describe('RoomList', () => {
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
     expect(document.querySelector('#dnd-action-dragged-el')).not.toBeNull();
-    expect(container.querySelectorAll('[data-testid="room-group-section"]')).toHaveLength(2);
+    expect(container.querySelectorAll('[data-testid="pane-section"]')).toHaveLength(2);
     expect(container.textContent).toContain('Projects');
     expect(container.textContent).toContain('Operations');
 
@@ -2693,7 +2693,7 @@ describe('RoomList', () => {
       }
     ];
     const { container } = render(RoomList, { props: { canReorderGroups: true } });
-    const itemDropzone = q(container, '[data-testid="room-group-items-dropzone"]') as HTMLElement;
+    const itemDropzone = q(container, '[data-testid="pane-section-items-dropzone"]') as HTMLElement;
 
     itemDropzone.dispatchEvent(
       new CustomEvent('consider', {
@@ -2703,7 +2703,7 @@ describe('RoomList', () => {
     );
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
-    expect(container.querySelectorAll('[data-testid="room-group-section"]')).toHaveLength(2);
+    expect(container.querySelectorAll('[data-testid="pane-section"]')).toHaveLength(2);
     expect(container.textContent).toContain('Projects');
     expect(container.textContent).toContain('Operations');
   });
@@ -2723,7 +2723,7 @@ describe('RoomList', () => {
 
     const { container } = render(RoomList);
 
-    await expect.element(q(container, '[data-testid="room-group-section"]')).toBeInTheDocument();
+    await expect.element(q(container, '[data-testid="pane-section"]')).toBeInTheDocument();
     await expect
       .element(q(container, '[data-testid="room-group-create-button"]'))
       .toBeInTheDocument();
@@ -2767,12 +2767,12 @@ describe('RoomList', () => {
       const { container } = render(RoomList, { props: { canReorderGroups: true } });
 
       await expect
-        .element(q(container, '[data-testid="room-group-disclosure-icon"]'))
+        .element(q(container, '[data-testid="pane-section-disclosure-icon"]'))
         .toBeInTheDocument();
       expect(container.querySelector('[data-testid="room-group-drag-handle"]')).toBeNull();
       expect(container.querySelector('[data-testid="room-drag-handle"]')).toBeNull();
       expect(container.querySelector('[data-testid="sidebar-link-drag-handle"]')).toBeNull();
-      expect(container.querySelector('[data-testid="room-group-items-dropzone"]')).toBeNull();
+      expect(container.querySelector('[data-testid="pane-section-items-dropzone"]')).toBeNull();
       expect(container.querySelector('[data-testid="room-groups-dropzone"]')).toBeNull();
 
       // Without drag zones, touches on rows must still reach app-shell gestures
@@ -2809,7 +2809,7 @@ describe('RoomList', () => {
       }
     ];
     const { container } = render(RoomList);
-    const dropzone = q(container, '[data-testid="room-group-items-dropzone"]') as HTMLElement;
+    const dropzone = q(container, '[data-testid="pane-section-items-dropzone"]') as HTMLElement;
 
     dropzone.dispatchEvent(
       new CustomEvent('finalize', {

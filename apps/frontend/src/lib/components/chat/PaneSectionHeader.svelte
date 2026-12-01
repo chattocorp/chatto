@@ -1,10 +1,10 @@
 <!--
 @component
 
-The disclosure heading of a collapsible sidebar section. `RoomGroupSection`
+The disclosure heading of a collapsible pane section. `PaneSection`
 renders it above its items. Virtualized lists render it directly as a list
 item, so their headings look and behave like every other sidebar section.
-The caller owns the collapsed state (see `roomGroupCollapse.ts`), the
+The caller owns the collapsed state (see `paneSectionCollapse.ts`), the
 surrounding padding, and the section divider.
 -->
 <script lang="ts">
@@ -37,14 +37,14 @@ surrounding padding, and the section divider.
 </script>
 
 <div
-  class="group/section-header relative flex min-h-8 w-full min-w-0 items-center rounded-md text-muted transition-colors feedback-quick hover:text-text"
+  class="group/section-header relative flex min-h-8 w-full min-w-0 shrink-0 items-center rounded-md text-muted transition-colors feedback-quick hover:text-text"
   {@attach contextMenuTrigger}
 >
   <button
     type="button"
     onclick={ontoggle}
     aria-expanded={!collapsed}
-    data-testid={testid ?? 'room-group-header'}
+    data-testid={testid ?? 'pane-section-header'}
     class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-start section-label focus-visible:text-text focus-visible:outline-2 focus-visible:outline-action"
   >
     <span class="relative sidebar-icon">
@@ -57,7 +57,7 @@ surrounding padding, and the section divider.
           collapsed ? 'rtl:-scale-x-100' : 'rotate-90'
         ]}
         aria-hidden="true"
-        data-testid="room-group-disclosure-icon"
+        data-testid="pane-section-disclosure-icon"
       ></span>
     </span>
     <span class="min-w-0 flex-1 truncate">{label}</span>

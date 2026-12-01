@@ -10,6 +10,7 @@ import {
   formatDayLabel,
   formatHourDifference,
   timeZoneDifferenceMinutes,
+  formatCompactDateTime,
   groupByActivityDate,
   groupByActivityDay,
   isSameDay,
@@ -177,6 +178,27 @@ describe('isSameDay', () => {
     expect(isSameDay(new Date('2025-04-27T05:00:00Z'), new Date('2025-04-27T07:00:00Z'), la)).toBe(
       false
     );
+  });
+});
+
+describe('formatCompactDateTime', () => {
+  const now = new Date('2025-04-27T12:00:00Z');
+
+  it('shows only the time for today', () => {
+    expect(formatCompactDateTime('2025-04-27T08:05:00Z', utc12, 'en-GB', now)).toBe('08:05');
+  });
+
+  it('shows month and day for earlier days this year', () => {
+    expect(formatCompactDateTime('2025-03-10T12:00:00Z', utc12, 'en-GB', now)).toBe('10 Mar');
+  });
+
+  it('includes the year for earlier years', () => {
+    expect(formatCompactDateTime('2024-03-10T12:00:00Z', utc12, 'en-GB', now)).toBe('10 Mar 2024');
+  });
+
+  it('uses the viewer timezone for the day boundary', () => {
+    const berlin = settings('Europe/Berlin', false);
+    expect(formatCompactDateTime('2025-04-26T22:30:00Z', berlin, 'en-GB', now)).toBe('00:30');
   });
 });
 
