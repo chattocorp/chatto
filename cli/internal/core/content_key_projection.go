@@ -12,6 +12,10 @@ import (
 type ContentKeyProjection struct {
 	events.MemoryProjection
 	contentKeyState
+	// onUserKeysCleared runs when a shredding fact removes a user's keys. It
+	// must not block or do I/O: it runs while the projection is locked. It is
+	// not part of the snapshot state, so a restore keeps it.
+	onUserKeysCleared func(userID string)
 }
 
 // contentKeyState is the snapshot-restorable state of a ContentKeyProjection.
@@ -96,6 +100,9 @@ func (p *ContentKeyProjection) Apply(event *evtv1.Event, seq uint64) error {
 func (p *ContentKeyProjection) clearUserLocked(userID string) {
 	if userID == "" {
 		return
+	}
+	if p.onUserKeysCleared != nil {
+		p.onUserKeysCleared(userID)
 	}
 	if user, known := p.users.Lookup(userID); known {
 		for id := range p.keys {

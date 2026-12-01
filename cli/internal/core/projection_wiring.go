@@ -185,6 +185,12 @@ func initializeCoreProjections(
 	users := newUserProjectionWithDEKResolver(infra.dekResolver)
 	userAuth := users.AuthProjection()
 	contentKeys := NewContentKeyProjection()
+	// The content-key projection is the authority on shredded users for this
+	// replica, also after a snapshot restore. The resolver returns no key for
+	// such a user. When the projection applies a shredding fact, it also
+	// frees the user's unwrapped keys.
+	infra.dekResolver.userRevoked = contentKeys.UserShredded
+	contentKeys.onUserKeysCleared = infra.dekResolver.ForgetUser
 	rbac := NewRBACProjection()
 	mentionables := newMentionablesProjectionWithDEKResolver(infra.dekResolver)
 	contentComponents := []events.SnapshotComponentModel{
