@@ -90,7 +90,14 @@ three for a text-only entry.
 </script>
 
 {#snippet content()}
-  <MenuEntryContent {icon} {mirrorIconInRtl} sheet={isSheet} {leading} {trailing}>
+  <MenuEntryContent
+    {icon}
+    {mirrorIconInRtl}
+    sheet={isSheet}
+    mutedLeading={tone !== 'danger'}
+    {leading}
+    {trailing}
+  >
     {@render children()}
   </MenuEntryContent>
 {/snippet}

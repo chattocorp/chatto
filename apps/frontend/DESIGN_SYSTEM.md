@@ -1147,7 +1147,9 @@ Context-menu commands use `MenuItem` inside sibling `MenuSection` components.
 `ContextMenu` supplies the compact or touch-safe density. `MenuItem` supplies
 button and link semantics, optional leading and trailing content, disabled and
 selected states, and danger tone. It also aligns an icon with the first line of
-a wrapped label. Use `sidebar-item` only for sidebar navigation.
+a wrapped label. Leading icons are muted, so the label carries the emphasis; a
+danger command keeps its icon in the danger colour. Use `sidebar-item` only for
+sidebar navigation.
 
 Let the `ContextMenu` gap separate sibling sections. Do not draw a hairline
 divider inside a section because it conflicts with the standard surface-gap

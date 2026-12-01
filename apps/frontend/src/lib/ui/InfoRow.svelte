@@ -29,10 +29,5 @@ attributes of a div.
 </script>
 
 <div {...attributes} class={['menu-entry-layout', className]}>
-  {#if icon}
-    <!-- Muted like a secondary glyph; the label keeps the text colour. -->
-    <MenuEntryContent icon={[icon, 'text-muted'].join(' ')}>{@render children()}</MenuEntryContent>
-  {:else}
-    <MenuEntryContent {leading}>{@render children()}</MenuEntryContent>
-  {/if}
+  <MenuEntryContent {icon} {leading}>{@render children()}</MenuEntryContent>
 </div>
