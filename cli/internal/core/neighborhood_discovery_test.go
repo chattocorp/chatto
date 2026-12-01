@@ -346,3 +346,66 @@ func TestMarshalNeighborhoodDirectoryDropsServersBeyondLimit(t *testing.T) {
 		require.Empty(t, server.GetRecommendedByOrigins())
 	}
 }
+
+// pausedClaimKV runs before() once, just before the first claim attempt. It
+// models a replica that read a due directory and then paused.
+type pausedClaimKV struct {
+	jetstream.KeyValue
+	before func()
+}
+
+func (k *pausedClaimKV) Create(ctx context.Context, key string, value []byte, opts ...jetstream.KVCreateOpt) (uint64, error) {
+	if key == neighborhoodRefreshClaimKey && k.before != nil {
+		before := k.before
+		k.before = nil
+		before()
+	}
+	return k.KeyValue.Create(ctx, key, value, opts...)
+}
+
+// A replica that read a due directory before another replica finished its
+// pass does not crawl again after it gets the claim.
+func TestNeighborhoodRefreshChecksAgainAfterTheClaim(t *testing.T) {
+	_, first, fetcher, _ := newTestNeighborhoodDiscovery(t)
+	ctx := testContext(t)
+	second := *first
+	afterFirst := 0
+	second.kv = &pausedClaimKV{KeyValue: first.kv, before: func() {
+		require.NoError(t, first.refreshIfDue(ctx))
+		afterFirst = fetcher.counts()
+	}}
+	require.NoError(t, second.refreshIfDue(ctx))
+	require.NotZero(t, afterFirst)
+	require.Equal(t, afterFirst, fetcher.counts(), "the second replica must not repeat the pass")
+	_, err := first.kv.Get(ctx, neighborhoodRefreshClaimKey)
+	require.ErrorIs(t, err, jetstream.ErrKeyNotFound)
+}
+
+// replacedClaimKV replaces the claim while the pass stores its directory. It
+// models a claim that expired during a long pause and that another replica
+// then took.
+type replacedClaimKV struct {
+	jetstream.KeyValue
+	t *testing.T
+}
+
+func (k *replacedClaimKV) Create(ctx context.Context, key string, value []byte, opts ...jetstream.KVCreateOpt) (uint64, error) {
+	if key == neighborhoodDirectoryKey {
+		require.NoError(k.t, k.KeyValue.Delete(ctx, neighborhoodRefreshClaimKey))
+		_, err := k.KeyValue.Create(ctx, neighborhoodRefreshClaimKey, []byte("other"), jetstream.KeyTTL(neighborhoodPassTimeout))
+		require.NoError(k.t, err)
+	}
+	return k.KeyValue.Create(ctx, key, value, opts...)
+}
+
+// A replica releases only its own claim.
+func TestNeighborhoodRefreshKeepsAClaimOfAnotherReplica(t *testing.T) {
+	_, discovery, _, _ := newTestNeighborhoodDiscovery(t)
+	ctx := testContext(t)
+	kv := discovery.kv
+	discovery.kv = &replacedClaimKV{KeyValue: kv, t: t}
+	require.NoError(t, discovery.refreshIfDue(ctx))
+	claim, err := kv.Get(ctx, neighborhoodRefreshClaimKey)
+	require.NoError(t, err, "the claim of the other replica must stay")
+	require.Equal(t, []byte("other"), claim.Value())
+}

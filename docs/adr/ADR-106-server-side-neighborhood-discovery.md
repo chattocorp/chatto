@@ -91,8 +91,11 @@ background, never in the request.
 
 One replica runs a pass at a time. Before a pass, the replica creates
 `neighborhood.refresh_claim` in `MEMORY_CACHE`, only if it is absent, with a
-TTL of twenty minutes, the pass timeout. It deletes the claim after it stored
-the result. After a crash or a failed pass, the claim stays until its TTL
+TTL of twenty minutes, the pass timeout. It then reads the directory again
+and crawls only when it is still due, so a pass that another replica just
+finished is not repeated. After it stored the result, it deletes the claim
+with the revision that it created, so it never deletes a newer claim of
+another replica. After a crash or a failed pass, the claim stays until its TTL
 ends; that limits the retry rate to one pass in twenty minutes. A pass stores
 its result only over the directory revision that it read, or creates the
 directory when it was missing.
@@ -121,10 +124,12 @@ Consequences of this update:
   internal servers is not available through this RPC.
 - A remote server receives requests once per discovery pass from each
   recommending server, not once per user visit. A worker crash before publication can repeat requests on retry.
-- Results can be up to one hour old. A Neighbor change appears within about
-  fifteen seconds. A server that was unavailable during a pass can return after
-  about ten minutes.
-- A NATS restart removes the memory-backed directory. The next check starts a
+- A read that finds the result one hour old starts a pass; the result of that
+  pass appears on a later read. A Neighbor change, or a server that was
+  unavailable during a pass, appears the same way after the next read that
+  finds the directory due (ten seconds and ten minutes after the previous
+  pass). While nobody reads the Neighborhood, the result is not refreshed.
+- A NATS restart removes the memory-backed directory. The next read starts a
   new pass. Backups exclude `ASSET_CACHE` and the legacy `NEIGHBORHOOD_IMAGES`.
 - The bundled Server Directory merges the Neighborhoods of all registered
   servers and removes its browser crawl and consent prompt. It accepts cached

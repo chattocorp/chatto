@@ -108,19 +108,20 @@ func (d *neighborhoodDiscovery) Run(ctx context.Context, bootDone <-chan struct{
 }
 
 // refreshIfDue runs a discovery pass when the directory is due and no other
-// replica holds the refresh claim. A pass stores its result only over the
-// directory revision that it read.
+// replica holds the refresh claim. It checks the directory again after it
+// takes the claim, so a pass that another replica just finished is not
+// repeated. A pass stores its result only over the directory revision that it
+// read.
 func (d *neighborhoodDiscovery) refreshIfDue(ctx context.Context) error {
-	entry, current, err := loadNeighborhoodDirectory(ctx, d.kv)
+	_, current, err := loadNeighborhoodDirectory(ctx, d.kv)
 	if err != nil {
 		return err
 	}
-	sources := d.neighbors()
-	fingerprint := neighborhoodSourceFingerprint(sources)
-	if !d.due(current, fingerprint) {
+	if !d.due(current, neighborhoodSourceFingerprint(d.neighbors())) {
 		return nil
 	}
-	if _, err := d.kv.Create(ctx, neighborhoodRefreshClaimKey, nil, jetstream.KeyTTL(neighborhoodPassTimeout)); err != nil {
+	claim, err := d.kv.Create(ctx, neighborhoodRefreshClaimKey, nil, jetstream.KeyTTL(neighborhoodPassTimeout))
+	if err != nil {
 		if jetstreamutil.IsSequenceConflict(err) {
 			// Another replica runs a pass, or a failed pass waits for its
 			// claim to expire.
@@ -128,15 +129,25 @@ func (d *neighborhoodDiscovery) refreshIfDue(ctx context.Context) error {
 		}
 		return fmt.Errorf("claim Neighborhood refresh: %w", err)
 	}
-	var revision uint64
-	if entry != nil {
-		revision = entry.Revision()
-	}
-	// After a failed pass, the claim stays until its TTL ends.
-	if err := d.refresh(ctx, sources, fingerprint, current, revision); err != nil {
+	entry, current, err := loadNeighborhoodDirectory(ctx, d.kv)
+	if err != nil {
 		return err
 	}
-	if err := d.kv.Delete(ctx, neighborhoodRefreshClaimKey); err != nil {
+	sources := d.neighbors()
+	fingerprint := neighborhoodSourceFingerprint(sources)
+	if d.due(current, fingerprint) {
+		var revision uint64
+		if entry != nil {
+			revision = entry.Revision()
+		}
+		// After a failed pass, the claim stays until its TTL ends.
+		if err := d.refresh(ctx, sources, fingerprint, current, revision); err != nil {
+			return err
+		}
+	}
+	// Release only this claim. After a long pause, the claim can have
+	// expired and another replica can hold a new one.
+	if err := d.kv.Delete(ctx, neighborhoodRefreshClaimKey, jetstream.LastRevision(claim)); err != nil && !jetstreamutil.IsSequenceConflict(err) && !errors.Is(err, jetstream.ErrKeyNotFound) {
 		// The claim expires after neighborhoodPassTimeout.
 		d.logger.Warn("Neighborhood refresh claim was not released", "error", err)
 	}
