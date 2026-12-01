@@ -1519,10 +1519,10 @@ func TestRealtimeWebSocketReportsCookieUserLookupFailureAsTemporary(t *testing.T
 	readRealtimeCaughtUp(t, conn)
 }
 
-// The periodic credential validation of a realtime connection always uses the
-// strict auth generation check, also inside the auth generation check window
-// (ADR-127 section 5).
-func TestRealtimeCredentialRevalidationIsStrictInsideWindow(t *testing.T) {
+// The periodic credential validation of a realtime connection uses the fast
+// auth generation check inside the auth generation check window, as request
+// validation does (ADR-127 section 5).
+func TestRealtimeCredentialRevalidationIsFastInsideWindow(t *testing.T) {
 	env := setupWebSocketTestServer(t)
 	user, err := env.core.CreateUser(env.ctx, core.SystemActorID, "strict-realtime", "Strict Realtime", "password123")
 	if err != nil {
@@ -1556,9 +1556,212 @@ func TestRealtimeCredentialRevalidationIsStrictInsideWindow(t *testing.T) {
 				t.Fatal(err)
 			}
 			after := env.core.AuthGenerationCheckMetrics()
-			if after.Fast != before.Fast || after.Strict["path"] != before.Strict["path"]+1 {
-				t.Fatalf("realtime revalidation: fast %d -> %d, strict path %d -> %d; want one strict check", before.Fast, after.Fast, before.Strict["path"], after.Strict["path"])
+			if after.Fast != before.Fast+1 || after.Strict["path"] != before.Strict["path"] {
+				t.Fatalf("realtime revalidation: fast %d -> %d, strict path %d -> %d; want one fast check", before.Fast, after.Fast, before.Strict["path"], after.Strict["path"])
+			}
+
+			// Connection setup registers the account watch with the same check.
+			before = env.core.AuthGenerationCheckMetrics()
+			_, stop, err := s.watchRealtimeAccountAccess(authctx.WithCredential(env.ctx, credential), user.Id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			stop()
+			after = env.core.AuthGenerationCheckMetrics()
+			if after.Fast != before.Fast+1 || after.Strict["path"] != before.Strict["path"] {
+				t.Fatalf("connection setup: fast %d -> %d, strict path %d -> %d; want one fast check", before.Fast, after.Fast, before.Strict["path"], after.Strict["path"])
 			}
 		})
 	}
+}
+
+// waitForAuthProjection waits until the User Auth projection has applied the
+// newest auth generation events of the user. A validation after it reads the
+// current auth generation, also inside the auth generation check window.
+func waitForAuthProjection(t *testing.T, ctx context.Context, c *core.ChattoCore, userID string) {
+	t.Helper()
+	if _, err := c.CurrentAuthGeneration(ctx, userID); err != nil {
+		t.Fatalf("CurrentAuthGeneration: %v", err)
+	}
+}
+
+func TestLogoutSessionScope(t *testing.T) {
+	for _, mode := range []string{"plain", "all", "refresh_all", "missing", "invalid", "revoked", "invalid_refresh"} {
+		t.Run(mode, func(t *testing.T) {
+			env := setupWebSocketTestServer(t)
+			user, err := env.core.CreateUser(env.ctx, core.SystemActorID, "logout-scope", "Logout Scope", "password123")
+			require.NoError(t, err)
+			first, err := env.core.CreateAuthToken(env.ctx, user.Id)
+			require.NoError(t, err)
+			second, err := env.core.CreateAuthToken(env.ctx, user.Id)
+			require.NoError(t, err)
+			conn := env.dialRealtime(t)
+			subscribeRealtime(t, conn, second, realtimev1.RealtimeInitialState_REALTIME_INITIAL_STATE_LIVE_ONLY, "")
+			readRealtimeCaughtUp(t, conn)
+			body := "{}"
+			if mode != "plain" {
+				body = `{"allSessions":true}`
+			}
+			if mode == "refresh_all" {
+				credentials, err := env.core.CreateBearerSessionWithSource(env.ctx, user.Id, "password_login")
+				require.NoError(t, err)
+				body = fmt.Sprintf(`{"allSessions":true,"refreshToken":%q}`, credentials.RefreshToken)
+				first = ""
+			}
+			if mode == "missing" {
+				first = ""
+			}
+			if mode == "invalid_refresh" {
+				first = ""
+				body = `{"allSessions":true,"refreshToken":"invalid"}`
+			}
+			if mode == "invalid" {
+				first = "invalid"
+			}
+			if mode == "revoked" {
+				_, _, err = env.core.RevokePresentedRuntimeCredentialWithReason(env.ctx, first, core.AuthTokenPresentationBearer, "logout")
+				require.NoError(t, err)
+			}
+			req, err := http.NewRequest(http.MethodPost, env.server.URL+"/auth/logout", strings.NewReader(body))
+			require.NoError(t, err)
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Authorization", "Bearer "+first)
+			resp, err := http.DefaultClient.Do(req)
+			require.NoError(t, err)
+			resp.Body.Close()
+			if mode == "plain" || mode == "all" || mode == "refresh_all" {
+				require.Equal(t, http.StatusOK, resp.StatusCode)
+			} else {
+				require.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+			}
+			waitForAuthProjection(t, env.ctx, env.core, user.Id)
+			if mode == "plain" {
+				_, err = env.core.ValidateAuthToken(env.ctx, first)
+				require.ErrorIs(t, err, core.ErrAuthTokenNotFound)
+			}
+			_, err = env.core.ValidateAuthToken(env.ctx, second)
+			if mode == "all" || mode == "refresh_all" {
+				require.ErrorIs(t, err, core.ErrAuthTokenNotFound)
+			} else {
+				require.NoError(t, err)
+				// An ordered user-scoped termination is the sentinel. If plain logout
+				// emitted one, its earlier reason is observed instead. No sleeps needed.
+				require.NoError(t, env.core.PublishSessionTerminated(env.ctx, user.Id, "test_sentinel"))
+			}
+			frame, ok := readRealtimeServerFrame(t, conn, 5*time.Second)
+			require.True(t, ok)
+			require.NotNil(t, frame.GetClose())
+			require.Equal(t, realtimev1.RealtimeCloseCode_REALTIME_CLOSE_CODE_SESSION_TERMINATED, frame.GetClose().GetCode())
+			// The close payload carries the termination reason in its message.
+			want := "test_sentinel"
+			if mode == "all" || mode == "refresh_all" {
+				want = "logout_all"
+			}
+			require.Equal(t, "session terminated: "+want, frame.GetClose().GetMessage())
+		})
+	}
+}
+
+func TestLogoutScopedRefreshToken(t *testing.T) {
+	for _, all := range []bool{false, true} {
+		t.Run(fmt.Sprint(all), func(t *testing.T) {
+			env := setupWebSocketTestServer(t)
+			user, err := env.core.CreateUser(env.ctx, core.SystemActorID, "scoped-logout", "Scoped Logout", "password123")
+			require.NoError(t, err)
+			generation, err := env.core.CurrentAuthGeneration(env.ctx, user.Id)
+			require.NoError(t, err)
+			scoped, err := env.core.CreateOAuthBearerSessionForClientGrant(env.ctx, user.Id, "https://client.example.test", "https://server.example.test/mcp", []string{"chatto:rooms:read"}, generation)
+			require.NoError(t, err)
+			other, err := env.core.CreateAuthToken(env.ctx, user.Id)
+			require.NoError(t, err)
+			conn := env.dialRealtime(t)
+			subscribeRealtime(t, conn, other, realtimev1.RealtimeInitialState_REALTIME_INITIAL_STATE_LIVE_ONLY, "")
+			readRealtimeCaughtUp(t, conn)
+			body := fmt.Sprintf(`{"allSessions":%t,"refreshToken":%q}`, all, scoped.RefreshToken)
+			resp, err := http.Post(env.server.URL+"/auth/logout", "application/json", strings.NewReader(body))
+			require.NoError(t, err)
+			resp.Body.Close()
+			wantStatus := http.StatusOK
+			if all {
+				wantStatus = http.StatusUnauthorized
+			}
+			require.Equal(t, wantStatus, resp.StatusCode)
+			waitForAuthProjection(t, env.ctx, env.core, user.Id)
+			_, err = env.core.ValidateAuthToken(env.ctx, other)
+			require.NoError(t, err)
+			_, err = env.core.ValidatePresentedRuntimeCredential(env.ctx, scoped.AccessToken, core.AuthTokenPresentationResourceBearer)
+			if all {
+				require.NoError(t, err)
+			} else {
+				require.ErrorIs(t, err, core.ErrAuthTokenNotFound)
+			}
+			// Neither a rejected global request nor scoped logout may terminate
+			// another session. An ordered sentinel detects an earlier close.
+			require.NoError(t, env.core.PublishSessionTerminated(env.ctx, user.Id, "test_sentinel"))
+			frame, ok := readRealtimeServerFrame(t, conn, 5*time.Second)
+			require.True(t, ok)
+			require.Equal(t, "session terminated: test_sentinel", frame.GetClose().GetMessage())
+		})
+	}
+}
+
+// An account deletion keeps the connection of another user open. The viewer
+// gets user_account_deleted with a resume cursor and no close frame, and a
+// resume from before the deletion replays the event without a snapshot.
+func TestRealtimeAccountDeletionKeepsConnectionAndResumes(t *testing.T) {
+	env := setupWebSocketTestServer(t)
+	viewer, err := env.core.CreateUser(env.ctx, core.SystemActorID, "deletion-viewer", "Viewer", "password123")
+	require.NoError(t, err)
+	author, err := env.core.CreateUser(env.ctx, core.SystemActorID, "deletion-author", "Author", "password123")
+	require.NoError(t, err)
+	room, err := env.core.CreateRoom(env.ctx, viewer.Id, core.KindChannel, "", "deletion-room", "")
+	require.NoError(t, err)
+	for _, userID := range []string{viewer.Id, author.Id} {
+		_, err = env.core.JoinRoom(env.ctx, userID, core.KindChannel, userID, room.Id)
+		require.NoError(t, err)
+	}
+	_, err = env.core.PostMessage(env.ctx, core.KindChannel, room.Id, author.Id, "must be purged", nil, "", "", nil, false)
+	require.NoError(t, err)
+	token, err := env.core.CreateAuthToken(env.ctx, viewer.Id)
+	require.NoError(t, err)
+
+	conn := env.dialRealtime(t)
+	subscribeRealtime(t, conn, token, realtimev1.RealtimeInitialState_REALTIME_INITIAL_STATE_SNAPSHOT, "")
+	before := readRealtimeCaughtUp(t, conn).GetCursor()
+	require.NotEmpty(t, before)
+
+	require.NoError(t, env.core.DeleteUser(env.ctx, core.SystemActorID, author.Id))
+
+	// The request and the deletion fact both map to user_account_deleted. The
+	// viewer also gets the author's leave. No frame closes the connection.
+	deletions := 0
+	for deletions < 2 {
+		frame, ok := readRealtimeServerFrame(t, conn, 5*time.Second)
+		require.True(t, ok, "timed out after %d account-deleted events", deletions)
+		require.Nil(t, frame.GetClose(), "account deletion closed another user's connection")
+		require.Nil(t, frame.GetSnapshot())
+		if deleted := frame.GetEvent().GetUserAccountDeleted(); deleted != nil {
+			require.Equal(t, author.Id, deleted.GetUserId())
+			require.NotEmpty(t, frame.GetEvent().GetCursor())
+			deletions++
+		}
+	}
+
+	resumed := env.dialRealtime(t)
+	subscribeRealtime(t, resumed, token, realtimev1.RealtimeInitialState_REALTIME_INITIAL_STATE_SNAPSHOT, before)
+	replayed := 0
+	for {
+		frame, ok := readRealtimeServerFrame(t, resumed, 5*time.Second)
+		require.True(t, ok, "timed out waiting for resumed caught_up")
+		require.Nil(t, frame.GetClose())
+		require.Nil(t, frame.GetSnapshot(), "resume across an account deletion sent a snapshot")
+		if frame.GetEvent().GetUserAccountDeleted().GetUserId() == author.Id {
+			replayed++
+		}
+		if caughtUp := frame.GetCaughtUp(); caughtUp != nil {
+			require.Equal(t, realtimev1.RealtimeRecovery_REALTIME_RECOVERY_RESUMED, caughtUp.GetRecovery())
+			break
+		}
+	}
+	require.Equal(t, 2, replayed)
 }

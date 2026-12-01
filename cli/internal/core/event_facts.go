@@ -404,12 +404,6 @@ func isVisibleRoomTimelineEntry(event *evtv1.Event) bool {
 	return false
 }
 
-// IsVisibleRoomTimelineEntry reports whether an event should surface in the
-// public room timeline.
-func IsVisibleRoomTimelineEntry(event *evtv1.Event) bool {
-	return isVisibleRoomTimelineEntry(event)
-}
-
 func isDeliverableLiveEVTRoomEvent(event *evtv1.Event) bool {
 	if event.GetImportContext() != nil {
 		return false
@@ -519,8 +513,11 @@ func isDeliverableLiveEVTUserEventType(eventType string) bool {
 		evtstream.EventAssetCreated,
 		evtstream.EventUserAccountDeleted,
 		evtstream.EventUserAccountDeactivationChanged,
+		// The request is the privacy boundary of an account deletion. The
+		// public mapper reports it as an account deletion. The later
+		// user_key_shredded fact records only the physical completion and
+		// changes no client state, so it is not delivered.
 		evtstream.EventUserKeyShreddingRequested,
-		evtstream.EventUserKeyShredded,
 		evtstream.EventUserCustomStatusSet,
 		evtstream.EventUserCustomStatusCleared,
 		evtstream.EventUserServerPreferencesChanged:

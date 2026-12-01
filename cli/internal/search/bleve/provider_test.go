@@ -87,8 +87,9 @@ func TestProviderStatusTransitionsFromIndexingToReady(t *testing.T) {
 		}
 	}
 	t.Cleanup(releaseProjection)
-	projector, err := evtstream.NewProjector(js, stream, projection, events.ProjectorOptions{})
+	handle, err := evtstream.NewProjectionHandle(js, stream, projection, events.ProjectorOptions{})
 	require.NoError(t, err)
+	projector := handle.Projector()
 	runCtx, stop := context.WithCancel(context.Background())
 	t.Cleanup(stop)
 	go func() { _ = projector.Run(runCtx) }()
@@ -128,8 +129,9 @@ func TestProviderReportsFailedInitialReplayAsUnavailable(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	projector, err := evtstream.NewProjector(js, stream, &failingStatusProjection{}, events.ProjectorOptions{})
+	handle, err := evtstream.NewProjectionHandle(js, stream, &failingStatusProjection{}, events.ProjectorOptions{})
 	require.NoError(t, err)
+	projector := handle.Projector()
 	go func() { _ = projector.Run(ctx) }()
 
 	require.Eventually(t, func() bool { return projector.Status().Err != nil }, 2*time.Second, 10*time.Millisecond)
@@ -149,8 +151,9 @@ func TestProviderReportsFailureAfterStartupAsDegraded(t *testing.T) {
 		Metadata: map[string]string{evtstream.IdentityMetadataKey: "evt-incarnation-v1:ffffffffffffffffffffffffffffffff"},
 	})
 	require.NoError(t, err)
-	projector, err := evtstream.NewProjector(js, stream, &failingStatusProjection{}, events.ProjectorOptions{})
+	handle, err := evtstream.NewProjectionHandle(js, stream, &failingStatusProjection{}, events.ProjectorOptions{})
 	require.NoError(t, err)
+	projector := handle.Projector()
 	go func() { _ = projector.Run(ctx) }()
 	require.Eventually(t, func() bool { return projector.Status().StartupComplete }, 2*time.Second, 10*time.Millisecond)
 
@@ -181,8 +184,9 @@ func TestProviderReportsBlockedCommitAfterStartupAsDegraded(t *testing.T) {
 	var releaseOnce sync.Once
 	releaseProjection := func() { releaseOnce.Do(func() { close(projection.release) }) }
 	t.Cleanup(releaseProjection)
-	projector, err := evtstream.NewProjector(js, stream, projection, events.ProjectorOptions{StallAfter: 100 * time.Millisecond})
+	handle, err := evtstream.NewProjectionHandle(js, stream, projection, events.ProjectorOptions{StallAfter: 100 * time.Millisecond})
 	require.NoError(t, err)
+	projector := handle.Projector()
 	runCtx, stop := context.WithCancel(context.Background())
 	t.Cleanup(stop)
 	go func() { _ = projector.Run(runCtx) }()

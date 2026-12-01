@@ -37,12 +37,6 @@ type NotificationDecisionProjection struct {
 	badges *notificationBadgeSources
 }
 
-// NewNotificationDecisionProjection returns an empty projection with a private
-// event ID table.
-func NewNotificationDecisionProjection() *NotificationDecisionProjection {
-	return newNotificationDecisionProjection(nil)
-}
-
 // newNotificationDecisionProjection returns an empty projection that interns
 // event IDs in eventIDs. Production passes the process's shared table, so a
 // message ID that the ServerContentView already holds costs nothing more here.

@@ -32,6 +32,10 @@ import (
 // deny from another named role (for example suspended) still blocks the action.
 // Scope specificity is evaluated independently for each subject, so a room
 // decision replaces that subject's group/server decision for the room.
+//
+// One resolution runs inside one ServerContentView read transaction, so
+// account, room, membership, Room Group, and RBAC state come from one applied
+// EVT position.
 type PermissionResolver struct {
 	rooms *RoomModel
 	users *UserModel
@@ -320,9 +324,9 @@ func (r *PermissionResolver) HasServerPermission(ctx context.Context, userID str
 	return decision == DecisionAllow, err
 }
 
-// HasSpacePermission is a kind-aware singleton-scope check. KindDM resolves
+// HasKindPermission is a kind-aware singleton-scope check. KindDM resolves
 // the direct-message scope before the inherited server scope.
-func (r *PermissionResolver) HasSpacePermission(ctx context.Context, userID string, kind RoomKind, perm Permission) (bool, error) {
+func (r *PermissionResolver) HasKindPermission(ctx context.Context, userID string, kind RoomKind, perm Permission) (bool, error) {
 	if meta, known := GetPermissionMetadata(perm); known {
 		if kind != KindDM && !permissionMetadataHasScope(meta, ScopeServer) {
 			return false, fmt.Errorf("permission %s does not apply at server scope", perm)

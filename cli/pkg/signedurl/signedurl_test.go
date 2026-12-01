@@ -9,14 +9,14 @@ import (
 
 func TestSignedTransformPath(t *testing.T) {
 	secret := "test-secret-key-1234567890"
-	spaceID := "space123"
+	scopeID := "scope123"
 	attachmentID := "attach456"
 	width := 640
 	height := 512
 	fit := "contain"
 
 	// Generate signed path
-	signedPath := signedurl.SignedTransformPath(secret, spaceID, attachmentID, width, height, fit)
+	signedPath := signedurl.SignedTransformPath(secret, scopeID, attachmentID, width, height, fit)
 
 	// Should contain a dot separating params and signature
 	if len(signedPath) == 0 {
@@ -24,13 +24,13 @@ func TestSignedTransformPath(t *testing.T) {
 	}
 
 	// Should be deterministic
-	signedPath2 := signedurl.SignedTransformPath(secret, spaceID, attachmentID, width, height, fit)
+	signedPath2 := signedurl.SignedTransformPath(secret, scopeID, attachmentID, width, height, fit)
 	if signedPath != signedPath2 {
 		t.Errorf("Signed path is not deterministic: %s != %s", signedPath, signedPath2)
 	}
 
 	// Different parameters should produce different paths
-	signedPathDiff := signedurl.SignedTransformPath(secret, spaceID, attachmentID, 800, height, fit)
+	signedPathDiff := signedurl.SignedTransformPath(secret, scopeID, attachmentID, 800, height, fit)
 	if signedPath == signedPathDiff {
 		t.Error("Different width should produce different signed path")
 	}
@@ -38,17 +38,17 @@ func TestSignedTransformPath(t *testing.T) {
 
 func TestParseSignedTransformPath(t *testing.T) {
 	secret := "test-secret-key-1234567890"
-	spaceID := "space123"
+	scopeID := "scope123"
 	attachmentID := "attach456"
 	width := 640
 	height := 512
 	fit := "contain"
 
 	// Generate a valid signed path
-	signedPath := signedurl.SignedTransformPath(secret, spaceID, attachmentID, width, height, fit)
+	signedPath := signedurl.SignedTransformPath(secret, scopeID, attachmentID, width, height, fit)
 
 	// Parse it back
-	params, err := signedurl.ParseSignedTransformPath(secret, spaceID, attachmentID, signedPath)
+	params, err := signedurl.ParseSignedTransformPath(secret, scopeID, attachmentID, signedPath)
 	if err != nil {
 		t.Fatalf("Failed to parse valid signed path: %v", err)
 	}
@@ -67,26 +67,26 @@ func TestParseSignedTransformPath(t *testing.T) {
 
 func TestParseSignedTransformPath_InvalidSignature(t *testing.T) {
 	secret := "test-secret-key-1234567890"
-	spaceID := "space123"
+	scopeID := "scope123"
 	attachmentID := "attach456"
 
 	// Generate a valid signed path
-	signedPath := signedurl.SignedTransformPath(secret, spaceID, attachmentID, 640, 512, "contain")
+	signedPath := signedurl.SignedTransformPath(secret, scopeID, attachmentID, 640, 512, "contain")
 
 	// Try with wrong secret
-	_, err := signedurl.ParseSignedTransformPath("wrong-secret", spaceID, attachmentID, signedPath)
+	_, err := signedurl.ParseSignedTransformPath("wrong-secret", scopeID, attachmentID, signedPath)
 	if err == nil {
 		t.Error("Should fail with wrong secret")
 	}
 
-	// Try with wrong spaceID
-	_, err = signedurl.ParseSignedTransformPath(secret, "wrong-space", attachmentID, signedPath)
+	// Try with wrong scopeID
+	_, err = signedurl.ParseSignedTransformPath(secret, "wrong-scope", attachmentID, signedPath)
 	if err == nil {
-		t.Error("Should fail with wrong spaceID")
+		t.Error("Should fail with wrong scopeID")
 	}
 
 	// Try with wrong attachmentID
-	_, err = signedurl.ParseSignedTransformPath(secret, spaceID, "wrong-attachment", signedPath)
+	_, err = signedurl.ParseSignedTransformPath(secret, scopeID, "wrong-attachment", signedPath)
 	if err == nil {
 		t.Error("Should fail with wrong attachmentID")
 	}
@@ -94,17 +94,17 @@ func TestParseSignedTransformPath_InvalidSignature(t *testing.T) {
 
 func TestParseSignedTransformPath_InvalidFormat(t *testing.T) {
 	secret := "test-secret"
-	spaceID := "sp"
+	scopeID := "sp"
 	attachmentID := "at"
 
 	// Missing dot separator
-	_, err := signedurl.ParseSignedTransformPath(secret, spaceID, attachmentID, "nodothere")
+	_, err := signedurl.ParseSignedTransformPath(secret, scopeID, attachmentID, "nodothere")
 	if err == nil {
 		t.Error("Should fail with invalid format (no dot)")
 	}
 
 	// Invalid base64
-	_, err = signedurl.ParseSignedTransformPath(secret, spaceID, attachmentID, "!!!invalid.abc123")
+	_, err = signedurl.ParseSignedTransformPath(secret, scopeID, attachmentID, "!!!invalid.abc123")
 	if err == nil {
 		t.Error("Should fail with invalid base64")
 	}
@@ -112,7 +112,7 @@ func TestParseSignedTransformPath_InvalidFormat(t *testing.T) {
 
 func TestParseSignedTransformPath_InvalidParams(t *testing.T) {
 	secret := "test-secret"
-	spaceID := "sp"
+	scopeID := "sp"
 	attachmentID := "at"
 
 	tests := []struct {
@@ -135,8 +135,8 @@ func TestParseSignedTransformPath_InvalidParams(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			signedPath := signedurl.SignedTransformPath(secret, spaceID, attachmentID, tt.width, tt.height, tt.fit)
-			_, err := signedurl.ParseSignedTransformPath(secret, spaceID, attachmentID, signedPath)
+			signedPath := signedurl.SignedTransformPath(secret, scopeID, attachmentID, tt.width, tt.height, tt.fit)
+			_, err := signedurl.ParseSignedTransformPath(secret, scopeID, attachmentID, signedPath)
 			if err == nil {
 				t.Errorf("expected error for %s (w=%d, h=%d, fit=%q)", tt.name, tt.width, tt.height, tt.fit)
 			}
@@ -146,7 +146,7 @@ func TestParseSignedTransformPath_InvalidParams(t *testing.T) {
 
 func TestParseSignedTransformPath_ValidBoundaries(t *testing.T) {
 	secret := "test-secret"
-	spaceID := "sp"
+	scopeID := "sp"
 	attachmentID := "at"
 
 	tests := []struct {
@@ -162,8 +162,8 @@ func TestParseSignedTransformPath_ValidBoundaries(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			signedPath := signedurl.SignedTransformPath(secret, spaceID, attachmentID, tt.width, tt.height, "contain")
-			params, err := signedurl.ParseSignedTransformPath(secret, spaceID, attachmentID, signedPath)
+			signedPath := signedurl.SignedTransformPath(secret, scopeID, attachmentID, tt.width, tt.height, "contain")
+			params, err := signedurl.ParseSignedTransformPath(secret, scopeID, attachmentID, signedPath)
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
@@ -300,15 +300,15 @@ func TestHLSAccessTicketValidate(t *testing.T) {
 
 func TestSignedTransformPath_AllFitModes(t *testing.T) {
 	secret := "test-secret"
-	spaceID := "sp"
+	scopeID := "sp"
 	attachmentID := "at"
 	width := 100
 	height := 100
 
 	fitModes := []string{"contain", "cover", "exact"}
 	for _, fit := range fitModes {
-		signedPath := signedurl.SignedTransformPath(secret, spaceID, attachmentID, width, height, fit)
-		params, err := signedurl.ParseSignedTransformPath(secret, spaceID, attachmentID, signedPath)
+		signedPath := signedurl.SignedTransformPath(secret, scopeID, attachmentID, width, height, fit)
+		params, err := signedurl.ParseSignedTransformPath(secret, scopeID, attachmentID, signedPath)
 		if err != nil {
 			t.Errorf("Fit mode %s failed: %v", fit, err)
 			continue

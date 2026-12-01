@@ -305,7 +305,7 @@ func TestRealtimeCursorOutsideReplayWorkBudgetStillBoundsRPC(t *testing.T) {
 			Id:    fmt.Sprintf("budget-event-%d", index),
 			Event: &evtv1.Event_ServerWelcomeMessageChanged{ServerWelcomeMessageChanged: &evtv1.ServerWelcomeMessageChangedEvent{}},
 		}
-		if _, err := chatto.EventPublisher.AppendEventually(ctx, evtstream.ConfigAggregate().SubjectFor(event), event); err != nil {
+		if _, err := chatto.EventPublisher.AppendEventually(ctx, evtstream.ConfigSubjectAggregate(evtstream.ConfigSingletonID).SubjectFor(event), event); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -368,7 +368,7 @@ func TestRealtimeCursorReplayBudget(t *testing.T) {
 				ServerWelcomeMessageChanged: &evtv1.ServerWelcomeMessageChangedEvent{},
 			},
 		}
-		if _, err := chatto.EventPublisher.AppendEventually(ctx, evtstream.ConfigAggregate().SubjectFor(event), event); err != nil {
+		if _, err := chatto.EventPublisher.AppendEventually(ctx, evtstream.ConfigSubjectAggregate(evtstream.ConfigSingletonID).SubjectFor(event), event); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -498,10 +498,10 @@ func TestPlanRealtimeReplayReplaysAuthorizedReactionGap(t *testing.T) {
 		t.Fatalf("initial replay plan = %+v", before)
 	}
 
-	if added, err := chatto.ReactionModel().addReaction(ctx, KindChannel, room.Id, messageEventID, "thumbsup", user.Id); err != nil || !added {
+	if added, err := chatto.ReactionModel().AddReaction(ctx, ReactionMutationInput{ActorID: user.Id, RoomID: room.Id, MessageEventID: messageEventID, Emoji: "thumbsup"}); err != nil || !added {
 		t.Fatalf("AddReaction = %v, %v", added, err)
 	}
-	if removed, err := chatto.ReactionModel().removeReaction(ctx, KindChannel, room.Id, messageEventID, "thumbsup", user.Id); err != nil || !removed {
+	if removed, err := chatto.ReactionModel().RemoveReaction(ctx, ReactionMutationInput{ActorID: user.Id, RoomID: room.Id, MessageEventID: messageEventID, Emoji: "thumbsup"}); err != nil || !removed {
 		t.Fatalf("RemoveReaction = %v, %v", removed, err)
 	}
 
@@ -678,7 +678,10 @@ func TestPlanRealtimeReplayResetsForDifferentStreamIncarnation(t *testing.T) {
 	}
 }
 
-func TestPlanRealtimeReplayResetsAfterUserKeyShredding(t *testing.T) {
+// An account deletion must not force a snapshot. Replay delivers the
+// key-shredding request, which the public mapper reports as an account
+// deletion, and omits the internal completion fact.
+func TestPlanRealtimeReplayDeliversUserKeyShreddingRequest(t *testing.T) {
 	chatto, _ := setupTestCore(t)
 	ctx := testContext(t)
 	viewer, err := chatto.CreateUser(ctx, SystemActorID, "replay-shred-viewer", "Replay Shred Viewer", "password123")
@@ -713,8 +716,22 @@ func TestPlanRealtimeReplayResetsAfterUserKeyShredding(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PlanRealtimeReplay: %v", err)
 	}
-	if !plan.Reset || len(plan.Events) != 0 {
-		t.Fatalf("PlanRealtimeReplay plan = %+v, want snapshot fallback", plan)
+	if plan.Reset {
+		t.Fatalf("PlanRealtimeReplay plan = %+v, want resumed replay without snapshot fallback", plan)
+	}
+	requested, deleted := -1, -1
+	for i, e := range plan.Events {
+		switch {
+		case e.EVTEvent().GetUserKeyShreddingRequested().GetUserId() == author.Id:
+			requested = i
+		case e.EVTEvent().GetUserAccountDeleted().GetUserId() == author.Id:
+			deleted = i
+		case e.EVTEvent().GetUserKeyShredded() != nil:
+			t.Fatalf("replay delivered the internal key-shredding completion fact")
+		}
+	}
+	if requested == -1 || deleted == -1 || requested > deleted {
+		t.Fatalf("replay events = %+v, want the key-shredding request before the account deletion", plan.Events)
 	}
 }
 

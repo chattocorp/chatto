@@ -2,7 +2,6 @@ package core
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"sync"
 	"sync/atomic"
@@ -14,6 +13,7 @@ import (
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 	"golang.org/x/sync/errgroup"
+	"golang.org/x/sync/singleflight"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core/linkpreview"
@@ -26,7 +26,7 @@ import (
 // ============================================================================
 
 // ChattoCore is the central hub for all Chatto operations.
-// It provides a unified API for spaces, users, rooms, and messages,
+// It provides a unified API for users, rooms, and messages,
 // managing current JetStream resources internally.
 type ChattoCore struct {
 	jobs                *jobqueue.Queue
@@ -94,6 +94,9 @@ type ChattoCore struct {
 	// authWindow is the process-local auth generation check window state
 	// (ADR-127). It is never persisted or shared.
 	authWindow *authGenerationWindow
+	// authProofFlight lets requests that need a replica proof at the same
+	// time share one proof (proveUserAuthCurrent).
+	authProofFlight singleflight.Group
 
 	// VideoUploadsEnabled makes message commits enqueue durable processing work
 	// for accepted video-shaped attachments. Worker placement is configured
@@ -143,36 +146,23 @@ type ChattoCore struct {
 // Run starts every background component owned by the core, including
 // process-wide KV indexes, live models, and every registered projector. It
 // blocks until ctx is cancelled or any component returns an error and returns
-// the first error observed (or ctx.Err on shutdown).
+// the first error observed (or ctx.Err on shutdown). The error names the
+// component that failed.
 //
 // Call this once per process from an errgroup goroutine; tests typically
 // launch it in a bare goroutine with a per-test context that cleanup
 // cancels. Background services are not designed to be restarted.
 //
-// New projectors should be registered during NewChattoCore; they are then
-// started automatically here without any additional wiring.
+// backgroundComponents lists the components. New projectors should be
+// registered during NewChattoCore; they are then started automatically here
+// without any additional wiring.
 func (c *ChattoCore) Run(ctx context.Context) error {
-	// Decide the call model's background work before boot starts. Boot closes
-	// bootDone, so this read happens before any change after boot.
-	runCallModel := c.callModel.runner()
 	g, gctx := errgroup.WithContext(ctx)
 	natsStatus := c.nc.StatusChanged(nats.DISCONNECTED, nats.RECONNECTING, nats.CONNECTED, nats.CLOSED)
 	defer c.nc.RemoveStatusListener(natsStatus)
-	g.Go(func() error { return c.runNATSRecovery(gctx, natsStatus) })
-	if c.eventReader != nil {
-		g.Go(func() error { return c.eventReader.Run(gctx) })
-	}
-
-	for _, projection := range c.projections {
-		g.Go(func() error {
-			if err := projection.projector.Run(gctx); err != nil {
-				if errors.Is(err, context.Canceled) {
-					return err
-				}
-				return fmt.Errorf("%s projection: %w", projection.name, err)
-			}
-			return nil
-		})
+	components := c.backgroundComponents(natsStatus)
+	for _, component := range components {
+		g.Go(func() error { return component.start(gctx) })
 	}
 
 	// Block until every projector has entered Run before issuing
@@ -198,14 +188,13 @@ func (c *ChattoCore) Run(ctx context.Context) error {
 		if err := c.WaitForProjectionsCurrent(gctx); err != nil {
 			return fmt.Errorf("wait for projections current: %w", err)
 		}
-		if err := c.readStateModel.WaitReady(gctx); err != nil {
-			return fmt.Errorf("wait for read state index: %w", err)
-		}
-		if err := c.notificationOccurrences.WaitReady(gctx); err != nil {
-			return fmt.Errorf("wait for notification occurrence index: %w", err)
-		}
-		if err := c.notificationMaterializer.WaitReady(gctx); err != nil {
-			return fmt.Errorf("wait for notification materializer: %w", err)
+		for _, component := range components {
+			if component.ready == nil {
+				continue
+			}
+			if err := component.ready(gctx); err != nil {
+				return fmt.Errorf("wait for %s: %w", component.name, err)
+			}
 		}
 		c.secureDeleteObsoleteProjectedMessageBodyEvents(gctx)
 		// Apply config-designated owners to already-verified users on every
@@ -230,48 +219,6 @@ func (c *ChattoCore) Run(ctx context.Context) error {
 		close(c.bootDone)
 		return nil
 	})
-
-	g.Go(func() error { return c.readStateModel.Run(gctx) })
-	g.Go(func() error { return c.notificationBoundaries.run(gctx) })
-	g.Go(func() error { return c.notificationOccurrences.Run(gctx) })
-	g.Go(func() error { return c.notificationMaterializer.Run(gctx) })
-	g.Go(func() error { return c.notificationAlertDelivery.run(gctx) })
-	g.Go(func() error { return c.botWebhooks.run(gctx) })
-	g.Go(func() error { return c.runJobs(gctx) })
-	g.Go(func() error { return c.runMediaJobSource(gctx) })
-	g.Go(func() error { return c.pushSubscriptionCleanup.Run(gctx) })
-	g.Go(func() error { return c.presenceModel.Run(gctx) })
-	g.Go(func() error { return c.myEventsModel.Run(gctx) })
-	g.Go(func() error { return runCallModel(gctx) })
-	g.Go(func() error { return c.assetModel.Run(gctx) })
-	g.Go(func() error { return c.effectJobs[jobTypeRuntimeCredentialCleanup].RunSource(gctx) })
-	g.Go(func() error { return c.effectJobs[jobTypeMessageBodyErasure].RunSource(gctx) })
-	g.Go(func() error { return c.effectJobs[jobTypeBrandingCleanup].RunSource(gctx) })
-	g.Go(func() error { return c.assetUploadModel.RunCleanup(gctx) })
-	g.Go(func() error { return c.keyShredding.Run(gctx) })
-	g.Go(func() error { return c.credentialUsage.Run(gctx) })
-	if c.neighborhoodDiscovery != nil {
-		g.Go(func() error {
-			err := c.neighborhoodDiscovery.Run(gctx, c.bootDone)
-			if errors.Is(err, context.Canceled) {
-				return err
-			}
-			// Neighborhood discovery is optional public metadata. A failure
-			// must never make core unavailable.
-			return nil
-		})
-	}
-	if c.projectionSnapshotWorker != nil {
-		g.Go(func() error {
-			err := c.projectionSnapshotWorker.Run(gctx, c.bootDone)
-			if errors.Is(err, context.Canceled) {
-				return err
-			}
-			// Snapshots are disposable acceleration data. The worker logs the
-			// stage-specific failure and must never make core unavailable.
-			return nil
-		})
-	}
 	return g.Wait()
 }
 
@@ -372,7 +319,7 @@ func (c *ChattoCore) ConfigModel() *ConfigModel {
 }
 
 // PermResolver returns the hierarchical permission resolver for permission checks.
-// This implements the server < space < room specificity model.
+// This implements the server < room specificity model.
 func (c *ChattoCore) PermResolver() *PermissionResolver {
 	return c.permissionResolver
 }

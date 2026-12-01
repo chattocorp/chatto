@@ -121,7 +121,7 @@ func TestAPIHandlerAuthPolicies(t *testing.T) {
 		"/" + adminv1connect.AdminServerServiceName + "/":            AuthPolicyAuthenticatedUser,
 		"/" + authv1connect.ExternalIdentityAuthServiceName + "/":    AuthPolicyPublic,
 		"/" + authv1connect.PushSubscriptionCleanupServiceName + "/": AuthPolicyPublic,
-		"/" + adminv1connect.AdminJobServiceName + "/":                   AuthPolicyAuthenticatedUser,
+		"/" + adminv1connect.AdminJobServiceName + "/":               AuthPolicyAuthenticatedUser,
 		"/" + adminv1connect.AdminDiagnosticsServiceName + "/":       AuthPolicyAuthenticatedUser,
 		"/" + adminv1connect.AdminEventLogServiceName + "/":          AuthPolicyAuthenticatedUser,
 		"/" + adminv1connect.AdminInvitationCodeServiceName + "/":    AuthPolicyAuthenticatedUser,
@@ -159,8 +159,20 @@ func TestAPIHandlerAuthPolicies(t *testing.T) {
 	}
 }
 
+// mountedChattoServiceNames returns the names of the Chatto services of the
+// public listener, without the reflection services.
+func mountedChattoServiceNames() []string {
+	var names []string
+	for _, name := range serviceNames(New(nil, config.ChattoConfig{}, "test").Handlers()) {
+		if strings.HasPrefix(name, "chatto.") {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
 func TestPublicReflectionResolver(t *testing.T) {
-	resolver, err := publicReflectionResolver(publicReflectionServiceNames)
+	resolver, err := publicReflectionResolver(mountedChattoServiceNames())
 	if err != nil {
 		t.Fatalf("publicReflectionResolver: %v", err)
 	}
@@ -290,7 +302,7 @@ func TestUserServiceUploadAvatarRequestLimit(t *testing.T) {
 func TestCreateMessageAttachmentAssetIDsValidateThroughConnectHandler(t *testing.T) {
 	env := newConnectAPITestEnv(t)
 	mux := http.NewServeMux()
-	path, handler := apiv1connect.NewMessageServiceHandler(env.messages, HandlerOptions()...)
+	path, handler := apiv1connect.NewMessageServiceHandler(env.messages, HandlerOptionsForWebserver(config.WebserverConfig{})...)
 	mux.Handle(path, handler)
 	ts := httptest.NewServer(mux)
 	t.Cleanup(ts.Close)
@@ -330,18 +342,18 @@ func TestCreateMessageAttachmentAssetIDsValidateThroughConnectHandler(t *testing
 func TestBatchGetResourceRequestsValidateThroughConnectHandlers(t *testing.T) {
 	env := newConnectAPITestEnv(t)
 	mux := http.NewServeMux()
-	rolePath, roleHandler := apiv1connect.NewRoleServiceHandler(env.publicRoles, HandlerOptions()...)
-	roomDirectoryPath, roomDirectoryHandler := apiv1connect.NewRoomDirectoryServiceHandler(env.directory, HandlerOptions()...)
-	assetPath, assetHandler := apiv1connect.NewAssetServiceHandler(env.assets, HandlerOptions()...)
-	messagePath, messageHandler := apiv1connect.NewMessageServiceHandler(env.messages, HandlerOptions()...)
-	serverPath, serverHandler := apiv1connect.NewServerServiceHandler(env.serverState, HandlerOptions()...)
-	userPath, userHandler := apiv1connect.NewUserServiceHandler(env.users, HandlerOptions()...)
-	roomPath, roomHandler := apiv1connect.NewRoomServiceHandler(env.rooms, HandlerOptions()...)
-	notificationPath, notificationHandler := apiv1connect.NewNotificationServiceHandler(env.notifications, HandlerOptions()...)
-	notificationPolicyPath, notificationPolicyHandler := apiv1connect.NewNotificationPolicyServiceHandler(env.notificationPolicies, HandlerOptions()...)
-	voicePath, voiceHandler := apiv1connect.NewVoiceCallServiceHandler(env.voice, HandlerOptions()...)
-	adminMemberPath, adminMemberHandler := adminv1connect.NewAdminUserServiceHandler(env.adminUsers, HandlerOptions()...)
-	adminServerPath, adminServerHandler := adminv1connect.NewAdminServerServiceHandler(env.serverState, HandlerOptions()...)
+	rolePath, roleHandler := apiv1connect.NewRoleServiceHandler(env.publicRoles, HandlerOptionsForWebserver(config.WebserverConfig{})...)
+	roomDirectoryPath, roomDirectoryHandler := apiv1connect.NewRoomDirectoryServiceHandler(env.directory, HandlerOptionsForWebserver(config.WebserverConfig{})...)
+	assetPath, assetHandler := apiv1connect.NewAssetServiceHandler(env.assets, HandlerOptionsForWebserver(config.WebserverConfig{})...)
+	messagePath, messageHandler := apiv1connect.NewMessageServiceHandler(env.messages, HandlerOptionsForWebserver(config.WebserverConfig{})...)
+	serverPath, serverHandler := apiv1connect.NewServerServiceHandler(env.serverState, HandlerOptionsForWebserver(config.WebserverConfig{})...)
+	userPath, userHandler := apiv1connect.NewUserServiceHandler(env.users, HandlerOptionsForWebserver(config.WebserverConfig{})...)
+	roomPath, roomHandler := apiv1connect.NewRoomServiceHandler(env.rooms, HandlerOptionsForWebserver(config.WebserverConfig{})...)
+	notificationPath, notificationHandler := apiv1connect.NewNotificationServiceHandler(env.notifications, HandlerOptionsForWebserver(config.WebserverConfig{})...)
+	notificationPolicyPath, notificationPolicyHandler := apiv1connect.NewNotificationPolicyServiceHandler(env.notificationPolicies, HandlerOptionsForWebserver(config.WebserverConfig{})...)
+	voicePath, voiceHandler := apiv1connect.NewVoiceCallServiceHandler(env.voice, HandlerOptionsForWebserver(config.WebserverConfig{})...)
+	adminMemberPath, adminMemberHandler := adminv1connect.NewAdminUserServiceHandler(env.adminUsers, HandlerOptionsForWebserver(config.WebserverConfig{})...)
+	adminServerPath, adminServerHandler := adminv1connect.NewAdminServerServiceHandler(env.serverState, HandlerOptionsForWebserver(config.WebserverConfig{})...)
 	mux.Handle(rolePath, roleHandler)
 	mux.Handle(roomDirectoryPath, roomDirectoryHandler)
 	mux.Handle(assetPath, assetHandler)

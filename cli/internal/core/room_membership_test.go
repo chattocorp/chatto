@@ -56,11 +56,11 @@ func TestRoomMemberships_CreateOrUpdate(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Setup: Create space, user, and room first
-	user, _ := core.CreateUser(ctx, "actor1", "testuser", "Test User", "password")
-	room, _ := core.CreateRoom(ctx, "actor1", KindChannel, "", "test-room", "test-room Desc")
+	// Setup: create user and room first
+	user := mustCreateUser(t, ctx, core, "actor1", "testuser", "Test User", "password")
+	room := mustCreateRoom(t, ctx, core, "actor1", KindChannel, "", "test-room", "test-room Desc")
 
-	// User must be a space member first
+	// User must be a server member first
 
 	// Create room membership
 	membership, err := core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
@@ -100,8 +100,8 @@ func TestRoomMemberships_CreateOrUpdate_Idempotent(t *testing.T) {
 	ctx := testContext(t)
 
 	// Setup
-	user, _ := core.CreateUser(ctx, "actor1", "testuser", "Test User", "password")
-	room, _ := core.CreateRoom(ctx, "actor1", KindChannel, "", "test-room", "test-room Desc")
+	user := mustCreateUser(t, ctx, core, "actor1", "testuser", "Test User", "password")
+	room := mustCreateRoom(t, ctx, core, "actor1", KindChannel, "", "test-room", "test-room Desc")
 
 	// Create first membership
 	first, err := core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
@@ -125,8 +125,8 @@ func TestRoomMemberships_ConcurrentJoinPublishesSingleEvent(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	user, _ := core.CreateUser(ctx, "actor1", "testuser", "Test User", "password")
-	room, _ := core.CreateRoom(ctx, "actor1", KindChannel, "", "test-room", "test-room Desc")
+	user := mustCreateUser(t, ctx, core, "actor1", "testuser", "Test User", "password")
+	room := mustCreateRoom(t, ctx, core, "actor1", KindChannel, "", "test-room", "test-room Desc")
 
 	const joiners = 12
 	start := make(chan struct{})
@@ -172,8 +172,6 @@ func TestRoomMemberships_Get_NotFound(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Setup space (required for per-space bucket)
-
 	_, err := core.roomMemberships.GetRoomMembership(ctx, KindChannel, "nonexistent-user", "nonexistent-room")
 	if err == nil {
 		t.Error("Expected error when getting nonexistent membership")
@@ -185,8 +183,8 @@ func TestRoomMemberships_Exists(t *testing.T) {
 	ctx := testContext(t)
 
 	// Setup
-	user, _ := core.CreateUser(ctx, "actor1", "testuser", "Test User", "password")
-	room, _ := core.CreateRoom(ctx, "actor1", KindChannel, "", "test-room", "test-room Desc")
+	user := mustCreateUser(t, ctx, core, "actor1", "testuser", "Test User", "password")
+	room := mustCreateRoom(t, ctx, core, "actor1", KindChannel, "", "test-room", "test-room Desc")
 
 	// Check non-existent membership
 	exists, err := core.RoomMembershipExists(ctx, KindChannel, user.Id, room.Id)
@@ -218,8 +216,8 @@ func TestRoomMemberships_Delete(t *testing.T) {
 	ctx := testContext(t)
 
 	// Setup
-	user, _ := core.CreateUser(ctx, "actor1", "testuser", "Test User", "password")
-	room, _ := core.CreateRoom(ctx, "actor1", KindChannel, "", "test-room", "test-room Desc")
+	user := mustCreateUser(t, ctx, core, "actor1", "testuser", "Test User", "password")
+	room := mustCreateRoom(t, ctx, core, "actor1", KindChannel, "", "test-room", "test-room Desc")
 
 	// Create membership
 	_, err := core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
@@ -270,10 +268,10 @@ func TestRoomMemberships_GetForUser(t *testing.T) {
 	ctx := testContext(t)
 
 	// Setup
-	user, _ := core.CreateUser(ctx, "actor1", "testuser", "Test User", "password")
-	room1, _ := core.CreateRoom(ctx, "actor1", KindChannel, "", "room-1", "room-1 Desc")
-	room2, _ := core.CreateRoom(ctx, "actor1", KindChannel, "", "room-2", "room-2 Desc")
-	room3, _ := core.CreateRoom(ctx, "actor1", KindChannel, "", "room-3", "room-3 Desc")
+	user := mustCreateUser(t, ctx, core, "actor1", "testuser", "Test User", "password")
+	room1 := mustCreateRoom(t, ctx, core, "actor1", KindChannel, "", "room-1", "room-1 Desc")
+	room2 := mustCreateRoom(t, ctx, core, "actor1", KindChannel, "", "room-2", "room-2 Desc")
+	room3 := mustCreateRoom(t, ctx, core, "actor1", KindChannel, "", "room-3", "room-3 Desc")
 
 	// Create memberships for user in multiple rooms
 	_, err := core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room1.Id)
@@ -328,7 +326,7 @@ func TestRoomMemberships_GetForUser_NoRooms(t *testing.T) {
 	ctx := testContext(t)
 
 	// Setup
-	user, _ := core.CreateUser(ctx, "actor1", "testuser", "Test User", "password")
+	user := mustCreateUser(t, ctx, core, "actor1", "testuser", "Test User", "password")
 
 	// Get rooms for a user with no memberships
 	memberships, err := core.roomMemberships.GetUserRoomMemberships(ctx, KindChannel, user.Id)
@@ -347,12 +345,10 @@ func TestRoomMemberships_GetForRoom(t *testing.T) {
 	ctx := testContext(t)
 
 	// Setup
-	user1, _ := core.CreateUser(ctx, "actor1", "user1", "User 1", "password")
-	user2, _ := core.CreateUser(ctx, "actor1", "user2", "User 2", "password")
-	user3, _ := core.CreateUser(ctx, "actor1", "user3", "User 3", "password")
-	room, _ := core.CreateRoom(ctx, "actor1", KindChannel, "", "test-room", "test-room Desc")
-
-	// All users must be space members first
+	user1 := mustCreateUser(t, ctx, core, "actor1", "user1", "User 1", "password")
+	user2 := mustCreateUser(t, ctx, core, "actor1", "user2", "User 2", "password")
+	user3 := mustCreateUser(t, ctx, core, "actor1", "user3", "User 3", "password")
+	room := mustCreateRoom(t, ctx, core, "actor1", KindChannel, "", "test-room", "test-room Desc")
 
 	// Create memberships for multiple users in the same room
 	_, err := core.JoinRoom(ctx, user1.Id, KindChannel, user1.Id, room.Id)
@@ -407,7 +403,7 @@ func TestRoomMemberships_GetForRoom_NoMembers(t *testing.T) {
 	ctx := testContext(t)
 
 	// Setup
-	room, _ := core.CreateRoom(ctx, "actor1", KindChannel, "", "test-room", "test-room Desc")
+	room := mustCreateRoom(t, ctx, core, "actor1", KindChannel, "", "test-room", "test-room Desc")
 
 	// Get users for a room with no memberships
 	memberships, err := core.GetRoomMembersList(ctx, KindChannel, room.Id)
@@ -425,9 +421,9 @@ func TestUniversalRoomsGrantEffectiveMembershipWithoutChangingExplicitMembership
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	user1, _ := core.CreateUser(ctx, "actor1", "universal-user1", "Universal User 1", "password")
-	user2, _ := core.CreateUser(ctx, "actor1", "universal-user2", "Universal User 2", "password")
-	room, _ := core.CreateRoom(ctx, "actor1", KindChannel, "", "universal-room", "Universal room")
+	user1 := mustCreateUser(t, ctx, core, "actor1", "universal-user1", "Universal User 1", "password")
+	user2 := mustCreateUser(t, ctx, core, "actor1", "universal-user2", "Universal User 2", "password")
+	room := mustCreateRoom(t, ctx, core, "actor1", KindChannel, "", "universal-room", "Universal room")
 
 	if _, err := core.JoinRoom(ctx, user1.Id, KindChannel, user1.Id, room.Id); err != nil {
 		t.Fatalf("JoinRoom user1: %v", err)
@@ -489,8 +485,8 @@ func TestRoomMemberships_DeleteAfterRecreate(t *testing.T) {
 	ctx := testContext(t)
 
 	// Setup
-	user, _ := core.CreateUser(ctx, "actor1", "testuser", "Test User", "password")
-	room, _ := core.CreateRoom(ctx, "actor1", KindChannel, "", "test-room", "test-room Desc")
+	user := mustCreateUser(t, ctx, core, "actor1", "testuser", "Test User", "password")
+	room := mustCreateRoom(t, ctx, core, "actor1", KindChannel, "", "test-room", "test-room Desc")
 
 	// Create membership
 	_, err := core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
@@ -525,8 +521,8 @@ func TestRoomMemberships_Integration_CompleteLifecycle(t *testing.T) {
 	ctx := testContext(t)
 
 	// Setup
-	user, _ := core.CreateUser(ctx, "actor1", "integrationuser", "Integration User", "password")
-	room, _ := core.CreateRoom(ctx, "actor1", KindChannel, "", "integration-room", "integration-room Desc")
+	user := mustCreateUser(t, ctx, core, "actor1", "integrationuser", "Integration User", "password")
+	room := mustCreateRoom(t, ctx, core, "actor1", KindChannel, "", "integration-room", "integration-room Desc")
 
 	// 1. Verify doesn't exist
 	exists, err := core.RoomMembershipExists(ctx, KindChannel, user.Id, room.Id)
@@ -601,14 +597,14 @@ func TestChattoCore_JoinRoom_ArchivedRoom(t *testing.T) {
 		core, _ := setupTestCore(t)
 		ctx := testContext(t)
 
-		room, _ := core.CreateRoom(ctx, "owner", KindChannel, "", "general", "")
+		room := mustCreateRoom(t, ctx, core, "owner", KindChannel, "", "general", "")
 
 		_, err := core.ArchiveRoom(ctx, "owner", KindChannel, room.Id)
 		if err != nil {
 			t.Fatalf("ArchiveRoom failed: %v", err)
 		}
 
-		// New user joins the space
+		// New user joins the server
 		newUser := "new-user"
 
 		// Try to join the archived room
@@ -628,7 +624,7 @@ func TestChattoCore_JoinRoom_ArchivedRoom(t *testing.T) {
 		core, _ := setupTestCore(t)
 		ctx := testContext(t)
 
-		room, _ := core.CreateRoom(ctx, "owner", KindChannel, "", "general", "")
+		room := mustCreateRoom(t, ctx, core, "owner", KindChannel, "", "general", "")
 
 		// User joins the room first
 		user := "member"

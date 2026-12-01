@@ -3,6 +3,7 @@ package bleve
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,6 +17,7 @@ import (
 	blevesearch "github.com/blevesearch/bleve/v2"
 	"github.com/charmbracelet/log"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/crypto/chacha20poly1305"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/chattocorp/chatto/cli/internal/encryption"
@@ -882,7 +884,7 @@ func TestProjectionIgnoresMismatchedBodyRevisionID(t *testing.T) {
 	t.Cleanup(func() { _ = projection.Close() })
 	applyLegacyMessage(t, projection, key, "M1", "B1", "R1", "U1", "original body", time.Unix(100, 0), 1)
 
-	encrypted, err := encryption.Encrypt(key, []byte("poisoned revision"))
+	encrypted, err := encryptLegacyBody(key, []byte("poisoned revision"))
 	require.NoError(t, err)
 	require.NoError(t, projection.Apply(&evtv1.Event{
 		Id: "B2",
@@ -1021,7 +1023,7 @@ func applyLegacyBody(t *testing.T, projection *Projection, key []byte, messageID
 
 func legacyBodyEvent(t testing.TB, key []byte, messageID, bodyEventID, roomID, authorID, text string, createdAt time.Time, assetIDs []string) *evtv1.Event {
 	t.Helper()
-	encrypted, err := encryption.Encrypt(key, []byte(text))
+	encrypted, err := encryptLegacyBody(key, []byte(text))
 	require.NoError(t, err)
 	body := &evtv1.MessageBody{
 		AuthorId: authorID, CreatedAt: timestamppb.New(createdAt), BodyEventId: bodyEventID,
@@ -1102,4 +1104,19 @@ func TestProjectionEchoesNeverCreateSearchCopies(t *testing.T) {
 			require.Empty(t, state.Body)
 		})
 	}
+}
+
+// encryptLegacyBody encrypts plaintext in the legacy direct-key body format
+// (ChaCha20-Poly1305 without associated data) that encryption.Decrypt reads.
+// Current servers do not write this format.
+func encryptLegacyBody(key, plaintext []byte) (*encryption.EncryptedData, error) {
+	aead, err := chacha20poly1305.New(key)
+	if err != nil {
+		return nil, err
+	}
+	nonce := make([]byte, chacha20poly1305.NonceSize)
+	if _, err := rand.Read(nonce); err != nil {
+		return nil, err
+	}
+	return &encryption.EncryptedData{Ciphertext: aead.Seal(nil, nonce, plaintext, nil), Nonce: nonce}, nil
 }

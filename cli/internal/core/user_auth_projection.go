@@ -16,7 +16,9 @@ import (
 
 // UserAuthProjection retains credential and external-identity state. It is a
 // separate cold-replay projection so profile snapshots can never serialize
-// authentication material by construction.
+// authentication material by construction. It keeps only credential
+// verifiers; a raw bot API key or incoming webhook credential is never a
+// projection value.
 type UserAuthProjection struct {
 	events.MemoryProjection
 	users                   map[string]*projectedUserAuth
@@ -72,6 +74,7 @@ func (p *UserAuthProjection) Subjects() []string {
 	return []string{
 		evtstream.UserEventTypeFilter(evtstream.EventUserAccountCreated),
 		evtstream.UserEventTypeFilter(evtstream.EventUserPasswordHashChanged),
+		evtstream.UserEventTypeFilter(evtstream.EventUserSessionsRevoked),
 		evtstream.UserEventTypeFilter(evtstream.EventUserOIDCSubjectLinked),
 		evtstream.UserEventTypeFilter(evtstream.EventUserExternalIdentityLinked),
 		evtstream.UserEventTypeFilter(evtstream.EventUserExternalIdentityUnlinked),
@@ -129,6 +132,13 @@ func (p *UserAuthProjection) Apply(event *evtv1.Event, seq uint64) error {
 		p.applyBotIncomingWebhookRotated(e.BotIncomingWebhookRotated)
 	case *evtv1.Event_BotIncomingWebhookRevoked:
 		p.applyBotIncomingWebhookRevoked(e.BotIncomingWebhookRevoked)
+	case *evtv1.Event_UserSessionsRevoked:
+		if id := e.UserSessionsRevoked.GetUserId(); id != "" {
+			u := p.ensureUserLocked(id)
+			if !u.deleted {
+				u.authGeneration = seq
+			}
+		}
 	case *evtv1.Event_UserPasswordHashChanged:
 		p.applyPasswordHashChanged(e.UserPasswordHashChanged, seq)
 	case *evtv1.Event_UserOidcSubjectLinked:
@@ -213,6 +223,9 @@ func (p *UserAuthProjection) applyPasswordHashChanged(e *evtv1.UserPasswordHashC
 	}
 }
 
+// applyOIDCSubjectLinked replays the legacy OIDC link fact of older history.
+// Current servers write UserExternalIdentityLinkedEvent and do not write this
+// fact.
 func (p *UserAuthProjection) applyOIDCSubjectLinked(e *evtv1.UserOIDCSubjectLinkedEvent) {
 	if e == nil || e.GetUserId() == "" {
 		return

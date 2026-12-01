@@ -164,7 +164,7 @@ func TestUpdateRoomGroup(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	set, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "Old Name", "old desc")
+	set := mustCreateRoomGroup(t, ctx, core, "actor", "Old Name", "old desc")
 	updated, err := core.roomLayout.UpdateRoomGroup(ctx, "actor", set.Id, "New Name", "new desc")
 	if err != nil {
 		t.Fatalf("UpdateRoomGroup failed: %v", err)
@@ -212,7 +212,7 @@ func TestGetRoomGroup(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	created, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "Engineering", "")
+	created := mustCreateRoomGroup(t, ctx, core, "actor", "Engineering", "")
 	got, err := core.GetRoomGroup(ctx, created.Id)
 	if err != nil {
 		t.Fatalf("GetRoomGroup failed: %v", err)
@@ -236,7 +236,7 @@ func TestDeleteRoomGroup_Empty(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	set, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "Empty", "")
+	set := mustCreateRoomGroup(t, ctx, core, "actor", "Empty", "")
 	if err := core.roomLayout.DeleteRoomGroup(ctx, "actor", set.Id); err != nil {
 		t.Fatalf("DeleteRoomGroup failed: %v", err)
 	}
@@ -269,8 +269,8 @@ func TestDeleteRoomGroup_RejectsNonEmpty(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	set, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "WithRooms", "")
-	room, _ := core.CreateRoom(ctx, "actor", KindChannel, "", "general", "")
+	set := mustCreateRoomGroup(t, ctx, core, "actor", "WithRooms", "")
+	room := mustCreateRoom(t, ctx, core, "actor", KindChannel, "", "general", "")
 	if err := core.roomLayout.MoveRoomToGroup(ctx, "actor", room.Id, set.Id); err != nil {
 		t.Fatalf("MoveRoomToGroup failed: %v", err)
 	}
@@ -285,7 +285,7 @@ func TestCreateRoomAndDeleteRoomGroupDoNotBothWin(t *testing.T) {
 	for i := range 30 {
 		core, _ := setupTestCore(t)
 		ctx := testContext(t)
-		group, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "Race", "")
+		group := mustCreateRoomGroup(t, ctx, core, "actor", "Race", "")
 
 		start := make(chan struct{})
 		createDone := make(chan error, 1)
@@ -345,8 +345,8 @@ func TestMoveRoomAndDeleteRoomCannotLeaveStaleGroupMembership(t *testing.T) {
 	for i := range 30 {
 		core, _ := setupTestCore(t)
 		ctx := testContext(t)
-		target, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "Target", "")
-		room, _ := core.CreateRoom(ctx, "actor", KindChannel, "", "race-room", "")
+		target := mustCreateRoomGroup(t, ctx, core, "actor", "Target", "")
+		room := mustCreateRoom(t, ctx, core, "actor", KindChannel, "", "race-room", "")
 
 		start := make(chan struct{})
 		moveDone := make(chan error, 1)
@@ -384,9 +384,9 @@ func TestMoveRoomToSet(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	setA, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "A", "")
-	setB, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "B", "")
-	room, _ := core.CreateRoom(ctx, "actor", KindChannel, "", "general", "")
+	setA := mustCreateRoomGroup(t, ctx, core, "actor", "A", "")
+	setB := mustCreateRoomGroup(t, ctx, core, "actor", "B", "")
+	room := mustCreateRoom(t, ctx, core, "actor", KindChannel, "", "general", "")
 
 	if err := core.roomLayout.MoveRoomToGroup(ctx, "actor", room.Id, setA.Id); err != nil {
 		t.Fatalf("MoveRoomToGroup A failed: %v", err)
@@ -416,7 +416,7 @@ func TestMoveRoomToSet_TargetNotFound(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, "actor", KindChannel, "", "general", "")
+	room := mustCreateRoom(t, ctx, core, "actor", KindChannel, "", "general", "")
 	err := core.roomLayout.MoveRoomToGroup(ctx, "actor", room.Id, "nonexistent")
 	if !errors.Is(err, ErrRoomGroupNotFound) {
 		t.Errorf("err = %v, want ErrRoomGroupNotFound", err)
@@ -427,10 +427,10 @@ func TestMoveRoomToSet_FromSourceRejectsChangedSource(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	setA, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "A", "")
-	setB, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "B", "")
-	setC, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "C", "")
-	room, _ := core.CreateRoom(ctx, "actor", KindChannel, "", "general", "")
+	setA := mustCreateRoomGroup(t, ctx, core, "actor", "A", "")
+	setB := mustCreateRoomGroup(t, ctx, core, "actor", "B", "")
+	setC := mustCreateRoomGroup(t, ctx, core, "actor", "C", "")
+	room := mustCreateRoom(t, ctx, core, "actor", KindChannel, "", "general", "")
 
 	if err := core.roomLayout.MoveRoomToGroup(ctx, "actor", room.Id, setA.Id); err != nil {
 		t.Fatalf("MoveRoomToGroup A failed: %v", err)
@@ -459,7 +459,7 @@ func TestMoveRoomToSet_FromSourceRejectsChangedSourceAfterOCCRetry(t *testing.T)
 	ctx := testContext(t)
 
 	groupLayout := NewRoomGroupLayoutProjection()
-	groupLayoutProjector := harness.projector(groupLayout)
+	groupLayoutProjector := testProjector(harness, groupLayout)
 	model := &RoomLayoutModel{logger: testCoreLogger(), publisher: harness.publisher, policy: &AuthorizationModel{}}
 	model.rooms = newTestRoomModel(t, nil, nil, groupLayout, groupLayoutProjector, nil, nil, nil, nil, nil, nil)
 
@@ -519,7 +519,7 @@ func TestMoveRoomToSet_TargetCreatedBeforeProjectionCatchup(t *testing.T) {
 	ctx := testContext(t)
 
 	groupLayout := NewRoomGroupLayoutProjection()
-	groupLayoutProjector := harness.projector(groupLayout)
+	groupLayoutProjector := testProjector(harness, groupLayout)
 	model := &RoomLayoutModel{logger: testCoreLogger(), publisher: harness.publisher, policy: &AuthorizationModel{}}
 	model.rooms = newTestRoomModel(t, nil, nil, groupLayout, groupLayoutProjector, nil, nil, nil, nil, nil, nil)
 
@@ -565,7 +565,7 @@ func TestMoveRoomToSet_IdempotentNoopRefreshesStaleSnapshot(t *testing.T) {
 	ctx := testContext(t)
 
 	groupLayout := NewRoomGroupLayoutProjection()
-	groupLayoutProjector := harness.projector(groupLayout)
+	groupLayoutProjector := testProjector(harness, groupLayout)
 	model := &RoomLayoutModel{logger: testCoreLogger(), publisher: harness.publisher, policy: &AuthorizationModel{}}
 	model.rooms = newTestRoomModel(t, nil, nil, groupLayout, groupLayoutProjector, nil, nil, nil, nil, nil, nil)
 
@@ -628,8 +628,8 @@ func TestMoveRoomToSet_Idempotent(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	set, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "S", "")
-	room, _ := core.CreateRoom(ctx, "actor", KindChannel, "", "general", "")
+	set := mustCreateRoomGroup(t, ctx, core, "actor", "S", "")
+	room := mustCreateRoom(t, ctx, core, "actor", KindChannel, "", "general", "")
 
 	if err := core.roomLayout.MoveRoomToGroup(ctx, "actor", room.Id, set.Id); err != nil {
 		t.Fatalf("first move failed: %v", err)
@@ -648,9 +648,9 @@ func TestMoveRoomToSet_ConcurrentMovesLeaveSingleAssignment(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	setA, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "A", "")
-	setB, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "B", "")
-	room, _ := core.CreateRoom(ctx, "actor", KindChannel, "", "general", "")
+	setA := mustCreateRoomGroup(t, ctx, core, "actor", "A", "")
+	setB := mustCreateRoomGroup(t, ctx, core, "actor", "B", "")
+	room := mustCreateRoom(t, ctx, core, "actor", KindChannel, "", "general", "")
 
 	for i := range 25 {
 		if err := core.roomLayout.MoveRoomToGroup(ctx, "actor", room.Id, setA.Id); err != nil {
@@ -699,8 +699,8 @@ func TestSidebarLinkLifecycleAndOrdering(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	group, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "Links", "")
-	room, _ := core.CreateRoom(ctx, "actor", KindChannel, group.Id, "general", "")
+	group := mustCreateRoomGroup(t, ctx, core, "actor", "Links", "")
+	room := mustCreateRoom(t, ctx, core, "actor", KindChannel, group.Id, "general", "")
 	link, err := core.roomLayout.CreateSidebarLink(ctx, "actor", group.Id, "Docs", "https://example.com/docs")
 	if err != nil {
 		t.Fatalf("CreateSidebarLink: %v", err)
@@ -850,8 +850,8 @@ func TestMoveSidebarLinkToGroup(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	source, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "Source", "")
-	target, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "Target", "")
+	source := mustCreateRoomGroup(t, ctx, core, "actor", "Source", "")
+	target := mustCreateRoomGroup(t, ctx, core, "actor", "Target", "")
 	link, err := core.roomLayout.CreateSidebarLink(ctx, "actor", source.Id, "Status", "https://status.example.com")
 	if err != nil {
 		t.Fatalf("CreateSidebarLink: %v", err)
@@ -875,7 +875,7 @@ func TestSidebarLinkCreateAndGroupDeleteDoNotBothWin(t *testing.T) {
 	for i := range 30 {
 		core, _ := setupTestCore(t)
 		ctx := testContext(t)
-		group, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "Race", "")
+		group := mustCreateRoomGroup(t, ctx, core, "actor", "Race", "")
 
 		start := make(chan struct{})
 		createDone := make(chan error, 1)
@@ -912,8 +912,8 @@ func TestMoveSidebarLinkToGroupPreservesConcurrentUpdate(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	source, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "Source", "")
-	target, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "Target", "")
+	source := mustCreateRoomGroup(t, ctx, core, "actor", "Source", "")
+	target := mustCreateRoomGroup(t, ctx, core, "actor", "Target", "")
 	link, err := core.roomLayout.CreateSidebarLink(ctx, "actor", source.Id, "Old", "https://old.example.com")
 	if err != nil {
 		t.Fatalf("CreateSidebarLink: %v", err)
@@ -987,9 +987,9 @@ func TestReorderRoomGroups(t *testing.T) {
 	seedGroups, _ := core.ListRoomGroupsOrdered(ctx, KindChannel)
 	seedID := seedGroups[0].Id
 
-	a, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "A", "")
-	b, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "B", "")
-	c, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "C", "")
+	a := mustCreateRoomGroup(t, ctx, core, "actor", "A", "")
+	b := mustCreateRoomGroup(t, ctx, core, "actor", "B", "")
+	c := mustCreateRoomGroup(t, ctx, core, "actor", "C", "")
 
 	if err := core.roomLayout.ReorderRoomGroups(ctx, "actor", []string{c.Id, a.Id, b.Id, seedID}); err != nil {
 		t.Fatalf("ReorderRoomGroups failed: %v", err)
@@ -1009,8 +1009,8 @@ func TestReorderRoomGroups_RejectsIncompleteList(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	a, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "A", "")
-	_, _ = core.roomLayout.CreateRoomGroup(ctx, "actor", "B", "")
+	a := mustCreateRoomGroup(t, ctx, core, "actor", "A", "")
+	_ = mustCreateRoomGroup(t, ctx, core, "actor", "B", "")
 
 	// Missing the seed group + one of the created groups.
 	err := core.roomLayout.ReorderRoomGroups(ctx, "actor", []string{a.Id})
@@ -1071,7 +1071,7 @@ func TestReorderRoomGroups_RejectsUnknownID(t *testing.T) {
 
 	seedGroups, _ := core.ListRoomGroupsOrdered(ctx, KindChannel)
 	seedID := seedGroups[0].Id
-	a, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "A", "")
+	a := mustCreateRoomGroup(t, ctx, core, "actor", "A", "")
 	err := core.roomLayout.ReorderRoomGroups(ctx, "actor", []string{seedID, a.Id, "unknown"})
 	if !errors.Is(err, ErrRoomGroupOrderMismatch) {
 		t.Errorf("err = %v, want ErrRoomGroupOrderMismatch", err)
@@ -1086,9 +1086,9 @@ func TestReorderRoomsInGroupPersistsOrder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateRoomGroup: %v", err)
 	}
-	r1, _ := core.CreateRoom(ctx, "actor", KindChannel, group.Id, "alpha", "")
-	r2, _ := core.CreateRoom(ctx, "actor", KindChannel, group.Id, "beta", "")
-	r3, _ := core.CreateRoom(ctx, "actor", KindChannel, group.Id, "gamma", "")
+	r1 := mustCreateRoom(t, ctx, core, "actor", KindChannel, group.Id, "alpha", "")
+	r2 := mustCreateRoom(t, ctx, core, "actor", KindChannel, group.Id, "beta", "")
+	r3 := mustCreateRoom(t, ctx, core, "actor", KindChannel, group.Id, "gamma", "")
 
 	want := []string{r3.Id, r2.Id, r1.Id}
 	if err := core.roomLayout.ReorderRoomsInGroup(ctx, "actor", group.Id, want); err != nil {
@@ -1107,9 +1107,9 @@ func TestReorderRoomsInGroupRejectsSetMismatch(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	group, _ := core.roomLayout.CreateRoomGroup(ctx, "actor", "Group", "")
-	a, _ := core.CreateRoom(ctx, "actor", KindChannel, group.Id, "a", "")
-	b, _ := core.CreateRoom(ctx, "actor", KindChannel, group.Id, "b", "")
+	group := mustCreateRoomGroup(t, ctx, core, "actor", "Group", "")
+	a := mustCreateRoom(t, ctx, core, "actor", KindChannel, group.Id, "a", "")
+	b := mustCreateRoom(t, ctx, core, "actor", KindChannel, group.Id, "b", "")
 
 	for name, order := range map[string][]string{
 		"missing room":   {a.Id},

@@ -217,7 +217,7 @@ func TestOAuthAuthorize_ValidParams(t *testing.T) {
 	s := setupOAuthServer(t)
 
 	verifier := "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
-	challenge := core.GenerateCodeChallenge(verifier)
+	challenge := testutil.GenerateCodeChallenge(verifier)
 
 	req := httptest.NewRequest("GET", "/oauth/authorize?"+url.Values{
 		"response_type":         {"code"},
@@ -251,7 +251,7 @@ func TestOAuthAuthorize_UsesConfiguredProviderHint(t *testing.T) {
 		"response_type":         {"code"},
 		"client_id":             {testOAuthClientID},
 		"redirect_uri":          {"https://chatto.example/servers/callback"},
-		"code_challenge":        {core.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")},
+		"code_challenge":        {testutil.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")},
 		"code_challenge_method": {"S256"},
 		"state":                 {"random123"},
 		"provider_id":           {"authling"},
@@ -275,7 +275,7 @@ func TestOAuthAuthorize_SignupHint(t *testing.T) {
 			requestURL := "/oauth/authorize?" + url.Values{
 				"response_type": {"code"}, "client_id": {testOAuthClientID},
 				"redirect_uri":          {"https://chatto.example/servers/callback"},
-				"code_challenge":        {core.GenerateCodeChallenge("signup-verifier")},
+				"code_challenge":        {testutil.GenerateCodeChallenge("signup-verifier")},
 				"code_challenge_method": {"S256"}, "state": {"signup-state"},
 				"screen_hint": {hint},
 			}.Encode()
@@ -303,7 +303,7 @@ func TestOAuthAuthorize_IgnoresUnknownProviderHint(t *testing.T) {
 		"response_type":         {"code"},
 		"client_id":             {testOAuthClientID},
 		"redirect_uri":          {"https://chatto.example/servers/callback"},
-		"code_challenge":        {core.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")},
+		"code_challenge":        {testutil.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")},
 		"code_challenge_method": {"S256"},
 		"state":                 {"random123"},
 		"provider_id":           {"not-configured"},
@@ -328,7 +328,7 @@ func TestOAuthAuthorize_ReturnsUnavailableWhenCookieValidationStorageFails(t *te
 		"response_type":         {"code"},
 		"client_id":             {testOAuthClientID},
 		"redirect_uri":          {"https://chatto.example/servers/callback"},
-		"code_challenge":        {core.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")},
+		"code_challenge":        {testutil.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")},
 		"code_challenge_method": {"S256"},
 	}.Encode(), nil)
 	addCookies(req, cookies)
@@ -595,7 +595,7 @@ func TestOAuthToken_RejectsClientBlockedAfterCodeIssuance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	code, err := s.core.CreateAuthCodeForClientGeneration(ctx, admin.Id, testOAuthClientID, redirectURI, core.GenerateCodeChallenge(verifier), "S256", generation)
+	code, err := s.core.CreateAuthCodeForClientGeneration(ctx, admin.Id, testOAuthClientID, redirectURI, testutil.GenerateCodeChallenge(verifier), "S256", generation)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -792,7 +792,7 @@ func TestOAuthAuthorize_RejectsUnconfiguredRedirectForAuthenticatedUser(t *testi
 	cookies, _ := loginOAuthTestUser(t, s, "oauth-victim")
 
 	verifier := "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
-	challenge := core.GenerateCodeChallenge(verifier)
+	challenge := testutil.GenerateCodeChallenge(verifier)
 	req := httptest.NewRequest("GET", "/oauth/authorize?"+url.Values{
 		"response_type":         {"code"},
 		"client_id":             {testOAuthClientID},
@@ -818,7 +818,7 @@ func TestOAuthAuthorize_AuthenticatedTrustedRedirectRequiresConsent(t *testing.T
 	s := setupOAuthServer(t)
 	cookies, _ := loginOAuthTestUser(t, s, "oauth-consent-required")
 
-	challenge := core.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+	challenge := testutil.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
 	req := httptest.NewRequest("GET", "/oauth/authorize?"+url.Values{
 		"response_type":         {"code"},
 		"client_id":             {testOAuthClientID},
@@ -852,7 +852,7 @@ func TestOAuthAuthorize_RejectsScopeWithoutResource(t *testing.T) {
 		"response_type":         {"code"},
 		"client_id":             {testOAuthClientID},
 		"redirect_uri":          {"https://client.example/servers/callback"},
-		"code_challenge":        {core.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")},
+		"code_challenge":        {testutil.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")},
 		"code_challenge_method": {"S256"},
 		"scope":                 {strings.Join(config.MCPOAuthScopes(), " ")},
 	}
@@ -904,7 +904,7 @@ func TestOAuthAuthorize_FreshRequestOverwritesPendingConsent(t *testing.T) {
 	s := setupOAuthServer(t)
 	cookies, _ := loginOAuthTestUser(t, s, "oauth-consent-overwrite")
 
-	challenge := core.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+	challenge := testutil.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
 	firstParams := url.Values{
 		"response_type":         {"code"},
 		"client_id":             {testOAuthClientID},
@@ -995,7 +995,7 @@ func TestOAuthAuthorizeExternalIdentityCreateEstablishesCookieSession(t *testing
 	}
 
 	verifier := "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
-	challenge := core.GenerateCodeChallenge(verifier)
+	challenge := testutil.GenerateCodeChallenge(verifier)
 	redirectURI := "https://client.example/callback"
 	state := "sso-create-oauth-state"
 	authorizeURL := ts.URL + "/oauth/authorize?" + url.Values{
@@ -1081,7 +1081,7 @@ func TestOAuthConsentApproveMintsCodeAndSkipsFuturePrompts(t *testing.T) {
 	s := setupOAuthServer(t)
 	cookies, user := loginOAuthTestUser(t, s, "oauth-consent-approve")
 
-	challenge := core.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+	challenge := testutil.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
 	params := url.Values{
 		"response_type":         {"code"},
 		"client_id":             {testOAuthClientID},
@@ -1190,7 +1190,7 @@ func TestOAuthLocalRedirectRequiresConsentForEveryAuthorization(t *testing.T) {
 		"response_type":         {"code"},
 		"client_id":             {clientID},
 		"redirect_uri":          {redirectURI},
-		"code_challenge":        {core.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")},
+		"code_challenge":        {testutil.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")},
 		"code_challenge_method": {"S256"},
 	}.Encode(), nil)
 	addCookies(req, cookies)
@@ -1237,7 +1237,7 @@ func TestOAuthBuiltInLoopbackClientRequiresConsentAndRecordsBuiltInSource(t *tes
 		"response_type":         {"code"},
 		"client_id":             {config.ChattoLoopbackClientID},
 		"redirect_uri":          {redirectURI},
-		"code_challenge":        {core.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")},
+		"code_challenge":        {testutil.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")},
 		"code_challenge_method": {"S256"},
 	}.Encode(), nil)
 	addCookies(req, cookies)
@@ -1327,7 +1327,7 @@ func TestOAuthAuthorizeRejectsLoopbackClientUnlessEnabled(t *testing.T) {
 		"response_type":         {"code"},
 		"client_id":             {config.ChattoLoopbackClientID},
 		"redirect_uri":          {"http://localhost:4001/servers/callback?mode=popup"},
-		"code_challenge":        {core.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")},
+		"code_challenge":        {testutil.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")},
 		"code_challenge_method": {"S256"},
 	}.Encode(), nil)
 	addCookies(req, cookies)
@@ -1371,7 +1371,7 @@ func testOAuthMCPGrant(t *testing.T, scopes []string) {
 		"response_type":         {"code"},
 		"client_id":             {testOAuthClientID},
 		"redirect_uri":          {"https://client.example/servers/callback"},
-		"code_challenge":        {core.GenerateCodeChallenge(verifier)},
+		"code_challenge":        {testutil.GenerateCodeChallenge(verifier)},
 		"code_challenge_method": {"S256"},
 		"state":                 {"mcp-state"},
 		"resource":              {resource},
@@ -1656,7 +1656,7 @@ func TestOAuthConsentDenyRedirectsAccessDenied(t *testing.T) {
 	s := setupOAuthServer(t)
 	cookies, user := loginOAuthTestUser(t, s, "oauth-consent-deny")
 
-	challenge := core.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+	challenge := testutil.GenerateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
 	req := httptest.NewRequest("GET", "/oauth/authorize?"+url.Values{
 		"response_type":         {"code"},
 		"client_id":             {testOAuthClientID},
@@ -1996,7 +1996,7 @@ func TestOAuthAuthorizeDoesNotMintCodeForStaleGeneration(t *testing.T) {
 	}
 
 	verifier := "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
-	challenge := core.GenerateCodeChallenge(verifier)
+	challenge := testutil.GenerateCodeChallenge(verifier)
 	s.router.GET("/test/complete-stale-oauth", func(c *gin.Context) {
 		session := sessions.Default(c)
 		if err := s.storePendingOAuthAuthorize(c.Request.Context(), session, pendingOAuthAuthorize{
@@ -2038,7 +2038,7 @@ func TestOAuthToken_FullExchange(t *testing.T) {
 	}
 
 	verifier := "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
-	challenge := core.GenerateCodeChallenge(verifier)
+	challenge := testutil.GenerateCodeChallenge(verifier)
 	redirectURI := "https://example.com/callback"
 
 	authGeneration, err := s.core.CurrentAuthGeneration(ctx, user.Id)

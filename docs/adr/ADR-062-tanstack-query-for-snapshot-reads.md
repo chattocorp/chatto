@@ -37,7 +37,7 @@ The cache has the following boundaries:
 - Every private key starts with the server ID and an opaque scope owned by the
   current `ServerConnection`. Replacing credentials or transport creates a new
   scope even when the server and user IDs are unchanged. Use
-  `serverSessionQueryRoot` from `@chatto/client/query/keys` to make this prefix. A key
+  `serverSessionQueryRoot` from `$lib/query/keys` to make this prefix. A key
   outside the prefix is not purged.
 - The query cache is memory-only. Disposing a server store removes every query
   under that server's key prefix during logout, credential replacement, and

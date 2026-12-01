@@ -30,7 +30,7 @@ func TestNewConfigModelWiresDependencies(t *testing.T) {
 func TestConfigModelUpdateSubjectAppendsAndWaitsForProjection(t *testing.T) {
 	harness := newTestEventHarness(t)
 	projection := NewConfigProjection()
-	projector := harness.projector(projection)
+	projector := testProjector(harness, projection)
 	startTestProjector(t, projector)
 	service := newTestConfigModel(t, harness.publisher, projector, projection)
 	ctx := testContext(t)
@@ -73,7 +73,7 @@ func TestConfigModelPrepareSubjectValidatesDependenciesAndSubject(t *testing.T) 
 func TestConfigModelPrepareSubjectReturnsExistingExpectedSeq(t *testing.T) {
 	harness := newTestEventHarness(t)
 	projection := NewConfigProjection()
-	projector := harness.projector(projection)
+	projector := testProjector(harness, projection)
 	startTestProjector(t, projector)
 	service := newTestConfigModel(t, harness.publisher, projector, projection)
 	ctx := testContext(t)
@@ -124,7 +124,7 @@ func TestConfigModelAppendEventsAtEmptyBatchIsNoop(t *testing.T) {
 func TestConfigModelUpdateSubjectNoEventsIsNoop(t *testing.T) {
 	harness := newTestEventHarness(t)
 	projection := NewConfigProjection()
-	projector := harness.projector(projection)
+	projector := testProjector(harness, projection)
 	startTestProjector(t, projector)
 	service := newTestConfigModel(t, harness.publisher, projector, projection)
 	ctx := testContext(t)
@@ -146,7 +146,7 @@ func TestConfigModelUpdateSubjectNoEventsIsNoop(t *testing.T) {
 func TestConfigModelUpdateSubjectRetriesNoopAfterSequenceChange(t *testing.T) {
 	harness := newTestEventHarness(t)
 	projection := NewConfigProjection()
-	projector := harness.projector(projection)
+	projector := testProjector(harness, projection)
 	startTestProjector(t, projector)
 	service := newTestConfigModel(t, harness.publisher, projector, projection)
 	ctx := testContext(t)
@@ -180,7 +180,7 @@ func TestConfigModelUpdateSubjectRetriesNoopAfterSequenceChange(t *testing.T) {
 func TestConfigModelUpdateSubjectPropagatesBuildError(t *testing.T) {
 	harness := newTestEventHarness(t)
 	projection := NewConfigProjection()
-	projector := harness.projector(projection)
+	projector := testProjector(harness, projection)
 	startTestProjector(t, projector)
 	service := newTestConfigModel(t, harness.publisher, projector, projection)
 	ctx := testContext(t)
@@ -197,7 +197,7 @@ func TestConfigModelUpdateSubjectPropagatesBuildError(t *testing.T) {
 func TestConfigModelUpdateSubjectRetriesConflicts(t *testing.T) {
 	harness := newTestEventHarness(t)
 	projection := NewConfigProjection()
-	projector := harness.projector(projection)
+	projector := testProjector(harness, projection)
 	startTestProjector(t, projector)
 	service := newTestConfigModel(t, harness.publisher, projector, projection)
 	ctx := testContext(t)
@@ -237,7 +237,7 @@ func TestConfigModelUpdateSubjectRetriesConflicts(t *testing.T) {
 func TestConfigModelUpdateSubjectReturnsConflictAfterRetries(t *testing.T) {
 	harness := newTestEventHarness(t)
 	projection := NewConfigProjection()
-	projector := harness.projector(projection)
+	projector := testProjector(harness, projection)
 	startTestProjector(t, projector)
 	service := newTestConfigModel(t, harness.publisher, projector, projection)
 	ctx := testContext(t)

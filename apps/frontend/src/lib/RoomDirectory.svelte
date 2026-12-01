@@ -175,7 +175,12 @@ store owns only optimistic join/leave state.
   >
     <div class="flex h-6 min-w-0 items-center gap-2">
       {#if room.isUniversal}
-        <span aria-hidden="true" class="iconify icon-[uil--globe] w-4 shrink-0 text-muted/70"
+        <!-- The globe alone marks a universal room, as in the room list. -->
+        <span
+          role="img"
+          aria-label={m('room.directory.universal')}
+          title={m('room.directory.universal_title')}
+          class="iconify icon-[uil--globe] w-4 shrink-0 text-muted/70"
         ></span>
       {:else}
         <span aria-hidden="true" class="w-4 shrink-0 text-center text-muted/70">#</span>
@@ -205,9 +210,7 @@ store owns only optimistic join/leave state.
       </div>
       <div class="relative z-10 flex shrink-0 items-center gap-1">
         {#if joined && room.isUniversal}
-          <!-- A quiet label like Joined; the leading globe already marks the room. -->
-          <span class="px-2 text-xs font-medium text-muted">{m('room.directory.universal')}</span>
-          <HelpTooltip>{m('room.directory.universal_title')}</HelpTooltip>
+          <!-- Nothing to show: the leading globe marks the room, and it cannot be left. -->
         {:else if joined}
           <div class="group/leave">
             <Button

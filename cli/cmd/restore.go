@@ -408,16 +408,8 @@ func connectForRestore(cfg config.ChattoConfig) (*nats.Conn, *natsruntime.Server
 	return nc, nil, nil
 }
 
-// isAgeEncrypted checks if a file starts with the age encryption header.
-func isAgeEncrypted(filePath string) (bool, error) {
-	f, err := openRestoreArchive(filePath)
-	if err != nil {
-		return false, err
-	}
-	defer f.Close()
-	return isAgeEncryptedReader(f)
-}
-
+// isAgeEncryptedReader reports whether r starts with the age encryption header.
+// It rewinds r before it returns.
 func isAgeEncryptedReader(r io.ReadSeeker) (bool, error) {
 	if _, err := r.Seek(0, io.SeekStart); err != nil {
 		return false, err
@@ -434,16 +426,7 @@ func isAgeEncryptedReader(r io.ReadSeeker) (bool, error) {
 	return strings.HasPrefix(string(header[:n]), "age-encryption.org/v1\n"), nil
 }
 
-// extractEncryptedTarGz decrypts an age-encrypted .tar.gz archive and extracts it.
-func extractEncryptedTarGz(archiveFile, destDir, passphrase string) error {
-	inFile, err := openRestoreArchive(archiveFile)
-	if err != nil {
-		return fmt.Errorf("failed to open archive: %w", err)
-	}
-	defer inFile.Close()
-	return extractEncryptedTarGzReader(inFile, destDir, passphrase)
-}
-
+// extractEncryptedTarGzReader decrypts an age-encrypted .tar.gz stream and extracts it.
 func extractEncryptedTarGzReader(r io.Reader, destDir, passphrase string) error {
 	identity, err := age.NewScryptIdentity(passphrase)
 	if err != nil {

@@ -2,6 +2,17 @@
 
 **Date:** 2026-07-14
 
+> **Amended 2026-11-28:** The mapper maps the viewer-independent part of a
+> message post once for each envelope and shares it with all sessions that get
+> the envelope. This shared value holds the decrypted body and the hydrated
+> mention rows in process memory only, never in a projection, a snapshot, a
+> log, NATS, or another store. It stays in memory until no session queue or
+> connection refers to the envelope; session queue limits and the WebSocket
+> write timeout bound this time for a slow session, and Go frees the memory at
+> a later garbage collection without clearing it. After an edit, a retraction,
+> or a key-shredding request, no viewer gets the shared body. The maintainer
+> accepted this retention.
+
 ## Context
 
 The realtime WebSocket receives durable facts from the `live.evt.>` EVT

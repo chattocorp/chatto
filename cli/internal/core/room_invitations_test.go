@@ -131,9 +131,18 @@ func TestRoomInvitationRealtimeRecipientWithoutMembership(t *testing.T) {
 	require.NoError(t, err)
 	_, err = c.JoinRoom(ctx, sender.Id, KindChannel, sender.Id, room.Id)
 	require.NoError(t, err)
+	// A room member who is not a participant of the invitation.
+	member, err := c.CreateUser(ctx, SystemActorID, "replay-member", "Member", "password123")
+	require.NoError(t, err)
+	_, err = c.JoinRoom(ctx, member.Id, KindChannel, member.Id, room.Id)
+	require.NoError(t, err)
 	require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, room.Id, sender.Id, PermRoomInvite))
 	require.NoError(t, c.DenyRoomPermission(ctx, SystemActorID, room.Id, RoleEveryone, PermRoomList))
 	before, err := c.PlanRealtimeReplay(ctx, recipient.Id, "", nil)
+	require.NoError(t, err)
+	memberBefore, err := c.PlanRealtimeReplay(ctx, member.Id, "", nil)
+	require.NoError(t, err)
+	senderBefore, err := c.PlanRealtimeReplay(ctx, sender.Id, "", nil)
 	require.NoError(t, err)
 	outsideBefore, err := c.PlanRealtimeReplay(ctx, outsider.Id, "", nil)
 	require.NoError(t, err)
@@ -155,6 +164,20 @@ func TestRoomInvitationRealtimeRecipientWithoutMembership(t *testing.T) {
 	for _, e := range outside.Events {
 		require.Nil(t, e.EVTEvent().GetRoomInvitationCreated())
 	}
+	// Replay has the same rule as live delivery: room membership does not
+	// disclose an invitation between two other users, and the invitation does
+	// not force a snapshot for users that it does not concern.
+	require.False(t, c.myEventsModel.filterReadyEVTRoomSubjectEvent(ctx, member.Id, map[string]struct{}{room.Id: {}}, room.Id, facts[0], seq))
+	memberPlan, err := c.PlanRealtimeReplay(ctx, member.Id, memberBefore.BoundaryCursor, nil)
+	require.NoError(t, err)
+	require.False(t, memberPlan.Reset)
+	require.Empty(t, memberPlan.Events)
+	require.False(t, outside.Reset)
+	senderPlan, err := c.PlanRealtimeReplay(ctx, sender.Id, senderBefore.BoundaryCursor, nil)
+	require.NoError(t, err)
+	require.False(t, senderPlan.Reset)
+	require.Len(t, senderPlan.Events, 1)
+	require.Equal(t, v.ID, senderPlan.Events[0].EVTEvent().GetRoomInvitationCreated().InvitationId)
 }
 
 // A second and a newly started replica must use EVT, not a sender-local cache.

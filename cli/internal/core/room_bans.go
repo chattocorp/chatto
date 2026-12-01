@@ -2,7 +2,6 @@ package core
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -11,7 +10,6 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
-	"github.com/chattocorp/chatto/pkg/events"
 )
 
 const MaxRoomBanReasonLength = 1000
@@ -69,7 +67,7 @@ func (m *RoomMembershipModel) banMember(ctx context.Context, actorID string, kin
 
 	agg := evtstream.RoomAggregate(roomID)
 	filter := agg.AllEventsFilter()
-	for attempt := range maxJoinRoomRetries {
+	return retryOnConflict(ctx, "publish room ban", nil, func(int) (*RoomBan, error) {
 		expectedSeq, err := m.publisher.LastSubjectSeq(ctx, filter)
 		if err != nil {
 			return nil, fmt.Errorf("read room ban OCC tail: %w", err)
@@ -78,7 +76,7 @@ func (m *RoomMembershipModel) banMember(ctx context.Context, actorID string, kin
 			return nil, fmt.Errorf("wait for room projections before ban: %w", err)
 		}
 		if err := m.policy.authorizeAtStableInputs(ctx, authorize); err != nil {
-			return nil, err
+			return nil, stopRetry(err)
 		}
 		isMember, err := m.RoomMembershipExists(ctx, kind, targetUserID, roomID)
 		if err != nil {
@@ -88,23 +86,15 @@ func (m *RoomMembershipModel) banMember(ctx context.Context, actorID string, kin
 			return nil, ErrNotRoomMember
 		}
 
-		if err := m.appendRoomLeaveBatch(ctx, kind, roomID, targetUserID, expectedSeq, banEvent); err == nil {
-			ban, ok := m.rooms.activeRoomBan(roomID, targetUserID, time.Now())
-			if !ok {
-				return nil, fmt.Errorf("room ban projection did not contain newly published ban")
-			}
-			return &ban, nil
-		} else if !errors.Is(err, events.ErrConflict) {
+		if err := m.appendRoomLeaveBatch(ctx, kind, roomID, targetUserID, expectedSeq, banEvent); err != nil {
 			return nil, err
 		}
-
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
+		ban, ok := m.rooms.activeRoomBan(roomID, targetUserID, time.Now())
+		if !ok {
+			return nil, fmt.Errorf("room ban projection did not contain newly published ban")
 		}
-	}
-	return nil, fmt.Errorf("publish room ban retry exhausted after %d attempts: %w", maxJoinRoomRetries, events.ErrConflict)
+		return &ban, nil
+	})
 }
 
 // removeUserWithoutSuspension records a reasoned moderator removal. It does
@@ -141,39 +131,30 @@ func (m *RoomMembershipModel) removeUserWithoutSuspension(ctx context.Context, a
 	})
 	agg := evtstream.RoomAggregate(roomID)
 	filter := agg.AllEventsFilter()
-	for attempt := range maxJoinRoomRetries {
+	_, err = retryOnConflict(ctx, "publish room removal", nil, func(int) (struct{}, error) {
 		expectedSeq, err := m.publisher.LastSubjectSeq(ctx, filter)
 		if err != nil {
-			return fmt.Errorf("read room removal OCC tail: %w", err)
+			return struct{}{}, fmt.Errorf("read room removal OCC tail: %w", err)
 		}
 		if err := m.waitForRoomLeaveTail(ctx, filter, expectedSeq); err != nil {
-			return fmt.Errorf("wait for room projections before removal: %w", err)
+			return struct{}{}, fmt.Errorf("wait for room projections before removal: %w", err)
 		}
 		if err := m.policy.authorizeAtStableInputs(ctx, authorize); err != nil {
-			return err
+			return struct{}{}, stopRetry(err)
 		}
 		room, err := m.rooms.GetRoom(ctx, kind, roomID)
 		if err != nil {
-			return err
+			return struct{}{}, err
 		}
 		if room.GetUniversal() {
-			return invalidArgument("universal room removal requires a suspension")
+			return struct{}{}, invalidArgument("universal room removal requires a suspension")
 		}
 		if !m.rooms.hasExplicitRoomMembership(roomID, targetUserID) {
-			return ErrNotRoomMember
+			return struct{}{}, ErrNotRoomMember
 		}
-		if err := m.appendRoomLeaveBatch(ctx, kind, roomID, targetUserID, expectedSeq, auditEvent); err == nil {
-			return nil
-		} else if !errors.Is(err, events.ErrConflict) {
-			return err
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
-		}
-	}
-	return fmt.Errorf("publish room removal retry exhausted after %d attempts: %w", maxJoinRoomRetries, events.ErrConflict)
+		return struct{}{}, m.appendRoomLeaveBatch(ctx, kind, roomID, targetUserID, expectedSeq, auditEvent)
+	})
+	return err
 }
 
 // UnbanMember clears an active room ban. It is idempotent when no active

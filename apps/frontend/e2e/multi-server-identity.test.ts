@@ -159,6 +159,10 @@ test.describe('Multi-Instance Identity', () => {
       .locator('[data-testid="server-icon"][href$="/chat/127.0.0.1"]')
       .click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Sign out of server' }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Sign out of server', exact: true })
+      .click();
     await expect(page.getByTestId('server-signed-out')).toBeVisible();
     await expect(page).toHaveURL(/\/chat\/127\.0\.0\.1\//);
     await connectRemoteInstance(page, { ...remoteServer, baseURL }, remoteUser.userId);

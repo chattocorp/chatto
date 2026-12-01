@@ -104,6 +104,9 @@ type AssetUploadSession struct {
 	ChunkKeys       []string          `json:"chunk_keys,omitempty"`
 }
 
+// AssetUploadModel owns chunked attachment upload sessions, temporary object
+// assembly, and the expiry of pending assets. RunCleanup is a process-local
+// periodic pass; a later pass finds the state that an earlier pass missed.
 type AssetUploadModel struct {
 	core *ChattoCore
 }

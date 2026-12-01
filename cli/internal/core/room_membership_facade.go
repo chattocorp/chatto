@@ -27,9 +27,9 @@ func (c *ChattoCore) LeaveRoom(ctx context.Context, actorID string, kind RoomKin
 	return c.roomMemberships.LeaveRoom(ctx, actorID, kind, user_id, room_id)
 }
 
-// deleteUserRoomMembershipsInSpace delegates to the owning RoomMembershipModel.
-func (c *ChattoCore) deleteUserRoomMembershipsInSpace(ctx context.Context, user_id string, kind RoomKind) error {
-	return c.roomMemberships.deleteUserRoomMembershipsInSpace(ctx, user_id, kind)
+// deleteUserRoomMembershipsOfKind delegates to the owning RoomMembershipModel.
+func (c *ChattoCore) deleteUserRoomMembershipsOfKind(ctx context.Context, user_id string, kind RoomKind) error {
+	return c.roomMemberships.deleteUserRoomMembershipsOfKind(ctx, user_id, kind)
 }
 
 // GetRoomMembersList delegates to the owning RoomMembershipModel.

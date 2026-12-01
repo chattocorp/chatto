@@ -486,8 +486,6 @@ func TestChattoCore_FullWorkflow(t *testing.T) {
 		t.Errorf("Expected 2 rooms, got %d", len(rooms))
 	}
 
-	// Join the space first (required for room membership)
-
 	// Join the rooms (required for posting messages)
 	_, err = core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room1.Id)
 	if err != nil {
@@ -561,7 +559,7 @@ func TestPubSubSubjectPayloadScope(t *testing.T) {
 // newEvent Tests
 // ============================================================================
 
-func TestNewSpaceEvent_PopulatesId(t *testing.T) {
+func TestNewEvent_PopulatesId(t *testing.T) {
 	event := newEvent("test-actor", &evtv1.Event{
 		Event: &evtv1.Event_RoomCreated{
 			RoomCreated: &evtv1.RoomCreatedEvent{
@@ -584,7 +582,7 @@ func TestNewSpaceEvent_PopulatesId(t *testing.T) {
 	}
 }
 
-func TestNewSpaceEvent_DoesNotOverwriteExistingId(t *testing.T) {
+func TestNewEvent_DoesNotOverwriteExistingId(t *testing.T) {
 	existingId := "E12345678901234"
 	event := newEvent("test-actor", &evtv1.Event{
 		Id: existingId,
@@ -601,7 +599,7 @@ func TestNewSpaceEvent_DoesNotOverwriteExistingId(t *testing.T) {
 	}
 }
 
-func TestNewSpaceEvent_PopulatesActorId(t *testing.T) {
+func TestNewEvent_PopulatesActorId(t *testing.T) {
 	event := newEvent("test-actor", &evtv1.Event{
 		Event: &evtv1.Event_RoomCreated{
 			RoomCreated: &evtv1.RoomCreatedEvent{},
@@ -613,7 +611,7 @@ func TestNewSpaceEvent_PopulatesActorId(t *testing.T) {
 	}
 }
 
-func TestNewSpaceEvent_PopulatesCreatedAt(t *testing.T) {
+func TestNewEvent_PopulatesCreatedAt(t *testing.T) {
 	event := newEvent("test-actor", &evtv1.Event{
 		Event: &evtv1.Event_RoomCreated{
 			RoomCreated: &evtv1.RoomCreatedEvent{},
@@ -632,7 +630,7 @@ func TestStreamMyEvents_ClosesOnSessionTerminated(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	user, _ := core.CreateUser(ctx, "system", "sessionterm1", "Session Term User", "")
+	user := mustCreateUser(t, ctx, core, "system", "sessionterm1", "Session Term User", "")
 
 	// Start streaming server events
 	subCtx, cancel := context.WithCancel(ctx)
@@ -694,8 +692,8 @@ func TestStreamMyEvents_FiltersOwnTypingEvents(t *testing.T) {
 	ctx := testContext(t)
 
 	// Create two users
-	user1, _ := core.CreateUser(ctx, "system", "typing1", "Typing User 1", "")
-	user2, _ := core.CreateUser(ctx, "system", "typing2", "Typing User 2", "")
+	user1 := mustCreateUser(t, ctx, core, "system", "typing1", "Typing User 1", "")
+	user2 := mustCreateUser(t, ctx, core, "system", "typing2", "Typing User 2", "")
 
 	// Create a space and room
 
@@ -715,7 +713,7 @@ func TestStreamMyEvents_FiltersOwnTypingEvents(t *testing.T) {
 		t.Fatalf("JoinRoom (user2) failed: %v", err)
 	}
 
-	// Start streaming space events for user1 (the one who will type)
+	// Start streaming events for user1 (the one who will type)
 	subCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
@@ -736,7 +734,7 @@ func TestStreamMyEvents_FiltersOwnTypingEvents(t *testing.T) {
 	// user1 should NOT receive their own typing event
 	select {
 	case event := <-eventChan:
-		if EventUserTyping(event) != nil {
+		if event.PubSubEvent().GetUserTyping() != nil {
 			t.Error("User received their own typing event — should be filtered server-side")
 		}
 	case <-time.After(500 * time.Millisecond):
@@ -754,7 +752,7 @@ func TestStreamMyEvents_FiltersOwnTypingEvents(t *testing.T) {
 	for {
 		select {
 		case event := <-eventChan:
-			if typing := EventUserTyping(event); typing != nil {
+			if typing := event.PubSubEvent().GetUserTyping(); typing != nil {
 				if event.ActorID() != user2.Id {
 					t.Errorf("Expected typing event from user2 (%s), got %s", user2.Id, event.ActorID())
 				}

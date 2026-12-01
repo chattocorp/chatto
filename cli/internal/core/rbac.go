@@ -1,13 +1,7 @@
 package core
 
-// rbac.go is the unified RBAC surface on ChattoCore. It used to live in
-// instance_rbac.go (server-tier) and space_rbac.go (space-tier); after Phase
-// 5 of #330 there is only one tier. Role and permission state is now derived
-// from the RBAC event-sourced aggregate.
-//
-// The remaining naming drift (Instance- vs Space-prefixed methods, spaceID
-// parameters that the engine ignores) is preserved deliberately to keep the
-// public API stable for resolvers, tests, and bootstrap.
+// rbac.go is the RBAC surface on ChattoCore. There is one tier: the server.
+// Role and permission state is derived from the RBAC event-sourced aggregate.
 
 import (
 	"context"
@@ -52,13 +46,6 @@ type RoleWithPermissions struct {
 // ============================================================================
 // Initialization
 // ============================================================================
-
-// initServerRBAC exists for older tests and tools that explicitly ask for the
-// historical bootstrap step. NewChattoCore seeds the default RBAC aggregate
-// directly on fresh servers.
-func (c *ChattoCore) initServerRBAC(ctx context.Context) error {
-	return c.CreateDefaultRoles(ctx)
-}
 
 // CreateDefaultRoles appends the system roles and their default permissions to
 // the RBAC aggregate. It is idempotent at the projection level.
@@ -378,7 +365,7 @@ func (c *ChattoCore) GetRoleUsers(ctx context.Context, roleName string) ([]strin
 
 // GetUserRoles returns the explicit role assignments for a user. The implicit
 // `everyone` role is omitted — callers that need it can prepend it themselves
-// based on the relevant scope (e.g. space membership).
+// when the user is a server member.
 func (c *ChattoCore) GetUserRoles(ctx context.Context, userID string) ([]string, error) {
 	return c.rbacModel.GetUserRoles(ctx, userID)
 }
@@ -393,7 +380,7 @@ func (c *ChattoCore) GetUserRoles(ctx context.Context, userID string) ([]string,
 //
 // (GrantServerPermission, DenyServerPermission, and
 // ClearServerPermissionState live in permission_ops.go, alongside the
-// space-tier and room-tier counterparts.)
+// room-tier counterparts.)
 func (c *ChattoCore) RevokeServerPermission(ctx context.Context, actorID, roleName string, perm Permission) error {
 	if err := ValidatePermission(perm); err != nil {
 		return err
@@ -757,15 +744,15 @@ func (c *ChattoCore) ClearGroupPermissionState(ctx context.Context, actorID, gro
 	return err
 }
 
-// GetUserEffectiveSpacePermissions returns all permissions the user effectively has for a
-// room kind. Delegates to PermissionResolver.HasSpacePermission for each space-scoped
+// GetUserEffectiveKindPermissions returns all permissions the user effectively has for a
+// room kind. Delegates to PermissionResolver.HasKindPermission for each server-scoped
 // permission, ensuring consistent resolution logic (DM rooms
 // additionally have their boundary deny-list applied).
-func (c *ChattoCore) GetUserEffectiveSpacePermissions(ctx context.Context, kind RoomKind, userID string) ([]Permission, error) {
+func (c *ChattoCore) GetUserEffectiveKindPermissions(ctx context.Context, kind RoomKind, userID string) ([]Permission, error) {
 	var result []Permission
 	for _, permMeta := range PermissionsForScope(ScopeServer) {
 		perm := permMeta.Permission
-		has, err := c.permissionResolver.HasSpacePermission(ctx, userID, kind, perm)
+		has, err := c.permissionResolver.HasKindPermission(ctx, userID, kind, perm)
 		if err != nil {
 			return nil, fmt.Errorf("failed to check permission %s: %w", perm, err)
 		}
@@ -798,7 +785,7 @@ func (c *ChattoCore) waitForCurrentRoleState(ctx context.Context) error {
 
 // RevokeAllUserRoles removes every role assignment for a user. Post-#330
 // roles are server-wide, so this clears the user from every role they hold.
-// Used during LeaveSpace cleanup and account deletion.
+// Used during account deletion.
 // Authorization: Internal use only (no permission check needed).
 func (c *ChattoCore) RevokeAllUserRoles(ctx context.Context, actorID, userID string) error {
 	rbacSeq, err := c.EventPublisher.LastSubjectSeq(ctx, evtstream.RBACSubjectFilter())

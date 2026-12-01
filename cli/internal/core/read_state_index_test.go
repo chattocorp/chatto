@@ -54,13 +54,6 @@ func TestReadStateIndexInitialSnapshotAndReplicaUpdates(t *testing.T) {
 		assertIndexedRoomMarker(t, ctx, index, userID, roomID, updatedRoom)
 	}
 
-	snapshot, err := indexes[0].userSnapshot(ctx, userID)
-	if err != nil {
-		t.Fatalf("get user snapshot: %v", err)
-	}
-	snapshot.roomMarkers[roomID][0] = 'X'
-	assertIndexedRoomMarker(t, ctx, indexes[0], userID, roomID, updatedRoom)
-
 	if err := kv.Delete(ctx, threadKey); err != nil {
 		t.Fatalf("delete thread marker: %v", err)
 	}

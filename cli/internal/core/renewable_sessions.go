@@ -21,8 +21,11 @@ import (
 )
 
 const (
-	renewableSessionKeyPrefix  = "renewable_session."
-	refreshTokenPrefix         = "cht_RT_"
+	renewableSessionKeyPrefix = "renewable_session."
+	refreshTokenPrefix        = "cht_RT_"
+	// resourceRefreshTokenPrefix marks refresh credentials that are bound to
+	// an OAuth resource. They also use a different MAC purpose, so a general
+	// bearer parser rejects them.
 	resourceRefreshTokenPrefix = "cht_RRT_"
 	accessTokenPrefix          = "cht_AT"
 	refreshRecoveryClockSkew   = time.Minute
@@ -171,11 +174,6 @@ func (c *ChattoCore) refreshTokenForGeneration(sessionID string, generation uint
 	}
 	signature := base64.RawURLEncoding.EncodeToString(c.credentialMAC(purpose, sessionID, generation))
 	return prefix + sessionID + "." + strconv.FormatUint(generation, 10) + "." + signature
-}
-
-func (c *ChattoCore) parseRefreshToken(token string) (string, uint64, bool) {
-	sessionID, generation, _, ok := c.parseRefreshTokenDetails(token)
-	return sessionID, generation, ok
 }
 
 func (c *ChattoCore) parseRefreshTokenDetails(token string) (string, uint64, bool, bool) {

@@ -65,6 +65,9 @@ ChattoBot is a private workspace package under `packages/chattobot/`. It uses
 the public Runling CLI and package exports, with its own dependencies, checks,
 and tests. It retains the MIT license of its former Runling project directory.
 
+> **Amended 2026-11-30:** The ChattoBot package and `packages/chattobot/` are
+> removed. Botto in `examples/botto/` now runs the bot.
+
 The package does not replace generated protocol definitions, the bundled
 frontend's state layer, or OAuth. Realtime uses the generated public event types;
 it does not provide durable delivery or recovery across process restarts. Typed JSON calls require

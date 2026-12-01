@@ -683,12 +683,12 @@ func TestRoomTimelineHydratorSupportsVisibleCoreEvents(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if !core.IsVisibleRoomTimelineEntry(tt.event) {
-				t.Fatalf("test event is not visible according to core")
-			}
 			hydrated, err := h.event(env.ctx, &core.RoomEvent{Event: tt.event})
 			if err != nil {
 				t.Fatalf("hydrate visible event: %v", err)
+			}
+			if hydrated.GetEvent() == nil {
+				t.Fatalf("hydrated event = %+v, want a typed timeline event", hydrated)
 			}
 			if tt.event.GetRoomThreadingModeChanged() != nil {
 				change := hydrated.GetRoomThreadingModeChanged()
@@ -1513,7 +1513,7 @@ func TestFollowedThreadsResponseOmitsUnavailableRooms(t *testing.T) {
 	env := newConnectAPITestEnv(t)
 	page := &core.FollowedThreadsPage{
 		Threads: []*core.FollowedThread{{
-			SpaceID:           core.LegacySpaceIDForRoomKind(core.KindChannel),
+			Kind:              core.KindChannel,
 			RoomID:            "missing-room",
 			ThreadRootEventID: "missing-root",
 		}},

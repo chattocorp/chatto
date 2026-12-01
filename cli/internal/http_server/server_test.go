@@ -2215,7 +2215,10 @@ func TestAuthRoutes_Register_EmailEnumeration(t *testing.T) {
 	ctx := testContext(t)
 
 	// Create a user with verified email
-	user, _ := chattoCore.CreateUser(ctx, "system", "existing", "Existing", "password123")
+	user, err := chattoCore.CreateUser(ctx, "system", "existing", "Existing", "password123")
+	if err != nil {
+		t.Fatalf("create user: %v", err)
+	}
 	chattoCore.AddVerifiedEmailDirect(ctx, user.Id, "taken@example.com")
 
 	// Request registration for taken email — should return 200 (same as available email)
@@ -2532,7 +2535,10 @@ func TestAuthRoutes_RegisterComplete_DuplicateEmail(t *testing.T) {
 	ctx := testContext(t)
 
 	// Create a user and verify their email
-	user, _ := chattoCore.CreateUser(ctx, "system", "existinguser", "Existing User", "password123")
+	user, err := chattoCore.CreateUser(ctx, "system", "existinguser", "Existing User", "password123")
+	if err != nil {
+		t.Fatalf("create user: %v", err)
+	}
 	chattoCore.AddVerifiedEmailDirect(ctx, user.Id, "taken@example.com")
 
 	// Create a registration completion token for the same email
@@ -3749,7 +3755,10 @@ func TestAuthRoutes_CompletePasswordResetFlow(t *testing.T) {
 	ctx := testContext(t)
 
 	// 1. Create user with verified email
-	user, _ := chattoCore.CreateUser(ctx, "system", "flowuser", "Flow User", "originalpass")
+	user, err := chattoCore.CreateUser(ctx, "system", "flowuser", "Flow User", "originalpass")
+	if err != nil {
+		t.Fatalf("create user: %v", err)
+	}
 	chattoCore.AddVerifiedEmailDirect(ctx, user.Id, "flow@example.com")
 
 	// 2. Login with original password works
@@ -4183,6 +4192,83 @@ func TestAuthRoutes_PasswordByteLimits(t *testing.T) {
 			defer response.Body.Close()
 			if response.StatusCode != http.StatusBadRequest {
 				t.Fatalf("invalid token status = %d", response.StatusCode)
+			}
+		})
+	}
+}
+
+func TestAuthRoutes_BrowserLogoutScope(t *testing.T) {
+	for _, all := range []bool{false, true} {
+		t.Run(fmt.Sprint(all), func(t *testing.T) {
+			ts, client, c := setupTestHTTPServer(t)
+			ctx := testContext(t)
+			user, err := c.CreateUser(ctx, core.SystemActorID, "browser-scope", "Browser Scope", "password123")
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp, err := postBrowserAuthentication(client, ts.URL+"/auth/browser/login", []byte(`{"login":"browser-scope","password":"password123"}`))
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp.Body.Close()
+			if resp.StatusCode != http.StatusOK {
+				t.Fatal(resp.StatusCode)
+			}
+			other, _, err := c.CreateCookieSession(ctx, user.Id, "password_login")
+			if err != nil {
+				t.Fatal(err)
+			}
+			body := []byte(fmt.Sprintf(`{"allSessions":%t}`, all))
+			resp, err = postBrowserAuthentication(client, ts.URL+"/auth/browser/logout", body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp.Body.Close()
+			if resp.StatusCode != http.StatusOK {
+				t.Fatal(resp.StatusCode)
+			}
+			waitForAuthProjection(t, ctx, c, user.Id)
+			_, err = c.ValidateCookieCredential(ctx, other)
+			if all && !errors.Is(err, core.ErrCookieSessionNotFound) {
+				t.Fatalf("global logout: %v", err)
+			}
+			if !all && err != nil {
+				t.Fatalf("plain logout ended another session: %v", err)
+			}
+		})
+	}
+}
+
+// An absent cookie must not make global logout appear successful. Plain logout
+// can still discard local browser state, including on a repeated request.
+func TestAuthRoutes_BrowserLogoutWithoutSession(t *testing.T) {
+	for _, all := range []bool{false, true} {
+		t.Run(fmt.Sprint(all), func(t *testing.T) {
+			ts, client, c := setupTestHTTPServer(t)
+			ctx := testContext(t)
+			user, err := c.CreateUser(ctx, core.SystemActorID, "missing-session", "Missing Session", "password123")
+			if err != nil {
+				t.Fatal(err)
+			}
+			other, _, err := c.CreateCookieSession(ctx, user.Id, "password_login")
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp, err := postBrowserAuthentication(client, ts.URL+"/auth/browser/logout", []byte(fmt.Sprintf(`{"allSessions":%t}`, all)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer resp.Body.Close()
+			want := http.StatusOK
+			if all {
+				want = http.StatusUnauthorized
+			}
+			if resp.StatusCode != want {
+				t.Fatalf("status = %d, want %d", resp.StatusCode, want)
+			}
+			waitForAuthProjection(t, ctx, c, user.Id)
+			if _, err := c.ValidateCookieCredential(ctx, other); err != nil {
+				t.Fatalf("unauthenticated logout ended another session: %v", err)
 			}
 		})
 	}

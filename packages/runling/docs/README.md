@@ -1,7 +1,7 @@
 # Runling documentation
 
 Runling is an independent workflow and agent orchestrator. These documents belong
-to Runling, including when applications such as ChattoBot use its APIs.
+to Runling, including when applications such as Botto use its APIs.
 
 ## Decision records
 

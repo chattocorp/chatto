@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/pkg/events"
@@ -90,21 +91,29 @@ func authGenerationCheckFor(read credentialRead) authGenerationCheck {
 //
 // The fast check reads the local User Auth projection without a request to
 // the stream leader. It is used only when all of these are true:
-//   - check is windowedAuthGenerationCheck, and ctx does not require the
-//     strict check (WithStrictAuthGenerationCheck);
+//   - check is windowedAuthGenerationCheck;
 //   - both gates are open (authGenerationGatesOpen);
 //   - a strict check accepted the user less than authGenerationCheckWindow
-//     ago, on the current NATS connection, and nothing cleared it since;
+//     ago, on the current NATS connection, and nothing cleared it since, or
+//     a replica proof started less than that time ago on that connection;
 //   - the projection shows the user as active with the generation
 //     authGeneration.
+//
+// When the only obstacle is that no record is in the window, the replica
+// first takes a replica proof (proveUserAuthCurrent) and tries the fast check
+// again. One proof serves all users, so the cost of the window does not
+// increase with the number of users.
 //
 // The fast check can only accept. Every other answer runs the strict check,
 // and its result is final. Thus no caller acts on a negative answer that did
 // not come from a strict check.
 func (c *ChattoCore) requireAuthenticationAllowed(ctx context.Context, userID string, authGeneration uint64, check authGenerationCheck) error {
 	reason := strictReasonPath
-	if check == windowedAuthGenerationCheck && userID != "" && !strictAuthGenerationCheckRequired(ctx) {
+	if check == windowedAuthGenerationCheck && userID != "" {
 		reason = c.fastAuthGenerationCheck(userID, authGeneration)
+		if reason == strictReasonWindow && c.proveUserAuthCurrent(ctx) {
+			reason = c.fastAuthGenerationCheck(userID, authGeneration)
+		}
 		if reason == fastCheckAccepted {
 			c.authWindow.fastChecks.Add(1)
 			return nil
@@ -133,7 +142,7 @@ func (c *ChattoCore) fastAuthGenerationCheck(userID string, authGeneration uint6
 	if !c.gatesOpenOrCloseAll() {
 		return strictReasonGate
 	}
-	if !c.authWindow.allows(userID, c.natsReconnects()) {
+	if reconnects := c.natsReconnects(); !c.authWindow.allows(userID, reconnects) && !c.authWindow.proofAllows(userID, reconnects) {
 		return strictReasonWindow
 	}
 	generation, active := c.userModel.authGeneration(userID)
@@ -196,42 +205,45 @@ func (c *ChattoCore) AuthGenerationCheckMetrics() AuthGenerationCheckMetrics {
 	return c.authWindow.metrics()
 }
 
-type strictAuthGenerationCheckKey struct{}
-
-// WithStrictAuthGenerationCheck returns a context in which every auth
-// generation check is strict, also in the first pass of request validation.
-// The periodic credential validation of a realtime connection uses it, so a
-// connection on a replica that is behind cannot stay open for one timer
-// interval plus one window (ADR-127 section 5).
-func WithStrictAuthGenerationCheck(ctx context.Context) context.Context {
-	return context.WithValue(ctx, strictAuthGenerationCheckKey{}, true)
-}
-
-func strictAuthGenerationCheckRequired(ctx context.Context) bool {
-	required, _ := ctx.Value(strictAuthGenerationCheckKey{}).(bool)
-	return required
-}
-
-// userAuthGenerationSubjects returns the subjects of the events of one user
-// that can change the result of UserAuthProjection.AuthGeneration: the events
-// that create the projected user, that delete or deactivate it, and that
-// start a new generation. Keep this list complete when an event gets one of
-// these effects. A missing subject lets a replica accept a revoked credential,
-// or reject a valid one, until its projection applies the event.
+// userAuthGenerationEventTypes lists the event types that can change the
+// result of UserAuthProjection.AuthGeneration for a user: the events that
+// create the projected user, that delete or deactivate it, and that start a
+// new generation. Keep this list complete when an event gets one of these
+// effects. A missing type lets a replica accept a revoked credential, or
+// reject a valid one, until its projection applies the event.
 //
-// The first usersProjectionAuthSubjects subjects are those for which the
-// check also waits for the Users projection.
+// The first usersProjectionAuthSubjects types are those for which a check
+// also waits for the Users projection.
+var userAuthGenerationEventTypes = []string{
+	evtstream.EventUserPasswordHashChanged,
+	evtstream.EventUserExternalIdentityUnlinked,
+	evtstream.EventUserAccountDeleted,
+	evtstream.EventUserAccountDeactivationChanged,
+	evtstream.EventUserAccountCreated,
+	evtstream.EventUserKeyShreddingRequested,
+	evtstream.EventUserKeyShredded,
+	evtstream.EventUserSessionsRevoked,
+}
+
+// userAuthGenerationSubjects returns the subjects of userAuthGenerationEventTypes
+// for one user.
 func userAuthGenerationSubjects(userID string) []string {
 	agg := evtstream.UserAggregate(userID)
-	return []string{
-		agg.Subject(evtstream.EventUserPasswordHashChanged),
-		agg.Subject(evtstream.EventUserExternalIdentityUnlinked),
-		agg.Subject(evtstream.EventUserAccountDeleted),
-		agg.Subject(evtstream.EventUserAccountDeactivationChanged),
-		agg.Subject(evtstream.EventUserAccountCreated),
-		agg.Subject(evtstream.EventUserKeyShreddingRequested),
-		agg.Subject(evtstream.EventUserKeyShredded),
+	subjects := make([]string, len(userAuthGenerationEventTypes))
+	for i, eventType := range userAuthGenerationEventTypes {
+		subjects[i] = agg.Subject(eventType)
 	}
+	return subjects
+}
+
+// allUsersAuthGenerationSubjects returns the subject filters of
+// userAuthGenerationEventTypes for all users.
+func allUsersAuthGenerationSubjects() []string {
+	subjects := make([]string, len(userAuthGenerationEventTypes))
+	for i, eventType := range userAuthGenerationEventTypes {
+		subjects[i] = evtstream.UserEventTypeFilter(eventType)
+	}
+	return subjects
 }
 
 const usersProjectionAuthSubjects = 4
@@ -248,3 +260,91 @@ func (c *ChattoCore) waitForUserAuthGenerationCurrent(ctx context.Context, userI
 	subjects := userAuthGenerationSubjects(userID)
 	return c.userModel.waitForUserProjectionsCurrent(ctx, "user auth generation", subjects[:usersProjectionAuthSubjects], subjects)
 }
+
+// replicaProofTimeout bounds one replica proof. The proof serves more than one
+// request, so it does not use the deadline of the request that started it.
+// A proof on a replica that is current takes some milliseconds.
+const replicaProofTimeout = 2 * time.Second
+
+// replicaProofRetryDelay is the time after a failed proof in which the
+// replica starts no new proof. Validations that find no record then run the
+// strict check for their user at once, as they did before the replica proof.
+const replicaProofRetryDelay = 5 * time.Second
+
+// proveUserAuthCurrent takes a replica proof: it shows that the Users and User
+// Auth projections of this replica have applied the newest event, of every
+// user, that can change an auth generation. It reports whether a valid proof
+// exists when it returns.
+//
+// The proof reads one position for each type in userAuthGenerationEventTypes
+// with a filter for all users, which is the number of reads of one strict
+// check. Inside authGenerationCheckWindow the proof permits the fast check for
+// all users. The strict check proves the same for one user, so the window
+// then costs reads for each user. The guarantee does not change: a replica
+// that is behind and does not know it can accept a revoked credential for one
+// window at most, counted from the start of the proof (ADR-127).
+//
+// Only a request that found no record in the window starts a proof. A replica
+// without requests sends nothing. Requests that arrive while a proof runs
+// share it. A shared proof can have started before such a request arrived;
+// the window, counted from the start of the proof, covers that.
+//
+// The proof waits for the events of all users. When the replica is behind for
+// one user, the proof thus also makes the requests of other users wait. Three
+// rules bound that cost. A request leaves the proof when its own context ends.
+// A proof ends after replicaProofTimeout. After a failed proof the replica
+// starts no proof for replicaProofRetryDelay. In each case the request runs
+// the strict check for its user, which waits only for the events of that user.
+func (c *ChattoCore) proveUserAuthCurrent(ctx context.Context) bool {
+	if c.userModel == nil || !c.authWindow.proofDue() {
+		return false
+	}
+	proof := c.authProofFlight.DoChan("", func() (any, error) {
+		// Take the start time, the reconnect count, and the gate state before
+		// the leader reads, as strictAuthGeneration does.
+		startedAt := c.authWindow.now()
+		reconnects := c.natsReconnects()
+		// A request can pass the check above, then start this function after
+		// another proof failed. Check again, so that the retry delay holds.
+		if !c.authWindow.proofDue() {
+			return nil, errAuthGenerationProofNotDue
+		}
+		err := func() error {
+			if !c.gatesOpenOrCloseAll() {
+				return errAuthGenerationGateClosed
+			}
+			proofCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), replicaProofTimeout)
+			defer cancel()
+			c.authWindow.replicaProofs.Add(1)
+			subjects := allUsersAuthGenerationSubjects()
+			if err := c.userModel.waitForUserProjectionsCurrent(proofCtx, "user auth generation proof", subjects[:usersProjectionAuthSubjects], subjects); err != nil {
+				return err
+			}
+			// A proof that a gate closure interrupted starts no window.
+			if !c.gatesOpenOrCloseAll() {
+				return errAuthGenerationGateClosed
+			}
+			return nil
+		}()
+		if err != nil {
+			c.authWindow.proofFailed()
+			return nil, err
+		}
+		c.authWindow.proved(startedAt, reconnects)
+		return nil, nil
+	})
+	select {
+	case result := <-proof:
+		return result.Err == nil && c.authWindow.proofAllows("", c.natsReconnects())
+	case <-ctx.Done():
+		// The proof continues for the other requests.
+		return false
+	}
+}
+
+var (
+	errAuthGenerationGateClosed = errors.New("auth generation gate is closed")
+	// errAuthGenerationProofNotDue ends a proof that started in the retry
+	// delay of a failed proof. It does not start a new retry delay.
+	errAuthGenerationProofNotDue = errors.New("auth generation proof is not due")
+)

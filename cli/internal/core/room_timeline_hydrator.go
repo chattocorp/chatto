@@ -20,7 +20,9 @@ type timelineEventReader interface {
 }
 
 // RoomTimelineHydrator loads complete room events and message bodies from EVT
-// for compact Room Timeline projection references.
+// for compact Room Timeline projection references. It reads outside the apply
+// barrier and validates the stored identity and routing metadata before it
+// returns a payload.
 type RoomTimelineHydrator struct {
 	reader timelineEventReader
 }

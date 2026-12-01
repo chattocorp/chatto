@@ -41,6 +41,10 @@ differences in consumer settings, such as Node types, can still fail a
 consumer check; `mise check-workspace` finds them. Source consumers use the
 same TypeScript major version as the packages.
 
+> **Amended 2026-11-30:** ChattoBot is removed. Botto in `examples/botto/` adds
+> `noUncheckedIndexedAccess`. The client check keeps all three settings in
+> `tsconfig.strict.json`.
+
 Runling was originally outside this decision. Its own
 [ADR-013](../../packages/runling/docs/adr/ADR-013-source-workspace-exports.md)
 now uses source exports in the workspace and retains compiled npm packages.

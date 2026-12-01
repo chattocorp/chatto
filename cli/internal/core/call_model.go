@@ -66,6 +66,11 @@ type callLogger interface {
 	Warn(msg any, keyvals ...any)
 }
 
+// CallModel owns call-state projection reads, call lifecycle and participant
+// facts, call access material, and the elected LiveKit reconciliation. With a
+// participant limit, a join reads occupancy at the room event position and
+// guards its batch with that position, so concurrent room changes cause a
+// retry and the join fact reserves the place.
 type CallModel struct {
 	maxGlobalParticipants int // Shared across rooms. Set once before Run.
 	publisher             *evtstream.Publisher

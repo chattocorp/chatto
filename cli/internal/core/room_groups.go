@@ -75,7 +75,7 @@ func (m *RoomLayoutModel) createRoomGroup(ctx context.Context, actorID, name, de
 		Description: description,
 	}
 
-	for attempt := range maxMoveRoomToGroupRetries {
+	return retryOnConflict(ctx, "create room group", m.waitForGroupLayoutPositionsAfterConflict, func(int) (*readmodel.RoomGroup, error) {
 		groupPosition, layoutPosition, err := m.currentGroupLayoutPositions(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("prepare room-group creation: %w", err)
@@ -91,7 +91,7 @@ func (m *RoomLayoutModel) createRoomGroup(ctx context.Context, actorID, name, de
 		orderedGroupIDs = append(orderedGroupIDs, group.GetId())
 
 		if err := m.policy.authorizeAtStableInputs(ctx, authorize); err != nil {
-			return nil, err
+			return nil, stopRetry(err)
 		}
 		createdEvent := newEvent(actorID, &evtv1.Event{
 			Event: &evtv1.Event_RoomGroupCreated{
@@ -120,25 +120,19 @@ func (m *RoomLayoutModel) createRoomGroup(ctx context.Context, actorID, name, de
 			},
 		}
 		seqs, err := m.publisher.AppendBatch(ctx, entries)
-		if err == nil {
-			if err := m.rooms.waitForGroupLayout(ctx, events.SubjectPosition(entries[1].Subject, seqs[1])); err != nil {
-				return nil, fmt.Errorf("wait for created room group and layout: %w", err)
-			}
-			m.logger.Info("Created room group", "group_id", group.Id, "name", name, "actor_id", actorID)
-			created, ok := m.rooms.roomGroup(group.GetId())
-			if !ok {
-				return nil, ErrRoomGroupNotFound
-			}
-			return created, nil
-		}
-		if !errors.Is(err, events.ErrConflict) {
+		if err != nil {
 			return nil, fmt.Errorf("publish atomic room-group creation: %w", err)
 		}
-		if err := m.waitForGroupLayoutRetry(ctx, attempt, "wait for room-group layout after creation OCC conflict"); err != nil {
-			return nil, err
+		if err := m.rooms.waitForGroupLayout(ctx, events.SubjectPosition(entries[1].Subject, seqs[1])); err != nil {
+			return nil, fmt.Errorf("wait for created room group and layout: %w", err)
 		}
-	}
-	return nil, fmt.Errorf("create-room-group OCC retry exhausted after %d attempts: %w", maxMoveRoomToGroupRetries, events.ErrConflict)
+		m.logger.Info("Created room group", "group_id", group.Id, "name", name, "actor_id", actorID)
+		created, ok := m.rooms.roomGroup(group.GetId())
+		if !ok {
+			return nil, ErrRoomGroupNotFound
+		}
+		return created, nil
+	})
 }
 
 // UpdateRoomGroup publishes a RoomGroupUpdatedEvent. Layout ordering
@@ -158,7 +152,7 @@ func (m *RoomLayoutModel) updateRoomGroupFields(ctx context.Context, actorID, gr
 	if name == nil && description == nil {
 		return nil, fmt.Errorf("%w: provide at least one room group field to update", ErrInvalidArgument)
 	}
-	for attempt := range maxMoveRoomToGroupRetries {
+	return retryOnConflict(ctx, "update room group", m.waitForGroupLayoutAfterConflict, func(int) (*readmodel.RoomGroup, error) {
 		snapshot := m.rooms.roomGroupSnapshot(groupID)
 		if !snapshot.Exists {
 			if err := m.rooms.waitForGroupLayoutCurrent(ctx, m.publisher); err != nil {
@@ -192,20 +186,13 @@ func (m *RoomLayoutModel) updateRoomGroupFields(ctx context.Context, actorID, gr
 			},
 		})
 		if _, err := m.appendGroupLayoutAtFilter(ctx, evtstream.GroupAggregate(groupID), updatedEvent, snapshot.Seq, authorize); err != nil {
-			if errors.Is(err, events.ErrConflict) {
-				if err := m.waitForGroupOCCRetry(ctx, attempt, "wait for room group layout projection after update OCC conflict"); err != nil {
-					return nil, err
-				}
-				continue
-			}
 			return nil, fmt.Errorf("publish RoomGroupUpdatedEvent: %w", err)
 		}
 
 		m.logger.Info("Updated room group", "group_id", groupID, "name", nextName, "actor_id", actorID)
 		updated, _ := m.rooms.roomGroup(groupID)
 		return updated, nil
-	}
-	return nil, fmt.Errorf("update-room-group OCC retry exhausted after %d attempts: %w", maxMoveRoomToGroupRetries, events.ErrConflict)
+	})
 }
 
 func validateRoomGroupMetadata(name, description string) error {
@@ -321,7 +308,7 @@ func (m *RoomLayoutModel) appendGroupLayoutMutation(ctx context.Context, agg evt
 	if agg.Type == evtstream.AggregateLayout {
 		filter = evtstream.LayoutSubjectFilter()
 	}
-	for attempt := range maxMoveRoomToGroupRetries {
+	return retryOnConflict(ctx, "append room-group layout mutation", m.waitForGroupLayoutAfterConflict, func(int) (events.StreamPosition, error) {
 		position, err := m.publisher.LastSubjectPosition(ctx, filter)
 		if err != nil {
 			return events.StreamPosition{}, fmt.Errorf("read room-group OCC position: %w", err)
@@ -330,17 +317,11 @@ func (m *RoomLayoutModel) appendGroupLayoutMutation(ctx context.Context, agg evt
 			return events.StreamPosition{}, fmt.Errorf("wait for room-group projection: %w", err)
 		}
 		committed, err := m.appendGroupLayoutAtFilter(ctx, agg, event, position.Seq, check)
-		if err == nil {
-			return committed, nil
-		}
-		if !errors.Is(err, events.ErrConflict) {
+		if err != nil {
 			return events.StreamPosition{}, err
 		}
-		if err := m.waitForGroupOCCRetry(ctx, attempt, "wait for room group layout projection after authorization OCC conflict"); err != nil {
-			return events.StreamPosition{}, err
-		}
-	}
-	return events.StreamPosition{}, fmt.Errorf("room-group authorization OCC retry exhausted after %d attempts: %w", maxMoveRoomToGroupRetries, events.ErrConflict)
+		return committed, nil
+	})
 }
 
 func (m *RoomLayoutModel) roomGroupAuthorityCheck(ctx context.Context, actorID string, groupIDs ...string) func() error {
@@ -366,16 +347,13 @@ func (m *RoomLayoutModel) anyRoomAuthorityCheck(ctx context.Context, actorID str
 	}
 }
 
-func (m *RoomLayoutModel) waitForGroupOCCRetry(ctx context.Context, attempt int, message string) error {
+// waitForGroupLayoutAfterConflict waits until the room-group and layout
+// projection has the write that caused an OCC conflict.
+func (m *RoomLayoutModel) waitForGroupLayoutAfterConflict(ctx context.Context) error {
 	if err := m.rooms.waitForGroupLayoutCurrent(ctx, m.publisher); err != nil {
-		return fmt.Errorf("%s: %w", message, err)
+		return fmt.Errorf("wait for room group layout projection after OCC conflict: %w", err)
 	}
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
-		return nil
-	}
+	return nil
 }
 
 // currentGroupLayoutPositions returns projection-aligned OCC positions for the
@@ -403,16 +381,14 @@ func (m *RoomLayoutModel) currentGroupLayoutPositions(ctx context.Context) (even
 	return groupPosition, layoutPosition, nil
 }
 
-func (m *RoomLayoutModel) waitForGroupLayoutRetry(ctx context.Context, attempt int, message string) error {
+// waitForGroupLayoutPositionsAfterConflict waits until the room-group and
+// layout projection reaches the current OCC positions of both lanes after an
+// OCC conflict.
+func (m *RoomLayoutModel) waitForGroupLayoutPositionsAfterConflict(ctx context.Context) error {
 	if _, _, err := m.currentGroupLayoutPositions(ctx); err != nil {
-		return fmt.Errorf("%s: %w", message, err)
+		return fmt.Errorf("wait for room-group layout after OCC conflict: %w", err)
 	}
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
-		return nil
-	}
+	return nil
 }
 
 // DeleteRoomGroup removes a group via RoomGroupDeletedEvent. Fails with
@@ -423,28 +399,28 @@ func (m *RoomLayoutModel) DeleteRoomGroup(ctx context.Context, actorID, groupID 
 }
 
 func (m *RoomLayoutModel) deleteRoomGroup(ctx context.Context, actorID, groupID string, authorize func() error) error {
-	for attempt := range maxMoveRoomToGroupRetries {
+	_, err := retryOnConflict(ctx, "delete room group", m.waitForGroupLayoutPositionsAfterConflict, func(int) (struct{}, error) {
 		groupPosition, layoutPosition, err := m.currentGroupLayoutPositions(ctx)
 		if err != nil {
-			return fmt.Errorf("prepare room-group deletion: %w", err)
+			return struct{}{}, fmt.Errorf("prepare room-group deletion: %w", err)
 		}
 		snapshot := m.rooms.roomGroupSnapshot(groupID)
 		if !snapshot.Exists {
 			if err := m.rooms.waitForGroupLayoutCurrent(ctx, m.publisher); err != nil {
-				return fmt.Errorf("wait for room group layout projection before delete: %w", err)
+				return struct{}{}, fmt.Errorf("wait for room group layout projection before delete: %w", err)
 			}
 			snapshot = m.rooms.roomGroupSnapshot(groupID)
 			if !snapshot.Exists {
-				return ErrRoomGroupNotFound
+				return struct{}{}, ErrRoomGroupNotFound
 			}
 		}
 		if len(snapshot.Group.GetRoomIds()) > 0 || len(snapshot.Group.GetSidebarLinks()) > 0 {
-			return ErrRoomGroupHasRooms
+			return struct{}{}, ErrRoomGroupHasRooms
 		}
 
 		groups, err := m.ListRoomGroupsOrdered(ctx, KindChannel)
 		if err != nil {
-			return err
+			return struct{}{}, err
 		}
 		orderedGroupIDs := make([]string, 0, len(groups)-1)
 		for _, group := range groups {
@@ -453,7 +429,7 @@ func (m *RoomLayoutModel) deleteRoomGroup(ctx context.Context, actorID, groupID 
 			}
 		}
 		if err := m.policy.authorizeAtStableInputs(ctx, authorize); err != nil {
-			return err
+			return struct{}{}, stopRetry(err)
 		}
 		deletedEvent := newEvent(actorID, &evtv1.Event{
 			Event: &evtv1.Event_RoomGroupDeleted{
@@ -481,22 +457,16 @@ func (m *RoomLayoutModel) deleteRoomGroup(ctx context.Context, actorID, groupID 
 		}
 		seqs, err := m.publisher.AppendBatch(ctx, entries)
 		if err != nil {
-			if errors.Is(err, events.ErrConflict) {
-				if err := m.waitForGroupLayoutRetry(ctx, attempt, "wait for room-group layout after deletion OCC conflict"); err != nil {
-					return err
-				}
-				continue
-			}
-			return fmt.Errorf("publish atomic room-group deletion: %w", err)
+			return struct{}{}, fmt.Errorf("publish atomic room-group deletion: %w", err)
 		}
 		if err := m.rooms.waitForGroupLayout(ctx, events.SubjectPosition(entries[1].Subject, seqs[1])); err != nil {
-			return fmt.Errorf("wait for deleted room group and layout: %w", err)
+			return struct{}{}, fmt.Errorf("wait for deleted room group and layout: %w", err)
 		}
 
 		m.logger.Info("Deleted room group", "group_id", groupID, "actor_id", actorID)
-		return nil
-	}
-	return fmt.Errorf("delete-room-group OCC retry exhausted after %d attempts: %w", maxMoveRoomToGroupRetries, events.ErrConflict)
+		return struct{}{}, nil
+	})
+	return err
 }
 
 // MoveRoomToGroup moves a room into the target group, removing it
@@ -701,17 +671,17 @@ func (m *RoomLayoutModel) reorderRoomGroups(ctx context.Context, actorID string,
 // authoritative order on every OCC retry. An empty beforeGroupID places the
 // group last.
 func (m *RoomLayoutModel) placeRoomGroup(ctx context.Context, actorID, groupID, beforeGroupID string, authorize func() error) error {
-	for attempt := range maxMoveRoomToGroupRetries {
+	_, err := retryOnConflict(ctx, "place room group", m.waitForGroupLayoutAfterConflict, func(int) (struct{}, error) {
 		position, err := m.publisher.LastSubjectPosition(ctx, evtstream.LayoutSubjectFilter())
 		if err != nil {
-			return fmt.Errorf("read room-layout OCC position: %w", err)
+			return struct{}{}, fmt.Errorf("read room-layout OCC position: %w", err)
 		}
 		if err := m.rooms.waitForGroupLayout(ctx, position); err != nil {
-			return fmt.Errorf("wait for room-layout projection: %w", err)
+			return struct{}{}, fmt.Errorf("wait for room-layout projection: %w", err)
 		}
 		groups, err := m.ListRoomGroupsOrdered(ctx, KindChannel)
 		if err != nil {
-			return err
+			return struct{}{}, err
 		}
 		current := make([]string, 0, len(groups))
 		for _, group := range groups {
@@ -719,10 +689,10 @@ func (m *RoomLayoutModel) placeRoomGroup(ctx context.Context, actorID, groupID, 
 		}
 		next, changed, err := placeStringBefore(current, groupID, beforeGroupID)
 		if err != nil {
-			return err
+			return struct{}{}, err
 		}
 		if !changed {
-			return nil
+			return struct{}{}, nil
 		}
 		event := newEvent(actorID, &evtv1.Event{
 			Event: &evtv1.Event_RoomGroupsReordered{
@@ -730,18 +700,12 @@ func (m *RoomLayoutModel) placeRoomGroup(ctx context.Context, actorID, groupID, 
 			},
 		})
 		if _, err := m.appendGroupLayoutAtFilter(ctx, evtstream.LayoutAggregate(), event, position.Seq, authorize); err != nil {
-			if errors.Is(err, events.ErrConflict) {
-				if err := m.waitForGroupOCCRetry(ctx, attempt, "wait for room layout after relative placement conflict"); err != nil {
-					return err
-				}
-				continue
-			}
-			return fmt.Errorf("publish relative room-group placement: %w", err)
+			return struct{}{}, fmt.Errorf("publish relative room-group placement: %w", err)
 		}
 		m.logger.Info("Moved room group", "group_id", groupID, "actor_id", actorID)
-		return nil
-	}
-	return fmt.Errorf("move-room-group OCC retry exhausted after %d attempts: %w", maxMoveRoomToGroupRetries, events.ErrConflict)
+		return struct{}{}, nil
+	})
+	return err
 }
 
 func placeStringBefore(current []string, movingID, beforeID string) ([]string, bool, error) {
@@ -824,7 +788,7 @@ func (m *RoomLayoutModel) createSidebarLink(ctx context.Context, actorID, groupI
 		Label: label,
 		Url:   rawURL,
 	}
-	for attempt := range maxMoveRoomToGroupRetries {
+	return retryOnConflict(ctx, "create sidebar link", m.waitForGroupLayoutAfterConflict, func(int) (*readmodel.SidebarLink, error) {
 		snapshot := m.rooms.roomGroupSnapshot(groupID)
 		if !snapshot.Exists {
 			if err := m.rooms.waitForGroupLayoutCurrent(ctx, m.publisher); err != nil {
@@ -847,19 +811,12 @@ func (m *RoomLayoutModel) createSidebarLink(ctx context.Context, actorID, groupI
 			},
 		})
 		if _, err := m.appendGroupLayoutAtFilter(ctx, evtstream.GroupAggregate(groupID), event, snapshot.Seq, authorize); err != nil {
-			if errors.Is(err, events.ErrConflict) {
-				if err := m.waitForGroupOCCRetry(ctx, attempt, "wait for room group layout projection after sidebar-link create OCC conflict"); err != nil {
-					return nil, err
-				}
-				continue
-			}
 			return nil, fmt.Errorf("publish SidebarLinkAddedToGroupEvent: %w", err)
 		}
 
 		m.logger.Info("Created sidebar link", "group_id", groupID, "link_id", link.Id, "actor_id", actorID)
 		return link, nil
-	}
-	return nil, fmt.Errorf("create-sidebar-link OCC retry exhausted after %d attempts: %w", maxMoveRoomToGroupRetries, events.ErrConflict)
+	})
 }
 
 func (m *RoomLayoutModel) UpdateSidebarLink(ctx context.Context, actorID, linkID, label, rawURL string) (*readmodel.SidebarLink, error) {
@@ -879,7 +836,7 @@ func (m *RoomLayoutModel) updateSidebarLinkInGroup(ctx context.Context, actorID,
 	if err != nil {
 		return nil, err
 	}
-	for attempt := range maxMoveRoomToGroupRetries {
+	return retryOnConflict(ctx, "update sidebar link", m.waitForGroupLayoutAfterConflict, func(int) (*readmodel.SidebarLink, error) {
 		snapshot := m.rooms.roomGroupSnapshot(groupID)
 		if !snapshot.Exists {
 			if err := m.rooms.waitForGroupLayoutCurrent(ctx, m.publisher); err != nil {
@@ -905,19 +862,12 @@ func (m *RoomLayoutModel) updateSidebarLinkInGroup(ctx context.Context, actorID,
 			},
 		})
 		if _, err := m.appendGroupLayoutAtFilter(ctx, evtstream.GroupAggregate(groupID), event, snapshot.Seq, authorize); err != nil {
-			if errors.Is(err, events.ErrConflict) {
-				if err := m.waitForGroupOCCRetry(ctx, attempt, "wait for room group layout projection after sidebar-link update OCC conflict"); err != nil {
-					return nil, err
-				}
-				continue
-			}
 			return nil, fmt.Errorf("publish SidebarLinkUpdatedEvent: %w", err)
 		}
 
 		m.logger.Info("Updated sidebar link", "group_id", groupID, "link_id", linkID, "actor_id", actorID)
 		return &readmodel.SidebarLink{Id: linkID, Label: label, Url: rawURL}, nil
-	}
-	return nil, fmt.Errorf("update-sidebar-link OCC retry exhausted after %d attempts: %w", maxMoveRoomToGroupRetries, events.ErrConflict)
+	})
 }
 
 func (m *RoomLayoutModel) DeleteSidebarLink(ctx context.Context, actorID, linkID string) error {
@@ -933,19 +883,19 @@ func (m *RoomLayoutModel) DeleteSidebarLinkInGroup(ctx context.Context, actorID,
 }
 
 func (m *RoomLayoutModel) deleteSidebarLinkInGroup(ctx context.Context, actorID, groupID, linkID string, authorize func() error) error {
-	for attempt := range maxMoveRoomToGroupRetries {
+	_, err := retryOnConflict(ctx, "delete sidebar link", m.waitForGroupLayoutAfterConflict, func(int) (struct{}, error) {
 		snapshot := m.rooms.roomGroupSnapshot(groupID)
 		if !snapshot.Exists {
 			if err := m.rooms.waitForGroupLayoutCurrent(ctx, m.publisher); err != nil {
-				return fmt.Errorf("wait for room group layout projection before sidebar-link delete: %w", err)
+				return struct{}{}, fmt.Errorf("wait for room group layout projection before sidebar-link delete: %w", err)
 			}
 			snapshot = m.rooms.roomGroupSnapshot(groupID)
 			if !snapshot.Exists {
-				return ErrRoomGroupNotFound
+				return struct{}{}, ErrRoomGroupNotFound
 			}
 		}
 		if sidebarLinkFromGroup(snapshot.Group, linkID) == nil {
-			return ErrSidebarLinkNotFound
+			return struct{}{}, ErrSidebarLinkNotFound
 		}
 
 		event := newEvent(actorID, &evtv1.Event{
@@ -957,19 +907,13 @@ func (m *RoomLayoutModel) deleteSidebarLinkInGroup(ctx context.Context, actorID,
 			},
 		})
 		if _, err := m.appendGroupLayoutAtFilter(ctx, evtstream.GroupAggregate(groupID), event, snapshot.Seq, authorize); err != nil {
-			if errors.Is(err, events.ErrConflict) {
-				if err := m.waitForGroupOCCRetry(ctx, attempt, "wait for room group layout projection after sidebar-link delete OCC conflict"); err != nil {
-					return err
-				}
-				continue
-			}
-			return fmt.Errorf("publish SidebarLinkRemovedFromGroupEvent: %w", err)
+			return struct{}{}, fmt.Errorf("publish SidebarLinkRemovedFromGroupEvent: %w", err)
 		}
 
 		m.logger.Info("Deleted sidebar link", "group_id", groupID, "link_id", linkID, "actor_id", actorID)
-		return nil
-	}
-	return fmt.Errorf("delete-sidebar-link OCC retry exhausted after %d attempts: %w", maxMoveRoomToGroupRetries, events.ErrConflict)
+		return struct{}{}, nil
+	})
+	return err
 }
 
 func (m *RoomLayoutModel) MoveSidebarLinkToGroup(ctx context.Context, actorID, linkID, targetGroupID string) error {
@@ -985,37 +929,37 @@ func (m *RoomLayoutModel) MoveSidebarLinkBetweenGroups(ctx context.Context, acto
 }
 
 func (m *RoomLayoutModel) moveSidebarLinkBetweenGroups(ctx context.Context, actorID, linkID, sourceGroupID, targetGroupID string, authorize func(sourceGroupID, targetGroupID string) error) error {
-	for attempt := range maxMoveRoomToGroupRetries {
+	_, err := retryOnConflict(ctx, "move sidebar link", m.waitForGroupLayoutAfterConflict, func(int) (struct{}, error) {
 		snapshot := m.rooms.sidebarLinkMoveSnapshot(linkID, targetGroupID)
 		if !snapshot.TargetExists {
 			if err := m.rooms.waitForGroupLayoutCurrent(ctx, m.publisher); err != nil {
-				return fmt.Errorf("wait for room group layout projection before sidebar-link move target decision: %w", err)
+				return struct{}{}, fmt.Errorf("wait for room group layout projection before sidebar-link move target decision: %w", err)
 			}
 			snapshot = m.rooms.sidebarLinkMoveSnapshot(linkID, targetGroupID)
 			if !snapshot.TargetExists {
-				return ErrRoomGroupNotFound
+				return struct{}{}, ErrRoomGroupNotFound
 			}
 		}
 		if snapshot.SourceGroupID == "" || snapshot.Link == nil {
 			if err := m.rooms.waitForGroupLayoutCurrent(ctx, m.publisher); err != nil {
-				return fmt.Errorf("wait for room group layout projection before sidebar-link move source decision: %w", err)
+				return struct{}{}, fmt.Errorf("wait for room group layout projection before sidebar-link move source decision: %w", err)
 			}
 			snapshot = m.rooms.sidebarLinkMoveSnapshot(linkID, targetGroupID)
 			if snapshot.SourceGroupID == "" || snapshot.Link == nil {
-				return ErrSidebarLinkNotFound
+				return struct{}{}, ErrSidebarLinkNotFound
 			}
 		}
 		if snapshot.SourceGroupID != sourceGroupID {
-			return ErrSidebarLinkSourceChanged
+			return struct{}{}, ErrSidebarLinkSourceChanged
 		}
 		if snapshot.SourceGroupID == targetGroupID {
-			return nil
+			return struct{}{}, nil
 		}
 		if authorize != nil {
 			if err := m.policy.authorizeAtStableInputs(ctx, func() error {
 				return authorize(snapshot.SourceGroupID, targetGroupID)
 			}); err != nil {
-				return err
+				return struct{}{}, stopRetry(err)
 			}
 		}
 
@@ -1049,23 +993,18 @@ func (m *RoomLayoutModel) moveSidebarLinkBetweenGroups(ctx context.Context, acto
 			},
 		}
 		seqs, err := m.publisher.AppendBatch(ctx, entries)
-		if err == nil {
-			lastDomainIndex := len(entries) - 1
-			lastSubject := entries[lastDomainIndex].Subject
-			if err := m.rooms.waitForGroupLayout(ctx, events.SubjectPosition(lastSubject, seqs[lastDomainIndex])); err != nil {
-				return fmt.Errorf("wait for room group layout projection: %w", err)
-			}
-			m.logger.Info("Moved sidebar link", "link_id", linkID, "source_group_id", snapshot.SourceGroupID, "target_group_id", targetGroupID, "actor_id", actorID)
-			return nil
+		if err != nil {
+			return struct{}{}, fmt.Errorf("publish sidebar-link move batch: %w", err)
 		}
-		if !errors.Is(err, events.ErrConflict) {
-			return fmt.Errorf("publish sidebar-link move batch: %w", err)
+		lastDomainIndex := len(entries) - 1
+		lastSubject := entries[lastDomainIndex].Subject
+		if err := m.rooms.waitForGroupLayout(ctx, events.SubjectPosition(lastSubject, seqs[lastDomainIndex])); err != nil {
+			return struct{}{}, fmt.Errorf("wait for room group layout projection: %w", err)
 		}
-		if err := m.waitForGroupOCCRetry(ctx, attempt, "wait for room group layout projection after sidebar-link move OCC conflict"); err != nil {
-			return err
-		}
-	}
-	return fmt.Errorf("move-sidebar-link OCC retry exhausted after %d attempts: %w", maxMoveRoomToGroupRetries, events.ErrConflict)
+		m.logger.Info("Moved sidebar link", "link_id", linkID, "source_group_id", snapshot.SourceGroupID, "target_group_id", targetGroupID, "actor_id", actorID)
+		return struct{}{}, nil
+	})
+	return err
 }
 
 func (m *RoomLayoutModel) ReorderSidebarItemsInGroup(ctx context.Context, actorID, groupID string, orderedEntries []*evtv1.SidebarGroupEntry) error {
@@ -1093,24 +1032,24 @@ func (m *RoomLayoutModel) placeSidebarItem(
 		return ErrSidebarItemPlacement
 	}
 
-	for attempt := range maxMoveRoomToGroupRetries {
+	_, err := retryOnConflict(ctx, "place sidebar item", m.waitForGroupLayoutAfterConflict, func(int) (struct{}, error) {
 		snapshot := m.rooms.sidebarItemPlacementSnapshot(item, targetGroupID)
 		if snapshot.TargetGroup == nil || snapshot.SourceGroup == nil {
 			if err := m.rooms.waitForGroupLayoutCurrent(ctx, m.publisher); err != nil {
-				return fmt.Errorf("wait for room-group projection before sidebar placement: %w", err)
+				return struct{}{}, fmt.Errorf("wait for room-group projection before sidebar placement: %w", err)
 			}
 			snapshot = m.rooms.sidebarItemPlacementSnapshot(item, targetGroupID)
 		}
 		if snapshot.TargetGroup == nil {
-			return ErrRoomGroupNotFound
+			return struct{}{}, ErrRoomGroupNotFound
 		}
 		if snapshot.SourceGroup == nil {
-			return ErrSidebarItemNotFound
+			return struct{}{}, ErrSidebarItemNotFound
 		}
 		if err := m.policy.authorizeAtStableInputs(ctx, func() error {
 			return authorize(snapshot.SourceGroupID, targetGroupID)
 		}); err != nil {
-			return err
+			return struct{}{}, stopRetry(err)
 		}
 
 		targetEntries, changed, err := placeSidebarEntryBefore(
@@ -1120,49 +1059,38 @@ func (m *RoomLayoutModel) placeSidebarItem(
 			snapshot.SourceGroupID == targetGroupID,
 		)
 		if err != nil {
-			return err
+			return struct{}{}, err
 		}
 		if !changed && snapshot.SourceGroupID == targetGroupID {
-			return nil
+			return struct{}{}, nil
 		}
 
 		if snapshot.SourceGroupID == targetGroupID {
 			event := sidebarEntriesReorderedEvent(actorID, targetGroupID, targetEntries)
 			check := func() error { return authorize(snapshot.SourceGroupID, targetGroupID) }
 			if _, err := m.appendGroupLayoutAtFilter(ctx, evtstream.GroupAggregate(targetGroupID), event, snapshot.Seq, check); err != nil {
-				if errors.Is(err, events.ErrConflict) {
-					if err := m.waitForGroupOCCRetry(ctx, attempt, "wait for room-group projection after sidebar placement conflict"); err != nil {
-						return err
-					}
-					continue
-				}
-				return fmt.Errorf("publish sidebar item placement: %w", err)
+				return struct{}{}, fmt.Errorf("publish sidebar item placement: %w", err)
 			}
-			return nil
+			return struct{}{}, nil
 		}
 
 		entries, err := sidebarItemMoveEvents(actorID, snapshot, item, targetGroupID, targetEntries)
 		if err != nil {
-			return err
+			return struct{}{}, err
 		}
 		entries[0].Expect = events.ExpectFilterSeq(evtstream.GroupSubjectFilter(), snapshot.Seq)
 		seqs, err := m.publisher.AppendBatch(ctx, entries)
-		if err == nil {
-			last := len(entries) - 1
-			if err := m.rooms.waitForGroupLayout(ctx, events.SubjectPosition(entries[last].Subject, seqs[last])); err != nil {
-				return fmt.Errorf("wait for room-group projection after sidebar placement: %w", err)
-			}
-			m.logger.Info("Moved sidebar item", "item_id", item.GetId(), "source_group_id", snapshot.SourceGroupID, "target_group_id", targetGroupID, "actor_id", actorID)
-			return nil
+		if err != nil {
+			return struct{}{}, fmt.Errorf("publish cross-group sidebar item placement: %w", err)
 		}
-		if !errors.Is(err, events.ErrConflict) {
-			return fmt.Errorf("publish cross-group sidebar item placement: %w", err)
+		last := len(entries) - 1
+		if err := m.rooms.waitForGroupLayout(ctx, events.SubjectPosition(entries[last].Subject, seqs[last])); err != nil {
+			return struct{}{}, fmt.Errorf("wait for room-group projection after sidebar placement: %w", err)
 		}
-		if err := m.waitForGroupOCCRetry(ctx, attempt, "wait for room-group projection after cross-group sidebar placement conflict"); err != nil {
-			return err
-		}
-	}
-	return fmt.Errorf("move-sidebar-item OCC retry exhausted after %d attempts: %w", maxMoveRoomToGroupRetries, events.ErrConflict)
+		m.logger.Info("Moved sidebar item", "item_id", item.GetId(), "source_group_id", snapshot.SourceGroupID, "target_group_id", targetGroupID, "actor_id", actorID)
+		return struct{}{}, nil
+	})
+	return err
 }
 
 func placeSidebarEntryBefore(current []*evtv1.SidebarGroupEntry, item, before *evtv1.SidebarGroupEntry, removeItem bool) ([]*evtv1.SidebarGroupEntry, bool, error) {
@@ -1247,19 +1175,19 @@ func sidebarItemMoveEvents(actorID string, snapshot SidebarItemPlacementSnapshot
 }
 
 func (m *RoomLayoutModel) reorderSidebarItemsInGroup(ctx context.Context, actorID, groupID string, orderedEntries []*evtv1.SidebarGroupEntry, authorize func() error) error {
-	for attempt := range maxMoveRoomToGroupRetries {
+	_, err := retryOnConflict(ctx, "reorder sidebar items", m.waitForGroupLayoutAfterConflict, func(int) (struct{}, error) {
 		snapshot := m.rooms.roomGroupSnapshot(groupID)
 		if !snapshot.Exists {
 			if err := m.rooms.waitForGroupLayoutCurrent(ctx, m.publisher); err != nil {
-				return fmt.Errorf("wait for room group layout projection before sidebar-item reorder: %w", err)
+				return struct{}{}, fmt.Errorf("wait for room group layout projection before sidebar-item reorder: %w", err)
 			}
 			snapshot = m.rooms.roomGroupSnapshot(groupID)
 			if !snapshot.Exists {
-				return ErrRoomGroupNotFound
+				return struct{}{}, ErrRoomGroupNotFound
 			}
 		}
 		if !sameSidebarEntrySet(snapshot.Group.GetEntries(), orderedEntries) {
-			return ErrRoomGroupOrderMismatch
+			return struct{}{}, ErrRoomGroupOrderMismatch
 		}
 		event := newEvent(actorID, &evtv1.Event{
 			Event: &evtv1.Event_SidebarGroupEntriesReordered{
@@ -1270,19 +1198,13 @@ func (m *RoomLayoutModel) reorderSidebarItemsInGroup(ctx context.Context, actorI
 			},
 		})
 		if _, err := m.appendGroupLayoutAtFilter(ctx, evtstream.GroupAggregate(groupID), event, snapshot.Seq, authorize); err != nil {
-			if errors.Is(err, events.ErrConflict) {
-				if err := m.waitForGroupOCCRetry(ctx, attempt, "wait for room group layout projection after sidebar-item reorder OCC conflict"); err != nil {
-					return err
-				}
-				continue
-			}
-			return fmt.Errorf("publish SidebarGroupEntriesReorderedEvent: %w", err)
+			return struct{}{}, fmt.Errorf("publish SidebarGroupEntriesReorderedEvent: %w", err)
 		}
 
 		m.logger.Info("Reordered sidebar items in group", "group_id", groupID, "actor_id", actorID)
-		return nil
-	}
-	return fmt.Errorf("reorder-sidebar-items OCC retry exhausted after %d attempts: %w", maxMoveRoomToGroupRetries, events.ErrConflict)
+		return struct{}{}, nil
+	})
+	return err
 }
 
 func sameSidebarEntrySet(current, next []*evtv1.SidebarGroupEntry) bool {

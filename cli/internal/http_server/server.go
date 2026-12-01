@@ -66,7 +66,6 @@ type HTTPServer struct {
 	metricsExtra        []prometheus.Collector
 	realtimeCatchUps    *realtimeCatchUpAdmission
 	imageTransforms     imageTransforms
-	trustedProxies      trustedProxySet
 	oauthClientResolver *OAuthClientResolver
 	browserSessions     *scs.SessionManager
 
@@ -159,8 +158,7 @@ func NewHTTPServer(cfg HTTPServerConfig) (*HTTPServer, error) {
 		router.Use(requestLogger(logger))
 	}
 
-	trustedProxies, err := newTrustedProxySet(cfg.Config.Webserver.TrustedProxies)
-	if err != nil {
+	if err := validateTrustedProxies(cfg.Config.Webserver.TrustedProxies); err != nil {
 		return nil, err
 	}
 	s := &HTTPServer{
@@ -179,7 +177,6 @@ func NewHTTPServer(cfg HTTPServerConfig) (*HTTPServer, error) {
 		logger:           logger,
 		metrics:          newProcessMetrics(),
 		realtimeCatchUps: newRealtimeCatchUpAdmission(),
-		trustedProxies:   trustedProxies,
 	}
 	oauthClientResolver, err := newOAuthClientResolver(cfg.Config.Webserver.URL, nil)
 	if err != nil {
@@ -452,6 +449,8 @@ func (s *HTTPServer) runHTTP(ctx context.Context) error {
 		}(srv)
 	}
 
+	// Log readiness only after every enabled listener is bound. Optional
+	// runtime units and automatic TLS certificate issuance do not delay it.
 	s.logger.Info("Server ready", "version", s.version,
 		"duration", time.Since(started).Round(time.Millisecond), "addr", listeners[appServer].Addr().String(), "url", s.config.Webserver.URL)
 

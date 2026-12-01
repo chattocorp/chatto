@@ -147,6 +147,37 @@ func (s *HTTPServer) setupAuthRoutes() {
 			c.Header("Cache-Control", "no-store")
 			c.Header("Pragma", "no-cache")
 
+			// Plain logout deletes only the presented runtime authority. HTTP reads
+			// from a lagging RUNTIME_STATE replica can still accept it until caught up.
+			// Remaining receive-only sockets end within realtimeCredentialCheckInterval
+			// through strict periodic validation. Global logout uses the same 60-second
+			// auth-generation check window as password changes (ADR-127). Replicas that
+			// do not know UserSessionsRevoked cannot enforce it until upgraded.
+			var logoutRequest struct {
+				RefreshToken string `json:"refreshToken"`
+				AllSessions  bool   `json:"allSessions"`
+			}
+			if c.Request.Body != nil && c.Request.ContentLength != 0 {
+				if err := c.ShouldBindJSON(&logoutRequest); err != nil {
+					c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+					return
+				}
+			}
+
+			logoutCredential := func(token string, presentation core.AuthTokenPresentation) (string, bool, error) {
+				if logoutRequest.AllSessions {
+					// Do not consume the proof before the durable revocation commits.
+					return s.core.ValidateLogoutCredential(ctx, token, presentation)
+				}
+				return s.core.RevokePresentedRuntimeCredentialWithReason(ctx, token, presentation, "logout")
+			}
+			logoutRefresh := func(token string) (string, bool, error) {
+				if logoutRequest.AllSessions {
+					return s.core.ValidateLogoutRefreshToken(ctx, token)
+				}
+				return s.core.RevokeRefreshTokenWithReasonResult(ctx, token, "logout")
+			}
+
 			loggedOutUserIDs := make(map[string]struct{}, 2)
 			revocationFailed := false
 			var cookieCredential presentedRuntimeCredential
@@ -161,7 +192,7 @@ func (s *HTTPServer) setupAuthRoutes() {
 
 			if authHeader := c.GetHeader("Authorization"); authHeader != "" {
 				if token, ok := strings.CutPrefix(authHeader, "Bearer "); ok && strings.TrimSpace(token) != "" {
-					userID, revoked, err := s.core.RevokePresentedRuntimeCredentialWithReason(ctx, strings.TrimSpace(token), core.AuthTokenPresentationBearer, "logout")
+					userID, revoked, err := logoutCredential(strings.TrimSpace(token), core.AuthTokenPresentationBearer)
 					if err != nil {
 						log.Warn("Failed to revoke bearer runtime credential on logout", "error", err)
 						revocationFailed = true
@@ -172,17 +203,8 @@ func (s *HTTPServer) setupAuthRoutes() {
 				}
 			}
 
-			var logoutRequest struct {
-				RefreshToken string `json:"refreshToken"`
-			}
-			if c.Request.Body != nil && c.Request.ContentLength != 0 {
-				if err := c.ShouldBindJSON(&logoutRequest); err != nil {
-					c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
-					return
-				}
-			}
 			if strings.TrimSpace(logoutRequest.RefreshToken) != "" {
-				userID, revoked, err := s.core.RevokeRefreshTokenWithReasonResult(ctx, strings.TrimSpace(logoutRequest.RefreshToken), "logout")
+				userID, revoked, err := logoutRefresh(strings.TrimSpace(logoutRequest.RefreshToken))
 				if err != nil {
 					log.Warn("Failed to revoke renewable session on logout", "error", err)
 					revocationFailed = true
@@ -194,12 +216,13 @@ func (s *HTTPServer) setupAuthRoutes() {
 
 			if browserOnly {
 				for _, session := range cookieCredential.presentedSessions {
-					if err := s.core.RevokeCookieSession(ctx, session.handle); err != nil {
+					userID, revoked, err := logoutCredential(session.handle, core.AuthTokenPresentationCookie)
+					if err != nil {
 						log.Warn("Failed to revoke cookie runtime credential on logout", "error", err)
 						revocationFailed = true
 					}
-					if session.userID != "" {
-						loggedOutUserIDs[session.userID] = struct{}{}
+					if revoked && userID != "" {
+						loggedOutUserIDs[userID] = struct{}{}
 					}
 				}
 			}
@@ -210,6 +233,28 @@ func (s *HTTPServer) setupAuthRoutes() {
 					"error":   "Logout could not be completed",
 				})
 				return
+			}
+
+			// Plain logout is idempotent. Global logout must prove authority to
+			// revoke other sessions before it can report success.
+			if logoutRequest.AllSessions && len(loggedOutUserIDs) == 0 {
+				c.JSON(http.StatusUnauthorized, gin.H{"success": false, "error": "Authentication required"})
+				return
+			}
+
+			for userID := range loggedOutUserIDs {
+				if logoutRequest.AllSessions {
+					if err := s.core.RevokeUserSessions(ctx, userID); err != nil {
+						c.JSON(http.StatusServiceUnavailable, gin.H{"success": false, "error": "Logout could not be completed"})
+						return
+					}
+					if err := s.core.PublishSessionTerminated(ctx, userID, "logout_all"); err != nil {
+						log.Warn("Failed to publish session terminated event", "error", err)
+					}
+				}
+				if err := s.core.RecordLogoutSucceeded(ctx, userID); err != nil {
+					log.Warn("Failed to append logout audit event", "error", err)
+				}
 			}
 
 			if browserOnly {
@@ -227,15 +272,6 @@ func (s *HTTPServer) setupAuthRoutes() {
 				}
 				s.clearBrowserSessionCookie(c)
 				clearCSRFCookie(c)
-			}
-
-			for userID := range loggedOutUserIDs {
-				if err := s.core.PublishSessionTerminated(ctx, userID, "logout"); err != nil {
-					log.Warn("Failed to publish session terminated event", "error", err)
-				}
-				if err := s.core.RecordLogoutSucceeded(ctx, userID); err != nil {
-					log.Warn("Failed to append logout audit event", "error", err)
-				}
 			}
 
 			c.JSON(http.StatusOK, gin.H{"success": true})

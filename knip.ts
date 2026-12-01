@@ -28,15 +28,10 @@ export default {
       entry: ['runling.config.ts', 'workflows/*.ts']
     },
     '.': {
-      // The lifecycle tests launch the fixture in a child process.
-      entry: [
-        'tools/*.mjs',
-        'tools/slack/test-slack-markdown.mjs',
-        'tools/fixtures/paseo-lifecycle.mjs'
-      ],
+      entry: ['tools/*.mjs', 'tools/slack/test-slack-markdown.mjs'],
       project: ['tools/**/*.mjs'],
-      // These commands come from mise, the operating system, or Paseo.
-      ignoreBinaries: ['go', 'buf', 'gofmt', 'traefik', 'paseo', 'python3'],
+      // These commands come from mise or the operating system.
+      ignoreBinaries: ['go', 'buf', 'gofmt', 'python3'],
       ignoreDependencies: [
         // createRequire in check-server-compatibility.mjs resolves semver from the client package.
         'semver',
@@ -65,7 +60,6 @@ export default {
       ignoreDependencies: ['@iconify/json', 'svelte2tsx'],
       ignoreIssues: {
         'src/lib/i18n/messages.ts': ['exports', 'types'],
-        'src/lib/pb/**': ['exports', 'types', 'enumMembers'],
         // The default settings destination intentionally aliases the profile destination.
         'e2e/routes.ts': ['duplicates']
       }
@@ -102,12 +96,6 @@ export default {
     'packages/translatto': {
       entry: ['src/**/*.spec.ts', 'test/**/*.ts'],
       project: ['src/**/*.ts', 'test/**/*.ts']
-    },
-    'packages/chattobot': {
-      // Evaluation scripts pass task paths to the Runling CLI.
-      entry: ['runling.config.ts', 'tasks/evaluate-*.ts', '**/*.test.ts'],
-      project: ['**/*.ts'],
-      ignoreBinaries: ['gh']
     },
     'examples/botto': {
       entry: ['runling.config.ts']

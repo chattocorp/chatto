@@ -96,11 +96,29 @@ type authGenerationWindow struct {
 	// from a strict check that started at or before it has no value.
 	notBefore time.Time
 	lastPrune time.Time
+	// provedFrom is the start time of the newest replica proof, or zero. A
+	// replica proof shows that the projections of this replica were current
+	// for all users when it started (ChattoCore.proveUserAuthCurrent). Inside
+	// the window it permits the fast check for every user, as an accepting
+	// strict check does for one user.
+	provedFrom time.Time
+	// provedReconnects is the NATS reconnect count when that proof started.
+	provedReconnects uint64
+	// proofNotBefore is the time of the last clear of a user that the table
+	// could not store. A proof that started at or before it has no value: the
+	// table cannot tell which user that proof must not serve.
+	proofNotBefore time.Time
+	// proofRetryAt is the time before which the replica starts no new proof,
+	// or zero. A failed proof sets it, so that a replica that cannot prove its
+	// currency does not add a failed proof to each request.
+	proofRetryAt time.Time
 
 	fastChecks   atomic.Uint64
 	strictChecks [strictReasonCount]atomic.Uint64
-	capacity     int
-	window       time.Duration
+	// replicaProofs counts replica proofs that read the stream leader.
+	replicaProofs atomic.Uint64
+	capacity      int
+	window        time.Duration
 }
 
 func newAuthGenerationWindow() *authGenerationWindow {
@@ -161,15 +179,71 @@ func (w *authGenerationWindow) accepted(userID string, startedAt time.Time, reco
 	w.entries[userID] = entry
 }
 
+// proofAllows reports whether a replica proof permits the fast check for the
+// user: the proof started less than the window ago, on the current NATS
+// connection, and after the last clear of the user. reconnects is the current
+// NATS reconnect count.
+//
+// A strict check that did not accept the user clears the user (clear). That
+// check is newer evidence than a proof that started before it: for example,
+// it can fail because this replica is behind for this user. Such a proof thus
+// does not apply to the user, and the next validation of the user is strict.
+// An empty userID asks only whether a valid proof exists.
+func (w *authGenerationWindow) proofAllows(userID string, reconnects uint64) bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.provedReconnects != reconnects ||
+		!w.provedFrom.After(w.notBefore) ||
+		!w.inWindow(w.provedFrom, w.now()) {
+		return false
+	}
+	return w.provedFrom.After(w.entries[userID].clearedAt)
+}
+
+// proved records a replica proof that started at startedAt with the NATS
+// reconnect count reconnects. It ignores a proof that started outside the
+// window, at or before a closed gate, or before the proof that it holds.
+func (w *authGenerationWindow) proved(startedAt time.Time, reconnects uint64) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if !w.inWindow(startedAt, w.now()) || !startedAt.After(w.notBefore) ||
+		!startedAt.After(w.proofNotBefore) || !startedAt.After(w.provedFrom) {
+		return
+	}
+	w.provedFrom = startedAt
+	w.provedReconnects = reconnects
+}
+
+// proofFailed records that a replica proof failed. For replicaProofRetryDelay
+// the replica then starts no new proof, and validations that find no record
+// run the strict check for their user at once.
+func (w *authGenerationWindow) proofFailed() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.proofRetryAt = w.now().Add(replicaProofRetryDelay)
+}
+
+// proofDue reports whether the replica can start a new proof.
+func (w *authGenerationWindow) proofDue() bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return !w.now().Before(w.proofRetryAt)
+}
+
 // clear removes the acceptance of the user. Call it when a strict check did
 // not accept the user, for any reason. When the table is full and has no
-// entry for the user, nothing is stored: then the user has no acceptance, and
-// a strict check that ends later can record only its own, true acceptance.
+// entry for the user, the clear cannot be stored. The user then has no
+// acceptance of its own, and a strict check that ends later can record only
+// its own, true acceptance. But a replica proof would still serve the user,
+// because proofAllows finds no clear. Thus a clear that is not stored ends the
+// replica proof for all users, also a proof that is in progress.
 func (w *authGenerationWindow) clear(userID string) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	now := w.now()
 	if _, ok := w.entries[userID]; !ok && !w.makeRoom(now) {
+		w.proofNotBefore = now
+		w.provedFrom = time.Time{}
 		return
 	}
 	w.entries[userID] = authGenerationWindowEntry{clearedAt: now}
@@ -180,6 +254,7 @@ func (w *authGenerationWindow) closeAll() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.notBefore = w.now()
+	w.provedFrom = time.Time{}
 	clear(w.entries)
 }
 
@@ -210,13 +285,6 @@ func (w *authGenerationWindow) prune(now time.Time) {
 	}
 }
 
-// size returns the number of entries.
-func (w *authGenerationWindow) size() int {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	return len(w.entries)
-}
-
 // AuthGenerationCheckMetrics counts auth generation checks in this process.
 // The counters contain no user data.
 type AuthGenerationCheckMetrics struct {
@@ -225,10 +293,17 @@ type AuthGenerationCheckMetrics struct {
 	// Strict is the number of strict checks, by reason label: "path",
 	// "window", "gate", and "mismatch".
 	Strict map[string]uint64
+	// ReplicaProofs is the number of replica proofs that read the stream
+	// leader. One proof serves all users of the replica for one window.
+	ReplicaProofs uint64
 }
 
 func (w *authGenerationWindow) metrics() AuthGenerationCheckMetrics {
-	m := AuthGenerationCheckMetrics{Fast: w.fastChecks.Load(), Strict: make(map[string]uint64, strictReasonCount)}
+	m := AuthGenerationCheckMetrics{
+		Fast:          w.fastChecks.Load(),
+		Strict:        make(map[string]uint64, strictReasonCount),
+		ReplicaProofs: w.replicaProofs.Load(),
+	}
 	for reason := range strictReasonCount {
 		m.Strict[reason.String()] = w.strictChecks[reason].Load()
 	}

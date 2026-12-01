@@ -62,13 +62,13 @@ func (a *AuthorizationModel) ResolveUserPermission(ctx context.Context, userID s
 // permission resolver. Internal building block — use the Can* helpers
 // in can.go for authorization checks.
 func (a *AuthorizationModel) hasServerPermission(ctx context.Context, userID string, perm Permission) (bool, error) {
-	return a.resolver.HasSpacePermission(ctx, userID, KindChannel, perm)
+	return a.resolver.HasKindPermission(ctx, userID, KindChannel, perm)
 }
 
 // hasKindPermission is the kind-sensitive variant of hasServerPermission.
 // For KindDM, the resolver uses the direct-message scope before Server.
 func (a *AuthorizationModel) hasKindPermission(ctx context.Context, kind RoomKind, userID string, perm Permission) (bool, error) {
-	return a.resolver.HasSpacePermission(ctx, userID, kind, perm)
+	return a.resolver.HasKindPermission(ctx, userID, kind, perm)
 }
 
 // hasRoomPermission checks a permission at the room level. Each direct user or

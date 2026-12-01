@@ -17,6 +17,11 @@ Any authenticated user can browse the server's member directory — a paginated 
 - Results are sorted by `createdAt` ascending (oldest member first). Users created before the timestamp field existed sort to the end, alphabetically by login.
 - Direct user lookups by stable user ID or login return the same public directory row shape as the directory and require authentication. Batch user hydration by stable user ID supports cache-miss loading without N+1 reads.
 - Directory and lookup rows expose the canonical `User.bot` metadata. Clients render an accessible bot indicator so people can distinguish automation from human accounts.
+- A directory request without a search selects its page from account IDs and
+  creation times. The server reads only the profiles of that page, in
+  parallel. A page omits an account without a readable profile, so that page
+  is shorter than the limit. A search reads all profiles, because it matches
+  names.
 - Room membership lists return user IDs in ascending ID order. Clients resolve
   missing profiles through bounded batch reads. Ordinary room listing does not
   decrypt user names; name search still reads the profiles it searches.

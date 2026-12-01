@@ -44,6 +44,9 @@ func (c *ChattoCore) NewEmailJobs(sender email.Sender, branding func() email.Bra
 // IsEnabled reports whether the configured transport can accept mail.
 func (m *EmailJobs) IsEnabled() bool { return m.sender.IsEnabled() }
 
+// emailDeliveryKey returns the RUNTIME_STATE key of one sealed email record.
+// The record expires no later than its code or reset link, and the worker
+// deletes it after the transport accepts the email.
 func emailDeliveryKey(id string) string { return "email_delivery." + id }
 func (m *EmailJobs) key() []byte {
 	mac := hmac.New(sha256.New, []byte(m.core.config.SecretKey))

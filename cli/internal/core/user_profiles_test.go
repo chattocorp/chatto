@@ -365,7 +365,7 @@ func TestChattoCore_UpdateUserLogin(t *testing.T) {
 	t.Run("preserves mixed case", func(t *testing.T) {
 		core2, _ := setupTestCore(t)
 		ctx2 := testContext(t)
-		u, _ := core2.CreateUser(ctx2, "system", "caseytest", "Casey", "password123")
+		u := mustCreateUser(t, ctx2, core2, "system", "caseytest", "Casey", "password123")
 
 		updated, err := core2.UpdateUserLogin(ctx2, u.Id, "NewCasey")
 		if err != nil {
@@ -388,7 +388,7 @@ func TestChattoCore_UpdateUserLogin(t *testing.T) {
 	t.Run("case-only change is allowed", func(t *testing.T) {
 		core2, _ := setupTestCore(t)
 		ctx2 := testContext(t)
-		u, _ := core2.CreateUser(ctx2, "system", "alice", "Alice", "password123")
+		u := mustCreateUser(t, ctx2, core2, "system", "alice", "Alice", "password123")
 
 		updated, err := core2.UpdateUserLogin(ctx2, u.Id, "Alice")
 		if err != nil {
@@ -411,7 +411,7 @@ func TestChattoCore_UpdateUserLogin(t *testing.T) {
 	t.Run("case-only change skips cooldown", func(t *testing.T) {
 		core2, _ := setupTestCore(t)
 		ctx2 := testContext(t)
-		u, _ := core2.CreateUser(ctx2, "system", "cooluser", "Cool", "password123")
+		u := mustCreateUser(t, ctx2, core2, "system", "cooluser", "Cool", "password123")
 
 		// First real change triggers cooldown
 		_, err := core2.UpdateUserLogin(ctx2, u.Id, "newname")
@@ -438,7 +438,7 @@ func TestChattoCore_UpdateUserLogin(t *testing.T) {
 	t.Run("unchanged login is no-op", func(t *testing.T) {
 		core2, _ := setupTestCore(t)
 		ctx2 := testContext(t)
-		u, _ := core2.CreateUser(ctx2, "system", "SameLogin", "Same", "password123")
+		u := mustCreateUser(t, ctx2, core2, "system", "SameLogin", "Same", "password123")
 
 		updated, err := core2.UpdateUserLogin(ctx2, u.Id, "SameLogin")
 		if err != nil {
@@ -453,7 +453,7 @@ func TestChattoCore_UpdateUserLogin(t *testing.T) {
 		core2, _ := setupTestCore(t)
 		ctx2 := testContext(t)
 		core2.CreateUser(ctx2, "system", "taken", "User A", "password123")
-		userB, _ := core2.CreateUser(ctx2, "system", "available", "User B", "password123")
+		userB := mustCreateUser(t, ctx2, core2, "system", "available", "User B", "password123")
 
 		_, err := core2.UpdateUserLogin(ctx2, userB.Id, "taken")
 		if err != ErrLoginAlreadyTaken {
@@ -464,7 +464,7 @@ func TestChattoCore_UpdateUserLogin(t *testing.T) {
 	t.Run("blocked username", func(t *testing.T) {
 		core2, _ := setupTestCore(t)
 		ctx2 := testContext(t)
-		u, _ := core2.CreateUser(ctx2, "system", "normaluser", "Normal", "password123")
+		u := mustCreateUser(t, ctx2, core2, "system", "normaluser", "Normal", "password123")
 
 		_, err := core2.UpdateUserLogin(ctx2, u.Id, "admin")
 		if err != ErrUsernameBlocked {
@@ -475,7 +475,7 @@ func TestChattoCore_UpdateUserLogin(t *testing.T) {
 	t.Run("invalid login characters", func(t *testing.T) {
 		core2, _ := setupTestCore(t)
 		ctx2 := testContext(t)
-		u, _ := core2.CreateUser(ctx2, "system", "validuser", "Valid", "password123")
+		u := mustCreateUser(t, ctx2, core2, "system", "validuser", "Valid", "password123")
 
 		_, err := core2.UpdateUserLogin(ctx2, u.Id, "invalid user!")
 		if err != ErrLoginInvalidCharacter {
@@ -486,7 +486,7 @@ func TestChattoCore_UpdateUserLogin(t *testing.T) {
 	t.Run("login too short", func(t *testing.T) {
 		core2, _ := setupTestCore(t)
 		ctx2 := testContext(t)
-		u, _ := core2.CreateUser(ctx2, "system", "shorttest", "Short", "password123")
+		u := mustCreateUser(t, ctx2, core2, "system", "shorttest", "Short", "password123")
 
 		_, err := core2.UpdateUserLogin(ctx2, u.Id, "a")
 		if err != ErrLoginTooShort {
@@ -497,7 +497,7 @@ func TestChattoCore_UpdateUserLogin(t *testing.T) {
 	t.Run("cooldown enforcement", func(t *testing.T) {
 		core2, _ := setupTestCore(t)
 		ctx2 := testContext(t)
-		u, _ := core2.CreateUser(ctx2, "system", "cooldownuser", "Cool", "password123")
+		u := mustCreateUser(t, ctx2, core2, "system", "cooldownuser", "Cool", "password123")
 
 		// First change should succeed
 		_, err := core2.UpdateUserLogin(ctx2, u.Id, "changed1")
@@ -515,7 +515,7 @@ func TestChattoCore_UpdateUserLogin(t *testing.T) {
 	t.Run("account manager bypasses own cooldown without advancing it", func(t *testing.T) {
 		core2, _ := setupTestCore(t)
 		ctx2 := testContext(t)
-		u, _ := core2.CreateUser(ctx2, SystemActorID, "managercooldown", "Manager", "password123")
+		u := mustCreateUser(t, ctx2, core2, SystemActorID, "managercooldown", "Manager", "password123")
 
 		if _, err := core2.UpdateUserLogin(ctx2, u.Id, "managerfirst"); err != nil {
 			t.Fatalf("First login change failed: %v", err)
@@ -557,7 +557,7 @@ func TestChattoCore_UpdateUserLogin(t *testing.T) {
 	t.Run("admin update bypasses cooldown and does not advance the user clock", func(t *testing.T) {
 		core2, _ := setupTestCore(t)
 		ctx2 := testContext(t)
-		u, _ := core2.CreateUser(ctx2, "system", "adminuser", "User", "password123")
+		u := mustCreateUser(t, ctx2, core2, "system", "adminuser", "User", "password123")
 
 		// User-driven change starts the cooldown
 		if _, err := core2.UpdateUserLogin(ctx2, u.Id, "userchose"); err != nil {
@@ -595,7 +595,7 @@ func TestChattoCore_UpdateUserLogin(t *testing.T) {
 	t.Run("admin update still rejects blocked usernames", func(t *testing.T) {
 		core2, _ := setupTestCore(t)
 		ctx2 := testContext(t)
-		u, _ := core2.CreateUser(ctx2, "system", "blockedtest", "User", "password123")
+		u := mustCreateUser(t, ctx2, core2, "system", "blockedtest", "User", "password123")
 
 		_, err := core2.AdminUpdateUserLogin(ctx2, u.Id, "admin")
 		if err != ErrUsernameBlocked {
@@ -606,7 +606,7 @@ func TestChattoCore_UpdateUserLogin(t *testing.T) {
 	t.Run("admin update still rejects invalid logins", func(t *testing.T) {
 		core2, _ := setupTestCore(t)
 		ctx2 := testContext(t)
-		u, _ := core2.CreateUser(ctx2, "system", "invalidtest", "User", "password123")
+		u := mustCreateUser(t, ctx2, core2, "system", "invalidtest", "User", "password123")
 
 		_, err := core2.AdminUpdateUserLogin(ctx2, u.Id, "a")
 		if err != ErrLoginTooShort {
@@ -617,7 +617,7 @@ func TestChattoCore_UpdateUserLogin(t *testing.T) {
 	t.Run("clear cooldown unblocks the user", func(t *testing.T) {
 		core2, _ := setupTestCore(t)
 		ctx2 := testContext(t)
-		u, _ := core2.CreateUser(ctx2, "system", "clearuser", "User", "password123")
+		u := mustCreateUser(t, ctx2, core2, "system", "clearuser", "User", "password123")
 
 		if _, err := core2.UpdateUserLogin(ctx2, u.Id, "first"); err != nil {
 			t.Fatalf("First login change failed: %v", err)
@@ -639,7 +639,7 @@ func TestChattoCore_UpdateUserLogin(t *testing.T) {
 	t.Run("clear cooldown is idempotent", func(t *testing.T) {
 		core2, _ := setupTestCore(t)
 		ctx2 := testContext(t)
-		u, _ := core2.CreateUser(ctx2, "system", "idempuser", "User", "password123")
+		u := mustCreateUser(t, ctx2, core2, "system", "idempuser", "User", "password123")
 
 		// Never changed login — clearing should still succeed.
 		if err := core2.ClearLoginChangeCooldown(ctx2, u.Id); err != nil {
@@ -849,7 +849,7 @@ func TestChattoCore_GetLastLoginChange(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	user, _ := core.CreateUser(ctx, "system", "lcuser", "LC User", "password123")
+	user := mustCreateUser(t, ctx, core, "system", "lcuser", "LC User", "password123")
 
 	t.Run("returns zero time when never changed", func(t *testing.T) {
 		lastChange, err := core.GetLastLoginChange(ctx, user.Id)

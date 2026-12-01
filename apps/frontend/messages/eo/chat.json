@@ -132,7 +132,13 @@
       "notifications_count": {
         "one": "{count} sciigo",
         "other": "{count} sciigoj"
-      }
+      },
+      "sign_out_this_device": "Ĉi tiu aparato",
+      "sign_out_all_devices": "Ĉiuj aparatoj kaj aplikaĵoj",
+      "sign_out_this_prompt": "Nur ĉi tiu seanco finiĝos. Viaj aliaj aparatoj kaj aplikaĵoj restos ensalutintaj.",
+      "sign_out_failed": "Ne eblis elsaluti de ĉi tiu servilo. Provu denove.",
+      "sign_out_all_auth_required": "Ensalutu denove por elsaluti aliajn aparatojn kaj aplikaĵojn.",
+      "sign_out_all_prompt": "Vi elsalutos el ĉi tiu servilo en ĉi tiu aparato kaj ĉiuj aliaj aparatoj kaj aplikaĵoj."
     },
     "server_unavailable": {
       "too_old_title": "Necesas ĝisdatigi la servilon",

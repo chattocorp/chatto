@@ -17,13 +17,13 @@ commits, or PRs; those need a separate user instruction.
 
 - Follow root and path-specific `AGENTS.md`, including the current release
   policy. Keep Chatto separate from Authling and shared framework modules.
-- Apply [API rules](../rules/chatto-api-rules/SKILL.md). Use
+- Apply [API rules](../chatto-api-rules/SKILL.md). Use
   [API compatibility](../chatto-api-compatibility/SKILL.md) for version and
   migration effects. Link to those rules instead of copying them.
 - Start with public protobufs under `proto/chatto/`, mounted services, and
-  generated API docs. Use [FDRs](../../../../docs/fdr/INDEX.md) to identify
-  supported features and [interfaces](../../../../docs/architecture/interfaces.md)
-  to check exposed surfaces. Use the [glossary](../../../../docs/GLOSSARY.md)
+  generated API docs. Use [FDRs](../../../docs/fdr/INDEX.md) to identify
+  supported features and [interfaces](../../../docs/architecture/interfaces.md)
+  to check exposed surfaces. Use the [glossary](../../../docs/GLOSSARY.md)
   for terms and relevant ADRs for intentional design choices.
 - For a full audit, cover integration, admin, auth, discovery, and realtime
   contracts. Keep the local Operator API in a separate section if reviewed.

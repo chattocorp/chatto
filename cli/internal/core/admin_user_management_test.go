@@ -165,15 +165,12 @@ func TestChattoCore_ListAdminMembersPaginationRolesAndDeletion(t *testing.T) {
 		t.Fatalf("page = %+v, want second ID and 3/true", page)
 	}
 
-	serverMembers, total, err := c.GetServerMembers(ctx, "member-page-two", 1, 0)
+	serverMemberIDs, total, err := c.ListServerMemberIDs(ctx, "member-page-two", 1, 0)
 	if err != nil {
-		t.Fatalf("GetServerMembers: %v", err)
+		t.Fatalf("ListServerMemberIDs: %v", err)
 	}
-	if total != 1 || len(serverMembers) != 1 || serverMembers[0].User == nil {
-		t.Fatalf("server members = %+v total:%d, want one hydrated member", serverMembers, total)
-	}
-	if got := serverMembers[0].Roles; len(got) != 2 || got[0] != RoleEveryone || got[1] != RoleModerator {
-		t.Fatalf("server member roles = %v, want everyone and moderator", got)
+	if total != 1 || !slices.Equal(serverMemberIDs, users[1:2]) {
+		t.Fatalf("server member IDs = %v total:%d, want the second ID", serverMemberIDs, total)
 	}
 
 	if err := c.DeleteUser(ctx, SystemActorID, users[1]); err != nil {
@@ -278,14 +275,14 @@ func TestChattoCore_AdminRoleAssignmentAuthorization(t *testing.T) {
 			t.Fatal("missing user was assigned moderator role")
 		}
 
-		beforeRevocations, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.RBACAggregate().Subject(evtstream.EventRBACRoleRevoked))
+		beforeRevocations, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.RBACServerAggregate().Subject(evtstream.EventRBACRoleRevoked))
 		if err != nil {
 			t.Fatalf("SubjectEvents role revoked before: %v", err)
 		}
 		if err := c.AdminRevokeServerRole(ctx, admin.Id, missingUserID, RoleModerator); !errors.Is(err, ErrNotFound) {
 			t.Fatalf("AdminRevokeServerRole missing user err = %v, want ErrNotFound", err)
 		}
-		afterRevocations, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.RBACAggregate().Subject(evtstream.EventRBACRoleRevoked))
+		afterRevocations, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.RBACServerAggregate().Subject(evtstream.EventRBACRoleRevoked))
 		if err != nil {
 			t.Fatalf("SubjectEvents role revoked after: %v", err)
 		}

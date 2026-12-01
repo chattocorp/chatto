@@ -221,7 +221,7 @@ func TestChattoCore_DeleteAttachment(t *testing.T) {
 	ctx := testContext(t)
 
 	// Setup
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "test-room", "Test room")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "test-room", "Test room")
 
 	// Upload an attachment
 	attachment, err := core.UploadAttachment(
@@ -513,7 +513,7 @@ func TestGetAttachmentReader_ProbesWhenStorageMissing(t *testing.T) {
 		core, _ := setupTestCore(t)
 		ctx := testContext(t)
 
-		room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "r", "r")
+		room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "r", "r")
 		attachment, err := core.UploadAttachment(ctx, SystemActorID, room.Id, "x.txt", "text/plain", bytes.NewReader([]byte("nats-binary")))
 		if err != nil {
 			t.Fatalf("UploadAttachment: %v", err)
@@ -539,7 +539,7 @@ func TestGetAttachmentReader_ProbesWhenStorageMissing(t *testing.T) {
 		core, _, _ := setupTestCoreWithS3(t)
 		ctx := testContext(t)
 
-		room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "r", "r")
+		room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "r", "r")
 		attachment, err := core.UploadAttachment(ctx, SystemActorID, room.Id, "y.txt", "text/plain", bytes.NewReader([]byte("s3-binary")))
 		if err != nil {
 			t.Fatalf("UploadAttachment: %v", err)
@@ -671,7 +671,7 @@ func TestAttachment_FullLifecycle(t *testing.T) {
 	ctx := testContext(t)
 
 	// Setup
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "test-room", "Test room")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "test-room", "Test room")
 
 	originalContent := []byte("Integration test attachment content!")
 
@@ -717,12 +717,12 @@ func TestAttachment_FullLifecycle(t *testing.T) {
 	}
 }
 
-func TestAttachment_MultipleInSpace(t *testing.T) {
+func TestAttachment_Multiple(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
 	// Setup
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "test-room", "Test room")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "test-room", "Test room")
 
 	// Upload multiple attachments
 	attachmentCount := 5
@@ -764,7 +764,7 @@ func TestAttachment_ImageDimensions(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room, _ := core.CreateRoom(ctx, "test-user", KindChannel, "", "test-room", "Test room")
+	room := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "test-room", "Test room")
 
 	testCases := []struct {
 		name   string
@@ -829,7 +829,7 @@ func TestImageCacheKey(t *testing.T) {
 
 		// First two parts should be space and attachment IDs
 		if string(parts[0]) != "space123" {
-			t.Errorf("First part should be spaceId: %s", string(parts[0]))
+			t.Errorf("First part should be the cache prefix: %s", string(parts[0]))
 		}
 		if string(parts[1]) != "attach456" {
 			t.Errorf("Second part should be attachmentId: %s", string(parts[1]))
@@ -837,8 +837,8 @@ func TestImageCacheKey(t *testing.T) {
 	})
 
 	t.Run("different dimensions produce different keys", func(t *testing.T) {
-		key1 := ImageCacheKey("space", "attach", 200, 150, "contain")
-		key2 := ImageCacheKey("space", "attach", 400, 300, "contain")
+		key1 := ImageCacheKey("prefix", "attach", 200, 150, "contain")
+		key2 := ImageCacheKey("prefix", "attach", 400, 300, "contain")
 
 		if key1 == key2 {
 			t.Error("Different dimensions should produce different keys")
@@ -846,8 +846,8 @@ func TestImageCacheKey(t *testing.T) {
 	})
 
 	t.Run("different fit modes produce different keys", func(t *testing.T) {
-		key1 := ImageCacheKey("space", "attach", 200, 150, "contain")
-		key2 := ImageCacheKey("space", "attach", 200, 150, "cover")
+		key1 := ImageCacheKey("prefix", "attach", 200, 150, "contain")
+		key2 := ImageCacheKey("prefix", "attach", 200, 150, "cover")
 
 		if key1 == key2 {
 			t.Error("Different fit modes should produce different keys")
@@ -855,7 +855,7 @@ func TestImageCacheKey(t *testing.T) {
 	})
 
 	t.Run("hash is 16 hex characters", func(t *testing.T) {
-		key := ImageCacheKey("space", "attach", 200, 150, "contain")
+		key := ImageCacheKey("prefix", "attach", 200, 150, "contain")
 		parts := bytes.Split([]byte(key), []byte("."))
 
 		// Third part is the hash (8 bytes = 16 hex chars)
@@ -963,7 +963,7 @@ func TestChattoCore_DeleteAttachment_CleansUpCache(t *testing.T) {
 	core, _ := setupTestCoreWithCache(t)
 	ctx := testContext(t)
 
-	// Setup: create space, room, and attachment
+	// Setup: create room and attachment
 
 	room, err := core.CreateRoom(ctx, "test-user", KindChannel, "", "test-room", "Test room")
 	if err != nil {

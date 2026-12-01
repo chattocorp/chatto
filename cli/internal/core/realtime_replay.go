@@ -206,13 +206,6 @@ func (c *ChattoCore) PlanRealtimeReplay(ctx context.Context, userID, resumeCurso
 			plan.Events = nil
 			return plan, nil
 		}
-		if event.GetUserKeyShreddingRequested() != nil || event.GetUserKeyShredded() != nil {
-			// Key shredding can tombstone messages across many retained rooms.
-			// A reset purges every cached plaintext row in one ordered operation.
-			plan.Reset = true
-			plan.Events = nil
-			return plan, nil
-		}
 		roomID, roomSubject := realtimeReplayRoomSubject(msg.Subject)
 		assetID, assetSubject := evtstream.ParseAssetSubject(msg.Subject)
 		userIDFromSubject, userSubject := evtstream.ParseUserSubject(msg.Subject)
@@ -232,14 +225,20 @@ func (c *ChattoCore) PlanRealtimeReplay(ctx context.Context, userID, resumeCurso
 			if !legacyAssetEvent && roomIDOfEvent(&event) != roomID {
 				continue
 			}
-			if _, authorized := memberRooms[roomID]; !authorized {
+			if sender, recipient, invitation := roomInvitationParticipants(&event); invitation {
+				// Invitation facts are participant-scoped, not membership-scoped.
+				// Only the sender and the recipient get them, as in live delivery
+				// (filterReadyEVTRoomSubjectEvent). Room membership gives no access,
+				// and an invitation changes room visibility for its recipient only.
+				if sender != userID && recipient != userID {
+					continue
+				}
+			} else if _, authorized := memberRooms[roomID]; !authorized {
 				// A visibility-closing fact for this viewer is safe and necessary:
 				// it removes state that the client could have retained before the
 				// gap. Other visibility changes need a new snapshot because current
 				// state cannot prove that this viewer saw the earlier room.
-				if sender, recipient, invitation := roomInvitationParticipants(&event); invitation && (sender == userID || recipient == userID) {
-					// Invitation facts are participant-scoped, not membership-scoped.
-				} else if eventClosesUserRoomVisibility(&event, userID) {
+				if eventClosesUserRoomVisibility(&event, userID) {
 					// Continue and deliver the closing fact.
 				} else if eventChangesRoomVisibility(&event) || isRoomDirectoryProjectionEvent(&event) {
 					plan.Reset = true

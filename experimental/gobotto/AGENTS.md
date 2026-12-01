@@ -17,7 +17,7 @@ server architecture inventory.
 
 ## Module boundaries
 
-- Keep Gobotto in its own Go module. It is separate from ChattoBot and does not
+- Keep Gobotto in its own Go module. It is separate from Botto and does not
   replace the supported TypeScript client.
 - Put reusable Chatto connection and protocol behavior in the separate
   [chatto-go module](../chatto-go/). Gobotto uses its public API. Keep model,

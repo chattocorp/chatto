@@ -7,7 +7,6 @@ import (
 
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	pubsubv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/pubsub/v1"
-	realtimev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/realtime/v1"
 )
 
 // EventEnvelope is the in-process envelope used by StreamMyEvents and the
@@ -130,32 +129,4 @@ func EventSessionTerminated(event EventEnvelope) *pubsubv1.SessionTerminatedEven
 		return nil
 	}
 	return event.PubSubEvent().GetSessionTerminated()
-}
-
-func EventMessagePosted(event EventEnvelope) *evtv1.MessagePostedEvent {
-	if event == nil || event.EVTEvent() == nil {
-		return nil
-	}
-	return event.EVTEvent().GetMessagePosted()
-}
-
-func EventMessageEdited(event EventEnvelope) *evtv1.MessageEditedEvent {
-	if event == nil || event.EVTEvent() == nil {
-		return nil
-	}
-	return event.EVTEvent().GetMessageEdited()
-}
-
-func EventMessageRetracted(event EventEnvelope) *evtv1.MessageRetractedEvent {
-	if event == nil || event.EVTEvent() == nil {
-		return nil
-	}
-	return event.EVTEvent().GetMessageRetracted()
-}
-
-func EventUserTyping(event EventEnvelope) *realtimev1.UserTypingEvent {
-	if event == nil || event.PubSubEvent() == nil {
-		return nil
-	}
-	return event.PubSubEvent().GetUserTyping()
 }

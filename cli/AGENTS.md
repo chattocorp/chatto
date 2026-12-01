@@ -37,6 +37,9 @@ authorization, live events, backup and restore, and backend tests.
 ## Architecture Touchpoints
 
 - `cli/internal/core` is domain logic and service/projection code.
+- `backgroundComponents` in `core/background_components.go` lists the
+  background components that `ChattoCore.Run` starts. Add a new component
+  there. Do not start a goroutine in `Run` for it.
 - `cli/internal/connectapi` is the protobuf/ConnectRPC API.
 - `proto/chatto/core` holds lifecycle-specific internal protobuf packages. Its
   package names distinguish EVT, notification-log, runtime-state, key-material,
@@ -493,7 +496,14 @@ mise x -- go test -tags test_endpoints ./internal/http_server -run TestName -tim
   -- modernize -fix ./...`. Do not add pointer helpers such as `stringPtr`;
   use `new(value)`.
 - Do not keep production code that only tests call. The U1000 check counts
-  test usage, so it does not find this code.
+  test usage, so it does not find this code. `mise lint-cli` also runs
+  `tools/go-deadcode-check.sh`. It reports each function that the `chatto`
+  binary cannot reach in the default build and in the build with all tags. Delete the function, or move a
+  helper that only tests use into a `_test.go` file. If a test of a different
+  package uses the helper, change the test to use production code, or move
+  the helper into `internal/testutil`.
+- Format Go code with `gofmt`. `mise lint-cli` fails when `gofmt -l` reports a
+  file.
 - Use table-driven tests where practical.
 - Do not use `t.Parallel()`. Tests in each package run one at a time; let Go
   build and test different packages with its default concurrency. Tests that
@@ -547,7 +557,9 @@ mise x -- go test -tags test_endpoints ./internal/http_server -run TestName -tim
     concurrent replacement can stop the listing for 5 seconds.
 - Treat fixture and setup errors as fatal before using returned values. Never
   discard an error from helpers such as `CreateRoom` or `CreateUser` and then
-  dereference the result; fail the test at the setup call instead.
+  dereference the result; fail the test at the setup call instead. In core
+  tests, use `mustCreateUser`, `mustCreateRoom`, and `mustCreateRoomGroup`
+  from `fixtures_test.go`.
 - `JoinRoom` is a self-service operation. The actor must be the account that
   joins. Use `AddMember` when an authorized account adds a different account
   during test setup.

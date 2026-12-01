@@ -1,271 +1,96 @@
 # Durable Effect Inventory
 
-Operator file uploads use the existing upload lifecycle and configured
-attachment store (NATS Object Store or S3). Historical operations commit native
-facts and permanent operation receipts in one EVT batch. Historical room and
-message changes carry `ImportContext`; notification and realtime mapping
-suppress their historical effects. Asset deletion uses the normal durable
-cleanup path. See [historical operations](../../cli/internal/core/operator_history.go)
-and [FDR-053](../fdr/FDR-053-history-import-export.md).
+This file lists the work that a durable fact starts in another storage system
+or an external service, and the consumer or job that does it.
 
-Key files: [`pkg/events/durable_worker.go`](../../pkg/events/durable_worker.go),
-[`cli/internal/evtstream/effects.go`](../../cli/internal/evtstream/effects.go),
-[`cli/internal/core/durable_delivery.go`](../../cli/internal/core/durable_delivery.go),
-[`cli/internal/core/notification_materializer.go`](../../cli/internal/core/notification_materializer.go),
-[`cli/internal/video/unit.go`](../../cli/internal/video/unit.go)
+A durable trigger lets Chatto find unfinished work again after a crash. It does
+not by itself prove that every path performs that recovery. The known gaps are
+below.
 
-Related decisions: [ADR-033](../adr/ADR-033-event-sourced-state-with-projections.md),
-[ADR-036](../adr/ADR-036-runtime-state-kv-boundary.md), and
-[ADR-066](../adr/ADR-066-durable-asset-processing-runtime-unit.md),
-[ADR-069](../adr/ADR-069-explicit-durable-consumer-lifecycle.md), and
-[ADR-076](../adr/ADR-076-deterministic-notification-occurrences.md).
+## Effects
 
-Some durable facts require work in a different storage system or external
-service. The table records the current execution and recovery contract. A
-durable trigger means unfinished work can be rediscovered after a crash; it
-does not by itself guarantee that every implementation currently performs that
-recovery.
+Each entry gives the trigger, the source consumer, and the job type or
+executor. [`durableWorkerDiagnosticSpecs`](../../cli/internal/core/durable_worker_status.go)
+lists every durable consumer for the owner-only diagnostics.
 
-`events.DurableWorker` provides application-neutral bounded pull-consumer
-execution with progress heartbeats, delayed retry, confirmed acknowledgements,
-poison termination, and reconnect-safe fetching. Chatto owns each consumer's
-durable name, filters, ack policy, event decoding, projection barrier,
-idempotency, and terminal facts. Video processing and notification
-materialization use application-owned durable consumers through this boundary.
-
-`internal/evtstream` standardizes consumer creation and worker wiring. Each
-application site still owns its name, filters, handler, retry policy, and
-lifecycle.
-
-The call notification consumer reads new call starts, participant joins, and call ends in order. It evaluates the direct or room call policy for each eligible member. A join removes the member's alert. A call end removes all remaining alerts for that call ID. Reads and push delivery check that the same call is active and the recipient can still join.
-
-Room invitation notification effects use a separate durable consumer owned by
-`NotificationMaterializer` (see
-[`notification_invitations.go`](../../cli/internal/core/notification_invitations.go)).
-Occurrence IDs use the recipient, source event, and cause. A broker duplicate
-guard uses only the recipient and source event for creation.
-Acceptance and decline remove matching occurrences before acknowledgement.
-Current invitation state fences reads and alert delivery; expiry also bounds
-occurrence retention. Retries and other replicas reuse the same effect identity.
-The consumer starts with new events and does not backfill old invitations.
-
-Transient fetch failures retry in place. A deleted consumer stops its worker so
-the owning core process or supervised runtime unit can recreate the declared
-consumer instead of polling a stale handle indefinitely. Retry failures are
-logged on the first and exponentially sparse later attempts; terminated poison
-deliveries are always logged.
-
-Each worker has at most one outstanding pull. A pull waits up to
-`FetchMaxWait` (default one second), except when the previous pull expired
-empty and no delivery is active. Then the worker is idle, and the pull waits up
-to 30 seconds (or the consumer's shorter `MaxRequestExpires`). An idle worker
-thus sends one pull request each 30 seconds. After a delivery or a failed
-pull, the next pull is short again, so a backlog uses only short pulls. When
-JetStream rejects a long pull because the consumer's `MaxRequestExpires`
-became smaller, the worker takes the new limit from the rejection.
-Shutdown cancels outstanding pulls before active handlers and schedules
-redelivery beyond `FetchMaxWait`, preventing an orphaned server-side pull from
-reclaiming its own handoff. Only a pull starts a delivery, so a long idle pull
-is never outstanding while a delivery is active, and the handoff delay stays
-short.
-
-The long idle pull has these limits:
-
-- A replica that disappears without closing its connection keeps an apparent
-  pull open on the server for up to about 29 seconds. Work that arrives in that
-  time goes to the dead pull, uses one delivery attempt, and reaches another
-  replica only after the consumer's `AckWait` (one minute for notification
-  alerts, two minutes for other jobs). With one-second pulls, this window was
-  about one second. A clean shutdown, a rolling deploy, and a crash that closes
-  the connection are not affected: the server removes a pull without interest.
-- A pull that the server loses, for example after a broker restart, fails
-  after two missed pull heartbeats, which is about 20 seconds.
-- nats-server does not wake waiting pulls when an operator resumes a paused
-  consumer before its pause deadline. Chatto never pauses or resumes its
-  consumers. After such a resume, an idle worker starts the pending work when
-  its pull expires (within 30 seconds) or when a new message arrives.
-
-Owner-only admin diagnostics classify the known Chatto durable queues from
-their JetStream consumer state without adding process-local health as a source
-of truth. Waiting pulls demonstrate availability. Ack-pending deliveries
-without a waiting pull are unconfirmed because they may be actively handled or
-awaiting crash recovery; a present queue with neither is stalled. Unresolved
-redelivery counts remain informational rather than a current failure flag.
-
-| Effect                                                   | Durable fact or invariant                                                                                                                                                                                                                                                                                                                                                                                                                                               | Immediate execution                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Restart and multi-replica behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Current status                                                                                                                                                                                                                                                                                              |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ended-call E2EE key shredding                            | `CallEndedEvent`; the call ID deterministically identifies the KMS key                                                                                                                                                                                                                                                                                                                                                                                                  | The committing request attempts to shred only the ended call's key                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `chatto-call-key-cleanup-v1` hands each fact to a `call_key_cleanup` job; the shared job pool retries idempotent shredding, including facts committed by other replicas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Recoverable; failure, restart, and late-replica commit paths are covered by focused tests                                                                                                                                                                                                                   |
-| LiveKit participant eviction after membership loss       | `UserLeftRoomEvent` plus paired call leave/end facts for current writers                                                                                                                                                                                                                                                                                                                                                                                                | The membership mutation best-effort calls LiveKit `RemoveParticipant` after projection catch-up                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | The elected reconciler compares LiveKit rooms with current call projection state; unmatched historical calls get a durable reconciliation `CallEndedEvent` before eviction                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Recoverable while LiveKit remains observable; room-not-found is treated as successful cleanup                                                                                                                                                                                                               |
-| Call-key creation compensation                           | A successful `CallStartedEvent` retains the newly created key; an append conflict means the pre-created key is unused                                                                                                                                                                                                                                                                                                                                                   | The call mutation creates the key before EVT append and shreds it after a failed/conflicting append                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Failed compensation is logged; no durable fact identifies a key that was created but never committed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Best-effort compensation with an orphan-key gap                                                                                                                                                                                                                                                             |
-| User DEK creation compensation                           | A successful `UserDEKGeneratedEvent` declares the KEK and wrapped content-key references                                                                                                                                                                                                                                                                                                                                                                                | Initial DEK generation creates both key records before EVT append and attempts to shred both after append failure or conflict                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Compensation errors are discarded; no durable fact identifies key records that were created but never committed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Best-effort compensation with an orphan-key gap                                                                                                                                                                                                                                                             |
-| Video derivative processing                              | Processing-started fact commits with its message; terminal asset facts own the result                                                                                                                                                                                                                                                                                                                                                                                   | The EVT source durably accepts a stable media job before acknowledgement                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | The media job consumer on JOBS delivers the job again after a failure or a crash; handlers check projected terminal outcomes before processing                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Recoverable and at least once; embedded and standalone media share the queue contract (ADR-123)                                                                                                                                                                                                             |
-| Asset and branding binary creation compensation          | `AssetCreatedEvent` or a server logo/banner event declares the stored object and its owner                                                                                                                                                                                                                                                                                                                                                                              | Completed uploads and branding uploads write NATS/S3 bytes before the durable event or pointer update; attachment upload failure attempts immediate deletion                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Attachment cleanup failure is ignored, and a branding upload abandoned before `SetServerLogo`/`SetServerBanner` has no durable owner or discovery path                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Best-effort compensation with orphan-object gaps                                                                                                                                                                                                                                                            |
-| Asset binary and transform-cache deletion                | `AssetAttachedEvent` binds an upload to one exact room/message; `AssetDeletedEvent` makes projected reads and signed asset resolution reject the asset; the asset ID locates the canonical aggregate's durable creation metadata                                                                                                                                                                                                                                        | Message deletion and attachment removal verify the exact durable attachment before tombstoning or touching bytes; pending-upload expiry atomically verifies that no attachment won; account and derivative cleanup record deletion before removing NATS/S3 bytes and cached transforms                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `chatto-asset-cleanup-v1` hands each fact to an `asset_cleanup` job; job attempts load storage metadata from creation facts and retry idempotent binary/cache deletion. A source-video tombstone also re-reads its durable HLS manifest and tombstones any still-live HLS children, repairing deletion by an older HLS-unaware replica; beta room-scoped facts without a canonical creation aggregate are skipped                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Recoverable for canonical message-owned asset deletion facts and mixed-version HLS source cleanup; duplicate references from before explicit attachment events cannot delete the first owner's asset; beta room-scoped cleanup and failed-generation derivatives without a deletion fact remain best-effort |
-| Neighborhood directory refresh                           | A replica finds the shared directory due.                                                                                                                                                                                                                                                                                                                                                                                                                               | The periodic check publishes an empty directory directly when there are no Neighbors. Otherwise, it enqueues one job per cache generation.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | A worker crawls the Neighborhood and replaces that generation with the result.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Failed attempts retry after one minute with exponential backoff capped at thirty minutes. A later attempt skips a superseded generation. A failure before publication can repeat remote requests.                                                                                                           |
-| Obsolete or retracted message-body erasure               | Existing room edit and retraction facts identify the message.                                                                                                                                                                                                                                                                                                                                                                                                           | The writer evicts obsolete body sequences from its local read cache. A durable EVT consumer hands each change to JOBS.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | After the timeline projection reaches the source fact, the shared worker securely deletes obsolete body sequences. A retraction also removes historical copies owned by linked echoes of the original. The boot sweep still covers older history and late bodies.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Erasure retries storage failures without an attempt limit and confirms absence after an unsuccessful delete.                                                                                                                                                                                                |
-| User content-key and KEK shredding                       | `UserKeyShreddingRequestedEvent` is committed under the exact user-aggregate OCC tail and is the logical tombstone boundary; immutable `UserDEKGeneratedEvent` facts plus surviving runtime DEK records identify the deletion set; `UserKeyShreddedEvent` records physical completion                                                                                                                                                                                   | Account deletion aborts unless the request is durable; the command waits for privacy-sensitive projections through it, shreds every discovered wrapping key before deleting any DEK record, and appends completion                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `chatto-user-key-shredding-v1` hands each request to a `user_key_shredding` job; attempts reconstruct targets and retry until deletion and completion succeed. The job has no attempt limit. A job that fails permanently stays failed and visible for manual retry; KEK-first ordering preserves discovery across partial attempts, and existing completion is an ack-only no-op                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Crash-safe, recoverable, at-least-once effect with deterministic failure-window and concurrent-key-generation coverage                                                                                                                                                                                      |
-| Runtime credential cleanup after security changes        | Revoking password and account-deletion events advance durable auth state.                                                                                                                                                                                                                                                                                                                                                                                               | Account deletion enqueues a cleanup job from the existing deletion fact. Revoking changes also publish a session-termination control.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | The worker scans renewable sessions and session records. It deletes each matching owner's observed revision. Password changes and resets rely on auth generation and credential expiry.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Stale credentials fail authentication immediately. A second replica can retry a partial cleanup. Live disconnect remains best-effort.                                                                                                                                                                       |
-| Push-credential cleanup after account deletion           | The existing `UserAccountDeletedEvent` is the permanent account boundary and registration fence; no push-specific EVT fact is introduced                                                                                                                                                                                                                                                                                                                                | After committing deletion, the request attempts idempotent owner-first removal of every endpoint claim and subscription record                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `chatto-user-push-subscription-cleanup-v1` hands each fact to a `push_subscription_cleanup` job, which retries partial or failed per-account cleanup. One renewable lease leader performs startup/periodic reconciliation without a fixed whole-pass deadline: it scans each current subscription and owner keyspace once, consults the exact permanent deletion fact, and repairs late writes, malformed records, and owner-only crash state                                                                                                                                                                                                                                                                                                                                                                                                                                          | Recoverable, at-least-once physical erasure with partial-listing, redelivery, orphan-owner, late-write, and large-keyspace coverage                                                                                                                                                                         |
-| Notification attention materialization and push delivery | Message OCC retries persist resolved mention semantics on the existing message fact. The Notification Decisions projection supplies current account, room, RBAC, policy, and thread state when the materializer processes each source fact. No notification-only event or marker is added to `EVT`. The materializer appends self-contained lifecycle facts to the bounded `NOTIFICATIONS` stream. Badge output is computed when it is read and is not stored (ADR-109) | Message post requests do not wait for recipient fanout. The shared `chatto-notification-materializer-v1` EVT consumer waits until current projections include the source, then derives and stores notification output. It confirms the source acknowledgement only after all idempotent writes succeed. Retraction, reaction removal, visibility loss, and account deletion remain existing domain facts. The `chatto-role-protection-notifications-v1` consumer reconciles notification visibility when a role’s protection changes. The separate `chatto-notification-alert-delivery-v1` consumer hands each `notifications.signalled` fact to a `notification_alert` job. The job waits for its projection, and checks current state, target visibility, subscription ownership and expiry, and DND before Web Push. It appends one terminal `alert_resolved` fact before the job succeeds | Broker source/recipient guard and cause-specific IDs, removal tombstones, watched read and visibility boundaries, and projection fences make retries and cross-replica ordering explicit. Cleanup-only tombstone coordinates survive through the 24-hour physical grace after semantic state expires at 90 days. A failed secure delete reads the exact signal sequence and treats confirmed absence as success, so duplicate cleanup after restart or on another replica converges. `RUNTIME_STATE`, `NOTIFICATIONS`, and durable consumer state are backed up. An immutable two-minute push deadline bounds delayed delivery. Terminal projected state makes redelivery an ack-only no-op, but a crash after provider acceptance and before terminal persistence can duplicate a push. Local sound and transient invalidations are not recovered after failed publication or restart | Badge and occurrence creation/removal and push retry are recoverable and at least once. Local sound and live convergence hints are best-effort. Materializer and push-consumer state are included in owner-only durable-worker diagnostics                                                                  |
-| Server branding replacement cleanup                      | Existing logo and banner set and clear facts record each change.                                                                                                                                                                                                                                                                                                                                                                                                        | A durable EVT consumer accepts new changes into JOBS.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | The worker reads the last set or clear for the same image before the source sequence. It removes the previous object and cached sizes. A first set or unchanged storage key needs no deletion.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Storage failures retry without a limit. The first consumer starts at installation and can read earlier history to identify the previous image.                                                                                                                                                              |
-
-The notification consumer also processes configured-owner verified-email facts.
-It retries materializing the durable RBAC owner role, while live authorization
-recognizes only that role. The consumer waits until the local Notification
-Decisions projection includes each source fact. It then uses the projection's
-current state. It does not retain an event-time evaluator or decision
-boundaries.
-
-This keeps notification plans out of permanent domain history. The consumer
-does not acknowledge a source until its bounded output is durable. A retry can
-therefore recover interrupted output without a separate work queue in
-`RUNTIME_STATE`.
-
-During a rolling feature upgrade, the materializer consumer name and filter set
-act as an immutable capability generation. A new source-event schema uses a new
-consumer generation; changing filters under an existing name fails startup
-closed. Unknown source-event and prepared-target protobuf branches fail
-retryably rather than acknowledging or deleting their work, allowing JetStream
-to hand the delivery to a capable replica without adding notification-only EVT
-facts.
-
-The Jobs page shows accepted work, attempt counts, and failures. Durable
-consumer diagnostics show handoff progress. The notification materializer's
-acknowledgements track completed domain output. Call reconciliation records
-consecutive LiveKit listing failures in `MEMORY_CACHE`. See the
-[worker inventory](runtime-components.md#background-workers) for scans,
-local services, and their recovery paths.
-
-Failure coverage is also domain-specific. Call cleanup and message-owned asset
-deletion have commit/failure, restart, independent-work, and late-replica
-coverage; video processing covers durable delivery ack/retry decisions,
-pre-queue backfill, exact-event confirmation
-after ambiguous terminal publication, terminal manifest races, and bounded
-prompt cleanup of failed generations.
-
-Message-body cleanup tests cover writer loss before handoff, delayed edits, and
-erasure of the final body after retraction on another replica. User-key shredding covers request-append failure, logical
-fail-closed state before physical deletion, partial deletion, missing
-completion, idempotent retry, and shutdown handoff to another replica.
-
-Notification occurrence tests cover durable work recovery, replay-safe
-per-signal-class identity, stream projection and snapshot behavior,
-read/materialization ordering, dismissal tombstones, and direct push-consumer
-retry. Branding cleanup tests cover writer loss before job handoff. The message-body boot
-sweep lacks equivalent crash-and-recovery coverage.
-
-The call-key, user-DEK, and asset-creation compensation paths likewise lack
-durable tests for cleanup failure followed by restart.
-
-Cross-domain follow-up work is tracked in
-[#1377](https://github.com/chattocorp/chatto/issues/1377), with separate issues
-for physical asset deletion, user-key shredding, video ownership, and the
-notification follow-up observability.
-
-Transient `live.sync.>` publication is intentionally excluded from recovery:
-clients treat those messages as invalidations and recover authoritative state
-through projected reads. Transactional mail uses a job with a separate encrypted
-content record. The durable auth events serve as security audit facts.
-
-## Transactional email
-
-[`EmailJobs`](../../cli/internal/core/email_jobs.go) accepts registration,
-address-verification, and password-reset mail into `JOBS`. The request stores
-expiring encrypted content before it publishes the job. A failed handoff can
-leave an encrypted record until its TTL ends. The HTTP runtime runs the
-`chatto-jobs-email-v1` consumer with eight workers. Each attempt has a thirty-second
-timeout and cannot continue past the original mail deadline. Transport errors
-retry from five seconds with the queue's capped backoff. The queue rejects
-expired jobs, including manual retries.
-
-Accepted work survives restart and can run on another replica. Content is
-removed after transport acceptance under a separate five-second cleanup context,
-also when shutdown cancels the attempt. A replay after removal completes without
-sending again; a crash before removal can cause a duplicate. This is not a
-transaction with SMTP or JMAP. No domain event or retired consumer is involved.
-Older replicas keep their inline sends during a rolling upgrade; they do not
-consume this new job type. A full rollback leaves accepted mail waiting until
-a capable replica returns, subject to the original deadline.
+- Ended-call E2EE key shredding: `CallEndedEvent`;
+  `chatto-call-key-cleanup-v1`; `call_key_cleanup` job.
+- LiveKit participant eviction after membership loss: `UserLeftRoomEvent`; the
+  request calls LiveKit, and [LiveKit reconciliation](../../cli/internal/core/call_model.go)
+  repairs misses.
+- Video derivative processing: the processing-started fact;
+  `chatto-asset-processing-v1`; `media` job. Embedded and standalone media
+  share the queue.
+- Asset binary and transform-cache deletion: `AssetDeletedEvent`;
+  `chatto-asset-cleanup-v1`; `asset_cleanup` job.
+- Obsolete or retracted message-body erasure: room edit and retraction facts;
+  `chatto-message-body-erasure-v1`; `message_body_erasure` job. A retraction
+  also erases the bodies of linked echoes. The boot sweep covers older history.
+- Server branding replacement cleanup: logo and banner facts;
+  `chatto-branding-cleanup-v1`; `branding_cleanup` job.
+- User content-key and KEK shredding: `UserKeyShreddingRequestedEvent`;
+  `chatto-user-key-shredding-v1`; `user_key_shredding` job.
+- Runtime credential cleanup: `UserAccountDeletedEvent`;
+  `chatto-runtime-credential-cleanup-v1`; `runtime_credential_cleanup` job.
+- Push credential cleanup: `UserAccountDeletedEvent`;
+  `chatto-user-push-subscription-cleanup-v1`; `push_subscription_cleanup` job.
+  The [push-subscription reconciliation](../../cli/internal/core/push_subscription_cleanup.go)
+  repairs late writes.
+- Notification materialization: message, policy, and membership facts;
+  `chatto-notification-materializer-v1`. Further consumers of the
+  [materializer](../../cli/internal/core/notification_materializer.go):
+  `chatto-call-notifications-v1`, `chatto-invitation-notifications-v1`,
+  `chatto-role-protection-notifications-v1`, and
+  `chatto-configured-did-owners-v1`. They write to `NOTIFICATIONS` or `EVT`
+  directly (ADR-076, ADR-109).
+- Notification alert delivery: `notifications.signalled` on `NOTIFICATIONS`;
+  `chatto-notification-alert-delivery-v1`; `notification_alert` job.
+- Outbound bot webhook delivery: message-post facts;
+  `chatto-bot-webhook-source-v1`; `webhook` job (FDR-038, ADR-097).
+- Transactional email: an HTTP request accepts the job with an encrypted
+  content record; `email` job ([`EmailJobs`](../../cli/internal/core/email_jobs.go)).
+- Neighborhood directory refresh: a replica finds the directory due;
+  `neighborhood_refresh` job ([`neighborhoodDiscovery`](../../cli/internal/core/neighborhood_discovery.go)).
 
 ## Durable background jobs
 
-The [JOBS consumer inventory](nats-resources.md#job-consumers-and-webhook-source)
-lists the registered types and the processes that execute them.
-The shared [`pkg/jobs`](../../pkg/jobs/README.md) module owns job facts, the
-worker, capped backoff, manual retry, the job view, and retention. The `JOBS`
-stream is a small event log. Facts are JSON values, in the form that `pkg/jobs` owns, on
-`jobs.{type}.{id}.{fact}`. The fact is `queued`, `started`, `attempt_failed`,
-`succeeded`, `failed`, `retried`, or `deleted`. The state of a job is the fold
-of its facts. There is no job record in `RUNTIME_STATE`. Enqueue appends `queued`
-only when the job has no facts. On success, the worker writes `succeeded` with
-a three-day per-message TTL and purges the earlier facts of the job. On a final
-failure, the worker writes `failed` with a copy of the payload and policy and
-purges the earlier facts. The stream has no maximum age: unfinished jobs stay
-until they finish, and a failed job stays until an operator retries or deletes
-it, or until `core.job_failed_retention` when it is set.
+[`pkg/jobs`](../../pkg/jobs/README.md) owns job facts, the worker, retries, the
+job view, and retention (ADR-123, FDR-056). The `JOBS` stream stores the facts
+of each job on `jobs.{type}.{id}.{fact}`.
+[`jobTypes`](../../cli/internal/core/jobs.go) gives the job types. Each has
+its own durable consumer and worker pool. Each effect above names its effect
+job ([`effectJobTypes`](../../cli/internal/core/effect_jobs.go)).
 
-Each job type has its own durable consumer and worker pool, so one type cannot
-delay another. Standalone media processes share the media consumer. The
-acknowledgement wait of the consumer is the claim. The worker renews it with a
-progress heartbeat every fifteen seconds while the handler runs. The delivery
-count is the attempt number. A failed attempt returns its delivery with a
-delay; the delay doubles up to thirty minutes. A job that waits for a retry
-holds an unacknowledged delivery, but no worker slot. On shutdown, the worker
-returns the delivery immediately and records an attempt that already
-succeeded. After a crash, JetStream delivers the fact again when the
-acknowledgement wait ends. An interrupted attempt counts against the attempt
-budget. A manual retry appends `retried` only when the viewed `failed` fact is
-still the latest fact of the job. It starts a new attempt budget and preserves
-the original deadline. A delete appends a short-lived `deleted` fact under the
-same condition and purges the earlier facts.
+## Known gaps
 
-Each server replica keeps the job view, an in-memory projection of `JOBS`
-with one payload-free summary for each job. List, detail, retry, and delete
-requests read it. Standalone media processes do not run it.
+Follow-up work is tracked in
+[#1377](https://github.com/chattocorp/chatto/issues/1377).
 
-Effect jobs move existing EVT and NOTIFICATIONS effect consumers onto the
-queue without changing their domain rules. Each source consumer keeps its
-persisted name and filter, and acknowledges after durable job acceptance. The
-job stores only the source subject, sequence, and message digest. Each attempt reads that
-message again and runs the unchanged handler, with its projection barriers and
-idempotency checks. A handler termination fails the job permanently.
+- Call-key and user-DEK creation: Chatto creates the key before the `EVT`
+  append. After a failed append, the compensating shred is best-effort, and no
+  durable fact names an orphan key.
+- Uploads and branding: bytes are stored before the durable fact. A failed
+  attachment cleanup is ignored. A branding upload that is abandoned before
+  `SetServerLogo` or `SetServerBanner` has no owner.
+- Asset deletion: beta room-scoped facts without a canonical creation aggregate
+  are skipped. Derivatives of a failed generation without a deletion fact are
+  best-effort.
+- LiveKit eviction is recoverable only while LiveKit is observable.
+- A crash after a provider accepts the work and before Chatto records
+  completion can duplicate a Web Push alert, a webhook request, or an email.
+- Live disconnect after credential revocation, local sound hints, and
+  `live.sync.>` invalidations are not recovered.
+- The message-body boot sweep and the compensation paths have no
+  crash-and-restart tests.
 
-The existing media EVT consumer now acknowledges after durable job acceptance.
-The asset projection remains the authority for terminal processing outcomes.
-A terminal conversion failure or deleted asset completes the queue handler;
-a job retry does not restart a terminal conversion.
+## Key sources and decisions
 
-## Outbound bot webhook delivery
-
-The [webhook source](../../cli/internal/core/bot_webhook_worker.go) consumes
-EVT independently of notifications. It persists one job per selected endpoint
-before acknowledging the source. Job identity derives from bot, endpoint, and
-source event. Partial fanout and lost acknowledgements reuse that identity.
-Pending deliveries survive restart. The queue owns attempt counts and delayed
-retries; HTTP attempts do not wait through backoff in a worker slot.
-
-Requests retain the existing endpoint configuration sequence and source-time
-expiry. Every attempt checks current endpoint state, access, and message
-content. Pause, resume, revocation, and edits invalidate old work. Requests
-already in flight can finish. Credentials and message bodies never enter job
-records. Destination and redirect restrictions remain unchanged (ADR-097).
-A crash after receiver acceptance and before durable completion can duplicate
-HTTP delivery; receivers must deduplicate the stable delivery ID.
-
-The queue record is authoritative execution state. Terminal webhook failures
-also make a bounded best-effort LOG write for the existing endpoint diagnostics.
-A LOG failure never causes another HTTP request. Manual retry of an unexpired
-failed job is independent of retained LOG history.
-
-Source handoff shares a projection barrier across a captured EVT prefix. Each
-HTTP attempt still checks current endpoint state. See ADR-123 and FDR-056.
-
-Echo content reads do not change physical body-record ownership. Deleting an
-echo can erase its historical body records but cannot select the original
-reply's body sequences. Echo retraction does not load the original body, so a
-missing or corrupt body cannot block removal of the echo entry. Deleting the
-original also erases historical linked echo bodies. Reference-only echoes have
-no body records to erase. Upgrades retain historical copies until the existing
-deletion rules select them.
-
-Configured DID owner grants use the notification materializer. It waits for User Auth projection state, writes the durable owner role, and acknowledges the identity link. Callers then wait for local RBAC state.
+- [`pkg/events/durable_worker.go`](../../pkg/events/durable_worker.go),
+  [`cli/internal/evtstream/effects.go`](../../cli/internal/evtstream/effects.go),
+  [`cli/internal/core/effect_jobs.go`](../../cli/internal/core/effect_jobs.go).
+- [ADR-033](../adr/ADR-033-event-sourced-state-with-projections.md),
+  [ADR-036](../adr/ADR-036-runtime-state-kv-boundary.md),
+  [ADR-066](../adr/ADR-066-durable-asset-processing-runtime-unit.md),
+  [ADR-069](../adr/ADR-069-explicit-durable-consumer-lifecycle.md),
+  [ADR-076](../adr/ADR-076-deterministic-notification-occurrences.md), and
+  [ADR-123](../adr/ADR-123-durable-background-jobs.md).

@@ -49,12 +49,41 @@ func StartNATS(t testing.TB) (*server.Server, *nats.Conn) {
 	}
 
 	t.Cleanup(func() {
+		// A shutdown writes the state of every stream and consumer to disk.
+		// With the resources of a complete core, this write takes most of
+		// the teardown time of a test. The store directory is removed after
+		// the shutdown, so delete the streams first. The shutdown then has
+		// nothing to write.
+		deleteAllStreams(ns, nc)
 		nc.Close()
 		ns.Shutdown()
 		ns.WaitForShutdown()
 	})
 
 	return ns, nc
+}
+
+// deleteAllStreams deletes every stream of the connection's account, with
+// its consumers. It does nothing when the test has already stopped the server
+// or closed the connection. It ignores errors, because the caller removes the
+// store directory afterwards.
+func deleteAllStreams(ns *server.Server, nc *nats.Conn) {
+	if !ns.Running() || !nc.IsConnected() {
+		return
+	}
+	js, err := jetstream.New(nc)
+	if err != nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	var names []string
+	for name := range js.StreamNames(ctx).Name() {
+		names = append(names, name)
+	}
+	for _, name := range names {
+		_ = js.DeleteStream(ctx, name)
+	}
 }
 
 // StoreDir returns a new temporary JetStream store directory for one test.

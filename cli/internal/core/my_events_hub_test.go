@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/authctx"
-	"github.com/chattocorp/chatto/cli/internal/core/subjects"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	configv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/config/v1"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -310,7 +309,7 @@ func liveSubscriptionCount(t *testing.T, ns *server.Server, nc *nats.Conn) int {
 	if len(connz.Conns) != 1 {
 		t.Fatalf("NATS connections with client ID %d = %d, want 1", cid, len(connz.Conns))
 	}
-	liveSyncRoot := strings.TrimSuffix(subjects.LiveSyncAllEvents(), ">")
+	const liveSyncRoot = "live.sync."
 	count := 0
 	for _, sub := range connz.Conns[0].SubsDetail {
 		if sub.Subject == myEventsIngressSubject || strings.HasPrefix(sub.Subject, evtstream.LiveSubjectRoot) || strings.HasPrefix(sub.Subject, liveSyncRoot) {
@@ -372,7 +371,7 @@ func TestRealtimeEVTRequiresSnapshotClassifiesServerConfig(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			subject := evtstream.ConfigAggregate().Subject(test.eventType)
+			subject := evtstream.ConfigSubjectAggregate(evtstream.ConfigSingletonID).Subject(test.eventType)
 			if got := realtimeEVTRequiresSnapshot(subject, test.eventType); got != test.want {
 				t.Fatalf("realtimeEVTRequiresSnapshot(%q, %q) = %t, want %t", subject, test.eventType, got, test.want)
 			}
@@ -1297,4 +1296,179 @@ func TestMyEventsHubDrainsPendingQueueBeforeAdmission(t *testing.T) {
 	if got := hub.decoded.Load(); got != total {
 		t.Fatalf("drained messages = %d, want %d", got, total)
 	}
+}
+
+func TestMyEventsHubDiscardsSessionsRevoked(t *testing.T) {
+	core := &ChattoCore{logger: testCoreLogger()}
+	hub := NewMyEventsModel(core).hub
+	event := &evtv1.Event{
+		Event: &evtv1.Event_UserSessionsRevoked{
+			UserSessionsRevoked: &evtv1.UserSessionsRevokedEvent{},
+		},
+	}
+	data, err := proto.Marshal(event)
+	if err != nil {
+		t.Fatalf("marshal private user event: %v", err)
+	}
+	msg := &nats.Msg{
+		Subject: evtstream.LiveSubjectRoot + evtstream.AggregateUser + ".user-1." + evtstream.EventUserSessionsRevoked,
+		Header:  nats.Header{nats.JSSequence: []string{"42"}},
+		Data:    data,
+	}
+
+	if discontinuity := hub.handleLiveEVT(context.Background(), msg); discontinuity {
+		t.Fatal("known private user event caused a delivery discontinuity")
+	}
+	if got := hub.decoded.Load(); got != 1 {
+		t.Fatalf("decoded events = %d, want one validated private event", got)
+	}
+}
+
+// An account deletion must not close the sessions of other users. The hub
+// delivers the key-shredding request after the timeline holds the tombstones,
+// keeps the stream open, and does not deliver the internal completion fact.
+func TestMyEventsHubKeepsSessionsThroughAccountDeletion(t *testing.T) {
+	core, _ := setupTestCore(t)
+	ctx := testContext(t)
+	viewer, err := core.CreateUser(ctx, SystemActorID, "shred-live-viewer", "Viewer", "password123")
+	if err != nil {
+		t.Fatalf("CreateUser viewer: %v", err)
+	}
+	author, err := core.CreateUser(ctx, SystemActorID, "shred-live-author", "Author", "password123")
+	if err != nil {
+		t.Fatalf("CreateUser author: %v", err)
+	}
+	room, err := core.CreateRoom(ctx, viewer.Id, KindChannel, "", "shred-live-room", "")
+	if err != nil {
+		t.Fatalf("CreateRoom: %v", err)
+	}
+	for _, userID := range []string{viewer.Id, author.Id} {
+		if _, err := core.JoinRoom(ctx, userID, KindChannel, userID, room.Id); err != nil {
+			t.Fatalf("JoinRoom %q: %v", userID, err)
+		}
+	}
+	message, err := core.PostMessage(ctx, KindChannel, room.Id, author.Id, "must be purged", nil, "", "", nil, false)
+	if err != nil {
+		t.Fatalf("PostMessage: %v", err)
+	}
+	stream, err := core.StreamMyEventsWithOptions(ctx, viewer.Id, StreamMyEventsOptions{})
+	if err != nil {
+		t.Fatalf("StreamMyEvents: %v", err)
+	}
+	if err := core.DeleteUser(ctx, SystemActorID, author.Id); err != nil {
+		t.Fatalf("DeleteUser: %v", err)
+	}
+
+	timer := time.NewTimer(5 * time.Second)
+	defer timer.Stop()
+	requested := false
+	for {
+		select {
+		case envelope, ok := <-stream:
+			if !ok {
+				t.Fatal("account deletion closed the stream of another user")
+			}
+			event := envelope.EVTEvent()
+			if event.GetUserKeyShredded() != nil {
+				t.Fatal("hub delivered the internal key-shredding completion fact")
+			}
+			if event.GetUserKeyShreddingRequested().GetUserId() == author.Id {
+				requested = true
+				// The client reads its timelines again after this event.
+				if !core.roomModel.timeline.Projection().MessageTombstoned(message.Id) {
+					t.Fatal("timeline does not hold the tombstone when the request is delivered")
+				}
+			}
+			// The deletion fact follows the request in the same operation.
+			if event.GetUserAccountDeleted().GetUserId() == author.Id {
+				if !requested {
+					t.Fatal("account deletion arrived before the key-shredding request")
+				}
+				return
+			}
+		case <-timer.C:
+			t.Fatalf("timed out waiting for account deletion events (request delivered: %t)", requested)
+		}
+	}
+}
+
+// On a second replica, the hub must not deliver the key-shredding request
+// before its own room timeline holds the tombstones: the client reads its
+// loaded timelines again when it gets the event, possibly from this replica.
+// The deletion runs on the first replica, and the viewer's session on the
+// second replica stays open.
+func TestMyEventsHubDeliversAccountDeletionAfterReplicaTombstones(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	first := startReplica(t, ns, testCoreConfig())
+	second := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	viewer, err := first.CreateUser(ctx, SystemActorID, "shred-replica-viewer", "Viewer", "password123")
+	if err != nil {
+		t.Fatalf("CreateUser viewer: %v", err)
+	}
+	author, err := first.CreateUser(ctx, SystemActorID, "shred-replica-author", "Author", "password123")
+	if err != nil {
+		t.Fatalf("CreateUser author: %v", err)
+	}
+	room, err := first.CreateRoom(ctx, viewer.Id, KindChannel, "", "shred-replica-room", "")
+	if err != nil {
+		t.Fatalf("CreateRoom: %v", err)
+	}
+	for _, userID := range []string{viewer.Id, author.Id} {
+		if _, err := first.JoinRoom(ctx, userID, KindChannel, userID, room.Id); err != nil {
+			t.Fatalf("JoinRoom %q: %v", userID, err)
+		}
+	}
+	message, err := first.PostMessage(ctx, KindChannel, room.Id, author.Id, "must be purged", nil, "", "", nil, false)
+	if err != nil {
+		t.Fatalf("PostMessage: %v", err)
+	}
+	stream, err := second.StreamMyEventsWithOptions(ctx, viewer.Id, StreamMyEventsOptions{})
+	if err != nil {
+		t.Fatalf("StreamMyEvents on second replica: %v", err)
+	}
+
+	// next reads the stream until it finds an event that match accepts.
+	next := func(what string, match func(*evtv1.Event) bool) {
+		t.Helper()
+		timer := time.NewTimer(5 * time.Second)
+		defer timer.Stop()
+		for {
+			select {
+			case envelope, ok := <-stream:
+				if !ok {
+					t.Fatalf("account deletion closed the stream on the second replica before %s", what)
+				}
+				event := envelope.EVTEvent()
+				if event.GetUserKeyShredded() != nil {
+					t.Fatal("hub delivered the internal key-shredding completion fact")
+				}
+				if match(event) {
+					return
+				}
+			case <-timer.C:
+				t.Fatalf("timed out waiting for %s", what)
+			}
+		}
+	}
+
+	// checkWhileHeld fails the test if the request arrives while the second
+	// replica cannot apply the fact. The room timeline is a component of the
+	// Server Content View projector, so the hold stops that projector.
+	tombstoned := checkWhileHeld(t, second.roomModel.timeline.Projector(), func() {
+		if err := first.DeleteUser(ctx, SystemActorID, author.Id); err != nil {
+			t.Errorf("DeleteUser on first replica: %v", err)
+		}
+	}, func() bool {
+		next("the key-shredding request", func(event *evtv1.Event) bool {
+			return event.GetUserKeyShreddingRequested().GetUserId() == author.Id
+		})
+		return second.roomModel.timeline.Projection().MessageTombstoned(message.Id)
+	})
+	if !tombstoned {
+		t.Fatal("second replica delivered the request before its timeline held the tombstone")
+	}
+	next("the account deletion", func(event *evtv1.Event) bool {
+		return event.GetUserAccountDeleted().GetUserId() == author.Id
+	})
 }

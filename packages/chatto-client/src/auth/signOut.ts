@@ -25,44 +25,52 @@ function withSignOutTimeout<T>(request: (signal: AbortSignal) => Promise<T>): Pr
 
 /**
  * Requests server-side logout for a registered server.
+ * `allSessions` revokes every session and OAuth authorization of this user on
+ * that server. Offer it only when discovery advertises `allSessionsSignOut`;
+ * older servers ignore the field. Omission preserves the existing wire request.
  *
  * The promise rejects for transport failures and non-success responses. Each
  * caller decides whether it can safely continue with local cleanup.
  */
 export async function signOutServer(
   server: RegisteredServer,
-  isOriginServer: boolean
+  isOriginServer: boolean,
+  options: { allSessions?: boolean } = {}
 ): Promise<Response> {
   const headers: Record<string, string> = {};
   if (server.token) headers.Authorization = `Bearer ${server.token}`;
-  if (server.refreshToken) headers['Content-Type'] = 'application/json';
-  const body = server.refreshToken
-    ? JSON.stringify({ refreshToken: server.refreshToken })
-    : undefined;
+  if (server.refreshToken || options.allSessions) headers['Content-Type'] = 'application/json';
+  const body =
+    server.refreshToken || options.allSessions
+      ? JSON.stringify({
+          ...(server.refreshToken ? { refreshToken: server.refreshToken } : {}),
+          ...(options.allSessions ? { allSessions: true } : {})
+        })
+      : undefined;
 
   if (isOriginServer) {
     headers['Content-Type'] = 'application/json';
     Object.assign(headers, browserCookieAuthenticationHeaders);
-    const response = await withSignOutTimeout((signal) =>
+    const response = await withSignOutTimeout((timeoutSignal) =>
       csrfFetch('/auth/browser/logout', {
         method: 'POST',
         headers,
         body: body ?? '{}',
-        signal
+        signal: timeoutSignal
       })
     );
     if (!response.ok) throw new ServerLogoutRejectedError(response.status);
     return response;
   }
 
-  const response = await withSignOutTimeout((signal) =>
+  const response = await withSignOutTimeout((timeoutSignal) =>
     fetch(logoutUrl(server), {
       method: 'POST',
       redirect: 'error',
       credentials: 'omit',
       headers,
       body,
-      signal
+      signal: timeoutSignal
     })
   );
   if (!response.ok) throw new ServerLogoutRejectedError(response.status);

@@ -132,7 +132,13 @@
       "notifications_count": {
         "one": "{count} teatis",
         "other": "{count} teatist"
-      }
+      },
+      "sign_out_this_device": "See seade",
+      "sign_out_all_devices": "Kõik seadmed ja rakendused",
+      "sign_out_this_prompt": "Lõpeb ainult see seanss. Teie teised seadmed ja rakendused jäävad sisse logituks.",
+      "sign_out_failed": "Sellest serverist väljalogimine ebaõnnestus. Proovige uuesti.",
+      "sign_out_all_auth_required": "Logige uuesti sisse, et teistest seadmetest ja rakendustest välja logida.",
+      "sign_out_all_prompt": "Teid logitakse sellest serverist välja selles seadmes ning kõigis teistes seadmetes ja rakendustes."
     },
     "server_unavailable": {
       "too_old_title": "Serverit tuleb uuendada",

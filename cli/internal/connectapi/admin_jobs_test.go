@@ -124,7 +124,6 @@ func TestJobsAPISafeSummaryPaginationAndRetry(t *testing.T) {
 	require.Equal(t, "b", failed.Msg.Jobs[0].Id)
 }
 
-
 // Expiry blocks only the retry of a failed job. An unlimited budget has no
 // maximum in the summary.
 func TestJobSummaryRetryAvailabilityAndAttemptLimit(t *testing.T) {

@@ -447,12 +447,6 @@ func (p *RoomTimelineProjection) entryByEventIDLocked(eventID string) (*Timeline
 	return entry, true
 }
 
-// NewRoomTimelineProjection returns an empty projection with a private event
-// ID table.
-func NewRoomTimelineProjection() *RoomTimelineProjection {
-	return newRoomTimelineProjection(nil)
-}
-
 // newRoomTimelineProjection returns an empty projection that interns event
 // IDs in eventIDs. A nil table gives the projection a private table.
 func newRoomTimelineProjection(eventIDs *eventIDTable) *RoomTimelineProjection {

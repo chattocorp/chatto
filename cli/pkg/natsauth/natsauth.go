@@ -124,34 +124,3 @@ func nkeyOption(seed string) (nats.Option, error) {
 		return kp.Sign(nonce)
 	}), nil
 }
-
-// PublicKeyFromSeed extracts the public key from an NKey seed.
-// This is useful for generating the nats-server.conf authorization section.
-func PublicKeyFromSeed(seed string) (string, error) {
-	kp, err := nkeys.FromSeed([]byte(seed))
-	if err != nil {
-		return "", fmt.Errorf("invalid nkey seed: %w", err)
-	}
-	return kp.PublicKey()
-}
-
-// GenerateUserNKey generates a new user NKey pair.
-// Returns the seed (private, for config) and public key (for nats-server.conf).
-func GenerateUserNKey() (seed, publicKey string, err error) {
-	kp, err := nkeys.CreateUser()
-	if err != nil {
-		return "", "", fmt.Errorf("failed to create user nkey: %w", err)
-	}
-
-	seedBytes, err := kp.Seed()
-	if err != nil {
-		return "", "", fmt.Errorf("failed to get seed: %w", err)
-	}
-
-	pubKey, err := kp.PublicKey()
-	if err != nil {
-		return "", "", fmt.Errorf("failed to get public key: %w", err)
-	}
-
-	return string(seedBytes), pubKey, nil
-}

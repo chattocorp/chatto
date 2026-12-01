@@ -201,6 +201,10 @@ Most of its code comes from `apps/frontend`, which also uses Apache-2.0.
   generation. A new generation starts from a new realtime snapshot. Messages
   that arrive between generations are not replayed. The ADR-100 client
   replayed them from an in-memory checkpoint.
+
+  > **Amended 2026-11-30:** ChattoBot is removed. Botto in `examples/botto/`
+  > now runs the bot.
+
 - Signals compare values by reference. Stores replace arrays and objects to
   publish a change; they do not mutate reactive state in place.
 - In a Svelte app, a read of a reactive collection key outside a client
@@ -212,5 +216,5 @@ Most of its code comes from `apps/frontend`, which also uses Apache-2.0.
   apply: put only renderable data into reactive collections.
 - Client code must not use `window`, `document`, or `localStorage` without a
   guard. Node hosts do not have them.
-- The package is not published to npm yet. Its module paths are not a stable
-  public API.
+- At the time of this decision, the package was not published to npm. Each
+  Chatto release now publishes it. Its module paths can change before 1.0.

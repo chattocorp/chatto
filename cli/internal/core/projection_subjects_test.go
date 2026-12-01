@@ -119,6 +119,7 @@ func TestProjectionSubjectPolicy(t *testing.T) {
 			want: []string{
 				evtstream.UserEventTypeFilter(evtstream.EventUserAccountCreated),
 				evtstream.UserEventTypeFilter(evtstream.EventUserPasswordHashChanged),
+				evtstream.UserEventTypeFilter(evtstream.EventUserSessionsRevoked),
 				evtstream.UserEventTypeFilter(evtstream.EventUserOIDCSubjectLinked),
 				evtstream.UserEventTypeFilter(evtstream.EventUserExternalIdentityLinked),
 				evtstream.UserEventTypeFilter(evtstream.EventUserExternalIdentityUnlinked),

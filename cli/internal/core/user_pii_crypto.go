@@ -35,10 +35,6 @@ func encryptUserPIIStringWithDEK(dek *userDEK, eventID, userID, eventType, purpo
 	}, nil
 }
 
-func encryptUserPIIStringWithContentKey(contentKey *messageContentKey, eventID, userID, eventType, purpose, plaintext string) (*evtv1.EncryptedUserString, error) {
-	return encryptUserPIIStringWithDEK(contentKey, eventID, userID, eventType, purpose, plaintext)
-}
-
 func (c *ChattoCore) encryptUserPIIString(ctx context.Context, eventID, userID, eventType, purpose, plaintext string) (*evtv1.EncryptedUserString, error) {
 	dek, err := c.ensureActiveUserPIIDEK(ctx, userID)
 	if err != nil {

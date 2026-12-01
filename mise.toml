@@ -41,7 +41,8 @@ CHATTO_DEVELOPMENT_VERSION = "{{ read_file(path='.sweet.yml') | split(pat='versi
 CHATTO_DEV_PORT_BASE = "{% if env.GEORDI_PORT | default(value='') != '' %}{{env.GEORDI_PORT}}{% elif env.CONDUCTOR_PORT | default(value='') == '' %}4000{% else %}{{env.CONDUCTOR_PORT}}{% endif %}"
 # Chatto with its embedded frontend (`mise dev`).
 # Keep override inputs separate from resolved values inherited by nested mise.
-# Paseo supplies the overrides; Geordi and Conductor select port blocks.
+# Geordi and Conductor select port blocks. The Geordi tasks also supply the
+# overrides, from the named ports of the workspace.
 CHATTO_DEV_CHATTO_PORT = "{{env.CHATTO_DEV_CHATTO_PORT_OVERRIDE | default(value=env.CHATTO_DEV_PORT_BASE)}}"
 # Vite frontend development server (`mise dev-frontend`).
 CHATTO_DEV_VITE_PORT = "{{env.CHATTO_DEV_PORT_BASE | int + 1}}"
@@ -49,7 +50,7 @@ CHATTO_DEV_AUTHLING_PORT = "{{env.CHATTO_DEV_AUTHLING_PORT_OVERRIDE | default(va
 # Runling bot console.
 CHATTO_DEV_RUNLING_PORT = "{{env.CHATTO_DEV_RUNLING_PORT_OVERRIDE | default(value=env.CHATTO_DEV_PORT_BASE | int + 3)}}"
 # Chatto embedded NATS.
-CHATTO_DEV_NATS_PORT = "{{env.CHATTO_DEV_NATS_PORT_OVERRIDE | default(value=env.CHATTO_DEV_PORT_BASE | int + 4)}}"
+CHATTO_DEV_NATS_PORT = "{{env.CHATTO_DEV_PORT_BASE | int + 4}}"
 # LiveKit HTTP and WebSocket signaling, then RTC over TCP and UDP.
 CHATTO_DEV_LIVEKIT_PORT = "{{env.CHATTO_DEV_LIVEKIT_PORT_OVERRIDE | default(value=env.CHATTO_DEV_PORT_BASE | int + 5)}}"
 CHATTO_DEV_LIVEKIT_RTC_TCP_PORT = "{{env.CHATTO_DEV_LIVEKIT_RTC_TCP_PORT_OVERRIDE | default(value=env.CHATTO_DEV_PORT_BASE | int + 6)}}"
@@ -70,7 +71,7 @@ CHATTO_DEV_LIVEKIT_SERVER = "go:github.com/livekit/livekit-server/cmd/server@v1.
 # Authling state directory. Set CHATTO_DEV_WORKSPACE to override it.
 CHATTO_DEV_WORKSPACE = "{% if env.GEORDI_PORT | default(value='') != '' %}{% set default_workspace = 'ws' ~ env.GEORDI_PORT %}{% elif env.CONDUCTOR_PORT is defined and env.CONDUCTOR_PORT != '' %}{% set default_workspace = 'ws' ~ env.CONDUCTOR_PORT %}{% else %}{% set default_workspace = 'local' %}{% endif %}{{env.CHATTO_DEV_WORKSPACE | default(value=default_workspace) | slugify}}"
 CHATTO_DEV_CHATTO_URL = "{{env.CHATTO_DEV_CHATTO_URL_OVERRIDE | default(value='http://chatto.' ~ env.CHATTO_DEV_WORKSPACE ~ '.localhost:' ~ env.CHATTO_DEV_CHATTO_PORT)}}"
-CHATTO_DEV_LIVEKIT_URL = "{{env.CHATTO_DEV_LIVEKIT_URL_OVERRIDE | default(value='ws://localhost:' ~ env.CHATTO_DEV_LIVEKIT_PORT)}}"
+CHATTO_DEV_LIVEKIT_URL = "ws://localhost:{{env.CHATTO_DEV_LIVEKIT_PORT}}"
 CHATTO_DEV_AUTHLING_URL = "http://authling.{{env.CHATTO_DEV_WORKSPACE}}.localhost:{{env.CHATTO_DEV_AUTHLING_PORT}}"
 # Chatto data of the development stack, and the TestBot API key that the
 # Runling bot reads. Set CHATTO_DEV_DATA_ROOT to an absolute path to use a
@@ -371,26 +372,6 @@ description = "Check Runling types and Svelte components"
 depends = ["setup-frontend"]
 run = "pnpm turbo run check --filter=runling"
 
-[tasks.chattobot]
-description = "Build ChattoBot's dependencies and start it with its Runling console"
-depends = ["setup-frontend"]
-run = "pnpm -F @chattocorp/chattobot start"
-
-[tasks.dev-chattobot]
-description = "Run ChattoBot with its Runling console"
-depends = ["setup-frontend"]
-run = "pnpm -F @chattocorp/chattobot dev"
-
-[tasks.check-chattobot]
-description = "Check the ChattoBot package types"
-depends = ["setup-frontend"]
-run = "pnpm turbo run check --filter=@chattocorp/chattobot"
-
-[tasks.test-chattobot]
-description = "Test the ChattoBot package"
-depends = ["setup-frontend"]
-run = "pnpm turbo run test --filter=@chattocorp/chattobot"
-
 [tasks.test-runling]
 description = "Run Runling unit and integration tests"
 depends = ["setup-frontend"]
@@ -574,103 +555,6 @@ run = [
     "dev-stack-runling-bot",
   ] },
 ]
-
-# Paseo owns the three routes. mise owns startup order and
-# cleanup on success, failure, or a stop signal. Preparation is a dependency:
-# if it rejects an existing stack, this run must not execute cleanup.
-[tasks.paseo-stack]
-hide = true
-depends = ["paseo-prepare"]
-depends_post = ["paseo-cleanup"]
-run = [
-  "paseo script start mailpit --json",
-  "paseo script start livekit --json",
-  { task = "paseo-chatto" },
-]
-
-[tasks.paseo-prepare]
-hide = true
-depends = ["build-dev-cli"]
-run = "node tools/paseo-stack.mjs prepare"
-
-[tasks.paseo-chatto]
-hide = true
-run = '''
-set -eu
-. ".context/paseo-stack/${PASEO_PORT:?}/env"
-# Keep mise as the task process so shutdown waits for its descendants.
-exec bash tools/paseo-dev.sh
-'''
-
-[tasks.paseo-cleanup]
-hide = true
-run = "node tools/paseo-stack.mjs cleanup"
-
-[tasks.paseo-mailpit]
-hide = true
-run = '''
-set -eu
-. ".context/paseo-stack/${PASEO_SERVICE_DEV_FULL_PORT:?}/env"
-exec mailpit --smtp "127.0.0.1:$CHATTO_DEV_SMTP_PORT" --listen "127.0.0.1:$PASEO_PORT" --quiet
-'''
-
-[tasks.paseo-livekit]
-hide = true
-run = '''
-set -eu
-state=".context/paseo-stack/${PASEO_SERVICE_DEV_FULL_PORT:?}"
-. "$state/env"
-# HTTP stays on loopback; UDP stays on the selected interface. Local TURN/STUN
-# replaces LiveKit's default public STUN servers. TCP media is disabled because
-# LiveKit binds its TCP media listener on all interfaces.
-cat > "$state/livekit.yaml" <<EOF
-port: $PASEO_PORT
-bind_addresses: [127.0.0.1]
-rtc:
-  node_ip: $CHATTO_DEV_LIVEKIT_NODE_IP
-  tcp_port: 0
-  udp_port: $PASEO_PORT
-  use_external_ip: false
-  enable_loopback_candidate: true
-  ips: { includes: [$CHATTO_DEV_LIVEKIT_NODE_IP/32] }
-turn:
-  enabled: true
-  udp_port: $CHATTO_DEV_SMTP_PORT
-  bind_addresses: [$CHATTO_DEV_LIVEKIT_NODE_IP]
-  relay_range_start: 49152
-  relay_range_end: 65535
-  allow_restricted_peer_cidrs: [$CHATTO_DEV_LIVEKIT_NODE_IP/32]
-keys: { workspace: $CHATTO_LIVEKIT_API_SECRET }
-webhook:
-  urls: ["http://127.0.0.1:$CHATTO_DEV_CHATTO_PORT/webhooks/livekit"]
-  api_key: workspace
-logging: { level: error }
-EOF
-exec mise x "$CHATTO_DEV_LIVEKIT_SERVER" -- server --config "$state/livekit.yaml"
-'''
-
-[tasks.paseo-storybook]
-hide = true
-depends = ["setup-frontend"]
-dir = "apps/frontend"
-run = '''
-set -eu
-: "${PASEO_PORT:?start storybook through Paseo}" "${PASEO_URL:?}"
-export STORYBOOK_DISABLE_TELEMETRY=1
-exec pnpm exec storybook dev --host 127.0.0.1 --port "$PASEO_PORT" --exact-port --no-open --ci
-'''
-
-[tasks.paseo-docs-website]
-hide = true
-depends = ["setup-frontend"]
-dir = "apps/docs-website"
-run = '''
-set -eu
-: "${PASEO_PORT:?start docs-website through Paseo}" "${PASEO_URL:?}"
-allowed_host=$(node -p 'new URL(process.env.PASEO_URL).hostname')
-export ASTRO_TELEMETRY_DISABLED=1
-exec pnpm exec astro dev --host 127.0.0.1 --port "$PASEO_PORT" --allowedHosts "$allowed_host"
-'''
 
 [tasks.dev-frontend]
 description = "Run the Vite frontend development server against a Chatto server"
@@ -1017,13 +901,15 @@ depends = ["setup-frontend"]
 run = ["pnpm run check:frontend", "pnpm run lint:frontend"]
 
 [tasks.lint-cli]
-description = "Vet the Chatto CLI module and check it for unused code and outdated idioms"
+description = "Vet the Chatto CLI module and check it for formatting, unused code, unreachable code, and outdated idioms"
 depends = ["setup-cli", "build-frontend"]
 dir = "cli"
-tools = { "go:honnef.co/go/tools/cmd/staticcheck" = "0.8.2", "go:golang.org/x/tools/go/analysis/passes/modernize/cmd/modernize" = "0.51.0" }
+tools = { "go:honnef.co/go/tools/cmd/staticcheck" = "0.8.2", "go:golang.org/x/tools/go/analysis/passes/modernize/cmd/modernize" = "0.51.0", "go:golang.org/x/tools/cmd/deadcode" = "0.51.0" }
 # The build matrix makes staticcheck report a symbol as unused only when no
 # build tag set uses it.
 run = [
+    # gofmt lists the files that are not formatted.
+    'files=$(gofmt -l .); [ -z "$files" ] || { echo "Run gofmt -w on these files:" >&2; echo "$files" >&2; exit 1; }',
     "go vet ./...",
     '''
 staticcheck -checks U1000 -matrix ./... <<'EOF'
@@ -1035,6 +921,8 @@ EOF
 ''',
     # The default build covers negated tags; the combined set covers the rest.
     '../tools/go-modernize-check.sh "" "bootstrap,test_endpoints,integration"',
+    # U1000 counts test usage; deadcode reports code that only tests call.
+    "../tools/go-deadcode-check.sh",
 ]
 
 [tasks.lint-appconfig]
@@ -1089,22 +977,17 @@ depends = ["setup-frontend"]
 run = "pnpm run test:frontend"
 
 [tasks.test-dev-tooling]
-description = "Test Paseo launchers, stable routing, and development environment defaults"
-tools = { "github:traefik/traefik" = "3.7.14" }
-run = [
-    "node --test tools/paseo-proxy.test.mjs tools/paseo-routing.test.mjs tools/paseo-stack.test.mjs tools/paseo-lifecycle.test.mjs",
-    "bash tools/test-paseo-dev.sh",
-]
+description = "Test the development environment defaults and the port preflight"
+run = "bash tools/test-dev-env.sh"
 
 [tasks.test-repo-tooling]
 description = "Test repository checks, release policy, and development tooling"
 depends = ["setup-frontend"]
-tools = { "github:traefik/traefik" = "3.7.14" }
 # Discover new Node tooling tests without another local or CI file list.
-# Run files serially so lifecycle fixtures do not compete for resources.
+# Run files serially so the tests do not compete for resources.
 run = [
     "node --test --test-concurrency=1 tools/*.test.mjs",
-    "bash tools/test-paseo-dev.sh",
+    "bash tools/test-dev-env.sh",
     { task = "test-interchange" },
     { task = "test-slack" },
     { task = "test-alert-rules" },

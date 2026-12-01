@@ -83,6 +83,12 @@ const (
 	InvitationStatusRevoked InvitationStatus = "revoked"
 )
 
+// InvitationModel owns invitation-code creation, listing, revocation,
+// validation, and redemption. Redemption commits with the admitted account
+// under a whole-EVT OCC guard, so each invitation is single-use. The model
+// derives a process-local lookup index of 20-character codes from the
+// projected invitation IDs. The index holds no durable facts or stored bearer
+// values, and the model rebuilds it when the projected ID count changes.
 type InvitationModel struct {
 	projection   events.ProjectionHandle[*InvitationProjection]
 	signingKey   []byte

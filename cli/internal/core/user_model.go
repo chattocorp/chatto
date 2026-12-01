@@ -367,9 +367,12 @@ func (m *UserModel) allUsers(ctx context.Context) ([]*readmodel.User, error) {
 	return m.users.Projection().UsersContext(ctx)
 }
 
-// adminDirectoryCandidates avoids profile reads for timestamp-ordered users.
-// Legacy users without timestamps still need their login for the fallback sort.
-func (m *UserModel) adminDirectoryCandidates(ctx context.Context, search string) ([]*readmodel.User, error) {
+// directoryCandidates returns the active users that a directory page is
+// selected from. With a search, it returns complete profiles, because the
+// search matches names. Without a search, it avoids profile reads: each user
+// has only its ID and creation time. Legacy users without a creation time also
+// have their login, which the fallback sort needs.
+func (m *UserModel) directoryCandidates(ctx context.Context, search string) ([]*readmodel.User, error) {
 	if strings.TrimSpace(search) != "" {
 		return m.allUsers(ctx)
 	}

@@ -6,7 +6,7 @@ description: "Decide whether Chatto client code goes into `@chatto/client` (pack
 # Placement of Chatto Client Code
 
 `@chatto/client` is the one Chatto client (ADR-111). The bundled frontend,
-ChattoBot, and third-party bots and frontends use it. The frontend uses the
+the example bots in `examples/`, and third-party bots and frontends use it. The frontend uses the
 client. The client never calls into the frontend.
 
 ## Decision Procedure

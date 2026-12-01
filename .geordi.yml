@@ -80,8 +80,6 @@ sections:
     title: Chatto Desktop
   - path: apps/mobile
     title: Chatto Mobile
-  - path: packages/chattobot
-    title: ChattoBot
   - path: authling
     title: Authling
   - path: packages/runling

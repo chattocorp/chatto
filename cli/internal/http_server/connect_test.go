@@ -676,15 +676,20 @@ func TestConnectReflection(t *testing.T) {
 	for _, name := range names {
 		nameSet[name] = true
 	}
-	for _, want := range []protoreflect.FullName{
-		protoreflect.FullName(discoveryv1connect.ServerDiscoveryServiceName),
-		protoreflect.FullName(apiv1connect.RoomServiceName),
-		protoreflect.FullName(adminv1connect.AdminDiagnosticsServiceName),
-		protoreflect.FullName(adminv1connect.AdminInvitationCodeServiceName),
-	} {
+	// Reflection lists every Chatto service that the public listener mounts.
+	mounted := 0
+	for _, handler := range connectapi.New(nil, config.ChattoConfig{}, "test").Handlers() {
+		want := protoreflect.FullName(strings.Trim(handler.ServicePath, "/"))
+		if !strings.HasPrefix(string(want), "chatto.") {
+			continue
+		}
+		mounted++
 		if !nameSet[want] {
 			t.Fatalf("reflection services = %v, missing %s", names, want)
 		}
+	}
+	if mounted == 0 {
+		t.Fatal("no mounted Chatto services found")
 	}
 
 	files, err := stream.FileContainingSymbol(protoreflect.FullName(discoveryv1connect.ServerDiscoveryServiceName))

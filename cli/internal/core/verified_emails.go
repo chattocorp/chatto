@@ -75,11 +75,6 @@ func (c *ChattoCore) emailVerificationCodeTTL() time.Duration {
 	return c.config.EmailOTP.TTLOrDefault()
 }
 
-// emailVerificationCodeKey returns the HMAC-derived KV key for one email verification code.
-func (c *ChattoCore) emailVerificationCodeKey(userID, email, code string) string {
-	return c.emailOTPCodeKey(emailVerificationOTPScope, emailVerificationOTPSubject(userID, email), code)
-}
-
 func emailVerificationOTPSubject(userID, email string) string {
 	return strings.TrimSpace(userID) + "\x00" + strings.ToLower(strings.TrimSpace(email))
 }

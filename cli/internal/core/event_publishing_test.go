@@ -150,7 +150,7 @@ func TestRoomMutationsDoNotWriteServerEvents(t *testing.T) {
 // the room-id-extraction switch in StreamMyEvents (cli/internal/core/core.go).
 // If a future refactor drops the MessageRetracted case from that switch, the
 // event would be silently dropped (the rule doc explicitly warns about this).
-// This test catches that regression by subscribing as a real space member and
+// This test catches that regression by subscribing as a real server member and
 // asserting the event flows through end-to-end.
 func TestStreamMyEvents_DeliversMessageRetracted(t *testing.T) {
 	core, _ := setupTestCore(t)
@@ -205,7 +205,7 @@ func TestStreamMyEvents_DeliversMessageRetracted(t *testing.T) {
 	for {
 		select {
 		case ev := <-eventChan:
-			retracted := EventMessageRetracted(ev)
+			retracted := ev.EVTEvent().GetMessageRetracted()
 			if retracted == nil {
 				continue
 			}
@@ -318,7 +318,7 @@ func TestStreamMyEvents_DoesNotDeliverMessageBodyEvent(t *testing.T) {
 			if evt := ev.EVTEvent(); evt != nil && evt.GetMessageBody() != nil {
 				t.Fatal("StreamMyEvents delivered private MessageBodyEvent")
 			}
-			msg := EventMessagePosted(ev)
+			msg := ev.EVTEvent().GetMessagePosted()
 			if msg == nil {
 				continue
 			}
@@ -402,7 +402,7 @@ func TestStreamMyEvents_ClosesWhenCallProjectionReadinessFails(t *testing.T) {
 	}
 
 	timelineProjection := NewRoomTimelineProjection()
-	timelineProjector := harness.projector(timelineProjection)
+	timelineProjector := testProjector(harness, timelineProjection)
 	startTestProjector(t, timelineProjector)
 	core := &ChattoCore{
 		logger:    testCoreLogger(),
@@ -632,7 +632,7 @@ func TestStreamMyEvents_DeleteEchoDeliversOnlyEchoRetract(t *testing.T) {
 	for {
 		select {
 		case ev := <-eventChan:
-			retracted := EventMessageRetracted(ev)
+			retracted := ev.EVTEvent().GetMessageRetracted()
 			if retracted == nil {
 				continue
 			}
@@ -700,7 +700,7 @@ func TestStreamMyEvents_DeliversDMEventsWhenMessagePostDenied(t *testing.T) {
 			if !ok {
 				t.Fatal("event stream closed unexpectedly")
 			}
-			if pubsubEventRoomID(ev) == room.Id && EventMessagePosted(ev) != nil {
+			if pubsubEventRoomID(ev) == room.Id && ev.EVTEvent().GetMessagePosted() != nil {
 				return
 			}
 		case <-timeout:
@@ -760,7 +760,7 @@ func TestStreamMyEvents_DeliversRawEVTRepublish(t *testing.T) {
 	for {
 		select {
 		case ev := <-eventChan:
-			edited := EventMessageEdited(ev)
+			edited := ev.EVTEvent().GetMessageEdited()
 			if edited == nil {
 				continue
 			}

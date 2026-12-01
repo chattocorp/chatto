@@ -502,7 +502,7 @@ func TestCanHelpers_RoomOverrides(t *testing.T) {
 		t.Fatalf("failed to create member: %v", err)
 	}
 	t.Run("CanPostMessage respects room-level denial", func(t *testing.T) {
-		// Ensure space grants message.post
+		// Ensure the server grants message.post
 		core.GrantServerPermission(ctx, SystemActorID, RoleEveryone, PermMessagePost)
 
 		// Deny at room level
@@ -524,7 +524,7 @@ func TestCanHelpers_RoomOverrides(t *testing.T) {
 		if err := core.DenyRoomPermission(ctx, SystemActorID, room.Id, RoleEveryone, PermMessagePost); err != nil {
 			t.Fatal(err)
 		}
-		// Ensure space grants message.post-in-thread
+		// Ensure the server grants message.post-in-thread
 		core.GrantServerPermission(ctx, SystemActorID, RoleEveryone, PermMessagePostInThread)
 
 		// Deny at room level
@@ -544,7 +544,7 @@ func TestCanHelpers_RoomOverrides(t *testing.T) {
 	})
 
 	t.Run("CanReactToMessage respects room-level grant", func(t *testing.T) {
-		// Clear message.react from everyone at space level
+		// Clear message.react from everyone at server level
 		core.ClearServerPermissionState(ctx, SystemActorID, RoleEveryone, PermMessageReact)
 
 		// Grant at room level

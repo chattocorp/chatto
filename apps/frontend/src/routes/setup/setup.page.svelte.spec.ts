@@ -15,7 +15,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock('$lib/render/pageTitle', () => ({ formatPageTitle: () => 'Chatto' }));
 
 vi.mock('$lib/api/setup', () => ({ completeServerSetup: mocks.complete }));
-vi.mock('@chatto/client/api/server', () => ({ getPublicServerInfo: mocks.discovery }));
+vi.mock('@chatto/client/api/server', async (original) => ({
+  ...(await original<typeof import('@chatto/client/api/server')>()),
+  getPublicServerInfo: mocks.discovery
+}));
 vi.mock('$lib/auth/passwordSignIn', () => ({ signInWithPassword: mocks.signIn }));
 vi.mock('$lib/auth/originAuthentication', () => ({
   completeOriginAuthentication: mocks.completeAuthentication

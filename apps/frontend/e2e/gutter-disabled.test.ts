@@ -41,6 +41,10 @@ test.describe('Bundled frontend without the Server Gutter', () => {
         await expect(signOut).toBeVisible({ timeout: 1000 });
       }).toPass({ timeout: 15_000 });
       await signOut.click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Sign out of server', exact: true })
+        .click();
       await expect(page).toHaveURL(/\/login/);
     });
   });
@@ -49,6 +53,10 @@ test.describe('Bundled frontend without the Server Gutter', () => {
     await withServerUser(browser, server!.baseURL, async ({ page }) => {
       await page.goto('/chat/-/settings/account');
       await page.getByTestId('sidebar-nav-action-sign-out').click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Sign out of server', exact: true })
+        .click();
       await expect(page).toHaveURL(/\/login/);
     });
   });

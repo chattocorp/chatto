@@ -5,7 +5,7 @@ more servers, keeps their data current through the realtime API, and exposes
 that data as reactive state. It also has the requests and the message loop
 that bots and integrations use. It keeps server data only: state of a host's
 UI belongs to the host. It has no dependency on a UI framework. The bundled
-Chatto frontend, ChattoBot, and the Runling bot example use it.
+Chatto frontend, Botto, and the Runling bot example use it.
 
 Install with `npm install @chatto/client`. The npm package contains ES modules
 and TypeScript declarations, including generated protocol types. Use Node.js

@@ -66,12 +66,12 @@ func TestPermissionExplainer_AgreesWithHas(t *testing.T) {
 	//   regular: just everyone
 	//   adminUser: admin role
 	//   denyUser: custom role denying message.post
-	regular, _ := core.CreateUser(ctx, SystemActorID, "regular", "Regular", "password123")
-	adminUser, _ := core.CreateUser(ctx, SystemActorID, "adminuser", "Admin User", "password123")
+	regular := mustCreateUser(t, ctx, core, SystemActorID, "regular", "Regular", "password123")
+	adminUser := mustCreateUser(t, ctx, core, SystemActorID, "adminuser", "Admin User", "password123")
 	if err := core.AssignServerRole(ctx, SystemActorID, adminUser.Id, RoleAdmin); err != nil {
 		t.Fatalf("assign admin role: %v", err)
 	}
-	denyUser, _ := core.CreateUser(ctx, SystemActorID, "denyuser", "Deny User", "password123")
+	denyUser := mustCreateUser(t, ctx, core, SystemActorID, "denyuser", "Deny User", "password123")
 	if _, err := core.CreateServerRole(ctx, SystemActorID, "denytest", "Deny message.post", "Test deny role"); err != nil {
 		t.Fatalf("create deny role: %v", err)
 	}
@@ -84,7 +84,7 @@ func TestPermissionExplainer_AgreesWithHas(t *testing.T) {
 
 	// A space owned by adminUser, with an extra member (regular) and a non-member (denyUser).
 
-	// A room in the space; adminUser is auto-member of all rooms (creator).
+	// A room on the server; adminUser is auto-member of all rooms (creator).
 	room, err := core.CreateRoom(ctx, adminUser.Id, KindChannel, "", "general", "")
 	if err != nil {
 		t.Fatalf("create room: %v", err)
@@ -112,7 +112,7 @@ func TestPermissionExplainer_AgreesWithHas(t *testing.T) {
 		for _, s := range subjects {
 			t.Run(s.name, func(t *testing.T) {
 				for _, meta := range PermissionsForScope(ScopeServer) {
-					assertAgreement(t, ctx, core, s.id, "", "", meta.Permission, ScopeServer)
+					assertAgreement(t, ctx, core, s.id, KindChannel, "", meta.Permission, ScopeServer)
 				}
 			})
 		}
@@ -122,7 +122,7 @@ func TestPermissionExplainer_AgreesWithHas(t *testing.T) {
 		for _, s := range subjects {
 			t.Run(s.name, func(t *testing.T) {
 				for _, meta := range PermissionsForScope(ScopeRoom) {
-					assertAgreement(t, ctx, core, s.id, LegacyServerSpaceID, room.Id, meta.Permission, ScopeRoom)
+					assertAgreement(t, ctx, core, s.id, KindChannel, room.Id, meta.Permission, ScopeRoom)
 				}
 			})
 		}
@@ -151,9 +151,9 @@ func TestPermissionExplainer_AgreesWithHas(t *testing.T) {
 		}
 	})
 
-	t.Run("roomID without spaceID is an error", func(t *testing.T) {
+	t.Run("roomID without a room kind is an error", func(t *testing.T) {
 		if _, err := core.permissionResolver.ExplainAllPermissions(ctx, regular.Id, "", room.Id); err == nil {
-			t.Error("expected error for roomID without spaceID")
+			t.Error("expected error for roomID without a room kind")
 		}
 	})
 }
@@ -162,7 +162,7 @@ func TestPermissionExplainer_NamedSubjectsAndEveryoneBaseline(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	user, _ := core.CreateUser(ctx, SystemActorID, "explainer-baseline", "Explainer Baseline", "password123")
+	user := mustCreateUser(t, ctx, core, SystemActorID, "explainer-baseline", "Explainer Baseline", "password123")
 	if err := core.AssignServerRole(ctx, SystemActorID, user.Id, RoleAdmin); err != nil {
 		t.Fatalf("assign admin: %v", err)
 	}
@@ -285,12 +285,12 @@ func TestPermissionExplainer_NearerEveryoneDenyBeatsNamedAllow(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	owner, _ := core.CreateUser(ctx, SystemActorID, "explainer-scope-owner", "Owner", "password123")
+	owner := mustCreateUser(t, ctx, core, SystemActorID, "explainer-scope-owner", "Owner", "password123")
 	if err := core.AssignServerRole(ctx, SystemActorID, owner.Id, RoleOwner); err != nil {
 		t.Fatalf("assign owner: %v", err)
 	}
-	room, _ := core.CreateRoom(ctx, owner.Id, KindChannel, "", "explainer-scope", "Explainer Scope")
-	admin, _ := core.CreateUser(ctx, SystemActorID, "explainer-scope-admin", "Admin", "password123")
+	room := mustCreateRoom(t, ctx, core, owner.Id, KindChannel, "", "explainer-scope", "Explainer Scope")
+	admin := mustCreateUser(t, ctx, core, SystemActorID, "explainer-scope-admin", "Admin", "password123")
 	if err := core.AssignServerRole(ctx, SystemActorID, admin.Id, RoleAdmin); err != nil {
 		t.Fatalf("assign admin: %v", err)
 	}
@@ -314,11 +314,11 @@ func TestPermissionExplainer_NearerEveryoneAllowIsAttributedAsWinner(t *testing.
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	owner, _ := core.CreateUser(ctx, SystemActorID, "explainer-allow-owner", "Owner", "password123")
+	owner := mustCreateUser(t, ctx, core, SystemActorID, "explainer-allow-owner", "Owner", "password123")
 	if err := core.AssignServerRole(ctx, SystemActorID, owner.Id, RoleOwner); err != nil {
 		t.Fatalf("assign owner: %v", err)
 	}
-	admin, _ := core.CreateUser(ctx, SystemActorID, "explainer-allow-admin", "Admin", "password123")
+	admin := mustCreateUser(t, ctx, core, SystemActorID, "explainer-allow-admin", "Admin", "password123")
 	if err := core.AssignServerRole(ctx, SystemActorID, admin.Id, RoleAdmin); err != nil {
 		t.Fatalf("assign admin: %v", err)
 	}
@@ -357,7 +357,9 @@ func assertAgreement(
 	t *testing.T,
 	ctx context.Context,
 	core *ChattoCore,
-	userID, spaceID, roomID string,
+	userID string,
+	kind RoomKind,
+	roomID string,
 	perm Permission,
 	scope PermissionScope,
 ) {
@@ -374,8 +376,8 @@ func assertAgreement(
 		hasResult, hasErr = core.permissionResolver.HasServerPermission(ctx, userID, perm)
 		exp, expErr = core.permissionResolver.ExplainServerPermission(ctx, userID, perm)
 	case ScopeRoom:
-		hasResult, hasErr = core.permissionResolver.HasRoomPermission(ctx, userID, RoomKindFromLegacySpaceID(spaceID), roomID, perm)
-		exp, expErr = core.permissionResolver.ExplainRoomPermission(ctx, userID, RoomKindFromLegacySpaceID(spaceID), roomID, perm)
+		hasResult, hasErr = core.permissionResolver.HasRoomPermission(ctx, userID, kind, roomID, perm)
+		exp, expErr = core.permissionResolver.ExplainRoomPermission(ctx, userID, kind, roomID, perm)
 	default:
 		t.Fatalf("unknown scope %v", scope)
 	}
@@ -391,7 +393,7 @@ func assertAgreement(
 	expectedAllow := exp.State == DecisionAllow
 	if hasResult != expectedAllow {
 		t.Errorf("perm %s (%s/%s/%s): Has=%v but Explain.State=%s (decidedAt=%s by=%s)",
-			perm, userID, spaceID, roomID, hasResult, exp.State, exp.DecidedAt, exp.DecidedByRole)
+			perm, userID, kind, roomID, hasResult, exp.State, exp.DecidedAt, exp.DecidedByRole)
 	}
 
 	// State / DecidedAt / DecidedByRole must identify a trace entry. Do not
@@ -423,7 +425,7 @@ func TestPermissionExplainer_UserLevelTrace(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	user, _ := core.CreateUser(ctx, SystemActorID, "explainer-user-level", "User", "password123")
+	user := mustCreateUser(t, ctx, core, SystemActorID, "explainer-user-level", "User", "password123")
 
 	t.Run("server-level user grant appears in trace", func(t *testing.T) {
 		if err := core.GrantUserPermission(ctx, SystemActorID, user.Id, PermAdminUsersView); err != nil {
@@ -449,7 +451,7 @@ func TestPermissionExplainer_UserLevelTrace(t *testing.T) {
 	})
 
 	t.Run("server-level user deny appears in trace", func(t *testing.T) {
-		other, _ := core.CreateUser(ctx, SystemActorID, "explainer-user-deny", "Other", "password123")
+		other := mustCreateUser(t, ctx, core, SystemActorID, "explainer-user-deny", "Other", "password123")
 		if err := core.DenyUserPermission(ctx, SystemActorID, other.Id, PermMessagePost); err != nil {
 			t.Fatalf("DenyUserPermission: %v", err)
 		}
@@ -466,8 +468,8 @@ func TestPermissionExplainer_UserLevelTrace(t *testing.T) {
 	})
 
 	t.Run("room-scoped user grant appears in trace at LevelRoom", func(t *testing.T) {
-		roomUser, _ := core.CreateUser(ctx, SystemActorID, "explainer-room-user", "Room User", "password123")
-		room, _ := core.CreateRoom(ctx, SystemActorID, KindChannel, "", "explainer-room", "Room")
+		roomUser := mustCreateUser(t, ctx, core, SystemActorID, "explainer-room-user", "Room User", "password123")
+		room := mustCreateRoom(t, ctx, core, SystemActorID, KindChannel, "", "explainer-room", "Room")
 		if err := core.GrantUserRoomPermission(ctx, SystemActorID, room.Id, roomUser.Id, PermMessageManage); err != nil {
 			t.Fatalf("GrantUserRoomPermission: %v", err)
 		}

@@ -28,7 +28,7 @@ const (
 	// MaxAvatarStoreDim is the maximum dimension of a stored avatar. Clients
 	// get smaller sizes through signed transform URLs.
 	MaxAvatarStoreDim = 512
-	// MaxLogoDim is the maximum dimension for space logo images.
+	// MaxLogoDim is the maximum dimension for server logo images.
 	MaxLogoDim = 512
 	// DefaultTransformJPEGQuality is the JPEG quality used by transformed images
 	// unless the caller selects a surface-specific quality (1-100).

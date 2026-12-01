@@ -28,13 +28,6 @@ type readStateIndexEntry struct {
 	deleted  bool
 }
 
-// userReadStateSnapshot is a detached copy of one user's room and thread read
-// markers from the process-wide RUNTIME_STATE watcher.
-type userReadStateSnapshot struct {
-	roomMarkers   map[string][]byte
-	threadMarkers map[threadReadMarkerKey][]byte
-}
-
 // ReadStateIndex maintains the process-local mirror of persisted room and
 // thread read markers. RUNTIME_STATE remains authoritative; one filtered KV
 // watcher per Chatto process supplies both the initial latest-value snapshot
@@ -197,31 +190,6 @@ func (i *ReadStateIndex) threadMarker(ctx context.Context, userID, roomID, threa
 	}
 	entry.value = append([]byte(nil), entry.value...)
 	return entry, true, nil
-}
-
-func (i *ReadStateIndex) userSnapshot(ctx context.Context, userID string) (userReadStateSnapshot, error) {
-	if err := i.WaitReady(ctx); err != nil {
-		return userReadStateSnapshot{}, err
-	}
-	snapshot := userReadStateSnapshot{
-		roomMarkers:   make(map[string][]byte),
-		threadMarkers: make(map[threadReadMarkerKey][]byte),
-	}
-	i.mu.RLock()
-	for roomID, entry := range i.roomMarkers[userID] {
-		if entry.deleted {
-			continue
-		}
-		snapshot.roomMarkers[roomID] = append([]byte(nil), entry.value...)
-	}
-	for key, entry := range i.threadMarkers[userID] {
-		if entry.deleted {
-			continue
-		}
-		snapshot.threadMarkers[key] = append([]byte(nil), entry.value...)
-	}
-	i.mu.RUnlock()
-	return snapshot, nil
 }
 
 // waitForRevision provides local read-your-writes after a successful KV

@@ -14,10 +14,8 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/chattocorp/chatto/cli/internal/dekstore"
 	"github.com/chattocorp/chatto/cli/internal/encryption"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
-	"github.com/chattocorp/chatto/cli/internal/kms"
 	"github.com/chattocorp/chatto/cli/internal/parallel"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
@@ -68,13 +66,6 @@ type projectedUserPII struct {
 type projectedVerifiedEmail struct {
 	pii        *projectedUserPII
 	verifiedAt time.Time
-}
-
-// NewUserProjection creates the user/account read model. It owns user-facing
-// projected state, while unwrapped DEK bytes are delegated to a resolver so
-// user PII and message-body reads share one cache and shred path.
-func NewUserProjection(keyWrapper kms.KeyWrapper, dekStore dekstore.Reader) *UserProjection {
-	return newUserProjectionWithDEKResolver(newUnwrappedDEKResolver(keyWrapper, dekStore))
 }
 
 func newUserProjectionWithDEKResolver(dekResolver *unwrappedDEKResolver) *UserProjection {
@@ -978,8 +969,8 @@ func (p *UserProjection) AllActiveIDs() []string {
 	return ids
 }
 
-// UserDirectoryMetadata contains only the lifecycle fields needed to order an
-// admin member page. It does not retain decrypted profile data.
+// UserDirectoryMetadata contains only the lifecycle fields needed to order a
+// directory page. It does not retain decrypted profile data.
 type UserDirectoryMetadata struct {
 	ID        string
 	CreatedAt *timestamppb.Timestamp

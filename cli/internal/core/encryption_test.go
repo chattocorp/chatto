@@ -81,7 +81,7 @@ func TestPostMessage_EncryptsMessageBody(t *testing.T) {
 	core := setupTestCoreWithEncryption(t)
 	ctx := testContext(t)
 
-	// Setup: create user, space, room
+	// Setup: create user and room
 	user, err := core.CreateUser(ctx, "system", "testuser", "Test User", "password123")
 	require.NoError(t, err)
 
@@ -264,7 +264,7 @@ func TestUserPIIAADRejectsWrongContext(t *testing.T) {
 	require.NoError(t, err)
 	contentKey := &messageContentKey{epoch: 1, purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, key: key}
 
-	encrypted, err := encryptUserPIIStringWithContentKey(contentKey, "E1", "U1", evtstream.EventUserLoginChanged, "login", "alice")
+	encrypted, err := encryptUserPIIStringWithDEK(contentKey, "E1", "U1", evtstream.EventUserLoginChanged, "login", "alice")
 	require.NoError(t, err)
 
 	_, err = decryptUserPIIString(key, "E2", "U1", evtstream.EventUserLoginChanged, "login", encrypted)
@@ -397,7 +397,7 @@ func TestGetMessageBody_CryptoShredding(t *testing.T) {
 	core := setupTestCoreWithEncryption(t)
 	ctx := testContext(t)
 
-	// Setup: create user, space, room
+	// Setup: create user and room
 	user, err := core.CreateUser(ctx, "system", "testuser", "Test User", "password123")
 	require.NoError(t, err)
 
@@ -645,7 +645,7 @@ func TestEditMessage_PreservesEncryptionState(t *testing.T) {
 	core := setupTestCoreWithEncryption(t)
 	ctx := testContext(t)
 
-	// Setup: create user, space, room
+	// Setup: create user and room
 	user, err := core.CreateUser(ctx, "system", "testuser", "Test User", "password123")
 	require.NoError(t, err)
 

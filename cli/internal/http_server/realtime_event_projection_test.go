@@ -42,6 +42,24 @@ func TestAccountDeactivationPublicEventOmitsAdministrator(t *testing.T) {
 	}
 }
 
+// Account deletion records the key-shredding request first. Clients learn the
+// privacy boundary from the same public event as for the deletion fact; the
+// later completion fact is internal.
+func TestKeyShreddingRequestMapsToAccountDeletion(t *testing.T) {
+	requested := projectRealtimeEvent("viewer", &evtv1.Event{Id: "E1", Event: &evtv1.Event_UserKeyShreddingRequested{
+		UserKeyShreddingRequested: &evtv1.UserKeyShreddingRequestedEvent{UserId: "U1"},
+	}})
+	if requested.GetUserAccountDeleted().GetUserId() != "U1" {
+		t.Fatalf("key-shredding request = %v, want user_account_deleted for U1", requested)
+	}
+	completed := projectRealtimeEvent("viewer", &evtv1.Event{Id: "E2", Event: &evtv1.Event_UserKeyShredded{
+		UserKeyShredded: &evtv1.UserKeyShreddedEvent{UserId: "U1"},
+	}})
+	if completed != nil {
+		t.Fatalf("key-shredding completion = %v, want no public event", completed)
+	}
+}
+
 func TestImportedMembershipAndRetractionDoNotDeliverLive(t *testing.T) {
 	for _, source := range []*evtv1.Event{
 		{Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: "room"}}},

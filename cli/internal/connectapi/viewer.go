@@ -342,10 +342,7 @@ func viewerCapabilities(ctx context.Context, api *API, userID string) (*apiv1.Vi
 	})
 	group.Go(func() error {
 		var err error
-		hasUnreadFollowedThreads, err = api.core.HasUnreadFollowedThreads(groupCtx, userID, []string{
-			core.LegacySpaceIDForRoomKind(core.KindChannel),
-			core.LegacySpaceIDForRoomKind(core.KindDM),
-		})
+		hasUnreadFollowedThreads, err = api.core.HasUnreadFollowedThreads(groupCtx, userID, []core.RoomKind{core.KindChannel, core.KindDM})
 		return err
 	})
 	if err := group.Wait(); err != nil {

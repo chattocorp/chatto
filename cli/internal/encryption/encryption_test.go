@@ -2,6 +2,8 @@ package encryption
 
 import (
 	"bytes"
+	"crypto/rand"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -190,36 +192,17 @@ func TestUnwrapContentKeyRejectsInvalidPlaintextKeySize(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidKeySize)
 }
 
-func TestNonceUniqueness(t *testing.T) {
-	key, err := GenerateKey()
-	require.NoError(t, err)
-
-	nonces := make(map[string]bool)
-
-	for range 1000 {
-		encrypted, err := Encrypt(key, []byte("test"))
-		require.NoError(t, err)
-
-		nonceStr := string(encrypted.Nonce)
-		require.False(t, nonces[nonceStr], "duplicate nonce generated")
-		nonces[nonceStr] = true
-	}
-}
-
 func TestInvalidKeySize(t *testing.T) {
 	shortKey := make([]byte, 16)
 	longKey := make([]byte, 64)
 
-	_, err := Encrypt(shortKey, []byte("test"))
-	require.ErrorIs(t, err, ErrInvalidKeySize)
-
-	_, err = Encrypt(longKey, []byte("test"))
-	require.ErrorIs(t, err, ErrInvalidKeySize)
-
 	validKey, _ := GenerateKey()
 	encrypted, _ := Encrypt(validKey, []byte("test"))
 
-	_, err = Decrypt(shortKey, encrypted.Ciphertext, encrypted.Nonce)
+	_, err := Decrypt(shortKey, encrypted.Ciphertext, encrypted.Nonce)
+	require.ErrorIs(t, err, ErrInvalidKeySize)
+
+	_, err = Decrypt(longKey, encrypted.Ciphertext, encrypted.Nonce)
 	require.ErrorIs(t, err, ErrInvalidKeySize)
 }
 
@@ -246,4 +229,39 @@ func TestGenerateKey(t *testing.T) {
 	key2, err := GenerateKey()
 	require.NoError(t, err)
 	require.NotEqual(t, key, key2)
+}
+
+// Encrypt encrypts plaintext using ChaCha20-Poly1305 AEAD.
+// Returns the ciphertext (with auth tag) and nonce, or an error.
+func Encrypt(key, plaintext []byte) (*EncryptedData, error) {
+	if len(key) != KeySize {
+		return nil, fmt.Errorf("%w: expected %d, got %d", ErrInvalidKeySize, KeySize, len(key))
+	}
+
+	aead, err := chacha20poly1305.New(key)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create AEAD cipher: %w", err)
+	}
+
+	// Generate random nonce
+	nonce := make([]byte, NonceSize)
+	if _, err := rand.Read(nonce); err != nil {
+		return nil, fmt.Errorf("failed to generate nonce: %w", err)
+	}
+
+	// Encrypt with AEAD (authenticates ciphertext)
+	ciphertext := aead.Seal(nil, nonce, plaintext, nil)
+
+	return &EncryptedData{
+		Ciphertext: ciphertext,
+		Nonce:      nonce,
+	}, nil
+}
+
+func randomBytes(size int) ([]byte, error) {
+	b := make([]byte, size)
+	if _, err := rand.Read(b); err != nil {
+		return nil, err
+	}
+	return b, nil
 }

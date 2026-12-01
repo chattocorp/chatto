@@ -31,8 +31,8 @@ as its permanent home. Do not add coupling that makes this move more difficult.
 ### Chatto Client And Bundled Frontend
 
 Chatto has one client: `@chatto/client` in `packages/chatto-client/`. The
-bundled frontend in `apps/frontend/`, ChattoBot, and third-party bots and
-frontends use it. See ADR-111.
+bundled frontend in `apps/frontend/`, the example bots in `examples/`, and
+third-party bots and frontends use it. See ADR-111.
 
 - Ask: does a bot or a different frontend need this behavior to use Chatto
   correctly? If yes, put it in `@chatto/client`, also when only the bundled
@@ -45,6 +45,7 @@ frontends use it. See ADR-111.
 
 - Use ASD-STE100 Simplified Technical English for all new or changed documentation (repository and public documentation!) Find the canonical vocabulary in [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
 - The nearest applicable `AGENTS.md` controls path-specific guidance. Root rules still apply when nested guidance is more specific.
+- Before you propose or start a design change, read the ADRs and FDRs of the area. Start at [`docs/adr/INDEX.md`](docs/adr/INDEX.md) and [`docs/fdr/INDEX.md`](docs/fdr/INDEX.md). Open each ADR and FDR that a comment in the code you read names. Search the tests for the symbols that you will change: a test can keep a rule on purpose. In the proposal, name the records and the tests that you read. A proposal without these names is not complete.
 - Do not reserve protobuf field numbers or names for fields introduced and removed within the same unmerged branch or PR. Remove those fields without reservations. Compare with the target branch to distinguish these fields from existing fields, which remain subject to the normal compatibility rules.
 - Add code documentation for public APIs and important fields, functions, types, invariants, and lifecycle behavior. Future maintainers must not have to infer this information from call sites.
 - Keep relevant tests and internal documentation current. Change public documentation only when readers must learn or do something differently. For API changes, document the required client migration; keep implementation details and unchanged behavior out. Apply the release-note scope below.
@@ -95,9 +96,8 @@ frontends use it. See ADR-111.
 - [packages/chatto-client/AGENTS.md](packages/chatto-client/AGENTS.md) — the
   framework-neutral Chatto client: what belongs in it, stores, realtime
   projection, sessions, reactivity, and its Svelte adapter.
-- [packages/chattobot/AGENTS.md](packages/chattobot/AGENTS.md) — ChattoBot rules:
-  one agent session per thread, capabilities as tools, background jobs, and
-  changes that a maintainer approves.
+- [examples/botto/README.md](examples/botto/README.md) — Botto, the example
+  Chatto bot that uses Runling, Pi, and `@chatto/client`.
 - [authling/AGENTS.md](authling/AGENTS.md) — mandatory Authling product,
   architecture, documentation, security, and testing rules.
 - [authling/docs/README.md](authling/docs/README.md) — Authling-owned ADR, FDR,
@@ -126,9 +126,9 @@ frontends use it. See ADR-111.
 - `docs/fdr/INDEX.md` — Chatto feature behavior and rationale.
 - `docs/adr/INDEX.md` — Chatto and explicitly repository-wide architecture
   decisions.
-- `docs/architecture/INDEX.md` — current Chatto runtime inventory, split by
-  components, projections, NATS resources, subjects, runtime state, effects,
-  interfaces, and realtime delivery.
+- `docs/architecture/INDEX.md` — the Chatto system map and the current
+  runtime inventory, split by components, projections, NATS resources,
+  subjects, runtime state, effects, and interfaces.
 - `docs/GLOSSARY.md` — canonical Chatto terminology.
 
 ## Installed Skills
@@ -203,11 +203,17 @@ Never leave a dev stack running in a detached or yielded terminal session.
 ## Chatto Documentation Updates
 
 - Use FDRs for feature behavior/rationale and ADRs for cross-cutting decisions.
-- Update the relevant file in `docs/architecture/` when changing server
-  runtime components, projections, EVT events or subjects, NATS resources, runtime
-  state, durable effects, realtime delivery, or mounted ConnectRPC services.
-  The inventory records the server only. Do not add client runtimes, browser
-  behavior, or development tools to it.
+- Update the relevant file in `docs/architecture/` when you add, remove, or
+  rename a server runtime component, EVT aggregate or subject pattern,
+  runtime-state key family, durable effect, or HTTP route. The inventory does
+  not copy a list that the code holds in one place, such as the EVT events,
+  the NATS resources, the durable consumers, the registered projectors, or the
+  mounted ConnectRPC services. It links to that code. An inventory entry is one row or
+  one line: the name, a source link, and a short clause. Do not add prose to
+  the inventory. Put behavior in an FDR, a
+  decision in an ADR, and an invariant in a comment on the code that keeps
+  it. The inventory records the server only. Do not add client runtimes,
+  browser behavior, or development tools to it.
 - Update `docs/GLOSSARY.md` when introducing, renaming, or clarifying canonical
   vocabulary.
 - The public docs website serves self-hosted server operators first. Update

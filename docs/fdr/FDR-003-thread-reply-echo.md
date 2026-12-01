@@ -117,5 +117,5 @@ not repaired automatically because their original echo intent was not stored.
 
 ## Related
 
-- **ADRs:** ADR-011 (message body / event split), ADR-026 (event identity via NanoID), ADR-038 (room-owned thread state)
+- **ADRs:** ADR-011 (message body / event split), ADR-026 (event identity via NanoID), ADR-038 (room-owned thread state), ADR-086 (rollout limit of atomic compound commands)
 - **FDRs:** FDR-002 (Replies & Threads), FDR-004 (Message Editing & Deletion), FDR-005 (Reactions)

@@ -438,19 +438,6 @@ func buildNotificationURL(baseURL, roomID, threadRootID, highlightEventID string
 	return buildAppURL(baseURL, segments, "highlight", highlightEventID)
 }
 
-// BuildPayloadFromOccurrence creates a push payload from a notification occurrence.
-// The baseURL is used to build navigation URLs (e.g., "https://chatto.example.com").
-// The optional payloadCtx provides message preview and room name for richer notifications.
-func BuildPayloadFromOccurrence(occurrence *notificationv1.NotificationOccurrence, actorDisplayName, baseURL string, payloadCtx *PayloadContext) *Payload {
-	return buildPayloadFromOccurrence(
-		occurrence,
-		actorDisplayName,
-		baseURL,
-		buildAppURL(baseURL, []string{"chat", "-"}, "", ""),
-		payloadCtx,
-	)
-}
-
 // BuildPayloadFromOccurrenceForSubscription creates a payload whose click
 // target opens the server in the web client that owns this subscription.
 // serverOrigins contains the trusted, exact public origins of this server.

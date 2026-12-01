@@ -111,39 +111,36 @@ func (m *UserKeyShreddingModel) Request(ctx context.Context, actorID, userID str
 func (m *UserKeyShreddingModel) appendRequest(ctx context.Context, actorID, userID string) (*evtv1.Event, uint64, error) {
 	aggregateFilter := evtstream.UserAggregate(userID).AllEventsFilter()
 	subject := evtstream.UserAggregate(userID).Subject(evtstream.EventUserKeyShreddingRequested)
-	for attempt := range maxUserMutationRetries {
+	type shreddingRequest struct {
+		event *evtv1.Event
+		seq   uint64
+	}
+	request, err := retryOnConflict(ctx, "user key shredding", nil, func(int) (shreddingRequest, error) {
 		aggregateSeq, err := m.core.EventPublisher.LastSubjectSeq(ctx, aggregateFilter)
 		if err != nil {
-			return nil, 0, fmt.Errorf("read user OCC filter seq: %w", err)
+			return shreddingRequest{}, fmt.Errorf("read user OCC filter seq: %w", err)
 		}
 		if exists, err := m.factExists(ctx, userID, evtstream.EventUserKeyShreddingRequested); err != nil {
-			return nil, 0, err
+			return shreddingRequest{}, err
 		} else if exists {
-			return nil, 0, errUserKeyShreddingFactExists
+			return shreddingRequest{}, errUserKeyShreddingFactExists
 		}
 		// Preflight recovery before making the fail-closed privacy boundary
 		// durable. The worker repeats this lookup after publication and on every
 		// retry rather than relying on coordinates copied into the request.
 		if _, _, err := m.shreddingTargets(ctx, userID); err != nil {
-			return nil, 0, err
+			return shreddingRequest{}, err
 		}
 		requestEvent := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_UserKeyShreddingRequested{
 			UserKeyShreddingRequested: &evtv1.UserKeyShreddingRequestedEvent{UserId: userID},
 		}})
 		seq, err := m.appendRequestAtFn(ctx, subject, requestEvent, aggregateFilter, aggregateSeq)
-		if err == nil {
-			return requestEvent, seq, nil
+		if err != nil {
+			return shreddingRequest{}, err
 		}
-		if !errors.Is(err, events.ErrConflict) {
-			return nil, 0, err
-		}
-		select {
-		case <-ctx.Done():
-			return nil, 0, ctx.Err()
-		case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
-		}
-	}
-	return nil, 0, fmt.Errorf("user key shredding OCC retry exhausted after %d attempts: %w", maxUserMutationRetries, events.ErrConflict)
+		return shreddingRequest{event: requestEvent, seq: seq}, nil
+	})
+	return request.event, request.seq, err
 }
 
 // shreddingTargets reconstructs the deletion set from immutable per-user key

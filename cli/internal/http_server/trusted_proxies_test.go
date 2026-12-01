@@ -7,29 +7,17 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func TestNewTrustedProxySetRejectsInvalidEntry(t *testing.T) {
-	if _, err := newTrustedProxySet([]string{"proxy.internal"}); err == nil {
-		t.Fatal("newTrustedProxySet accepted hostname")
+func TestValidateTrustedProxiesRejectsInvalidEntries(t *testing.T) {
+	for _, entry := range []string{"proxy.internal", "::ffff:0.0.0.0/80"} {
+		if err := validateTrustedProxies([]string{entry}); err == nil {
+			t.Fatalf("validateTrustedProxies accepted %q", entry)
+		}
 	}
 }
 
-func TestTrustedProxySetNormalizesIPv4MappedEntries(t *testing.T) {
-	proxies, err := newTrustedProxySet([]string{"::ffff:192.0.2.0/120", "::ffff:198.51.100.10"})
-	if err != nil {
+func TestTrustedProxiesAcceptIPv4MappedEntries(t *testing.T) {
+	if err := validateTrustedProxies([]string{"::ffff:192.0.2.0/120", "::ffff:198.51.100.10", "10.0.0.0/8", "192.0.2.10"}); err != nil {
 		t.Fatal(err)
-	}
-	for _, remoteAddr := range []string{
-		"192.0.2.25:1234",
-		"[::ffff:192.0.2.25]:1234",
-		"198.51.100.10:1234",
-		"[::ffff:198.51.100.10]:1234",
-	} {
-		if !proxies.containsRemoteAddr(remoteAddr) {
-			t.Errorf("trusted proxy set did not match %q", remoteAddr)
-		}
-	}
-	if proxies.containsRemoteAddr("203.0.113.10:1234") {
-		t.Fatal("trusted proxy set matched address outside mapped entries")
 	}
 
 	router := gin.New()

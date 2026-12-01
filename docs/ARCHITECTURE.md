@@ -13,7 +13,6 @@ only the category relevant to your work:
 - [Runtime state](architecture/runtime-state.md)
 - [Durable effects](architecture/durable-effects.md)
 - [Interfaces](architecture/interfaces.md)
-- [Realtime delivery](architecture/realtime-delivery.md)
 
 Design rationale remains in the [ADRs](adr/INDEX.md), and feature behaviour
 remains in the [FDRs](fdr/INDEX.md).

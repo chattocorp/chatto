@@ -16,6 +16,9 @@ import (
 	"github.com/chattocorp/chatto/pkg/jetstreamutil"
 )
 
+// atprotoSigningKeyPath returns the RUNTIME_STATE key of the AT Protocol client
+// signing key for one HTTPS origin. The key wrap authenticates this path, so a
+// record copied to another origin cannot be opened there.
 func atprotoSigningKeyPath(origin string) string {
 	return fmt.Sprintf("atproto_signing_key.%x", sha256.Sum256([]byte(origin)))
 }

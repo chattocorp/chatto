@@ -804,15 +804,17 @@ func (s *HTTPServer) watchRealtimeAccountAccess(ctx context.Context, userID stri
 // revalidateRealtimeCredential checks the credential that authorized the socket and
 // reports whether the socket must reconnect to discard stale elevated authority.
 //
-// It always uses the strict auth generation check (ADR-127 section 5). With the
-// fast check, a socket on a replica that is behind could stay open for one
-// timer interval plus one auth generation check window.
+// Connection setup and the periodic timer call it. It uses the same auth
+// generation check as request validation, so it sends no request to the
+// stream leader for each socket. On a replica that is behind, a socket can
+// thus start with a revoked credential inside the auth generation check
+// window, and can stay open for one timer interval plus one window after a
+// revocation (ADR-127 section 5).
 func (s *HTTPServer) revalidateRealtimeCredential(ctx context.Context) (bool, error) {
 	credential, ok := authctx.CredentialForContext(ctx)
 	if !ok {
 		return false, core.ErrNotAuthenticated
 	}
-	ctx = core.WithStrictAuthGenerationCheck(ctx)
 	// An inactive socket has no elevated authority to withdraw. Selections are
 	// sorted at activation; the deadline alone can be shared by two activations
 	// that both end at session expiry.
@@ -968,8 +970,8 @@ func (s *HTTPServer) publicRealtimeEvent(ctx context.Context, viewerID string, e
 // myEventsSubscriberByteLimit) and realtimeWriteTimeout bound this time for a
 // slow session. After an edit, a retraction, or a key-shredding request, a
 // viewer does not get the cached body, but the body stays in memory until the
-// envelope is released. The maintainer accepted this retention; see
-// docs/architecture/realtime-delivery.md.
+// envelope is released. The maintainer accepted this retention; see the
+// 2026-11-28 amendment of ADR-049.
 type sharedMessagePost struct {
 	// event is the complete public event without a resume cursor. Its mentions
 	// have includes_viewer set to false for all targets.
@@ -1036,7 +1038,7 @@ func (s *HTTPServer) mapSharedMessagePost(ctx context.Context, durable *evtv1.Ev
 	if err != nil {
 		return nil, fmt.Errorf("resolve realtime room kind: %w", err)
 	}
-	message.RoomKind = realtimeRoomKind(core.ProtoKindForRoomKind(kind))
+	message.RoomKind = connectapi.APIRoomKind(core.ProtoKindForRoomKind(kind))
 	if body != nil {
 		message.BodyPlaintext = new(body.Body)
 	}

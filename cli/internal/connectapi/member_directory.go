@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"cmp"
 	"context"
-	"errors"
 	"slices"
 	"sort"
 	"strings"
@@ -39,28 +38,17 @@ func (s *userService) ListUsers(ctx context.Context, req *connect.Request[apiv1.
 	}
 
 	limit, offset := userDirectoryPagination(req.Msg.GetPage())
-	members, totalCount, err := s.api.core.GetServerMembers(ctx, req.Msg.GetSearch(), limit, offset)
+	ids, totalCount, err := s.api.core.ListServerMemberIDs(ctx, req.Msg.GetSearch(), limit, offset)
 	if err != nil {
 		return nil, err
 	}
-
-	out := make([]*apiv1.DirectoryMember, 0, len(members))
-	skipped := 0
-	for _, member := range members {
-		user, err := s.api.core.GetUser(ctx, member.UserID)
-		if err != nil {
-			if errors.Is(err, core.ErrNotFound) {
-				skipped++
-				continue
-			}
-			return nil, err
-		}
-		apiMember, err := directoryMember(ctx, s.api, user, member.Roles)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, apiMember)
+	// The assembler reads the profiles of the page in parallel and omits an
+	// account that has no readable profile.
+	out, err := (&directoryUserAssembler{api: s.api}).assemble(ctx, ids)
+	if err != nil {
+		return nil, err
 	}
+	skipped := len(ids) - len(out)
 
 	visibleTotalCount := max(totalCount-skipped, len(out))
 	return connect.NewResponse(&apiv1.ListUsersResponse{

@@ -3,10 +3,8 @@ package core
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"io"
-	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 
@@ -128,13 +126,17 @@ func (c *ChattoCore) requireCanManageUserIdentity(ctx context.Context, actorID, 
 func (c *ChattoCore) appendManagedAvatarEvent(ctx context.Context, actorID, targetUserID string, event *evtv1.Event, skipIfMissing bool) (*evtv1.AssetRecord, bool, error) {
 	filter := evtstream.UserAggregate(targetUserID).AllEventsFilter()
 	subject := evtstream.UserAggregate(targetUserID).SubjectFor(event)
-	for attempt := range maxUserMutationRetries {
+	type avatarCommit struct {
+		previous *evtv1.AssetRecord
+		appended bool
+	}
+	commit, err := retryOnConflict(ctx, "avatar mutation", nil, func(int) (avatarCommit, error) {
 		filterSeq, err := c.EventPublisher.LastSubjectSeq(ctx, filter)
 		if err != nil {
-			return nil, false, fmt.Errorf("read user OCC filter seq: %w", err)
+			return avatarCommit{}, fmt.Errorf("read user OCC filter seq: %w", err)
 		}
 		if err := c.userModel.waitForUsers(ctx, events.SubjectPosition(filter, filterSeq)); err != nil {
-			return nil, false, fmt.Errorf("wait for user projection: %w", err)
+			return avatarCommit{}, fmt.Errorf("wait for user projection: %w", err)
 		}
 		// The command reads only the Users and RBAC state, not the User Auth
 		// projection, so it does not wait for that projection.
@@ -142,33 +144,26 @@ func (c *ChattoCore) appendManagedAvatarEvent(ctx context.Context, actorID, targ
 			_, authorizeErr := c.requireCanManageUserIdentity(ctx, actorID, targetUserID)
 			return authorizeErr
 		}); err != nil {
-			return nil, false, err
+			return avatarCommit{}, stopRetry(err)
 		}
 		previous, _ := c.GetUserAvatar(ctx, targetUserID)
 		if skipIfMissing && previous == nil {
-			return nil, false, nil
+			return avatarCommit{}, nil
 		}
 		seqs, err := c.EventPublisher.AppendBatch(ctx, []evtstream.BatchEntry{{
 			Subject: subject,
 			Event:   event,
 			Expect:  events.ExpectFilterSeq(filter, filterSeq),
 		}})
-		if err == nil {
-			if err := c.userModel.waitForUsers(ctx, events.SubjectPosition(subject, seqs[0])); err != nil {
-				return previous, true, fmt.Errorf("wait for user projection: %w", err)
-			}
-			return previous, true, nil
+		if err != nil {
+			return avatarCommit{}, err
 		}
-		if !errors.Is(err, events.ErrConflict) {
-			return nil, false, err
+		if err := c.userModel.waitForUsers(ctx, events.SubjectPosition(subject, seqs[0])); err != nil {
+			return avatarCommit{previous: previous, appended: true}, fmt.Errorf("wait for user projection: %w", err)
 		}
-		select {
-		case <-ctx.Done():
-			return nil, false, ctx.Err()
-		case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
-		}
-	}
-	return nil, false, fmt.Errorf("avatar mutation OCC retry exhausted after %d attempts: %w", maxUserMutationRetries, events.ErrConflict)
+		return avatarCommit{previous: previous, appended: true}, nil
+	})
+	return commit.previous, commit.appended, err
 }
 
 // UploadUserAvatar processes an image (resizes to 512x512 max, converts to WebP),
