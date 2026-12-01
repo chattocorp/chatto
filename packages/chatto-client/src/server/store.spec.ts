@@ -6237,6 +6237,29 @@ describe('ServerStateStore user directory sync', () => {
     expect(store.presence.get('U3')).toBe(PresenceStatus.ONLINE);
   });
 
+  it('ignores a presence read that ends after a newer one', async () => {
+    const store = syncStore();
+    answerUserReads();
+    apiMocks.readUserSyncPage.mockReset().mockResolvedValue(syncPage([], { next: 'c1' }));
+    const older = deferred<Array<[string, PresenceStatus]>>();
+    const newer = deferred<Array<[string, PresenceStatus]>>();
+    apiMocks.readPresences
+      .mockReset()
+      .mockReturnValueOnce(older.promise)
+      .mockReturnValueOnce(newer.promise);
+
+    await store.completeRealtimeCatchUp('cursor');
+    await store.completeRealtimeCatchUp('cursor-2');
+    // U2 went offline between the two reads.
+    newer.resolve([]);
+    await vi.waitFor(() => expect(store.presence.complete).toBe(true));
+    older.resolve([['U2', PresenceStatus.ONLINE]]);
+    await older.promise;
+    await Promise.resolve();
+
+    expect(store.presence.get('U2')).toBe(PresenceStatus.OFFLINE);
+  });
+
   it('does not read presence for the poll of an inactive server or without the option', async () => {
     const polled = syncStore();
     await polled.completeRealtimeCatchUp('cursor', undefined, true);

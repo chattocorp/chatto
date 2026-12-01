@@ -366,6 +366,8 @@ export class ServerStateStore {
   #userDirectorySession: UserDirectorySession | null = null;
   /** The writes of the load in progress to the device copy, in page order. */
   #userDirectoryWrites: Promise<void> = Promise.resolve();
+  /** Number of the newest complete presence read. See `refreshPresence`. */
+  #presenceReadSerial = 0;
   /**
    * The users of a complete listing in progress, as the device copy stores
    * them. The load writes them in one change when the listing ends.
@@ -759,10 +761,14 @@ export class ServerStateStore {
     if (this.#presenceReadUnsupported) return;
     const generation = this.#realtimeProjectionGeneration;
     const readVersion = this.presence.version;
+    // Only the newest read applies. An older read that ends later has older
+    // presence, and no version fence can tell the two apart.
+    const serial = ++this.#presenceReadSerial;
     this.#realtimeResources
       .readPresences()
       .then((statuses) => {
         if (generation !== this.#realtimeProjectionGeneration) return;
+        if (serial !== this.#presenceReadSerial) return;
         this.presence.applyComplete(
           statuses.filter(([userId]) => !this.#deletedRealtimeUserIds.has(userId)),
           readVersion
