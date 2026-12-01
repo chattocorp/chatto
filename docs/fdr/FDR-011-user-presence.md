@@ -1,7 +1,7 @@
 # FDR-011: User Presence
 
 **Status:** Active
-**Last reviewed:** 2026-09-19
+**Last reviewed:** 2026-12-01
 
 ## Overview
 
@@ -34,6 +34,12 @@ or Offline on presence indicators.
   period for other users; the current user's group updates immediately.
 - A connection that falls behind presence changes reconnects and reloads current
   presence instead of silently keeping stale indicators.
+- `UserService.ListPresences` returns the public presence of each user who is
+  Online, Away, or in Do Not Disturb, in user ID order. A user who is not in
+  the list is Offline. The list uses the same rules as the presence in user
+  rows, so a user with "Look offline" is not in it. A client that keeps a
+  copy of the user directory reads the list one time, and realtime presence
+  events give the later changes.
 
 ## Design Decisions
 
