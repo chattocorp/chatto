@@ -11,7 +11,6 @@ roles, for example verified identities; `actions` renders last, centred.
 <script lang="ts">
   import type { ComponentProps, Snippet } from 'svelte';
   import type { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
-  import { Pill } from '$lib/ui';
   import type { CustomUserStatus } from '@chatto/client/api/userSummary';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import UserCustomStatusBadge from '$lib/components/UserCustomStatusBadge.svelte';
@@ -88,19 +87,20 @@ roles, for example verified identities; `actions` renders last, centred.
       <ProfileHeroAvatar {user} {size} />
     {/if}
     {#if showPresence && presence !== undefined}
-      <!-- Outside the avatar button, so screen readers announce it. It sits
-        5px inside the corner of the framed image: 8px gutter, 1px border,
-        and 4px rim. -->
-      <Pill tone="default" class="absolute end-4.5 bottom-2.5">
+      <!-- A media label like the play chip of previews: round, translucent, and
+        light text, so it reads on any photo. Outside the avatar button, so
+        screen readers announce it. It sits 7px inside the image on both edges:
+        8px gutter, 1px border, and 4px rim before the image. -->
+      <span
+        class="absolute end-5 bottom-3 flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-xs font-medium text-white shadow-sm backdrop-blur-sm"
+        data-testid="profile-presence"
+      >
         <span
-          class={[
-            'me-1.5 inline-block h-2 w-2 rounded-full align-middle',
-            presenceDotColorClasses[presence]
-          ]}
+          class={['h-1.5 w-1.5 rounded-full', presenceDotColorClasses[presence]]}
           aria-hidden="true"
         ></span>
-        <span data-testid="profile-presence">{presenceStatusLabel(presence)}</span>
-      </Pill>
+        {presenceStatusLabel(presence)}
+      </span>
     {/if}
   </div>
   <div class="mt-3 min-w-0 px-4">
