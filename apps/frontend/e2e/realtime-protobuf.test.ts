@@ -335,9 +335,13 @@ test.describe('protobuf realtime stream', () => {
     chatPage
   }) => {
     let userDirectoryReads = 0;
+    let offsetPageReads = 0;
     page.on('request', (request) => {
-      if (request.url().includes('chatto.api.v1.UserService/ListUsers')) {
+      if (request.url().includes('chatto.api.v1.UserService/SyncUsers')) {
         userDirectoryReads++;
+      }
+      if (request.url().includes('chatto.api.v1.UserService/ListUsers')) {
+        offsetPageReads++;
       }
     });
     await createAndLoginTestUser(page);
@@ -345,8 +349,10 @@ test.describe('protobuf realtime stream', () => {
     await chatPage.goto();
     await expect(chatPage.getRoomLink('general')).toBeVisible();
 
-    // The directory of the test server fits in one page (ADR-101).
+    // The directory of the test server fits in one sync response (ADR-130).
     await expect.poll(() => userDirectoryReads).toBe(1);
+    // This server has the sync read, so the client uses no offset pages.
+    expect(offsetPageReads).toBe(0);
     // Navigation in the connected client does not load the directory again.
     await chatPage.getRoomLink('general').click();
     await expect(page.getByRole('heading', { name: '# general' })).toBeVisible();
