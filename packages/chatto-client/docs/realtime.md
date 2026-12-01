@@ -70,7 +70,8 @@ server store reads the complete user directory after a full catch-up, in pages
 of 500 users, and publishes each page as a partial user resource. The load
 does not delay catch-up, and the poll of an inactive server does not start
 it. `userDirectory.status` reports `idle`, `loading`, `complete`, `skipped`
-(more than 20,000 users), or `failed`. A projection reset stops the load and
+(more than 20,000 users on a server without `UserService.SyncUsers`), or
+`failed`. A projection reset stops the load and
 the next full catch-up starts it again. A resumed stream does not repeat it.
 On-demand profile reads stay available. After a complete load, a catch-up
 reads again only the members of loaded member lists, direct message
