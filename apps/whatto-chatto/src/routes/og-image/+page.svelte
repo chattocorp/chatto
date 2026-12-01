@@ -12,12 +12,7 @@
     ['48158', 'evt.user.U3kQw1.', 'profile_updated'],
     ['48159', 'evt.room.R8rLgz.', 'message_posted']
   ];
-  const BAND = [
-    'One binary',
-    'One log of facts',
-    'No SQL database',
-    'State is computed'
-  ];
+  const BAND = ['One binary', 'One log of facts', 'No SQL database', 'State is computed'];
 </script>
 
 <svelte:head>
