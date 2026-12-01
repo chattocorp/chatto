@@ -72,6 +72,8 @@ let mockMicrophonePublication:
     }
   | undefined;
 let connectFailure: Error | null = null;
+/** LiveKit emits `Disconnected` for a failed connection before `connect` rejects. */
+let disconnectBeforeConnectFailure = false;
 let connectGate: { promise: Promise<void>; resolve: () => void } | null = null;
 let microphoneGate: { promise: Promise<void>; resolve: () => void } | null = null;
 let microphoneFailure: Error | null = null;
@@ -250,6 +252,7 @@ vi.mock('livekit-client', () => {
       calls.push('connect');
       await connectGate?.promise;
       if (connectFailure) {
+        if (disconnectBeforeConnectFailure) roomEventHandlers.get('Disconnected')?.();
         throw connectFailure;
       }
     });
@@ -373,6 +376,7 @@ describe('VoiceCallState', () => {
     lastKeyProvider = null;
     lastRoom = null;
     connectFailure = null;
+    disconnectBeforeConnectFailure = false;
     connectGate = null;
     microphoneGate = null;
     microphoneFailure = null;
@@ -1855,6 +1859,20 @@ describe('VoiceCallState', () => {
     expect(vi.mocked(api.leaveCall).mock.calls.map(([roomId]) => roomId)).toEqual(['R1', 'R2']);
     expect(state.isInCall('R3')).toBe(true);
     await state.leave();
+  });
+
+  it('records a compensating leave when LiveKit reports the failed connect as a disconnect', async () => {
+    connectFailure = new Error('connect failed');
+    disconnectBeforeConnectFailure = true;
+    const client = createVoiceCallClient();
+
+    const state = createPermittedCallState(client);
+
+    await expect(state.join('wss://livekit.example.test', 'R1')).rejects.toThrow('connect failed');
+
+    expect(client.leaveCall).toHaveBeenCalledWith('R1');
+    expect(state.isInAnyCall).toBe(false);
+    expect(state.connecting).toBe(false);
   });
 
   it('records a compensating leave when LiveKit connect fails after join intent', async () => {

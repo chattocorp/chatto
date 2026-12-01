@@ -40,6 +40,7 @@
   import RoomRouteHighlight from './RoomRouteHighlight.svelte';
   import RoomSidebarPane from './RoomSidebarPane.svelte';
   import RoomSidebarToggle from './RoomSidebarToggle.svelte';
+  import { joinActiveRoomCall } from '$lib/navigation/joinRoomCall';
   import {
     canBanMembersFromRoomSidebar,
     roomSidebarPanelForRoom,
@@ -413,13 +414,26 @@
     const wasSearchOpen =
       activeRoomSidebarPanel === 'search' && !activeDesktopRoomSidebarProfileUserId;
     focusSearchOnOpen = panel === 'search' && !wasSearchOpen ? 'desktop' : null;
+    joinCallFromToggle(panel, activeRoomSidebarPanel);
     appUi.toggleDesktopRoomSidebarPanel(panel, defaultDesktopRoomSidebarPanel);
+  }
+
+  /**
+   * Join the active room call when the viewer selects the call toggle while it
+   * pulses, that is, while a different panel or no panel shows.
+   */
+  function joinCallFromToggle(
+    panel: RoomSidebarPanel,
+    activePanel: RoomSidebarPanel | null | undefined
+  ): void {
+    if (panel === 'call' && activePanel !== 'call') void joinActiveRoomCall(serverScope, roomId);
   }
 
   function toggleMobileRoomSidebarPanel(panel: RoomSidebarPanel): void {
     const wasSearchOpen =
       mobileRoomSidebarPanel === 'search' && !activeMobileRoomSidebarProfileUserId;
     focusSearchOnOpen = panel === 'search' && !wasSearchOpen ? 'mobile' : null;
+    joinCallFromToggle(panel, activeMobileRoomSidebarProfileUserId ? null : mobileRoomSidebarPanel);
     appUi.toggleMobileRoomSidebarPanel(panel);
   }
 
@@ -427,8 +441,10 @@
     appUi.openRoomSidebarProfile(userId);
   }
 
+  /** Show the call panel and join the active room call. */
   function openRoomCall(): void {
     appUi.requestRoomSidebarPanel(activeServerId, roomId, 'call', getRoomSidebarPresentation());
+    void joinActiveRoomCall(serverScope, roomId);
   }
 
   function closeDesktopRoomSidebarPanel(): void {

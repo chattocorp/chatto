@@ -1,0 +1,117 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  goto: vi.fn().mockResolvedValue(undefined),
+  toastError: vi.fn()
+}));
+
+vi.mock('$app/navigation', () => ({ goto: mocks.goto }));
+vi.mock('$lib/navigation/conversationPath', () => ({
+  conversationPath: (serverId: string, roomId: string) => `/chat/${serverId}/${roomId}`
+}));
+vi.mock('$lib/state/appUi.svelte', () => ({ getRoomSidebarPresentation: () => 'desktop' }));
+vi.mock('$lib/state/server/voiceCall.svelte', () => ({
+  getVoiceCallJoinErrorMessage: () => 'join failed'
+}));
+vi.mock(
+  '$lib/state/server/serverUi',
+  async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
+);
+vi.mock('$lib/ui/toast', () => ({ toast: { error: mocks.toastError } }));
+
+import { joinActiveRoomCall, openAndJoinRoomCall } from './joinRoomCall';
+
+/** A scope whose store also serves as its `serverUi` state. */
+function createScope(options: { livekitUrl?: string | null; active?: boolean; join?: boolean }) {
+  const store = {
+    serverInfo: { livekitUrl: options.livekitUrl === undefined ? 'wss://lk' : options.livekitUrl },
+    activeCallRooms: { has: vi.fn(() => options.active ?? true) },
+    voiceCall: {
+      join: vi.fn().mockResolvedValue(undefined),
+      permissionsFor: vi.fn(() => ({ join: options.join ?? true }))
+    },
+    handleVoiceCallJoinFailed: vi.fn()
+  };
+  const scope = { serverId: 'server-1', store, isCurrent: vi.fn(() => true) };
+  return {
+    store,
+    isCurrent: scope.isCurrent,
+    scope: scope as unknown as Parameters<typeof joinActiveRoomCall>[0]
+  };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe('joinActiveRoomCall', () => {
+  it('joins the active call of the room', async () => {
+    const { scope, store } = createScope({});
+
+    await joinActiveRoomCall(scope, 'room-1');
+
+    expect(store.voiceCall.join).toHaveBeenCalledWith('wss://lk', 'room-1');
+  });
+
+  it.each([
+    ['the room has no active call', { active: false }],
+    ['the viewer cannot join calls', { join: false }],
+    ['the server has no LiveKit', { livekitUrl: null }]
+  ])('does not join when %s', async (_reason, options) => {
+    const { scope, store } = createScope(options);
+
+    await joinActiveRoomCall(scope, 'room-1');
+
+    expect(store.voiceCall.join).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed join and removes the optimistic participant', async () => {
+    const { scope, store } = createScope({});
+    store.voiceCall.join.mockRejectedValue(new Error('no signal'));
+
+    await joinActiveRoomCall(scope, 'room-1');
+
+    expect(store.handleVoiceCallJoinFailed).toHaveBeenCalledWith('room-1');
+    expect(mocks.toastError).toHaveBeenCalledWith('join failed');
+  });
+
+  it('stays silent when the join fails after the scope ended', async () => {
+    const { scope, store, isCurrent } = createScope({});
+    store.voiceCall.join.mockRejectedValue(new Error('no signal'));
+    isCurrent.mockReturnValue(false);
+
+    await joinActiveRoomCall(scope, 'room-1');
+
+    expect(store.handleVoiceCallJoinFailed).not.toHaveBeenCalled();
+    expect(mocks.toastError).not.toHaveBeenCalled();
+  });
+});
+
+describe('openAndJoinRoomCall', () => {
+  it('opens the room with its call panel and joins the call', async () => {
+    const { scope, store } = createScope({});
+    const appUi = { requestRoomSidebarPanel: vi.fn() };
+
+    await openAndJoinRoomCall(scope, appUi, 'room-1');
+
+    expect(appUi.requestRoomSidebarPanel).toHaveBeenCalledWith(
+      'server-1',
+      'room-1',
+      'call',
+      'desktop'
+    );
+    expect(mocks.goto).toHaveBeenCalledWith('/chat/server-1/room-1');
+    expect(store.voiceCall.join).toHaveBeenCalledWith('wss://lk', 'room-1');
+  });
+
+  it('opens the room with its call panel when the viewer cannot join', async () => {
+    const { scope, store } = createScope({ join: false });
+    const appUi = { requestRoomSidebarPanel: vi.fn() };
+
+    await openAndJoinRoomCall(scope, appUi, 'room-1');
+
+    expect(appUi.requestRoomSidebarPanel).toHaveBeenCalled();
+    expect(mocks.goto).toHaveBeenCalledWith('/chat/server-1/room-1');
+    expect(store.voiceCall.join).not.toHaveBeenCalled();
+  });
+});

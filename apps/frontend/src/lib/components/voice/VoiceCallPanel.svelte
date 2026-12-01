@@ -58,14 +58,10 @@ Room sidebar panel for voice/video calls.
   import VoiceCallMediaControls from './VoiceCallMediaControls.svelte';
   import UserMenu from '$lib/components/users/UserMenu.svelte';
   import { UserMenuState } from '$lib/components/users/UserMenuState.svelte';
-  import {
-    getVoiceCallJoinErrorMessage,
-    voiceActivityLevel,
-    type CallParticipantInfo
-  } from '$lib/state/server/voiceCall.svelte';
+  import { voiceActivityLevel, type CallParticipantInfo } from '$lib/state/server/voiceCall.svelte';
   import type { Track } from 'livekit-client';
   import { startDMWith } from '$lib/dm/startDM';
-  import { toast } from '$lib/ui/toast';
+  import { joinRoomCall } from '$lib/navigation/joinRoomCall';
 
   let {
     roomId,
@@ -419,14 +415,8 @@ Room sidebar panel for voice/video calls.
     );
   }
 
-  async function handleJoin() {
-    try {
-      await voiceCallState.join(livekitUrl, roomId);
-    } catch (err) {
-      if (!serverScope.isCurrent()) return;
-      stores.handleVoiceCallJoinFailed(roomId);
-      toast.error(getVoiceCallJoinErrorMessage(err));
-    }
+  function handleJoin() {
+    return joinRoomCall(serverScope, roomId, livekitUrl);
   }
 
   function toggleFeedMute(participant: DisplayParticipant, event: MouseEvent): void {

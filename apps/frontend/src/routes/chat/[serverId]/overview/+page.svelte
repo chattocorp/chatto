@@ -7,7 +7,6 @@ directory, and the server's Neighbors. Every section except the identity and
 the directory hides itself when it has nothing to show.
 -->
 <script lang="ts">
-  import { goto } from '$app/navigation';
   import ServerOverviewActivity, {
     type OverviewCall
   } from '$lib/components/overview/ServerOverviewActivity.svelte';
@@ -19,11 +18,11 @@ the directory hides itself when it has nothing to show.
   import MarkdownContent from '$lib/components/MarkdownContent.svelte';
   import { m } from '$lib/i18n/messages';
   import { serverIdToSegment } from '$lib/navigation';
-  import { conversationPath } from '$lib/navigation/conversationPath';
   import { openRoomNotification } from '$lib/notifications/openRoomNotification';
   import RoomDirectory from '$lib/RoomDirectory.svelte';
   import { catchUpRooms, missingProfileItems, recentDirectMessages } from '$lib/serverOverview';
-  import { getAppUiState, getRoomSidebarPresentation } from '$lib/state/appUi.svelte';
+  import { getAppUiState } from '$lib/state/appUi.svelte';
+  import { openAndJoinRoomCall } from '$lib/navigation/joinRoomCall';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { serverUi } from '$lib/state/server/serverUi';
   import { PaneContent, PaneHeader, PageTitle, Panel } from '$lib/ui';
@@ -79,14 +78,8 @@ the directory hides itself when it has nothing to show.
   }
 
   /** Open the room with its call panel, where the viewer joins the call. */
-  function openCall(roomId: string) {
-    appUi.requestRoomSidebarPanel(
-      serverScope.serverId,
-      roomId,
-      'call',
-      getRoomSidebarPresentation()
-    );
-    void goto(conversationPath(serverScope.serverId, roomId, { store: stores }));
+  function joinCall(roomId: string) {
+    void openAndJoinRoomCall(serverScope, appUi, roomId);
   }
 </script>
 
@@ -142,7 +135,7 @@ the directory hides itself when it has nothing to show.
               {serverSegment}
               {calls}
               {catchUp}
-              onjoincall={openCall}
+              onjoincall={joinCall}
               onopennotification={openNotification}
             />
             <ServerOverviewDirectMessages
