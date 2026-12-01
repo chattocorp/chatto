@@ -167,13 +167,14 @@ retired consumers that still exist, or at the start of EVT when none exists.
 It hands off some facts again. Those handoffs make no new job while JOBS keeps
 the job, and the handlers are idempotent.
 
-This version does not read or delete the retired consumers. Older replicas use
-them during a rolling upgrade, and a rollback resumes from them. Chatto cannot
-prove at run time that no older replica runs: a check for an idle consumer
-cannot tell a stopped replica from one that lost its NATS connection, and an
-older worker fails when its consumer disappears. Thus the next release deletes
-the retired consumers (#3955), as ADR-069 specifies. Until then, a server holds
-one more consumer than before.
+Each replica then deletes the retired consumers at start. This skips the
+rollback window of ADR-069 on purpose. Chatto cannot prove at run time that no
+older replica runs: a check for an idle consumer cannot tell a stopped replica
+from one that lost its NATS connection. A replica of an earlier version fails
+when its consumer disappears, so the upgrade note asks operators to stop those
+replicas before they start this version. An earlier version creates the
+retired consumers again at their configured start, and its idempotent handlers
+repeat the work of retained facts.
 
 The asset cleanup status counts the pending facts of the shared handoff
 consumer. Thus its pending count also includes facts of the other EVT effects.

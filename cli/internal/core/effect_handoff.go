@@ -34,9 +34,7 @@ const (
 // retiredEffectConsumerNames are the durable EVT consumers that each handed
 // off one effect before chatto-effect-handoff-v1 replaced them. Each one held
 // a replicated Raft group. Their positions set the start of the replacement
-// once. This version does not read or delete them: older replicas can still
-// use them during a rolling upgrade, and a rollback resumes from them. The
-// next release deletes them (#3955, ADR-069, ADR-123).
+// once, and then each replica deletes them at start (ADR-123).
 var retiredEffectConsumerNames = []string{
 	"chatto-asset-cleanup-v1",
 	"chatto-branding-cleanup-v1",
@@ -66,6 +64,9 @@ func (c *ChattoCore) configureEffectHandoff(ctx context.Context) error {
 	consumer, err := ensureEffectHandoffConsumer(ctx, stream, effectHandoffFilterSubjects(c.evtEffects))
 	if err != nil {
 		return fmt.Errorf("create effect handoff consumer: %w", err)
+	}
+	if err := deleteRetiredEffectConsumers(ctx, stream); err != nil {
+		return err
 	}
 	c.effectHandoffConsumer = consumer
 	c.effectHandoff, err = jobqueue.NewEffectSource(consumer, c.evtEffects, jobqueue.EffectSourceOptions{
@@ -165,6 +166,24 @@ func retiredEffectConsumersStart(ctx context.Context, stream jetstream.Stream) (
 		found = true
 	}
 	return floor + 1, found, nil
+}
+
+// deleteRetiredEffectConsumers deletes the retired effect consumers. Call it
+// only after the handoff consumer exists, because their positions set its
+// start. An absent consumer counts as deleted.
+//
+// This skips the rollback window of ADR-069 on purpose (ADR-123). A replica
+// of an earlier version that still runs fails when its consumer disappears;
+// the upgrade note asks operators to stop those replicas first. An earlier
+// version creates the retired consumers again at their configured start, and
+// its idempotent handlers repeat the work of retained facts.
+func deleteRetiredEffectConsumers(ctx context.Context, stream jetstream.Stream) error {
+	for _, name := range retiredEffectConsumerNames {
+		if err := stream.DeleteConsumer(ctx, name); err != nil && !errors.Is(err, jetstream.ErrConsumerNotFound) {
+			return fmt.Errorf("delete retired consumer %s: %w", name, err)
+		}
+	}
+	return nil
 }
 
 // runEffectHandoff hands EVT facts to the effect jobs until cancellation.

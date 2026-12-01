@@ -1,6 +1,7 @@
 package core
 
 import (
+	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -13,7 +14,7 @@ import (
 // TestEffectHandoffConsumerStartsAfterTheLowestRetiredFloor pins the
 // migration from the retired effect consumers: the replacement starts after
 // the lowest acknowledgement floor, keeps that start when its filter changes,
-// and leaves the retired consumers in place.
+// and the retired consumers are deleted.
 func TestEffectHandoffConsumerStartsAfterTheLowestRetiredFloor(t *testing.T) {
 	_, nc := testutil.StartNATS(t)
 	ctx := testContext(t)
@@ -55,10 +56,12 @@ func TestEffectHandoffConsumerStartsAfterTheLowestRetiredFloor(t *testing.T) {
 	if config.DeliverPolicy != jetstream.DeliverByStartSequencePolicy || config.OptStartSeq != 4 {
 		t.Fatalf("handoff start = %v at %d, want sequence 4", config.DeliverPolicy, config.OptStartSeq)
 	}
-	// The retired consumers stay for older replicas and a rollback.
-	for _, name := range retiredEffectConsumerNames[:2] {
-		if _, err := stream.Consumer(ctx, name); err != nil {
-			t.Fatalf("retired consumer %s: %v, want kept", name, err)
+	if err := deleteRetiredEffectConsumers(ctx, stream); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range retiredEffectConsumerNames {
+		if _, err := stream.Consumer(ctx, name); !errors.Is(err, jetstream.ErrConsumerNotFound) {
+			t.Fatalf("retired consumer %s: %v, want deleted", name, err)
 		}
 	}
 
