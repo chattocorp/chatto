@@ -22,15 +22,16 @@ fuzzy matching and remembers recent destinations on the device.
 - Ordinary queries search the loaded navigation catalogue and users already
   known to each authenticated server's live client state.
 - An ordinary query of two or more characters also searches the user directory
-  of each server where the viewer can start DMs. The search starts 200 ms after
-  the last keystroke and requests at most 10 users from each server. Its
-  results join the known users, so a user that the viewer shares no room with
-  can be found. Local results stay visible during the search, and the loading
-  indicator stays until each server answers or 3 seconds pass. A failed search
-  shows no error and keeps the local results. The palette selects the servers
-  again when the delay ends, so a server that the viewer left or where the
-  viewer lost the DM permission gets no request. `#` and `?` queries do not
-  start this search.
+  of the server in view, if the viewer can start DMs there. The search starts
+  200 ms after the last keystroke and requests at most 10 users. Its results
+  join the known users, so a user that the viewer shares no room with can be
+  found. The other registered servers do not get the typed text; to find a
+  user there, open that server first. Local results stay visible during the
+  search, and the loading indicator stays until the server answers or 3
+  seconds pass. A failed search shows no error and keeps the local results.
+  The palette selects the server again when the delay ends, so no request goes
+  out after a server change, a sign-out, or the loss of the DM permission.
+  `#` and `?` queries do not start this search.
 - Known users appear in a separate section after matching destinations, only
   while typing and where the viewer can start DMs. Selecting a user opens the
   DM-start destination. A visible one-to-one or self-DM replaces the duplicate
@@ -84,20 +85,27 @@ Profiles from other connection sessions are excluded. See ADR-101.
 
 ### 1a. Search the user directory for a typed name
 
-**Decision:** While the user types an ordinary query, the palette asks each
-eligible server for the users that match it (`UserService.ListUsers` with the
+**Decision:** While the user types an ordinary query, the palette asks the
+server in view for the users that match it (`UserService.ListUsers` with the
 search text and a limit of 10). The results go into the shared user store of
-that server, and the palette shows them as known users.
+that server, and the palette shows them as known users. The palette does not
+ask the other registered servers.
 **Why:** Without this search, a user could find only people from shared rooms,
 DMs, and loaded message history. A member reported that newly added users
 could not be found and could be messaged only from a shared channel. The
 palette is the only place to start a DM with a person by name.
 **Tradeoff:** Decision 1 avoided directory requests because a name search
 makes the server read every profile. The search is bounded instead: it needs
-two characters, waits 200 ms, and has one request per server for each pause in
-typing. On a server with 10,000 users, one search took approximately 200 ms in
-a measurement on a development server. The typed text goes to each server
-where the viewer can start DMs, as it does for message search.
+two characters, waits 200 ms, and has one request for each pause in typing.
+The limit of 10 bounds the response, not the work of the server: on a server
+with 10,000 users, one search took approximately 200 ms in a measurement on a
+development server. When more than 10 users match, the palette shows the 10
+oldest accounts, and a longer query is necessary to find the others.
+An ordinary query is often navigation text, such as a room name. For this
+reason, the text goes only to the server in view, which the browser already
+contacts. A search of all registered servers would send that text, and the
+time of the search, to servers that have no part in the navigation. Message
+search is different: the user starts it with `?`.
 
 ### 2. Fuzzy match with prefix-bias and recent-boost
 

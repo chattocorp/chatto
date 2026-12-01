@@ -26,6 +26,8 @@ const mocks = vi.hoisted(() => ({
   listRooms: vi.fn(),
   listRoomMembers: vi.fn(),
   listUsers: vi.fn(),
+  activeServerId: 'origin',
+  getClient: vi.fn<(serverId: string) => void>(),
   searchMessages: vi.fn(),
   privacyListeners: [] as Array<
     (matches: (result: { id: string }) => boolean, force: boolean) => void
@@ -104,16 +106,19 @@ vi.mock('$lib/client', async () => ({
     tryGetStore: vi.fn((id: string) => stores.get(id) ?? mocks.store)
   },
   serverConnectionManager: {
-    getClient: () => ({
-      connectBaseUrl: 'https://chat.example.test/api/connect',
-      bearerToken: 'token-1',
-      queryScope: 'test-session',
-      getAPI: (factory: (config: never) => unknown) => factory({} as never),
-      client: {
-        query: mocks.query,
-        mutation: mocks.mutation
-      }
-    })
+    getClient: (serverId: string) => {
+      mocks.getClient(serverId);
+      return {
+        connectBaseUrl: 'https://chat.example.test/api/connect',
+        bearerToken: 'token-1',
+        queryScope: 'test-session',
+        getAPI: (factory: (config: never) => unknown) => factory({} as never),
+        client: {
+          query: mocks.query,
+          mutation: mocks.mutation
+        }
+      };
+    }
   }
 }));
 
@@ -159,6 +164,10 @@ vi.mock('@chatto/client/api/rooms', () => ({
   createRoomCommandAPI: vi.fn(() => ({
     startDM: mocks.startDM
   }))
+}));
+
+vi.mock('$lib/state/activeServer.svelte', () => ({
+  getActiveServer: () => mocks.activeServerId
 }));
 
 vi.mock('@chatto/client/api/memberDirectory', async (importOriginal) => {
@@ -336,6 +345,8 @@ beforeEach(() => {
   mocks.listRooms.mockClear();
   mocks.listRoomMembers.mockClear();
   mocks.listUsers.mockReset().mockResolvedValue({ members: [], totalCount: 0, hasMore: false });
+  mocks.activeServerId = 'origin';
+  mocks.getClient.mockClear();
   mocks.searchMessages.mockReset();
   mocks.store.messageSearch.availability.ensureStatus.mockReset();
   mocks.store.messageSearch.availability.available = true;
@@ -723,6 +734,17 @@ describe('QuickSwitcher', () => {
       timeout: 5_000
     });
     expect(mocks.toastError).not.toHaveBeenCalled();
+  });
+
+  it('sends the typed text only to the server in view', async () => {
+    mocks.servers.push({ id: 'second', url: 'https://second.example.test', name: 'Second' });
+    const { container } = await renderOpenSwitcher();
+    setSearch(container, 'juniper');
+
+    await vi.waitFor(() => expect(container.textContent).toContain('No results'));
+
+    expect(mocks.listUsers).toHaveBeenCalledExactlyOnceWith('juniper', 10, 0, expect.anything());
+    expect(mocks.getClient.mock.calls.map(([serverId]) => serverId)).toEqual(['origin']);
   });
 
   it('searches the server only for the last text of a typing burst', async () => {

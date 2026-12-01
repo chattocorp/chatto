@@ -26,6 +26,7 @@ import { directMessageLabels } from '$lib/render/directMessageLabels';
 import { quickSwitcher } from '$lib/state/globals.svelte';
 import { recentQuickSwitcher } from '$lib/state/recentQuickSwitcher.svelte';
 import { serverRegistry, serverConnectionManager } from '$lib/client';
+import { getActiveServer } from '$lib/state/activeServer.svelte';
 import { isNavigationVisibleRoom } from '$lib/state/server/navigation';
 import { scoreItem } from './quickSwitcherSearch';
 
@@ -58,9 +59,9 @@ export type QuickSwitcherItem = {
 const SEARCH_DEBOUNCE_MS = 200;
 /** The shortest search text that starts a user search on the servers. */
 const USER_SEARCH_MIN_LENGTH = 2;
-/** The number of users that one server returns for a search. */
+/** The number of users that the server returns for a search. */
 const USER_SEARCH_LIMIT = 10;
-/** The longest time that the palette waits for the user search of a server. */
+/** The longest time that the palette waits for the user search. */
 const USER_SEARCH_SERVER_TIMEOUT_MS = 3_000;
 const MESSAGE_SEARCH_SERVER_TIMEOUT_MS = 3_000;
 
@@ -355,13 +356,13 @@ export class QuickSwitcherModel {
   }
 
   /**
-   * Search the user directory of each server for the typed text. The catalog
-   * has only the users that this client already knows, so it cannot find a
-   * user that the viewer shares no room or conversation with. The results go
-   * into each server's shared user store, and `syncCatalog` then adds them to
-   * the catalog. Local results stay visible while the search is in progress.
-   * `loading` stays true until every server answered, so the palette does not
-   * report "no results" before the search ends.
+   * Search the user directory of the server in view for the typed text. The
+   * catalog has only the users that this client already knows, so it cannot
+   * find a user that the viewer shares no room or conversation with. The
+   * results go into the server's shared user store, and `syncCatalog` then
+   * adds them to the catalog. Local results stay visible while the search is
+   * in progress. `loading` stays true until the server answers, so the palette
+   * does not report "no results" before the search ends.
    */
   #scheduleUserSearch(raw: string): void {
     this.#cancelUserSearch();
@@ -373,21 +374,24 @@ export class QuickSwitcherModel {
       query.startsWith('#')
     )
       return;
-    if (this.#userSearchServerIds().length === 0) return;
+    if (!this.#userSearchServerId()) return;
     this.#userSearchPending = true;
     this.#userSearchDebounce.run(() => void this.#searchUsers(query), SEARCH_DEBOUNCE_MS);
   }
 
-  /** The servers that show user results: those where the viewer can start a DM. */
-  #userSearchServerIds(): string[] {
-    return serverRegistry.servers.flatMap((instance) => {
-      const store = serverRegistry.tryGetStore(instance.id);
-      return store?.isAuthenticated &&
-        store.realtimeSync.hasUsableProjection &&
-        store.permissions.canStartDMs
-        ? [instance.id]
-        : [];
-    });
+  /**
+   * The server that the user search asks: the server in view, when the viewer
+   * can start a DM there. The typed text is often a room name or other
+   * navigation text, so it does not go to the other registered servers.
+   */
+  #userSearchServerId(): string | null {
+    const serverId = getActiveServer();
+    const store = serverRegistry.tryGetStore(serverId);
+    return store?.isAuthenticated &&
+      store.realtimeSync.hasUsableProjection &&
+      store.permissions.canStartDMs
+      ? serverId
+      : null;
   }
 
   async #searchUsers(query: string): Promise<void> {
@@ -399,18 +403,17 @@ export class QuickSwitcherModel {
       AbortSignal.timeout(USER_SEARCH_SERVER_TIMEOUT_MS)
     ]);
     try {
-      // Select the servers again: a server can be removed, or the viewer can
-      // sign out or lose the DM permission, during the delay. The search only
-      // adds users. After a failed request, the known users stay available,
-      // so the palette shows no error.
-      await Promise.allSettled(
-        this.#userSearchServerIds().map(async (serverId) => {
-          await serverConnectionManager
-            .getClient(serverId)
-            .getAPI(createMemberDirectoryAPI)
-            .listUsers(query, USER_SEARCH_LIMIT, 0, { signal });
-        })
-      );
+      // Select the server again: the viewer can change the server, sign out,
+      // or lose the DM permission during the delay.
+      const serverId = this.#userSearchServerId();
+      if (serverId)
+        await serverConnectionManager
+          .getClient(serverId)
+          .getAPI(createMemberDirectoryAPI)
+          .listUsers(query, USER_SEARCH_LIMIT, 0, { signal });
+    } catch {
+      // The search only adds users. After a failed request, the known users
+      // stay available, so the palette shows no error.
     } finally {
       // A newer search or a closed palette owns the state now.
       if (this.#userSearchAbort === abort) this.#userSearchPending = false;
