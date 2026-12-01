@@ -5,7 +5,7 @@
   import { m } from '$lib/i18n/messages';
   import { getLiveAvatarUrl, getLiveCustomStatus } from '$lib/state/userProfiles.svelte';
   import { getAvatarLabel } from '$lib/utils/initials';
-  import { presenceDotColorClasses } from './users/presence';
+  import { presenceDotColorClasses, showsPresence } from './users/presence';
   import UserCustomStatusBadge from './UserCustomStatusBadge.svelte';
 
   type AvatarUser = Omit<UserAvatarUserView, 'deleted'> & { deleted?: boolean };
@@ -120,16 +120,8 @@
       : null
   );
   const showCustomStatusBadge = $derived(!!user && showStatus && !user.deleted);
-  // A bot's public Offline state does not reveal whether it set a presence choice.
-  // Show a bot dot only while it has an active public presence state.
   const showPresenceDot = $derived(
-    !!presence &&
-      showPresence &&
-      size !== 'xs' &&
-      (!user?.isBot ||
-        presence === PresenceStatus.ONLINE ||
-        presence === PresenceStatus.AWAY ||
-        presence === PresenceStatus.DO_NOT_DISTURB)
+    !!presence && showPresence && size !== 'xs' && showsPresence(presence, user?.isBot)
   );
   const hasOverlay = $derived(showCustomStatusBadge || showPresenceDot);
   const wrapperClass = $derived(

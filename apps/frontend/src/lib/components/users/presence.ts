@@ -26,3 +26,17 @@ export function presenceStatusLabel(status: PresenceStatus): string {
       return m('settings.profile.presence.online');
   }
 }
+
+/**
+ * Whether to show a user's presence. A bot's public Offline state does not
+ * reveal whether it set a presence choice, so a bot shows presence only while
+ * it has an active state.
+ */
+export function showsPresence(presence: PresenceStatus, isBot: boolean | undefined): boolean {
+  return (
+    !isBot ||
+    presence === PresenceStatus.ONLINE ||
+    presence === PresenceStatus.AWAY ||
+    presence === PresenceStatus.DO_NOT_DISTURB
+  );
+}

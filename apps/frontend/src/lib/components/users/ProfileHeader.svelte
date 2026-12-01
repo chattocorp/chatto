@@ -2,19 +2,20 @@
 @component
 
 Shared header of the Profile Card and the Profile View, centred: the avatar on
-a blurred backdrop (ProfileHeroAvatar), the name, the login with the
-presence, the custom status, and the assigned roles. `size` selects the
-compact card or the larger view. `avatarMenu` can make the avatar a menu
-button. Callers supply live values. `children` renders after the roles, for
-example verified identities; `actions` renders last, centred.
+a blurred backdrop (ProfileHeroAvatar) with a presence badge in its lower
+corner, the name, the login, the custom status, and the assigned roles.
+`size` selects the compact card or the larger view. `avatarMenu` can make the
+avatar a menu button. Callers supply live values. `children` renders after the
+roles, for example verified identities; `actions` renders last, centred.
 -->
 <script lang="ts">
   import type { ComponentProps, Snippet } from 'svelte';
   import type { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
+  import { Pill } from '$lib/ui';
   import type { CustomUserStatus } from '@chatto/client/api/userSummary';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import UserCustomStatusBadge from '$lib/components/UserCustomStatusBadge.svelte';
-  import { presenceDotColorClasses, presenceStatusLabel } from './presence';
+  import { presenceDotColorClasses, presenceStatusLabel, showsPresence } from './presence';
   import AccountName from './AccountName.svelte';
   import ProfileHeroAvatar from './ProfileHeroAvatar.svelte';
   import ProfileRoles from './ProfileRoles.svelte';
@@ -60,12 +61,15 @@ example verified identities; `actions` renders last, centred.
   } = $props();
 
   const view = $derived(size === 'view');
+  const showPresence = $derived(
+    presence !== undefined && !user.deleted && showsPresence(presence, user.isBot)
+  );
 </script>
 
 <!-- The avatar frame keeps the server banner's 8px inset; the text keeps the
   usual 16px gutter. -->
 <div class={['min-w-0 pt-2 pb-4 text-center', className]} data-testid="profile-header">
-  <div class="px-2">
+  <div class="relative px-2">
     {#if avatarMenu}
       <button
         type="button"
@@ -83,6 +87,21 @@ example verified identities; `actions` renders last, centred.
     {:else}
       <ProfileHeroAvatar {user} {size} />
     {/if}
+    {#if showPresence && presence !== undefined}
+      <!-- Outside the avatar button, so screen readers announce it. It sits
+        5px inside the corner of the framed image: 8px gutter, 1px border,
+        and 4px rim. -->
+      <Pill tone="default" class="absolute end-4.5 bottom-2.5">
+        <span
+          class={[
+            'me-1.5 inline-block h-2 w-2 rounded-full align-middle',
+            presenceDotColorClasses[presence]
+          ]}
+          aria-hidden="true"
+        ></span>
+        <span data-testid="profile-presence">{presenceStatusLabel(presence)}</span>
+      </Pill>
+    {/if}
   </div>
   <div class="mt-3 min-w-0 px-4">
     <svelte:element this={heading ? 'h2' : 'div'} class="min-w-0" data-testid="profile-name">
@@ -92,20 +111,7 @@ example verified identities; `actions` renders last, centred.
         class={['font-semibold', view ? 'text-2xl' : 'text-lg']}
       />
     </svelte:element>
-    <!-- Presence is named on the login line instead of a dot on the avatar. -->
-    <div class="flex min-w-0 flex-wrap items-center justify-center gap-x-2 leading-snug text-muted">
-      <span class="truncate" dir="auto">@{login}</span>
-      {#if presence !== undefined && !user.deleted}
-        <span aria-hidden="true">·</span>
-        <span class="flex items-center gap-1.5" data-testid="profile-presence">
-          <span
-            class={['h-2 w-2 rounded-full', presenceDotColorClasses[presence]]}
-            aria-hidden="true"
-          ></span>
-          {presenceStatusLabel(presence)}
-        </span>
-      {/if}
-    </div>
+    <div class="truncate leading-snug text-muted" dir="auto">@{login}</div>
   </div>
   <div class="px-4">
     <UserCustomStatusBadge status={customStatus} showText textSize="base" class="mt-1 max-w-full" />
