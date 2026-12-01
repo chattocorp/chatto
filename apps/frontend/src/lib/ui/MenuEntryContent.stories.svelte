@@ -27,9 +27,7 @@
       </MenuEntryContent>
     </div>
     <div class="menu-entry-layout">
-      <MenuEntryContent icon="icon-[uil--tag-alt]"
-        >Owner, Admin, Moderator</MenuEntryContent
-      >
+      <MenuEntryContent icon="icon-[uil--tag-alt]">Owner, Admin, Moderator</MenuEntryContent>
     </div>
     <div class="menu-entry-layout">
       <MenuEntryContent icon="icon-[uil--clock-three]">
