@@ -6,7 +6,7 @@ import {
   type TimelineEventPayload,
   type TimelineEventView
 } from '../timeline/timelineEvents.js';
-import type { SocialPostPreviewView } from '../timeline/linkPreviews.js';
+import { mediaPreviewView, type SocialPostPreviewView } from '../timeline/linkPreviews.js';
 import { VideoProcessingStatus } from '../timeline/messageAttachments.js';
 import { MessageService } from '@chatto/api-types/api/v1/messages_connect';
 import { RoomService } from '@chatto/api-types/api/v1/rooms_connect';
@@ -517,7 +517,8 @@ function linkPreviewView(preview?: LinkPreview) {
     imageUrl: preview.imageUrl || null,
     embedType: preview.embedType || null,
     embedId: preview.embedId || null,
-    socialPost: socialPostPreviewView(preview.socialPost)
+    socialPost: socialPostPreviewView(preview.socialPost),
+    media: mediaPreviewView(preview.media)
   };
 }
 

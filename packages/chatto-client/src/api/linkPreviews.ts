@@ -1,7 +1,12 @@
 import { createChattoClient, type ConnectAPIConfig } from './connect.js';
 import { MessageService } from '@chatto/api-types/api/v1/messages_connect';
 import type { LinkPreview } from '@chatto/api-types/api/v1/link_previews_pb';
-import type { LinkPreviewView, SocialPostPreviewView } from '../timeline/linkPreviews.js';
+import {
+  mediaPreviewView,
+  type LinkPreviewView,
+  type MediaPreviewView,
+  type SocialPostPreviewView
+} from '../timeline/linkPreviews.js';
 
 export type ComposerLinkPreview = {
   url: string;
@@ -14,6 +19,7 @@ export type ComposerLinkPreview = {
   embedType: string | null;
   embedId: string | null;
   socialPost?: SocialPostPreviewView | null;
+  media?: MediaPreviewView | null;
 };
 
 export function createLinkPreviewAPI(config: ConnectAPIConfig) {
@@ -54,7 +60,8 @@ function previewFields(preview: LinkPreview): Omit<ComposerLinkPreview, 'preview
     siteName: preview.siteName || null,
     embedType: preview.embedType || null,
     embedId: preview.embedId || null,
-    socialPost: socialPostView(preview.socialPost)
+    socialPost: socialPostView(preview.socialPost),
+    media: mediaPreviewView(preview.media)
   };
 }
 

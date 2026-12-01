@@ -2651,4 +2651,18 @@ func TestAsset_ServerVideoAnswersRangeRequests(t *testing.T) {
 	if got := resp.Header.Get("Cache-Control"); !strings.Contains(got, "immutable") {
 		t.Fatalf("Cache-Control = %q, want immutable", got)
 	}
+
+	// Without a Range header, the video streams completely.
+	full, err := env.client.Get(env.url("/assets/server/" + videoKey))
+	if err != nil {
+		t.Fatalf("get video: %v", err)
+	}
+	defer full.Body.Close()
+	body, err = io.ReadAll(full.Body)
+	if err != nil {
+		t.Fatalf("read video: %v", err)
+	}
+	if full.StatusCode != http.StatusOK || string(body) != string(video) {
+		t.Fatalf("full response = %d %q, want 200 with the video", full.StatusCode, body)
+	}
 }

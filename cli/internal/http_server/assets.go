@@ -193,17 +193,7 @@ func (s *HTTPServer) serveServerAsset(c *gin.Context) {
 		return
 	}
 
-	if strings.HasPrefix(contentType, "video/") && info.Size <= maxBufferedServerVideoSize {
-		// Browsers request video in byte ranges, and Safari plays only video
-		// that answers them. Link-preview MP4s are small, so serve them from
-		// memory with range support.
-		data, err := io.ReadAll(io.LimitReader(reader, maxBufferedServerVideoSize+1))
-		if err != nil || int64(len(data)) > maxBufferedServerVideoSize {
-			c.JSON(http.StatusNotFound, gin.H{"error": "Asset not found"})
-			return
-		}
-		c.Header("Content-Type", contentType)
-		http.ServeContent(c.Writer, c.Request, "", time.Time{}, bytes.NewReader(data))
+	if serveServerVideoRange(c, contentType, info.Size, reader) {
 		return
 	}
 
@@ -217,9 +207,40 @@ func (s *HTTPServer) serveServerAsset(c *gin.Context) {
 }
 
 // maxBufferedServerVideoSize bounds the public server video that
-// serveServerAsset reads into memory to answer byte-range requests. It is the
+// serveServerAsset reads into memory to answer a byte-range request. It is the
 // largest source of a link-preview MP4.
 const maxBufferedServerVideoSize = linkpreview.MaxMediaSize
+
+// bufferedServerVideoSlots bounds the byte-range responses that buffer a
+// server video at the same time in this process, so unauthenticated requests
+// can hold at most 4 × maxBufferedServerVideoSize bytes.
+var bufferedServerVideoSlots = make(chan struct{}, 4)
+
+// serveServerVideoRange answers a byte-range request for a public server
+// video and reports whether it did. Browsers request video in ranges, and
+// Safari plays only video that answers them. The object stores give no
+// seekable reader, so the video is read into memory. Requests without a Range
+// header, larger videos, and requests while all slots are in use stream the
+// complete video instead.
+func serveServerVideoRange(c *gin.Context, contentType string, size int64, reader io.Reader) bool {
+	if !strings.HasPrefix(contentType, "video/") || size > maxBufferedServerVideoSize || c.GetHeader("Range") == "" {
+		return false
+	}
+	select {
+	case bufferedServerVideoSlots <- struct{}{}:
+		defer func() { <-bufferedServerVideoSlots }()
+	default:
+		return false
+	}
+	data, err := io.ReadAll(io.LimitReader(reader, maxBufferedServerVideoSize+1))
+	if err != nil || int64(len(data)) > maxBufferedServerVideoSize {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Asset not found"})
+		return true
+	}
+	c.Header("Content-Type", contentType)
+	http.ServeContent(c.Writer, c.Request, "", time.Time{}, bytes.NewReader(data))
+	return true
+}
 
 // serveStableAttachment serves the canonical authenticated asset URL:
 //
