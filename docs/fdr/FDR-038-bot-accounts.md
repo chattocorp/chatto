@@ -252,6 +252,9 @@ credentials for other bots; those credentials use the target bot's authority.
   reports the start of the cooldown. These rules apply to human and bot callers.
 - Bots cannot use the human account-deletion flow. Their owner or a caller with
   `bot.manage` can delete them through `BotService`.
+- An administrator with `admin.view-users` and `user.manage-accounts` can
+  deactivate and reactivate a bot like a human account (FDR-018). The bot keeps
+  its data, API keys, and webhooks. The server rejects them until reactivation.
 - Deleting a bot uses the normal account-deletion and crypto-shredding
   behavior. Deleting a human owner also deletes every bot they own at deletion
   time and revokes those bots' API keys. Bots reassigned beforehand remain

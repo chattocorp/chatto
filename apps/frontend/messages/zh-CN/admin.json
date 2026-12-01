@@ -67,6 +67,8 @@
       "reactivate": "重新启用账户",
       "deactivate_description": "该用户将无法再使用此服务器。所有会话将立即结束。用户数据将保留。你可以稍后重新启用账户。",
       "deactivated_description": "此账户已停用。重新启用后，用户可以再次登录。旧会话仍然无效。",
+      "bot_deactivate_description": "该机器人将无法再使用此服务器。其 API 密钥和传入 Webhook 将立即停止工作。其数据和凭据将保持不变。你可以稍后重新激活该机器人。",
+      "bot_deactivated_description": "该机器人已停用。重新激活后，其现有的 API 密钥和传入 Webhook 将再次生效。",
       "deactivation_failed": "无法更改账户访问权限。",
       "title": "成员",
       "subtitle": "查看和管理服务器成员及其角色",

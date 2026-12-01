@@ -67,6 +67,8 @@
       "reactivate": "Reactivar cuenta",
       "deactivate_description": "El usuario ya no podrá usar este servidor. Todas sus sesiones terminarán de inmediato. Sus datos se conservarán. Puedes reactivar la cuenta más adelante.",
       "deactivated_description": "Esta cuenta está desactivada. Al reactivarla, el usuario podrá iniciar sesión de nuevo. Las sesiones anteriores seguirán sin ser válidas.",
+      "bot_deactivate_description": "El bot ya no podrá usar este servidor. Sus claves de API y webhooks entrantes dejarán de funcionar de inmediato. Sus datos y credenciales se conservarán. Puedes reactivar el bot más adelante.",
+      "bot_deactivated_description": "Este bot está desactivado. Al reactivarlo, sus claves de API y webhooks entrantes actuales volverán a funcionar.",
       "deactivation_failed": "No se pudo cambiar el acceso a la cuenta.",
       "title": "Miembros",
       "subtitle": "Ver y administrar los miembros del servidor y sus roles",

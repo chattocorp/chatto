@@ -3,6 +3,7 @@
 
 Account section of a member: identity, password, and access settings for
 account managers, plus deletion for viewers with the required permission.
+For a bot, only deactivation is offered; bot management owns the rest.
 -->
 <script lang="ts">
   import type { AdminMember } from '$lib/api/adminUsers';
@@ -107,7 +108,7 @@ account managers, plus deletion for viewers with the required permission.
   }
 </script>
 
-{#if canManageIdentity || detail.canDeleteHere}
+{#if canManageIdentity || detail.canDeleteHere || detail.member.viewerCanChangeDeactivation}
   {#if canManageIdentity}
     {#key detail.userId}
       <MemberIdentitySettings

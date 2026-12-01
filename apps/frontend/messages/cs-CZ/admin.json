@@ -67,6 +67,8 @@
       "reactivate": "Znovu aktivovat účet",
       "deactivate_description": "Uživatel již nebude moci používat tento server. Všechny relace okamžitě skončí. Data zůstanou zachována. Účet můžete později znovu aktivovat.",
       "deactivated_description": "Tento účet je deaktivovaný. Po opětovné aktivaci se uživatel může znovu přihlásit. Staré relace zůstanou neplatné.",
+      "bot_deactivate_description": "Bot už nebude moci tento server používat. Jeho klíče API a příchozí webhooky okamžitě přestanou fungovat. Jeho data a přihlašovací údaje zůstanou zachovány. Bota můžete později znovu aktivovat.",
+      "bot_deactivated_description": "Tento bot je deaktivován. Po opětovné aktivaci budou jeho stávající klíče API a příchozí webhooky znovu fungovat.",
       "deactivation_failed": "Přístup k účtu se nepodařilo změnit.",
       "title": "členové",
       "subtitle": "Zobrazení a správa členů serveru a jejich rolí",
