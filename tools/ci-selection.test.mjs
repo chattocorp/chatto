@@ -12,7 +12,7 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import picomatch from 'picomatch';
 import { parse } from 'yaml';
-import { desktopMatrix, jobOutputs, selectJobs } from './ci-select-jobs.mjs';
+import { jobOutputs, selectJobs } from './ci-select-jobs.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const workflowSource = readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8');
@@ -55,7 +55,6 @@ const everything = [
   'chatto',
   'desktop',
   'desktop-capture',
-  'desktop-full',
   'docs',
   'go',
   'knip',
@@ -180,35 +179,24 @@ test('changes that affect both toolchains select both', () => {
   }
   // The server tests build the frontend and test its build tooling.
   for (const file of ['apps/frontend/vite.config.ts', 'apps/frontend/scripts/build.mjs']) {
-    assert.deepEqual(selected([file]), ['chatto', 'desktop', 'go', 'web'], file);
+    assert.deepEqual(selected([file]), ['chatto', 'go', 'web'], file);
   }
 });
 
-test('shared desktop inputs build one platform for each operating system', () => {
-  assert.deepEqual(selected(['packages/chatto-client/src/client.ts']), [
-    'botto',
-    'chatto',
-    'desktop',
-    'runling',
-    'web'
-  ]);
-  assert.deepEqual(
-    desktopMatrix(false).map(({ platform }) => platform),
-    ['linux', 'linux-arm64', 'macos', 'windows']
-  );
+test('shared desktop inputs build the desktop app only on a push', () => {
+  const file = 'packages/chatto-client/src/client.ts';
+  assert.deepEqual(selected([file]), ['botto', 'chatto', 'runling', 'web']);
+  assert.ok(selected([file], push).includes('desktop'));
 });
 
-test('desktop changes and pushes build all desktop platforms', () => {
-  assert.deepEqual(selected(['apps/desktop/main.mjs']), ['desktop', 'desktop-full']);
+test('desktop changes build the desktop app', () => {
+  assert.deepEqual(selected(['apps/desktop/main.mjs']), ['desktop']);
   assert.deepEqual(selected(['apps/frontend/src/lib/desktop/bridge.ts']), [
     'chatto',
     'desktop',
-    'desktop-full',
     'web'
   ]);
-  assert.deepEqual(selected(['tools/test-desktop-linux.sh']), ['desktop', 'desktop-full']);
-  assert.ok(selected(['packages/chatto-client/src/client.ts'], push).includes('desktop-full'));
-  assert.equal(desktopMatrix(true).length, 6);
+  assert.deepEqual(selected(['tools/test-desktop-linux.sh']), ['desktop']);
   // Only the helper's own files run its Swift tests, also on a push.
   assert.ok(!selected(['apps/desktop/main.mjs'], push).includes('desktop-capture'));
   assert.ok(!selected(['apps/desktop/package.json'], push).includes('desktop-capture'));
@@ -218,9 +206,6 @@ test('desktop changes and pushes build all desktop platforms', () => {
     '.github/actions/cache-macos-capture-probe/action.yml'
   ]) {
     assert.ok(selected([file]).includes('desktop-capture'), file);
-  }
-  for (const entry of desktopMatrix(true)) {
-    assert.deepEqual(Object.keys(entry), ['platform', 'os', 'artifact-path']);
   }
 });
 
@@ -284,14 +269,11 @@ test('files that have unconditional checks select no product jobs', () => {
 
 test('a release pull request selects no product jobs', () => {
   assert.deepEqual(selected(releaseFiles, releasePullRequest), []);
-  assert.equal(
-    jobOutputs({ common: true, go: true }, releasePullRequest)['desktop-matrix'],
-    JSON.stringify(desktopMatrix(false))
-  );
+  assert.equal(jobOutputs({ common: true, go: true }, releasePullRequest).desktop, 'false');
 });
 
 test('release files select their products outside a release pull request', () => {
-  const jobs = ['botto', 'chatto', 'desktop', 'desktop-full', 'go', 'runling', 'web'];
+  const jobs = ['botto', 'chatto', 'desktop', 'go', 'runling', 'web'];
   // An ordinary branch, a fork that uses the release branch name, and the
   // push to main after the merge.
   assert.deepEqual(selected(releaseFiles), jobs);
