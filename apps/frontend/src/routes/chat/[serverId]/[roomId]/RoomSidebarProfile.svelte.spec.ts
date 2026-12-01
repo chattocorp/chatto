@@ -165,20 +165,6 @@ describe('RoomSidebarProfile', () => {
     );
   });
 
-  it('offers Mention in the profile menu only with a host composer', async () => {
-    userStore().set(user.id, userProfileFixture(user));
-    const withoutHost = renderProfile();
-    let menu = await openProfileMenu(withoutHost.container);
-    expect(menu.querySelector('[data-testid="mention-user"]')).toBeNull();
-    withoutHost.unmount();
-
-    const onMention = vi.fn();
-    const withHost = renderProfile({ onMention });
-    menu = await openProfileMenu(withHost.container);
-    (menu.querySelector('[data-testid="mention-user"]') as HTMLElement).click();
-    expect(onMention).toHaveBeenCalledWith('alice');
-  });
-
   it('shows a Message button only when the host can open a conversation', async () => {
     userStore().set(user.id, userProfileFixture(user));
     const withoutHost = renderProfile();

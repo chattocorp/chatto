@@ -223,8 +223,6 @@
       "roles": "Ruoli",
       "details": "Dettagli",
       "actions": {
-        "mention": "Menziona",
-        "search_messages": "Cerca messaggi",
         "message": "Messaggio"
       },
       "open_card": "Apri la scheda profilo di {name}"

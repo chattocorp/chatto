@@ -1,12 +1,13 @@
 <!--
 @component
 
-The Profile View's avatar: a full-width block filled with a blurred, enlarged
-copy of the avatar, with the sharp, shadowed round avatar centred on top at
-60% of the width, up to 16rem. The sharp avatar uses the large avatar URL; the
-blurred copy uses the list-size URL, which browsers usually have cached
-already. Without an avatar image, the block has a quiet fill around the
-placeholder.
+The avatar of the profile header: a full-width block filled with a blurred,
+enlarged copy of the avatar, with the sharp, shadowed round avatar centred on
+top. In the Profile View (`view`) the avatar is 60% of the width, up to 16rem;
+in the Profile Card (`card`) it is 6rem. The sharp avatar uses the large
+avatar URL; the blurred copy uses the list-size URL, which browsers usually
+have cached already. Without an avatar image, the block has a quiet fill
+around the placeholder.
 -->
 <script lang="ts">
   import type { ComponentProps } from 'svelte';
@@ -14,9 +15,12 @@ placeholder.
   import { getLiveAvatarUrl, getLiveAvatarUrlLarge } from '$lib/state/userProfiles.svelte';
 
   let {
-    user
+    user,
+    size = 'view'
   }: {
     user: ComponentProps<typeof UserAvatar>['user'] & { avatarUrlLarge?: string | null };
+    /** `view` for the sidebar Profile View; `card` for the compact Profile Card. */
+    size?: 'view' | 'card';
   } = $props();
 
   const avatarUrl = $derived(
@@ -31,7 +35,10 @@ placeholder.
 </script>
 
 <div
-  class="relative grid w-full place-items-center overflow-hidden rounded-xl bg-surface-emphasized/40 py-6"
+  class={[
+    'relative grid w-full place-items-center overflow-hidden rounded-xl bg-surface-emphasized/40',
+    size === 'view' ? 'py-6' : 'py-4'
+  ]}
   data-testid="profile-hero-avatar"
 >
   {#if avatarUrl && failedUrl !== avatarUrl}
@@ -44,7 +51,9 @@ placeholder.
     />
   {/if}
   <!-- A grid wrapper has no line box, so the shadow matches the circle. -->
-  <div class="relative grid w-3/5 max-w-64 rounded-full shadow-lg">
+  <div
+    class={['relative grid rounded-full shadow-lg', size === 'view' ? 'w-3/5 max-w-64' : 'w-24']}
+  >
     <!-- This component resolves the live URL, so the avatar uses it as given. -->
     <UserAvatar user={{ ...user, avatarUrl: largeAvatarUrl }} size="hero" useLiveProfile={false} />
   </div>

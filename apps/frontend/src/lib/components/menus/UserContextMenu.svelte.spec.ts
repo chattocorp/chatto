@@ -22,7 +22,6 @@ const viewerSettingsState = {
 const serverScopeMock = vi.hoisted(() => ({
   serverId: 'server-1',
   getProfileDetails: vi.fn<() => Promise<UserProfileDetails>>(),
-  messageSearch: { search: vi.fn(async () => {}) },
   permissions: {
     loaded: true,
     canAdminViewUsers: false,
@@ -40,12 +39,6 @@ vi.mock(
   '$lib/state/server/serverUi',
   async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
 );
-
-const gotoMock = vi.hoisted(() => vi.fn());
-vi.mock('$app/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$app/navigation')>()),
-  goto: gotoMock
-}));
 
 vi.mock('$lib/navigation', () => ({
   segmentToServerId: vi.fn(),
@@ -67,8 +60,7 @@ vi.mock('$lib/state/server/scope.svelte', () => ({
       currentUser: serverScopeMock.currentUser,
       projection: serverScopeMock.projection,
       presence: new Map(),
-      mentionRoles: { roles: [], load: async () => true },
-      messageSearch: serverScopeMock.messageSearch
+      mentionRoles: { roles: [], load: async () => true }
     }
   })
 }));
@@ -311,7 +303,6 @@ describe('UserContextMenu', () => {
     expect(sections).toHaveLength(1);
     expect(actionLabels).toEqual([
       'Open conversation',
-      'Search messages',
       'View profile',
       'View in Server Admin',
       'Copy user ID',
@@ -324,7 +315,6 @@ describe('UserContextMenu', () => {
       )
     ).toEqual([
       'icon-[uil--comment-alt-message]',
-      'icon-[uil--search]',
       'icon-[uil--user]',
       'icon-[uil--servers]',
       'icon-[uil--copy]',
@@ -332,40 +322,6 @@ describe('UserContextMenu', () => {
     ]);
     expect(profile.parentElement).toBe(sections[0]?.parentElement);
     expect(dialog.querySelector('[class~="border-t"], [role="separator"]')).toBeNull();
-  });
-
-  it('mentions the user through the host and closes the menu', async () => {
-    const onMention = vi.fn();
-    const onClose = vi.fn();
-    const { container } = renderMenu({ onMention, onClose });
-
-    (q(container, '[data-testid="mention-user"]') as HTMLButtonElement).click();
-
-    expect(onMention).toHaveBeenCalledWith('alice');
-    expect(onClose).toHaveBeenCalledOnce();
-  });
-
-  it('hides Mention without a host composer and user commands for a deleted user', () => {
-    const withoutHost = renderMenu({ canSendMessage: true });
-    expect(q(withoutHost.container, '[data-testid="mention-user"]')).toBeNull();
-    withoutHost.unmount();
-
-    const deleted = renderMenu({ user: { ...user, deleted: true }, onMention: vi.fn() });
-    expect(q(deleted.container, '[data-testid="mention-user"]')).toBeNull();
-    expect(q(deleted.container, '[data-testid="search-user-messages"]')).toBeNull();
-  });
-
-  it("searches the user's newest messages and opens the search page", () => {
-    const onClose = vi.fn();
-    const { container } = renderMenu({ onClose });
-
-    (q(container, '[data-testid="search-user-messages"]') as HTMLButtonElement).click();
-
-    expect(onClose).toHaveBeenCalledOnce();
-    expect(serverScopeMock.messageSearch.search).toHaveBeenCalledWith(
-      expect.objectContaining({ query: 'from:alice' })
-    );
-    expect(gotoMock).toHaveBeenCalledWith('/chat/server-1.example.test/search');
   });
 
   it('shows assigned roles in the header, below the name', async () => {

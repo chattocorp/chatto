@@ -223,8 +223,6 @@
       "roles": "Rollen",
       "details": "Details",
       "actions": {
-        "mention": "Vermelden",
-        "search_messages": "Berichten zoeken",
         "message": "Bericht"
       },
       "open_card": "Profielkaart van {name} openen"

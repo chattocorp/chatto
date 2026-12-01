@@ -223,8 +223,6 @@
       "roles": "Rollen",
       "details": "Details",
       "actions": {
-        "mention": "Erwähnen",
-        "search_messages": "Nachrichten durchsuchen",
         "message": "Nachricht"
       },
       "open_card": "Profilkarte von {name} öffnen"

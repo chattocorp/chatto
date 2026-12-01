@@ -222,8 +222,6 @@
       "roles": "角色",
       "details": "詳細資料",
       "actions": {
-        "mention": "提及",
-        "search_messages": "搜尋訊息",
         "message": "私訊"
       },
       "open_card": "開啟 {name} 的個人資料卡"

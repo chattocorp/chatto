@@ -225,8 +225,6 @@
       "roles": "Role",
       "details": "Podrobnosti",
       "actions": {
-        "mention": "Zmínit",
-        "search_messages": "Hledat zprávy",
         "message": "Napsat"
       },
       "open_card": "Otevřít profilovou kartu uživatele {name}"

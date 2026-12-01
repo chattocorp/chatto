@@ -223,8 +223,6 @@
       "roles": "Roller",
       "details": "Detaljer",
       "actions": {
-        "mention": "Nämn",
-        "search_messages": "Sök efter meddelanden",
         "message": "Meddelande"
       },
       "open_card": "Öppna profilkortet för {name}"

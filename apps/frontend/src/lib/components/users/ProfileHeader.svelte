@@ -1,13 +1,12 @@
 <!--
 @component
 
-Shared header of the Profile Card and the Profile View: the avatar, the name,
-login, presence, custom status, and assigned roles. The card is left-aligned
-and shows presence as a dot on the avatar. The view is centred: it shows the
-avatar on a blurred backdrop (ProfileHeroAvatar), which `avatarMenu` can make
-a menu button, and names the presence beside the login. Callers supply live
-values. `children` renders after the roles, for example verified identities;
-`actions` renders last, centred.
+Shared header of the Profile Card and the Profile View, centred: the avatar on
+a blurred backdrop (ProfileHeroAvatar), the name, the login with the
+presence, the custom status, and the assigned roles. `size` selects the
+compact card or the larger view. `avatarMenu` can make the avatar a menu
+button. Callers supply live values. `children` renders after the roles, for
+example verified identities; `actions` renders last, centred.
 -->
 <script lang="ts">
   import type { ComponentProps, Snippet } from 'svelte';
@@ -42,13 +41,13 @@ values. `children` renders after the roles, for example verified identities;
     login: string;
     presence?: PresenceStatus;
     customStatus?: CustomUserStatus | null;
-    /** `card` for popovers and sheets; `view` for the taller sidebar header. */
+    /** `card` for popovers and sheets; `view` for the larger sidebar header. */
     size?: 'card' | 'view';
     /** Render the name as the page's `h2`. */
     heading?: boolean;
     /**
-     * Makes the view's avatar a button that opens the user's menu, so keyboard
-     * users can reach it without a right-click.
+     * Makes the avatar a button that opens the user's menu, so keyboard users
+     * can reach it without a right-click.
      */
     avatarMenu?: {
       label: string;
@@ -63,11 +62,8 @@ values. `children` renders after the roles, for example verified identities;
   const view = $derived(size === 'view');
 </script>
 
-<div
-  class={['min-w-0 px-4 pt-4 pb-4', view ? 'text-center' : 'text-start', className]}
-  data-testid="profile-header"
->
-  {#if view && avatarMenu}
+<div class={['min-w-0 px-4 pt-4 pb-4 text-center', className]} data-testid="profile-header">
+  {#if avatarMenu}
     <button
       type="button"
       class="block w-full cursor-pointer rounded-xl focus-visible:ring-2 focus-visible:ring-action/35 focus-visible:outline-none"
@@ -79,27 +75,23 @@ values. `children` renders after the roles, for example verified identities;
       <!-- Hidden text names the button. The avatar is decorative, so its initials
         do not become part of the name. -->
       <span class="sr-only">{avatarMenu.label}</span>
-      <span class="block" aria-hidden="true"><ProfileHeroAvatar {user} /></span>
+      <span class="block" aria-hidden="true"><ProfileHeroAvatar {user} {size} /></span>
     </button>
-  {:else if view}
-    <ProfileHeroAvatar {user} />
   {:else}
-    <UserAvatar {user} {presence} size="xl" showPresence={presence !== undefined} />
+    <ProfileHeroAvatar {user} {size} />
   {/if}
   <div class="mt-3 min-w-0">
     <svelte:element this={heading ? 'h2' : 'div'} class="min-w-0" data-testid="profile-name">
       <AccountName
         {name}
         identity={user}
-        class={['font-semibold', view ? 'text-2xl' : 'text-base']}
+        class={['font-semibold', view ? 'text-2xl' : 'text-lg']}
       />
     </svelte:element>
-    {#if view && presence !== undefined && !user.deleted}
-      <!-- The view names the presence on the login line instead of an avatar dot. -->
-      <div
-        class="flex min-w-0 flex-wrap items-center justify-center gap-x-2 leading-snug text-muted"
-      >
-        <span class="truncate" dir="auto">@{login}</span>
+    <!-- Presence is named on the login line instead of a dot on the avatar. -->
+    <div class="flex min-w-0 flex-wrap items-center justify-center gap-x-2 leading-snug text-muted">
+      <span class="truncate" dir="auto">@{login}</span>
+      {#if presence !== undefined && !user.deleted}
         <span aria-hidden="true">·</span>
         <span class="flex items-center gap-1.5" data-testid="profile-presence">
           <span
@@ -108,19 +100,12 @@ values. `children` renders after the roles, for example verified identities;
           ></span>
           {presenceStatusLabel(presence)}
         </span>
-      </div>
-    {:else}
-      <div class="truncate leading-snug text-muted" dir="auto">@{login}</div>
-    {/if}
+      {/if}
+    </div>
   </div>
-  <UserCustomStatusBadge
-    status={customStatus}
-    showText
-    textSize={view ? 'base' : 'small'}
-    class="mt-1 max-w-full"
-  />
+  <UserCustomStatusBadge status={customStatus} showText textSize="base" class="mt-1 max-w-full" />
   {#if !user.deleted}
-    <ProfileRoles userId={user.id} class={view ? 'mt-3 justify-center' : 'mt-3'} />
+    <ProfileRoles userId={user.id} class="mt-3 justify-center" />
   {/if}
   {#if children}
     <div class="mt-3 min-w-0">{@render children()}</div>

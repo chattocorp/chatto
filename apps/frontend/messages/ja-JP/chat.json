@@ -223,8 +223,6 @@
       "roles": "役割",
       "details": "詳細",
       "actions": {
-        "mention": "メンション",
-        "search_messages": "メッセージを検索",
         "message": "メッセージ"
       },
       "open_card": "{name} のプロフィールカードを開く"

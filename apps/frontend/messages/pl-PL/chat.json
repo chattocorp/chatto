@@ -231,8 +231,6 @@
       "roles": "Role",
       "details": "Szczegóły",
       "actions": {
-        "mention": "Wspomnij",
-        "search_messages": "Szukaj wiadomości",
         "message": "Wiadomość"
       },
       "open_card": "Otwórz kartę profilu użytkownika {name}"

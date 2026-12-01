@@ -231,8 +231,6 @@
       "roles": "Роли",
       "details": "Подробности",
       "actions": {
-        "mention": "Упомянуть",
-        "search_messages": "Искать сообщения",
         "message": "Написать"
       },
       "open_card": "Открыть карточку профиля {name}"

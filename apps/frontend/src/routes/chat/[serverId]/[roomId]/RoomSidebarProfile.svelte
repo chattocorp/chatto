@@ -42,13 +42,10 @@ fields as realtime changes arrive.
   let {
     userId,
     onSendMessage,
-    onMention,
     onOpenProfile
   }: {
     userId: string;
     onSendMessage?: (userId: string) => void;
-    /** Mention the user in the room composer. Hosts pass it only while posting is allowed. */
-    onMention?: (login: string) => void;
     onOpenProfile?: (userId: string) => void;
   } = $props();
 
@@ -139,9 +136,6 @@ fields as realtime changes arrive.
       user={menuUser}
       canSendMessage={!!onSendMessage}
       onSendMessage={() => onSendMessage?.(userId)}
-      onMention={onMention && !baseUser.deleted && userId !== serverScope.store.accountId
-        ? onMention
-        : undefined}
     />
 
     <div class="flex flex-col px-4 pb-6">

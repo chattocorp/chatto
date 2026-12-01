@@ -223,8 +223,6 @@
       "roles": "Rollid",
       "details": "Üksikasjad",
       "actions": {
-        "mention": "Maini",
-        "search_messages": "Otsi sõnumeid",
         "message": "Sõnum"
       },
       "open_card": "Ava kasutaja {name} profiilikaart"

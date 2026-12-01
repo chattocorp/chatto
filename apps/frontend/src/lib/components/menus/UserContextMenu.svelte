@@ -14,13 +14,12 @@ profile settings.
 - `anchorRect` - Bounding rect of the trigger element (used for desktop positioning)
 - `position` - Viewport point used by right-click and long-press triggers
 - `presentation` - Optional floating/sheet presentation selected by the trigger
-The card shows the avatar, display name, login, and visible roles. All actions
-are commands in one menu section.
+The card shows the shared profile header (avatar, display name, login with
+presence, custom status, and visible roles), then one menu section of
+commands.
 
 - `canSendMessage` - Whether to show the "Open conversation" command
 - `onSendMessage` - Callback when "Open conversation" is clicked
-- `onMention` - Optional callback that mentions the user in the host's composer
-  (shows "Mention")
 - `canBanFromRoom` - Whether to show the room removal action
 - `banningFromRoom` - Whether the room removal action is currently running
 - `onBanFromRoom` - Callback when "Remove from room" is clicked
@@ -30,7 +29,6 @@ are commands in one menu section.
 -->
 <script lang="ts">
   import ProfileHeader from '$lib/components/users/ProfileHeader.svelte';
-  import { searchUserMessages } from '$lib/components/users/searchUserMessages';
   import { serverUi } from '$lib/state/server/serverUi';
   import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
   import { resolve } from '$app/paths';
@@ -43,7 +41,8 @@ are commands in one menu section.
   import {
     getLiveDisplayName,
     getLiveLogin,
-    getLiveBotOwnerUserId
+    getLiveBotOwnerUserId,
+    getLiveCustomStatus
   } from '$lib/state/userProfiles.svelte';
   import { m } from '$lib/i18n/messages';
   import { toast } from '$lib/ui/toast';
@@ -62,7 +61,6 @@ are commands in one menu section.
     header,
     onSendMessage,
     onBanFromRoom,
-    onMention,
     onOpenProfile,
     onClose
   }: {
@@ -91,8 +89,6 @@ are commands in one menu section.
     header?: Snippet;
     onSendMessage?: () => void;
     onBanFromRoom?: () => void;
-    /** Mention the user in the host's composer. Hosts pass it only while one accepts input. */
-    onMention?: (login: string) => void;
     onOpenProfile?: (userId: string) => void;
     onClose?: () => void;
   } = $props();
@@ -110,6 +106,7 @@ are commands in one menu section.
   const displayName = $derived(getLiveDisplayName(user.id, user.displayName || user.login));
   const login = $derived(getLiveLogin(user.id, user.login));
   const presence = $derived(serverScope.store.presence.get(user.id) ?? user.presenceStatus);
+  const customStatus = $derived(user.deleted ? null : getLiveCustomStatus(user.id, null));
   const botOwnerUserId = $derived(
     user.isBot ? getLiveBotOwnerUserId(user.id, user.bot?.ownerUserId ?? null) : null
   );
@@ -147,18 +144,6 @@ are commands in one menu section.
     onClose?.();
   }
 
-  function handleMention() {
-    onMention?.(login);
-    onClose?.();
-  }
-
-  function handleSearchMessages() {
-    // Closing can clear the host's user, so read the login first.
-    const target = login;
-    onClose?.();
-    searchUserMessages(serverScope.serverId, serverUi(serverScope.store).messageSearch, target);
-  }
-
   function handleBanFromRoom() {
     onBanFromRoom?.();
   }
@@ -191,7 +176,7 @@ are commands in one menu section.
 >
   {@render header?.()}
   <div class="overflow-hidden inset-content" data-testid="user-menu-profile">
-    <ProfileHeader {user} name={displayName} {login} {presence} />
+    <ProfileHeader {user} name={displayName} {login} {presence} {customStatus} />
   </div>
 
   {@render extraActions?.()}
@@ -201,20 +186,6 @@ are commands in one menu section.
     {#if canSendMessage}
       <MenuItem icon="icon-[uil--comment-alt-message]" onclick={handleSendMessage}>
         {m('chat.user_menu.send_message')}
-      </MenuItem>
-    {/if}
-    {#if onMention && !user.deleted}
-      <MenuItem icon="icon-[uil--at]" onclick={handleMention} dataTestid="mention-user">
-        {m('chat.profile.actions.mention')}
-      </MenuItem>
-    {/if}
-    {#if !user.deleted}
-      <MenuItem
-        icon="icon-[uil--search]"
-        onclick={handleSearchMessages}
-        dataTestid="search-user-messages"
-      >
-        {m('chat.profile.actions.search_messages')}
       </MenuItem>
     {/if}
     {#if onOpenProfile}

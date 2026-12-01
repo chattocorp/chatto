@@ -223,8 +223,6 @@
       "roles": "Roloj",
       "details": "Detaloj",
       "actions": {
-        "mention": "Mencii",
-        "search_messages": "Serĉi mesaĝojn",
         "message": "Mesaĝi"
       },
       "open_card": "Malfermi la profilkarton de {name}"

@@ -231,8 +231,6 @@
       "roles": "Ролі",
       "details": "Подробиці",
       "actions": {
-        "mention": "Згадати",
-        "search_messages": "Шукати повідомлення",
         "message": "Написати"
       },
       "open_card": "Відкрити картку профілю {name}"

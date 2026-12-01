@@ -223,8 +223,6 @@
       "roles": "Roller",
       "details": "Ayrıntılar",
       "actions": {
-        "mention": "Bahset",
-        "search_messages": "Mesajlarda ara",
         "message": "Mesaj"
       },
       "open_card": "{name} profil kartını aç"

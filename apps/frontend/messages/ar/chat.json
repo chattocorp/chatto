@@ -239,8 +239,6 @@
       "roles": "الأدوار",
       "details": "التفاصيل",
       "actions": {
-        "mention": "إشارة",
-        "search_messages": "البحث في الرسائل",
         "message": "مراسلة"
       },
       "open_card": "فتح بطاقة الملف الشخصي لـ {name}"

@@ -222,8 +222,6 @@
       "roles": "角色",
       "details": "详情",
       "actions": {
-        "mention": "提及",
-        "search_messages": "搜索消息",
         "message": "私信"
       },
       "open_card": "打开 {name} 的个人资料卡"

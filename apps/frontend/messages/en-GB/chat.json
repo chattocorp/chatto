@@ -223,8 +223,6 @@
       "roles": "Roles",
       "details": "Details",
       "actions": {
-        "mention": "Mention",
-        "search_messages": "Search messages",
         "message": "Message"
       },
       "open_card": "Open profile card of {name}"
