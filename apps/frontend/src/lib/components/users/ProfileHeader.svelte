@@ -5,9 +5,8 @@ Shared header of the Profile Card and the Profile View: the avatar on a
 blurred backdrop (ProfileHeroAvatar) with a presence badge in its lower
 corner, then the name and login, then one information row each for the custom
 status and the assigned roles. `size` selects the compact card or the larger
-view. `avatarMenu` can make the avatar a menu button. Callers supply live
-values. `children` renders after the rows, for example verified identities;
-`actions` renders last.
+view. Callers supply live values. `children` renders last, for example
+verified identities.
 -->
 <script lang="ts">
   import type { ComponentProps, Snippet } from 'svelte';
@@ -28,8 +27,6 @@ values. `children` renders after the rows, for example verified identities;
     customStatus,
     size = 'card',
     heading = false,
-    avatarMenu,
-    actions,
     children,
     class: className
   }: {
@@ -46,16 +43,6 @@ values. `children` renders after the rows, for example verified identities;
     size?: 'card' | 'view';
     /** Render the name as the page's `h2`. */
     heading?: boolean;
-    /**
-     * Makes the avatar a button that opens the user's menu, so keyboard users
-     * can reach it without a right-click.
-     */
-    avatarMenu?: {
-      label: string;
-      expanded: boolean;
-      onclick: (event: MouseEvent) => void;
-    };
-    actions?: Snippet;
     children?: Snippet;
     class?: string;
   } = $props();
@@ -72,32 +59,15 @@ values. `children` renders after the rows, for example verified identities;
   );
 </script>
 
-<!-- The avatar frame keeps the server banner's 8px inset; the text keeps the
-  usual 16px gutter. -->
+<!-- The avatar block keeps the server banner's 8px inset; the text follows the
+  rows below it (see textInset). -->
 <div class={['min-w-0 pt-2 pb-2', className]} data-testid="profile-header">
   <div class="relative px-2">
-    {#if avatarMenu}
-      <button
-        type="button"
-        class="block w-full cursor-pointer rounded-lg focus-visible:ring-2 focus-visible:ring-action/35 focus-visible:outline-none"
-        aria-haspopup="dialog"
-        aria-expanded={avatarMenu.expanded}
-        data-testid="profile-user-menu-button"
-        onclick={avatarMenu.onclick}
-      >
-        <!-- Hidden text names the button. The avatar is decorative, so its initials
-          do not become part of the name. -->
-        <span class="sr-only">{avatarMenu.label}</span>
-        <span class="block" aria-hidden="true"><ProfileHeroAvatar {user} {size} /></span>
-      </button>
-    {:else}
-      <ProfileHeroAvatar {user} {size} />
-    {/if}
+    <ProfileHeroAvatar {user} {size} />
     {#if showPresence && presence !== undefined}
       <!-- A media label like the play chip of previews: round, translucent, and
-        light text, so it reads on any photo. Outside the avatar button, so
-        screen readers announce it. It sits 12px inside the image on both
-        edges: end-5 minus the 8px gutter, and bottom-3. -->
+        light text, so it reads on any photo. It sits 12px inside the image on
+        both edges: end-5 minus the 8px gutter, and bottom-3. -->
       <span
         class="absolute end-5 bottom-3 flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-xs font-medium text-white shadow-sm backdrop-blur-sm"
         data-testid="profile-presence"
@@ -133,10 +103,5 @@ values. `children` renders after the rows, for example verified identities;
   </div>
   {#if children}
     <div class={['mt-2 min-w-0', textInset]}>{@render children()}</div>
-  {/if}
-  {#if actions}
-    <div class={['mt-3 flex flex-wrap gap-2', textInset]}>
-      {@render actions()}
-    </div>
   {/if}
 </div>

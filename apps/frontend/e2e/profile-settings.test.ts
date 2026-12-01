@@ -67,12 +67,14 @@ test.describe('Profile Settings', () => {
       'Updated profile shortcut'
     );
 
+    // The profile view lists the same commands below its header.
     await page.goto(routes.user(user.id!));
-    await page.getByTestId('profile-user-menu-button').click();
-    await expect(edit).toBeVisible();
-    await edit.click();
+    const profileEdit = page
+      .getByTestId('profile-commands')
+      .getByRole('link', { name: 'Edit profile', exact: true });
+    await expect(profileEdit).toBeVisible();
+    await profileEdit.click();
     await expect(page).toHaveURL(routes.settings);
-    await expect(menu).not.toBeVisible();
     await settings.expectDisplayNameValue('Updated profile shortcut');
   });
 

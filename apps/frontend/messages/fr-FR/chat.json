@@ -221,11 +221,7 @@
       },
       "member_since": "Membre depuis le {date}",
       "roles": "Rôles",
-      "details": "Détails",
-      "actions": {
-        "message": "Message"
-      },
-      "open_card": "Ouvrir la carte de profil de {name}"
+      "details": "Détails"
     },
     "management_nav": {
       "general": "Général",

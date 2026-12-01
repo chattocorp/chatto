@@ -225,11 +225,7 @@
       },
       "member_since": "חבר מאז {date}",
       "roles": "תפקידים",
-      "details": "פרטים",
-      "actions": {
-        "message": "הודעה"
-      },
-      "open_card": "פתיחת כרטיס הפרופיל של {name}"
+      "details": "פרטים"
     },
     "management_nav": {
       "general": "כללי",

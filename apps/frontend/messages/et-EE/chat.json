@@ -221,11 +221,7 @@
       },
       "member_since": "Liige alates {date}",
       "roles": "Rollid",
-      "details": "Üksikasjad",
-      "actions": {
-        "message": "Sõnum"
-      },
-      "open_card": "Ava kasutaja {name} profiilikaart"
+      "details": "Üksikasjad"
     },
     "management_nav": {
       "general": "Kindral",

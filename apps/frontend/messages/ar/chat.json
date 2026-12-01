@@ -237,11 +237,7 @@
       },
       "member_since": "عضو منذ {date}",
       "roles": "الأدوار",
-      "details": "التفاصيل",
-      "actions": {
-        "message": "مراسلة"
-      },
-      "open_card": "فتح بطاقة الملف الشخصي لـ {name}"
+      "details": "التفاصيل"
     },
     "management_nav": {
       "general": "عام",

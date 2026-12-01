@@ -225,11 +225,7 @@
       },
       "member_since": "Dalībnieks kopš {date}",
       "roles": "Lomas",
-      "details": "Detaļas",
-      "actions": {
-        "message": "Ziņot"
-      },
-      "open_card": "Atvērt lietotāja {name} profila karti"
+      "details": "Detaļas"
     },
     "management_nav": {
       "general": "Ģenerālis",

@@ -221,11 +221,7 @@
       },
       "member_since": "{date}から参加",
       "roles": "役割",
-      "details": "詳細",
-      "actions": {
-        "message": "メッセージ"
-      },
-      "open_card": "{name} のプロフィールカードを開く"
+      "details": "詳細"
     },
     "management_nav": {
       "general": "一般",

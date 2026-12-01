@@ -221,11 +221,7 @@
       },
       "member_since": "Member since {date}",
       "roles": "Roles",
-      "details": "Details",
-      "actions": {
-        "message": "Message"
-      },
-      "open_card": "Open profile card of {name}"
+      "details": "Details"
     },
     "management_nav": {
       "general": "General",

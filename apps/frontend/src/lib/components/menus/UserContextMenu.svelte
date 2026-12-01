@@ -29,23 +29,20 @@ commands.
 -->
 <script lang="ts">
   import ProfileHeader from '$lib/components/users/ProfileHeader.svelte';
+  import UserCommands from './UserCommands.svelte';
   import { serverUi } from '$lib/state/server/serverUi';
   import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
-  import { resolve } from '$app/paths';
 
   import ParticipantAudioControls from '$lib/components/voice/ParticipantAudioControls.svelte';
   import type { ParticipantVolumeControl } from '$lib/state/server/callPreferences.svelte';
-  import { serverIdToSegment } from '$lib/navigation';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { ContextMenu, MenuItem, MenuSection } from '$lib/ui';
+  import { ContextMenu, MenuSection } from '$lib/ui';
   import {
     getLiveDisplayName,
     getLiveLogin,
-    getLiveBotOwnerUserId,
     getLiveCustomStatus
   } from '$lib/state/userProfiles.svelte';
   import { m } from '$lib/i18n/messages';
-  import { toast } from '$lib/ui/toast';
   import type { Snippet } from 'svelte';
 
   let {
@@ -107,62 +104,6 @@ commands.
   const login = $derived(getLiveLogin(user.id, user.login));
   const presence = $derived(serverScope.store.presence.get(user.id) ?? user.presenceStatus);
   const customStatus = $derived(user.deleted ? null : getLiveCustomStatus(user.id, null));
-  const botOwnerUserId = $derived(
-    user.isBot ? getLiveBotOwnerUserId(user.id, user.bot?.ownerUserId ?? null) : null
-  );
-  // The bot's owner, bot managers, and account managers can open its management
-  // page; the page itself enforces the same rule through BotService.GetBot.
-  const manageBotHref = $derived.by(() => {
-    if (!user.isBot || user.deleted) return null;
-    const permissions = serverScope.store.permissions;
-    const isOwner = !!botOwnerUserId && botOwnerUserId === serverScope.store.accountId;
-    const canManage =
-      permissions.loaded && (permissions.canManageBots || permissions.canAdminManageAccounts);
-    if (!isOwner && !canManage) return null;
-    return resolve('/chat/[serverId]/manage/server/bots/[botId]', {
-      serverId: serverIdToSegment(serverScope.serverId),
-      botId: user.id
-    });
-  });
-  const adminUserHref = $derived(
-    serverScope.store.permissions.loaded && serverScope.store.permissions.canAdminViewUsers
-      ? resolve('/chat/[serverId]/manage/server/members/[userId]', {
-          serverId: serverIdToSegment(serverScope.serverId),
-          userId: user.id
-        })
-      : null
-  );
-  const editProfileHref = $derived(
-    !user.isBot && !user.deleted && user.id === serverScope.store.accountId
-      ? resolve('/chat/[serverId]/settings/profile', {
-          serverId: serverIdToSegment(serverScope.serverId)
-        })
-      : null
-  );
-  function handleSendMessage() {
-    onSendMessage?.();
-    onClose?.();
-  }
-
-  function handleBanFromRoom() {
-    onBanFromRoom?.();
-  }
-
-  function handleOpenProfile() {
-    onOpenProfile?.(user.id);
-    onClose?.();
-  }
-
-  async function handleCopyUserId(): Promise<void> {
-    try {
-      const write = navigator.clipboard.writeText(user.id);
-      onClose?.();
-      await write;
-      toast.success(m('common.copied_to_clipboard'));
-    } catch {
-      toast.error(m('common.error.generic'));
-    }
-  }
 </script>
 
 <ContextMenu
@@ -183,63 +124,16 @@ commands.
 
   <!-- One section for every command; the destructive one comes last. -->
   <MenuSection>
-    {#if canSendMessage}
-      <MenuItem icon="icon-[uil--comment-alt-message]" onclick={handleSendMessage}>
-        {m('chat.user_menu.send_message')}
-      </MenuItem>
-    {/if}
-    {#if onOpenProfile}
-      <MenuItem icon="icon-[uil--user]" onclick={handleOpenProfile}>
-        {m('chat.user_menu.view_profile')}
-      </MenuItem>
-    {/if}
-    {#if editProfileHref}
-      <MenuItem
-        href={editProfileHref}
-        icon="icon-[uil--edit]"
-        onclick={() => onClose?.()}
-        dataTestid="edit-own-profile"
-      >
-        {m('chat.user_menu.edit_profile')}
-      </MenuItem>
-    {/if}
-    {#if manageBotHref}
-      <MenuItem
-        href={manageBotHref}
-        icon="icon-[uil--robot]"
-        onclick={() => onClose?.()}
-        dataTestid="manage-bot"
-      >
-        {m('chat.user_menu.manage_bot')}
-      </MenuItem>
-    {/if}
-    {#if adminUserHref}
-      <MenuItem
-        href={adminUserHref}
-        icon="icon-[uil--servers]"
-        onclick={() => onClose?.()}
-        dataTestid="view-user-admin"
-      >
-        {m('chat.user_menu.view_in_admin')}
-      </MenuItem>
-    {/if}
-    <MenuItem
-      icon="icon-[uil--copy]"
-      onclick={() => void handleCopyUserId()}
-      dataTestid="copy-user-id"
-    >
-      {m('chat.user_menu.copy_user_id')}
-    </MenuItem>
-    {#if canBanFromRoom}
-      <MenuItem
-        icon="icon-[uil--user-minus]"
-        tone="danger"
-        onclick={handleBanFromRoom}
-        disabled={banningFromRoom}
-      >
-        {banningFromRoom ? m('room.moderation.removing') : m('room.moderation.remove_action')}
-      </MenuItem>
-    {/if}
+    <UserCommands
+      {user}
+      {canSendMessage}
+      {canBanFromRoom}
+      {banningFromRoom}
+      {onSendMessage}
+      {onBanFromRoom}
+      {onOpenProfile}
+      {onClose}
+    />
   </MenuSection>
 
   {#if audioParticipant}

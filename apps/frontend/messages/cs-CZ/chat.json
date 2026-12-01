@@ -223,11 +223,7 @@
       },
       "member_since": "Členem od {date}",
       "roles": "Role",
-      "details": "Podrobnosti",
-      "actions": {
-        "message": "Napsat"
-      },
-      "open_card": "Otevřít profilovou kartu uživatele {name}"
+      "details": "Podrobnosti"
     },
     "management_nav": {
       "general": "Generál",

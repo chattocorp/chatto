@@ -221,11 +221,7 @@
       },
       "member_since": "Membro ekde {date}",
       "roles": "Roloj",
-      "details": "Detaloj",
-      "actions": {
-        "message": "Mesaĝi"
-      },
-      "open_card": "Malfermi la profilkarton de {name}"
+      "details": "Detaloj"
     },
     "management_nav": {
       "general": "Generalo",

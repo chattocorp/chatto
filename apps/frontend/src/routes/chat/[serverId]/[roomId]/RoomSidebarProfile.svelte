@@ -13,15 +13,11 @@ fields as realtime changes arrive.
   import ProfileDetails from '$lib/components/users/ProfileDetails.svelte';
   import { useProfileDetails } from '$lib/components/users/profileDetailsQuery.svelte';
   import ProfileHeader from '$lib/components/users/ProfileHeader.svelte';
-  import { Button } from '$lib/ui/form';
   import { createUserAPI } from '@chatto/client/api/users';
   import BotOwnerRow from '$lib/components/bots/BotOwnerRow.svelte';
   import BotPermissionSummary from '$lib/components/bots/BotPermissionSummary.svelte';
-  import UserMenu from '$lib/components/users/UserMenu.svelte';
-  import { UserMenuState } from '$lib/components/users/UserMenuState.svelte';
   import UserBio from '$lib/components/users/UserBio.svelte';
   import { m } from '$lib/i18n/messages';
-  import { formatAccountName } from '@chatto/client/timeline/accountName';
   import { createQuery } from '$lib/query/client';
   import { serverSessionQueryRoot } from '$lib/query/keys';
   import { useServerScope } from '$lib/state/server/scope.svelte';
@@ -33,7 +29,8 @@ fields as realtime changes arrive.
     getLiveLogin,
     getLiveTimezone
   } from '$lib/state/userProfiles.svelte';
-  import { Hint, LoadingDots } from '$lib/ui';
+  import { Hint, LoadingDots, provideMenuContext } from '$lib/ui';
+  import UserCommands from '$lib/components/menus/UserCommands.svelte';
   import RoomGroupSection from '$lib/components/chat/RoomGroupSection.svelte';
   import ProfileInfoRow from '$lib/components/users/ProfileInfoRow.svelte';
   import { serverStorageKey } from '@chatto/client/storage/serverStorage';
@@ -50,6 +47,8 @@ fields as realtime changes arrive.
   } = $props();
 
   const serverScope = useServerScope();
+  // The commands are menu entries outside a menu: plain buttons and links.
+  provideMenuContext({ presentation: () => 'floating', containerRole: () => 'group' });
   const viewerSettings = $derived(serverScope.store.currentUser.user?.settings);
   const viewerTimeSettings = $derived(timeFormatSettingsFor(viewerSettings));
 
@@ -88,7 +87,6 @@ fields as realtime changes arrive.
   const menuUser = $derived(
     baseUser ? { ...baseUser, bio, timezone, presenceStatus: presence, customStatus } : null
   );
-  const profileMenu = new UserMenuState<string>();
   // Shares the cache entry that ProfileDetails reads, so the section appears with its rows.
   const details = useProfileDetails(() => userId);
   const hasDetails = $derived(!!timezone || !!details.data?.createdAt);
@@ -100,7 +98,7 @@ fields as realtime changes arrive.
   {:else if notFound || !baseUser || !menuUser}
     <div class="p-4"><Hint tone="danger">{m('chat.profile.not_found')}</Hint></div>
   {:else}
-    <div {@attach profileMenu.trigger(() => userId)} data-testid="profile-user-card">
+    <div data-testid="profile-user-card">
       <ProfileHeader
         user={menuUser}
         name={displayName}
@@ -109,34 +107,22 @@ fields as realtime changes arrive.
         {customStatus}
         size="view"
         heading
-        avatarMenu={{
-          label: m('chat.profile.open_card', {
-            name: formatAccountName(displayName, baseUser)
-          }),
-          expanded: profileMenu.target === userId,
-          onclick: (event) => profileMenu.toggle(userId, event)
-        }}
       >
-        {#snippet actions()}
-          {#if onSendMessage && !baseUser.deleted}
-            <Button variant="secondary" onclick={() => onSendMessage(userId)}>
-              <span class="iconify icon-[uil--comment-alt-message]" aria-hidden="true"></span>
-              {m('chat.profile.actions.message')}
-            </Button>
-          {/if}
-        {/snippet}
         {#if !baseUser.isBot && !baseUser.deleted}
           <ProfileVerifiedIdentities {userId} plain />
         {/if}
       </ProfileHeader>
     </div>
 
-    <UserMenu
-      state={profileMenu}
-      user={menuUser}
-      canSendMessage={!!onSendMessage}
-      onSendMessage={() => onSendMessage?.(userId)}
-    />
+    <!-- The same commands as the Profile Card, as plain menu entries. px-2 puts
+      their icons in line with the section rows below. -->
+    <div class="flex flex-col gap-1 px-2 pb-2" data-testid="profile-commands">
+      <UserCommands
+        user={menuUser}
+        canSendMessage={!!onSendMessage}
+        onSendMessage={() => onSendMessage?.(userId)}
+      />
+    </div>
 
     <div class="flex flex-col px-4 pb-6">
       {#if baseUser.isBot && baseUser.bot?.ownerUserId}

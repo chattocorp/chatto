@@ -229,11 +229,7 @@
       },
       "member_since": "Учасник з {date}",
       "roles": "Ролі",
-      "details": "Подробиці",
-      "actions": {
-        "message": "Написати"
-      },
-      "open_card": "Відкрити картку профілю {name}"
+      "details": "Подробиці"
     },
     "management_nav": {
       "general": "Загальне",

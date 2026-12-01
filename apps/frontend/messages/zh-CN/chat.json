@@ -220,11 +220,7 @@
       },
       "member_since": "加入时间：{date}",
       "roles": "角色",
-      "details": "详情",
-      "actions": {
-        "message": "私信"
-      },
-      "open_card": "打开 {name} 的个人资料卡"
+      "details": "详情"
     },
     "management_nav": {
       "general": "常规",

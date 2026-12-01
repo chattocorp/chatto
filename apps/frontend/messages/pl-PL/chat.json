@@ -229,11 +229,7 @@
       },
       "member_since": "Członek od {date}",
       "roles": "Role",
-      "details": "Szczegóły",
-      "actions": {
-        "message": "Wiadomość"
-      },
-      "open_card": "Otwórz kartę profilu użytkownika {name}"
+      "details": "Szczegóły"
     },
     "management_nav": {
       "general": "Ogólne",

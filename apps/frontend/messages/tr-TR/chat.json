@@ -221,11 +221,7 @@
       },
       "member_since": "{date} tarihinden beri üye",
       "roles": "Roller",
-      "details": "Ayrıntılar",
-      "actions": {
-        "message": "Mesaj"
-      },
-      "open_card": "{name} profil kartını aç"
+      "details": "Ayrıntılar"
     },
     "management_nav": {
       "general": "Genel",

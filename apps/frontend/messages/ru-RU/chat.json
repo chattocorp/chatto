@@ -229,11 +229,7 @@
       },
       "member_since": "Участник с {date}",
       "roles": "Роли",
-      "details": "Подробности",
-      "actions": {
-        "message": "Написать"
-      },
-      "open_card": "Открыть карточку профиля {name}"
+      "details": "Подробности"
     },
     "management_nav": {
       "general": "Общий",
