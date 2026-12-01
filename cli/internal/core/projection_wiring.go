@@ -185,6 +185,9 @@ func initializeCoreProjections(
 	users := newUserProjectionWithDEKResolver(infra.dekResolver)
 	userAuth := users.AuthProjection()
 	contentKeys := NewContentKeyProjection()
+	// Each replica applies the shredding request and then drops the user's
+	// unwrapped keys from its process cache.
+	contentKeys.onUserKeysCleared = infra.dekResolver.ForgetUser
 	rbac := NewRBACProjection()
 	mentionables := newMentionablesProjectionWithDEKResolver(infra.dekResolver)
 	contentComponents := []events.SnapshotComponentModel{

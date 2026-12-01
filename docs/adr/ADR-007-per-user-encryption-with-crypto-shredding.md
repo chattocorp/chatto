@@ -1,6 +1,6 @@
 # ADR-007: Per-User Encryption Keys with Crypto-Shredding for GDPR
 
-**Date:** 2026-03-01 (updated 2026-09-18)
+**Date:** 2026-03-01 (updated 2026-12-01)
 
 ## Context
 
@@ -21,6 +21,42 @@ Use per-user encryption with crypto-shredding:
 - **Erasure = durable request + idempotent deletion + completion**: Before destructive work starts, Chatto appends `UserKeyShreddingRequestedEvent` at the exact user-aggregate OCC tail. A concurrent user-key mutation conflicts and retries the request. Account deletion aborts if that durable request cannot be established. The request is the logical privacy boundary: user, authentication, content-key, mention, room timeline, thread, search, and realtime projections immediately fail closed, and lazy DEK generation refuses the user. The request path and shared `chatto-user-key-shredding-v1` durable EVT consumer reconstruct the deletion set from the user's immutable `UserDEKGeneratedEvent` facts and surviving runtime DEK records. They shred every discovered wrapping key before deleting any DEK record, so a retry can rediscover current wrapping refs until the KEK phase succeeds. `UserKeyShreddedEvent` records physical completion and remains the logical boundary for histories written before the request event existed.
 - **Message-owned assets are deleted explicitly**: Attachments and derivative assets are not encrypted with the user's message key. Account deletion therefore records `AssetDeletedEvent`s for message-owned asset graphs and removes their backing bytes separately from crypto-shredding. User avatar assets follow the same durable delete-event path during account deletion.
 - **KMS boundary**: KEK creation, content-key wrapping/unwrapping, and KEK shredding (`createKey`, `wrapContentKey`, `unwrapContentKey`, `shredKey`) go through the dedicated `internal/kms` interface keyed by opaque KMS refs rather than user IDs. DEK record create/load/shred is application-owned `RUNTIME_STATE` storage, keeping wrapped DEKs available locally and in normal data backups while still making individual DEK refs crypto-shreddable. The default KMS implementation is in-process and backed by `ENCRYPTION_KEYS`; it can be extracted to a standalone service for high-security deployments. Legacy direct-key body decrypt is the only remaining raw-KEK compatibility path.
+
+### Process cache for unwrapped DEKs (amended 2026-12-01)
+
+Each server process keeps unwrapped DEKs in memory for 5 minutes after it read
+them from the shared store. A cache hit does not extend this lifetime.
+
+Before this amendment, a process kept an unwrapped DEK only for one request.
+Each unwrap needs two reads of the shared store: the wrapped DEK record and
+the KEK. A read of N user profiles thus needed 2N reads for each request. On a
+server with 10,000 accounts, each page of the user directory and each name
+search took approximately 200 ms, and a client that loads the complete
+directory caused 20,000 reads.
+
+The cache changes one guarantee. Before, a process could not decrypt a user's
+data after the physical deletion of that user's keys, also when its
+projections were behind. Now the rules are:
+
+- A process that has applied `UserKeyShreddingRequestedEvent` does not decrypt
+  that user's data. Its projections drop the user's key events, so they do not
+  ask for the key. The content-key projection also removes the user's keys
+  from the cache when it applies the request or the completion fact. The
+  process that deletes the keys removes them from its cache too.
+- A process that has not yet applied the request can use a cached key for a
+  maximum of 5 minutes after it unwrapped the key. After that time, it reads
+  the shared store again and fails closed.
+- An unwrap that is in progress when the request arrives is not stored.
+- A failed unwrap is not stored. Each later read tries the shared store again.
+
+The cache holds a maximum of 200,000 keys. When it is full, new keys are not
+stored until entries expire, and reads use the shared store.
+
+A removed or expired key is overwritten in memory. A caller gets a copy.
+
+The lifetime is a constant and not a configuration setting. A deployment that
+moves the KMS to a separate service must account for it: the KMS does not see
+the reads that the cache answers.
 
 ## Consequences
 

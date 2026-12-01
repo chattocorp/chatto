@@ -197,6 +197,8 @@ func TestUserModelPreservesPIIFailuresAndShreddedReferences(t *testing.T) {
 	), 2))
 
 	users.dekResolver.keyWrapper = staticProjectionKeyWrapper{unwrapErr: errors.New("KMS unavailable")}
+	// The process cache still has the key. Drop it, as its lifetime does.
+	users.dekResolver.ForgetUser("U1")
 	user, ok, err := model.user(context.Background(), "U1")
 	require.ErrorContains(t, err, "KMS unavailable")
 	require.False(t, ok)

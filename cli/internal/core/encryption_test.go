@@ -286,6 +286,8 @@ func TestGetMessageBody_ReusesRequestCachedMessageBodyDEK(t *testing.T) {
 
 	wrapper := &countingKeyWrapper{KeyWrapper: core.encryption.keyWrapper}
 	core.dekResolver.keyWrapper = wrapper
+	// The post put the key into the process cache. Drop it to count the read.
+	core.dekResolver.ForgetUser(user.Id)
 
 	readCtx := WithDEKRequestCache(ctx)
 	body, err := core.GetMessageBody(readCtx, event.Id)
@@ -302,6 +304,8 @@ func TestUnwrappedDEKResolver_RequestCacheDoesNotPersistAcrossContexts(t *testin
 	require.NoError(t, err)
 	wrapper := &countingKeyWrapper{KeyWrapper: staticProjectionKeyWrapper{key: key}}
 	resolver := newUnwrappedDEKResolver(wrapper, staticProjectionDEKStore{})
+	// This test is about the request cache alone.
+	resolver.processCache = nil
 	event := &evtv1.UserDEKGeneratedEvent{
 		UserId:        "U-cache",
 		Epoch:         1,
