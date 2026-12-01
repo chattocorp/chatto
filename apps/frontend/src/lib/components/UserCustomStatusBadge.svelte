@@ -7,8 +7,8 @@ independent of presence and hides itself after its expiry timestamp.
 **Props:**
 - `status` - The custom user status to display.
 - `showText` - Whether to show the status text next to the emoji.
-- `textSize` - `small` (default) for compact rows; `base` when the status
-  shares a line with base-size text.
+- `layout` - `inline` (default) for compact rows; `row` for an information
+  row with the emoji in the icon column and base-size text.
 -->
 <script lang="ts">
   import type { CustomUserStatus } from '@chatto/client/api/userSummary';
@@ -18,12 +18,12 @@ independent of presence and hides itself after its expiry timestamp.
   let {
     status,
     showText = false,
-    textSize = 'small',
+    layout = 'inline',
     class: className = ''
   }: {
     status?: CustomUserStatus | null;
     showText?: boolean;
-    textSize?: 'small' | 'base';
+    layout?: 'inline' | 'row';
     class?: string;
   } = $props();
 
@@ -45,19 +45,29 @@ independent of presence and hides itself after its expiry timestamp.
   {#if activeStatus.expiresAt}
     <Deadline at={activeStatus.expiresAt} onreached={() => (expiryTick += 1)} />
   {/if}
-  <span
-    class={[
-      'inline-flex min-w-0 shrink-0 items-center align-middle leading-none',
-      showText ? ['gap-1 text-muted', textSize === 'base' ? 'gap-1.5' : 'text-xs'] : 'text-sm',
-      className
-    ]}
-    {title}
-    role="img"
-    aria-label={title}
-  >
-    <span aria-hidden="true">{activeStatus.emoji}</span>
-    {#if showText && displayText}
-      <bdi class="min-w-0 truncate">{displayText}</bdi>
-    {/if}
-  </span>
+  {#if layout === 'row'}
+    <!-- Matches ProfileInfoRow: the emoji takes the icon column. -->
+    <div class={['flex items-start gap-2', className]} {title} role="img" aria-label={title}>
+      <span class="mt-0.5 sidebar-icon" aria-hidden="true">{activeStatus.emoji}</span>
+      {#if displayText}
+        <bdi class="min-w-0 break-words" aria-hidden="true">{displayText}</bdi>
+      {/if}
+    </div>
+  {:else}
+    <span
+      class={[
+        'inline-flex min-w-0 shrink-0 items-center align-middle leading-none',
+        showText ? 'gap-1 text-xs text-muted' : 'text-sm',
+        className
+      ]}
+      {title}
+      role="img"
+      aria-label={title}
+    >
+      <span aria-hidden="true">{activeStatus.emoji}</span>
+      {#if showText && displayText}
+        <bdi class="min-w-0 truncate">{displayText}</bdi>
+      {/if}
+    </span>
+  {/if}
 {/if}

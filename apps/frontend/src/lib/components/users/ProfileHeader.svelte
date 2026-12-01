@@ -1,13 +1,13 @@
 <!--
 @component
 
-Shared header of the Profile Card and the Profile View, centred: the avatar on
-a blurred backdrop (ProfileHeroAvatar) with a presence badge in its lower
-corner, then two rows: the name with the assigned roles, and the login with
-the custom status. `size` selects the compact card or the larger view.
-`avatarMenu` can make the avatar a menu button. Callers supply live values.
-`children` renders after the rows, for example verified identities; `actions`
-renders last, centred.
+Shared header of the Profile Card and the Profile View: the avatar on a
+blurred backdrop (ProfileHeroAvatar) with a presence badge in its lower
+corner, then the name and login, then one information row each for the custom
+status and the assigned roles. `size` selects the compact card or the larger
+view. `avatarMenu` can make the avatar a menu button. Callers supply live
+values. `children` renders after the rows, for example verified identities;
+`actions` renders last.
 -->
 <script lang="ts">
   import type { ComponentProps, Snippet } from 'svelte';
@@ -68,7 +68,7 @@ renders last, centred.
 
 <!-- The avatar frame keeps the server banner's 8px inset; the text keeps the
   usual 16px gutter. -->
-<div class={['min-w-0 pt-2 pb-3 text-center', className]} data-testid="profile-header">
+<div class={['min-w-0 pt-2 pb-3', className]} data-testid="profile-header">
   <div class="relative px-2">
     {#if avatarMenu}
       <button
@@ -104,8 +104,7 @@ renders last, centred.
       </span>
     {/if}
   </div>
-  <!-- Two rows: the name with its roles, then the login with the custom status. -->
-  <div class="mt-2 flex min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4">
+  <div class="mt-2 min-w-0 px-4 text-start">
     <svelte:element this={heading ? 'h2' : 'div'} class="min-w-0" data-testid="profile-name">
       <AccountName
         {name}
@@ -113,22 +112,20 @@ renders last, centred.
         class={['leading-tight font-semibold', view ? 'text-2xl' : 'text-lg']}
       />
     </svelte:element>
-    {#if !user.deleted}
-      <ProfileRoles userId={user.id} class="justify-center" />
-    {/if}
+    <div class="truncate leading-snug text-muted" dir="auto">@{login}</div>
   </div>
-  <div
-    class="mt-0.5 flex min-w-0 flex-wrap items-center justify-center gap-x-3 px-4 leading-snug text-muted"
-  >
-    <span class="truncate" dir="auto">@{login}</span>
-    <!-- The badge hides itself when the status expires. -->
-    <UserCustomStatusBadge status={customStatus} showText textSize="base" class="max-w-full" />
+  <!-- One fact per row, each with a leading icon, so long values wrap cleanly. -->
+  <div class="mt-3 space-y-1.5 px-4 text-start empty:hidden">
+    <UserCustomStatusBadge status={customStatus} layout="row" />
+    {#if !user.deleted}
+      <ProfileRoles userId={user.id} />
+    {/if}
   </div>
   {#if children}
     <div class="mt-2 min-w-0 px-4">{@render children()}</div>
   {/if}
   {#if actions}
-    <div class="mt-3 flex flex-wrap justify-center gap-2 px-4">
+    <div class="mt-3 flex flex-wrap gap-2 px-4">
       {@render actions()}
     </div>
   {/if}
