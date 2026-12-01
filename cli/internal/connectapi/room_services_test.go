@@ -1403,6 +1403,20 @@ func TestUserServiceListUsers(t *testing.T) {
 	if err := env.core.SetPresence(env.ctx, alice.Id, core.PresenceStatusAway); err != nil {
 		t.Fatalf("SetPresence alice: %v", err)
 	}
+	// Directory pages read presence from the process-wide KV watcher, which
+	// applies the write asynchronously.
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		presences, err := env.core.GetUserPresences(env.ctx, []string{alice.Id})
+		if err != nil {
+			t.Fatalf("GetUserPresences: %v", err)
+		}
+		if presences[alice.Id] == core.PresenceStatusAway {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("alice presence in the watcher = %q, want %q", presences[alice.Id], core.PresenceStatusAway)
+		}
+	}
 	if err := env.core.AddVerifiedEmailDirect(env.ctx, alice.Id, "member-alice@example.test"); err != nil {
 		t.Fatalf("AddVerifiedEmailDirect alice: %v", err)
 	}
