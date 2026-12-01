@@ -62,25 +62,29 @@ example verified identities; `actions` renders last, centred.
   const view = $derived(size === 'view');
 </script>
 
-<div class={['min-w-0 px-4 pt-4 pb-4 text-center', className]} data-testid="profile-header">
-  {#if avatarMenu}
-    <button
-      type="button"
-      class="block w-full cursor-pointer rounded-xl focus-visible:ring-2 focus-visible:ring-action/35 focus-visible:outline-none"
-      aria-haspopup="dialog"
-      aria-expanded={avatarMenu.expanded}
-      data-testid="profile-user-menu-button"
-      onclick={avatarMenu.onclick}
-    >
-      <!-- Hidden text names the button. The avatar is decorative, so its initials
-        do not become part of the name. -->
-      <span class="sr-only">{avatarMenu.label}</span>
-      <span class="block" aria-hidden="true"><ProfileHeroAvatar {user} {size} /></span>
-    </button>
-  {:else}
-    <ProfileHeroAvatar {user} {size} />
-  {/if}
-  <div class="mt-3 min-w-0">
+<!-- The avatar frame keeps the server banner's 8px inset; the text keeps the
+  usual 16px gutter. -->
+<div class={['min-w-0 pt-2 pb-4 text-center', className]} data-testid="profile-header">
+  <div class="px-2">
+    {#if avatarMenu}
+      <button
+        type="button"
+        class="block w-full cursor-pointer rounded-lg focus-visible:ring-2 focus-visible:ring-action/35 focus-visible:outline-none"
+        aria-haspopup="dialog"
+        aria-expanded={avatarMenu.expanded}
+        data-testid="profile-user-menu-button"
+        onclick={avatarMenu.onclick}
+      >
+        <!-- Hidden text names the button. The avatar is decorative, so its initials
+          do not become part of the name. -->
+        <span class="sr-only">{avatarMenu.label}</span>
+        <span class="block" aria-hidden="true"><ProfileHeroAvatar {user} {size} /></span>
+      </button>
+    {:else}
+      <ProfileHeroAvatar {user} {size} />
+    {/if}
+  </div>
+  <div class="mt-3 min-w-0 px-4">
     <svelte:element this={heading ? 'h2' : 'div'} class="min-w-0" data-testid="profile-name">
       <AccountName
         {name}
@@ -103,15 +107,17 @@ example verified identities; `actions` renders last, centred.
       {/if}
     </div>
   </div>
-  <UserCustomStatusBadge status={customStatus} showText textSize="base" class="mt-1 max-w-full" />
+  <div class="px-4">
+    <UserCustomStatusBadge status={customStatus} showText textSize="base" class="mt-1 max-w-full" />
+  </div>
   {#if !user.deleted}
-    <ProfileRoles userId={user.id} class="mt-3 justify-center" />
+    <ProfileRoles userId={user.id} class="mt-3 justify-center px-4" />
   {/if}
   {#if children}
-    <div class="mt-3 min-w-0">{@render children()}</div>
+    <div class="mt-3 min-w-0 px-4">{@render children()}</div>
   {/if}
   {#if actions}
-    <div class="mt-4 flex flex-wrap justify-center gap-2">
+    <div class="mt-4 flex flex-wrap justify-center gap-2 px-4">
       {@render actions()}
     </div>
   {/if}
