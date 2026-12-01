@@ -133,7 +133,7 @@ func TestPushSubscriptionCleanupDurableWorkerHandsOffInterruptedDelivery(t *test
 	chatto, _ := newTestCore(t)
 	ctx := testContext(t)
 	model := chatto.pushSubscriptionCleanup
-	consumer, err := chatto.storage.serverEvtStream.Consumer(ctx, pushSubscriptionCleanupConsumerName)
+	consumer, err := chatto.storage.serverEvtStream.Consumer(ctx, effectHandoffConsumerName)
 	if err != nil {
 		t.Fatalf("load push cleanup consumer: %v", err)
 	}

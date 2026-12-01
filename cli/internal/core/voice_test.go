@@ -1656,20 +1656,20 @@ func TestCallState_RoomLeaveQueuesCommittedKeyCleanupAfterImmediateFailure(t *te
 	waitForDurableCallKeyCleanup(t, ctx, core, workingKeys, session.E2EEKeyRef)
 }
 
-// waitForCallKeyCleanupWork waits until the durable call-key cleanup consumer
-// reports pending or unacknowledged work. nats-server updates a consumer's
+// waitForCallKeyCleanupWork waits until the effect handoff consumer reports
+// pending or unacknowledged work. nats-server updates a consumer's
 // pending count asynchronously after it acknowledges a publish, so an
 // immediate Info call can still report zero.
 func waitForCallKeyCleanupWork(t *testing.T, ctx context.Context, core *ChattoCore) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for {
-		info, err := core.callModel.keyCleanupConsumer.Info(ctx)
+		info, err := core.effectHandoffConsumer.Info(ctx)
 		if err == nil && info.NumPending+uint64(info.NumAckPending) > 0 {
 			return
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("call-key cleanup consumer = %+v, %v; want pending work", info, err)
+			t.Fatalf("effect handoff consumer = %+v, %v; want pending work", info, err)
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
@@ -1723,7 +1723,7 @@ func TestCallState_DurableWorkerDiscoversLaterReplicaKeyCleanup(t *testing.T) {
 
 	workerCtx, cancel := context.WithCancel(ctx)
 	done := make(chan error, 1)
-	go func() { done <- runWithEffectJobs(workerCtx, core, core.callModel.Run) }()
+	go func() { done <- runWithEffectJobs(workerCtx, core, core.runEffectHandoff) }()
 	waitForRecoveryTest(t, 5*time.Second, func() bool {
 		exists, err := workingKeys.CallKeyExists(ctx, keyRef)
 		return err == nil && !exists

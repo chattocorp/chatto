@@ -4,7 +4,10 @@ import (
 	"strings"
 )
 
-func subjectMatchesFilter(filter, subject string) bool {
+// SubjectMatchesFilter reports whether one exact subject matches a NATS
+// subject filter. '*' matches exactly one token, and a terminal '>' matches
+// one or more tokens. An empty filter or subject matches nothing.
+func SubjectMatchesFilter(filter, subject string) bool {
 	return compileSubjectFilter(filter).matches(subject)
 }
 

@@ -74,18 +74,11 @@ func (c *ChattoCore) backgroundComponents(natsStatus <-chan nats.Status) []backg
 		// starts. Boot closes bootDone, so this read happens before any
 		// change after boot.
 		backgroundComponent{name: "calls", run: c.callModel.runner()},
-		backgroundComponent{name: "assets", run: c.assetModel.Run},
 		backgroundComponent{name: "asset upload cleanup", run: c.assetUploadModel.RunCleanup},
-		backgroundComponent{name: "key shredding", run: c.keyShredding.Run},
 		backgroundComponent{name: "key cache expiry", run: c.dekResolver.RunCacheExpiry},
 		backgroundComponent{name: "credential usage", run: c.credentialUsage.Run},
 	)
-	for _, jobType := range []string{jobTypeRuntimeCredentialCleanup, jobTypeMessageBodyErasure, jobTypeBrandingCleanup} {
-		list = append(list, backgroundComponent{
-			name: jobType + " job source",
-			run:  c.effectJobs[jobType].RunSource,
-		})
-	}
+	list = append(list, backgroundComponent{name: "effect handoff", run: c.runEffectHandoff})
 	// Neighborhood discovery is optional public metadata, and snapshots are
 	// disposable acceleration data. Each one waits for boot.
 	if c.neighborhoodDiscovery != nil {

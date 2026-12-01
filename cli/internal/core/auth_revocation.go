@@ -12,25 +12,11 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 )
 
-const runtimeCredentialCleanupConsumerName = "chatto-runtime-credential-cleanup-v1"
-
-// Replay retained deletions on first start to cover accounts whose earlier
-// best-effort cleanup did not finish. Authentication uses the auth generation
+// configureRuntimeCredentialCleanup registers the runtime credential cleanup
+// job for deleted accounts. Authentication uses the auth generation
 // independently of the physical deletion of these records.
-func (c *ChattoCore) configureRuntimeCredentialCleanup(ctx context.Context) error {
-	stream := c.storage.serverEvtStream
-	consumer, err := evtstream.CreateEffectConsumer(ctx, stream, evtstream.EffectConsumerConfig{
-		Name:           runtimeCredentialCleanupConsumerName,
-		Description:    "Hand off runtime credential cleanup for deleted accounts",
-		FilterSubjects: []string{evtstream.UserEventTypeFilter(evtstream.EventUserAccountDeleted)},
-		AckWait:        2 * time.Minute,
-		MaxAckPending:  16,
-		DeliverPolicy:  jetstream.DeliverAllPolicy,
-	})
-	if err != nil {
-		return err
-	}
-	_, err = c.newEffectJob(jobTypeRuntimeCredentialCleanup, stream, consumer, c.cleanDeletedAccountCredentials, jobqueue.EffectOptions{
+func (c *ChattoCore) configureRuntimeCredentialCleanup() error {
+	_, err := c.newEVTEffectJob(jobTypeRuntimeCredentialCleanup, []string{evtstream.UserEventTypeFilter(evtstream.EventUserAccountDeleted)}, c.cleanDeletedAccountCredentials, jobqueue.EffectOptions{
 		MaxAttempts: jobqueue.UnlimitedAttempts,
 		RetryDelay:  30 * time.Second,
 	})

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"maps"
 	"testing"
 	"time"
 
@@ -13,22 +14,40 @@ import (
 	"github.com/chattocorp/chatto/pkg/events"
 )
 
-// testEffect returns a queue, its job consumer, and a source stream with an
-// effect consumer that captures every source subject.
-func testEffect(t *testing.T, handle events.DurableDeliveryHandler, options EffectOptions) (*Effect, jetstream.Consumer, jetstream.Stream) {
+// testEffect returns an effect, its job consumer, and a source stream with an
+// effect source whose consumer captures every source subject.
+func testEffect(t *testing.T, handle events.DurableDeliveryHandler, options EffectOptions) (*Effect, *EffectSource, jetstream.Consumer, jetstream.Stream) {
 	t.Helper()
 	q, jobsConsumer := testQueue(t, Options{})
-	ctx := t.Context()
-	source := must(testJS.CreateStream(ctx, jetstream.StreamConfig{Name: "SOURCE", Subjects: []string{"source.>"}, Storage: jetstream.MemoryStorage}))
-	sourceConsumer := must(source.CreateOrUpdateConsumer(ctx, jetstream.ConsumerConfig{Durable: "effect", AckPolicy: jetstream.AckExplicitPolicy, MaxDeliver: -1}))
-	effect := must(NewEffect(q, "work", source, sourceConsumer, handle, options))
-	return effect, jobsConsumer, source
+	stream := testSourceStream(t)
+	effect := must(NewEffect(q, "work", stream, handle, options))
+	return effect, testSource(t, stream, effect), jobsConsumer, stream
+}
+
+func testSourceStream(t *testing.T) jetstream.Stream {
+	t.Helper()
+	return must(testJS.CreateStream(t.Context(), jetstream.StreamConfig{Name: "SOURCE", Subjects: []string{"source.>"}, Storage: jetstream.MemoryStorage}))
+}
+
+func testSource(t *testing.T, stream jetstream.Stream, effects ...*Effect) *EffectSource {
+	t.Helper()
+	consumer := must(stream.CreateOrUpdateConsumer(t.Context(), jetstream.ConsumerConfig{Durable: "effect", AckPolicy: jetstream.AckExplicitPolicy, MaxDeliver: -1}))
+	return must(NewEffectSource(consumer, effects, EffectSourceOptions{}))
+}
+
+// runSource runs source until the test ends.
+func runSource(t *testing.T, source *EffectSource) {
+	t.Helper()
+	ctx, stop := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() { done <- source.Run(ctx) }()
+	t.Cleanup(func() { stop(); <-done })
 }
 
 func TestEffectRunsHandlerOnceForAcceptedSourceMessages(t *testing.T) {
 	var handled []string
 	done := make(chan struct{}, 4)
-	effect, jobsConsumer, source := testEffect(t, func(_ context.Context, d events.DurableDelivery) error {
+	effect, effectSource, jobsConsumer, source := testEffect(t, func(_ context.Context, d events.DurableDelivery) error {
 		handled = append(handled, d.Subject+"="+string(d.Data))
 		done <- struct{}{}
 		return nil
@@ -38,10 +57,7 @@ func TestEffectRunsHandlerOnceForAcceptedSourceMessages(t *testing.T) {
 	ctx := t.Context()
 	must(testJS.Publish(ctx, "source.ignored", []byte("a")))
 	must(testJS.Publish(ctx, "source.wanted", []byte("b")))
-	sourceCtx, stopSource := context.WithCancel(ctx)
-	sourceDone := make(chan error, 1)
-	go func() { sourceDone <- effect.RunSource(sourceCtx) }()
-	t.Cleanup(func() { stopSource(); <-sourceDone })
+	runSource(t, effectSource)
 	runView(t, effect.queue)
 	runWorker(t, effect.queue, jobsConsumer, effect.Handle, 1)
 	select {
@@ -70,7 +86,7 @@ func TestEffectRunsHandlerOnceForAcceptedSourceMessages(t *testing.T) {
 func TestEffectHandleClassifiesSourceAndHandlerOutcomes(t *testing.T) {
 	var result error
 	var seen events.DurableDelivery
-	effect, _, _ := testEffect(t, func(_ context.Context, d events.DurableDelivery) error {
+	effect, _, _, _ := testEffect(t, func(_ context.Context, d events.DurableDelivery) error {
 		seen = d
 		return result
 	}, EffectOptions{MaxAttempts: 3, RetryDelay: time.Millisecond})
@@ -120,6 +136,57 @@ func TestEffectHandleClassifiesSourceAndHandlerOutcomes(t *testing.T) {
 	}
 	if seen.Subject != "source.one" || seen.StreamSequence != ack.Sequence || seen.NumDelivered != 2 || string(seen.Data) != "payload" {
 		t.Fatalf("handler delivery = %+v", seen)
+	}
+}
+
+func TestEffectSourceHandsEachMessageToTheEffectsThatSelectIt(t *testing.T) {
+	q, _ := testQueue(t, Options{})
+	stream := testSourceStream(t)
+	ctx := t.Context()
+	effect := func(kind string, filters ...string) *Effect {
+		return must(NewEffect(q, kind, stream, func(context.Context, events.DurableDelivery) error { return nil }, EffectOptions{
+			MaxAttempts: 1, RetryDelay: time.Millisecond, FilterSubjects: filters,
+		}))
+	}
+	alpha := effect("alpha", "source.a", "source.shared")
+	beta := effect("beta", "source.*.b", "source.shared")
+	all := effect("all")
+	runView(t, q)
+	runSource(t, testSource(t, stream, alpha, beta, all))
+	for _, subject := range []string{"source.a", "source.x.b", "source.shared", "source.none"} {
+		must(testJS.Publish(ctx, subject, []byte(subject)))
+	}
+	want := map[string]int{"alpha": 2, "beta": 2, "all": 4}
+	var counts map[string]int
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		jobs, _, err := q.List(ctx, ListOptions{Limit: 20})
+		noError(t, err)
+		counts = map[string]int{}
+		for _, job := range jobs {
+			counts[job.Type]++
+		}
+		if maps.Equal(counts, want) {
+			return
+		}
+	}
+	t.Fatalf("jobs by type = %v, want %v", counts, want)
+}
+
+func TestNewEffectSourceRejectsMixedEffects(t *testing.T) {
+	q, _ := testQueue(t, Options{})
+	stream := testSourceStream(t)
+	other := must(testJS.CreateStream(t.Context(), jetstream.StreamConfig{Name: "OTHER", Subjects: []string{"other.>"}, Storage: jetstream.MemoryStorage}))
+	consumer := must(stream.CreateOrUpdateConsumer(t.Context(), jetstream.ConsumerConfig{Durable: "effect", AckPolicy: jetstream.AckExplicitPolicy}))
+	effect := func(kind string, s jetstream.Stream) *Effect {
+		return must(NewEffect(q, kind, s, func(context.Context, events.DurableDelivery) error { return nil }, EffectOptions{MaxAttempts: 1, RetryDelay: time.Millisecond}))
+	}
+	for name, effects := range map[string][]*Effect{
+		"duplicate type": {effect("work", stream), effect("work", stream)},
+		"two streams":    {effect("work", stream), effect("other", other)},
+	} {
+		if _, err := NewEffectSource(consumer, effects, EffectSourceOptions{}); err == nil {
+			t.Errorf("%s: NewEffectSource succeeded", name)
+		}
 	}
 }
 

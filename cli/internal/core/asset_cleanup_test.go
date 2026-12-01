@@ -445,8 +445,8 @@ func TestAssetCleanupDurableConsumerProcessesAcrossReplicas(t *testing.T) {
 	secondCtx, cancelSecond := context.WithCancel(context.Background())
 	firstDone := make(chan error, 1)
 	secondDone := make(chan error, 1)
-	go func() { firstDone <- runWithEffectJobs(firstCtx, first, first.assetModel.Run) }()
-	go func() { secondDone <- runWithEffectJobs(secondCtx, second, second.assetModel.Run) }()
+	go func() { firstDone <- runWithEffectJobs(firstCtx, first, first.runEffectHandoff) }()
+	go func() { secondDone <- runWithEffectJobs(secondCtx, second, second.runEffectHandoff) }()
 	t.Cleanup(func() {
 		cancelFirst()
 		cancelSecond()

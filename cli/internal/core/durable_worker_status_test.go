@@ -9,11 +9,9 @@ import (
 
 func TestDurableWorkerAdminStatusesDeriveAvailabilityAndWork(t *testing.T) {
 	statuses := durableWorkerAdminStatuses(&JetStreamStats{Consumers: []ConsumerStats{
-		{Stream: "OTHER", Name: assetCleanupConsumerName, Waiting: 1},
-		{Stream: "EVT", Name: assetCleanupConsumerName, Waiting: 1, DeliveredStreamSeq: 40, AckFloorStreamSeq: 40},
-		{Stream: "EVT", Name: callKeyCleanupConsumerName, Pending: 2, AckPending: 1, Waiting: 1, Redelivered: 3},
-		{Stream: "EVT", Name: userKeyShreddingConsumerName},
-		{Stream: "EVT", Name: pushSubscriptionCleanupConsumerName, Waiting: 1},
+		{Stream: "OTHER", Name: effectHandoffConsumerName, Waiting: 1},
+		{Stream: "EVT", Name: effectHandoffConsumerName, Pending: 2, AckPending: 1, Waiting: 1, Redelivered: 3, DeliveredStreamSeq: 40, AckFloorStreamSeq: 38},
+		{Stream: "NOTIFICATIONS", Name: notificationAlertConsumerName, Waiting: 1},
 		{Stream: "EVT", Name: notificationWorkerConsumerName, Waiting: 1, DeliveredStreamSeq: 52, AckFloorStreamSeq: 51},
 		{Stream: "EVT", Name: configuredDIDConsumerName, Waiting: 1, DeliveredStreamSeq: 54, AckFloorStreamSeq: 53},
 		{Stream: "EVT", Name: botWebhookSourceConsumer, Waiting: 1},
@@ -25,17 +23,11 @@ func TestDurableWorkerAdminStatusesDeriveAvailabilityAndWork(t *testing.T) {
 	for _, status := range statuses {
 		byKey[status.Key] = status
 	}
-	if got := byKey["asset_cleanup"]; got.Health != DurableWorkerHealthHealthy || got.AckFloorSequence != 40 {
-		t.Fatalf("asset cleanup status = %+v", got)
+	if got := byKey["effect_handoff"]; got.Health != DurableWorkerHealthWorking || got.PendingCount != 2 || got.AckPendingCount != 1 || got.RedeliveredCount != 3 || got.AckFloorSequence != 38 {
+		t.Fatalf("effect handoff status = %+v", got)
 	}
-	if got := byKey["call_key_cleanup"]; got.Health != DurableWorkerHealthWorking || got.PendingCount != 2 || got.AckPendingCount != 1 || got.RedeliveredCount != 3 {
-		t.Fatalf("call key cleanup status = %+v", got)
-	}
-	if got := byKey["user_key_shredding"]; got.Health != DurableWorkerHealthStalled {
-		t.Fatalf("user key shredding status = %+v, want stalled", got)
-	}
-	if got := byKey["user_push_subscription_cleanup"]; got.Health != DurableWorkerHealthHealthy {
-		t.Fatalf("user push-subscription cleanup status = %+v, want healthy", got)
+	if got := byKey["notification_alert_delivery"]; got.Health != DurableWorkerHealthHealthy {
+		t.Fatalf("notification alert delivery status = %+v, want healthy", got)
 	}
 	if got := byKey["notification_materializer"]; got.Health != DurableWorkerHealthHealthy || got.LastDeliveredSequence != 52 || got.AckFloorSequence != 51 {
 		t.Fatalf("notification materializer status = %+v, want healthy with consumer progress", got)
@@ -102,17 +94,17 @@ func TestDurableWorkerAdminStatusesCoverEveryCoreConsumer(t *testing.T) {
 
 func TestDurableWorkerAdminStatusesDoNotInferHandlerLivenessFromAckPending(t *testing.T) {
 	statuses := durableWorkerAdminStatuses(&JetStreamStats{Consumers: []ConsumerStats{
-		{Stream: "EVT", Name: assetCleanupConsumerName, AckPending: 1},
+		{Stream: "EVT", Name: effectHandoffConsumerName, AckPending: 1},
 	}}, true)
 	if got := statuses[0]; got.Health != DurableWorkerHealthUnconfirmed || got.AckPendingCount != 1 {
-		t.Fatalf("asset cleanup status = %+v, want unconfirmed", got)
+		t.Fatalf("effect handoff status = %+v, want unconfirmed", got)
 	}
 }
 
 func TestDurableWorkerAdminStatusesReportMissingRequiredConsumers(t *testing.T) {
 	statuses := durableWorkerAdminStatuses(nil, true)
-	// Fifteen source and materializer consumers, plus one JOBS consumer per job type.
-	if want := 15 + len(jobTypes()); len(statuses) != want {
+	// Nine source and materializer consumers, plus one JOBS consumer per job type.
+	if want := 9 + len(jobTypes()); len(statuses) != want {
 		t.Fatalf("statuses len = %d, want %d", len(statuses), want)
 	}
 	for _, status := range statuses {

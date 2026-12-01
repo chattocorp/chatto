@@ -777,7 +777,7 @@ func (p *Projector) validateSeqSubject(ctx context.Context, pos StreamPosition) 
 	if err != nil {
 		return fmt.Errorf("load stream sequence %d before projection wait: %w", pos.Seq, err)
 	}
-	if !subjectMatchesFilter(pos.SubjectFilter, msg.Subject) {
+	if !SubjectMatchesFilter(pos.SubjectFilter, msg.Subject) {
 		return fmt.Errorf("%w: seq %d belongs to %q, not %q",
 			ErrProjectionSequenceSubjectMismatch, pos.Seq, msg.Subject, pos.SubjectFilter)
 	}

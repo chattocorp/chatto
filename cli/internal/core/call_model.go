@@ -16,7 +16,6 @@ import (
 	"github.com/livekit/protocol/livekit"
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/twitchtv/twirp"
-	"golang.org/x/sync/errgroup"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
@@ -38,9 +37,6 @@ const (
 	callReconcileLeaseRenewEvery      = 15 * time.Second
 	callReconcileLeaseRetryEvery      = 5 * time.Second
 	liveKitReconcileFailureKey        = "livekit.reconciliation.list_failures"
-	callKeyCleanupConsumerName        = "chatto-call-key-cleanup-v1"
-	callKeyCleanupMaxPending          = 16
-	callKeyCleanupAckWait             = 2 * time.Minute
 	callKeyCleanupRetryDelay          = 30 * time.Second
 )
 
@@ -81,9 +77,7 @@ type CallModel struct {
 	memoryCacheKV         jetstream.KeyValue
 	logger                callLogger
 	// effectLogger receives the call-key cleanup worker's diagnostics.
-	effectLogger       *log.Logger
-	keyCleanupConsumer jetstream.Consumer
-	keyCleanupWorker   interface{ RunSource(context.Context) error }
+	effectLogger *log.Logger
 }
 
 type liveKitFailureCleanupSummary struct {
@@ -156,26 +150,12 @@ func NewCallModel(
 	return model
 }
 
-// configureKeyCleanup creates the source consumer of call-key cleanup jobs.
-// register binds the consumer and handler to the shared job queue.
-func (s *CallModel) configureKeyCleanup(ctx context.Context, stream jetstream.Stream, register func(jetstream.Consumer, events.DurableDeliveryHandler) (*jobqueue.Effect, error)) error {
-	consumer, err := evtstream.CreateEffectConsumer(ctx, stream, evtstream.EffectConsumerConfig{
-		Name:           callKeyCleanupConsumerName,
-		Description:    "Shared durable queue for ended Chatto call-key deletion",
-		FilterSubjects: []string{evtstream.RoomEventTypeFilter(evtstream.EventCallEnded)},
-		AckWait:        callKeyCleanupAckWait,
-		MaxAckPending:  callKeyCleanupMaxPending,
-		DeliverPolicy:  jetstream.DeliverAllPolicy,
-	})
-	if err != nil {
-		return fmt.Errorf("create call-key cleanup consumer: %w", err)
-	}
-	worker, err := register(consumer, s.processKeyCleanupDelivery)
-	if err != nil {
+// configureKeyCleanup registers the call-key cleanup job for ended calls.
+// register binds the handler to the shared job queue.
+func (s *CallModel) configureKeyCleanup(register func([]string, events.DurableDeliveryHandler) (*jobqueue.Effect, error)) error {
+	if _, err := register([]string{evtstream.RoomEventTypeFilter(evtstream.EventCallEnded)}, s.processKeyCleanupDelivery); err != nil {
 		return fmt.Errorf("configure call-key cleanup worker: %w", err)
 	}
-	s.keyCleanupConsumer = consumer
-	s.keyCleanupWorker = worker
 	return nil
 }
 
@@ -1016,34 +996,31 @@ func (s *CallModel) endActiveCallsAfterLiveKitFailure(ctx context.Context) liveK
 	return summary
 }
 
-func (s *CallModel) Run(ctx context.Context) error {
-	return s.runner()(ctx)
-}
-
 // runner decides from the current LiveKit configuration whether the model
 // reconciles calls with LiveKit, and returns the function that runs the model.
 // ChattoCore.Run calls it before it starts any background work, so the
 // decision happens before boot completes and does not race with later
 // configuration changes.
 func (s *CallModel) runner() func(context.Context) error {
-	if s == nil || s.keyCleanupWorker == nil {
+	if s == nil {
 		return func(context.Context) error {
-			return fmt.Errorf("call-key cleanup worker is not configured")
+			return fmt.Errorf("call model is not configured")
 		}
 	}
 	reconcile := s.livekit != nil
 	reconcileLease := s.reconcileLease
 	return func(ctx context.Context) error {
-		g, gctx := errgroup.WithContext(ctx)
-		g.Go(func() error { return s.keyCleanupWorker.RunSource(gctx) })
-		if reconcile {
-			if reconcileLease != nil {
-				g.Go(func() error { return reconcileLease.Run(gctx, s.runReconciliationLoop) })
-			} else {
-				g.Go(func() error { return s.runReconciliationLoop(gctx) })
-			}
+		switch {
+		case !reconcile:
+			// Without LiveKit, the model has no background work. The effect
+			// handoff hands ended calls to call-key cleanup.
+			<-ctx.Done()
+			return nil
+		case reconcileLease != nil:
+			return reconcileLease.Run(ctx, s.runReconciliationLoop)
+		default:
+			return s.runReconciliationLoop(ctx)
 		}
-		return g.Wait()
 	}
 }
 

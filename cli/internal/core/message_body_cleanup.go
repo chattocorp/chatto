@@ -8,30 +8,16 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/pkg/events"
 	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
-	"github.com/nats-io/nats.go/jetstream"
 )
 
-const messageBodyErasureConsumerName = "chatto-message-body-erasure-v1"
-
+// configureMessageBodyErasure registers the message body erasure job.
 // Existing edit and retraction facts are the durable handoff. The boot sweep
-// covers history from before this consumer existed.
-func (c *ChattoCore) configureMessageBodyErasure(ctx context.Context) error {
-	stream := c.storage.serverEvtStream
-	consumer, err := evtstream.CreateEffectConsumer(ctx, stream, evtstream.EffectConsumerConfig{
-		Name:        messageBodyErasureConsumerName,
-		Description: "Hand off obsolete message body erasure",
-		FilterSubjects: []string{
-			evtstream.RoomEventTypeFilter(evtstream.EventMessageEdited),
-			evtstream.RoomEventTypeFilter(evtstream.EventMessageRetracted),
-		},
-		AckWait:       assetCleanupAckWait,
-		MaxAckPending: assetCleanupMaxPending,
-		DeliverPolicy: jetstream.DeliverNewPolicy,
-	})
-	if err != nil {
-		return err
-	}
-	_, err = c.newEffectJob(jobTypeMessageBodyErasure, stream, consumer, c.eraseMessageBodies, jobqueue.EffectOptions{
+// covers history from before the effect handoff existed.
+func (c *ChattoCore) configureMessageBodyErasure() error {
+	_, err := c.newEVTEffectJob(jobTypeMessageBodyErasure, []string{
+		evtstream.RoomEventTypeFilter(evtstream.EventMessageEdited),
+		evtstream.RoomEventTypeFilter(evtstream.EventMessageRetracted),
+	}, c.eraseMessageBodies, jobqueue.EffectOptions{
 		MaxAttempts: jobqueue.UnlimitedAttempts,
 		RetryDelay:  assetCleanupRetryDelay,
 	})

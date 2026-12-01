@@ -33,14 +33,15 @@ type AssetCleanupAdminStatus struct {
 }
 
 // AdminCleanupStatus derives shared queue health directly from JetStream.
-// Pending work is the deletions that the source consumer has not handed to the
-// job queue, plus the cleanup jobs that have not finished, including jobs that
-// wait for a retry. Pass-oriented fields are retained for API compatibility
+// Pending work is the facts that the effect handoff consumer has not handed to
+// the job queue, plus the cleanup jobs that have not finished, including jobs
+// that wait for a retry. The handoff consumer serves all EVT effect jobs, so
+// its part also counts facts of the other effects. Pass-oriented fields are retained for API compatibility
 // but remain unknown for continuously delivered durable work.
 func (s *AssetModel) AdminCleanupStatus(ctx context.Context) (AssetCleanupAdminStatus, error) {
 	status := AssetCleanupAdminStatus{Health: AssetCleanupHealthUnavailable}
-	if s == nil || s.EventPublisher == nil || s.cleanupConsumer == nil {
-		return status, fmt.Errorf("asset cleanup consumer is not configured")
+	if s == nil || s.EventPublisher == nil || s.effectHandoffConsumer == nil {
+		return status, fmt.Errorf("effect handoff consumer is not configured")
 	}
 	jobsConsumer := s.jobConsumers[jobTypeAssetCleanup]
 	if jobsConsumer == nil {
@@ -51,9 +52,9 @@ func (s *AssetModel) AdminCleanupStatus(ctx context.Context) (AssetCleanupAdminS
 		return status, fmt.Errorf("read latest asset deletion sequence: %w", err)
 	}
 	status.LatestDeletionSeq = latestSeq
-	info, err := currentConsumerInfo(ctx, s.js, s.cleanupConsumer)
+	info, err := currentConsumerInfo(ctx, s.js, s.effectHandoffConsumer)
 	if err != nil {
-		return status, fmt.Errorf("read asset cleanup consumer: %w", err)
+		return status, fmt.Errorf("read effect handoff consumer: %w", err)
 	}
 	status.LastInspectedSeq = info.Delivered.Stream
 	jobs, err := currentConsumerInfo(ctx, s.js, jobsConsumer)

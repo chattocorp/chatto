@@ -34,13 +34,13 @@ func TestAssetCleanupAdminStatusUsesSharedDurableConsumer(t *testing.T) {
 
 	workerCtx, cancel := context.WithCancel(ctx)
 	done := make(chan error, 1)
-	go func() { done <- runWithEffectJobs(workerCtx, workerCore, workerCore.assetModel.Run) }()
-	// Start the worker before its projection. The source consumer hands the
+	go func() { done <- runWithEffectJobs(workerCtx, workerCore, workerCore.runEffectHandoff) }()
+	// Start the worker before its projection. The handoff consumer hands the
 	// deletion to the job queue, but the cleanup job cannot finish until the
 	// projection has replayed through the deletion. The status must count the
 	// unfinished job, not only the source handoff.
 	waitForRecoveryTest(t, 5*time.Second, func() bool {
-		info, err := workerCore.assetModel.cleanupConsumer.Info(ctx)
+		info, err := workerCore.effectHandoffConsumer.Info(ctx)
 		return err == nil && info.NumPending == 0 && info.NumAckPending == 0
 	}, "asset cleanup source handoff")
 	status, err = readerCore.assetModel.AdminCleanupStatus(ctx)
@@ -60,7 +60,7 @@ func TestAssetCleanupAdminStatusUsesSharedDurableConsumer(t *testing.T) {
 
 func TestAssetCleanupAdminStatusUnavailableWithoutConsumer(t *testing.T) {
 	core, _ := setupTestCore(t)
-	core.assetModel.cleanupConsumer = nil
+	core.effectHandoffConsumer = nil
 	status, err := core.assetModel.AdminCleanupStatus(testContext(t))
 	if err == nil || status.Health != AssetCleanupHealthUnavailable {
 		t.Fatalf("status, error = %+v, %v; want unavailable", status, err)

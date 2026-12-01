@@ -49,14 +49,17 @@ view.
 
 ## Effects
 
-`NewEffect` moves an existing durable consumer onto the queue. The consumer
-keeps its persisted name and filter. For each accepted message, the effect
-enqueues a job with the source subject, sequence, and a SHA-256 digest of the
-message, then acknowledges the message. Each attempt reads the message again and
-runs the unchanged `events.DurableDeliveryHandler`. A handler error from
-`events.TerminateDelivery` fails the job permanently. `Accept` skips messages
-that need no job. `SourceMayExpire` lets a job succeed when stream limits have
-removed its source and another process owns that outcome.
+`NewEffect` runs an existing durable effect as a job type. `NewEffectSource`
+hands the messages of one durable consumer to one or more effects of the same
+stream. One consumer for several effects saves the replicated state of a
+consumer for each further effect. For each message, the source enqueues a job
+for each effect that selects it, with the source subject, sequence, and a
+SHA-256 digest of the message, then acknowledges the message. Each attempt
+reads the message again and runs the unchanged `events.DurableDeliveryHandler`.
+A handler error from `events.TerminateDelivery` fails the job permanently.
+`FilterSubjects` selects the subjects of an effect, and `Accept` skips further
+messages that need no job. `SourceMayExpire` lets a job succeed when stream
+limits have removed its source and another process owns that outcome.
 
 ## Application responsibilities
 
