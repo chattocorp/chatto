@@ -129,6 +129,7 @@ type Service struct {
 	handle    events.ProjectionHandle[*Projection]
 	vault     *keyvault.Vault
 	effect    *jobs.Effect
+	source    *jobs.EffectSource
 	// waitAccount ensures account and grant projections validate the decision.
 	waitAccount func(context.Context, State) error
 }
@@ -169,15 +170,18 @@ func (s *Service) ConfigureWorker(ctx context.Context, stream jetstream.Stream, 
 	if err != nil {
 		return err
 	}
-	s.effect, err = jobs.NewEffect(queue, JobType, stream, consumer, s.process, jobs.EffectOptions{
+	s.effect, err = jobs.NewEffect(queue, JobType, stream, s.process, jobs.EffectOptions{
 		// Erasure must never be abandoned, and Authling has no manual retry.
 		// The capped backoff then keeps retrying, as the previous worker did.
-		MaxAttempts:       jobs.UnlimitedAttempts,
-		RetryDelay:        time.Second,
-		Accept:            isErasureRequest,
-		SourceConcurrency: 1,
-		Logger:            logger,
+		MaxAttempts: jobs.UnlimitedAttempts,
+		RetryDelay:  time.Second,
+		Accept:      isErasureRequest,
+		Logger:      logger,
 	})
+	if err != nil {
+		return err
+	}
+	s.source, err = jobs.NewEffectSource(consumer, []*jobs.Effect{s.effect}, jobs.EffectSourceOptions{Concurrency: 1, Logger: logger})
 	return err
 }
 
@@ -202,7 +206,7 @@ func (s *Service) Run(ctx context.Context) error {
 	if s.effect == nil {
 		return fmt.Errorf("erasure worker is not configured")
 	}
-	return s.effect.RunSource(ctx)
+	return s.source.Run(ctx)
 }
 
 func (s *Service) process(ctx context.Context, d events.DurableDelivery) error {

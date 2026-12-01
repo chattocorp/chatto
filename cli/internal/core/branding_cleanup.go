@@ -10,30 +10,16 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
 	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
-	"github.com/nats-io/nats.go/jetstream"
 )
 
-const brandingCleanupConsumerName = "chatto-branding-cleanup-v1"
-
-// The source acknowledges a branding change only after JOBS accepts the work.
-func (c *ChattoCore) configureBrandingCleanup(ctx context.Context) error {
-	stream := c.storage.serverEvtStream
+// configureBrandingCleanup registers the branding cleanup job. The effect
+// handoff acknowledges a branding change only after JOBS accepts the work.
+func (c *ChattoCore) configureBrandingCleanup() error {
 	config := evtstream.ConfigSubjectAggregate(ConfigSubjectServer)
-	consumer, err := evtstream.CreateEffectConsumer(ctx, stream, evtstream.EffectConsumerConfig{
-		Name:        brandingCleanupConsumerName,
-		Description: "Hand off retired server branding assets for cleanup",
-		FilterSubjects: []string{
-			config.Subject(evtstream.EventServerLogoSet), config.Subject(evtstream.EventServerLogoCleared),
-			config.Subject(evtstream.EventServerBannerSet), config.Subject(evtstream.EventServerBannerCleared),
-		},
-		AckWait:       assetCleanupAckWait,
-		MaxAckPending: assetCleanupMaxPending,
-		DeliverPolicy: jetstream.DeliverNewPolicy,
-	})
-	if err != nil {
-		return err
-	}
-	_, err = c.newEffectJob(jobTypeBrandingCleanup, stream, consumer, c.cleanupRetiredBranding, jobqueue.EffectOptions{
+	_, err := c.newEVTEffectJob(jobTypeBrandingCleanup, []string{
+		config.Subject(evtstream.EventServerLogoSet), config.Subject(evtstream.EventServerLogoCleared),
+		config.Subject(evtstream.EventServerBannerSet), config.Subject(evtstream.EventServerBannerCleared),
+	}, c.cleanupRetiredBranding, jobqueue.EffectOptions{
 		MaxAttempts: jobqueue.UnlimitedAttempts,
 		RetryDelay:  assetCleanupRetryDelay,
 	})

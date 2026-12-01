@@ -36,6 +36,11 @@ type ChattoCore struct {
 	mediaJobHandler     func(context.Context, string, string) error
 	mediaJobConcurrency int
 	effectJobs          map[string]*jobqueue.Effect // Registered during construction; read-only after Run starts.
+	// evtEffects are the effect jobs whose source facts are on EVT, in
+	// registration order. The effect handoff source serves all of them.
+	evtEffects            []*jobqueue.Effect
+	effectHandoffConsumer jetstream.Consumer
+	effectHandoff         *jobqueue.EffectSource
 
 	botWebhooks               *botWebhookModel
 	nc                        *nats.Conn

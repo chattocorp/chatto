@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
@@ -26,70 +27,75 @@ type EffectOptions struct {
 	// before its job runs, and that another process owns that outcome. The job
 	// then succeeds without work. Otherwise a missing source fails the job.
 	SourceMayExpire bool
-	// Accept selects the source messages that need a job. Nil accepts every
-	// message. Rejected messages are acknowledged without a job. An error
-	// retries the source message.
+	// FilterSubjects selects the source messages of this effect when one
+	// EffectSource serves several effects. Empty selects every message of the
+	// source. The source consumer must deliver every subject that a filter
+	// selects.
+	FilterSubjects []string
+	// Accept selects the source messages that need a job, after
+	// FilterSubjects. Nil accepts every message. Rejected messages get no job.
+	// An error retries the source message.
 	Accept func(events.DurableDelivery) (bool, error)
-	// SourceConcurrency bounds concurrent handoffs. Zero selects eight.
-	SourceConcurrency int
-	// Logger receives handoff diagnostics and failed attempts. Nil discards
-	// them. Handler errors follow the DurableDeliveryHandler contract and must
-	// not contain secrets or personal data.
+	// Logger receives failed attempts. Nil discards them. Handler errors
+	// follow the DurableDeliveryHandler contract and must not contain secrets
+	// or personal data.
 	Logger *slog.Logger
 }
 
-// Effect moves an existing durable effect onto a Queue. Its source consumer
-// keeps its persisted name and filter and acknowledges a source message only
-// after the queue accepts a job for it. The job stores only the source subject,
-// sequence, and a message digest. Each attempt reads the message again and runs
-// the unchanged handler, so its fences and idempotency checks stay in place.
+// Effect runs an existing durable effect as a job type. An EffectSource hands
+// it the messages of a durable consumer: it acknowledges a source message only
+// after the queue accepts a job for it. The job stores only the source
+// subject, sequence, and a message digest. Each attempt reads the message
+// again and runs the unchanged handler, so its fences and idempotency checks
+// stay in place.
 type Effect struct {
 	queue   *Queue
 	kind    string
 	stream  jetstream.Stream
-	source  *events.DurableWorker
 	handle  events.DurableDeliveryHandler
 	options EffectOptions
 	logger  *slog.Logger
 }
 
-// NewEffect binds handle to the queue as job type kind. stream must be the
-// stream of consumer; the job identity includes its name. Register Handle with
-// Queue.Work under the same type, and run RunSource until shutdown.
-func NewEffect(queue *Queue, kind string, stream jetstream.Stream, consumer jetstream.Consumer, handle events.DurableDeliveryHandler, options EffectOptions) (*Effect, error) {
-	if queue == nil || stream == nil || consumer == nil || handle == nil {
-		panic("jobs: effect requires a queue, a stream, a consumer, and a handler")
+// NewEffect binds handle to the queue as job type kind. stream is the stream
+// of the source messages; the job identity includes its name. Register Handle
+// with Queue.Work under the same type, and give the effect to an
+// EffectSource.
+func NewEffect(queue *Queue, kind string, stream jetstream.Stream, handle events.DurableDeliveryHandler, options EffectOptions) (*Effect, error) {
+	if queue == nil || stream == nil || handle == nil {
+		panic("jobs: effect requires a queue, a stream, and a handler")
 	}
-	if !safeToken.MatchString(kind) || options.MaxAttempts == 0 || options.RetryDelay < time.Millisecond {
+	if !safeToken.MatchString(kind) || options.MaxAttempts == 0 || options.RetryDelay < time.Millisecond || slices.Contains(options.FilterSubjects, "") {
 		return nil, errors.New("jobs: invalid effect options")
 	}
 	logger := options.Logger
 	if logger == nil {
 		logger = slog.New(slog.DiscardHandler)
 	}
-	e := &Effect{queue: queue, kind: kind, stream: stream, handle: handle, options: options, logger: logger}
-	source, err := events.NewDurableWorker(consumer, e.enqueue, events.DurableWorkerOptions{
-		MaxConcurrent: cmp.Or(options.SourceConcurrency, 8),
-		RetryDelay:    5 * time.Second,
-		Logger:        logger,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("jobs: configure %s source: %w", kind, err)
-	}
-	e.source = source
-	return e, nil
+	return &Effect{queue: queue, kind: kind, stream: stream, handle: handle, options: options, logger: logger}, nil
 }
 
 // Type returns the job type of this effect.
 func (e *Effect) Type() string { return e.kind }
 
-// RunSource hands source messages to the queue until cancellation. The queue's
-// workers perform the effect.
-func (e *Effect) RunSource(ctx context.Context) error {
-	return e.source.Run(ctx)
+// FilterSubjects returns the subject filters of this effect. The consumer of
+// its source must deliver these subjects.
+func (e *Effect) FilterSubjects() []string { return slices.Clone(e.options.FilterSubjects) }
+
+// selects reports whether a source message on subject is for this effect.
+func (e *Effect) selects(subject string) bool {
+	if len(e.options.FilterSubjects) == 0 {
+		return true
+	}
+	return slices.ContainsFunc(e.options.FilterSubjects, func(filter string) bool {
+		return events.SubjectMatchesFilter(filter, subject)
+	})
 }
 
 func (e *Effect) enqueue(ctx context.Context, d events.DurableDelivery) error {
+	if !e.selects(d.Subject) {
+		return nil
+	}
 	if e.options.Accept != nil {
 		accepted, err := e.options.Accept(d)
 		if err != nil || !accepted {
@@ -108,6 +114,69 @@ func (e *Effect) enqueue(ctx context.Context, d events.DurableDelivery) error {
 		ID: ID(e.kind, source), Type: e.kind, Payload: payload,
 		MaxAttempts: e.options.MaxAttempts, RetryDelay: e.options.RetryDelay,
 	})
+}
+
+// EffectSourceOptions configures the handoff of an EffectSource.
+type EffectSourceOptions struct {
+	// Concurrency bounds concurrent handoffs. Zero selects eight.
+	Concurrency int
+	// Logger receives handoff diagnostics. Nil discards them.
+	Logger *slog.Logger
+}
+
+// EffectSource hands the messages of one durable consumer to one or more
+// effects of the same stream. One consumer for several effects saves the
+// replicated consumer state of each further effect. For each message, it
+// enqueues one job for each effect that selects the message, and then
+// acknowledges the message. A failed enqueue returns the message; on
+// redelivery, the jobs that were already accepted keep their identity, so the
+// queue does not accept them again.
+type EffectSource struct {
+	worker *events.DurableWorker
+}
+
+// NewEffectSource binds consumer to effects. All effects must use the stream
+// of consumer and have distinct types. The application owns the consumer: its
+// filter must deliver every subject that an effect selects. Run the source
+// until shutdown.
+func NewEffectSource(consumer jetstream.Consumer, effects []*Effect, options EffectSourceOptions) (*EffectSource, error) {
+	if consumer == nil || len(effects) == 0 || slices.Contains(effects, nil) {
+		panic("jobs: effect source requires a consumer and effects")
+	}
+	kinds := make(map[string]bool, len(effects))
+	for _, effect := range effects {
+		if kinds[effect.kind] || effect.stream.CachedInfo().Config.Name != effects[0].stream.CachedInfo().Config.Name {
+			return nil, errors.New("jobs: effects of one source need distinct types and one stream")
+		}
+		kinds[effect.kind] = true
+	}
+	logger := options.Logger
+	if logger == nil {
+		logger = slog.New(slog.DiscardHandler)
+	}
+	effects = slices.Clone(effects)
+	worker, err := events.NewDurableWorker(consumer, func(ctx context.Context, d events.DurableDelivery) error {
+		for _, effect := range effects {
+			if err := effect.enqueue(ctx, d); err != nil {
+				return fmt.Errorf("hand off to %s: %w", effect.kind, err)
+			}
+		}
+		return nil
+	}, events.DurableWorkerOptions{
+		MaxConcurrent: cmp.Or(options.Concurrency, 8),
+		RetryDelay:    5 * time.Second,
+		Logger:        logger,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("jobs: configure effect source: %w", err)
+	}
+	return &EffectSource{worker: worker}, nil
+}
+
+// Run hands source messages to the queue until cancellation. The queue's
+// workers perform the effects.
+func (s *EffectSource) Run(ctx context.Context) error {
+	return s.worker.Run(ctx)
 }
 
 // Handle is the queue handler of this effect. A handler error created with

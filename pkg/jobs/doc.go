@@ -12,9 +12,11 @@
 // one fact that stays for inspection and manual retry until Queue.Delete, or
 // until an optional retention period.
 //
-// Effect turns an existing durable consumer into a job source: it accepts one
-// reference job per relevant source message before it acknowledges that
-// message, and each attempt runs the unchanged events.DurableDeliveryHandler.
+// Effect runs an existing durable effect as a job type, and EffectSource hands
+// it the messages of a durable consumer. One source can serve several effects
+// of one stream. The source accepts one reference job for each effect that
+// selects a message before it acknowledges that message, and each attempt runs
+// the unchanged events.DurableDeliveryHandler.
 //
 // The application owns resource names and configurations, job types and
 // policies, handlers, and every user interface or API over the queue.

@@ -13,8 +13,6 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
-	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
-	"github.com/nats-io/nats.go/jetstream"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -25,11 +23,8 @@ var (
 )
 
 const (
-	assetCleanupConsumerName = "chatto-asset-cleanup-v1"
-	assetCleanupMaxPending   = 16
-	assetCleanupAckWait      = 2 * time.Minute
-	assetCleanupRetryDelay   = 30 * time.Second
-	assetCommitCheckTimeout  = 5 * time.Second
+	assetCleanupRetryDelay  = 30 * time.Second
+	assetCommitCheckTimeout = 5 * time.Second
 )
 
 // derivativeContext records that an upload is a derivative of another asset.
@@ -46,8 +41,6 @@ type derivativeContext struct {
 type AssetModel struct {
 	*ChattoCore
 	assets                events.ProjectionHandle[*AssetProjection]
-	cleanupConsumer       jetstream.Consumer
-	cleanupWorker         *jobqueue.Effect
 	waitForAssetsOverride func(context.Context, events.StreamPosition) error
 }
 

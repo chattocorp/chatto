@@ -47,13 +47,7 @@ type durableWorkerDiagnosticSpec struct {
 // can run in this server or in a standalone media process.
 func durableWorkerDiagnosticSpecs(videoUploadsEnabled bool) []durableWorkerDiagnosticSpec {
 	specs := []durableWorkerDiagnosticSpec{
-		{key: "asset_cleanup", streamName: natsresources.EVT, consumerName: assetCleanupConsumerName, required: true},
-		{key: jobTypeMessageBodyErasure, streamName: natsresources.EVT, consumerName: messageBodyErasureConsumerName, required: true},
-		{key: jobTypeRuntimeCredentialCleanup, streamName: natsresources.EVT, consumerName: runtimeCredentialCleanupConsumerName, required: true},
-		{key: jobTypeBrandingCleanup, streamName: natsresources.EVT, consumerName: brandingCleanupConsumerName, required: true},
-		{key: "call_key_cleanup", streamName: natsresources.EVT, consumerName: callKeyCleanupConsumerName, required: true},
-		{key: "user_key_shredding", streamName: natsresources.EVT, consumerName: userKeyShreddingConsumerName, required: true},
-		{key: "user_push_subscription_cleanup", streamName: natsresources.EVT, consumerName: pushSubscriptionCleanupConsumerName, required: true},
+		{key: "effect_handoff", streamName: natsresources.EVT, consumerName: effectHandoffConsumerName, required: true},
 		{key: "notification_materializer", streamName: natsresources.EVT, consumerName: notificationWorkerConsumerName, required: true},
 		{key: "configured_did_owners", streamName: natsresources.EVT, consumerName: configuredDIDConsumerName, required: true},
 		{key: "notification_role_protection", streamName: natsresources.EVT, consumerName: roleProtectionConsumerName, required: true},

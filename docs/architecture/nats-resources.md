@@ -60,7 +60,13 @@ All durable consumers are file-backed and required. Cleanup, shredding, media,
 webhook, and alert sources acknowledge a source message after `JOBS` accepts
 its job. The other notification consumers write notification output.
 
-Retired durable consumers: none.
+Retired durable consumers: `chatto-asset-cleanup-v1`,
+`chatto-branding-cleanup-v1`, `chatto-call-key-cleanup-v1`,
+`chatto-message-body-erasure-v1`, `chatto-runtime-credential-cleanup-v1`,
+`chatto-user-key-shredding-v1`, and `chatto-user-push-subscription-cleanup-v1`.
+`chatto-effect-handoff-v1` replaces them, and each replica deletes them at
+start
+([`effect_handoff.go`](../../cli/internal/core/effect_handoff.go), ADR-123).
 
 ## Job consumers
 

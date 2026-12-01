@@ -41,8 +41,8 @@ func TestSubjectMatchesFilter(t *testing.T) {
 	}
 	for _, test := range cases {
 		t.Run(test.filter+" matches "+test.subject, func(t *testing.T) {
-			if got := subjectMatchesFilter(test.filter, test.subject); got != test.want {
-				t.Fatalf("subjectMatchesFilter(%q, %q) = %v, want %v", test.filter, test.subject, got, test.want)
+			if got := SubjectMatchesFilter(test.filter, test.subject); got != test.want {
+				t.Fatalf("SubjectMatchesFilter(%q, %q) = %v, want %v", test.filter, test.subject, got, test.want)
 			}
 		})
 	}

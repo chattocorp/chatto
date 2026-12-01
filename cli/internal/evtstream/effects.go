@@ -63,17 +63,18 @@ func (c EffectConsumerConfig) validate() error {
 	return nil
 }
 
-// CreateEffectConsumer creates or updates one durable effect consumer with
+// ConsumerConfig returns the JetStream configuration of the consumer with
 // Chatto's standard effect policies: explicit acknowledgement, unlimited
 // redelivery, instant replay, and request batches bounded by MaxAckPending.
 //
 // A single filter subject is persisted via the singular Config.FilterSubject
 // field so the stored consumer config stays byte-compatible with consumers
 // that predate this helper; multi-subject consumers use FilterSubjects.
-func CreateEffectConsumer(ctx context.Context, stream jetstream.Stream, config EffectConsumerConfig) (jetstream.Consumer, error) {
-	if err := config.validate(); err != nil {
-		return nil, err
+func (c EffectConsumerConfig) ConsumerConfig() (jetstream.ConsumerConfig, error) {
+	if err := c.validate(); err != nil {
+		return jetstream.ConsumerConfig{}, err
 	}
+	config := c
 	consumerConfig := jetstream.ConsumerConfig{
 		Name:            config.Name,
 		Durable:         config.Name,
@@ -90,6 +91,16 @@ func CreateEffectConsumer(ctx context.Context, stream jetstream.Stream, config E
 		consumerConfig.FilterSubject = config.FilterSubjects[0]
 	} else {
 		consumerConfig.FilterSubjects = config.FilterSubjects
+	}
+	return consumerConfig, nil
+}
+
+// CreateEffectConsumer creates or updates one durable effect consumer with
+// the configuration of EffectConsumerConfig.ConsumerConfig.
+func CreateEffectConsumer(ctx context.Context, stream jetstream.Stream, config EffectConsumerConfig) (jetstream.Consumer, error) {
+	consumerConfig, err := config.ConsumerConfig()
+	if err != nil {
+		return nil, err
 	}
 	consumer, err := stream.CreateOrUpdateConsumer(ctx, consumerConfig)
 	if err != nil {

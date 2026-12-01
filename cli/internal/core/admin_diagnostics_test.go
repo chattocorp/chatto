@@ -47,7 +47,7 @@ func TestGetAdminDiagnosticsRequiresOwner(t *testing.T) {
 		t.Fatal("ProjectionsAvailable = false, want true")
 	}
 
-	core.assetModel.cleanupConsumer = nil
+	core.effectHandoffConsumer = nil
 	diagnostics, err = core.GetAdminDiagnostics(ctx, owner.Id)
 	if err != nil {
 		t.Fatalf("GetAdminDiagnostics with unavailable cleanup consumer: %v", err)
