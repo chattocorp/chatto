@@ -479,6 +479,10 @@ Use [chatto-experiments](../../.agents/skills/chatto-experiments/SKILL.md) when 
 - Before you change the classes or markup of a shared component or utility,
   search all specs, including route and e2e specs, for the old class names,
   test IDs, and labels. Specs of other components often assert on them.
+- Before you change when the app sends a request, search all specs, including
+  `e2e/`, for the name of that RPC. Some tests assert that a screen does not
+  send a request, for example `UserService/ListUsers`. Such a test keeps a
+  design rule; find the FDR or ADR for the rule before you change the test.
 - Hover styles only apply where `(hover: hover)` matches, and the headless
   browser in CI reports no hover support. Test hover styles with
   `it.skipIf(!matchMedia('(hover: hover)').matches)`, and test keyboard focus

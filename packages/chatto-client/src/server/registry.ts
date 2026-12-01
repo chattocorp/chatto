@@ -79,6 +79,8 @@ export interface ServerRegistryContext {
   readonly keepRecent?: KeepRecent;
   /** Whether the host needs the public feature catalog. Default: false. */
   readonly discoverFeatures?: boolean;
+  /** Whether each live server loads its complete user directory. Default: false. */
+  readonly loadUserDirectory?: boolean;
 }
 
 /**
@@ -899,6 +901,7 @@ export class ServerRegistry {
         realtime: this.#context.realtime,
         keepRecent: this.#context.keepRecent,
         discoverFeatures: this.#context.discoverFeatures,
+        loadUserDirectory: this.#context.loadUserDirectory,
         remove: () => this.removeServer(serverId),
         fixedToken: this.#fixedTokenServers.has(serverId)
       },

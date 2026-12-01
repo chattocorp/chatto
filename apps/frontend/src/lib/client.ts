@@ -14,7 +14,8 @@ export const client = createClient({
   storage: 'device',
   originServer: true,
   liveServers: 'selected',
-  discoverFeatures: true
+  discoverFeatures: true,
+  loadUserDirectory: true
 });
 
 // Create each store's UI state when the registry creates the store, outside

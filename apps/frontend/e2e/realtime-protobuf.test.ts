@@ -330,14 +330,14 @@ test.describe('protobuf realtime stream', () => {
     }
   });
 
-  test('bundled resource bootstrap does not list the complete user directory', async ({
+  test('bundled client loads the user directory one time after it connects', async ({
     page,
     chatPage
   }) => {
-    let fullUserDirectoryReads = 0;
+    let userDirectoryReads = 0;
     page.on('request', (request) => {
       if (request.url().includes('chatto.api.v1.UserService/ListUsers')) {
-        fullUserDirectoryReads++;
+        userDirectoryReads++;
       }
     });
     await createAndLoginTestUser(page);
@@ -345,7 +345,12 @@ test.describe('protobuf realtime stream', () => {
     await chatPage.goto();
     await expect(chatPage.getRoomLink('general')).toBeVisible();
 
-    expect(fullUserDirectoryReads).toBe(0);
+    // The directory of the test server fits in one page (ADR-101).
+    await expect.poll(() => userDirectoryReads).toBe(1);
+    // Navigation in the connected client does not load the directory again.
+    await chatPage.getRoomLink('general').click();
+    await expect(page.getByRole('heading', { name: '# general' })).toBeVisible();
+    expect(userDirectoryReads).toBe(1);
   });
 
   test('delivers unretained semantic events and resumes them from a cursor', async ({

@@ -88,14 +88,53 @@ test.describe('Quick Switcher (Cmd-K)', () => {
     });
   });
 
+  test('finds a user who shares no conversation with the viewer', async ({
+    page,
+    chatPage,
+    browser,
+    serverURL
+  }) => {
+    // The other account exists before the viewer connects, so only the
+    // directory load after connect can supply it. The palette sends no search
+    // text to the server.
+    await withServerUser(browser, serverURL, async ({ user: userB }) => {
+      const directoryLoaded = page.waitForResponse((response) =>
+        response.url().endsWith('/chatto.api.v1.UserService/ListUsers')
+      );
+      await createAndLoginTestUser(page);
+      await chatPage.goto();
+      await directoryLoaded;
+
+      const memberSearches: string[] = [];
+      page.on('request', (request) => {
+        if (request.url().endsWith('/chatto.api.v1.UserService/ListUsers'))
+          memberSearches.push(request.url());
+      });
+      const dialog = await openSwitcher(page);
+      await switcherInput(dialog).fill(userB.login);
+      const found = switcherResults(dialog).filter({ hasText: `@${userB.login}` });
+      await expect(found).toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
+      await found.click();
+      await expect(page).toHaveURL(new RegExp(`/chat/-/user/${userB.id}$`));
+
+      expect(memberSearches).toEqual([]);
+    });
+  });
+
   test('uses a known user until their DM has message history', async ({
     page,
     chatPage,
     browser,
     serverURL
   }) => {
+    // Wait for the directory load, so the request count below has only the
+    // requests that the palette causes.
+    const directoryLoaded = page.waitForResponse((response) =>
+      response.url().endsWith('/chatto.api.v1.UserService/ListUsers')
+    );
     await createAndLoginTestUser(page);
     await chatPage.goto();
+    await directoryLoaded;
 
     await withServerUser(browser, serverURL, async ({ user: userB }) => {
       const dialog = await openSwitcher(page);

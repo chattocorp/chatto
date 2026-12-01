@@ -165,7 +165,36 @@ export function createRealtimeResourceAPI(config: ConnectAPIConfig) {
     ];
   };
 
-  return { read, readUsers, readRooms };
+  /**
+   * Read one page of the complete user directory, in directory order. The
+   * page is a partial user resource: it does not replace users outside it.
+   */
+  const readUserDirectoryPage = async (
+    offset: number,
+    limit: number,
+    signal?: AbortSignal
+  ): Promise<{
+    update: RealtimeResourceUpdate;
+    count: number;
+    totalCount: number;
+    hasMore: boolean;
+  }> => {
+    const response = await users.listUsers(
+      { page: { limit, offset } },
+      { timeoutMs: REALTIME_RESOURCE_TIMEOUT_MS, signal }
+    );
+    return {
+      update: new RealtimeResourceUpdate({
+        resource: { case: 'users', value: { users: response.users } },
+        replace: false
+      }),
+      count: response.users.length,
+      totalCount: Number(response.page?.totalCount ?? 0),
+      hasMore: response.page?.hasMore ?? false
+    };
+  };
+
+  return { read, readUsers, readRooms, readUserDirectoryPage };
 }
 
 export type RealtimeResourceAPI = ReturnType<typeof createRealtimeResourceAPI>;
