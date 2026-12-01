@@ -27,7 +27,7 @@ Chatto appends `queued` only when the job has no facts. Thus, a repeated request
 
 ## How a job runs
 
-A durable consumer is a named read position on a stream. JetStream stores this position, so it continues to exist while no process reads from it. Each job type has one durable consumer and its own pool of workers. Thus, a slow job type cannot delay a different type.
+A durable consumer is a named read position on a stream. JetStream stores this position, so it continues to exist while no process reads from it. Each job pool has one durable consumer and its own workers. Thus, a slow pool cannot delay a different pool. Most job types have their own pool. The rare cleanup and key-deletion types share one pool, because each consumer adds work to every NATS server (ADR-123).
 
 The queue has no claims or leases of its own. It uses the delivery rules of the consumer (ADR-123):
 
@@ -46,7 +46,7 @@ Many jobs start from a fact that is already durable. Chatto calls this work a du
 
 Video is a good example. A user posts a message with a video. Chatto appends a processing-started fact in the same atomic write as the message. Thus, a rejected message cannot create work, and an accepted message cannot lose its work (ADR-066, FDR-008). A durable consumer on `EVT` reads that fact and adds a `media` job. It acknowledges the fact only after `JOBS` accepts the job. The media worker can run in the server process, or in a separate process that you start with `chatto asset-processing`.
 
-Other effects use the same pattern, such as the deletion of the stored bytes of a deleted attachment. One durable consumer on `EVT` reads the facts of all cleanup and key-deletion effects. One fact can start more than one effect. For example, an account deletion starts the cleanup of credentials and of push subscriptions. The consumer adds one job for each effect, and each job type keeps its own pool of workers (ADR-123). Each replicated consumer adds work to every NATS server, so one shared consumer costs less than one consumer for each effect.
+Other effects use the same pattern, such as the deletion of the stored bytes of a deleted attachment. One durable consumer on `EVT` reads the facts of all cleanup and key-deletion effects. One fact can start more than one effect. For example, an account deletion starts the cleanup of credentials and of push subscriptions. The consumer adds one job for each effect (ADR-123). Each replicated consumer adds work to every NATS server, so one shared consumer costs less than one consumer for each effect.
 
 Such a job stores only a reference to its source fact, never content or credentials. Each attempt reads the source fact again.
 

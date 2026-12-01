@@ -13,8 +13,7 @@ import (
 
 // TestEffectHandoffConsumerStartsAfterTheLowestRetiredFloor pins the
 // migration from the retired effect consumers: the replacement starts after
-// the lowest position, keeps that start when its filter changes, and the
-// retired consumers are deleted. A filtered consumer that never received a
+// the lowest position and keeps that start when its filter changes. A filtered consumer that never received a
 // fact does not move the start back to the start of the stream.
 func TestEffectHandoffConsumerStartsAfterTheLowestRetiredFloor(t *testing.T) {
 	_, nc := testutil.StartNATS(t)
@@ -62,14 +61,6 @@ func TestEffectHandoffConsumerStartsAfterTheLowestRetiredFloor(t *testing.T) {
 	if config.DeliverPolicy != jetstream.DeliverByStartSequencePolicy || config.OptStartSeq != 4 {
 		t.Fatalf("handoff start = %v at %d, want sequence 4", config.DeliverPolicy, config.OptStartSeq)
 	}
-	if err := deleteRetiredEffectConsumers(ctx, stream); err != nil {
-		t.Fatal(err)
-	}
-	for _, name := range retiredEffectConsumerNames {
-		if _, err := stream.Consumer(ctx, name); !errors.Is(err, jetstream.ErrConsumerNotFound) {
-			t.Fatalf("retired consumer %s: %v, want deleted", name, err)
-		}
-	}
 
 	consumer, err = ensureEffectHandoffConsumer(ctx, js, stream, []string{"evt.1", "evt.2", "evt.3"})
 	if err != nil {
@@ -108,20 +99,82 @@ func TestRetiredEffectConsumerStartSkipsCaughtUpConsumers(t *testing.T) {
 	}
 }
 
-func TestEffectHandoffSettledAfterTheGracePeriod(t *testing.T) {
-	created := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
-	for _, tt := range []struct {
-		age  time.Duration
-		want bool
-	}{
-		{age: 0, want: false},
-		{age: retiredEffectConsumerGrace - time.Second, want: false},
-		{age: retiredEffectConsumerGrace, want: true},
-	} {
-		info := &jetstream.ConsumerInfo{Created: created, TimeStamp: created.Add(tt.age)}
-		if got := effectHandoffSettled(info); got != tt.want {
-			t.Errorf("settled at age %v = %v, want %v", tt.age, got, tt.want)
+func TestRetiredConsumerTrackerDeletesOnlyConsumersUnusedForTheGracePeriod(t *testing.T) {
+	_, nc := testutil.StartNATS(t)
+	ctx := testContext(t)
+	js, err := jetstream.New(nc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream, err := js.CreateStream(ctx, jetstream.StreamConfig{Name: "RETIRE", Subjects: []string{"evt.>"}, Storage: jetstream.MemoryStorage})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := js.Publish(ctx, "evt.1", nil); err != nil {
+		t.Fatal(err)
+	}
+	unused, busy := "retired-unused", "retired-busy"
+	for _, name := range []string{unused, busy} {
+		if _, err := stream.CreateConsumer(ctx, jetstream.ConsumerConfig{Durable: name, AckPolicy: jetstream.AckExplicitPolicy}); err != nil {
+			t.Fatal(err)
 		}
+	}
+	// An older replica holds a delivery of the busy consumer.
+	busyConsumer, err := stream.Consumer(ctx, busy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	held, err := busyConsumer.Next(jetstream.FetchMaxWait(5 * time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	tracker := newRetiredConsumerTracker(func() time.Time { return now })
+	retirements := []consumerRetirement{{stream: stream, names: []string{unused, busy}}}
+	exists := func(name string) bool {
+		_, err := stream.Consumer(ctx, name)
+		if err != nil && !errors.Is(err, jetstream.ErrConsumerNotFound) {
+			t.Fatal(err)
+		}
+		return err == nil
+	}
+	pass := func() bool {
+		t.Helper()
+		remaining, err := tracker.pass(ctx, retirements)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return remaining
+	}
+
+	pass()
+	now = now.Add(retiredConsumerGrace - time.Second)
+	pass()
+	if !exists(unused) || !exists(busy) {
+		t.Fatal("a retired consumer was deleted before the grace period")
+	}
+	now = now.Add(time.Second)
+	pass()
+	if exists(unused) {
+		t.Fatal("unused retired consumer was not deleted after the grace period")
+	}
+	if !exists(busy) {
+		t.Fatal("retired consumer in use was deleted")
+	}
+
+	// The older replica stops. The grace period starts at the first pass
+	// that sees the consumer unused.
+	if err := held.DoubleAck(ctx); err != nil {
+		t.Fatal(err)
+	}
+	pass()
+	now = now.Add(retiredConsumerGrace)
+	if pass() {
+		t.Fatal("retired consumers remain after the grace period")
+	}
+	if exists(busy) {
+		t.Fatal("retired consumer was not deleted after its older replica stopped")
 	}
 }
 

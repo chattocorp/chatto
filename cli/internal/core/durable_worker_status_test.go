@@ -103,8 +103,8 @@ func TestDurableWorkerAdminStatusesDoNotInferHandlerLivenessFromAckPending(t *te
 
 func TestDurableWorkerAdminStatusesReportMissingRequiredConsumers(t *testing.T) {
 	statuses := durableWorkerAdminStatuses(nil, true)
-	// Nine source and materializer consumers, plus one JOBS consumer per job type.
-	if want := 9 + len(jobTypes()); len(statuses) != want {
+	// Nine source and materializer consumers, plus one JOBS consumer per job pool.
+	if want := 9 + len(jobPools()); len(statuses) != want {
 		t.Fatalf("statuses len = %d, want %d", len(statuses), want)
 	}
 	for _, status := range statuses {

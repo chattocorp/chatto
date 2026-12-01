@@ -37,7 +37,7 @@ func TestRuntimeCredentialCleanupAfterMidAttemptCrash(t *testing.T) {
 	survivor, err := NewChattoCore(ctx, newReplicaConn(t, ns), testCoreConfig())
 	require.NoError(t, err)
 	stopWriter := testutil.StartService(t, "writer", writer.Run, writer.WaitForBoot)
-	name := JobsConsumerName(jobTypeRuntimeCredentialCleanup)
+	name := cleanupJobsConsumerName
 	stream := writer.storage.jobsStream
 	_, err = stream.PauseConsumer(ctx, name, time.Now().Add(time.Minute))
 	require.NoError(t, err)
@@ -74,7 +74,7 @@ func TestRuntimeCredentialCleanupAfterMidAttemptCrash(t *testing.T) {
 	stopWriter()
 	gate := &blockedCredentialDelete{writer.storage.runtimeStateKV.KeyValue, make(chan struct{})}
 	writer.storage.runtimeStateKV = bindTestKeyValue(t, writer.js, gate)
-	cfg := JobsConsumerConfig(writer.jobs, jobTypeRuntimeCredentialCleanup)
+	cfg := jobPoolConsumerConfig(writer.jobs, testJobPool(t, cleanupJobsConsumerName))
 	cfg.AckWait = time.Second
 	consumer, err := stream.CreateOrUpdateConsumer(ctx, cfg)
 	require.NoError(t, err)
@@ -83,7 +83,7 @@ func TestRuntimeCredentialCleanupAfterMidAttemptCrash(t *testing.T) {
 	workCtx, cancel := context.WithCancel(ctx)
 	done := make(chan error, 1)
 	go func() {
-		done <- writer.jobs.Work(workCtx, consumer, writer.effectJobs[jobTypeRuntimeCredentialCleanup].Handle, 1)
+		done <- writer.jobs.Work(workCtx, consumer, writer.runCleanupJob, 1)
 	}()
 	t.Cleanup(func() { cancel(); require.NoError(t, <-done) })
 	select {

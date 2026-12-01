@@ -22,3 +22,12 @@ func TestJobTypesMatchSharedFixture(t *testing.T) {
 	require.NoError(t, json.Unmarshal(data, &fixture))
 	require.ElementsMatch(t, fixture.Types, jobTypes(), "update testdata/jobs/types.json and the frontend job labels when a job type changes")
 }
+
+// jobTypes lists every job type of the job pools.
+func jobTypes() []string {
+	var types []string
+	for _, pool := range jobPools() {
+		types = append(types, pool.types...)
+	}
+	return types
+}

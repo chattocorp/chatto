@@ -168,7 +168,7 @@ pools:
 ## Background jobs
 
 - [`jobs.Queue`](../../pkg/jobs/queue.go): the `JOBS` queue, with one durable
-  consumer and worker pool for each job type. See
+  consumer and worker pool for each job pool. See
   [durable effects](durable-effects.md#durable-background-jobs).
 - [Job pools](../../cli/internal/core/jobs.go): core runs the webhook,
   Neighborhood refresh, effect, notification alert, and embedded media pools.

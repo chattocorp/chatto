@@ -68,8 +68,9 @@ Neighborhood refresh, notification alerts, and transactional email.
 Periodic reconciliation uses current state to find work. Notification materialization uses its durable EVT consumers so reads can wait for the resulting state.
 **Why:** Common execution and recovery controls reduce separate worker rules.
 See [ADR-123](../adr/ADR-123-durable-background-jobs.md#which-chatto-workers-stay-outside-jobs).
-**Tradeoff:** Operators have one more stream to back up. Each job type has its
-own worker pool, so slow work of one type does not delay another type.
+**Tradeoff:** Operators have one more stream to back up. Each job pool has its
+own workers, so slow work of one pool does not delay another pool. The rare
+cleanup and key-deletion job types share one pool (ADR-123).
 
 ### 2. Keep failed work available
 
