@@ -109,15 +109,17 @@ describe('UserDirectoryLoad', () => {
     expect(load.error).toBeNull();
   });
 
-  it('stops after an empty page that reports more users', async () => {
+  it('fails when a page is empty before the end of the directory', async () => {
+    const onComplete = vi.fn();
     const readPage = vi.fn(async () => page(0, 10, true));
-    const load = new UserDirectoryLoad(readPage);
+    const load = new UserDirectoryLoad(readPage, onComplete);
 
     load.start();
     await settle();
 
     expect(readPage).toHaveBeenCalledOnce();
-    expect(load.status).toBe('complete');
+    expect(load.status).toBe('failed');
+    expect(onComplete).not.toHaveBeenCalled();
   });
 
   it('aborts the request and drops a late page after a reset', async () => {

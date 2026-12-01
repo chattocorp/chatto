@@ -70,8 +70,12 @@ When the option is on, each live server store reads the complete user
 directory after a full realtime catch-up. It reads `UserService.ListUsers` in
 pages of 500 users, one page after another, and publishes each page to the
 shared owner as a partial user resource. Thus the same fences, deletion
-markers, and presence rules apply as for other user reads. The store does not
-load the directory during the poll of an inactive server.
+markers, and presence rules apply as for other user reads. A page has no
+realtime cursor, so it does not replace a profile that changed after the page
+request started. The store does not load the directory during the poll of an
+inactive server. The server omits accounts without a readable profile. If a
+page is empty before the end of the directory, the load cannot continue and
+its state is `failed`.
 
 The store exposes the state of the load as `userDirectory.status`. A
 projection reset stops a load in progress, sets the state to `idle`, and the
@@ -90,7 +94,9 @@ A snapshot that keeps the current view also keeps the known users. The
 directory load that follows it finds the accounts that were deleted in the
 meantime: it reads by ID each user that was known before the load and that the
 load did not return. An ID that this read omits confirms the deletion. A load
-without a concurrent change has no such user and makes no such request.
+without a concurrent change has no such user and makes no such request. If
+the read fails, each later catch-up reads these users again until a read
+succeeds.
 
 The client does not load a directory with more than 20,000 users. The state
 is then `skipped`, and the on-demand reads apply. The limit also bounds the

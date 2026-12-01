@@ -6036,6 +6036,87 @@ describe('ServerStateStore user directory load', () => {
     expect(eventMocks.userDeleted).toHaveBeenCalledWith('U-gone');
   });
 
+  it('keeps a profile that changed while a directory page was in flight', async () => {
+    const store = directoryStore();
+    const page = deferred<ReturnType<typeof directoryPage>>();
+    apiMocks.readUserDirectoryPage.mockReturnValueOnce(page.promise);
+    await store.completeRealtimeCatchUp('cursor');
+
+    // A realtime refresh installs the new name before the page arrives.
+    store.realtimeProjectionHandler(
+      usersResource([new User({ id: 'U1', login: 'alice', displayName: 'New Name' })], false)
+    );
+    page.resolve(
+      directoryPage(
+        [
+          new User({ id: 'U1', login: 'alice', displayName: 'Old Name' }),
+          new User({ id: 'U2', login: 'bob', displayName: 'Bob' })
+        ],
+        2,
+        false
+      )
+    );
+    await flushPromises(20);
+
+    expect(store.userDirectory.status).toBe('complete');
+    expect(store.projection.users.get('U1')?.user?.displayName).toBe('New Name');
+    expect(store.projection.users.get('U2')?.user?.displayName).toBe('Bob');
+  });
+
+  it('reads an unconfirmed user again at the next catch-up when the check failed', async () => {
+    const store = directoryStore();
+    apiMocks.readUserDirectoryPage.mockResolvedValue(
+      directoryPage(
+        [new User({ id: 'U1', login: 'alice' }), new User({ id: 'U-gone', login: 'gone' })],
+        2,
+        false
+      )
+    );
+    await store.completeRealtimeCatchUp('cursor');
+    await flushPromises(20);
+
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({ reset: true, retainView: true })
+    );
+    apiMocks.readUserDirectoryPage.mockResolvedValue(
+      directoryPage([new User({ id: 'U1', login: 'alice' })], 1, false)
+    );
+    // The server returns every requested user except the deleted one, but the
+    // check after the load fails.
+    const answer = async (ids: Iterable<string>) => [
+      new RealtimeResourceUpdate({
+        resource: {
+          case: 'users' as const,
+          value: {
+            users: [...ids]
+              .filter((id) => id !== 'U-gone')
+              .map((id) => new DirectoryMember({ user: new User({ id, login: id }) }))
+          }
+        },
+        replace: false
+      })
+    ];
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      apiMocks.readRealtimeUsers.mockImplementation(async (ids) => {
+        if ([...ids].includes('U-gone')) throw new Error('offline');
+        return answer(ids);
+      });
+      await store.completeRealtimeCatchUp('cursor-2');
+      await flushPromises(20);
+      expect(store.userDirectory.status).toBe('complete');
+      expect(store.projection.users.has('U-gone')).toBe(true);
+
+      apiMocks.readRealtimeUsers.mockImplementation(answer);
+      await store.completeRealtimeCatchUp('cursor-3');
+      await flushPromises(20);
+      expect(store.projection.users.has('U-gone')).toBe(false);
+      expect(store.projection.users.has('U1')).toBe(true);
+    } finally {
+      errorLog.mockRestore();
+    }
+  });
+
   it('drops a page that arrives after a reset and loads again at the next catch-up', async () => {
     const store = directoryStore();
     const stale = deferred<ReturnType<typeof directoryPage>>();

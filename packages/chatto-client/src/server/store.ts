@@ -322,6 +322,11 @@ export class ServerStateStore {
   #knownBeforeDirectoryLoad = new Set<string>();
   /** The users that the current directory load returned. */
   readonly #directoryLoadUserIds = new Set<string>();
+  /**
+   * Known users that the last directory load did not return, and whose state
+   * no read by ID confirmed yet. Each catch-up reads them until one succeeds.
+   */
+  readonly #unconfirmedDirectoryUserIds = new Set<string>();
   readonly #rooms: RoomStores;
   /**
    * The room-scoped stores: timelines, file lists, pins, members, and room
@@ -395,6 +400,7 @@ export class ServerStateStore {
       async (offset, signal) => {
         const generation = this.#realtimeProjectionGeneration;
         const presenceReadVersion = this.presence.version;
+        const profileRevision = this.projection.users.revision;
         const page = await this.#realtimeResources.readUserDirectoryPage(
           offset,
           USER_DIRECTORY_PAGE_SIZE,
@@ -406,13 +412,26 @@ export class ServerStateStore {
           hasMore: page.hasMore,
           publish: () => {
             this.requireCurrentRealtimeProjection(generation);
-            if (page.update.resource.case === 'users') {
-              for (const member of page.update.resource.value.users) {
-                if (member.user?.id) this.#directoryLoadUserIds.add(member.user.id);
-              }
+            if (page.update.resource.case !== 'users') return;
+            const members = page.update.resource.value.users;
+            for (const member of members) {
+              if (member.user?.id) this.#directoryLoadUserIds.add(member.user.id);
             }
+            // A page has no realtime cursor. A profile that changed after the
+            // request started is newer than the page, so the page must not
+            // replace it.
+            const current = members.filter(
+              (member) =>
+                member.user?.id &&
+                !this.projection.users.changedSince(member.user.id, profileRevision)
+            );
             this.publishProjectionUpdate(
-              new RealtimeProjectionUpdate({ resource: page.update }),
+              new RealtimeProjectionUpdate({
+                resource: new RealtimeResourceUpdate({
+                  resource: { case: 'users', value: { users: current } },
+                  replace: false
+                })
+              }),
               presenceReadVersion
             );
           }
@@ -646,7 +665,11 @@ export class ServerStateStore {
     // event. After a snapshot, the directory load that follows this catch-up
     // detects the deleted accounts among them.
     if (!inactivePoll || this.#realtimeSnapshotPending) {
-      const userIds = new Set(this.#directorySuppliedUsers ? [] : this.projection.users.keys());
+      const userIds = new Set(
+        this.#directorySuppliedUsers
+          ? this.#unconfirmedDirectoryUserIds
+          : this.projection.users.keys()
+      );
       for (const store of this.#rooms.all('members')) {
         for (const member of store.members) userIds.add(member.id);
       }
@@ -662,6 +685,7 @@ export class ServerStateStore {
       const userResources = await this.#realtimeResources.readUsers(userIds, cursor);
       this.requireCurrentRealtimeProjection(generation, transportGeneration);
       this.applyKnownUserRead(requestedCachedUsers, userResources, presenceReadVersion);
+      for (const id of userIds) this.#unconfirmedDirectoryUserIds.delete(id);
     }
 
     if (this.#realtimeSnapshotPending) {
@@ -752,7 +776,8 @@ export class ServerStateStore {
    * Finish a directory load. A user that was known before the load and that
    * the load did not return is deleted, or a concurrent change moved it across
    * a page boundary. Read these users by ID to find out which. After a load
-   * without such a change, there are none and there is no request.
+   * without such a change, there are none and there is no request. If the read
+   * fails, the next catch-up reads them again.
    */
   private completeUserDirectoryLoad(): void {
     this.#directorySuppliedUsers = true;
@@ -764,6 +789,7 @@ export class ServerStateStore {
     this.#knownBeforeDirectoryLoad = new Set();
     this.#directoryLoadUserIds.clear();
     if (unconfirmed.size === 0) return;
+    for (const id of unconfirmed) this.#unconfirmedDirectoryUserIds.add(id);
     const generation = this.#realtimeProjectionGeneration;
     const requested = this.knownUsers(unconfirmed);
     const presenceReadVersion = this.presence.version;
@@ -772,6 +798,7 @@ export class ServerStateStore {
       .then((userResources) => {
         this.requireCurrentRealtimeProjection(generation);
         this.applyKnownUserRead(requested, userResources, presenceReadVersion);
+        for (const id of unconfirmed) this.#unconfirmedDirectoryUserIds.delete(id);
       })
       .catch((error) => {
         if (generation !== this.#realtimeProjectionGeneration) return;
@@ -1115,7 +1142,10 @@ export class ServerStateStore {
       // A reset can remove users, so a completed load is no longer complete.
       // The next full catch-up starts it again.
       this.userDirectory.reset();
-      if (update.privacyReset) this.#directorySuppliedUsers = false;
+      if (update.privacyReset) {
+        this.#directorySuppliedUsers = false;
+        this.#unconfirmedDirectoryUserIds.clear();
+      }
       if (!update.retainView) this.#deletedRealtimeUserIds.clear();
       this.#reconciliationError = null;
       this.#pendingResourceRefreshes.clear();
@@ -1894,6 +1924,7 @@ export class ServerStateStore {
   /** Clear every mirror whose authority was invalidated by a reset frame. */
   private resetProjectionMirrors(): boolean {
     this.#directorySuppliedUsers = false;
+    this.#unconfirmedDirectoryUserIds.clear();
     const complete = runResetHandlers([
       () => this.projection.users.clear(),
       () => this.presence.clear(),

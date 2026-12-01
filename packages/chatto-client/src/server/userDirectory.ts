@@ -108,9 +108,12 @@ export class UserDirectoryLoad {
           return;
         }
         page.publish();
+        if (!page.hasMore) break;
+        // The server omits accounts without a readable profile, so a page
+        // can be empty before the end. The offset then cannot advance, and
+        // the directory is not complete.
+        if (page.count === 0) throw new Error('user directory page is empty before the end');
         offset += page.count;
-        // An empty page with `hasMore` would repeat the same request.
-        if (!page.hasMore || page.count === 0) break;
       }
       this.#statusSignal.set('complete');
       this.#onComplete();
