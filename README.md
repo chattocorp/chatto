@@ -16,6 +16,12 @@ A fully-featured chat application for teams and communities, running off a singl
 
 Chatto is built, designed and maintained by humans with the help of coding agents. Read [Chatto is Robots](https://www.hmans.dev/blog/chatto-is-robots) to learn more.
 
+## How Chatto Works
+
+[Whatto Chatto](https://whatto.chatto.run) explains how Chatto works, and why: its architecture, its decision records, its glossary, and its design system.
+
+<p><a href="https://whatto.chatto.run"><img width="1200" height="630" alt="Whatto Chatto: how Chatto works, and why." src="apps/whatto-chatto/static/og.png" /></a></p>
+
 ## What Is in This Repository
 
 - **Chatto**: the [chat server and CLI](cli/) and [bundled web frontend](apps/frontend/).
