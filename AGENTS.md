@@ -121,6 +121,7 @@ third-party bots and frontends use it. See ADR-111.
 - [proto/AGENTS.md](proto/AGENTS.md) — protobuf and generated public API reference guidance.
 - [apps/desktop/AGENTS.md](apps/desktop/AGENTS.md) — desktop integration and native-helper testing guidance.
 - [apps/docs-website/AGENTS.md](apps/docs-website/AGENTS.md) — public docs website guidance.
+- [apps/whatto-chatto/AGENTS.md](apps/whatto-chatto/AGENTS.md) — Whatto Chatto, the public website that explains how Chatto works and shows the ADRs, FDRs, and glossary.
 - `.agents/skills/*` — workflow skills. Skills with the `chatto-` prefix apply
   to Chatto. Other skills state their scope.
 - `docs/fdr/INDEX.md` — Chatto feature behavior and rationale.
@@ -222,6 +223,11 @@ Never leave a dev stack running in a detached or yielded terminal session.
   for its readers. Member controls and feature walkthroughs belong in in-app
   help; until that help exists, keep feature behavior in the relevant FDR.
   Follow the human-authored page restrictions in `apps/docs-website/AGENTS.md`.
+- Whatto Chatto (`apps/whatto-chatto/`) explains how Chatto works. When a
+  change affects behavior that its overview or a deep-dive chapter describes,
+  correct the page in the same pull request. When a review stamp test fails
+  because a record changed, compare the page with the record before you stamp
+  it. Use the `chatto-whatto-review` skill for both.
 - Internal refactors, storage changes, implementation details, and added tests
   do not by themselves require public documentation updates. Record these in
   FDRs, ADRs, and architecture docs as applicable.

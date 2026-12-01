@@ -60,7 +60,8 @@ const everything = [
   'knip',
   'runling',
   'translatto',
-  'web'
+  'web',
+  'whatto'
 ];
 
 const releaseFiles = [
@@ -75,7 +76,7 @@ const releaseFiles = [
 
 test('frontend changes skip the Go and desktop jobs', () => {
   assert.deepEqual(selected(['apps/frontend/src/lib/Message.svelte']), ['chatto', 'web']);
-  assert.deepEqual(selected(['apps/frontend/src/lib/Message.svelte', 'docs/fdr/FDR-001.md']), [
+  assert.deepEqual(selected(['apps/frontend/src/lib/Message.svelte', 'docs/RELEASING.md']), [
     'chatto',
     'web'
   ]);
@@ -247,7 +248,7 @@ test('shared build and dependency configuration selects all jobs', () => {
 test('files that have unconditional checks select no product jobs', () => {
   for (const file of [
     'README.md',
-    'docs/adr/ADR-001.md',
+    'docs/architecture/INDEX.md',
     'NOTICE',
     'LICENSES/MIT.txt',
     '.sweet.config.yml',
@@ -265,6 +266,27 @@ test('files that have unconditional checks select no product jobs', () => {
     assert.deepEqual(selected([file]), [], file);
   }
   assert.deepEqual(selected(['knip.ts']), ['knip']);
+});
+
+test('Whatto Chatto and the documents that it shows select only its job', () => {
+  for (const file of [
+    'apps/whatto-chatto/src/routes/+page.svelte',
+    'docs/adr/ADR-001.md',
+    'docs/fdr/INDEX.md',
+    'docs/GLOSSARY.md'
+  ]) {
+    assert.deepEqual(selected([file]), ['whatto'], file);
+  }
+});
+
+test('the parts of the web app that Whatto Chatto shows also select its job', () => {
+  for (const file of [
+    'apps/frontend/src/lib/ui/form/Button.svelte',
+    'apps/frontend/src/styles/controls.css',
+    'apps/frontend/src/app.css'
+  ]) {
+    assert.deepEqual(selected([file]), ['chatto', 'web', 'whatto'], file);
+  }
 });
 
 test('a release pull request selects no product jobs', () => {

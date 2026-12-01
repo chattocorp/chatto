@@ -35,6 +35,12 @@
       "outputs": ["dist/**"]
     },
     "check": { "dependsOn": ["^build"], "cache": true, "outputs": [] },
+    "whatto-chatto#check": {
+      "dependsOn": ["^build"],
+      "cache": true,
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/frontend/src/**"],
+      "outputs": []
+    },
     "lint": { "dependsOn": ["^build"], "cache": false },
     "test": { "dependsOn": ["^build"], "cache": false },
     "test:focused": { "dependsOn": ["^build"], "cache": false },

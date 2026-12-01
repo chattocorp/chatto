@@ -9,6 +9,9 @@ Read [the release process](../../../docs/RELEASING.md). Paths below are relative
 the repository root. This checklist applies to Chatto, not the independently
 versioned products and libraries in this repository.
 
+To backport fixes and prepare a patch release from a maintenance branch, use
+[chatto-patch-release](../chatto-patch-release/SKILL.md).
+
 ## Before Publication
 
 During release preparation or PR review, check the proposed release commit
@@ -25,6 +28,10 @@ occurs; missing published artifacts at this stage are not failures.
   release and include required upgrade actions. Use
   [chatto-release-notes](../chatto-release-notes/SKILL.md) when writing or
   updating the release page.
+- For a stable release, check that a complete audit of Whatto Chatto was done
+  for this release with
+  [chatto-whatto-review](../chatto-whatto-review/SKILL.md). Report a missing
+  audit; do not start one as part of this checklist.
 - Check required CI results for the release commit. Distinguish failed checks
   from checks that are still running or waiting for approval.
 

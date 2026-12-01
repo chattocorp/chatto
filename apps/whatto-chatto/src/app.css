@@ -1,0 +1,298 @@
+/* Whatto Chatto: the neutral greys and the sky blue of Chatto, plus a loud
+   pink and a lime for the parts that are allowed to be silly: stickers, the
+   marquee, the highlighter. Pages for long reading (records, glossary) stay
+   calm. Chips use tinted fills, not outlines. Icons are Iconify classes:
+   icon-[lucide--search]. */
+
+@import '@fontsource-variable/ibm-plex-sans';
+@import '@fontsource-variable/ibm-plex-sans/wght-italic.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import 'tailwindcss';
+
+/* Dynamic utilities load only the icons that the source names. Do not add
+   `prefixes`: that option expands complete collections. */
+@plugin '@iconify/tailwind4';
+
+/* The colours follow the system setting. The `--color-*` theme values below
+   point at these variables, so one utility such as `text-ink` works in both
+   schemes. */
+:root {
+  color-scheme: light dark;
+  --bg: #fafafa;
+  --raised: #ffffff;
+  --panel: #f0f0f0;
+  --ink: #171717;
+  --soft: #404040;
+  --dim: #6b6b6b;
+  --faint: #a3a3a3;
+  --rule: rgb(0 0 0 / 0.1);
+  --accent: #0284c7;
+  --ok: #15803d;
+  --warn: #b45309;
+  --pink: #f0257e;
+  --lime: #c6f24e;
+  /* The toy event log is a dark terminal in both schemes. */
+  --terminal: #111111;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131313;
+    --raised: #1b1b1b;
+    --panel: #252525;
+    --ink: #ededed;
+    --soft: #c8c8c8;
+    --dim: #929292;
+    --faint: #5e5e5e;
+    --rule: rgb(255 255 255 / 0.1);
+    --accent: #38bdf8;
+    --ok: #4ade80;
+    --warn: #fbbf24;
+    --pink: #ff4d9d;
+    --lime: #c6f24e;
+    --terminal: #262626;
+  }
+}
+
+@theme inline {
+  --font-sans: 'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --color-bg: var(--bg);
+  --color-raised: var(--raised);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-dim: var(--dim);
+  --color-faint: var(--faint);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-pink: var(--pink);
+  --color-lime: var(--lime);
+  --color-terminal: var(--terminal);
+  --color-on-terminal: #ededed;
+  /* Text on a lime fill. Lime is the same in both schemes. */
+  --color-on-lime: #1a2600;
+
+  --animate-marquee: marquee 45s linear infinite;
+  --animate-spin-slow: spin 14s linear infinite;
+  --animate-travel: travel 7s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+  --animate-pop: pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  --animate-wobble: wobble 5s ease-in-out infinite;
+
+  --container-measure: 68ch;
+  --container-wide: 1240px;
+  --tracking-caps: 0.14em;
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--ink);
+    scroll-padding-top: 5.5rem;
+  }
+  body {
+    font: 400 17px/1.6 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    /* A faint glow of the accent colour behind the top of each page. */
+    background:
+      radial-gradient(
+        60rem 36rem at 85% -12%,
+        color-mix(in srgb, var(--accent) 9%, transparent),
+        transparent 70%
+      ),
+      var(--bg);
+    background-attachment: fixed;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  code,
+  kbd {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+  }
+}
+
+/* The marquee holds its text two times, so half of its width is one loop. */
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+/* The dot that goes down the line of the message journey. */
+@keyframes travel {
+  0% {
+    top: 0;
+    opacity: 0;
+  }
+  8%,
+  92% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem) scale(0.96);
+  }
+}
+@keyframes wobble {
+  0%,
+  100% {
+    rotate: var(--tilt, -4deg);
+  }
+  50% {
+    rotate: calc(var(--tilt, -4deg) * -0.6);
+  }
+}
+
+/* All motion on this site is decoration. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* A stroke of a lime highlighter behind a word. */
+@utility hl {
+  background: linear-gradient(
+    100deg,
+    transparent 2%,
+    var(--lime) 4%,
+    var(--lime) 96%,
+    transparent 98%
+  );
+  background-size: 100% 78%;
+  background-position: 0 70%;
+  background-repeat: no-repeat;
+  color: var(--color-on-lime);
+  padding-inline: 0.18em;
+  margin-inline: -0.08em;
+  border-radius: 0.2em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* A sticker: a loud tilted label. `--tilt` sets the angle. */
+@utility sticker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  rotate: var(--tilt, -4deg);
+  border-radius: 999px;
+  padding: 0.45em 1em;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px -8px rgb(0 0 0 / 0.45);
+}
+
+/* Small tracked capitals: labels and section names. */
+@utility caps {
+  font-weight: 500;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+@layer components {
+  .kicker {
+    @apply caps text-accent text-[12.5px];
+  }
+  .eyebrow {
+    @apply caps text-dim text-[11.5px];
+  }
+
+  /* Inline code in text that is not rendered Markdown. */
+  .code {
+    @apply bg-panel text-ink rounded px-1.5 py-0.5 font-mono text-[0.86em];
+  }
+
+  /* Rendered Markdown. */
+  .prose {
+    @apply text-soft text-[17px] leading-[1.7];
+  }
+  .prose > :first-child {
+    @apply mt-0;
+  }
+  .prose :where(p, ul, ol, pre, blockquote, .table-scroll) {
+    @apply my-5;
+  }
+  .prose h2 {
+    @apply caps text-accent mt-14 mb-4 text-[13px];
+  }
+  .prose h3 {
+    @apply text-ink mt-10 mb-3 text-[19px] font-medium;
+  }
+  .prose h4 {
+    @apply text-ink mt-8 mb-2 text-base font-semibold;
+  }
+  .prose a {
+    @apply text-ink decoration-faint hover:text-accent hover:decoration-accent underline underline-offset-[3px];
+  }
+  .prose strong {
+    @apply text-ink font-semibold;
+  }
+  .prose ul {
+    @apply list-disc pl-6;
+  }
+  .prose ol {
+    @apply list-decimal pl-6;
+  }
+  .prose li {
+    @apply my-1.5;
+  }
+  .prose li::marker {
+    color: var(--faint);
+  }
+  .prose code {
+    @apply bg-panel text-ink rounded px-1.5 py-0.5;
+  }
+  .prose pre {
+    @apply bg-panel overflow-x-auto rounded-lg p-4 text-[14px] leading-relaxed;
+  }
+  .prose pre code {
+    @apply bg-transparent p-0;
+  }
+  /* A chapter: larger headings than a record, and a first paragraph that
+     stands out. */
+  .prose-chapter {
+    @apply text-[18px];
+  }
+  .prose-chapter h2 {
+    @apply text-ink mt-16 mb-4 text-[28px] leading-tight font-bold tracking-tight normal-case;
+    letter-spacing: -0.02em;
+  }
+  .prose-chapter > p:first-child {
+    @apply text-ink text-[21px] leading-relaxed;
+  }
+  .prose blockquote {
+    @apply border-accent border-l-2 pl-4;
+  }
+  .prose hr {
+    @apply border-rule my-10;
+  }
+  .prose .table-scroll {
+    @apply overflow-x-auto;
+  }
+  .prose table {
+    @apply w-full border-collapse text-[15px];
+  }
+  .prose th {
+    @apply caps border-rule text-dim border-b px-3 py-2 text-left text-[11px];
+  }
+  .prose td {
+    @apply border-rule border-b px-3 py-2 align-top;
+  }
+}
