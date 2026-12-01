@@ -5897,6 +5897,8 @@ class MemoryUserDirectoryStorage implements UserDirectoryStorage {
   readonly opened: string[] = [];
   openSessions = 0;
   failWrites = false;
+  /** When set, each write waits for this promise before it applies. */
+  writeGate: Promise<void> | null = null;
 
   static key(serverId: string, viewerId: string): string {
     return `${serverId}/${viewerId}`;
@@ -5916,6 +5918,7 @@ class MemoryUserDirectoryStorage implements UserDirectoryStorage {
         return copy ? { cursor: copy.cursor, users: [...copy.users.values()] } : null;
       },
       write: async (change: UserDirectoryWrite) => {
+        if (this.writeGate) await this.writeGate;
         if (this.failWrites) throw new Error('quota exceeded');
         const copy = this.copies.get(key) ?? { cursor: '', users: new Map<string, Uint8Array>() };
         if (change.clear) copy.users.clear();
@@ -6402,6 +6405,38 @@ describe('ServerStateStore user directory sync', () => {
 
     expect(store.projection.users.has('U2')).toBe(true);
     expect(storage.copies.size).toBe(0);
+  });
+
+  it('drops the queued writes of a load that a session end stops', async () => {
+    const storage = new MemoryUserDirectoryStorage();
+    const gate = deferred<void>();
+    storage.writeGate = gate.promise;
+    const store = syncStore(storage);
+    answerUserReads();
+    const second = deferred<ReturnType<typeof syncPage>>();
+    apiMocks.readUserSyncPage
+      .mockReset()
+      .mockResolvedValueOnce(
+        syncPage([new User({ id: 'U2', login: 'bob' })], { next: 'c1', hasMore: true })
+      )
+      .mockResolvedValueOnce(
+        syncPage([new User({ id: 'U3', login: 'carol' })], { next: 'c2', hasMore: true })
+      )
+      .mockReturnValueOnce(second.promise);
+
+    await store.completeRealtimeCatchUp('cursor');
+    // Two pages are published: the first write waits at the gate, the second is queued.
+    await vi.waitFor(() => expect(apiMocks.readUserSyncPage).toHaveBeenCalledTimes(3));
+
+    store.endSession();
+    await storage.deleteServer('store-event-test');
+    gate.resolve();
+    await vi.waitFor(() => expect(storage.openSessions).toBe(0));
+
+    // The write in progress finished before the deletion took effect in a
+    // real storage. The queued write did not run.
+    expect(storage.storedLogins('store-event-test', 'U1')).not.toContain('carol');
+    expect(store.userDirectory.status).toBe('idle');
   });
 
   it('releases the device copy when a reset stops the load', async () => {

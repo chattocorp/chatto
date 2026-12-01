@@ -366,7 +366,7 @@ export class ServerStateStore {
   #userDirectorySession: UserDirectorySession | null = null;
   /** The writes of the load in progress to the device copy, in page order. */
   #userDirectoryWrites: Promise<void> = Promise.resolve();
-  /** Sessions with a failed write. They get no later write. */
+  /** Sessions with a failed write, or of a stopped load. They get no later write. */
   readonly #failedUserDirectorySessions = new WeakSet<UserDirectorySession>();
   readonly #rooms: RoomStores;
   /**
@@ -969,18 +969,24 @@ export class ServerStateStore {
     });
   }
 
-  /** Release the device copy after its queued writes. */
-  private closeUserDirectorySession(): void {
+  /**
+   * Release the device copy after its queued writes. With `discardWrites`,
+   * the queued writes that did not start are dropped: a load that was stopped
+   * must not write after its stop, for example after a sign-out that deletes
+   * the copy. The copy then has an earlier cursor and stays consistent.
+   */
+  private closeUserDirectorySession(discardWrites = false): void {
     const session = this.#userDirectorySession;
     if (!session) return;
     this.#userDirectorySession = null;
+    if (discardWrites) this.#failedUserDirectorySessions.add(session);
     void this.#userDirectoryWrites.finally(() => session.close());
   }
 
   /** Stop the directory load and forget what it supplied, after the users are cleared. */
   private forgetUserDirectory(): void {
     this.userDirectory.reset();
-    this.closeUserDirectorySession();
+    this.closeUserDirectorySession(true);
     this.#directorySuppliedUsers = false;
     this.#unconfirmedDirectoryUserIds.clear();
     this.#userSyncCursor = null;
@@ -1450,7 +1456,7 @@ export class ServerStateStore {
       // The next full catch-up starts it again. A reset that keeps the view
       // keeps the users and their sync cursor, so that load asks for changes.
       this.userDirectory.reset();
-      this.closeUserDirectorySession();
+      this.closeUserDirectorySession(true);
       this.#pendingUserSyncCursor = null;
       if (update.privacyReset) {
         this.#directorySuppliedUsers = false;
