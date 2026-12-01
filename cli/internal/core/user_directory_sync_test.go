@@ -4,12 +4,18 @@ package core
 
 import (
 	"context"
+	"fmt"
+	"strings"
+	"sync"
 	"testing"
 	"time"
+
+	"github.com/nats-io/nats.go"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	"github.com/chattocorp/chatto/cli/internal/natsresources"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/chattocorp/chatto/pkg/events"
@@ -192,8 +198,33 @@ func holdProjector(t *testing.T, projector *events.Projector) (release func()) {
 		}
 	}
 	t.Cleanup(release)
-	<-entered
+	select {
+	case <-entered:
+	case err := <-done:
+		released = true
+		t.Fatalf("hold projector: barrier was not entered: %v", err)
+	}
 	return release
+}
+
+// watchProjectionWaitValidation reports when a projector wait reads the
+// message at seq from the EVT stream. A wait makes this read only while it is
+// registered and still open after a short delay. The signal thus shows that
+// a request is inside its wait, and not before or after it.
+func watchProjectionWaitValidation(t *testing.T, nc *nats.Conn, seq uint64) <-chan struct{} {
+	t.Helper()
+	seen := make(chan struct{})
+	var once sync.Once
+	want := fmt.Sprintf(`"seq":%d`, seq)
+	sub, err := nc.Subscribe("$JS.API.>", func(msg *nats.Msg) {
+		if strings.HasSuffix(msg.Subject, ".GET."+natsresources.EVT) && strings.Contains(string(msg.Data), want) {
+			once.Do(func() { close(seen) })
+		}
+	})
+	require.NoError(t, err)
+	require.NoError(t, nc.Flush())
+	t.Cleanup(func() { _ = sub.Unsubscribe() })
+	return seen
 }
 
 // appendUserDeactivation appends a deactivation fact directly, without the
@@ -215,7 +246,7 @@ func appendUserDeactivation(t *testing.T, ctx context.Context, core *ChattoCore,
 // projector from the change projection. A sync must not answer with a cursor
 // that includes a change while the content view cannot yet show that change.
 func TestSyncUserDirectoryWaitsForRowsToReachTheFrontier(t *testing.T) {
-	core, _ := setupTestCore(t)
+	core, nc := setupTestCore(t)
 	setupCtx := testContext(t)
 	caller := mustCreateUser(t, setupCtx, core, SystemActorID, "sync-fresh", "Caller", "password123")
 	target := mustCreateUser(t, setupCtx, core, SystemActorID, "sync-target", "Target", "password123")
@@ -245,10 +276,13 @@ func TestSyncUserDirectoryWaitsForRowsToReachTheFrontier(t *testing.T) {
 		deactivated bool
 	}
 	results := make(chan syncResult, 1)
+	waiting := watchProjectionWaitValidation(t, nc, seq)
 	go func() {
 		page, err := core.SyncUserDirectory(ctx, caller.Id, cursor, 0)
 		results <- syncResult{page: page, err: err, deactivated: core.userModel.deactivated(target.Id)}
 	}()
+	// Release the content view only while the request waits for it.
+	<-waiting
 	releaseBarrier()
 	result := <-results
 	require.NoError(t, result.err)
@@ -337,11 +371,18 @@ func TestSyncUserDirectoryContinuesCursorOfReplicaAhead(t *testing.T) {
 	// When it catches up during the wait, it continues the page.
 	results := make(chan *UserDirectorySyncPage, 1)
 	errs := make(chan error, 1)
+	// The role deletion is the newest fact of the change projection, so its
+	// sequence is the frontier of the replica ahead and the cursor position.
+	deletionSeq := ahead.userDirectoryChanges.Projection().changes(userDirectoryChangeQuery{Limit: 1}).Frontier
+	waiting := watchProjectionWaitValidation(t, newReplicaConn(t, ns), deletionSeq)
 	go func() {
 		page, err := behind.SyncUserDirectory(ctx, caller.Id, first.NextCursor, 2)
 		results <- page
 		errs <- err
 	}()
+	// Release the projector only while the request waits for it, so the
+	// request must be woken by the catch-up.
+	<-waiting
 	release()
 	rest := <-results
 	require.NoError(t, <-errs)

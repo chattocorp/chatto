@@ -176,6 +176,9 @@ func TestMultiLaneProjectionsUseSinglePhysicalReplayFilter(t *testing.T) {
 		"room timeline": NewRoomTimelineProjection(),
 		"threads":       NewThreadProjection(),
 		"assets":        NewAssetProjection(),
+		// The logical contract of this projection has about twenty filters in
+		// three aggregate families.
+		"user directory changes": newUserDirectoryChangeProjection(),
 	} {
 		t.Run(name, func(t *testing.T) {
 			got := projection.ReplaySubjects()
