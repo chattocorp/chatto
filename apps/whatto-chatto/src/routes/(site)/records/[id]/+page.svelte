@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Meta from '$lib/shell/Meta.svelte';
   import OnThisPage from '$lib/shell/OnThisPage.svelte';
   import { REPO_BLOB, SITE } from '$lib/site';
   import StatusChip from '$lib/ui/StatusChip.svelte';
@@ -17,9 +18,13 @@
   ] as const);
 </script>
 
-<svelte:head>
-  <title>{record.id}: {record.title} · {SITE}</title>
-</svelte:head>
+<Meta
+  article
+  title="{record.id}: {record.title}"
+  description="{adr
+    ? 'An architecture decision record'
+    : 'A feature record'} of Chatto. Status: {record.status}."
+/>
 
 <div
   class="max-w-wide mx-auto grid gap-x-16 px-4 pt-28 md:px-8 md:pt-32 xl:grid-cols-[minmax(0,1fr)_220px]"

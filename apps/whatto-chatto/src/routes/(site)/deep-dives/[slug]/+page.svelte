@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Meta from '$lib/shell/Meta.svelte';
   import OnThisPage from '$lib/shell/OnThisPage.svelte';
   import { REPO_BLOB, SITE } from '$lib/site';
   import { chapterColours } from '$lib/ui/chapter-colours';
@@ -13,10 +14,7 @@
   ] as const);
 </script>
 
-<svelte:head>
-  <title>{chapter.title} · {SITE}</title>
-  <meta name="description" content={chapter.summary} />
-</svelte:head>
+<Meta article title={chapter.title} description={chapter.summary} />
 
 <div
   class="max-w-wide mx-auto grid gap-x-16 px-4 pt-28 md:px-8 md:pt-32 xl:grid-cols-[minmax(0,1fr)_240px]"

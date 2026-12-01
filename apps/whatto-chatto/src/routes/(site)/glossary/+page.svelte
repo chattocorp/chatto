@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Meta from '$lib/shell/Meta.svelte';
   import OnThisPage from '$lib/shell/OnThisPage.svelte';
   import PageHeader from '$lib/shell/PageHeader.svelte';
   import { SITE } from '$lib/site';
@@ -8,13 +9,10 @@
   const headings = $derived(data.glossary.map(({ id, title }) => ({ id, text: title })));
 </script>
 
-<svelte:head>
-  <title>Glossary · {SITE}</title>
-  <meta
-    name="description"
-    content="The words that Chatto uses for its screens, its concepts, and its server."
-  />
-</svelte:head>
+<Meta
+  title="Glossary"
+  description="The words that Chatto uses for its screens, its concepts, and its server."
+/>
 
 <div
   class="max-w-wide mx-auto grid gap-x-16 px-4 pt-28 md:px-8 md:pt-32 xl:grid-cols-[minmax(0,1fr)_220px]"
