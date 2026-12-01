@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 	"time"
+
+	"github.com/chattocorp/chatto/cli/internal/logbridge"
+	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 
 	"github.com/nats-io/nats.go/jetstream"
 	"golang.org/x/sync/errgroup"
@@ -48,6 +50,7 @@ type notificationAlertDelivery struct {
 	core                       *ChattoCore
 	consumer                   jetstream.Consumer
 	job                        *jobqueue.Effect
+	source                     *jobqueue.EffectSource
 	waitForMaterializerCurrent func(context.Context) error
 }
 
@@ -79,12 +82,16 @@ func (d *notificationAlertDelivery) initialize(ctx context.Context) error {
 	d.consumer = consumer
 	// Stream limits can remove a signal before its job runs. reconcileExpired
 	// then closes the pending alert state, so a missing source needs no work.
-	d.job, err = d.core.newEffectJob(jobTypeNotificationAlertDelivery, d.core.storage.notificationStream, consumer, func(ctx context.Context, delivery events.DurableDelivery) error {
+	d.job, err = d.core.newEffectJob(jobTypeNotificationAlertDelivery, d.core.storage.notificationStream, func(ctx context.Context, delivery events.DurableDelivery) error {
 		if err := d.core.notificationOccurrences.WaitReady(ctx); err != nil {
 			return err
 		}
 		return d.processDelivery(ctx, delivery)
 	}, jobqueue.EffectOptions{MaxAttempts: 5, RetryDelay: notificationAlertRetryDelay, SourceMayExpire: true})
+	if err != nil {
+		return err
+	}
+	d.source, err = jobqueue.NewEffectSource(consumer, []*jobqueue.Effect{d.job}, jobqueue.EffectSourceOptions{Logger: logbridge.Slog(d.core.logger.WithPrefix("NotificationAlertSource"))})
 	return err
 }
 
@@ -93,7 +100,7 @@ func (d *notificationAlertDelivery) run(ctx context.Context) error {
 		return fmt.Errorf("wait for notification projection before alert delivery: %w", err)
 	}
 	g, gctx := errgroup.WithContext(ctx)
-	g.Go(func() error { return d.job.RunSource(gctx) })
+	g.Go(func() error { return d.source.Run(gctx) })
 	g.Go(func() error { return d.reconcileExpired(gctx) })
 	return g.Wait()
 }

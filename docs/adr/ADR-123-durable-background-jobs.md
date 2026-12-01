@@ -137,13 +137,47 @@ the view.
 
 ### Effects
 
-Existing durable EVT and NOTIFICATIONS consumers keep their persisted names and
-filters. They enqueue one job per relevant source message before they
-acknowledge it. The job stores only the source subject, sequence, and message
-digest. Each attempt reads the source message again and runs the unchanged
-effect handler. A handler termination fails the job permanently. A missing
-source fails the job, except for notification alerts, where expiry
-reconciliation owns the outcome.
+An effect source is a durable consumer. For each source message, it enqueues
+one job for each effect that selects the message, before it acknowledges the
+message. The job stores only the source subject, sequence, and message digest.
+Each attempt reads the source message again and runs the unchanged effect
+handler. A handler termination fails the job permanently. A missing source
+fails the job, except for notification alerts, where expiry reconciliation
+owns the outcome.
+
+**Updated 2026-12-01 (NATS Diet, #3950):** One durable EVT consumer,
+`chatto-effect-handoff-v1`, is the source of all EVT effect jobs. Its filter
+is the union of the effect filters, and each effect selects its own subjects.
+Each replicated consumer holds a Raft group on every NATS server, so one
+consumer instead of one for each effect makes an idle server cheaper to host.
+The notification alert source on NOTIFICATIONS stays separate.
+
+There was one source consumer for each effect for historical reasons. Before
+this queue, each effect consumer ran its effect and acknowledged after the
+work was complete (ADR-069). Thus each effect needed its own consumer for its
+retries, acknowledgement wait, concurrency, and diagnostics. When this decision
+moved execution to JOBS, the source consumers kept their names to avoid a
+consumer migration and to let older replicas run effects directly from them
+during the rolling upgrade. Later effects followed that pattern. Isolation of
+execution stays with the JOBS consumer of each job type.
+
+This consumer replaces the seven consumers that each handed off one effect. A
+new handoff consumer starts after the lowest acknowledgement floor of the
+retired consumers that still exist, or at the start of EVT when none exists.
+It hands off some facts again. Those handoffs make no new job while JOBS keeps
+the job, and the handlers are idempotent.
+
+Each replica then deletes the retired consumers at start. This skips the
+rollback window of ADR-069 on purpose. Chatto cannot prove at run time that no
+older replica runs: a check for an idle consumer cannot tell a stopped replica
+from one that lost its NATS connection. A replica of an earlier version fails
+when its consumer disappears, so the upgrade note asks operators to stop those
+replicas before they start this version. An earlier version creates the
+retired consumers again at their configured start, and its idempotent handlers
+repeat the work of retained facts.
+
+The asset cleanup status counts the pending facts of the shared handoff
+consumer. Thus its pending count also includes facts of the other EVT effects.
 
 ### Chatto policies
 

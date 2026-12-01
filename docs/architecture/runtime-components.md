@@ -174,8 +174,10 @@ pools:
   Neighborhood refresh, effect, notification alert, and embedded media pools.
 - [`EmailJobs`](../../cli/internal/core/email_jobs.go): the HTTP runtime runs
   the email pool.
-- [`newEffectJob`](../../cli/internal/core/effect_jobs.go): moves existing
-  effect consumers onto the queue.
+- [`newEffectJob`](../../cli/internal/core/effect_jobs.go): registers an
+  effect job with the queue.
+- [Effect handoff](../../cli/internal/core/effect_handoff.go): one durable
+  `EVT` consumer hands the facts of all `EVT` effect jobs to `JOBS`.
 - [`botWebhookModel`](../../cli/internal/core/bot_webhook_worker.go): outbound
   bot webhook source and attempts.
 

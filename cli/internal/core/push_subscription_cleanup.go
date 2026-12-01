@@ -23,10 +23,7 @@ import (
 )
 
 const (
-	pushSubscriptionCleanupConsumerName    = "chatto-user-push-subscription-cleanup-v1"
-	pushSubscriptionCleanupConsumerAckWait = 2 * time.Minute
-	pushSubscriptionCleanupRetryDelay      = 30 * time.Second
-	pushSubscriptionCleanupMaxPending      = 16
+	pushSubscriptionCleanupRetryDelay = 30 * time.Second
 
 	// pushSubscriptionReconcileEvery is the time between two reconciliation
 	// passes. A pass is a safety net behind the per-account cleanup job: it
@@ -68,24 +65,14 @@ func newPushSubscriptionCleanupModel(
 	reconcileLease *lease.Lease,
 	logger *log.Logger,
 ) (*pushSubscriptionCleanupModel, error) {
-	consumer, err := evtstream.CreateEffectConsumer(ctx, core.storage.serverEvtStream, evtstream.EffectConsumerConfig{
-		Name:           pushSubscriptionCleanupConsumerName,
-		Description:    "Shared durable worker for Chatto user push-subscription cleanup",
-		FilterSubjects: []string{evtstream.UserEventTypeFilter(evtstream.EventUserAccountDeleted)},
-		AckWait:        pushSubscriptionCleanupConsumerAckWait,
-		MaxAckPending:  pushSubscriptionCleanupMaxPending,
-		DeliverPolicy:  jetstream.DeliverAllPolicy,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("create user push-subscription cleanup consumer: %w", err)
-	}
 	model := &pushSubscriptionCleanupModel{
 		core:           core,
 		reconcileLease: reconcileLease,
 		logger:         logger,
 		deleteAllFn:    core.DeleteAllUserPushSubscriptions,
 	}
-	model.worker, err = core.newEffectJob(jobTypePushSubscriptionCleanup, core.storage.serverEvtStream, consumer, model.processDelivery, jobqueue.EffectOptions{MaxAttempts: jobqueue.UnlimitedAttempts, RetryDelay: pushSubscriptionCleanupRetryDelay})
+	var err error
+	model.worker, err = core.newEVTEffectJob(jobTypePushSubscriptionCleanup, []string{evtstream.UserEventTypeFilter(evtstream.EventUserAccountDeleted)}, model.processDelivery, jobqueue.EffectOptions{MaxAttempts: jobqueue.UnlimitedAttempts, RetryDelay: pushSubscriptionCleanupRetryDelay})
 	if err != nil {
 		return nil, fmt.Errorf("configure user push-subscription cleanup worker: %w", err)
 	}
@@ -94,7 +81,6 @@ func newPushSubscriptionCleanupModel(
 
 func (m *pushSubscriptionCleanupModel) Run(ctx context.Context) error {
 	g, gctx := errgroup.WithContext(ctx)
-	g.Go(func() error { return m.worker.RunSource(gctx) })
 	g.Go(func() error {
 		m.runReconciler(gctx)
 		return nil

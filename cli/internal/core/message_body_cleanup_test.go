@@ -25,7 +25,7 @@ func TestMessageBodyErasureAfterWriterCrash(t *testing.T) {
 	stopWriter := testutil.StartService(t, "writer", writer.Run, writer.WaitForBoot)
 	survivor := startReplica(t, ns, testCoreConfig())
 	stream := survivor.storage.serverEvtStream
-	_, err = stream.PauseConsumer(ctx, messageBodyErasureConsumerName, time.Now().Add(time.Minute))
+	_, err = stream.PauseConsumer(ctx, effectHandoffConsumerName, time.Now().Add(time.Minute))
 	require.NoError(t, err)
 
 	room, err := writer.CreateRoom(ctx, SystemActorID, KindChannel, "", "erasure", "")
@@ -49,7 +49,7 @@ func TestMessageBodyErasureAfterWriterCrash(t *testing.T) {
 	}
 	stopWriter()
 	conn.Close()
-	resumeConsumerAndWakePulls(t, ctx, stream, messageBodyErasureConsumerName)
+	resumeConsumerAndWakePulls(t, ctx, stream, effectHandoffConsumerName)
 
 	waitSucceeded := func(count int) {
 		t.Helper()

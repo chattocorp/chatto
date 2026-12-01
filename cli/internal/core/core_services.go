@@ -6,12 +6,11 @@ import (
 
 	"github.com/charmbracelet/log"
 	"github.com/nats-io/nats.go"
-	"github.com/nats-io/nats.go/jetstream"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core/linkpreview"
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/cli/internal/lease"
-	"github.com/chattocorp/chatto/pkg/events"
 	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
 )
 
@@ -103,13 +102,13 @@ func initializeCoreServices(
 	}
 	initializeNeighborhoodDiscovery(core, infra, cfg, logger)
 	core.mediaModel = NewMediaModel(core)
-	if err := core.configureRuntimeCredentialCleanup(ctx); err != nil {
+	if err := core.configureRuntimeCredentialCleanup(); err != nil {
 		return fmt.Errorf("configure runtime credential cleanup: %w", err)
 	}
-	if err := core.configureMessageBodyErasure(ctx); err != nil {
+	if err := core.configureMessageBodyErasure(); err != nil {
 		return fmt.Errorf("configure message body erasure: %w", err)
 	}
-	if err := core.configureBrandingCleanup(ctx); err != nil {
+	if err := core.configureBrandingCleanup(); err != nil {
 		return fmt.Errorf("configure branding cleanup: %w", err)
 	}
 	core.callModel = NewCallModel(
@@ -121,14 +120,11 @@ func initializeCoreServices(
 		infra.storage.memoryCacheKV,
 		logger.WithPrefix("core.CallModel"),
 	)
-	registerCallKeyCleanup := func(consumer jetstream.Consumer, handle events.DurableDeliveryHandler) (*jobqueue.Effect, error) {
-		return core.newEffectJob(jobTypeCallKeyCleanup, infra.storage.serverEvtStream, consumer, handle, jobqueue.EffectOptions{MaxAttempts: jobqueue.UnlimitedAttempts, RetryDelay: callKeyCleanupRetryDelay})
-	}
-	if err := core.callModel.configureKeyCleanup(ctx, infra.storage.serverEvtStream, registerCallKeyCleanup); err != nil {
+	if _, err := core.newEVTEffectJob(jobTypeCallKeyCleanup, []string{evtstream.RoomEventTypeFilter(evtstream.EventCallEnded)}, core.callModel.processKeyCleanupDelivery, jobqueue.EffectOptions{MaxAttempts: jobqueue.UnlimitedAttempts, RetryDelay: callKeyCleanupRetryDelay}); err != nil {
 		return fmt.Errorf("failed to initialize call-key cleanup: %w", err)
 	}
 	core.assetModel = NewAssetModel(core, projections.assets)
-	if err := core.assetModel.configureCleanup(ctx, infra.storage.serverEvtStream); err != nil {
+	if err := core.assetModel.configureCleanup(); err != nil {
 		return fmt.Errorf("failed to initialize asset cleanup: %w", err)
 	}
 	core.assetUploadModel = &AssetUploadModel{core: core}
@@ -220,6 +216,10 @@ func initializeCoreServices(
 	core.keyShredding, err = newUserKeyShreddingModel(ctx, core, logger.WithPrefix("core.UserKeyShredding"))
 	if err != nil {
 		return fmt.Errorf("failed to initialize user-key shredding: %w", err)
+	}
+	// Every EVT effect job is registered now.
+	if err := core.configureEffectHandoff(ctx); err != nil {
+		return fmt.Errorf("configure effect handoff: %w", err)
 	}
 
 	if err := core.seedDefaultRBAC(ctx); err != nil {

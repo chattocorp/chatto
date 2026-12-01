@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/charmbracelet/log"
-	"github.com/nats-io/nats.go/jetstream"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/chattocorp/chatto/cli/internal/dekstore"
@@ -22,10 +21,7 @@ import (
 )
 
 const (
-	userKeyShreddingConsumerName    = "chatto-user-key-shredding-v1"
-	userKeyShreddingConsumerAckWait = 2 * time.Minute
-	userKeyShreddingRetryDelay      = 30 * time.Second
-	userKeyShreddingMaxPending      = 16
+	userKeyShreddingRetryDelay = 30 * time.Second
 )
 
 var errUserKeyShreddingFactExists = errors.New("user key shredding fact already exists")
@@ -43,17 +39,6 @@ type UserKeyShreddingModel struct {
 }
 
 func newUserKeyShreddingModel(ctx context.Context, core *ChattoCore, logger *log.Logger) (*UserKeyShreddingModel, error) {
-	consumer, err := evtstream.CreateEffectConsumer(ctx, core.storage.serverEvtStream, evtstream.EffectConsumerConfig{
-		Name:           userKeyShreddingConsumerName,
-		Description:    "Shared durable queue for Chatto user-key shredding",
-		FilterSubjects: []string{evtstream.UserEventTypeFilter(evtstream.EventUserKeyShreddingRequested)},
-		AckWait:        userKeyShreddingConsumerAckWait,
-		MaxAckPending:  userKeyShreddingMaxPending,
-		DeliverPolicy:  jetstream.DeliverAllPolicy,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("create user-key shredding consumer: %w", err)
-	}
 	m := &UserKeyShreddingModel{
 		core: core,
 		appendRequestAtFn: func(ctx context.Context, subject string, event *evtv1.Event, filter string, filterSeq uint64) (uint64, error) {
@@ -63,15 +48,12 @@ func newUserKeyShreddingModel(ctx context.Context, core *ChattoCore, logger *log
 		shredWrappingKeyFn: core.encryption.keyWrapper.ShredKey,
 	}
 	m.appendOnceFn = m.appendOnce
-	m.worker, err = core.newEffectJob(jobTypeUserKeyShredding, core.storage.serverEvtStream, consumer, m.processDelivery, jobqueue.EffectOptions{MaxAttempts: jobqueue.UnlimitedAttempts, RetryDelay: userKeyShreddingRetryDelay})
+	var err error
+	m.worker, err = core.newEVTEffectJob(jobTypeUserKeyShredding, []string{evtstream.UserEventTypeFilter(evtstream.EventUserKeyShreddingRequested)}, m.processDelivery, jobqueue.EffectOptions{MaxAttempts: jobqueue.UnlimitedAttempts, RetryDelay: userKeyShreddingRetryDelay})
 	if err != nil {
 		return nil, fmt.Errorf("configure user-key shredding worker: %w", err)
 	}
 	return m, nil
-}
-
-func (m *UserKeyShreddingModel) Run(ctx context.Context) error {
-	return m.worker.RunSource(ctx)
 }
 
 func (m *UserKeyShreddingModel) Request(ctx context.Context, actorID, userID string) error {

@@ -29,17 +29,18 @@ func effectJobTypes() []string {
 	return []string{jobTypeAssetCleanup, jobTypeBrandingCleanup, jobTypeMessageBodyErasure, jobTypeCallKeyCleanup, jobTypePushSubscriptionCleanup, jobTypeRuntimeCredentialCleanup, jobTypeUserKeyShredding}
 }
 
-// newEffectJob moves one existing durable effect consumer onto the job queue
-// and registers its handler. Privacy and cleanup effects use
-// jobqueue.UnlimitedAttempts: like the durable workers that they replace, they
-// keep retrying with capped backoff through a long KMS or object-store outage. Call it during core construction, after
-// initializeJobs and before ChattoCore.Run starts the job pool.
-func (c *ChattoCore) newEffectJob(kind string, stream jetstream.Stream, consumer jetstream.Consumer, handle events.DurableDeliveryHandler, options jobqueue.EffectOptions) (*jobqueue.Effect, error) {
+// newEffectJob registers the handler of one durable effect with the job
+// queue. An EffectSource hands it the source messages. Privacy and cleanup
+// effects use jobqueue.UnlimitedAttempts, so they keep retrying with capped
+// backoff through a long KMS or object-store outage. Call it during core
+// construction, after initializeJobs and before ChattoCore.Run starts the job
+// pool.
+func (c *ChattoCore) newEffectJob(kind string, stream jetstream.Stream, handle events.DurableDeliveryHandler, options jobqueue.EffectOptions) (*jobqueue.Effect, error) {
 	if c.effectJobs[kind] != nil {
 		return nil, fmt.Errorf("duplicate effect job type %q", kind)
 	}
 	options.Logger = logbridge.Slog(c.logger.WithPrefix("JobEffect." + kind))
-	effect, err := jobqueue.NewEffect(c.jobs, kind, stream, consumer, handle, options)
+	effect, err := jobqueue.NewEffect(c.jobs, kind, stream, handle, options)
 	if err != nil {
 		return nil, err
 	}
