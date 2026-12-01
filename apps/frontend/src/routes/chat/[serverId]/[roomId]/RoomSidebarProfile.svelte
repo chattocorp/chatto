@@ -35,7 +35,10 @@ fields as realtime changes arrive.
     getLiveLogin,
     getLiveTimezone
   } from '$lib/state/userProfiles.svelte';
-  import { Hint, LoadingDots, SectionCard } from '$lib/ui';
+  import { Hint, LoadingDots } from '$lib/ui';
+  import RoomGroupSection from '$lib/components/chat/RoomGroupSection.svelte';
+  import ProfileInfoRow from '$lib/components/users/ProfileInfoRow.svelte';
+  import { serverStorageKey } from '@chatto/client/storage/serverStorage';
   import { timeFormatSettingsFor } from '$lib/utils/formatTime';
 
   let {
@@ -152,7 +155,7 @@ fields as realtime changes arrive.
         : undefined}
     />
 
-    <div class="flex flex-col gap-6 px-4 pt-2 pb-6">
+    <div class="flex flex-col px-4 pb-6">
       {#if baseUser.isBot && baseUser.bot?.ownerUserId}
         {#key baseUser.bot?.ownerUserId}
           <BotOwnerRow ownerId={baseUser.bot?.ownerUserId} {onSendMessage} {onOpenProfile} />
@@ -160,19 +163,38 @@ fields as realtime changes arrive.
       {/if}
 
       {#if bio}
-        <SectionCard
-          title={m('settings.profile.bio.label')}
-          icon="icon-[uil--user]"
-          data-testid="profile-bio"
-        >
-          <UserBio {bio} timestampSettings={viewerTimeSettings} />
-        </SectionCard>
+        <div class="-mx-4" data-testid="profile-bio">
+          <RoomGroupSection
+            label={m('settings.profile.bio.label')}
+            persistKey={serverStorageKey(serverScope.serverId, 'profile-bio-collapsed')}
+            items={[]}
+            testid="profile-bio-heading"
+            separated
+          >
+            {#snippet content()}
+              <ProfileInfoRow icon="icon-[uil--user]" class="px-1 pt-2 pb-2">
+                <UserBio {bio} timestampSettings={viewerTimeSettings} />
+              </ProfileInfoRow>
+            {/snippet}
+          </RoomGroupSection>
+        </div>
       {/if}
 
       {#if hasDetails && !baseUser.deleted}
-        <SectionCard title={m('chat.profile.details')} data-testid="profile-details-section">
-          <ProfileDetails {userId} {timezone} {viewerSettings} />
-        </SectionCard>
+        <div class="-mx-4" data-testid="profile-details-section">
+          <RoomGroupSection
+            label={m('chat.profile.details')}
+            persistKey={serverStorageKey(serverScope.serverId, 'profile-details-collapsed')}
+            items={[]}
+            separated
+          >
+            {#snippet content()}
+              <div class="space-y-2 px-1 pt-2 pb-2">
+                <ProfileDetails {userId} {timezone} {viewerSettings} />
+              </div>
+            {/snippet}
+          </RoomGroupSection>
+        </div>
       {/if}
 
       {#if baseUser.isBot}

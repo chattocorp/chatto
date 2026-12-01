@@ -231,15 +231,21 @@ describe('RoomSidebarProfile', () => {
     expect(container.textContent).not.toContain('Loading');
   });
 
-  it('shows the bio in its own section', async () => {
+  it('collapses and expands the bio section', async () => {
     userStore().set(user.id, userProfileFixture(user));
     const { container } = renderProfile();
-    await expect.poll(() => q(container, '[data-testid="profile-bio"]')).not.toBeNull();
-    const section = q(container, '[data-testid="profile-bio"]')!;
-    expect(section.querySelector('h3')?.textContent).toBe('About');
-    expect(section.querySelector('[data-testid="user-bio"]')?.textContent).toContain(
-      'I build chat software.'
-    );
+    await expect.poll(() => q(container, '[data-testid="profile-bio-heading"]')).not.toBeNull();
+    const heading = q(container, '[data-testid="profile-bio-heading"]');
+
+    await expect.element(heading).toHaveAttribute('aria-expanded', 'true');
+    await expect.poll(() => q(container, '[data-testid="user-bio"]')).not.toBeNull();
+    heading?.click();
+    await expect.element(heading).toHaveAttribute('aria-expanded', 'false');
+    expect(q(container, '[data-testid="user-bio"]')?.closest('[inert]')).not.toBeNull();
+
+    heading?.click();
+    await expect.element(heading).toHaveAttribute('aria-expanded', 'true');
+    await expect.poll(() => q(container, '[data-testid="user-bio"]')).not.toBeNull();
   });
 
   it('omits the bio section when no bio is set', () => {

@@ -46,10 +46,11 @@ credentials for other bots; those credentials use the target bot's authority.
   authority is applied. Channel rooms and direct messages have separate
   descriptions. Message and call actions still require membership and other
   action-specific conditions.
-- Actions appear as short lists aligned below scope headings, with bundled
-  icons in a separate column. Room browsing and
-  joining share one bullet when both apply to the same scope. The section is
-  a Section Card titled **What it can do** and is always expanded.
+- Actions appear as short lists below scope headings. Each scope heading has
+  a bundled icon, and each action has a check mark in the same column. Room
+  browsing and joining share one row when both apply to the same scope. The
+  section starts expanded and remembers its collapsed state for each server on
+  this device.
 - The profile reads `chatto.api.v1.PermissionService.ListEffectivePermissions`.
   Any authenticated member can read bot effective permissions. Human targets,
   including the caller, require `user.manage-permissions`. The read returns only

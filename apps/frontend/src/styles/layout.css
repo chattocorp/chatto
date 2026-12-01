@@ -101,38 +101,6 @@
   @apply rounded-lg bg-surface;
 }
 
-/* Section card: the body of a titled group in a pane or sidebar, such as a
- * profile section. The tile fill and corners, with the lit edges of the user
- * card's quiet raised finish. Depth controls only the bevel: the fill stays
- * flat at every level, so the gradient of the shared finish is removed. */
-@utility section-card {
-  @apply rounded-lg bg-surface shell-lighting;
-  background-image: none;
-}
-
-/* Section card layout: a fixed icon column and a content column. Rows use
- * section-card-row; content that is not a row spans both columns. Repeat the
- * grid on a nested block to keep its rows on the same columns. */
-@utility section-card-grid {
-  @apply grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3 gap-y-2;
-}
-
-/* One row on the section card grid: icon, then content. */
-@utility section-card-row {
-  @apply col-span-2 grid grid-cols-subgrid items-start;
-}
-
-/* The row icon, aligned with the first line of its content. */
-@utility section-card-icon {
-  @apply mt-0.5 sidebar-icon text-muted;
-}
-
-/* Title above a section card. Its inline padding matches the card's p-3 body,
- * so the title aligns with the text inside the card. */
-@utility section-card-title {
-  @apply px-3 section-label text-muted;
-}
-
 /* A tile that opens something. It takes the hover fill of selectable rows. */
 @utility tile-interactive {
   @apply transition-colors feedback-quick hover:bg-surface-emphasized;

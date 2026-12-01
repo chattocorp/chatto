@@ -1,11 +1,11 @@
 <!--
 @component
 
-Rows of the Profile View's Details card: the user's current local time and its
-difference from the viewer's time zone, and the account creation date. Local
-time needs a shared time zone; the date comes from the shared profile-details
-read. Rows without data stay hidden. Render it inside a `SectionCard` without
-an `icon`; the host decides whether the card has any rows.
+Rows of the Profile View's Details section: the user's current local time and
+its difference from the viewer's time zone, and the account creation date.
+Local time needs a shared time zone; the date comes from the shared
+profile-details read. Rows without data stay hidden; the host decides whether
+the section has any rows.
 -->
 <script lang="ts">
   import { m } from '$lib/i18n/messages';
@@ -20,7 +20,7 @@ an `icon`; the host decides whether the card has any rows.
     type ViewerTimeSettings
   } from '$lib/utils/formatTime';
   import { useProfileDetails } from './profileDetailsQuery.svelte';
-  import { SectionCardRow } from '$lib/ui';
+  import ProfileInfoRow from './ProfileInfoRow.svelte';
 
   let {
     userId,
@@ -66,7 +66,7 @@ an `icon`; the host decides whether the card has any rows.
 </script>
 
 {#if localTime}
-  <SectionCardRow icon="icon-[uil--clock-three]" data-testid="profile-local-time">
+  <ProfileInfoRow icon="icon-[uil--clock-three]" data-testid="profile-local-time">
     <div>{m('chat.profile.local_time', { time: localTime })}</div>
     <div class="flex min-w-0 gap-1 text-muted">
       <span class="shrink-0" dir="ltr">{timezone}</span>
@@ -75,11 +75,11 @@ an `icon`; the host decides whether the card has any rows.
         <span class="min-w-0 truncate">{offsetLabel}</span>
       {/if}
     </div>
-  </SectionCardRow>
+  </ProfileInfoRow>
   <Interval milliseconds={60_000} ontick={() => (now = Date.now())} />
 {/if}
 {#if memberSince}
-  <SectionCardRow icon="icon-[uil--calendar-alt]" data-testid="profile-member-since">
+  <ProfileInfoRow icon="icon-[uil--calendar-alt]" data-testid="profile-member-since">
     {m('chat.profile.member_since', { date: memberSince })}
-  </SectionCardRow>
+  </ProfileInfoRow>
 {/if}

@@ -8,7 +8,10 @@ every 30 seconds while mounted and discards cached data when the profile closes.
   import { serverSessionQueryRoot } from '$lib/query/keys';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { Button } from '$lib/ui/form';
-  import { LoadingDots, SectionCard, SectionCardRow } from '$lib/ui';
+  import { LoadingDots } from '$lib/ui';
+  import RoomGroupSection from '$lib/components/chat/RoomGroupSection.svelte';
+  import ProfileInfoRow from '$lib/components/users/ProfileInfoRow.svelte';
+  import { serverStorageKey } from '@chatto/client/storage/serverStorage';
   import {
     groupBotPermissions,
     compactEffectivePermissions,
@@ -61,54 +64,62 @@ every 30 seconds while mounted and discards cached data when the profile closes.
 </script>
 
 {#snippet permissionGroups(groups: BotPermissionGroup[])}
-  {#each groups as group, index (group.id)}
-    <SectionCardRow icon={group.icon} class={index > 0 ? 'mt-3' : undefined}>
-      <h4 class="font-medium break-words"><bdi>{group.label}</bdi></h4>
-    </SectionCardRow>
-    <!-- Check marks share the scope icon column, so each action keeps the full text width. -->
-    <div role="list" class="col-span-2 grid grid-cols-subgrid gap-y-2 text-muted">
-      {#each group.actions as action (action.id)}
-        <SectionCardRow icon="icon-[uil--check]" role="listitem">
-          <span class="break-words">{action.text}</span>
-        </SectionCardRow>
-      {/each}
+  {#each groups as group (group.id)}
+    <div class="space-y-1">
+      <ProfileInfoRow icon={group.icon}>
+        <h4 class="font-medium break-words"><bdi>{group.label}</bdi></h4>
+      </ProfileInfoRow>
+      <!-- Check marks share the scope icon column, so each action keeps the full text width. -->
+      <div role="list" class="space-y-1 text-muted">
+        {#each group.actions as action (action.id)}
+          <ProfileInfoRow icon="icon-[uil--check]" role="listitem">
+            <span class="break-words">{action.text}</span>
+          </ProfileInfoRow>
+        {/each}
+      </div>
     </div>
   {/each}
 {/snippet}
 
-<SectionCard
-  title={m('chat.profile.permissions.title')}
-  class={className}
-  data-testid="bot-permissions"
->
-  {#if query.isError}
-    <div class="col-span-2 space-y-3">
+{#snippet permissionContent()}
+  <div class="space-y-4 px-1 pt-2 pb-2">
+    {#if query.isError}
       <p role="alert" class="text-muted">{m('chat.profile.permissions.error')}</p>
       <Button variant="secondary" onclick={() => query.refetch()}>{m('common.retry')}</Button>
-    </div>
-  {:else if query.isPending}
-    <LoadingDots class="col-span-2 h-24 w-full" />
-  {:else}
-    {#if active.length > 0}
-      {@render permissionGroups(active)}
+    {:else if query.isPending}
+      <LoadingDots class="h-24 w-full" />
     {:else}
-      <p class="col-span-2 text-muted">{m('chat.profile.permissions.empty')}</p>
-    {/if}
-    {#if inactive.length > 0 || (canManage && configuration.isError)}
-      <details class="col-span-2 mt-3 space-y-3 text-muted">
-        <summary class="cursor-pointer font-medium"
-          >{m('chat.profile.permissions.inactive_title')}</summary
-        >
-        <p>{m('chat.profile.permissions.inactive_note')}</p>
-        {#if configuration.isError}
-          <p role="alert">{m('chat.profile.permissions.error')}</p>
-          <Button variant="secondary" onclick={() => configuration.refetch()}
-            >{m('common.retry')}</Button
+      {#if active.length > 0}
+        {@render permissionGroups(active)}
+      {:else}
+        <p class="text-muted">{m('chat.profile.permissions.empty')}</p>
+      {/if}
+      {#if inactive.length > 0 || (canManage && configuration.isError)}
+        <details class="space-y-3 text-muted">
+          <summary class="cursor-pointer font-medium"
+            >{m('chat.profile.permissions.inactive_title')}</summary
           >
-        {:else}
-          <div class="section-card-grid">{@render permissionGroups(inactive)}</div>
-        {/if}
-      </details>
+          <p>{m('chat.profile.permissions.inactive_note')}</p>
+          {#if configuration.isError}
+            <p role="alert">{m('chat.profile.permissions.error')}</p>
+            <Button variant="secondary" onclick={() => configuration.refetch()}
+              >{m('common.retry')}</Button
+            >
+          {:else}
+            {@render permissionGroups(inactive)}
+          {/if}
+        </details>
+      {/if}
     {/if}
-  {/if}
-</SectionCard>
+  </div>
+{/snippet}
+
+<div class={['-mx-4', className]} data-testid="bot-permissions">
+  <RoomGroupSection
+    label={m('chat.profile.permissions.title')}
+    persistKey={serverStorageKey(scope.serverId, 'bot-profile-permissions-collapsed')}
+    items={[{ id: 'permissions' }]}
+    item={permissionContent}
+    separated
+  />
+</div>
