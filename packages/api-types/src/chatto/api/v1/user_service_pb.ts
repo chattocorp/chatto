@@ -676,7 +676,9 @@ export class SyncUsersRequest extends Message<SyncUsersRequest> {
 export class SyncUsersResponse extends Message<SyncUsersResponse> {
   /**
    * Changed users. A deleted account has only `user.id` and `user.deleted`.
-   * A complete listing has no deleted accounts.
+   * A complete listing has no accounts that were deleted before the listing
+   * started. An account that is deleted during the listing can occur as a
+   * deleted row in a later response.
    *
    * @generated from field: repeated chatto.api.v1.DirectoryMember users = 1;
    */

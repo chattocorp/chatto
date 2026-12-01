@@ -165,7 +165,9 @@ message SyncUsersRequest {
 // omits accounts without a readable profile.
 message SyncUsersResponse {
   // Changed users. A deleted account has only `user.id` and `user.deleted`.
-  // A complete listing has no deleted accounts.
+  // A complete listing has no accounts that were deleted before the listing
+  // started. An account that is deleted during the listing can occur as a
+  // deleted row in a later response.
   repeated DirectoryMember users = 1;
   // Cursor for the next request. Store it only after you applied this
   // response.

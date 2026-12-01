@@ -783,7 +783,9 @@ func (x *SyncUsersRequest) GetLimit() int32 {
 type SyncUsersResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Changed users. A deleted account has only `user.id` and `user.deleted`.
-	// A complete listing has no deleted accounts.
+	// A complete listing has no accounts that were deleted before the listing
+	// started. An account that is deleted during the listing can occur as a
+	// deleted row in a later response.
 	Users []*DirectoryMember `protobuf:"bytes,1,rep,name=users,proto3" json:"users,omitempty"`
 	// Cursor for the next request. Store it only after you applied this
 	// response.

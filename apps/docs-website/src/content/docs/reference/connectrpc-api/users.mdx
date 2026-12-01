@@ -174,7 +174,7 @@ omits accounts without a readable profile.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `users` | repeated [`DirectoryMember`](/reference/connectrpc-api/types/#chatto-api-v1-DirectoryMember) | Changed users. A deleted account has only `user.id` and `user.deleted`. A complete listing has no deleted accounts. |
+| `users` | repeated [`DirectoryMember`](/reference/connectrpc-api/types/#chatto-api-v1-DirectoryMember) | Changed users. A deleted account has only `user.id` and `user.deleted`. A complete listing has no accounts that were deleted before the listing started. An account that is deleted during the listing can occur as a deleted row in a later response. |
 | `next_cursor` | `string` | Cursor for the next request. Store it only after you applied this response. |
 | `has_more` | `bool` | True when more users are available now. Send `next_cursor` again until this is false. |
 | `reset` | `bool` | True when the request cursor was not usable and this sync lists every user. After the last response of such a sync, remove each stored user that the sync did not list. Each response of that sync has this value. |
