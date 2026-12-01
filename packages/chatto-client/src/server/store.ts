@@ -7,6 +7,7 @@ import { TimelineSync, type LocalMessageMutation } from './timelineSync.js';
 import { createMessageResourcesAPI } from '../api/messageResources.js';
 import { createRoomTimelineAPI } from '../api/roomTimeline.js';
 import { affectsViewerPermissions } from './permissionEvents.js';
+import { Code, isConnectCode } from '../api/connect.js';
 import { runResetHandlers } from './resetHandlers.js';
 import {
   StoreEvents,
@@ -48,7 +49,8 @@ import { clearUserStores, getUserStore } from './users.js';
 import {
   USER_DIRECTORY_PAGE_SIZE,
   UserDirectoryLoad,
-  type UserDirectoryOutcome
+  type UserDirectoryOutcome,
+  type UserDirectoryPage
 } from './userDirectory.js';
 import type { RoomMember } from '../room/members.js';
 import { RoomStores, type KeepRecent, type RoomStoreAccess } from './roomStores.js';
@@ -57,7 +59,13 @@ import { GetViewerResponse } from '@chatto/api-types/api/v1/viewer_pb';
 import type { RealtimeEvent } from '@chatto/api-types/realtime/v1/realtime_pb';
 import { RoomKind } from '../api/roomDirectory.js';
 import { mapDirectoryMember } from '../api/memberDirectory.js';
-import type { DirectoryMember } from '@chatto/api-types/api/v1/member_directory_pb';
+import { DirectoryMember } from '@chatto/api-types/api/v1/member_directory_pb';
+import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
+import type {
+  UserDirectorySession,
+  UserDirectoryStorage,
+  UserDirectoryWrite
+} from '../storage/userDirectoryStorage.js';
 import {
   createPrivilegedModeAPI,
   viewerAuthorizationFromAPI,
@@ -109,6 +117,8 @@ export interface ServerStoreContext {
   readonly discoverFeatures?: boolean;
   /** Whether each live server loads its complete user directory. Default: false. */
   readonly loadUserDirectory?: boolean;
+  /** Device storage for the user directory copy, or none for memory only. */
+  readonly userDirectoryStorage?: UserDirectoryStorage | null;
 }
 
 export class ServerStateStore {
@@ -248,6 +258,7 @@ export class ServerStateStore {
    */
   endSession(): void {
     clearUserStores(this.serverId);
+    this.forgetUserDirectory();
     // The reconnect after reauthentication can keep the view, so no projection
     // reset clears these stores. Cached member IDs whose profiles are gone
     // would otherwise hide every mention suggestion until a reload.
@@ -331,6 +342,32 @@ export class ServerStateStore {
    * no read by ID confirmed yet. Each catch-up reads them until one succeeds.
    */
   readonly #unconfirmedDirectoryUserIds = new Set<string>();
+  /**
+   * The sync cursor that belongs to the users in memory, after a complete
+   * directory sync. With it, the next load asks only for the users that
+   * changed. It is null when the users are cleared, and on a server without
+   * the sync read.
+   */
+  #userSyncCursor: string | null = null;
+  /** The cursor of the last published page of the load in progress. */
+  #pendingUserSyncCursor: string | null = null;
+  /** The server has no sync read, so the load uses offset pages. */
+  #userSyncUnsupported = false;
+  /** The server has no presence read. */
+  #presenceReadUnsupported = false;
+  /**
+   * Whether the load in progress lists every user. Such a load can find
+   * deleted accounts only by what it does not return, so it needs the check
+   * in {@link settleUserDirectoryLoad}. A load of changes names them.
+   */
+  #directoryLoadListsAllUsers = true;
+  readonly #userDirectoryStorage: UserDirectoryStorage | null;
+  /** Exclusive access to the device copy during the load that restored it. */
+  #userDirectorySession: UserDirectorySession | null = null;
+  /** The writes of the load in progress to the device copy, in page order. */
+  #userDirectoryWrites: Promise<void> = Promise.resolve();
+  /** Sessions with a failed write. They get no later write. */
+  readonly #failedUserDirectorySessions = new WeakSet<UserDirectorySession>();
   readonly #rooms: RoomStores;
   /**
    * The room-scoped stores: timelines, file lists, pins, members, and room
@@ -400,38 +437,20 @@ export class ServerStateStore {
     const notificationAPI = serverConnection.getAPI(createNotificationAPI);
     this.#realtimeResources = serverConnection.getAPI(createRealtimeResourceAPI);
     this.#loadUserDirectory = context.loadUserDirectory ?? false;
+    this.#userDirectoryStorage = context.userDirectoryStorage ?? null;
     this.userDirectory = new UserDirectoryLoad(
-      async (offset, signal) => {
-        const generation = this.#realtimeProjectionGeneration;
-        const presenceReadVersion = this.presence.version;
-        const profileRevision = this.projection.users.revision;
-        const page = await this.#realtimeResources.readUserDirectoryPage(
-          offset,
-          USER_DIRECTORY_PAGE_SIZE,
-          signal
-        );
-        return {
-          count: page.count,
-          totalCount: page.totalCount,
-          hasMore: page.hasMore,
-          publish: () => {
-            this.requireCurrentRealtimeProjection(generation);
-            if (page.update.resource.case !== 'users') return;
-            const members = page.update.resource.value.users;
-            for (const member of members) {
-              if (member.user?.id) this.#directoryLoadUserIds.add(member.user.id);
-            }
-            // A page has no realtime cursor. A profile that changed after the
-            // request started is newer than the page, so the page must not
-            // replace it.
-            this.publishProjectionUpdate(
-              new RealtimeProjectionUpdate({
-                resource: this.withoutChangedUsers(page.update, profileRevision)
-              }),
-              presenceReadVersion
-            );
-          }
-        };
+      async (next, signal) => {
+        if (this.#userSyncUnsupported) return this.readUserDirectoryOffsetPage(next, signal);
+        try {
+          return await this.readUserDirectorySyncPage(next, signal);
+        } catch (error) {
+          // An older server has no sync read. It can fail only on the first
+          // page: later pages follow a page that the sync read answered.
+          if (next !== null || !isConnectCode(error, Code.Unimplemented)) throw error;
+          this.#userSyncUnsupported = true;
+          this.closeUserDirectorySession();
+          return this.readUserDirectoryOffsetPage(null, signal);
+        }
       },
       (outcome) => this.settleUserDirectoryLoad(outcome)
     );
@@ -716,10 +735,256 @@ export class ServerStateStore {
     this.requireCurrentRealtimeProjection(generation, transportGeneration);
     // The directory load does not delay catch-up. A polled server does not
     // load it: its users are not shown, and its presence is not current.
-    if (this.#loadUserDirectory && !inactivePoll && this.userDirectory.start()) {
-      this.#knownBeforeDirectoryLoad = new Set(this.projection.users.keys());
-      this.#directoryLoadUserIds.clear();
+    if (this.#loadUserDirectory && !inactivePoll) {
+      this.refreshPresence();
+      if (this.userDirectory.start()) {
+        this.#knownBeforeDirectoryLoad = new Set(this.projection.users.keys());
+        this.#directoryLoadUserIds.clear();
+      }
     }
+  }
+
+  /**
+   * Read the presence of every user who is not offline. Replay does not carry
+   * presence, so each full catch-up of a live server reads it again. The read
+   * does not delay catch-up. An older server has no such read; then presence
+   * comes from user rows and events only.
+   */
+  private refreshPresence(): void {
+    if (this.#presenceReadUnsupported) return;
+    const generation = this.#realtimeProjectionGeneration;
+    const readVersion = this.presence.version;
+    this.#realtimeResources
+      .readPresences()
+      .then((statuses) => {
+        if (generation !== this.#realtimeProjectionGeneration) return;
+        this.presence.applyComplete(
+          statuses.filter(([userId]) => !this.#deletedRealtimeUserIds.has(userId)),
+          readVersion
+        );
+      })
+      .catch((error: unknown) => {
+        if (isConnectCode(error, Code.Unimplemented)) {
+          this.#presenceReadUnsupported = true;
+          return;
+        }
+        if (generation !== this.#realtimeProjectionGeneration) return;
+        console.error(`[server:${this.serverId}] presence read failed`, error);
+      });
+  }
+
+  /**
+   * Read one offset page of the complete directory, for a server without the
+   * sync read. `next` is the offset as a string.
+   */
+  private async readUserDirectoryOffsetPage(
+    next: string | null,
+    signal: AbortSignal
+  ): Promise<UserDirectoryPage> {
+    const offset = next === null ? 0 : Number(next);
+    const generation = this.#realtimeProjectionGeneration;
+    const presenceReadVersion = this.presence.version;
+    const profileRevision = this.projection.users.revision;
+    const page = await this.#realtimeResources.readUserDirectoryPage(
+      offset,
+      USER_DIRECTORY_PAGE_SIZE,
+      signal
+    );
+    // The server omits accounts without a readable profile, so a page can be
+    // empty before the end. The offset then cannot advance, and the directory
+    // is not complete.
+    if (page.hasMore && page.count === 0) {
+      throw new Error('user directory page is empty before the end');
+    }
+    return {
+      totalCount: page.totalCount,
+      hasMore: page.hasMore,
+      next: String(offset + page.count),
+      publish: () => {
+        this.requireCurrentRealtimeProjection(generation);
+        this.#directoryLoadListsAllUsers = true;
+        this.publishUserDirectoryRows(page.update, profileRevision, presenceReadVersion);
+      }
+    };
+  }
+
+  /**
+   * Read one part of a directory sync. The first page of a load uses the
+   * cursor of the users in memory. Without one, it restores the device copy
+   * and uses that cursor. Without a copy, the sync lists every user.
+   */
+  private async readUserDirectorySyncPage(
+    next: string | null,
+    signal: AbortSignal
+  ): Promise<UserDirectoryPage> {
+    const generation = this.#realtimeProjectionGeneration;
+    const first = next === null;
+    let cursor = next ?? this.#userSyncCursor ?? '';
+    if (first) {
+      this.#pendingUserSyncCursor = null;
+      if (!cursor) cursor = (await this.restoreUserDirectoryCopy(generation, signal)) ?? '';
+    }
+    const presenceReadVersion = this.presence.version;
+    const profileRevision = this.projection.users.revision;
+    const page = await this.#realtimeResources.readUserSyncPage(
+      cursor,
+      USER_DIRECTORY_PAGE_SIZE,
+      signal
+    );
+    return {
+      totalCount: page.totalCount,
+      hasMore: page.hasMore,
+      next: page.nextCursor,
+      publish: () => {
+        this.requireCurrentRealtimeProjection(generation);
+        if (first) {
+          // A sync without a usable cursor lists every user. A sync of
+          // changes names the deleted accounts, so it needs no check of the
+          // users that it does not return.
+          this.#directoryLoadListsAllUsers = !cursor || page.reset;
+          if (!this.#directoryLoadListsAllUsers) this.#knownBeforeDirectoryLoad = new Set();
+        }
+        this.publishUserDirectoryRows(page.update, profileRevision, presenceReadVersion);
+        for (const userId of page.deletedUserIds) this.removeDeletedUser(userId);
+        this.#pendingUserSyncCursor = page.nextCursor;
+        this.writeUserDirectoryCopy({
+          clear: first && this.#directoryLoadListsAllUsers,
+          upserts: storedUserDirectoryRows(page.update),
+          deletes: page.deletedUserIds,
+          cursor: page.nextCursor
+        });
+      }
+    };
+  }
+
+  /** Publish the live users of one directory page and record that the load returned them. */
+  private publishUserDirectoryRows(
+    update: RealtimeResourceUpdate,
+    profileRevision: number,
+    presenceReadVersion: number
+  ): void {
+    if (update.resource.case !== 'users') return;
+    for (const member of update.resource.value.users) {
+      if (member.user?.id) this.#directoryLoadUserIds.add(member.user.id);
+    }
+    // A page has no realtime cursor. A profile that changed after the request
+    // started is newer than the page, so the page must not replace it.
+    this.publishProjectionUpdate(
+      new RealtimeProjectionUpdate({
+        resource: this.withoutChangedUsers(update, profileRevision)
+      }),
+      presenceReadVersion
+    );
+  }
+
+  /** Apply the deletion of an account, from a realtime event or a directory sync. */
+  private removeDeletedUser(userId: string): void {
+    this.#deletedRealtimeUserIds.add(userId);
+    this.#pendingUserRefreshIds.delete(userId);
+    this.projection.removeUser(userId);
+    this.scrubRemovedUser(userId);
+  }
+
+  /**
+   * Put the device copy of the directory into memory and return its sync
+   * cursor, or null when there is no usable copy. The session stays open
+   * until the load ends, so that no other tab changes the copy between this
+   * read and the writes of the load.
+   *
+   * The copy is as old as its cursor. The sync that follows brings each
+   * change since then, also the deletions. Until that sync ends, a stored
+   * user can be out of date. A stored user never replaces a profile that
+   * memory already has, and it carries no presence.
+   */
+  private async restoreUserDirectoryCopy(
+    generation: number,
+    signal: AbortSignal
+  ): Promise<string | null> {
+    const viewerId = this.realtimeViewerId();
+    if (!this.#userDirectoryStorage || !viewerId) return null;
+    try {
+      const session = await this.#userDirectoryStorage.open(
+        { serverId: this.serverId, viewerId },
+        signal
+      );
+      if (signal.aborted || generation !== this.#realtimeProjectionGeneration) {
+        session.close();
+        return null;
+      }
+      this.#userDirectorySession = session;
+      this.#userDirectoryWrites = Promise.resolve();
+      const stored = await session.load();
+      if (!stored || signal.aborted || generation !== this.#realtimeProjectionGeneration) {
+        return null;
+      }
+      const users = stored.users.flatMap((bytes) => {
+        try {
+          const member = DirectoryMember.fromBinary(bytes);
+          const id = member.user?.id;
+          return id && !this.projection.users.has(id) && !this.projection.users.isDeleted(id)
+            ? [member]
+            : [];
+        } catch {
+          // An unreadable row is not a user. The sync does not bring it back,
+          // so on-demand reads supply that user.
+          return [];
+        }
+      });
+      this.publishProjectionUpdate(
+        new RealtimeProjectionUpdate({
+          resource: new RealtimeResourceUpdate({
+            resource: { case: 'users', value: { users } },
+            replace: false
+          })
+        })
+      );
+      // If the server does not accept the cursor, the sync lists every user,
+      // and the check after it must cover the restored users too.
+      for (const member of users) this.#knownBeforeDirectoryLoad.add(member.user!.id);
+      return stored.cursor;
+    } catch (error) {
+      if (!signal.aborted) {
+        console.error(`[server:${this.serverId}] user directory copy was not read`, error);
+      }
+      this.closeUserDirectorySession();
+      return null;
+    }
+  }
+
+  /** Queue one change to the device copy. A failed write ends the use of the copy for this load. */
+  private writeUserDirectoryCopy(change: UserDirectoryWrite): void {
+    const session = this.#userDirectorySession;
+    if (!session) return;
+    // Each queued write runs, also after the load ended: the session closes
+    // only after the queue. A failed write stops the later writes of this
+    // session, because a copy must not miss a page that its cursor covers.
+    this.#userDirectoryWrites = this.#userDirectoryWrites.then(async () => {
+      if (this.#failedUserDirectorySessions.has(session)) return;
+      try {
+        await session.write(change);
+      } catch (error) {
+        this.#failedUserDirectorySessions.add(session);
+        console.error(`[server:${this.serverId}] user directory copy was not written`, error);
+      }
+    });
+  }
+
+  /** Release the device copy after its queued writes. */
+  private closeUserDirectorySession(): void {
+    const session = this.#userDirectorySession;
+    if (!session) return;
+    this.#userDirectorySession = null;
+    void this.#userDirectoryWrites.finally(() => session.close());
+  }
+
+  /** Stop the directory load and forget what it supplied, after the users are cleared. */
+  private forgetUserDirectory(): void {
+    this.userDirectory.reset();
+    this.closeUserDirectorySession();
+    this.#directorySuppliedUsers = false;
+    this.#unconfirmedDirectoryUserIds.clear();
+    this.#userSyncCursor = null;
+    this.#pendingUserSyncCursor = null;
   }
 
   /** The stored profiles of the given users, to compare after a read of these users. */
@@ -812,10 +1077,16 @@ export class ServerStateStore {
    * earlier load supplied them: a catch-up has not read those users again.
    */
   private settleUserDirectoryLoad(outcome: UserDirectoryOutcome): void {
+    this.closeUserDirectorySession();
+    if (outcome === 'complete' && this.#pendingUserSyncCursor) {
+      this.#userSyncCursor = this.#pendingUserSyncCursor;
+    }
+    this.#pendingUserSyncCursor = null;
     const suppliedBefore = this.#directorySuppliedUsers;
     this.#directorySuppliedUsers = outcome === 'complete';
     const unconfirmed = new Set(
-      outcome === 'complete' || suppliedBefore
+      (outcome === 'complete' && this.#directoryLoadListsAllUsers) ||
+        (outcome !== 'complete' && suppliedBefore)
         ? [...this.#knownBeforeDirectoryLoad].filter(
             (id) => !this.#directoryLoadUserIds.has(id) && this.projection.users.has(id)
           )
@@ -1176,11 +1447,15 @@ export class ServerStateStore {
       const generation = ++this.#realtimeProjectionGeneration;
       this.#realtimeSnapshotPending = true;
       // A reset can remove users, so a completed load is no longer complete.
-      // The next full catch-up starts it again.
+      // The next full catch-up starts it again. A reset that keeps the view
+      // keeps the users and their sync cursor, so that load asks for changes.
       this.userDirectory.reset();
+      this.closeUserDirectorySession();
+      this.#pendingUserSyncCursor = null;
       if (update.privacyReset) {
         this.#directorySuppliedUsers = false;
         this.#unconfirmedDirectoryUserIds.clear();
+        this.#userSyncCursor = null;
       }
       if (!update.retainView) this.#deletedRealtimeUserIds.clear();
       this.#reconciliationError = null;
@@ -1734,14 +2009,9 @@ export class ServerStateStore {
       case 'rolePermissionsChanged':
         this.invalidateUniversalMembership();
         return;
-      case 'userAccountDeleted': {
-        const userId = payload.value.userId;
-        this.#deletedRealtimeUserIds.add(userId);
-        this.#pendingUserRefreshIds.delete(userId);
-        this.projection.removeUser(userId);
-        this.scrubRemovedUser(userId);
+      case 'userAccountDeleted':
+        this.removeDeletedUser(payload.value.userId);
         return;
-      }
       case 'userAccountDeactivationChanged':
         this.projection.users.setDeactivated(payload.value.userId, payload.value.deactivated);
         return;
@@ -1961,6 +2231,7 @@ export class ServerStateStore {
   private resetProjectionMirrors(): boolean {
     this.#directorySuppliedUsers = false;
     this.#unconfirmedDirectoryUserIds.clear();
+    this.#userSyncCursor = null;
     const complete = runResetHandlers([
       () => this.projection.users.clear(),
       () => this.presence.clear(),
@@ -2041,7 +2312,7 @@ export class ServerStateStore {
     this.#realtime.getBus(this.serverId)?.clearReducer(this.realtimeProjectionHandler);
     this.currentUser.reset();
     this.#timelines.reset();
-    this.userDirectory.reset();
+    this.forgetUserDirectory();
     this.projection.users.clear();
     // In-flight destination and realtime reads must not revive a retired store.
     this.#realtimeProjectionGeneration++;
@@ -2054,4 +2325,21 @@ export class ServerStateStore {
     this.realtimeSync.reset();
     this.#events.clear();
   }
+}
+
+/**
+ * The rows of a user resource in the form of the device copy: user ID and
+ * serialized row. A stored row has no presence, because presence is not
+ * current when the copy is read again.
+ */
+function storedUserDirectoryRows(
+  update: RealtimeResourceUpdate
+): Array<readonly [string, Uint8Array]> {
+  if (update.resource.case !== 'users') return [];
+  return update.resource.value.users.flatMap((member) => {
+    if (!member.user?.id) return [];
+    const stored = member.clone();
+    stored.user!.presenceStatus = PresenceStatus.UNSPECIFIED;
+    return [[member.user.id, stored.toBinary()] as const];
+  });
 }

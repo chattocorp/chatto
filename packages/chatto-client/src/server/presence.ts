@@ -8,7 +8,8 @@ import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
  * client polls the server (see `liveServers`), presence is not kept current.
  * It becomes current at the full catch-up when the server becomes live. A user
  * without an entry has no known presence; readers then use the presence of the
- * profile they already have.
+ * profile they already have. After {@link applyComplete}, the map knows every
+ * user who is not offline, so a user without an entry is offline.
  */
 export class ServerPresence {
   #statuses = new ReactiveMap<string, PresenceStatus>();
@@ -28,9 +29,41 @@ export class ServerPresence {
     return this.#version;
   }
 
-  /** The known presence of a user, or undefined when it is not known. */
+  /**
+   * Whether the map has the presence of every user who is not offline. A
+   * complete read sets it; a reset or a complete replacement clears it.
+   */
+  readonly #completeSignal = signal(false);
+  get complete(): boolean {
+    return this.#completeSignal.get();
+  }
+
+  /**
+   * The known presence of a user, or undefined when it is not known. When the
+   * map is {@link complete}, a user without an entry is offline.
+   */
   get(userId: string): PresenceStatus | undefined {
-    return this.#statuses.get(userId);
+    return (
+      this.#statuses.get(userId) ??
+      (this.#completeSignal.get() ? PresenceStatus.OFFLINE : undefined)
+    );
+  }
+
+  /**
+   * Apply a read of every user who is not offline. The read started at
+   * `readVersion`: a change that arrived while the read was in flight takes
+   * precedence, for a listed user and for a user that the read did not list.
+   */
+  applyComplete(statuses: Iterable<readonly [string, PresenceStatus]>, readVersion: number): void {
+    const listed = new Map(statuses);
+    for (const userId of [...this.#statuses.keys()]) {
+      if (listed.has(userId) || (this.#changedAt.get(userId) ?? 0) > readVersion) continue;
+      this.#statuses.delete(userId);
+      this.#changedAt.delete(userId);
+    }
+    for (const [userId, status] of listed) this.applyRead(userId, status, readVersion);
+    this.#completeSignal.set(true);
+    this.#version++;
   }
 
   /** Apply a presence change or a fresh profile value. An unspecified status changes nothing. */
@@ -73,6 +106,7 @@ export class ServerPresence {
   clear(): void {
     this.#statuses.clear();
     this.#changedAt.clear();
+    this.#completeSignal.set(false);
     this.#version++;
   }
 }
