@@ -104,7 +104,7 @@ func apiSocialPostPreview(ctx context.Context, api *API, socialPost *evtv1.Socia
 			DisplayName: author.GetDisplayName(),
 			Handle:      author.GetHandle(),
 		}
-		mapped.Author.AvatarUrl, mapped.Author.AvatarAssetId = linkPreviewAsset(ctx, api, author.GetAvatarAsset(), 96, 96, "cover")
+		mapped.Author.AvatarUrl, mapped.Author.AvatarAssetId = linkPreviewAsset(ctx, api, author.GetAvatarAsset(), listAvatarSize, listAvatarSize, "cover")
 	}
 	if external := socialPost.GetExternalLink(); external != nil {
 		mapped.ExternalLink = &apiv1.SocialPostExternalLink{

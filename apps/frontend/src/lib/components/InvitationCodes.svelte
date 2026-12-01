@@ -194,10 +194,7 @@
       </td>
       <td class="px-4 py-2">
         {#if creator}
-          <UserIdentity
-            user={creator}
-            viewerSettings={serverScope.store.currentUser.user?.settings}
-          />
+          <UserIdentity user={creator} />
         {:else}
           <bdi class="text-muted">{invitation.createdBy}</bdi>
         {/if}

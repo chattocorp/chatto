@@ -47,6 +47,9 @@
     >
       Blocked action
     </MenuItem>
+    <MenuItem icon="icon-[uil--trash-alt]" tone="danger" dataTestid="danger-button">
+      Delete item
+    </MenuItem>
     <MenuItem role="menuitemradio" checked selected dataTestid="custom-item">
       {#snippet leading()}<span>🙂</span>{/snippet}
       {#snippet trailing()}

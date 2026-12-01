@@ -236,7 +236,7 @@ func (a *API) OperatorHandlers() []Handler {
 		{ServicePath: assetPath, Handler: assetHandler, AuthPolicy: AuthPolicyPublic},
 		{ServicePath: messagePath, Handler: messageHandler, AuthPolicy: AuthPolicyPublic},
 	}
-	return append(handlers, a.operatorSeedHandlers(options)...)
+	return append(handlers, a.operatorSeedHandlers()...)
 }
 
 func uploadRequestMaxBytes(maxUploadSize int64) int {

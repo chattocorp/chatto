@@ -41,7 +41,7 @@ type SeedDataRequest struct {
 	// Days of notification history, including today, from 1 to 30 when enabled.
 	NotificationDays int32 `protobuf:"varint,9,opt,name=notification_days,json=notificationDays,proto3" json:"notification_days,omitempty"`
 	// Optional image files, cycled in order across users and stored as Chatto avatars.
-	// At most 50 images and 512 KiB in total. No remote image URLs are fetched.
+	// At most 50 images and 2 MiB in total. No remote image URLs are fetched.
 	AvatarImages  [][]byte `protobuf:"bytes,10,rep,name=avatar_images,json=avatarImages,proto3" json:"avatar_images,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

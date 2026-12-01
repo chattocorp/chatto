@@ -67,6 +67,8 @@ const { mocks } = vi.hoisted(() => ({
         canAdminViewUsers: false
       },
       projection: { rooms: new Map<string, { memberUserIds: string[] }>() },
+      presence: new Map(),
+      mentionRoles: { roles: [], load: async () => true },
       notifications: {
         hasDMRoomNotification: vi.fn().mockReturnValue(false),
         hasRoomNotification: vi.fn().mockReturnValue(false),
@@ -211,6 +213,8 @@ vi.mock('$lib/state/userProfiles.svelte', () => ({
   getLiveTimezone: () => null,
   getLiveDisplayName: (_userId: string, fallback: string) => fallback,
   getLiveAvatarUrl: (_userId: string, fallback: string | null) => fallback,
+  getLiveAvatarUrlLarge: (_userId: string, fallback: string | null) => fallback,
+  isCustomStatusActive: (status: unknown) => !!status,
   getLiveCustomStatus: (_userId: string, fallback: unknown) => fallback
 }));
 

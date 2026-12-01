@@ -22,8 +22,12 @@ import (
 const (
 	// DefaultMaxUploadSize is the default maximum size for uploaded files (25 MB).
 	DefaultMaxUploadSize int64 = 25 * 1024 * 1024
-	// MaxAvatarDim is the maximum dimension for avatar images.
+	// MaxAvatarDim is the maximum dimension of the remote provider-avatar
+	// preview preset.
 	MaxAvatarDim = 256
+	// MaxAvatarStoreDim is the maximum dimension of a stored avatar. Clients
+	// get smaller sizes through signed transform URLs.
+	MaxAvatarStoreDim = 512
 	// MaxLogoDim is the maximum dimension for server logo images.
 	MaxLogoDim = 512
 	// DefaultTransformJPEGQuality is the JPEG quality used by transformed images
@@ -290,17 +294,17 @@ func IsAnimatedGIF(data []byte) bool {
 	return err == nil && frames > 1
 }
 
-// ProcessAvatarImage reads an image from the input reader, resizes it to fit
-// within the configured max dimensions while maintaining aspect ratio, and
-// encodes it as WebP. Uses default config values.
-func ProcessAvatarImage(input io.Reader) (io.Reader, error) {
-	return ProcessAvatarImageWithConfig(input, DefaultConfig())
-}
-
 // ProcessAvatarImageWithConfig reads an image from the input reader, resizes it to fit
-// within MaxAvatarDim x MaxAvatarDim while maintaining aspect ratio, and
+// within MaxAvatarStoreDim x MaxAvatarStoreDim while maintaining aspect ratio, and
 // encodes it as WebP. Returns an error if the input exceeds cfg.MaxUploadSize.
 func ProcessAvatarImageWithConfig(input io.Reader, cfg Config) (io.Reader, error) {
+	return ProcessAvatarImageToDim(input, cfg, MaxAvatarStoreDim)
+}
+
+// ProcessAvatarImageToDim works like ProcessAvatarImageWithConfig, but fits the
+// image within maxDim x maxDim. Callers with a byte budget, such as the
+// development seed, use a smaller dimension.
+func ProcessAvatarImageToDim(input io.Reader, cfg Config, maxDim int) (io.Reader, error) {
 	// Limit input size to prevent memory exhaustion
 	img, err := decodeBoundedImage(input, cfg)
 	if err != nil {
@@ -308,7 +312,7 @@ func ProcessAvatarImageWithConfig(input io.Reader, cfg Config) (io.Reader, error
 	}
 
 	// Resize if necessary
-	resized := resizeToFit(img, MaxAvatarDim, MaxAvatarDim)
+	resized := resizeToFit(img, maxDim, maxDim)
 
 	// Encode to WebP (lossless)
 	var buf bytes.Buffer

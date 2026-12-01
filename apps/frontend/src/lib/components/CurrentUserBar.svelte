@@ -11,6 +11,7 @@ or touch long-press opens the profile menu; avatar clicks open presence settings
   import ConnectionQualityHint from './voice/ConnectionQualityHint.svelte';
   import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
   import { m } from '$lib/i18n/messages';
+  import { presenceStatusLabel } from '$lib/components/users/presence';
   import { deleteCustomStatus } from '@chatto/client/api/userStatus';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { getLiveCustomStatus, getLiveDisplayName } from '$lib/state/userProfiles.svelte';
@@ -113,19 +114,6 @@ or touch long-press opens the profile menu; avatar clicks open presence settings
         return m('settings.profile.presence.do_not_disturb');
       case PresenceStatus.OFFLINE:
         return m('settings.profile.presence.invisible');
-      default:
-        return m('settings.profile.presence.online');
-    }
-  }
-
-  function presenceStatusLabel(status: PresenceStatus): string {
-    switch (status) {
-      case PresenceStatus.AWAY:
-        return m('settings.profile.presence.away');
-      case PresenceStatus.DO_NOT_DISTURB:
-        return m('settings.profile.presence.do_not_disturb');
-      case PresenceStatus.OFFLINE:
-        return m('settings.profile.presence.offline');
       default:
         return m('settings.profile.presence.online');
     }
@@ -257,7 +245,7 @@ or touch long-press opens the profile menu; avatar clicks open presence settings
   </div>
 {/if}
 
-<UserMenu state={profileMenu} user={activeServerUser} viewerSettings={activeServerUser?.settings} />
+<UserMenu state={profileMenu} user={activeServerUser} />
 
 {#if statusMenuAnchor && activeServerUser}
   <ContextMenu

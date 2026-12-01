@@ -8,6 +8,7 @@ export function userProfileFixture(user: UserSummary & Partial<UserPresenceView>
     user: {
       ...user,
       avatarUrl: user.avatarUrl ?? '',
+      avatarUrlLarge: user.avatarUrlLarge ?? undefined,
       bio: user.bio ?? '',
       timezone: user.timezone ?? '',
       bot: user.bot ?? (user.isBot ? { ownerUserId: '' } : undefined),

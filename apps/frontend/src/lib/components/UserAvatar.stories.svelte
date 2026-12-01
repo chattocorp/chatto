@@ -117,6 +117,16 @@
   </div>
 </Story>
 
+<Story name="Hero" asChild>
+  <div class="flex w-72 flex-col gap-4 rounded-md bg-surface p-4">
+    <UserAvatar
+      user={user('hero-fallback', 'Maya Okafor', PresenceStatus.ONLINE)}
+      size="hero"
+      useLiveProfile={false}
+    />
+  </div>
+</Story>
+
 <Story name="Bot accounts" asChild>
   <div class="flex flex-wrap items-center gap-6 rounded-md bg-surface p-6">
     {#each ['xs', 'sm', 'md', 'message', 'lg', 'xl'] as const as size (size)}

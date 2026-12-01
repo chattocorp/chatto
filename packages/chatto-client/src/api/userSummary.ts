@@ -24,7 +24,10 @@ export type UserSummary = {
   isBot?: boolean;
   /** Public human owner of an active bot; absent for other accounts. */
   bot?: { ownerUserId: string };
+  /** Avatar for list and message sizes; `null` without an avatar. */
   avatarUrl: string | null;
+  /** Larger avatar for profile views; absent when the server did not send one. */
+  avatarUrlLarge?: string | null;
   /** Public self-authored bio; `null` when unset. */
   bio?: string | null;
   /** Public IANA time zone the user shares; `null` when unset. */
@@ -49,6 +52,7 @@ export function mapUserSummary(user: APIUser): UserSummary {
     isBot: !!user.bot,
     ...(user.bot ? { bot: { ownerUserId: user.bot.ownerUserId } } : {}),
     avatarUrl: user.avatarUrl || null,
+    ...(user.avatarUrlLarge ? { avatarUrlLarge: user.avatarUrlLarge } : {}),
     bio: user.bio || null,
     timezone: user.timezone || null
   };

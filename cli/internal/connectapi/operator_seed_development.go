@@ -11,7 +11,9 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/operator/v1/operatorv1connect"
 )
 
-func (a *API) operatorSeedHandlers(options []connect.HandlerOption) []Handler {
+func (a *API) operatorSeedHandlers() []Handler {
+	// Seed requests can carry a bounded avatar pool, including JSON's base64 overhead.
+	options := handlerOptionsWithReadMax(core.MaxSeedAvatarBytes*4/3+MaxRequestMessageBytes, a.config.Webserver)
 	path, handler := operatorv1connect.NewOperatorSeedServiceHandler(&operatorSeedService{api: a}, options...)
 	return []Handler{{ServicePath: path, Handler: handler, AuthPolicy: AuthPolicyPublic}}
 }

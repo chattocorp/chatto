@@ -93,7 +93,7 @@
         "drop_title": "Slipp bildet",
         "drop_subtitle": "Last opp som din avatar",
         "alt": "Avataren din",
-        "description": "Last opp en avatar. Bildene vil bli endret til 256 x 256 piksler.",
+        "description": "Last opp en avatar. Bildene vil bli endret til 512 x 512 piksler.",
         "uploading": "Laster opp ...",
         "upload": "Last opp avatar",
         "change": "Endre avatar",

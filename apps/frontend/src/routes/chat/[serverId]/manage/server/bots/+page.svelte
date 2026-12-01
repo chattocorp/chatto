@@ -240,7 +240,6 @@
                     bio: bot.bio,
                     presenceStatus: PresenceStatus.OFFLINE
                   }}
-                  viewerSettings={serverScope.store.currentUser.user?.settings}
                 />
                 {#if bot.deactivated}
                   <Pill tone="danger">{m('settings.bots.deactivated')}</Pill>
@@ -258,10 +257,7 @@
             </td>
             <td class="px-4 py-3">
               {#if owner}
-                <UserIdentity
-                  user={{ ...owner, presenceStatus: PresenceStatus.OFFLINE }}
-                  viewerSettings={serverScope.store.currentUser.user?.settings}
-                />
+                <UserIdentity user={{ ...owner, presenceStatus: PresenceStatus.OFFLINE }} />
               {:else if ownersQuery.isPending}
                 <LoadingDots class="h-5 w-28" />
               {:else}

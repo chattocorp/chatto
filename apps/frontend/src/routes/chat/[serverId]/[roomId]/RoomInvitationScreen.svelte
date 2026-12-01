@@ -86,7 +86,6 @@
           user={sender.data}
           size="xs"
           openOnClick
-          viewerSettings={scope.store.currentUser.user?.settings}
           onSendMessage={canStartDMs ? openConversation : undefined}
           onOpenProfile={(userId) => (profileUserId = userId)}
         />

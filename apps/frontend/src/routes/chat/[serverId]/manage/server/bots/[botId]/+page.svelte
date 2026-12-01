@@ -252,10 +252,7 @@ owner reassignment, deactivation, and deletion actions.
         <dt class="text-muted">{m('settings.bots.owner')}</dt>
         <dd class="mt-1">
           {#if owner}
-            <UserIdentity
-              user={{ ...owner, presenceStatus: PresenceStatus.OFFLINE }}
-              viewerSettings={serverScope.store.currentUser.user?.settings}
-            />
+            <UserIdentity user={{ ...owner, presenceStatus: PresenceStatus.OFFLINE }} />
           {:else if ownerQuery.isPending}
             <LoadingDots class="h-5 w-28" />
           {:else}

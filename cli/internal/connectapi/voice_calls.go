@@ -162,7 +162,7 @@ func (s *voiceCallService) CreateCallToken(ctx context.Context, req *connect.Req
 	if err != nil {
 		return nil, err
 	}
-	avatarSize := 96
+	avatarSize := listAvatarSize
 	avatarURL, _ := s.api.core.GetUserAvatarURL(ctx, caller.UserID, &avatarSize, &avatarSize, "cover")
 	// Other call participants read this metadata, so it uses the canonical
 	// origin, not the hostname alias of this request.
@@ -326,12 +326,7 @@ func callParticipant(ctx context.Context, api *API, participant core.CallPartici
 		}
 		return nil, err
 	}
-	avatarSize := 96
-	apiUser, err := userSummary(ctx, api, user, &apiv1.ImageTransformOptions{
-		Width:  int32(avatarSize),
-		Height: int32(avatarSize),
-		Fit:    apiv1.ImageFitMode_IMAGE_FIT_MODE_COVER,
-	})
+	apiUser, err := userSummary(ctx, api, user, squareAvatar(listAvatarSize))
 	if err != nil {
 		return nil, err
 	}

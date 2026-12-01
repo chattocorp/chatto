@@ -25,14 +25,18 @@ vi.mock('$lib/state/server/scope.svelte', () => ({
     serverId: 'server-1',
     connection: {
       queryScope: 'identity-session',
-      getAPI: () => ({ getVerifiedIdentities: async () => [] })
+      getAPI: () => ({
+        getProfileDetails: async () => ({ roles: [], createdAt: null, verifiedIdentities: [] })
+      })
     },
     store: {
       permissions: {
         loaded: true,
         canAdminViewUsers: false,
         canStartDMs: true
-      }
+      },
+      presence: new Map(),
+      mentionRoles: { roles: [], load: async () => true }
     }
   })
 }));
@@ -44,6 +48,8 @@ vi.mock('$lib/state/userProfiles.svelte', () => ({
   getLiveDisplayName: (_userId: string, fallback: string) => fallback,
   getLiveLogin: (_userId: string, fallback: string) => fallback,
   getLiveAvatarUrl: (_userId: string, fallback: string | null) => fallback,
+  getLiveAvatarUrlLarge: (_userId: string, fallback: string | null) => fallback,
+  isCustomStatusActive: (status: unknown) => !!status,
   getLiveCustomStatus: (_userId: string, fallback: unknown) => fallback
 }));
 

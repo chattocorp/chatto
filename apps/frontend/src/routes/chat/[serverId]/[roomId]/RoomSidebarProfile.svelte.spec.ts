@@ -1,4 +1,4 @@
-import type { VerifiedIdentity } from '@chatto/client/api/users';
+import type { UserProfileDetails, VerifiedIdentity } from '@chatto/client/api/users';
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 import { TimeFormat } from '@chatto/api-types/api/v1/viewer_pb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,6 +13,12 @@ import RoomSidebarProfile from './RoomSidebarProfile.svelte';
 
 const batchGetUsers = vi.fn();
 const getVerifiedIdentities = vi.fn<() => Promise<VerifiedIdentity[]>>();
+/** The shared profile-details read, built from the identity mock. */
+const getProfileDetails = vi.fn(async (): Promise<UserProfileDetails> => ({
+  roles: [],
+  createdAt: null,
+  verifiedIdentities: await getVerifiedIdentities()
+}));
 let server: TestServerScope;
 /** The shared profile store of the fixture's server session. */
 const userStore = () => getUserStore('origin', server.scope.connection.queryScope);
@@ -31,6 +37,8 @@ vi.mock(
 vi.mock('$lib/state/userProfiles.svelte', () => ({
   getLiveBotOwnerUserId: (_userId: string, fallback: string | null) => fallback,
   getLiveAvatarUrl: (_userId: string, fallback: string | null) => fallback,
+  getLiveAvatarUrlLarge: (_userId: string, fallback: string | null) => fallback,
+  isCustomStatusActive: (status: unknown) => !!status,
   getLiveBio: (_userId: string, fallback: string | null) => fallback,
   getLiveDisplayName: (_userId: string, fallback: string) => fallback,
   getLiveLogin: (_userId: string, fallback: string) => fallback,
@@ -77,19 +85,22 @@ const user = {
 
 let currentRender: ReturnType<typeof render> | null = null;
 
-function renderProfile(props: { userId?: string; onSendMessage?: (userId: string) => void } = {}) {
+function renderProfile(
+  props: {
+    userId?: string;
+    onSendMessage?: (userId: string) => void;
+    onMention?: (login: string) => void;
+  } = {}
+) {
   currentRender = render(RoomSidebarProfile, { props: { userId: 'user-1', ...props } });
   return currentRender;
 }
 
-/** Open the shared user menu from the profile card's menu button. */
-async function openProfileMenu(container: HTMLElement): Promise<HTMLElement> {
-  const button = q(container, '[data-testid="profile-user-menu-button"]');
-  await expect.element(button).toBeInTheDocument();
-  button!.click();
-  const dialog = page.getByRole('dialog', { name: 'User profile' });
-  await expect.element(dialog).toBeVisible();
-  return dialog.element() as HTMLElement;
+/** The profile commands, shown as menu entries below the header. */
+async function profileCommands(container: HTMLElement): Promise<HTMLElement> {
+  const commands = q(container, '[data-testid="profile-commands"]');
+  await expect.element(commands).toBeInTheDocument();
+  return commands!;
 }
 
 describe('RoomSidebarProfile', () => {
@@ -98,7 +109,7 @@ describe('RoomSidebarProfile', () => {
     resetUserStoresForTests();
     server = createTestServerScope({
       serverId: 'origin',
-      api: { batchGetUsers, getVerifiedIdentities },
+      api: { batchGetUsers, getProfileDetails },
       viewer: {
         settings: { timezone: 'Europe/Berlin', timeFormat: TimeFormat.TIME_FORMAT_24_HOUR }
       },
@@ -106,7 +117,14 @@ describe('RoomSidebarProfile', () => {
         get projection() {
           return { users: userStore() };
         },
-        presence: { get: () => undefined }
+        presence: { get: () => undefined },
+        mentionRoles: {
+          roles: [
+            { name: 'admin', displayName: 'Admin' },
+            { name: 'moderator', displayName: 'Moderator' }
+          ],
+          load: async () => true
+        }
       }
     });
     getVerifiedIdentities.mockResolvedValue([
@@ -122,7 +140,45 @@ describe('RoomSidebarProfile', () => {
     vi.restoreAllMocks();
   });
 
-  it('shows known and unfamiliar verified identities in the full profile and its popup', async () => {
+  it('shows the member date and roles in catalogue order', async () => {
+    getProfileDetails.mockResolvedValueOnce({
+      roles: ['moderator', 'custom', 'admin'],
+      createdAt: '2025-03-14T12:00:00Z',
+      verifiedIdentities: []
+    });
+    userStore().set(user.id, userProfileFixture(user));
+    const { container } = renderProfile();
+
+    const roles = page.getByRole('list', { name: 'Roles' });
+    await expect.element(roles).toBeVisible();
+    expect(
+      Array.from(roles.element().querySelectorAll('li')).map((role) => role.textContent?.trim())
+    ).toEqual(['Admin', 'Moderator', 'custom']);
+    // The date follows the browser's formatting locale.
+    expect(q(container, '[data-testid="profile-member-since"]')?.textContent).toMatch(
+      /Member since .*2025/
+    );
+    expect(q(container, '[data-testid="profile-local-time"]')?.textContent).toContain(
+      'Same time as you'
+    );
+  });
+
+  it('shows Open conversation only when the host can open a conversation', async () => {
+    userStore().set(user.id, userProfileFixture(user));
+    const withoutHost = renderProfile();
+    await expect.element(page.getByRole('heading', { name: 'Alice Example' })).toBeVisible();
+    expect(
+      page.getByRole('button', { name: 'Open conversation', exact: true }).elements()
+    ).toHaveLength(0);
+    withoutHost.unmount();
+
+    const onSendMessage = vi.fn();
+    renderProfile({ onSendMessage });
+    await page.getByRole('button', { name: 'Open conversation', exact: true }).click();
+    expect(onSendMessage).toHaveBeenCalledWith('user-1');
+  });
+
+  it('shows known and unfamiliar verified identities in the profile header', async () => {
     getVerifiedIdentities.mockResolvedValue([
       { method: 'atproto', methodLabel: 'AT Protocol', value: 'alice.example' },
       { method: 'custom-directory', methodLabel: 'Community directory', value: 'Member 123' }
@@ -131,24 +187,13 @@ describe('RoomSidebarProfile', () => {
     const { container } = renderProfile();
     await expect.element(page.getByText('alice.example', { exact: true })).toBeVisible();
     await expect.element(page.getByTitle('Community directory · Member 123')).toBeVisible();
-    const disclosure = page.getByRole('button', { name: 'Verified identities' });
-    await disclosure.click();
-    await expect.element(disclosure).toHaveAttribute('aria-expanded', 'false');
-    await disclosure.click();
-    await expect.element(disclosure).toHaveAttribute('aria-expanded', 'true');
-    const menu = await openProfileMenu(container);
-    await expect.poll(() => menu.textContent).toContain('alice.example');
-    const section = menu.querySelector('ul[aria-label="Verified identities"]')!;
-    expect(menu.textContent).not.toContain('Verified identities');
-    expect(section.textContent).toContain('alice.example');
-    expect(section.textContent).toContain('Member 123');
+    // The full profile lists them in its identity header.
     expect(
-      section.compareDocumentPosition(menu.querySelector('[data-testid="user-bio"]')!) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+      q(container, '[data-testid="profile-header"] ul[aria-label="Verified identities"]')
+    ).not.toBeNull();
   });
 
-  it('omits the identities section in both views after an empty lookup', async () => {
+  it('omits the identities after an empty lookup', async () => {
     getVerifiedIdentities.mockResolvedValue([]);
     userStore().set(user.id, userProfileFixture(user));
     const { container } = renderProfile();
@@ -161,13 +206,11 @@ describe('RoomSidebarProfile', () => {
           server.scope.connection.queryScope,
           'user',
           user.id,
-          'verified-identities'
+          'profile-details'
         ])
       )
-      .toEqual([]);
+      .toEqual({ roles: [], createdAt: null, verifiedIdentities: [] });
     expect(container.textContent).not.toContain('Verified identities');
-    const menu = await openProfileMenu(container);
-    expect(menu.querySelector('ul[aria-label="Verified identities"]')).toBeNull();
   });
 
   it('renders a cached profile while the fresh query is pending', () => {
@@ -203,7 +246,7 @@ describe('RoomSidebarProfile', () => {
   it('omits the bio section when no bio is set', () => {
     userStore().set(user.id, userProfileFixture({ ...user, bio: null }));
     const { container } = renderProfile();
-    expect(q(container, '[data-testid="profile-bio-heading"]')).toBeNull();
+    expect(q(container, '[data-testid="profile-bio"]')).toBeNull();
   });
 
   it('shows loading while an uncached profile is loading', () => {
@@ -269,28 +312,14 @@ describe('RoomSidebarProfile', () => {
     await expect
       .element(page.getByRole('heading', { level: 2, name: 'Alice Example' }))
       .toBeInTheDocument();
-    await expect
-      .element(q(container, '[data-testid="profile-user-menu-button"]'))
-      .toHaveAccessibleName('Open profile card of Alice Example');
   });
 
-  it('opens the shared user menu on right-click of the card', async () => {
-    userStore().set(user.id, userProfileFixture(user));
-    const { container } = renderProfile();
-
-    const card = q(container, '[data-testid="profile-user-card"]');
-    await expect.element(card).toBeInTheDocument();
-    card!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
-
-    await expect.element(page.getByRole('dialog', { name: 'User profile' })).toBeVisible();
-  });
-
-  it('opens the shared user menu without a view-profile action', async () => {
+  it('shows the profile commands without a view-profile action', async () => {
     userStore().set(user.id, userProfileFixture(user));
     const onSendMessage = vi.fn();
     const { container } = renderProfile({ onSendMessage });
 
-    const dialog = await openProfileMenu(container);
+    const dialog = await profileCommands(container);
 
     expect(dialog.textContent).not.toContain('View profile');
     expect(dialog.textContent).not.toContain('Manage bot');
@@ -301,11 +330,11 @@ describe('RoomSidebarProfile', () => {
     expect(onSendMessage).toHaveBeenCalledWith('user-1');
   });
 
-  it('lets the bot owner open bot management from the profile card menu', async () => {
+  it('lets the bot owner open bot management from the profile commands', async () => {
     userStore().set(bot.id, userProfileFixture(bot));
     const { container } = renderProfile({ userId: bot.id });
 
-    const dialog = await openProfileMenu(container);
+    const dialog = await profileCommands(container);
 
     const link = dialog.querySelector('[data-testid="manage-bot"]');
     expect(link?.getAttribute('href')).toMatch(/\/manage\/server\/bots\/bot-1$/);
@@ -316,7 +345,7 @@ describe('RoomSidebarProfile', () => {
     userStore().set(bot.id, userProfileFixture(othersBot));
     const { container } = renderProfile({ userId: bot.id });
 
-    const dialog = await openProfileMenu(container);
+    const dialog = await profileCommands(container);
 
     expect(dialog.querySelector('[data-testid="manage-bot"]')).toBeNull();
   });
