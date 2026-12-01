@@ -203,8 +203,10 @@ func (c *ChattoCore) waitForUserDirectorySync(ctx context.Context, projector *ev
 			return ctxErr
 		}
 		// A failed projector is a server fault, not a position to wait for.
+		// The cause is formatted, not wrapped: the client then gets only the
+		// generic internal error, and the server log has the cause.
 		if errors.Is(err, events.ErrProjectionFailed) {
-			return fmt.Errorf("user directory sync projection: %w", err)
+			return fmt.Errorf("user directory sync projection failed: %v", err)
 		}
 		// The cause can name a stream subject. Keep it out of the public
 		// error, and do not let a deadline of the wait replace the code.

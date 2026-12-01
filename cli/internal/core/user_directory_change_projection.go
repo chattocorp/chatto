@@ -163,6 +163,16 @@ func (p *UserDirectoryChangeProjection) Subjects() []string {
 	return subjects
 }
 
+// ReplaySubjects uses one physical EVT filter. The logical contract has one
+// filter for each fact type in three aggregate families, and JetStream scans
+// every message block for a consumer with more than one filter. With one
+// broad filter, the ordered consumer also receives the other EVT facts. The
+// Projector drops them before it decodes them, and they do not move the
+// frontier of this projection.
+func (*UserDirectoryChangeProjection) ReplaySubjects() []string {
+	return []string{evtstream.EventSubjectFilter()}
+}
+
 // Apply records the users whose public row the fact changes. seq must
 // increase from call to call.
 func (p *UserDirectoryChangeProjection) Apply(event *evtv1.Event, seq uint64) error {
