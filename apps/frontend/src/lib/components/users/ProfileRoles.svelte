@@ -23,6 +23,13 @@ The row renders nothing for a user without roles.
   const serverScope = useServerScope();
   const details = useProfileDetails(() => userId);
 
+  const hasRoles = $derived((details.data?.roles.length ?? 0) > 0);
+  // Role labels come from the shared catalogue. Request it whenever there are
+  // roles to label, also for cached details; load() loads it once and coalesces.
+  $effect(() => {
+    if (hasRoles) void serverScope.store.mentionRoles.load();
+  });
+
   const roles = $derived.by(() => {
     const assigned = details.data?.roles ?? [];
     if (!assigned.length) return [];

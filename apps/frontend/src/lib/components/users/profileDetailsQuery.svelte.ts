@@ -14,14 +14,8 @@ export function useProfileDetails(getUserId: () => string) {
     const userId = getUserId();
     return {
       queryKey: profileDetailsKey(scope, userId),
-      queryFn: async ({ signal }) => {
-        const details = await scope.connection
-          .getAPI(createUserAPI)
-          .getProfileDetails(userId, signal);
-        // Role names come from the shared catalogue; load it once roles need labels.
-        if (details.roles.length) void scope.store.mentionRoles.load();
-        return details;
-      },
+      queryFn: ({ signal }) =>
+        scope.connection.getAPI(createUserAPI).getProfileDetails(userId, signal),
       enabled: !!userId,
       retry: false
     };
