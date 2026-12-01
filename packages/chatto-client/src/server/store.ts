@@ -366,6 +366,11 @@ export class ServerStateStore {
   #userDirectorySession: UserDirectorySession | null = null;
   /** The writes of the load in progress to the device copy, in page order. */
   #userDirectoryWrites: Promise<void> = Promise.resolve();
+  /**
+   * The users of a complete listing in progress, as the device copy stores
+   * them. The load writes them in one change when the listing ends.
+   */
+  #userDirectoryListing: Map<string, Uint8Array> | null = null;
   /** Sessions with a failed write, or of a stopped load. They get no later write. */
   readonly #failedUserDirectorySessions = new WeakSet<UserDirectorySession>();
   readonly #rooms: RoomStores;
@@ -847,12 +852,24 @@ export class ServerStateStore {
         this.publishUserDirectoryRows(page.update, profileRevision, presenceReadVersion);
         for (const userId of page.deletedUserIds) this.removeDeletedUser(userId);
         this.#pendingUserSyncCursor = page.nextCursor;
-        this.writeUserDirectoryCopy({
-          clear: first && this.#directoryLoadListsAllUsers,
-          upserts: storedUserDirectoryRows(page.update),
-          deletes: page.deletedUserIds,
-          cursor: page.nextCursor
-        });
+        const upserts = storedUserDirectoryRows(page.update);
+        if (!this.#directoryLoadListsAllUsers) {
+          this.writeUserDirectoryCopy({
+            clear: false,
+            upserts,
+            deletes: page.deletedUserIds,
+            cursor: page.nextCursor
+          });
+          return;
+        }
+        // A complete listing replaces the copy in one write, at its end. The
+        // cursor of a part of a listing continues that listing only. A copy
+        // with such a cursor and a part of the users cannot be completed
+        // after a page load, so the copy keeps its earlier state until then.
+        if (!this.#userDirectorySession) return;
+        if (first) this.#userDirectoryListing = new Map();
+        for (const [userId, bytes] of upserts) this.#userDirectoryListing?.set(userId, bytes);
+        for (const userId of page.deletedUserIds) this.#userDirectoryListing?.delete(userId);
       }
     };
   }
@@ -979,6 +996,7 @@ export class ServerStateStore {
     const session = this.#userDirectorySession;
     if (!session) return;
     this.#userDirectorySession = null;
+    this.#userDirectoryListing = null;
     if (discardWrites) this.#failedUserDirectorySessions.add(session);
     void this.#userDirectoryWrites.finally(() => session.close());
   }
@@ -1083,10 +1101,20 @@ export class ServerStateStore {
    * earlier load supplied them: a catch-up has not read those users again.
    */
   private settleUserDirectoryLoad(outcome: UserDirectoryOutcome): void {
-    this.closeUserDirectorySession();
+    const listing = this.#userDirectoryListing;
+    this.#userDirectoryListing = null;
     if (outcome === 'complete' && this.#pendingUserSyncCursor) {
       this.#userSyncCursor = this.#pendingUserSyncCursor;
+      if (listing) {
+        this.writeUserDirectoryCopy({
+          clear: true,
+          upserts: [...listing],
+          deletes: [],
+          cursor: this.#pendingUserSyncCursor
+        });
+      }
     }
+    this.closeUserDirectorySession();
     this.#pendingUserSyncCursor = null;
     const suppliedBefore = this.#directorySuppliedUsers;
     this.#directorySuppliedUsers = outcome === 'complete';

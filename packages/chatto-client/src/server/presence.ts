@@ -34,6 +34,8 @@ export class ServerPresence {
    * complete read sets it; a reset or a complete replacement clears it.
    */
   readonly #completeSignal = signal(false);
+  /** The version after the last complete read, or 0. See {@link applyRead}. */
+  #completeAt = 0;
   get complete(): boolean {
     return this.#completeSignal.get();
   }
@@ -61,9 +63,12 @@ export class ServerPresence {
       this.#statuses.delete(userId);
       this.#changedAt.delete(userId);
     }
-    for (const [userId, status] of listed) this.applyRead(userId, status, readVersion);
+    for (const [userId, status] of listed) {
+      if ((this.#changedAt.get(userId) ?? 0) <= readVersion) this.set(userId, status);
+    }
     this.#completeSignal.set(true);
     this.#version++;
+    this.#completeAt = this.#version;
   }
 
   /** Apply a presence change or a fresh profile value. An unspecified status changes nothing. */
@@ -95,9 +100,12 @@ export class ServerPresence {
 
   /**
    * Apply a status from a read that started at `readVersion`. A change that
-   * arrived while the read was in flight takes precedence.
+   * arrived while the read was in flight takes precedence. A read that started
+   * before the last complete read is also older than that read, which has the
+   * status of every user: it changes nothing.
    */
   applyRead(userId: string, status: PresenceStatus, readVersion: number): void {
+    if (readVersion < this.#completeAt) return;
     if ((this.#changedAt.get(userId) ?? 0) > readVersion) return;
     this.set(userId, status);
   }
@@ -107,6 +115,7 @@ export class ServerPresence {
     this.#statuses.clear();
     this.#changedAt.clear();
     this.#completeSignal.set(false);
+    this.#completeAt = 0;
     this.#version++;
   }
 }

@@ -164,6 +164,54 @@ describe('IndexedDB user directory storage', () => {
     session.close();
   });
 
+  it('makes a session of a different account wait for an open session', async () => {
+    const store = storage();
+    const server = serverId();
+    const first = await store.open({ serverId: server, viewerId: 'first-account' });
+    let secondOpened = false;
+    const second = store.open({ serverId: server, viewerId: 'second-account' }).then((session) => {
+      secondOpened = true;
+      return session;
+    });
+
+    // The first session is between its read and its write. The second
+    // session must not delete the copy of the first account now.
+    await first.write({
+      clear: false,
+      upserts: [['U1', bytes('alice')]],
+      deletes: [],
+      cursor: 'c1'
+    });
+    expect(secondOpened).toBe(false);
+
+    first.close();
+    (await second).close();
+    expect(await stored(store, server, 'first-account')).toBeNull();
+  });
+
+  it('deletes a server after the writes of an open session', async () => {
+    const store = storage();
+    const server = serverId();
+    const scope = { serverId: server, viewerId: 'viewer' };
+    const session = await store.open(scope);
+    let deleted = false;
+    const deletion = store.deleteServer(server).then(() => {
+      deleted = true;
+    });
+
+    await session.write({
+      clear: false,
+      upserts: [['U1', bytes('alice')]],
+      deletes: [],
+      cursor: 'c1'
+    });
+    expect(deleted).toBe(false);
+
+    session.close();
+    await deletion;
+    expect(await stored(store, server, 'viewer')).toBeNull();
+  });
+
   it('stops waiting for a scope when the signal aborts', async () => {
     const store = storage();
     const scope = { serverId: serverId(), viewerId: 'viewer' };

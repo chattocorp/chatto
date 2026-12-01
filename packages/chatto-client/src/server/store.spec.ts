@@ -6247,7 +6247,7 @@ describe('ServerStateStore user directory sync', () => {
     expect(apiMocks.readPresences).not.toHaveBeenCalled();
   });
 
-  it('stores each page with its cursor and restores the copy in a new store', async () => {
+  it('stores a listing and later changes, and restores the copy in a new store', async () => {
     const storage = new MemoryUserDirectoryStorage();
     const first = syncStore(storage);
     answerUserReads();
@@ -6346,6 +6346,38 @@ describe('ServerStateStore user directory sync', () => {
     expect(storage.copies.get('store-event-test/U1')?.cursor).toBe('new');
     // The restored user that the listing did not return is checked and removed.
     await vi.waitFor(() => expect(store.projection.users.has('U-gone')).toBe(false));
+  });
+
+  it('keeps the earlier copy when a complete listing does not end', async () => {
+    const storage = new MemoryUserDirectoryStorage();
+    storage.copies.set('store-event-test/U1', {
+      cursor: 'old',
+      users: new Map([
+        ['U2', new DirectoryMember({ user: new User({ id: 'U2', login: 'bob' }) }).toBinary()]
+      ])
+    });
+    const store = syncStore(storage);
+    answerUserReads();
+    // The server does not accept the cursor and lists every user. The tab
+    // loses the second part of the listing.
+    apiMocks.readUserSyncPage
+      .mockReset()
+      .mockResolvedValueOnce(
+        syncPage([new User({ id: 'U1', login: 'alice' })], {
+          next: 'part',
+          hasMore: true,
+          reset: true
+        })
+      )
+      .mockRejectedValueOnce(new Error('offline'));
+
+    await store.completeRealtimeCatchUp('cursor');
+    await vi.waitFor(() => expect(store.userDirectory.status).toBe('failed'));
+    await vi.waitFor(() => expect(storage.openSessions).toBe(0));
+
+    // The cursor of a part of a listing is never stored with a part of the users.
+    expect(storage.copies.get('store-event-test/U1')?.cursor).toBe('old');
+    expect(storage.storedLogins('store-event-test', 'U1')).toEqual(['bob']);
   });
 
   it('does not let a stored user replace a profile that memory already has', async () => {

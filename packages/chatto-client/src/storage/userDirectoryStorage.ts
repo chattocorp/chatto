@@ -58,11 +58,14 @@ export interface UserDirectorySession {
 /** Device storage for user directory copies. Each method can reject. */
 export interface UserDirectoryStorage {
   /**
-   * Wait for exclusive access to the copy of `scope`. Copies of the same
-   * server for other accounts are deleted. The promise rejects when `signal`
-   * aborts before access is available.
+   * Wait for exclusive access to the copies of the server of `scope`, for
+   * each account. Copies of the same server for other accounts are deleted.
+   * The promise rejects when `signal` aborts before access is available.
    */
   open(scope: UserDirectoryScope, signal?: AbortSignal): Promise<UserDirectorySession>;
-  /** Delete every copy of a server, for each account. */
+  /**
+   * Delete every copy of a server, for each account. The deletion waits for
+   * an open session of that server, so no session writes after it.
+   */
   deleteServer(serverId: string): Promise<void>;
 }

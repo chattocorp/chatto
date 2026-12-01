@@ -97,15 +97,19 @@ answered as follows.
   to the account on the server, so a copy cannot be continued with a
   different account.
 - **Writes during normal use.** The client writes only during a directory
-  sync: one transaction for each response, with the rows and the cursor of
-  that response. Realtime changes are not written. The stored cursor is then
+  sync. A sync of changes writes one transaction for each response, with the
+  rows and the cursor of that response. A complete listing writes one
+  transaction at its end, which replaces the copy. The cursor of a part of a
+  listing continues only that listing, so the client does not store it with a
+  part of the users. Realtime changes are not written. The stored cursor is then
   older, and the next start gets those changes again from the server.
 - **Display data without authority.** The client reads the copy only after
   the server verified the viewer and the realtime catch-up is complete. It is
   not a cold-start view. A stored user does not replace a profile that memory
   already has.
-- **Stale tabs.** The client holds a Web Lock for the scope from the read of
-  the copy to the last write of that sync. Each start is one step: read the
+- **Stale tabs.** The client holds a Web Lock for the server from the read of
+  the copy to the last write of that sync. A deletion of the copy waits for
+  the same lock, so a sync in a different tab cannot write after it. Each start is one step: read the
   stored cursor, get the changes since that cursor, write them with the new
   cursor. Two tabs cannot mix their steps.
 

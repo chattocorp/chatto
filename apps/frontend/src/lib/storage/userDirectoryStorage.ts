@@ -61,8 +61,8 @@ function openDatabase(factory: IDBFactory): Promise<IDBDatabase> {
  * A {@link UserDirectoryStorage} in the IndexedDB of the browser, or null when
  * the browser has no IndexedDB or denies it.
  *
- * A Web Lock for each scope gives a session its exclusive access across the
- * tabs of the device. A host without Web Locks gets sessions without that
+ * A Web Lock for each server gives a session, or a deletion, its exclusive
+ * access across the tabs of the device. A host without Web Locks gets sessions without that
  * protection.
  */
 export function createIndexedDbUserDirectoryStorage(): UserDirectoryStorage | null {
@@ -97,23 +97,32 @@ export function createIndexedDbUserDirectoryStorage(): UserDirectoryStorage | nu
     await done;
   }
 
+  /**
+   * Wait for exclusive access to the copies of one server and return the
+   * function that releases it. The lock covers every account of the server,
+   * because a session of one account deletes the copies of the others.
+   */
+  async function lockServer(serverId: string, signal?: AbortSignal): Promise<() => void> {
+    const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+    if (!locks) return () => {};
+    let release: () => void = () => {};
+    await new Promise<void>((acquired, rejected) => {
+      void locks
+        .request(`chatto-user-directory:${serverId}`, { signal }, () => {
+          acquired();
+          return new Promise<void>((resolve) => {
+            release = resolve;
+          });
+        })
+        .catch(rejected);
+    });
+    return () => release();
+  }
+
   return {
     async open(scope, signal) {
       const key = scopeKey(scope);
-      let release: () => void = () => {};
-      const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
-      if (locks) {
-        await new Promise<void>((acquired, rejected) => {
-          void locks
-            .request(`chatto-user-directory:${key}`, { signal }, () => {
-              acquired();
-              return new Promise<void>((resolve) => {
-                release = resolve;
-              });
-            })
-            .catch(rejected);
-        });
-      }
+      const release = await lockServer(scope.serverId, signal);
       let database: IDBDatabase;
       try {
         database = await openDatabase(idb);
@@ -154,11 +163,18 @@ export function createIndexedDbUserDirectoryStorage(): UserDirectoryStorage | nu
     },
 
     async deleteServer(serverId) {
-      const database = await openDatabase(idb);
+      // The deletion waits for an open session. Its last writes are then in
+      // the copy before the deletion, not after it.
+      const release = await lockServer(serverId);
       try {
-        await deleteScopes(database, serverId, null);
+        const database = await openDatabase(idb);
+        try {
+          await deleteScopes(database, serverId, null);
+        } finally {
+          database.close();
+        }
       } finally {
-        database.close();
+        release();
       }
     }
   };

@@ -65,6 +65,27 @@ describe('ServerPresence', () => {
     expect(presence.get('U2')).toBe(PresenceStatus.AWAY);
   });
 
+  it('ignores a read that started before a complete read', () => {
+    const presence = new ServerPresence();
+    presence.set('U1', PresenceStatus.ONLINE);
+    // A profile read starts while U1 is online and ends after the complete read.
+    const profileReadVersion = presence.version;
+    const completeReadVersion = presence.version;
+
+    presence.applyComplete([['U2', PresenceStatus.AWAY]], completeReadVersion);
+    presence.applyRead('U1', PresenceStatus.ONLINE, profileReadVersion);
+    presence.applyRead('U2', PresenceStatus.ONLINE, profileReadVersion);
+    presence.applyRead('U3', PresenceStatus.ONLINE, profileReadVersion);
+
+    expect(presence.get('U1')).toBe(PresenceStatus.OFFLINE);
+    expect(presence.get('U2')).toBe(PresenceStatus.AWAY);
+    expect(presence.get('U3')).toBe(PresenceStatus.OFFLINE);
+
+    // A read that starts after the complete read applies.
+    presence.applyRead('U3', PresenceStatus.ONLINE, presence.version);
+    expect(presence.get('U3')).toBe(PresenceStatus.ONLINE);
+  });
+
   it('forgets everything on clear and reports the change', () => {
     const presence = new ServerPresence();
     presence.set('U1', PresenceStatus.ONLINE);
