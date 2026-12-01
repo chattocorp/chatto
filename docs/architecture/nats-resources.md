@@ -64,9 +64,9 @@ Retired durable consumers: `chatto-asset-cleanup-v1`,
 `chatto-branding-cleanup-v1`, `chatto-call-key-cleanup-v1`,
 `chatto-message-body-erasure-v1`, `chatto-runtime-credential-cleanup-v1`,
 `chatto-user-key-shredding-v1`, and `chatto-user-push-subscription-cleanup-v1`.
-`chatto-effect-handoff-v1` replaces them; replicas delete them when it is
-fifteen minutes old
-([`effect_handoff.go`](../../cli/internal/core/effect_handoff.go), ADR-123).
+`chatto-effect-handoff-v1` replaces them; a replica deletes each one after it
+saw it unused for fifteen minutes
+([`consumer_retirement.go`](../../cli/internal/core/consumer_retirement.go), ADR-123).
 
 ## Job consumers
 
@@ -79,8 +79,8 @@ Retired job consumers: `chatto-jobs-asset-cleanup-v1`,
 `chatto-jobs-message-body-erasure-v1`,
 `chatto-jobs-push-subscription-cleanup-v1`,
 `chatto-jobs-runtime-credential-cleanup-v1`, and
-`chatto-jobs-user-key-shredding-v1`. Replicas delete them when
-`chatto-jobs-cleanup-v1` is fifteen minutes old
+`chatto-jobs-user-key-shredding-v1`. A replica deletes each one after it saw
+it unused for fifteen minutes
 ([`consumer_retirement.go`](../../cli/internal/core/consumer_retirement.go)).
 [Runtime components](runtime-components.md#background-jobs) says which
 process runs each pool.

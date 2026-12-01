@@ -172,15 +172,15 @@ that floor would replay all of EVT. The new consumer hands off some facts
 again. Those handoffs make no new job while JOBS keeps the job, and the
 handlers are idempotent.
 
-Replicas delete the retired consumers when the handoff consumer is fifteen
-minutes old, and check again every five minutes. A replica of an earlier
-version fails when its consumer disappears, and on restart it creates the
-consumer again. A rolling or blue/green upgrade ends well before fifteen
-minutes, so no replica of an earlier version is lost, and a later check
-deletes consumers that an earlier version created again. Chatto cannot prove
-at run time that no older replica runs: a check for an idle consumer cannot
-tell a stopped replica from one that lost its NATS connection. The grace
-period is a practical limit, not a proof. This skips the rollback window of
+A replica deletes a retired consumer when its checks, five minutes apart, saw
+the consumer unused for fifteen minutes: no open pull and no unacknowledged
+delivery. A replica of an earlier version keeps a pull open on its consumer
+almost all the time, and it fails when the consumer disappears. Thus each check
+that sees the consumer in use starts the fifteen minutes again. This also holds
+after a rollback and a new upgrade, when the replacement consumer is already
+old. Chatto cannot prove at run time that no older replica runs: a check
+cannot tell a stopped replica from one that lost its NATS connection for more
+than fifteen minutes. The grace period is a practical limit, not a proof. This skips the rollback window of
 ADR-069 on purpose. An earlier version creates the retired consumers again at
 their configured start, and its idempotent handlers repeat the work of
 retained facts.
@@ -225,8 +225,8 @@ types. Their attempt count starts again, and their attempt budget is
 unlimited. During a rolling upgrade, a replica of the earlier version and a
 new replica can run the same job at the same time; the handlers are
 idempotent. The seven earlier consumers are retired like the effect source
-consumers above: replicas delete them when the shared consumer is fifteen
-minutes old.
+consumers above: a replica deletes each one after it saw it unused for
+fifteen minutes.
 
 A notification alert expires two minutes after its source. Its attempts start
 0, 15, 45, and 105 seconds after the first one, so four attempts fit into that
