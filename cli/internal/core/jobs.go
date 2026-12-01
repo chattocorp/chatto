@@ -91,15 +91,6 @@ func jobPools() []jobPool {
 	return append(pools, jobPool{key: "cleanup_jobs", consumer: cleanupJobsConsumerName, types: effectJobTypes()})
 }
 
-// jobTypes lists every job type.
-func jobTypes() []string {
-	var types []string
-	for _, pool := range jobPools() {
-		types = append(types, pool.types...)
-	}
-	return types
-}
-
 // NewJobQueue binds Chatto's job queue contract to the JOBS stream.
 // failedRetention is core.job_failed_retention: zero keeps failed jobs until an
 // operator retries or deletes them. Every process that runs jobs must use the
