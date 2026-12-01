@@ -12,13 +12,7 @@
     ['48158', 'evt.user.U3kQw1.', 'profile_updated'],
     ['48159', 'evt.room.R8rLgz.', 'message_posted']
   ];
-  const BAND = [
-    'One binary',
-    'One log of facts',
-    'No SQL database',
-    'State is computed',
-    'Facts, not rows'
-  ];
+  const BAND = ['One binary', 'One log of facts', 'No SQL database', 'State is computed'];
 </script>
 
 <svelte:head>
@@ -72,11 +66,12 @@
   </div>
 
   <div
-    class="bg-lime text-on-lime absolute top-[512px] -left-10 flex w-[1300px] -rotate-[2.2deg] items-center py-[18px] pl-14"
+    class="bg-lime text-on-lime absolute top-[512px] -left-10 flex w-[1280px] -rotate-[2.2deg] items-center justify-center py-[18px]"
   >
-    {#each BAND as item (item)}
-      <span class="px-7 text-[34px] font-semibold tracking-tight whitespace-nowrap">{item}</span>
-      <Sparkle class="text-pink size-7 shrink-0" />
+    <!-- Every item fits in the picture: no text is cut off at the edges. -->
+    {#each BAND as item, i (item)}
+      {#if i > 0}<Sparkle class="text-pink size-6 shrink-0" />{/if}
+      <span class="px-5 text-[30px] font-semibold tracking-tight whitespace-nowrap">{item}</span>
     {/each}
   </div>
 
