@@ -1,17 +1,26 @@
 package core
 
 import (
+	"context"
 	"io"
 	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
 )
 
 func TestContentAssetID(t *testing.T) {
-	first := ContentAssetID([]byte("cat.gif"))
-	if first != ContentAssetID([]byte("cat.gif")) {
+	first := ContentAssetID("secret", []byte("cat.gif"))
+	if first != ContentAssetID("secret", []byte("cat.gif")) {
 		t.Fatal("equal content got different IDs")
 	}
-	if first == ContentAssetID([]byte("dog.gif")) {
+	if first == ContentAssetID("secret", []byte("dog.gif")) {
 		t.Fatal("different content got the same ID")
+	}
+	if first == ContentAssetID("other secret", []byte("cat.gif")) {
+		t.Fatal("the ID does not depend on the secret")
 	}
 	// Public server asset URLs accept only the shape of NewAssetID.
 	if id, namespaced, ok := serverAssetRequestKey(first); !ok || namespaced || id != first {
@@ -42,8 +51,8 @@ func TestStoreLinkPreviewImageStoresEqualContentOnce(t *testing.T) {
 			if err != nil {
 				t.Fatalf("store second copy: %v", err)
 			}
-			if first.GetId() != ContentAssetID(data) || second.GetId() != first.GetId() {
-				t.Fatalf("asset IDs = %q, %q; want content ID %q", first.GetId(), second.GetId(), ContentAssetID(data))
+			if first.GetId() != core.contentAssetID(data) || second.GetId() != first.GetId() {
+				t.Fatalf("asset IDs = %q, %q; want content ID %q", first.GetId(), second.GetId(), core.contentAssetID(data))
 			}
 			if ServerAssetDeliveryKey(first) != ServerAssetDeliveryKey(second) {
 				t.Fatal("equal content got different storage keys")
@@ -87,4 +96,81 @@ func TestStoreLinkPreviewImageStoresEqualContentOnce(t *testing.T) {
 			}
 		})
 	}
+}
+
+func animatedPreview(original *evtv1.AssetRecord) *evtv1.LinkPreview {
+	return &evtv1.LinkPreview{
+		Url:       "https://example.com/cat.gif",
+		EmbedType: "media",
+		Media:     &evtv1.MediaPreview{Original: original, Width: 4, Height: 3, Animated: true},
+	}
+}
+
+func TestAttachLinkPreviewVideo(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	c.VideoUploadsEnabled = true
+	source, err := c.storeLinkPreviewImage(ctx, []byte("GIF89a-animated"), "image/gif", "link-preview.gif")
+	require.NoError(t, err)
+
+	// Without an MP4, the preview keeps the GIF and queues the conversion once.
+	preview := animatedPreview(source)
+	require.False(t, c.attachLinkPreviewVideo(ctx, preview))
+	require.Nil(t, preview.GetMedia().GetVideo())
+	require.False(t, c.attachLinkPreviewVideo(ctx, animatedPreview(source)))
+	job, err := c.jobs.Get(ctx, jobqueue.ID(JobTypeLinkPreviewMedia, source.GetId()))
+	require.NoError(t, err)
+	require.Equal(t, JobTypeLinkPreviewMedia, job.Type)
+	require.Len(t, jobsOfType(t, ctx, c, JobTypeLinkPreviewMedia), 1)
+
+	// The job stores the MP4 once; later previews of the GIF carry it.
+	conversions := 0
+	convert := func(_ context.Context, sourceID string, input io.Reader) ([]byte, error) {
+		conversions++
+		require.Equal(t, source.GetId(), sourceID)
+		data, err := io.ReadAll(input)
+		require.NoError(t, err)
+		require.Equal(t, "GIF89a-animated", string(data))
+		return []byte("mp4 bytes"), nil
+	}
+	require.NoError(t, c.ProcessLinkPreviewMediaJob(ctx, source.GetId(), convert))
+	require.NoError(t, c.ProcessLinkPreviewMediaJob(ctx, source.GetId(), convert))
+	require.Equal(t, 1, conversions)
+
+	preview = animatedPreview(source)
+	require.True(t, c.attachLinkPreviewVideo(ctx, preview))
+	video := preview.GetMedia().GetVideo()
+	require.Equal(t, c.linkPreviewVideoAssetID(source.GetId()), video.GetId())
+	require.Equal(t, "video/mp4", video.GetContentType())
+	_, public := c.ResolvePublicServerAsset(ctx, ServerAssetDeliveryKey(video))
+	require.True(t, public)
+	require.NoError(t, validateLinkPreview(preview))
+}
+
+func TestAttachLinkPreviewVideoSkipsStillsAndDisabledVideo(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	source, err := c.storeLinkPreviewImage(ctx, []byte("GIF89a-animated"), "image/gif", "link-preview.gif")
+	require.NoError(t, err)
+
+	c.VideoUploadsEnabled = false
+	require.False(t, c.attachLinkPreviewVideo(ctx, animatedPreview(source)))
+	c.VideoUploadsEnabled = true
+	still := animatedPreview(source)
+	still.Media.Animated = false
+	require.False(t, c.attachLinkPreviewVideo(ctx, still))
+	require.Empty(t, jobsOfType(t, ctx, c, JobTypeLinkPreviewMedia))
+}
+
+func TestProcessLinkPreviewMediaJobWithoutSourceFailsPermanently(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+
+	err := c.ProcessLinkPreviewMediaJob(ctx, NewAssetID(), func(context.Context, string, io.Reader) ([]byte, error) {
+		t.Fatal("converted a missing source")
+		return nil, nil
+	})
+	var failure *jobqueue.Failure
+	require.ErrorAs(t, err, &failure)
+	require.True(t, failure.Permanent)
 }

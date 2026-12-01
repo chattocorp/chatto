@@ -204,18 +204,32 @@ func runServer(configPath string) {
 		if processingErr != nil {
 			log.Warn("Media processing tools unavailable; jobs will remain retryable")
 		}
+		// Startup stays available when a processing tool is absent. Each
+		// attempt then looks the tools up again.
+		processor := func() (*video.Service, error) {
+			if startupProcessor != nil {
+				return startupProcessor, nil
+			}
+			processor, err := newProcessor()
+			if err != nil {
+				return nil, errors.New("media processing tools unavailable")
+			}
+			return processor, nil
+		}
 		chattoCore.SetMediaJobHandler(func(ctx context.Context, assetID, messageID string) error {
-			processor := startupProcessor
-			if processor == nil {
-				// Startup stays available when a processing tool is absent. Each
-				// attempt then looks the tools up again.
-				var err error
-				if processor, err = newProcessor(); err != nil {
-					return errors.New("media processing tools unavailable")
-				}
+			processor, err := processor()
+			if err != nil {
+				return err
 			}
 			return chattoCore.ProcessMediaJob(ctx, assetID, messageID, processor.ProcessAsset)
 		}, cfg.AssetProcessing.MaxConcurrentJobsOrDefault())
+		chattoCore.SetLinkPreviewMediaJobHandler(func(ctx context.Context, assetID string) error {
+			processor, err := processor()
+			if err != nil {
+				return err
+			}
+			return chattoCore.ProcessLinkPreviewMediaJob(ctx, assetID, processor.ConvertLinkPreviewGIF)
+		})
 	}
 
 	chattoCore.ConfigureLiveKitDiagnostics(cfg.LiveKit, cfg.Webserver.URL)

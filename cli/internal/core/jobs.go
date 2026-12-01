@@ -85,7 +85,7 @@ type jobPool struct {
 // on every NATS server (ADR-123).
 func jobPools() []jobPool {
 	var pools []jobPool
-	for _, kind := range []string{jobTypeEmail, jobTypeWebhook, JobTypeMedia, jobTypeNotificationAlertDelivery, jobTypeNeighborhoodRefresh} {
+	for _, kind := range []string{jobTypeEmail, jobTypeWebhook, JobTypeMedia, JobTypeLinkPreviewMedia, jobTypeNotificationAlertDelivery, jobTypeNeighborhoodRefresh} {
 		pools = append(pools, jobPool{key: jobWorkerKey(kind), consumer: JobsConsumerName(kind), types: []string{kind}})
 	}
 	return append(pools, jobPool{key: "cleanup_jobs", consumer: cleanupJobsConsumerName, types: effectJobTypes()})
@@ -197,6 +197,11 @@ func (c *ChattoCore) runJobs(ctx context.Context) error {
 	if c.mediaJobHandler != nil {
 		c.RecoverUnmanifestedVideoAttachments(ctx)
 		work(JobTypeMedia, MediaJobHandler(c.logger.WithPrefix("MediaJobs"), c.mediaJobHandler), c.mediaJobConcurrency)
+	}
+	if c.linkPreviewMediaJobHandler != nil {
+		// One conversion at a time: link-preview GIFs are small, and the
+		// attachment pool keeps the configured ffmpeg capacity.
+		work(JobTypeLinkPreviewMedia, LinkPreviewMediaJobHandler(c.logger.WithPrefix("LinkPreviewMediaJobs"), c.linkPreviewMediaJobHandler), 1)
 	}
 	return g.Wait()
 }

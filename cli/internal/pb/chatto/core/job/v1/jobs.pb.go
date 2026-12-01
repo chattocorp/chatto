@@ -171,6 +171,53 @@ func (x *MediaJob) GetMessageEventId() string {
 	return ""
 }
 
+// Payload of a link_preview_media job in JOBS: the content-derived ID of a
+// public animated GIF that a link preview stores. The worker stores a looping
+// MP4 under an ID derived from this ID, so the job is idempotent.
+type LinkPreviewMediaJob struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AssetId       string                 `protobuf:"bytes,1,opt,name=asset_id,json=assetId,proto3" json:"asset_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LinkPreviewMediaJob) Reset() {
+	*x = LinkPreviewMediaJob{}
+	mi := &file_chatto_core_job_v1_jobs_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LinkPreviewMediaJob) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LinkPreviewMediaJob) ProtoMessage() {}
+
+func (x *LinkPreviewMediaJob) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_job_v1_jobs_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LinkPreviewMediaJob.ProtoReflect.Descriptor instead.
+func (*LinkPreviewMediaJob) Descriptor() ([]byte, []int) {
+	return file_chatto_core_job_v1_jobs_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *LinkPreviewMediaJob) GetAssetId() string {
+	if x != nil {
+		return x.AssetId
+	}
+	return ""
+}
+
 var File_chatto_core_job_v1_jobs_proto protoreflect.FileDescriptor
 
 const file_chatto_core_job_v1_jobs_proto_rawDesc = "" +
@@ -189,7 +236,9 @@ const file_chatto_core_job_v1_jobs_proto_rawDesc = "" +
 	"occurredAt\"O\n" +
 	"\bMediaJob\x12\x19\n" +
 	"\basset_id\x18\x01 \x01(\tR\aassetId\x12(\n" +
-	"\x10message_event_id\x18\x02 \x01(\tR\x0emessageEventIdB\xd5\x01\n" +
+	"\x10message_event_id\x18\x02 \x01(\tR\x0emessageEventId\"0\n" +
+	"\x13LinkPreviewMediaJob\x12\x19\n" +
+	"\basset_id\x18\x01 \x01(\tR\aassetIdB\xd5\x01\n" +
 	"\x16com.chatto.core.job.v1B\tJobsProtoP\x01ZEgithub.com/chattocorp/chatto/cli/internal/pb/chatto/core/job/v1;jobv1\xa2\x02\x03CCJ\xaa\x02\x12Chatto.Core.Job.V1\xca\x02\x12Chatto\\Core\\Job\\V1\xe2\x02\x1eChatto\\Core\\Job\\V1\\GPBMetadata\xea\x02\x15Chatto::Core::Job::V1b\x06proto3"
 
 var (
@@ -204,14 +253,15 @@ func file_chatto_core_job_v1_jobs_proto_rawDescGZIP() []byte {
 	return file_chatto_core_job_v1_jobs_proto_rawDescData
 }
 
-var file_chatto_core_job_v1_jobs_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_chatto_core_job_v1_jobs_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_chatto_core_job_v1_jobs_proto_goTypes = []any{
 	(*WebhookJob)(nil),            // 0: chatto.core.job.v1.WebhookJob
 	(*MediaJob)(nil),              // 1: chatto.core.job.v1.MediaJob
-	(*timestamppb.Timestamp)(nil), // 2: google.protobuf.Timestamp
+	(*LinkPreviewMediaJob)(nil),   // 2: chatto.core.job.v1.LinkPreviewMediaJob
+	(*timestamppb.Timestamp)(nil), // 3: google.protobuf.Timestamp
 }
 var file_chatto_core_job_v1_jobs_proto_depIdxs = []int32{
-	2, // 0: chatto.core.job.v1.WebhookJob.occurred_at:type_name -> google.protobuf.Timestamp
+	3, // 0: chatto.core.job.v1.WebhookJob.occurred_at:type_name -> google.protobuf.Timestamp
 	1, // [1:1] is the sub-list for method output_type
 	1, // [1:1] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
@@ -230,7 +280,7 @@ func file_chatto_core_job_v1_jobs_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_core_job_v1_jobs_proto_rawDesc), len(file_chatto_core_job_v1_jobs_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

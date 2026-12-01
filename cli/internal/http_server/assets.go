@@ -1,6 +1,7 @@
 package http_server
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -18,6 +19,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/assets"
 	"github.com/chattocorp/chatto/cli/internal/authctx"
 	"github.com/chattocorp/chatto/cli/internal/core"
+	"github.com/chattocorp/chatto/cli/internal/core/linkpreview"
 	"github.com/chattocorp/chatto/cli/internal/core/remoteimage"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/cli/pkg/signedurl"
@@ -191,6 +193,20 @@ func (s *HTTPServer) serveServerAsset(c *gin.Context) {
 		return
 	}
 
+	if strings.HasPrefix(contentType, "video/") && info.Size <= maxBufferedServerVideoSize {
+		// Browsers request video in byte ranges, and Safari plays only video
+		// that answers them. Link-preview MP4s are small, so serve them from
+		// memory with range support.
+		data, err := io.ReadAll(io.LimitReader(reader, maxBufferedServerVideoSize+1))
+		if err != nil || int64(len(data)) > maxBufferedServerVideoSize {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Asset not found"})
+			return
+		}
+		c.Header("Content-Type", contentType)
+		http.ServeContent(c.Writer, c.Request, "", time.Time{}, bytes.NewReader(data))
+		return
+	}
+
 	c.DataFromReader(
 		http.StatusOK,
 		info.Size,
@@ -199,6 +215,11 @@ func (s *HTTPServer) serveServerAsset(c *gin.Context) {
 		nil,
 	)
 }
+
+// maxBufferedServerVideoSize bounds the public server video that
+// serveServerAsset reads into memory to answer byte-range requests. It is the
+// largest source of a link-preview MP4.
+const maxBufferedServerVideoSize = linkpreview.MaxMediaSize
 
 // serveStableAttachment serves the canonical authenticated asset URL:
 //

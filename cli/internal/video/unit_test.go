@@ -27,7 +27,7 @@ func TestStandaloneMediaWorkerRunsOnlyMediaJobs(t *testing.T) {
 	require.NoError(t, err)
 	_, err = js.CreateStream(ctx, jetstream.StreamConfig{Name: "JOBS", Subjects: []string{"jobs.>"}, AllowMsgTTL: true})
 	require.NoError(t, err)
-	queue, consumer, err := openJobs(ctx, runtimeunit.Env{NC: nc, JS: js, Logger: log.New(io.Discard)})
+	queue, consumer, linkPreviewConsumer, err := openJobs(ctx, runtimeunit.Env{NC: nc, JS: js, Logger: log.New(io.Discard)})
 	require.NoError(t, err)
 	payload, err := proto.Marshal(&jobv1.MediaJob{AssetId: "asset", MessageEventId: "message"})
 	require.NoError(t, err)
@@ -60,9 +60,10 @@ func TestStandaloneMediaWorkerRunsOnlyMediaJobs(t *testing.T) {
 	case <-time.After(3 * time.Second):
 		t.Fatal("media not processed")
 	}
-	// The media consumer never receives the job of another type.
+	// The media consumers never receive the job of another type.
 	stream, err := js.Stream(ctx, "JOBS")
 	require.NoError(t, err)
+	require.Equal(t, []string{"jobs.link_preview_media.*.queued", "jobs.link_preview_media.*.retried"}, linkPreviewConsumer.CachedInfo().Config.FilterSubjects)
 	info, err := stream.Info(ctx, jetstream.WithSubjectFilter("jobs.webhook.>"))
 	require.NoError(t, err)
 	require.Equal(t, map[string]uint64{"jobs.webhook.webhook-job.queued": 1}, info.State.Subjects)

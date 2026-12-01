@@ -2616,3 +2616,39 @@ func TestAsset_RemoteImage(t *testing.T) {
 		t.Fatalf("failed source: status %d, X-Cache %q; want 200 STALE with the previous copy", resp.StatusCode, resp.Header.Get("X-Cache"))
 	}
 }
+
+func TestAsset_ServerVideoAnswersRangeRequests(t *testing.T) {
+	env := setupAssetTestServer(t)
+	videoKey := core.PublicServerAssetObjectKey(core.NewAssetID())
+	video := []byte("0123456789-link-preview-mp4")
+	if _, err := env.core.ServerStore().Put(env.ctx, jetstream.ObjectMeta{
+		Name:    videoKey,
+		Headers: map[string][]string{"Content-Type": {"video/mp4"}},
+	}, bytes.NewReader(video)); err != nil {
+		t.Fatalf("store video fixture: %v", err)
+	}
+
+	req, err := http.NewRequest(http.MethodGet, env.url("/assets/server/"+videoKey), nil)
+	if err != nil {
+		t.Fatalf("create request: %v", err)
+	}
+	req.Header.Set("Range", "bytes=2-5")
+	resp, err := env.client.Do(req)
+	if err != nil {
+		t.Fatalf("get video range: %v", err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read video range: %v", err)
+	}
+	if resp.StatusCode != http.StatusPartialContent || string(body) != "2345" {
+		t.Fatalf("range response = %d %q, want 206 \"2345\"", resp.StatusCode, body)
+	}
+	if got := resp.Header.Get("Content-Type"); got != "video/mp4" {
+		t.Fatalf("Content-Type = %q, want video/mp4", got)
+	}
+	if got := resp.Header.Get("Cache-Control"); !strings.Contains(got, "immutable") {
+		t.Fatalf("Cache-Control = %q, want immutable", got)
+	}
+}

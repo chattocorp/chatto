@@ -35,7 +35,10 @@ type ChattoCore struct {
 	mediaHandoff        *jobqueue.Handoff             // Media job handoff of the effect handoff consumer.
 	mediaJobHandler     func(context.Context, string, string) error
 	mediaJobConcurrency int
-	effectJobs          map[string]*jobqueue.Effect // Registered during construction; read-only after Run starts.
+	// linkPreviewMediaJobHandler converts link-preview GIFs to MP4. It is set
+	// where ffmpeg is available, like mediaJobHandler.
+	linkPreviewMediaJobHandler func(context.Context, string) error
+	effectJobs                 map[string]*jobqueue.Effect // Registered during construction; read-only after Run starts.
 	// evtEffects are the effect jobs whose source facts are on EVT, in
 	// registration order. The effect handoff source serves all of them.
 	evtEffects            []*jobqueue.Effect

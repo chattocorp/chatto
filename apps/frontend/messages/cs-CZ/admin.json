@@ -632,6 +632,7 @@
       "delete_message": "Práce této úlohy bude zahozena. Později ji nemůžete zopakovat.",
       "webhook": "Doručení webhooku",
       "media": "Zpracování médií",
+      "link_preview_media": "Převod GIF v náhledech odkazů",
       "neighborhood_refresh": "Aktualizace sousedství",
       "message_body_erasure": "Výmaz obsahu zpráv",
       "branding_cleanup": "Úklid log a bannerů serveru",

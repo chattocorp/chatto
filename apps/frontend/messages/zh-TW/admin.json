@@ -596,6 +596,7 @@
       "delete_message": "此工作的作業將被捨棄。你之後無法重試。",
       "webhook": "Webhook 傳送",
       "media": "媒體處理",
+      "link_preview_media": "連結預覽 GIF 轉換",
       "neighborhood_refresh": "重新整理鄰里目錄",
       "message_body_erasure": "清除訊息內文",
       "branding_cleanup": "清理伺服器標誌和橫幅",

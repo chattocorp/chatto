@@ -632,6 +632,7 @@
       "delete_message": "Praca tego zadania zostanie porzucona. Nie możesz go później ponowić.",
       "webhook": "Dostarczenie webhooka",
       "media": "Przetwarzanie multimediów",
+      "link_preview_media": "Konwersja GIF w podglądach linków",
       "neighborhood_refresh": "Odświeżanie sąsiedztwa",
       "message_body_erasure": "Usuwanie treści wiadomości",
       "branding_cleanup": "Czyszczenie logo i banerów serwera",

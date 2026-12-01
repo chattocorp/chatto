@@ -84,3 +84,35 @@ func TestAPILinkPreviewImageURLsUseRequestOrigin(t *testing.T) {
 	avatarURL = mapped.GetSocialPost().GetAuthor().GetAvatarUrl()
 	assert.True(t, strings.HasPrefix(avatarURL, "/assets/server/"), "author avatar URL = %q", avatarURL)
 }
+
+func TestAPILinkPreviewMapsMediaToUntransformedURLs(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	env.api.config.Webserver.URL = "https://chat.example"
+	ctx := WithRequestBaseURL(context.Background(), "https://chat.example")
+	still := &evtv1.AssetRecord{Id: "Astillimage0001", Storage: &evtv1.AssetRecord_Nats{Nats: &evtv1.NATSAsset{Key: "public/Astillimage0001"}}}
+	original := &evtv1.AssetRecord{Id: "Aoriginalgif01", Storage: &evtv1.AssetRecord_Nats{Nats: &evtv1.NATSAsset{Key: "public/Aoriginalgif01"}}}
+	video := &evtv1.AssetRecord{Id: "Aconvertedmp41", Storage: &evtv1.AssetRecord_Nats{Nats: &evtv1.NATSAsset{Key: "public/Aconvertedmp41"}}}
+	preview := &evtv1.LinkPreview{
+		Url:        "https://example.com/cat.gif",
+		EmbedType:  "media",
+		ImageAsset: still,
+		Media:      &evtv1.MediaPreview{Original: original, Width: 320, Height: 240, Animated: true},
+	}
+
+	mapped := apiLinkPreview(ctx, env.api, preview)
+	require.NotNil(t, mapped.GetMedia())
+	assert.Equal(t, "https://chat.example/assets/server/public/Aoriginalgif01", mapped.GetMedia().GetUrl())
+	assert.Equal(t, uint32(320), mapped.GetMedia().GetWidth())
+	assert.Equal(t, uint32(240), mapped.GetMedia().GetHeight())
+	assert.True(t, mapped.GetMedia().GetAnimated())
+	assert.Nil(t, mapped.GetMedia().VideoUrl)
+	// Older clients show the still image in a normal card.
+	assert.Contains(t, mapped.GetImageUrl(), "/assets/server/public/Astillimage0001/t/")
+
+	preview.Media.Video = video
+	mapped = apiLinkPreview(ctx, env.api, preview)
+	assert.Equal(t, "https://chat.example/assets/server/public/Aconvertedmp41", mapped.GetMedia().GetVideoUrl())
+
+	preview.Media = nil
+	assert.Nil(t, apiLinkPreview(ctx, env.api, preview).GetMedia())
+}
