@@ -250,6 +250,14 @@ func (c *ChattoCore) GetUserPresences(ctx context.Context, userIDs []string) (ma
 	return c.presenceModel.GetUserPresences(ctx, userIDs)
 }
 
+// ListPresences returns the effective public presence of each user who is
+// not offline, in ascending user ID order. It reads the process-wide watcher
+// state and applies the same privacy rules as GetUserPresences.
+// Authorization: the caller must verify that the user is authenticated.
+func (c *ChattoCore) ListPresences(ctx context.Context) ([]PresenceUpdate, error) {
+	return c.presenceModel.ListPresences(ctx)
+}
+
 // SetPresence writes/refreshes a user's live presence in MEMORY_CACHE.
 // Authorization: Caller must verify the user is authenticated before calling.
 func (c *ChattoCore) SetPresence(ctx context.Context, userID string, status string) error {

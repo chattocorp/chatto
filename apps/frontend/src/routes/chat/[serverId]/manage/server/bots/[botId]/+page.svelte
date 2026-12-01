@@ -2,7 +2,7 @@
 @component
 
 Overview section of a bot: its ID, owner, public profile, and avatar, with the
-owner reassignment and deletion actions.
+owner reassignment, deactivation, and deletion actions.
 -->
 <script lang="ts">
   import { errorMessage, toastError } from '$lib/utils/errorMessage';
@@ -32,6 +32,7 @@ owner reassignment and deletion actions.
   import { Button } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
   import { startsLoginCooldown } from '$lib/validation';
+  import { createAdminUserManagementAPI, type AdminMemberDetails } from '$lib/api/adminUsers';
   import { useBotDetail } from './botDetailContext';
 
   const serverScope = useServerScope();
@@ -39,6 +40,25 @@ owner reassignment and deletion actions.
   const bot = $derived(detail.bot);
   const canManageAccounts = $derived(serverScope.store.permissions.canAdminManageAccounts);
   const canReassignOwner = $derived(serverScope.store.permissions.canManageBots);
+
+  // The server decides whether the viewer may deactivate this bot. Older
+  // servers refuse bots, so the admin member read is the only reliable signal.
+  const memberQuery = createQuery(() => {
+    const connection = serverScope.connection;
+    const botId = detail.botId;
+    return {
+      queryKey: adminQueryKeys.member(serverScope, botId),
+      queryFn: ({ signal }) =>
+        connection.getAPI(createAdminUserManagementAPI).getMember(botId, { signal }),
+      enabled:
+        !!botId &&
+        serverScope.store.permissions.canAdminViewUsers &&
+        serverScope.store.permissions.canAdminManageAccounts
+    };
+  });
+  const canChangeDeactivation = $derived(
+    memberQuery.data?.member?.viewerCanChangeDeactivation === true
+  );
 
   const ownerQuery = createQuery(() => {
     const connection = serverScope.connection;
@@ -51,6 +71,8 @@ owner reassignment and deletion actions.
   });
   const owner = $derived(ownerQuery.data?.[0] ?? null);
 
+  let deactivationVisible = $state(false);
+  let deactivationLoading = $state(false);
   let deleteVisible = $state(false);
   let deleteLoading = $state(false);
   let reassignVisible = $state(false);
@@ -135,6 +157,31 @@ owner reassignment and deletion actions.
     }
   }
 
+  async function changeDeactivation() {
+    if (!bot || !canChangeDeactivation) return;
+    const mutationTarget = detail.botId;
+    const memberKey = adminQueryKeys.member(serverScope, bot.id);
+    deactivationLoading = true;
+    try {
+      const updated = await serverScope.connection
+        .getAPI(createAdminUserManagementAPI)
+        .setUserDeactivated(bot.id, !bot.deactivated);
+      queryClient.setQueryData<AdminMemberDetails>(memberKey, (current) =>
+        current ? { ...current, member: updated } : current
+      );
+      void queryClient.invalidateQueries({ queryKey: adminQueryKeys.membersRoot(serverScope) });
+      if (!detail.isCurrentTarget(mutationTarget) || !bot) return;
+      detail.cacheBot({ ...bot, deactivated: updated.deactivated === true });
+      deactivationVisible = false;
+    } catch (error) {
+      if (detail.isCurrentTarget(mutationTarget)) {
+        toastError(error, m('admin.members.deactivation_failed'));
+      }
+    } finally {
+      if (detail.isCurrentTarget(mutationTarget)) deactivationLoading = false;
+    }
+  }
+
   async function deleteBot() {
     if (!bot) return;
     const mutationTarget = detail.botId;
@@ -175,6 +222,18 @@ owner reassignment and deletion actions.
         <Button size="sm" variant="secondary" onclick={openReassignOwner}>
           <span class="iconify icon-[uil--exchange]" aria-hidden="true"></span>
           {m('settings.bots.reassign_owner')}
+        </Button>
+      {/if}
+      {#if canChangeDeactivation}
+        <Button size="sm" variant="secondary" onclick={() => (deactivationVisible = true)}>
+          <span
+            class={[
+              'iconify',
+              bot.deactivated ? 'icon-[uil--play-circle]' : 'icon-[uil--pause-circle]'
+            ]}
+            aria-hidden="true"
+          ></span>
+          {bot.deactivated ? m('admin.members.reactivate') : m('admin.members.deactivate')}
         </Button>
       {/if}
       {#if detail.canOperateBot}
@@ -239,6 +298,22 @@ owner reassignment and deletion actions.
     bind:text={reassignOwnerText}
   />
 </FormDialog>
+
+<ConfirmDialog
+  bind:visible={deactivationVisible}
+  title={bot?.deactivated ? m('admin.members.reactivate') : m('admin.members.deactivate')}
+  actionLabel={bot?.deactivated ? m('admin.members.reactivate') : m('admin.members.deactivate')}
+  tone="warning"
+  loading={deactivationLoading}
+  onconfirm={changeDeactivation}
+  onclose={() => {
+    if (!deactivationLoading) deactivationVisible = false;
+  }}
+>
+  {bot?.deactivated
+    ? m('admin.members.bot_deactivated_description')
+    : m('admin.members.bot_deactivate_description')}
+</ConfirmDialog>
 
 <ConfirmDialog
   bind:visible={deleteVisible}

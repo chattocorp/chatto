@@ -591,6 +591,8 @@
       "subtitle": "Vytvářejte účty API a řiďte, co přesně mohou dělat",
       "singular": "bot",
       "list_title": "Účty robotů",
+      "deactivated": "Deaktivován",
+      "deactivated_notice": "Tento bot je deaktivován. Server odmítá jeho klíče API a příchozí webhooky, dokud ho správce znovu neaktivuje.",
       "loading": "Načítání robotů...",
       "empty_title": "Zatím žádní roboti",
       "empty_body": "Vytvořte robota, když integrace potřebuje vlastní identitu a oprávnění.",

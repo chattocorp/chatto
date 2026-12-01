@@ -37,6 +37,7 @@ import {
   type NewBearerSession
 } from '../auth/bearerSession.js';
 import type { KeepRecent } from './roomStores.js';
+import type { UserDirectoryStorage } from '../storage/userDirectoryStorage.js';
 import { getPublicServerInfo, type PublicServerInfo } from '../api/server.js';
 
 export type { ServerRegistration } from './catalog.js';
@@ -81,6 +82,8 @@ export interface ServerRegistryContext {
   readonly discoverFeatures?: boolean;
   /** Whether each live server loads its complete user directory. Default: false. */
   readonly loadUserDirectory?: boolean;
+  /** Device storage for the user directory copy, or none for memory only. */
+  readonly userDirectoryStorage?: UserDirectoryStorage | null;
 }
 
 /**
@@ -295,10 +298,23 @@ export class ServerRegistry {
     store.currentUser.reset();
   }
 
+  /**
+   * Delete the device copy of a server's user directory. The registry calls
+   * it when the account no longer has a session on the server: sign-out, a
+   * required new sign-in, and removal of the server. Closing the client is
+   * not such a time. The deletion is best effort: a failure is logged.
+   */
+  #deleteUserDirectoryCopy(id: string): void {
+    void this.#context.userDirectoryStorage?.deleteServer(id).catch((error: unknown) => {
+      console.error(`[server:${id}] user directory copy was not deleted`, error);
+    });
+  }
+
   clearServerAuthentication(id: string): void {
     batch(() => {
       const server = this.getServer(id);
       if (!server) return;
+      this.#deleteUserDirectoryCopy(id);
       this.#replaceServerAuth(id, emptyServerSession());
       const store = this.tryGetStore(id);
       if (store) {
@@ -321,6 +337,7 @@ export class ServerRegistry {
       this.#context.realtime.stopBus(id);
       if (this.tryGetStore(id)) this.getStore(id).endSession();
       else clearUserStores(id);
+      this.#deleteUserDirectoryCopy(id);
       this.sessions.update(id, { reauthRequiredAt: Date.now() });
       this.#persistAuthenticationPatch(id, {
         reauthRequiredAt: this.sessions.get(id)?.reauthRequiredAt ?? null
@@ -621,6 +638,7 @@ export class ServerRegistry {
       }
       // Stop event bus subscription
       this.#context.realtime.stopBus(id);
+      this.#deleteUserDirectoryCopy(id);
 
       // Dispose state store
       this.#stores.get(id)?.dispose();
@@ -646,6 +664,7 @@ export class ServerRegistry {
     batch(() => {
       const ids = this.servers.map((server) => server.id);
       const persistedIds = ids.filter((id) => !this.#fixedTokenServers.has(id));
+      for (const id of ids) this.#deleteUserDirectoryCopy(id);
       this.#disposeServers(ids);
       for (const id of persistedIds) this.#storage.clearAuthentication(id);
       this.sessions.clear();
@@ -660,6 +679,7 @@ export class ServerRegistry {
       const origin = this.originServer;
       const ids = this.servers.map((server) => server.id);
       const persistedIds = ids.filter((id) => !this.#fixedTokenServers.has(id));
+      for (const id of ids) this.#deleteUserDirectoryCopy(id);
       this.#disposeServers(ids);
       for (const id of persistedIds) this.#storage.clearAuthentication(id);
       this.sessions.clear();
@@ -902,6 +922,7 @@ export class ServerRegistry {
         keepRecent: this.#context.keepRecent,
         discoverFeatures: this.#context.discoverFeatures,
         loadUserDirectory: this.#context.loadUserDirectory,
+        userDirectoryStorage: this.#context.userDirectoryStorage,
         remove: () => this.removeServer(serverId),
         fixedToken: this.#fixedTokenServers.has(serverId)
       },

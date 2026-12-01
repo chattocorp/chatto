@@ -18,6 +18,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core/linkpreview"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	"github.com/chattocorp/chatto/pkg/events"
 	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
 )
 
@@ -141,6 +142,10 @@ type ChattoCore struct {
 	// generationUseGraceOverride replaces generationUseGrace when it is not
 	// nil. Only tests set it.
 	generationUseGraceOverride *time.Duration
+
+	// userDirectoryChanges is the cold-replayed projection behind
+	// SyncUserDirectory. Its projector is not the one of the content view.
+	userDirectoryChanges events.ProjectionHandle[*UserDirectoryChangeProjection]
 }
 
 // Run starts every background component owned by the core, including

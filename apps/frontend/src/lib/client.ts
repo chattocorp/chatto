@@ -7,6 +7,7 @@
  */
 
 import { createClient } from '@chatto/client';
+import { createIndexedDbUserDirectoryStorage } from '$lib/storage/userDirectoryStorage';
 import { connectQueryCaches } from '$lib/query/cacheRegistry';
 import { serverUi } from '$lib/state/server/serverUi';
 
@@ -15,7 +16,8 @@ export const client = createClient({
   originServer: true,
   liveServers: 'selected',
   discoverFeatures: true,
-  loadUserDirectory: true
+  loadUserDirectory: true,
+  userDirectoryStorage: createIndexedDbUserDirectoryStorage()
 });
 
 // Create each store's UI state when the registry creates the store, outside

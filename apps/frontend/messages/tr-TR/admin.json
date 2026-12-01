@@ -67,6 +67,8 @@
       "reactivate": "Hesabı yeniden etkinleştir",
       "deactivate_description": "Kullanıcı artık bu sunucuyu kullanamayacak. Tüm oturumlar hemen sonlandırılacak. Verileri korunacak. Hesabı daha sonra yeniden etkinleştirebilirsiniz.",
       "deactivated_description": "Bu hesap devre dışı. Yeniden etkinleştirme, kullanıcının tekrar giriş yapmasını sağlar. Eski oturumlar geçersiz kalır.",
+      "bot_deactivate_description": "Bot artık bu sunucuyu kullanamayacak. API anahtarları ve gelen webhook'ları hemen çalışmayı durduracak. Verileri ve kimlik bilgileri korunacak. Botu daha sonra yeniden etkinleştirebilirsiniz.",
+      "bot_deactivated_description": "Bu bot devre dışı. Yeniden etkinleştirme, mevcut API anahtarlarının ve gelen webhook'larının tekrar çalışmasını sağlar.",
       "deactivation_failed": "Hesap erişimi değiştirilemedi.",
       "title": "Üyeler",
       "subtitle": "Sunucu üyelerini ve rollerini görüntüleyin ve yönetin",

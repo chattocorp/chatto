@@ -75,9 +75,42 @@ It is a static SvelteKit site with Tailwind 4 and Iconify icons.
   of the system. Check a visual change in the light scheme and the dark scheme.
 - Chips and badges use tinted fills, not outlines.
 
+## Link preview image
+
+- `src/lib/shell/Meta.svelte` writes the title, the description, and the Open
+  Graph tags of each page. Each page of the site uses it. The address in the
+  tags comes from `ORIGIN` in `src/lib/site.ts`.
+- All pages use one preview image, `static/og.png` (1200 by 630 pixels). Its
+  source is the page `src/routes/og-image/+page.svelte`, which has fixed
+  colours.
+- To change the image, change that page, then run `pnpm build` and
+  `pnpm og:render`. The script takes a picture of the built page with the
+  Chromium of Playwright. Commit the new `static/og.png`.
+
+## Deployment
+
+- The site is at `https://whatto.chatto.run`. It has one channel: each push
+  to `main` that changes an input of the site publishes a new image, and the
+  production cluster deploys the newest image.
+- `Dockerfile` builds the site and puts it in an nginx image.
+  `.github/workflows/build-whatto-image.yml` publishes
+  `ghcr.io/chattocorp/whatto-chatto` with a tag of the form
+  `main-<time>-<commit>`. The manifests for the cluster are in the
+  `chattocorp/clusters` repository.
+- `Dockerfile.dockerignore` is an allowlist. When the build needs a new
+  directory of the repository, add it there and to the `paths` of the
+  workflow.
+- `nginx.conf` sets the cache rules and the security headers. The
+  design-system tour shows pages of the site in frames, so `X-Frame-Options`
+  must stay `SAMEORIGIN`.
+- `tools/test-whatto-image.sh <image>` starts an image and checks the
+  responses of the web server. The workflow runs it for a pull request that
+  changes the image build.
+
 ## Commands
 
 - `mise dev-whatto-chatto` starts the development server.
+- `pnpm og:render` writes `static/og.png` from the built page `/og-image`.
 - `pnpm review:stamp <page>` writes the review stamp of `overview`, of a
   chapter slug, or of `all`.
 - `pnpm turbo run check test build --filter=whatto-chatto` runs the checks

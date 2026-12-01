@@ -111,6 +111,21 @@ const { apiMocks, eventMocks } = vi.hoisted(() => ({
     readRealtimeUsers: vi.fn<
       (userIds: Iterable<string>, cursor?: string) => Promise<RealtimeResourceUpdate[]>
     >(() => Promise.resolve([])),
+    readUserSyncPage: vi.fn<
+      (
+        cursor: string,
+        limit: number,
+        signal?: AbortSignal
+      ) => Promise<{
+        update: RealtimeResourceUpdate;
+        deletedUserIds: string[];
+        nextCursor: string;
+        hasMore: boolean;
+        reset: boolean;
+        totalCount: number;
+      }>
+    >(),
+    readPresences: vi.fn<(signal?: AbortSignal) => Promise<Array<[string, PresenceStatus]>>>(),
     readUserDirectoryPage: vi.fn<
       (
         offset: number,
@@ -307,7 +322,9 @@ vi.mock('../api/realtimeResources.js', async (importActual) => {
       read: apiMocks.readRealtimeResource,
       readRooms: apiMocks.readRealtimeRooms,
       readUsers: apiMocks.readRealtimeUsers,
-      readUserDirectoryPage: apiMocks.readUserDirectoryPage
+      readUserDirectoryPage: apiMocks.readUserDirectoryPage,
+      readUserSyncPage: apiMocks.readUserSyncPage,
+      readPresences: apiMocks.readPresences
     }))
   };
 });
@@ -372,6 +389,7 @@ vi.mock('../api/attachments.js', async (importActual) => {
 });
 
 import { ServerStateStore, type ServerStoreContext } from './store.js';
+import type { UserDirectoryStorage, UserDirectoryWrite } from '../storage/userDirectoryStorage.js';
 import {
   EventBusManager,
   setRealtimeSocketFactoryForTests,
@@ -564,6 +582,13 @@ beforeEach(() => {
   apiMocks.readRealtimeUsers.mockReset();
   apiMocks.readRealtimeUsers.mockResolvedValue([]);
   apiMocks.readUserDirectoryPage.mockReset();
+  // By default the server is an older one without the sync and presence reads.
+  apiMocks.readUserSyncPage
+    .mockReset()
+    .mockRejectedValue(new ConnectError('unimplemented', Code.Unimplemented));
+  apiMocks.readPresences
+    .mockReset()
+    .mockRejectedValue(new ConnectError('unimplemented', Code.Unimplemented));
   apiMocks.listRoomAttachments.mockReset();
   apiMocks.listRoomAttachments.mockResolvedValue({ items: [], totalCount: 0, hasMore: false });
   apiMocks.refreshAssetUrls.mockReset();
@@ -5866,6 +5891,642 @@ describe('targeted room reconciliation with ConnectRPC', () => {
   });
 });
 
+/** An in-memory device storage for the user directory copy. */
+class MemoryUserDirectoryStorage implements UserDirectoryStorage {
+  readonly copies = new Map<string, { cursor: string; users: Map<string, Uint8Array> }>();
+  readonly opened: string[] = [];
+  openSessions = 0;
+  failWrites = false;
+  /** When set, each write waits for this promise before it applies. */
+  writeGate: Promise<void> | null = null;
+
+  static key(serverId: string, viewerId: string): string {
+    return `${serverId}/${viewerId}`;
+  }
+
+  async open(scope: { serverId: string; viewerId: string }) {
+    const key = MemoryUserDirectoryStorage.key(scope.serverId, scope.viewerId);
+    for (const other of [...this.copies.keys()]) {
+      if (other.startsWith(`${scope.serverId}/`) && other !== key) this.copies.delete(other);
+    }
+    this.opened.push(key);
+    this.openSessions++;
+    let closed = false;
+    return {
+      load: async () => {
+        const copy = this.copies.get(key);
+        return copy ? { cursor: copy.cursor, users: [...copy.users.values()] } : null;
+      },
+      write: async (change: UserDirectoryWrite) => {
+        if (this.writeGate) await this.writeGate;
+        if (this.failWrites) throw new Error('quota exceeded');
+        const copy = this.copies.get(key) ?? { cursor: '', users: new Map<string, Uint8Array>() };
+        if (change.clear) copy.users.clear();
+        for (const id of change.deletes) copy.users.delete(id);
+        for (const [id, bytes] of change.upserts) copy.users.set(id, bytes);
+        copy.cursor = change.cursor;
+        this.copies.set(key, copy);
+      },
+      close: () => {
+        if (closed) return;
+        closed = true;
+        this.openSessions--;
+      }
+    };
+  }
+
+  async deleteServer(serverId: string): Promise<void> {
+    for (const key of [...this.copies.keys()]) {
+      if (key.startsWith(`${serverId}/`)) this.copies.delete(key);
+    }
+  }
+
+  storedLogins(serverId: string, viewerId: string): string[] {
+    const copy = this.copies.get(MemoryUserDirectoryStorage.key(serverId, viewerId));
+    return [...(copy?.users.values() ?? [])]
+      .map((bytes) => DirectoryMember.fromBinary(bytes).user?.login ?? '')
+      .sort();
+  }
+}
+
+describe('ServerStateStore user directory sync', () => {
+  /** One part of a sync with the given live users. */
+  function syncPage(
+    users: User[],
+    options: {
+      next: string;
+      hasMore?: boolean;
+      reset?: boolean;
+      deleted?: string[];
+      totalCount?: number;
+    }
+  ) {
+    return {
+      update: new RealtimeResourceUpdate({
+        resource: {
+          case: 'users' as const,
+          value: { users: users.map((user) => new DirectoryMember({ user })) }
+        },
+        replace: false
+      }),
+      deletedUserIds: options.deleted ?? [],
+      nextCursor: options.next,
+      hasMore: options.hasMore ?? false,
+      reset: options.reset ?? false,
+      totalCount: options.totalCount ?? users.length
+    };
+  }
+
+  /** The viewer is U1: the store needs a viewer to choose a device copy. */
+  function syncStore(storage?: MemoryUserDirectoryStorage) {
+    const store = makeStore(
+      new FakeServerConnection([]),
+      registered,
+      connectUnavailable(),
+      undefined,
+      {
+        loadUserDirectory: true,
+        userDirectoryStorage: storage ?? null
+      }
+    );
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        resource: new RealtimeResourceUpdate({
+          resource: {
+            case: 'viewer',
+            value: new GetViewerResponse({
+              user: new ViewerUser({ profile: new User({ id: 'U1', login: 'alice' }) })
+            })
+          }
+        })
+      })
+    );
+    return store;
+  }
+
+  /** The server answers reads by ID for each requested user. */
+  function answerUserReads() {
+    apiMocks.readRealtimeUsers.mockImplementation(async (ids) => [
+      new RealtimeResourceUpdate({
+        resource: {
+          case: 'users',
+          value: {
+            users: [...ids].map((id) => new DirectoryMember({ user: new User({ id, login: id }) }))
+          }
+        },
+        replace: false
+      })
+    ]);
+  }
+
+  it('lists every user with an empty cursor and follows the cursors of the pages', async () => {
+    const store = syncStore();
+    answerUserReads();
+    apiMocks.readUserSyncPage
+      .mockReset()
+      .mockResolvedValueOnce(
+        syncPage([new User({ id: 'U1', login: 'alice' })], { next: 'c1', hasMore: true })
+      )
+      .mockResolvedValueOnce(syncPage([new User({ id: 'U2', login: 'bob' })], { next: 'c2' }));
+
+    await store.completeRealtimeCatchUp('cursor');
+    await vi.waitFor(() => expect(store.userDirectory.status).toBe('complete'));
+
+    expect(apiMocks.readUserSyncPage.mock.calls.map(([cursor, limit]) => [cursor, limit])).toEqual([
+      ['', 500],
+      ['c1', 500]
+    ]);
+    expect(apiMocks.readUserDirectoryPage).not.toHaveBeenCalled();
+    expect(store.projection.users.get('U2')?.user?.login).toBe('bob');
+  });
+
+  it('loads a directory of any size with the sync read', async () => {
+    const store = syncStore();
+    answerUserReads();
+    apiMocks.readUserSyncPage
+      .mockReset()
+      .mockResolvedValueOnce(
+        syncPage([new User({ id: 'U2', login: 'bob' })], { next: 'c1', totalCount: 100_000 })
+      );
+
+    await store.completeRealtimeCatchUp('cursor');
+    await vi.waitFor(() => expect(store.userDirectory.status).toBe('complete'));
+
+    expect(store.projection.users.get('U2')?.user?.login).toBe('bob');
+  });
+
+  it('asks only for changes after a snapshot that keeps the view, and applies deletions', async () => {
+    const store = syncStore();
+    answerUserReads();
+    apiMocks.readUserSyncPage
+      .mockReset()
+      .mockResolvedValueOnce(
+        syncPage(
+          [
+            new User({ id: 'U1', login: 'alice' }),
+            new User({ id: 'U2', login: 'bob' }),
+            new User({ id: 'U3', login: 'carol' })
+          ],
+          { next: 'c1' }
+        )
+      );
+    await store.completeRealtimeCatchUp('cursor');
+    await vi.waitFor(() => expect(store.userDirectory.status).toBe('complete'));
+
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({ reset: true, retainView: true })
+    );
+    apiMocks.readRealtimeUsers.mockClear();
+    apiMocks.readUserSyncPage.mockResolvedValueOnce(
+      syncPage([new User({ id: 'U2', login: 'bob', displayName: 'Bob Renamed' })], {
+        next: 'c2',
+        deleted: ['U3'],
+        totalCount: 2
+      })
+    );
+    await store.completeRealtimeCatchUp('cursor-2');
+    await vi.waitFor(() => expect(store.userDirectory.status).toBe('complete'));
+    await flushPromises(20);
+
+    expect(apiMocks.readUserSyncPage.mock.calls.at(-1)?.[0]).toBe('c1');
+    expect(store.projection.users.get('U2')?.user?.displayName).toBe('Bob Renamed');
+    expect(store.projection.users.has('U3')).toBe(false);
+    expect(store.projection.users.isDeleted('U3')).toBe(true);
+    expect(eventMocks.userDeleted).toHaveBeenCalledWith('U3');
+    // A sync of changes names the deleted accounts: no read by ID checks the others.
+    const requested = apiMocks.readRealtimeUsers.mock.calls.flatMap(([ids]) => [...ids]);
+    expect(requested).not.toContain('U2');
+    expect(requested).not.toContain('U3');
+  });
+
+  it('checks the users that a reset listing does not return', async () => {
+    const store = syncStore();
+    answerUserReads();
+    apiMocks.readUserSyncPage.mockReset().mockResolvedValueOnce(
+      syncPage(
+        [new User({ id: 'U1', login: 'alice' }), new User({ id: 'U-gone', login: 'gone' })],
+        {
+          next: 'c1'
+        }
+      )
+    );
+    await store.completeRealtimeCatchUp('cursor');
+    await vi.waitFor(() => expect(store.userDirectory.status).toBe('complete'));
+
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({ reset: true, retainView: true })
+    );
+    // The server does not accept the cursor and lists every user.
+    apiMocks.readUserSyncPage.mockResolvedValueOnce(
+      syncPage([new User({ id: 'U1', login: 'alice' })], { next: 'c2', reset: true })
+    );
+    apiMocks.readRealtimeUsers.mockImplementation(async (ids) => [
+      new RealtimeResourceUpdate({
+        resource: {
+          case: 'users',
+          value: {
+            users: [...ids]
+              .filter((id) => id !== 'U-gone')
+              .map((id) => new DirectoryMember({ user: new User({ id, login: id }) }))
+          }
+        },
+        replace: false
+      })
+    ]);
+    await store.completeRealtimeCatchUp('cursor-2');
+    await vi.waitFor(() => expect(store.projection.users.has('U-gone')).toBe(false));
+    expect(store.projection.users.has('U1')).toBe(true);
+  });
+
+  it('forgets the cursor when the users are cleared', async () => {
+    const store = syncStore();
+    answerUserReads();
+    apiMocks.readUserSyncPage
+      .mockReset()
+      .mockResolvedValue(syncPage([new User({ id: 'U1', login: 'alice' })], { next: 'c1' }));
+    await store.completeRealtimeCatchUp('cursor');
+    await vi.waitFor(() => expect(store.userDirectory.status).toBe('complete'));
+
+    store.realtimeProjectionHandler(new RealtimeProjectionUpdate({ reset: true }));
+    await store.completeRealtimeCatchUp('cursor-2');
+    await vi.waitFor(() => expect(store.userDirectory.status).toBe('complete'));
+
+    expect(apiMocks.readUserSyncPage.mock.calls.map(([cursor]) => cursor)).toEqual(['', '']);
+  });
+
+  it('uses offset pages on a server without the sync read and does not ask again', async () => {
+    const store = syncStore();
+    answerUserReads();
+    apiMocks.readUserDirectoryPage.mockResolvedValue({
+      update: new RealtimeResourceUpdate({
+        resource: {
+          case: 'users',
+          value: { users: [new DirectoryMember({ user: new User({ id: 'U1', login: 'alice' }) })] }
+        },
+        replace: false
+      }),
+      count: 1,
+      totalCount: 1,
+      hasMore: false
+    });
+
+    await store.completeRealtimeCatchUp('cursor');
+    await vi.waitFor(() => expect(store.userDirectory.status).toBe('complete'));
+    store.realtimeProjectionHandler(new RealtimeProjectionUpdate({ reset: true }));
+    await store.completeRealtimeCatchUp('cursor-2');
+    await vi.waitFor(() => expect(store.userDirectory.status).toBe('complete'));
+
+    expect(apiMocks.readUserSyncPage).toHaveBeenCalledOnce();
+    expect(apiMocks.readUserDirectoryPage).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a failed sync and keeps the cursor for the next load', async () => {
+    const store = syncStore();
+    answerUserReads();
+    apiMocks.readUserSyncPage
+      .mockReset()
+      .mockResolvedValueOnce(syncPage([new User({ id: 'U1', login: 'alice' })], { next: 'c1' }));
+    await store.completeRealtimeCatchUp('cursor');
+    await vi.waitFor(() => expect(store.userDirectory.status).toBe('complete'));
+
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({ reset: true, retainView: true })
+    );
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      apiMocks.readUserSyncPage.mockRejectedValueOnce(
+        new ConnectError('offline', Code.Unavailable)
+      );
+      await store.completeRealtimeCatchUp('cursor-2');
+      await vi.waitFor(() => expect(store.userDirectory.status).toBe('failed'));
+
+      apiMocks.readUserSyncPage.mockResolvedValueOnce(syncPage([], { next: 'c2' }));
+      await store.completeRealtimeCatchUp('cursor-3');
+      await vi.waitFor(() => expect(store.userDirectory.status).toBe('complete'));
+      expect(apiMocks.readUserSyncPage.mock.calls.map(([cursor]) => cursor)).toEqual([
+        '',
+        'c1',
+        'c1'
+      ]);
+    } finally {
+      errorLog.mockRestore();
+    }
+  });
+
+  it('reads presence at each full catch-up and treats users that are not listed as offline', async () => {
+    const store = syncStore();
+    answerUserReads();
+    apiMocks.readUserSyncPage.mockReset().mockResolvedValue(
+      syncPage([new User({ id: 'U1', login: 'alice' }), new User({ id: 'U2', login: 'bob' })], {
+        next: 'c1'
+      })
+    );
+    apiMocks.readPresences.mockReset().mockResolvedValue([['U2', PresenceStatus.AWAY]]);
+    store.realtimeProjectionHandler(presenceChanged('U3', PresenceStatus.ONLINE));
+
+    await store.completeRealtimeCatchUp('cursor');
+    await vi.waitFor(() => expect(store.presence.complete).toBe(true));
+
+    expect(store.presence.get('U2')).toBe(PresenceStatus.AWAY);
+    expect(store.presence.get('U3')).toBe(PresenceStatus.OFFLINE);
+    expect(store.presence.get('U-unknown')).toBe(PresenceStatus.OFFLINE);
+
+    await store.completeRealtimeCatchUp('cursor-2');
+    await vi.waitFor(() => expect(apiMocks.readPresences).toHaveBeenCalledTimes(2));
+  });
+
+  it('keeps a presence change that arrives during the presence read', async () => {
+    const store = syncStore();
+    answerUserReads();
+    apiMocks.readUserSyncPage.mockReset().mockResolvedValue(syncPage([], { next: 'c1' }));
+    const read = deferred<Array<[string, PresenceStatus]>>();
+    apiMocks.readPresences.mockReset().mockReturnValue(read.promise);
+
+    await store.completeRealtimeCatchUp('cursor');
+    store.realtimeProjectionHandler(presenceChanged('U2', PresenceStatus.DO_NOT_DISTURB));
+    store.realtimeProjectionHandler(presenceChanged('U3', PresenceStatus.ONLINE));
+    read.resolve([['U2', PresenceStatus.ONLINE]]);
+    await vi.waitFor(() => expect(store.presence.complete).toBe(true));
+
+    expect(store.presence.get('U2')).toBe(PresenceStatus.DO_NOT_DISTURB);
+    expect(store.presence.get('U3')).toBe(PresenceStatus.ONLINE);
+  });
+
+  it('ignores a presence read that ends after a newer one', async () => {
+    const store = syncStore();
+    answerUserReads();
+    apiMocks.readUserSyncPage.mockReset().mockResolvedValue(syncPage([], { next: 'c1' }));
+    const older = deferred<Array<[string, PresenceStatus]>>();
+    const newer = deferred<Array<[string, PresenceStatus]>>();
+    apiMocks.readPresences
+      .mockReset()
+      .mockReturnValueOnce(older.promise)
+      .mockReturnValueOnce(newer.promise);
+
+    await store.completeRealtimeCatchUp('cursor');
+    await store.completeRealtimeCatchUp('cursor-2');
+    // U2 went offline between the two reads.
+    newer.resolve([]);
+    await vi.waitFor(() => expect(store.presence.complete).toBe(true));
+    older.resolve([['U2', PresenceStatus.ONLINE]]);
+    await older.promise;
+    await Promise.resolve();
+
+    expect(store.presence.get('U2')).toBe(PresenceStatus.OFFLINE);
+  });
+
+  it('does not read presence for the poll of an inactive server or without the option', async () => {
+    const polled = syncStore();
+    await polled.completeRealtimeCatchUp('cursor', undefined, true);
+    const plain = makeStore(new FakeServerConnection([]));
+    await plain.completeRealtimeCatchUp('cursor');
+    await flushPromises(20);
+
+    expect(apiMocks.readPresences).not.toHaveBeenCalled();
+  });
+
+  it('stores a listing and later changes, and restores the copy in a new store', async () => {
+    const storage = new MemoryUserDirectoryStorage();
+    const first = syncStore(storage);
+    answerUserReads();
+    apiMocks.readUserSyncPage
+      .mockReset()
+      .mockResolvedValueOnce(
+        syncPage(
+          [
+            new User({ id: 'U1', login: 'alice', presenceStatus: PresenceStatus.ONLINE }),
+            new User({ id: 'U2', login: 'bob', presenceStatus: PresenceStatus.AWAY })
+          ],
+          { next: 'c1', hasMore: true }
+        )
+      )
+      .mockResolvedValueOnce(
+        syncPage([new User({ id: 'U3', login: 'carol' }), new User({ id: 'U4', login: 'dave' })], {
+          next: 'c2'
+        })
+      );
+    await first.completeRealtimeCatchUp('cursor');
+    await vi.waitFor(() => expect(first.userDirectory.status).toBe('complete'));
+    await vi.waitFor(() => expect(storage.openSessions).toBe(0));
+
+    expect(storage.storedLogins('store-event-test', 'U1')).toEqual([
+      'alice',
+      'bob',
+      'carol',
+      'dave'
+    ]);
+    expect(storage.copies.get('store-event-test/U1')?.cursor).toBe('c2');
+    const storedBob = DirectoryMember.fromBinary(
+      storage.copies.get('store-event-test/U1')!.users.get('U2')!
+    );
+    expect(storedBob.user?.presenceStatus).toBe(PresenceStatus.UNSPECIFIED);
+
+    // A new store, as after a page load: it has no users and no cursor in memory.
+    first.dispose();
+    resetUserStoresForTests();
+    const second = syncStore(storage);
+    apiMocks.readUserSyncPage.mockResolvedValueOnce(
+      syncPage([new User({ id: 'U2', login: 'bob', displayName: 'Bob Renamed' })], {
+        next: 'c3',
+        deleted: ['U3']
+      })
+    );
+    await second.completeRealtimeCatchUp('cursor');
+    await vi.waitFor(() => expect(second.userDirectory.status).toBe('complete'));
+    await vi.waitFor(() => expect(storage.openSessions).toBe(0));
+
+    expect(apiMocks.readUserSyncPage.mock.calls.at(-1)?.[0]).toBe('c2');
+    // U4 did not change: only the device copy supplies it.
+    expect(second.projection.users.get('U4')?.user?.login).toBe('dave');
+    expect(second.projection.users.get('U2')?.user?.displayName).toBe('Bob Renamed');
+    expect(second.projection.users.has('U3')).toBe(false);
+    expect(storage.storedLogins('store-event-test', 'U1')).toEqual(['alice', 'bob', 'dave']);
+    expect(storage.copies.get('store-event-test/U1')?.cursor).toBe('c3');
+  });
+
+  it('replaces the copy when the server does not accept its cursor', async () => {
+    const storage = new MemoryUserDirectoryStorage();
+    storage.copies.set('store-event-test/U1', {
+      cursor: 'old',
+      users: new Map([
+        [
+          'U-gone',
+          new DirectoryMember({ user: new User({ id: 'U-gone', login: 'gone' }) }).toBinary()
+        ]
+      ])
+    });
+    const store = syncStore(storage);
+    apiMocks.readRealtimeUsers.mockImplementation(async (ids) => [
+      new RealtimeResourceUpdate({
+        resource: {
+          case: 'users',
+          value: {
+            users: [...ids]
+              .filter((id) => id !== 'U-gone')
+              .map((id) => new DirectoryMember({ user: new User({ id, login: id }) }))
+          }
+        },
+        replace: false
+      })
+    ]);
+    apiMocks.readUserSyncPage
+      .mockReset()
+      .mockResolvedValueOnce(
+        syncPage([new User({ id: 'U1', login: 'alice' })], { next: 'new', reset: true })
+      );
+
+    await store.completeRealtimeCatchUp('cursor');
+    await vi.waitFor(() => expect(store.userDirectory.status).toBe('complete'));
+    await vi.waitFor(() => expect(storage.openSessions).toBe(0));
+
+    expect(apiMocks.readUserSyncPage.mock.calls[0]?.[0]).toBe('old');
+    expect(storage.storedLogins('store-event-test', 'U1')).toEqual(['alice']);
+    expect(storage.copies.get('store-event-test/U1')?.cursor).toBe('new');
+    // The restored user that the listing did not return is checked and removed.
+    await vi.waitFor(() => expect(store.projection.users.has('U-gone')).toBe(false));
+  });
+
+  it('keeps the earlier copy when a complete listing does not end', async () => {
+    const storage = new MemoryUserDirectoryStorage();
+    storage.copies.set('store-event-test/U1', {
+      cursor: 'old',
+      users: new Map([
+        ['U2', new DirectoryMember({ user: new User({ id: 'U2', login: 'bob' }) }).toBinary()]
+      ])
+    });
+    const store = syncStore(storage);
+    answerUserReads();
+    // The server does not accept the cursor and lists every user. The tab
+    // loses the second part of the listing.
+    apiMocks.readUserSyncPage
+      .mockReset()
+      .mockResolvedValueOnce(
+        syncPage([new User({ id: 'U1', login: 'alice' })], {
+          next: 'part',
+          hasMore: true,
+          reset: true
+        })
+      )
+      .mockRejectedValueOnce(new Error('offline'));
+
+    await store.completeRealtimeCatchUp('cursor');
+    await vi.waitFor(() => expect(store.userDirectory.status).toBe('failed'));
+    await vi.waitFor(() => expect(storage.openSessions).toBe(0));
+
+    // The cursor of a part of a listing is never stored with a part of the users.
+    expect(storage.copies.get('store-event-test/U1')?.cursor).toBe('old');
+    expect(storage.storedLogins('store-event-test', 'U1')).toEqual(['bob']);
+  });
+
+  it('does not let a stored user replace a profile that memory already has', async () => {
+    const storage = new MemoryUserDirectoryStorage();
+    storage.copies.set('store-event-test/U1', {
+      cursor: 'c1',
+      users: new Map([
+        [
+          'U2',
+          new DirectoryMember({
+            user: new User({ id: 'U2', login: 'bob', displayName: 'Stored Name' })
+          }).toBinary()
+        ]
+      ])
+    });
+    const store = syncStore(storage);
+    const current = new User({ id: 'U2', login: 'bob', displayName: 'Current Name' });
+    apiMocks.readRealtimeUsers.mockImplementation(async (ids) => [
+      new RealtimeResourceUpdate({
+        resource: {
+          case: 'users',
+          value: {
+            users: [...ids].map(
+              (id) =>
+                new DirectoryMember({ user: id === 'U2' ? current : new User({ id, login: id }) })
+            )
+          }
+        },
+        replace: false
+      })
+    ]);
+    store.realtimeProjectionHandler(usersResource([current], false));
+    apiMocks.readUserSyncPage.mockReset().mockResolvedValueOnce(syncPage([], { next: 'c2' }));
+
+    await store.completeRealtimeCatchUp('cursor');
+    await vi.waitFor(() => expect(store.userDirectory.status).toBe('complete'));
+
+    expect(store.projection.users.get('U2')?.user?.displayName).toBe('Current Name');
+  });
+
+  it('continues in memory when the device copy cannot be written', async () => {
+    const storage = new MemoryUserDirectoryStorage();
+    storage.failWrites = true;
+    const store = syncStore(storage);
+    answerUserReads();
+    apiMocks.readUserSyncPage
+      .mockReset()
+      .mockResolvedValueOnce(syncPage([new User({ id: 'U2', login: 'bob' })], { next: 'c1' }));
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await store.completeRealtimeCatchUp('cursor');
+      await vi.waitFor(() => expect(store.userDirectory.status).toBe('complete'));
+      await vi.waitFor(() => expect(storage.openSessions).toBe(0));
+    } finally {
+      errorLog.mockRestore();
+    }
+
+    expect(store.projection.users.has('U2')).toBe(true);
+    expect(storage.copies.size).toBe(0);
+  });
+
+  it('drops the queued writes of a load that a session end stops', async () => {
+    const storage = new MemoryUserDirectoryStorage();
+    const gate = deferred<void>();
+    storage.writeGate = gate.promise;
+    const store = syncStore(storage);
+    answerUserReads();
+    const second = deferred<ReturnType<typeof syncPage>>();
+    apiMocks.readUserSyncPage
+      .mockReset()
+      .mockResolvedValueOnce(
+        syncPage([new User({ id: 'U2', login: 'bob' })], { next: 'c1', hasMore: true })
+      )
+      .mockResolvedValueOnce(
+        syncPage([new User({ id: 'U3', login: 'carol' })], { next: 'c2', hasMore: true })
+      )
+      .mockReturnValueOnce(second.promise);
+
+    await store.completeRealtimeCatchUp('cursor');
+    // Two pages are published: the first write waits at the gate, the second is queued.
+    await vi.waitFor(() => expect(apiMocks.readUserSyncPage).toHaveBeenCalledTimes(3));
+
+    store.endSession();
+    await storage.deleteServer('store-event-test');
+    gate.resolve();
+    await vi.waitFor(() => expect(storage.openSessions).toBe(0));
+
+    // The write in progress finished before the deletion took effect in a
+    // real storage. The queued write did not run.
+    expect(storage.storedLogins('store-event-test', 'U1')).not.toContain('carol');
+    expect(store.userDirectory.status).toBe('idle');
+  });
+
+  it('releases the device copy when a reset stops the load', async () => {
+    const storage = new MemoryUserDirectoryStorage();
+    const store = syncStore(storage);
+    const page = deferred<ReturnType<typeof syncPage>>();
+    apiMocks.readUserSyncPage.mockReset().mockReturnValueOnce(page.promise);
+
+    await store.completeRealtimeCatchUp('cursor');
+    await vi.waitFor(() => expect(storage.openSessions).toBe(1));
+    store.realtimeProjectionHandler(new RealtimeProjectionUpdate({ reset: true }));
+    await vi.waitFor(() => expect(storage.openSessions).toBe(0));
+
+    page.resolve(syncPage([new User({ id: 'U-late', login: 'late' })], { next: 'c1' }));
+    await flushPromises(20);
+    expect(store.projection.users.has('U-late')).toBe(false);
+    expect(storage.copies.size).toBe(0);
+  });
+});
+
 describe('ServerStateStore user directory load', () => {
   /** One directory page with the given users. */
   function directoryPage(users: User[], totalCount: number, hasMore: boolean) {
@@ -6041,6 +6702,8 @@ describe('ServerStateStore user directory load', () => {
     const page = deferred<ReturnType<typeof directoryPage>>();
     apiMocks.readUserDirectoryPage.mockReturnValueOnce(page.promise);
     await store.completeRealtimeCatchUp('cursor');
+    // The page request starts after the sync read reported that it is absent.
+    await vi.waitFor(() => expect(apiMocks.readUserDirectoryPage).toHaveBeenCalled());
 
     // A realtime refresh installs the new name before the page arrives.
     store.realtimeProjectionHandler(
@@ -6169,6 +6832,18 @@ describe('ServerStateStore user directory load', () => {
     await flushPromises(20);
 
     expect(store.projection.users.get('U-moved')?.user?.displayName).toBe('New Name');
+  });
+
+  it('loads a directory at the limit from a server without the sync read', async () => {
+    const store = directoryStore();
+    apiMocks.readUserDirectoryPage.mockResolvedValue(
+      directoryPage([new User({ id: 'U1', login: 'alice' })], 20_000, false)
+    );
+
+    await store.completeRealtimeCatchUp('cursor');
+    await flushPromises(20);
+
+    expect(store.userDirectory.status).toBe('complete');
   });
 
   it('checks the retained users when the load after a retained view is skipped', async () => {

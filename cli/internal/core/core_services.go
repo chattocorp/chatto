@@ -180,6 +180,7 @@ func initializeCoreServices(
 	)
 	core.messageModel = &MessageModel{core: core}
 	core.roomInvitations = &RoomInvitationModel{core: core, projection: projections.roomInvitations}
+	core.userDirectoryChanges = projections.userDirectoryChanges
 	core.roomDirectoryReads = newRoomDirectoryReadModel(
 		core.roomModel, core.permissionResolver, core.messageModel,
 		core.authorization, core.roomMemberships, core.readStateModel, core.roomInvitations,

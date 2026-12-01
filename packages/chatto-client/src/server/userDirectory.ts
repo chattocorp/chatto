@@ -4,10 +4,13 @@ import { signal } from '../reactivity/index.js';
 export const USER_DIRECTORY_PAGE_SIZE = 500;
 
 /**
- * The largest directory that the client loads completely. A server with more
- * users keeps on-demand profile reads. A server release without page-scoped
- * profile reads decrypts every profile for each page, so the limit also bounds
- * the cost for such a server.
+ * The largest directory that the client loads completely from a server
+ * without the sync read (`UserService.SyncUsers`). Such a server with more
+ * users keeps on-demand profile reads. The client reads it again in offset
+ * pages after each projection reset, and a server release without
+ * page-scoped profile reads decrypts every profile for each page. A server
+ * with the sync read has no limit: after the first load, the client asks
+ * only for the users that changed.
  */
 export const USER_DIRECTORY_LOAD_LIMIT = 20_000;
 
@@ -17,7 +20,8 @@ export const USER_DIRECTORY_LOAD_LIMIT = 20_000;
  * - `idle`: no load is in progress. The known users are those that other reads supplied.
  * - `loading`: pages are in progress.
  * - `complete`: the load read every page. Realtime events keep the users current.
- * - `skipped`: the directory is larger than {@link USER_DIRECTORY_LOAD_LIMIT}.
+ * - `skipped`: the server has no sync read, and its directory is larger than
+ *   {@link USER_DIRECTORY_LOAD_LIMIT}.
  * - `failed`: a page read failed. See {@link UserDirectoryLoad.error}.
  */
 export type UserDirectoryStatus = 'idle' | 'loading' | UserDirectoryOutcome;
@@ -27,42 +31,50 @@ export type UserDirectoryOutcome = 'complete' | 'skipped' | 'failed';
 
 /** One directory page that the owner has read but not yet published. */
 export type UserDirectoryPage = {
-  /** Number of users in this page. */
-  count: number;
-  /** Number of users in the complete directory. */
-  totalCount: number;
+  /**
+   * Whether the owner does not load a directory of this size. The load then
+   * ends as `skipped` and does not publish this page.
+   */
+  tooLarge: boolean;
   /** Whether the directory has users after this page. */
   hasMore: boolean;
+  /**
+   * The position of the page after this one, for the owner's own use. The
+   * load gives it back to the owner's page reader and does not read it.
+   */
+  next: string;
   /** Publish the users of this page to the owner's stores. */
   publish(): void;
 };
 
 /**
- * Loads the complete user directory of one server, one page after another.
+ * Loads the user directory of one server, one page after another.
  *
  * The owner starts a load after a complete realtime catch-up and resets it
  * when its projection resets. A reset or a newer start stops the pages of an
  * older load: their results are not published. The load reads pages in
  * sequence to keep the server load of one client low.
  *
- * Offset pages are live reads. An account deletion during the load can move a
- * user across a page boundary, so `complete` does not prove that every user
- * is known. On-demand profile reads stay available for a missing user.
+ * The owner decides what a page is: a part of the complete directory, or a
+ * part of the changes since an earlier load. The load only follows the pages
+ * to their end and reports the outcome.
  */
 export class UserDirectoryLoad {
-  readonly #readPage: (offset: number, signal: AbortSignal) => Promise<UserDirectoryPage>;
+  readonly #readPage: (next: string | null, signal: AbortSignal) => Promise<UserDirectoryPage>;
   readonly #onSettled: (outcome: UserDirectoryOutcome) => void;
   readonly #statusSignal = signal<UserDirectoryStatus>('idle');
   readonly #errorSignal = signal<unknown>(null);
   #abort: AbortController | null = null;
 
   /**
-   * @param readPage Reads the page at an offset. The load publishes it.
+   * @param readPage Reads one page. `next` is null for the first page of a
+   *   load, and the `next` value of the page before for each later page. The
+   *   load publishes the page.
    * @param onSettled Runs when a load ends with an outcome. It does not run
    *   for a load that a reset stopped.
    */
   constructor(
-    readPage: (offset: number, signal: AbortSignal) => Promise<UserDirectoryPage>,
+    readPage: (next: string | null, signal: AbortSignal) => Promise<UserDirectoryPage>,
     onSettled: (outcome: UserDirectoryOutcome) => void = () => {}
   ) {
     this.#readPage = readPage;
@@ -104,21 +116,17 @@ export class UserDirectoryLoad {
   async #run(abort: AbortController): Promise<void> {
     let status: UserDirectoryOutcome = 'complete';
     try {
-      let offset = 0;
+      let next: string | null = null;
       for (;;) {
-        const page = await this.#readPage(offset, abort.signal);
+        const page: UserDirectoryPage = await this.#readPage(next, abort.signal);
         if (abort.signal.aborted) return;
-        if (page.totalCount > USER_DIRECTORY_LOAD_LIMIT) {
+        if (page.tooLarge) {
           status = 'skipped';
           break;
         }
         page.publish();
         if (!page.hasMore) break;
-        // The server omits accounts without a readable profile, so a page
-        // can be empty before the end. The offset then cannot advance, and
-        // the directory is not complete.
-        if (page.count === 0) throw new Error('user directory page is empty before the end');
-        offset += page.count;
+        next = page.next;
       }
     } catch (error) {
       if (abort.signal.aborted) return;

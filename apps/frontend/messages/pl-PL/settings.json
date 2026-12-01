@@ -591,6 +591,8 @@
       "subtitle": "Twórz konta API i dokładnie kontroluj ich możliwości",
       "singular": "bot",
       "list_title": "Konta botów",
+      "deactivated": "Nieaktywny",
+      "deactivated_notice": "Ten bot jest nieaktywny. Serwer odrzuca jego klucze API i przychodzące webhooki, dopóki administrator go ponownie nie aktywuje.",
       "loading": "Ładowanie botów...",
       "empty_title": "Nie ma jeszcze botów",
       "empty_body": "Utwórz bota, gdy integracja wymaga własnej tożsamości i uprawnień.",

@@ -67,6 +67,8 @@
       "reactivate": "重新啟用帳戶",
       "deactivate_description": "此使用者將無法再使用此伺服器。所有工作階段將立即結束。使用者資料將保留。你可以稍後重新啟用帳戶。",
       "deactivated_description": "此帳戶已停用。重新啟用後，使用者可以再次登入。舊工作階段仍然無效。",
+      "bot_deactivate_description": "此機器人將無法再使用這個伺服器。其 API 金鑰和傳入 Webhook 將立即停止運作。其資料和憑證將保持不變。你可以稍後重新啟用此機器人。",
+      "bot_deactivated_description": "此機器人已停用。重新啟用後，其現有的 API 金鑰和傳入 Webhook 將再次運作。",
       "deactivation_failed": "無法變更帳戶存取權限。",
       "title": "成員",
       "subtitle": "檢視及管理伺服器成員與角色",

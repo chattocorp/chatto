@@ -96,11 +96,14 @@ type AdminUserServiceClient interface {
 	// Deletes a user account as an admin action. Requires user.delete-any for
 	// other users or user.delete-self for the caller.
 	DeleteUser(context.Context, *connect.Request[v1.DeleteUserRequest]) (*connect.Response[v1.DeleteUserResponse], error)
-	// Deactivates or reactivates a human account. Requires user.manage-accounts.
-	// The caller cannot target their own account or an owner account.
+	// Deactivates or reactivates a human or bot account. Requires
+	// user.manage-accounts. The caller cannot target their own account or an
+	// owner account.
 	// Deactivation invalidates existing sessions within one minute in the worst
-	// case and prevents sign-in.
-	// Reactivation permits new sign-ins; old sessions remain invalid.
+	// case and prevents sign-in. For a bot, it also rejects its API keys and
+	// incoming webhooks.
+	// Reactivation permits new sign-ins; old sessions remain invalid. A
+	// reactivated bot can use its retained API keys and webhooks again.
 	// Repeating the current state succeeds without changing it.
 	SetUserDeactivated(context.Context, *connect.Request[v1.SetUserDeactivatedRequest]) (*connect.Response[v1.SetUserDeactivatedResponse], error)
 }
@@ -274,11 +277,14 @@ type AdminUserServiceHandler interface {
 	// Deletes a user account as an admin action. Requires user.delete-any for
 	// other users or user.delete-self for the caller.
 	DeleteUser(context.Context, *connect.Request[v1.DeleteUserRequest]) (*connect.Response[v1.DeleteUserResponse], error)
-	// Deactivates or reactivates a human account. Requires user.manage-accounts.
-	// The caller cannot target their own account or an owner account.
+	// Deactivates or reactivates a human or bot account. Requires
+	// user.manage-accounts. The caller cannot target their own account or an
+	// owner account.
 	// Deactivation invalidates existing sessions within one minute in the worst
-	// case and prevents sign-in.
-	// Reactivation permits new sign-ins; old sessions remain invalid.
+	// case and prevents sign-in. For a bot, it also rejects its API keys and
+	// incoming webhooks.
+	// Reactivation permits new sign-ins; old sessions remain invalid. A
+	// reactivated bot can use its retained API keys and webhooks again.
 	// Repeating the current state succeeds without changing it.
 	SetUserDeactivated(context.Context, *connect.Request[v1.SetUserDeactivatedRequest]) (*connect.Response[v1.SetUserDeactivatedResponse], error)
 }

@@ -591,6 +591,8 @@
       "subtitle": "Crea account API e controlla esattamente cosa possono fare",
       "singular": "bot",
       "list_title": "Account bot",
+      "deactivated": "Disattivato",
+      "deactivated_notice": "Questo bot è disattivato. Il server rifiuta le sue chiavi API e i webhook in entrata finché un amministratore non lo riattiva.",
       "loading": "Caricamento bot...",
       "empty_title": "Ancora nessun bot",
       "empty_body": "Crea un bot quando un'integrazione necessita della propria identità e autorizzazioni.",

@@ -591,6 +591,8 @@
       "subtitle": "API hesapları oluşturun ve tam olarak ne yapabileceklerini kontrol edin",
       "singular": "bot",
       "list_title": "Bot Hesapları",
+      "deactivated": "Devre dışı",
+      "deactivated_notice": "Bu bot devre dışı. Bir yönetici yeniden etkinleştirene kadar sunucu API anahtarlarını ve gelen webhook'larını reddeder.",
       "loading": "Botlar yükleniyor...",
       "empty_title": "Henüz bot yok",
       "empty_body": "Entegrasyonun kendi kimliğine ve izinlerine ihtiyacı olduğunda bir bot oluşturun.",

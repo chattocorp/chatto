@@ -67,6 +67,8 @@
       "reactivate": "Reaktivigi konton",
       "deactivate_description": "La uzanto ne plu povos uzi ĉi tiun servilon. Ĉiuj seancoj tuj finiĝos. La datumoj restos konservitaj. Vi povos reaktivigi la konton poste.",
       "deactivated_description": "Ĉi tiu konto estas malaktiva. Reaktivigo permesos al la uzanto denove ensaluti. Malnovaj seancoj restos nevalidaj.",
+      "bot_deactivate_description": "La roboto ne plu povos uzi ĉi tiun servilon. Ĝiaj API-ŝlosiloj kaj envenantaj retkroĉiloj tuj ĉesos funkcii. Ĝiaj datumoj kaj akreditaĵoj restos netuŝitaj. Vi povas reaktivigi la roboton poste.",
+      "bot_deactivated_description": "Ĉi tiu roboto estas malaktivigita. Reaktivigo ebligas, ke ĝiaj ekzistantaj API-ŝlosiloj kaj envenantaj retkroĉiloj denove funkciu.",
       "deactivation_failed": "Ne eblis ŝanĝi la aliron al la konto.",
       "title": "Membroj",
       "subtitle": "Rigardu kaj administru servilmembrojn kaj iliajn rolojn",

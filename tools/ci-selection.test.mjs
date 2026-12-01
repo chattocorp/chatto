@@ -261,6 +261,7 @@ test('files that have unconditional checks select no product jobs', () => {
     '.github/workflows/release-gate.yml',
     'tools/release/publish-images.sh',
     '.github/workflows/build-docs-image.yml',
+    '.github/workflows/build-whatto-image.yml',
     'experimental/gobotto/main.go'
   ]) {
     assert.deepEqual(selected([file]), [], file);

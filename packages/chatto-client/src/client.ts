@@ -17,6 +17,7 @@ import { startClientRuntime, type ClientRuntime } from './server/runtime.js';
 import { emptyServerSession } from './server/sessions.js';
 import { keepRecentLimits, type KeepRecent } from './server/roomStores.js';
 import { KnownServers } from './server/knownServers.js';
+import type { UserDirectoryStorage } from './storage/userDirectoryStorage.js';
 
 /** Settings for {@link createClient}. */
 export interface ClientOptions {
@@ -66,10 +67,23 @@ export interface ClientOptions {
    * users, and repeats after each projection reset. Enable it for a host that
    * shows or searches many users, such as a chat frontend. A bot usually
    * needs only the users that it meets, which the client reads on demand.
-   * Servers with more than 20,000 users are not loaded; see
-   * `Server.userDirectory`.
+   *
+   * On a server that has the sync read (`UserService.SyncUsers`), a later
+   * load in the same client asks only for the users that changed. A server
+   * without the sync read is not loaded when it has more than 20,000 users;
+   * see `Server.userDirectory`.
    */
   loadUserDirectory?: boolean;
+  /**
+   * Device storage for the user directory, used with `loadUserDirectory`.
+   * With it, the client keeps the public user profiles of each server on the
+   * device and, after a start, asks the server only for the users that
+   * changed. The client deletes the copy of a server when the account signs
+   * out or the server is removed. Default: none, the users stay in memory
+   * only. The host supplies the implementation; the bundled frontend uses
+   * IndexedDB.
+   */
+  userDirectoryStorage?: UserDirectoryStorage | null;
 }
 
 /** Clients that use device storage or the origin server; a process can have one of each. */
@@ -120,7 +134,8 @@ export class ChattoClient {
         realtime: this.realtime,
         keepRecent,
         discoverFeatures: options.discoverFeatures,
-        loadUserDirectory: options.loadUserDirectory
+        loadUserDirectory: options.loadUserDirectory,
+        userDirectoryStorage: options.userDirectoryStorage
       },
       {
         deviceStorage: options.storage === 'device',

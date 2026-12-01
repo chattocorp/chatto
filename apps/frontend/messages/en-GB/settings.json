@@ -591,6 +591,8 @@
       "subtitle": "Create API accounts and control exactly what they can do",
       "singular": "bot",
       "list_title": "Bot Accounts",
+      "deactivated": "Deactivated",
+      "deactivated_notice": "This bot is deactivated. The server rejects its API keys and incoming webhooks until an administrator reactivates it.",
       "loading": "Loading bots...",
       "empty_title": "No bots yet",
       "empty_body": "Create a bot when an integration needs its own identity and permissions.",

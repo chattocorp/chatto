@@ -67,6 +67,8 @@
       "reactivate": "Återaktivera konto",
       "deactivate_description": "Användaren kommer inte längre att kunna använda den här servern. Alla sessioner avslutas omedelbart. Alla data bevaras. Du kan återaktivera kontot senare.",
       "deactivated_description": "Det här kontot är inaktiverat. Efter återaktivering kan användaren logga in igen. Gamla sessioner förblir ogiltiga.",
+      "bot_deactivate_description": "Boten kommer inte längre att kunna använda den här servern. Dess API-nycklar och inkommande webhooks slutar fungera omedelbart. Dess data och inloggningsuppgifter finns kvar. Du kan återaktivera boten senare.",
+      "bot_deactivated_description": "Den här boten är inaktiverad. Återaktivering gör att dess befintliga API-nycklar och inkommande webhooks fungerar igen.",
       "deactivation_failed": "Det gick inte att ändra kontoåtkomsten.",
       "title": "Medlemmar",
       "subtitle": "Visa och hantera servermedlemmar och deras roller",

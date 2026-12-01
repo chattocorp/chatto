@@ -216,3 +216,49 @@ func TestUserDeactivationBlocksOwnedBotsAndCallAccess(t *testing.T) {
 	_, err = c.AuthorizeCall(ctx, owner, room.GetId(), false)
 	require.NoError(t, err)
 }
+
+func TestBotDeactivationRevokesAndRestoresBotCredentials(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	manager := createGenerationZeroPasswordUser(t, c, "manager")
+	owner := createGenerationZeroPasswordUser(t, c, "botowner")
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, manager, PermUserManageAccounts))
+	allowBotCreation(t, ctx, c, owner)
+	bot, err := c.CreateBot(ctx, owner, "test_bot", "Test Bot")
+	require.NoError(t, err)
+	botID := bot.User.GetId()
+	webhook, err := c.CreateBotIncomingWebhook(ctx, owner, botID, "test")
+	require.NoError(t, err)
+	_, verifier, err := c.ValidateBotAPIKeyCredential(ctx, bot.APIKey)
+	require.NoError(t, err)
+	invalidated, stop := c.WatchBotAPIKeyInvalidated(botID, verifier)
+	defer stop()
+
+	// The bot's owner alone cannot deactivate it; the account-management
+	// permission is required, as for human accounts.
+	require.ErrorIs(t, c.SetUserDeactivated(ctx, owner, botID, true), ErrPermissionDenied)
+	allowed, err := c.CanChangeUserDeactivation(ctx, manager, botID)
+	require.NoError(t, err)
+	require.True(t, allowed)
+
+	require.NoError(t, c.SetUserDeactivated(ctx, manager, botID, true))
+	select {
+	case <-invalidated:
+	default:
+		t.Fatal("bot connection remained valid")
+	}
+	user, err := c.GetUser(ctx, botID)
+	require.NoError(t, err)
+	require.True(t, user.GetDeactivated())
+	_, err = c.ValidateBotAPIKey(ctx, bot.APIKey)
+	require.ErrorIs(t, err, ErrAuthTokenNotFound)
+	_, err = c.ValidateBotIncomingWebhookCredential(ctx, webhook.Credential)
+	require.ErrorIs(t, err, ErrAuthTokenNotFound)
+
+	// Reactivation restores the retained credentials.
+	require.NoError(t, c.SetUserDeactivated(ctx, manager, botID, false))
+	_, err = c.ValidateBotAPIKey(ctx, bot.APIKey)
+	require.NoError(t, err)
+	_, err = c.ValidateBotIncomingWebhookCredential(ctx, webhook.Credential)
+	require.NoError(t, err)
+}

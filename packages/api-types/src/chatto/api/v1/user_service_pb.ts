@@ -4,11 +4,12 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { FieldMask, Message, proto3 } from "@bufbuild/protobuf";
+import { FieldMask, Message, proto3, protoInt64 } from "@bufbuild/protobuf";
 import { PageInfo, PageRequest } from "./pagination_pb.js";
 import { DirectoryMember } from "./member_directory_pb.js";
 import { User, VerifiedIdentity } from "./users_pb.js";
 import { ImageUpload } from "./common_pb.js";
+import { PresenceStatus } from "./presence_pb.js";
 
 /**
  * Request for users visible to the authenticated user.
@@ -598,5 +599,277 @@ export class DeleteAvatarResponse extends Message<DeleteAvatarResponse> {
 
   static equals(a: DeleteAvatarResponse | PlainMessage<DeleteAvatarResponse> | undefined, b: DeleteAvatarResponse | PlainMessage<DeleteAvatarResponse> | undefined): boolean {
     return proto3.util.equals(DeleteAvatarResponse, a, b);
+  }
+}
+
+/**
+ * Request for the users that changed after a sync cursor.
+ *
+ * A client that keeps a copy of the user directory uses this call to get the
+ * complete directory one time, and then only the changes. Without a cursor,
+ * the responses list every user. With a cursor, they list the users that
+ * were created, changed, or deleted after the response that gave that cursor.
+ *
+ * A cursor is valid for 14 days and only for the account that received it.
+ * When a cursor is not usable, the server ignores it, sets `reset`, and lists
+ * every user.
+ *
+ * @generated from message chatto.api.v1.SyncUsersRequest
+ */
+export class SyncUsersRequest extends Message<SyncUsersRequest> {
+  /**
+   * Opaque cursor from `next_cursor` of an earlier response. Empty requests
+   * the complete directory.
+   *
+   * @generated from field: string cursor = 1;
+   */
+  cursor = "";
+
+  /**
+   * Maximum number of users in the response. Zero uses the default of 500.
+   * Maximum: 500.
+   *
+   * @generated from field: int32 limit = 2;
+   */
+  limit = 0;
+
+  constructor(data?: PartialMessage<SyncUsersRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.SyncUsersRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "cursor", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "limit", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SyncUsersRequest {
+    return new SyncUsersRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SyncUsersRequest {
+    return new SyncUsersRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SyncUsersRequest {
+    return new SyncUsersRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SyncUsersRequest | PlainMessage<SyncUsersRequest> | undefined, b: SyncUsersRequest | PlainMessage<SyncUsersRequest> | undefined): boolean {
+    return proto3.util.equals(SyncUsersRequest, a, b);
+  }
+}
+
+/**
+ * One part of a user directory sync.
+ *
+ * Users are in the order of their last change, oldest first. A user that
+ * changes during a sync with more than one response can occur again in a
+ * later response; the later row is the current one. A response can have
+ * fewer users than the limit, or none, when `has_more` is true: the server
+ * omits accounts without a readable profile.
+ *
+ * @generated from message chatto.api.v1.SyncUsersResponse
+ */
+export class SyncUsersResponse extends Message<SyncUsersResponse> {
+  /**
+   * Changed users. A deleted account has only `user.id` and `user.deleted`.
+   * A complete listing has no accounts that were deleted before the listing
+   * started. An account that is deleted during the listing can occur as a
+   * deleted row in a later response.
+   *
+   * @generated from field: repeated chatto.api.v1.DirectoryMember users = 1;
+   */
+  users: DirectoryMember[] = [];
+
+  /**
+   * Cursor for the next request. Store it only after you applied this
+   * response.
+   *
+   * @generated from field: string next_cursor = 2;
+   */
+  nextCursor = "";
+
+  /**
+   * True when more users are available now. Send `next_cursor` again until
+   * this is false.
+   *
+   * @generated from field: bool has_more = 3;
+   */
+  hasMore = false;
+
+  /**
+   * True when the request cursor was not usable and this sync lists every
+   * user. After the last response of such a sync, remove each stored user
+   * that the sync did not list. Each response of that sync has this value.
+   *
+   * @generated from field: bool reset = 4;
+   */
+  reset = false;
+
+  /**
+   * Number of users in the complete directory. A client can use it to decide
+   * whether to keep a complete copy.
+   *
+   * @generated from field: int64 directory_size = 5;
+   */
+  directorySize = protoInt64.zero;
+
+  constructor(data?: PartialMessage<SyncUsersResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.SyncUsersResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "users", kind: "message", T: DirectoryMember, repeated: true },
+    { no: 2, name: "next_cursor", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "has_more", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "reset", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "directory_size", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SyncUsersResponse {
+    return new SyncUsersResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SyncUsersResponse {
+    return new SyncUsersResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SyncUsersResponse {
+    return new SyncUsersResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SyncUsersResponse | PlainMessage<SyncUsersResponse> | undefined, b: SyncUsersResponse | PlainMessage<SyncUsersResponse> | undefined): boolean {
+    return proto3.util.equals(SyncUsersResponse, a, b);
+  }
+}
+
+/**
+ * Request for the presence of all users who are not offline.
+ *
+ * @generated from message chatto.api.v1.ListPresencesRequest
+ */
+export class ListPresencesRequest extends Message<ListPresencesRequest> {
+  constructor(data?: PartialMessage<ListPresencesRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.ListPresencesRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListPresencesRequest {
+    return new ListPresencesRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListPresencesRequest {
+    return new ListPresencesRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListPresencesRequest {
+    return new ListPresencesRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListPresencesRequest | PlainMessage<ListPresencesRequest> | undefined, b: ListPresencesRequest | PlainMessage<ListPresencesRequest> | undefined): boolean {
+    return proto3.util.equals(ListPresencesRequest, a, b);
+  }
+}
+
+/**
+ * Presence of one user.
+ *
+ * @generated from message chatto.api.v1.UserPresence
+ */
+export class UserPresence extends Message<UserPresence> {
+  /**
+   * Stable user ID.
+   *
+   * @generated from field: string user_id = 1;
+   */
+  userId = "";
+
+  /**
+   * Effective public presence. Never OFFLINE or UNSPECIFIED in a
+   * ListPresences response.
+   *
+   * @generated from field: chatto.api.v1.PresenceStatus status = 2;
+   */
+  status = PresenceStatus.UNSPECIFIED;
+
+  constructor(data?: PartialMessage<UserPresence>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.UserPresence";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "user_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "status", kind: "enum", T: proto3.getEnumType(PresenceStatus) },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UserPresence {
+    return new UserPresence().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UserPresence {
+    return new UserPresence().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UserPresence {
+    return new UserPresence().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: UserPresence | PlainMessage<UserPresence> | undefined, b: UserPresence | PlainMessage<UserPresence> | undefined): boolean {
+    return proto3.util.equals(UserPresence, a, b);
+  }
+}
+
+/**
+ * Presence of all users who are not offline.
+ *
+ * @generated from message chatto.api.v1.ListPresencesResponse
+ */
+export class ListPresencesResponse extends Message<ListPresencesResponse> {
+  /**
+   * One row for each user who is online, away, or in do-not-disturb. A user
+   * who is not in the list is offline.
+   *
+   * @generated from field: repeated chatto.api.v1.UserPresence presences = 1;
+   */
+  presences: UserPresence[] = [];
+
+  constructor(data?: PartialMessage<ListPresencesResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.ListPresencesResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "presences", kind: "message", T: UserPresence, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListPresencesResponse {
+    return new ListPresencesResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListPresencesResponse {
+    return new ListPresencesResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListPresencesResponse {
+    return new ListPresencesResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListPresencesResponse | PlainMessage<ListPresencesResponse> | undefined, b: ListPresencesResponse | PlainMessage<ListPresencesResponse> | undefined): boolean {
+    return proto3.util.equals(ListPresencesResponse, a, b);
   }
 }

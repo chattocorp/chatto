@@ -591,6 +591,8 @@
       "subtitle": "Looge API kontosid ja kontrollige täpselt, mida nad saavad teha",
       "singular": "bot",
       "list_title": "Botikontod",
+      "deactivated": "Deaktiveeritud",
+      "deactivated_notice": "See bot on deaktiveeritud. Server lükkab tema API-võtmed ja sissetulevad veebihaagid tagasi, kuni administraator ta uuesti aktiveerib.",
       "loading": "Bottide laadimine...",
       "empty_title": "Roboteid veel pole",
       "empty_body": "Looge robot, kui integratsioon vajab oma identiteeti ja õigusi.",

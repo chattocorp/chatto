@@ -1,9 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-  USER_DIRECTORY_LOAD_LIMIT,
-  UserDirectoryLoad,
-  type UserDirectoryPage
-} from './userDirectory.js';
+import { UserDirectoryLoad, type UserDirectoryPage } from './userDirectory.js';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -15,9 +11,9 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-/** A page of `count` users in a directory of `totalCount` users. */
-function page(count: number, totalCount: number, hasMore: boolean, publish = vi.fn()) {
-  return { count, totalCount, hasMore, publish } satisfies UserDirectoryPage;
+/** A page of a directory; `next` names the page after it. */
+function page(tooLarge: boolean, hasMore: boolean, next = '', publish = vi.fn()) {
+  return { tooLarge, hasMore, next, publish } satisfies UserDirectoryPage;
 }
 
 async function settle(): Promise<void> {
@@ -25,9 +21,13 @@ async function settle(): Promise<void> {
 }
 
 describe('UserDirectoryLoad', () => {
-  it('reads the pages in sequence, publishes each one, and completes', async () => {
-    const pages = [page(500, 1200, true), page(500, 1200, true), page(200, 1200, false)];
-    const readPage = vi.fn(async (offset: number) => pages[offset / 500]!);
+  it('follows the pages in sequence, publishes each one, and completes', async () => {
+    const pages: Record<string, UserDirectoryPage> = {
+      first: page(false, true, 'second'),
+      second: page(false, true, 'third'),
+      third: page(false, false)
+    };
+    const readPage = vi.fn(async (next: string | null) => pages[next ?? 'first']!);
     const load = new UserDirectoryLoad(readPage);
     expect(load.status).toBe('idle');
 
@@ -35,14 +35,14 @@ describe('UserDirectoryLoad', () => {
     expect(load.status).toBe('loading');
     await settle();
 
-    expect(readPage.mock.calls.map(([offset]) => offset)).toEqual([0, 500, 1000]);
-    for (const read of pages) expect(read.publish).toHaveBeenCalledOnce();
+    expect(readPage.mock.calls.map(([next]) => next)).toEqual([null, 'second', 'third']);
+    for (const read of Object.values(pages)) expect(read.publish).toHaveBeenCalledOnce();
     expect(load.status).toBe('complete');
   });
 
   it('reports whether a load started and reports its outcome one time', async () => {
     const onSettled = vi.fn();
-    const load = new UserDirectoryLoad(async () => page(1, 1, false), onSettled);
+    const load = new UserDirectoryLoad(async () => page(false, false), onSettled);
 
     expect(load.start()).toBe(true);
     expect(load.start()).toBe(false);
@@ -55,16 +55,13 @@ describe('UserDirectoryLoad', () => {
 
   it('reports a skipped load and does not report a load that a reset stopped', async () => {
     const onSettled = vi.fn();
-    const skipped = new UserDirectoryLoad(
-      async () => page(500, USER_DIRECTORY_LOAD_LIMIT + 1, true),
-      onSettled
-    );
+    const skipped = new UserDirectoryLoad(async () => page(true, true, 'more'), onSettled);
     skipped.start();
     await settle();
     expect(onSettled).toHaveBeenCalledExactlyOnceWith('skipped');
 
     onSettled.mockClear();
-    const stopped = new UserDirectoryLoad(async () => page(1, 1, false), onSettled);
+    const stopped = new UserDirectoryLoad(async () => page(false, false), onSettled);
     stopped.start();
     stopped.reset();
     await settle();
@@ -72,7 +69,7 @@ describe('UserDirectoryLoad', () => {
   });
 
   it('does not start again while a load is in progress or complete', async () => {
-    const readPage = vi.fn(async () => page(1, 1, false));
+    const readPage = vi.fn(async () => page(false, false));
     const load = new UserDirectoryLoad(readPage);
 
     load.start();
@@ -86,7 +83,7 @@ describe('UserDirectoryLoad', () => {
   });
 
   it('skips a directory above the limit and publishes none of its users', async () => {
-    const first = page(500, USER_DIRECTORY_LOAD_LIMIT + 1, true);
+    const first = page(true, true, 'more');
     const readPage = vi.fn(async () => first);
     const load = new UserDirectoryLoad(readPage);
 
@@ -98,28 +95,20 @@ describe('UserDirectoryLoad', () => {
     expect(readPage).toHaveBeenCalledOnce();
   });
 
-  it('loads a directory at the limit', async () => {
-    const readPage = vi.fn(async () => page(500, USER_DIRECTORY_LOAD_LIMIT, false));
-    const load = new UserDirectoryLoad(readPage);
-
-    load.start();
-    await settle();
-
-    expect(load.status).toBe('complete');
-  });
-
   it('keeps the error of a failed page and retries on the next start', async () => {
     const failure = new Error('offline');
+    const onSettled = vi.fn();
     const readPage = vi
-      .fn<(offset: number) => Promise<UserDirectoryPage>>()
+      .fn<(next: string | null) => Promise<UserDirectoryPage>>()
       .mockRejectedValueOnce(failure)
-      .mockResolvedValue(page(1, 1, false));
-    const load = new UserDirectoryLoad(readPage);
+      .mockResolvedValue(page(false, false));
+    const load = new UserDirectoryLoad(readPage, onSettled);
 
     load.start();
     await settle();
     expect(load.status).toBe('failed');
     expect(load.error).toBe(failure);
+    expect(onSettled).toHaveBeenCalledExactlyOnceWith('failed');
 
     load.start();
     await settle();
@@ -127,28 +116,35 @@ describe('UserDirectoryLoad', () => {
     expect(load.error).toBeNull();
   });
 
-  it('fails when a page is empty before the end of the directory', async () => {
-    const onSettled = vi.fn();
-    const readPage = vi.fn(async () => page(0, 10, true));
-    const load = new UserDirectoryLoad(readPage, onSettled);
+  it('fails when publishing a page fails', async () => {
+    const failure = new Error('superseded');
+    const load = new UserDirectoryLoad(async () =>
+      page(
+        false,
+        false,
+        '',
+        vi.fn(() => {
+          throw failure;
+        })
+      )
+    );
 
     load.start();
     await settle();
 
-    expect(readPage).toHaveBeenCalledOnce();
     expect(load.status).toBe('failed');
-    expect(onSettled).toHaveBeenCalledExactlyOnceWith('failed');
+    expect(load.error).toBe(failure);
   });
 
   it('aborts the request and drops a late page after a reset', async () => {
     const pending = deferred<UserDirectoryPage>();
     const signals: AbortSignal[] = [];
-    const readPage = vi.fn((_offset: number, signal: AbortSignal) => {
+    const readPage = vi.fn((_next: string | null, signal: AbortSignal) => {
       signals.push(signal);
       return pending.promise;
     });
     const load = new UserDirectoryLoad(readPage);
-    const late = page(1, 1, false);
+    const late = page(false, false);
 
     load.start();
     load.reset();
@@ -164,9 +160,9 @@ describe('UserDirectoryLoad', () => {
   it('keeps the state of a newer load when an older request fails late', async () => {
     const first = deferred<UserDirectoryPage>();
     const readPage = vi
-      .fn<(offset: number) => Promise<UserDirectoryPage>>()
+      .fn<(next: string | null) => Promise<UserDirectoryPage>>()
       .mockReturnValueOnce(first.promise)
-      .mockResolvedValue(page(1, 1, false));
+      .mockResolvedValue(page(false, false));
     const load = new UserDirectoryLoad(readPage);
 
     load.start();

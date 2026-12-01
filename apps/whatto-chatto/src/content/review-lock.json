@@ -11,8 +11,10 @@
       "ADR-033": "19fea2d157b5",
       "ADR-034": "51ade708fbc5",
       "ADR-036": "dbca6283dc86",
+      "ADR-041": "bdb8afff87fd",
       "ADR-042": "705ba8ae978e",
       "ADR-044": "d0439d4ece9d",
+      "ADR-045": "11eb3833f5c8",
       "ADR-049": "295f1551c994",
       "ADR-050": "9b5f53227427",
       "ADR-052": "f926d833b17d",
@@ -23,6 +25,7 @@
       "ADR-088": "47040f6a54a3",
       "ADR-093": "4cb29864a9a1",
       "ADR-098": "25f201f5300a",
+      "ADR-110": "679773a26a72",
       "ADR-115": "574a52d763f5",
       "ADR-123": "e54a1daf66e1",
       "FDR-045": "ea743d525aad"
@@ -103,7 +106,7 @@
       "ADR-050": "9b5f53227427",
       "ADR-060": "92091fa2f7d0",
       "FDR-004": "573f565f54d5",
-      "FDR-018": "e417937de37a"
+      "FDR-018": "882aa20eca68"
     }
   },
   "background-work": {
@@ -127,11 +130,12 @@
       "ADR-048": "326c4caf8388",
       "ADR-062": "07b2277fde87",
       "ADR-074": "4910c43d2eca",
-      "ADR-101": "d15da2b1a43c",
-      "ADR-107": "e5ed7153f593",
+      "ADR-101": "03b9b617e728",
+      "ADR-107": "07ccdac0bbcf",
       "ADR-111": "cadf0d3641ae",
       "ADR-112": "5bd7855cb02b",
-      "ADR-116": "da0786550dec"
+      "ADR-116": "da0786550dec",
+      "ADR-130": "0d107afd122b"
     }
   },
   "more-than-one-process": {
@@ -147,6 +151,34 @@
       "ADR-117": "7d5d03e21b20",
       "ADR-123": "e54a1daf66e1",
       "ADR-127": "a637edbc0e7d"
+    }
+  },
+  "how-chatto-scales": {
+    "reviewed": "2026-12-01",
+    "records": {
+      "ADR-021": "e055289af3bb",
+      "ADR-034": "51ade708fbc5",
+      "ADR-041": "bdb8afff87fd",
+      "ADR-049": "295f1551c994",
+      "ADR-050": "9b5f53227427",
+      "ADR-054": "db51d4d35f1f",
+      "ADR-055": "400d2a0a0486",
+      "ADR-090": "41116f3c536d",
+      "ADR-110": "679773a26a72",
+      "ADR-115": "574a52d763f5",
+      "ADR-123": "e54a1daf66e1"
+    }
+  },
+  "the-public-api": {
+    "reviewed": "2026-12-01",
+    "records": {
+      "ADR-008": "d92294479305",
+      "ADR-042": "705ba8ae978e",
+      "ADR-044": "d0439d4ece9d",
+      "ADR-045": "11eb3833f5c8",
+      "ADR-084": "a76b923e17eb",
+      "ADR-093": "4cb29864a9a1",
+      "FDR-031": "de602085b3a0"
     }
   }
 }

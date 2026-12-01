@@ -1,6 +1,17 @@
 <script lang="ts">
+  import Meta from '$lib/shell/Meta.svelte';
   import { REPO_BLOB, SITE, TAGLINE } from '$lib/site';
-  import { IDEAS, JOURNEY, REPLICA_MORE, REPLICA_REFS, STORES } from '$lib/tour';
+  import {
+    API_MORE,
+    API_REFS,
+    IDEAS,
+    JOURNEY,
+    REPLICA_MORE,
+    REPLICA_REFS,
+    SCALING_MORE,
+    SCALING_REFS,
+    STORES
+  } from '$lib/tour';
   import ChapterCard from '$lib/ui/ChapterCard.svelte';
   import FactLog from '$lib/ui/FactLog.svelte';
   import Marquee from '$lib/ui/Marquee.svelte';
@@ -36,13 +47,11 @@
   </a>
 {/snippet}
 
-<svelte:head>
-  <title>{SITE}: {TAGLINE}</title>
-  <meta
-    name="description"
-    content="How the Chatto server works, in plain words, with the decision records behind each part."
-  />
-</svelte:head>
+<Meta
+  full
+  title="{SITE}: {TAGLINE}"
+  description="How the Chatto server works, in plain words, with the decision records behind each part."
+/>
 
 <header class="max-w-wide relative mx-auto px-4 pt-32 pb-20 md:px-8 md:pt-40 md:pb-28">
   <div class="grid items-end gap-x-12 gap-y-14 lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -232,6 +241,52 @@
       </p>
       <RecordRefs ids={REPLICA_REFS} records={data.refs} />
       {@render more(REPLICA_MORE)}
+    </div>
+  </div>
+</section>
+
+<section id="scaling" class="{section} border-rule border-t">
+  <div class="grid gap-10 lg:grid-cols-[4fr_7fr] lg:gap-20">
+    <div>
+      <p class="kicker m-0 flex items-center gap-2.5">
+        <span class="icon-[lucide--trending-up] size-4"></span>How Chatto scales
+      </p>
+      <h2 class={heading}>A larger community needs a larger process</h2>
+    </div>
+    <div>
+      <p class="text-soft max-w-measure m-0 text-lg leading-relaxed font-light">
+        One server serves one community, and each process keeps all of its projections in memory.
+        The memory grows with the history: about 600 bytes for each message.
+      </p>
+      <p class="text-soft max-w-measure m-0 mt-4 mb-5 leading-relaxed">
+        The cost of live delivery grows with the number of processes, not with the number of
+        clients. Heavy work, such as search and media conversion, can run in separate processes.
+      </p>
+      <RecordRefs ids={SCALING_REFS} records={data.refs} />
+      {@render more(SCALING_MORE)}
+    </div>
+  </div>
+</section>
+
+<section id="api" class="{section} border-rule border-t">
+  <div class="grid gap-10 lg:grid-cols-[4fr_7fr] lg:gap-20">
+    <div>
+      <p class="kicker m-0 flex items-center gap-2.5">
+        <span class="icon-[lucide--file-code-2] size-4"></span>The public API
+      </p>
+      <h2 class={heading}>One schema for the app, for bots, and for you</h2>
+    </div>
+    <div>
+      <p class="text-soft max-w-measure m-0 text-lg leading-relaxed font-light">
+        Protocol Buffers files define every request and every live event. The server code, the
+        TypeScript types, and the API reference come from these files, so they cannot disagree.
+      </p>
+      <p class="text-soft max-w-measure m-0 mt-4 mb-5 leading-relaxed">
+        Fields have numbers, so a new server can add a field and an old client continues to work.
+        The server never sends a stored fact. It maps each fact to a public message.
+      </p>
+      <RecordRefs ids={API_REFS} records={data.refs} />
+      {@render more(API_MORE)}
     </div>
   </div>
 </section>

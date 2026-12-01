@@ -1,7 +1,7 @@
 # ADR-107: Keep Chat Data Out of Device Storage
 
 **Date:** 2026-09-26
-**Status:** Accepted
+**Status:** Accepted. Amended by [ADR-130](ADR-130-sync-the-user-directory-by-changes.md) for the public user directory.
 
 ## Context
 
@@ -38,6 +38,11 @@ fresh snapshot from the server.
 Device storage keeps the server catalogue, authentication records, and UI
 preferences such as the last room and pane widths. It keeps no messages,
 member lists, profiles, or notification content.
+
+Amendment of 2026-12-01: a host can keep a copy of the public user directory
+of each server on the device, with the sync cursor that belongs to it.
+[ADR-130](ADR-130-sync-the-user-directory-by-changes.md) gives the rules that
+answer the costs listed above. All other statements of this decision stay.
 
 Registry start begins discovery for each registered server and the viewer
 check for each remote server. The root route load waits for origin discovery

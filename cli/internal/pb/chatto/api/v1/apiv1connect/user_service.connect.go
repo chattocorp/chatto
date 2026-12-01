@@ -40,6 +40,11 @@ const (
 	// UserServiceBatchGetUsersProcedure is the fully-qualified name of the UserService's BatchGetUsers
 	// RPC.
 	UserServiceBatchGetUsersProcedure = "/chatto.api.v1.UserService/BatchGetUsers"
+	// UserServiceSyncUsersProcedure is the fully-qualified name of the UserService's SyncUsers RPC.
+	UserServiceSyncUsersProcedure = "/chatto.api.v1.UserService/SyncUsers"
+	// UserServiceListPresencesProcedure is the fully-qualified name of the UserService's ListPresences
+	// RPC.
+	UserServiceListPresencesProcedure = "/chatto.api.v1.UserService/ListPresences"
 	// UserServiceUpdateUserProfileProcedure is the fully-qualified name of the UserService's
 	// UpdateUserProfile RPC.
 	UserServiceUpdateUserProfileProcedure = "/chatto.api.v1.UserService/UpdateUserProfile"
@@ -62,6 +67,15 @@ type UserServiceClient interface {
 	// Gets visible user rows for multiple stable user IDs. Unknown IDs are
 	// omitted from the response.
 	BatchGetUsers(context.Context, *connect.Request[v1.BatchGetUsersRequest]) (*connect.Response[v1.BatchGetUsersResponse], error)
+	// Lists the users that changed after a sync cursor, or every user when the
+	// request has no cursor. Use it to keep a copy of the user directory.
+	// Requires authentication only, as ListUsers does. Returns UNAVAILABLE
+	// when the server cannot yet answer for the cursor; try again.
+	SyncUsers(context.Context, *connect.Request[v1.SyncUsersRequest]) (*connect.Response[v1.SyncUsersResponse], error)
+	// Lists the effective public presence of all users who are not offline.
+	// Realtime presence events report later changes. Requires authentication
+	// only.
+	ListPresences(context.Context, *connect.Request[v1.ListPresencesRequest]) (*connect.Response[v1.ListPresencesResponse], error)
 	// Updates the target user's login, display name, and/or bio. Users can
 	// update themselves. Updating another human requires user.manage-accounts.
 	// A caller who updates another bot needs ownership of the bot,
@@ -116,6 +130,18 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(userServiceMethods.ByName("BatchGetUsers")),
 			connect.WithClientOptions(opts...),
 		),
+		syncUsers: connect.NewClient[v1.SyncUsersRequest, v1.SyncUsersResponse](
+			httpClient,
+			baseURL+UserServiceSyncUsersProcedure,
+			connect.WithSchema(userServiceMethods.ByName("SyncUsers")),
+			connect.WithClientOptions(opts...),
+		),
+		listPresences: connect.NewClient[v1.ListPresencesRequest, v1.ListPresencesResponse](
+			httpClient,
+			baseURL+UserServiceListPresencesProcedure,
+			connect.WithSchema(userServiceMethods.ByName("ListPresences")),
+			connect.WithClientOptions(opts...),
+		),
 		updateUserProfile: connect.NewClient[v1.UpdateUserProfileRequest, v1.UpdateUserProfileResponse](
 			httpClient,
 			baseURL+UserServiceUpdateUserProfileProcedure,
@@ -143,6 +169,8 @@ type userServiceClient struct {
 	listUsers         *connect.Client[v1.ListUsersRequest, v1.ListUsersResponse]
 	getUser           *connect.Client[v1.GetUserRequest, v1.GetUserResponse]
 	batchGetUsers     *connect.Client[v1.BatchGetUsersRequest, v1.BatchGetUsersResponse]
+	syncUsers         *connect.Client[v1.SyncUsersRequest, v1.SyncUsersResponse]
+	listPresences     *connect.Client[v1.ListPresencesRequest, v1.ListPresencesResponse]
 	updateUserProfile *connect.Client[v1.UpdateUserProfileRequest, v1.UpdateUserProfileResponse]
 	uploadAvatar      *connect.Client[v1.UploadAvatarRequest, v1.UploadAvatarResponse]
 	deleteAvatar      *connect.Client[v1.DeleteAvatarRequest, v1.DeleteAvatarResponse]
@@ -161,6 +189,16 @@ func (c *userServiceClient) GetUser(ctx context.Context, req *connect.Request[v1
 // BatchGetUsers calls chatto.api.v1.UserService.BatchGetUsers.
 func (c *userServiceClient) BatchGetUsers(ctx context.Context, req *connect.Request[v1.BatchGetUsersRequest]) (*connect.Response[v1.BatchGetUsersResponse], error) {
 	return c.batchGetUsers.CallUnary(ctx, req)
+}
+
+// SyncUsers calls chatto.api.v1.UserService.SyncUsers.
+func (c *userServiceClient) SyncUsers(ctx context.Context, req *connect.Request[v1.SyncUsersRequest]) (*connect.Response[v1.SyncUsersResponse], error) {
+	return c.syncUsers.CallUnary(ctx, req)
+}
+
+// ListPresences calls chatto.api.v1.UserService.ListPresences.
+func (c *userServiceClient) ListPresences(ctx context.Context, req *connect.Request[v1.ListPresencesRequest]) (*connect.Response[v1.ListPresencesResponse], error) {
+	return c.listPresences.CallUnary(ctx, req)
 }
 
 // UpdateUserProfile calls chatto.api.v1.UserService.UpdateUserProfile.
@@ -189,6 +227,15 @@ type UserServiceHandler interface {
 	// Gets visible user rows for multiple stable user IDs. Unknown IDs are
 	// omitted from the response.
 	BatchGetUsers(context.Context, *connect.Request[v1.BatchGetUsersRequest]) (*connect.Response[v1.BatchGetUsersResponse], error)
+	// Lists the users that changed after a sync cursor, or every user when the
+	// request has no cursor. Use it to keep a copy of the user directory.
+	// Requires authentication only, as ListUsers does. Returns UNAVAILABLE
+	// when the server cannot yet answer for the cursor; try again.
+	SyncUsers(context.Context, *connect.Request[v1.SyncUsersRequest]) (*connect.Response[v1.SyncUsersResponse], error)
+	// Lists the effective public presence of all users who are not offline.
+	// Realtime presence events report later changes. Requires authentication
+	// only.
+	ListPresences(context.Context, *connect.Request[v1.ListPresencesRequest]) (*connect.Response[v1.ListPresencesResponse], error)
 	// Updates the target user's login, display name, and/or bio. Users can
 	// update themselves. Updating another human requires user.manage-accounts.
 	// A caller who updates another bot needs ownership of the bot,
@@ -239,6 +286,18 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(userServiceMethods.ByName("BatchGetUsers")),
 		connect.WithHandlerOptions(opts...),
 	)
+	userServiceSyncUsersHandler := connect.NewUnaryHandler(
+		UserServiceSyncUsersProcedure,
+		svc.SyncUsers,
+		connect.WithSchema(userServiceMethods.ByName("SyncUsers")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceListPresencesHandler := connect.NewUnaryHandler(
+		UserServiceListPresencesProcedure,
+		svc.ListPresences,
+		connect.WithSchema(userServiceMethods.ByName("ListPresences")),
+		connect.WithHandlerOptions(opts...),
+	)
 	userServiceUpdateUserProfileHandler := connect.NewUnaryHandler(
 		UserServiceUpdateUserProfileProcedure,
 		svc.UpdateUserProfile,
@@ -266,6 +325,10 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 			userServiceGetUserHandler.ServeHTTP(w, r)
 		case UserServiceBatchGetUsersProcedure:
 			userServiceBatchGetUsersHandler.ServeHTTP(w, r)
+		case UserServiceSyncUsersProcedure:
+			userServiceSyncUsersHandler.ServeHTTP(w, r)
+		case UserServiceListPresencesProcedure:
+			userServiceListPresencesHandler.ServeHTTP(w, r)
 		case UserServiceUpdateUserProfileProcedure:
 			userServiceUpdateUserProfileHandler.ServeHTTP(w, r)
 		case UserServiceUploadAvatarProcedure:
@@ -291,6 +354,14 @@ func (UnimplementedUserServiceHandler) GetUser(context.Context, *connect.Request
 
 func (UnimplementedUserServiceHandler) BatchGetUsers(context.Context, *connect.Request[v1.BatchGetUsersRequest]) (*connect.Response[v1.BatchGetUsersResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.UserService.BatchGetUsers is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) SyncUsers(context.Context, *connect.Request[v1.SyncUsersRequest]) (*connect.Response[v1.SyncUsersResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.UserService.SyncUsers is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) ListPresences(context.Context, *connect.Request[v1.ListPresencesRequest]) (*connect.Response[v1.ListPresencesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.UserService.ListPresences is not implemented"))
 }
 
 func (UnimplementedUserServiceHandler) UpdateUserProfile(context.Context, *connect.Request[v1.UpdateUserProfileRequest]) (*connect.Response[v1.UpdateUserProfileResponse], error) {

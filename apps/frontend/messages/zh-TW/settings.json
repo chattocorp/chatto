@@ -591,6 +591,8 @@
       "subtitle": "建立 API 帳戶並準確控制他們可以執行的操作",
       "singular": "機器人",
       "list_title": "機器人帳號",
+      "deactivated": "已停用",
+      "deactivated_notice": "此機器人已停用。在管理員重新啟用之前，伺服器會拒絕其 API 金鑰和傳入 Webhook。",
       "loading": "正在載入機器人...",
       "empty_title": "還沒有機器人",
       "empty_body": "當整合需要自己的身分和權限時創建機器人。",

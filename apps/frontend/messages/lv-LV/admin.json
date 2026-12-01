@@ -67,6 +67,8 @@
       "reactivate": "Atkārtoti aktivizēt kontu",
       "deactivate_description": "Lietotājs vairs nevarēs izmantot šo serveri. Visas sesijas tiks nekavējoties beigtas. Dati tiks saglabāti. Kontu vēlāk varēsiet atkārtoti aktivizēt.",
       "deactivated_description": "Šis konts ir deaktivizēts. Pēc atkārtotas aktivizēšanas lietotājs varēs atkal pierakstīties. Vecās sesijas paliks nederīgas.",
+      "bot_deactivate_description": "Bots vairs nevarēs izmantot šo serveri. Tā API atslēgas un ienākošie tīmekļa āķi nekavējoties pārstās darboties. Tā dati un akreditācijas dati tiks saglabāti. Botu varat atkārtoti aktivizēt vēlāk.",
+      "bot_deactivated_description": "Šis bots ir deaktivizēts. Atkārtota aktivizēšana ļauj tā esošajām API atslēgām un ienākošajiem tīmekļa āķiem atkal darboties.",
       "deactivation_failed": "Neizdevās mainīt piekļuvi kontam.",
       "title": "Biedri",
       "subtitle": "Skatiet un pārvaldiet servera dalībniekus un viņu lomas",

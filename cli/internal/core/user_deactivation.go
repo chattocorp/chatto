@@ -13,8 +13,9 @@ import (
 var errAccountDeactivationUnchanged = errors.New("account deactivation is unchanged")
 
 // CanChangeUserDeactivation supplies the same policy for commands and admin UI.
-// Human accounts can be managed, but self-deactivation and owner lockout are
-// prohibited. Bot lifecycle remains owned by bot management.
+// Human and bot accounts can be managed, but self-deactivation and owner
+// lockout are prohibited. A deactivated bot keeps its API keys and incoming
+// webhooks; the User Auth projection rejects them until reactivation.
 func (c *ChattoCore) CanChangeUserDeactivation(ctx context.Context, actorID, userID string) (bool, error) {
 	if actorID == "" || actorID == userID {
 		return false, nil
@@ -27,7 +28,7 @@ func (c *ChattoCore) CanChangeUserDeactivation(ctx context.Context, actorID, use
 	if err != nil {
 		return false, err
 	}
-	if user.GetIsBot() || user.GetDeleted() {
+	if user.GetDeleted() {
 		return false, nil
 	}
 	owner, err := c.IsServerOwner(ctx, userID)

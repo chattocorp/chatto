@@ -591,6 +591,8 @@
       "subtitle": "创建 API 帐户并准确控制他们可以执行的操作",
       "singular": "机器人",
       "list_title": "机器人帐户",
+      "deactivated": "已停用",
+      "deactivated_notice": "该机器人已停用。在管理员重新激活之前，服务器会拒绝其 API 密钥和传入 Webhook。",
       "loading": "正在加载机器人...",
       "empty_title": "还没有机器人",
       "empty_body": "当集成需要自己的身份和权限时创建机器人。",

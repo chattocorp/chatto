@@ -591,6 +591,8 @@
       "subtitle": "Maak API-accounts en beheer precies wat ze kunnen doen",
       "singular": "bot",
       "list_title": "Bot-accounts",
+      "deactivated": "Gedeactiveerd",
+      "deactivated_notice": "Deze bot is gedeactiveerd. De server weigert zijn API-sleutels en inkomende webhooks tot een beheerder hem opnieuw activeert.",
       "loading": "Bots laden...",
       "empty_title": "Nog geen bots",
       "empty_body": "Maak een bot wanneer een integratie een eigen identiteit en rechten nodig heeft.",

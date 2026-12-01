@@ -1,0 +1,59 @@
+# Ignore everything by default.
+*
+
+# The image builds from the repository root, so it can use the root pnpm workspace.
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!patches/
+!patches/**
+!.npmrc
+!LICENSES/
+!LICENSES/Apache-2.0.txt
+!NOTICE
+
+# The app.
+!apps/
+apps/**
+!apps/whatto-chatto/
+!apps/whatto-chatto/**
+
+# The record pages and the glossary page come from these files.
+!docs/
+docs/**
+!docs/adr/
+!docs/adr/**
+!docs/fdr/
+!docs/fdr/**
+!docs/GLOSSARY.md
+
+# The design-system tour compiles components and styles of the web app, which
+# use the translation catalogs and the workspace packages.
+!apps/frontend/
+!apps/frontend/package.json
+!apps/frontend/svelte.config.js
+!apps/frontend/tsconfig.json
+!apps/frontend/scripts/
+!apps/frontend/scripts/**
+!apps/frontend/src/
+!apps/frontend/src/**
+!apps/frontend/messages/
+!apps/frontend/messages/**
+!packages/
+packages/**
+!packages/api-types/
+!packages/api-types/**
+!packages/chatto-client/
+!packages/chatto-client/**
+!packages/translatto/
+!packages/translatto/**
+
+# Keep local and generated state out of the build context and the image.
+**/node_modules
+**/.svelte-kit
+**/dist
+apps/whatto-chatto/build
+apps/frontend/build
+**/.env
+**/.env.*
+**/.DS_Store
