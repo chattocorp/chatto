@@ -58,9 +58,11 @@ The server that served the app uses a cookie session. Each other server uses bea
 
 The list of servers that you added is the server catalogue. It stays on your device and is not synchronized through an account (ADR-074). ADR-112 makes the catalogue a part of the web app, not of the package, because a bot only needs to connect to a server. That move is not complete: the package still stores the list on the device.
 
-The client does not store chat data on the device (ADR-107). Messages, member lists, profiles, and notification state exist only in memory. Device storage holds only the server catalogue, the authentication records, and UI preferences, such as pane widths.
+The client does not store chat data on the device (ADR-107). Messages, member lists, and notification state exist only in memory. Device storage holds the server catalogue, the authentication records, and UI preferences, such as pane widths.
 
 A copy on disk would keep private data on the device, and each privacy boundary would need a deletion on disk. The cost of this decision is clear. After a reload, the app shows loading states until the server sends a new snapshot.
+
+There is one exception: the public user directory (ADR-130). The web app holds the profile of each user of a server, so that a search for a user is local and the typed text does not go to a server. To read every user again after each reload is expensive on a large server. Thus, the web app keeps these public profiles on the device, and after a reload it asks the server only for the users that changed. The copy has no presence, no messages, and no account data. The client deletes it at sign-out and when the server is removed. A bot does not load the directory unless it asks for it.
 
 ## Read the code
 
