@@ -162,19 +162,27 @@ during the rolling upgrade. Later effects followed that pattern. Isolation of
 execution stays with the JOBS consumer of each job type.
 
 This consumer replaces the seven consumers that each handed off one effect. A
-new handoff consumer starts after the lowest acknowledgement floor of the
-retired consumers that still exist, or at the start of EVT when none exists.
-It hands off some facts again. Those handoffs make no new job while JOBS keeps
-the job, and the handlers are idempotent.
+new handoff consumer starts after the lowest position of the retired
+consumers that still exist, or at the start of EVT when none exists. The
+position of a retired consumer is its acknowledgement floor. A retired
+consumer with no pending and no unacknowledged facts is at the stream tail
+instead: a filtered consumer that never received a fact keeps floor zero, and
+that floor would replay all of EVT. The new consumer hands off some facts
+again. Those handoffs make no new job while JOBS keeps the job, and the
+handlers are idempotent.
 
-Each replica then deletes the retired consumers at start. This skips the
-rollback window of ADR-069 on purpose. Chatto cannot prove at run time that no
-older replica runs: a check for an idle consumer cannot tell a stopped replica
-from one that lost its NATS connection. A replica of an earlier version fails
-when its consumer disappears, so the upgrade note asks operators to stop those
-replicas before they start this version. An earlier version creates the
-retired consumers again at their configured start, and its idempotent handlers
-repeat the work of retained facts.
+Replicas delete the retired consumers when the handoff consumer is fifteen
+minutes old, and check again every five minutes. A replica of an earlier
+version fails when its consumer disappears, and on restart it creates the
+consumer again. A rolling or blue/green upgrade ends well before fifteen
+minutes, so no replica of an earlier version is lost, and a later check
+deletes consumers that an earlier version created again. Chatto cannot prove
+at run time that no older replica runs: a check for an idle consumer cannot
+tell a stopped replica from one that lost its NATS connection. The grace
+period is a practical limit, not a proof. This skips the rollback window of
+ADR-069 on purpose. An earlier version creates the retired consumers again at
+their configured start, and its idempotent handlers repeat the work of
+retained facts.
 
 The asset cleanup status counts the pending facts of the shared handoff
 consumer. Thus its pending count also includes facts of the other EVT effects.
