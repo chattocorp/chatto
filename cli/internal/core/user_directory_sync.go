@@ -202,6 +202,10 @@ func (c *ChattoCore) waitForUserDirectorySync(ctx context.Context, projector *ev
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr
 		}
+		// A failed projector is a server fault, not a position to wait for.
+		if errors.Is(err, events.ErrProjectionFailed) {
+			return fmt.Errorf("user directory sync projection: %w", err)
+		}
 		// The cause can name a stream subject. Keep it out of the public
 		// error, and do not let a deadline of the wait replace the code.
 		c.logger.Debug("User directory sync position was not reached", "sequence", sequence, "error", err)

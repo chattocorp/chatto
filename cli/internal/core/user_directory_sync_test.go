@@ -11,6 +11,7 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/chattocorp/chatto/pkg/events"
 )
 
@@ -170,6 +171,31 @@ func TestSyncUserDirectoryNotReadyForFutureSequence(t *testing.T) {
 	require.NoError(t, ctx.Err(), "the wait must end before the deadline of the request")
 }
 
+// holdProjector stops projector from applying facts until the returned
+// function is called. The test cleanup also calls it.
+func holdProjector(t *testing.T, projector *events.Projector) (release func()) {
+	t.Helper()
+	entered, gate, done := make(chan struct{}), make(chan struct{}), make(chan error, 1)
+	go func() {
+		done <- projector.WithReadBarrier(func(uint64) error {
+			close(entered)
+			<-gate
+			return nil
+		})
+	}()
+	released := false
+	release = func() {
+		if !released {
+			released = true
+			close(gate)
+			require.NoError(t, <-done)
+		}
+	}
+	t.Cleanup(release)
+	<-entered
+	return release
+}
+
 // appendUserDeactivation appends a deactivation fact directly, without the
 // wait for the Users projection that the core operation makes.
 func appendUserDeactivation(t *testing.T, ctx context.Context, core *ChattoCore, userID string) uint64 {
@@ -197,24 +223,7 @@ func TestSyncUserDirectoryWaitsForRowsToReachTheFrontier(t *testing.T) {
 	_, _, cursor := syncUserDirectoryToEnd(t, setupCtx, core, caller.Id, "", 0)
 
 	// Stop the content view. The change projection continues.
-	entered, release, barrierDone := make(chan struct{}), make(chan struct{}), make(chan error, 1)
-	go func() {
-		barrierDone <- core.contentView.projector.WithReadBarrier(func(uint64) error {
-			close(entered)
-			<-release
-			return nil
-		})
-	}()
-	released := false
-	releaseBarrier := func() {
-		if !released {
-			released = true
-			close(release)
-			require.NoError(t, <-barrierDone)
-		}
-	}
-	t.Cleanup(releaseBarrier)
-	<-entered
+	releaseBarrier := holdProjector(t, core.contentView.projector)
 
 	ctx := testContext(t)
 	seq := appendUserDeactivation(t, ctx, core, target.Id)
@@ -283,4 +292,89 @@ func TestSyncUserDirectoryChangeBetweenPagesIsNotLost(t *testing.T) {
 	// A new complete listing has no tombstone.
 	ids, _, _ := syncUserDirectoryToEnd(t, ctx, core, first.Id, "", 10)
 	require.Equal(t, []string{third.Id, first.Id}, ids)
+}
+
+// A cursor from a replica that is ahead names a committed position that this
+// replica has not applied yet. The sync waits for the position, and then
+// continues the page, also inside one sequence that changed several users.
+func TestSyncUserDirectoryContinuesCursorOfReplicaAhead(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	ahead := startReplica(t, ns, testCoreConfig())
+	behind := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	caller := mustCreateUser(t, ctx, ahead, SystemActorID, "sync-replica-caller", "Caller", "password123")
+	var holders []string
+	for _, login := range []string{"sync-replica-a", "sync-replica-b", "sync-replica-c"} {
+		holders = append(holders, mustCreateUser(t, ctx, ahead, SystemActorID, login, login, "password123").Id)
+	}
+	_, err := ahead.CreateServerRole(ctx, SystemActorID, "sync-replica-role", "Role", "")
+	require.NoError(t, err)
+	for _, userID := range holders {
+		require.NoError(t, ahead.AssignServerRole(ctx, SystemActorID, userID, "sync-replica-role"))
+	}
+	require.NoError(t, ahead.WaitForProjectionsCurrent(ctx))
+	require.NoError(t, behind.WaitForProjectionsCurrent(ctx))
+	_, _, cursor := syncUserDirectoryToEnd(t, ctx, ahead, caller.Id, "", 0)
+
+	// The second replica stops before the role deletion, which changes the
+	// three users at one sequence.
+	release := holdProjector(t, behind.userDirectoryChanges.Projector())
+	require.NoError(t, ahead.DeleteServerRole(ctx, SystemActorID, "sync-replica-role"))
+	require.NoError(t, ahead.WaitForProjectionsCurrent(ctx))
+
+	first, err := ahead.SyncUserDirectory(ctx, caller.Id, cursor, 2)
+	require.NoError(t, err)
+	require.True(t, first.HasMore)
+	require.Len(t, first.Changes, 2)
+	listed := []string{first.Changes[0].UserID, first.Changes[1].UserID}
+
+	// The replica behind cannot answer for the position while it is held.
+	blockedCtx, cancelBlocked := context.WithTimeout(ctx, 300*time.Millisecond)
+	defer cancelBlocked()
+	_, err = behind.SyncUserDirectory(blockedCtx, caller.Id, first.NextCursor, 2)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+
+	// When it catches up during the wait, it continues the page.
+	results := make(chan *UserDirectorySyncPage, 1)
+	errs := make(chan error, 1)
+	go func() {
+		page, err := behind.SyncUserDirectory(ctx, caller.Id, first.NextCursor, 2)
+		results <- page
+		errs <- err
+	}()
+	release()
+	rest := <-results
+	require.NoError(t, <-errs)
+	require.False(t, rest.HasMore)
+	require.Len(t, rest.Changes, 1)
+	require.ElementsMatch(t, holders, append(listed, rest.Changes[0].UserID), "the two replicas together list each user one time")
+
+	// The cursor of the replica behind is usable on the replica ahead.
+	ids, resets, _ := syncUserDirectoryToEnd(t, ctx, ahead, caller.Id, rest.NextCursor, 0)
+	require.Empty(t, ids)
+	require.Equal(t, []bool{false}, resets)
+}
+
+// A replica that stays behind a committed position for the permitted time
+// reports that it is not ready. It does not answer from its older state.
+func TestSyncUserDirectoryNotReadyWhenReplicaStaysBehind(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	ahead := startReplica(t, ns, testCoreConfig())
+	behind := startReplica(t, ns, testCoreConfig())
+	setupCtx := testContext(t)
+	caller := mustCreateUser(t, setupCtx, ahead, SystemActorID, "sync-stuck-caller", "Caller", "password123")
+	require.NoError(t, ahead.WaitForProjectionsCurrent(setupCtx))
+	require.NoError(t, behind.WaitForProjectionsCurrent(setupCtx))
+
+	holdProjector(t, behind.userDirectoryChanges.Projector())
+	mustCreateUser(t, setupCtx, ahead, SystemActorID, "sync-stuck-new", "New", "password123")
+	require.NoError(t, ahead.WaitForProjectionsCurrent(setupCtx))
+	_, _, cursor := syncUserDirectoryToEnd(t, setupCtx, ahead, caller.Id, "", 0)
+
+	// The request has more time than the wait, so the wait limit ends it.
+	ctx, cancel := context.WithTimeout(context.Background(), 4*userDirectorySyncWaitTimeout)
+	defer cancel()
+	_, err := behind.SyncUserDirectory(ctx, caller.Id, cursor, 0)
+	require.ErrorIs(t, err, ErrUserDirectorySyncNotReady)
+	require.NoError(t, ctx.Err())
 }
