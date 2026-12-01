@@ -121,18 +121,109 @@ func TestUnwrappedDEKProcessCacheForgetUserRemovesOnlyThatUser(t *testing.T) {
 	require.NoError(t, err, "the keys of other users stay cached")
 }
 
-func TestUnwrappedDEKProcessCacheDoesNotStoreAnUnwrapThatRacedWithForgetUser(t *testing.T) {
-	resolver, wrapper, _, _ := newProcessCacheTestResolver(t)
-	// The shredding request arrives while the unwrap is in progress.
-	wrapper.onUnwrap = func() { resolver.ForgetUser("U1") }
+func TestUnwrappedDEKResolverReturnsNoKeyForARevokedUser(t *testing.T) {
+	resolver, wrapper, key, _ := newProcessCacheTestResolver(t)
+	var revoked atomic.Bool
+	resolver.userRevoked = func(userID string) bool { return userID == "U1" && revoked.Load() }
 
-	_, err := resolveForTest(t, resolver, "U1")
-	require.NoError(t, err, "the read that started before the request still gets its key")
+	// One request holds the key in its request cache, and the process cache has it too.
+	ctx := WithDEKRequestCache(context.Background())
+	dek, err := resolver.Resolve(ctx, processCacheTestEvent("U1"), evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII)
+	require.NoError(t, err)
+	require.Equal(t, key, dek.key)
+	_, err = resolveForTest(t, resolver, "U2")
+	require.NoError(t, err)
+	unwrapsBefore := wrapper.unwraps.Load()
 
-	wrapper.onUnwrap = nil
-	wrapper.fail.Store(true)
+	// The shredding request arrives. The physical keys still exist.
+	revoked.Store(true)
+
+	_, err = resolver.Resolve(ctx, processCacheTestEvent("U1"), evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII)
+	require.ErrorIs(t, err, encryption.ErrKeyNotFound, "the request cache must not answer for a revoked user")
 	_, err = resolveForTest(t, resolver, "U1")
-	require.ErrorIs(t, err, encryption.ErrKeyNotFound, "the raced unwrap must not be in the cache")
+	require.ErrorIs(t, err, encryption.ErrKeyNotFound, "the process cache must not answer for a revoked user")
+	require.Equal(t, unwrapsBefore, wrapper.unwraps.Load(), "a revoked user causes no read of the shared store")
+	_, err = resolveForTest(t, resolver, "U2")
+	require.NoError(t, err, "other users are not affected")
+}
+
+func TestUnwrappedDEKResolverReturnsNoKeyWhenTheRequestArrivesDuringAnUnwrap(t *testing.T) {
+	resolver, wrapper, _, _ := newProcessCacheTestResolver(t)
+	var revoked atomic.Bool
+	resolver.userRevoked = func(string) bool { return revoked.Load() }
+	wrapper.onUnwrap = func() { revoked.Store(true) }
+
+	ctx := WithDEKRequestCache(context.Background())
+	_, err := resolver.Resolve(ctx, processCacheTestEvent("U1"), evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII)
+	require.ErrorIs(t, err, encryption.ErrKeyNotFound, "an unwrap that spans the request returns no key")
+
+	// Nothing was stored: without the revocation, the next read needs the store.
+	revoked.Store(false)
+	wrapper.onUnwrap = nil
+	before := wrapper.unwraps.Load()
+	_, err = resolver.Resolve(ctx, processCacheTestEvent("U1"), evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII)
+	require.NoError(t, err)
+	require.Equal(t, before+1, wrapper.unwraps.Load(), "neither cache kept the key of the revoked user")
+}
+
+func TestUnwrappedDEKProcessCacheSweepRemovesExpiredKeysThatNobodyReads(t *testing.T) {
+	resolver, _, _, now := newProcessCacheTestResolver(t)
+	_, err := resolveForTest(t, resolver, "U1")
+	require.NoError(t, err)
+	*now = now.Add(time.Minute)
+	_, err = resolveForTest(t, resolver, "U2")
+	require.NoError(t, err)
+	size := func() int {
+		resolver.processCache.mu.Lock()
+		defer resolver.processCache.mu.Unlock()
+		return len(resolver.processCache.values)
+	}
+	require.Equal(t, 2, size())
+
+	resolver.processCache.sweep()
+	require.Equal(t, 2, size(), "a sweep keeps keys within their lifetime")
+
+	*now = now.Add(unwrappedDEKCacheLifetime - time.Minute)
+	resolver.processCache.sweep()
+	require.Equal(t, 1, size(), "a sweep removes the expired key of U1")
+
+	*now = now.Add(time.Minute)
+	resolver.processCache.sweep()
+	require.Zero(t, size())
+}
+
+func TestUnwrappedDEKProcessCacheDoesNotStoreNewKeysWhenItIsFull(t *testing.T) {
+	cache := newUnwrappedDEKProcessCache(unwrappedDEKCacheLifetime)
+	for i := range unwrappedDEKCacheMaxEntries {
+		cache.put(unwrappedDEKCacheKey{userID: "U", epoch: int32(i + 1)}, []byte{1})
+	}
+	extra := unwrappedDEKCacheKey{userID: "U-extra", epoch: 1}
+	cache.put(extra, []byte{2})
+	_, ok := cache.get(extra)
+	require.False(t, ok, "a full cache drops a new key")
+
+	// A key that the cache already has can be stored again.
+	existing := unwrappedDEKCacheKey{userID: "U", epoch: 1}
+	cache.put(existing, []byte{3})
+	key, ok := cache.get(existing)
+	require.True(t, ok)
+	require.Equal(t, []byte{3}, key)
+	require.Len(t, cache.values, unwrappedDEKCacheMaxEntries)
+}
+
+func TestUnwrappedDEKResolverCacheExpiryStopsWithItsContext(t *testing.T) {
+	resolver, _, _, _ := newProcessCacheTestResolver(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- resolver.RunCacheExpiry(ctx) }()
+	cancel()
+	require.ErrorIs(t, <-done, context.Canceled)
+
+	resolver.processCache = nil
+	ctx, cancel = context.WithCancel(context.Background())
+	go func() { done <- resolver.RunCacheExpiry(ctx) }()
+	cancel()
+	require.ErrorIs(t, <-done, context.Canceled)
 }
 
 func TestUnwrappedDEKProcessCacheReturnsDetachedKeys(t *testing.T) {
@@ -183,6 +274,41 @@ func TestContentKeyProjectionReportsUsersWhoseKeysAShreddingFactClears(t *testin
 		UserKeyShredded: &evtv1.UserKeyShreddedEvent{UserId: "U1"},
 	}}, 3))
 	require.Equal(t, []string{"U1", "U1"}, cleared)
+}
+
+func TestShreddingRequestStopsHydrationOfASnapshotCapturedBeforeIt(t *testing.T) {
+	chatto := setupTestCoreWithEncryption(t)
+	ctx := testContext(t)
+	user, err := chatto.CreateUser(ctx, SystemActorID, "shred-snapshot", "Shred Snapshot", "password123")
+	require.NoError(t, err)
+
+	// A request captures the profile, with its key events, before the shredding request.
+	snapshot := chatto.CaptureUserContentSnapshot(user.GetId())
+	require.NotNil(t, snapshot)
+	before, ok, err := chatto.HydrateUserContentSnapshot(ctx, snapshot)
+	require.NoError(t, err)
+	require.True(t, ok)
+	require.NotNil(t, before)
+
+	// The request is committed and applied, but the physical deletion fails,
+	// so the keys still exist in the shared store.
+	chatto.keyShredding.shredWrappingKeyFn = func(context.Context, string) error {
+		return errors.New("injected wrapping-key shred failure")
+	}
+	err = chatto.DeleteUserEncryptionKeyAs(ctx, user.GetId(), user.GetId())
+	require.ErrorContains(t, err, "injected wrapping-key shred failure")
+	contentRefs, _, err := chatto.keyShredding.shreddingTargets(ctx, user.GetId())
+	require.NoError(t, err)
+	for _, ref := range contentRefs {
+		_, err := chatto.encryption.contentKeys.Get(ctx, ref)
+		require.NoError(t, err, "the physical key %s must still exist for this test", ref)
+	}
+
+	after, ok, err := chatto.HydrateUserContentSnapshot(ctx, snapshot)
+	require.False(t, ok, "a snapshot from before the request must not hydrate after it")
+	require.Nil(t, after)
+	// The read reports the missing key as an error, not as an absent user.
+	require.ErrorIs(t, err, encryption.ErrKeyNotFound)
 }
 
 func TestUserKeyShreddingRemovesTheUsersKeysFromTheProcessCache(t *testing.T) {

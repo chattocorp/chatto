@@ -24,35 +24,47 @@ Use per-user encryption with crypto-shredding:
 
 ### Process cache for unwrapped DEKs (amended 2026-12-01)
 
-Each server process keeps unwrapped DEKs in memory for 5 minutes after it read
-them from the shared store. A cache hit does not extend this lifetime.
+Each server process keeps unwrapped DEKs in memory, and can use each one for
+5 minutes after it read the key from the shared store. A cache hit does not
+extend this lifetime. The cache applies to all uses of DEKs: user PII, message
+bodies, attachment descriptions, and encrypted bot credentials.
 
 Before this amendment, a process kept an unwrapped DEK only for one request.
 Each unwrap needs two reads of the shared store: the wrapped DEK record and
 the KEK. A read of N user profiles thus needed 2N reads for each request. On a
-server with 10,000 accounts, each page of the user directory and each name
-search took approximately 200 ms, and a client that loads the complete
-directory caused 20,000 reads.
+server with 10,000 accounts, each name search took approximately 200 ms, and a
+client that loads the complete user directory caused 20,000 reads.
 
-The cache changes one guarantee. Before, a process could not decrypt a user's
-data after the physical deletion of that user's keys, also when its
-projections were behind. Now the rules are:
+The amendment separates three things.
 
-- A process that has applied `UserKeyShreddingRequestedEvent` does not decrypt
-  that user's data. Its projections drop the user's key events, so they do not
-  ask for the key. The content-key projection also removes the user's keys
-  from the cache when it applies the request or the completion fact. The
-  process that deletes the keys removes them from its cache too.
-- A process that has not yet applied the request can use a cached key for a
-  maximum of 5 minutes after it unwrapped the key. After that time, it reads
-  the shared store again and fails closed.
-- An unwrap that is in progress when the request arrives is not stored.
-- A failed unwrap is not stored. Each later read tries the shared store again.
+**Logical revocation.** The content-key projection of a process records each
+user whose keys have a shredding request or a completed shredding. A snapshot
+restore keeps this record. The DEK resolver asks the projection before it
+reads a cache and again before it returns a key. For such a user it returns
+no key, from a cache or from the shared store, also while the physical keys
+still exist. Thus a caller that holds key coordinates from before the
+request, such as a detached profile snapshot, gets no key after the process
+applied the request. A key that the resolver returned before that time stays
+with its caller for that one operation. This rule is stricter than the
+behavior before the amendment, where such a caller could unwrap the key until
+the physical deletion.
+
+**Cache usability.** A process that has not yet applied the shredding request
+does not know of the revocation. It can use a cached key for a maximum of 5
+minutes after it unwrapped the key. After that time, it reads the shared
+store again and fails closed when the keys are deleted. Before the amendment,
+such a process failed closed at the physical deletion. A failed unwrap is not
+stored, so each later read tries the shared store again.
+
+**Memory retention.** When the projection applies a shredding fact, the
+process overwrites and removes that user's keys in the cache. The process
+that deletes the physical keys does the same. A background component removes
+expired keys one time each minute, so the bytes of an expired key stay in
+memory for a maximum of one more minute. A caller gets a copy of a key, which
+the cache does not control.
 
 The cache holds a maximum of 200,000 keys. When it is full, new keys are not
-stored until entries expire, and reads use the shared store.
-
-A removed or expired key is overwritten in memory. A caller gets a copy.
+stored until a removal makes space, and reads use the shared store.
 
 The lifetime is a constant and not a configuration setting. A deployment that
 moves the KMS to a separate service must account for it: the KMS does not see

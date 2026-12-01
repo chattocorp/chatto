@@ -69,7 +69,7 @@ func forgetDEKRequestCacheUser(ctx context.Context, userID string) {
 	cache.forgetUser(userID)
 }
 
-// unwrappedDEKCacheLifetime is the longest time that the process keeps an
+// unwrappedDEKCacheLifetime is the longest time that the process can use an
 // unwrapped DEK after it read the DEK from the shared store.
 //
 // Each unwrap costs two reads of the shared store. Without a process cache,
@@ -79,26 +79,31 @@ func forgetDEKRequestCacheUser(ctx context.Context, userID string) {
 // The lifetime is the privacy cost. When a user's keys are physically
 // shredded, a replica that has not yet applied the shredding request can use
 // a cached key until the lifetime ends. A replica that has applied the request
-// does not ask for the key: its projections drop the user's key events, and
-// they call ForgetUser. See ADR-007.
+// gets no key from the resolver: see unwrappedDEKResolver.userRevoked and
+// ADR-007.
 const unwrappedDEKCacheLifetime = 5 * time.Minute
 
+// unwrappedDEKCacheSweepInterval is the time between removals of expired keys
+// from memory. An expired key is not usable; the sweep bounds how long its
+// bytes stay in memory after the lifetime: at most one interval.
+const unwrappedDEKCacheSweepInterval = time.Minute
+
 // unwrappedDEKCacheMaxEntries bounds the memory of the process cache. A full
-// cache does not store new keys until entries expire; reads still work.
+// cache does not store new keys until a sweep removes expired entries; reads
+// still work.
 const unwrappedDEKCacheMaxEntries = 200_000
 
 // unwrappedDEKProcessCache keeps unwrapped DEKs for a fixed lifetime from the
 // time of the unwrap. A cache hit does not extend the lifetime, so the
 // lifetime bounds how long a key outlives its physical deletion.
+//
+// The cache does not decide whether a user's keys are revoked. The resolver
+// does that before and after each use of the cache.
 type unwrappedDEKProcessCache struct {
 	mu       sync.Mutex
 	lifetime time.Duration
 	now      func() time.Time
 	values   map[unwrappedDEKCacheKey]unwrappedDEKProcessCacheEntry
-	// userGenerations counts ForgetUser calls for each user. An unwrap that
-	// started before such a call must not store its result.
-	userGenerations map[string]uint64
-	nextSweep       time.Time
 }
 
 type unwrappedDEKProcessCacheEntry struct {
@@ -108,62 +113,60 @@ type unwrappedDEKProcessCacheEntry struct {
 
 func newUnwrappedDEKProcessCache(lifetime time.Duration) *unwrappedDEKProcessCache {
 	return &unwrappedDEKProcessCache{
-		lifetime:        lifetime,
-		now:             time.Now,
-		values:          make(map[unwrappedDEKCacheKey]unwrappedDEKProcessCacheEntry),
-		userGenerations: make(map[string]uint64),
+		lifetime: lifetime,
+		now:      time.Now,
+		values:   make(map[unwrappedDEKCacheKey]unwrappedDEKProcessCacheEntry),
 	}
 }
 
-// get returns a copy of an unexpired key and the user's current generation.
-func (c *unwrappedDEKProcessCache) get(cacheKey unwrappedDEKCacheKey) ([]byte, uint64, bool) {
+// get returns a copy of an unexpired key.
+func (c *unwrappedDEKProcessCache) get(cacheKey unwrappedDEKCacheKey) ([]byte, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	generation := c.userGenerations[cacheKey.userID]
 	entry, ok := c.values[cacheKey]
 	if !ok {
-		return nil, generation, false
+		return nil, false
 	}
 	if !c.now().Before(entry.expires) {
 		c.deleteLocked(cacheKey)
-		return nil, generation, false
+		return nil, false
 	}
-	return append([]byte(nil), entry.key...), generation, true
+	return append([]byte(nil), entry.key...), true
 }
 
-// put stores a key that was unwrapped while the user had `generation`.
-func (c *unwrappedDEKProcessCache) put(cacheKey unwrappedDEKCacheKey, generation uint64, key []byte) {
+// put stores a copy of a key. A full cache drops the key: it does not look
+// for expired entries, so a miss on a full cache stays cheap.
+func (c *unwrappedDEKProcessCache) put(cacheKey unwrappedDEKCacheKey, key []byte) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.userGenerations[cacheKey.userID] != generation {
-		return
-	}
-	now := c.now()
-	if len(c.values) >= unwrappedDEKCacheMaxEntries || !now.Before(c.nextSweep) {
-		for existing, entry := range c.values {
-			if !now.Before(entry.expires) {
-				c.deleteLocked(existing)
-			}
-		}
-		c.nextSweep = now.Add(c.lifetime)
-	}
-	if len(c.values) >= unwrappedDEKCacheMaxEntries {
+	if _, replace := c.values[cacheKey]; !replace && len(c.values) >= unwrappedDEKCacheMaxEntries {
 		return
 	}
 	c.deleteLocked(cacheKey)
 	c.values[cacheKey] = unwrappedDEKProcessCacheEntry{
 		key:     append([]byte(nil), key...),
-		expires: now.Add(c.lifetime),
+		expires: c.now().Add(c.lifetime),
 	}
 }
 
-// forgetUser removes every key of a user and rejects unwraps in progress.
+// forgetUser removes every key of a user.
 func (c *unwrappedDEKProcessCache) forgetUser(userID string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.userGenerations[userID]++
 	for cacheKey := range c.values {
 		if cacheKey.userID == userID {
+			c.deleteLocked(cacheKey)
+		}
+	}
+}
+
+// sweep removes every expired key.
+func (c *unwrappedDEKProcessCache) sweep() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	now := c.now()
+	for cacheKey, entry := range c.values {
+		if !now.Before(entry.expires) {
 			c.deleteLocked(cacheKey)
 		}
 	}
@@ -187,6 +190,13 @@ type unwrappedDEKResolver struct {
 	dekStore   dekstore.Reader
 	// processCache is nil when the process cache is off.
 	processCache *unwrappedDEKProcessCache
+	// userRevoked reports whether this process knows that the keys of a user
+	// are shredded or will be shredded. Then the resolver returns no key for
+	// that user, from a cache or from the shared store, also while the
+	// physical keys still exist. Composition sets it one time, before the
+	// resolver is used, to ContentKeyProjection.UserShredded. It must not
+	// call the resolver. Nil means that no user is revoked.
+	userRevoked func(userID string) bool
 }
 
 // newUnwrappedDEKResolver creates a resolver backed by the configured KMS
@@ -201,7 +211,8 @@ func newUnwrappedDEKResolver(keyWrapper kms.KeyWrapper, dekStore dekstore.Reader
 
 // ForgetUser removes the user's unwrapped keys from the process cache. Call it
 // when this process learns that the user's keys are shredded or will be
-// shredded. A nil resolver is valid.
+// shredded. It frees the key bytes; userRevoked is what stops later reads. A
+// nil resolver is valid.
 func (r *unwrappedDEKResolver) ForgetUser(userID string) {
 	if r == nil || r.processCache == nil || userID == "" {
 		return
@@ -209,11 +220,39 @@ func (r *unwrappedDEKResolver) ForgetUser(userID string) {
 	r.processCache.forgetUser(userID)
 }
 
+// RunCacheExpiry removes expired keys from memory until ctx ends.
+func (r *unwrappedDEKResolver) RunCacheExpiry(ctx context.Context) error {
+	if r == nil || r.processCache == nil {
+		<-ctx.Done()
+		return ctx.Err()
+	}
+	ticker := time.NewTicker(unwrappedDEKCacheSweepInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-ticker.C:
+			r.processCache.sweep()
+		}
+	}
+}
+
+func (r *unwrappedDEKResolver) revoked(userID string) bool {
+	return r.userRevoked != nil && r.userRevoked(userID)
+}
+
 // Resolve returns a cloned unwrapped DEK for the supplied persisted DEK event.
 // The requested purpose is checked against the event purpose, while legacy
 // unspecified-purpose DEKs remain accepted for historical payloads. A key comes
 // from the optional request cache carried by ctx, then from the process cache,
 // then from the shared store.
+//
+// Resolve returns ErrKeyNotFound for a revoked user. It checks before it
+// reads a cache and again before it returns, so a caller with a DEK event
+// from before the shredding request gets no key after this process applied
+// the request. A key that Resolve returned before that time stays with its
+// caller for that operation.
 func (r *unwrappedDEKResolver) Resolve(ctx context.Context, event *evtv1.UserDEKGeneratedEvent, purpose evtv1.UserDEKPurpose) (*userDEK, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -235,40 +274,59 @@ func (r *unwrappedDEKResolver) Resolve(ctx context.Context, event *evtv1.UserDEK
 		return nil, encryption.ErrKeyNotFound
 	}
 
+	if r.revoked(userID) {
+		return nil, encryption.ErrKeyNotFound
+	}
+
 	cacheKey := unwrappedDEKCacheKey{
 		userID:        userID,
 		purpose:       eventPurpose,
 		epoch:         epoch,
 		contentKeyRef: contentKeyRef,
 	}
+	var dek *userDEK
 	if requestCache, ok := dekRequestCache(ctx); ok {
-		return requestCache.resolve(ctx, cacheKey, func() ([]byte, error) {
+		cached, err := requestCache.resolve(ctx, cacheKey, func() ([]byte, error) {
 			return r.unwrapThroughProcessCache(ctx, event, eventPurpose, cacheKey)
 		})
+		if err != nil {
+			return nil, err
+		}
+		dek = cached
+	} else {
+		key, err := r.unwrapThroughProcessCache(ctx, event, eventPurpose, cacheKey)
+		if err != nil {
+			return nil, err
+		}
+		dek = &userDEK{epoch: epoch, purpose: eventPurpose, key: key}
 	}
-
-	key, err := r.unwrapThroughProcessCache(ctx, event, eventPurpose, cacheKey)
-	if err != nil {
-		return nil, err
+	// The request can arrive during the resolution.
+	if r.revoked(userID) {
+		clear(dek.key)
+		forgetDEKRequestCacheUser(ctx, userID)
+		r.ForgetUser(userID)
+		return nil, encryption.ErrKeyNotFound
 	}
-	return &userDEK{epoch: epoch, purpose: eventPurpose, key: append([]byte(nil), key...)}, nil
+	return dek, nil
 }
 
-// unwrapThroughProcessCache returns a cached key or unwraps and caches it.
-// Only a successful unwrap is cached: a failure must be seen again.
+// unwrapThroughProcessCache returns a copy of a cached key, or unwraps the key
+// and caches it. Only a successful unwrap is cached: a failure must be seen
+// again. It does not cache a key of a revoked user.
 func (r *unwrappedDEKResolver) unwrapThroughProcessCache(ctx context.Context, event *evtv1.UserDEKGeneratedEvent, eventPurpose evtv1.UserDEKPurpose, cacheKey unwrappedDEKCacheKey) ([]byte, error) {
 	if r.processCache == nil {
 		return r.unwrap(ctx, event, eventPurpose)
 	}
-	key, generation, ok := r.processCache.get(cacheKey)
-	if ok {
+	if key, ok := r.processCache.get(cacheKey); ok {
 		return key, nil
 	}
 	key, err := r.unwrap(ctx, event, eventPurpose)
 	if err != nil {
 		return nil, err
 	}
-	r.processCache.put(cacheKey, generation, key)
+	if !r.revoked(cacheKey.userID) {
+		r.processCache.put(cacheKey, key)
+	}
 	return key, nil
 }
 
