@@ -9,6 +9,9 @@ Read [the release process](../../../docs/RELEASING.md). Paths below are relative
 the repository root. This checklist applies to Chatto, not the independently
 versioned products and libraries in this repository.
 
+To backport fixes and prepare a patch release from a maintenance branch, use
+[chatto-patch-release](../chatto-patch-release/SKILL.md).
+
 ## Before Publication
 
 During release preparation or PR review, check the proposed release commit
