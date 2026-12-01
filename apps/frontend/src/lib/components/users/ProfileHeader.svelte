@@ -67,7 +67,7 @@ roles, for example verified identities; `actions` renders last, centred.
 
 <!-- The avatar frame keeps the server banner's 8px inset; the text keeps the
   usual 16px gutter. -->
-<div class={['min-w-0 pt-2 pb-4 text-center', className]} data-testid="profile-header">
+<div class={['min-w-0 pt-2 pb-3 text-center', className]} data-testid="profile-header">
   <div class="relative px-2">
     {#if avatarMenu}
       <button
@@ -103,27 +103,32 @@ roles, for example verified identities; `actions` renders last, centred.
       </span>
     {/if}
   </div>
-  <div class="mt-3 min-w-0 px-4">
+  <div class="mt-2 min-w-0 px-4">
     <svelte:element this={heading ? 'h2' : 'div'} class="min-w-0" data-testid="profile-name">
       <AccountName
         {name}
         identity={user}
-        class={['font-semibold', view ? 'text-2xl' : 'text-lg']}
+        class={['leading-tight font-semibold', view ? 'text-2xl' : 'text-lg']}
       />
     </svelte:element>
     <div class="truncate leading-snug text-muted" dir="auto">@{login}</div>
   </div>
   <div class="px-4">
-    <UserCustomStatusBadge status={customStatus} showText textSize="base" class="mt-1 max-w-full" />
+    <UserCustomStatusBadge
+      status={customStatus}
+      showText
+      textSize="base"
+      class="mt-0.5 max-w-full"
+    />
   </div>
   {#if !user.deleted}
-    <ProfileRoles userId={user.id} class="mt-3 justify-center px-4" />
+    <ProfileRoles userId={user.id} class="mt-2 justify-center px-4" />
   {/if}
   {#if children}
-    <div class="mt-3 min-w-0 px-4">{@render children()}</div>
+    <div class="mt-2 min-w-0 px-4">{@render children()}</div>
   {/if}
   {#if actions}
-    <div class="mt-4 flex flex-wrap justify-center gap-2 px-4">
+    <div class="mt-3 flex flex-wrap justify-center gap-2 px-4">
       {@render actions()}
     </div>
   {/if}
