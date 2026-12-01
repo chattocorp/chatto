@@ -1,15 +1,17 @@
 <!--
 @component
 
-One static row of profile information: a muted leading icon, or custom leading
-content such as an emoji, beside its content. It is built like a menu entry
-(`menu-entry-layout` with `MenuEntryContent`), so profile facts align with
-the commands of the Profile Card. Takes the attributes of a div.
+A static row of information: a muted leading icon, or custom leading content
+such as an emoji, beside its text. It has the geometry of a menu entry
+(`menu-entry-layout` with `MenuEntryContent`), so information rows and
+commands line up when they appear together, as in a profile. Use `MenuItem`
+for a row that does something. Group rows in an `info-row-list`. Takes the
+attributes of a div.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
-  import { MenuEntryContent } from '$lib/ui';
+  import MenuEntryContent from './MenuEntryContent.svelte';
 
   let {
     icon,

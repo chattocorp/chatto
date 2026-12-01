@@ -146,7 +146,7 @@ omitted expiry removes any previous expiry. `DeleteCustomStatus` clears it.
 
 ### 4. Avatars are WebP-only, capped at 512×512
 
-**Decision:** Uploaded avatars are resized to a 512×512 max box and re-encoded as lossless WebP. Original is discarded. Clients get sized copies through signed transform URLs: `avatar_url` for small sizes and `avatar_url_large` for profile views.
+**Decision:** Uploaded avatars are resized to a 512×512 max box and re-encoded as lossless WebP. Original is discarded. Clients get sized copies through signed transform URLs: `avatar_url` for small sizes and `avatar_url_large` for the Profile View. Every `User` carries both URLs wherever a response includes the user, so the client always has the large URL for a cached profile and needs no extra read. This adds one signed URL for each user to lists, timelines, and realtime payloads. The Profile Card also uses `avatar_url_large`: the 96 px `avatar_url` is soft for its 6rem avatar on high-density displays.
 **Why:** The Profile View shows the avatar at up to about 260 px, which needs about 512 px on high-density displays. Other surfaces show it small, so they get small copies. Storing originals is waste. Lossless WebP supports transparency, and the transforms send small JPEG copies of opaque images. See FDR-008's notes on the WebP/JPEG split for transparency vs photographic content.
 **Tradeoff:** A user uploading a high-resolution avatar can't ever get the original back. The 512×512 cap can't be inferred from the user's perspective unless documented.
 

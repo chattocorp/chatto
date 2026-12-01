@@ -162,6 +162,7 @@ The 48 px server frame has a corner radius 2 px larger than the 44 px logo's
 | General dialog                              | `Dialog`; `BottomSheet` for touch-specific presentation                                | Fixed-position modal shells                                   |
 | Floating menu or tooltip                    | `ContextMenu`, `HelpTooltip`, or `FloatingPopover`                                     | Hand-written fixed positioning and z-index                    |
 | Context-menu command                        | `MenuItem` inside `MenuSection`                                                        | `sidebar-item` or repeated icon and state markup              |
+| Static fact with an icon, beside commands   | `InfoRow` inside `info-row-list`                                                       | Hand-built icon rows or local spacing beside menu entries     |
 | Standard pane page                          | `PageTitle`, `PaneHeader`, `PaneContent`, and titled `Panel` sections                  | Hand-rolled page widths, scrolling, and section cards         |
 | Pane title and toolbar                      | `PaneHeader` with `HeaderIconButton` actions                                           | Textual primary actions in the pane header                    |
 | Named panel toggles in a pane header        | `pane-header-label-button`; show the label with a `pane-header` query                  | Labels that push the title out of a narrow header             |
@@ -1151,6 +1152,24 @@ a wrapped label. Use `sidebar-item` only for sidebar navigation.
 Let the `ContextMenu` gap separate sibling sections. Do not draw a hairline
 divider inside a section because it conflicts with the standard surface-gap
 separator.
+
+### Information rows
+
+Show a static fact, such as a custom status, a role list, or a local time, with
+`InfoRow`: a muted icon, or an emoji in `leading`, beside the text. `InfoRow`
+and `MenuItem` share one geometry. Both use the `menu-entry-layout` utility for
+the icon column, gap, padding, and density, and both render
+`MenuEntryContent`, which keeps the icon on the first line of the text. So
+facts and commands align when they appear together, as in a profile. Use
+`MenuItem` for a row that does something; use `InfoRow` for a row that only
+tells something.
+
+Put rows directly on a pane in `info-row-list`. Rows carry 4 px of vertical
+padding; the list adds 4 px above the first row, so the first text sits about
+10 px below a divider or heading. The divider or section that follows supplies
+the space below the last row. Add `gap-1` when the list holds commands, as
+`MenuSection` spaces them. Do not tune row spacing with local margins. See
+**UI/Info rows** in Storybook.
 
 Use `ResponsiveActions` from `$lib/ui/responsiveActions` when actions must move
 from an inline region to a menu at a container-width cutoff. Set `breakpointRem` and supply

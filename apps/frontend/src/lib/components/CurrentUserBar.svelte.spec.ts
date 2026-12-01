@@ -413,14 +413,14 @@ describe('CurrentUserBar', () => {
     const dot = (label: string) =>
       q(screen.container, `[data-testid="current-user-presence-menu"] [aria-label="${label}"]`);
 
-    expect(dot('Do not disturb')).toBeTruthy();
+    expect(dot('Do Not Disturb')).toBeTruthy();
 
     presence.set('user-1', PresenceStatus.AWAY);
     await expect.poll(() => dot('Away')).toBeTruthy();
-    expect(dot('Do not disturb')).toBeFalsy();
+    expect(dot('Do Not Disturb')).toBeFalsy();
 
     presence.clear();
-    await expect.poll(() => dot('Do not disturb')).toBeTruthy();
+    await expect.poll(() => dot('Do Not Disturb')).toBeTruthy();
     expect(dot('Away')).toBeFalsy();
   });
 

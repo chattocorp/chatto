@@ -1,12 +1,12 @@
 <!--
 @component
 
-Displays a user's complete public profile in the room sidebar: the shared
-profile header, quick actions, bio, details, verified identities, and bot
-information. Right-click, touch long-press, and the header's menu button open
-the shared user menu, which includes bot management for permitted viewers. The
-component uses cached user data while it refreshes and updates shared profile
-fields as realtime changes arrive.
+Displays a user's complete public profile in the room sidebar (the Profile
+View): the shared profile header with verified identities, the profile
+commands as menu entries, and collapsible sections for the bio, the details,
+and a bot's permissions. Bot management is among the commands for permitted
+viewers. The component uses cached user data while it refreshes and updates
+shared profile fields as realtime changes arrive.
 -->
 <script lang="ts">
   import ProfileVerifiedIdentities from '$lib/components/users/ProfileVerifiedIdentities.svelte';
@@ -29,10 +29,9 @@ fields as realtime changes arrive.
     getLiveLogin,
     getLiveTimezone
   } from '$lib/state/userProfiles.svelte';
-  import { Hint, LoadingDots, provideMenuContext } from '$lib/ui';
+  import { Hint, InfoRow, LoadingDots, provideMenuContext } from '$lib/ui';
   import UserCommands from '$lib/components/menus/UserCommands.svelte';
   import RoomGroupSection from '$lib/components/chat/RoomGroupSection.svelte';
-  import ProfileInfoRow from '$lib/components/users/ProfileInfoRow.svelte';
   import { serverStorageKey } from '@chatto/client/storage/serverStorage';
   import { timeFormatSettingsFor } from '$lib/utils/formatTime';
 
@@ -83,10 +82,8 @@ fields as realtime changes arrive.
   const presence = $derived(
     serverScope.store.presence.get(userId) ?? mapUserPresenceView(projectionUser).presenceStatus
   );
-  /** The profile user as the avatar and the shared user menu expect it. */
-  const menuUser = $derived(
-    baseUser ? { ...baseUser, bio, timezone, presenceStatus: presence, customStatus } : null
-  );
+  /** The profile user with live presence, as the header and the commands read it. */
+  const profileUser = $derived(baseUser ? { ...baseUser, presenceStatus: presence } : null);
   // Shares the cache entry that ProfileDetails reads, so the section appears with its rows.
   const details = useProfileDetails(() => userId);
   const hasDetails = $derived(!!timezone || !!details.data?.createdAt);
@@ -95,12 +92,12 @@ fields as realtime changes arrive.
 <div class="flex min-h-0 flex-1 flex-col overflow-y-auto" data-testid="room-sidebar-profile">
   {#if loading}
     <LoadingDots class="m-4 h-40" />
-  {:else if notFound || !baseUser || !menuUser}
+  {:else if notFound || !baseUser || !profileUser}
     <div class="p-4"><Hint tone="danger">{m('chat.profile.not_found')}</Hint></div>
   {:else}
     <div data-testid="profile-user-card">
       <ProfileHeader
-        user={menuUser}
+        user={profileUser}
         name={displayName}
         {login}
         {presence}
@@ -116,13 +113,14 @@ fields as realtime changes arrive.
 
     <!-- The same commands as the Profile Card, as plain menu entries. A full-width
       divider separates them from the header, as the sections below are
-      separated. px-2 puts their icons in line with the section rows. -->
+      separated. px-2 puts their icons in line with the section rows. pb-1:
+      the next section's divider brings no space of its own. -->
     <div
-      class="flex flex-col gap-1 border-t border-border px-2 py-1"
+      class="info-row-list gap-1 border-t border-border px-2 pb-1"
       data-testid="profile-commands"
     >
       <UserCommands
-        user={menuUser}
+        user={profileUser}
         canSendMessage={!!onSendMessage}
         onSendMessage={() => onSendMessage?.(userId)}
       />
@@ -145,9 +143,11 @@ fields as realtime changes arrive.
             separated
           >
             {#snippet content()}
-              <ProfileInfoRow icon="icon-[uil--user]" class="mt-1">
-                <UserBio {bio} timestampSettings={viewerTimeSettings} />
-              </ProfileInfoRow>
+              <div class="info-row-list">
+                <InfoRow icon="icon-[uil--user]">
+                  <UserBio {bio} timestampSettings={viewerTimeSettings} />
+                </InfoRow>
+              </div>
             {/snippet}
           </RoomGroupSection>
         </div>
@@ -162,7 +162,7 @@ fields as realtime changes arrive.
             separated
           >
             {#snippet content()}
-              <div class="pt-1">
+              <div class="info-row-list">
                 <ProfileDetails {userId} {timezone} {viewerSettings} />
               </div>
             {/snippet}

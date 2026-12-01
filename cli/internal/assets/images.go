@@ -23,7 +23,7 @@ const (
 	// DefaultMaxUploadSize is the default maximum size for uploaded files (25 MB).
 	DefaultMaxUploadSize int64 = 25 * 1024 * 1024
 	// MaxAvatarDim is the maximum dimension of the remote provider-avatar
-	// preview preset and of development seed avatars.
+	// preview preset.
 	MaxAvatarDim = 256
 	// MaxAvatarStoreDim is the maximum dimension of a stored avatar. Clients
 	// get smaller sizes through signed transform URLs.

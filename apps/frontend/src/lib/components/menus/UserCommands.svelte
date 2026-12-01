@@ -103,7 +103,7 @@ use it. Render it inside a menu context: a `ContextMenu`, or a host that calls
   }
 </script>
 
-{#if canSendMessage}
+{#if canSendMessage && !user.deleted}
   <MenuItem icon="icon-[uil--comment-alt-message]" onclick={handleSendMessage}>
     {m('chat.user_menu.send_message')}
   </MenuItem>

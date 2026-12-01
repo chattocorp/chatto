@@ -1,30 +1,27 @@
 <!--
 @component
 
-Shows a user's profile card. On desktop, renders as a floating popover anchored to the trigger
-element. On mobile (touch devices), renders as a bottom sheet. This dual behavior comes from
-ContextMenu, which handles both modes automatically.
-
-The optional profile callback is supplied only by room surfaces. Other uses
-keep the compact menu. The viewer's own human profile also links to its server's
-profile settings.
+Shows a user's Profile Card: the shared profile header (ProfileHeader), then
+one menu section of commands (UserCommands), then audio controls when the user
+is in the active call. On desktop it renders as a floating popover anchored to
+the trigger element; on touch devices, as a bottom sheet. ContextMenu handles
+both modes.
 
 **Props:**
 - `user` - The user to display (must include id, login, displayName, presenceStatus)
 - `anchorRect` - Bounding rect of the trigger element (used for desktop positioning)
 - `position` - Viewport point used by right-click and long-press triggers
 - `presentation` - Optional floating/sheet presentation selected by the trigger
-The card shows the shared profile header (avatar, display name, login with
-presence, custom status, and visible roles), then one menu section of
-commands.
-
 - `canSendMessage` - Whether to show the "Open conversation" command
 - `onSendMessage` - Callback when "Open conversation" is clicked
 - `canBanFromRoom` - Whether to show the room removal action
 - `banningFromRoom` - Whether the room removal action is currently running
 - `onBanFromRoom` - Callback when "Remove from room" is clicked
-- `onOpenProfile` - Optional callback that opens the full room-sidebar profile
-- `extraActions` - Optional host actions, rendered before profile actions
+- `onOpenProfile` - Optional callback that opens the room sidebar's Profile View
+  (shows "View profile"); only room surfaces supply it
+- `audioSource` - Which call volume the audio controls adjust
+- `header` - Optional host content before the profile
+- `extraActions` - Optional host actions, rendered before the profile commands
 - `onClose` - Callback to close the popover/sheet
 -->
 <script lang="ts">
@@ -44,6 +41,7 @@ commands.
   } from '$lib/state/userProfiles.svelte';
   import { m } from '$lib/i18n/messages';
   import type { Snippet } from 'svelte';
+  import type { CustomUserStatus } from '@chatto/client/api/userSummary';
 
   let {
     user,
@@ -71,6 +69,8 @@ commands.
       deleted?: boolean;
       avatarUrl?: string | null;
       presenceStatus: PresenceStatus;
+      /** The status the host knows; live profile updates take precedence. */
+      customStatus?: CustomUserStatus | null;
     };
     anchorRect?: { top: number; bottom: number; left: number } | null;
     position?: { x: number; y: number };
@@ -103,7 +103,9 @@ commands.
   const displayName = $derived(getLiveDisplayName(user.id, user.displayName || user.login));
   const login = $derived(getLiveLogin(user.id, user.login));
   const presence = $derived(serverScope.store.presence.get(user.id) ?? user.presenceStatus);
-  const customStatus = $derived(user.deleted ? null : getLiveCustomStatus(user.id, null));
+  const customStatus = $derived(
+    user.deleted ? null : getLiveCustomStatus(user.id, user.customStatus ?? null)
+  );
 </script>
 
 <ContextMenu

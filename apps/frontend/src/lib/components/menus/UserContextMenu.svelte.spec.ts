@@ -1,7 +1,6 @@
 import type { UserProfileDetails, VerifiedIdentity } from '@chatto/client/api/users';
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
-import { TimeFormat } from '@chatto/api-types/api/v1/viewer_pb';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
@@ -14,11 +13,6 @@ function details(verifiedIdentities: VerifiedIdentity[]): UserProfileDetails {
   return { roles: [], createdAt: null, verifiedIdentities };
 }
 
-const liveProfileState = { bio: null as string | null, timezone: null as string | null };
-const viewerSettingsState = {
-  timezone: 'Europe/Berlin',
-  timeFormat: TimeFormat.TIME_FORMAT_24_HOUR
-};
 const serverScopeMock = vi.hoisted(() => ({
   serverId: 'server-1',
   getProfileDetails: vi.fn<() => Promise<UserProfileDetails>>(),
@@ -66,9 +60,6 @@ vi.mock('$lib/state/server/scope.svelte', () => ({
 }));
 
 vi.mock('$lib/state/userProfiles.svelte', () => ({
-  getLiveBio: (_userId: string, fallback: string | null) => liveProfileState.bio ?? fallback,
-  getLiveTimezone: (_userId: string, fallback: string | null) =>
-    liveProfileState.timezone ?? fallback,
   getLiveDisplayName: (_userId: string, fallback: string) => fallback,
   getLiveLogin: (_userId: string, fallback: string) => fallback,
   getLiveAvatarUrl: (_userId: string, fallback: string | null) => fallback,
@@ -146,9 +137,6 @@ beforeEach(() => {
   toast.clear();
   writeClipboardText.mockReset();
   writeClipboardText.mockResolvedValue(undefined);
-  liveProfileState.bio = null;
-  liveProfileState.timezone = null;
-  viewerSettingsState.timeFormat = TimeFormat.TIME_FORMAT_24_HOUR;
   Object.defineProperty(navigator, 'clipboard', {
     value: { writeText: writeClipboardText },
     configurable: true
@@ -227,17 +215,12 @@ describe('UserContextMenu', () => {
     expect(buttonWithText(container, 'View profile')).toBeNull();
   });
 
-  it('shows only the avatar, names, and roles above the commands', async () => {
-    liveProfileState.bio = 'I build chat software.';
-    liveProfileState.timezone = 'Europe/Berlin';
+  it('shows the name and login above the commands', async () => {
     const { container } = renderMenu();
 
     await expect.element(q(container, '[role="dialog"]')).toBeInTheDocument();
     expect(q(container, '[data-testid="profile-name"]')?.textContent?.trim()).toBe('Alice Example');
     expect(container.textContent).toContain('@alice');
-    expect(container.textContent).not.toContain('I build chat software.');
-    expect(container.textContent).not.toContain('Europe/Berlin');
-    expect(q(container, '[data-testid^="profile-action-"]')).toBeNull();
   });
 
   it('shows Open conversation only when allowed', async () => {
@@ -249,6 +232,15 @@ describe('UserContextMenu', () => {
     await expect
       .element(buttonWithText(visible.container, 'Open conversation'))
       .toBeInTheDocument();
+  });
+
+  it('never offers Open conversation for a deleted user', async () => {
+    const { container } = renderMenu({
+      user: { ...user, deleted: true },
+      canSendMessage: true
+    });
+    await expect.element(q(container, '[role="dialog"]')).toBeInTheDocument();
+    expect(container.textContent).not.toContain('Open conversation');
   });
 
   it('shows the selected user admin page only when its permission is loaded and granted', async () => {

@@ -5,11 +5,11 @@ The custom status as a profile information row: its emoji in the icon column
 and its text beside it. The row hides itself when the status expires.
 -->
 <script lang="ts">
+  import { InfoRow } from '$lib/ui';
   import type { CustomUserStatus } from '@chatto/client/api/userSummary';
   import { formatCustomStatusText } from '$lib/customStatusTemplates';
   import Deadline from '$lib/lifecycle/Deadline.svelte';
   import { isCustomStatusActive } from '$lib/state/userProfiles.svelte';
-  import ProfileInfoRow from './ProfileInfoRow.svelte';
 
   let { status }: { status?: CustomUserStatus | null } = $props();
 
@@ -26,8 +26,14 @@ and its text beside it. The row hides itself when the status expires.
   {#if active.expiresAt}
     <Deadline at={active.expiresAt} onreached={() => (expiryTick += 1)} />
   {/if}
-  <ProfileInfoRow data-testid="profile-custom-status">
+  <InfoRow data-testid="profile-custom-status">
     {#snippet leading()}{active.emoji}{/snippet}
-    <bdi class="break-words">{text}</bdi>
-  </ProfileInfoRow>
+    {#if text}
+      <bdi class="break-words">{text}</bdi>
+    {:else}
+      <!-- The leading slot is hidden from assistive technology, so an emoji-only
+        status repeats its emoji here. -->
+      <span class="sr-only">{active.emoji}</span>
+    {/if}
+  </InfoRow>
 {/if}

@@ -8,9 +8,8 @@ every 30 seconds while mounted and discards cached data when the profile closes.
   import { serverSessionQueryRoot } from '$lib/query/keys';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { Button } from '$lib/ui/form';
-  import { LoadingDots } from '$lib/ui';
+  import { InfoRow, LoadingDots } from '$lib/ui';
   import RoomGroupSection from '$lib/components/chat/RoomGroupSection.svelte';
-  import ProfileInfoRow from '$lib/components/users/ProfileInfoRow.svelte';
   import { serverStorageKey } from '@chatto/client/storage/serverStorage';
   import {
     groupBotPermissions,
@@ -66,15 +65,15 @@ every 30 seconds while mounted and discards cached data when the profile closes.
 {#snippet permissionGroups(groups: BotPermissionGroup[])}
   {#each groups as group (group.id)}
     <div>
-      <ProfileInfoRow icon={group.icon}>
+      <InfoRow icon={group.icon}>
         <h4 class="font-medium break-words"><bdi>{group.label}</bdi></h4>
-      </ProfileInfoRow>
+      </InfoRow>
       <!-- Check marks share the scope icon column, so each action keeps the full text width. -->
       <div role="list" class="text-muted">
         {#each group.actions as action (action.id)}
-          <ProfileInfoRow icon="icon-[uil--check]" role="listitem">
+          <InfoRow icon="icon-[uil--check]" role="listitem">
             <span class="break-words">{action.text}</span>
-          </ProfileInfoRow>
+          </InfoRow>
         {/each}
       </div>
     </div>
@@ -82,7 +81,7 @@ every 30 seconds while mounted and discards cached data when the profile closes.
 {/snippet}
 
 {#snippet permissionContent()}
-  <div class="space-y-3 pt-1">
+  <div class="info-row-list gap-3">
     {#if query.isError}
       <p role="alert" class="text-muted">{m('chat.profile.permissions.error')}</p>
       <Button variant="secondary" onclick={() => query.refetch()}>{m('common.retry')}</Button>

@@ -8,6 +8,7 @@ profile-details read. Rows without data stay hidden; the host decides whether
 the section has any rows.
 -->
 <script lang="ts">
+  import { InfoRow } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import { getLocale } from '$lib/i18n/runtime';
   import Interval from '$lib/lifecycle/Interval.svelte';
@@ -20,7 +21,6 @@ the section has any rows.
     type ViewerTimeSettings
   } from '$lib/utils/formatTime';
   import { useProfileDetails } from './profileDetailsQuery.svelte';
-  import ProfileInfoRow from './ProfileInfoRow.svelte';
 
   let {
     userId,
@@ -66,7 +66,7 @@ the section has any rows.
 </script>
 
 {#if localTime}
-  <ProfileInfoRow icon="icon-[uil--clock-three]" data-testid="profile-local-time">
+  <InfoRow icon="icon-[uil--clock-three]" data-testid="profile-local-time">
     <div>{m('chat.profile.local_time', { time: localTime })}</div>
     <div class="flex min-w-0 gap-1 text-muted">
       <span class="shrink-0" dir="ltr">{timezone}</span>
@@ -75,11 +75,11 @@ the section has any rows.
         <span class="min-w-0 truncate">{offsetLabel}</span>
       {/if}
     </div>
-  </ProfileInfoRow>
+  </InfoRow>
   <Interval milliseconds={60_000} ontick={() => (now = Date.now())} />
 {/if}
 {#if memberSince}
-  <ProfileInfoRow icon="icon-[uil--calendar-alt]" data-testid="profile-member-since">
+  <InfoRow icon="icon-[uil--calendar-alt]" data-testid="profile-member-since">
     {m('chat.profile.member_since', { date: memberSince })}
-  </ProfileInfoRow>
+  </InfoRow>
 {/if}

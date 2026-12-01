@@ -7,9 +7,9 @@ come from the shared catalogue; a role missing from it shows its stored name.
 The row renders nothing for a user without roles.
 -->
 <script lang="ts">
+  import { InfoRow } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import ProfileInfoRow from './ProfileInfoRow.svelte';
   import { useProfileDetails } from './profileDetailsQuery.svelte';
 
   let {
@@ -36,12 +36,12 @@ The row renders nothing for a user without roles.
 </script>
 
 {#if roles.length}
-  <ProfileInfoRow icon="icon-[uil--tag-alt]" class={className}>
+  <InfoRow icon="icon-[uil--tag-alt]" class={className}>
     <!-- One text run that wraps; CSS adds the commas, so each item holds only its name. -->
     <ul class="inline" aria-label={m('chat.profile.roles')} data-testid="profile-roles">
       {#each roles as role (role.name)}
         <li class="inline not-last:after:content-[',_']"><bdi>{role.label}</bdi></li>
       {/each}
     </ul>
-  </ProfileInfoRow>
+  </InfoRow>
 {/if}

@@ -5,11 +5,11 @@
   import { m } from '$lib/i18n/messages';
   import { getLiveAvatarUrl, getLiveCustomStatus } from '$lib/state/userProfiles.svelte';
   import { getAvatarLabel } from '$lib/utils/initials';
-  import { presenceDotColorClasses, showsPresence } from './users/presence';
+  import { presenceDotColorClasses, presenceStatusLabel, showsPresence } from './users/presence';
   import UserCustomStatusBadge from './UserCustomStatusBadge.svelte';
 
   type AvatarUser = Omit<UserAvatarUserView, 'deleted'> & { deleted?: boolean };
-  type Size = 'xs' | 'sm' | 'md' | 'message' | 'lg' | 'xl' | '2xl' | 'hero';
+  type Size = 'xs' | 'sm' | 'md' | 'message' | 'lg' | 'xl' | 'hero';
 
   const sizeClasses: Record<Size, string> = {
     xs: 'h-5 w-5',
@@ -18,7 +18,6 @@
     message: 'h-11 w-11',
     lg: 'h-12 w-12',
     xl: 'h-16 w-16',
-    '2xl': 'h-24 w-24',
     // Fills the width of its container, for example the Profile View's halo.
     hero: 'aspect-square w-full'
   };
@@ -30,7 +29,6 @@
     message: 'text-base',
     lg: 'text-lg',
     xl: 'text-xl',
-    '2xl': 'text-3xl',
     hero: 'text-6xl'
   };
 
@@ -41,7 +39,6 @@
     message: 'h-2.5 w-2.5',
     lg: 'h-3 w-3',
     xl: 'h-3.5 w-3.5',
-    '2xl': 'h-5 w-5',
     hero: 'h-6 w-6'
   };
 
@@ -52,7 +49,6 @@
     message: 'h-4 w-4',
     lg: 'h-[18px] w-[18px]',
     xl: 'h-5 w-5',
-    '2xl': 'h-7 w-7',
     hero: 'h-8 w-8'
   };
 
@@ -63,7 +59,6 @@
     message: 'text-sm',
     lg: 'text-base',
     xl: 'text-lg',
-    '2xl': 'text-xl',
     hero: 'text-2xl'
   };
   let {
@@ -143,15 +138,8 @@
       .join(' ')
   );
 
-  const presenceLabel = $derived(
-    presence === PresenceStatus.ONLINE
-      ? 'Online'
-      : presence === PresenceStatus.AWAY
-        ? 'Away'
-        : presence === PresenceStatus.DO_NOT_DISTURB
-          ? 'Do not disturb'
-          : 'Offline'
-  );
+  // The dot shows only for a set status, so the label never names an unspecified one.
+  const presenceLabel = $derived(presence ? presenceStatusLabel(presence) : '');
 </script>
 
 {#if user}

@@ -106,6 +106,11 @@ func seedAvatarRedirect(req *http.Request, via []*http.Request) error {
 	return nil
 }
 
+// seedAvatarDim is the maximum dimension of seed avatars. It is smaller than
+// stored avatars (assets.MaxAvatarStoreDim), so that a pool of photos fits the
+// core.MaxSeedAvatarBytes request limit.
+const seedAvatarDim = 256
+
 // downloadSeedAvatars prepares a bounded pool before the first durable seed write.
 // Keys contain only the random seed and index, never account identifiers. Larger
 // datasets cycle this pool through the same path as local avatar files.
@@ -127,7 +132,7 @@ func downloadSeedAvatars(ctx context.Context, client *http.Client, seed int64, u
 			response.Body.Close()
 			return nil, fmt.Errorf("Pravatar image %d returned HTTP %d", i+1, response.StatusCode)
 		}
-		processed, processErr := assets.ProcessAvatarImageToDim(response.Body, assets.Config{MaxUploadSize: 1 << 20}, assets.MaxAvatarDim)
+		processed, processErr := assets.ProcessAvatarImageToDim(response.Body, assets.Config{MaxUploadSize: 1 << 20}, seedAvatarDim)
 		closeErr := response.Body.Close()
 		if err := errors.Join(processErr, closeErr); err != nil {
 			return nil, fmt.Errorf("decode Pravatar image %d: %w", i+1, err)
@@ -173,8 +178,7 @@ func readSeedAvatarImages(directory string) ([][]byte, error) {
 		if err != nil {
 			return nil, fmt.Errorf("open seed avatar: %w", err)
 		}
-		// Seed avatars use the smaller size so that the pool fits the request limit.
-		processed, readErr := assets.ProcessAvatarImageToDim(file, assets.DefaultConfig(), assets.MaxAvatarDim)
+		processed, readErr := assets.ProcessAvatarImageToDim(file, assets.DefaultConfig(), seedAvatarDim)
 		closeErr := file.Close()
 		if err := errors.Join(readErr, closeErr); err != nil {
 			return nil, fmt.Errorf("read seed avatar: %w", err)

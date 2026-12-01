@@ -291,6 +291,15 @@
   @apply comfortable-density:min-h-11 comfortable-density:px-3 comfortable-density:py-2.5;
 }
 
+/* A list of InfoRows or MenuItems directly on a pane, below a divider, a section
+ * heading, or other content. Rows carry their own 4px vertical padding; the
+ * list adds 4px above the first row, so its first text sits about 10px below
+ * the divider. The section or divider that follows supplies the space below
+ * the last row. Add gap-1 for commands, as MenuSection spaces them. */
+@utility info-row-list {
+  @apply flex flex-col pt-1;
+}
+
 /* Semantic command rows for ContextMenu and related action surfaces. */
 @utility menu-entry {
   @apply menu-entry-layout select-none;
