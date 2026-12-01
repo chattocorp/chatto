@@ -374,6 +374,23 @@ func ProcessLinkPreviewImageWithConfig(input io.Reader, cfg Config) (io.Reader, 
 	return bytes.NewReader(buf.Bytes()), nil
 }
 
+// ProcessLinkPreviewPoster encodes the first frame of data as a still WebP
+// image within MaxLinkPreviewWidth x MaxLinkPreviewHeight. Callers must bound
+// the input bytes and check data with InspectImageForVideo first. The GIF
+// decoder reads only the first frame, so the GIF frame-count and
+// cumulative-pixel limits of InspectImage do not apply here.
+func ProcessLinkPreviewPoster(data []byte) ([]byte, error) {
+	img, _, err := imageorient.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, fmt.Errorf("failed to decode image: %w", err)
+	}
+	var buf bytes.Buffer
+	if err := nativewebp.Encode(&buf, resizeToFit(img, MaxLinkPreviewWidth, MaxLinkPreviewHeight), nil); err != nil {
+		return nil, fmt.Errorf("failed to encode to webp: %w", err)
+	}
+	return buf.Bytes(), nil
+}
+
 // resizeToFit resizes an image to fit within the specified maximum width and height
 // while maintaining aspect ratio. If the image is already smaller, it's returned as-is.
 func resizeToFit(img image.Image, maxWidth, maxHeight int) image.Image {

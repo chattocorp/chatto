@@ -104,7 +104,11 @@ type LinkPreview struct {
 	// Provider-specific embed ID, when recognized.
 	EmbedId *string `protobuf:"bytes,8,opt,name=embed_id,json=embedId,proto3,oneof" json:"embed_id,omitempty"`
 	// Structured, provider-neutral social-post data for native rendering.
-	SocialPost    *SocialPostPreview `protobuf:"bytes,9,opt,name=social_post,json=socialPost,proto3" json:"social_post,omitempty"`
+	SocialPost *SocialPostPreview `protobuf:"bytes,9,opt,name=social_post,json=socialPost,proto3" json:"social_post,omitempty"`
+	// Inline image or animated GIF, when the URL points at an image instead of
+	// an HTML page. embed_type is "media". Clients that do not show it can
+	// use image_url as a still preview image.
+	Media         *MediaPreview `protobuf:"bytes,10,opt,name=media,proto3" json:"media,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -202,6 +206,97 @@ func (x *LinkPreview) GetSocialPost() *SocialPostPreview {
 	return nil
 }
 
+func (x *LinkPreview) GetMedia() *MediaPreview {
+	if x != nil {
+		return x.Media
+	}
+	return nil
+}
+
+// Inline image or animated GIF of a link preview. Chatto stores a copy of the
+// image, so readers do not contact the original site.
+type MediaPreview struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// URL of the stored original image. An animated GIF keeps its animation.
+	Url string `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
+	// Display width of the original image in pixels.
+	Width uint32 `protobuf:"varint,2,opt,name=width,proto3" json:"width,omitempty"`
+	// Display height of the original image in pixels.
+	Height uint32 `protobuf:"varint,3,opt,name=height,proto3" json:"height,omitempty"`
+	// True when the original is an animated GIF.
+	Animated bool `protobuf:"varint,4,opt,name=animated,proto3" json:"animated,omitempty"`
+	// URL of a muted MP4 converted from an animated GIF, when available.
+	// Clients should show it as a looping video instead of the GIF.
+	VideoUrl      *string `protobuf:"bytes,5,opt,name=video_url,json=videoUrl,proto3,oneof" json:"video_url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MediaPreview) Reset() {
+	*x = MediaPreview{}
+	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MediaPreview) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MediaPreview) ProtoMessage() {}
+
+func (x *MediaPreview) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MediaPreview.ProtoReflect.Descriptor instead.
+func (*MediaPreview) Descriptor() ([]byte, []int) {
+	return file_chatto_api_v1_link_previews_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *MediaPreview) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *MediaPreview) GetWidth() uint32 {
+	if x != nil {
+		return x.Width
+	}
+	return 0
+}
+
+func (x *MediaPreview) GetHeight() uint32 {
+	if x != nil {
+		return x.Height
+	}
+	return 0
+}
+
+func (x *MediaPreview) GetAnimated() bool {
+	if x != nil {
+		return x.Animated
+	}
+	return false
+}
+
+func (x *MediaPreview) GetVideoUrl() string {
+	if x != nil && x.VideoUrl != nil {
+		return *x.VideoUrl
+	}
+	return ""
+}
+
 // Bounded, provider-neutral social-post data used for native preview cards.
 type SocialPostPreview struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -231,7 +326,7 @@ type SocialPostPreview struct {
 
 func (x *SocialPostPreview) Reset() {
 	*x = SocialPostPreview{}
-	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[2]
+	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -243,7 +338,7 @@ func (x *SocialPostPreview) String() string {
 func (*SocialPostPreview) ProtoMessage() {}
 
 func (x *SocialPostPreview) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[2]
+	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -256,7 +351,7 @@ func (x *SocialPostPreview) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SocialPostPreview.ProtoReflect.Descriptor instead.
 func (*SocialPostPreview) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_link_previews_proto_rawDescGZIP(), []int{2}
+	return file_chatto_api_v1_link_previews_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *SocialPostPreview) GetProvider() string {
@@ -339,7 +434,7 @@ type SocialPostAuthor struct {
 
 func (x *SocialPostAuthor) Reset() {
 	*x = SocialPostAuthor{}
-	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[3]
+	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -351,7 +446,7 @@ func (x *SocialPostAuthor) String() string {
 func (*SocialPostAuthor) ProtoMessage() {}
 
 func (x *SocialPostAuthor) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[3]
+	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -364,7 +459,7 @@ func (x *SocialPostAuthor) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SocialPostAuthor.ProtoReflect.Descriptor instead.
 func (*SocialPostAuthor) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_link_previews_proto_rawDescGZIP(), []int{3}
+	return file_chatto_api_v1_link_previews_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *SocialPostAuthor) GetDisplayName() string {
@@ -414,7 +509,7 @@ type SocialPostImage struct {
 
 func (x *SocialPostImage) Reset() {
 	*x = SocialPostImage{}
-	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[4]
+	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -426,7 +521,7 @@ func (x *SocialPostImage) String() string {
 func (*SocialPostImage) ProtoMessage() {}
 
 func (x *SocialPostImage) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[4]
+	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -439,7 +534,7 @@ func (x *SocialPostImage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SocialPostImage.ProtoReflect.Descriptor instead.
 func (*SocialPostImage) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_link_previews_proto_rawDescGZIP(), []int{4}
+	return file_chatto_api_v1_link_previews_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *SocialPostImage) GetUrl() string {
@@ -496,7 +591,7 @@ type SocialPostExternalLink struct {
 
 func (x *SocialPostExternalLink) Reset() {
 	*x = SocialPostExternalLink{}
-	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[5]
+	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -508,7 +603,7 @@ func (x *SocialPostExternalLink) String() string {
 func (*SocialPostExternalLink) ProtoMessage() {}
 
 func (x *SocialPostExternalLink) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[5]
+	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -521,7 +616,7 @@ func (x *SocialPostExternalLink) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SocialPostExternalLink.ProtoReflect.Descriptor instead.
 func (*SocialPostExternalLink) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_link_previews_proto_rawDescGZIP(), []int{5}
+	return file_chatto_api_v1_link_previews_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SocialPostExternalLink) GetUrl() string {
@@ -573,7 +668,7 @@ type FetchLinkPreviewResponse struct {
 
 func (x *FetchLinkPreviewResponse) Reset() {
 	*x = FetchLinkPreviewResponse{}
-	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[6]
+	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -585,7 +680,7 @@ func (x *FetchLinkPreviewResponse) String() string {
 func (*FetchLinkPreviewResponse) ProtoMessage() {}
 
 func (x *FetchLinkPreviewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[6]
+	mi := &file_chatto_api_v1_link_previews_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -598,7 +693,7 @@ func (x *FetchLinkPreviewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchLinkPreviewResponse.ProtoReflect.Descriptor instead.
 func (*FetchLinkPreviewResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_link_previews_proto_rawDescGZIP(), []int{6}
+	return file_chatto_api_v1_link_previews_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *FetchLinkPreviewResponse) GetPreview() *LinkPreview {
@@ -623,7 +718,7 @@ const file_chatto_api_v1_link_previews_proto_rawDesc = "" +
 	"\x17FetchLinkPreviewRequest\x12\x1c\n" +
 	"\x03url\x18\x01 \x01(\tB\n" +
 	"\xbaH\ar\x05\x10\x01\x18\x80\x10R\x03url\x12,\n" +
-	"\x12omit_preview_token\x18\x02 \x01(\bR\x10omitPreviewToken\"\xbc\x03\n" +
+	"\x12omit_preview_token\x18\x02 \x01(\bR\x10omitPreviewToken\"\xef\x03\n" +
 	"\vLinkPreview\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12\x19\n" +
 	"\x05title\x18\x02 \x01(\tH\x00R\x05title\x88\x01\x01\x12%\n" +
@@ -635,7 +730,9 @@ const file_chatto_api_v1_link_previews_proto_rawDesc = "" +
 	"embed_type\x18\a \x01(\tH\x05R\tembedType\x88\x01\x01\x12\x1e\n" +
 	"\bembed_id\x18\b \x01(\tH\x06R\aembedId\x88\x01\x01\x12A\n" +
 	"\vsocial_post\x18\t \x01(\v2 .chatto.api.v1.SocialPostPreviewR\n" +
-	"socialPostB\b\n" +
+	"socialPost\x121\n" +
+	"\x05media\x18\n" +
+	" \x01(\v2\x1b.chatto.api.v1.MediaPreviewR\x05mediaB\b\n" +
 	"\x06_titleB\x0e\n" +
 	"\f_descriptionB\f\n" +
 	"\n" +
@@ -644,7 +741,15 @@ const file_chatto_api_v1_link_previews_proto_rawDesc = "" +
 	"\n" +
 	"_site_nameB\r\n" +
 	"\v_embed_typeB\v\n" +
-	"\t_embed_id\"\xd6\x03\n" +
+	"\t_embed_id\"\x9a\x01\n" +
+	"\fMediaPreview\x12\x10\n" +
+	"\x03url\x18\x01 \x01(\tR\x03url\x12\x14\n" +
+	"\x05width\x18\x02 \x01(\rR\x05width\x12\x16\n" +
+	"\x06height\x18\x03 \x01(\rR\x06height\x12\x1a\n" +
+	"\banimated\x18\x04 \x01(\bR\banimated\x12 \n" +
+	"\tvideo_url\x18\x05 \x01(\tH\x00R\bvideoUrl\x88\x01\x01B\f\n" +
+	"\n" +
+	"_video_url\"\xd6\x03\n" +
 	"\x11SocialPostPreview\x12\x1a\n" +
 	"\bprovider\x18\x01 \x01(\tR\bprovider\x127\n" +
 	"\x06author\x18\x02 \x01(\v2\x1f.chatto.api.v1.SocialPostAuthorR\x06author\x12\x12\n" +
@@ -702,30 +807,32 @@ func file_chatto_api_v1_link_previews_proto_rawDescGZIP() []byte {
 	return file_chatto_api_v1_link_previews_proto_rawDescData
 }
 
-var file_chatto_api_v1_link_previews_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_chatto_api_v1_link_previews_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_chatto_api_v1_link_previews_proto_goTypes = []any{
 	(*FetchLinkPreviewRequest)(nil),  // 0: chatto.api.v1.FetchLinkPreviewRequest
 	(*LinkPreview)(nil),              // 1: chatto.api.v1.LinkPreview
-	(*SocialPostPreview)(nil),        // 2: chatto.api.v1.SocialPostPreview
-	(*SocialPostAuthor)(nil),         // 3: chatto.api.v1.SocialPostAuthor
-	(*SocialPostImage)(nil),          // 4: chatto.api.v1.SocialPostImage
-	(*SocialPostExternalLink)(nil),   // 5: chatto.api.v1.SocialPostExternalLink
-	(*FetchLinkPreviewResponse)(nil), // 6: chatto.api.v1.FetchLinkPreviewResponse
-	(*timestamppb.Timestamp)(nil),    // 7: google.protobuf.Timestamp
+	(*MediaPreview)(nil),             // 2: chatto.api.v1.MediaPreview
+	(*SocialPostPreview)(nil),        // 3: chatto.api.v1.SocialPostPreview
+	(*SocialPostAuthor)(nil),         // 4: chatto.api.v1.SocialPostAuthor
+	(*SocialPostImage)(nil),          // 5: chatto.api.v1.SocialPostImage
+	(*SocialPostExternalLink)(nil),   // 6: chatto.api.v1.SocialPostExternalLink
+	(*FetchLinkPreviewResponse)(nil), // 7: chatto.api.v1.FetchLinkPreviewResponse
+	(*timestamppb.Timestamp)(nil),    // 8: google.protobuf.Timestamp
 }
 var file_chatto_api_v1_link_previews_proto_depIdxs = []int32{
-	2, // 0: chatto.api.v1.LinkPreview.social_post:type_name -> chatto.api.v1.SocialPostPreview
-	3, // 1: chatto.api.v1.SocialPostPreview.author:type_name -> chatto.api.v1.SocialPostAuthor
-	7, // 2: chatto.api.v1.SocialPostPreview.published_at:type_name -> google.protobuf.Timestamp
-	4, // 3: chatto.api.v1.SocialPostPreview.images:type_name -> chatto.api.v1.SocialPostImage
-	5, // 4: chatto.api.v1.SocialPostPreview.external_link:type_name -> chatto.api.v1.SocialPostExternalLink
-	2, // 5: chatto.api.v1.SocialPostPreview.quoted_post:type_name -> chatto.api.v1.SocialPostPreview
-	1, // 6: chatto.api.v1.FetchLinkPreviewResponse.preview:type_name -> chatto.api.v1.LinkPreview
-	7, // [7:7] is the sub-list for method output_type
-	7, // [7:7] is the sub-list for method input_type
-	7, // [7:7] is the sub-list for extension type_name
-	7, // [7:7] is the sub-list for extension extendee
-	0, // [0:7] is the sub-list for field type_name
+	3, // 0: chatto.api.v1.LinkPreview.social_post:type_name -> chatto.api.v1.SocialPostPreview
+	2, // 1: chatto.api.v1.LinkPreview.media:type_name -> chatto.api.v1.MediaPreview
+	4, // 2: chatto.api.v1.SocialPostPreview.author:type_name -> chatto.api.v1.SocialPostAuthor
+	8, // 3: chatto.api.v1.SocialPostPreview.published_at:type_name -> google.protobuf.Timestamp
+	5, // 4: chatto.api.v1.SocialPostPreview.images:type_name -> chatto.api.v1.SocialPostImage
+	6, // 5: chatto.api.v1.SocialPostPreview.external_link:type_name -> chatto.api.v1.SocialPostExternalLink
+	3, // 6: chatto.api.v1.SocialPostPreview.quoted_post:type_name -> chatto.api.v1.SocialPostPreview
+	1, // 7: chatto.api.v1.FetchLinkPreviewResponse.preview:type_name -> chatto.api.v1.LinkPreview
+	8, // [8:8] is the sub-list for method output_type
+	8, // [8:8] is the sub-list for method input_type
+	8, // [8:8] is the sub-list for extension type_name
+	8, // [8:8] is the sub-list for extension extendee
+	0, // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_chatto_api_v1_link_previews_proto_init() }
@@ -738,13 +845,14 @@ func file_chatto_api_v1_link_previews_proto_init() {
 	file_chatto_api_v1_link_previews_proto_msgTypes[3].OneofWrappers = []any{}
 	file_chatto_api_v1_link_previews_proto_msgTypes[4].OneofWrappers = []any{}
 	file_chatto_api_v1_link_previews_proto_msgTypes[5].OneofWrappers = []any{}
+	file_chatto_api_v1_link_previews_proto_msgTypes[6].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_api_v1_link_previews_proto_rawDesc), len(file_chatto_api_v1_link_previews_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

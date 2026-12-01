@@ -171,27 +171,41 @@ func (c *ChattoCore) HydrateLinkPreviewImageAsset(ctx context.Context, preview *
 	return nil
 }
 
-func (c *ChattoCore) storeLinkPreviewImage(ctx context.Context, assetID string, data []byte, contentType string) (*evtv1.AssetRecord, error) {
+// storeLinkPreviewImage stores a link-preview image as a public server asset.
+// The asset ID comes from the content (ContentAssetID), and the object is
+// written only when it is not stored yet. Equal images from different URLs,
+// users, rooms, or cache periods therefore share one stored object. Replicas
+// that store the same bytes at the same time write the same content under the
+// same key, so the race is harmless.
+func (c *ChattoCore) storeLinkPreviewImage(ctx context.Context, data []byte, contentType, filename string) (*evtv1.AssetRecord, error) {
+	assetID := ContentAssetID(data)
 	asset := &evtv1.AssetRecord{
 		Id:          assetID,
-		Filename:    "link-preview.webp",
+		Filename:    filename,
 		ContentType: contentType,
 		Size:        int64(len(data)),
 	}
 	if c.ShouldUseS3() {
 		s3Key := S3KeyServerAsset(assetID)
-		if _, err := c.s3Client.PutObjectFromBytes(ctx, s3Key, data, contentType); err != nil {
-			return nil, fmt.Errorf("upload link preview image to S3: %w", err)
+		if _, err := c.s3Client.StatObject(ctx, s3Key); err != nil {
+			if _, err := c.s3Client.PutObjectFromBytes(ctx, s3Key, data, contentType); err != nil {
+				return nil, fmt.Errorf("upload link preview image to S3: %w", err)
+			}
+			c.logger.Debug("Stored link preview image in S3", "asset_id", assetID, "size", len(data))
 		}
 		asset.Storage = &evtv1.AssetRecord_S3{S3: &evtv1.S3Asset{
 			Key:    assetID,
 			Bucket: new(c.s3Client.Bucket()),
 		}}
-		c.logger.Debug("Stored link preview image in S3", "asset_id", assetID, "size", len(data))
 		return asset, nil
 	}
 
 	objectKey := PublicServerAssetObjectKey(assetID)
+	asset.Storage = &evtv1.AssetRecord_Nats{Nats: &evtv1.NATSAsset{Key: objectKey}}
+	if info, err := c.storage.serverAssets.GetInfo(ctx, objectKey); err == nil && info != nil && !info.Deleted {
+		asset.Size = int64(info.Size)
+		return asset, nil
+	}
 	meta := jetstream.ObjectMeta{
 		Name: objectKey,
 		Headers: map[string][]string{
@@ -203,7 +217,6 @@ func (c *ChattoCore) storeLinkPreviewImage(ctx context.Context, assetID string, 
 		return nil, fmt.Errorf("upload link preview image to SERVER_ASSETS: %w", err)
 	}
 	asset.Size = int64(info.Size)
-	asset.Storage = &evtv1.AssetRecord_Nats{Nats: &evtv1.NATSAsset{Key: objectKey}}
 	c.logger.Debug("Stored link preview image in SERVER_ASSETS", "asset_id", assetID, "size", len(data))
 	return asset, nil
 }

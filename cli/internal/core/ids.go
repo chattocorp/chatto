@@ -2,6 +2,7 @@ package core
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"fmt"
 	"log"
@@ -201,4 +202,23 @@ func NewAuthCode() string {
 // NewPendingOAuthAuthorizeToken generates an opaque browser-flow handle.
 func NewPendingOAuthAuthorizeToken() string {
 	return "cht_" + newID("OA")
+}
+
+// ContentAssetID returns a server asset ID derived from the SHA-256 digest of
+// data. It has the shape of NewAssetID: "A" and 14 characters of idAlphabet,
+// which keeps about 83 bits of the digest. Link-preview images use it, so the
+// same bytes are stored once, whichever URL, user, or room they come from.
+// Do not use it for room-scoped attachments: an attachment asset belongs to
+// exactly one message (FDR-008).
+func ContentAssetID(data []byte) string {
+	digest := sha256.Sum256(data)
+	value := new(big.Int).SetBytes(digest[:])
+	base := big.NewInt(int64(len(idAlphabet)))
+	digit := new(big.Int)
+	out := make([]byte, idLength)
+	for i := range out {
+		value.DivMod(value, base, digit)
+		out[i] = idAlphabet[digit.Int64()]
+	}
+	return "A" + string(out)
 }

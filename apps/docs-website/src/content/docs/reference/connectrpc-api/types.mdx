@@ -313,6 +313,22 @@ client-provided metadata fields.
 | `embed_type` | `optional string` | Embed provider or type, when recognized. |
 | `embed_id` | `optional string` | Provider-specific embed ID, when recognized. |
 | `social_post` | [`SocialPostPreview`](#chatto-api-v1-SocialPostPreview) | Structured, provider-neutral social-post data for native rendering. |
+| `media` | [`MediaPreview`](#chatto-api-v1-MediaPreview) | Inline image or animated GIF, when the URL points at an image instead of an HTML page. embed_type is "media". Clients that do not show it can use image_url as a still preview image. |
+
+<a id="chatto-api-v1-MediaPreview"></a>
+
+### MediaPreview
+
+Inline image or animated GIF of a link preview. Chatto stores a copy of the
+image, so readers do not contact the original site.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` | URL of the stored original image. An animated GIF keeps its animation. |
+| `width` | `uint32` | Display width of the original image in pixels. |
+| `height` | `uint32` | Display height of the original image in pixels. |
+| `animated` | `bool` | True when the original is an animated GIF. |
+| `video_url` | `optional string` | URL of a muted MP4 converted from an animated GIF, when available. Clients should show it as a looping video instead of the GIF. |
 
 <a id="chatto-api-v1-SocialPostAuthor"></a>
 

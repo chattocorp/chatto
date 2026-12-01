@@ -85,7 +85,31 @@ func apiLinkPreview(ctx context.Context, api *API, preview *evtv1.LinkPreview) *
 	if socialPost := preview.GetSocialPost(); socialPost != nil {
 		out.SocialPost = apiSocialPostPreview(ctx, api, socialPost, 0)
 	}
+	out.Media = apiMediaPreview(ctx, api, preview.GetMedia())
 	return out
+}
+
+// apiMediaPreview maps a stored media preview to untransformed public server
+// asset URLs. An image transform would drop the animation of a GIF.
+func apiMediaPreview(ctx context.Context, api *API, media *evtv1.MediaPreview) *apiv1.MediaPreview {
+	if media == nil || media.GetOriginal().GetId() == "" {
+		return nil
+	}
+	mapped := &apiv1.MediaPreview{
+		Url:      api.absolutizeMediaURL(ctx, serverAssetURL(media.GetOriginal())),
+		Width:    media.GetWidth(),
+		Height:   media.GetHeight(),
+		Animated: media.GetAnimated(),
+	}
+	if video := media.GetVideo(); video.GetId() != "" {
+		mapped.VideoUrl = new(api.absolutizeMediaURL(ctx, serverAssetURL(video)))
+	}
+	return mapped
+}
+
+// serverAssetURL returns the untransformed public URL of a server asset.
+func serverAssetURL(asset *evtv1.AssetRecord) string {
+	return "/assets/server/" + core.ServerAssetDeliveryKey(asset)
 }
 
 func apiSocialPostPreview(ctx context.Context, api *API, socialPost *evtv1.SocialPostPreview, quoteDepth int) *apiv1.SocialPostPreview {

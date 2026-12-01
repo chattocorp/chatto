@@ -62,27 +62,26 @@ var ErrUnavailable = errors.New("link preview unavailable")
 
 var errProviderModeration = errors.New("provider moderation prevents structured preview")
 
-// StoreImageFunc persists a processed preview image under the supplied asset ID.
-type StoreImageFunc func(ctx context.Context, assetID string, data []byte, contentType string) (*evtv1.AssetRecord, error)
+// StoreImageFunc persists a preview image as a public server asset. The store
+// chooses the asset ID from the content, so equal bytes are stored once.
+type StoreImageFunc func(ctx context.Context, data []byte, contentType, filename string) (*evtv1.AssetRecord, error)
 
 // Fetcher fetches link preview metadata using OpenGraph.
 type Fetcher struct {
 	httpClient   *http.Client
 	imageClient  *http.Client
 	assetsConfig *assets.Config
-	newAssetID   func() string // Generates new asset IDs
 	storeImage   StoreImageFunc
 	logger       *log.Logger
 }
 
-// NewFetcher creates a new link preview fetcher.
-// The newAssetID function is used to generate asset IDs for stored images.
-func NewFetcher(assetsConfig *assets.Config, newAssetID func() string, storeImage StoreImageFunc) *Fetcher {
+// NewFetcher creates a new link preview fetcher. storeImage persists preview
+// images and media originals.
+func NewFetcher(assetsConfig *assets.Config, storeImage StoreImageFunc) *Fetcher {
 	return &Fetcher{
 		httpClient:   NewSSRFSafeClient(PageFetchTimeout),
 		imageClient:  NewSSRFSafeClient(ImageFetchTimeout),
 		assetsConfig: assetsConfig,
-		newAssetID:   newAssetID,
 		storeImage:   storeImage,
 		logger:       log.WithPrefix("linkpreview"),
 	}
@@ -97,6 +96,7 @@ type FetchResult struct {
 	EmbedType   string             // "generic", "youtube", "bluesky"
 	EmbedID     string             // Provider-specific canonical ID
 	SocialPost  *evtv1.SocialPostPreview
+	Media       *evtv1.MediaPreview // Inline image or GIF for EmbedTypeMedia
 }
 
 // Fetch fetches link preview metadata for a URL.
@@ -111,6 +111,15 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (*FetchResult, error
 			EmbedType: "youtube",
 			EmbedID:   videoID,
 		}, nil
+	}
+
+	// Giphy pages have no Open Graph metadata for Chatto; oEmbed gives the GIF.
+	if IsGiphyPageURL(rawURL) {
+		result, err := f.fetchGiphy(ctx, rawURL)
+		if err == nil {
+			return result, nil
+		}
+		f.logger.Warn("Failed to fetch Giphy media", "error_kind", LogErrorKind(err))
 	}
 
 	// Bluesky's oEmbed response supplies the canonical AT URI used to fetch a
@@ -159,6 +168,9 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (*FetchResult, error
 	}
 
 	contentType := resp.Header.Get("Content-Type")
+	if isMediaResponse(contentType) {
+		return f.mediaPreview(ctx, rawURL, resp.Body)
+	}
 	if contentType != "" && !strings.HasPrefix(contentType, "text/html") && !strings.HasPrefix(contentType, "application/xhtml") {
 		return nil, fmt.Errorf("%w: not an HTML page: %s", ErrUnavailable, contentType)
 	}
@@ -647,18 +659,15 @@ func (f *Fetcher) downloadAndStoreImageWithLimit(ctx context.Context, imageURL s
 
 	f.logger.Debug("Processed image", "original_size", len(imageData), "processed_size", len(processedData))
 
-	// Generate asset ID and store
-	assetID := f.newAssetID()
-
 	if f.storeImage == nil {
 		return nil, consumed, fmt.Errorf("store image: no image store configured")
 	}
-	asset, err := f.storeImage(ctx, assetID, processedData, "image/webp")
+	asset, err := f.storeImage(ctx, processedData, "image/webp", "link-preview.webp")
 	if err != nil {
 		return nil, consumed, fmt.Errorf("store image: %w", err)
 	}
 
-	f.logger.Debug("Stored image asset", "asset_id", assetID)
+	f.logger.Debug("Stored image asset", "asset_id", asset.GetId())
 
 	return asset, consumed, nil
 }
@@ -682,6 +691,9 @@ func (r *FetchResult) ToProto(url string) *evtv1.LinkPreview {
 	}
 	if r.SocialPost != nil {
 		lp.SocialPost = proto.Clone(r.SocialPost).(*evtv1.SocialPostPreview)
+	}
+	if r.Media != nil {
+		lp.Media = proto.Clone(r.Media).(*evtv1.MediaPreview)
 	}
 	return lp
 }

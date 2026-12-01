@@ -35,7 +35,7 @@ func TestLinkPreviewCacheLogsExcludeSensitiveData(t *testing.T) {
 		linkPreviewCache: linkpreview.NewCache(previewLoggingFailureKV{
 			err: fmt.Errorf("private-error for %s from 10.23.45.67", target),
 		}),
-		linkPreviewFetcher: linkpreview.NewFetcher(nil, nil, nil),
+		linkPreviewFetcher: linkpreview.NewFetcher(nil, nil),
 	}
 	preview, err := c.GetLinkPreview(context.Background(), target)
 	require.NoError(t, err)

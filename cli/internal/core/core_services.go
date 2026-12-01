@@ -240,7 +240,7 @@ func initializeCoreServices(
 
 	core.linkPreviewCache = linkpreview.NewCache(infra.storage.runtimeStateKV)
 	assetsConfig := core.AssetsConfig()
-	core.linkPreviewFetcher = linkpreview.NewFetcher(&assetsConfig, NewAssetID, core.storeLinkPreviewImage)
+	core.linkPreviewFetcher = linkpreview.NewFetcher(&assetsConfig, core.storeLinkPreviewImage)
 
 	// Presence owns two KV watchers per process and starts from core.Run with the
 	// registered projectors and other long-running models.
