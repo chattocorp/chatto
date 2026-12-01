@@ -127,9 +127,13 @@ memory only, as ADR-107 decides.
 - The client has two load paths: the sync read, and the offset pages for
   older servers. The offset path can go when no supported server lacks
   `SyncUsers`.
-- A server start replays the user and role facts for the new projection. The
-  projection does not decrypt, so this replay is fast compared with the
-  profile projection.
+- A server start replays the facts of the event stream for the new
+  projection, with one filter for the complete stream. The projection drops
+  the facts that it does not use before it decodes them, and it does not
+  decrypt. On a server with 10,000 users, this replay took the same time as
+  the replay of the user authentication projection. The replay time
+  increases with the number of facts in the stream, as it does for the other
+  projections that read the complete stream.
 - The limit of 20,000 users for a complete copy stays (ADR-101). Above it,
   the client does not hold the directory, and a search for users needs a
   different solution.
