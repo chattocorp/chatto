@@ -74,4 +74,18 @@ describe('render', () => {
   it('does not pass raw HTML through', () => {
     expect(render('<script>alert(1)</script>', ctx).html).not.toContain('<script>');
   });
+
+  it('highlights a code block in a loaded language with light and dark colours', () => {
+    const html = render('```proto\nmessage A { string x = 1; }\n```', ctx).html;
+    expect(html).toContain('class="shiki');
+    expect(html).toContain('--shiki-light:');
+    expect(html).toContain('--shiki-dark:');
+    expect(render('```sh\necho hi\n```', ctx).html).toContain('class="shiki');
+  });
+
+  it('writes a plain, escaped block for another language', () => {
+    const html = render('```text\n<b>plain</b>\n```', ctx).html;
+    expect(html).not.toContain('shiki');
+    expect(html).toContain('&lt;b&gt;plain&lt;/b&gt;');
+  });
 });

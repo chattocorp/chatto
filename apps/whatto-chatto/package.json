@@ -26,6 +26,7 @@
     "@types/markdown-it": "^14.2.0",
     "@types/node": "^24.19.2",
     "markdown-it": "^14.3.3",
+    "shiki": "4.2.0",
     "svelte": "^5.57.2",
     "svelte-check": "^4.7.7",
     "tailwindcss": "^4.3.3",

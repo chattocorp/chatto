@@ -7,6 +7,7 @@ import type Token from 'markdown-it/lib/token.mjs';
 import { posix } from 'node:path';
 import { REPO_BLOB } from '../site';
 import { slug } from '../slug';
+import { highlight } from './highlight';
 
 /** A heading of a rendered document, for the "On this page" list. */
 export interface Heading {
@@ -123,7 +124,7 @@ function recordLinks(state: StateCore) {
   }
 }
 
-const markdown = new MarkdownIt({ html: false, linkify: true });
+const markdown = new MarkdownIt({ html: false, linkify: true, highlight });
 markdown.core.ruler.push('heading_ids', headingIds);
 markdown.core.ruler.push('record_links', recordLinks);
 
