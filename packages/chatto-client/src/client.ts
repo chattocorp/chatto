@@ -67,11 +67,11 @@ export interface ClientOptions {
    * users, and repeats after each projection reset. Enable it for a host that
    * shows or searches many users, such as a chat frontend. A bot usually
    * needs only the users that it meets, which the client reads on demand.
-   * Servers with more than 20,000 users are not loaded; see
-   * `Server.userDirectory`.
    *
    * On a server that has the sync read (`UserService.SyncUsers`), a later
-   * load in the same client asks only for the users that changed.
+   * load in the same client asks only for the users that changed. A server
+   * without the sync read is not loaded when it has more than 20,000 users;
+   * see `Server.userDirectory`.
    */
   loadUserDirectory?: boolean;
   /**

@@ -47,6 +47,7 @@ import { ReactiveMap, ReactiveSet, batch, computed, signal } from '../reactivity
 import { ServerProjectionStore } from './projection.js';
 import { clearUserStores, getUserStore } from './users.js';
 import {
+  USER_DIRECTORY_LOAD_LIMIT,
   USER_DIRECTORY_PAGE_SIZE,
   UserDirectoryLoad,
   type UserDirectoryOutcome,
@@ -808,7 +809,7 @@ export class ServerStateStore {
       throw new Error('user directory page is empty before the end');
     }
     return {
-      totalCount: page.totalCount,
+      tooLarge: page.totalCount > USER_DIRECTORY_LOAD_LIMIT,
       hasMore: page.hasMore,
       next: String(offset + page.count),
       publish: () => {
@@ -843,7 +844,8 @@ export class ServerStateStore {
       signal
     );
     return {
-      totalCount: page.totalCount,
+      // A sync has no size limit: after the first load, it brings only changes.
+      tooLarge: false,
       hasMore: page.hasMore,
       next: page.nextCursor,
       publish: () => {

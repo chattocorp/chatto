@@ -6040,6 +6040,21 @@ describe('ServerStateStore user directory sync', () => {
     expect(store.projection.users.get('U2')?.user?.login).toBe('bob');
   });
 
+  it('loads a directory of any size with the sync read', async () => {
+    const store = syncStore();
+    answerUserReads();
+    apiMocks.readUserSyncPage
+      .mockReset()
+      .mockResolvedValueOnce(
+        syncPage([new User({ id: 'U2', login: 'bob' })], { next: 'c1', totalCount: 100_000 })
+      );
+
+    await store.completeRealtimeCatchUp('cursor');
+    await vi.waitFor(() => expect(store.userDirectory.status).toBe('complete'));
+
+    expect(store.projection.users.get('U2')?.user?.login).toBe('bob');
+  });
+
   it('asks only for changes after a snapshot that keeps the view, and applies deletions', async () => {
     const store = syncStore();
     answerUserReads();
@@ -6817,6 +6832,18 @@ describe('ServerStateStore user directory load', () => {
     await flushPromises(20);
 
     expect(store.projection.users.get('U-moved')?.user?.displayName).toBe('New Name');
+  });
+
+  it('loads a directory at the limit from a server without the sync read', async () => {
+    const store = directoryStore();
+    apiMocks.readUserDirectoryPage.mockResolvedValue(
+      directoryPage([new User({ id: 'U1', login: 'alice' })], 20_000, false)
+    );
+
+    await store.completeRealtimeCatchUp('cursor');
+    await flushPromises(20);
+
+    expect(store.userDirectory.status).toBe('complete');
   });
 
   it('checks the retained users when the load after a retained view is skipped', async () => {

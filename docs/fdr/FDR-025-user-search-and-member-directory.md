@@ -23,8 +23,9 @@ Any authenticated user can browse the server's member directory — a paginated 
   is shorter than the limit. A search reads all profiles, because it matches
   names.
 - The bundled client loads the complete directory after it connects to a
-  server, when the directory has 20,000 users or fewer. It reads the pages one
-  after another and keeps the profiles in memory. A larger directory keeps
+  server and keeps the profiles in memory. Against a server release without
+  `UserService.SyncUsers`, it reads offset pages one after another, and only
+  when the directory has 20,000 users or fewer; a larger directory keeps
   on-demand profile reads. Other clients, such as bots, load the directory
   only when they enable it. See
   [ADR-101](../adr/ADR-101-shared-client-user-profiles.md).

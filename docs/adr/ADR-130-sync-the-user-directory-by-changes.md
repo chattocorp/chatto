@@ -138,8 +138,10 @@ memory only, as ADR-107 decides.
   the replay of the user authentication projection. The replay time
   increases with the number of facts in the stream, as it does for the other
   projections that read the complete stream.
-- The limit of 20,000 users for a complete copy stays (ADR-101). Above it,
-  the client does not hold the directory, and a search for users needs a
-  different solution.
+- A sync has no limit for the number of users. The limit of 20,000 users
+  (ADR-101) stays only for the offset pages of a server without `SyncUsers`.
+  The first load, the restore of the device copy, and the memory of the
+  client increase with the number of users. These costs are not measured
+  above 10,000 users.
 - A deployment that must not keep public profiles on shared devices can give
   the client no storage. The sync by changes in memory then still applies.

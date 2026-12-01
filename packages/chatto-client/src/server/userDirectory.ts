@@ -4,10 +4,13 @@ import { signal } from '../reactivity/index.js';
 export const USER_DIRECTORY_PAGE_SIZE = 500;
 
 /**
- * The largest directory that the client loads completely. A server with more
- * users keeps on-demand profile reads. A server release without page-scoped
- * profile reads decrypts every profile for each page, so the limit also bounds
- * the cost for such a server.
+ * The largest directory that the client loads completely from a server
+ * without the sync read (`UserService.SyncUsers`). Such a server with more
+ * users keeps on-demand profile reads. The client reads it again in offset
+ * pages after each projection reset, and a server release without
+ * page-scoped profile reads decrypts every profile for each page. A server
+ * with the sync read has no limit: after the first load, the client asks
+ * only for the users that changed.
  */
 export const USER_DIRECTORY_LOAD_LIMIT = 20_000;
 
@@ -17,7 +20,8 @@ export const USER_DIRECTORY_LOAD_LIMIT = 20_000;
  * - `idle`: no load is in progress. The known users are those that other reads supplied.
  * - `loading`: pages are in progress.
  * - `complete`: the load read every page. Realtime events keep the users current.
- * - `skipped`: the directory is larger than {@link USER_DIRECTORY_LOAD_LIMIT}.
+ * - `skipped`: the server has no sync read, and its directory is larger than
+ *   {@link USER_DIRECTORY_LOAD_LIMIT}.
  * - `failed`: a page read failed. See {@link UserDirectoryLoad.error}.
  */
 export type UserDirectoryStatus = 'idle' | 'loading' | UserDirectoryOutcome;
@@ -27,8 +31,11 @@ export type UserDirectoryOutcome = 'complete' | 'skipped' | 'failed';
 
 /** One directory page that the owner has read but not yet published. */
 export type UserDirectoryPage = {
-  /** Number of users in the complete directory. */
-  totalCount: number;
+  /**
+   * Whether the owner does not load a directory of this size. The load then
+   * ends as `skipped` and does not publish this page.
+   */
+  tooLarge: boolean;
   /** Whether the directory has users after this page. */
   hasMore: boolean;
   /**
@@ -113,7 +120,7 @@ export class UserDirectoryLoad {
       for (;;) {
         const page: UserDirectoryPage = await this.#readPage(next, abort.signal);
         if (abort.signal.aborted) return;
-        if (page.totalCount > USER_DIRECTORY_LOAD_LIMIT) {
+        if (page.tooLarge) {
           status = 'skipped';
           break;
         }

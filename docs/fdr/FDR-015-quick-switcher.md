@@ -25,7 +25,8 @@ fuzzy matching and remembers recent destinations on the device.
 - The bundled client loads the complete user directory of the server in view
   after it connects (ADR-101). Thus the known users of that server are all its
   users, and the palette can find a user that the viewer shares no room with.
-  This applies to a server with 20,000 users or fewer. For a larger server,
+  A server release without `UserService.SyncUsers` is loaded only when it has
+  20,000 users or fewer. For a larger server of that type,
   and for a server that was not in view in this session, the known users are
   those from rooms, DMs, and loaded messages.
 - Known users appear in a separate section after matching destinations, only
