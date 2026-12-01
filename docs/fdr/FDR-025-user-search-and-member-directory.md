@@ -22,6 +22,12 @@ Any authenticated user can browse the server's member directory — a paginated 
   parallel. A page omits an account without a readable profile, so that page
   is shorter than the limit. A search reads all profiles, because it matches
   names.
+- The bundled client loads the complete directory after it connects to a
+  server, when the directory has 20,000 users or fewer. It reads the pages one
+  after another and keeps the profiles in memory. A larger directory keeps
+  on-demand profile reads. Other clients, such as bots, load the directory
+  only when they enable it. See
+  [ADR-101](../adr/ADR-101-shared-client-user-profiles.md).
 - Room membership lists return user IDs in ascending ID order. Clients resolve
   missing profiles through bounded batch reads. Ordinary room listing does not
   decrypt user names; name search still reads the profiles it searches.

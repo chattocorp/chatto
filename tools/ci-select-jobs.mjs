@@ -35,52 +35,15 @@ export function isReleasePullRequest(changed, { event, headRef = '', sameReposit
 }
 
 /**
- * Desktop build platforms. `os` is the runner label and `artifactPath` is the
- * bundle that the build must produce. Platforms with `fullOnly` duplicate an
- * operating system that another platform covers.
- */
-const DESKTOP_PLATFORMS = [
-  { platform: 'linux', os: 'ubuntu-latest', artifactPath: 'apps/desktop/dist/chatto-desktop' },
-  {
-    platform: 'linux-arm64',
-    os: 'ubuntu-24.04-arm',
-    artifactPath: 'apps/desktop/dist/chatto-desktop'
-  },
-  { platform: 'macos', os: 'macos-15', artifactPath: 'apps/desktop/dist/Chatto.app' },
-  {
-    platform: 'macos-intel',
-    os: 'macos-15-intel',
-    artifactPath: 'apps/desktop/dist/Chatto.app',
-    fullOnly: true
-  },
-  {
-    platform: 'macos-universal',
-    os: 'macos-15',
-    artifactPath: 'apps/desktop/dist/Chatto.app',
-    fullOnly: true
-  },
-  { platform: 'windows', os: 'windows-latest', artifactPath: 'apps/desktop/dist/windows' }
-];
-
-/**
- * Returns the `include` list for the matrix of the `desktop` job.
- *
- * @param {boolean} full True to build all platforms.
- * @returns {{ platform: string, os: string, 'artifact-path': string }[]}
- */
-export function desktopMatrix(full) {
-  return DESKTOP_PLATFORMS.filter(({ fullOnly }) => full || !fullOnly).map(
-    ({ platform, os, artifactPath }) => ({ platform, os, 'artifact-path': artifactPath })
-  );
-}
-
-/**
  * Combines path filter results into the boolean outputs of the `changes` job.
  *
  * - `go` and `web` split the Chatto checks by toolchain. `chatto` is true when
  *   one of them is true, and selects the checks that need the complete product.
- * - `desktop-full` adds the macOS Intel and universal builds to the desktop
- *   jobs. Pushes always use the full set.
+ * - `desktop` builds and tests all desktop platforms. Desktop sources select
+ *   it in each run. The inputs that the desktop app shares with the browser
+ *   frontend (`desktop-shared`) select it only on a push: a pull request that
+ *   changes them relies on the browser build and tests, and the push to
+ *   `main` after the merge builds the desktop app before a release.
  * - `desktop-capture` runs the Swift tests of the native macOS capture helper
  *   only when its sources, test script, or cache change.
  *
@@ -95,14 +58,12 @@ export function selectJobs(changed, context) {
 
   const go = on('go');
   const web = on('web');
-  const desktopDirect = on('desktop');
 
   return {
     go,
     web,
     chatto: go || web,
-    desktop: desktopDirect || on('desktop-shared'),
-    'desktop-full': desktopDirect || (!release && context.event === 'push'),
+    desktop: on('desktop') || (context.event === 'push' && on('desktop-shared')),
     'desktop-capture': on('desktop-capture'),
     knip: on('knip'),
     ...Object.fromEntries(PRODUCTS.map((name) => [name, on(name)]))
@@ -117,12 +78,9 @@ export function selectJobs(changed, context) {
  * @returns {Record<string, string>} Job outputs by name.
  */
 export function jobOutputs(changed, context) {
-  // No job reads `desktop-full` directly: it selects the desktop matrix.
-  const { 'desktop-full': desktopFull, ...jobs } = selectJobs(changed, context);
-  return {
-    ...Object.fromEntries(Object.entries(jobs).map(([name, value]) => [name, String(value)])),
-    'desktop-matrix': JSON.stringify(desktopMatrix(desktopFull))
-  };
+  return Object.fromEntries(
+    Object.entries(selectJobs(changed, context)).map(([name, value]) => [name, String(value)])
+  );
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

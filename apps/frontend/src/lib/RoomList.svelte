@@ -52,6 +52,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   import { NotificationAttentionLevel } from '@chatto/client/api/notifications';
   import { openRoomNotification } from '$lib/notifications/openRoomNotification';
   import { getAppUiState, getRoomSidebarPresentation } from '$lib/state/appUi.svelte';
+  import { openAndJoinRoomCall } from '$lib/navigation/joinRoomCall';
   import { sidebarNav } from '$lib/state/globals.svelte';
   import { getLiveDisplayName } from '$lib/state/userProfiles.svelte';
   import {
@@ -809,15 +810,10 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     return target instanceof Element && target.closest('[data-testid="room-call-icon"]') !== null;
   }
 
-  async function openRoomCallPanel(roomId: string): Promise<void> {
-    appUi.requestRoomSidebarPanel(activeServerId, roomId, 'call', getRoomSidebarPresentation());
-    await goto(conversationPath(activeServerId, roomId, { store: stores }));
-  }
-
   function handleRoomLinkClick(event: MouseEvent, room: RoomsListItem): void {
     if (room.viewerIsMember && activeCallRooms.has(room.id) && wasCallIconClick(event)) {
       event.preventDefault();
-      void openRoomCallPanel(room.id);
+      void openAndJoinRoomCall(serverScope, appUi, room.id);
     }
   }
 
@@ -827,8 +823,10 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     if (!activeCallRooms.has(room.id)) return;
     if (event.key !== 'Enter' && event.key !== ' ') return;
 
+    // The keyboard cannot select the icon alone, so a key press on the row does not join.
     event.preventDefault();
-    void openRoomCallPanel(room.id);
+    appUi.requestRoomSidebarPanel(activeServerId, room.id, 'call', getRoomSidebarPresentation());
+    void goto(conversationPath(activeServerId, room.id, { store: stores }));
   }
 
   /**

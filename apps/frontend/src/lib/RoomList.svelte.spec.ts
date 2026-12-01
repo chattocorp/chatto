@@ -105,11 +105,12 @@ const { mocks } = vi.hoisted(() => ({
       },
       voiceCall: {
         join: vi.fn().mockResolvedValue(undefined),
+        permissionsFor: vi.fn().mockReturnValue({ join: false }),
         handleParticipantLeftEvent: vi.fn(),
         handleCallEndedEvent: vi.fn()
       },
       serverInfo: {
-        livekitUrl: null
+        livekitUrl: null as string | null
       },
       navigation: {
         rooms: [],
@@ -388,6 +389,8 @@ beforeEach(() => {
   mocks.store.permissions.canAdminViewUsers = false;
   setRooms();
   vi.clearAllMocks();
+  mocks.store.serverInfo.livekitUrl = null;
+  mocks.store.voiceCall.permissionsFor.mockReturnValue({ join: false });
   Object.defineProperty(navigator, 'clipboard', {
     value: { writeText: mocks.writeClipboardText },
     configurable: true
@@ -1586,8 +1589,10 @@ describe('RoomList', () => {
       .toHaveTextContent('+2');
   });
 
-  it('opens the call panel when an active-call room icon is clicked', async () => {
+  it('joins the call and opens its panel when an active-call room icon is clicked', async () => {
     mocks.activeCallRoomIds.add('channel-1');
+    mocks.store.serverInfo.livekitUrl = 'wss://livekit.invalid';
+    mocks.store.voiceCall.permissionsFor.mockReturnValue({ join: true });
 
     const { container } = render(RoomList);
 
@@ -1607,6 +1612,29 @@ describe('RoomList', () => {
       'call',
       'desktop'
     );
+    expect(mocks.store.voiceCall.join).toHaveBeenCalledWith('wss://livekit.invalid', 'channel-1');
+  });
+
+  it('opens the call panel without joining when the viewer cannot join the call', async () => {
+    mocks.activeCallRoomIds.add('channel-1');
+    mocks.store.serverInfo.livekitUrl = 'wss://livekit.invalid';
+
+    const { container } = render(RoomList);
+
+    await expect.element(q(container, '[href="/chat/-/channel-1"]')).toBeInTheDocument();
+    const channelRow = q(container, '[href="/chat/-/channel-1"]');
+    (channelRow?.querySelector('[data-testid="room-call-icon"]') as HTMLElement).click();
+
+    await vi.waitFor(() => {
+      expect(mocks.goto).toHaveBeenCalledWith('/chat/-/channel-1');
+    });
+    expect(mocks.appUi.requestRoomSidebarPanel).toHaveBeenCalledWith(
+      'origin',
+      'channel-1',
+      'call',
+      'desktop'
+    );
+    expect(mocks.store.voiceCall.join).not.toHaveBeenCalled();
   });
 
   it('opens the call panel when an active-call DM icon is clicked', async () => {
@@ -1636,9 +1664,11 @@ describe('RoomList', () => {
     ['Enter', 'Enter'],
     ['Space', ' ']
   ])(
-    'opens the call panel on %s when an active-call row has keyboard focus',
+    'opens the call panel without joining on %s when an active-call row has keyboard focus',
     async (_label, key) => {
       mocks.activeCallRoomIds.add('channel-1');
+      mocks.store.serverInfo.livekitUrl = 'wss://livekit.invalid';
+      mocks.store.voiceCall.permissionsFor.mockReturnValue({ join: true });
 
       const { container } = render(RoomList);
 
@@ -1658,6 +1688,7 @@ describe('RoomList', () => {
         'call',
         'desktop'
       );
+      expect(mocks.store.voiceCall.join).not.toHaveBeenCalled();
     }
   );
 

@@ -315,6 +315,13 @@ export class VoiceCallState implements CallConnection {
   private e2eeWorker: Worker | null = null;
   private audioLevelInterval: ReturnType<typeof setInterval> | null = null;
   private suppressDisconnectToast = false;
+  /**
+   * LiveKit reported an unexpected disconnect while a join was in progress.
+   * LiveKit emits `Disconnected` for a failed connection before `connect`
+   * rejects, and that event clears the call state. The join's error path reads
+   * this flag, so it still records the leave and reports the failure.
+   */
+  private connectionLostDuringJoin = false;
   private explicitMediaDeviceOperationDepth = 0;
   private lastMediaDeviceToast: {
     message: string;
@@ -618,6 +625,7 @@ export class VoiceCallState implements CallConnection {
     callCoordinator.active = this;
 
     this.connecting = true;
+    this.connectionLostDuringJoin = false;
     this.roomId = roomId;
     let joinIntentRecorded = false;
     let ownedRoom: Room | null = null;
@@ -754,7 +762,7 @@ export class VoiceCallState implements CallConnection {
       }
     } catch (err) {
       // A departed join must not clean up or mutate a replacement call.
-      if (ownedRoom && this.room !== ownedRoom) {
+      if (ownedRoom && this.room !== ownedRoom && !this.connectionLostDuringJoin) {
         ownedRoom.disconnect();
         return;
       }
@@ -1415,6 +1423,9 @@ export class VoiceCallState implements CallConnection {
       if (this.connected && !this.suppressDisconnectToast) {
         toast.error(m('voice.disconnected'));
       }
+      // An explicit leave or a server event records its own outcome.
+      this.connectionLostDuringJoin =
+        this.connecting && !this.leaveInFlight && !this.suppressDisconnectToast;
       this.cleanup();
     });
 

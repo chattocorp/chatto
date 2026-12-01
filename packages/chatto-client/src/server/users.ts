@@ -29,6 +29,22 @@ export class UserStore {
   get size(): number {
     return this.#members.size;
   }
+  /**
+   * A counter that increases with each profile write, removal, and
+   * invalidation. Capture it before a read, and give it to
+   * {@link changedSince} when the read returns.
+   */
+  get revision(): number {
+    return this.#revision;
+  }
+  /**
+   * Whether the profile of `id` was written, removed, or invalidated after
+   * the store had `revision`. A read that started at `revision` must not
+   * replace such a profile: its data can be older.
+   */
+  changedSince(id: string, revision: number): boolean {
+    return (this.#revisions.get(id) ?? 0) > revision;
+  }
   get(id: string): DirectoryMember | undefined {
     return this.#members.get(id);
   }

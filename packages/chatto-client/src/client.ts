@@ -59,6 +59,17 @@ export interface ClientOptions {
    * Catalog failures leave those actions unavailable and do not block sign-in.
    */
   discoverFeatures?: boolean;
+  /**
+   * Load the complete user directory of each live server after it connects,
+   * so that names, avatars, and user search do not wait for requests. Default:
+   * false. The load reads every public profile on the server, in pages of 500
+   * users, and repeats after each projection reset. Enable it for a host that
+   * shows or searches many users, such as a chat frontend. A bot usually
+   * needs only the users that it meets, which the client reads on demand.
+   * Servers with more than 20,000 users are not loaded; see
+   * `Server.userDirectory`.
+   */
+  loadUserDirectory?: boolean;
 }
 
 /** Clients that use device storage or the origin server; a process can have one of each. */
@@ -108,7 +119,8 @@ export class ChattoClient {
         connections: this.connections,
         realtime: this.realtime,
         keepRecent,
-        discoverFeatures: options.discoverFeatures
+        discoverFeatures: options.discoverFeatures,
+        loadUserDirectory: options.loadUserDirectory
       },
       {
         deviceStorage: options.storage === 'device',

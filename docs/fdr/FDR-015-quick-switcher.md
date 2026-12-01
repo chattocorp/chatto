@@ -20,8 +20,14 @@ fuzzy matching and remembers recent destinations on the device.
   navigation state. The empty catalogue contains every registered server,
   joined channel room, visible DM, and Notifications.
 - Ordinary queries search the loaded navigation catalogue and users already
-  known to each authenticated server's live client state. They do not request
-  server member directories.
+  known to each authenticated server's live client state. A query sends no
+  request and no typed text to a server.
+- The bundled client loads the complete user directory of the server in view
+  after it connects (ADR-101). Thus the known users of that server are all its
+  users, and the palette can find a user that the viewer shares no room with.
+  This applies to a server with 20,000 users or fewer. For a larger server,
+  and for a server that was not in view in this session, the known users are
+  those from rooms, DMs, and loaded messages.
 - Known users appear in a separate section after matching destinations, only
   while typing and where the viewer can start DMs. Selecting a user opens the
   DM-start destination. A visible one-to-one or self-DM replaces the duplicate
@@ -66,8 +72,11 @@ directories or decrypting them for each query. Parallel message search still
 gives users one cross-server result set. See ADR-025.
 **Tradeoff:** A server that has not finished its projection catch-up can have an
 incomplete catalogue until its normal navigation state converges.
-Known-user results are incomplete: they depend on what the client has loaded
-and can change after a reload. Profile updates, deletion, loss of DM-start
+Known-user results depend on what the client has loaded. They are complete for
+a server whose user directory the client loaded (ADR-101), and incomplete for
+the other servers, where they can change after a reload. The palette stays
+local for a privacy reason too: an ordinary query is often navigation text,
+such as a room name, and a search request would send that text to a server. Profile updates, deletion, loss of DM-start
 permission, and session resets update these results through the existing state
 lifecycle. Rooms, DMs, and timelines share known user profiles within the current
 connection. Profile updates and removal markers also update the palette.

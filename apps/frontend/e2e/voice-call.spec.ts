@@ -125,6 +125,15 @@ async function listCallParticipantsViaConnect(
   return data.participants ?? [];
 }
 
+/**
+ * Wait for the join request that a click on a call indicator sends. The test
+ * server has no LiveKit, so the join then fails and the viewer stays an
+ * observer of the call.
+ */
+function waitForJoinRequest(page: Page) {
+  return page.waitForRequest((request) => request.url().endsWith('VoiceCallService/JoinCall'));
+}
+
 async function openCallTab(page: Page) {
   await (await roomHeaderAction(page, 'Call')).click();
 }
@@ -309,9 +318,11 @@ test.describe('Voice calls', () => {
         .locator('[data-event-id]')
         .filter({ hasText: `${alice.displayName} started a call in this room` });
       await expect(startedRow).toBeVisible({ timeout: TIMEOUTS.REALTIME_EVENT });
+      const joinRequest = waitForJoinRequest(page2);
       await startedRow.getByRole('button', { name: 'Join call' }).click();
+      await joinRequest;
       await expect(page2.getByTestId('call-observer-panel')).toBeVisible({
-        timeout: TIMEOUTS.UI_STANDARD
+        timeout: TIMEOUTS.REALTIME_EVENT
       });
 
       await expect(leaveCallViaConnect(page, roomId)).resolves.toBe(true);
@@ -535,8 +546,12 @@ test.describe('Voice calls', () => {
       await expect(callIcon.locator('[class~="icon-[uil--phone]"]').first()).toBeVisible();
       await expect(callIcon.getByTestId('active-call-pulse-icon')).toBeVisible();
 
+      const joinRequest = waitForJoinRequest(page);
       await callIcon.click();
-      await expect(page.getByTestId('call-observer-panel')).toBeVisible();
+      await joinRequest;
+      await expect(page.getByTestId('call-observer-panel')).toBeVisible({
+        timeout: TIMEOUTS.REALTIME_EVENT
+      });
 
       // Simulate User B leaving — active-call icon should disappear
       await page.request.post('/webhooks/test/call-leave', {
@@ -593,15 +608,19 @@ test.describe('Voice calls', () => {
       await expect(callTab.getByTestId('active-call-pulse-icon')).toBeVisible({
         timeout: TIMEOUTS.REALTIME_EVENT
       });
+      // The click below joins the call, which opens a LiveKit socket.
+      expect(reconnects).toBe(0);
+      expect(reloads).toBe(0);
+      expect(errors).toEqual([]);
+
+      const joinRequest = waitForJoinRequest(page2);
       await callTab.click();
+      await joinRequest;
 
       const observerPanel = page2.getByTestId('call-observer-panel');
       await expect(observerPanel).toBeVisible({ timeout: TIMEOUTS.REALTIME_EVENT });
       await expect(observerPanel.getByTitle(alice.displayName, { exact: true })).toBeVisible();
       await expect(page2.getByTestId('call-join-button')).toHaveText('Join call');
-      expect(reconnects).toBe(0);
-      expect(reloads).toBe(0);
-      expect(errors).toEqual([]);
     });
   });
 

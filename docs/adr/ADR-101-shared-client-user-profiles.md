@@ -56,9 +56,63 @@ The shared owner enforces these rules:
 This refines [ADR-062](ADR-062-tanstack-query-for-snapshot-reads.md): TanStack
 Query still owns snapshot requests and pagination, but public identities have
 one shared owner across snapshot and realtime consumers. The change adds no
-server API, full-directory download, or external connection. The client keeps
-this shared state in memory only; see
+server API or external connection. The client keeps this shared state in
+memory only; see
 [ADR-107](ADR-107-keep-chat-data-out-of-device-storage.md).
+
+### Complete directory load (amended 2026-11-30)
+
+The original decision excluded a full-directory download. A host can now
+enable one with the client option `loadUserDirectory`. The default is off,
+because a bot usually needs only the users that it meets.
+
+When the option is on, each live server store reads the complete user
+directory after a full realtime catch-up. It reads `UserService.ListUsers` in
+pages of 500 users, one page after another, and publishes each page to the
+shared owner as a partial user resource. Thus the same fences, deletion
+markers, and presence rules apply as for other user reads. A page has no
+realtime cursor, so it does not replace a profile that changed after the page
+request started. The store does not load the directory during the poll of an
+inactive server. The server omits accounts without a readable profile. If a
+page is empty before the end of the directory, the load cannot continue and
+its state is `failed`.
+
+The store exposes the state of the load as `userDirectory.status`. A
+projection reset stops a load in progress, sets the state to `idle`, and the
+next full catch-up starts the load again. A resumed stream does not start it
+again: realtime events carry profile changes, new accounts, deletions, and
+presence to every connected user.
+
+A catch-up reads known users again, because replay does not carry presence.
+After a complete directory load, the known users are the whole server. The
+catch-up then reads only the users whose presence is on screen: the members
+of loaded member lists, direct message participants, and the viewer. It does
+not read the other users again. Their presence stays as it was until their
+next presence event, so it can be out of date after a reconnect.
+
+A snapshot that keeps the current view also keeps the known users. The
+directory load that follows it finds the accounts that were deleted in the
+meantime: it reads by ID each user that was known before the load and that the
+load did not return. An ID that this read omits confirms the deletion. A load
+without a concurrent change has no such user and makes no such request. If
+the read fails, each later catch-up reads these users again until a read
+succeeds. This read has no realtime cursor, so it does not replace a profile
+that changed after the read started. The store makes the same check when the
+load after such a snapshot does not complete, for example because the
+directory is now above the limit. The catch-ups after that load read every
+known user again, as they do without a directory load.
+
+The client does not load a directory with more than 20,000 users. The state
+is then `skipped`, and the on-demand reads apply. The limit also bounds the
+cost for a server release that reads every profile for each directory page.
+There is no server version check: a development build and the release before
+it report the same version.
+
+The reason for the change is the cost of the alternative. On-demand reads
+left names and user search incomplete until a request finished, and each
+consumer had to start its own reads. The server now reads only the profiles
+of the requested page, so the complete directory of 10,000 users is
+approximately 0.8 MB compressed.
 
 ## Consequences
 
@@ -67,5 +121,8 @@ this shared state in memory only; see
 - Profile changes and privacy boundaries apply to all profile readers.
 - API adapters must publish through the shared owner's fenced read methods.
   A component must not install an old response directly as a current profile.
-- The known-user set is incomplete and lasts only for the connection's current
-  authorized state. It is not evidence of complete server membership.
+- Without the complete directory load, the known-user set is incomplete. With
+  it, the set is complete only while `userDirectory.status` is `complete`, and
+  an account deletion during the load can still cause one user to be absent.
+  On-demand reads stay available for a missing user. In both cases, the set
+  lasts only for the connection's current authorized state.

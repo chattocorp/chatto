@@ -65,6 +65,21 @@ this request after a resumed stream. Replay carries every profile change, and
 only presence becomes stale. The full catch-up when the server becomes active
 makes the request. A confirmed privilege-only resume reads only missing DM
 profiles, as described above.
+A host can enable the client option `loadUserDirectory`. Then each live
+server store reads the complete user directory after a full catch-up, in pages
+of 500 users, and publishes each page as a partial user resource. The load
+does not delay catch-up, and the poll of an inactive server does not start
+it. `userDirectory.status` reports `idle`, `loading`, `complete`, `skipped`
+(more than 20,000 users), or `failed`. A projection reset stops the load and
+the next full catch-up starts it again. A resumed stream does not repeat it.
+On-demand profile reads stay available. After a complete load, a catch-up
+reads again only the members of loaded member lists, direct message
+participants, and the viewer. The presence of the other users can be out of
+date after a reconnect, until their next presence event. After a snapshot
+that keeps the view, the load reads by ID each known user that it did not
+return, and removes the accounts that this read omits. The bundled frontend
+enables the option; a bot usually does not. See
+[ADR-101](../../../docs/adr/ADR-101-shared-client-user-profiles.md).
 Only an omitted ID from this requested set confirms account removal. A reset
 generation and per-user revisions fence late reads and changes during the check.
 A room's first page and full background load remain separate so
