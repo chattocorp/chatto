@@ -59,9 +59,10 @@ export const ServerDiscoveryService = {
      * Returns the Neighborhood without requiring a session. The server
      * contacts other servers in the background and caches the result. A call
      * does not contact other servers, so a client can show the Neighborhood
-     * without revealing the user's network address to those servers. The
-     * server refreshes the Neighborhood at least once per hour and soon after
-     * its Neighbors change.
+     * without revealing the user's network address to those servers. When the
+     * cached Neighborhood is one hour old, or its Neighbors changed, a call
+     * starts a refresh in the background and returns the cached result. A later
+     * call returns the refreshed result.
      *
      * @generated from rpc chatto.discovery.v1.ServerDiscoveryService.ListNeighborhoodServers
      */

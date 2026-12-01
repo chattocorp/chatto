@@ -156,7 +156,8 @@ pools:
 - [Boot repair](../../cli/internal/core/core.go): body sweep, configuration and
   layout repairs, and the [media startup scan](../../cli/internal/core/asset_model.go).
 - [`neighborhoodDiscovery`](../../cli/internal/core/neighborhood_discovery.go):
-  checks the Neighborhood directory and enqueues refresh jobs (ADR-106).
+  runs a Neighborhood discovery pass when a read finds the directory due
+  (ADR-106).
 - [`projectionSnapshotWorker`](../../cli/internal/core/projection_snapshot_worker.go):
   elected snapshot publication and S3 expiry.
 - [Credential usage recorder](../../cli/internal/core/credential_usage.go):
@@ -171,7 +172,8 @@ pools:
   consumer and worker pool for each job pool. See
   [durable effects](durable-effects.md#durable-background-jobs).
 - [Job pools](../../cli/internal/core/jobs.go): core runs the webhook,
-  Neighborhood refresh, effect, notification alert, and embedded media pools.
+  cleanup, notification alert, and embedded media pools, and a pool that
+  completes Neighborhood refresh jobs of earlier versions.
 - [`EmailJobs`](../../cli/internal/core/email_jobs.go): the HTTP runtime runs
   the email pool.
 - [`newEffectJob`](../../cli/internal/core/effect_jobs.go): registers an

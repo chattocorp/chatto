@@ -49,8 +49,6 @@ lists every durable consumer for the owner-only diagnostics.
   `chatto-bot-webhook-source-v1`; `webhook` job (FDR-038, ADR-097).
 - Transactional email: an HTTP request accepts the job with an encrypted
   content record; `email` job ([`EmailJobs`](../../cli/internal/core/email_jobs.go)).
-- Neighborhood directory refresh: a replica finds the directory due;
-  `neighborhood_refresh` job ([`neighborhoodDiscovery`](../../cli/internal/core/neighborhood_discovery.go)).
 
 ## Durable background jobs
 

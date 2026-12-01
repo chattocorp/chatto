@@ -117,6 +117,8 @@ Keys and other records:
   counter.
 - `neighborhood.directory`: protobuf `NeighborhoodDirectory`, no TTL. Latest
   Neighborhood discovery result.
+- `neighborhood.refresh_claim`: empty value, TTL 20 minutes. One replica holds
+  it while it runs a discovery pass.
 
 ## ENCRYPTION_KEYS keys
 

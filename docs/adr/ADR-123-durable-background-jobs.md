@@ -196,7 +196,7 @@ consumer. Thus its pending count also includes facts of the other EVT effects.
 | Notification alert                                                                                                                                 | 5                           | 15 seconds    | 16                                     |
 | Email                                                                                                                                              | Unlimited until expiry      | 5 seconds     | 8 (HTTP server replicas)               |
 | Media                                                                                                                                              | Unlimited                   | 30 seconds    | `asset_processing.max_concurrent_jobs` |
-| Neighborhood refresh                                                                                                                               | Unlimited                   | 1 minute      | 1 per replica                          |
+| Neighborhood refresh (jobs of earlier versions only, see ADR-106)                                                                                  | Unlimited                   | 1 minute      | 1 per replica                          |
 | Asset cleanup, branding cleanup, message-body erasure, call-key cleanup, push-subscription cleanup, runtime credential cleanup, user-key shredding | Unlimited                   | 30 seconds    | `core.job_concurrency`, shared         |
 
 Media, cleanup, and key deletion keep the unlimited retries of the workers that
@@ -262,7 +262,7 @@ Keep the following execution contracts for the Chatto server:
   state. LiveKit observations, upload expiry, read boundaries, pending alerts,
   orphan push records, and snapshot eligibility can all change between passes.
   After an interruption, read the state again. Keep a durable handoff when the
-  pass identifies a distinct effect, as Neighborhood refresh and media backfill do.
+  pass identifies a distinct effect, as media backfill does.
 - **Replica and connection state.** Each serving process needs its own current
   projections, KV watches, search index or connection health. Recovery belongs
   to the process that serves the read. Realtime heartbeats and presence belong

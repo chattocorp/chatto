@@ -185,7 +185,7 @@ func (c *ChattoCore) runJobs(ctx context.Context) error {
 	work := func(kind string, handler jobqueue.Handler, concurrency int) {
 		g.Go(func() error { return c.jobs.Work(ctx, c.jobConsumers[kind], handler, concurrency) })
 	}
-	work(jobTypeNeighborhoodRefresh, c.neighborhoodDiscovery.performJob, 1)
+	work(jobTypeNeighborhoodRefresh, completeLeftoverNeighborhoodJob, 1)
 	work(jobTypeWebhook, c.botWebhooks.performJob, concurrency)
 	// One pool runs all cleanup job types, so its capacity is shared.
 	work(jobTypeAssetCleanup, c.runCleanupJob, concurrency)
@@ -198,6 +198,11 @@ func (c *ChattoCore) runJobs(ctx context.Context) error {
 	}
 	return g.Wait()
 }
+
+// completeLeftoverNeighborhoodJob completes a Neighborhood refresh job that an
+// earlier version accepted. Reads now start discovery passes, so the job has
+// no work left (ADR-106). #3955 removes this job pool.
+func completeLeftoverNeighborhoodJob(context.Context, jobqueue.Job) error { return nil }
 
 // runCleanupJob runs a job of the cleanup pool with the effect handler of its
 // type. A newer replica can add a type to the shared consumer; a replica

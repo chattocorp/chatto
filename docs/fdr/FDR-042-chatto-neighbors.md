@@ -30,9 +30,11 @@ recommendation, not a trust or reciprocal relationship.
   origin, public name, version, description, logo, and banner. It also tells
   whether the called server advertises the result directly and which other
   Neighborhood servers mutually recommend it.
-- The server refreshes the Neighborhood when the cached result is one hour old.
-  After a failed remote request, it refreshes when the cached result is ten
-  minutes old. A Neighbor change starts a refresh within about fifteen seconds.
+- A read of the Neighborhood starts a refresh in the background when the
+  cached result is one hour old, ten minutes old after a failed remote
+  request, or when the Neighbors changed. The read returns the cached result;
+  a later read returns the refreshed one. A server does no discovery while
+  nobody reads its Neighborhood.
   One pass permits at most 150 directory requests and 120 profile requests,
   with six active requests and a ten-second timeout for each request.
 - Neighborhood discovery rejects redirects and servers on loopback, private,
@@ -364,7 +366,8 @@ can then show the Neighborhood without a consent step. One cached pass also
 replaces a separate crawl for each user visit.
 
 **Tradeoff:** The server makes outbound requests and cannot reach servers on
-private network addresses. Results can be up to one hour old.
+private network addresses. Results can be up to one hour old, and the first
+read after that sees the old result (ADR-106).
 
 ### 15. Discovery accepts profile images from other hosts
 

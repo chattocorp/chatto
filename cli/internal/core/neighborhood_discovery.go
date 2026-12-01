@@ -1,7 +1,6 @@
 package core
 
 import (
-	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -22,15 +21,23 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/core/neighborhood"
 	cachestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/cache_state/v1"
 	"github.com/chattocorp/chatto/pkg/jetstreamutil"
-	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
 )
 
 const (
+	// jobTypeNeighborhoodRefresh is the job type that earlier versions used
+	// for discovery passes. Reads now start passes; the job pool only
+	// completes jobs that an earlier version accepted (#3955 removes it).
 	jobTypeNeighborhoodRefresh = "neighborhood_refresh"
 
 	// neighborhoodDirectoryKey stores the latest discovery result in
 	// MEMORY_CACHE.
 	neighborhoodDirectoryKey = "neighborhood.directory"
+	// neighborhoodRefreshClaimKey lets one replica run a discovery pass at a
+	// time. The replica creates it only when it is absent, with a TTL of
+	// neighborhoodPassTimeout, and deletes it after a stored pass. After a
+	// crash or a failed pass, the claim stays until its TTL ends, which also
+	// limits the retry rate.
+	neighborhoodRefreshClaimKey = "neighborhood.refresh_claim"
 
 	// neighborhoodRefreshAge is the maximum age of a directory before the
 	// next discovery pass.
@@ -42,113 +49,109 @@ const (
 	// neighborhoodIncompleteRetryAge is the maximum age of a directory from
 	// a pass with failed remote requests.
 	neighborhoodIncompleteRetryAge = 10 * time.Minute
-	// neighborhoodCheckInterval is the time between checks. A check reads one
-	// MEMORY_CACHE value and hashes the local Neighbor projection.
-	neighborhoodCheckInterval = 5 * time.Second
-	// neighborhoodFailureBackoff is the wait after a failed check or job attempt.
-	neighborhoodFailureBackoff = time.Minute
-	// neighborhoodPassTimeout bounds one pass.
+	// neighborhoodPassTimeout bounds one pass, and is the TTL of the refresh
+	// claim.
 	neighborhoodPassTimeout = 20 * time.Minute
 	// maxNeighborhoodDirectoryBytes keeps the stored directory below the
 	// default NATS payload limit.
 	maxNeighborhoodDirectoryBytes = 900 << 10
 )
 
-// neighborhoodDiscovery schedules and performs refreshes of the shared directory.
+// neighborhoodDiscovery refreshes the shared directory when a read finds it
+// due (ADR-106). It does no work while nobody reads the Neighborhood.
 type neighborhoodDiscovery struct {
-	// Only the periodic check accesses lastEnqueued. Once JOBS accepts a
-	// generation, the queue owns retries until its directory is replaced.
-	lastEnqueued string
-	enqueue      func(context.Context, jobqueue.Spec) error
-	kv           jetstream.KeyValue
-	fetcher      neighborhood.Fetcher
-	selfOrigins  []string
-	neighbors    func() []string
-	limits       neighborhood.Limits
-	logger       *log.Logger
-	now          func() time.Time
-	// checkInterval overrides the production cadence in tests.
-	checkInterval time.Duration
+	// wake carries one pending refresh request from reads to Run.
+	wake        chan struct{}
+	kv          jetstream.KeyValue
+	fetcher     neighborhood.Fetcher
+	selfOrigins []string
+	neighbors   func() []string
+	limits      neighborhood.Limits
+	logger      *log.Logger
+	now         func() time.Time
 }
 
-// Run checks the directory every few seconds after boot. It schedules a refresh of the
-// directory when it is missing, old, incomplete for ten minutes, or based on
-// a different Neighbor set. Every replica sees Neighbor changes through its
-// configuration projection, so no change signal is necessary.
+// requestRefreshIfDue asks Run for a refresh when current is due. A read
+// calls it with the directory that it read. It never blocks and never
+// contacts a remote server. It hashes the local Neighbor projection, so every
+// replica sees a Neighbor change without a change signal.
+func (d *neighborhoodDiscovery) requestRefreshIfDue(current *cachestatev1.NeighborhoodDirectory) {
+	if !d.due(current, neighborhoodSourceFingerprint(d.neighbors())) {
+		return
+	}
+	select {
+	case d.wake <- struct{}{}:
+	default:
+	}
+}
+
+// Run performs the refreshes that reads request, one at a time, after boot.
 func (d *neighborhoodDiscovery) Run(ctx context.Context, bootDone <-chan struct{}) error {
 	select {
 	case <-bootDone:
 	case <-ctx.Done():
 		return ctx.Err()
 	}
-	checkInterval := cmp.Or(d.checkInterval, neighborhoodCheckInterval)
 	for {
-		wait := checkInterval
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-d.wake:
+		}
 		if err := d.refreshIfDue(ctx); err != nil {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
 			d.logger.Warn("Neighborhood discovery failed", "stage", "refresh", "error", err)
-			wait = neighborhoodFailureBackoff
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(wait):
 		}
 	}
 }
 
-// refreshIfDue hands off one job per cache generation. On a cold cache,
-// establish a shared generation first. This distinguishes a cache reset from
-// an earlier cold start whose job facts are still retained.
+// refreshIfDue runs a discovery pass when the directory is due and no other
+// replica holds the refresh claim. It checks the directory again after it
+// takes the claim, so a pass that another replica just finished is not
+// repeated. A pass stores its result only over the directory revision that it
+// read.
 func (d *neighborhoodDiscovery) refreshIfDue(ctx context.Context) error {
+	_, current, err := loadNeighborhoodDirectory(ctx, d.kv)
+	if err != nil {
+		return err
+	}
+	if !d.due(current, neighborhoodSourceFingerprint(d.neighbors())) {
+		return nil
+	}
+	claim, err := d.kv.Create(ctx, neighborhoodRefreshClaimKey, nil, jetstream.KeyTTL(neighborhoodPassTimeout))
+	if err != nil {
+		if jetstreamutil.IsSequenceConflict(err) {
+			// Another replica runs a pass, or a failed pass waits for its
+			// claim to expire.
+			return nil
+		}
+		return fmt.Errorf("claim Neighborhood refresh: %w", err)
+	}
 	entry, current, err := loadNeighborhoodDirectory(ctx, d.kv)
 	if err != nil {
 		return err
 	}
-	if entry == nil {
-		if _, err := d.kv.Create(ctx, neighborhoodDirectoryKey, nil); err != nil && !jetstreamutil.IsSequenceConflict(err) {
-			return err
-		}
-		entry, current, err = loadNeighborhoodDirectory(ctx, d.kv)
-		if err != nil || entry == nil {
-			return err
-		}
-	}
 	sources := d.neighbors()
 	fingerprint := neighborhoodSourceFingerprint(sources)
-	if !d.due(current, fingerprint) {
-		return nil
+	if d.due(current, fingerprint) {
+		var revision uint64
+		if entry != nil {
+			revision = entry.Revision()
+		}
+		// After a failed pass, the claim stays until its TTL ends.
+		if err := d.refresh(ctx, sources, fingerprint, current, revision); err != nil {
+			return err
+		}
 	}
-	// With no Neighbors the pass only publishes an empty directory. Use the
-	// same conditional write to clear old results without scheduling work.
-	if len(sources) == 0 {
-		return d.refresh(ctx, sources, fingerprint, current, entry.Revision())
+	// Release only this claim. After a long pause, the claim can have
+	// expired and another replica can hold a new one.
+	if err := d.kv.Delete(ctx, neighborhoodRefreshClaimKey, jetstream.LastRevision(claim)); err != nil && !jetstreamutil.IsSequenceConflict(err) && !errors.Is(err, jetstream.ErrKeyNotFound) {
+		// The claim expires after neighborhoodPassTimeout.
+		d.logger.Warn("Neighborhood refresh claim was not released", "error", err)
 	}
-	id := neighborhoodRefreshID(entry)
-	if id == d.lastEnqueued {
-		return nil
-	}
-	if err := d.enqueue(ctx, jobqueue.Spec{ID: id, Type: jobTypeNeighborhoodRefresh, MaxAttempts: jobqueue.UnlimitedAttempts, RetryDelay: neighborhoodFailureBackoff}); err != nil {
-		return err
-	}
-	d.lastEnqueued = id
 	return nil
-}
-
-// The broker timestamp distinguishes revisions reused after a cache reset.
-func neighborhoodRefreshID(entry jetstream.KeyValueEntry) string {
-	return jobqueue.ID(jobTypeNeighborhoodRefresh, fmt.Sprintf("%d:%d", entry.Revision(), entry.Created().UnixNano()))
-}
-
-func (d *neighborhoodDiscovery) performJob(ctx context.Context, job jobqueue.Job) error {
-	entry, current, err := loadNeighborhoodDirectory(ctx, d.kv)
-	if err != nil || entry == nil || neighborhoodRefreshID(entry) != job.ID {
-		return err
-	}
-	sources := d.neighbors()
-	return d.refresh(ctx, sources, neighborhoodSourceFingerprint(sources), current, entry.Revision())
 }
 
 func (d *neighborhoodDiscovery) due(current *cachestatev1.NeighborhoodDirectory, fingerprint string) bool {
@@ -198,7 +201,12 @@ func (d *neighborhoodDiscovery) refresh(ctx context.Context, sources []string, f
 	if err != nil {
 		return err
 	}
-	if _, err := d.kv.Update(ctx, neighborhoodDirectoryKey, data, revision); err != nil {
+	if revision == 0 {
+		_, err = d.kv.Create(ctx, neighborhoodDirectoryKey, data)
+	} else {
+		_, err = d.kv.Update(ctx, neighborhoodDirectoryKey, data, revision)
+	}
+	if err != nil {
 		if jetstreamutil.IsSequenceConflict(err) {
 			return nil
 		}
@@ -287,15 +295,19 @@ func neighborhoodSourceFingerprint(neighbors []string) string {
 
 // NeighborhoodDirectory returns the latest cached Neighborhood. It returns
 // nil before the first completed discovery pass. The call does not contact
-// remote servers.
+// remote servers. When the directory is due, it asks the background
+// discovery for a refresh; the caller still gets the cached directory.
 func (c *ChattoCore) NeighborhoodDirectory(ctx context.Context) (*cachestatev1.NeighborhoodDirectory, error) {
 	_, directory, err := loadNeighborhoodDirectory(ctx, c.storage.memoryCacheKV)
+	if err == nil && c.neighborhoodDiscovery != nil {
+		c.neighborhoodDiscovery.requestRefreshIfDue(directory)
+	}
 	return directory, err
 }
 
 func initializeNeighborhoodDiscovery(core *ChattoCore, infra *coreInfrastructure, cfg config.CoreConfig, logger *log.Logger) {
 	core.neighborhoodDiscovery = &neighborhoodDiscovery{
-		enqueue:     core.jobs.Enqueue,
+		wake:        make(chan struct{}, 1),
 		kv:          infra.storage.memoryCacheKV,
 		fetcher:     neighborhood.RemoteFetcher{Client: newNeighborhoodHTTPClient()},
 		selfOrigins: slices.Clone(cfg.ServerOrigins),
