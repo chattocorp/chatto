@@ -20,7 +20,10 @@ export const USER_DIRECTORY_LOAD_LIMIT = 20_000;
  * - `skipped`: the directory is larger than {@link USER_DIRECTORY_LOAD_LIMIT}.
  * - `failed`: a page read failed. See {@link UserDirectoryLoad.error}.
  */
-export type UserDirectoryStatus = 'idle' | 'loading' | 'complete' | 'skipped' | 'failed';
+export type UserDirectoryStatus = 'idle' | 'loading' | UserDirectoryOutcome;
+
+/** The state in which a load ends, unless a reset stops it. */
+export type UserDirectoryOutcome = 'complete' | 'skipped' | 'failed';
 
 /** One directory page that the owner has read but not yet published. */
 export type UserDirectoryPage = {
@@ -48,21 +51,22 @@ export type UserDirectoryPage = {
  */
 export class UserDirectoryLoad {
   readonly #readPage: (offset: number, signal: AbortSignal) => Promise<UserDirectoryPage>;
-  readonly #onComplete: () => void;
+  readonly #onSettled: (outcome: UserDirectoryOutcome) => void;
   readonly #statusSignal = signal<UserDirectoryStatus>('idle');
   readonly #errorSignal = signal<unknown>(null);
   #abort: AbortController | null = null;
 
   /**
    * @param readPage Reads the page at an offset. The load publishes it.
-   * @param onComplete Runs after the last page of a load is published.
+   * @param onSettled Runs when a load ends with an outcome. It does not run
+   *   for a load that a reset stopped.
    */
   constructor(
     readPage: (offset: number, signal: AbortSignal) => Promise<UserDirectoryPage>,
-    onComplete: () => void = () => {}
+    onSettled: (outcome: UserDirectoryOutcome) => void = () => {}
   ) {
     this.#readPage = readPage;
-    this.#onComplete = onComplete;
+    this.#onSettled = onSettled;
   }
 
   get status(): UserDirectoryStatus {
@@ -98,14 +102,15 @@ export class UserDirectoryLoad {
   }
 
   async #run(abort: AbortController): Promise<void> {
+    let status: UserDirectoryOutcome = 'complete';
     try {
       let offset = 0;
       for (;;) {
         const page = await this.#readPage(offset, abort.signal);
         if (abort.signal.aborted) return;
         if (page.totalCount > USER_DIRECTORY_LOAD_LIMIT) {
-          this.#statusSignal.set('skipped');
-          return;
+          status = 'skipped';
+          break;
         }
         page.publish();
         if (!page.hasMore) break;
@@ -115,14 +120,13 @@ export class UserDirectoryLoad {
         if (page.count === 0) throw new Error('user directory page is empty before the end');
         offset += page.count;
       }
-      this.#statusSignal.set('complete');
-      this.#onComplete();
     } catch (error) {
       if (abort.signal.aborted) return;
       this.#errorSignal.set(error);
-      this.#statusSignal.set('failed');
-    } finally {
-      if (this.#abort === abort) this.#abort = null;
+      status = 'failed';
     }
+    if (this.#abort === abort) this.#abort = null;
+    this.#statusSignal.set(status);
+    this.#onSettled(status);
   }
 }

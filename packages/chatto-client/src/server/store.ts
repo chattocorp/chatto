@@ -45,7 +45,11 @@ import type { ServerSession } from './sessions.js';
 import { ReactiveMap, ReactiveSet, batch, computed, signal } from '../reactivity/index.js';
 import { ServerProjectionStore } from './projection.js';
 import { clearUserStores, getUserStore } from './users.js';
-import { USER_DIRECTORY_PAGE_SIZE, UserDirectoryLoad } from './userDirectory.js';
+import {
+  USER_DIRECTORY_PAGE_SIZE,
+  UserDirectoryLoad,
+  type UserDirectoryOutcome
+} from './userDirectory.js';
 import type { RoomMember } from '../room/members.js';
 import { RoomStores, type KeepRecent, type RoomStoreAccess } from './roomStores.js';
 import { RoomWithViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
@@ -420,24 +424,16 @@ export class ServerStateStore {
             // A page has no realtime cursor. A profile that changed after the
             // request started is newer than the page, so the page must not
             // replace it.
-            const current = members.filter(
-              (member) =>
-                member.user?.id &&
-                !this.projection.users.changedSince(member.user.id, profileRevision)
-            );
             this.publishProjectionUpdate(
               new RealtimeProjectionUpdate({
-                resource: new RealtimeResourceUpdate({
-                  resource: { case: 'users', value: { users: current } },
-                  replace: false
-                })
+                resource: this.withoutChangedUsers(page.update, profileRevision)
               }),
               presenceReadVersion
             );
           }
         };
       },
-      () => this.completeUserDirectoryLoad()
+      (outcome) => this.settleUserDirectoryLoad(outcome)
     );
     const roleAPI = serverConnection.getAPI(createRoleAPI);
     this.#privilegedModeAPI = serverConnection.getAPI(createPrivilegedModeAPI);
@@ -741,11 +737,15 @@ export class ServerStateStore {
    * return. Only an ID that the read requested can confirm an account
    * removal, and a write that arrived during the read takes precedence.
    * `requested` is the result of {@link knownUsers} from before the read.
+   * Give `profileRevision`, the revision of the user store from before the
+   * read, for a read without a realtime cursor: such a read can return data
+   * that is older than a profile that changed during the read.
    */
   private applyKnownUserRead(
     requested: Map<string, DirectoryMember>,
     userResources: RealtimeResourceUpdate[],
-    presenceReadVersion: number
+    presenceReadVersion: number,
+    profileRevision?: number
   ): void {
     const returnedUserIds = new Set(
       userResources.flatMap((resource) =>
@@ -759,7 +759,12 @@ export class ServerStateStore {
     batch(() => {
       for (const resource of userResources) {
         this.publishProjectionUpdate(
-          new RealtimeProjectionUpdate({ resource }),
+          new RealtimeProjectionUpdate({
+            resource:
+              profileRevision === undefined
+                ? resource
+                : this.withoutChangedUsers(resource, profileRevision)
+          }),
           presenceReadVersion
         );
       }
@@ -773,18 +778,48 @@ export class ServerStateStore {
   }
 
   /**
-   * Finish a directory load. A user that was known before the load and that
-   * the load did not return is deleted, or a concurrent change moved it across
-   * a page boundary. Read these users by ID to find out which. After a load
-   * without such a change, there are none and there is no request. If the read
-   * fails, the next catch-up reads them again.
+   * A copy of a partial user resource without the profiles that changed after
+   * the user store had `profileRevision`. Other resources are returned as is.
    */
-  private completeUserDirectoryLoad(): void {
-    this.#directorySuppliedUsers = true;
+  private withoutChangedUsers(
+    resource: RealtimeResourceUpdate,
+    profileRevision: number
+  ): RealtimeResourceUpdate {
+    if (resource.resource.case !== 'users') return resource;
+    return new RealtimeResourceUpdate({
+      resource: {
+        case: 'users',
+        value: {
+          users: resource.resource.value.users.filter(
+            (member) =>
+              member.user?.id &&
+              !this.projection.users.changedSince(member.user.id, profileRevision)
+          )
+        }
+      },
+      replace: false
+    });
+  }
+
+  /**
+   * Handle the end of a directory load. A user that was known before the load
+   * and that the load did not return is deleted, or a concurrent change moved
+   * it across a page boundary. Read these users by ID to find out which. If
+   * the read fails, the next catch-up reads them again.
+   *
+   * A complete load without such a change has no such user and makes no
+   * request. A load that did not complete checks the known users only when an
+   * earlier load supplied them: a catch-up has not read those users again.
+   */
+  private settleUserDirectoryLoad(outcome: UserDirectoryOutcome): void {
+    const suppliedBefore = this.#directorySuppliedUsers;
+    this.#directorySuppliedUsers = outcome === 'complete';
     const unconfirmed = new Set(
-      [...this.#knownBeforeDirectoryLoad].filter(
-        (id) => !this.#directoryLoadUserIds.has(id) && this.projection.users.has(id)
-      )
+      outcome === 'complete' || suppliedBefore
+        ? [...this.#knownBeforeDirectoryLoad].filter(
+            (id) => !this.#directoryLoadUserIds.has(id) && this.projection.users.has(id)
+          )
+        : []
     );
     this.#knownBeforeDirectoryLoad = new Set();
     this.#directoryLoadUserIds.clear();
@@ -793,11 +828,12 @@ export class ServerStateStore {
     const generation = this.#realtimeProjectionGeneration;
     const requested = this.knownUsers(unconfirmed);
     const presenceReadVersion = this.presence.version;
+    const profileRevision = this.projection.users.revision;
     this.#realtimeResources
       .readUsers(unconfirmed)
       .then((userResources) => {
         this.requireCurrentRealtimeProjection(generation);
-        this.applyKnownUserRead(requested, userResources, presenceReadVersion);
+        this.applyKnownUserRead(requested, userResources, presenceReadVersion, profileRevision);
         for (const id of unconfirmed) this.#unconfirmedDirectoryUserIds.delete(id);
       })
       .catch((error) => {

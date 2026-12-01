@@ -96,7 +96,11 @@ meantime: it reads by ID each user that was known before the load and that the
 load did not return. An ID that this read omits confirms the deletion. A load
 without a concurrent change has no such user and makes no such request. If
 the read fails, each later catch-up reads these users again until a read
-succeeds.
+succeeds. This read has no realtime cursor, so it does not replace a profile
+that changed after the read started. The store makes the same check when the
+load after such a snapshot does not complete, for example because the
+directory is now above the limit. The catch-ups after that load read every
+known user again, as they do without a directory load.
 
 The client does not load a directory with more than 20,000 users. The state
 is then `skipped`, and the on-demand reads apply. The limit also bounds the

@@ -6117,6 +6117,101 @@ describe('ServerStateStore user directory load', () => {
     }
   });
 
+  it('keeps a profile that changed while the check after a load was in flight', async () => {
+    const store = directoryStore();
+    // The client knows U-moved before the load, and the load does not return it.
+    store.realtimeProjectionHandler(
+      usersResource([new User({ id: 'U-moved', login: 'moved', displayName: 'Old Name' })], false)
+    );
+    apiMocks.readUserDirectoryPage.mockResolvedValue(
+      directoryPage([new User({ id: 'U1', login: 'alice' })], 1, false)
+    );
+    const check = deferred<RealtimeResourceUpdate[]>();
+    apiMocks.readRealtimeUsers.mockImplementation((ids) =>
+      [...ids].length === 1 && [...ids][0] === 'U-moved'
+        ? check.promise
+        : Promise.resolve([
+            new RealtimeResourceUpdate({
+              resource: {
+                case: 'users',
+                value: {
+                  users: [...ids].map(
+                    (id) => new DirectoryMember({ user: new User({ id, login: id }) })
+                  )
+                }
+              },
+              replace: false
+            })
+          ])
+    );
+    await store.completeRealtimeCatchUp('cursor');
+    await flushPromises(20);
+    expect(store.userDirectory.status).toBe('complete');
+
+    store.realtimeProjectionHandler(
+      usersResource([new User({ id: 'U-moved', login: 'moved', displayName: 'New Name' })], false)
+    );
+    check.resolve([
+      new RealtimeResourceUpdate({
+        resource: {
+          case: 'users',
+          value: {
+            users: [
+              new DirectoryMember({
+                user: new User({ id: 'U-moved', login: 'moved', displayName: 'Old Name' })
+              })
+            ]
+          }
+        },
+        replace: false
+      })
+    ]);
+    await flushPromises(20);
+
+    expect(store.projection.users.get('U-moved')?.user?.displayName).toBe('New Name');
+  });
+
+  it('checks the retained users when the load after a retained view is skipped', async () => {
+    const store = directoryStore();
+    apiMocks.readUserDirectoryPage.mockResolvedValue(
+      directoryPage(
+        [new User({ id: 'U1', login: 'alice' }), new User({ id: 'U-gone', login: 'gone' })],
+        2,
+        false
+      )
+    );
+    await store.completeRealtimeCatchUp('cursor');
+    await flushPromises(20);
+
+    // During the gap, the account is deleted and the directory grows above the limit.
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({ reset: true, retainView: true })
+    );
+    apiMocks.readUserDirectoryPage.mockResolvedValue(
+      directoryPage([new User({ id: 'U1', login: 'alice' })], 20_001, true)
+    );
+    apiMocks.readRealtimeUsers.mockImplementation(async (ids) => [
+      new RealtimeResourceUpdate({
+        resource: {
+          case: 'users',
+          value: {
+            users: [...ids]
+              .filter((id) => id !== 'U-gone')
+              .map((id) => new DirectoryMember({ user: new User({ id, login: id }) }))
+          }
+        },
+        replace: false
+      })
+    ]);
+
+    await store.completeRealtimeCatchUp('cursor-2');
+    await flushPromises(20);
+
+    expect(store.userDirectory.status).toBe('skipped');
+    expect(store.projection.users.has('U-gone')).toBe(false);
+    expect(store.projection.users.has('U1')).toBe(true);
+  });
+
   it('drops a page that arrives after a reset and loads again at the next catch-up', async () => {
     const store = directoryStore();
     const stale = deferred<ReturnType<typeof directoryPage>>();

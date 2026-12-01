@@ -40,17 +40,35 @@ describe('UserDirectoryLoad', () => {
     expect(load.status).toBe('complete');
   });
 
-  it('reports whether a load started and runs the completion callback once', async () => {
-    const onComplete = vi.fn();
-    const load = new UserDirectoryLoad(async () => page(1, 1, false), onComplete);
+  it('reports whether a load started and reports its outcome one time', async () => {
+    const onSettled = vi.fn();
+    const load = new UserDirectoryLoad(async () => page(1, 1, false), onSettled);
 
     expect(load.start()).toBe(true);
     expect(load.start()).toBe(false);
-    expect(onComplete).not.toHaveBeenCalled();
+    expect(onSettled).not.toHaveBeenCalled();
     await settle();
 
-    expect(onComplete).toHaveBeenCalledOnce();
+    expect(onSettled).toHaveBeenCalledExactlyOnceWith('complete');
     expect(load.start()).toBe(false);
+  });
+
+  it('reports a skipped load and does not report a load that a reset stopped', async () => {
+    const onSettled = vi.fn();
+    const skipped = new UserDirectoryLoad(
+      async () => page(500, USER_DIRECTORY_LOAD_LIMIT + 1, true),
+      onSettled
+    );
+    skipped.start();
+    await settle();
+    expect(onSettled).toHaveBeenCalledExactlyOnceWith('skipped');
+
+    onSettled.mockClear();
+    const stopped = new UserDirectoryLoad(async () => page(1, 1, false), onSettled);
+    stopped.start();
+    stopped.reset();
+    await settle();
+    expect(onSettled).not.toHaveBeenCalled();
   });
 
   it('does not start again while a load is in progress or complete', async () => {
@@ -110,16 +128,16 @@ describe('UserDirectoryLoad', () => {
   });
 
   it('fails when a page is empty before the end of the directory', async () => {
-    const onComplete = vi.fn();
+    const onSettled = vi.fn();
     const readPage = vi.fn(async () => page(0, 10, true));
-    const load = new UserDirectoryLoad(readPage, onComplete);
+    const load = new UserDirectoryLoad(readPage, onSettled);
 
     load.start();
     await settle();
 
     expect(readPage).toHaveBeenCalledOnce();
     expect(load.status).toBe('failed');
-    expect(onComplete).not.toHaveBeenCalled();
+    expect(onSettled).toHaveBeenCalledExactlyOnceWith('failed');
   });
 
   it('aborts the request and drops a late page after a reset', async () => {
