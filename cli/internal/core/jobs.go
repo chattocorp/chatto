@@ -142,9 +142,11 @@ func (c *ChattoCore) initializeJobs(ctx context.Context) error {
 			c.jobConsumers[kind] = consumer
 		}
 	}
-	// Keep the persisted source consumer identity. Older media units can still
-	// process its deliveries during an upgrade; both paths use asset terminal facts.
-	c.mediaSourceConsumer, err = evtstream.CreateEffectConsumer(ctx, c.storage.serverEvtStream, evtstream.EffectConsumerConfig{Name: AssetProcessingConsumerName, Description: "Durable media job handoff", FilterSubjects: []string{evtstream.AssetEventTypeFilter(evtstream.EventAssetProcessingStarted), evtstream.RoomEventTypeFilter(evtstream.EventAssetProcessingStarted)}, AckWait: 2 * time.Minute, MaxAckPending: 64, DeliverPolicy: jetstream.DeliverAllPolicy})
+	// The effect handoff consumer hands processing-started facts to media jobs.
+	c.mediaHandoff, err = jobqueue.NewHandoff(JobTypeMedia, []string{
+		evtstream.AssetEventTypeFilter(evtstream.EventAssetProcessingStarted),
+		evtstream.RoomEventTypeFilter(evtstream.EventAssetProcessingStarted),
+	}, c.handOffMediaJob)
 	return err
 }
 
@@ -215,32 +217,26 @@ func (c *ChattoCore) runCleanupJob(ctx context.Context, job jobqueue.Job) error 
 	return effect.Handle(ctx, job)
 }
 
-func (c *ChattoCore) runMediaJobSource(ctx context.Context) error {
-	if err := c.WaitForBoot(ctx); err != nil {
-		return err
-	}
-	worker, err := evtstream.NewEffectWorker(c.mediaSourceConsumer, func(ctx context.Context, d events.DurableDelivery) error {
-		event, err := decodeDurableCoreDelivery(d)
-		if err != nil {
-			return err
-		}
-		request := event.GetAssetProcessingStarted()
-		if event.GetId() == "" || request == nil || request.GetAssetId() == "" || request.GetMessageEventId() == "" {
-			return events.TerminateDelivery("invalid media request", errors.New("invalid media request"))
-		}
-		payload, err := proto.Marshal(&jobv1.MediaJob{AssetId: request.GetAssetId(), MessageEventId: request.GetMessageEventId()})
-		if err != nil {
-			return err
-		}
-		// Media retries until it has a terminal outcome, as the earlier media
-		// worker did: missing tools or an object-store outage must not fail
-		// attachments permanently. Unprocessable media records a terminal failure.
-		return c.jobs.Enqueue(ctx, jobqueue.Spec{ID: jobqueue.ID(JobTypeMedia, event.GetId()), Type: JobTypeMedia, Payload: payload, MaxAttempts: jobqueue.UnlimitedAttempts, RetryDelay: 30 * time.Second})
-	}, evtstream.EffectWorkerOptions{MaxConcurrent: 8, RetryDelay: 5 * time.Second, Logger: c.logger.WithPrefix("MediaJobSource")})
+// handOffMediaJob accepts one media job for a processing-started fact. The
+// job carries the asset and message IDs, which standalone media processes
+// decode, and its ID comes from the fact, so a repeated handoff accepts it once.
+func (c *ChattoCore) handOffMediaJob(ctx context.Context, d events.DurableDelivery) error {
+	event, err := decodeDurableCoreDelivery(d)
 	if err != nil {
 		return err
 	}
-	return worker.Run(ctx)
+	request := event.GetAssetProcessingStarted()
+	if event.GetId() == "" || request == nil || request.GetAssetId() == "" || request.GetMessageEventId() == "" {
+		return events.TerminateDelivery("invalid media request", errors.New("invalid media request"))
+	}
+	payload, err := proto.Marshal(&jobv1.MediaJob{AssetId: request.GetAssetId(), MessageEventId: request.GetMessageEventId()})
+	if err != nil {
+		return err
+	}
+	// Media retries until it has a terminal outcome, as the earlier media
+	// worker did: missing tools or an object-store outage must not fail
+	// attachments permanently. Unprocessable media records a terminal failure.
+	return c.jobs.Enqueue(ctx, jobqueue.Spec{ID: jobqueue.ID(JobTypeMedia, event.GetId()), Type: JobTypeMedia, Payload: payload, MaxAttempts: jobqueue.UnlimitedAttempts, RetryDelay: 30 * time.Second})
 }
 
 // MediaJobHandler decodes a media job and runs process for its asset. Server

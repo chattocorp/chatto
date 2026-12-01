@@ -7,11 +7,6 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/notificationstream"
 )
 
-// AssetProcessingConsumerName is the durable EVT consumer of the
-// media job source. The name is a persisted resource contract
-// (ADR-069).
-const AssetProcessingConsumerName = "chatto-asset-processing-v1"
-
 // DurableWorkerHealth is broker-derived health for a known durable queue.
 type DurableWorkerHealth int
 
@@ -57,7 +52,6 @@ func durableWorkerDiagnosticSpecs(videoUploadsEnabled bool) []durableWorkerDiagn
 		{key: "notification_invitations", streamName: natsresources.EVT, consumerName: invitationNotificationConsumerName, required: true},
 		{key: "notification_alert_delivery", streamName: notificationstream.StreamName, consumerName: notificationAlertConsumerName, required: true},
 		{key: "bot_webhook_source", streamName: natsresources.EVT, consumerName: botWebhookSourceConsumer, required: true},
-		{key: "asset_processing", streamName: natsresources.EVT, consumerName: AssetProcessingConsumerName, required: true},
 	}
 	for _, pool := range jobPools() {
 		specs = append(specs, durableWorkerDiagnosticSpec{key: pool.key, streamName: natsresources.Jobs, consumerName: pool.consumer, required: !slices.Equal(pool.types, []string{JobTypeMedia}) || videoUploadsEnabled})

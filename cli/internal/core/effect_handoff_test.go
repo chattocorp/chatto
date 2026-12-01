@@ -1,6 +1,8 @@
 package core
 
 import (
+	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
+
 	"errors"
 	"fmt"
 	"testing"
@@ -189,7 +191,7 @@ func TestEffectHandoffConsumerStartsAtTheStartWithoutRetiredConsumers(t *testing
 	if info.Config.DeliverPolicy != jetstream.DeliverAllPolicy {
 		t.Fatalf("handoff deliver policy = %v, want all", info.Config.DeliverPolicy)
 	}
-	if want := effectHandoffFilterSubjects(core.evtEffects); len(info.Config.FilterSubjects) != len(want) {
+	if want := effectHandoffFilterSubjects(core.evtEffects, []*jobqueue.Handoff{core.mediaHandoff}); len(info.Config.FilterSubjects) != len(want) {
 		t.Fatalf("handoff filters = %v, want %v", info.Config.FilterSubjects, want)
 	}
 }

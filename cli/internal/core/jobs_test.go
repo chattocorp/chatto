@@ -44,12 +44,12 @@ func TestMediaSourceEnqueuesCurrentAndLegacyEvents(t *testing.T) {
 			job, err = c.jobs.Get(ctx, jobqueue.ID("media", id))
 			return err == nil && job.Status == jobqueue.Succeeded
 		}, time.Second, time.Millisecond)
-		// Replayed source work cannot recreate a completed job.
-		consumer, err := c.storage.serverEvtStream.Consumer(ctx, AssetProcessingConsumerName)
+		// The effect handoff consumer delivers the processing-started facts.
+		consumer, err := c.storage.serverEvtStream.Consumer(ctx, effectHandoffConsumerName)
 		require.NoError(t, err)
 		info, err := consumer.Info(ctx)
 		require.NoError(t, err)
-		require.Equal(t, []string{evtstream.AssetEventTypeFilter(evtstream.EventAssetProcessingStarted), evtstream.RoomEventTypeFilter(evtstream.EventAssetProcessingStarted)}, info.Config.FilterSubjects)
+		require.Subset(t, info.Config.FilterSubjects, []string{evtstream.AssetEventTypeFilter(evtstream.EventAssetProcessingStarted), evtstream.RoomEventTypeFilter(evtstream.EventAssetProcessingStarted)})
 	}
 	require.Len(t, jobsOfType(t, ctx, c, JobTypeMedia), 2)
 }

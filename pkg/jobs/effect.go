@@ -116,8 +116,44 @@ func (e *Effect) enqueue(ctx context.Context, d events.DurableDelivery) error {
 	})
 }
 
+// Handoff is a custom handoff of an EffectSource. It accepts the work of a
+// selected source message in its own way, for example a job with an
+// application payload. It must accept the work before it returns, and accept
+// it only once, because the source can deliver a message again.
+type Handoff struct {
+	name    string
+	filters []string
+	handle  events.DurableDeliveryHandler
+}
+
+// NewHandoff returns a handoff with a name that is unique in its source.
+// filterSubjects selects its source messages and must not be empty. handle
+// returns an error to receive the message again.
+func NewHandoff(name string, filterSubjects []string, handle events.DurableDeliveryHandler) (*Handoff, error) {
+	if handle == nil {
+		panic("jobs: handoff requires a handler")
+	}
+	if !safeToken.MatchString(name) || len(filterSubjects) == 0 || slices.Contains(filterSubjects, "") {
+		return nil, errors.New("jobs: invalid handoff")
+	}
+	return &Handoff{name: name, filters: slices.Clone(filterSubjects), handle: handle}, nil
+}
+
+// FilterSubjects returns the subject filters of this handoff. The consumer of
+// its source must deliver these subjects.
+func (h *Handoff) FilterSubjects() []string { return slices.Clone(h.filters) }
+
+func (h *Handoff) selects(subject string) bool {
+	return slices.ContainsFunc(h.filters, func(filter string) bool {
+		return events.SubjectMatchesFilter(filter, subject)
+	})
+}
+
 // EffectSourceOptions configures the handoff of an EffectSource.
 type EffectSourceOptions struct {
+	// Handoffs are further handoffs of the source, for jobs whose payload is
+	// not a reference to the source message.
+	Handoffs []*Handoff
 	// Concurrency bounds concurrent handoffs. Zero selects eight.
 	Concurrency int
 	// Logger receives handoff diagnostics. Nil discards them.
@@ -143,13 +179,23 @@ func NewEffectSource(consumer jetstream.Consumer, effects []*Effect, options Eff
 	if consumer == nil || len(effects) == 0 || slices.Contains(effects, nil) {
 		panic("jobs: effect source requires a consumer and effects")
 	}
-	kinds := make(map[string]bool, len(effects))
+	if slices.Contains(options.Handoffs, nil) {
+		panic("jobs: effect source handoffs must not be nil")
+	}
+	kinds := make(map[string]bool, len(effects)+len(options.Handoffs))
 	for _, effect := range effects {
 		if kinds[effect.kind] || effect.stream.CachedInfo().Config.Name != effects[0].stream.CachedInfo().Config.Name {
 			return nil, errors.New("jobs: effects of one source need distinct types and one stream")
 		}
 		kinds[effect.kind] = true
 	}
+	for _, handoff := range options.Handoffs {
+		if kinds[handoff.name] {
+			return nil, errors.New("jobs: handoffs of one source need distinct names")
+		}
+		kinds[handoff.name] = true
+	}
+	handoffs := slices.Clone(options.Handoffs)
 	logger := options.Logger
 	if logger == nil {
 		logger = slog.New(slog.DiscardHandler)
@@ -159,6 +205,14 @@ func NewEffectSource(consumer jetstream.Consumer, effects []*Effect, options Eff
 		for _, effect := range effects {
 			if err := effect.enqueue(ctx, d); err != nil {
 				return fmt.Errorf("hand off to %s: %w", effect.kind, err)
+			}
+		}
+		for _, handoff := range handoffs {
+			if !handoff.selects(d.Subject) {
+				continue
+			}
+			if err := handoff.handle(ctx, d); err != nil {
+				return fmt.Errorf("hand off to %s: %w", handoff.name, err)
 			}
 		}
 		return nil

@@ -194,3 +194,38 @@ func TestNewEffectSourceRejectsMixedEffects(t *testing.T) {
 func eventsDelivery(msg *jetstream.RawStreamMsg, delivered uint64) events.DurableDelivery {
 	return events.DurableDelivery{Subject: msg.Subject, Data: msg.Data, StreamSequence: msg.Sequence, PublishedAt: msg.Time, NumDelivered: delivered}
 }
+
+func TestEffectSourceRunsHandoffsForTheirSubjects(t *testing.T) {
+	q, _ := testQueue(t, Options{})
+	stream := testSourceStream(t)
+	ctx := t.Context()
+	effect := must(NewEffect(q, "work", stream, func(context.Context, events.DurableDelivery) error { return nil }, EffectOptions{
+		MaxAttempts: 1, RetryDelay: time.Millisecond, FilterSubjects: []string{"source.a"},
+	}))
+	handled := make(chan string, 4)
+	handoff := must(NewHandoff("custom", []string{"source.b"}, func(_ context.Context, d events.DurableDelivery) error {
+		handled <- d.Subject
+		return nil
+	}))
+	consumer := must(stream.CreateOrUpdateConsumer(ctx, jetstream.ConsumerConfig{Durable: "effect", AckPolicy: jetstream.AckExplicitPolicy, MaxDeliver: -1}))
+	runSource(t, must(NewEffectSource(consumer, []*Effect{effect}, EffectSourceOptions{Handoffs: []*Handoff{handoff}})))
+	for _, subject := range []string{"source.a", "source.b"} {
+		must(testJS.Publish(ctx, subject, nil))
+	}
+	select {
+	case subject := <-handled:
+		if subject != "source.b" {
+			t.Fatalf("handoff received %s, want source.b", subject)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("handoff did not run")
+	}
+	select {
+	case subject := <-handled:
+		t.Fatalf("handoff also received %s", subject)
+	case <-time.After(100 * time.Millisecond):
+	}
+	if _, err := NewEffectSource(consumer, []*Effect{effect}, EffectSourceOptions{Handoffs: []*Handoff{must(NewHandoff("work", []string{"source.b"}, func(context.Context, events.DurableDelivery) error { return nil }))}}); err == nil {
+		t.Fatal("a handoff with the name of an effect was accepted")
+	}
+}

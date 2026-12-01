@@ -66,7 +66,6 @@ func (c *ChattoCore) backgroundComponents(natsStatus <-chan nats.Status) []backg
 		backgroundComponent{name: "notification alert delivery", run: c.notificationAlertDelivery.run},
 		backgroundComponent{name: "bot webhooks", run: c.botWebhooks.run},
 		backgroundComponent{name: "job pools", run: c.runJobs},
-		backgroundComponent{name: "media job source", run: c.runMediaJobSource},
 		backgroundComponent{name: "push subscription cleanup", run: c.pushSubscriptionCleanup.Run},
 		backgroundComponent{name: "presence", run: c.presenceModel.Run},
 		backgroundComponent{name: "my events", run: c.myEventsModel.Run},

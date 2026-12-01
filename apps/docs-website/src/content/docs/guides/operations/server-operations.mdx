@@ -96,7 +96,7 @@ keys can read more. See [Security & Privacy](/guides/operations/security/#encryp
 Each server process creates its own NATS consumers to keep local read models.
 Their names start with `projection-`. Chatto deletes them at shutdown. After a
 crash, NATS removes them after five minutes without activity. Do not delete
-named durable consumers, such as `chatto-effect-handoff-v1`. They keep
+named durable consumers, such as `chatto-effect-handoff-v2`. They keep
 unfinished background work across restarts.
 
 ## Metrics

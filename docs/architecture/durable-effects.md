@@ -14,26 +14,26 @@ executor. [`durableWorkerDiagnosticSpecs`](../../cli/internal/core/durable_worke
 lists every durable consumer for the owner-only diagnostics.
 
 - Ended-call E2EE key shredding: `CallEndedEvent`;
-  `chatto-effect-handoff-v1`; `call_key_cleanup` job.
+  `chatto-effect-handoff-v2`; `call_key_cleanup` job.
 - LiveKit participant eviction after membership loss: `UserLeftRoomEvent`; the
   request calls LiveKit, and [LiveKit reconciliation](../../cli/internal/core/call_model.go)
   repairs misses.
 - Video derivative processing: the processing-started fact;
-  `chatto-asset-processing-v1`; `media` job. Embedded and standalone media
+  `chatto-effect-handoff-v2`; `media` job. Embedded and standalone media
   share the queue.
 - Asset binary and transform-cache deletion: `AssetDeletedEvent`;
-  `chatto-effect-handoff-v1`; `asset_cleanup` job.
+  `chatto-effect-handoff-v2`; `asset_cleanup` job.
 - Obsolete or retracted message-body erasure: room edit and retraction facts;
-  `chatto-effect-handoff-v1`; `message_body_erasure` job. A retraction
+  `chatto-effect-handoff-v2`; `message_body_erasure` job. A retraction
   also erases the bodies of linked echoes. The boot sweep covers older history.
 - Server branding replacement cleanup: logo and banner facts;
-  `chatto-effect-handoff-v1`; `branding_cleanup` job.
+  `chatto-effect-handoff-v2`; `branding_cleanup` job.
 - User content-key and KEK shredding: `UserKeyShreddingRequestedEvent`;
-  `chatto-effect-handoff-v1`; `user_key_shredding` job.
+  `chatto-effect-handoff-v2`; `user_key_shredding` job.
 - Runtime credential cleanup: `UserAccountDeletedEvent`;
-  `chatto-effect-handoff-v1`; `runtime_credential_cleanup` job.
+  `chatto-effect-handoff-v2`; `runtime_credential_cleanup` job.
 - Push credential cleanup: `UserAccountDeletedEvent`;
-  `chatto-effect-handoff-v1`; `push_subscription_cleanup` job.
+  `chatto-effect-handoff-v2`; `push_subscription_cleanup` job.
   The [push-subscription reconciliation](../../cli/internal/core/push_subscription_cleanup.go)
   repairs late writes.
 - Notification materialization: message, policy, and membership facts;
