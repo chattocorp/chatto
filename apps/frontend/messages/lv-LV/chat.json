@@ -225,7 +225,8 @@
       },
       "member_since": "Dalībnieks kopš {date}",
       "roles": "Lomas",
-      "details": "Detaļas"
+      "details": "Detaļas",
+      "actions": "Darbības"
     },
     "management_nav": {
       "general": "Ģenerālis",

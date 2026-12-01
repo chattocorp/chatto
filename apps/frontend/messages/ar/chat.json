@@ -237,7 +237,8 @@
       },
       "member_since": "عضو منذ {date}",
       "roles": "الأدوار",
-      "details": "التفاصيل"
+      "details": "التفاصيل",
+      "actions": "الإجراءات"
     },
     "management_nav": {
       "general": "عام",

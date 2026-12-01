@@ -221,7 +221,8 @@
       },
       "member_since": "Medlem sedan {date}",
       "roles": "Roller",
-      "details": "Detaljer"
+      "details": "Detaljer",
+      "actions": "Åtgärder"
     },
     "management_nav": {
       "general": "Allmänt",

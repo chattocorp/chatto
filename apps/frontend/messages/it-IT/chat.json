@@ -221,7 +221,8 @@
       },
       "member_since": "Membro dal {date}",
       "roles": "Ruoli",
-      "details": "Dettagli"
+      "details": "Dettagli",
+      "actions": "Azioni"
     },
     "management_nav": {
       "general": "Generale",

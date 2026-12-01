@@ -221,7 +221,8 @@
       },
       "member_since": "{date} tarihinden beri üye",
       "roles": "Roller",
-      "details": "Ayrıntılar"
+      "details": "Ayrıntılar",
+      "actions": "İşlemler"
     },
     "management_nav": {
       "general": "Genel",

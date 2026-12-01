@@ -221,7 +221,8 @@
       },
       "member_since": "{date}から参加",
       "roles": "役割",
-      "details": "詳細"
+      "details": "詳細",
+      "actions": "操作"
     },
     "management_nav": {
       "general": "一般",

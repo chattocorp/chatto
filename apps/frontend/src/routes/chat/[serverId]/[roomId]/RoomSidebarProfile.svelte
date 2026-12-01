@@ -2,9 +2,9 @@
 @component
 
 Displays a user's complete public profile in the room sidebar (the Profile
-View): the shared profile header with verified identities, the profile
-commands as menu entries, and collapsible sections for the bio, the details,
-and a bot's permissions. Bot management is among the commands for permitted
+View): the shared profile header with verified identities, then collapsible
+sections for the profile commands (as menu entries), the bio, the details, and
+a bot's permissions. Bot management is among the commands for permitted
 viewers. The component uses cached user data while it refreshes and updates
 shared profile fields as realtime changes arrive.
 -->
@@ -111,24 +111,34 @@ shared profile fields as realtime changes arrive.
       </ProfileHeader>
     </div>
 
-    <!-- The same commands as the Profile Card, as plain menu entries. A full-width
-      divider separates them from the header, as the sections below are
-      separated. px-2 puts their icons in line with the section rows. py-2: a
-      command's hover fill keeps 8px from both dividers. -->
-    <div class="info-row-list gap-1 border-t border-border p-2" data-testid="profile-commands">
-      <UserCommands
-        user={profileUser}
-        canSendMessage={!!onSendMessage}
-        onSendMessage={() => onSendMessage?.(userId)}
-      />
-    </div>
-
     <div class="flex flex-col px-4 pb-6">
       {#if baseUser.isBot && baseUser.bot?.ownerUserId}
         {#key baseUser.bot?.ownerUserId}
           <BotOwnerRow ownerId={baseUser.bot?.ownerUserId} {onSendMessage} {onOpenProfile} />
         {/key}
       {/if}
+
+      <!-- The same commands as the Profile Card, as plain menu entries. pb-0.5 adds
+        to the section's own bottom space, so the last hover fill keeps 8px from
+        the next divider. -->
+      <div class="-mx-4" data-testid="profile-actions-section">
+        <RoomGroupSection
+          label={m('chat.profile.actions')}
+          persistKey={serverStorageKey(serverScope.serverId, 'profile-actions-collapsed')}
+          items={[]}
+          separated
+        >
+          {#snippet content()}
+            <div class="info-row-list gap-1 pb-0.5" data-testid="profile-commands">
+              <UserCommands
+                user={profileUser}
+                canSendMessage={!!onSendMessage}
+                onSendMessage={() => onSendMessage?.(userId)}
+              />
+            </div>
+          {/snippet}
+        </RoomGroupSection>
+      </div>
 
       {#if bio}
         <div class="-mx-4" data-testid="profile-bio">

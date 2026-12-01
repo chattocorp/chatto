@@ -225,7 +225,8 @@
       },
       "member_since": "חבר מאז {date}",
       "roles": "תפקידים",
-      "details": "פרטים"
+      "details": "פרטים",
+      "actions": "פעולות"
     },
     "management_nav": {
       "general": "כללי",

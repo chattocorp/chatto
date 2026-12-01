@@ -229,7 +229,8 @@
       },
       "member_since": "Учасник з {date}",
       "roles": "Ролі",
-      "details": "Подробиці"
+      "details": "Подробиці",
+      "actions": "Дії"
     },
     "management_nav": {
       "general": "Загальне",

@@ -223,7 +223,8 @@
       },
       "member_since": "Členem od {date}",
       "roles": "Role",
-      "details": "Podrobnosti"
+      "details": "Podrobnosti",
+      "actions": "Akce"
     },
     "management_nav": {
       "general": "Generál",

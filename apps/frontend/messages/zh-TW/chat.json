@@ -220,7 +220,8 @@
       },
       "member_since": "加入時間：{date}",
       "roles": "角色",
-      "details": "詳細資料"
+      "details": "詳細資料",
+      "actions": "操作"
     },
     "management_nav": {
       "general": "一般",

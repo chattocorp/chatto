@@ -221,7 +221,8 @@
       },
       "member_since": "Membro ekde {date}",
       "roles": "Roloj",
-      "details": "Detaloj"
+      "details": "Detaloj",
+      "actions": "Agoj"
     },
     "management_nav": {
       "general": "Generalo",

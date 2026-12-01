@@ -229,7 +229,8 @@
       },
       "member_since": "Członek od {date}",
       "roles": "Role",
-      "details": "Szczegóły"
+      "details": "Szczegóły",
+      "actions": "Działania"
     },
     "management_nav": {
       "general": "Ogólne",

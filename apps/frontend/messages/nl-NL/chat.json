@@ -221,7 +221,8 @@
       },
       "member_since": "Lid sinds {date}",
       "roles": "Rollen",
-      "details": "Details"
+      "details": "Details",
+      "actions": "Acties"
     },
     "management_nav": {
       "general": "Algemeen",

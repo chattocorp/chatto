@@ -220,7 +220,8 @@
       },
       "member_since": "加入时间：{date}",
       "roles": "角色",
-      "details": "详情"
+      "details": "详情",
+      "actions": "操作"
     },
     "management_nav": {
       "general": "常规",

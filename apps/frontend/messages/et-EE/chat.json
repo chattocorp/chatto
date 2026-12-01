@@ -221,7 +221,8 @@
       },
       "member_since": "Liige alates {date}",
       "roles": "Rollid",
-      "details": "Üksikasjad"
+      "details": "Üksikasjad",
+      "actions": "Toimingud"
     },
     "management_nav": {
       "general": "Kindral",
