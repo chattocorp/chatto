@@ -62,6 +62,7 @@ jobs:
       runling: ${{ steps.select.outputs.runling }}
       botto: ${{ steps.select.outputs.botto }}
       docs: ${{ steps.select.outputs.docs }}
+      whatto: ${{ steps.select.outputs.whatto }}
       knip: ${{ steps.select.outputs.knip }}
     steps:
       # Push filters use git and need the history. Pull request filters use
@@ -148,6 +149,17 @@ jobs:
               - 'apps/docs-website/**'
               - '!**/CHANGELOG.md'
               - '!**/.sweet/**'
+            # Whatto Chatto builds its pages from the records and the glossary.
+            # Its design-system tour compiles components and styles of the
+            # web app.
+            whatto:
+              - 'apps/whatto-chatto/**'
+              - 'docs/{adr,fdr}/**'
+              - 'docs/GLOSSARY.md'
+              - 'apps/frontend/src/app.css'
+              - 'apps/frontend/src/styles/**'
+              - 'apps/frontend/src/lib/{ui,i18n}/**'
+              - 'apps/frontend/messages/**'
             # Desktop sources select the desktop builds in each run.
             desktop:
               - 'apps/desktop/**'
@@ -178,7 +190,7 @@ jobs:
             common:
               - '**'
               - '!{cli,pkg,authling,packages,proto,docker}/**'
-              - '!apps/{frontend,desktop,docs-website}/**'
+              - '!apps/{frontend,desktop,docs-website,whatto-chatto}/**'
               - '!examples/botto/**'
               - '!tools/test-desktop-*'
               # Repository tooling tests run in the unconditional workflow-lint job.
@@ -1444,6 +1456,23 @@ jobs:
       - run: pnpm turbo run check --filter=docs-website
       - run: pnpm run build:docs
 
+  # Whatto Chatto reads docs/adr, docs/fdr, and docs/GLOSSARY.md. Its tests and
+  # its build fail when a record and its index row do not agree, or when the
+  # overview page names a superseded record. The check and the build also
+  # fail when a component of the web app that the design-system tour shows
+  # changes its properties or no longer compiles outside the web app.
+  check-whatto:
+    needs: changes
+    if: needs.changes.outputs.whatto == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+        with:
+          install-cli-deps: 'false'
+      - run: pnpm turbo run check test build --filter=whatto-chatto
+
   # Tag and publish releases in this run, after every check job. See
   # release-gate.yml and docs/RELEASING.md.
   #
@@ -1498,6 +1527,7 @@ jobs:
       - test-e2e-media
       - test-e2e-performance
       - check-docs
+      - check-whatto
     # The union of the permissions of the jobs in release-gate.yml. Each job
     # there sets its own, smaller permissions.
     permissions:

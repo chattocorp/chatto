@@ -57,6 +57,11 @@ tasks:
     command: mise dev-docs-website -- --port "$PORT"
     ports: [docs]
     url: http://localhost:{docs}/
+  whatto:
+    label: Whatto Chatto
+    command: mise dev-whatto-chatto -- --port "$PORT" --strictPort
+    ports: [whatto]
+    url: http://localhost:{whatto}/
   storybook:
     label: Storybook
     command: STORYBOOK_PORT=$PORT mise storybook
@@ -92,3 +97,5 @@ sections:
     title: Architecture and project docs
   - path: apps/docs-website
     title: Documentation website
+  - path: apps/whatto-chatto
+    title: Whatto Chatto
