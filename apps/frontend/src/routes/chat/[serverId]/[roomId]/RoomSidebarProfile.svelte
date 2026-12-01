@@ -114,9 +114,13 @@ fields as realtime changes arrive.
       </ProfileHeader>
     </div>
 
-    <!-- The same commands as the Profile Card, as plain menu entries. px-2 puts
-      their icons in line with the section rows below. -->
-    <div class="flex flex-col gap-1 px-2 pb-2" data-testid="profile-commands">
+    <!-- The same commands as the Profile Card, as plain menu entries. A full-width
+      divider separates them from the header, as the sections below are
+      separated. px-2 puts their icons in line with the section rows. -->
+    <div
+      class="flex flex-col gap-1 border-t border-border px-2 py-2"
+      data-testid="profile-commands"
+    >
       <UserCommands
         user={menuUser}
         canSendMessage={!!onSendMessage}
