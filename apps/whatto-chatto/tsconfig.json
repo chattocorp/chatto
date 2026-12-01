@@ -1,0 +1,27 @@
+{
+  "extends": "./.svelte-kit/tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "sourceMap": true,
+    "strict": true,
+    "moduleResolution": "bundler",
+    // This map replaces the map that SvelteKit generates, so it repeats each
+    // entry of `.svelte-kit/tsconfig.json`. The only difference is the second
+    // target of `$lib/*`. The design-system tour imports components of the
+    // Chatto web app, and those files import their own modules through
+    // `$lib`. TypeScript looks in this app first and then in the web app.
+    // `vite.config.ts` does the same for the bundler.
+    "paths": {
+      "$chatto": ["../frontend/src/lib"],
+      "$chatto/*": ["../frontend/src/lib/*"],
+      "$lib": ["./src/lib"],
+      "$lib/*": ["./src/lib/*", "../frontend/src/lib/*"],
+      "$app/types": ["./.svelte-kit/types/index.d.ts"]
+    }
+  }
+}

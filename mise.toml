@@ -683,6 +683,12 @@ dir = "apps/docs-website"
 # workspace already uses it.
 run = "exec pnpm astro dev --host 127.0.0.1"
 
+[tasks.dev-whatto-chatto]
+description = "Run the Whatto Chatto development server"
+depends = ["setup-frontend"]
+dir = "apps/whatto-chatto"
+run = "exec pnpm vite dev --host 127.0.0.1"
+
 # Uses `cli/chatto.toml` with the ports of the workspace. `mise dev` runs
 # `chatto run`, and `mise dev-full` runs it with more settings. The email and
 # LiveKit values take effect only when `mise dev-full` enables these features.
@@ -1087,6 +1093,7 @@ run = [
     "rm -rf apps/frontend/build apps/frontend/.svelte-kit apps/frontend/storybook-static",
     "rm -rf apps/frontend/e2e/fixtures/bin apps/frontend/e2e/fixtures/chatto-e2e-server",
     "rm -rf apps/docs-website/dist apps/docs-website/.astro",
+    "rm -rf apps/whatto-chatto/build apps/whatto-chatto/.svelte-kit",
     "rm -rf apps/desktop/dist",
     "rm -rf apps/mobile/www apps/mobile/ios/App/App/public",
     "rm -f apps/mobile/ios/App/App/capacitor.config.json apps/mobile/ios/App/App/config.xml",

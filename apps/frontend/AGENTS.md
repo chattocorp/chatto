@@ -190,6 +190,10 @@ Use [chatto-experiments](../../.agents/skills/chatto-experiments/SKILL.md) when 
 
 ## UI And Styling
 
+- Whatto Chatto (`apps/whatto-chatto/`) compiles the components in
+  `src/lib/ui/` and the stylesheets for its design-system tour. A change to the
+  properties of a component that the tour shows fails its type check; correct
+  the demo in `apps/whatto-chatto/src/lib/design/demos/` in the same change.
 - Read [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) before changing visible UI. It is
   the canonical guide for choosing components, semantic utilities, tokens, and
   Storybook coverage.
@@ -572,10 +576,11 @@ mise compare-e2e-performance -- \
   /tmp/chatto-performance-candidate.json
 ```
 
-  Do not compare results from different machines, fixture sizes, measurement
-  versions, or sample counts. Use `CHATTO_E2E_PERF_SAMPLES` only when both runs
-  use the same value. Inspect the raw samples and min/max statistics when a
-  median moves unexpectedly; do not optimize against a single observation.
+Do not compare results from different machines, fixture sizes, measurement
+versions, or sample counts. Use `CHATTO_E2E_PERF_SAMPLES` only when both runs
+use the same value. Inspect the raw samples and min/max statistics when a
+median moves unexpectedly; do not optimize against a single observation.
+
 - Prefer targeted e2e runs before the full suite:
 
 ```sh
