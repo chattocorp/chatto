@@ -221,6 +221,7 @@ vi.mock('$lib/state/globals.svelte', async (importActual) => ({
 vi.mock('$lib/state/userProfiles.svelte', () => ({
   getLiveAvatarUrl: (_userId: string, fallback: string | null) => fallback,
   getLiveAvatarUrlLarge: (_userId: string, fallback: string | null) => fallback,
+  isCustomStatusActive: (status: unknown) => !!status,
   getLiveCustomStatus: (_userId: string, fallback: unknown) => fallback,
   getLiveBotOwnerUserId: (_userId: string, fallback: string | null) => fallback,
   getLiveDisplayName: (_userId: string, fallback: string) => fallback

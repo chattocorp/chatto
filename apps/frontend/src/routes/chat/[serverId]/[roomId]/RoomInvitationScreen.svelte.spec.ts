@@ -32,6 +32,7 @@ vi.mock('$lib/state/userProfiles.svelte', () => ({
   getLiveLogin: (_id: string, fallback: string) => fallback,
   getLiveAvatarUrl: (_id: string, fallback: string | null) => fallback,
   getLiveAvatarUrlLarge: (_id: string, fallback: string | null) => fallback,
+  isCustomStatusActive: (status: unknown) => !!status,
   getLiveCustomStatus: (_id: string, fallback: unknown) => fallback
 }));
 vi.mock('$lib/render/pageTitle', () => ({ formatPageTitle: () => 'Chatto' }));

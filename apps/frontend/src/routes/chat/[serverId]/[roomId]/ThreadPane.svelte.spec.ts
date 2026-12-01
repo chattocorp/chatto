@@ -128,6 +128,7 @@ vi.mock('$lib/state/userProfiles.svelte', () => ({
     liveParticipantProfiles.get()[id]?.login ?? fallback,
   getLiveAvatarUrl: (_id: string, fallback: string | null) => fallback,
   getLiveAvatarUrlLarge: (_id: string, fallback: string | null) => fallback,
+  isCustomStatusActive: (status: unknown) => !!status,
   getLiveCustomStatus: () => null
 }));
 

@@ -14,11 +14,11 @@ values. `children` renders after the rows, for example verified identities;
   import type { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
   import type { CustomUserStatus } from '@chatto/client/api/userSummary';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
-  import UserCustomStatusBadge from '$lib/components/UserCustomStatusBadge.svelte';
   import { presenceDotColorClasses, presenceStatusLabel, showsPresence } from './presence';
   import AccountName from './AccountName.svelte';
   import ProfileHeroAvatar from './ProfileHeroAvatar.svelte';
   import ProfileRoles from './ProfileRoles.svelte';
+  import ProfileStatusRow from './ProfileStatusRow.svelte';
 
   let {
     user,
@@ -74,7 +74,7 @@ values. `children` renders after the rows, for example verified identities;
 
 <!-- The avatar frame keeps the server banner's 8px inset; the text keeps the
   usual 16px gutter. -->
-<div class={['min-w-0 pt-2 pb-3', className]} data-testid="profile-header">
+<div class={['min-w-0 pt-2 pb-2', className]} data-testid="profile-header">
   <div class="relative px-2">
     {#if avatarMenu}
       <button
@@ -96,8 +96,8 @@ values. `children` renders after the rows, for example verified identities;
     {#if showPresence && presence !== undefined}
       <!-- A media label like the play chip of previews: round, translucent, and
         light text, so it reads on any photo. Outside the avatar button, so
-        screen readers announce it. It sits 7px inside the image on both edges:
-        8px gutter, 1px border, and 4px rim before the image. -->
+        screen readers announce it. It sits 12px inside the image on both
+        edges: end-5 minus the 8px gutter, and bottom-3. -->
       <span
         class="absolute end-5 bottom-3 flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-xs font-medium text-white shadow-sm backdrop-blur-sm"
         data-testid="profile-presence"
@@ -123,8 +123,10 @@ values. `children` renders after the rows, for example verified identities;
   <!-- One fact per row, each with a leading icon, so long values wrap cleanly.
     The rows use the menu entry layout, so their icons align with the menu
     entries below the card and the section rows below the view. -->
-  <div class={['mt-1 empty:hidden', view ? 'px-2' : 'px-1']}>
-    <UserCustomStatusBadge status={customStatus} layout="row" />
+  <!-- -mb-1 cancels the last row's bottom padding, so the header ends 8px below
+    its last text, as a menu section does. -->
+  <div class={['mt-1 -mb-1 empty:hidden', view ? 'px-2' : 'px-1']}>
+    <ProfileStatusRow status={customStatus} />
     {#if !user.deleted}
       <ProfileRoles userId={user.id} />
     {/if}
