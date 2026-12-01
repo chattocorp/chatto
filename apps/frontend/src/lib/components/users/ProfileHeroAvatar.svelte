@@ -39,9 +39,8 @@ Without an avatar image, the block has a quiet fill around the placeholder.
       : getLiveAvatarUrlLarge(user.id, user.avatarUrlLarge || user.avatarUrl || null)
   );
   const badgePresence = $derived(
-    presence !== undefined && !user.deleted && showsPresence(presence, user.isBot)
-      ? presence
-      : undefined
+    // An unspecified presence (0) shows no badge.
+    presence && !user.deleted && showsPresence(presence, user.isBot) ? presence : undefined
   );
   let failedUrl = $state<string | null>(null);
 </script>

@@ -85,7 +85,8 @@ shared profile fields as realtime changes arrive.
   /** The profile user with live presence, as the header and the commands read it. */
   const profileUser = $derived(baseUser ? { ...baseUser, presenceStatus: presence } : null);
   // Shares the cache entry that ProfileDetails reads, so the section appears with its rows.
-  // A deleted user shows no details, so the read is skipped (an empty ID disables it).
+  // A deleted user shows no details, so once the profile says so, the read is
+  // skipped (an empty ID disables it).
   const details = useProfileDetails(() => (baseUser?.deleted ? '' : userId));
   const hasDetails = $derived(!!timezone || !!details.data?.createdAt);
 </script>

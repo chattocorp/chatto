@@ -7,6 +7,7 @@ come from the shared catalogue; a role missing from it shows its stored name.
 The row renders nothing for a user without roles.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { InfoRow } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import { useServerScope } from '$lib/state/server/scope.svelte';
@@ -26,8 +27,10 @@ The row renders nothing for a user without roles.
   const hasRoles = $derived((details.data?.roles.length ?? 0) > 0);
   // Role labels come from the shared catalogue. Request it whenever there are
   // roles to label, also for cached details; load() loads it once and coalesces.
+  // untrack: the call reads and writes the catalogue's own status, which must not
+  // re-run this effect; it depends only on whether there are roles.
   $effect(() => {
-    if (hasRoles) void serverScope.store.mentionRoles.load();
+    if (hasRoles) untrack(() => void serverScope.store.mentionRoles.load());
   });
 
   const roles = $derived.by(() => {
