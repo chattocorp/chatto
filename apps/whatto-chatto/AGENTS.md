@@ -75,6 +75,26 @@ It is a static SvelteKit site with Tailwind 4 and Iconify icons.
   of the system. Check a visual change in the light scheme and the dark scheme.
 - Chips and badges use tinted fills, not outlines.
 
+## Deployment
+
+- The site is at `https://whatto.chatto.run`. It has one channel: each push
+  to `main` that changes an input of the site publishes a new image, and the
+  production cluster deploys the newest image.
+- `Dockerfile` builds the site and puts it in an nginx image.
+  `.github/workflows/build-whatto-image.yml` publishes
+  `ghcr.io/chattocorp/whatto-chatto` with a tag of the form
+  `main-<time>-<commit>`. The manifests for the cluster are in the
+  `chattocorp/clusters` repository.
+- `Dockerfile.dockerignore` is an allowlist. When the build needs a new
+  directory of the repository, add it there and to the `paths` of the
+  workflow.
+- `nginx.conf` sets the cache rules and the security headers. The
+  design-system tour shows pages of the site in frames, so `X-Frame-Options`
+  must stay `SAMEORIGIN`.
+- `tools/test-whatto-image.sh <image>` starts an image and checks the
+  responses of the web server. The workflow runs it for a pull request that
+  changes the image build.
+
 ## Commands
 
 - `mise dev-whatto-chatto` starts the development server.

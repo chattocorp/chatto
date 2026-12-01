@@ -6,7 +6,8 @@ const config = {
   preprocess: vitePreprocess(),
   compilerOptions: { runes: true },
   kit: {
-    adapter: adapter(),
+    // The web server sends `404.html` for an address that has no page.
+    adapter: adapter({ fallback: '404.html' }),
     alias: {
       // The design-system tour shows the real components of the Chatto web app.
       $chatto: '../frontend/src/lib'
