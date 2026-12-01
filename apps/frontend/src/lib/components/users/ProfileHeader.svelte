@@ -71,13 +71,15 @@ values. `children` renders after the roles, for example verified identities;
     <button
       type="button"
       class="block w-full cursor-pointer rounded-xl focus-visible:ring-2 focus-visible:ring-action/35 focus-visible:outline-none"
-      aria-label={avatarMenu.label}
       aria-haspopup="dialog"
       aria-expanded={avatarMenu.expanded}
       data-testid="profile-user-menu-button"
       onclick={avatarMenu.onclick}
     >
-      <ProfileHeroAvatar {user} />
+      <!-- Hidden text names the button. The avatar is decorative, so its initials
+        do not become part of the name. -->
+      <span class="sr-only">{avatarMenu.label}</span>
+      <span class="block" aria-hidden="true"><ProfileHeroAvatar {user} /></span>
     </button>
   {:else if view}
     <ProfileHeroAvatar {user} />
