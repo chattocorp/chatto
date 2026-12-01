@@ -152,6 +152,15 @@ Each replicated consumer holds a Raft group on every NATS server, so one
 consumer instead of one for each effect makes an idle server cheaper to host.
 The notification alert source on NOTIFICATIONS stays separate.
 
+There was one source consumer for each effect for historical reasons. Before
+this queue, each effect consumer ran its effect and acknowledged after the
+work was complete (ADR-069). Thus each effect needed its own consumer for its
+retries, acknowledgement wait, concurrency, and diagnostics. When this decision
+moved execution to JOBS, the source consumers kept their names to avoid a
+consumer migration and to let older replicas run effects directly from them
+during the rolling upgrade. Later effects followed that pattern. Isolation of
+execution stays with the JOBS consumer of each job type.
+
 This consumer replaces the seven consumers that each handed off one effect. A
 new handoff consumer starts after the lowest acknowledgement floor of the
 retired consumers that still exist, or at the start of EVT when none exists.
