@@ -265,6 +265,16 @@
   .prose pre code {
     @apply bg-transparent p-0;
   }
+  /* Shiki gives each token a light and a dark colour. The block keeps the
+     background of the page. */
+  .prose .shiki span {
+    color: var(--shiki-light);
+  }
+  @media (prefers-color-scheme: dark) {
+    .prose .shiki span {
+      color: var(--shiki-dark);
+    }
+  }
   /* A chapter: larger headings than a record, and a first paragraph that
      stands out. */
   .prose-chapter {

@@ -25,6 +25,7 @@ export const SECTIONS: TourSection[] = [
   { id: 'data', label: 'Where data goes' },
   { id: 'replicas', label: 'More than one server' },
   { id: 'scaling', label: 'How Chatto scales' },
+  { id: 'api', label: 'The public API' },
   { id: 'deep-dives', label: 'Deep dives' }
 ];
 
@@ -154,9 +155,17 @@ export const SCALING_REFS = ['ADR-110', 'ADR-049', 'ADR-041'];
 /** The slug of the chapter about scaling. */
 export const SCALING_MORE = 'how-chatto-scales';
 
+/** The records that the section about the public API names. */
+export const API_REFS = ['ADR-042', 'ADR-045', 'ADR-093'];
+
+/** The slug of the chapter about the public API. */
+export const API_MORE = 'the-public-api';
+
 /** Every chapter slug that the overview links to. */
 export const TOUR_CHAPTERS: string[] = [
-  ...new Set([...IDEAS, ...JOURNEY].map((item) => item.more).concat(REPLICA_MORE, SCALING_MORE))
+  ...new Set(
+    [...IDEAS, ...JOURNEY].map((item) => item.more).concat(REPLICA_MORE, SCALING_MORE, API_MORE)
+  )
 ];
 
 /** Every record ID that the overview names. */
@@ -164,6 +173,6 @@ export const TOUR_REFS: string[] = [
   ...new Set(
     [...IDEAS, ...JOURNEY, ...STORES]
       .flatMap((item) => item.refs)
-      .concat(REPLICA_REFS, SCALING_REFS)
+      .concat(REPLICA_REFS, SCALING_REFS, API_REFS)
   )
 ];
