@@ -7,6 +7,7 @@ import { UserService } from '@chatto/api-types/api/v1/user_service_connect';
 import { ViewerService } from '@chatto/api-types/api/v1/viewer_connect';
 import { VoiceCallService } from '@chatto/api-types/api/v1/voice_calls_connect';
 import type { DirectoryMember } from '@chatto/api-types/api/v1/member_directory_pb';
+import type { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 import {
   type ListRoomGroupsResponse,
   ListRoomsResponse
@@ -194,7 +195,61 @@ export function createRealtimeResourceAPI(config: ConnectAPIConfig) {
     };
   };
 
-  return { read, readUsers, readRooms, readUserDirectoryPage };
+  /**
+   * Read one part of a user directory sync: the complete directory when
+   * `cursor` is empty, or the users that changed since the response that gave
+   * the cursor. Live users are a partial user resource. Deleted accounts are
+   * only IDs. Rejects with `Code.Unimplemented` on a server without this read.
+   */
+  const readUserSyncPage = async (
+    cursor: string,
+    limit: number,
+    signal?: AbortSignal
+  ): Promise<{
+    update: RealtimeResourceUpdate;
+    deletedUserIds: string[];
+    nextCursor: string;
+    hasMore: boolean;
+    /** The cursor was not usable; this sync lists every user. */
+    reset: boolean;
+    totalCount: number;
+  }> => {
+    const response = await users.syncUsers(
+      { cursor, limit },
+      { timeoutMs: REALTIME_RESOURCE_TIMEOUT_MS, signal }
+    );
+    const live = response.users.filter((member) => member.user?.id && !member.user.deleted);
+    return {
+      update: new RealtimeResourceUpdate({
+        resource: { case: 'users', value: { users: live } },
+        replace: false
+      }),
+      deletedUserIds: response.users.flatMap((member) =>
+        member.user?.id && member.user.deleted ? [member.user.id] : []
+      ),
+      nextCursor: response.nextCursor,
+      hasMore: response.hasMore,
+      reset: response.reset,
+      totalCount: Number(response.directorySize)
+    };
+  };
+
+  /**
+   * Read the presence of every user who is not offline. A user who is not in
+   * the result is offline. Rejects with `Code.Unimplemented` on a server
+   * without this read.
+   */
+  const readPresences = async (signal?: AbortSignal): Promise<Array<[string, PresenceStatus]>> => {
+    const response = await users.listPresences(
+      {},
+      { timeoutMs: REALTIME_RESOURCE_TIMEOUT_MS, signal }
+    );
+    return response.presences.flatMap((presence) =>
+      presence.userId ? [[presence.userId, presence.status] as [string, PresenceStatus]] : []
+    );
+  };
+
+  return { read, readUsers, readRooms, readUserDirectoryPage, readUserSyncPage, readPresences };
 }
 
 export type RealtimeResourceAPI = ReturnType<typeof createRealtimeResourceAPI>;

@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { BatchGetUsersRequest, BatchGetUsersResponse, DeleteAvatarRequest, DeleteAvatarResponse, GetUserRequest, GetUserResponse, ListUsersRequest, ListUsersResponse, UpdateUserProfileRequest, UpdateUserProfileResponse, UploadAvatarRequest, UploadAvatarResponse } from "./user_service_pb.js";
+import { BatchGetUsersRequest, BatchGetUsersResponse, DeleteAvatarRequest, DeleteAvatarResponse, GetUserRequest, GetUserResponse, ListPresencesRequest, ListPresencesResponse, ListUsersRequest, ListUsersResponse, SyncUsersRequest, SyncUsersResponse, UpdateUserProfileRequest, UpdateUserProfileResponse, UploadAvatarRequest, UploadAvatarResponse } from "./user_service_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -48,6 +48,33 @@ export const UserService = {
       name: "BatchGetUsers",
       I: BatchGetUsersRequest,
       O: BatchGetUsersResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Lists the users that changed after a sync cursor, or every user when the
+     * request has no cursor. Use it to keep a copy of the user directory.
+     * Requires authentication only, as ListUsers does. Returns UNAVAILABLE
+     * when the server cannot yet answer for the cursor; try again.
+     *
+     * @generated from rpc chatto.api.v1.UserService.SyncUsers
+     */
+    syncUsers: {
+      name: "SyncUsers",
+      I: SyncUsersRequest,
+      O: SyncUsersResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Lists the effective public presence of all users who are not offline.
+     * Realtime presence events report later changes. Requires authentication
+     * only.
+     *
+     * @generated from rpc chatto.api.v1.UserService.ListPresences
+     */
+    listPresences: {
+      name: "ListPresences",
+      I: ListPresencesRequest,
+      O: ListPresencesResponse,
       kind: MethodKind.Unary,
     },
     /**

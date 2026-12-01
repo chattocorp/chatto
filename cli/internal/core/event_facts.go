@@ -1,6 +1,8 @@
 package core
 
 import (
+	"slices"
+
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
@@ -502,29 +504,32 @@ func IsRBACEvent(event *evtv1.Event) bool {
 	}
 }
 
+// deliverableLiveEVTUserEventTypes lists the user-aggregate facts that
+// realtime delivery sends to every connected client. The user directory
+// change projection consumes the same list, so a directory sync reports no
+// change that realtime delivery does not also report.
+var deliverableLiveEVTUserEventTypes = []string{
+	evtstream.EventUserAccountCreated,
+	evtstream.EventUserLoginChanged,
+	evtstream.EventUserDisplayNameChanged,
+	evtstream.EventUserBioChanged,
+	evtstream.EventUserAvatarSet,
+	evtstream.EventUserAvatarCleared,
+	evtstream.EventAssetCreated,
+	evtstream.EventUserAccountDeleted,
+	evtstream.EventUserAccountDeactivationChanged,
+	// The request is the privacy boundary of an account deletion. The
+	// public mapper reports it as an account deletion. The later
+	// user_key_shredded fact records only the physical completion and
+	// changes no client state, so it is not delivered.
+	evtstream.EventUserKeyShreddingRequested,
+	evtstream.EventUserCustomStatusSet,
+	evtstream.EventUserCustomStatusCleared,
+	evtstream.EventUserServerPreferencesChanged,
+}
+
 func isDeliverableLiveEVTUserEventType(eventType string) bool {
-	switch eventType {
-	case evtstream.EventUserAccountCreated,
-		evtstream.EventUserLoginChanged,
-		evtstream.EventUserDisplayNameChanged,
-		evtstream.EventUserBioChanged,
-		evtstream.EventUserAvatarSet,
-		evtstream.EventUserAvatarCleared,
-		evtstream.EventAssetCreated,
-		evtstream.EventUserAccountDeleted,
-		evtstream.EventUserAccountDeactivationChanged,
-		// The request is the privacy boundary of an account deletion. The
-		// public mapper reports it as an account deletion. The later
-		// user_key_shredded fact records only the physical completion and
-		// changes no client state, so it is not delivered.
-		evtstream.EventUserKeyShreddingRequested,
-		evtstream.EventUserCustomStatusSet,
-		evtstream.EventUserCustomStatusCleared,
-		evtstream.EventUserServerPreferencesChanged:
-		return true
-	default:
-		return false
-	}
+	return slices.Contains(deliverableLiveEVTUserEventTypes, eventType)
 }
 
 func isDeliverableLiveEVTServerConfigEvent(event *evtv1.Event) bool {

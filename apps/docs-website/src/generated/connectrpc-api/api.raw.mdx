@@ -4783,6 +4783,91 @@ Batch user directory response.
 | `users` | repeated [`DirectoryMember`](#chatto-api-v1-DirectoryMember) | Found users. The server preserves first-seen request order and de-duplicates repeated IDs. |
 
 
+<a id="chatto-api-v1-UserService-SyncUsers"></a>
+
+### SyncUsers
+
+Lists the users that changed after a sync cursor, or every user when the
+request has no cursor. Use it to keep a copy of the user directory.
+Requires authentication only, as ListUsers does. Returns UNAVAILABLE
+when the server cannot yet answer for the cursor; try again.
+
+```http
+POST /api/connect/chatto.api.v1.UserService/SyncUsers
+```
+
+<a id="chatto-api-v1-SyncUsersRequest"></a>
+
+#### Input: SyncUsersRequest
+
+Request for the users that changed after a sync cursor.
+
+A client that keeps a copy of the user directory uses this call to get the
+complete directory one time, and then only the changes. Without a cursor,
+the responses list every user. With a cursor, they list the users that
+were created, changed, or deleted after the response that gave that cursor.
+
+A cursor is valid for 14 days and only for the account that received it.
+When a cursor is not usable, the server ignores it, sets `reset`, and lists
+every user.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `cursor` | `string` | Opaque cursor from `next_cursor` of an earlier response. Empty requests the complete directory. |
+| `limit` | `int32` | Maximum number of users in the response. Zero uses the default of 500. Maximum: 500. |
+
+
+<a id="chatto-api-v1-SyncUsersResponse"></a>
+
+#### Result: SyncUsersResponse
+
+One part of a user directory sync.
+
+Users are in the order of their last change, oldest first. A user that
+changes during a sync with more than one response can occur again in a
+later response; the later row is the current one. A response can have
+fewer users than the limit, or none, when `has_more` is true: the server
+omits accounts without a readable profile.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `users` | repeated [`DirectoryMember`](#chatto-api-v1-DirectoryMember) | Changed users. A deleted account has only `user.id` and `user.deleted`. A complete listing has no accounts that were deleted before the listing started. An account that is deleted during the listing can occur as a deleted row in a later response. |
+| `next_cursor` | `string` | Cursor for the next request. Store it only after you applied this response. |
+| `has_more` | `bool` | True when more users are available now. Send `next_cursor` again until this is false. |
+| `reset` | `bool` | True when the request cursor was not usable and this sync lists every user. After the last response of such a sync, remove each stored user that the sync did not list. Each response of that sync has this value. |
+| `directory_size` | `int64` | Number of users in the complete directory. A client can use it to decide whether to keep a complete copy. |
+
+
+<a id="chatto-api-v1-UserService-ListPresences"></a>
+
+### ListPresences
+
+Lists the effective public presence of all users who are not offline.
+Realtime presence events report later changes. Requires authentication
+only.
+
+```http
+POST /api/connect/chatto.api.v1.UserService/ListPresences
+```
+
+<a id="chatto-api-v1-ListPresencesRequest"></a>
+
+#### Input: ListPresencesRequest
+
+Request for the presence of all users who are not offline.
+
+
+<a id="chatto-api-v1-ListPresencesResponse"></a>
+
+#### Result: ListPresencesResponse
+
+Presence of all users who are not offline.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `presences` | repeated [`UserPresence`](#chatto-api-v1-UserPresence) | One row for each user who is online, away, or in do-not-disturb. A user who is not in the list is offline. |
+
+
 <a id="chatto-api-v1-UserService-UpdateUserProfile"></a>
 
 ### UpdateUserProfile
@@ -6865,6 +6950,19 @@ Authenticated server runtime settings used by clients.
 | `max_upload_size` | `int64` | Maximum upload size in bytes for all files, including GIFs and videos. |
 | `max_video_upload_size` | `int64` | **Deprecated.** Deprecated alias of max_upload_size. Both fields have the same value. |
 | `message_edit_window_seconds` | `int32` | Message edit window in seconds. |
+
+
+
+<a id="chatto-api-v1-UserPresence"></a>
+
+### UserPresence
+
+Presence of one user.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `user_id` | `string` | Stable user ID. |
+| `status` | [`PresenceStatus`](#chatto-api-v1-PresenceStatus) | Effective public presence. Never OFFLINE or UNSPECIFIED in a ListPresences response. |
 
 
 

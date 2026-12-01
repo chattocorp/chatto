@@ -55,6 +55,15 @@ func (s *PresenceModel) GetUserPresences(ctx context.Context, userIDs []string) 
 	return s.hub.GetUserPresences(ctx, userIDs)
 }
 
+// ListPresences returns the effective public presence of each user who is
+// not offline, in ascending user ID order.
+func (s *PresenceModel) ListPresences(ctx context.Context) ([]PresenceUpdate, error) {
+	if err := s.waitPreferencesCurrent(ctx); err != nil {
+		return nil, err
+	}
+	return s.hub.ListPresences(ctx)
+}
+
 func (s *PresenceModel) Unsubscribe(sub *PresenceSubscription) {
 	s.hub.Unsubscribe(sub)
 }

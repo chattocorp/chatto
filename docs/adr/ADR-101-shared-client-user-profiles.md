@@ -102,6 +102,12 @@ load after such a snapshot does not complete, for example because the
 directory is now above the limit. The catch-ups after that load read every
 known user again, as they do without a directory load.
 
+[ADR-130](ADR-130-sync-the-user-directory-by-changes.md) changes how the
+load reads the directory. Against a server that has `UserService.SyncUsers`,
+the load asks for the users that changed since the last complete load and
+does not use offset pages. It can restore the users from a device copy after
+a start. The rules of this section apply to both ways.
+
 The client does not load a directory with more than 20,000 users. The state
 is then `skipped`, and the on-demand reads apply. The limit also bounds the
 cost for a server release that reads every profile for each directory page.

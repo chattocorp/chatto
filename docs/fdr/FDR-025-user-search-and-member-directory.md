@@ -1,7 +1,7 @@
 # FDR-025: User Search & Member Directory
 
 **Status:** Active
-**Last reviewed:** 2026-09-27
+**Last reviewed:** 2026-12-01
 
 ## Overview
 
@@ -28,6 +28,38 @@ Any authenticated user can browse the server's member directory — a paginated 
   on-demand profile reads. Other clients, such as bots, load the directory
   only when they enable it. See
   [ADR-101](../adr/ADR-101-shared-client-user-profiles.md).
+- `UserService.SyncUsers(cursor, limit)` lets a client keep a copy of the
+  directory without a complete download at each start:
+  - A request without a cursor lists every user. A request with a cursor lists
+    the users that were created, changed, or deleted after the response that
+    gave that cursor. A change is a change of a public row field: login,
+    display name, bio, avatar, custom status, shared time zone, bot owner,
+    deactivation, or roles. Presence is not a change.
+  - Users are in the order of their last change, oldest first. The default and
+    the maximum limit is 500. The client sends `next_cursor` again while
+    `has_more` is true. A user that changes during a sync with more than one
+    response occurs again in a later response. The later row is the current
+    one.
+  - A deleted account is a tombstone: a row with only the user ID and
+    `deleted`. A listing of every user has no tombstones, but it does report
+    an account that was deleted after the listing started.
+  - A cursor is an opaque, encrypted token. The client cannot read a position
+    from it. It is usable for 14 days after its issue time, only by the
+    account that received it, and only for the same event log. Thus a cursor
+    is not usable after the server restores a backup into a new event log.
+  - When a cursor is not usable, the server ignores it and lists every user.
+    Each response of that listing has `reset`. After its last response, the
+    client removes each stored user that the listing did not give. The next
+    sync is an ordinary sync without `reset`.
+  - A response omits an account without a readable profile, so it can have
+    fewer users than the limit, or none, while `has_more` is true.
+  - `directory_size` is the number of users that are not deleted.
+  - Each replica can answer a cursor from a different replica. When a replica
+    is behind the cursor for more than some seconds, the call returns
+    `UNAVAILABLE`, and the client tries again.
+  - A sync that follows a change immediately can come before the server has
+    recorded that change for syncs. The change is not lost: the next sync
+    returns it.
 - Room membership lists return user IDs in ascending ID order. Clients resolve
   missing profiles through bounded batch reads. Ordinary room listing does not
   decrypt user names; name search still reads the profiles it searches.
@@ -154,6 +186,27 @@ correct its position while the reader scrolls, so it does not stop the scroll.
 **Tradeoff:** Member rows and collapsing groups do not animate. Browser search
 in the page and tests find only mounted rows. When a focused row scrolls far
 out of view, the client removes it and focus goes back to the page.
+
+### 11. Record directory changes in a separate cold-replay projection
+
+**Decision:** The `UserDirectoryChangeProjection` records, for each user, the
+event log sequence of the last public change and the deleted state.
+`SyncUsers` reads the changed user IDs from it and reads the rows from the
+user and role projections. Before it reads the rows, it waits until those
+projections have applied the sequence that the returned cursor includes. The
+projection has no snapshot and replays its subjects at each start.
+**Why:** A cursor must have the same meaning on each replica and after a
+restart. Positions that come directly from the event log give this without
+shared state. The wait prevents a row that is older than the cursor: the
+client would not get the missing change again.
+The projection applies only facts that realtime delivery already reports to
+each client, the bot owner change, and the role facts that change a row. It
+records a time zone change only while the user shares the time zone. A sync
+thus shows no activity that realtime delivery hides.
+**Tradeoff:** Each start replays the user, role, and time zone facts. The
+projection keeps one small record for each account, including deleted
+accounts. An old sync can list a user whose row did not change in a field
+that the client shows.
 
 ## Permissions
 

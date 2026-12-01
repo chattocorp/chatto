@@ -80,6 +80,22 @@ that keeps the view, the load reads by ID each known user that it did not
 return, and removes the accounts that this read omits. The bundled frontend
 enables the option; a bot usually does not. See
 [ADR-101](../../../docs/adr/ADR-101-shared-client-user-profiles.md).
+Against a server that has `UserService.SyncUsers`, the load is a sync. The
+store keeps the sync cursor with its users. The first load has no cursor and
+lists every user. A later load, after a snapshot that keeps the view, sends
+the cursor and gets only the users that changed, with the deleted accounts as
+IDs. If the server does not accept the cursor, it lists every user and the
+store checks the users that the listing did not return. A server without the
+read gets the offset pages of `ListUsers`.
+With the client option `userDirectoryStorage`, the store restores the users
+and their cursor from the device after a start, and writes each sync response
+with its cursor. A stored user does not replace a profile that memory has,
+and carries no presence. The registry deletes the copy of a server at
+sign-out and removal.
+Each full catch-up of a live server also reads `UserService.ListPresences`.
+The presence map then has every user who is not offline, and a user without
+an entry is offline. A presence event during the read takes precedence. See
+[ADR-130](../../../docs/adr/ADR-130-sync-the-user-directory-by-changes.md).
 Only an omitted ID from this requested set confirms account removal. A reset
 generation and per-user revisions fence late reads and changes during the check.
 A room's first page and full background load remain separate so
