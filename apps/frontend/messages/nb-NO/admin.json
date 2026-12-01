@@ -67,6 +67,8 @@
       "reactivate": "Aktiver konto igjen",
       "deactivate_description": "Brukeren vil ikke lenger kunne bruke denne serveren. Alle økter avsluttes umiddelbart. Alle data beholdes. Du kan aktivere kontoen igjen senere.",
       "deactivated_description": "Denne kontoen er deaktivert. Når den aktiveres igjen, kan brukeren logge inn på nytt. Gamle økter forblir ugyldige.",
+      "bot_deactivate_description": "Boten vil ikke lenger kunne bruke denne serveren. API-nøklene og de innkommende webhookene dens slutter å virke umiddelbart. Dataene og påloggingsinformasjonen beholdes. Du kan aktivere boten igjen senere.",
+      "bot_deactivated_description": "Denne boten er deaktivert. Ny aktivering gjør at de eksisterende API-nøklene og innkommende webhookene virker igjen.",
       "deactivation_failed": "Kunne ikke endre kontotilgangen.",
       "title": "Medlemmer",
       "subtitle": "Se og administrer tjenermedlemmer og deres roller",

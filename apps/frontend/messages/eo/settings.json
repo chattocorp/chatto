@@ -591,6 +591,8 @@
       "subtitle": "Kreu API-kontojn kaj kontrolu precize kion ili povas fari",
       "singular": "bot",
       "list_title": "Bot-Kontoj",
+      "deactivated": "Malaktivigita",
+      "deactivated_notice": "Ĉi tiu roboto estas malaktivigita. La servilo rifuzas ĝiajn API-ŝlosilojn kaj envenantajn retkroĉilojn ĝis administranto reaktivigos ĝin.",
       "loading": "Ŝarĝante robotojn...",
       "empty_title": "Ankoraŭ neniuj bots",
       "empty_body": "Krei roboton kiam integriĝo bezonas sian propran identecon kaj permesojn.",

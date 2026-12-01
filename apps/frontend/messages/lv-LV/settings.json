@@ -591,6 +591,8 @@
       "subtitle": "Izveidojiet API kontus un precīzi kontrolējiet, ko tie var darīt",
       "singular": "bot",
       "list_title": "Bot konti",
+      "deactivated": "Deaktivizēts",
+      "deactivated_notice": "Šis bots ir deaktivizēts. Serveris noraida tā API atslēgas un ienākošos tīmekļa āķus, līdz administrators to atkārtoti aktivizē.",
       "loading": "Notiek robotu ielāde...",
       "empty_title": "Vēl nav robotu",
       "empty_body": "Izveidojiet robotu, ja integrācijai ir nepieciešama sava identitāte un atļaujas.",

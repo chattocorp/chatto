@@ -591,6 +591,8 @@
       "subtitle": "Opprett API-kontoer og kontroller nøyaktig hva de kan gjøre",
       "singular": "bot",
       "list_title": "Botkontoer",
+      "deactivated": "Deaktivert",
+      "deactivated_notice": "Denne boten er deaktivert. Serveren avviser API-nøklene og de innkommende webhookene til en administrator aktiverer den igjen.",
       "loading": "Laster inn roboter...",
       "empty_title": "Ingen roboter ennå",
       "empty_body": "Opprett en bot når en integrasjon trenger sin egen identitet og tillatelser.",

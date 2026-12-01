@@ -591,6 +591,8 @@
       "subtitle": "Erstelle API-Konten und lege genau fest, was sie tun dürfen",
       "singular": "Bot",
       "list_title": "Bot-Konten",
+      "deactivated": "Deaktiviert",
+      "deactivated_notice": "Dieser Bot ist deaktiviert. Der Server lehnt seine API-Schlüssel und eingehenden Webhooks ab, bis ein Administrator ihn reaktiviert.",
       "loading": "Bots werden geladen...",
       "empty_title": "Noch keine Bots",
       "empty_body": "Erstelle einen Bot, wenn eine Integration eine eigene Identität und eigene Berechtigungen braucht.",

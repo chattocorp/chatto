@@ -591,6 +591,8 @@
       "subtitle": "Skapa API-konton och kontrollera exakt vad de kan göra",
       "singular": "bot",
       "list_title": "Botkonton",
+      "deactivated": "Inaktiverad",
+      "deactivated_notice": "Den här boten är inaktiverad. Servern avvisar dess API-nycklar och inkommande webhooks tills en administratör återaktiverar den.",
       "loading": "Ladder bots...",
       "empty_title": "Inga bots ännu",
       "empty_body": "Skapa en bot när en integration behöver sin egen identitet och behörigheter.",

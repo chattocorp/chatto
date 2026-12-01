@@ -67,6 +67,8 @@
       "reactivate": "Account heractiveren",
       "deactivate_description": "De gebruiker kan deze server niet meer gebruiken. Alle sessies eindigen onmiddellijk. De gegevens blijven bewaard. Je kunt het account later heractiveren.",
       "deactivated_description": "Dit account is gedeactiveerd. Na heractivering kan de gebruiker weer inloggen. Oude sessies blijven ongeldig.",
+      "bot_deactivate_description": "De bot kan deze server niet meer gebruiken. Zijn API-sleutels en inkomende webhooks werken onmiddellijk niet meer. Zijn gegevens en inloggegevens blijven behouden. Je kunt de bot later opnieuw activeren.",
+      "bot_deactivated_description": "Deze bot is gedeactiveerd. Door heractivering werken zijn bestaande API-sleutels en inkomende webhooks weer.",
       "deactivation_failed": "De accounttoegang kon niet worden gewijzigd.",
       "title": "Leden",
       "subtitle": "Bekijk en beheer serverleden en hun rollen",

@@ -14,6 +14,7 @@
     Hint,
     LoadingDots,
     PageTitle,
+    Pill,
     PaneContent,
     PaneHeader
   } from '$lib/ui';
@@ -227,19 +228,24 @@
           {#snippet row(bot)}
             {@const owner = ownersById.get(bot.ownerUserId)}
             <td class="px-4 py-3">
-              <UserIdentity
-                user={{
-                  id: bot.id,
-                  login: bot.login,
-                  displayName: bot.displayName,
-                  avatarUrl: bot.avatarUrl,
-                  deleted: false,
-                  isBot: true,
-                  bio: bot.bio,
-                  presenceStatus: PresenceStatus.OFFLINE
-                }}
-                viewerSettings={serverScope.store.currentUser.user?.settings}
-              />
+              <div class="flex items-center gap-2">
+                <UserIdentity
+                  user={{
+                    id: bot.id,
+                    login: bot.login,
+                    displayName: bot.displayName,
+                    avatarUrl: bot.avatarUrl,
+                    deleted: false,
+                    isBot: true,
+                    bio: bot.bio,
+                    presenceStatus: PresenceStatus.OFFLINE
+                  }}
+                  viewerSettings={serverScope.store.currentUser.user?.settings}
+                />
+                {#if bot.deactivated}
+                  <Pill tone="danger">{m('settings.bots.deactivated')}</Pill>
+                {/if}
+              </div>
             </td>
             <td class="px-4 py-3">
               <a

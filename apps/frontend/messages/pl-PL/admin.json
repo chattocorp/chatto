@@ -67,6 +67,8 @@
       "reactivate": "Aktywuj ponownie konto",
       "deactivate_description": "Użytkownik nie będzie już mógł korzystać z tego serwera. Wszystkie sesje zakończą się natychmiast. Dane pozostaną zachowane. Możesz później ponownie aktywować konto.",
       "deactivated_description": "To konto jest nieaktywne. Ponowna aktywacja pozwoli użytkownikowi znów się zalogować. Stare sesje pozostaną nieważne.",
+      "bot_deactivate_description": "Bot nie będzie już mógł korzystać z tego serwera. Jego klucze API i przychodzące webhooki natychmiast przestaną działać. Jego dane i poświadczenia pozostaną zachowane. Możesz później ponownie aktywować bota.",
+      "bot_deactivated_description": "Ten bot jest nieaktywny. Ponowna aktywacja pozwoli jego istniejącym kluczom API i przychodzącym webhookom znów działać.",
       "deactivation_failed": "Nie udało się zmienić dostępu do konta.",
       "title": "Członkowie",
       "subtitle": "Przeglądaj i zarządzaj członkami serwera i ich rolami",

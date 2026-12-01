@@ -145,6 +145,9 @@ Permissions pages through `botDetailContext`.
       <Hint tone="danger">{errorMessage(botQuery.error)}</Hint>
     {:else}
       <div class={['flex flex-col gap-6', isPermissionsSection && 'min-h-0 flex-1']}>
+        {#if bot?.deactivated}
+          <Hint tone="warning">{m('settings.bots.deactivated_notice')}</Hint>
+        {/if}
         {@render children()}
       </div>
     {/if}

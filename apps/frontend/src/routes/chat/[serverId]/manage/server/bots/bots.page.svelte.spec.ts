@@ -95,6 +95,31 @@ describe('Bot administration page', () => {
     expect(submit?.disabled).toBe(false);
   });
 
+  it('marks a deactivated bot in the list', async () => {
+    bots.listBots.mockReturnValue({
+      bots: [
+        {
+          user: {
+            id: 'bot-user-id',
+            login: 'helper_bot',
+            displayName: 'Helper Bot',
+            deactivated: true,
+            bot: { ownerUserId: 'owner-user-id' }
+          },
+          ownerUserId: 'owner-user-id'
+        }
+      ],
+      page: { totalCount: 1n, hasMore: false }
+    });
+    users.batchGetUsers.mockReturnValue({ users: [] });
+
+    const { container } = render(BotsPage);
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain('Helper Bot');
+    });
+    expect(container.textContent).toContain('Deactivated');
+  });
+
   it('renders bot and owner identities with avatars and display names', async () => {
     bots.listBots.mockReturnValue({
       bots: [

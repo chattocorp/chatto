@@ -11,6 +11,8 @@ export type Bot = {
   bio: string | null;
   timezone: string | null;
   ownerUserId: string;
+  /** True while an administrator has deactivated the bot. The server then rejects its API keys and incoming webhooks. */
+  deactivated: boolean;
   createdAt: Date | null;
   /** Start of the bot's current 30-day username cooldown; `null` when none was started. */
   lastLoginChange: Date | null;
@@ -153,6 +155,7 @@ function botFromAPI(bot: APIBot): Bot {
     bio: user.bio ?? null,
     timezone: user.timezone ?? null,
     ownerUserId: bot.ownerUserId,
+    deactivated: user.deactivated,
     createdAt: bot.createdAt?.toDate() ?? null,
     lastLoginChange: bot.lastLoginChange?.toDate() ?? null,
     apiKeys: (bot.apiKeys ?? []).map((key) => ({

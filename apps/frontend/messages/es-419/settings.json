@@ -591,6 +591,8 @@
       "subtitle": "Crea cuentas API y controla exactamente lo que pueden hacer",
       "singular": "robot",
       "list_title": "Cuentas de bot",
+      "deactivated": "Desactivado",
+      "deactivated_notice": "Este bot está desactivado. El servidor rechaza sus claves de API y webhooks entrantes hasta que un administrador lo reactive.",
       "loading": "Cargando robots...",
       "empty_title": "Aún no hay robots",
       "empty_body": "Crea un bot cuando una integración necesite su propia identidad y permisos.",
