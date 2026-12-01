@@ -30,10 +30,11 @@ func effectJobTypes() []string {
 }
 
 // newEffectJob registers the handler of one durable effect with the job
-// queue. An EffectSource hands it the source messages. Privacy and cleanup effects use
-// jobqueue.UnlimitedAttempts: like the durable workers that they replace, they
-// keep retrying with capped backoff through a long KMS or object-store outage. Call it during core construction, after
-// initializeJobs and before ChattoCore.Run starts the job pool.
+// queue. An EffectSource hands it the source messages. Privacy and cleanup
+// effects use jobqueue.UnlimitedAttempts, so they keep retrying with capped
+// backoff through a long KMS or object-store outage. Call it during core
+// construction, after initializeJobs and before ChattoCore.Run starts the job
+// pool.
 func (c *ChattoCore) newEffectJob(kind string, stream jetstream.Stream, handle events.DurableDeliveryHandler, options jobqueue.EffectOptions) (*jobqueue.Effect, error) {
 	if c.effectJobs[kind] != nil {
 		return nil, fmt.Errorf("duplicate effect job type %q", kind)

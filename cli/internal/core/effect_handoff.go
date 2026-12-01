@@ -7,9 +7,11 @@ import (
 	"slices"
 	"time"
 
+	"github.com/charmbracelet/log"
 	"github.com/nats-io/nats.go/jetstream"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/cli/internal/logbridge"
 	"github.com/chattocorp/chatto/pkg/events"
 	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
@@ -95,20 +97,15 @@ func effectHandoffFilterSubjects(effects []*jobqueue.Effect) []string {
 	return slices.Compact(filters)
 }
 
-func effectHandoffConsumerConfig(filters []string) jetstream.ConsumerConfig {
-	return jetstream.ConsumerConfig{
-		Name:            effectHandoffConsumerName,
-		Durable:         effectHandoffConsumerName,
-		Description:     "Hand off EVT facts to effect jobs",
-		FilterSubjects:  filters,
-		DeliverPolicy:   jetstream.DeliverAllPolicy,
-		AckPolicy:       jetstream.AckExplicitPolicy,
-		AckWait:         effectHandoffAckWait,
-		MaxDeliver:      -1,
-		ReplayPolicy:    jetstream.ReplayInstantPolicy,
-		MaxAckPending:   effectHandoffMaxPending,
-		MaxRequestBatch: effectHandoffMaxPending,
-	}
+func effectHandoffConsumerConfig(filters []string) (jetstream.ConsumerConfig, error) {
+	return evtstream.EffectConsumerConfig{
+		Name:           effectHandoffConsumerName,
+		Description:    "Hand off EVT facts to effect jobs",
+		FilterSubjects: filters,
+		AckWait:        effectHandoffAckWait,
+		MaxAckPending:  effectHandoffMaxPending,
+		DeliverPolicy:  jetstream.DeliverAllPolicy,
+	}.ConsumerConfig()
 }
 
 // ensureEffectHandoffConsumer creates the handoff consumer, or updates the
@@ -123,7 +120,10 @@ func effectHandoffConsumerConfig(filters []string) jetstream.ConsumerConfig {
 // consumer, it starts at the start of EVT.
 func ensureEffectHandoffConsumer(ctx context.Context, stream jetstream.Stream, filters []string) (jetstream.Consumer, error) {
 	for {
-		config := effectHandoffConsumerConfig(filters)
+		config, err := effectHandoffConsumerConfig(filters)
+		if err != nil {
+			return nil, err
+		}
 		existing, err := stream.Consumer(ctx, effectHandoffConsumerName)
 		if err == nil {
 			stored := existing.CachedInfo().Config
@@ -232,7 +232,7 @@ func (r *retiredEffectConsumers) pass(ctx context.Context) (bool, error) {
 
 // run repeats passes until no retired consumer exists or ctx ends. A failed
 // pass is logged and repeated; it does not stop the handoff.
-func (r *retiredEffectConsumers) run(ctx context.Context, logger interface{ Warn(any, ...any) }) error {
+func (r *retiredEffectConsumers) run(ctx context.Context, logger *log.Logger) error {
 	ticker := time.NewTicker(retiredEffectConsumerCheckEvery)
 	defer ticker.Stop()
 	for {

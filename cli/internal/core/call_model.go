@@ -24,7 +24,6 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
 	"github.com/chattocorp/chatto/pkg/jetstreamutil"
-	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
 )
 
 const (
@@ -148,15 +147,6 @@ func NewCallModel(
 		model.logger = logger
 	}
 	return model
-}
-
-// configureKeyCleanup registers the call-key cleanup job for ended calls.
-// register binds the handler to the shared job queue.
-func (s *CallModel) configureKeyCleanup(register func([]string, events.DurableDeliveryHandler) (*jobqueue.Effect, error)) error {
-	if _, err := register([]string{evtstream.RoomEventTypeFilter(evtstream.EventCallEnded)}, s.processKeyCleanupDelivery); err != nil {
-		return fmt.Errorf("configure call-key cleanup worker: %w", err)
-	}
-	return nil
 }
 
 func (s *CallModel) waitFor(ctx context.Context, pos events.StreamPosition) error {

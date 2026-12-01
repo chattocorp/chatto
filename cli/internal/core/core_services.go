@@ -9,8 +9,8 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core/linkpreview"
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/cli/internal/lease"
-	"github.com/chattocorp/chatto/pkg/events"
 	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
 )
 
@@ -120,10 +120,7 @@ func initializeCoreServices(
 		infra.storage.memoryCacheKV,
 		logger.WithPrefix("core.CallModel"),
 	)
-	registerCallKeyCleanup := func(filters []string, handle events.DurableDeliveryHandler) (*jobqueue.Effect, error) {
-		return core.newEVTEffectJob(jobTypeCallKeyCleanup, filters, handle, jobqueue.EffectOptions{MaxAttempts: jobqueue.UnlimitedAttempts, RetryDelay: callKeyCleanupRetryDelay})
-	}
-	if err := core.callModel.configureKeyCleanup(registerCallKeyCleanup); err != nil {
+	if _, err := core.newEVTEffectJob(jobTypeCallKeyCleanup, []string{evtstream.RoomEventTypeFilter(evtstream.EventCallEnded)}, core.callModel.processKeyCleanupDelivery, jobqueue.EffectOptions{MaxAttempts: jobqueue.UnlimitedAttempts, RetryDelay: callKeyCleanupRetryDelay}); err != nil {
 		return fmt.Errorf("failed to initialize call-key cleanup: %w", err)
 	}
 	core.assetModel = NewAssetModel(core, projections.assets)
