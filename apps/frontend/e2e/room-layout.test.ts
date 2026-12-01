@@ -346,7 +346,7 @@ async function waitForSidebarRooms(page: Page, expectedCount: number): Promise<s
  * Wait for exactly `expectedCount` section headers to appear, then return their names in order.
  */
 async function waitForSidebarSets(page: Page, expectedCount: number): Promise<string[]> {
-  const headers = page.locator('.room-list [data-testid="room-group-header"]');
+  const headers = page.locator('.room-list [data-testid="pane-section-header"]');
 
   if (expectedCount === 0) {
     // Confirm no headers appeared — use toPass() to give time for any
@@ -370,7 +370,7 @@ async function waitForSidebarSets(page: Page, expectedCount: number): Promise<st
 }
 
 function sidebarGroup(page: Page, name: string) {
-  return page.locator('[data-testid="room-group-section"]', {
+  return page.locator('[data-testid="pane-section"]', {
     has: page.getByRole('button', { name, exact: true })
   });
 }
@@ -544,7 +544,7 @@ test.describe('Room Layout', () => {
 
       // Click section header to collapse "Main"
       await page
-        .locator('.room-list [data-testid="room-group-header"]', { hasText: 'Main' })
+        .locator('.room-list [data-testid="pane-section-header"]', { hasText: 'Main' })
         .click();
 
       // "alpha", "general", "announcements" should be hidden
@@ -572,7 +572,7 @@ test.describe('Room Layout', () => {
 
       // Click to expand again
       await page
-        .locator('.room-list [data-testid="room-group-header"]', { hasText: 'Main' })
+        .locator('.room-list [data-testid="pane-section-header"]', { hasText: 'Main' })
         .click();
       await expect(page.locator('.room-list a .truncate', { hasText: 'general' })).toBeVisible();
     });
@@ -607,12 +607,12 @@ test.describe('Room Layout', () => {
       await dragWithPointer(
         page,
         handle,
-        sidebarGroup(page, 'Projects').getByTestId('room-group-items-dropzone'),
+        sidebarGroup(page, 'Projects').getByTestId('pane-section-items-dropzone'),
         0.8
       );
 
       const projectsDropTarget = sidebarGroup(page, 'Projects').getByTestId(
-        'room-group-items-dropzone'
+        'pane-section-items-dropzone'
       );
       await expectActiveSidebarDropTarget(projectsDropTarget);
       await expect(
@@ -638,9 +638,7 @@ test.describe('Room Layout', () => {
       await projects.getByTestId('room-group-more').click();
       await expect(projects.locator('a.sidebar-item', { hasText: 'alpha' })).toBeVisible();
       await expect(
-        page
-          .getByTestId('room-groups-dropzone')
-          .locator(':scope > [data-testid="room-group-section"]')
+        page.getByTestId('room-groups-dropzone').locator(':scope > [data-testid="pane-section"]')
       ).toHaveCount(2);
     });
 
@@ -675,8 +673,8 @@ test.describe('Room Layout', () => {
       ).toHaveCSS('opacity', '0');
       await expect(linkRow.getByTestId('sidebar-link-actions-button')).toHaveCount(0);
 
-      await dragWithPointer(page, handle, projects.getByTestId('room-group-items-dropzone'), 0.8);
-      await expect(projects.getByTestId('room-group-items-dropzone')).toHaveCSS(
+      await dragWithPointer(page, handle, projects.getByTestId('pane-section-items-dropzone'), 0.8);
+      await expect(projects.getByTestId('pane-section-items-dropzone')).toHaveCSS(
         'outline-style',
         'dashed'
       );
@@ -709,7 +707,7 @@ test.describe('Room Layout', () => {
 
       const main = sidebarGroup(page, 'Main');
       const projects = sidebarGroup(page, 'Projects');
-      const disclosureIcon = projects.getByTestId('room-group-disclosure-icon');
+      const disclosureIcon = projects.getByTestId('pane-section-disclosure-icon');
       await expect(disclosureIcon).toHaveCSS('opacity', '1');
       await projects.getByRole('button', { name: 'Projects', exact: true }).hover();
       await expect(projects.getByTestId('room-group-drag-handle')).toHaveCSS('opacity', '1');
@@ -741,9 +739,9 @@ test.describe('Room Layout', () => {
       ).toHaveCount(1);
       await expect(page.locator('#dnd-action-dragged-el')).toBeVisible();
       await expect(main).toBeVisible();
-      await expect(
-        landingIndicator.locator(':scope > [data-testid="room-group-section"]')
-      ).toHaveCount(2);
+      await expect(landingIndicator.locator(':scope > [data-testid="pane-section"]')).toHaveCount(
+        2
+      );
       await expect(landingIndicator.locator(':scope > :first-child')).toHaveAttribute(
         'data-is-dnd-shadow-item-hint',
         'true'
@@ -759,13 +757,13 @@ test.describe('Room Layout', () => {
       await page.reload();
       // The saved layout can contain both groups in their previous order.
       // Wait for the reordered layout to arrive through realtime catch-up.
-      await expect(page.locator('.room-list [data-testid="room-group-header"]')).toHaveText(
+      await expect(page.locator('.room-list [data-testid="pane-section-header"]')).toHaveText(
         ['Projects', 'Main'],
         {
           timeout: TIMEOUTS.SERVER_MUTATION_SYNC
         }
       );
-      await expect(page.locator('[data-testid="room-group-section"]')).toHaveCount(2);
+      await expect(page.locator('[data-testid="pane-section"]')).toHaveCount(2);
     });
   });
 
@@ -803,7 +801,7 @@ test.describe('Room Layout', () => {
 
         // User B should see the new set name appear in real-time
         await expect(
-          page2.locator('.room-list [data-testid="room-group-header"]', { hasText: 'Organized' })
+          page2.locator('.room-list [data-testid="pane-section-header"]', { hasText: 'Organized' })
         ).toBeVisible({ timeout: TIMEOUTS.REALTIME_EVENT });
       });
     });

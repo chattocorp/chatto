@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { VirtualListGroup } from './groupedListItems';
-import { resetRoomGroupCollapseForTests } from './roomGroupCollapse';
+import { resetPaneSectionCollapseForTests } from './paneSectionCollapse';
 import VirtualGroupedListTestHarness from './VirtualGroupedListTestHarness.svelte';
 
 type Row = { id: string };
@@ -49,7 +49,7 @@ async function scrollTo(container: HTMLElement, offset: number): Promise<void> {
 
 describe('VirtualGroupedList', () => {
   beforeEach(() => {
-    resetRoomGroupCollapseForTests();
+    resetPaneSectionCollapseForTests();
     localStorage.clear();
   });
 

@@ -83,6 +83,7 @@ vi.mock(
 vi.mock('$lib/client', async () => ({
   ...(await import('$lib/test-utils/clientMock')).clientMockDefaults,
   serverRegistry: {
+    servers: [],
     getStore: () => server.scope.store,
     originServer: { id: 'server-1', url: 'https://chat.example.test' },
     getServer: () => ({ id: 'server-1', url: 'https://chat.example.test' })
@@ -298,21 +299,6 @@ vi.mock('$lib/ui/PaneHeader.svelte', async () => {
   return { default: PaneHeaderMock };
 });
 
-vi.mock('$lib/ui', async () => {
-  const { default: EmptyState } = await import('$lib/ui/EmptyState.svelte');
-  const { default: Hint } = await import('$lib/ui/Hint.svelte');
-  return {
-    LoadRetry: (await import('$lib/ui/LoadRetry.svelte')).default,
-    PaneHeader: (await import('$lib/ui/PaneHeader.svelte')).default,
-    PageTitle: (await import('$lib/ui/PageTitle.svelte')).default,
-    HeaderIconButton: (await import('$lib/ui/HeaderIconButton.svelte')).default,
-    LoadingDots: (await import('$lib/ui/LoadingDots.svelte')).default,
-    Pill: (await import('$lib/ui/Pill.svelte')).default,
-    EmptyState,
-    Hint
-  };
-});
-
 import Room from './Room.svelte';
 import { AppUiState } from '$lib/state/appUi.svelte';
 
@@ -461,9 +447,11 @@ beforeEach(() => {
         markOccurrenceRead: mocks.markOccurrenceRead
       },
       activeCallRooms: {
+        getParticipants: () => [],
         has: vi.fn((roomId: string) => mocks.activeCallRoomIds.has(roomId))
       },
       voiceCall: {
+        permissionsFor: () => ({ join: true }),
         isInCall: vi.fn((roomId: string) => mocks.joinedCallRoomIds.has(roomId))
       },
       mentionRoles: mocks.mentionRoles,

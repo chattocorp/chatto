@@ -382,6 +382,14 @@ menus retain input-capability selection between floating menus and sheets.
 `Dialog` and `BottomSheet` share the internal `ModalSurface` for native modal
 lifecycle, focus restoration, backdrop handling, animation, and handle gestures.
 
+## Pane Sections
+
+Use `PaneSection` for groups within a pane, such as profile details, a room notice, or the active call row. Set `label` to show a heading that expands and collapses the section. Put the date and controls such as Edit and Dismiss in `headerActions` so they stay available when the content is collapsed. Supply a stable `persistKey` to remember the choice on this device. Omit the label for an always-expanded row and put its actions in the content.
+
+Use `items` and the `item` snippet for a list. For free-form content, pass `items={[]}` and a `content` snippet. Set `separated` for a divider above the section or `backgroundClass` for a themed background. For an example, see **Chat/Pane section** in Storybook.
+
+Set `maxHeight` to keep long content in a keyboard-focusable scroll area beneath the heading. Short content uses its natural height. The scroll area of a titled section supplies its named region. A surrounding region with the same label would announce the section twice.
+
 ## Standard Pane Pages
 
 Use `CenteredPage` for a single task, such as first-run setup or a welcome
@@ -1307,7 +1315,8 @@ the effective app motion preference requests reduced motion.
   fade and 96–100% zoom with exponential ease-out entry and cubic ease-in-out
   exit, anchored at the bottom start
   corner. Reduced motion skips the transition. The composer formatting bar
-  and current-user call toolbar use this component.
+  and current-user call toolbar use this component. Use `introOnly` when dismissal must
+  release the space immediately, as in the room notice.
 - Use `WipeReveal` for the start-call button and active call controls. Pass the
   connected state as `active` for a 320 ms left-to-right wipe with
   a feathered diagonal edge and cubic ease-in-out. Mounting or hiding the

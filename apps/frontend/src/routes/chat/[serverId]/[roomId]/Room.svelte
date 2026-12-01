@@ -1,5 +1,6 @@
 <script lang="ts">
   import { eventChord, shortcutPreferences } from '$lib/state/shortcutPreferences.svelte';
+  import RoomCallHeader from '$lib/components/voice/RoomCallHeader.svelte';
   import RoomNoticeBanner from './RoomNoticeBanner.svelte';
   import type { MarkdownMentionOptions } from '$lib/components/composer/mentionOptions';
   import { timeFormatSettingsFor } from '$lib/utils/formatTime';
@@ -726,6 +727,11 @@
               {/if}
             {/snippet}
           </PaneHeader>
+          {#if hasActiveRoomCall && serverInfo.livekitUrl}
+            {#key roomId}
+              <RoomCallHeader {roomId} livekitUrl={serverInfo.livekitUrl} onOpen={openRoomCall} />
+            {/key}
+          {/if}
           {#if roomNoticeStore && stores.viewerId}
             <div class="flex min-h-0 flex-col" {@attach retainNotice}>
               <RoomNoticeBanner

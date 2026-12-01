@@ -231,6 +231,28 @@ export function formatDateTime(
 }
 
 /**
+ * Format a compact timestamp for dense UI: the time for today, the month and
+ * day for this year, and the full short date for earlier years. Pair it with
+ * {@link formatDateTime} as the accessible full value.
+ */
+export function formatCompactDateTime(
+  date: Date | string,
+  settings: TimeFormatSettings,
+  locale: string = activeLocale(),
+  now: Date = new Date()
+): string {
+  const d = toDate(date);
+  if (isSameDay(d, now, settings)) return formatMessageTime(d, settings, locale);
+  const yearFmt = getFormatter('en-US', { year: 'numeric', timeZone: settings.effectiveTimezone });
+  if (yearFmt.format(d) !== yearFmt.format(now)) return formatDate(d, settings, locale);
+  return formatVisibleDateTime(d, locale, {
+    month: 'short',
+    day: 'numeric',
+    timeZone: settings.effectiveTimezone
+  });
+}
+
+/**
  * Check if two dates fall on the same calendar day in the user's timezone.
  */
 export function isSameDay(date1: Date, date2: Date, settings: TimeFormatSettings): boolean {

@@ -193,9 +193,14 @@ test.describe('Voice calls', () => {
       await banner.getByRole('button', { name: 'Open room' }).click();
       await expect(page).toHaveURL(new RegExp(`/chat/-/user/${callerUser.id}$`));
       await expect(banner).toBeHidden();
+      const callHeader = page.getByTestId('room-call-header');
+      await expect(
+        callHeader.getByRole('button', { name: 'Join call', exact: true })
+      ).toBeVisible();
       expect(await listCallParticipantsViaConnect(caller, roomId)).toHaveLength(1);
       expect(admissions).toEqual([]);
       await leaveCallViaConnect(caller, roomId);
+      await expect(callHeader).toBeHidden();
     });
   });
 

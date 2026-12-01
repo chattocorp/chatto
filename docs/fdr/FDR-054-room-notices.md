@@ -19,9 +19,10 @@ pins, and the room description.
   erase earlier text from the event log. Account deletion must not silently
   remove room guidance that other members may have edited.
 
-- A published notice appears near the room header. Members can dismiss it on
+- A published notice appears above the message list. When the room has an active call, its participant row appears above the notice. Collapsing the notice hides its text and keeps its heading and actions visible. The device remembers the notice’s collapsed state for the viewer and room on that server. The notice shows a short publication time, and the full date and time are available to assistive technology and as a hover hint. Edit and Dismiss are icon buttons with accessible names. Members can dismiss the notice on
   the current device. Dismissal removes the banner without a replacement control
   or reserved space. Room information still shows the current notice.
+- The notice fits its content up to 40% of the viewport height or 24 rem, whichever is smaller. Above that limit, the body scrolls and the heading and actions stay visible.
 - **Edit notice** opens the standard form dialog. On narrow touch screens,
   it uses the standard bottom sheet. **Update** and **Announce** are disabled
   until the editor changes the text.

@@ -2,11 +2,11 @@
 @component
 
 A virtualized list of collapsible sidebar groups. It renders the same headings,
-dividers, and row spacing as stacked `RoomGroupSection`s, but mounts only the
+dividers, and row spacing as stacked `PaneSection`s, but mounts only the
 headings and rows near the visible part of `scrollRef`. Use it for sidebar
 lists that can grow large, such as room members and room files.
 
-Collapsed state is shared with `RoomGroupSection` through `roomGroupCollapse`.
+Collapsed state is shared with `PaneSection` through `paneSectionCollapse`.
 Rows do not animate in or out. Each mounted heading and row wrapper carries
 `data-room-group-id`, so tests and callers can find the rows of one group.
 -->
@@ -14,8 +14,8 @@ Rows do not animate in or out. Each mounted heading and row wrapper carries
   import { tick, untrack, type Snippet } from 'svelte';
   import { on } from 'svelte/events';
   import { Virtualizer, type VirtualizerHandle } from 'virtua/svelte';
-  import RoomGroupSectionHeader from './RoomGroupSectionHeader.svelte';
-  import { loadCollapsed, saveCollapsed } from './roomGroupCollapse';
+  import PaneSectionHeader from './PaneSectionHeader.svelte';
+  import { loadCollapsed, saveCollapsed } from './paneSectionCollapse';
   import {
     buildGroupedListItems,
     type GroupedListItem,
@@ -168,7 +168,7 @@ Rows do not animate in or out. Each mounted heading and row wrapper carries
           data-room-group-id={group.id}
           data-virtual-key={entry?.key}
         >
-          <RoomGroupSectionHeader
+          <PaneSectionHeader
             label={group.label}
             collapsed={group.collapsed}
             ontoggle={() => saveCollapsed(group.persistKey, !group.collapsed)}

@@ -3,7 +3,7 @@
   import { page } from '$app/state';
   import { PaneHeader, ScrollFader } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
-  import RoomGroupSection from '$lib/components/chat/RoomGroupSection.svelte';
+  import PaneSection from '$lib/components/chat/PaneSection.svelte';
 
   export type NavItem = {
     href: string;
@@ -137,7 +137,7 @@
 
     {#if normalizedGroups.length > 0}
       {#each normalizedGroups as group, index (group.persistKey)}
-        <RoomGroupSection
+        <PaneSection
           label={group.label}
           items={group.items}
           item={groupedNavItem}
@@ -161,7 +161,7 @@
               </div>
             {/if}
           {/snippet}
-        </RoomGroupSection>
+        </PaneSection>
       {/each}
     {/if}
   </nav>

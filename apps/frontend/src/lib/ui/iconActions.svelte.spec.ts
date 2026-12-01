@@ -39,8 +39,8 @@ describe.each(['icon-action', 'attachment-action-button'])('%s emphasis', (class
   it.skipIf(!supportsHover)('brightens on hover but leaves disabled icons unchanged', async () => {
     const host = mount(`
       <span class="text-text-top" data-testid="foreground-probe">probe</span>
-      <button type="button" class="${classes}">Action</button>
-      <button type="button" class="${classes}" disabled>Disabled</button>
+      <button type="button" class="${classes}" aria-label="Edit"><span class="icon-[uil--pen]" aria-hidden="true"></span></button>
+      <button type="button" class="${classes}" aria-label="Dismiss" disabled><span class="icon-[uil--times]" aria-hidden="true"></span></button>
     `);
     const [button, disabled] = host.querySelectorAll('button');
     const foreground = getComputedStyle(

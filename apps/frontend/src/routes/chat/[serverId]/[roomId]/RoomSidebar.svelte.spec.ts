@@ -5,7 +5,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { tick } from 'svelte';
 import { q } from '$lib/test-utils';
-import { resetRoomGroupCollapseForTests } from '$lib/components/chat/roomGroupCollapse';
+import { resetPaneSectionCollapseForTests } from '$lib/components/chat/paneSectionCollapse';
 import { loadLocaleMessages } from '$lib/i18n/messages';
 import { setReactiveLocale } from '$lib/i18n/state.svelte';
 import { ROOM_MEMBERS_PAGE_SIZE, type RoomMember } from '@chatto/client/room/members';
@@ -414,7 +414,7 @@ document.head.append(virtualListViewportStyle);
 describe('RoomSidebar', () => {
   beforeEach(async () => {
     resetUserStoresForTests();
-    resetRoomGroupCollapseForTests();
+    resetPaneSectionCollapseForTests();
     presence = new ServerPresence();
     server = createTestServerScope({
       serverId: 'test-server',

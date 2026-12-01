@@ -9,10 +9,11 @@
   import UserCustomStatusBadge from './UserCustomStatusBadge.svelte';
 
   type AvatarUser = Omit<UserAvatarUserView, 'deleted'> & { deleted?: boolean };
-  type Size = 'xs' | 'sm' | 'md' | 'message' | 'lg' | 'xl' | 'hero';
+  type Size = 'xs' | 'compact' | 'sm' | 'md' | 'message' | 'lg' | 'xl' | 'hero';
 
   const sizeClasses: Record<Size, string> = {
     xs: 'h-5 w-5',
+    compact: 'h-6 w-6',
     sm: 'h-8 w-8',
     md: 'h-10 w-10',
     message: 'h-11 w-11',
@@ -24,6 +25,7 @@
 
   const textSizeClasses: Record<Size, string> = {
     xs: 'text-xs',
+    compact: 'text-xs',
     sm: 'text-sm',
     md: 'text-base',
     message: 'text-base',
@@ -34,6 +36,7 @@
 
   const presenceDotSizeClasses: Record<Size, string> = {
     xs: '',
+    compact: '',
     sm: 'h-2 w-2',
     md: 'h-2.5 w-2.5',
     message: 'h-2.5 w-2.5',
@@ -44,6 +47,7 @@
 
   const presenceDotShellSizeClasses: Record<Size, string> = {
     xs: '',
+    compact: '',
     sm: 'h-3.5 w-3.5',
     md: 'h-4 w-4',
     message: 'h-4 w-4',
@@ -54,6 +58,7 @@
 
   const customStatusTextSizeClasses: Record<Size, string> = {
     xs: 'text-[10px]',
+    compact: 'text-[10px]',
     sm: 'text-xs',
     md: 'text-sm',
     message: 'text-sm',
@@ -116,7 +121,11 @@
   );
   const showCustomStatusBadge = $derived(!!user && showStatus && !user.deleted);
   const showPresenceDot = $derived(
-    !!presence && showPresence && size !== 'xs' && showsPresence(presence, user?.isBot)
+    !!presence &&
+      showPresence &&
+      size !== 'xs' &&
+      size !== 'compact' &&
+      showsPresence(presence, user?.isBot)
   );
   const hasOverlay = $derived(showCustomStatusBadge || showPresenceDot);
   const wrapperClass = $derived(

@@ -21,7 +21,7 @@ The sections share one scroll viewport and retain their disclosure preferences.
 
 <script lang="ts">
   import { serverStorageKey } from '@chatto/client/storage/serverStorage';
-  import RoomGroupSection from '$lib/components/chat/RoomGroupSection.svelte';
+  import PaneSection from '$lib/components/chat/PaneSection.svelte';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import MessageContent from '$lib/components/MessageContent.svelte';
   import { m } from '$lib/i18n/messages';
@@ -83,7 +83,7 @@ The sections share one scroll viewport and retain their disclosure preferences.
 
 <Interval milliseconds={60_000} ontick={() => (now = new Date())} />
 <ScrollFader top bottom keyboardFocusable={false} class="min-h-0 flex-1">
-  <RoomGroupSection
+  <PaneSection
     label={m('room.information.basic')}
     items={[]}
     persistKey={serverStorageKey(serverId, 'collapsible:room-information:basic')}
@@ -132,9 +132,9 @@ The sections share one scroll viewport and retain their disclosure preferences.
         </dl>
       </div>
     {/snippet}
-  </RoomGroupSection>
+  </PaneSection>
   {#if noticeStore?.supported && (canManageNotice || noticeStore.notice?.body)}
-    <RoomGroupSection
+    <PaneSection
       label={m('room.notice.title')}
       items={[]}
       persistKey={serverStorageKey(serverId, 'collapsible:room-information:notice')}
@@ -148,9 +148,9 @@ The sections share one scroll viewport and retain their disclosure preferences.
           mentions={noticeMentions}
         />
       {/snippet}
-    </RoomGroupSection>
+    </PaneSection>
   {/if}
-  <RoomGroupSection
+  <PaneSection
     label={m('room.information.pinned_messages')}
     items={[]}
     persistKey={serverStorageKey(serverId, 'collapsible:room-information:pins')}
@@ -161,5 +161,5 @@ The sections share one scroll viewport and retain their disclosure preferences.
         <RoomPinsPanel store={pinsStore} {onOpenPin} />
       {/if}
     {/snippet}
-  </RoomGroupSection>
+  </PaneSection>
 </ScrollFader>

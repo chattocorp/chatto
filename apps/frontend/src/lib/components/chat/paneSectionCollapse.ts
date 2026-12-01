@@ -2,11 +2,11 @@ import { SvelteMap } from 'svelte/reactivity';
 import { Codecs, StorageSlot } from '@chatto/client/storage/slot';
 
 /**
- * Reactive cache of collapsed sidebar sections, keyed by their persist key.
+ * Reactive cache of collapsed pane sections, keyed by their persist key.
  *
- * Every surface that renders a collapsible sidebar section reads through this
- * cache, so a `RoomGroupSection` and a virtualized list that renders
- * `RoomGroupSectionHeader` directly stay in sync for the same key. Values are
+ * Every surface that renders a collapsible pane section reads through this
+ * cache, so a `PaneSection` and a virtualized list that renders
+ * `PaneSectionHeader` directly stay in sync for the same key. Values are
  * also saved to browser storage as a UI preference.
  */
 const collapsedByKey = new SvelteMap<string, boolean>();
@@ -25,6 +25,6 @@ export function saveCollapsed(key: string, value: boolean): void {
 }
 
 /** Clears the in-memory cache so each test starts from browser storage. */
-export function resetRoomGroupCollapseForTests(): void {
+export function resetPaneSectionCollapseForTests(): void {
   collapsedByKey.clear();
 }

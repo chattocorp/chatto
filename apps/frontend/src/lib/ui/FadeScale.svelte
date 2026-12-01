@@ -3,7 +3,7 @@
 
 Fade and gently zoom content when a containing conditional block opens or closes.
 Uses shared compact motion timing and skips animation for reduced motion.
-The wrapper preserves its layout space until the exit transition completes.
+Set introOnly to remove the content immediately when dismissed.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -16,25 +16,40 @@ The wrapper preserves its layout space until the exit transition completes.
     children,
     class: className,
     id,
-    testId
+    testId,
+    introOnly = false
   }: {
     children: Snippet;
     class?: ClassValue;
     id?: string;
     testId?: string;
+    /** Animate entry only. Dismissal releases the layout space immediately. */
+    introOnly?: boolean;
   } = $props();
+  const wrapperClass = $derived([
+    'min-w-0',
+    !introOnly && 'origin-bottom-left rtl:origin-bottom-right',
+    className
+  ]);
+  const intro = () => ({ ...expoOutTransition(COMPACT_MOTION_DURATION_MS), start: 0.96 });
 </script>
 
-<div
-  {id}
-  class={['min-w-0 origin-bottom-left rtl:origin-bottom-right', className]}
-  data-testid={testId}
-  in:scale|global={{ ...expoOutTransition(COMPACT_MOTION_DURATION_MS), start: 0.96 }}
-  out:scale|global={{
-    ...expoOutTransition(COMPACT_MOTION_DURATION_MS),
-    easing: cubicInOut,
-    start: 0.96
-  }}
->
-  {@render children()}
-</div>
+{#if introOnly}
+  <div {id} class={wrapperClass} data-testid={testId} in:scale|global={intro()}>
+    {@render children()}
+  </div>
+{:else}
+  <div
+    {id}
+    class={wrapperClass}
+    data-testid={testId}
+    in:scale|global={intro()}
+    out:scale|global={{
+      ...expoOutTransition(COMPACT_MOTION_DURATION_MS),
+      easing: cubicInOut,
+      start: 0.96
+    }}
+  >
+    {@render children()}
+  </div>
+{/if}
