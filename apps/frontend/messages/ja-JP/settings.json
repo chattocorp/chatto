@@ -591,6 +591,8 @@
       "subtitle": "API アカウントを作成し、そのアカウントで実行できる内容を正確に制御します",
       "singular": "ボット",
       "list_title": "ボット アカウント",
+      "deactivated": "無効",
+      "deactivated_notice": "このボットは無効化されています。管理者が再有効化するまで、サーバーはその API キーと受信 Webhook を拒否します。",
       "loading": "ボットを読み込んでいます...",
       "empty_title": "ボットはまだありません",
       "empty_body": "統合に独自の ID と権限が必要な場合は、ボットを作成します。",

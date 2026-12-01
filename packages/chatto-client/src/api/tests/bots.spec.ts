@@ -29,7 +29,8 @@ describe('createBotAPI', () => {
             displayName: 'Helper',
             avatarUrl: '',
             bio: 'Build helper',
-            timezone: 'Europe/Berlin'
+            timezone: 'Europe/Berlin',
+            deactivated: true
           },
           ownerUserId: 'U-owner',
           createdAt: Timestamp.fromDate(createdAt),
@@ -50,6 +51,7 @@ describe('createBotAPI', () => {
           bio: 'Build helper',
           timezone: 'Europe/Berlin',
           ownerUserId: 'U-owner',
+          deactivated: true,
           createdAt,
           lastLoginChange: createdAt,
           apiKeys: [],

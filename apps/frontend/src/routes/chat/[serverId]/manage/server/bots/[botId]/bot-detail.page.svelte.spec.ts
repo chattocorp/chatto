@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => ({
     bio: 'Initial bot bio',
     timezone: null,
     ownerUserId: 'owner-user-id',
+    deactivated: false,
     createdAt: null,
     lastLoginChange: null as Date | null,
     apiKeys: [
@@ -187,6 +188,20 @@ describe('Bot detail page', () => {
     api.deleteAvatar.mockResolvedValue({ id: mocks.bot.id, avatarUrl: null });
     await loadLocaleMessages('en-GB');
     setReactiveLocale('en-GB');
+  });
+
+  it('tells when the bot is deactivated', async () => {
+    api.getBot.mockResolvedValue({ ...mocks.bot, deactivated: true });
+    const rendered = renderSection('overview');
+    await expect
+      .element(rendered.getByText('This bot is deactivated.', { exact: false }))
+      .toBeVisible();
+  });
+
+  it('shows no deactivation notice for an active bot', async () => {
+    const rendered = renderSection('overview');
+    await expect.element(rendered.getByText('Helper Bot').first()).toBeVisible();
+    expect(rendered.container.textContent).not.toContain('This bot is deactivated.');
   });
 
   it('shows outbound webhook settings', async () => {

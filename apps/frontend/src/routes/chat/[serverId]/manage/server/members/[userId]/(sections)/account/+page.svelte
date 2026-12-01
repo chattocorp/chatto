@@ -13,7 +13,8 @@ For a bot, only deactivation is offered; bot management owns the rest.
     type UserSummary
   } from '@chatto/client/api/users';
   import { m } from '$lib/i18n/messages';
-  import { createMutation } from '$lib/query/client';
+  import { createMutation, queryClient } from '$lib/query/client';
+  import { settingsQueryKeys } from '$lib/query/settings';
   import { Hint } from '$lib/ui';
   import MemberDangerZone from '../../MemberDangerZone.svelte';
   import MemberIdentitySettings from '../../MemberIdentitySettings.svelte';
@@ -36,6 +37,10 @@ For a bot, only deactivation is offered; bot management owns the rest.
       if (!detail.isCurrentTarget(target)) return;
       detail.updateCachedMember(target, () => updated);
       detail.invalidateMemberLists(target);
+      // Bot management shows the deactivated state too.
+      if (updated.isBot) {
+        void queryClient.invalidateQueries({ queryKey: settingsQueryKeys.botsRoot(target) });
+      }
     }
   }));
 
