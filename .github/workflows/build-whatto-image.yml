@@ -32,6 +32,7 @@ on:
       - 'apps/whatto-chatto/Dockerfile'
       - 'apps/whatto-chatto/Dockerfile.dockerignore'
       - 'apps/whatto-chatto/nginx.conf'
+      - 'tools/test-whatto-image.sh'
       - '.github/workflows/build-whatto-image.yml'
   workflow_dispatch:
     inputs:

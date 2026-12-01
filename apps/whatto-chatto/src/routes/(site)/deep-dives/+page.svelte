@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Meta from '$lib/shell/Meta.svelte';
   import PageHeader from '$lib/shell/PageHeader.svelte';
   import { SITE } from '$lib/site';
   import ChapterCard from '$lib/ui/ChapterCard.svelte';
@@ -6,13 +7,10 @@
   let { data } = $props();
 </script>
 
-<svelte:head>
-  <title>Deep dives · {SITE}</title>
-  <meta
-    name="description"
-    content="Each part of Chatto, explained in detail, with the decisions behind it."
-  />
-</svelte:head>
+<Meta
+  title="Deep dives"
+  description="Each part of Chatto, explained in detail, with the decisions behind it."
+/>
 
 <main class="max-w-wide mx-auto px-4 pt-28 md:px-8 md:pt-32">
   <PageHeader kicker="Deep dives" icon="icon-[lucide--microscope]" title="One part at a time">

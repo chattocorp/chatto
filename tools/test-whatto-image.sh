@@ -35,7 +35,7 @@ header() {
 }
 
 for path in / /records /records/ADR-001 /glossary /deep-dives /deep-dives/the-log-of-facts \
-  /design-system /design-system/frame/actions /search.json /favicon.svg; do
+  /design-system /design-system/frame/actions /search.json /favicon.svg /og.png; do
   [ "$(status "$path")" = 200 ] || fail "${path} did not return 200"
 done
 
@@ -46,6 +46,10 @@ curl --silent "${base}/no-such-page" | grep -q '<html' || fail "the 404 response
 [ "$(header / X-Frame-Options)" = "SAMEORIGIN" ] || fail "a page has no X-Frame-Options header"
 [ "$(header / X-Content-Type-Options)" = "nosniff" ] || fail "a page has no X-Content-Type-Options header"
 [ -n "$(header / Strict-Transport-Security)" ] || fail "a page has no Strict-Transport-Security header"
+
+curl --silent "${base}/deep-dives/the-log-of-facts" |
+  grep -q 'property="og:image" content="https://whatto.chatto.run/og.png"' ||
+  fail "a page has no link preview image"
 
 asset="$(curl --silent "${base}/" | grep -o '/_app/immutable/[^"]*' | head -n 1)"
 [ -n "$asset" ] || fail "the overview page names no built asset"

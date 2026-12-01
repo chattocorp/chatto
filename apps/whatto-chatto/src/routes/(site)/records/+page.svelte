@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Meta from '$lib/shell/Meta.svelte';
   import type { RecordKind } from '$lib/server/records';
   import PageHeader from '$lib/shell/PageHeader.svelte';
   import { SITE } from '$lib/site';
@@ -43,13 +44,10 @@
   );
 </script>
 
-<svelte:head>
-  <title>Records · {SITE}</title>
-  <meta
-    name="description"
-    content="The architecture decision records and feature records of Chatto."
-  />
-</svelte:head>
+<Meta
+  title="Records"
+  description="The architecture decision records and feature records of Chatto."
+/>
 
 <main class="max-w-wide mx-auto px-4 pt-28 md:px-8 md:pt-32">
   <PageHeader

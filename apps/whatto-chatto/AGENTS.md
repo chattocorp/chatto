@@ -75,6 +75,18 @@ It is a static SvelteKit site with Tailwind 4 and Iconify icons.
   of the system. Check a visual change in the light scheme and the dark scheme.
 - Chips and badges use tinted fills, not outlines.
 
+## Link preview image
+
+- `src/lib/shell/Meta.svelte` writes the title, the description, and the Open
+  Graph tags of each page. Each page of the site uses it. The address in the
+  tags comes from `ORIGIN` in `src/lib/site.ts`.
+- All pages use one preview image, `static/og.png` (1200 by 630 pixels). Its
+  source is the page `src/routes/og-image/+page.svelte`, which has fixed
+  colours.
+- To change the image, change that page, then run `pnpm build` and
+  `pnpm og:render`. The script takes a picture of the built page with the
+  Chromium of Playwright. Commit the new `static/og.png`.
+
 ## Deployment
 
 - The site is at `https://whatto.chatto.run`. It has one channel: each push
@@ -98,6 +110,7 @@ It is a static SvelteKit site with Tailwind 4 and Iconify icons.
 ## Commands
 
 - `mise dev-whatto-chatto` starts the development server.
+- `pnpm og:render` writes `static/og.png` from the built page `/og-image`.
 - `pnpm review:stamp <page>` writes the review stamp of `overview`, of a
   chapter slug, or of `all`.
 - `pnpm turbo run check test build --filter=whatto-chatto` runs the checks

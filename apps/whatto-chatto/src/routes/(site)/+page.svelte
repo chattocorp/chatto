@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Meta from '$lib/shell/Meta.svelte';
   import { REPO_BLOB, SITE, TAGLINE } from '$lib/site';
   import { IDEAS, JOURNEY, REPLICA_MORE, REPLICA_REFS, STORES } from '$lib/tour';
   import ChapterCard from '$lib/ui/ChapterCard.svelte';
@@ -36,13 +37,11 @@
   </a>
 {/snippet}
 
-<svelte:head>
-  <title>{SITE}: {TAGLINE}</title>
-  <meta
-    name="description"
-    content="How the Chatto server works, in plain words, with the decision records behind each part."
-  />
-</svelte:head>
+<Meta
+  full
+  title="{SITE}: {TAGLINE}"
+  description="How the Chatto server works, in plain words, with the decision records behind each part."
+/>
 
 <header class="max-w-wide relative mx-auto px-4 pt-32 pb-20 md:px-8 md:pt-40 md:pb-28">
   <div class="grid items-end gap-x-12 gap-y-14 lg:grid-cols-[minmax(0,1fr)_380px]">

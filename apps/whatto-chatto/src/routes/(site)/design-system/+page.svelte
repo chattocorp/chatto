@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Meta from '$lib/shell/Meta.svelte';
   import Controls from '$lib/design/Controls.svelte';
   import DemoFrame from '$lib/design/DemoFrame.svelte';
   import { DESIGN_GUIDE, DESIGN_SECTIONS } from '$lib/design/tour';
@@ -9,13 +10,10 @@
   const fileName = (path: string) => path.split('/').pop();
 </script>
 
-<svelte:head>
-  <title>Design system · {SITE}</title>
-  <meta
-    name="description"
-    content="A tour of the design system of the Chatto web app, with live components and the rules for their use."
-  />
-</svelte:head>
+<Meta
+  title="Design system"
+  description="A tour of the design system of the Chatto web app, with live components and the rules for their use."
+/>
 
 <main class="max-w-wide mx-auto px-4 pt-28 md:px-8 md:pt-36">
   <header class="relative pb-10">
