@@ -12,7 +12,9 @@ when the first login in `users` already exists. To apply a changed fixture,
 stop the stack and run `mise reset`, or change the first login.
 
 A failure is logged and does not stop the server. Writes before the failure
-stay in place.
+stay in place. The first login is created early, so the next start skips the
+fixture and does not complete a partial seed. Run `mise reset` to apply it
+again.
 
 ## Format
 
