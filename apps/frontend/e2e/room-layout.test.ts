@@ -638,9 +638,7 @@ test.describe('Room Layout', () => {
       await projects.getByTestId('room-group-more').click();
       await expect(projects.locator('a.sidebar-item', { hasText: 'alpha' })).toBeVisible();
       await expect(
-        page
-          .getByTestId('room-groups-dropzone')
-          .locator(':scope > [data-testid="pane-section"]')
+        page.getByTestId('room-groups-dropzone').locator(':scope > [data-testid="pane-section"]')
       ).toHaveCount(2);
     });
 
@@ -741,9 +739,9 @@ test.describe('Room Layout', () => {
       ).toHaveCount(1);
       await expect(page.locator('#dnd-action-dragged-el')).toBeVisible();
       await expect(main).toBeVisible();
-      await expect(
-        landingIndicator.locator(':scope > [data-testid="pane-section"]')
-      ).toHaveCount(2);
+      await expect(landingIndicator.locator(':scope > [data-testid="pane-section"]')).toHaveCount(
+        2
+      );
       await expect(landingIndicator.locator(':scope > :first-child')).toHaveAttribute(
         'data-is-dnd-shadow-item-hint',
         'true'
