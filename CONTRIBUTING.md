@@ -328,6 +328,12 @@ To run the docs website development server:
 mise dev-docs-website
 ```
 
+To run the Whatto Chatto development server:
+
+```sh
+mise dev-whatto-chatto
+```
+
 To check SPDX/REUSE license metadata:
 
 ```sh

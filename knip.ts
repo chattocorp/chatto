@@ -69,6 +69,11 @@ export default {
       ignoreBinaries: ['sweet'],
       entry: ['src/custom.css', 'src/routeData.ts', 'src/generated/connectrpc-api/*.raw.mdx']
     },
+    'apps/whatto-chatto': {
+      entry: ['scripts/*.mjs'],
+      // CSS loads the icon collections.
+      ignoreDependencies: ['@iconify/json']
+    },
     'apps/desktop': {
       // bundle-updater.mjs passes updater_vendor.mjs to esbuild as an entry point.
       entry: ['preload.cjs', 'updater_vendor.mjs', 'scripts/*.mjs'],

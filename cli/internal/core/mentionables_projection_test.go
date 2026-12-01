@@ -34,6 +34,8 @@ func TestMentionablesProjection_RetainsOnlyLoginDigestsAndShredReleasesHandle(t 
 	require.False(t, plaintextOwner)
 	require.False(t, p.Availability("alice", nil).Available)
 	p.dekResolver.keyWrapper = staticProjectionKeyWrapper{unwrapErr: errors.New("KMS unavailable")}
+	// The process cache still has the key. Drop it, as its lifetime does.
+	p.dekResolver.ForgetUser("U1")
 	err = p.Apply(userEvent("E1b", time.Now(), loginChanged(t, contentKey, "E1b", "U1", "Alice2")), 3)
 	require.ErrorContains(t, err, "KMS unavailable")
 	require.False(t, p.Availability("alice", nil).Available)

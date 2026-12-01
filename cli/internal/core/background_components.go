@@ -77,6 +77,7 @@ func (c *ChattoCore) backgroundComponents(natsStatus <-chan nats.Status) []backg
 		backgroundComponent{name: "assets", run: c.assetModel.Run},
 		backgroundComponent{name: "asset upload cleanup", run: c.assetUploadModel.RunCleanup},
 		backgroundComponent{name: "key shredding", run: c.keyShredding.Run},
+		backgroundComponent{name: "key cache expiry", run: c.dekResolver.RunCacheExpiry},
 		backgroundComponent{name: "credential usage", run: c.credentialUsage.Run},
 	)
 	for _, jobType := range []string{jobTypeRuntimeCredentialCleanup, jobTypeMessageBodyErasure, jobTypeBrandingCleanup} {

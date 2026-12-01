@@ -337,6 +337,8 @@ func TestUserProjection_RetainsEncryptedPIIAndDecryptsOnRead(t *testing.T) {
 	require.NoError(t, err)
 	unwrapCalls := 0
 	p := NewUserProjection(staticProjectionKeyWrapper{key: key, unwrapCalls: &unwrapCalls}, staticProjectionDEKStore{})
+	// Count each resolution: without the process cache, only the request cache reuses a key.
+	p.dekResolver.processCache = nil
 	require.NoError(t, p.Apply(&evtv1.Event{
 		Id: "K1",
 		Event: &evtv1.Event_UserDekGenerated{UserDekGenerated: &evtv1.UserDEKGeneratedEvent{
@@ -397,6 +399,8 @@ func TestUserProjectionContentSnapshotDefersHydrationAndKeepsCapturedGeneration(
 	require.NoError(t, err)
 	unwrapCalls := 0
 	p := NewUserProjection(staticProjectionKeyWrapper{key: key, unwrapCalls: &unwrapCalls}, staticProjectionDEKStore{})
+	// Count each resolution: without the process cache, only the request cache reuses a key.
+	p.dekResolver.processCache = nil
 	require.NoError(t, p.Apply(&evtv1.Event{
 		Id: "K1",
 		Event: &evtv1.Event_UserDekGenerated{UserDekGenerated: &evtv1.UserDEKGeneratedEvent{
@@ -445,6 +449,8 @@ func TestUserProjection_ReadErrorsDoNotBecomeAbsenceOrTombstones(t *testing.T) {
 	}, 4))
 
 	p.dekResolver.keyWrapper = staticProjectionKeyWrapper{unwrapErr: errors.New("KMS unavailable")}
+	// The process cache still has the key. Drop it, as its lifetime does.
+	p.dekResolver.ForgetUser("U1")
 	changed := loginChanged(t, contentKey, "E4", "U1", "Alice2")
 	err = p.Apply(userEvent("E4", time.Now(), changed), 5)
 	require.ErrorContains(t, err, "KMS unavailable")

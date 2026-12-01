@@ -7,6 +7,7 @@
   "scripts": {
     "turbo": "node tools/turbo.mjs",
     "build:docs": "pnpm turbo run build --filter=docs-website",
+    "build:whatto-chatto": "pnpm turbo run build --filter=whatto-chatto",
     "build:frontend": "pnpm turbo run build --filter=chatto-frontend",
     "build:storybook": "pnpm turbo run build-storybook --filter=chatto-frontend",
     "check": "pnpm turbo run check --concurrency=1",

@@ -1,0 +1,19 @@
+/* The stylesheet of a design-system frame: the complete stylesheet of the
+   Chatto web app, so the components in a frame look as they do in the app.
+   Only the pages below `/design-system/frame/` load it. Each of them is shown
+   in an iframe, so these styles never meet the styles of this site. */
+@import '../../frontend/src/app.css';
+
+/* The markup of the demos uses the utilities of the Chatto web app. */
+@source './lib/design/demos';
+
+/* The web app fixes the page to the window and scrolls inside its panes. A
+   frame is as high as its demo, and the tour page gives the iframe that
+   height. */
+html,
+body {
+  position: static;
+  height: auto;
+  overflow: visible;
+  background: var(--color-background);
+}

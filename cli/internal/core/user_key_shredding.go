@@ -258,6 +258,7 @@ func (m *UserKeyShreddingModel) complete(ctx context.Context, requestEvent *evtv
 		}
 	}
 	forgetDEKRequestCacheUser(ctx, request.GetUserId())
+	m.core.dekResolver.ForgetUser(request.GetUserId())
 	actorID := requestEvent.GetActorId()
 	if actorID == "" {
 		actorID = request.GetUserId()

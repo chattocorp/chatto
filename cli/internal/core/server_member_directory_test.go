@@ -124,6 +124,11 @@ func TestListServerMemberIDsWithoutSearchReadsNoProfiles(t *testing.T) {
 
 	wrapper := &countingKeyWrapper{KeyWrapper: c.encryption.keyWrapper}
 	c.dekResolver.keyWrapper = wrapper
+	// Account creation put each key into the process cache. Drop the keys,
+	// so that each profile read counts as one unwrap.
+	for _, user := range created {
+		c.dekResolver.ForgetUser(user.Id)
+	}
 
 	ids, total, err := c.ListServerMemberIDs(ctx, "", 2, 1)
 	require.NoError(t, err)
