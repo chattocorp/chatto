@@ -180,7 +180,7 @@ describe('RoomNoticeBanner', () => {
       expect(headerBottom).toBeLessThanOrEqual(contentTop);
       dismiss.click();
       await tick();
-      expect(section.offsetHeight).toBe(0);
+      expect(view.container.querySelector('section')).toBeNull();
     } finally {
       await page.viewport(1280, 720);
       await view.unmount();
@@ -198,8 +198,13 @@ describe('RoomNoticeBanner', () => {
     const props = { store, serverId: 'server', viewerId: 'reader', canManage: true };
     const view = render(RoomNoticeBanner, props);
     const heading = view.getByRole('button', { name: 'Room notice', exact: true });
+    const landmarks = view.getByRole('region', { name: 'Room notice', exact: true });
     try {
+      expect(landmarks.elements()).toHaveLength(1);
+      const viewport = landmarks.element();
+      expect(viewport).toHaveAttribute('tabindex', '0');
       await heading.click();
+      expect(viewport.closest('[inert]')).not.toBeNull();
       await expect.element(heading).toHaveAttribute('aria-expanded', 'false');
       await expect.element(view.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
       await view.rerender({ viewerId: 'other-reader' });
@@ -223,20 +228,20 @@ describe('RoomNoticeBanner', () => {
     await store.refresh();
     const view = render(RoomNoticeBanner, { store, serverId: 'server', viewerId: 'viewer' });
     try {
-      const section = view.container.querySelector('section')!;
-      section.querySelector<HTMLButtonElement>('button[aria-label="Dismiss"]')!.click();
+      const { container } = view;
+      container.querySelector<HTMLButtonElement>('button[aria-label="Dismiss"]')!.click();
       await tick();
-      expect(section.offsetHeight).toBe(0);
+      expect(container.querySelector('section')).toBeNull();
 
       current = new RoomNotice({ body: 'Republished notice', publicationId: 'p2' });
       await store.refresh();
       await tick();
-      expect(section.textContent).toContain('Republished notice');
-      expect(section.offsetHeight).toBeGreaterThan(0);
-      const button = section.querySelector('button')!;
+      expect(container.textContent).toContain('Republished notice');
+      expect(container.offsetHeight).toBeGreaterThan(0);
+      const button = container.querySelector('button')!;
       expect(getComputedStyle(button).pointerEvents).not.toBe('none');
       await page.getByRole('button', { name: 'Dismiss', exact: true }).click();
-      expect(section.offsetHeight).toBe(0);
+      expect(container.querySelector('section')).toBeNull();
     } finally {
       await view.unmount();
       store.dispose();
@@ -268,7 +273,7 @@ describe('RoomNoticeBanner', () => {
     await expect
       .element(page.getByRole('button', { name: 'Show notice', exact: true }))
       .not.toBeInTheDocument();
-    expect(next.container.querySelector('section')!.getBoundingClientRect().height).toBe(0);
+    expect(next.container.querySelector('section')).toBeNull();
     current = new RoomNotice({ body: 'Republished notice', version: 'v3', publicationId: 'p3' });
     await store.refresh();
     await expect.element(page.getByText('Republished notice', { exact: true })).toBeVisible();

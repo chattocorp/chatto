@@ -144,7 +144,7 @@ can slide out before its rows are removed.
         inert={collapsed}
       >
         {#if maxHeight}
-          <ScrollArea fill={false} aria-label={label}>
+          <ScrollArea fill={false} role={label ? 'region' : 'group'} aria-label={label}>
             {@render content()}
           </ScrollArea>
         {:else}

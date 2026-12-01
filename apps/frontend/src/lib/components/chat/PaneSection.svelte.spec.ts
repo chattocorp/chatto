@@ -14,12 +14,15 @@ describe('PaneSection', () => {
     const { container, rerender } = render(PaneSection, {
       items,
       defaultCollapsed: true,
+      maxHeight: '12rem',
       backgroundClass: 'bg-action/8',
       item: testSnippet('<span data-testid="room-entry">Room</span>'),
       content: testSnippet('<p data-testid="roster">Participants</p>')
     });
     const section = container.querySelector('[data-testid="pane-section"]')!;
     expect(section).toHaveClass('bg-action/8');
+    expect(section.querySelector('[role="region"]')).toBeNull();
+    expect(section.querySelector('[role="group"]')).toHaveAttribute('tabindex', '0');
     expect(section.querySelector('[aria-expanded]')).toBeNull();
     expect(section.querySelector('[inert]')).toBeNull();
     expect(section.querySelectorAll('[data-testid="room-entry"]')).toHaveLength(2);

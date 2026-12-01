@@ -56,55 +56,51 @@
 </script>
 
 {#snippet banner(open?: () => void)}
-  {#if notice?.body}
-    <section aria-label={m('room.notice.title')}>
-      {#if dismissed !== notice.publicationId}
-        <FadeScale introOnly class="origin-top inset-shadow-[0_-1px_var(--color-border)]">
-          <PaneSection
-            label={m('room.notice.title')}
-            items={[]}
-            persistKey={serverStorageKey(
-              serverId,
-              `viewer:${viewerId}:room:${store.roomId}:noticeCollapsed`
-            )}
-            maxHeight="min(40dvh, 24rem)"
-          >
-            {#snippet headerActions()}
-              {#if publishedAt}
-                <time
-                  class="me-1 block max-w-24 truncate text-xs text-muted"
-                  datetime={publishedAt.toISOString()}
-                  title={publicationLabel}
-                >
-                  <span aria-hidden="true">{publicationShortLabel}</span>
-                  <span class="sr-only">{publicationLabel}</span>
-                </time>
-              {/if}
-              {#if open}
-                <HeaderIconButton icon="icon-[uil--pen]" label={m('common.edit')} onclick={open} />
-              {/if}
-              <HeaderIconButton
-                icon="icon-[uil--times]"
-                label={m('room.notice.dismiss')}
-                onclick={dismiss}
-              />
-            {/snippet}
-            {#snippet content()}
-              <div class="px-2 py-1 text-base text-text select-text" dir="auto">
-                <MessageContent
-                  mentionStore={mentions?.memberStore}
-                  body={notice.body}
-                  members={mentions?.members}
-                  roleHandles={mentions?.roles?.map((role) => role.name)}
-                  viewerLogin={mentions?.viewerLogin}
-                  onMentionClick={mentions?.onMentionClick}
-                />
-              </div>
-            {/snippet}
-          </PaneSection>
-        </FadeScale>
-      {/if}
-    </section>
+  {#if notice?.body && dismissed !== notice.publicationId}
+    <FadeScale introOnly class="origin-top inset-shadow-[0_-1px_var(--color-border)]">
+      <PaneSection
+        label={m('room.notice.title')}
+        items={[]}
+        persistKey={serverStorageKey(
+          serverId,
+          `viewer:${viewerId}:room:${store.roomId}:noticeCollapsed`
+        )}
+        maxHeight="min(40dvh, 24rem)"
+      >
+        {#snippet headerActions()}
+          {#if publishedAt}
+            <time
+              class="me-1 block max-w-24 truncate text-xs text-muted"
+              datetime={publishedAt.toISOString()}
+              title={publicationLabel}
+            >
+              <span aria-hidden="true">{publicationShortLabel}</span>
+              <span class="sr-only">{publicationLabel}</span>
+            </time>
+          {/if}
+          {#if open}
+            <HeaderIconButton icon="icon-[uil--pen]" label={m('common.edit')} onclick={open} />
+          {/if}
+          <HeaderIconButton
+            icon="icon-[uil--times]"
+            label={m('room.notice.dismiss')}
+            onclick={dismiss}
+          />
+        {/snippet}
+        {#snippet content()}
+          <div class="px-2 py-1 text-base text-text select-text" dir="auto">
+            <MessageContent
+              mentionStore={mentions?.memberStore}
+              body={notice.body}
+              members={mentions?.members}
+              roleHandles={mentions?.roles?.map((role) => role.name)}
+              viewerLogin={mentions?.viewerLogin}
+              onMentionClick={mentions?.onMentionClick}
+            />
+          </div>
+        {/snippet}
+      </PaneSection>
+    </FadeScale>
   {/if}
 {/snippet}
 
