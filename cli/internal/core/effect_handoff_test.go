@@ -13,8 +13,9 @@ import (
 
 // TestEffectHandoffConsumerStartsAfterTheLowestRetiredFloor pins the
 // migration from the retired effect consumers: the replacement starts after
-// the lowest acknowledgement floor, keeps that start when its filter changes,
-// and the retired consumers are deleted.
+// the lowest position, keeps that start when its filter changes, and the
+// retired consumers are deleted. A filtered consumer that never received a
+// fact does not move the start back to the start of the stream.
 func TestEffectHandoffConsumerStartsAfterTheLowestRetiredFloor(t *testing.T) {
 	_, nc := testutil.StartNATS(t)
 	ctx := testContext(t)
@@ -47,8 +48,13 @@ func TestEffectHandoffConsumerStartsAfterTheLowestRetiredFloor(t *testing.T) {
 			}
 		}
 	}
+	// A third retired consumer whose filter matched no fact: floor zero,
+	// nothing pending.
+	if _, err := stream.CreateConsumer(ctx, jetstream.ConsumerConfig{Durable: retiredEffectConsumerNames[2], FilterSubject: "evt.none", AckPolicy: jetstream.AckExplicitPolicy}); err != nil {
+		t.Fatal(err)
+	}
 
-	consumer, err := ensureEffectHandoffConsumer(ctx, stream, []string{"evt.1", "evt.2"})
+	consumer, err := ensureEffectHandoffConsumer(ctx, js, stream, []string{"evt.1", "evt.2"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,13 +71,57 @@ func TestEffectHandoffConsumerStartsAfterTheLowestRetiredFloor(t *testing.T) {
 		}
 	}
 
-	consumer, err = ensureEffectHandoffConsumer(ctx, stream, []string{"evt.1", "evt.2", "evt.3"})
+	consumer, err = ensureEffectHandoffConsumer(ctx, js, stream, []string{"evt.1", "evt.2", "evt.3"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	config = consumer.CachedInfo().Config
 	if config.OptStartSeq != 4 || len(config.FilterSubjects) != 3 {
 		t.Fatalf("updated handoff config = start %d, filters %v; want start 4 and three filters", config.OptStartSeq, config.FilterSubjects)
+	}
+}
+
+// TestRetiredEffectConsumerStartSkipsCaughtUpConsumers covers a server whose
+// retired consumers are all caught up: the replacement starts after the tail.
+func TestRetiredEffectConsumerStartSkipsCaughtUpConsumers(t *testing.T) {
+	_, nc := testutil.StartNATS(t)
+	ctx := testContext(t)
+	js, err := jetstream.New(nc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream, err := js.CreateStream(ctx, jetstream.StreamConfig{Name: "HANDOFF", Subjects: []string{"evt.>"}, Storage: jetstream.MemoryStorage})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range 5 {
+		if _, err := js.Publish(ctx, fmt.Sprintf("evt.%d", i), nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := stream.CreateConsumer(ctx, jetstream.ConsumerConfig{Durable: retiredEffectConsumerNames[0], FilterSubject: "evt.none", AckPolicy: jetstream.AckExplicitPolicy}); err != nil {
+		t.Fatal(err)
+	}
+	start, found, err := retiredEffectConsumersStart(ctx, js, stream)
+	if err != nil || !found || start != 6 {
+		t.Fatalf("start = %d, %v, %v; want 6 after the tail", start, found, err)
+	}
+}
+
+func TestEffectHandoffSettledAfterTheGracePeriod(t *testing.T) {
+	created := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	for _, tt := range []struct {
+		age  time.Duration
+		want bool
+	}{
+		{age: 0, want: false},
+		{age: retiredEffectConsumerGrace - time.Second, want: false},
+		{age: retiredEffectConsumerGrace, want: true},
+	} {
+		info := &jetstream.ConsumerInfo{Created: created, TimeStamp: created.Add(tt.age)}
+		if got := effectHandoffSettled(info); got != tt.want {
+			t.Errorf("settled at age %v = %v, want %v", tt.age, got, tt.want)
+		}
 	}
 }
 
