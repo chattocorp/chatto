@@ -4,6 +4,7 @@ package connectapi
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -35,9 +36,9 @@ func (r userSyncResult) ids() []string {
 // member returns the last row of userID, which is the current one.
 func (r userSyncResult) member(t *testing.T, userID string) *apiv1.DirectoryMember {
 	t.Helper()
-	for i := len(r.users) - 1; i >= 0; i-- {
-		if r.users[i].GetUser().GetId() == userID {
-			return r.users[i]
+	for _, member := range slices.Backward(r.users) {
+		if member.GetUser().GetId() == userID {
+			return member
 		}
 	}
 	t.Fatalf("sync has no row for user %s", userID)
