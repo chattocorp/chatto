@@ -53,6 +53,7 @@ pull request:
 | `@chatto/client` and its relation to the bundled frontend                  | `the-client`              |
 | More than one replica, `RUNTIME_STATE`, `MEMORY_CACHE`, leases             | `more-than-one-process`   |
 | Projection memory, the EVT read cache, realtime fan-out cost, scaling      | `how-chatto-scales`       |
+| Public protobuf API, ConnectRPC conventions, stability tiers, Buf checks   | `the-public-api`          |
 
 The design-system tour shows real components of the web app, so a changed
 look needs no work. Correct `src/lib/design/tour.ts` when a rule in

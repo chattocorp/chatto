@@ -2,6 +2,8 @@
   import Meta from '$lib/shell/Meta.svelte';
   import { REPO_BLOB, SITE, TAGLINE } from '$lib/site';
   import {
+    API_MORE,
+    API_REFS,
     IDEAS,
     JOURNEY,
     REPLICA_MORE,
@@ -262,6 +264,29 @@
       </p>
       <RecordRefs ids={SCALING_REFS} records={data.refs} />
       {@render more(SCALING_MORE)}
+    </div>
+  </div>
+</section>
+
+<section id="api" class="{section} border-rule border-t">
+  <div class="grid gap-10 lg:grid-cols-[4fr_7fr] lg:gap-20">
+    <div>
+      <p class="kicker m-0 flex items-center gap-2.5">
+        <span class="icon-[lucide--file-code-2] size-4"></span>The public API
+      </p>
+      <h2 class={heading}>One schema for the app, for bots, and for you</h2>
+    </div>
+    <div>
+      <p class="text-soft max-w-measure m-0 text-lg leading-relaxed font-light">
+        Protocol Buffers files define every request and every live event. The server code, the
+        TypeScript types, and the API reference come from these files, so they cannot disagree.
+      </p>
+      <p class="text-soft max-w-measure m-0 mt-4 mb-5 leading-relaxed">
+        Fields have numbers, so a new server can add a field and an old client continues to work.
+        The server never sends a stored fact. It maps each fact to a public message.
+      </p>
+      <RecordRefs ids={API_REFS} records={data.refs} />
+      {@render more(API_MORE)}
     </div>
   </div>
 </section>
