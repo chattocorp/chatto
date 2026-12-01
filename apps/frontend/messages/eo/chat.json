@@ -225,10 +225,9 @@
       "actions": {
         "mention": "Mencii",
         "search_messages": "Serĉi mesaĝojn",
-        "message": "Mesaĝi",
-        "more": "Pli",
-        "search": "Serĉi"
-      }
+        "message": "Mesaĝi"
+      },
+      "open_card": "Malfermi la profilkarton de {name}"
     },
     "management_nav": {
       "general": "Generalo",

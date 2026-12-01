@@ -229,10 +229,9 @@
       "actions": {
         "mention": "Pieminēt",
         "search_messages": "Meklēt ziņojumus",
-        "message": "Ziņot",
-        "more": "Vairāk",
-        "search": "Meklēt"
-      }
+        "message": "Ziņot"
+      },
+      "open_card": "Atvērt lietotāja {name} profila karti"
     },
     "management_nav": {
       "general": "Ģenerālis",

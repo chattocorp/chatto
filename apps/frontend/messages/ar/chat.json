@@ -241,10 +241,9 @@
       "actions": {
         "mention": "إشارة",
         "search_messages": "البحث في الرسائل",
-        "message": "مراسلة",
-        "more": "المزيد",
-        "search": "بحث"
-      }
+        "message": "مراسلة"
+      },
+      "open_card": "فتح بطاقة الملف الشخصي لـ {name}"
     },
     "management_nav": {
       "general": "عام",

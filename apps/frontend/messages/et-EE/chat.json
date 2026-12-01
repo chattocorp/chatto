@@ -225,10 +225,9 @@
       "actions": {
         "mention": "Maini",
         "search_messages": "Otsi sõnumeid",
-        "message": "Sõnum",
-        "more": "Veel",
-        "search": "Otsi"
-      }
+        "message": "Sõnum"
+      },
+      "open_card": "Ava kasutaja {name} profiilikaart"
     },
     "management_nav": {
       "general": "Kindral",

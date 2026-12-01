@@ -225,10 +225,9 @@
       "actions": {
         "mention": "メンション",
         "search_messages": "メッセージを検索",
-        "message": "メッセージ",
-        "more": "その他",
-        "search": "検索"
-      }
+        "message": "メッセージ"
+      },
+      "open_card": "{name} のプロフィールカードを開く"
     },
     "management_nav": {
       "general": "一般",

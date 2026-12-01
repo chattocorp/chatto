@@ -225,10 +225,9 @@
       "actions": {
         "mention": "Mencionar",
         "search_messages": "Buscar mensajes",
-        "message": "Mensaje",
-        "more": "Más",
-        "search": "Buscar"
-      }
+        "message": "Mensaje"
+      },
+      "open_card": "Abrir la tarjeta de perfil de {name}"
     },
     "management_nav": {
       "general": "Generalidades",

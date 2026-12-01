@@ -233,10 +233,9 @@
       "actions": {
         "mention": "Упомянуть",
         "search_messages": "Искать сообщения",
-        "message": "Написать",
-        "more": "Ещё",
-        "search": "Искать"
-      }
+        "message": "Написать"
+      },
+      "open_card": "Открыть карточку профиля {name}"
     },
     "management_nav": {
       "general": "Общий",

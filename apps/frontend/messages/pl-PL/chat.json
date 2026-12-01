@@ -233,10 +233,9 @@
       "actions": {
         "mention": "Wspomnij",
         "search_messages": "Szukaj wiadomości",
-        "message": "Wiadomość",
-        "more": "Więcej",
-        "search": "Szukaj"
-      }
+        "message": "Wiadomość"
+      },
+      "open_card": "Otwórz kartę profilu użytkownika {name}"
     },
     "management_nav": {
       "general": "Ogólne",

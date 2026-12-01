@@ -165,17 +165,31 @@ describe('RoomSidebarProfile', () => {
     );
   });
 
-  it('offers Mention only with a host composer and passes the login', async () => {
+  it('offers Mention in the profile menu only with a host composer', async () => {
     userStore().set(user.id, userProfileFixture(user));
     const withoutHost = renderProfile();
-    await expect.element(page.getByTestId('profile-action-search')).toBeVisible();
-    expect(q(withoutHost.container, '[data-testid="profile-action-mention"]')).toBeNull();
+    let menu = await openProfileMenu(withoutHost.container);
+    expect(menu.querySelector('[data-testid="mention-user"]')).toBeNull();
     withoutHost.unmount();
 
     const onMention = vi.fn();
-    renderProfile({ onMention });
-    await page.getByTestId('profile-action-mention').click();
+    const withHost = renderProfile({ onMention });
+    menu = await openProfileMenu(withHost.container);
+    (menu.querySelector('[data-testid="mention-user"]') as HTMLElement).click();
     expect(onMention).toHaveBeenCalledWith('alice');
+  });
+
+  it('shows a Message button only when the host can open a conversation', async () => {
+    userStore().set(user.id, userProfileFixture(user));
+    const withoutHost = renderProfile();
+    await expect.element(page.getByRole('heading', { name: 'Alice Example' })).toBeVisible();
+    expect(page.getByRole('button', { name: 'Message', exact: true }).elements()).toHaveLength(0);
+    withoutHost.unmount();
+
+    const onSendMessage = vi.fn();
+    renderProfile({ onSendMessage });
+    await page.getByRole('button', { name: 'Message', exact: true }).click();
+    expect(onSendMessage).toHaveBeenCalledWith('user-1');
   });
 
   it('shows known and unfamiliar verified identities in the full profile and its popup', async () => {
@@ -319,7 +333,7 @@ describe('RoomSidebarProfile', () => {
       .toBeInTheDocument();
     await expect
       .element(q(container, '[data-testid="profile-user-menu-button"]'))
-      .toHaveAccessibleName('More');
+      .toHaveAccessibleName('Open profile card of Alice Example');
   });
 
   it('opens the shared user menu on right-click of the card', async () => {

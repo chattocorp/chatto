@@ -233,10 +233,9 @@
       "actions": {
         "mention": "Згадати",
         "search_messages": "Шукати повідомлення",
-        "message": "Написати",
-        "more": "Ще",
-        "search": "Шукати"
-      }
+        "message": "Написати"
+      },
+      "open_card": "Відкрити картку профілю {name}"
     },
     "management_nav": {
       "general": "Загальне",

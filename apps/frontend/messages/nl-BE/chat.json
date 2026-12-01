@@ -225,10 +225,9 @@
       "actions": {
         "mention": "Vermelden",
         "search_messages": "Berichten zoeken",
-        "message": "Bericht",
-        "more": "Meer",
-        "search": "Zoeken"
-      }
+        "message": "Bericht"
+      },
+      "open_card": "Profielkaart van {name} openen"
     },
     "management_nav": {
       "general": "Algemeen",

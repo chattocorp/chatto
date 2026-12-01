@@ -225,10 +225,9 @@
       "actions": {
         "mention": "Erwähnen",
         "search_messages": "Nachrichten durchsuchen",
-        "message": "Nachricht",
-        "more": "Mehr",
-        "search": "Suchen"
-      }
+        "message": "Nachricht"
+      },
+      "open_card": "Profilkarte von {name} öffnen"
     },
     "management_nav": {
       "general": "Allgemein",

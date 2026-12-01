@@ -2,11 +2,12 @@
 @component
 
 Shared header of the Profile Card and the Profile View: the avatar, the name,
-login, presence, custom status, and assigned roles. The card shows presence as
-a dot on the avatar. The view shows the avatar on a blurred backdrop
-(ProfileHeroAvatar) and names the presence in text before the custom status.
-Callers supply live values. `children` renders after the roles, for example
-verified identities; `actions` renders last, as a grid of equal-width actions.
+login, presence, custom status, and assigned roles. The card is left-aligned
+and shows presence as a dot on the avatar. The view is centred: it shows the
+avatar on a blurred backdrop (ProfileHeroAvatar), which `avatarMenu` can make
+a menu button, and names the presence beside the login. Callers supply live
+values. `children` renders after the roles, for example verified identities;
+`actions` renders last, centred.
 -->
 <script lang="ts">
   import type { ComponentProps, Snippet } from 'svelte';
@@ -27,6 +28,7 @@ verified identities; `actions` renders last, as a grid of equal-width actions.
     customStatus,
     size = 'card',
     heading = false,
+    avatarMenu,
     actions,
     children,
     class: className
@@ -44,6 +46,15 @@ verified identities; `actions` renders last, as a grid of equal-width actions.
     size?: 'card' | 'view';
     /** Render the name as the page's `h2`. */
     heading?: boolean;
+    /**
+     * Makes the view's avatar a button that opens the user's menu, so keyboard
+     * users can reach it without a right-click.
+     */
+    avatarMenu?: {
+      label: string;
+      expanded: boolean;
+      onclick: (event: MouseEvent) => void;
+    };
     actions?: Snippet;
     children?: Snippet;
     class?: string;
@@ -52,8 +63,23 @@ verified identities; `actions` renders last, as a grid of equal-width actions.
   const view = $derived(size === 'view');
 </script>
 
-<div class={['min-w-0 px-4 pt-4 pb-4 text-start', className]} data-testid="profile-header">
-  {#if view}
+<div
+  class={['min-w-0 px-4 pt-4 pb-4', view ? 'text-center' : 'text-start', className]}
+  data-testid="profile-header"
+>
+  {#if view && avatarMenu}
+    <button
+      type="button"
+      class="block w-full cursor-pointer rounded-xl focus-visible:ring-2 focus-visible:ring-action/35 focus-visible:outline-none"
+      aria-label={avatarMenu.label}
+      aria-haspopup="dialog"
+      aria-expanded={avatarMenu.expanded}
+      data-testid="profile-user-menu-button"
+      onclick={avatarMenu.onclick}
+    >
+      <ProfileHeroAvatar {user} />
+    </button>
+  {:else if view}
     <ProfileHeroAvatar {user} />
   {:else}
     <UserAvatar {user} {presence} size="xl" showPresence={presence !== undefined} />
@@ -66,31 +92,39 @@ verified identities; `actions` renders last, as a grid of equal-width actions.
         class={['font-semibold', view ? 'text-2xl' : 'text-base']}
       />
     </svelte:element>
-    <div class="truncate leading-snug text-muted" dir="auto">@{login}</div>
-  </div>
-  {#if view && presence !== undefined && !user.deleted}
-    <div class="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 text-muted">
-      <span class="flex items-center gap-1.5" data-testid="profile-presence">
-        <span class={['h-2 w-2 rounded-full', presenceDotColorClasses[presence]]} aria-hidden="true"
-        ></span>
-        {presenceStatusLabel(presence)}
-      </span>
-      {#if customStatus}
+    {#if view && presence !== undefined && !user.deleted}
+      <!-- The view names the presence on the login line instead of an avatar dot. -->
+      <div
+        class="flex min-w-0 flex-wrap items-center justify-center gap-x-2 leading-snug text-muted"
+      >
+        <span class="truncate" dir="auto">@{login}</span>
         <span aria-hidden="true">·</span>
-        <UserCustomStatusBadge status={customStatus} showText class="max-w-full min-w-0" />
-      {/if}
-    </div>
-  {:else}
-    <UserCustomStatusBadge status={customStatus} showText class="mt-1 max-w-full text-muted" />
-  {/if}
+        <span class="flex items-center gap-1.5" data-testid="profile-presence">
+          <span
+            class={['h-2 w-2 rounded-full', presenceDotColorClasses[presence]]}
+            aria-hidden="true"
+          ></span>
+          {presenceStatusLabel(presence)}
+        </span>
+      </div>
+    {:else}
+      <div class="truncate leading-snug text-muted" dir="auto">@{login}</div>
+    {/if}
+  </div>
+  <UserCustomStatusBadge
+    status={customStatus}
+    showText
+    textSize={view ? 'base' : 'small'}
+    class="mt-1 max-w-full"
+  />
   {#if !user.deleted}
-    <ProfileRoles userId={user.id} class="mt-3" />
+    <ProfileRoles userId={user.id} class={view ? 'mt-3 justify-center' : 'mt-3'} />
   {/if}
   {#if children}
     <div class="mt-3 min-w-0">{@render children()}</div>
   {/if}
   {#if actions}
-    <div class="mt-4 grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-2">
+    <div class="mt-4 flex flex-wrap justify-center gap-2">
       {@render actions()}
     </div>
   {/if}

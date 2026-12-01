@@ -225,10 +225,9 @@
       "actions": {
         "mention": "Nämn",
         "search_messages": "Sök efter meddelanden",
-        "message": "Meddelande",
-        "more": "Mer",
-        "search": "Sök"
-      }
+        "message": "Meddelande"
+      },
+      "open_card": "Öppna profilkortet för {name}"
     },
     "management_nav": {
       "general": "Allmänt",

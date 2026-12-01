@@ -225,10 +225,9 @@
       "actions": {
         "mention": "Bahset",
         "search_messages": "Mesajlarda ara",
-        "message": "Mesaj",
-        "more": "Daha fazla",
-        "search": "Ara"
-      }
+        "message": "Mesaj"
+      },
+      "open_card": "{name} profil kartını aç"
     },
     "management_nav": {
       "general": "Genel",

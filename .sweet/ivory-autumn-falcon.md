@@ -2,4 +2,4 @@
 type: highlight
 ---
 
-Profiles now show quick actions to message, mention, or search a member, with their roles, join date, and time difference.
+Profiles have a new look, with a large avatar, the member's roles, join date, and time difference, and one click to message them.

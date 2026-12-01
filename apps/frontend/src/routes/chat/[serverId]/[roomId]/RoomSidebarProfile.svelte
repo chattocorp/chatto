@@ -13,9 +13,7 @@ fields as realtime changes arrive.
   import ProfileDetails from '$lib/components/users/ProfileDetails.svelte';
   import { useProfileDetails } from '$lib/components/users/profileDetailsQuery.svelte';
   import ProfileHeader from '$lib/components/users/ProfileHeader.svelte';
-  import ProfileActionButton from '$lib/components/users/ProfileActionButton.svelte';
-  import ProfileQuickActions from '$lib/components/users/ProfileQuickActions.svelte';
-  import { searchUserMessages } from '$lib/components/users/searchUserMessages';
+  import { Button } from '$lib/ui/form';
   import { createUserAPI } from '@chatto/client/api/users';
   import BotOwnerRow from '$lib/components/bots/BotOwnerRow.svelte';
   import BotPermissionSummary from '$lib/components/bots/BotPermissionSummary.svelte';
@@ -23,10 +21,10 @@ fields as realtime changes arrive.
   import { UserMenuState } from '$lib/components/users/UserMenuState.svelte';
   import UserBio from '$lib/components/users/UserBio.svelte';
   import { m } from '$lib/i18n/messages';
+  import { formatAccountName } from '@chatto/client/timeline/accountName';
   import { createQuery } from '$lib/query/client';
   import { serverSessionQueryRoot } from '$lib/query/keys';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { serverUi } from '$lib/state/server/serverUi';
   import { mapOptionalUserSummary, mapUserPresenceView } from '@chatto/client/api/userSummary';
   import {
     getLiveBio,
@@ -114,30 +112,21 @@ fields as realtime changes arrive.
         {customStatus}
         size="view"
         heading
+        avatarMenu={{
+          label: m('chat.profile.open_card', {
+            name: formatAccountName(displayName, baseUser)
+          }),
+          expanded: profileMenu.target === userId,
+          onclick: (event) => profileMenu.toggle(userId, event)
+        }}
       >
         {#snippet actions()}
-          {#if !baseUser.deleted}
-            <ProfileQuickActions
-              onSendMessage={onSendMessage ? () => onSendMessage(userId) : undefined}
-              onMention={onMention && userId !== serverScope.store.accountId
-                ? () => onMention(login)
-                : undefined}
-              onSearchMessages={() =>
-                searchUserMessages(
-                  serverScope.serverId,
-                  serverUi(serverScope.store).messageSearch,
-                  login
-                )}
-            />
+          {#if onSendMessage && !baseUser.deleted}
+            <Button variant="secondary" onclick={() => onSendMessage(userId)}>
+              <span class="iconify icon-[uil--comment-alt-message]" aria-hidden="true"></span>
+              {m('chat.profile.actions.message')}
+            </Button>
           {/if}
-          <ProfileActionButton
-            icon="icon-[uil--ellipsis-h]"
-            label={m('chat.profile.actions.more')}
-            data-testid="profile-user-menu-button"
-            onclick={(event: MouseEvent) => profileMenu.toggle(userId, event)}
-            aria-haspopup="dialog"
-            aria-expanded={profileMenu.target === userId}
-          />
         {/snippet}
         {#if !baseUser.isBot && !baseUser.deleted}
           <ProfileVerifiedIdentities {userId} plain />

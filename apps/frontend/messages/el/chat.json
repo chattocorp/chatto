@@ -225,10 +225,9 @@
       "actions": {
         "mention": "Αναφορά",
         "search_messages": "Αναζήτηση μηνυμάτων",
-        "message": "Μήνυμα",
-        "more": "Περισσότερα",
-        "search": "Αναζήτηση"
-      }
+        "message": "Μήνυμα"
+      },
+      "open_card": "Άνοιγμα κάρτας προφίλ του χρήστη {name}"
     },
     "management_nav": {
       "general": "Γενικά",

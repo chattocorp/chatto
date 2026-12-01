@@ -224,10 +224,9 @@
       "actions": {
         "mention": "提及",
         "search_messages": "搜索消息",
-        "message": "私信",
-        "more": "更多",
-        "search": "搜索"
-      }
+        "message": "私信"
+      },
+      "open_card": "打开 {name} 的个人资料卡"
     },
     "management_nav": {
       "general": "常规",

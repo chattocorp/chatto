@@ -229,10 +229,9 @@
       "actions": {
         "mention": "הזכר",
         "search_messages": "חפש הודעות",
-        "message": "הודעה",
-        "more": "עוד",
-        "search": "חיפוש"
-      }
+        "message": "הודעה"
+      },
+      "open_card": "פתיחת כרטיס הפרופיל של {name}"
     },
     "management_nav": {
       "general": "כללי",

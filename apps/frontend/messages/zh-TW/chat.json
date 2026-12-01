@@ -224,10 +224,9 @@
       "actions": {
         "mention": "提及",
         "search_messages": "搜尋訊息",
-        "message": "私訊",
-        "more": "更多",
-        "search": "搜尋"
-      }
+        "message": "私訊"
+      },
+      "open_card": "開啟 {name} 的個人資料卡"
     },
     "management_nav": {
       "general": "一般",

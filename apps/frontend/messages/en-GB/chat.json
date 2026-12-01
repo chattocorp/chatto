@@ -225,10 +225,9 @@
       "actions": {
         "mention": "Mention",
         "search_messages": "Search messages",
-        "message": "Message",
-        "more": "More",
-        "search": "Search"
-      }
+        "message": "Message"
+      },
+      "open_card": "Open profile card of {name}"
     },
     "management_nav": {
       "general": "General",

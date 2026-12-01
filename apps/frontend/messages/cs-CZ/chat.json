@@ -227,10 +227,9 @@
       "actions": {
         "mention": "Zmínit",
         "search_messages": "Hledat zprávy",
-        "message": "Napsat",
-        "more": "Více",
-        "search": "Hledat"
-      }
+        "message": "Napsat"
+      },
+      "open_card": "Otevřít profilovou kartu uživatele {name}"
     },
     "management_nav": {
       "general": "Generál",
