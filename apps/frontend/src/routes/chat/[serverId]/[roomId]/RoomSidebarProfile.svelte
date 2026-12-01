@@ -155,7 +155,7 @@ fields as realtime changes arrive.
             separated
           >
             {#snippet content()}
-              <ProfileInfoRow icon="icon-[uil--user]" class="px-1 pt-2 pb-2">
+              <ProfileInfoRow icon="icon-[uil--user]" class="my-1">
                 <UserBio {bio} timestampSettings={viewerTimeSettings} />
               </ProfileInfoRow>
             {/snippet}
@@ -172,7 +172,7 @@ fields as realtime changes arrive.
             separated
           >
             {#snippet content()}
-              <div class="space-y-2 px-1 pt-2 pb-2">
+              <div class="py-1">
                 <ProfileDetails {userId} {timezone} {viewerSettings} />
               </div>
             {/snippet}

@@ -61,6 +61,12 @@ values. `children` renders after the rows, for example verified identities;
   } = $props();
 
   const view = $derived(size === 'view');
+  // Text starts where the icons of the rows below start: a menu entry's icon
+  // in the card (8px), a sidebar section row's icon in the view (12px). Rows
+  // widen their padding in comfortable density, and the text follows.
+  const textInset = $derived(
+    view ? 'px-3 comfortable-density:px-5' : 'px-2 comfortable-density:px-4'
+  );
   const showPresence = $derived(
     presence !== undefined && !user.deleted && showsPresence(presence, user.isBot)
   );
@@ -104,7 +110,7 @@ values. `children` renders after the rows, for example verified identities;
       </span>
     {/if}
   </div>
-  <div class="mt-2 min-w-0 px-4 text-start">
+  <div class={['mt-2 min-w-0 text-start', textInset]}>
     <svelte:element this={heading ? 'h2' : 'div'} class="min-w-0" data-testid="profile-name">
       <AccountName
         {name}
@@ -114,18 +120,20 @@ values. `children` renders after the rows, for example verified identities;
     </svelte:element>
     <div class="truncate leading-snug text-muted" dir="auto">@{login}</div>
   </div>
-  <!-- One fact per row, each with a leading icon, so long values wrap cleanly. -->
-  <div class="mt-3 space-y-1.5 px-4 text-start empty:hidden">
+  <!-- One fact per row, each with a leading icon, so long values wrap cleanly.
+    The rows use the menu entry layout, so their icons align with the menu
+    entries below the card and the section rows below the view. -->
+  <div class={['mt-1 empty:hidden', view ? 'px-2' : 'px-1']}>
     <UserCustomStatusBadge status={customStatus} layout="row" />
     {#if !user.deleted}
       <ProfileRoles userId={user.id} />
     {/if}
   </div>
   {#if children}
-    <div class="mt-2 min-w-0 px-4">{@render children()}</div>
+    <div class={['mt-2 min-w-0', textInset]}>{@render children()}</div>
   {/if}
   {#if actions}
-    <div class="mt-3 flex flex-wrap gap-2 px-4">
+    <div class={['mt-3 flex flex-wrap gap-2', textInset]}>
       {@render actions()}
     </div>
   {/if}

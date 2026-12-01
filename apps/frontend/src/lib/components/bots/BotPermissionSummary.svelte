@@ -65,12 +65,12 @@ every 30 seconds while mounted and discards cached data when the profile closes.
 
 {#snippet permissionGroups(groups: BotPermissionGroup[])}
   {#each groups as group (group.id)}
-    <div class="space-y-1">
+    <div>
       <ProfileInfoRow icon={group.icon}>
         <h4 class="font-medium break-words"><bdi>{group.label}</bdi></h4>
       </ProfileInfoRow>
       <!-- Check marks share the scope icon column, so each action keeps the full text width. -->
-      <div role="list" class="space-y-1 text-muted">
+      <div role="list" class="text-muted">
         {#each group.actions as action (action.id)}
           <ProfileInfoRow icon="icon-[uil--check]" role="listitem">
             <span class="break-words">{action.text}</span>
@@ -82,7 +82,7 @@ every 30 seconds while mounted and discards cached data when the profile closes.
 {/snippet}
 
 {#snippet permissionContent()}
-  <div class="space-y-4 px-1 pt-2 pb-2">
+  <div class="space-y-3 py-1">
     {#if query.isError}
       <p role="alert" class="text-muted">{m('chat.profile.permissions.error')}</p>
       <Button variant="secondary" onclick={() => query.refetch()}>{m('common.retry')}</Button>

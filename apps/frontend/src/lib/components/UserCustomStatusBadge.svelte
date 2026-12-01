@@ -47,8 +47,8 @@ independent of presence and hides itself after its expiry timestamp.
   {/if}
   {#if layout === 'row'}
     <!-- Matches ProfileInfoRow: the emoji takes the icon column. -->
-    <div class={['flex items-start gap-2', className]} {title} role="img" aria-label={title}>
-      <span class="mt-0.5 sidebar-icon" aria-hidden="true">{activeStatus.emoji}</span>
+    <div class={['menu-entry-layout items-start', className]} {title} role="img" aria-label={title}>
+      <span class="mt-0.5 menu-entry-leading" aria-hidden="true">{activeStatus.emoji}</span>
       {#if displayText}
         <bdi class="min-w-0 break-words" aria-hidden="true">{displayText}</bdi>
       {/if}
