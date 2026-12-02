@@ -30,8 +30,9 @@ sessions.
 - A client that the operator configures with `first_party = true` gets the
   grant without the consent page when no grant covers the request. The grant
   is the same as after explicit approval, and the account can revoke it.
-  Authling records it again at the next authorization of that client. CIMD
-  clients are never first-party. See [FDR-004](FDR-004-openid-connect-provider.md#conventional-clients).
+  Authling records it again at the next authorization of that client. The
+  grant does not record that consent was skipped. Removing `first_party` does
+  not remove grants already recorded. CIMD clients are never first-party. See [FDR-004](FDR-004-openid-connect-provider.md#conventional-clients).
 - `prompt=consent` always displays consent, also for a first-party client. Allowing it renews the active grant
   and records a new authorization fact without changing the active grant ID.
 - Consent disclosure version 3 lists the stable account ID (`sub`), names for

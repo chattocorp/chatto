@@ -99,7 +99,21 @@ func TestOIDCFirstPartySignupEntry(t *testing.T) {
 		}
 	})
 
+	revokeAll := func(t *testing.T) {
+		t.Helper()
+		grants, err := runtime.Authorizations.List(t.Context(), account.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, grant := range grants {
+			if err := runtime.Authorizations.Revoke(t.Context(), account.ID, grant.ID); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+
 	t.Run("first-party client skips consent and records a grant", func(t *testing.T) {
+		revokeAll(t)
 		_, location, code := authorize(t, "console", nil, cookie)
 		if code != http.StatusSeeOther || !strings.HasPrefix(location, "/oauth/authorize/callback") {
 			t.Fatalf("first-party status/location = %d %q", code, location)
@@ -117,18 +131,17 @@ func TestOIDCFirstPartySignupEntry(t *testing.T) {
 	})
 
 	t.Run("first-party grant is recorded again after revocation", func(t *testing.T) {
-		grants, err := runtime.Authorizations.List(t.Context(), account.ID)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, grant := range grants {
-			if err := runtime.Authorizations.Revoke(t.Context(), account.ID, grant.ID); err != nil {
-				t.Fatal(err)
-			}
-		}
+		revokeAll(t)
 		_, location, code := authorize(t, "console", url.Values{"prompt": {"none"}}, cookie)
 		if code != http.StatusSeeOther || !strings.HasPrefix(location, "/oauth/authorize/callback") {
 			t.Fatalf("silent first-party status/location = %d %q", code, location)
+		}
+	})
+
+	t.Run("create sends an expired session to login", func(t *testing.T) {
+		requestID, location, _ := authorize(t, "console", url.Values{"prompt": {"create"}, "max_age": {"0"}}, cookie)
+		if location != "/login?id="+url.QueryEscape(requestID) {
+			t.Fatalf("expired-session create location = %q", location)
 		}
 	})
 

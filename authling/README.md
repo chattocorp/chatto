@@ -429,7 +429,8 @@ secret = 'replace-with-a-secret-from-your-secret-store'
 require_pkce = true
 # Optional. Set true only for a client that is part of your own service, such
 # as your website or console. Authling then records the grant without the
-# consent screen. People can still revoke it under Connected apps.
+# consent screen. People can still revoke it under Connected apps. Removing
+# the setting later does not remove grants that it already recorded.
 first_party = false
 ```
 

@@ -126,9 +126,12 @@ and resource without the consent screen. The grant is the same durable grant
 as after explicit consent (FDR-010): the account can list and revoke it. A
 revoked first-party grant is recorded again at the next authorization.
 `prompt=consent` still shows the consent screen, and `prompt=none` can
-complete silently. Authling reads the setting from current configuration at
-each request. CIMD clients are never first-party: their metadata is
-self-asserted.
+complete silently. The grant does not record that it came from a first-party
+client, and its disclosure version does not prove that the consent page was
+shown. Authling reads the setting at startup. After an operator removes it and
+restarts, new grants require consent, but grants already recorded stay valid
+until the account revokes them. CIMD clients are never first-party: their
+metadata is self-asserted.
 
 This exception supports confidential OIDC clients that use other code-injection
 defenses, such as a transaction-bound nonce with ID Token validation. A client
@@ -232,8 +235,9 @@ Discovery advertises `prompt_values_supported` with `none`, `login`,
 `consent`, and `create`. `create` must be the only prompt value; a combination
 returns `invalid_request`, as the specification recommends.
 
-`create` changes only the first page of a browser that must authenticate: it
-goes to signup instead of login. The signup page links to login for the same
+`create` changes only the first page of a browser without a session: it goes
+to signup instead of login. A browser with a session that `max_age` or
+`prompt=login` rejects goes to login. The signup page links to login for the same
 pending request. `create` does not force a new authentication. A browser with
 an active session continues as without `create`, and `max_age` still applies.
 A relying party must not assume that the person created a new account: the

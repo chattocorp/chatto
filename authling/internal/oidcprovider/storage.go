@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/chattocorp/chatto/authling/internal/authorizations"
 	"github.com/chattocorp/chatto/authling/internal/config"
@@ -289,7 +291,8 @@ func (s *Storage) Consent(ctx context.Context, id string) (ConsentRequest, error
 // maxLoginHintLength is the longest email address that SMTP permits.
 const maxLoginHintLength = 254
 
-// normalizeLoginHint keeps a hint only when it looks like an email address.
+// normalizeLoginHint keeps a hint only when it looks like an email address:
+// valid UTF-8 with one "@" and no whitespace or invisible characters.
 // The hint is a convenience, so other values are ignored instead of rejected.
 // Account email validation still runs when the form is submitted.
 func normalizeLoginHint(raw string) string {
@@ -301,8 +304,11 @@ func normalizeLoginHint(raw string) string {
 	if local == "" || domain == "" {
 		return ""
 	}
+	if !utf8.ValidString(hint) {
+		return ""
+	}
 	for _, char := range hint {
-		if char <= ' ' || char == 0x7f {
+		if unicode.IsSpace(char) || !unicode.IsPrint(char) {
 			return ""
 		}
 	}

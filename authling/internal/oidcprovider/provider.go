@@ -175,7 +175,8 @@ func (s *Service) TryAuthorize(ctx context.Context, id, accountID string, authen
 		}
 		// A first-party client gets the same durable grant as explicit consent,
 		// so the account can list and revoke it. A revoked grant is recorded
-		// again at the next authorization.
+		// again at the next authorization. The grant's disclosure version does
+		// not prove that the consent page was shown.
 		grant, err = s.grants.Authorize(ctx, accountID, authorizations.Client{
 			ID: consent.ClientID, Name: consent.ClientName, Host: consent.ClientHost,
 		}, consent.Scopes, consent.Resource)
@@ -190,8 +191,9 @@ func (s *Service) TryAuthorize(ctx context.Context, id, accountID string, authen
 	return target, err == nil, err
 }
 
-// firstParty reads only current operator configuration. A CIMD client is
-// never first-party, and removing the setting takes effect at the next request.
+// firstParty reads the configured clients that the resolver loaded at startup.
+// A CIMD client is never first-party. Removing the setting stops new grants
+// without consent after a restart; grants already recorded stay until revoked.
 func (s *Service) firstParty(clientID string) bool {
 	if s.storage == nil || s.storage.clients == nil {
 		return false
