@@ -6,13 +6,15 @@ import (
 	"strconv"
 )
 
-templ loginPage(message, oidcRequest, returnPath string) {
+// loginPage prefills email from a login hint or an earlier submission. With a
+// prefilled email, the password field receives focus.
+templ loginPage(message, oidcRequest, returnPath, email string) {
 	@layout("Sign in") {
-		@loginCard(message, oidcRequest, returnPath)
+		@loginCard(message, oidcRequest, returnPath, email)
 	}
 }
 
-templ loginCard(message, oidcRequest, returnPath string) {
+templ loginCard(message, oidcRequest, returnPath, email string) {
 	@ui.Heading("Sign in") {
 		@loginIntroduction()
 	}
@@ -24,8 +26,8 @@ templ loginCard(message, oidcRequest, returnPath string) {
 		if returnPath != "" {
 			<input type="hidden" name="return_to" value={ returnPath }/>
 		}
-		@ui.Field("email", "Email address", "", templ.Attributes{"type": "email", "name": "email", "autocomplete": "email", "autofocus": true, "required": true})
-		@ui.Field("password", "Password", "", templ.Attributes{"type": "password", "name": "password", "autocomplete": "current-password", "maxlength": "1024", "required": true})
+		@ui.Field("email", "Email address", "", templ.Attributes{"type": "email", "name": "email", "value": email, "autocomplete": "email", "autofocus": email == "", "required": true})
+		@ui.Field("password", "Password", "", templ.Attributes{"type": "password", "name": "password", "autocomplete": "current-password", "maxlength": "1024", "autofocus": email != "", "required": true})
 		<button class="button button-primary w-full" type="submit">Sign in</button>
 	</form>
 	<nav class="form-links" aria-label="Other sign-in options">
@@ -40,6 +42,13 @@ templ loginIntroduction() {
 	} else {
 		<p>Sign in to { siteFromContext(ctx).Name } with your email address and password.</p>
 	}
+}
+
+func loginURL(oidcRequest string) string {
+	if oidcRequest == "" {
+		return "/login"
+	}
+	return "/login?id=" + url.QueryEscape(oidcRequest)
 }
 
 func signupURL(oidcRequest string) string {

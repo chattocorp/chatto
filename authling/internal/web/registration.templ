@@ -5,7 +5,8 @@ import (
 	"strconv"
 )
 
-templ signupPage(message, oidcRequest string) {
+// signupPage prefills email from a login hint or an earlier submission.
+templ signupPage(message, oidcRequest, email string) {
 	@layout("Create your account") {
 		@ui.Heading("Create your account") {
 			<p>We’ll email you a six-digit verification code.</p>
@@ -15,9 +16,12 @@ templ signupPage(message, oidcRequest string) {
 			if oidcRequest != "" {
 				<input type="hidden" name="oidc_request" value={ oidcRequest }/>
 			}
-			@ui.Field("email", "Email address", "", templ.Attributes{"type": "email", "name": "email", "autocomplete": "email", "required": true})
+			@ui.Field("email", "Email address", "", templ.Attributes{"type": "email", "name": "email", "value": email, "autocomplete": "email", "required": true})
 			<button class="button button-primary w-full" type="submit">Email me a code</button>
 		</form>
+		<nav class="form-links" aria-label="Other sign-in options">
+			<a class="button button-quiet text-accent-text" href={ loginURL(oidcRequest) }>Already have an account? Sign in</a>
+		</nav>
 	}
 }
 

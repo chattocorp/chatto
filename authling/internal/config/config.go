@@ -146,6 +146,11 @@ type OIDCClientConfig struct {
 	RedirectURIs      []string            `toml:"redirect_uris"`
 	// RequirePKCE defaults to true. Only clients with a secret may set it to false.
 	RequirePKCE *bool `toml:"require_pkce"`
+	// FirstParty marks a client that the operator runs as part of the same
+	// service. Authorization records a grant for its requested scopes and
+	// resource without the consent screen, unless the request uses
+	// prompt=consent. Only configured clients can be first-party.
+	FirstParty bool `toml:"first_party"`
 }
 
 // TrustedPrivateCIMDHosts returns normalized hostnames whose CIMD documents

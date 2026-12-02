@@ -486,7 +486,9 @@ check these constraints, return stale sessions to login, and copy the actual
 authentication time into the ID token's `auth_time` claim.
 `GET /oidc/consent` reuses a durable exact-client authorization grant
 when it covers the requested scopes and current disclosure version, except
-when `prompt=consent` requires an explicit decision. The page lists the account
+when `prompt=consent` requires an explicit decision. For a configured
+`first_party` client, it records an uncovered grant without the page.
+A signed-out browser goes to signup for `prompt=create`, otherwise to login. The page lists the account
 ID plus names and verified email only for the requested scopes, and discloses
 later changes. Same-origin `POST /oidc/consent`
 requires the current form disclosure version to record explicit approval
