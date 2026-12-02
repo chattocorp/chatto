@@ -148,32 +148,52 @@ func (p *Publisher) AppendPasswordChanged(
 
 }
 
-// AppendProfileUpdated replaces profile hints at an explicitly observed
-// account tail.
-func (p *Publisher) AppendProfileUpdated(ctx context.Context, event *corev1.Event, expectedTail uint64) (events.StreamPosition, error) {
-	payload := event.GetProfileUpdated()
-	if payload == nil {
-		return events.StreamPosition{}, fmt.Errorf("append profile updated: event payload is not profile_updated")
+// AppendProfileChange commits one profile save at an observed account tail:
+// profile_updated, profile_picture_set, and profile_picture_removed events of
+// one account. Two or more events form one atomic batch, so either all of them
+// commit or none does. Only the first entry carries the subject guard,
+// because JetStream checks every entry against the state before the batch.
+// It returns the position of the last event. A conflict proves rejection;
+// other errors can leave the outcome unknown.
+func (p *Publisher) AppendProfileChange(ctx context.Context, batch []*corev1.Event, expectedTail uint64) (events.StreamPosition, error) {
+	if len(batch) == 0 {
+		return events.StreamPosition{}, fmt.Errorf("append profile change: no events")
 	}
-	subject, err := AccountSubject(payload.GetAccountId())
+	accountID := ""
+	for _, event := range batch {
+		var eventAccount string
+		switch {
+		case event.GetProfileUpdated() != nil:
+			eventAccount = event.GetProfileUpdated().GetAccountId()
+		case event.GetProfilePictureSet() != nil:
+			eventAccount = event.GetProfilePictureSet().GetAccountId()
+		case event.GetProfilePictureRemoved() != nil:
+			eventAccount = event.GetProfilePictureRemoved().GetAccountId()
+		default:
+			return events.StreamPosition{}, fmt.Errorf("append profile change: unsupported event payload")
+		}
+		if accountID != "" && eventAccount != accountID {
+			return events.StreamPosition{}, fmt.Errorf("append profile change: events of different accounts")
+		}
+		accountID = eventAccount
+	}
+	subject, err := AccountSubject(accountID)
 	if err != nil {
 		return events.StreamPosition{}, err
 	}
-	return p.appendAtPosition(ctx, subject, event, expectedTail)
-
-}
-
-// AppendProfilePictureSet makes a new picture current at an observed account tail.
-func (p *Publisher) AppendProfilePictureSet(ctx context.Context, event *corev1.Event, expectedTail uint64) (events.StreamPosition, error) {
-	payload := event.GetProfilePictureSet()
-	if payload == nil {
-		return events.StreamPosition{}, fmt.Errorf("append profile picture: event payload is not profile_picture_set")
+	if len(batch) == 1 {
+		return p.appendAtPosition(ctx, subject, batch[0], expectedTail)
 	}
-	subject, err := AccountSubject(payload.GetAccountId())
+	entries := make([]events.TypedBatchEntry[*corev1.Event], len(batch))
+	for i, event := range batch {
+		entries[i] = events.TypedBatchEntry[*corev1.Event]{Subject: subject, Event: event}
+	}
+	entries[0].Expect = events.ExpectSubjectSeq(expectedTail)
+	sequences, err := p.AppendBatch(ctx, entries)
 	if err != nil {
 		return events.StreamPosition{}, err
 	}
-	return p.appendAtPosition(ctx, subject, event, expectedTail)
+	return events.SubjectPosition(subject, sequences[len(sequences)-1]), nil
 }
 
 // AppendProfilePictureRemoved removes the current picture at an observed account tail.

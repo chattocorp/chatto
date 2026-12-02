@@ -169,88 +169,17 @@ func (s *Service) accountAtTail(ctx context.Context, accountID string) (uint64, 
 }
 
 // SetProfilePicture stores an already processed picture and makes it the
-// account's current picture. It writes the encrypted object before it appends
-// the event. If the append is rejected, it deletes the object again. A
-// cleanup job deletes the replaced object after the event commits. It returns
-// the new picture ID.
+// account's current picture without changing the names. It returns the new
+// picture ID. See SaveProfile.
 func (s *Service) SetProfilePicture(ctx context.Context, accountID string, encoded []byte) (string, error) {
-	if s.pictures == nil {
-		return "", fmt.Errorf("profile pictures are unavailable")
-	}
 	if len(encoded) == 0 {
 		return "", fmt.Errorf("profile picture is empty")
 	}
-	if _, err := s.accountAtTail(ctx, accountID); err != nil {
-		return "", err
-	}
-	credential, ok := s.handle.Projection().credentialForAccount(accountID)
-	if !ok || credential.userKeyRef == "" {
-		return "", ErrCredentialChanged
-	}
-	dataKey, err := s.vault.ResolveDataKey(ctx, credential.credentialKeyRef, credential.userKeyRef)
-	if err != nil {
-		return "", fmt.Errorf("resolve profile key: %w", err)
-	}
-	defer clear(dataKey)
-	pictureID, err := ids.New("pic")
+	profile, err := s.commitProfile(ctx, accountID, nil, encoded, false)
 	if err != nil {
 		return "", err
 	}
-	eventID, err := ids.New("evt")
-	if err != nil {
-		return "", err
-	}
-	location := s.pictures.Location(pictureID)
-	sealed, err := datacrypto.Seal(dataKey, encoded, pictureAAD(eventID, accountID, pictureID, credential.userKeyRef, credential.credentialKeyRef, PictureMediaType))
-	if err != nil {
-		return "", err
-	}
-	if err := s.pictures.Put(ctx, location, sealed.Ciphertext); err != nil {
-		return "", err
-	}
-	// keepObject becomes true once the event commits or its outcome is unknown.
-	// Only a known rejection makes deletion of the new object safe.
-	keepObject := false
-	defer func() {
-		if !keepObject {
-			cleanupContext, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			defer cancel()
-			_ = s.pictures.Delete(cleanupContext, location)
-		}
-	}()
-	for range 5 {
-		tail, err := s.accountAtTail(ctx, accountID)
-		if err != nil {
-			return "", err
-		}
-		current, ok := s.handle.Projection().credentialForAccount(accountID)
-		if !ok || current.userKeyRef != credential.userKeyRef || current.credentialKeyRef != credential.credentialKeyRef {
-			return "", ErrCredentialChanged
-		}
-		payload := &corev1.ProfilePictureSetEvent{
-			AccountId: accountID, PictureId: pictureID, Location: location, MediaType: PictureMediaType,
-			PictureEnvelopeVersion: 1, UserKeyRef: credential.userKeyRef, CredentialKeyRef: credential.credentialKeyRef,
-			PictureNonce: sealed.Nonce,
-		}
-		if replaced, has := s.handle.Projection().currentPicture(accountID); has {
-			payload.ReplacedPictureId, payload.ReplacedLocation = replaced.pictureID, replaced.location
-		}
-		event := &corev1.Event{Id: eventID, CreatedAt: timestamppb.Now(), Event: &corev1.Event_ProfilePictureSet{ProfilePictureSet: payload}}
-		position, err := s.publisher.AppendProfilePictureSet(ctx, event, tail)
-		if errors.Is(err, events.ErrConflict) {
-			continue
-		}
-		if err != nil {
-			keepObject = s.pictureMayBeCurrent(accountID, pictureID)
-			return "", fmt.Errorf("commit profile picture: %w", err)
-		}
-		keepObject = true
-		if err := s.handle.Projector().WaitFor(ctx, position); err != nil {
-			return "", err
-		}
-		return pictureID, nil
-	}
-	return "", fmt.Errorf("profile picture conflict")
+	return profile.PictureID, nil
 }
 
 // pictureMayBeCurrent resolves an unknown append outcome. It reports false
@@ -266,10 +195,11 @@ func (s *Service) pictureMayBeCurrent(accountID, pictureID string) bool {
 	return ok && current.pictureID == pictureID
 }
 
-// RemoveProfilePicture removes the account owner's current picture. Without a
-// picture it does nothing.
+// RemoveProfilePicture removes the account owner's current picture without
+// changing the names. Without a picture it does nothing. See SaveProfile.
 func (s *Service) RemoveProfilePicture(ctx context.Context, accountID string) error {
-	return s.removeProfilePicture(ctx, accountID, "")
+	_, err := s.commitProfile(ctx, accountID, nil, nil, true)
+	return err
 }
 
 // RemoveProfilePictureAsAdministrator removes another account's current
@@ -286,6 +216,8 @@ func (s *Service) RemoveProfilePictureAsAdministrator(ctx context.Context, actor
 	return s.removeProfilePicture(ctx, accountID, actorAccountID)
 }
 
+// removeProfilePicture records an administrator's removal of the current
+// picture.
 func (s *Service) removeProfilePicture(ctx context.Context, accountID, administratorAccountID string) error {
 	for range 5 {
 		tail, err := s.accountAtTail(ctx, accountID)

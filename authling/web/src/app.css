@@ -412,10 +412,10 @@
     @apply mt-4 flex flex-wrap gap-3;
   }
 
-  /* The picture form is a soft drop zone: the avatar, short instructions, and
-     one button. With JavaScript, choosing or dropping a file uploads it at
-     once; a file dropped anywhere on the page also counts. Without
-     JavaScript, the native file input and Upload button remain. */
+  /* The picture zone of the profile form: the avatar, short instructions, and
+     buttons. With JavaScript, choosing or dropping a file, also anywhere on
+     the page, stages a preview; Save profile applies it. Without JavaScript,
+     the native file input and a Remove checkbox remain. */
   .picture-upload {
     @apply mt-4 flex flex-col items-center gap-5 rounded-surface bg-subtle/60 p-5 text-center motion-safe:transition-colors sm:flex-row sm:items-center sm:p-6 sm:text-left;
   }
@@ -469,8 +469,13 @@
     @apply mt-2 text-sm/5 font-medium text-danger;
   }
 
-  .picture-upload.is-uploading .picture-upload-avatar {
-    @apply opacity-60 motion-safe:animate-pulse;
+  /* A staged change that Save profile has not applied yet. */
+  .picture-upload-status {
+    @apply mt-2 text-sm/5 font-medium text-accent-text;
+  }
+
+  .picture-remove-option {
+    @apply flex min-h-11 items-center gap-2 font-medium;
   }
 
   .picture-upload .js-only {

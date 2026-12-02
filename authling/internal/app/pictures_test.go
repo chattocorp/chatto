@@ -37,18 +37,19 @@ func testPNG(t *testing.T, width, height int) []byte {
 	return b.Bytes()
 }
 
-// uploadPicture posts a multipart profile-picture form.
+// uploadPicture saves the multipart profile form with a picture.
 func uploadPicture(t *testing.T, handler http.Handler, cookie *http.Cookie, origin string, file []byte) *httptest.ResponseRecorder {
 	t.Helper()
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
+	_ = form.WriteField("preferred_username", "picture-person")
 	part, err := form.CreateFormFile("picture", "picture.png")
 	if err != nil {
 		t.Fatal(err)
 	}
 	_, _ = part.Write(file)
 	_ = form.Close()
-	request := httptest.NewRequest(http.MethodPost, "http://localhost:8080/account/profile/picture", &body)
+	request := httptest.NewRequest(http.MethodPost, "http://localhost:8080/account/profile", &body)
 	request.Header.Set("Content-Type", form.FormDataContentType())
 	request.Header.Set("Origin", origin)
 	request.AddCookie(cookie)
@@ -128,7 +129,7 @@ func TestProfilePictureUploadServeClaimAndCleanup(t *testing.T) {
 	upload := func() string {
 		t.Helper()
 		response := uploadPicture(t, handler, cookie, "http://localhost:8080", testPNG(t, 600, 400))
-		if response.Code != http.StatusSeeOther || response.Header().Get("Location") != "/account/profile?picture_updated=1" {
+		if response.Code != http.StatusSeeOther || response.Header().Get("Location") != "/account?profile_updated=1" {
 			t.Fatalf("upload status/location = %d %q %s", response.Code, response.Header().Get("Location"), response.Body.String())
 		}
 		id, err := runtime.Accounts.ProfilePictureID(testContext(t), account.ID)
@@ -214,7 +215,7 @@ func TestProfilePictureUploadServeClaimAndCleanup(t *testing.T) {
 
 	// Self-service removal, then erasure deletes the current object.
 	third := upload()
-	if response := requestHandler(t, handler, http.MethodPost, "/account/profile/picture/remove", "x=1", cookie); response.Code != http.StatusSeeOther {
+	if response := requestHandler(t, handler, http.MethodPost, "/account/profile", "preferred_username=picture-person&remove_picture=1", cookie); response.Code != http.StatusSeeOther {
 		t.Fatalf("removal status = %d", response.Code)
 	}
 	waitForObjectDeletion(t, store, third)
@@ -238,11 +239,11 @@ func TestProfilePictureUploadsAreRateLimited(t *testing.T) {
 	}
 	// Invalid files count too, because each attempt can cost a decode.
 	for range pictures.UploadLimit {
-		if _, err := runtime.Pictures.Upload(testContext(t), account.ID, []byte("not an image")); !errors.Is(err, pictures.ErrUnsupportedFormat) {
+		if _, err := runtime.Pictures.Prepare(testContext(t), account.ID, []byte("not an image")); !errors.Is(err, pictures.ErrUnsupportedFormat) {
 			t.Fatalf("upload error = %v", err)
 		}
 	}
-	if _, err := runtime.Pictures.Upload(testContext(t), account.ID, testPNG(t, 8, 8)); !errors.Is(err, pictures.ErrRateLimited) {
+	if _, err := runtime.Pictures.Prepare(testContext(t), account.ID, testPNG(t, 8, 8)); !errors.Is(err, pictures.ErrRateLimited) {
 		t.Fatalf("upload over the limit error = %v", err)
 	}
 }

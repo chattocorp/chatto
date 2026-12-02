@@ -49,16 +49,22 @@ storage design.
 
 ### Upload and removal
 
-- A signed-in person can upload one profile picture on the Profile page, or
-  remove it. The picture has its own panel, because its changes apply at once.
-  The name and username panel below it applies changes only with Save profile. Both forms are plain HTML forms and work without JavaScript. They
-  reject cross-origin submissions, as the profile form does.
-- With JavaScript, the upload form is a drop zone. Choosing a file or dropping
-  it anywhere on the page uploads it at once, and the avatar shows a preview
-  during the upload. A file with a wrong type or a size above the limit shows
-  an error without an upload. The server checks every file again. Touch
-  screens show instructions without the drop zone text.
-- Without JavaScript, the form shows a native file input and an Upload button.
+- A signed-in person can choose one profile picture on the Profile page, or
+  remove it. The picture is part of the profile form: nothing applies until
+  Save profile. The form is a plain HTML form that works without JavaScript and
+  rejects cross-origin submissions.
+- Save profile commits the names and the picture change in one atomic event
+  batch: either all of it applies or nothing does. A rejected picture saves
+  nothing, also not the names. The browser cannot fill a file input again, so
+  after a rejected save the person chooses the picture again.
+- With JavaScript, the picture area is a drop zone. Choosing a file or dropping
+  it anywhere on the page shows a local preview and a "Not saved yet" note.
+  Remove picture shows the generic icon instead. Undo returns to the saved
+  picture. A file with a wrong type or a size above the limit shows an error at
+  once. The server checks every file again. Touch screens show instructions
+  without the drop zone text.
+- Without JavaScript, the form shows a native file input and a "Remove my
+  picture" checkbox. A chosen file takes precedence over the checkbox.
 - The account overview shows the picture with the name and email address. The
   site header shows a small copy of the picture next to the email address of
   the signed-in account. Without a picture, both show a generic icon.

@@ -64,7 +64,9 @@ personal data.
 ### Events and storage references
 
 An event on the account subject records each new or removed picture. The event
-uses account-subject optimistic concurrency control. It contains the picture
+uses account-subject optimistic concurrency control. Save profile appends the
+name event and the picture event in one atomic batch, so a save applies
+completely or not at all. Only the first entry carries the subject guard. It contains the picture
 ID and a storage location. The location is a protobuf `oneof` with one NATS
 variant. Reads use the location that the event records. They do not try one
 backend after another.

@@ -57,48 +57,12 @@ func mountProfile(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) 
 			http.Error(w, "profile unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		view.pictureUpdated = r.URL.Query().Get("picture_updated") == "1"
-		view.pictureRemoved = r.URL.Query().Get("picture_removed") == "1"
 		render(w, r, http.StatusOK, profilePage(view))
 	})
+	// Save profile applies the names and the picture change together, in one
+	// atomic event batch. A rejected picture saves nothing.
 	mux.HandleFunc("POST /account/profile", func(w http.ResponseWriter, r *http.Request) {
 		if deps.Accounts == nil {
-			http.Error(w, "profile unavailable", http.StatusServiceUnavailable)
-			return
-		}
-		if !guardFormRequest(w, r, publicOrigin, 16<<10) {
-			return
-		}
-		account, ok := signedIn(w, r)
-		if !ok {
-			return
-		}
-		view, err := loadView(r, account.ID)
-		if err != nil {
-			http.Error(w, "account unavailable", http.StatusServiceUnavailable)
-			return
-		}
-		if err := r.ParseForm(); err != nil {
-			view.message = "Invalid form submission."
-			render(w, r, http.StatusBadRequest, profilePage(view))
-			return
-		}
-		view.profile.PreferredUsername, view.profile.FullName = r.FormValue("preferred_username"), r.FormValue("full_name")
-		_, err = deps.Accounts.UpdateProfile(r.Context(), account.ID, view.profile.PreferredUsername, view.profile.FullName)
-		if errors.Is(err, accounts.ErrInvalidProfile) {
-			view.message = "Enter a preferred username between 2 and 64 characters and a full name no longer than 128 characters."
-			render(w, r, http.StatusUnprocessableEntity, profilePage(view))
-			return
-		}
-		if err != nil {
-			view.message = "We couldn't update your profile. Please try again later."
-			render(w, r, http.StatusServiceUnavailable, profilePage(view))
-			return
-		}
-		redirect(w, r, "/account?profile_updated=1")
-	})
-	mux.HandleFunc("POST /account/profile/picture", func(w http.ResponseWriter, r *http.Request) {
-		if deps.Accounts == nil || deps.Pictures == nil {
 			http.Error(w, "profile unavailable", http.StatusServiceUnavailable)
 			return
 		}
@@ -109,91 +73,152 @@ func mountProfile(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) 
 		if !ok {
 			return
 		}
-		data, readErr := readPictureUpload(r, deps.MaxPictureBytes)
+		form, readErr := readProfileForm(r, deps.MaxPictureBytes)
 		view, err := loadView(r, account.ID)
 		if err != nil {
 			http.Error(w, "account unavailable", http.StatusServiceUnavailable)
 			return
 		}
+		view.profile.PreferredUsername, view.profile.FullName = form.preferredUsername, form.fullName
 		fail := func(status int, message string) {
+			view.message = message
+			render(w, r, status, profilePage(view))
+		}
+		failPicture := func(status int, message string) {
 			view.pictureMessage = message
 			render(w, r, status, profilePage(view))
 		}
 		switch {
 		case errors.Is(readErr, errPictureTooLarge):
-			fail(http.StatusRequestEntityTooLarge, fmt.Sprintf("Choose a picture no larger than %s.", formatBytes(deps.MaxPictureBytes)))
+			failPicture(http.StatusRequestEntityTooLarge, fmt.Sprintf("Choose a picture no larger than %s.", formatBytes(deps.MaxPictureBytes)))
 			return
 		case readErr != nil:
-			fail(http.StatusBadRequest, "Choose a picture to upload.")
+			fail(http.StatusBadRequest, "Invalid form submission.")
 			return
 		}
-		_, err = deps.Pictures.Upload(r.Context(), account.ID, data)
-		switch {
-		case err == nil:
-			redirect(w, r, "/account/profile?picture_updated=1")
-		case errors.Is(err, pictures.ErrRateLimited):
-			fail(http.StatusTooManyRequests, "You changed your picture too many times. Try again later.")
-		case errors.Is(err, pictures.ErrUnsupportedFormat):
-			fail(http.StatusUnsupportedMediaType, "Choose a JPEG, PNG, or WebP picture.")
-		case errors.Is(err, pictures.ErrImageTooLarge):
-			fail(http.StatusUnprocessableEntity, fmt.Sprintf("Choose a picture with at most %d pixels on each side.", pictures.MaxSourceSide))
-		case errors.Is(err, pictures.ErrInvalidImage):
-			fail(http.StatusUnprocessableEntity, "We couldn't read this picture. Choose a different file.")
-		default:
-			fail(http.StatusServiceUnavailable, "We couldn't save your picture. Please try again later.")
-		}
-	})
-	mux.HandleFunc("POST /account/profile/picture/remove", func(w http.ResponseWriter, r *http.Request) {
-		if deps.Accounts == nil {
-			http.Error(w, "profile unavailable", http.StatusServiceUnavailable)
+		invalidNames := "Enter a preferred username between 2 and 64 characters and a full name no longer than 128 characters."
+		if !accounts.ValidProfileNames(form.preferredUsername, form.fullName) {
+			fail(http.StatusUnprocessableEntity, invalidNames)
 			return
 		}
-		if !guardFormRequest(w, r, publicOrigin, 16<<10) {
-			return
-		}
-		account, ok := signedIn(w, r)
-		if !ok {
-			return
-		}
-		if err := deps.Accounts.RemoveProfilePicture(r.Context(), account.ID); err != nil {
-			view, loadErr := loadView(r, account.ID)
-			if loadErr != nil {
-				http.Error(w, "account unavailable", http.StatusServiceUnavailable)
+		change := accounts.ProfileChange{PreferredUsername: form.preferredUsername, FullName: form.fullName, RemovePicture: form.removePicture}
+		if form.picture != nil {
+			if deps.Pictures == nil {
+				failPicture(http.StatusServiceUnavailable, "Profile pictures are unavailable.")
 				return
 			}
-			view.pictureMessage = "We couldn't remove your picture. Please try again later."
-			render(w, r, http.StatusServiceUnavailable, profilePage(view))
+			change.Picture, err = deps.Pictures.Prepare(r.Context(), account.ID, form.picture)
+			switch {
+			case errors.Is(err, pictures.ErrRateLimited):
+				failPicture(http.StatusTooManyRequests, "You changed your picture too many times. Try again later.")
+				return
+			case errors.Is(err, pictures.ErrUnsupportedFormat):
+				failPicture(http.StatusUnsupportedMediaType, "Choose a JPEG, PNG, or WebP picture.")
+				return
+			case errors.Is(err, pictures.ErrImageTooLarge):
+				failPicture(http.StatusUnprocessableEntity, fmt.Sprintf("Choose a picture with at most %d pixels on each side.", pictures.MaxSourceSide))
+				return
+			case errors.Is(err, pictures.ErrInvalidImage):
+				failPicture(http.StatusUnprocessableEntity, "We couldn't read this picture. Choose a different file.")
+				return
+			case err != nil:
+				failPicture(http.StatusServiceUnavailable, "We couldn't process your picture. Please try again later.")
+				return
+			}
+		}
+		_, err = deps.Accounts.SaveProfile(r.Context(), account.ID, change)
+		switch {
+		case errors.Is(err, accounts.ErrInvalidProfile):
+			fail(http.StatusUnprocessableEntity, invalidNames)
+			return
+		case err != nil:
+			fail(http.StatusServiceUnavailable, "We couldn't save your profile. Please try again later.")
 			return
 		}
-		redirect(w, r, "/account/profile?picture_removed=1")
+		redirect(w, r, "/account?profile_updated=1")
 	})
 }
 
-// readPictureUpload reads the "picture" file part of a multipart form. It
-// reads at most limit+1 bytes of the file and never stores it on disk.
-func readPictureUpload(r *http.Request, limit int64) ([]byte, error) {
+// profileForm is one Save profile submission.
+type profileForm struct {
+	preferredUsername, fullName string
+	// picture is the raw uploaded file, or nil when none was chosen.
+	picture       []byte
+	removePicture bool
+}
+
+// maxProfileFieldBytes bounds each text field of the profile form.
+const maxProfileFieldBytes = 4 << 10
+
+// readProfileForm reads the profile form. A multipart form is streamed: the
+// picture is read into memory up to limit bytes and never stored on disk. An
+// empty file part means that no picture was chosen.
+func readProfileForm(r *http.Request, limit int64) (profileForm, error) {
+	var form profileForm
 	reader, err := r.MultipartReader()
+	if errors.Is(err, http.ErrNotMultipart) {
+		if err := r.ParseForm(); err != nil {
+			return form, err
+		}
+		form.preferredUsername, form.fullName = r.PostFormValue("preferred_username"), r.PostFormValue("full_name")
+		form.removePicture = r.PostFormValue("remove_picture") == "1"
+		return form, nil
+	}
 	if err != nil {
-		return nil, errPictureMissing
+		return form, err
 	}
 	for {
 		part, err := reader.NextPart()
 		if errors.Is(err, io.EOF) {
-			return nil, errPictureMissing
+			return form, nil
 		}
 		var maxBytes *http.MaxBytesError
 		if errors.As(err, &maxBytes) {
-			return nil, errPictureTooLarge
+			return form, errPictureTooLarge
 		}
 		if err != nil {
-			return nil, errPictureMissing
+			return form, err
 		}
-		if part.FormName() != "picture" {
+		switch part.FormName() {
+		case "picture":
+			data, err := readPart(part, limit)
+			switch {
+			case errors.Is(err, errPictureMissing):
+			case err != nil:
+				return form, err
+			default:
+				form.picture = data
+			}
+		case "preferred_username", "full_name", "remove_picture":
+			value, err := readField(part)
+			if err != nil {
+				return form, err
+			}
+			switch part.FormName() {
+			case "preferred_username":
+				form.preferredUsername = value
+			case "full_name":
+				form.fullName = value
+			default:
+				form.removePicture = value == "1"
+			}
+		default:
 			_ = part.Close()
-			continue
 		}
-		return readPart(part, limit)
 	}
+}
+
+// readField reads one bounded text field of a multipart form.
+func readField(part *multipart.Part) (string, error) {
+	defer func() { _ = part.Close() }()
+	data, err := io.ReadAll(io.LimitReader(part, maxProfileFieldBytes+1))
+	if err != nil {
+		return "", err
+	}
+	if len(data) > maxProfileFieldBytes {
+		return "", fmt.Errorf("form field too large")
+	}
+	return string(data), nil
 }
 
 func readPart(part *multipart.Part, limit int64) ([]byte, error) {

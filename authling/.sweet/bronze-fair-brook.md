@@ -2,7 +2,7 @@
 type: feature
 ---
 
-Accounts can have a profile picture. On the Profile page, a person can drop or choose a JPEG, PNG, or WebP file to upload it at once, or remove the picture. Authling crops the picture to a square, scales it to at most 512 × 512 pixels, and removes metadata such as EXIF location data. The forms work without JavaScript.
+Accounts can have a profile picture. On the Profile page, a person can drop or choose a JPEG, PNG, or WebP file, or remove the picture, and Save profile applies it together with the names. Authling crops the picture to a square, scales it to at most 512 × 512 pixels, and removes metadata such as EXIF location data. The form works without JavaScript.
 
 With the `profile` scope, ID tokens and UserInfo publish the picture as the standard `picture` claim. The URL is public and changes with each upload. Consent now shows the picture, so existing grants need one new approval (consent disclosure version 4).
 

@@ -672,10 +672,10 @@ behavior.
 | Upload processing | [`internal/pictures/process.go`](../../internal/pictures/process.go) | Format sniffing, decoder limits, square crop, scale, JPEG re-encoding |
 | Upload rate limit | [`internal/pictures/service.go`](../../internal/pictures/service.go) | `picture-upload-limit.` counter in `AUTHLING_RUNTIME_STATE`, 10 attempts per hour per account |
 | Object access | [`internal/pictures/objects.go`](../../internal/pictures/objects.go) | Reads, writes, and idempotent deletes in `AUTHLING_PROFILE_PICTURES` |
-| Commands and projection | [`internal/accounts/pictures.go`](../../internal/accounts/pictures.go) | Encryption, account-subject OCC, current picture per account, decryption for serving |
+| Commands and projection | [`internal/accounts/profile_change.go`](../../internal/accounts/profile_change.go), [`internal/accounts/pictures.go`](../../internal/accounts/pictures.go) | One atomic name-and-picture batch per save, encryption, account-subject OCC, current picture per account, decryption for serving |
 | Cleanup job | [`internal/pictures/cleanup.go`](../../internal/pictures/cleanup.go) | Durable consumer `authling-profile-picture-cleanup` hands `profile_picture_cleanup` jobs to the `authling-jobs` consumer |
 | `GET /pictures/{id}` | [`internal/web/profile.go`](../../internal/web/profile.go) | Public, immutable picture response; 404 for unknown, replaced, removed, and erased pictures |
-| `POST /account/profile/picture`, `POST /account/profile/picture/remove` | [`internal/web/profile.go`](../../internal/web/profile.go) | Same-origin multipart upload and removal |
+| `POST /account/profile` | [`internal/web/profile.go`](../../internal/web/profile.go) | Same-origin multipart Save profile: names, a new picture, or a removal |
 | `POST /admin/accounts/{id}/picture/remove` | [`internal/web/administration.go`](../../internal/web/administration.go) | Same-origin administrator removal |
 
 The cleanup job deletes the object that a `ProfilePictureSetEvent` replaces,

@@ -57,14 +57,18 @@ func (m *memoryPictures) count() int {
 	return len(m.objects)
 }
 
-// pictureFault replaces the picture append of the real publisher.
+// pictureFault replaces the profile-change append of the real publisher for
+// batches that set a picture.
 type pictureFault struct {
 	publicationFault
 	appendPicture func(context.Context, *corev1.Event, uint64) (events.StreamPosition, error)
 }
 
-func (p pictureFault) AppendProfilePictureSet(ctx context.Context, event *corev1.Event, tail uint64) (events.StreamPosition, error) {
-	return p.appendPicture(ctx, event, tail)
+func (p pictureFault) AppendProfileChange(ctx context.Context, batch []*corev1.Event, tail uint64) (events.StreamPosition, error) {
+	if len(batch) == 1 && batch[0].GetProfilePictureSet() != nil {
+		return p.appendPicture(ctx, batch[0], tail)
+	}
+	return p.publicationFault.AppendProfileChange(ctx, batch, tail)
 }
 
 func newPictureFixture(t *testing.T, dataDir string, objects *memoryPictures) (safetyFixture, Account) {
@@ -159,7 +163,7 @@ func TestProfilePictureRetriesAfterOCCConflict(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		return f.publisher.AppendProfilePictureSet(ctx, event, tail)
+		return f.publisher.AppendProfileChange(ctx, []*corev1.Event{event}, tail)
 	}}
 	id, err := f.service.SetProfilePicture(ctx, account.ID, []byte("after conflict"))
 	if err != nil || conflicts != 1 {
@@ -190,7 +194,7 @@ func TestProfilePictureObjectCleanupAfterFailedAppend(t *testing.T) {
 			f.service.publisher = pictureFault{publicationFault: publicationFault{Publisher: f.publisher}, appendPicture: func(ctx context.Context, event *corev1.Event, tail uint64) (events.StreamPosition, error) {
 				pictureID = event.GetProfilePictureSet().GetPictureId()
 				if tc.commit {
-					if _, err := f.publisher.AppendProfilePictureSet(ctx, event, tail); err != nil {
+					if _, err := f.publisher.AppendProfileChange(ctx, []*corev1.Event{event}, tail); err != nil {
 						t.Fatal(err)
 					}
 				}

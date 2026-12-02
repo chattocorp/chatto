@@ -30,11 +30,10 @@ const password = 'a deliberately uncommon password';
 
 type Upload = { name: string; mimeType: string; buffer: Buffer };
 
-// Chooses a file. With JavaScript, choosing uploads at once; without it, the
-// Upload button submits the form.
-async function choosePicture(page: Page, file: Upload, javaScriptEnabled: boolean) {
+// Chooses a file and saves the profile form. Choosing alone saves nothing.
+async function savePicture(page: Page, file: Upload) {
   await page.getByLabel('Choose a picture').setInputFiles(file);
-  if (!javaScriptEnabled) await page.getByRole('button', { name: 'Upload picture' }).click();
+  await page.getByRole('button', { name: 'Save profile' }).click();
 }
 
 for (const javaScriptEnabled of [true, false]) {
@@ -51,34 +50,35 @@ for (const javaScriptEnabled of [true, false]) {
       await page.getByRole('link', { name: 'Edit profile' }).click();
       await expect(page.getByRole('img', { name: 'Your profile picture' })).toHaveCount(0);
 
-      await choosePicture(
-        page,
-        { name: 'notes.txt', mimeType: 'image/png', buffer: Buffer.from('not an image') },
-        javaScriptEnabled
-      );
+      // A rejected picture saves nothing, also not the names.
+      await page.getByLabel('Full name').fill('Rejected Name');
+      await savePicture(page, {
+        name: 'notes.txt',
+        mimeType: 'image/png',
+        buffer: Buffer.from('not an image')
+      });
       await expect(page.getByText('Choose a JPEG, PNG, or WebP picture.')).toBeVisible();
+      await page.goto(`${stack.baseURL}/account`);
+      await expect(page.getByText('Rejected Name')).toHaveCount(0);
 
-      await choosePicture(
-        page,
-        { name: 'landscape.png', mimeType: 'image/png', buffer: landscapePNG },
-        javaScriptEnabled
-      );
-      await expect(page.getByText('Your profile picture was updated.')).toBeVisible();
+      // Save profile applies the picture and the names together.
+      await page.goto(`${stack.baseURL}/account/profile`);
+      await page.getByLabel('Full name').fill('Picture Person');
+      await savePicture(page, {
+        name: 'landscape.png',
+        mimeType: 'image/png',
+        buffer: landscapePNG
+      });
+      await expect(page.getByText('Your profile was updated.')).toBeVisible();
+      await expect(page.getByText('Picture Person').first()).toBeVisible();
       const picture = page.getByRole('img', { name: 'Your profile picture' });
       await expect(picture).toBeVisible();
       const firstPath = await picture.getAttribute('src');
       expect(firstPath).toMatch(/^\/pictures\/pic_[A-Za-z0-9_-]+$/);
       expect(await picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(30);
 
-      // The account overview and the site header show the picture.
-      const headerPicture = page.locator('.account-link img');
-      await expect(headerPicture).toHaveAttribute('src', firstPath ?? '');
-      await page.goto(`${stack.baseURL}/account`);
-      await expect(page.getByRole('img', { name: 'Your profile picture' })).toHaveAttribute(
-        'src',
-        firstPath ?? ''
-      );
-      await expect(headerPicture).toHaveAttribute('src', firstPath ?? '');
+      // The site header shows the picture too.
+      await expect(page.locator('.account-link img')).toHaveAttribute('src', firstPath ?? '');
 
       const served = await request.get(`${stack.baseURL}${firstPath}`);
       expect(served.status()).toBe(200);
@@ -132,12 +132,12 @@ for (const javaScriptEnabled of [true, false]) {
 
       // A replacement gets a new URL; the old one returns 404.
       await page.goto(`${stack.baseURL}/account/profile`);
-      await choosePicture(
-        page,
-        { name: 'landscape.png', mimeType: 'image/png', buffer: landscapePNG },
-        javaScriptEnabled
-      );
-      await expect(page.getByText('Your profile picture was updated.')).toBeVisible();
+      await savePicture(page, {
+        name: 'landscape.png',
+        mimeType: 'image/png',
+        buffer: landscapePNG
+      });
+      await expect(page.getByText('Your profile was updated.')).toBeVisible();
       const secondPath = await page
         .getByRole('img', { name: 'Your profile picture' })
         .getAttribute('src');
@@ -145,8 +145,11 @@ for (const javaScriptEnabled of [true, false]) {
       expect((await request.get(`${stack.baseURL}${firstPath}`)).status()).toBe(404);
       expect((await userinfo()).picture).toBe(`${stack.baseURL}${secondPath}`);
 
-      await page.getByRole('button', { name: 'Remove picture' }).click();
-      await expect(page.getByText('Your profile picture was removed.')).toBeVisible();
+      await page.goto(`${stack.baseURL}/account/profile`);
+      if (javaScriptEnabled) await page.getByRole('button', { name: 'Remove picture' }).click();
+      else await page.getByLabel('Remove my picture').check();
+      await page.getByRole('button', { name: 'Save profile' }).click();
+      await expect(page.getByText('Your profile was updated.')).toBeVisible();
       await expect(page.getByRole('img', { name: 'Your profile picture' })).toHaveCount(0);
       await expect(page.locator('.account-link img')).toHaveCount(0);
       expect((await request.get(`${stack.baseURL}${secondPath}`)).status()).toBe(404);
@@ -168,12 +171,8 @@ test('administrators remove a reported picture', async ({ page, browser, request
   const userEmail = `picture-user-${randomUUID()}@example.invalid`;
   const userID = await completeSignup(page, request, stack, userEmail, password);
   await page.getByRole('link', { name: 'Edit profile' }).click();
-  await choosePicture(
-    page,
-    { name: 'landscape.png', mimeType: 'image/png', buffer: landscapePNG },
-    true
-  );
-  await expect(page.getByText('Your profile picture was updated.')).toBeVisible();
+  await savePicture(page, { name: 'landscape.png', mimeType: 'image/png', buffer: landscapePNG });
+  await expect(page.getByText('Your profile was updated.')).toBeVisible();
   const path = await page.getByRole('img', { name: 'Your profile picture' }).getAttribute('src');
 
   const adminContext = await browser.newContext({ baseURL: stack.baseURL });
@@ -190,7 +189,7 @@ test('administrators remove a reported picture', async ({ page, browser, request
   await adminContext.close();
 });
 
-test('uploads a dropped picture and rejects oversized files before upload', async ({
+test('stages a dropped picture until Save profile, with undo and size checks', async ({
   page,
   request,
   stack
@@ -204,12 +203,12 @@ test('uploads a dropped picture and rejects oversized files before upload', asyn
   );
   await page.getByRole('link', { name: 'Edit profile' }).click();
   await expect(page.getByRole('button', { name: 'Choose picture' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Upload picture' })).toBeHidden();
+  await expect(page.getByLabel('Remove my picture')).toHaveCount(0);
 
-  // A file larger than the limit shows an error without a request.
-  let uploads = 0;
+  // Nothing is sent before Save profile.
+  let saves = 0;
   page.on('request', (r) => {
-    if (r.method() === 'POST' && r.url().endsWith('/account/profile/picture')) uploads += 1;
+    if (r.method() === 'POST' && r.url().endsWith('/account/profile')) saves += 1;
   });
   await page.getByLabel('Choose a picture').setInputFiles({
     name: 'huge.png',
@@ -217,22 +216,34 @@ test('uploads a dropped picture and rejects oversized files before upload', asyn
     buffer: Buffer.alloc(6 * 1024 * 1024)
   });
   await expect(page.getByText('Choose a picture of at most 5 MB.')).toBeVisible();
-  expect(uploads).toBe(0);
 
-  // Dropping a picture anywhere on the page uploads it.
-  await page.evaluate(async (base64) => {
-    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-    const transfer = new DataTransfer();
-    transfer.items.add(new File([bytes], 'dropped.png', { type: 'image/png' }));
-    const target = document.querySelector('main')!;
-    target.dispatchEvent(
-      new DragEvent('dragenter', { dataTransfer: transfer, bubbles: true, cancelable: true })
-    );
-    target.dispatchEvent(
-      new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true })
-    );
-  }, landscapePNG.toString('base64'));
-  await expect(page.getByText('Your profile picture was updated.')).toBeVisible();
+  const drop = () =>
+    page.evaluate(async (base64) => {
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([bytes], 'dropped.png', { type: 'image/png' }));
+      const target = document.querySelector('main')!;
+      target.dispatchEvent(
+        new DragEvent('dragenter', { dataTransfer: transfer, bubbles: true, cancelable: true })
+      );
+      target.dispatchEvent(
+        new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true })
+      );
+    }, landscapePNG.toString('base64'));
+
+  // A dropped picture shows a preview, and Undo returns to the saved state.
+  await drop();
+  await expect(page.getByRole('img', { name: 'New profile picture' })).toBeVisible();
+  await expect(page.getByText('Not saved yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('img', { name: 'New profile picture' })).toHaveCount(0);
+  await expect(page.getByText('Not saved yet.')).toBeHidden();
+  expect(saves).toBe(0);
+
+  // Save profile applies a dropped picture.
+  await drop();
+  await page.getByRole('button', { name: 'Save profile' }).click();
+  await expect(page.getByText('Your profile was updated.')).toBeVisible();
   await expect(page.getByRole('img', { name: 'Your profile picture' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Change picture' })).toBeVisible();
+  expect(saves).toBe(1);
 });
