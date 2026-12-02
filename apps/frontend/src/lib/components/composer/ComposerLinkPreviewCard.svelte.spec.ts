@@ -125,6 +125,7 @@ describe('ComposerLinkPreviewCard', () => {
       width: 320,
       height: 240,
       animated: true,
+      contentType: 'image/gif',
       videoUrl: null
     };
 

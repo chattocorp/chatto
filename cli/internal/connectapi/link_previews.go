@@ -96,10 +96,11 @@ func apiMediaPreview(ctx context.Context, api *API, media *evtv1.MediaPreview) *
 		return nil
 	}
 	mapped := &apiv1.MediaPreview{
-		Url:      api.absolutizeMediaURL(ctx, serverAssetURL(media.GetOriginal())),
-		Width:    media.GetWidth(),
-		Height:   media.GetHeight(),
-		Animated: media.GetAnimated(),
+		Url:         api.absolutizeMediaURL(ctx, serverAssetURL(media.GetOriginal())),
+		Width:       media.GetWidth(),
+		Height:      media.GetHeight(),
+		Animated:    media.GetAnimated(),
+		ContentType: media.GetOriginal().GetContentType(),
 	}
 	video := media.GetVideo()
 	if video.GetId() == "" && core.LinkPreviewMediaHasVideo(media) {

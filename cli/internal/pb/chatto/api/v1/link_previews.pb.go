@@ -227,7 +227,9 @@ type MediaPreview struct {
 	Animated bool `protobuf:"varint,4,opt,name=animated,proto3" json:"animated,omitempty"`
 	// URL of a muted MP4 converted from an animated GIF, when available.
 	// Clients should show it as a looping video instead of the GIF.
-	VideoUrl      *string `protobuf:"bytes,5,opt,name=video_url,json=videoUrl,proto3,oneof" json:"video_url,omitempty"`
+	VideoUrl *string `protobuf:"bytes,5,opt,name=video_url,json=videoUrl,proto3,oneof" json:"video_url,omitempty"`
+	// Canonical content type of the stored original, such as "image/gif".
+	ContentType   string `protobuf:"bytes,6,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -293,6 +295,13 @@ func (x *MediaPreview) GetAnimated() bool {
 func (x *MediaPreview) GetVideoUrl() string {
 	if x != nil && x.VideoUrl != nil {
 		return *x.VideoUrl
+	}
+	return ""
+}
+
+func (x *MediaPreview) GetContentType() string {
+	if x != nil {
+		return x.ContentType
 	}
 	return ""
 }
@@ -741,13 +750,14 @@ const file_chatto_api_v1_link_previews_proto_rawDesc = "" +
 	"\n" +
 	"_site_nameB\r\n" +
 	"\v_embed_typeB\v\n" +
-	"\t_embed_id\"\x9a\x01\n" +
+	"\t_embed_id\"\xbd\x01\n" +
 	"\fMediaPreview\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12\x14\n" +
 	"\x05width\x18\x02 \x01(\rR\x05width\x12\x16\n" +
 	"\x06height\x18\x03 \x01(\rR\x06height\x12\x1a\n" +
 	"\banimated\x18\x04 \x01(\bR\banimated\x12 \n" +
-	"\tvideo_url\x18\x05 \x01(\tH\x00R\bvideoUrl\x88\x01\x01B\f\n" +
+	"\tvideo_url\x18\x05 \x01(\tH\x00R\bvideoUrl\x88\x01\x01\x12!\n" +
+	"\fcontent_type\x18\x06 \x01(\tR\vcontentTypeB\f\n" +
 	"\n" +
 	"_video_url\"\xd6\x03\n" +
 	"\x11SocialPostPreview\x12\x1a\n" +

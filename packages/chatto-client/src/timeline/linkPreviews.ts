@@ -27,6 +27,8 @@ export type MediaPreviewView = {
   width: number;
   height: number;
   animated: boolean;
+  /** Content type of the stored original, such as "image/gif". */
+  contentType: string;
   /** Muted MP4 converted from an animated GIF. Show it as a looping video instead of the GIF. */
   videoUrl?: string | null;
 };
@@ -39,6 +41,7 @@ export function mediaPreviewView(media?: MediaPreview): MediaPreviewView | null 
     width: media.width,
     height: media.height,
     animated: media.animated,
+    contentType: media.contentType,
     videoUrl: media.videoUrl || null
   };
 }

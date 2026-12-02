@@ -95,7 +95,7 @@ func TestAPILinkPreviewMapsMediaToUntransformedURLs(t *testing.T) {
 	env.api.config.Webserver.URL = "https://chat.example"
 	ctx := WithRequestBaseURL(context.Background(), "https://chat.example")
 	still := &evtv1.AssetRecord{Id: "Astillimage0001", Storage: &evtv1.AssetRecord_Nats{Nats: &evtv1.NATSAsset{Key: "public/Astillimage0001"}}}
-	original := &evtv1.AssetRecord{Id: "Aoriginalgif01", Storage: &evtv1.AssetRecord_Nats{Nats: &evtv1.NATSAsset{Key: "public/Aoriginalgif01"}}}
+	original := &evtv1.AssetRecord{Id: "Aoriginalgif01", ContentType: "image/gif", Storage: &evtv1.AssetRecord_Nats{Nats: &evtv1.NATSAsset{Key: "public/Aoriginalgif01"}}}
 	video := &evtv1.AssetRecord{Id: "Aconvertedmp41", Storage: &evtv1.AssetRecord_Nats{Nats: &evtv1.NATSAsset{Key: "public/Aconvertedmp41"}}}
 	preview := &evtv1.LinkPreview{
 		Url:        "https://example.com/cat.gif",
@@ -110,6 +110,7 @@ func TestAPILinkPreviewMapsMediaToUntransformedURLs(t *testing.T) {
 	assert.Equal(t, uint32(320), mapped.GetMedia().GetWidth())
 	assert.Equal(t, uint32(240), mapped.GetMedia().GetHeight())
 	assert.True(t, mapped.GetMedia().GetAnimated())
+	assert.Equal(t, "image/gif", mapped.GetMedia().GetContentType())
 	assert.Nil(t, mapped.GetMedia().VideoUrl)
 	// Older clients show the still image in a normal card.
 	assert.Contains(t, mapped.GetImageUrl(), "/assets/server/public/Astillimage0001/t/")

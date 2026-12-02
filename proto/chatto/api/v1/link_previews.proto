@@ -62,6 +62,8 @@ message MediaPreview {
   // URL of a muted MP4 converted from an animated GIF, when available.
   // Clients should show it as a looping video instead of the GIF.
   optional string video_url = 5;
+  // Canonical content type of the stored original, such as "image/gif".
+  string content_type = 6;
 }
 
 // Bounded, provider-neutral social-post data used for native preview cards.

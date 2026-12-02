@@ -310,9 +310,18 @@ test.describe('Link previews', () => {
       await expect(media.locator('img, video[data-autoloop]')).toBeVisible();
       const source = await media.locator('img, video source').first().getAttribute('src');
       expect(source).toContain('/assets/server/public/');
-      await expect(media.locator('a')).toHaveAttribute('href', url);
       // The card layout is not used for media.
       await expect(message.getByTestId('link-preview-card')).toHaveCount(0);
+
+      // Selecting the media opens it in Chatto's viewer, not the original site.
+      // The 64 px fixture is small enough that the corner actions cover its
+      // centre, so open the viewer with the keyboard.
+      await media.getByRole('button', { name: 'View animated.gif' }).press('Enter');
+      const viewer = page.getByRole('dialog', { name: 'animated.gif', exact: true });
+      await expect(viewer).toBeVisible();
+      await expect(viewer.locator('img')).toHaveAttribute('src', source!);
+      await page.keyboard.press('Escape');
+      await expect(viewer).not.toBeVisible();
 
       // Readers load the stored copy; only the server contacted the site.
       expect(browserRequests.filter((request) => request.startsWith(ogServer.baseURL))).toEqual([]);

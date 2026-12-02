@@ -219,6 +219,13 @@ export class MediaPreview extends Message<MediaPreview> {
    */
   videoUrl?: string;
 
+  /**
+   * Canonical content type of the stored original, such as "image/gif".
+   *
+   * @generated from field: string content_type = 6;
+   */
+  contentType = "";
+
   constructor(data?: PartialMessage<MediaPreview>) {
     super();
     proto3.util.initPartial(data, this);
@@ -232,6 +239,7 @@ export class MediaPreview extends Message<MediaPreview> {
     { no: 3, name: "height", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 4, name: "animated", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 5, name: "video_url", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 6, name: "content_type", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MediaPreview {

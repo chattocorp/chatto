@@ -583,6 +583,7 @@ describe('media previews', () => {
     width: 320,
     height: 240,
     animated: true,
+    contentType: 'image/gif',
     videoUrl: null
   };
 
@@ -595,8 +596,30 @@ describe('media previews', () => {
     expect(frame).not.toBeNull();
     expect(frame?.getAttribute('style')).toContain('--preview-media-ratio: 320 / 240');
     expect(frame?.querySelector('img')?.getAttribute('src')).toBe(gif.url);
-    expect(frame?.querySelector('a')?.getAttribute('href')).toBe('https://example.com/cat.gif');
     expect(container.querySelector('[data-testid="link-preview-card"]')).toBeNull();
+  });
+
+  it('opens the stored media in the file viewer instead of the original link', async () => {
+    const screen = render(LinkPreviewCard, {
+      preview: preview({
+        url: 'https://example.com/media/cat%20dance.gif',
+        title: 'Cat dance',
+        embedType: 'media',
+        media: { ...gif, videoUrl: '/assets/server/public/Aconvertedmp41' }
+      })
+    });
+
+    await screen.getByRole('button', { name: 'View Cat dance' }).click();
+    expect(navigation.pushState).toHaveBeenCalledWith('', {
+      modal: {
+        type: 'linkMediaViewer',
+        url: gif.url,
+        videoUrl: '/assets/server/public/Aconvertedmp41',
+        filename: 'cat dance.gif',
+        contentType: 'image/gif',
+        alt: 'Cat dance'
+      }
+    });
   });
 
   it('plays the converted MP4 as a muted loop', async () => {
