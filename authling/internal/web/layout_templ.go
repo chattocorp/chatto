@@ -251,7 +251,7 @@ func documentLayout(title, signedInAs string, wide, consent bool, administrator 
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\"><a class=\"site-brand\" href=\"/\"><span class=\"iconify uil--shield-check shrink-0 text-2xl text-muted\" aria-hidden=\"true\"></span> <span class=\"min-w-0 break-words\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\"><a class=\"site-brand\" href=\"/\"><span class=\"iconify uil--shield-check shrink-0 text-2xl text-action\" aria-hidden=\"true\"></span> <span class=\"min-w-0 break-words\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

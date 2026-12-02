@@ -14,7 +14,7 @@ import (
 // initialCanvasCSS paints the document before external assets load. Keep its
 // fallback colors aligned with the canvas tokens in web/src/app.css.
 // This constant contains no user input and is allowed by its exact CSP hash.
-const initialCanvasCSS = `html{color-scheme:light dark;background-color:var(--ui-canvas,#fafafa)}@media(prefers-color-scheme:dark){html{background-color:var(--ui-canvas,#20252b)}}`
+const initialCanvasCSS = `html{color-scheme:light dark;background-color:var(--ui-canvas,#f6f6f8)}@media(prefers-color-scheme:dark){html{background-color:var(--ui-canvas,#17171a)}}`
 
 var initialCanvasCSP = func() string {
 	digest := sha256.Sum256([]byte(initialCanvasCSS))
