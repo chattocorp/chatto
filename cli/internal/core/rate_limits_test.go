@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
+	promtestutil "github.com/prometheus/client_golang/prometheus/testutil"
 
 	"github.com/chattocorp/chatto/pkg/ratelimit"
 )
@@ -168,10 +169,7 @@ func TestLoginAttemptLimitStorageFailureIsNotInvalidCredentials(t *testing.T) {
 	mustCreateUser(t, ctx, core, SystemActorID, "stored", "Stored", "correct-password")
 	// Only request paths use the limiter, and no request runs yet, so this
 	// replacement does not race with background work.
-	core.rateLimiter = ratelimit.New(ratelimit.Options{Store: failingStore{}, KeyPrefix: rateLimitKeyPrefix},
-		ratelimit.BucketSpec{Name: loginAttemptNetworkBucket, Policy: loginAttemptNetworkPolicy, Backend: ratelimit.Local},
-		ratelimit.BucketSpec{Name: loginAttemptBucket, Policy: loginAttemptPolicy, Backend: ratelimit.Shared, ReplicaLimit: loginAttemptReplicaLimit},
-	)
+	core.rateLimiter = ratelimit.New(ratelimit.Options{Store: failingStore{}, KeyPrefix: rateLimitKeyPrefix}, rateLimitBuckets...)
 
 	_, _, err := core.LoginWithPassword(ctx, "stored", "correct-password", ownerAddress)
 	if err == nil || errors.Is(err, ErrInvalidCredentials) || errors.Is(err, ErrRateLimited) {
@@ -276,4 +274,42 @@ func TestLoginAttemptNetworkLimitHoldsAcrossReplicas(t *testing.T) {
 	// A restarted replica has no local state, but the limit stays.
 	core.rateLimiter = newRateLimiter(core.storage.memoryCacheKV, clock)
 	assertLoginThrottled(t, core.allowLoginAttempt(ctx, "target", attackerAddress))
+}
+
+// Each decision counts once under its bucket and result, and every series
+// exists from the start.
+func TestRateLimitDecisionsAreCounted(t *testing.T) {
+	core, _ := setupTestCore(t)
+	ctx := testContext(t)
+	count := func(bucket, result string) float64 {
+		return promtestutil.ToFloat64(core.rateLimitDecisions.WithLabelValues(bucket, result))
+	}
+	if got := promtestutil.CollectAndCount(core.RateLimitMetrics()); got != len(rateLimitBuckets)*3 {
+		t.Fatalf("series = %d, want %d", got, len(rateLimitBuckets)*3)
+	}
+
+	for range authNetworkPolicy.Burst {
+		if err := core.AllowAuthRequest(ctx, "192.0.2.1"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := core.AllowAuthRequest(ctx, "192.0.2.1"); !errors.Is(err, ErrRateLimited) {
+		t.Fatalf("request after burst = %v, want ErrRateLimited", err)
+	}
+	if got := count(authNetworkBucket, rateLimitAllowed); got != float64(authNetworkPolicy.Burst) {
+		t.Fatalf("allowed = %v, want %d", got, authNetworkPolicy.Burst)
+	}
+	if got := count(authNetworkBucket, rateLimitDenied); got != 1 {
+		t.Fatalf("denied = %v, want 1", got)
+	}
+
+	// Only request paths use the limiter, and no request runs, so this
+	// replacement does not race with background work.
+	core.rateLimiter = ratelimit.New(ratelimit.Options{Store: failingStore{}, KeyPrefix: rateLimitKeyPrefix}, rateLimitBuckets...)
+	if err := core.AdmitPushTestNotification(ctx, "user-id"); err == nil {
+		t.Fatal("push test with failing storage succeeded")
+	}
+	if got := count(pushTestNotificationBucket, rateLimitError); got != 1 {
+		t.Fatalf("errors = %v, want 1", got)
+	}
 }

@@ -215,14 +215,11 @@ func (c *ChattoCore) checkPushSubscriptionCapacity(ctx context.Context, userID, 
 // AdmitPushTestNotification uses the per-account test-notification allowance,
 // which all replicas share (ADR-131).
 func (c *ChattoCore) AdmitPushTestNotification(ctx context.Context, userID string) error {
-	decision, err := c.rateLimiter.Bucket(pushTestNotificationBucket).Allow(ctx, c.rateLimitHash(pushTestNotificationBucket, userID))
-	if err != nil {
-		return fmt.Errorf("check push test notification limit: %w", err)
-	}
-	if !decision.Allowed {
+	err := c.allowRateLimit(ctx, pushTestNotificationBucket, c.rateLimitHash(pushTestNotificationBucket, userID))
+	if errors.Is(err, ErrRateLimited) {
 		return ErrPushTestNotificationRateLimited
 	}
-	return nil
+	return err
 }
 
 // pushSubscriptionExpired reports whether a subscription's most recent save is

@@ -12,6 +12,7 @@ import (
 	"github.com/charmbracelet/log"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/prometheus/client_golang/prometheus"
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/singleflight"
 
@@ -86,7 +87,8 @@ type ChattoCore struct {
 	oauthClientModel          *OAuthClientModel
 	myEventsModel             *MyEventsModel
 	presenceModel             *PresenceModel
-	rateLimiter               *ratelimit.Limiter // Rate-limit buckets (ADR-131)
+	rateLimiter               *ratelimit.Limiter     // Rate-limit buckets (ADR-131)
+	rateLimitDecisions        *prometheus.CounterVec // Decisions of rateLimiter, by bucket and result
 	mediaModel                *MediaModel
 	callModel                 *CallModel
 	liveKitDiagnostics        liveKitDiagnostics

@@ -9,6 +9,7 @@ import (
 
 	"github.com/chattocorp/chatto/pkg/jetstreamutil"
 	"github.com/chattocorp/chatto/pkg/ratelimit"
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 // Rate-limit buckets (ADR-131, FDR-023). Shared buckets keep their records in
@@ -52,30 +53,65 @@ var (
 	pushTestNotificationReplicaLimit = ratelimit.Every(100*time.Millisecond, 50)
 )
 
+// rateLimitBuckets declares Chatto's rate-limit buckets.
+var rateLimitBuckets = []ratelimit.BucketSpec{
+	{Name: authNetworkBucket, Policy: authNetworkPolicy, Backend: ratelimit.Local},
+	{Name: loginAttemptNetworkBucket, Policy: loginAttemptNetworkPolicy, Backend: ratelimit.Shared, ReplicaLimit: loginAttemptReplicaLimit},
+	{Name: loginAttemptBucket, Policy: loginAttemptPolicy, Backend: ratelimit.Shared, ReplicaLimit: loginAttemptReplicaLimit},
+	{Name: pushTestNotificationBucket, Policy: pushTestNotificationPolicy, Backend: ratelimit.Shared, ReplicaLimit: pushTestNotificationReplicaLimit},
+}
+
 // newRateLimiter declares Chatto's rate-limit buckets on the MEMORY_CACHE
 // bucket. now is the clock of the limits; nil means time.Now.
 func newRateLimiter(memoryCacheKV *jetstreamutil.KeyValue, now func() time.Time) *ratelimit.Limiter {
-	return ratelimit.New(ratelimit.Options{Store: memoryCacheKV, KeyPrefix: rateLimitKeyPrefix, Now: now},
-		ratelimit.BucketSpec{Name: authNetworkBucket, Policy: authNetworkPolicy, Backend: ratelimit.Local},
-		ratelimit.BucketSpec{
-			Name:         loginAttemptNetworkBucket,
-			Policy:       loginAttemptNetworkPolicy,
-			Backend:      ratelimit.Shared,
-			ReplicaLimit: loginAttemptReplicaLimit,
-		},
-		ratelimit.BucketSpec{
-			Name:         loginAttemptBucket,
-			Policy:       loginAttemptPolicy,
-			Backend:      ratelimit.Shared,
-			ReplicaLimit: loginAttemptReplicaLimit,
-		},
-		ratelimit.BucketSpec{
-			Name:         pushTestNotificationBucket,
-			Policy:       pushTestNotificationPolicy,
-			Backend:      ratelimit.Shared,
-			ReplicaLimit: pushTestNotificationReplicaLimit,
-		},
-	)
+	return ratelimit.New(ratelimit.Options{Store: memoryCacheKV, KeyPrefix: rateLimitKeyPrefix, Now: now}, rateLimitBuckets...)
+}
+
+// Results of the chatto_rate_limit_decisions_total metric.
+const (
+	rateLimitAllowed = "allowed"
+	rateLimitDenied  = "denied"
+	rateLimitError   = "error"
+)
+
+// newRateLimitDecisions returns the decision counter of this process. It
+// starts every bucket and result at zero, so that alert rules see each
+// series before its first decision.
+func newRateLimitDecisions() *prometheus.CounterVec {
+	decisions := prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "chatto_rate_limit_decisions_total",
+		Help: "Rate-limit decisions in this process, by bucket and result (allowed, denied, or error).",
+	}, []string{"bucket", "result"})
+	for _, spec := range rateLimitBuckets {
+		for _, result := range []string{rateLimitAllowed, rateLimitDenied, rateLimitError} {
+			decisions.WithLabelValues(spec.Name, result)
+		}
+	}
+	return decisions
+}
+
+// RateLimitMetrics returns the rate-limit decision counter for the metrics
+// listener.
+func (c *ChattoCore) RateLimitMetrics() prometheus.Collector {
+	return c.rateLimitDecisions
+}
+
+// allowRateLimit uses one unit of bucket for key and counts the result. It
+// returns a *RateLimitedError when the key has no free unit, and a wrapped
+// storage error when the bucket cannot decide.
+func (c *ChattoCore) allowRateLimit(ctx context.Context, bucket, key string) error {
+	decision, err := c.rateLimiter.Bucket(bucket).Allow(ctx, key)
+	switch {
+	case err != nil:
+		c.rateLimitDecisions.WithLabelValues(bucket, rateLimitError).Inc()
+		return fmt.Errorf("check rate limit %s: %w", bucket, err)
+	case !decision.Allowed:
+		c.rateLimitDecisions.WithLabelValues(bucket, rateLimitDenied).Inc()
+		return &RateLimitedError{RetryAfter: decision.RetryAfter}
+	default:
+		c.rateLimitDecisions.WithLabelValues(bucket, rateLimitAllowed).Inc()
+		return nil
+	}
 }
 
 // AllowAuthRequest uses one unit of the authentication allowance of the
@@ -83,15 +119,7 @@ func newRateLimiter(memoryCacheKV *jetstreamutil.KeyValue, now func() time.Time)
 // server resolved through its trusted proxies. It returns a *RateLimitedError
 // when the network has no free unit.
 func (c *ChattoCore) AllowAuthRequest(ctx context.Context, clientAddress string) error {
-	key := c.rateLimitHash(authNetworkBucket, clientNetwork(clientAddress))
-	decision, err := c.rateLimiter.Bucket(authNetworkBucket).Allow(ctx, key)
-	if err != nil {
-		return fmt.Errorf("check authentication rate limit: %w", err)
-	}
-	if !decision.Allowed {
-		return &RateLimitedError{RetryAfter: decision.RetryAfter}
-	}
-	return nil
+	return c.allowRateLimit(ctx, authNetworkBucket, c.rateLimitHash(authNetworkBucket, clientNetwork(clientAddress)))
 }
 
 // clientNetwork returns the network that one client usually controls: the
@@ -119,12 +147,8 @@ func (c *ChattoCore) allowLoginAttempt(ctx context.Context, identifier, clientAd
 		{loginAttemptBucket, c.rateLimitHash(loginAttemptBucket, identifier)},
 	}
 	for _, check := range checks {
-		decision, err := c.rateLimiter.Bucket(check.bucket).Allow(ctx, check.key)
-		if err != nil {
-			return fmt.Errorf("check login-attempt limit: %w", err)
-		}
-		if !decision.Allowed {
-			return &RateLimitedError{RetryAfter: decision.RetryAfter}
+		if err := c.allowRateLimit(ctx, check.bucket, check.key); err != nil {
+			return err
 		}
 	}
 	return nil
