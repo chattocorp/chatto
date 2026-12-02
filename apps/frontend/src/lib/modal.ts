@@ -20,28 +20,24 @@ export type ChatModal =
       sources: Array<{ name: string; origin: string }>;
     }
   | { type: 'motd'; motd: string }
-  /** Local diagram snapshot. Keep one source in history; derive download URLs in the viewer. */
+  /**
+   * One image in the shared file viewer: a local diagram snapshot, or the
+   * stored media of a link preview, whose public server asset URLs need no
+   * room access or refresh. Keep one source in history; derive download URLs
+   * in the viewer.
+   */
   | ({
-      type: 'renderedImageViewer';
+      type: 'imageViewer';
       alt: string;
+      filename: string;
+      contentType: string;
+      /** Looping MP4 of a converted GIF; the viewer plays it instead of the image. */
+      videoUrl?: string | null;
     } & (
       | { src: string; svgSource?: never }
       /** Sanitized SVG for the scriptless playback frame, when the image animates. */
       | { src?: never; svgSource: string }
     ))
-  /**
-   * Stored image or GIF of a link preview. The URLs are public Chatto server
-   * asset URLs, so the viewer needs no room access or URL refresh.
-   */
-  | {
-      type: 'linkMediaViewer';
-      url: string;
-      /** Looping MP4 of a converted GIF; the viewer plays it instead of the GIF. */
-      videoUrl?: string | null;
-      filename: string;
-      contentType: string;
-      alt: string;
-    }
   /** Rendered by the active invitation-code table that opened it. */
   | { type: 'createInvitationCode'; serverId: string; creatorId: string }
   /** Rendered by the active room's notice panel so access loss also removes its draft. */
@@ -83,8 +79,7 @@ export type EditAttachmentDescriptionModalState = Extract<
   { type: 'editAttachmentDescription' }
 >;
 export type HtmlViewerModalState = Extract<ChatModal, { type: 'htmlViewer' }>;
-export type RenderedImageViewerModalState = Extract<ChatModal, { type: 'renderedImageViewer' }>;
-export type LinkMediaViewerModalState = Extract<ChatModal, { type: 'linkMediaViewer' }>;
+export type ImageViewerModalState = Extract<ChatModal, { type: 'imageViewer' }>;
 
 /** One opening of the shared file viewer, including an optional image gallery. */
 export type AttachmentViewerModalState = Extract<ChatModal, { type: 'attachmentViewer' }>;

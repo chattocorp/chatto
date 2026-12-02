@@ -1,26 +1,25 @@
 import '../../../app.css';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import LinkMediaViewerModal from './LinkMediaViewerModal.svelte';
-import type { LinkMediaViewerModalState } from '$lib/modal';
+import ImageViewerModal from './ImageViewerModal.svelte';
+import type { ImageViewerModalState } from '$lib/modal';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), pushState: vi.fn() }));
 
-function modal(o: Partial<LinkMediaViewerModalState> = {}): LinkMediaViewerModalState {
+function modal(videoUrl: string | null = null): ImageViewerModalState {
   return {
-    type: 'linkMediaViewer',
-    url: '/assets/server/public/Aoriginalgif01',
-    videoUrl: null,
+    type: 'imageViewer',
+    src: '/assets/server/public/Aoriginalgif01',
+    videoUrl,
     filename: 'cat.gif',
     contentType: 'image/gif',
-    alt: 'Cat dance',
-    ...o
+    alt: 'Cat dance'
   };
 }
 
-describe('LinkMediaViewerModal', () => {
+describe('ImageViewerModal with link-preview media', () => {
   it('shows the stored image and downloads the original', async () => {
-    render(LinkMediaViewerModal, { modal: modal(), onclose: vi.fn() });
+    render(ImageViewerModal, { modal: modal(), onclose: vi.fn() });
 
     await vi.waitFor(() =>
       expect(document.querySelector('img[alt="Cat dance"]')?.getAttribute('src')).toBe(
@@ -32,8 +31,8 @@ describe('LinkMediaViewerModal', () => {
   });
 
   it('plays a converted GIF as a muted loop', async () => {
-    render(LinkMediaViewerModal, {
-      modal: modal({ videoUrl: '/assets/server/public/Aconvertedmp41' }),
+    render(ImageViewerModal, {
+      modal: modal('/assets/server/public/Aconvertedmp41'),
       onclose: vi.fn()
     });
 

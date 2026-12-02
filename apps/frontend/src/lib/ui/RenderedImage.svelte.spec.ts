@@ -4,7 +4,7 @@ import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { on } from 'svelte/events';
 import RenderedImage from './RenderedImage.svelte';
-import RenderedImageViewerModal from '../../routes/chat/modals/RenderedImageViewerModal.svelte';
+import ImageViewerModal from '../../routes/chat/modals/ImageViewerModal.svelte';
 
 const { pushState } = vi.hoisted(() => ({ pushState: vi.fn() }));
 vi.mock('$app/navigation', () => ({ pushState, goto: vi.fn() }));
@@ -53,9 +53,11 @@ describe('RenderedImage', () => {
   it('keeps animation playback controls in the viewer footer when zooming', async () => {
     const svgSource =
       '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><text x="10" y="20">動き 🙂</text><circle cx="10" cy="50" r="8"><animate attributeName="cx" values="10;190;10" dur="4s" repeatCount="indefinite"/></circle></svg>';
-    const view = render(RenderedImageViewerModal, {
+    const view = render(ImageViewerModal, {
       modal: {
-        type: 'renderedImageViewer',
+        type: 'imageViewer',
+        filename: 'diagram.svg',
+        contentType: 'image/svg+xml',
         alt: 'Moving circle',
         svgSource
       },
@@ -120,7 +122,13 @@ describe('RenderedImage', () => {
       await userEvent.click(image);
       expect(parentClick).not.toHaveBeenCalled();
       expect(pushState).toHaveBeenCalledWith('', {
-        modal: { type: 'renderedImageViewer', src, alt: 'Diagram' }
+        modal: {
+          type: 'imageViewer',
+          filename: 'diagram.svg',
+          contentType: 'image/svg+xml',
+          src,
+          alt: 'Diagram'
+        }
       });
       expect(document.querySelector('dialog')).toBeNull();
       stopObserving();
@@ -131,8 +139,14 @@ describe('RenderedImage', () => {
 
   it('shows the snapshot with zoom and download controls and delegates dismissal', async () => {
     const onclose = vi.fn();
-    const view = render(RenderedImageViewerModal, {
-      modal: { type: 'renderedImageViewer', src, alt: 'Diagram' },
+    const view = render(ImageViewerModal, {
+      modal: {
+        type: 'imageViewer',
+        filename: 'diagram.svg',
+        contentType: 'image/svg+xml',
+        src,
+        alt: 'Diagram'
+      },
       onclose
     });
     try {

@@ -612,8 +612,8 @@ describe('media previews', () => {
     await screen.getByRole('button', { name: 'View Cat dance' }).click();
     expect(navigation.pushState).toHaveBeenCalledWith('', {
       modal: {
-        type: 'linkMediaViewer',
-        url: gif.url,
+        type: 'imageViewer',
+        src: gif.url,
         videoUrl: '/assets/server/public/Aconvertedmp41',
         filename: 'cat dance.gif',
         contentType: 'image/gif',

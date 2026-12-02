@@ -173,7 +173,9 @@ import ModalContainer from './ModalContainer.svelte';
 describe('ModalContainer rendered image viewer', () => {
   it('closes through history and restores the image from modal state', async () => {
     const modal = {
-      type: 'renderedImageViewer',
+      type: 'imageViewer',
+      filename: 'diagram.svg',
+      contentType: 'image/svg+xml',
       src: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"/>')}`,
       alt: 'Local diagram'
     };

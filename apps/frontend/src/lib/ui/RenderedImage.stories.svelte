@@ -9,16 +9,16 @@
   import MarkdownHtml from './MarkdownHtml.svelte';
   import DiagramTimelineTestHarness from './DiagramTimelineTestHarness.svelte';
   import { renderMarkdown } from '$lib/markdown';
-  import RenderedImageViewerModal from '../../routes/chat/modals/RenderedImageViewerModal.svelte';
-  import type { RenderedImageViewerModalState } from '$lib/modal';
+  import ImageViewerModal from '../../routes/chat/modals/ImageViewerModal.svelte';
+  import type { ImageViewerModalState } from '$lib/modal';
 
   // Storybook has no app layout or router; mirror the modal owner for this preview.
-  let modal = $state<RenderedImageViewerModalState>();
+  let modal = $state<ImageViewerModalState>();
   /** Route the navigation mock's event to this mounted prototype story. */
   function animationNavigation() {
     const open = (event: Event) => {
       const [, state] = (event as CustomEvent<[string, App.PageState]>).detail;
-      if (state.modal?.type === 'renderedImageViewer') modal = state.modal;
+      if (state.modal?.type === 'imageViewer') modal = state.modal;
     };
     window.addEventListener('storybook:pushState', open);
     return () => window.removeEventListener('storybook:pushState', open);
@@ -27,7 +27,7 @@
     sveltekit_experimental: {
       navigation: {
         pushState: (_url: string, state: App.PageState) => {
-          if (state.modal?.type === 'renderedImageViewer') modal = state.modal;
+          if (state.modal?.type === 'imageViewer') modal = state.modal;
         }
       }
     }
@@ -87,7 +87,7 @@
     {#await animationHtml then value}<MarkdownHtml html={value} />{/await}
   </div>
   {#if modal}
-    <RenderedImageViewerModal {modal} onclose={() => (modal = undefined)} />
+    <ImageViewerModal {modal} onclose={() => (modal = undefined)} />
   {/if}
 </Story>
 
@@ -96,7 +96,7 @@
     {#await html then value}<MarkdownHtml html={value} />{/await}
   </div>
   {#if modal}
-    <RenderedImageViewerModal {modal} onclose={() => (modal = undefined)} />
+    <ImageViewerModal {modal} onclose={() => (modal = undefined)} />
   {/if}
 </Story>
 
@@ -126,6 +126,6 @@
     {#await smallMermaidHtml then value}<MarkdownHtml html={value} />{/await}
   </div>
   {#if modal}
-    <RenderedImageViewerModal {modal} onclose={() => (modal = undefined)} />
+    <ImageViewerModal {modal} onclose={() => (modal = undefined)} />
   {/if}
 </Story>

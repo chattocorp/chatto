@@ -49,8 +49,8 @@ message text and the context menu still open the original site. The parent owns 
   function openViewer() {
     pushState('', {
       modal: {
-        type: 'linkMediaViewer',
-        url: media.url,
+        type: 'imageViewer',
+        src: media.url,
         videoUrl: media.videoUrl,
         filename,
         contentType: media.contentType,
