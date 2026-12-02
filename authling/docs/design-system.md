@@ -83,12 +83,14 @@ every page: its picture or a generic icon, and its email address. For
 administrators, it also shows Administration navigation on every page except
 consent. Pages do not pass the signed-in account to the layout: the layout
 reads it once per request with `currentViewer`.
-The account workspace has four URL-backed sections: Profile (`/account`),
-Security (`/account/security`), Connected apps (`/account/apps`), and Sessions
-(`/account/sessions`). Use ordinary links with `aria-current="page"` for the
-active section. The four equal-width tabs form a segmented control above the
-section's panels: the current section is a raised pill on a soft track. They
-remain in one row on small screens, where Connected apps is displayed as Apps. The accessible name remains Connected apps.
+The account workspace has three URL-backed sections: Your account (`/account`),
+Connected apps (`/account/apps`), and Sessions (`/account/sessions`). Your
+account shows the profile, security, and account deletion panels. Use ordinary
+links with `aria-current="page"` for the active section. The three equal-width
+tabs form a segmented control above the section's panels: the current section
+is a raised pill on a soft track. They remain in one row on small screens,
+where Your account is displayed as Account and Connected apps as Apps. The
+accessible names do not change.
 Account tasks retain this navigation and use full-width panels. Fields and
 explanatory text have a narrower maximum width for readability.
 Each functional section

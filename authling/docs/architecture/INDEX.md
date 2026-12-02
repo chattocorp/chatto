@@ -405,8 +405,9 @@ storage formats are unchanged; all replicas must run the fix to close the old
 session-creation path. Logout deletes the server record before clearing the
 cookie.
 
-`GET /account` renders the profile summary. `GET /account/security` renders
-password and deletion actions. Each account section requires an active session.
+`GET /account` renders the profile summary and the password and deletion
+actions. `GET /account/security` redirects to `/account`. Each account section
+requires an active session.
 `GET /account/sessions` reads the current account's active sessions from the
 process-wide inventory. It renders lifecycle timestamps and identifies the
 current browser without collecting user agents, IP addresses, device names, or

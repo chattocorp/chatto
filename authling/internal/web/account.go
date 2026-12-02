@@ -42,10 +42,10 @@ func mountAccount(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) 
 		}
 		section := strings.TrimPrefix(r.URL.Path, "/account/")
 		if r.URL.Path == "/account" {
-			section = "profile"
+			section = "account"
 		}
 		var profile accounts.Profile
-		if section == "profile" {
+		if section == "account" {
 			profile, err = deps.Accounts.Profile(r.Context(), account.ID)
 			if err != nil {
 				http.Error(w, "profile unavailable", http.StatusServiceUnavailable)
@@ -87,9 +87,14 @@ func mountAccount(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) 
 			appMissing:           r.URL.Query().Get("app_missing") == "1",
 		}))
 	}
-	for _, path := range []string{"/account", "/account/security", "/account/apps", "/account/sessions"} {
+	for _, path := range []string{"/account", "/account/apps", "/account/sessions"} {
 		mux.HandleFunc("GET "+path, accountHandler)
 	}
+	// The Security section is now part of the account section. Keep old
+	// links and bookmarks working.
+	mux.HandleFunc("GET /account/security", func(w http.ResponseWriter, r *http.Request) {
+		redirect(w, r, "/account")
+	})
 	mux.HandleFunc("POST /account/authorizations/revoke", func(w http.ResponseWriter, r *http.Request) {
 		if deps.Authorizations == nil {
 			http.Error(w, "authorized app management unavailable", http.StatusServiceUnavailable)

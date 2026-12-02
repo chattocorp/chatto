@@ -93,8 +93,7 @@ for (const javaScriptEnabled of [true, false]) {
       );
       const sections = page.getByRole('navigation', { name: 'Account sections' });
       for (const [name, path] of [
-        ['Profile', '/account'],
-        ['Security', '/account/security'],
+        ['Your account', '/account'],
         ['Connected apps', '/account/apps'],
         ['Sessions', '/account/sessions']
       ]) {
@@ -128,6 +127,9 @@ for (const javaScriptEnabled of [true, false]) {
           expect((await panel.boundingBox())!.width).toBeCloseTo(main!.width, 0);
         }
       }
+      // The former Security section redirects to the merged account section.
+      await page.goto('/account/security');
+      await expect(page).toHaveURL(`${stack.baseURL}/account`);
       await page.goto('/password-reset');
       await expect(page.locator('.focus-card')).toHaveCount(0);
       await expect(page.locator('.panel')).toBeVisible();
@@ -168,7 +170,8 @@ test('uses the site identity and keeps account settings usable on small screens'
     expect((await panel.boundingBox())!.width).toBeCloseTo(container!.width, 0);
   }
   await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Security', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Security', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Delete account', exact: true })).toBeVisible();
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 320, height: 740 });
@@ -187,7 +190,6 @@ test('uses the site identity and keeps account settings usable on small screens'
     page.getByRole('textbox', { name: 'Preferred username', exact: true })
   ).toHaveAccessibleDescription('This does not have to be unique.');
   await page.getByRole('link', { name: 'Return to your account', exact: true }).click();
-  await page.getByRole('link', { name: 'Security', exact: true }).click();
   await page.getByRole('link', { name: 'Delete account', exact: true }).click();
   await expect(page.getByRole('checkbox')).toHaveAccessibleName(
     'I understand that this permanently deletes my account on Test Accounts.'

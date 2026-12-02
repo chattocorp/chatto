@@ -147,7 +147,7 @@
 
   /* A segmented control: the current section is a raised pill on a soft track. */
   .account-tabs {
-    @apply grid grid-cols-4 gap-1 rounded-surface bg-subtle p-1;
+    @apply grid grid-cols-3 gap-1 rounded-surface bg-subtle p-1;
   }
 
   .account-tab {

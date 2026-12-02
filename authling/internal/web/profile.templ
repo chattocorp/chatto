@@ -22,7 +22,7 @@ type profileView struct {
 // until Save profile: a chosen picture is only a local preview, and Remove
 // only marks the picture for removal.
 templ profilePage(view profileView) {
-	@accountWorkspace("Edit your profile", "profile") {
+	@accountWorkspace("Edit your profile", "account") {
 		<section class="panel account-task">
 			@ui.SectionHeading("Edit your profile") {
 				<p>Connected apps with profile access can see your picture, username, and full name. Other people can use the same names.</p>
