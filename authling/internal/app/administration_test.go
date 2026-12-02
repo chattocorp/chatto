@@ -63,12 +63,12 @@ func TestAdministrationAccessAndReplay(t *testing.T) {
 	request(h, "", http.StatusSeeOther)
 	request(h, ordinaryToken, http.StatusForbidden)
 	w := request(h, adminToken, http.StatusOK)
-	if !strings.Contains(w.Body.String(), "Via server configuration") || !strings.Contains(w.Body.String(), "o•••@e•••.invalid") || !strings.Contains(w.Body.String(), "&lt;•••") || strings.Contains(w.Body.String(), "<script>") {
+	if !strings.Contains(w.Body.String(), "Via server configuration") || !strings.Contains(w.Body.String(), "&lt;script&gt;alert(1)&lt;/script&gt;") || strings.Contains(w.Body.String(), "<script>") {
 		t.Fatal("directory content or escaping is incorrect")
 	}
-	// The directory shows only masked personal data.
-	if strings.Contains(w.Body.String(), "ordinary@example.invalid") || strings.Contains(w.Body.String(), "alert(1)") {
-		t.Fatal("directory shows verbatim personal data")
+	// The directory shows names but no email addresses, not even masked ones.
+	if strings.Contains(w.Body.String(), "ordinary@example.invalid") || strings.Contains(w.Body.String(), "o•••@e•••.invalid") {
+		t.Fatal("directory shows an email address")
 	}
 	request(handler(), adminToken, http.StatusForbidden)
 	if err := runtime.Accounts.SetAdministrator(t.Context(), ordinary.ID, true); err != nil {
@@ -190,13 +190,13 @@ func TestAdministrationDirectorySort(t *testing.T) {
 	if rows := order(accounts.DirectoryQuery{Sort: accounts.SortByAccess, Descending: true}); rows[0].ID != alice {
 		t.Fatalf("descending access order = %v", rows)
 	}
-	// Rows contain masked hints only. Name uses the preferred username when
-	// the account has no full name.
+	// Rows mask the email. Name uses the preferred username when the account
+	// has no full name.
 	hints := map[string]string{}
 	for _, row := range order(accounts.DirectoryQuery{Sort: accounts.SortByRegistered}) {
-		hints[row.ID] = row.EmailHint + " " + row.NameHint
+		hints[row.ID] = row.EmailHint + " " + row.Name
 	}
-	if hints[charlie] != "c•••@e•••.invalid z•••" || hints[alice] != "a•••@e•••.invalid B•••" || hints[bob] != "b•••@e•••.invalid a•••" {
+	if hints[charlie] != "c•••@e•••.invalid zed" || hints[alice] != "a•••@e•••.invalid Bravo Person" || hints[bob] != "b•••@e•••.invalid alpha person" {
 		t.Fatalf("hints = %v", hints)
 	}
 	// Pages slice the sorted directory.
@@ -240,12 +240,16 @@ func TestAdministrationDirectorySort(t *testing.T) {
 	if strings.Index(rows, "account-"+charlie) > strings.Index(rows, "account-"+bob) {
 		t.Fatal("rendered directory ignores the sort")
 	}
-	for _, private := range []string{"@example.invalid", "Bravo Person", "alpha person", "zed"} {
-		if strings.Contains(rows, private) {
-			t.Fatalf("directory shows verbatim personal data")
+	// Rows show names but no email address, not even a masked one.
+	if strings.Contains(rows, "@e•••") || strings.Contains(rows, "@example.invalid") {
+		t.Fatal("directory shows an email address")
+	}
+	for _, name := range []string{"Bravo Person", "alpha person", "zed"} {
+		if !strings.Contains(rows, name) {
+			t.Fatalf("directory does not show %q", name)
 		}
 	}
-	// The current column reverses its order; masked columns cannot sort.
+	// The current column reverses its order; name and email do not sort.
 	if !strings.Contains(body, `aria-sort="ascending"`) || !strings.Contains(body, `href="/admin"`) || strings.Contains(body, "sort=email") || strings.Contains(body, "sort=name") {
 		t.Fatal("sort links are incorrect")
 	}

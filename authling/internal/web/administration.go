@@ -176,7 +176,7 @@ func mountAdministration(mux *http.ServeMux, deps Dependencies, publicOrigin *ur
 			http.Error(w, "administration unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		render(w, r, http.StatusOK, administrationPage(rows, access.Configured, view, more, r.URL.Query().Get("picture_removed") == "1"))
+		render(w, r, http.StatusOK, administrationPage(rows, access.Configured, view, more))
 	})
 	mux.HandleFunc("GET /admin/accounts/{id}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -197,7 +197,7 @@ func mountAdministration(mux *http.ServeMux, deps Dependencies, publicOrigin *ur
 			http.Error(w, "browser sessions unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		render(w, r, http.StatusOK, administrationAccountPage(row, browserSessions))
+		render(w, r, http.StatusOK, administrationAccountPage(row, browserSessions, r.URL.Query().Get("picture_removed") == "1"))
 	})
 	mux.HandleFunc("POST /admin/accounts/{id}/picture/remove", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -224,7 +224,7 @@ func mountAdministration(mux *http.ServeMux, deps Dependencies, publicOrigin *ur
 		case err != nil:
 			http.Error(w, "administration unavailable", http.StatusServiceUnavailable)
 		default:
-			redirect(w, r, "/admin?picture_removed=1")
+			redirect(w, r, "/admin/accounts/"+url.PathEscape(r.PathValue("id"))+"?picture_removed=1")
 		}
 	})
 }

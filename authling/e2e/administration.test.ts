@@ -133,31 +133,35 @@ test('limits the user directory to administrators and renders it on small screen
   await expect(page.getByRole('heading', { name: 'Registered users' })).toBeVisible();
   const table = page.getByRole('table', { name: 'Registered users' });
   const headers = table.getByRole('columnheader');
-  const labels = ['Email', 'Name', 'Picture', 'Access', 'Registered', 'Account ID'];
+  const labels = ['Name', 'Access', 'Registered', 'Account ID'];
   await expect(headers).toHaveCount(labels.length);
   for (const [index, label] of labels.entries()) {
     await expect(headers.nth(index)).toHaveAccessibleName(label);
   }
-  const emails = table.getByRole('rowheader');
-  // Newest registrations come first by default. Emails are masked.
-  await expect(headers.nth(4)).toHaveAttribute('aria-sort', 'descending');
-  await expect(emails).toHaveText(['a•••@e•••.invalid', 'o•••@e•••.invalid']);
+  const names = table.getByRole('rowheader');
+  // Newest registrations come first by default. The directory shows names,
+  // not email addresses.
+  await expect(headers.nth(2)).toHaveAttribute('aria-sort', 'descending');
+  await expect(names).toHaveText(['administrator', 'ordinary']);
   await expect(table.getByText('ordinary@example.invalid')).toHaveCount(0);
-  await expect(table.getByRole('link', { name: 'Email', exact: true })).toHaveCount(0);
+  await expect(table.getByText('o•••@e•••.invalid')).toHaveCount(0);
+  await expect(table.getByRole('link', { name: 'Name', exact: true })).toHaveCount(0);
   await table.getByRole('link', { name: 'Registered', exact: true }).click();
   await expect(page).toHaveURL(`${stack.baseURL}/admin?order=asc`);
-  await expect(headers.nth(4)).toHaveAttribute('aria-sort', 'ascending');
-  await expect(emails).toHaveText(['o•••@e•••.invalid', 'a•••@e•••.invalid']);
+  await expect(headers.nth(2)).toHaveAttribute('aria-sort', 'ascending');
+  await expect(names).toHaveText(['ordinary', 'administrator']);
   await expect(table.getByTitle('Via server configuration', { exact: true })).toBeVisible();
-  const row = table.getByRole('row').filter({ hasText: 'o•••@e•••.invalid' });
+  const row = table.getByRole('row').filter({ hasText: 'ordinary' });
   await expect(row.locator('code')).toBeVisible();
   for (const userRow of await table.locator('tbody tr').all()) {
     expect((await userRow.boundingBox())!.height).toBeLessThanOrEqual(56);
   }
-  // Each user has a read-only page with masked data and browser sessions. The
-  // ordinary user's signup session is still active after its cookie was cleared.
-  await row.getByRole('link', { name: 'o•••@e•••.invalid', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'o•••@e•••.invalid' })).toBeVisible();
+  // Each user has a page with the name, the masked email, and browser
+  // sessions. The ordinary user's signup session is still active after its
+  // cookie was cleared.
+  await row.getByRole('link', { name: 'ordinary', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'ordinary' })).toBeVisible();
+  await expect(page.getByText('o•••@e•••.invalid').first()).toBeVisible();
   await expect(page.getByText('ordinary@example.invalid')).toHaveCount(0);
   const sessions = page.getByRole('table', { name: 'Browser sessions' });
   await expect(sessions.getByRole('columnheader')).toHaveText([

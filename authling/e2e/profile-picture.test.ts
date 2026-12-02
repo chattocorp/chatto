@@ -180,11 +180,18 @@ test('administrators remove a reported picture', async ({ page, browser, request
   await completeSignup(adminPage, request, stack, 'picture-admin@example.invalid', password);
   await adminPage.getByRole('link', { name: 'Administration', exact: true }).click();
   const row = adminPage.locator(`#account-${userID}`);
-  await expect(row.getByRole('link', { name: 'View' })).toHaveAttribute('href', path ?? '');
+  await expect(row.locator('img')).toHaveAttribute('src', path ?? '');
   await expect(adminPage.getByText(userEmail)).toHaveCount(0);
-  await row.getByRole('button', { name: 'Remove profile picture' }).click();
+  await row.getByRole('link').click();
+  await expect(adminPage.getByRole('img', { name: 'Profile picture' })).toHaveAttribute(
+    'src',
+    path ?? ''
+  );
+  await adminPage.getByRole('button', { name: 'Remove picture' }).click();
+  await expect(adminPage).toHaveURL(new RegExp(`/admin/accounts/${userID}$`));
   await expect(adminPage.getByText('The profile picture was removed.')).toBeVisible();
-  await expect(adminPage.locator(`#account-${userID}`).getByText('None')).toBeVisible();
+  await expect(adminPage.getByRole('img', { name: 'Profile picture' })).toHaveCount(0);
+  await expect(adminPage.getByRole('button', { name: 'Remove picture' })).toHaveCount(0);
   expect((await request.get(`${stack.baseURL}${path}`)).status()).toBe(404);
   await adminContext.close();
 });

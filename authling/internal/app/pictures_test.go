@@ -198,12 +198,12 @@ func TestProfilePictureUploadServeClaimAndCleanup(t *testing.T) {
 	if response := requestHandler(t, handler, http.MethodPost, adminRemove, "x=1", cookie); response.Code != http.StatusForbidden {
 		t.Fatalf("non-administrator removal status = %d", response.Code)
 	}
-	directory := requestHandler(t, handler, http.MethodGet, "/admin", "", adminCookie)
-	if !strings.Contains(directory.Body.String(), adminRemove) || strings.Contains(directory.Body.String(), "oidc@example.com") {
-		t.Fatal("directory omits the removal action or shows the email address")
+	accountPage := requestHandler(t, handler, http.MethodGet, "/admin/accounts/"+account.ID, "", adminCookie)
+	if !strings.Contains(accountPage.Body.String(), adminRemove) || strings.Contains(accountPage.Body.String(), "oidc@example.com") {
+		t.Fatal("account page omits the removal action or shows the email address")
 	}
-	if response := requestHandler(t, handler, http.MethodPost, adminRemove, "x=1", adminCookie); response.Code != http.StatusSeeOther {
-		t.Fatalf("administrator removal status = %d %s", response.Code, response.Body.String())
+	if response := requestHandler(t, handler, http.MethodPost, adminRemove, "x=1", adminCookie); response.Code != http.StatusSeeOther || response.Header().Get("Location") != "/admin/accounts/"+account.ID+"?picture_removed=1" {
+		t.Fatalf("administrator removal status/location = %d %q %s", response.Code, response.Header().Get("Location"), response.Body.String())
 	}
 	if requestHandler(t, handler, http.MethodGet, "/pictures/"+second, "", nil).Code != http.StatusNotFound {
 		t.Fatal("removed picture is still served")

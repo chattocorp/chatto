@@ -90,18 +90,11 @@ function mountToasts() {
   const flags =
     url.pathname === '/admin/appearance'
       ? ['saved']
-      : url.pathname.startsWith('/account')
-        ? [
-            'password_changed',
-            'email_changed',
-            'profile_updated',
-            'session_revoked',
-            'other_sessions_revoked',
-            'session_missing',
-            'app_revoked',
-            'app_missing'
-          ]
-        : [];
+      : url.pathname.startsWith('/admin/accounts/')
+        ? ['picture_removed']
+        : url.pathname.startsWith('/account')
+          ? ['password_changed', 'email_changed', 'profile_updated', 'app_revoked', 'app_missing']
+          : [];
   for (const flag of flags) {
     if (flag === 'email_changed' && url.searchParams.get('email_notice_failed') === '1') continue;
     url.searchParams.delete(flag);

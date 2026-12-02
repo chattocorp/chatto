@@ -181,6 +181,11 @@
     @apply text-lg font-semibold break-words;
   }
 
+  /* A directory row's avatar and name, one link to the account page. */
+  .directory-user {
+    @apply inline-flex items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
+  }
+
   .identity-details {
     @apply mt-5 divide-y divide-line;
   }

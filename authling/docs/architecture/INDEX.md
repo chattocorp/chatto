@@ -70,15 +70,16 @@ state denies access. Staged email changes cannot grant the email override.
 The `sort`, `order`, and `page` query parameters select the directory order
 and a page of at most 50 rows. Access, registration, and account ID orders use
 projected state; only the rows of the selected page are decrypted. The account
-service masks each row's email and name before it returns the row, so the web
-layer and the HTML receive no verbatim personal data. The last row of a page that has more rows
+service masks each row's email before it returns the row, so the web layer and
+the HTML never receive a verbatim email address. Rows carry the profile name
+and picture ID. The last row of a page that has more rows
 links to the next page. The browser script loads that page when the row
 scrolls into view and appends its rows in place of the link. Each protected read checks the account's durable
 boundary. Erased accounts are omitted; other read errors fail the page. The
 handler checks administrator access again before rendering.
-`GET /admin/accounts/{id}` shows one account's masked row and its active
-browser sessions from the process-wide session inventory: lifecycle timestamps
-only. It has no actions. These pages do not add external connections. Existing NATS connections supply account state; the
+`GET /admin/accounts/{id}` shows one account's row and its active browser
+sessions from the process-wide session inventory: lifecycle timestamps only.
+Its only action is picture removal. These pages do not add external connections. Existing NATS connections supply account state; the
 browser loads assets from Authling's own origin.
 
 `AdministratorChangedEvent` records a replacement administrator flag on the

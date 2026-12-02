@@ -96,21 +96,20 @@ func (s *Service) SetAdministrator(ctx context.Context, id string, enabled bool)
 	return fmt.Errorf("administrator change conflict")
 }
 
-// RegisteredAccount is one row of the administrator directory. EmailHint and
-// NameHint are masked: the directory must not show verbatim personal data. It
-// must not be logged or returned to unauthenticated or ordinary accounts.
+// RegisteredAccount is one row of the administrator directory. EmailHint is
+// masked. Name and PictureID are profile data that connected apps also
+// receive. A row must not be logged or returned to unauthenticated or
+// ordinary accounts.
 type RegisteredAccount struct {
 	Account
 	// EmailHint keeps the first character of the local part and of the domain
 	// name, and the top-level domain, for example "a•••@e•••.com".
 	EmailHint string
-	// NameHint keeps the first character of the full name, or of the preferred
-	// username if there is no full name. It is empty if both are empty.
-	NameHint string
-	Access   AdministratorAccess
-	// PictureID is the current profile picture, or empty. The directory does
-	// not show the picture; it links to the public URL so that an
-	// administrator can check a reported picture before removing it.
+	// Name is the full name, or the preferred username if there is no full
+	// name. It is empty if both are empty.
+	Name   string
+	Access AdministratorAccess
+	// PictureID is the current profile picture, or empty.
 	PictureID string
 }
 
@@ -237,7 +236,7 @@ func (s *Service) RegisteredAccountByID(ctx context.Context, id string, adminEma
 	if name == "" {
 		name = profile.PreferredUsername
 	}
-	return RegisteredAccount{Account: account, EmailHint: maskEmail(email), NameHint: maskText(name), Access: access, PictureID: profile.PictureID}, nil
+	return RegisteredAccount{Account: account, EmailHint: maskEmail(email), Name: name, Access: access, PictureID: profile.PictureID}, nil
 }
 
 // maskText keeps only the first character. A fixed mask hides the length.
