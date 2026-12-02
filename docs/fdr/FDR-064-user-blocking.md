@@ -5,11 +5,12 @@
 
 ## Overview
 
-A member can block another user. The member then never sees that user again, and the blocked user does not notice. It is a personal safety tool of the moderation epic [#2275](https://github.com/chattocorp/chatto/issues/2275). Nothing in this record is implemented. When the decisions are made, this record changes to **Planned** and describes only the selected design.
+A member can block another user. The member then never sees that user again, and the blocked user does not notice. The server enforces the block: it does not deliver the blocked user's content and interactions to the member. It is a personal safety tool of the moderation epic [#2275](https://github.com/chattocorp/chatto/issues/2275). Nothing in this record is implemented. When the decisions are made, this record changes to **Planned** and describes only the selected design.
 
 ## Current Behavior
 
 - No per-member filter by author exists. User muting (FDR-063) proposes the first one.
+- **Realtime visibility (ADR-105).** The realtime hub already keeps visibility state for each user and decides for each event and session what to deliver.
 - **Calls (FDR-016)** are shared voice and video sessions in a room. A client cannot hide one participant's audio from the shared call without leaving it.
 
 ## Proposed Behavior
@@ -20,14 +21,15 @@ A member can block another user. The member then never sees that user again, and
 - DMs with the blocked user leave the member's room list. New DMs from the blocked user do not show and do not notify.
 - Pickers for new DMs, mentions, and invitations omit the blocked user for the member.
 - Activity of the blocked user creates no notification for the member.
-- The blocked user sees no change. They can still read the member's messages in shared rooms, mention the member, and send DMs. Nothing tells them about the block.
+- The server enforces all of this. Reads, realtime events, search results, member lists, notifications, and push for the member never contain the blocked user's content or activity. A client cannot show what the server does not send.
+- The blocked user sees no change. They can still read the member's messages in shared rooms, mention the member, and send DMs. The server accepts these interactions as usual but does not deliver them to the member. Nothing tells the blocked user about the block.
 - A call shows "A blocked user is in this call" to the member, and the member decides whether to join.
 
 ## Open Decisions
 
 ### 1. Build it, and when
 
-**Recommendation:** Yes, after 0.7.0. Every view must filter: timelines, threads, search, members, presence, typing, DMs, notifications, and calls. Build it on the mute list when user muting (FDR-063) has shipped.
+**Recommendation:** Yes, after 0.7.0. The server must filter every read and every realtime path for the member: timelines, threads, search, members, presence, typing, DMs, notifications, and push. Build it on the list of user muting (FDR-063) when muting has shipped.
 
 ### 2. One list with muting
 
@@ -36,13 +38,18 @@ A member can block another user. The member then never sees that user again, and
 
 **Recommendation:** Option A. Block is a stronger mute. The member sees one control with two levels and one settings list. Storage and privacy follow FDR-063, decision 3.
 
-### 3. Where the filter runs
+### 3. Where the block is checked
 
-**Recommendation:** As for muting: content in `@chatto/client`, notifications on the server (FDR-063, decision 2). A block protects what the member sees. It does not stop the blocked user from reading shared rooms; reports (FDR-068) and moderation do that.
+- **A: in the client.** The server sends all content, and `@chatto/client` removes it. A client that does not use `@chatto/client`, or an old client, shows the blocked user's content.
+- **B: on the server.** Each read API and each realtime delivery to the member removes the blocked user's content. Notification decisions skip activity of the blocked user. Interactions of the blocked user that target the member, such as a DM, a mention, or a reaction on the member's message, are stored as usual but not delivered to the member.
+
+**Recommendation:** Option B. A block is a safety promise, and it must hold for every client. The realtime hub already decides delivery for each user (ADR-105), so the block set fits there. Shared projections stay shared: the filter runs on the result for the member, not inside the projection. User muting (FDR-063) stays a client fold, because the member must be able to **Show** muted content.
+
+The server needs the block set of each member in memory. The list entries are encrypted with the member's user-PII key (FDR-063, decision 3). The projection decrypts them when it applies the facts and keeps only opaque user IDs in memory, as it does for login lookups (ADR-007).
 
 ### 4. Silent DMs
 
-The request is that the blocked user does not notice the block. Therefore their DMs to the member are accepted and stored, but never shown to the member while the block lasts. After an unblock, the member sees them.
+The request is that the blocked user does not notice the block. Therefore the server accepts and stores their DMs to the member, but does not deliver them to the member while the block lasts. After an unblock, the member sees them.
 
 - **A: silent, as above.**
 - **B: reject new DMs with a visible error.** Stronger protection, but the blocked user learns about the block.
@@ -58,9 +65,9 @@ The request is that the blocked user does not notice the block. Therefore their 
 
 ## Gates
 
-None. Every member can block. No permission gates it, so an operator cannot take it away.
+None. Every member can block. No permission gates the action, so an operator cannot take it away. The server enforces each block.
 
 ## Related
 
-- **ADRs:** ADR-007, ADR-111
+- **ADRs:** ADR-007, ADR-105
 - **FDRs:** FDR-007, FDR-010, FDR-011, FDR-012, FDR-016, FDR-033, FDR-054, FDR-062, FDR-063, FDR-068

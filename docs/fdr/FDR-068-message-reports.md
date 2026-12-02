@@ -5,7 +5,7 @@
 
 ## Overview
 
-Members report channel-room and DM messages. Moderators see a queue of reported messages and act on them. The report keeps the message as evidence, so that an author cannot remove it before a moderator sees it. It is the content safety tool of the moderation epic [#2275](https://github.com/chattocorp/chatto/issues/2275) and covers [#1003](https://github.com/chattocorp/chatto/issues/1003) and [#2277](https://github.com/chattocorp/chatto/issues/2277). Nothing in this record is implemented. When the decisions are made, this record changes to **Planned** and describes only the selected design.
+Members report channel-room and DM messages. Moderators see a queue of reported messages and act on them. The report keeps the message as evidence, so that an author cannot remove it before a moderator sees it. It is the content safety tool of the moderation epic [#2275](https://github.com/chattocorp/chatto/issues/2275) and covers [#1003](https://github.com/chattocorp/chatto/issues/1003). Nothing in this record is implemented. When the decisions are made, this record changes to **Planned** and describes only the selected design.
 
 ## Current Behavior
 
@@ -24,6 +24,7 @@ Members report channel-room and DM messages. Moderators see a queue of reported 
 - The report dialog asks for a category and an optional note of up to 1,000 characters. The categories are **Spam**, **Harassment or hate**, **Illegal content**, and **Other**.
 - After the report, the reporter sees "You reported this message" on the message and can withdraw an open report.
 - A user can have one open report for each message and a maximum of 20 open reports. The activity rate limits of [#2932](https://github.com/chattocorp/chatto/issues/2932) can replace the second limit later.
+- The user card in a room or DM has **Report user**. It creates a report entry about that user in that conversation, with the content that the user recently deleted there (FDR-069).
 - The reported user does not learn about the report or the reporter.
 
 ### Review queue
@@ -93,11 +94,11 @@ Members report channel-room and DM messages. Moderators see a queue of reported 
 - **How long:** **Recommendation:** fixed 90 days after the entry closes, configurable later if operators ask. The retention job needs the "not before" time in `pkg/jobs` (FDR-065, decision 3).
 - **Backups:** evidence text in a backup is encrypted, and the key encryption key is not in the backup. Evidence attachments are not encrypted, like all attachments, and NATS-backed assets are in backups (FDR-040). **Recommendation:** accept this for 0.7.0, as for normal attachments.
 
-### 7. Message-deletion grace period (#2277)
+### 7. Deleted content
 
-#2277 proposes to keep the body of a deleted message for a configurable time. This conflicts with FDR-004 (decision 6) and ADR-007, because deletion would no longer erase the body at once. It also gives little: a placeholder without context disappears at once (FDR-004, decision 7), so no member can report a message after its deletion. The evidence copy already keeps all content that someone reported before the deletion.
+A message that the author deletes before anyone reports it is lost today. Delayed message erasure (FDR-069) and delayed crypto-shredding (FDR-066) keep deleted content on the server for a configured time. During that time, a new report entry copies the matching deleted content into its evidence.
 
-**Recommendation:** Do not build it. Close #2277 with a link to this record. Delayed account deletion (FDR-066) covers the account-level undo.
+**Recommendation:** Build both delays with reports in 0.7.0. See FDR-066 and FDR-069.
 
 ## Gates
 
@@ -108,7 +109,7 @@ Members report channel-room and DM messages. Moderators see a queue of reported 
 ## Related
 
 - **ADRs:** ADR-007, ADR-052, ADR-105, ADR-113, ADR-123
-- **FDRs:** FDR-004, FDR-007, FDR-008, FDR-018, FDR-019, FDR-021, FDR-040, FDR-046, FDR-056, FDR-063, FDR-064, FDR-065, FDR-066
+- **FDRs:** FDR-004, FDR-007, FDR-008, FDR-018, FDR-019, FDR-021, FDR-040, FDR-046, FDR-056, FDR-063, FDR-064, FDR-065, FDR-066, FDR-069
 
 ## Open Questions
 

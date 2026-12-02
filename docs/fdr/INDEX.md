@@ -75,6 +75,7 @@ See [`.agents/skills/fdr/SKILL.md`](../../.agents/skills/fdr/SKILL.md) for the F
 | [FDR-063](FDR-063-user-muting.md)                           | User Muting                           | Proposed     | 2026-12-02    |
 | [FDR-064](FDR-064-user-blocking.md)                         | User Blocking                         | Proposed     | 2026-12-02    |
 | [FDR-065](FDR-065-account-suspension.md)                    | Account Suspension                    | Proposed     | 2026-12-02    |
-| [FDR-066](FDR-066-delayed-account-deletion.md)              | Delayed Account Deletion              | Proposed     | 2026-12-02    |
+| [FDR-066](FDR-066-delayed-crypto-shredding.md)              | Delayed Crypto-Shredding              | Proposed     | 2026-12-02    |
 | [FDR-067](FDR-067-emergency-lockdown.md)                    | Emergency Lockdown                    | Proposed     | 2026-12-02    |
 | [FDR-068](FDR-068-message-reports.md)                       | Message Reports                       | Proposed     | 2026-12-02    |
+| [FDR-069](FDR-069-delayed-message-erasure.md)               | Delayed Message Erasure               | Proposed     | 2026-12-02    |
