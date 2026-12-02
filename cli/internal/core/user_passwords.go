@@ -198,24 +198,33 @@ func (c *ChattoCore) VerifyPassword(ctx context.Context, identifier string, pass
 	return user, err
 }
 
-// VerifyPasswordWithAuthGeneration verifies a password and returns the user
-// auth generation that was current when the password hash was checked.
+// LoginWithPassword checks a password login from clientAddress, the address
+// that the HTTP server resolved through its trusted proxies. Each attempt
+// uses a unit of two login-attempt limits before the password check
+// (FDR-023):
 //
-// Each attempt uses one unit of the login-attempt limit of the submitted
-// identifier before the password check (FDR-023). The unit is taken with OCC
-// before the check, so concurrent requests cannot check more passwords than
-// the limit permits. When the limit has no free unit, it returns a
-// *RateLimitedError. A storage error of the limit is returned, and the login
-// fails. Wrong credentials return an error that matches ErrInvalidCredentials.
-func (c *ChattoCore) VerifyPasswordWithAuthGeneration(ctx context.Context, identifier string, password string) (*readmodel.User, uint64, error) {
-	decision, err := c.rateLimiter.Bucket(loginAttemptBucket).Allow(ctx, c.loginAttemptKey(identifier))
-	if err != nil {
-		return nil, 0, fmt.Errorf("check login-attempt limit: %w", err)
+//   - a strict limit per submitted identifier and client network, in process
+//     memory. One network can throttle an identifier only for itself.
+//   - a looser limit per submitted identifier on all replicas. It bounds
+//     guesses that come from many networks.
+//
+// The units are taken before the check, so concurrent requests cannot check
+// more passwords than the limits permit. When a limit has no free unit, it
+// returns a *RateLimitedError. A storage error of a limit is returned, and the
+// login fails. Wrong credentials return an error that matches
+// ErrInvalidCredentials.
+func (c *ChattoCore) LoginWithPassword(ctx context.Context, identifier, password, clientAddress string) (*readmodel.User, uint64, error) {
+	if err := c.allowLoginAttempt(ctx, identifier, clientAddress); err != nil {
+		return nil, 0, err
 	}
-	if !decision.Allowed {
-		return nil, 0, &RateLimitedError{RetryAfter: decision.RetryAfter}
-	}
+	return c.VerifyPasswordWithAuthGeneration(ctx, identifier, password)
+}
 
+// VerifyPasswordWithAuthGeneration verifies a password and returns the user
+// auth generation that was current when the password hash was checked. It
+// applies no rate limit; a login uses LoginWithPassword. Wrong credentials
+// return an error that matches ErrInvalidCredentials.
+func (c *ChattoCore) VerifyPasswordWithAuthGeneration(ctx context.Context, identifier string, password string) (*readmodel.User, uint64, error) {
 	// Timing attack protection: Always run bcrypt comparison even for non-existent users.
 	// Without this, attackers could enumerate valid logins by measuring response times:
 	// - Non-existent login: fast return (~1μs)

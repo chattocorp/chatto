@@ -436,7 +436,7 @@ func (s *HTTPServer) setupAuthRoutes() {
 
 		// Verify credentials by login name
 		ctx := c.Request.Context()
-		user, authGeneration, err := s.core.VerifyPasswordWithAuthGeneration(ctx, login, loginRequest.Password)
+		user, authGeneration, err := s.core.LoginWithPassword(ctx, login, loginRequest.Password, c.ClientIP())
 		if writeRateLimited(c, err) {
 			log.Info("Password login throttled")
 			return

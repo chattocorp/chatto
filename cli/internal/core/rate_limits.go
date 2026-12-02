@@ -23,25 +23,32 @@ const (
 	// an office, sign in at the same time.
 	authNetworkBucket = "auth.network"
 
+	// loginAttemptNetworkBucket limits the password logins of one submitted
+	// identifier from one client network on each replica. It is strict, and
+	// it is local because its key comes from a source address. One network
+	// can throttle an identifier only for itself.
+	loginAttemptNetworkBucket = "auth.login_attempt_network"
+
 	// loginAttemptBucket limits the password logins of one submitted
-	// identifier over all replicas. Every attempt uses a unit before the
-	// password check: a unit taken with OCC is the only way to stop
-	// concurrent requests from checking more passwords than the limit
-	// permits. After the burst, one more attempt is possible each interval.
+	// identifier from all networks over all replicas. It is looser, so that
+	// an attacker needs many networks to throttle an identifier for its
+	// owner, and it bounds guesses from many networks.
 	loginAttemptBucket = "auth.login_attempt"
 )
 
 var (
-	authNetworkPolicy        = ratelimit.Every(500*time.Millisecond, 120)
-	loginAttemptPolicy       = ratelimit.Every(time.Minute, 10)
-	loginAttemptReplicaLimit = ratelimit.Every(10*time.Millisecond, 200)
+	authNetworkPolicy         = ratelimit.Every(500*time.Millisecond, 120)
+	loginAttemptNetworkPolicy = ratelimit.Every(time.Minute, 10)
+	loginAttemptPolicy        = ratelimit.Every(10*time.Second, 50)
+	loginAttemptReplicaLimit  = ratelimit.Every(10*time.Millisecond, 200)
 )
 
 // newRateLimiter declares Chatto's rate-limit buckets on the MEMORY_CACHE
-// bucket.
-func newRateLimiter(memoryCacheKV *jetstreamutil.KeyValue) *ratelimit.Limiter {
-	return ratelimit.New(ratelimit.Options{Store: memoryCacheKV, KeyPrefix: rateLimitKeyPrefix},
+// bucket. now is the clock of the limits; nil means time.Now.
+func newRateLimiter(memoryCacheKV *jetstreamutil.KeyValue, now func() time.Time) *ratelimit.Limiter {
+	return ratelimit.New(ratelimit.Options{Store: memoryCacheKV, KeyPrefix: rateLimitKeyPrefix, Now: now},
 		ratelimit.BucketSpec{Name: authNetworkBucket, Policy: authNetworkPolicy, Backend: ratelimit.Local},
+		ratelimit.BucketSpec{Name: loginAttemptNetworkBucket, Policy: loginAttemptNetworkPolicy, Backend: ratelimit.Local},
 		ratelimit.BucketSpec{
 			Name:         loginAttemptBucket,
 			Policy:       loginAttemptPolicy,
@@ -82,13 +89,34 @@ func clientNetwork(address string) string {
 	return addr.String()
 }
 
-// loginAttemptKey returns the key of the login-attempt limit: an HMAC of the
-// submitted identifier, trimmed and in lowercase. The key never depends on an
-// account. Thus the login name and an email address of one account have
-// separate limits, and an exhausted limit does not show which identifiers
-// belong to one account or whether an account exists.
-func (c *ChattoCore) loginAttemptKey(identifier string) string {
-	return c.rateLimitHash(loginAttemptBucket, strings.ToLower(strings.TrimSpace(identifier)))
+// allowLoginAttempt uses one unit of both login-attempt limits of
+// identifier. The local limit runs first, so a network that it throttles
+// sends no request to NATS.
+func (c *ChattoCore) allowLoginAttempt(ctx context.Context, identifier, clientAddress string) error {
+	identifier = normalizeLoginAttemptIdentifier(identifier)
+	checks := []struct{ bucket, key string }{
+		{loginAttemptNetworkBucket, c.rateLimitHash(loginAttemptNetworkBucket, clientNetwork(clientAddress)+"\x00"+identifier)},
+		{loginAttemptBucket, c.rateLimitHash(loginAttemptBucket, identifier)},
+	}
+	for _, check := range checks {
+		decision, err := c.rateLimiter.Bucket(check.bucket).Allow(ctx, check.key)
+		if err != nil {
+			return fmt.Errorf("check login-attempt limit: %w", err)
+		}
+		if !decision.Allowed {
+			return &RateLimitedError{RetryAfter: decision.RetryAfter}
+		}
+	}
+	return nil
+}
+
+// normalizeLoginAttemptIdentifier trims the submitted identifier and makes it
+// lowercase. The login-attempt keys use this text, never the account. Thus
+// the login name and an email address of one account have separate limits,
+// and an exhausted limit does not show whether an account exists or which
+// identifiers belong to one account.
+func normalizeLoginAttemptIdentifier(identifier string) string {
+	return strings.ToLower(strings.TrimSpace(identifier))
 }
 
 // rateLimitHash returns an HMAC key for a rate-limit bucket. The scope

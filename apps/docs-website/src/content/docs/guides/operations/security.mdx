@@ -34,11 +34,14 @@ reverse proxy, the secrets, and the backups. This page describes both parts.
   refresh credential that changes at each renewal. Sessions end after 90 days
   without use. Change these durations with `auth.access_token_ttl` and
   `auth.token_ttl`.
-- Each login name or email address can try 10 password logins, and then one
-  more each minute. Correct and wrong passwords both count. The limit applies
-  to all replicas when all of them run Chatto 0.7 or later. A login name or
-  email address without an account gets the same limit and the same response.
-  Chatto does not lock accounts.
+- From one client network, each login name or email address can try 10
+  password logins, and then one more each minute. From all networks together,
+  it can try 50 logins, and then one more every 10 seconds. Correct and wrong
+  passwords both count. Thus an attacker on one network cannot block the
+  owner on another network. The second limit applies to all replicas when all
+  of them run Chatto 0.7 or later. A login name or email address without an
+  account gets the same limits and the same response. Chatto does not lock
+  accounts.
 - Each client network can send 120 authentication requests at once, and then
   two each second. These are login, registration, email verification, and
   password-reset requests. A network is one IPv4 address or one IPv6 `/64`

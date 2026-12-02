@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -27,7 +28,12 @@ func assertLoginThrottled(t *testing.T, err error) {
 	}
 }
 
-func TestLoginAttemptsAreLimitedPerIdentifier(t *testing.T) {
+const (
+	attackerAddress = "198.51.100.7"
+	ownerAddress    = "203.0.113.9"
+)
+
+func TestLoginAttemptsAreLimitedPerIdentifierAndNetwork(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 	user := mustCreateUser(t, ctx, core, SystemActorID, "throttled", "Throttled", "correct-password")
@@ -39,30 +45,55 @@ func TestLoginAttemptsAreLimitedPerIdentifier(t *testing.T) {
 	}
 
 	// Every attempt uses a unit, also a correct one.
-	for i := range loginAttemptPolicy.Burst {
+	for i := range loginAttemptNetworkPolicy.Burst {
 		password := "wrong-password"
 		if i%3 == 0 {
 			password = "correct-password"
 		}
-		_, _, err := core.VerifyPasswordWithAuthGeneration(ctx, "throttled", password)
+		_, _, err := core.LoginWithPassword(ctx, "throttled", password, attackerAddress)
 		if errors.Is(err, ErrRateLimited) {
 			t.Fatalf("attempt %d throttled before the burst ended", i+1)
 		}
 	}
-	_, _, err := core.VerifyPasswordWithAuthGeneration(ctx, "throttled", "correct-password")
+	_, _, err := core.LoginWithPassword(ctx, "throttled", "correct-password", attackerAddress)
 	assertLoginThrottled(t, err)
 	// The identifier is normalized.
-	_, _, err = core.VerifyPasswordWithAuthGeneration(ctx, " THROTTLED ", "correct-password")
+	_, _, err = core.LoginWithPassword(ctx, " THROTTLED ", "correct-password", attackerAddress)
 	assertLoginThrottled(t, err)
+
+	// One network cannot throttle the identifier for the owner's network.
+	if _, _, err := core.LoginWithPassword(ctx, "throttled", "correct-password", ownerAddress); err != nil {
+		t.Fatalf("owner login from another network: %v", err)
+	}
 
 	// The email address of the same account has its own limit. An exhausted
 	// login name must not show which email addresses belong to its account.
-	if _, _, err := core.VerifyPasswordWithAuthGeneration(ctx, "throttled@example.test", "wrong-password"); !errors.Is(err, ErrInvalidCredentials) {
+	if _, _, err := core.LoginWithPassword(ctx, "throttled@example.test", "wrong-password", attackerAddress); !errors.Is(err, ErrInvalidCredentials) {
 		t.Fatalf("email of the throttled account = %v, want ErrInvalidCredentials", err)
 	}
-	if _, _, err := core.VerifyPasswordWithAuthGeneration(ctx, "throttled@example.test", "correct-password"); err != nil {
-		t.Fatalf("correct login by email: %v", err)
+}
+
+// Attempts from many networks share the looser limit of the identifier.
+func TestLoginAttemptsFromManyNetworksShareTheIdentifierLimit(t *testing.T) {
+	core, _ := setupTestCore(t)
+	// The burst is 50 sequential bcrypt checks, which take longer than the
+	// default test context under the race detector.
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	// A fixed clock keeps the limit from refilling while the checks run.
+	// Only request paths use the limiter, and no request runs yet, so this
+	// replacement does not race with background work.
+	fixed := time.Now()
+	core.rateLimiter = newRateLimiter(core.storage.memoryCacheKV, func() time.Time { return fixed })
+
+	for i := range loginAttemptPolicy.Burst {
+		address := "192.0.2." + strconv.Itoa(i+1)
+		if _, _, err := core.LoginWithPassword(ctx, "nobody", "wrong-password", address); !errors.Is(err, ErrInvalidCredentials) {
+			t.Fatalf("attempt %d = %v, want ErrInvalidCredentials", i+1, err)
+		}
 	}
+	_, _, err := core.LoginWithPassword(ctx, "nobody", "wrong-password", "192.0.2.200")
+	assertLoginThrottled(t, err)
 }
 
 // An identifier without an account is limited exactly like an account, so
@@ -71,29 +102,30 @@ func TestLoginAttemptsLimitUnknownIdentifiers(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	for i := range loginAttemptPolicy.Burst {
-		_, _, err := core.VerifyPasswordWithAuthGeneration(ctx, "nobody", "wrong-password")
+	for i := range loginAttemptNetworkPolicy.Burst {
+		_, _, err := core.LoginWithPassword(ctx, "nobody", "wrong-password", attackerAddress)
 		if !errors.Is(err, ErrInvalidCredentials) {
 			t.Fatalf("attempt %d = %v, want ErrInvalidCredentials", i+1, err)
 		}
 	}
-	_, _, err := core.VerifyPasswordWithAuthGeneration(ctx, "nobody", "wrong-password")
+	_, _, err := core.LoginWithPassword(ctx, "nobody", "wrong-password", attackerAddress)
 	assertLoginThrottled(t, err)
 }
 
 // Concurrent requests must not check more passwords than the limit permits.
-// A unit taken before the check makes this hold.
+// A unit taken before the check makes this hold. The requests come from many
+// networks, so the shared limit decides.
 func TestConcurrentLoginAttemptsStayWithinTheLimit(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 	mustCreateUser(t, ctx, core, SystemActorID, "target", "Target", "correct-password")
 
-	const requests = 30
+	const requests = 80
 	var checked atomic.Int64
 	var wg sync.WaitGroup
-	for range requests {
+	for i := range requests {
 		wg.Go(func() {
-			_, _, err := core.VerifyPasswordWithAuthGeneration(ctx, "target", "wrong-password")
+			_, _, err := core.LoginWithPassword(ctx, "target", "wrong-password", "192.0.2."+strconv.Itoa(i+1))
 			switch {
 			case errors.Is(err, ErrInvalidCredentials):
 				checked.Add(1)
@@ -132,10 +164,11 @@ func TestLoginAttemptLimitStorageFailureIsNotInvalidCredentials(t *testing.T) {
 	// Only request paths use the limiter, and no request runs yet, so this
 	// replacement does not race with background work.
 	core.rateLimiter = ratelimit.New(ratelimit.Options{Store: failingStore{}, KeyPrefix: rateLimitKeyPrefix},
+		ratelimit.BucketSpec{Name: loginAttemptNetworkBucket, Policy: loginAttemptNetworkPolicy, Backend: ratelimit.Local},
 		ratelimit.BucketSpec{Name: loginAttemptBucket, Policy: loginAttemptPolicy, Backend: ratelimit.Shared, ReplicaLimit: loginAttemptReplicaLimit},
 	)
 
-	_, _, err := core.VerifyPasswordWithAuthGeneration(ctx, "stored", "correct-password")
+	_, _, err := core.LoginWithPassword(ctx, "stored", "correct-password", ownerAddress)
 	if err == nil || errors.Is(err, ErrInvalidCredentials) || errors.Is(err, ErrRateLimited) {
 		t.Fatalf("login with failing limit storage = %v, want a storage error", err)
 	}
@@ -183,13 +216,13 @@ func TestRateLimitKeysContainNoIdentifiers(t *testing.T) {
 	core, _ := setupTestCore(t)
 	for _, key := range []string{
 		core.rateLimitHash(authNetworkBucket, clientNetwork("192.0.2.1")),
-		core.loginAttemptKey("someone@example.test"),
+		core.rateLimitHash(loginAttemptBucket, normalizeLoginAttemptIdentifier("someone@example.test")),
 	} {
 		if strings.Contains(key, "192") || strings.Contains(key, "someone") || len(key) != 64 {
 			t.Fatalf("key %q is not an opaque HMAC", key)
 		}
 	}
-	if core.rateLimitHash(authNetworkBucket, "same") == core.loginAttemptKey("same") {
+	if core.rateLimitHash(authNetworkBucket, "same") == core.rateLimitHash(loginAttemptBucket, "same") {
 		t.Fatal("buckets share one key space")
 	}
 }

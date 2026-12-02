@@ -85,6 +85,15 @@ configuration. It uses the complete IPv4 address or the `/64` prefix of an
 IPv6 address, and it uses an HMAC of that network as the key. Log messages
 about a denial name the bucket, not the key.
 
+**Pair a strict local limit with a looser shared limit.** When an attacker
+can use a limit against a different user, for example by throttling the
+login name of that user, one shared limit per target is not sufficient. Use
+two buckets for one action: a strict `Local` bucket keyed by the target and
+the source network, and a looser `Shared` bucket keyed by the target only. One
+network can then throttle the target only for itself, and the shared limit
+still bounds the attempts from many networks. Chatto's password login uses
+this pair (FDR-023).
+
 ### The algorithm
 
 Both backends use GCRA. The state of a key is one theoretical arrival time
