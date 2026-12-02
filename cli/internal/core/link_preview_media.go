@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/log"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/chattocorp/chatto/cli/internal/core/linkpreview"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	jobv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/job/v1"
 	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
@@ -155,6 +156,12 @@ func (c *ChattoCore) ProcessLinkPreviewMediaJob(ctx context.Context, sourceID st
 	video, err := convert(ctx, sourceID, reader)
 	if err != nil {
 		return err
+	}
+	if int64(len(video)) > linkpreview.MaxMediaSize {
+		// The server answers byte-range requests, which Safari needs to play
+		// video, only up to this size. A larger MP4 would not play there, so
+		// the preview keeps the GIF.
+		return &jobqueue.Failure{Category: "too_large", Permanent: true}
 	}
 	stored, err := c.storePublicServerAssetOnce(ctx, videoID, video, "video/mp4", linkPreviewVideoFilename)
 	if err != nil {

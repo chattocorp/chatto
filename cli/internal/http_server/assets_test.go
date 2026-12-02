@@ -2666,3 +2666,65 @@ func TestAsset_ServerVideoAnswersRangeRequests(t *testing.T) {
 		t.Fatalf("full response = %d %q, want 200 with the video", full.StatusCode, body)
 	}
 }
+
+func TestAsset_ServerVideoRangeWaitsForFreeBuffer(t *testing.T) {
+	env := setupAssetTestServer(t)
+	videoKey := core.PublicServerAssetObjectKey(core.NewAssetID())
+	if _, err := env.core.ServerStore().Put(env.ctx, jetstream.ObjectMeta{
+		Name:    videoKey,
+		Headers: map[string][]string{"Content-Type": {"video/mp4"}},
+	}, bytes.NewReader([]byte("0123456789"))); err != nil {
+		t.Fatalf("store video fixture: %v", err)
+	}
+	// Hold every buffer slot, as concurrent slow readers would.
+	for range cap(bufferedServerVideoSlots) {
+		bufferedServerVideoSlots <- struct{}{}
+	}
+	released := false
+	release := func() {
+		if !released {
+			released = true
+			for range cap(bufferedServerVideoSlots) {
+				<-bufferedServerVideoSlots
+			}
+		}
+	}
+	t.Cleanup(release)
+
+	type result struct {
+		status int
+		body   string
+		err    error
+	}
+	done := make(chan result, 1)
+	go func() {
+		req, err := http.NewRequest(http.MethodGet, env.url("/assets/server/"+videoKey), nil)
+		if err != nil {
+			done <- result{err: err}
+			return
+		}
+		req.Header.Set("Range", "bytes=0-3")
+		resp, err := env.client.Do(req)
+		if err != nil {
+			done <- result{err: err}
+			return
+		}
+		defer resp.Body.Close()
+		body, err := io.ReadAll(resp.Body)
+		done <- result{status: resp.StatusCode, body: string(body), err: err}
+	}()
+
+	select {
+	case r := <-done:
+		t.Fatalf("request finished while all buffers were busy: %d %q %v", r.status, r.body, r.err)
+	case <-time.After(200 * time.Millisecond):
+	}
+	release()
+	r := <-done
+	if r.err != nil {
+		t.Fatalf("get video range: %v", r.err)
+	}
+	if r.status != http.StatusPartialContent || r.body != "0123" {
+		t.Fatalf("range response = %d %q, want 206 \"0123\"", r.status, r.body)
+	}
+}

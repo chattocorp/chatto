@@ -207,20 +207,22 @@ func (s *HTTPServer) serveServerAsset(c *gin.Context) {
 }
 
 // maxBufferedServerVideoSize bounds the public server video that
-// serveServerAsset reads into memory to answer a byte-range request. It is the
-// largest source of a link-preview MP4.
+// serveServerAsset reads into memory to answer a byte-range request. The
+// link_preview_media job stores no larger MP4.
 const maxBufferedServerVideoSize = linkpreview.MaxMediaSize
 
 // bufferedServerVideoSlots bounds the byte-range responses that buffer a
 // server video at the same time in this process, so unauthenticated requests
-// can hold at most 4 × maxBufferedServerVideoSize bytes.
+// can hold at most 4 × maxBufferedServerVideoSize bytes. A request waits for
+// a free slot instead of losing range support.
 var bufferedServerVideoSlots = make(chan struct{}, 4)
 
 // serveServerVideoRange answers a byte-range request for a public server
 // video and reports whether it did. Browsers request video in ranges, and
 // Safari plays only video that answers them. The object stores give no
-// seekable reader, so the video is read into memory. Requests without a Range
-// header, larger videos, and requests while all slots are in use stream the
+// seekable reader, so the video is read into memory. While all slots are in
+// use, the request waits until one is free or the client goes away. Requests
+// without a Range header, and videos larger than the limit, stream the
 // complete video instead.
 func serveServerVideoRange(c *gin.Context, contentType string, size int64, reader io.Reader) bool {
 	if !strings.HasPrefix(contentType, "video/") || size > maxBufferedServerVideoSize || c.GetHeader("Range") == "" {
@@ -229,8 +231,9 @@ func serveServerVideoRange(c *gin.Context, contentType string, size int64, reade
 	select {
 	case bufferedServerVideoSlots <- struct{}{}:
 		defer func() { <-bufferedServerVideoSlots }()
-	default:
-		return false
+	case <-c.Request.Context().Done():
+		// The client went away; there is nobody to answer.
+		return true
 	}
 	data, err := io.ReadAll(io.LimitReader(reader, maxBufferedServerVideoSize+1))
 	if err != nil || int64(len(data)) > maxBufferedServerVideoSize {

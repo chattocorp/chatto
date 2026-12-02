@@ -1,6 +1,7 @@
 package linkpreview
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -90,7 +91,7 @@ func (f *Fetcher) mediaPreview(ctx context.Context, rawURL string, data []byte) 
 	// The video admission check keeps the canvas and frame-size limits but
 	// allows long GIFs: the poster decodes only the first frame, and browsers
 	// or the MP4 conversion play the rest.
-	info, err := assets.InspectLinkPreviewMedia(data)
+	info, err := assets.InspectImageForVideo(bytes.NewReader(data))
 	if err != nil {
 		return nil, fmt.Errorf("%w: inspect media: %v", ErrUnavailable, err)
 	}

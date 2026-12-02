@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/chattocorp/chatto/cli/internal/core/linkpreview"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
 )
@@ -177,4 +178,21 @@ func TestProcessLinkPreviewMediaJobWithoutSourceFailsPermanently(t *testing.T) {
 	var failure *jobqueue.Failure
 	require.ErrorAs(t, err, &failure)
 	require.True(t, failure.Permanent)
+}
+
+func TestProcessLinkPreviewMediaJobRejectsOversizedMP4(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	c.VideoUploadsEnabled = true
+	source, err := c.storeLinkPreviewImage(ctx, []byte("GIF89a-huge-animation"), "image/gif", "link-preview.gif")
+	require.NoError(t, err)
+
+	err = c.ProcessLinkPreviewMediaJob(ctx, source.GetId(), func(context.Context, string, io.Reader) ([]byte, error) {
+		return make([]byte, linkpreview.MaxMediaSize+1), nil
+	})
+	var failure *jobqueue.Failure
+	require.ErrorAs(t, err, &failure)
+	require.True(t, failure.Permanent)
+	// The preview keeps playing the GIF.
+	require.False(t, c.attachLinkPreviewVideo(ctx, animatedPreview(source)))
 }
