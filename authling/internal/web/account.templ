@@ -67,7 +67,7 @@ templ accountPage(data accountPageData) {
 				</div>
 				<div><dt>Account ID</dt><dd><code class="break-all">{ data.accountID }</code></dd></div>
 			</dl>
-			<div class="mt-6 flex flex-wrap gap-3">
+			<div class="settings-actions mt-6">
 				<a class="button button-primary" href="/account/profile">Edit profile</a>
 				<a class="button button-secondary" href="/account/email">Change email address</a>
 				<a class="button button-secondary" href="/account/password">Change password</a>
@@ -123,7 +123,9 @@ templ accountPage(data accountPageData) {
 		<section class="panel" aria-labelledby="delete-heading">
 			<h2 id="delete-heading" class="settings-heading">Delete account</h2>
 			<p class="settings-description">Permanently close your account on { siteFromContext(ctx).Name }.</p>
-			<a class="button button-danger button-compact mt-4" href="/account/delete">Delete account</a>
+			<div class="settings-actions">
+				<a class="button button-danger" href="/account/delete">Delete account</a>
+			</div>
 		</section>
 	}
 }

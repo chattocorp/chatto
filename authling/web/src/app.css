@@ -326,7 +326,7 @@
   }
 
   .page-title {
-    @apply text-lg font-semibold tracking-tight text-balance;
+    @apply text-lg/6 font-semibold tracking-tight text-balance;
   }
 
   h1.page-title {
@@ -564,16 +564,20 @@
     @apply mt-4 flex flex-wrap items-center justify-between gap-3;
   }
 
+  /* Panel headings use a tight line height, so the text sits at the panel's
+     padding instead of floating below it. */
   .settings-heading {
-    @apply text-lg font-semibold tracking-tight;
+    @apply text-lg/6 font-semibold tracking-tight;
   }
 
   .settings-description {
     @apply mt-1 text-muted;
   }
 
+  /* The row of buttons that ends a panel. Every panel uses the same gap and
+     the same button size. */
   .settings-actions {
-    @apply mt-3 divide-y divide-line;
+    @apply mt-5 flex flex-wrap gap-3;
   }
 
   .settings-link {

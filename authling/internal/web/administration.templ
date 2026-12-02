@@ -114,8 +114,8 @@ templ administrationAccountPage(row accounts.RegisteredAccount, browserSessions 
 				<div><dt>Account ID</dt><dd><code class="break-all">{ row.ID }</code></dd></div>
 			</dl>
 			if row.PictureID != "" {
-				<form class="mt-6" method="post" action={ templ.SafeURL("/admin/accounts/" + row.ID + "/picture/remove") } hx-boost="false">
-					<button class="button button-danger button-compact" type="submit">Remove picture</button>
+				<form class="settings-actions mt-6" method="post" action={ templ.SafeURL("/admin/accounts/" + row.ID + "/picture/remove") } hx-boost="false">
+					<button class="button button-danger" type="submit">Remove picture</button>
 				</form>
 			}
 		</section>
