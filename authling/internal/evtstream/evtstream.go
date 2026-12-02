@@ -58,6 +58,25 @@ func NewPublisher(log *events.EncodedEventLog) *Publisher {
 	}
 }
 
+// AccountEvents returns every event on one account's subject in stream order.
+// Each page reads at most 100 records and 1 MiB; one account has few events,
+// so the result stays small.
+func (p *Publisher) AccountEvents(ctx context.Context, accountID string) ([]*corev1.Event, error) {
+	subject, err := AccountSubject(accountID)
+	if err != nil {
+		return nil, err
+	}
+	records, _, err := p.SubjectEventsWithSubjectsAfter(ctx, subject, 0, 100, 1<<20)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]*corev1.Event, len(records))
+	for i, record := range records {
+		result[i] = record.Event
+	}
+	return result, nil
+}
+
 // AccountRegistrySubject is the PII-free serialization point for local email
 // claims. It prevents duplicate registrations across replicas without putting
 // identifier digests into durable subjects.

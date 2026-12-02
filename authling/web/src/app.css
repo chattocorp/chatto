@@ -204,6 +204,16 @@
     @apply text-lg font-semibold break-words;
   }
 
+  /* An account's history on the administration account page: one line per
+     entry, the label on the left and the time on the right. */
+  .timeline {
+    @apply mt-5 divide-y divide-line;
+  }
+
+  .timeline-entry {
+    @apply flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3;
+  }
+
   /* A directory row's avatar and name, one link to the account page. */
   .directory-user {
     @apply inline-flex items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;

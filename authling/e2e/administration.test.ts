@@ -168,6 +168,8 @@ test('limits the user directory to administrators and renders it on small screen
     'Expires'
   ]);
   await expect(sessions.locator('tbody tr')).toHaveCount(1);
+  const activity = page.getByRole('region', { name: 'Activity' });
+  await expect(activity.getByRole('listitem').last()).toContainText('Account created');
   await expect(page.getByRole('button')).toHaveCount(0);
   await page
     .getByRole('navigation', { name: 'Administration sections' })

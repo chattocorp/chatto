@@ -78,7 +78,10 @@ boundary. Erased accounts are omitted; other read errors fail the page. The
 handler checks administrator access again before rendering.
 `GET /admin/accounts/{id}` shows one account's row and its active browser
 sessions from the process-wide session inventory: lifecycle timestamps only.
-Its only action is picture removal. These pages do not add external connections. Existing NATS connections supply account state; the
+Its Activity panel reads the account's subject in `AUTHLING_EVT` on each
+request through an ephemeral consumer, `evtstream.Publisher.AccountEvents`,
+and shows event types and times without decryption. Its only action is
+picture removal. These pages do not add external connections. Existing NATS connections supply account state; the
 browser loads assets from Authling's own origin.
 
 `AdministratorChangedEvent` records a replacement administrator flag on the

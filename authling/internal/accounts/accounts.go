@@ -728,6 +728,7 @@ func (p *Projection) Count() int {
 // accountPublisher is the event boundary used by account commands. Publication
 // errors other than an OCC conflict may leave the commit outcome unknown.
 type accountPublisher interface {
+	AccountEvents(context.Context, string) ([]*corev1.Event, error)
 	AppendAdministratorChanged(context.Context, *corev1.Event, uint64) (events.StreamPosition, error)
 	AccountRegistryTail(context.Context) (uint64, error)
 	AccountTail(context.Context, string) (uint64, error)

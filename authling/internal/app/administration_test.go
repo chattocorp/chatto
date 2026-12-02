@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -328,8 +329,13 @@ func TestAdministrationAccountPageShowsMaskedDataAndSessions(t *testing.T) {
 	if _, err := runtime.Accounts.UpdateProfile(t.Context(), user.ID, "user-handle", "User Person"); err != nil {
 		t.Fatal(err)
 	}
-	if body := request(page, adminToken, http.StatusOK); !strings.Contains(body, "User Person") || !strings.Contains(body, `<p class="text-muted">user-handle</p>`) {
+	body = request(page, adminToken, http.StatusOK)
+	if !strings.Contains(body, "User Person") || !strings.Contains(body, `<p class="text-muted">user-handle</p>`) {
 		t.Fatalf("account page does not show the name and username: %s", body)
+	}
+	// The activity panel lists the history, newest first.
+	if updated, created := strings.Index(body, "Profile updated"), strings.Index(body, "Account created"); updated < 0 || created < 0 || updated > created {
+		t.Fatalf("account page does not show the activity newest first: %s", body)
 	}
 	if strings.Count(body, "<tr class=\"whitespace-nowrap\">") != 2 || !strings.Contains(body, "do not store browser names, IP addresses, or locations") {
 		t.Fatalf("account page does not list the two browser sessions: %s", body)
@@ -352,5 +358,50 @@ func TestAdministrationAccountPageShowsMaskedDataAndSessions(t *testing.T) {
 	}
 	if body := request(page, adminToken, http.StatusOK); strings.Count(body, "<tr class=\"whitespace-nowrap\">") != 1 {
 		t.Fatalf("account page lists a signed-out session: %s", body)
+	}
+}
+
+func TestAccountTimelineListsHistoryNewestFirst(t *testing.T) {
+	cfg := embeddedTestConfig(t)
+	runtime, cancel, runErrors := startTestRuntime(t, cfg)
+	defer func() { stopTestRuntime(t, runtime, cancel, runErrors) }()
+	account, err := runtime.Accounts.CreateLocal(t.Context(), "timeline@example.invalid", "a deliberately uncommon timeline password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runtime.Accounts.UpdateProfile(t.Context(), account.ID, "timeline", "Timeline Person"); err != nil {
+		t.Fatal(err)
+	}
+	for _, admin := range []bool{true, false} {
+		if err := runtime.Accounts.SetAdministrator(t.Context(), account.ID, admin); err != nil {
+			t.Fatal(err)
+		}
+	}
+	kinds := func(entries []accounts.TimelineEntry) []accounts.TimelineKind {
+		result := make([]accounts.TimelineKind, len(entries))
+		for i, entry := range entries {
+			result[i] = entry.Kind
+		}
+		return result
+	}
+	entries, older, err := runtime.Accounts.Timeline(t.Context(), account.ID, 100)
+	want := []accounts.TimelineKind{accounts.TimelineAdministratorRemoved, accounts.TimelineAdministratorGranted, accounts.TimelineProfileUpdated, accounts.TimelineAccountCreated}
+	if err != nil || older || !slices.Equal(kinds(entries), want) {
+		t.Fatalf("timeline = %v, older = %v, err = %v; want %v", kinds(entries), older, err, want)
+	}
+	for i := 1; i < len(entries); i++ {
+		if entries[i].At.After(entries[i-1].At) {
+			t.Fatalf("timeline is not newest first: %v", entries)
+		}
+	}
+	// The limit keeps the newest entries and reports the rest.
+	entries, older, err = runtime.Accounts.Timeline(t.Context(), account.ID, 2)
+	if err != nil || !older || !slices.Equal(kinds(entries), want[:2]) {
+		t.Fatalf("limited timeline = %v, older = %v, err = %v", kinds(entries), older, err)
+	}
+	for _, id := range []string{"acc_unknown", "not an id"} {
+		if _, _, err := runtime.Accounts.Timeline(t.Context(), id, 100); !errors.Is(err, accounts.ErrInvalidCredentials) {
+			t.Fatalf("timeline of %q error = %v, want ErrInvalidCredentials", id, err)
+		}
 	}
 }

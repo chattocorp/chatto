@@ -124,6 +124,21 @@ func (v directoryView) nextPageURL(more bool) string {
 	return v.url()
 }
 
+// timelineLimit is the number of newest history entries that the
+// administration account page shows.
+const timelineLimit = 100
+
+// accountView is the data of the administration account page.
+type accountView struct {
+	account         accounts.RegisteredAccount
+	browserSessions []sessions.BrowserSession
+	// timeline is the account's history, newest first.
+	timeline []accounts.TimelineEntry
+	// olderEntries reports that the timeline leaves out older entries.
+	olderEntries   bool
+	pictureRemoved bool
+}
+
 // requireAdministrator authenticates the request and checks current
 // administrator access. It writes the response and returns false when the
 // request cannot continue.
@@ -192,12 +207,22 @@ func mountAdministration(mux *http.ServeMux, deps Dependencies, publicOrigin *ur
 			http.Error(w, "account unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		browserSessions, err := deps.Sessions.List(r.Context(), row.ID)
+		view := accountView{account: row, pictureRemoved: r.URL.Query().Get("picture_removed") == "1"}
+		view.browserSessions, err = deps.Sessions.List(r.Context(), row.ID)
 		if err != nil {
 			http.Error(w, "browser sessions unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		render(w, r, http.StatusOK, administrationAccountPage(row, browserSessions, r.URL.Query().Get("picture_removed") == "1"))
+		view.timeline, view.olderEntries, err = deps.Accounts.Timeline(r.Context(), row.ID, timelineLimit)
+		if errors.Is(err, accounts.ErrInvalidCredentials) {
+			http.Error(w, "account not found", http.StatusNotFound)
+			return
+		}
+		if err != nil {
+			http.Error(w, "account history unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		render(w, r, http.StatusOK, administrationAccountPage(view))
 	})
 	mux.HandleFunc("POST /admin/accounts/{id}/picture/remove", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
