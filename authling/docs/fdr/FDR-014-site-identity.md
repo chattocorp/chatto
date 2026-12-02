@@ -32,12 +32,18 @@ account pages and transactional emails.
 - Settings are plain text. Names allow up to 120 Unicode characters; descriptions
   and introductions allow up to 500 each, without control characters or line
   breaks. Edge spaces are removed. The editor requires a nonblank name. A blank
-  introduction uses the standard sign-in instruction.
+  introduction shows nothing.
+- Every page except consent shows a footer with "© <year> ChattoCorp GmbH" and
+  links to ChattoCorp's legal notice and privacy policy on www.chatto.run. The
+  footer is hardcoded for chatto.id; operators cannot change it yet. The links
+  are plain links, so the page loads nothing from www.chatto.run.
 - Changes do not change issuer identity,
   account IDs, connected-app names, credentials, or the SMTP sender address.
-- Only sign-in and registration use centered cards. Account settings use
-  URL-backed Profile, Security, Connected apps, and Sessions tabs. Account
-  editing and recovery use full-width panels; deletion is under Security. Light and dark
+- Only sign-in and registration use centered cards. Account settings are one
+  page at `/account`: the profile, connected apps, the password action, Sign
+  out, and account deletion. `/account/security`, `/account/sessions`, and
+  `/account/apps` redirect to it. Account editing and recovery use
+  full-width panels. Light and dark
   appearance, keyboard navigation, and use without JavaScript remain supported.
 
 ## Design decisions

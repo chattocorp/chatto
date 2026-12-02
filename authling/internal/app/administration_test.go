@@ -63,12 +63,12 @@ func TestAdministrationAccessAndReplay(t *testing.T) {
 	request(h, "", http.StatusSeeOther)
 	request(h, ordinaryToken, http.StatusForbidden)
 	w := request(h, adminToken, http.StatusOK)
-	if !strings.Contains(w.Body.String(), "Via server configuration") || !strings.Contains(w.Body.String(), "o•••@e•••.invalid") || !strings.Contains(w.Body.String(), "&lt;•••") || strings.Contains(w.Body.String(), "<script>") {
+	if !strings.Contains(w.Body.String(), "Via server configuration") || !strings.Contains(w.Body.String(), "&lt;script&gt;alert(1)&lt;/script&gt;") || strings.Contains(w.Body.String(), "<script>") {
 		t.Fatal("directory content or escaping is incorrect")
 	}
-	// The directory shows only masked personal data.
-	if strings.Contains(w.Body.String(), "ordinary@example.invalid") || strings.Contains(w.Body.String(), "alert(1)") {
-		t.Fatal("directory shows verbatim personal data")
+	// The directory shows names but no email addresses, not even masked ones.
+	if strings.Contains(w.Body.String(), "ordinary@example.invalid") {
+		t.Fatal("directory shows an email address")
 	}
 	request(handler(), adminToken, http.StatusForbidden)
 	if err := runtime.Accounts.SetAdministrator(t.Context(), ordinary.ID, true); err != nil {
@@ -190,13 +190,12 @@ func TestAdministrationDirectorySort(t *testing.T) {
 	if rows := order(accounts.DirectoryQuery{Sort: accounts.SortByAccess, Descending: true}); rows[0].ID != alice {
 		t.Fatalf("descending access order = %v", rows)
 	}
-	// Rows contain masked hints only. Name uses the preferred username when
-	// the account has no full name.
+	// Name uses the preferred username when the account has no full name.
 	hints := map[string]string{}
 	for _, row := range order(accounts.DirectoryQuery{Sort: accounts.SortByRegistered}) {
-		hints[row.ID] = row.EmailHint + " " + row.NameHint
+		hints[row.ID] = row.Email + " " + row.Name
 	}
-	if hints[charlie] != "c•••@e•••.invalid z•••" || hints[alice] != "a•••@e•••.invalid B•••" || hints[bob] != "b•••@e•••.invalid a•••" {
+	if hints[charlie] != "charlie@example.invalid zed" || hints[alice] != "alice@example.invalid Bravo Person" || hints[bob] != "bob@example.invalid alpha person" {
 		t.Fatalf("hints = %v", hints)
 	}
 	// Pages slice the sorted directory.
@@ -240,12 +239,16 @@ func TestAdministrationDirectorySort(t *testing.T) {
 	if strings.Index(rows, "account-"+charlie) > strings.Index(rows, "account-"+bob) {
 		t.Fatal("rendered directory ignores the sort")
 	}
-	for _, private := range []string{"@example.invalid", "Bravo Person", "alpha person", "zed"} {
-		if strings.Contains(rows, private) {
-			t.Fatalf("directory shows verbatim personal data")
+	// Rows show names but no email address.
+	if strings.Contains(rows, "@example.invalid") {
+		t.Fatal("directory shows an email address")
+	}
+	for _, name := range []string{"Bravo Person", "alpha person", "zed"} {
+		if !strings.Contains(rows, name) {
+			t.Fatalf("directory does not show %q", name)
 		}
 	}
-	// The current column reverses its order; masked columns cannot sort.
+	// The current column reverses its order; name and email do not sort.
 	if !strings.Contains(body, `aria-sort="ascending"`) || !strings.Contains(body, `href="/admin"`) || strings.Contains(body, "sort=email") || strings.Contains(body, "sort=name") {
 		t.Fatal("sort links are incorrect")
 	}
@@ -266,5 +269,88 @@ func TestAdministrationDirectorySort(t *testing.T) {
 	body = get("/admin?sort=id&page=2", http.StatusOK)
 	if strings.Count(body, `class="whitespace-nowrap"`) != 1 || strings.Contains(body, "Load more users") || !strings.Contains(body, `href="/admin?sort=id"`) {
 		t.Fatal("last page is incorrect")
+	}
+}
+
+func TestAdministrationAccountPageShowsMaskedDataAndSessions(t *testing.T) {
+	cfg := embeddedTestConfig(t)
+	runtime, cancel, runErrors := startTestRuntime(t, cfg)
+	defer func() { stopTestRuntime(t, runtime, cancel, runErrors) }()
+	password := "a deliberately uncommon administrator password"
+	admin, err := runtime.Accounts.CreateLocal(t.Context(), "admin@example.invalid", password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	user, err := runtime.Accounts.CreateLocal(t.Context(), "user@example.invalid", password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	adminToken, _, err := runtime.Sessions.Create(t.Context(), admin.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	userTokens := make([]string, 2)
+	for i := range userTokens {
+		if userTokens[i], _, err = runtime.Sessions.Create(t.Context(), user.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h := web.Handler(web.Dependencies{Accounts: runtime.Accounts, Sessions: runtime.Sessions, Administration: config.AdministrationConfig{AdminEmails: []string{"admin@example.invalid"}}})
+	request := func(path, token string, want int) string {
+		t.Helper()
+		r := httptest.NewRequest(http.MethodGet, path, nil)
+		if token != "" {
+			r.AddCookie(&http.Cookie{Name: "authling_session", Value: token})
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("GET %s status = %d, want %d", path, w.Code, want)
+		}
+		if w.Header().Get("Cache-Control") != "no-store" {
+			t.Fatalf("GET %s response can be cached", path)
+		}
+		return w.Body.String()
+	}
+	page := "/admin/accounts/" + user.ID
+
+	// Only administrators can read the page. It does not show whether the
+	// account exists to anyone else.
+	request(page, "", http.StatusSeeOther)
+	request(page, userTokens[0], http.StatusForbidden)
+	request("/admin/accounts/acc_unknown", userTokens[0], http.StatusForbidden)
+
+	body := request(page, adminToken, http.StatusOK)
+	if !strings.Contains(body, "user@example.invalid") {
+		t.Fatal("account page does not show the email address")
+	}
+	// With a full name, the preferred username is the summary's second line.
+	if _, err := runtime.Accounts.UpdateProfile(t.Context(), user.ID, "user-handle", "User Person"); err != nil {
+		t.Fatal(err)
+	}
+	if body := request(page, adminToken, http.StatusOK); !strings.Contains(body, "User Person") || !strings.Contains(body, `<p class="text-muted">user-handle</p>`) {
+		t.Fatalf("account page does not show the name and username: %s", body)
+	}
+	if strings.Count(body, "<tr class=\"whitespace-nowrap\">") != 2 || !strings.Contains(body, "do not store browser names, IP addresses, or locations") {
+		t.Fatalf("account page does not list the two browser sessions: %s", body)
+	}
+	for _, token := range append(userTokens, adminToken) {
+		if strings.Contains(body, token) {
+			t.Fatal("account page shows a session bearer")
+		}
+	}
+	if !strings.Contains(request("/admin", adminToken, http.StatusOK), `href="`+page+`"`) {
+		t.Fatal("directory does not link to the account page")
+	}
+
+	request("/admin/accounts/acc_unknown", adminToken, http.StatusNotFound)
+	request("/admin/accounts/not%20an%20id", adminToken, http.StatusNotFound)
+
+	// A signed-out browser is no longer listed.
+	if err := runtime.Sessions.Revoke(t.Context(), userTokens[1]); err != nil {
+		t.Fatal(err)
+	}
+	if body := request(page, adminToken, http.StatusOK); strings.Count(body, "<tr class=\"whitespace-nowrap\">") != 1 {
+		t.Fatalf("account page lists a signed-out session: %s", body)
 	}
 }

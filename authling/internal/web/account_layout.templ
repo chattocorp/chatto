@@ -1,28 +1,11 @@
 package web
 
-import "github.com/chattocorp/chatto/authling/internal/web/ui"
-
-// accountWorkspace keeps section navigation available throughout account tasks.
-// These are ordinary page links, not JavaScript-only tab widgets.
-templ accountWorkspace(title, active string) {
+// accountWorkspace lays out the account page and its tasks. The panels name
+// the page visually, so its h1 is only for assistive technology.
+templ accountWorkspace(title string) {
 	@pageLayout(title, true) {
-		<div class="account-heading">
-			@ui.Heading("Your account") {
-				<p>Your identity on { siteFromContext(ctx).Name }.</p>
-			}
-			<form method="post" action="/logout">
-				<button class="button button-secondary button-compact" type="submit">Sign out</button>
-			</form>
-		</div>
-		<div class="account-sheet">
-			<nav class="account-tabs" aria-label="Account sections">
-				@accountTab("/account", "Profile", "Profile", active == "profile")
-				@accountTab("/account/security", "Security", "Security", active == "security")
-				@accountTab("/account/apps", "Connected apps", "Apps", active == "apps")
-				@accountTab("/account/sessions", "Sessions", "Sessions", active == "sessions")
-			</nav>
-			<div class="account-section">{ children... }</div>
-		</div>
+		<h1 class="sr-only">Your account</h1>
+		<div class="account-section">{ children... }</div>
 	}
 }
 
@@ -41,8 +24,8 @@ templ accountTab(href, label, shortLabel string, active bool) {
 }
 
 // accountTask keeps the panel full width and its form fields at a readable width.
-templ accountTask(title, active string) {
-	@accountWorkspace(title, active) {
+templ accountTask(title string) {
+	@accountWorkspace(title) {
 		<section class="panel account-task">{ children... }
 </section>
 	}

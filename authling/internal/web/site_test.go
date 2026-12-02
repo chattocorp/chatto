@@ -35,7 +35,7 @@ func TestSiteSettingsAreLocalToEachHandler(t *testing.T) {
 	handler := Handler(Dependencies{PublicURL: "https://accounts.example.com:8443"})
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "https://accounts.example.com:8443/login", nil))
-	if !strings.Contains(response.Body.String(), "Sign in to accounts.example.com") {
+	if !strings.Contains(response.Body.String(), "<title>Sign in · accounts.example.com</title>") {
 		t.Fatal("missing configured hostname fallback")
 	}
 }
@@ -48,7 +48,7 @@ func TestSiteCopyIsEscapedAcrossBrowserPages(t *testing.T) {
 		"password reset": newPasswordPage("", "", 10, ""),
 		"email change":   emailChangePage(""), "email confirmation": emailChangeConfirmPage("", ""),
 		"password change": passwordChangePage("", 10),
-		"account":         accountPage(accountPageData{accountID: "acc_test", section: "profile"}),
+		"account":         accountPage(accountPageData{accountID: "acc_test"}),
 		"consent":         consentPage(oidcprovider.ConsentRequest{ClientName: "Example app"}, "", "acc_test", accounts.Profile{}),
 		"delete":          deleteAccountPage(""), "deleted": accountDeletedPage(),
 	} {

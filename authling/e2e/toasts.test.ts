@@ -15,7 +15,7 @@ test('stacks feedback, pauses while focused, dismisses, and consumes result flag
     'a deliberately uncommon password'
   );
   await page.clock.install();
-  await page.goto('/account?profile_updated=1&session_revoked=1');
+  await page.goto('/account?profile_updated=1&app_revoked=1');
   const notifications = page.getByRole('region', { name: 'Notifications' });
   await expect(notifications.getByRole('status')).toHaveCount(2);
   await expect(page).toHaveURL(`${stack.baseURL}/account`);
@@ -30,7 +30,7 @@ test('stacks feedback, pauses while focused, dismisses, and consumes result flag
   await expect(notifications).toHaveCount(0);
   await page.goto('/account?profile_updated=1');
   await expect(notifications).toBeVisible();
-  await page.getByRole('link', { name: 'Security', exact: true }).click();
+  await page.getByRole('link', { name: 'Change password', exact: true }).click();
   await expect(notifications).toHaveCount(0);
 });
 

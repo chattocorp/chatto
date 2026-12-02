@@ -106,16 +106,39 @@
 }
 
 @layer components {
+  /* From 40rem wide, the header and the footer get the same extra space at
+     the window edges, so centered cards stay centered. */
   .site-header {
-    @apply shrink-0;
+    @apply shrink-0 sm:mt-3;
+  }
+
+  /* The header row and the footer row are both 60px high, so a sign-in card
+     centered between them is centered in the whole window. */
+  .site-header-row {
+    @apply min-h-15;
+  }
+
+  .site-footer {
+    @apply mt-auto shrink-0 text-xs text-muted/70 sm:mb-3 sm:text-sm;
+  }
+
+  .site-footer-row {
+    @apply flex min-h-15 flex-wrap items-center justify-center gap-x-3 gap-y-1 py-2 sm:gap-x-4;
+  }
+
+  /* Footer links stay quiet: no underline until hover. */
+  .site-footer-link {
+    @apply rounded-sm underline-offset-4 hover:text-muted hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
   }
 
   .site-brand {
-    @apply flex min-w-0 items-center gap-2.5 rounded-sm font-semibold tracking-tight hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus;
+    @apply flex min-w-0 items-center gap-2.5 rounded-sm text-lg font-semibold tracking-tight hover:opacity-80 sm:text-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus;
   }
 
-  .account-link {
-    @apply flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3 text-muted hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
+  /* The signed-in account in the header. Narrow screens show only the
+     picture; the email stays available to assistive technology. */
+  .account-identity {
+    @apply flex min-h-11 shrink-0 items-center gap-2 px-3 text-muted;
   }
 
   .skip-link {
@@ -130,24 +153,16 @@
   }
 
   .page-main {
-    @apply mx-auto w-full px-4 pt-6 pb-12 sm:px-8 sm:pt-10;
+    @apply mx-auto w-full px-4 pt-6 pb-12 sm:px-8 sm:pt-8;
   }
 
   .page-main-wide {
     @apply max-w-5xl;
   }
 
-  .account-heading {
-    @apply flex flex-wrap items-start justify-between gap-4;
-  }
-
-  .account-sheet {
-    @apply mt-8;
-  }
-
   /* A segmented control: the current section is a raised pill on a soft track. */
   .account-tabs {
-    @apply grid grid-cols-4 gap-1 rounded-surface bg-subtle p-1;
+    @apply grid grid-cols-2 gap-1 rounded-surface bg-subtle p-1;
   }
 
   .account-tab {
@@ -155,7 +170,7 @@
   }
 
   .administration-tabs {
-    @apply grid-cols-2 sm:max-w-sm;
+    @apply sm:max-w-sm;
   }
 
   .account-tab[aria-current='page'] {
@@ -165,7 +180,7 @@
   }
 
   .account-section {
-    @apply mt-4 space-y-4;
+    @apply space-y-4;
   }
 
   .account-task > form,
@@ -182,11 +197,16 @@
   /* The account overview opens with the picture and name, as connected apps
      show them. */
   .identity-summary {
-    @apply mt-6 flex items-center gap-5;
+    @apply flex items-center gap-5;
   }
 
   .identity-summary-name {
     @apply text-lg font-semibold break-words;
+  }
+
+  /* A directory row's avatar and name, one link to the account page. */
+  .directory-user {
+    @apply inline-flex items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
   }
 
   .identity-details {
@@ -206,23 +226,43 @@
   }
 
   .focus-main {
-    @apply flex w-full flex-1 flex-col px-5 pt-6 pb-10 sm:px-4 sm:py-8;
+    @apply flex w-full flex-1 flex-col px-4 py-6 sm:py-8;
   }
 
-  /* Narrow or short screens show the form directly on the page, top-aligned
-     and full width. From 40rem wide and 36rem tall, the form sits in a card.
-     Auto margins center short cards and collapse for safely scrollable tall
-     ones. Short screens also use compact spacing; see the end of this layer. */
+  /* The form always sits in a raised card. Narrow screens use compact
+     padding. Auto margins center the card and collapse for safely scrollable
+     tall ones. Short screens top-align the card and use compact spacing; see
+     the end of this layer. */
   .focus-card {
-    @apply mx-auto w-full min-w-0 max-w-md;
+    @apply mx-auto w-full min-w-0 max-w-md rounded-surface border p-6;
+    background-color: var(--ui-raised);
+    border-color: var(--ui-raised-border);
+    box-shadow: var(--ui-raised-shadow);
+  }
+
+  /* From 36rem tall, auto margins center the card between the header and the
+     footer, at every width. */
+  @media (height >= 36rem) {
+    .focus-card {
+      @apply my-auto;
+    }
+  }
+
+  @media (height < 36rem) {
+    .focus-card {
+      @apply p-5;
+    }
+
+    /* The form keeps priority: in a small sign-in popup, scroll to reach the
+       footer. */
+    .site-footer-row {
+      @apply min-h-0;
+    }
   }
 
   @media (width >= 40rem) and (height >= 36rem) {
     .focus-card {
-      @apply my-auto rounded-surface border p-10;
-      background-color: var(--ui-raised);
-      border-color: var(--ui-raised-border);
-      box-shadow: var(--ui-raised-shadow);
+      @apply p-10;
     }
   }
 
@@ -286,7 +326,7 @@
   }
 
   .page-title {
-    @apply text-lg font-semibold tracking-tight text-balance;
+    @apply text-lg/6 font-semibold tracking-tight text-balance;
   }
 
   h1.page-title {
@@ -524,16 +564,20 @@
     @apply mt-4 flex flex-wrap items-center justify-between gap-3;
   }
 
+  /* Panel headings use a tight line height, so the text sits at the panel's
+     padding instead of floating below it. */
   .settings-heading {
-    @apply text-lg font-semibold tracking-tight;
+    @apply text-lg/6 font-semibold tracking-tight;
   }
 
   .settings-description {
     @apply mt-1 text-muted;
   }
 
+  /* The row of buttons that ends a panel. Every panel uses the same gap and
+     the same button size. */
   .settings-actions {
-    @apply mt-3 divide-y divide-line;
+    @apply mt-5 flex flex-wrap gap-3;
   }
 
   .settings-link {
@@ -560,10 +604,15 @@
     @apply font-medium text-muted hover:bg-subtle hover:text-ink active:bg-surface disabled:hover:bg-transparent disabled:hover:text-muted;
   }
 
-  /* Secondary links below a sign-in form share one row. Their negative margin
-     aligns the text with the form edges while each keeps a 44px target. */
+  /* Secondary links below a sign-in form share one row. They have no
+     horizontal padding and no hover fill, so both the text and the 44px
+     target stay inside the form edges. An underline shows hover. */
   .form-links {
-    @apply -mx-4 mt-2 flex flex-wrap items-center justify-between;
+    @apply mt-2 flex flex-wrap items-center justify-between;
+  }
+
+  .form-links > .button {
+    @apply px-0 underline-offset-4 hover:bg-transparent hover:underline active:bg-transparent;
   }
 
   .button-primary:active:not(:disabled),
@@ -666,7 +715,7 @@
      tighten the sign-in and signup spacing so the whole form fits. */
   @media (height < 44rem) {
     .focus-main {
-      @apply pt-4 pb-6 sm:py-4;
+      @apply py-4;
     }
 
     .focus-card h1.page-title {

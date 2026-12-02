@@ -3,7 +3,7 @@ package web
 import "github.com/chattocorp/chatto/authling/internal/web/ui"
 
 templ emailChangePage(message string) {
-	@accountTask("Change your email address", "profile") {
+	@accountTask("Change your email address") {
 		@ui.SectionHeading("Change your email address") {
 			<p>Enter your current password, then verify the new address. This signs out your other browser sessions on { siteFromContext(ctx).Name }.</p>
 		}
@@ -17,7 +17,7 @@ templ emailChangePage(message string) {
 }
 
 templ emailChangeCodePage(flow, message string) {
-	@accountTask("Verify your new email address", "profile") {
+	@accountTask("Verify your new email address") {
 		@ui.SectionHeading("Check your new email address") {
 			<p>We sent a six-digit code. It expires in 15 minutes.</p>
 		}
@@ -31,7 +31,7 @@ templ emailChangeCodePage(flow, message string) {
 }
 
 templ emailChangeConfirmPage(flow, message string) {
-	@accountTask("Confirm your email change", "profile") {
+	@accountTask("Confirm your email change") {
 		@ui.SectionHeading("Your new email address is verified") {
 			<p>Confirming will change your sign-in address and sign out your other browser sessions on { siteFromContext(ctx).Name }.</p>
 		}

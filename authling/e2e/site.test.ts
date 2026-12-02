@@ -10,7 +10,12 @@ test('centers focused cards and keeps tall forms reachable on short screens', as
     expect(card).not.toBeNull();
     expect(header).not.toBeNull();
     expect(Math.abs(card!.x + card!.width / 2 - 600)).toBeLessThan(1);
-    expect(Math.abs(card!.y + card!.height / 2 - (900 + header!.height) / 2)).toBeLessThan(1);
+    // The card is centered in the whole window: the header and the footer are
+    // both 60px high.
+    expect(header!.height).toBe(60);
+    await expect(page.getByRole('contentinfo')).toBeInViewport({ ratio: 1 });
+    expect((await page.getByRole('contentinfo').boundingBox())!.height).toBe(60);
+    expect(Math.abs(card!.y + card!.height / 2 - 900 / 2)).toBeLessThan(1);
   }
   await page.setViewportSize({ width: 320, height: 300 });
   await page.goto('/login');
@@ -23,18 +28,24 @@ test('centers focused cards and keeps tall forms reachable on short screens', as
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeInViewport();
 });
 
-test('shows sign-in and signup forms without a card on phones', async ({ page }) => {
+test('shows sign-in and signup forms in a compact card on phones', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of ['/login', '/signup']) {
     await page.goto(path);
     const card = page.locator('.focus-card');
-    await expect(card).toHaveCSS('box-shadow', 'none');
-    await expect(card).toHaveCSS('border-top-width', '0px');
+    await expect(card).toHaveCSS('border-top-width', '1px');
+    await expect(card).toHaveCSS('padding-top', '24px');
     const box = await card.boundingBox();
     const header = await page.locator('body > header').boundingBox();
-    // The form starts just below the header and uses the width of the screen.
-    expect(box!.y - (header!.y + header!.height)).toBeLessThanOrEqual(32);
-    expect(box!.width).toBeGreaterThanOrEqual(390 - 2 * 24);
+    // The card uses the width of the screen and is centered between the
+    // header and the footer.
+    expect(box!.width).toBeGreaterThanOrEqual(390 - 2 * 16);
+    const footer = page.getByRole('contentinfo');
+    await expect(footer).toBeInViewport({ ratio: 1 });
+    const footerBox = await footer.boundingBox();
+    const above = box!.y - (header!.y + header!.height);
+    const below = footerBox!.y - (box!.y + box!.height);
+    expect(Math.abs(above - below)).toBeLessThan(2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true
     );
@@ -50,23 +61,21 @@ test('fits sign-in on short screens', async ({ page }) => {
     true
   );
 
-  // Below 36rem tall, the form drops its card frame and still fits.
+  // Below 36rem tall, the card is compact and the form still fits.
   await page.setViewportSize({ width: 1280, height: 540 });
   await page.goto('/login');
-  await expect(page.locator('.focus-card')).toHaveCSS('border-top-width', '0px');
+  await expect(page.locator('.focus-card')).toHaveCSS('padding-top', '20px');
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(
     true
   );
 
-  // A small sign-in popup fits the whole form.
+  // A small sign-in popup fits the whole form. The footer follows below it.
   await page.setViewportSize({ width: 500, height: 445 });
   await page.goto('/login');
-  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(
-    true
-  );
   await expect(page.getByRole('link', { name: 'Create account', exact: true })).toBeInViewport({
     ratio: 1
   });
+  await expect(page.getByRole('contentinfo')).toContainText('ChattoCorp GmbH');
 
   // A phone in landscape shows the primary action without scrolling.
   await page.setViewportSize({ width: 844, height: 390 });
@@ -77,9 +86,9 @@ test('fits sign-in on short screens', async ({ page }) => {
 });
 
 for (const javaScriptEnabled of [true, false]) {
-  test.describe(`account sections (JavaScript ${javaScriptEnabled ? 'on' : 'off'})`, () => {
+  test.describe(`account page (JavaScript ${javaScriptEnabled ? 'on' : 'off'})`, () => {
     test.use({ javaScriptEnabled });
-    test('keeps sections separate and account tasks full width', async ({
+    test('shows every account section on one page and keeps tasks full width', async ({
       page,
       request,
       stack
@@ -91,27 +100,15 @@ for (const javaScriptEnabled of [true, false]) {
         'account-sections@example.invalid',
         'correct horse battery staple'
       );
-      const sections = page.getByRole('navigation', { name: 'Account sections' });
-      for (const [name, path] of [
-        ['Profile', '/account'],
-        ['Security', '/account/security'],
-        ['Connected apps', '/account/apps'],
-        ['Sessions', '/account/sessions']
-      ]) {
-        await sections.getByRole('link', { name, exact: true }).click();
-        await expect(page).toHaveURL(`${stack.baseURL}${path}`);
-        await expect(sections.locator('[aria-current="page"]')).toHaveAccessibleName(name);
-        await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
-        await expect(page.locator('.focus-card')).toHaveCount(0);
-        if (name !== 'Sessions')
-          await expect(page.getByText('Browser session', { exact: true })).toHaveCount(0);
-        if (name !== 'Connected apps')
-          await expect(page.getByText('You haven’t authorized any apps yet.')).toHaveCount(0);
-      }
-      await page.goBack();
-      await expect(sections.locator('[aria-current="page"]')).toHaveAccessibleName(
-        'Connected apps'
-      );
+      // The account page has no section navigation. Its panels follow one another.
+      await expect(page.getByRole('navigation', { name: 'Account sections' })).toHaveCount(0);
+      await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+        'Sign out',
+        'Delete account'
+      ]);
+      // Connected apps shows only when the account has authorized an app.
+      await expect(page.getByRole('heading', { name: 'Connected apps' })).toHaveCount(0);
+      await expect(page.locator('.focus-card')).toHaveCount(0);
       for (const path of [
         '/account/profile',
         '/account/email',
@@ -120,13 +117,18 @@ for (const javaScriptEnabled of [true, false]) {
       ]) {
         await page.goto(path);
         await expect(page.locator('.focus-card')).toHaveCount(0);
-        await expect(sections).toBeVisible();
         await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
         const main = await page.locator('.account-section').boundingBox();
         // A task page can have more than one panel; each uses the full width.
         for (const panel of await page.locator('.panel').all()) {
           expect((await panel.boundingBox())!.width).toBeCloseTo(main!.width, 0);
         }
+      }
+      // The former Security, Sessions, and Connected apps sections redirect to
+      // the account page.
+      for (const path of ['/account/security', '/account/sessions', '/account/apps']) {
+        await page.goto(path);
+        await expect(page).toHaveURL(`${stack.baseURL}/account`);
       }
       await page.goto('/password-reset');
       await expect(page.locator('.focus-card')).toHaveCount(0);
@@ -167,17 +169,18 @@ test('uses the site identity and keeps account settings usable on small screens'
   for (const panel of await page.locator('.panel').all()) {
     expect((await panel.boundingBox())!.width).toBeCloseTo(container!.width, 0);
   }
-  await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Profile', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Security', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Change password', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Delete account', exact: true })).toBeVisible();
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 320, height: 740 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true
     );
-    await expect(
-      page.getByRole('link', { name: 'Signed in as site-test@example.invalid. View your account.' })
-    ).toBeVisible();
+    await expect(page.getByRole('banner')).toContainText('Signed in as site-test@example.invalid');
+    await expect(page.getByRole('banner').getByRole('link', { name: /Signed in/ })).toHaveCount(0);
   }
   await page.getByRole('link', { name: 'Edit profile', exact: true }).click();
   await expect(
@@ -187,7 +190,6 @@ test('uses the site identity and keeps account settings usable on small screens'
     page.getByRole('textbox', { name: 'Preferred username', exact: true })
   ).toHaveAccessibleDescription('This does not have to be unique.');
   await page.getByRole('link', { name: 'Return to your account', exact: true }).click();
-  await page.getByRole('link', { name: 'Security', exact: true }).click();
   await page.getByRole('link', { name: 'Delete account', exact: true }).click();
   await expect(page.getByRole('checkbox')).toHaveAccessibleName(
     'I understand that this permanently deletes my account on Test Accounts.'

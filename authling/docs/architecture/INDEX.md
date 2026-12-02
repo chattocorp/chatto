@@ -69,14 +69,16 @@ state denies access. Staged email changes cannot grant the email override.
 
 The `sort`, `order`, and `page` query parameters select the directory order
 and a page of at most 50 rows. Access, registration, and account ID orders use
-projected state; only the rows of the selected page are decrypted. The account
-service masks each row's email and name before it returns the row, so the web
-layer and the HTML receive no verbatim personal data. The last row of a page that has more rows
+projected state; only the rows of the selected page are decrypted. Directory
+rows carry the email address, the profile name, and the picture ID. The
+directory HTML shows no email address; the account page does. The last row of a page that has more rows
 links to the next page. The browser script loads that page when the row
 scrolls into view and appends its rows in place of the link. Each protected read checks the account's durable
 boundary. Erased accounts are omitted; other read errors fail the page. The
-handler checks administrator access again before rendering. This page does not
-add external connections. Existing NATS connections supply account state; the
+handler checks administrator access again before rendering.
+`GET /admin/accounts/{id}` shows one account's row and its active browser
+sessions from the process-wide session inventory: lifecycle timestamps only.
+Its only action is picture removal. These pages do not add external connections. Existing NATS connections supply account state; the
 browser loads assets from Authling's own origin.
 
 `AdministratorChangedEvent` records a replacement administrator flag on the
@@ -405,17 +407,10 @@ storage formats are unchanged; all replicas must run the fix to close the old
 session-creation path. Logout deletes the server record before clearing the
 cookie.
 
-`GET /account` renders the profile summary. `GET /account/security` renders
-password and deletion actions. Each account section requires an active session.
-`GET /account/sessions` reads the current account's active sessions from the
-process-wide inventory. It renders lifecycle timestamps and identifies the
-current browser without collecting user agents, IP addresses, device names, or
-locations. Same-origin `POST /account/sessions/revoke` signs out one other
-browser, while `POST /account/sessions/revoke-others` signs out every other
-browser. Forms carry a deployment-local opaque session ID derived separately
-from the bearer and internal KV coordinate. Every deletion authoritatively
-re-reads, decrypts, and re-authorizes the KV record, uses OCC, and waits for the
-local watcher before redirecting.
+`GET /account` renders the profile summary, connected apps, and the password,
+sign-out, and deletion actions. `GET /account/security`, `GET /account/sessions`,
+and `GET /account/apps` redirect to `/account`. The page requires an active
+session.
 
 `GET /password-reset` starts verified-email recovery. Three POST endpoints
 create an expiring flow, verify its six-digit code, and commit a new password.
@@ -507,8 +502,8 @@ scopes. ID tokens retain authorized UserInfo claims. UserInfo uses the scopes
 stored in encrypted access-token state, never scopes from the HTTP request.
 Plaintext email is not added to events, projections, or token records.
 
-`GET /account/apps` lists active OIDC grants separately from Authling browser
-sessions. Same-origin `POST /account/authorizations/revoke` authorizes the
+`GET /account` lists active OIDC grants in its Connected apps panel, separately
+from Authling browser sessions. Same-origin `POST /account/authorizations/revoke` authorizes the
 opaque grant ID under the current account and commits revocation. Revocation
 forces future authorization to ask again but does not terminate already issued
 five-minute tokens or relying-party sessions.

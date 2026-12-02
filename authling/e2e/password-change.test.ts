@@ -22,7 +22,6 @@ test('changes a signed-in password and invalidates other browser sessions', asyn
   await otherPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(otherPage.getByRole('heading', { name: 'Your account' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Security', exact: true }).click();
   await page.getByRole('link', { name: 'Change password' }).click();
   await expect(page.getByRole('heading', { name: 'Change your password' })).toBeVisible();
   await expect(
@@ -54,7 +53,7 @@ test('changes a signed-in password and invalidates other browser sessions', asyn
   await page.getByLabel('Confirm new password').fill(replacementPassword);
   await page.getByRole('button', { name: 'Change password' }).click();
   await expect(page.getByRole('status')).toContainText('Your password was changed');
-  await page.getByRole('link', { name: 'Profile', exact: true }).click();
+  await expect(page).toHaveURL(/\/account$/);
   await expect(page.locator('code')).toHaveText(accountID);
 
   await otherPage.goto('/account');

@@ -36,11 +36,11 @@ templ loginCard(message, oidcRequest, returnPath, email string) {
 	</nav>
 }
 
+// loginIntroduction shows the configured sign-in introduction. Without one,
+// the form needs no explanation.
 templ loginIntroduction() {
 	if siteFromContext(ctx).Introduction != "" {
 		<p>{ siteFromContext(ctx).Introduction }</p>
-	} else {
-		<p>Sign in to { siteFromContext(ctx).Name } with your email address and password.</p>
 	}
 }
 

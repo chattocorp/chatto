@@ -47,7 +47,8 @@ sessions.
 - Approval forms carry the disclosure version. The server rejects an outdated
   approval form and asks the person to reload it. Denial remains available.
 - Denying a forced-consent request does not revoke an existing grant.
-- The Connected apps tab at `/account/apps` lists active grants with their client name, display host,
+- The Connected apps section of the account page at `/account` shows only when the account has
+  at least one active grant. It lists active grants with their client name, display host,
   recorded scopes, and latest explicit authorization time. Same-origin POST is required to
   revoke one.
 - Revocation prevents further refreshes and affects future authorization decisions after the

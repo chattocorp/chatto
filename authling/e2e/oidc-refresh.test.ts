@@ -113,7 +113,7 @@ test('discloses resource and offline access, rotates tokens, and revokes the gra
   expect(renewed.ok()).toBe(true);
   const next = (await renewed.json()) as { refresh_token: string };
   expect(next.refresh_token).not.toBe(tokens.refresh_token);
-  await page.goto(`${stack.baseURL}/account/apps`);
+  await page.goto(`${stack.baseURL}/account`);
   await expect(page.getByText(`API: ${resource}`)).toBeVisible();
   await expect(page.getByText('Access while signed out')).toBeVisible();
   await page.getByRole('button', { name: 'Revoke access' }).click();

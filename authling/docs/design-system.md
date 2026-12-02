@@ -61,35 +61,42 @@ show a focus outline.
 Sign-in and registration use a `focus-card` with a 28rem maximum width. These
 forms are the most important surface, so they adapt to the screen:
 
-- Below 40rem, the form sits directly on the page, without a card frame. It
-  starts just below the site header and uses the full width inside a 20px
-  gutter.
-- Below 36rem tall, such as a phone in landscape, the form also sits directly
-  on the page.
+- The form always sits in a raised card.
+- Below 40rem, the card has 24px padding and fills the width inside a 16px
+  gutter. From 36rem tall, it is centered vertically between the header and
+  the footer.
+- Below 36rem tall, such as a phone in landscape, the card has 20px padding.
 - Below 44rem tall, spacing is compact and the page heading is 20px, so the
   sign-in form fits a small laptop window or a 500 × 445px sign-in popup
   without scrolling. A phone in
   landscape shows the primary action without scrolling.
 - Sign-in has no footer section. "Forgot your password?" and "Create account"
   share one row of quiet 44px buttons below the Sign in button.
-- From 40rem wide and 36rem tall, the form sits in a raised card. `focus-main` centers the card
-  horizontally and vertically in the space below the site header. On short
+- From 40rem wide and 36rem tall, the card has 40px padding. `focus-main` centers the card
+  horizontally and vertically in the whole window: the site header row is
+  60px high, and the same space below the card balances it. On short
   screens, auto margins collapse and the document scrolls; the card's top stays
   accessible.
 
+Every page except consent ends with a site footer: a 60px row, like the
+header row, with the copyright line and legal links. It is hardcoded for
+chatto.id for now. In a small sign-in popup, the form keeps priority and the
+footer follows below it. Consent opens in small popups that must not scroll,
+so it has no footer.
+
 Account, recovery, and administration pages use a 64rem content container.
 The site header aligns with this container. It shows the signed-in account on
-every page: its picture or a generic icon, and its email address. For
+every page: its picture or a generic icon, and its email address. This is
+plain text, not a link: the site name and logo lead to the account page. On
+narrow screens, only the picture shows. For
 administrators, it also shows Administration navigation on every page except
 consent. Pages do not pass the signed-in account to the layout: the layout
 reads it once per request with `currentViewer`.
-The account workspace has four URL-backed sections: Profile (`/account`),
-Security (`/account/security`), Connected apps (`/account/apps`), and Sessions
-(`/account/sessions`). Use ordinary links with `aria-current="page"` for the
-active section. The four equal-width tabs form a segmented control above the
-section's panels: the current section is a raised pill on a soft track. They
-remain in one row on small screens, where Connected apps is displayed as Apps. The accessible name remains Connected apps.
-Account tasks retain this navigation and use full-width panels. Fields and
+The account page (`/account`) has no visible page heading and no section
+navigation. An `sr-only` h1 keeps "Your account" for assistive technology. The
+page shows the Profile, Connected apps, Sign out, and Delete account
+panels in this order. Connected apps shows only when the account has at least
+one authorized app; there is no empty state. Account tasks use full-width panels. Fields and
 explanatory text have a narrower maximum width for readability.
 Each functional section
 uses a `panel` that fills the container width. The user directory keeps its

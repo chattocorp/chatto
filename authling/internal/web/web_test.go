@@ -31,8 +31,12 @@ func TestHandlerRendersLoginWithLocalNavigationScript(t *testing.T) {
 		t.Fatalf("status = %d, want %d", response.Code, http.StatusOK)
 	}
 	body := response.Body.String()
-	if !strings.Contains(body, "Sign in to Account service") {
-		t.Fatalf("body does not contain the Authling heading: %q", body)
+	if !strings.Contains(body, "<title>Sign in · Account service</title>") {
+		t.Fatalf("body does not contain the site name: %q", body)
+	}
+	// Without a configured introduction, the page shows no fallback text.
+	if strings.Contains(body, "with your email address and password") {
+		t.Fatalf("body contains a fallback introduction: %q", body)
 	}
 	if strings.Contains(body, `<meta name="description"`) {
 		t.Fatalf("body unexpectedly contains a description: %q", body)

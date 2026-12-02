@@ -59,9 +59,7 @@ test('completes a conventional OIDC Authorization Code flow', async ({ page, req
 
   await page.goto(authorize.toString());
   await expect(page.getByRole('heading', { name: 'Authorize Authling E2E client?' })).toBeVisible();
-  await expect(
-    page.getByRole('link', { name: `Signed in as ${email}. View your account.` })
-  ).toBeVisible();
+  await expect(page.getByRole('banner')).toContainText(`Signed in as ${email}`);
   await expect(page.getByText(email)).toBeVisible();
   await expect(
     page.getByText('configured by this site’s operator', { exact: false })
@@ -155,7 +153,7 @@ test('completes a conventional OIDC Authorization Code flow', async ({ page, req
     name: 'Updated Profile Person'
   });
 
-  await page.goto(`${stack.baseURL}/account/apps`);
+  await page.goto(`${stack.baseURL}/account`);
   const authorizedApps = page.getByRole('heading', { name: 'Connected apps' }).locator('..');
   await expect(authorizedApps.getByText('Authling E2E client')).toBeVisible();
   await expect(
@@ -170,12 +168,12 @@ test('completes a conventional OIDC Authorization Code flow', async ({ page, req
   await page.goto(forcedConsent.toString());
   await expect(page.getByRole('heading', { name: 'Authorize Authling E2E client?' })).toBeVisible();
 
-  await page.goto(`${stack.baseURL}/account/apps`);
+  await page.goto(`${stack.baseURL}/account`);
   await authorizedApps.getByRole('button', { name: 'Revoke access' }).click();
   await expect(
     page.getByText('The app’s authorization was revoked', { exact: false })
   ).toBeVisible();
-  await expect(authorizedApps.getByText('You haven’t authorized any apps yet.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Connected apps' })).toHaveCount(0);
 
   await page.goto(authorize.toString());
   await expect(page.getByRole('heading', { name: 'Authorize Authling E2E client?' })).toBeVisible();

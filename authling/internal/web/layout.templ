@@ -1,6 +1,9 @@
 package web
 
-import "strconv"
+import (
+	"strconv"
+	"time"
+)
 
 templ layout(title string) {
 	@pageLayout(title, false) {
@@ -39,9 +42,9 @@ templ documentLayout(title string, wide, consent bool) {
 		<body class="flex min-h-dvh flex-col" hx-boost={ strconv.FormatBool(!consent) } hx-history="false">
 			<a class="skip-link" href="#main-content">Skip to content</a>
 			<header class="site-header">
-				<div class={ "mx-auto flex flex-wrap items-center justify-between gap-4 px-4 py-2 sm:px-8", templ.KV("max-w-5xl", !consent), templ.KV("max-w-lg", consent) }>
+				<div class={ "site-header-row mx-auto flex flex-wrap items-center justify-between gap-4 px-4 py-2 sm:px-8", templ.KV("max-w-5xl", !consent), templ.KV("max-w-lg", consent) }>
 					<a class="site-brand" href="/">
-						<span class="iconify uil--shield-check shrink-0 text-2xl text-action" aria-hidden="true"></span>
+						<span class="iconify uil--shield-check shrink-0 text-2xl text-action sm:text-3xl" aria-hidden="true"></span>
 						<span class="min-w-0 break-words">{ siteFromContext(ctx).Name }</span>
 					</a>
 					if signedIn := currentViewer(ctx); signedIn.SignedIn() {
@@ -55,15 +58,15 @@ templ documentLayout(title string, wide, consent bool) {
 									}
 								>Administration</a>
 							}
-							<a class="account-link" href="/account" aria-label={ "Signed in as " + signedIn.Email + ". View your account." }>
+							<p class="account-identity">
 								if signedIn.PictureID != "" {
 									<img class="avatar avatar-header" src={ pictureURL(signedIn.PictureID) } alt=""/>
 								} else {
 									<span class="iconify uil--user-circle shrink-0 text-xl" aria-hidden="true"></span>
 								}
-								<span class="hidden max-w-56 truncate sm:block" title={ signedIn.Email }>{ signedIn.Email }</span>
-								<span class="sm:hidden">Account</span>
-							</a>
+								<span class="sr-only">Signed in as </span>
+								<span class="max-w-56 truncate max-sm:sr-only" title={ signedIn.Email }>{ signedIn.Email }</span>
+							</p>
 						</nav>
 					}
 				</div>
@@ -73,6 +76,23 @@ templ documentLayout(title string, wide, consent bool) {
 					{ children... }
 				</div>
 			</main>
+			// Consent opens in small popups that must not scroll; it has no footer.
+			if !consent {
+				@siteFooter()
+			}
 		</body>
 	</html>
+}
+
+// siteFooter names the operator of this deployment. It is hardcoded for
+// chatto.id for now; operators cannot configure it yet. The links are plain
+// links: the page loads nothing from these sites.
+templ siteFooter() {
+	<footer class="site-footer">
+		<div class="site-footer-row mx-auto max-w-5xl px-4 sm:px-8">
+			<a class="site-footer-link" href="https://www.chatto.run/en" rel="noopener">© { strconv.Itoa(time.Now().Year()) } ChattoCorp GmbH</a>
+			<a class="site-footer-link" href="https://www.chatto.run/en/legal/notice" rel="noopener">Legal notice</a>
+			<a class="site-footer-link" href="https://www.chatto.run/en/legal/privacy" rel="noopener">Privacy policy</a>
+		</div>
+	</footer>
 }

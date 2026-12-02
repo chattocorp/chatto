@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/chattocorp/chatto/authling/internal/ids"
 	corev1 "github.com/chattocorp/chatto/authling/internal/pb/authling/core/v1"
@@ -96,21 +95,21 @@ func (s *Service) SetAdministrator(ctx context.Context, id string, enabled bool)
 	return fmt.Errorf("administrator change conflict")
 }
 
-// RegisteredAccount is one row of the administrator directory. EmailHint and
-// NameHint are masked: the directory must not show verbatim personal data. It
-// must not be logged or returned to unauthenticated or ordinary accounts.
+// RegisteredAccount is one row of the administrator directory. It contains
+// the verbatim email address: it must not be logged or returned to
+// unauthenticated or ordinary accounts.
 type RegisteredAccount struct {
 	Account
-	// EmailHint keeps the first character of the local part and of the domain
-	// name, and the top-level domain, for example "a•••@e•••.com".
-	EmailHint string
-	// NameHint keeps the first character of the full name, or of the preferred
-	// username if there is no full name. It is empty if both are empty.
-	NameHint string
-	Access   AdministratorAccess
-	// PictureID is the current profile picture, or empty. The directory does
-	// not show the picture; it links to the public URL so that an
-	// administrator can check a reported picture before removing it.
+	// Email is the current verified email address. The directory does not
+	// show it; the account page does.
+	Email string
+	// Name is the full name, or the preferred username if there is no full
+	// name. It is empty if both are empty.
+	Name string
+	// PreferredUsername is the profile's preferred username, or empty.
+	PreferredUsername string
+	Access            AdministratorAccess
+	// PictureID is the current profile picture, or empty.
 	PictureID string
 }
 
@@ -196,7 +195,7 @@ func (s *Service) RegisteredAccounts(ctx context.Context, query DirectoryQuery, 
 	more := end < len(entries)
 	rows := make([]RegisteredAccount, 0, end-query.Offset)
 	for _, e := range entries[query.Offset:end] {
-		row, err := s.registeredAccount(ctx, e.account.ID, adminEmails)
+		row, err := s.RegisteredAccountByID(ctx, e.account.ID, adminEmails)
 		if errors.Is(err, ErrInvalidCredentials) {
 			continue
 		}
@@ -208,8 +207,15 @@ func (s *Service) RegisteredAccounts(ctx context.Context, query DirectoryQuery, 
 	return rows, more, nil
 }
 
-// registeredAccount loads one directory row and masks its personal data.
-func (s *Service) registeredAccount(ctx context.Context, id string, adminEmails []string) (RegisteredAccount, error) {
+// RegisteredAccountByID loads one directory row and masks its personal data.
+// It does not check the caller's administrator access. It returns
+// ErrInvalidCredentials for an unknown or deleted account.
+func (s *Service) RegisteredAccountByID(ctx context.Context, id string, adminEmails []string) (RegisteredAccount, error) {
+	// An unknown or malformed ID is not in the projection. Reject it before
+	// any storage read.
+	if _, ok := s.Get(id); !ok {
+		return RegisteredAccount{}, ErrInvalidCredentials
+	}
 	email, err := s.EmailAddress(ctx, id)
 	if err != nil {
 		return RegisteredAccount{}, err
@@ -230,30 +236,7 @@ func (s *Service) registeredAccount(ctx context.Context, id string, adminEmails 
 	if name == "" {
 		name = profile.PreferredUsername
 	}
-	return RegisteredAccount{Account: account, EmailHint: maskEmail(email), NameHint: maskText(name), Access: access, PictureID: profile.PictureID}, nil
-}
-
-// maskText keeps only the first character. A fixed mask hides the length.
-func maskText(s string) string {
-	r, size := utf8.DecodeRuneInString(s)
-	if size == 0 {
-		return ""
-	}
-	return string(r) + "•••"
-}
-
-// maskEmail masks the local part and the domain name, and keeps the top-level
-// domain: "alice@example.com" becomes "a•••@e•••.com".
-func maskEmail(email string) string {
-	at := strings.LastIndex(email, "@")
-	if at < 0 {
-		return maskText(email)
-	}
-	local, domain := email[:at], email[at+1:]
-	if dot := strings.LastIndex(domain, "."); dot > 0 {
-		return maskText(local) + "@" + maskText(domain[:dot]) + domain[dot:]
-	}
-	return maskText(local) + "@" + maskText(domain)
+	return RegisteredAccount{Account: account, Email: email, Name: name, PreferredUsername: profile.PreferredUsername, Access: access, PictureID: profile.PictureID}, nil
 }
 
 // compareBool orders false before true.

@@ -5,8 +5,9 @@
 
 ## Overview
 
-Administrators can inspect registered accounts through a directory, remove a
-user's profile picture, and edit public site text in Appearance.
+Administrators can inspect registered accounts through a directory and a page
+for each account, remove a user's profile picture, and edit public site text in
+Appearance.
 Authling uses one administrator flag per account and an operator-controlled
 email override. There are no roles, groups, or configurable permissions.
 
@@ -14,14 +15,10 @@ email override. There are no roles, groups, or configurable permissions.
 
 - An administrator sees an Administration link in the site header on every
   page except consent.
-- The directory shows a masked email, a masked name, the profile picture
-  status, account ID, registration time, and the source of administrator
-  access. It never shows a verbatim
-  email address or profile name. The masked email keeps the first character of
-  the local part and of the domain name, and the top-level domain, for example
-  `a•••@e•••.com`. The masked name keeps the first character of the full name,
-  or of the preferred username if there is no full name. The mask length is
-  fixed and does not show the length of the value.
+- The directory shows each user's profile picture and name, account ID,
+  registration time, and the source of administrator access. The name is the
+  full name, or the preferred username if there is no full name. The directory
+  shows no email address.
 - The directory loads 50 users
   at a time. When the end of the table scrolls into view, the next 50 users
   load below it. Without JavaScript, a link at the end of the table opens the
@@ -38,6 +35,13 @@ email override. There are no roles, groups, or configurable permissions.
   Registration times and configured-access details appear in cell titles.
   On narrow screens, the table scrolls horizontally by pointer or keyboard
   without widening the page.
+- The name in each row links to the account's page at
+  `/admin/accounts/{id}`. It shows the picture, the name, the preferred
+  username when the name is a full name, the email address,
+  access, registration time, account ID, and the account's active browser
+  sessions: start, last activity, and expiry
+  ([FDR-009](FDR-009-browser-session-management.md)). An unknown or deleted
+  account returns 404 to administrators.
 - The header logo returns signed-in users to their account page. It does not
   sign them out. Signed-out visitors go directly to sign-in.
 - Signed-out users must sign in. Other users cannot read the directory.
@@ -54,16 +58,16 @@ email override. There are no roles, groups, or configurable permissions.
 - The Users and Appearance sections share navigation. Appearance provides
   editing and saving for site name, description, and sign-in introduction, as
   specified in FDR-014. Only current administrators can edit or save.
-- For an account with a profile picture, the Picture column links to the
-  public picture URL and has a **Remove** action. The directory does not show
-  the picture itself. The picture is public data
-  ([FDR-011](FDR-011-account-profile.md)), so the link discloses nothing that
-  the URL does not already make public.
-- **Remove** is a same-origin form POST. The command checks current
+- For an account with a profile picture, the account page has a **Remove
+  picture** action. The picture is public data
+  ([FDR-011](FDR-011-account-profile.md)), so showing it discloses nothing that
+  its URL does not already make public.
+- **Remove picture** is a same-origin form POST. It returns to the account
+  page. The command checks current
   administrator access before it appends the removal event, and the event
   records the acting administrator's account ID. A cleanup job then deletes
   the stored object. The picture URL returns 404 at once.
-- Picture removal is the only change that the directory makes. It does not let
+- Picture removal is the only change that administration makes to accounts. It does not let
   administrators change other user data or administrator flags.
   Administrator access has no effect on connected apps.
 
@@ -81,14 +85,20 @@ email override. There are no roles, groups, or configurable permissions.
 **Why:** Operators need an access path that browser-managed flags cannot remove.
 **Tradeoff:** Operators must protect the listed mailboxes and maintain the list.
 
-### Mask personal data
+### Show names in the directory, emails on the account page
 
-**Decision:** The directory shows masked emails and names, and does not sort
-by them.
-**Why:** Administrators browse many accounts; they need to recognize a user,
-not read personal data. Sorting by a hidden value shows its alphabetical order.
-**Tradeoff:** Administrators cannot find a user by email or name in the
-directory. A later control can show the data after additional verification.
+**Decision:** The directory shows the full name, or the preferred username,
+and the profile picture, but no email address. The account page also shows
+the email address. Name and email do not sort.
+**Why:** Administrators need to recognize a user at a glance, and they need
+the email address to help a user or to act on a report. Names and pictures
+are profile data that the user chooses to show to connected apps
+([FDR-011](FDR-011-account-profile.md)); the picture is public. Keeping email
+addresses off the directory means browsing many accounts does not show them.
+**Tradeoff:** Every administrator can read any user's email address on the
+account page. There is no extra verification or disclosure audit. Administrators
+cannot find a user by email, and the directory does not yet sort or search by
+name.
 
 ### Page numbers instead of cursors
 
@@ -110,13 +120,26 @@ only deletes public data that the user can upload again.
 **Tradeoff:** Removal needs no recent authentication. The removal event
 records the administrator, so the action is auditable.
 
+### Session timestamps for administrators
+
+**Decision:** The account page shows the account's browser sessions to
+administrators. People do not see their own session list.
+**Why:** Without browser names or locations, a session list does not help most
+people. Administrators need it to understand account activity, for example
+after a report of a compromised account.
+**Tradeoff:** Administrators see when a user signs in and is active. The
+timestamps are bounded by the 90-day session lifetime and contain no device or
+network data.
+
 ## Open questions
 
+- Decide if administrators can end an account's browser sessions, and which
+  audit record that action needs.
 - Before adding flag-editing actions, define recent-authentication checks,
   last-administrator protection, and an audit record of the acting administrator.
 - User suspension and account edits remain future work.
-- Define which administrators can show unmasked user data, the additional
-  verification they need, and the audit record of each disclosure.
+- Decide whether showing an email address on the account page needs an audit
+  record or additional verification.
 
 ## Related
 

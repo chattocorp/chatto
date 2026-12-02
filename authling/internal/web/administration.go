@@ -124,28 +124,40 @@ func (v directoryView) nextPageURL(more bool) string {
 	return v.url()
 }
 
-// mountAdministration exposes an authenticated account directory. Its only
-// change is the removal of a user's profile picture.
+// requireAdministrator authenticates the request and checks current
+// administrator access. It writes the response and returns false when the
+// request cannot continue.
+func requireAdministrator(w http.ResponseWriter, r *http.Request, deps Dependencies) (accounts.Account, accounts.AdministratorAccess, bool) {
+	account, err := authenticatedAccount(r, deps)
+	if errors.Is(err, sessions.ErrNotFound) {
+		clearSessionCookie(w, deps.SecureCookies)
+		redirect(w, r, "/login?return_to=%2Fadmin")
+		return accounts.Account{}, accounts.AdministratorAccess{}, false
+	}
+	if err != nil {
+		http.Error(w, "administration unavailable", http.StatusServiceUnavailable)
+		return accounts.Account{}, accounts.AdministratorAccess{}, false
+	}
+	access, err := deps.Accounts.Administrator(r.Context(), account.ID, deps.Administration.AdminEmails)
+	if err != nil {
+		http.Error(w, "administration unavailable", http.StatusServiceUnavailable)
+		return accounts.Account{}, accounts.AdministratorAccess{}, false
+	}
+	if !access.Allowed() {
+		http.Error(w, "administrator access required", http.StatusForbidden)
+		return accounts.Account{}, accounts.AdministratorAccess{}, false
+	}
+	return account, access, true
+}
+
+// mountAdministration exposes an authenticated account directory and a
+// read-only page for each account. Its only change is the removal of a user's
+// profile picture.
 func mountAdministration(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) {
 	mux.HandleFunc("GET /admin", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
-		account, err := authenticatedAccount(r, deps)
-		if errors.Is(err, sessions.ErrNotFound) {
-			clearSessionCookie(w, deps.SecureCookies)
-			redirect(w, r, "/login?return_to=%2Fadmin")
-			return
-		}
-		if err != nil {
-			http.Error(w, "administration unavailable", http.StatusServiceUnavailable)
-			return
-		}
-		access, err := deps.Accounts.Administrator(r.Context(), account.ID, deps.Administration.AdminEmails)
-		if err != nil {
-			http.Error(w, "administration unavailable", http.StatusServiceUnavailable)
-			return
-		}
-		if !access.Allowed() {
-			http.Error(w, "administrator access required", http.StatusForbidden)
+		account, _, ok := requireAdministrator(w, r, deps)
+		if !ok {
 			return
 		}
 		view, ok := parseDirectoryView(r.URL.Query())
@@ -159,12 +171,33 @@ func mountAdministration(mux *http.ServeMux, deps Dependencies, publicOrigin *ur
 			return
 		}
 		// A long directory read must not retain privileges revoked while it ran.
-		access, err = deps.Accounts.Administrator(r.Context(), account.ID, deps.Administration.AdminEmails)
+		access, err := deps.Accounts.Administrator(r.Context(), account.ID, deps.Administration.AdminEmails)
 		if err != nil || !access.Allowed() {
 			http.Error(w, "administration unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		render(w, r, http.StatusOK, administrationPage(rows, access.Configured, view, more, r.URL.Query().Get("picture_removed") == "1"))
+		render(w, r, http.StatusOK, administrationPage(rows, access.Configured, view, more))
+	})
+	mux.HandleFunc("GET /admin/accounts/{id}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		if _, _, ok := requireAdministrator(w, r, deps); !ok {
+			return
+		}
+		row, err := deps.Accounts.RegisteredAccountByID(r.Context(), r.PathValue("id"), deps.Administration.AdminEmails)
+		if errors.Is(err, accounts.ErrInvalidCredentials) {
+			http.Error(w, "account not found", http.StatusNotFound)
+			return
+		}
+		if err != nil {
+			http.Error(w, "account unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		browserSessions, err := deps.Sessions.List(r.Context(), row.ID)
+		if err != nil {
+			http.Error(w, "browser sessions unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		render(w, r, http.StatusOK, administrationAccountPage(row, browserSessions, r.URL.Query().Get("picture_removed") == "1"))
 	})
 	mux.HandleFunc("POST /admin/accounts/{id}/picture/remove", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -191,7 +224,7 @@ func mountAdministration(mux *http.ServeMux, deps Dependencies, publicOrigin *ur
 		case err != nil:
 			http.Error(w, "administration unavailable", http.StatusServiceUnavailable)
 		default:
-			redirect(w, r, "/admin?picture_removed=1")
+			redirect(w, r, "/admin/accounts/"+url.PathEscape(r.PathValue("id"))+"?picture_removed=1")
 		}
 	})
 }
