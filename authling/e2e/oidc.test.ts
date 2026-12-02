@@ -356,7 +356,7 @@ test('continues OIDC after signup and supports silent authorization', async ({
     code_challenge_method: 'S256'
   }).toString();
   await page.goto(authorize.toString());
-  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Test Accounts', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Create account', exact: true }).click();
   await expect(page).toHaveURL(/\/signup\?id=/);
   await page.getByLabel('Email address').fill(`oidc-signup-${randomUUID()}@example.invalid`);

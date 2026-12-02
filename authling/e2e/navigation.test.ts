@@ -55,7 +55,6 @@ test('ordinary navigation and history keep the document without caching page con
   await page.evaluate(() => {
     document.documentElement.dataset.navigationMarker = 'original';
   });
-  await page.getByRole('banner').getByRole('link', { name: 'Test Accounts', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('textbox', { name: 'Email address' })).toBeFocused();
   await expect(page.locator('html')).toHaveAttribute('data-navigation-marker', 'original');

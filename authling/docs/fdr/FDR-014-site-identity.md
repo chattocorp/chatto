@@ -24,6 +24,8 @@ account pages and transactional emails.
   viewer in the browser yet.
 - An omitted or blank name uses the hostname from the configured public URL.
   The local listener default supplies the hostname during local development.
+- The sign-in card shows the shield and site name as its heading. Only signed-in
+  users see the site header.
 - Headers, page titles, account messages, verification emails, recovery emails,
   and email-change notices use the site name. The description appears in page
   metadata. An empty description is omitted.
