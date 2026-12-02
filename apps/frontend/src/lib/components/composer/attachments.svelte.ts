@@ -214,6 +214,13 @@ export class AttachmentsState {
     attachment.description = description.trim();
   }
 
+  /** Removes all prepared files without revoking their URLs, so another draft can keep them. */
+  takeAll(): FileWithUrl[] {
+    const files = this.filesWithUrls;
+    this.filesWithUrls = [];
+    return files;
+  }
+
   clear(): void {
     this.preparationGeneration++;
     this.cancelVideoPreparation();

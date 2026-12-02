@@ -4727,6 +4727,7 @@ describe('MessageComposer', () => {
         showCreateThread: true,
         createThreadDefault: true,
         getLatestThreadRootCandidate: () => latestThread(),
+        onOpenLatestThread: vi.fn(),
         onMessageSent
       });
       const hint = getByTestId('latest-thread-hint');
@@ -4746,73 +4747,47 @@ describe('MessageComposer', () => {
       expect(onMessageSent).toHaveBeenCalledOnce();
     });
 
-    it('routes the draft into the latest thread after the user chooses it', async () => {
-      const onMessageSent = vi.fn();
-      const onThreadMessageSent = vi.fn();
-      const { container, getByRole, getByTestId } = renderMessageComposer({
-        roomId: 'room_456',
-        showCreateThread: true,
-        createThreadDefault: true,
-        getLatestThreadRootCandidate: () => latestThread(),
-        onMessageSent,
-        onThreadMessageSent
-      });
+    it('moves the draft into the latest thread and opens it', async () => {
+      sessionStorage.setItem('chatto:draft:room_456:thread:previous-root', 'earlier thread draft');
+      const onOpenLatestThread = vi.fn();
+      const { container, getByRole, getByTestId } = renderMessageComposer(
+        {
+          roomId: 'room_456',
+          getLatestThreadRootCandidate: () => latestThread(),
+          onOpenLatestThread
+        },
+        { exactRoomId: true }
+      );
       const editor = await findEditor(container);
       await typeInEditor(editor, 'continue this thought');
       await userEvent.click(getByRole('button', { name: 'Reply there' }));
 
-      await expect
-        .element(getByTestId('latest-thread-indicator'))
-        .toHaveTextContent('Replying in the latest thread');
-      await expect.element(getByTestId('latest-thread-hint')).not.toBeInTheDocument();
-      await expect.element(getByRole('button', { name: 'Post as thread' })).not.toBeInTheDocument();
-      await expect.element(editor).toHaveTextContent('continue this thought');
-
-      await userEvent.click(sendButton(container));
-      await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
-      expect(mutationMock.mock.calls[0][1].input).toMatchObject({
-        body: 'continue this thought',
-        threadRootEventId: 'previous-root',
-        createThread: false
-      });
-      expect(onMessageSent).not.toHaveBeenCalled();
-      expect(onThreadMessageSent).toHaveBeenCalledWith(
-        'previous-root',
-        expect.objectContaining({ id: 'msg_123' })
+      expect(onOpenLatestThread).toHaveBeenCalledExactlyOnceWith('previous-root');
+      expect(sessionStorage.getItem('chatto:draft:room_456:thread:previous-root')).toBe(
+        'earlier thread draft\n\ncontinue this thought'
       );
-      await expect.element(getByTestId('latest-thread-indicator')).not.toBeInTheDocument();
+      expect(sessionStorage.getItem('chatto:draft:room_456')).toBeNull();
+      await expect.element(editor).toHaveTextContent('');
+      await expect.element(getByTestId('latest-thread-hint')).not.toBeInTheDocument();
+      expect(mutationMock).not.toHaveBeenCalled();
     });
 
-    it('returns the draft to the room with Cancel or Escape', async () => {
-      const { container, getByRole, getByTestId } = renderMessageComposer({
+    it('does not suggest the latest thread without a way to open it', async () => {
+      const { container, getByTestId } = renderMessageComposer({
         roomId: 'room_456',
-        getLatestThreadRootCandidate: () => latestThread()
+        getLatestThreadRootCandidate: () => latestThread(),
+        onOpenLatestThread: undefined
       });
       const editor = await findEditor(container);
-      await typeInEditor(editor, 'back to the room');
-      const indicator = getByTestId('latest-thread-indicator');
-
-      await userEvent.click(getByRole('button', { name: 'Reply there' }));
-      await expect.element(indicator).toBeInTheDocument();
-      await userEvent.click(getByRole('button', { name: 'Cancel' }));
-      await expect.element(indicator).not.toBeInTheDocument();
-
-      await userEvent.click(getByRole('button', { name: 'Reply there' }));
-      await expect.element(indicator).toBeInTheDocument();
-      await userEvent.click(editor);
-      await userEvent.keyboard('{Escape}');
-      await expect.element(indicator).not.toBeInTheDocument();
-      await expect.element(editor).toHaveTextContent('back to the room');
-
-      await userEvent.click(sendButton(container));
-      await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
-      expect(mutationMock.mock.calls[0][1].input).toMatchObject({ threadRootEventId: null });
+      await typeInEditor(editor, 'no thread pane here');
+      await expect.element(getByTestId('latest-thread-hint')).not.toBeInTheDocument();
     });
 
     it('hides the suggestion when it expires', async () => {
       const { container, getByTestId } = renderMessageComposer({
         roomId: 'room_456',
-        getLatestThreadRootCandidate: () => latestThread(Date.now() + 300)
+        getLatestThreadRootCandidate: () => latestThread(Date.now() + 300),
+        onOpenLatestThread: vi.fn()
       });
       const editor = await findEditor(container);
       await typeInEditor(editor, 'a new topic after a break');
@@ -4824,7 +4799,8 @@ describe('MessageComposer', () => {
     it('does not suggest the latest thread for an expired candidate', async () => {
       const { container, getByTestId } = renderMessageComposer({
         roomId: 'room_456',
-        getLatestThreadRootCandidate: () => latestThread(Date.now() - 1)
+        getLatestThreadRootCandidate: () => latestThread(Date.now() - 1),
+        onOpenLatestThread: vi.fn()
       });
       const editor = await findEditor(container);
       await typeInEditor(editor, 'a new topic after a break');
@@ -4835,7 +4811,8 @@ describe('MessageComposer', () => {
       roomStateMock.replyState!.startReply('previous-root', 'Reply target', 'excerpt');
       const { container, getByTestId } = renderMessageComposer({
         roomId: 'room_456',
-        getLatestThreadRootCandidate: () => latestThread()
+        getLatestThreadRootCandidate: () => latestThread(),
+        onOpenLatestThread: vi.fn()
       });
       const editor = await findEditor(container);
       await typeInEditor(editor, 'reply to the selected message');
@@ -4853,7 +4830,8 @@ describe('MessageComposer', () => {
       const { container, getByTestId } = renderMessageComposer({
         roomId: 'room_456',
         inThread: 'current-thread',
-        getLatestThreadRootCandidate
+        getLatestThreadRootCandidate,
+        onOpenLatestThread: vi.fn()
       });
       const editor = await findEditor(container, 'thread-reply-input');
       await typeInEditor(editor, 'stay in this thread');

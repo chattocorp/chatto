@@ -87,6 +87,11 @@ export type MessageComposerProps = {
    * reactively and hides the suggestion after `expiresAt`.
    */
   getLatestThreadRootCandidate?: () => LatestThreadRootCandidate | null;
+  /**
+   * Opens the suggested thread after the composer moved the room draft into
+   * that thread's draft. Without it, the composer shows no suggestion.
+   */
+  onOpenLatestThread?: (threadRootEventId: string) => void;
   onThreadMessageSent?: (threadRootEventId: string, event: TimelineEventView | null) => void;
   /**
    * Inline status badges, such as the typing indicator. The composer places
@@ -115,7 +120,7 @@ type MessageComposerDependencies = {
   getOnReady: () => MessageComposerProps['onReady'];
   getCallbacks: () => Pick<
     MessageComposerProps,
-    'onTyping' | 'onMessageSent' | 'onThreadMessageSent' | 'onEscape'
+    'onTyping' | 'onMessageSent' | 'onThreadMessageSent' | 'onEscape' | 'onOpenLatestThread'
   >;
   onPostError?: (error: unknown) => boolean;
   context: ComposerContext;
@@ -171,11 +176,6 @@ export class MessageComposerState {
   #focusRequested = false;
   #threadCreationPolicyKey = '';
   #cancelPreviewDetection: (() => void) | undefined;
-  /**
-   * The thread that the user chose from the latest-thread hint. It applies only
-   * to the room draft it was chosen for, so a room switch cannot carry it over.
-   */
-  #latestThreadTarget = $state<{ draftKey: string; threadRootEventId: string } | null>(null);
 
   constructor(dependencies: MessageComposerDependencies) {
     this.#dependencies = dependencies;
@@ -275,38 +275,18 @@ export class MessageComposerState {
 
   /** Allow send attempts during cooldown so submit can explain the block. */
   /**
-   * The thread root that receives the next root post, when the user chose the
-   * latest thread for this draft. Explicit replies, edits, and thread composers
-   * keep their own destination.
+   * Moves the room draft, with its attachments, into the draft of the given
+   * thread and asks the owner to open that thread. The thread composer loads
+   * the draft when it opens. Call only when `canSubmit` is true, so no
+   * attachment is still being prepared.
    */
-  get latestThreadTarget(): string | null {
-    const target = this.#latestThreadTarget;
-    if (
-      !target ||
-      target.draftKey !== this.draftKey ||
-      this.isEditing ||
-      this.#dependencies.getThreadRootEventId() ||
-      this.#dependencies.context.replyState.messageEventId
-    ) {
-      return null;
-    }
-    return target.threadRootEventId;
-  }
-
-  /** Send the current room draft into the given thread instead of the room. */
-  postInLatestThread(threadRootEventId: string): void {
-    this.#latestThreadTarget = { draftKey: this.draftKey, threadRootEventId };
-    this.focus();
-  }
-
-  /** Return the current draft to the room timeline. */
-  cancelLatestThread(): void {
-    this.#latestThreadTarget = null;
-  }
-
-  /** Whether the draft has text or attachments to send. */
-  get hasDraftContent(): boolean {
-    return hasVisibleContent(this.message) || this.hasSendableAttachments;
+  moveDraftToThread(threadRootEventId: string): void {
+    const targetKey = draftKey(this.#dependencies.getRoomId(), threadRootEventId);
+    this.draft.appendTo(targetKey, this.message, this.attachments.takeAll());
+    this.draft.clearText();
+    this.#resetEditor();
+    this.linkPreviews.clear();
+    this.#dependencies.getCallbacks().onOpenLatestThread?.(threadRootEventId);
   }
 
   get canSubmit(): boolean {
@@ -315,7 +295,7 @@ export class MessageComposerState {
       !this.submission.roleMentionCheckLoading &&
       !this.inputDisabled &&
       this.attachments.pendingCount === 0 &&
-      (this.hasDraftContent || this.isEditing)
+      (hasVisibleContent(this.message) || this.hasSendableAttachments || this.isEditing)
     );
   }
 
@@ -625,7 +605,6 @@ export class MessageComposerState {
 
   #handlePostSuccess(post: PreparedPost, event: TimelineEventView | null): void {
     const activeDraftWasSent = this.draftKey === post.draftKey;
-    if (this.#latestThreadTarget?.draftKey === post.draftKey) this.#latestThreadTarget = null;
     const stashedFiles = this.draft.discardFiles(post.draftKey);
     this.draft.clearText(post.draftKey);
     this.#dependencies.draftReplies.clearDraft(post.draftKey);
@@ -678,18 +657,15 @@ export class MessageComposerState {
       bodyToSend,
       filesToSend,
       attachmentDescriptions: this.attachments.descriptions,
-      threadRootEventId:
-        this.#dependencies.getThreadRootEventId() ?? this.latestThreadTarget ?? null,
+      threadRootEventId: this.#dependencies.getThreadRootEventId() ?? null,
       inReplyTo: this.#dependencies.context.replyState.messageEventId,
       linkPreviewToken: this.linkPreviews.buildToken(),
       alsoSendToChannel: this.alsoSendToChannel,
-      // A post into an existing thread never creates one.
       createThread:
-        !this.latestThreadTarget &&
-        (this.#dependencies.getCreateThreadRequired() ||
-          (this.#dependencies.getCanCreateThread() &&
-            !this.#dependencies.getThreadRootEventId() &&
-            this.createThread))
+        this.#dependencies.getCreateThreadRequired() ||
+        (this.#dependencies.getCanCreateThread() &&
+          !this.#dependencies.getThreadRootEventId() &&
+          this.createThread)
     };
     await this.submission.requestPost(post);
   }
@@ -748,10 +724,6 @@ export class MessageComposerState {
   #handleEscape(): boolean {
     if (this.isEditing) {
       this.cancelEdit();
-      return true;
-    }
-    if (this.latestThreadTarget) {
-      this.cancelLatestThread();
       return true;
     }
     const callbacks = this.#dependencies.getCallbacks();

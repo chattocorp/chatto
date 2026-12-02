@@ -115,7 +115,7 @@ test.describe('Message Threading', () => {
     await roomPage.expectThreadPaneFollowing();
   });
 
-  test('latest threaded root hint routes another user’s draft into its thread', async ({
+  test('latest threaded root hint moves another user’s draft into its thread', async ({
     page,
     chatPage,
     roomPage,
@@ -146,12 +146,12 @@ test.describe('Message Threading', () => {
         await roomPage2.waitForInputEditable();
         await roomPage2.messageInput.fill(followup);
         await roomPage2.latestThreadHint.getByRole('button', { name: 'Reply there' }).click();
-        await expect(page2.getByTestId('latest-thread-indicator')).toBeVisible();
-        await expect(roomPage2.messageInput).toHaveText(followup);
-        await roomPage2.messageInput.press('Control+Enter');
 
         await roomPage2.expectThreadPaneVisible();
         await roomPage2.expectTextInThreadPane(rootMessage);
+        const threadInput = roomPage2.threadReplyInput;
+        await expect(threadInput).toHaveText(followup);
+        await threadInput.press('Control+Enter');
         await roomPage2.expectTextInThreadPane(followup);
         await expect(
           roomPage.getMessage(rootMessage).locator.getByRole('link', { name: '1 reply' })

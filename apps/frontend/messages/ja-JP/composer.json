@@ -35,7 +35,6 @@
     "threads_encouraged": "このルームではスレッドの使用が推奨されています。",
     "latest_thread_hint": "最新のメッセージにはスレッドがあります。",
     "reply_in_latest_thread": "そこで返信",
-    "posting_in_latest_thread": "最新のスレッドに返信中",
     "edit_failed": "メッセージの編集に失敗しました",
     "edit_empty": "メッセージを空にすることはできません",
     "upload": {

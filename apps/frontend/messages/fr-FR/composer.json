@@ -35,7 +35,6 @@
     "threads_encouraged": "L’utilisation des fils de discussion est encouragée dans ce salon.",
     "latest_thread_hint": "Le dernier message possède un fil.",
     "reply_in_latest_thread": "Répondre dans le fil",
-    "posting_in_latest_thread": "Réponse dans le dernier fil",
     "edit_failed": "Échec de la modification du message",
     "edit_empty": "Le message ne peut pas être vide",
     "upload": {

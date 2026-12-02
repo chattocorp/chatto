@@ -35,7 +35,6 @@
     "threads_encouraged": "Threads are encouraged in this room.",
     "latest_thread_hint": "The latest message has a thread.",
     "reply_in_latest_thread": "Reply there",
-    "posting_in_latest_thread": "Replying in the latest thread",
     "edit_failed": "Failed to edit message",
     "edit_empty": "Message cannot be empty",
     "upload": {

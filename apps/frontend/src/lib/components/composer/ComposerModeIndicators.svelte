@@ -3,7 +3,7 @@
 Reply, edit, and latest-thread context inside the message composer. The text
 follows the draft's inset, with a quiet cancel control for pointer and keyboard
 users. The latest-thread suggestion never blocks a send: the draft goes to the
-room until the user chooses the thread.
+room unless the user moves it to the thread.
 -->
 <script lang="ts">
   import AccountName from '$lib/components/users/AccountName.svelte';
@@ -13,9 +13,7 @@ room until the user chooses the thread.
 
   let {
     latestThreadSuggestion = null,
-    postingInLatestThread = false,
-    onpostinlatestthread,
-    oncancellatestthread,
+    onopenlatestthread,
     inReplyTo,
     replyDisplayName,
     replyIdentity,
@@ -27,10 +25,8 @@ room until the user chooses the thread.
   }: {
     /** Thread root to suggest for the current room draft, if any. */
     latestThreadSuggestion?: string | null;
-    /** Whether the user chose to send the draft into the latest thread. */
-    postingInLatestThread?: boolean;
-    onpostinlatestthread?: (threadRootEventId: string) => void;
-    oncancellatestthread?: () => void;
+    /** Moves the draft into the suggested thread and opens it. */
+    onopenlatestthread?: (threadRootEventId: string) => void;
     inReplyTo?: string;
     replyDisplayName?: string;
     replyIdentity?: AccountNameIdentity;
@@ -48,13 +44,7 @@ room until the user chooses the thread.
   ]);
 </script>
 
-{#if postingInLatestThread}
-  <div data-testid="latest-thread-indicator" class={rowClass}>
-    {@render rowIcon('icon-[uil--comment-alt-lines]')}
-    <span class="min-w-0 flex-1 truncate">{m('composer.posting_in_latest_thread')}</span>
-    {@render cancel(() => oncancellatestthread?.())}
-  </div>
-{:else if latestThreadSuggestion}
+{#if latestThreadSuggestion}
   {@const threadRootEventId = latestThreadSuggestion}
   <div data-testid="latest-thread-hint" class={rowClass}>
     {@render rowIcon('icon-[uil--comment-alt-lines]')}
@@ -63,7 +53,7 @@ room until the user chooses the thread.
       <button
         type="button"
         class="cursor-pointer font-semibold link"
-        onclick={() => onpostinlatestthread?.(threadRootEventId)}
+        onclick={() => onopenlatestthread?.(threadRootEventId)}
       >
         {m('composer.reply_in_latest_thread')}
       </button>

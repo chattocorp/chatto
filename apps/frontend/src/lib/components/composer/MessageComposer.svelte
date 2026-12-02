@@ -67,6 +67,7 @@
     createThreadRequired = false,
     createThreadDefault = false,
     getLatestThreadRootCandidate = () => null,
+    onOpenLatestThread,
     threadsEncouraged = false,
     mentionPriorityUserIds,
     inputStatus
@@ -159,7 +160,8 @@
         onMessageSent?.(event);
       },
       onThreadMessageSent,
-      onEscape
+      onEscape,
+      onOpenLatestThread
     }),
     onPostError: (error) => {
       if (slowModeSeconds <= 0 || !(error instanceof ConnectError)) return false;
@@ -182,16 +184,13 @@
   });
   // The latest room thread, unless the draft already has a destination.
   const latestThread = $derived(
-    inThread || composer.isEditing || replyState.messageEventId
+    !onOpenLatestThread || inThread || composer.isEditing || replyState.messageEventId
       ? null
       : getLatestThreadRootCandidate()
   );
   // Suggest the thread while the user writes a room draft, not on an empty composer.
   const latestThreadSuggestion = $derived(
-    latestThread &&
-      !composer.latestThreadTarget &&
-      composer.hasDraftContent &&
-      latestThread.expiresAt >= clock.getTime()
+    latestThread && composer.canSubmit && latestThread.expiresAt >= clock.getTime()
       ? latestThread.threadRootEventId
       : null
   );
@@ -336,9 +335,7 @@
     >
       <ComposerModeIndicators
         {latestThreadSuggestion}
-        postingInLatestThread={composer.latestThreadTarget !== null}
-        onpostinlatestthread={(threadRootEventId) => composer.postInLatestThread(threadRootEventId)}
-        oncancellatestthread={() => composer.cancelLatestThread()}
+        onopenlatestthread={(threadRootEventId) => composer.moveDraftToThread(threadRootEventId)}
         inReplyTo={replyState.messageEventId ?? undefined}
         replyDisplayName={replyState.actorDisplayName || undefined}
         replyIdentity={replyState.actorIdentity}
@@ -448,10 +445,7 @@
           canSubmit={composer.canSubmit}
           fileInputElement={composer.fileInputElement}
           effectiveTimezone={userSettings.effectiveTimezone}
-          showCreateThread={showCreateThread &&
-            !composer.isEditing &&
-            !inThread &&
-            !composer.latestThreadTarget}
+          showCreateThread={showCreateThread && !composer.isEditing && !inThread}
           createThread={createThreadRequired || composer.createThread}
           {createThreadRequired}
           onToggleCreateThread={() => (composer.createThread = !composer.createThread)}

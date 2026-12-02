@@ -183,7 +183,9 @@
     ) {
       return null;
     }
-    return latestThreadRootCandidate(roomMessageStore.rootEvents, roomId);
+    const candidate = latestThreadRootCandidate(roomMessageStore.rootEvents, roomId);
+    // The open thread already has its own composer.
+    return candidate?.threadRootEventId === threadId ? null : candidate;
   }
 
   createRoomPermissions(() => permissions);
@@ -647,6 +649,7 @@
           createThreadDefault: threadingMode === RoomThreadingMode.ENCOURAGED,
           threadsEncouraged: threadingMode === RoomThreadingMode.ENCOURAGED,
           getLatestThreadRootCandidate,
+          onOpenLatestThread: (threadRootEventId) => openThread(threadRootEventId),
           autoFocus: !threadId && !hasMobileRoomSidebar,
           onThreadMessageSent: (threadRootEventId, event) =>
             openThread(threadRootEventId, { highlightEventId: event?.id })

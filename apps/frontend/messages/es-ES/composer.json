@@ -35,7 +35,6 @@
     "threads_encouraged": "Se recomienda usar hilos en esta sala.",
     "latest_thread_hint": "El último mensaje tiene un hilo.",
     "reply_in_latest_thread": "Responder allí",
-    "posting_in_latest_thread": "Respondiendo en el último hilo",
     "edit_failed": "No se pudo editar el mensaje",
     "edit_empty": "El mensaje no puede estar vacío",
     "upload": {
