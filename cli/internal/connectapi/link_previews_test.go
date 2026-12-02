@@ -1,14 +1,19 @@
 package connectapi
 
 import (
+	"bytes"
 	"context"
+	"io"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/nats-io/nats.go/jetstream"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
+
+	"github.com/chattocorp/chatto/cli/internal/core"
 
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
@@ -115,4 +120,34 @@ func TestAPILinkPreviewMapsMediaToUntransformedURLs(t *testing.T) {
 
 	preview.Media = nil
 	assert.Nil(t, apiLinkPreview(ctx, env.api, preview).GetMedia())
+}
+
+// A message can be sent before its GIF is converted. Readers still get the
+// MP4 once it is stored.
+func TestAPILinkPreviewResolvesLaterMP4(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	ctx := t.Context()
+	sourceID := core.NewAssetID()
+	sourceKey := core.PublicServerAssetObjectKey(sourceID)
+	_, err := env.api.core.ServerStore().Put(ctx, jetstream.ObjectMeta{
+		Name:    sourceKey,
+		Headers: map[string][]string{"Content-Type": {"image/gif"}},
+	}, bytes.NewReader([]byte("GIF89a")))
+	require.NoError(t, err)
+	preview := &evtv1.LinkPreview{
+		Url:       "https://example.com/cat.gif",
+		EmbedType: "media",
+		Media: &evtv1.MediaPreview{
+			Original: &evtv1.AssetRecord{Id: sourceID, Storage: &evtv1.AssetRecord_Nats{Nats: &evtv1.NATSAsset{Key: sourceKey}}},
+			Animated: true,
+		},
+	}
+	assert.Nil(t, apiLinkPreview(ctx, env.api, preview).GetMedia().VideoUrl)
+
+	require.NoError(t, env.api.core.ProcessLinkPreviewMediaJob(ctx, sourceID, func(context.Context, string, io.Reader) ([]byte, error) {
+		return []byte("mp4"), nil
+	}))
+	videoURL := apiLinkPreview(ctx, env.api, preview).GetMedia().GetVideoUrl()
+	assert.Contains(t, videoURL, "/assets/server/public/A")
+	assert.Nil(t, preview.GetMedia().GetVideo(), "mapping does not change the stored message")
 }
