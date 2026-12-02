@@ -1,8 +1,9 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { test } from './setup';
 import { createAndLoginTestUser } from './fixtures/testUser';
 import { startOGMockServer, type OGMockServer } from './fixtures/ogMockServer';
 import { TIMEOUTS } from './constants';
+import type { RoomPage } from './pages';
 import { getIdsFromUrlViaConnect, postMessageViaConnect } from './fixtures/connectHelpers';
 
 let ogServer: OGMockServer;
@@ -271,5 +272,108 @@ test.describe('Link previews', () => {
 
     // The composer must not load the third-party player while the user types.
     await expect(page.getByTestId('youtube-embed')).toHaveCount(0);
+  });
+  test.describe('image and GIF links', () => {
+    /** Sends a link, waits for its composer preview, and returns the posted message. */
+    async function postLink(page: Page, roomPage: RoomPage, url: string) {
+      await roomPage.waitForInputEditable();
+      await roomPage.messageInput.fill(`Look ${url}`);
+      await expect(page.getByTestId('composer-link-preview')).toBeVisible({
+        timeout: TIMEOUTS.COMPLEX_OPERATION
+      });
+      await roomPage.messageInput.press('Control+Enter');
+      const message = page
+        .locator('[role="article"]')
+        .filter({ has: page.locator(`a[data-content-href="${url}"]`) })
+        .last();
+      await expect(message.getByTestId('link-preview-media')).toBeVisible({
+        timeout: TIMEOUTS.COMPLEX_OPERATION
+      });
+      return message;
+    }
+
+    test('show the stored image inline without contacting the original site', async ({
+      page,
+      chatPage,
+      roomPage
+    }) => {
+      const browserRequests: string[] = [];
+      page.on('request', (request) => browserRequests.push(request.url()));
+      await createAndLoginTestUser(page);
+      await chatPage.goto();
+      await chatPage.enterRoom('general');
+
+      const url = `${ogServer.baseURL}/animated.gif`;
+      const message = await postLink(page, roomPage, url);
+
+      const media = message.getByTestId('link-preview-media');
+      await expect(media.locator('img, video[data-autoloop]')).toBeVisible();
+      const source = await media.locator('img, video source').first().getAttribute('src');
+      expect(source).toContain('/assets/server/public/');
+      await expect(media.locator('a')).toHaveAttribute('href', url);
+      // The card layout is not used for media.
+      await expect(message.getByTestId('link-preview-card')).toHaveCount(0);
+
+      // Readers load the stored copy; only the server contacted the site.
+      expect(browserRequests.filter((request) => request.startsWith(ogServer.baseURL))).toEqual([]);
+    });
+
+    test('store equal images from different URLs once', async ({ page, chatPage, roomPage }) => {
+      await createAndLoginTestUser(page);
+      await chatPage.goto();
+      await chatPage.enterRoom('general');
+
+      const first = await postLink(page, roomPage, `${ogServer.baseURL}/animated.gif`);
+      const second = await postLink(page, roomPage, `${ogServer.baseURL}/animated-copy.gif`);
+
+      const firstSource = await first
+        .getByTestId('link-preview-media')
+        .locator('img')
+        .getAttribute('src');
+      const secondSource = await second
+        .getByTestId('link-preview-media')
+        .locator('img')
+        .getAttribute('src');
+      expect(firstSource).toContain('/assets/server/public/');
+      expect(secondSource).toBe(firstSource);
+    });
+
+    test.describe('with video processing', () => {
+      test.use({ serverOptions: { env: { CHATTO_VIDEO_ENABLED: 'true' } } });
+
+      test('play a converted GIF as a looping video @ffmpeg', async ({
+        page,
+        chatPage,
+        roomPage
+      }) => {
+        test.setTimeout(120_000);
+        await createAndLoginTestUser(page);
+        await chatPage.goto();
+        await chatPage.enterRoom('general');
+
+        const url = `${ogServer.baseURL}/animated.gif`;
+        await postLink(page, roomPage, url);
+
+        // The message can be sent before the conversion finishes. The server
+        // gives it the MP4 when it reads the message again.
+        const video = page
+          .locator('[role="article"]')
+          .filter({ has: page.locator(`a[data-content-href="${url}"]`) })
+          .last()
+          .getByTestId('link-preview-media')
+          .locator('video[data-autoloop]');
+        await expect(async () => {
+          await page.reload();
+          await expect(video).toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
+        }).toPass({ timeout: 90_000 });
+        await expect(video).toHaveJSProperty('muted', true);
+        await expect(video).toHaveAttribute('loop', '');
+        await expect(video.locator('source')).toHaveAttribute('src', /\/assets\/server\/public\//);
+        // The browser loaded the MP4 from the server.
+        await expect
+          .poll(() => video.evaluate((element: HTMLVideoElement) => element.readyState))
+          .toBeGreaterThan(0);
+      });
+    });
   });
 });
