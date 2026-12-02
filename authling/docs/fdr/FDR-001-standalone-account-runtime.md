@@ -22,9 +22,8 @@ for the underlying structural runtime.
   server whose data persists in a configured directory.
 - External NATS deployments must provide credentials for Authling's dedicated
   NATS account.
-- Authling becomes ready only after all required projections and the browser
-  session inventory have replayed their startup state, and issuer and OIDC
-  initialization have succeeded.
+- Authling becomes ready only after all required projections have replayed
+  their startup state, and issuer and OIDC initialization have succeeded.
 - Once ready, Authling serves its browser identity flows, OpenID Connect
   endpoints, and embedded assets from the configured HTTP listener.
 - Creating an account produces an opaque account identifier and is visible to
@@ -71,8 +70,7 @@ unexpected local directory.
 ### 3. Gate readiness on replay
 
 **Decision:** The process does not report readiness until all required
-projections, the browser session inventory, and issuer and OIDC initialization
-are ready.
+projections and issuer and OIDC initialization are ready.
 
 **Why:** Serving from a partial identity model would make absence and
 uniqueness decisions unsafe.

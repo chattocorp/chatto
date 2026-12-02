@@ -38,10 +38,9 @@ email override. There are no roles, groups, or configurable permissions.
 - The name in each row links to the account's page at
   `/admin/accounts/{id}`. It shows the picture, the name, the preferred
   username when the name is a full name, the email address,
-  access, registration time, account ID, and the account's active browser
-  sessions: start, last activity, and expiry
-  ([FDR-009](FDR-009-browser-session-management.md)). An unknown or deleted
-  account returns 404 to administrators.
+  access, registration time, account ID, and Activity. An unknown or deleted
+  account returns 404 to administrators. It does not list browser sessions
+  ([FDR-009](FDR-009-browser-session-management.md)).
 - The account page's Activity panel lists the account's history, newest
   first: sign-ins and sign-outs, account creation, profile, picture, email,
   and password changes, app authorizations and revocations, administrator
@@ -136,17 +135,6 @@ only deletes public data that the user can upload again.
 **Tradeoff:** Removal needs no recent authentication. The removal event
 records the administrator, so the action is auditable.
 
-### Session timestamps for administrators
-
-**Decision:** The account page shows the account's browser sessions to
-administrators. People do not see their own session list.
-**Why:** Without browser names or locations, a session list does not help most
-people. Administrators need it to understand account activity, for example
-after a report of a compromised account.
-**Tradeoff:** Administrators see when a user signs in and is active. The
-timestamps are bounded by the 90-day session lifetime and contain no device or
-network data.
-
 ### Activity with sign-ins and decrypted details
 
 **Decision:** The Activity panel reads the account's events. Sign-ins and
@@ -169,7 +157,8 @@ event, which the sign-in rate limits bound.
 
 
 - Decide if administrators can end an account's browser sessions, and which
-  audit record that action needs.
+  audit record that action needs. Sessions are not enumerable, so this needs a
+  new lookup by account.
 - Before adding flag-editing actions, define recent-authentication checks,
   last-administrator protection, and an audit record of the acting administrator.
 - User suspension and account edits remain future work.

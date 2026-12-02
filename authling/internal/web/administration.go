@@ -130,8 +130,7 @@ const timelineLimit = 100
 
 // accountView is the data of the administration account page.
 type accountView struct {
-	account         accounts.RegisteredAccount
-	browserSessions []sessions.BrowserSession
+	account accounts.RegisteredAccount
 	// timeline is the account's history, newest first.
 	timeline []accounts.TimelineEntry
 	// olderEntries reports that the timeline leaves out older entries.
@@ -217,11 +216,6 @@ func mountAdministration(mux *http.ServeMux, deps Dependencies, publicOrigin *ur
 			return
 		}
 		view := accountView{account: row, pictureRemoved: r.URL.Query().Get("picture_removed") == "1"}
-		view.browserSessions, err = deps.Sessions.List(r.Context(), row.ID)
-		if err != nil {
-			http.Error(w, "browser sessions unavailable", http.StatusServiceUnavailable)
-			return
-		}
 		view.timeline, view.olderEntries, err = deps.Accounts.Timeline(r.Context(), row.ID, timelineLimit, appNamer(deps))
 		if errors.Is(err, accounts.ErrInvalidCredentials) {
 			http.Error(w, "account not found", http.StatusNotFound)

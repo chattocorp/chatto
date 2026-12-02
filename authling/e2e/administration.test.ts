@@ -155,19 +155,11 @@ test('limits the user directory to administrators and renders it on small screen
   for (const userRow of await table.locator('tbody tr').all()) {
     expect((await userRow.boundingBox())!.height).toBeLessThanOrEqual(56);
   }
-  // Each user has a page with the name, the email address, and browser
-  // sessions. The ordinary user's signup session is still active after its
-  // cookie was cleared.
+  // Each user has a page with the name, the email address, and the activity.
   await row.getByRole('link', { name: 'ordinary', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'ordinary' })).toBeVisible();
   await expect(page.getByText('ordinary@example.invalid').first()).toBeVisible();
-  const sessions = page.getByRole('table', { name: 'Browser sessions' });
-  await expect(sessions.getByRole('columnheader')).toHaveText([
-    'Started',
-    'Last active',
-    'Expires'
-  ]);
-  await expect(sessions.locator('tbody tr')).toHaveCount(1);
+  await expect(page.getByRole('table', { name: 'Browser sessions' })).toHaveCount(0);
   const activity = page.getByRole('region', { name: 'Activity' });
   await expect(activity.getByRole('listitem').last()).toContainText('Account created');
   await expect(page.getByRole('button')).toHaveCount(0);

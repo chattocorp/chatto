@@ -273,7 +273,7 @@ func TestAdministrationDirectorySort(t *testing.T) {
 	}
 }
 
-func TestAdministrationAccountPageShowsMaskedDataAndSessions(t *testing.T) {
+func TestAdministrationAccountPageShowsAccountAndActivity(t *testing.T) {
 	cfg := embeddedTestConfig(t)
 	runtime, cancel, runErrors := startTestRuntime(t, cfg)
 	defer func() { stopTestRuntime(t, runtime, cancel, runErrors) }()
@@ -337,9 +337,6 @@ func TestAdministrationAccountPageShowsMaskedDataAndSessions(t *testing.T) {
 	if updated, created := strings.Index(body, "Profile updated"), strings.Index(body, "Account created"); updated < 0 || created < 0 || updated > created {
 		t.Fatalf("account page does not show the activity newest first: %s", body)
 	}
-	if strings.Count(body, "<tr class=\"whitespace-nowrap\">") != 2 || !strings.Contains(body, "do not store browser names, IP addresses, or locations") {
-		t.Fatalf("account page does not list the two browser sessions: %s", body)
-	}
 	for _, token := range append(userTokens, adminToken) {
 		if strings.Contains(body, token) {
 			t.Fatal("account page shows a session bearer")
@@ -351,14 +348,6 @@ func TestAdministrationAccountPageShowsMaskedDataAndSessions(t *testing.T) {
 
 	request("/admin/accounts/acc_unknown", adminToken, http.StatusNotFound)
 	request("/admin/accounts/not%20an%20id", adminToken, http.StatusNotFound)
-
-	// A signed-out browser is no longer listed.
-	if err := runtime.Sessions.Revoke(t.Context(), userTokens[1]); err != nil {
-		t.Fatal(err)
-	}
-	if body := request(page, adminToken, http.StatusOK); strings.Count(body, "<tr class=\"whitespace-nowrap\">") != 1 {
-		t.Fatalf("account page lists a signed-out session: %s", body)
-	}
 }
 
 func TestAccountTimelineListsHistoryNewestFirst(t *testing.T) {

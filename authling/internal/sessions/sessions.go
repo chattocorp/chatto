@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/chattocorp/chatto/authling/internal/runtimejson"
@@ -49,16 +48,6 @@ type Service struct {
 	key                   []byte
 	now                   func() time.Time
 	authenticationVersion AuthenticationVersionResolver
-
-	inventoryMu        sync.RWMutex
-	inventoryStarted   bool
-	inventoryReady     chan struct{}
-	inventoryFailed    chan struct{}
-	inventoryErr       error
-	inventoryRevision  uint64
-	inventoryChanged   chan struct{}
-	inventoryByKey     map[string]inventoryEntry
-	inventoryByAccount map[string]map[string]struct{}
 }
 
 // New constructs the browser-session boundary.
@@ -68,11 +57,6 @@ func New(kv storage.KeyValue, key []byte, authenticationVersion AuthenticationVe
 		key:                   append([]byte(nil), key...),
 		now:                   time.Now,
 		authenticationVersion: authenticationVersion,
-		inventoryReady:        make(chan struct{}),
-		inventoryFailed:       make(chan struct{}),
-		inventoryChanged:      make(chan struct{}),
-		inventoryByKey:        make(map[string]inventoryEntry),
-		inventoryByAccount:    make(map[string]map[string]struct{}),
 	}
 }
 
@@ -141,12 +125,6 @@ func (s *Service) create(ctx context.Context, accountID string, expectedVersion 
 			return "", Session{}, fmt.Errorf("create session while authentication generation changed")
 		}
 	}
-	if err := s.waitForInventoryRevision(ctx, revision); err != nil {
-		cleanupContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-		defer cancel()
-		_ = s.kv.Delete(cleanupContext, key, jetstream.LastRevision(revision))
-		return "", Session{}, fmt.Errorf("wait for session inventory: %w", err)
-	}
 	return token, state, nil
 }
 
@@ -199,10 +177,7 @@ func (s *Service) validate(ctx context.Context, token string, touch bool) (Sessi
 		if err != nil {
 			return Session{}, err
 		}
-		if revision, err := s.kv.UpdateWithTTL(ctx, key, data, entry.Revision(), remaining); err == nil {
-			if err := s.waitForInventoryRevision(ctx, revision); err != nil {
-				return Session{}, fmt.Errorf("wait for session inventory: %w", err)
-			}
+		if _, err := s.kv.UpdateWithTTL(ctx, key, data, entry.Revision(), remaining); err == nil {
 			return state, nil
 		}
 		// A concurrent request may have touched or revoked the session. Re-read
@@ -226,11 +201,7 @@ func (s *Service) Revoke(ctx context.Context, token string) error {
 		if err != nil {
 			return fmt.Errorf("read session for revocation: %w", err)
 		}
-		revision, err := s.kv.DeleteAt(ctx, key, entry.Revision())
-		if err == nil {
-			if err := s.waitForInventoryRevision(ctx, revision); err != nil {
-				return fmt.Errorf("wait for session inventory: %w", err)
-			}
+		if _, err := s.kv.DeleteAt(ctx, key, entry.Revision()); err == nil {
 			return nil
 		}
 		// A concurrent activity update may have advanced the revision. Retry so

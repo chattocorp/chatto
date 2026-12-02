@@ -217,5 +217,5 @@ validation and must not let a changed document silently broaden a grant.
 
 - **Resource and refresh architecture:** [ADR-010](../adr/ADR-010-resource-access-and-refresh-tokens.md)
 - **OIDC provider:** [FDR-004](FDR-004-openid-connect-provider.md)
-- **Browser sessions:** [FDR-009](FDR-009-browser-session-management.md)
+- **Browser sessions:** [FDR-003](FDR-003-local-login-and-browser-sessions.md)
 - **Architecture:** [ADR-001](../adr/ADR-001-event-sourced-nats-architecture.md), [ADR-004](../adr/ADR-004-cimd-native-openid-provider.md)

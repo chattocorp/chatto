@@ -45,9 +45,8 @@ experience.
   before the session is created; if the record fails, sign-in fails. Signing
   out records a `SignedOutEvent` after the session is deleted
   ([FDR-015](FDR-015-administration.md)).
-- Administrators can see an account's active browser sessions. Authling stores
-  no browser name, IP address, or location for this purpose; FDR-009 owns the
-  session inventory. Password change signs out every other browser.
+- Sessions are not listed anywhere. Password change signs out every other
+  browser. Authling stores no browser name, IP address, or location.
 - Signed-in Authling pages identify the active account by its current verified
   email address in the shared site header.
 - Sessions remain valid across an Authling process restart when the browser

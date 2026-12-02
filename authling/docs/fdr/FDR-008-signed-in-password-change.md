@@ -88,8 +88,8 @@ Every older Authling browser session becomes invalid, while the completing
 browser receives a replacement session bound to the exact new generation.
 
 **Why:** Credential rotation is frequently a response to suspected compromise.
-Generation checks revoke sessions across replicas and restarts without relying
-on the enumerable session inventory introduced by FDR-009.
+Generation checks revoke sessions across replicas and restarts without
+enumerating them.
 
 **Tradeoff:** Other trusted Authling browser sessions cannot be preserved
 selectively in this initial feature.

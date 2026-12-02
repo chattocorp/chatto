@@ -121,30 +121,6 @@ templ administrationAccountPage(view accountView) {
 				</form>
 			}
 		</section>
-		<section class="panel" aria-labelledby="sessions-heading">
-			<h2 id="sessions-heading" class="settings-heading">Browser sessions</h2>
-			<p class="settings-description">Active sign-ins on { siteFromContext(ctx).Name }. We do not store browser names, IP addresses, or locations.</p>
-			<div class="mt-5">
-				@ui.DataTable("Browser sessions", []string{"Started", "Last active", "Expires"}) {
-					if len(view.browserSessions) == 0 {
-						@ui.TableEmpty(3, "No active sessions.")
-					}
-					for _, browserSession := range view.browserSessions {
-						<tr class="whitespace-nowrap">
-							<td>
-								@sessionTimestamp(browserSession.CreatedAt)
-							</td>
-							<td>
-								@sessionTimestamp(browserSession.LastSeenAt)
-							</td>
-							<td>
-								@sessionTimestamp(browserSession.ExpiresAt)
-							</td>
-						</tr>
-					}
-				}
-			</div>
-		</section>
 		<section class="panel" aria-labelledby="activity-heading">
 			<h2 id="activity-heading" class="settings-heading">Activity</h2>
 			<p class="settings-description">Sign-ins and changes to this account, newest first.</p>
