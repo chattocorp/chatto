@@ -71,7 +71,7 @@ func TestAccountErasureDeniesAccessReleasesEmailAndReplaysWithoutKeys(t *testing
 	code := completeAuthorization(t, handler, verifier, cookie)
 	tokens := issueOIDCTokens(t, handler, code, verifier)
 	pendingCode := completeAuthorization(t, handler, verifier, cookie)
-	if err := first.Accounts.RequestErasure(t.Context(), account.ID, account.AuthenticationVersion); err != nil {
+	if err := first.Accounts.RequestErasure(t.Context(), account.ID, account.AuthenticationVersion, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := first.Sessions.Validate(t.Context(), token); err == nil {
@@ -205,7 +205,7 @@ func TestErasureRejectsPasswordProofBeforeCredentialChange(t *testing.T) {
 	if _, err := runtime.Accounts.ChangePassword(t.Context(), proof); err != nil {
 		t.Fatal(err)
 	}
-	if err := runtime.Accounts.RequestErasure(context.Background(), account.ID, account.AuthenticationVersion); !errors.Is(err, accounts.ErrCredentialChanged) {
+	if err := runtime.Accounts.RequestErasure(context.Background(), account.ID, account.AuthenticationVersion, nil); !errors.Is(err, accounts.ErrCredentialChanged) {
 		t.Fatalf("stale erasure: %v", err)
 	}
 }

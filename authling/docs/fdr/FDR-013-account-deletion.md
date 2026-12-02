@@ -11,7 +11,9 @@ account's encrypted history unreadable in live storage.
 
 ## Behavior
 
-- The account page links to a separate deletion page. The page requires the
+- Administrators cannot delete their own accounts. This applies to both the
+  stored flag and the configured email list.
+- For other users, the account page links to a separate deletion page. The page requires the
   current password and explicit confirmation. Password checks use the existing
   login attempt limits.
 - Accepted deletion ends access from all Authling browser sessions. Pending

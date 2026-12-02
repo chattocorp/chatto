@@ -83,10 +83,13 @@ func (s *Service) RequireActive(ctx context.Context, id string) error {
 	return nil
 }
 
+// ErrAdministratorErasure indicates that the account still has administrator access.
+var ErrAdministratorErasure = errors.New("administrators cannot delete their accounts")
+
 // RequestErasure permanently denies access and releases the email claim. The
 // version must be from a fresh successful password check for this account.
 // Only the durable worker destroys keys, including after unknown commit results.
-func (s *Service) RequestErasure(ctx context.Context, id string, version uint64) error {
+func (s *Service) RequestErasure(ctx context.Context, id string, version uint64, adminEmails []string) error {
 	for range 5 {
 		if err := s.RequireActive(ctx, id); err != nil {
 			return err
@@ -114,6 +117,14 @@ func (s *Service) RequestErasure(ctx context.Context, id string, version uint64)
 		current, ok := s.handle.Projection().accountAtCredential(id, credential.eventID)
 		if !ok || current.AuthenticationVersion != version {
 			return ErrCredentialChanged
+		}
+		// Both expected tails protect this decision against a concurrent promotion or email change.
+		access, err := s.handle.Projection().administratorAccess(id, adminEmails)
+		if err != nil {
+			return err
+		}
+		if access.Allowed() {
+			return ErrAdministratorErasure
 		}
 		requestID, err := ids.New("evt")
 		if err != nil {

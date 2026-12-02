@@ -35,7 +35,7 @@ func TestErasureRequestNeverPurgesKeysOnUnknownCommit(t *testing.T) {
 			}
 			credential, _ := fixture.service.handle.Projection().credentialForAccount(account.ID)
 			fixture.service.publisher = erasurePublicationFault{fixture.publisher, committed}
-			if err := fixture.service.RequestErasure(t.Context(), account.ID, account.AuthenticationVersion); err == nil {
+			if err := fixture.service.RequestErasure(t.Context(), account.ID, account.AuthenticationVersion, nil); err == nil {
 				t.Fatal("fault not observed")
 			}
 			for _, ref := range []string{credential.userKeyRef, credential.credentialKeyRef} {
@@ -51,6 +51,39 @@ func TestErasureRequestNeverPurgesKeysOnUnknownCommit(t *testing.T) {
 				t.Fatalf("uncommitted request denied account: %v", activeErr)
 			}
 		})
+	}
+}
+
+// Grant administrator access after erasure checks the account but before it commits.
+type promotionDuringErasure struct {
+	*evtstream.Publisher
+	promote func() error
+}
+
+func (p *promotionDuringErasure) AppendAccountErasure(ctx context.Context, request, release *corev1.Event, tail, registry uint64) (events.StreamPosition, error) {
+	if p.promote != nil {
+		if err := p.promote(); err != nil {
+			return events.StreamPosition{}, err
+		}
+		p.promote = nil
+	}
+	return p.Publisher.AppendAccountErasure(ctx, request, release, tail, registry)
+}
+
+func TestErasureRechecksAdministratorAfterConflict(t *testing.T) {
+	f := newSafetyFixture(t, t.TempDir(), nil)
+	account, err := f.service.CreateLocal(t.Context(), "promoted@example.invalid", "a deliberately uncommon password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.service.publisher = &promotionDuringErasure{Publisher: f.publisher, promote: func() error {
+		return f.service.SetAdministrator(t.Context(), account.ID, true)
+	}}
+	if err := f.service.RequestErasure(t.Context(), account.ID, account.AuthenticationVersion, nil); !errors.Is(err, ErrAdministratorErasure) {
+		t.Fatalf("erasure after promotion: %v", err)
+	}
+	if err := f.service.RequireActive(t.Context(), account.ID); err != nil {
+		t.Fatalf("promoted account lost access: %v", err)
 	}
 }
 
@@ -76,7 +109,7 @@ func TestProfileCannotCommitAfterConcurrentErasure(t *testing.T) {
 		t.Fatal(err)
 	}
 	fixture.service.publisher = &erasureDuringProfileAppend{Publisher: fixture.publisher, erase: func() error {
-		return fixture.service.RequestErasure(t.Context(), account.ID, account.AuthenticationVersion)
+		return fixture.service.RequestErasure(t.Context(), account.ID, account.AuthenticationVersion, nil)
 	}}
 	if _, err := fixture.service.UpdateProfile(t.Context(), account.ID, "changed", "Changed"); !errors.Is(err, ErrCredentialChanged) {
 		t.Fatalf("profile raced erasure: %v", err)
@@ -99,7 +132,7 @@ func TestReplayRechecksErasureAfterKeyDisappears(t *testing.T) {
 		checks++
 		if checks == 1 {
 			// Commit and destroy after capturing a stale negative erasure result.
-			if err := fixture.service.RequestErasure(ctx, id, account.AuthenticationVersion); err != nil {
+			if err := fixture.service.RequestErasure(ctx, id, account.AuthenticationVersion, nil); err != nil {
 				return false, err
 			}
 			if err := fixture.service.vault.DestroyAccountKeys(ctx, credential.userKeyRef, credential.credentialKeyRef); err != nil {
@@ -123,7 +156,7 @@ func TestLaggingReplicaCannotReadDeletedAccount(t *testing.T) {
 	}
 	replica, _, stop := newSafetyReplica(t, fixture.js, fixture.stream, fixture.keys)
 	stop()
-	if err := fixture.service.RequestErasure(t.Context(), account.ID, account.AuthenticationVersion); err != nil {
+	if err := fixture.service.RequestErasure(t.Context(), account.ID, account.AuthenticationVersion, nil); err != nil {
 		t.Fatal(err)
 	}
 	// The stopped replica still has the old encrypted account and the keys exist.

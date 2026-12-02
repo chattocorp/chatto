@@ -19,6 +19,20 @@ const test = base.extend<{ stack: TestStack }>({
   }
 });
 
+test('blocks administrator self-deletion', async ({ page, request, stack }) => {
+  const password = 'a deliberately uncommon password';
+  await completeSignup(page, request, stack, 'administrator@example.invalid', password);
+  await expect(page.getByRole('heading', { name: 'Delete account' })).toHaveCount(0);
+  expect((await page.goto('/account/delete'))?.status()).toBe(403);
+  const response = await page.request.post('/account/delete', {
+    headers: { Origin: stack.baseURL },
+    form: { confirm: 'delete', password }
+  });
+  expect(response.status()).toBe(403);
+  await page.goto('/account');
+  await expect(page.getByRole('link', { name: 'Administration', exact: true })).toBeVisible();
+});
+
 for (const javaScriptEnabled of [true, false]) {
   test.describe(`appearance with JavaScript ${javaScriptEnabled ? 'enabled' : 'disabled'}`, () => {
     test.use({ javaScriptEnabled });

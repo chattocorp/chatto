@@ -120,13 +120,15 @@ templ accountPage(data accountPageData) {
 				<button class="button button-secondary" type="submit">Sign out</button>
 			</form>
 		</section>
-		<section class="panel" aria-labelledby="delete-heading">
-			<h2 id="delete-heading" class="settings-heading">Delete account</h2>
-			<p class="settings-description">Permanently close your account on { siteFromContext(ctx).Name }.</p>
-			<div class="settings-actions">
-				<a class="button button-danger" href="/account/delete">Delete account</a>
-			</div>
-		</section>
+		if viewer := currentViewer(ctx); viewer.SignedIn() && !viewer.Administrator {
+			<section class="panel" aria-labelledby="delete-heading">
+				<h2 id="delete-heading" class="settings-heading">Delete account</h2>
+				<p class="settings-description">Permanently close your account on { siteFromContext(ctx).Name }.</p>
+				<div class="settings-actions">
+					<a class="button button-danger" href="/account/delete">Delete account</a>
+				</div>
+			</section>
+		}
 	}
 }
 
