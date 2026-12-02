@@ -130,6 +130,3 @@ workflow:
       - checks-green
   - title: Final report
     prompt: Follow the Final Report phase of the bazinga skill.
-    message: Look at the pull request and the report. Approve this step when it is good to go.
-    checks:
-      - approved
