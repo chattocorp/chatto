@@ -10,8 +10,11 @@ test('centers focused cards and keeps tall forms reachable on short screens', as
     expect(card).not.toBeNull();
     expect(header).not.toBeNull();
     expect(Math.abs(card!.x + card!.width / 2 - 600)).toBeLessThan(1);
-    // The card is centered in the whole window, not below the header.
+    // The card is centered in the whole window: the header and the footer are
+    // both 60px high.
     expect(header!.height).toBe(60);
+    await expect(page.getByRole('contentinfo')).toBeInViewport({ ratio: 1 });
+    expect((await page.getByRole('contentinfo').boundingBox())!.height).toBe(60);
     expect(Math.abs(card!.y + card!.height / 2 - 900 / 2)).toBeLessThan(1);
   }
   await page.setViewportSize({ width: 320, height: 300 });
@@ -37,7 +40,10 @@ test('shows sign-in and signup forms in a compact card on phones', async ({ page
     // The card fills the screen below the header and centers its contents.
     expect(box!.y - (header!.y + header!.height)).toBeLessThanOrEqual(32);
     expect(box!.width).toBeGreaterThanOrEqual(390 - 2 * 16);
-    expect(844 - (box!.y + box!.height)).toBeLessThanOrEqual(48);
+    // The footer stays visible below the card.
+    const footer = page.getByRole('contentinfo');
+    await expect(footer).toBeInViewport({ ratio: 1 });
+    expect((await footer.boundingBox())!.y - (box!.y + box!.height)).toBeLessThanOrEqual(48);
     const heading = await page.getByRole('heading', { level: 1 }).boundingBox();
     const actions = await page.locator('.focus-card > :last-child').boundingBox();
     const top = heading!.y - box!.y;
@@ -66,15 +72,13 @@ test('fits sign-in on short screens', async ({ page }) => {
     true
   );
 
-  // A small sign-in popup fits the whole form.
+  // A small sign-in popup fits the whole form. The footer follows below it.
   await page.setViewportSize({ width: 500, height: 445 });
   await page.goto('/login');
-  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(
-    true
-  );
   await expect(page.getByRole('link', { name: 'Create account', exact: true })).toBeInViewport({
     ratio: 1
   });
+  await expect(page.getByRole('contentinfo')).toContainText('ChattoCorp GmbH');
 
   // A phone in landscape shows the primary action without scrolling.
   await page.setViewportSize({ width: 844, height: 390 });

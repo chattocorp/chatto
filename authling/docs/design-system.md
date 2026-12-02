@@ -78,6 +78,12 @@ forms are the most important surface, so they adapt to the screen:
   screens, auto margins collapse and the document scrolls; the card's top stays
   accessible.
 
+Every page except consent ends with a site footer: a 60px row, like the
+header row, with the copyright line and legal links. It is hardcoded for
+chatto.id for now. In a small sign-in popup, the form keeps priority and the
+footer follows below it. Consent opens in small popups that must not scroll,
+so it has no footer.
+
 Account, recovery, and administration pages use a 64rem content container.
 The site header aligns with this container. It shows the signed-in account on
 every page: its picture or a generic icon, and its email address. For

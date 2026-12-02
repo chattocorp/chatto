@@ -33,6 +33,10 @@ account pages and transactional emails.
   and introductions allow up to 500 each, without control characters or line
   breaks. Edge spaces are removed. The editor requires a nonblank name. A blank
   introduction shows nothing.
+- Every page except consent shows a footer with "© <year> ChattoCorp GmbH" and
+  links to ChattoCorp's legal notice and privacy policy on www.chatto.run. The
+  footer is hardcoded for chatto.id; operators cannot change it yet. The links
+  are plain links, so the page loads nothing from www.chatto.run.
 - Changes do not change issuer identity,
   account IDs, connected-app names, credentials, or the SMTP sender address.
 - Only sign-in and registration use centered cards. Account settings are one

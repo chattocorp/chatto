@@ -12,6 +12,7 @@ current runtime in `docs/architecture/`.
 
 ## Product foundations
 
+- [ ] Make the site footer configurable. It is hardcoded to ChattoCorp's copyright line, legal notice, and privacy policy for chatto.id
 - [ ] Establish canonical identity, relying-party, client, and account terminology
 - [ ] Add standalone diagnostics and backup behavior
 

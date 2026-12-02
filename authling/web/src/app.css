@@ -110,14 +110,26 @@
     @apply shrink-0;
   }
 
-  /* One header row is 60px high, whether or not someone is signed in. Centered
-     sign-in cards use this height to center in the whole window. */
+  /* The header row and the footer row are both 60px high, so a sign-in card
+     centered between them is centered in the whole window. */
   .site-header-row {
     @apply min-h-15;
   }
 
+  .site-footer {
+    @apply mt-auto shrink-0 text-xs text-muted sm:text-sm;
+  }
+
+  .site-footer-row {
+    @apply flex min-h-15 flex-wrap items-center justify-center gap-x-3 gap-y-1 py-2 sm:gap-x-4;
+  }
+
+  .site-footer-link {
+    @apply rounded-sm underline decoration-muted/40 underline-offset-4 hover:text-ink hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
+  }
+
   .site-brand {
-    @apply flex min-w-0 items-center gap-2.5 rounded-sm text-xl font-semibold tracking-tight hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus;
+    @apply flex min-w-0 items-center gap-2.5 rounded-sm text-lg font-semibold tracking-tight hover:opacity-80 sm:text-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus;
   }
 
   .account-link {
@@ -235,15 +247,15 @@
     .focus-card {
       @apply p-5;
     }
+
+    /* The form keeps priority: in a small sign-in popup, scroll to reach the
+       footer. */
+    .site-footer-row {
+      @apply min-h-0;
+    }
   }
 
   @media (width >= 40rem) and (height >= 36rem) {
-    /* Extra bottom padding equal to the header row centers the card in the
-       window, not in the space below the header. */
-    .focus-main {
-      @apply pb-23;
-    }
-
     .focus-card {
       @apply my-auto p-10;
     }

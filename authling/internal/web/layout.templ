@@ -1,6 +1,9 @@
 package web
 
-import "strconv"
+import (
+	"strconv"
+	"time"
+)
 
 templ layout(title string) {
 	@pageLayout(title, false) {
@@ -41,7 +44,7 @@ templ documentLayout(title string, wide, consent bool) {
 			<header class="site-header">
 				<div class={ "site-header-row mx-auto flex flex-wrap items-center justify-between gap-4 px-4 py-2 sm:px-8", templ.KV("max-w-5xl", !consent), templ.KV("max-w-lg", consent) }>
 					<a class="site-brand" href="/">
-						<span class="iconify uil--shield-check shrink-0 text-3xl text-action" aria-hidden="true"></span>
+						<span class="iconify uil--shield-check shrink-0 text-2xl text-action sm:text-3xl" aria-hidden="true"></span>
 						<span class="min-w-0 break-words">{ siteFromContext(ctx).Name }</span>
 					</a>
 					if signedIn := currentViewer(ctx); signedIn.SignedIn() {
@@ -73,6 +76,23 @@ templ documentLayout(title string, wide, consent bool) {
 					{ children... }
 				</div>
 			</main>
+			// Consent opens in small popups that must not scroll; it has no footer.
+			if !consent {
+				@siteFooter()
+			}
 		</body>
 	</html>
+}
+
+// siteFooter names the operator of this deployment. It is hardcoded for
+// chatto.id for now; operators cannot configure it yet. The links are plain
+// links: the page loads nothing from these sites.
+templ siteFooter() {
+	<footer class="site-footer">
+		<div class="site-footer-row mx-auto max-w-5xl px-4 sm:px-8">
+			<a class="site-footer-link" href="https://www.chatto.run/en" rel="noopener">© { strconv.Itoa(time.Now().Year()) } ChattoCorp GmbH</a>
+			<a class="site-footer-link" href="https://www.chatto.run/en/legal/notice" rel="noopener">Legal notice</a>
+			<a class="site-footer-link" href="https://www.chatto.run/en/legal/privacy" rel="noopener">Privacy policy</a>
+		</div>
+	</footer>
 }
