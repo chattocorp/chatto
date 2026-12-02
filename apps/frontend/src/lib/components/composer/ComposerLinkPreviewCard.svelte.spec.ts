@@ -118,4 +118,55 @@ describe('ComposerLinkPreviewCard', () => {
 
     expect(onDismiss).toHaveBeenCalledOnce();
   });
+
+  describe('animated media', () => {
+    const gif = {
+      url: '/assets/server/public/Aoriginalgif01',
+      width: 320,
+      height: 240,
+      animated: true,
+      videoUrl: null
+    };
+
+    it('plays the stored GIF while no MP4 exists', async () => {
+      const { container } = render(ComposerLinkPreviewCard, {
+        preview: preview({ embedType: 'media', imageUrl: '/still.webp', media: gif }),
+        onDismiss: vi.fn()
+      });
+
+      expect(container.querySelector('img')?.getAttribute('src')).toBe(gif.url);
+      expect(container.querySelector('video')).toBeNull();
+    });
+
+    it('plays the converted MP4 as a muted loop', async () => {
+      const { container } = render(ComposerLinkPreviewCard, {
+        preview: preview({
+          embedType: 'media',
+          imageUrl: '/still.webp',
+          media: { ...gif, videoUrl: '/assets/server/public/Aconvertedmp41' }
+        }),
+        onDismiss: vi.fn()
+      });
+
+      const video = container.querySelector<HTMLVideoElement>('video[data-autoloop]');
+      expect(video?.muted).toBe(true);
+      expect(video?.loop).toBe(true);
+      expect(video?.querySelector('source')?.getAttribute('src')).toBe(
+        '/assets/server/public/Aconvertedmp41'
+      );
+    });
+
+    it('keeps the still image for a still image link', async () => {
+      const { container } = render(ComposerLinkPreviewCard, {
+        preview: preview({
+          embedType: 'media',
+          imageUrl: '/still.webp',
+          media: { ...gif, animated: false }
+        }),
+        onDismiss: vi.fn()
+      });
+
+      expect(container.querySelector('img')?.getAttribute('src')).toBe('/still.webp');
+    });
+  });
 });
