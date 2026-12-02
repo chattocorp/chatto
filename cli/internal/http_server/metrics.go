@@ -79,7 +79,7 @@ func (s *HTTPServer) newMetricsServer() (*http.Server, error) {
 	)
 
 	if s.core != nil {
-		registry.MustRegister(s.core.ProjectionSnapshotMetrics())
+		registry.MustRegister(s.core.ProjectionSnapshotMetrics(), s.core.RateLimitMetrics())
 	}
 	if s.config.Search.Enabled && s.nc != nil {
 		registry.MustRegister(newSearchProviderCollector(search.NewClient(s.nc)))

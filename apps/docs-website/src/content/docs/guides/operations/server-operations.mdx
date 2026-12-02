@@ -169,6 +169,30 @@ For example, this query selects stalled projections and search indexes:
 chatto_projection_stalled == 1 or chatto_search_provider_stalled == 1
 ```
 
+### Rate limits
+
+`chatto_rate_limit_decisions_total` counts the decisions of Chatto's rate
+limits in the replica that you scrape. It is a counter with the labels
+`bucket` and `result`. The result is `allowed`, `denied`, or `error`. An
+`error` means that the limit could not read or write its state in NATS, and
+the request failed. The labels contain no user data.
+
+| Bucket | Limits |
+| ------ | ------ |
+| `auth.network` | Authentication requests of one client network |
+| `auth.login_attempt_network` | Password logins of one login name or email address from one client network |
+| `auth.login_attempt` | Password logins of one login name or email address from all networks |
+| `push.test_notification` | Test push notifications of one account |
+
+Many denials can show an attack or a client that retries too fast. Many
+denials of `auth.network` for ordinary users can also show that
+`webserver.trusted_proxies` is not set, so all users share the address of the
+proxy. For example, this query shows the denials per bucket over five minutes:
+
+```promql
+sum by (bucket) (increase(chatto_rate_limit_decisions_total{result="denied"}[5m]))
+```
+
 ### Alert rules
 
 Chatto supplies Prometheus alerting rules for search and projections in

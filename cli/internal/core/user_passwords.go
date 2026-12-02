@@ -198,8 +198,32 @@ func (c *ChattoCore) VerifyPassword(ctx context.Context, identifier string, pass
 	return user, err
 }
 
+// LoginWithPassword checks a password login from clientAddress, the address
+// that the HTTP server resolved through its trusted proxies. Each attempt
+// uses a unit of two login-attempt limits before the password check
+// (FDR-023):
+//
+//   - a strict limit per submitted identifier and client network. One network
+//     can throttle an identifier only for itself.
+//   - a looser limit per submitted identifier on all replicas. It bounds
+//     guesses that come from many networks.
+//
+// The units are taken before the check, so concurrent requests cannot check
+// more passwords than the limits permit. When a limit has no free unit, it
+// returns a *RateLimitedError. A storage error of a limit is returned, and the
+// login fails. Wrong credentials return an error that matches
+// ErrInvalidCredentials.
+func (c *ChattoCore) LoginWithPassword(ctx context.Context, identifier, password, clientAddress string) (*readmodel.User, uint64, error) {
+	if err := c.allowLoginAttempt(ctx, identifier, clientAddress); err != nil {
+		return nil, 0, err
+	}
+	return c.VerifyPasswordWithAuthGeneration(ctx, identifier, password)
+}
+
 // VerifyPasswordWithAuthGeneration verifies a password and returns the user
-// auth generation that was current when the password hash was checked.
+// auth generation that was current when the password hash was checked. It
+// applies no rate limit; a login uses LoginWithPassword. Wrong credentials
+// return an error that matches ErrInvalidCredentials.
 func (c *ChattoCore) VerifyPasswordWithAuthGeneration(ctx context.Context, identifier string, password string) (*readmodel.User, uint64, error) {
 	// Timing attack protection: Always run bcrypt comparison even for non-existent users.
 	// Without this, attackers could enumerate valid logins by measuring response times:
@@ -220,11 +244,11 @@ func (c *ChattoCore) VerifyPasswordWithAuthGeneration(ctx context.Context, ident
 	if err != nil || user == nil {
 		// User doesn't exist - run dummy bcrypt to match timing
 		bcrypt.CompareHashAndPassword(dummyHash, []byte(password))
-		return nil, 0, fmt.Errorf("invalid credentials")
+		return nil, 0, ErrInvalidCredentials
 	}
 	if user.GetIsBot() {
 		bcrypt.CompareHashAndPassword(dummyHash, []byte(password))
-		return nil, 0, fmt.Errorf("invalid credentials")
+		return nil, 0, ErrInvalidCredentials
 	}
 
 	return c.verifyUserPassword(ctx, user, password, dummyHash)
@@ -242,12 +266,12 @@ func (c *ChattoCore) verifyUserPassword(ctx context.Context, user *readmodel.Use
 	if !ok {
 		// No password set (OAuth-only user) - run dummy bcrypt to match timing
 		bcrypt.CompareHashAndPassword(dummyHash, []byte(password))
-		return nil, 0, fmt.Errorf("password not set for this user")
+		return nil, 0, fmt.Errorf("password not set for this user: %w", ErrInvalidCredentials)
 	}
 
 	err = bcrypt.CompareHashAndPassword(passwordHash, []byte(password))
 	if err != nil {
-		return nil, 0, fmt.Errorf("invalid credentials")
+		return nil, 0, ErrInvalidCredentials
 	}
 
 	return user, authGeneration, nil

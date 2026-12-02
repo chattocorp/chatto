@@ -18,6 +18,7 @@ version and supply its changelog. Commits do not select releases. See
 | `pkg/jetstreamutil`   | `pkg/jetstreamutil/v` | Package manifest                         |
 | `pkg/jobs`            | `pkg/jobs/v`          | Package manifest                         |
 | `pkg/natsruntime`     | `pkg/natsruntime/v`   | Package manifest                         |
+| `pkg/ratelimit`       | `pkg/ratelimit/v`     | Package manifest                         |
 
 Each unit owns `.sweet.yml`, `.sweet/` notes, and `CHANGELOG.md`. The client,
 frontend, and desktop belong to the root release unit; they do not have separate

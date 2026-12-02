@@ -17,11 +17,11 @@ under development:
   uses the root pnpm workspace and has its own version, CI job, and npm release.
   Keep its public APIs and runtime independent of Chatto and Authling.
 - **Shared framework code** is application-neutral event-sourcing, JetStream
-  client, background job, embedded NATS, data-cryptography, and
+  client, background job, embedded NATS, data-cryptography, rate-limiting, and
   configuration-loading machinery intended for consumption by both products.
   The independently versioned but unstable modules live under `pkg/events/`,
-  `pkg/jetstreamutil/`, `pkg/jobs/`, `pkg/natsruntime/`, `pkg/datacrypto/`, and
-  `pkg/appconfig/`.
+  `pkg/jetstreamutil/`, `pkg/jobs/`, `pkg/natsruntime/`, `pkg/datacrypto/`,
+  `pkg/ratelimit/`, and `pkg/appconfig/`.
 
 Authling is in this repository temporarily. It provides the second application
 needed to extract and validate the shared framework. Move Authling to its own
@@ -112,6 +112,9 @@ third-party bots and frontends use it. See ADR-111.
   boundary.
 - [pkg/natsruntime/AGENTS.md](pkg/natsruntime/AGENTS.md) — shared embedded-NATS
   lifecycle module boundary and verification rules.
+- [pkg/ratelimit/AGENTS.md](pkg/ratelimit/AGENTS.md) — shared rate limiter with
+  named buckets: local and shared backends, NATS load rules, and module
+  boundary.
 - [pkg/datacrypto/AGENTS.md](pkg/datacrypto/AGENTS.md) — shared authenticated
   encryption and key-wrapping boundary and verification rules.
 - [pkg/appconfig/AGENTS.md](pkg/appconfig/AGENTS.md) — shared TOML and
@@ -253,7 +256,7 @@ Never leave a dev stack running in a detached or yielded terminal session.
   under `packages/` uses Apache-2.0.
 - Apache-2.0 applies to the independently versioned shared framework modules
   under `pkg/events/`, `pkg/jetstreamutil/`, `pkg/jobs/`, `pkg/natsruntime/`,
-  `pkg/datacrypto/`, and `pkg/appconfig/`, the framework-neutral
+  `pkg/datacrypto/`, `pkg/ratelimit/`, and `pkg/appconfig/`, the framework-neutral
   `packages/translatto` runtime, plus explicit integration and documentation
   surfaces such as the standalone frontend source and image, public
   protocol/API definitions, generated TypeScript API clients, documentation,

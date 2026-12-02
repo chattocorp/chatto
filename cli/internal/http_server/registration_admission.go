@@ -128,7 +128,7 @@ func (s *HTTPServer) setupRegistrationAdmissionRoutes(auth *gin.RouterGroup) {
 		}
 		c.JSON(http.StatusOK, gin.H{"admissionId": ""})
 	})
-	auth.POST("browser/registration-invitation", s.requireBrowserAuthenticationRequest, s.requireServerSetupComplete, func(c *gin.Context) {
+	auth.POST("browser/registration-invitation", s.requireBrowserAuthenticationRequest, s.requireServerSetupComplete, s.limitAuthRequests, func(c *gin.Context) {
 		c.Header("Cache-Control", "no-store")
 		var request struct {
 			Code                  string `json:"code" binding:"required,max=128"`

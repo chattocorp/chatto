@@ -96,6 +96,7 @@ run = [
     { task = "setup-jetstreamutil" },
     { task = "setup-jobs" },
     { task = "setup-natsruntime" },
+    { task = "setup-ratelimit" },
     { task = "setup-frontend" },
     { task = "setup-livekit" },
     { task = "setup-authling" },
@@ -126,6 +127,12 @@ sources = ["go.mod", "go.sum"]
 [tasks.deps-jetstreamutil]
 description = "Install JetStream utilities dependencies"
 dir = "pkg/jetstreamutil"
+run = "GOWORK=off go mod download"
+sources = ["go.mod", "go.sum"]
+
+[tasks.deps-ratelimit]
+description = "Install rate limiter dependencies"
+dir = "pkg/ratelimit"
 run = "GOWORK=off go mod download"
 sources = ["go.mod", "go.sum"]
 
@@ -179,6 +186,10 @@ depends = ["deps-datacrypto"]
 [tasks.setup-jetstreamutil]
 description = "Set up the JetStream utilities module"
 depends = ["deps-jetstreamutil"]
+
+[tasks.setup-ratelimit]
+description = "Set up the rate limiter module"
+depends = ["deps-ratelimit"]
 
 [tasks.setup-jobs]
 description = "Set up the shared job queue module"
@@ -856,6 +867,16 @@ run = [
 ]
 sources = ["go.mod", "go.sum", "**/*.go"]
 
+[tasks.test-ratelimit]
+description = "Run rate limiter tests standalone and in the repository workspace"
+depends = ["setup-ratelimit"]
+dir = "pkg/ratelimit"
+run = [
+    "GOWORK=off go test -trimpath ./...",
+    "go test -trimpath ./...",
+]
+sources = ["go.mod", "go.sum", "**/*.go"]
+
 [tasks.test-jobs]
 description = "Run shared job queue tests standalone and in the repository workspace"
 depends = ["setup-jobs"]
@@ -949,6 +970,13 @@ run = ["GOWORK=off go vet ./...", "go vet ./...", "../../tools/go-modernize-chec
 description = "Vet JetStream utilities standalone and in the workspace"
 depends = ["setup-jetstreamutil"]
 dir = "pkg/jetstreamutil"
+tools = { "go:golang.org/x/tools/go/analysis/passes/modernize/cmd/modernize" = "0.51.0" }
+run = ["GOWORK=off go vet ./...", "go vet ./...", "../../tools/go-modernize-check.sh"]
+
+[tasks.lint-ratelimit]
+description = "Vet the rate limiter standalone and in the workspace"
+depends = ["setup-ratelimit"]
+dir = "pkg/ratelimit"
 tools = { "go:golang.org/x/tools/go/analysis/passes/modernize/cmd/modernize" = "0.51.0" }
 run = ["GOWORK=off go vet ./...", "go vet ./...", "../../tools/go-modernize-check.sh"]
 
@@ -1069,6 +1097,7 @@ run = [
     { task = "test-jetstreamutil" },
     { task = "test-jobs" },
     { task = "test-natsruntime" },
+    { task = "test-ratelimit" },
     { task = "test-cli" },
     { task = "test-desktop" },
     { task = "test-chatto-build" },

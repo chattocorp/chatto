@@ -245,6 +245,8 @@ func initializeCoreServices(
 	// Presence owns two KV watchers per process and starts from core.Run with the
 	// registered projectors and other long-running models.
 	core.presenceModel = NewPresenceModel(infra.storage.memoryCacheKV, infra.storage.runtimeStateKV, logger)
+	core.rateLimiter = newRateLimiter(infra.storage.memoryCacheKV, nil)
+	core.rateLimitDecisions = newRateLimitDecisions()
 	core.PresenceHub = core.presenceModel.hub
 	core.myEventsModel = NewMyEventsModel(core)
 	return nil

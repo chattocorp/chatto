@@ -244,6 +244,16 @@ Infrastructure jargon. If only contributors say the word, it goes here.
 
 **KV (Key-Value Bucket)** — JetStream-backed key/value store. Chatto uses several current buckets, especially `RUNTIME_STATE`, `MEMORY_CACHE`, and `ENCRYPTION_KEYS`; event-sourced domain state is sourced from `EVT`. See [ADR-033](adr/ADR-033-event-sourced-state-with-projections.md).
 
+**Rate limiter** — The shared `pkg/ratelimit` module. It limits how often one key can do one action, with named rate-limit buckets. Chatto declares its buckets in `cli/internal/core/rate_limits.go`. See [ADR-131](adr/ADR-131-shared-rate-limiter.md).
+
+**Rate-limit bucket** — One named limit of the rate limiter, such as `auth.login_attempt`. It applies one policy, a burst and a refill interval, to each key. It is not a KV bucket: a shared rate-limit bucket keeps its records in the `MEMORY_CACHE` KV bucket. See [ADR-131](adr/ADR-131-shared-rate-limiter.md).
+
+**Local backend / Shared backend** — Where a rate-limit bucket keeps its state. A local bucket keeps it in process memory, so each replica counts on its own; use it for limits that protect capacity. A shared bucket keeps it in a KV bucket, so the limit holds for all replicas and after restarts; use it for limits that protect accounts. See [ADR-131](adr/ADR-131-shared-rate-limiter.md).
+
+**Client network** — The address group that rate limits use for one client: the IPv4 address, or the `/64` prefix of an IPv6 address, after trusted-proxy resolution. Rate-limit keys contain only an HMAC of it. See [FDR-023](fdr/FDR-023-authentication-and-sessions.md).
+
+**Login-attempt limit** — The two rate limits on password logins: a strict limit per submitted identifier and client network, and a looser limit per submitted identifier. Each attempt uses a unit before the password check, also a correct one. See [FDR-023](fdr/FDR-023-authentication-and-sessions.md).
+
 **Subject** — NATS message topic. Current durable facts use `evt.{aggregateType}.{aggregateId}.{eventType}`; pubsub uses `live.sync.…`; committed EVT facts are internally republished on `live.evt.…`. See [`cli/AGENTS.md`](../cli/AGENTS.md) and the [subject and event inventory](architecture/subjects-and-events.md#evt-subject-patterns).
 
 **Event** — `evtv1.Event` envelope and payload that describe one durable Chatto

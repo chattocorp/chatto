@@ -43,6 +43,7 @@ require (
 	github.com/chattocorp/chatto/pkg/jetstreamutil v0.0.0
 	github.com/chattocorp/chatto/pkg/jobs v0.0.0
 	github.com/chattocorp/chatto/pkg/natsruntime v0.0.0
+	github.com/chattocorp/chatto/pkg/ratelimit v0.0.0
 	github.com/coreos/go-oidc/v3 v3.21.0
 	github.com/disintegration/imageorient v0.0.0-20180920195336-8147d86e83ec
 	github.com/gen2brain/h265 v0.2.4
@@ -270,3 +271,4 @@ replace github.com/chattocorp/chatto/pkg/appconfig => ../pkg/appconfig
 replace github.com/chattocorp/chatto/pkg/datacrypto => ../pkg/datacrypto
 
 replace github.com/chattocorp/chatto/pkg/natsruntime => ../pkg/natsruntime
+replace github.com/chattocorp/chatto/pkg/ratelimit => ../pkg/ratelimit

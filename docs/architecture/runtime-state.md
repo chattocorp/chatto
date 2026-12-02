@@ -18,8 +18,9 @@ Related decisions: [ADR-007](../adr/ADR-007-per-user-encryption-with-crypto-shre
 [ADR-081](../adr/ADR-081-explicit-expiry-for-mutable-runtime-credentials.md),
 [ADR-114](../adr/ADR-114-jetstream-storage-conventions.md),
 [ADR-117](../adr/ADR-117-message-post-idempotency.md),
-[ADR-127](../adr/ADR-127-bounded-staleness-for-credential-validation.md), and
-[ADR-128](../adr/ADR-128-remote-image-proxy.md).
+[ADR-127](../adr/ADR-127-bounded-staleness-for-credential-validation.md),
+[ADR-128](../adr/ADR-128-remote-image-proxy.md), and
+[ADR-131](../adr/ADR-131-shared-rate-limiter.md).
 
 Bucket storage and backup policy are in the
 [NATS resource inventory](nats-resources.md). `{hmac}` is an HMAC of the raw
@@ -48,7 +49,6 @@ Presence and push:
   no KV TTL. Reads reject and delete a record 180 days after its latest save.
 - `push_endpoint_owner.{sha256(endpoint)}`: JSON, no TTL. Active owner and
   subscription revision of one endpoint.
-- `push_test_notification_throttle.{userId}`: one byte, 10 seconds.
 
 Credentials and sessions (auth-generation validation in
 [`auth_generation.go`](../../cli/internal/core/auth_generation.go); global revocation
@@ -109,6 +109,9 @@ Keys and other records:
 
 ## MEMORY_CACHE keys
 
+- `rate_limit.{bucket}.{hmac}`: 8-byte GCRA timestamp, TTL until the key is
+  idle. Shared rate-limit state
+  ([`rate_limits.go`](../../cli/internal/core/rate_limits.go), ADR-131).
 - `presence.{userId}`: protobuf `UserPresence`, 60 seconds. Live status.
 - `lease.{name}`: JSON lease. Names: `livekit_reconciler`,
   `projection-snapshot-threads`, `projection-snapshot-expiry`,
@@ -171,3 +174,6 @@ and is empty after a restart.
   ADR-127).
 - LiveKit webhook diagnostics: times of the last accepted and the last
   rejected webhook.
+- Local rate limits: GCRA state per HMAC key, such as the authentication
+  allowance of a client network, and the cache of shared rate-limit state
+  ([`rate_limits.go`](../../cli/internal/core/rate_limits.go), ADR-131).

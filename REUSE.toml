@@ -33,6 +33,7 @@ path = [
   "pkg/jetstreamutil/**",
   "pkg/jobs/**",
   "pkg/natsruntime/**",
+  "pkg/ratelimit/**",
   "README.md",
   "SECURITY.md",
   "testdata/jobs/**",
@@ -80,6 +81,7 @@ path = [
   "pkg/jetstreamutil/LICENSE",
   "pkg/jobs/LICENSE",
   "pkg/natsruntime/LICENSE",
+  "pkg/ratelimit/LICENSE",
 ]
 SPDX-FileCopyrightText = "2004 Apache Software Foundation"
 SPDX-License-Identifier = "Apache-2.0"
