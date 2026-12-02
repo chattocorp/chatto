@@ -106,8 +106,10 @@
 }
 
 @layer components {
+  /* From 40rem wide, the header and the footer get the same extra space at
+     the window edges, so centered cards stay centered. */
   .site-header {
-    @apply shrink-0;
+    @apply shrink-0 sm:mt-3;
   }
 
   /* The header row and the footer row are both 60px high, so a sign-in card
@@ -117,7 +119,7 @@
   }
 
   .site-footer {
-    @apply mt-auto shrink-0 text-xs text-muted/70 sm:text-sm;
+    @apply mt-auto shrink-0 text-xs text-muted/70 sm:mb-3 sm:text-sm;
   }
 
   .site-footer-row {
