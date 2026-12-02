@@ -37,18 +37,15 @@ test('shows sign-in and signup forms in a compact card on phones', async ({ page
     await expect(card).toHaveCSS('padding-top', '24px');
     const box = await card.boundingBox();
     const header = await page.locator('body > header').boundingBox();
-    // The card fills the screen below the header and centers its contents.
-    expect(box!.y - (header!.y + header!.height)).toBeLessThanOrEqual(32);
+    // The card uses the width of the screen and is centered between the
+    // header and the footer.
     expect(box!.width).toBeGreaterThanOrEqual(390 - 2 * 16);
-    // The footer stays visible below the card.
     const footer = page.getByRole('contentinfo');
     await expect(footer).toBeInViewport({ ratio: 1 });
-    expect((await footer.boundingBox())!.y - (box!.y + box!.height)).toBeLessThanOrEqual(48);
-    const heading = await page.getByRole('heading', { level: 1 }).boundingBox();
-    const actions = await page.locator('.focus-card > :last-child').boundingBox();
-    const top = heading!.y - box!.y;
-    const bottom = box!.y + box!.height - (actions!.y + actions!.height);
-    expect(Math.abs(top - bottom)).toBeLessThan(2);
+    const footerBox = await footer.boundingBox();
+    const above = box!.y - (header!.y + header!.height);
+    const below = footerBox!.y - (box!.y + box!.height);
+    expect(Math.abs(above - below)).toBeLessThan(2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true
     );

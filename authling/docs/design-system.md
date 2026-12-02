@@ -62,9 +62,9 @@ Sign-in and registration use a `focus-card` with a 28rem maximum width. These
 forms are the most important surface, so they adapt to the screen:
 
 - The form always sits in a raised card.
-- Below 40rem, the card has 24px padding. It fills the width inside a 16px
-  gutter and the height below the site header, and centers its contents
-  vertically. A taller form grows the card, and the page scrolls.
+- Below 40rem, the card has 24px padding and fills the width inside a 16px
+  gutter. From 36rem tall, it is centered vertically between the header and
+  the footer.
 - Below 36rem tall, such as a phone in landscape, the card has 20px padding.
 - Below 44rem tall, spacing is compact and the page heading is 20px, so the
   sign-in form fits a small laptop window or a 500 × 445px sign-in popup
