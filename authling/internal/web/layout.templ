@@ -41,7 +41,7 @@ templ documentLayout(title string, wide, consent bool) {
 			<header class="site-header">
 				<div class={ "mx-auto flex flex-wrap items-center justify-between gap-4 px-4 py-2 sm:px-8", templ.KV("max-w-5xl", !consent), templ.KV("max-w-lg", consent) }>
 					<a class="site-brand" href="/">
-						<span class="iconify uil--shield-check shrink-0 text-2xl text-action" aria-hidden="true"></span>
+						<span class="iconify uil--shield-check shrink-0 text-3xl text-action" aria-hidden="true"></span>
 						<span class="min-w-0 break-words">{ siteFromContext(ctx).Name }</span>
 					</a>
 					if signedIn := currentViewer(ctx); signedIn.SignedIn() {

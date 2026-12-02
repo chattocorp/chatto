@@ -111,7 +111,7 @@
   }
 
   .site-brand {
-    @apply flex min-w-0 items-center gap-2.5 rounded-sm font-semibold tracking-tight hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus;
+    @apply flex min-w-0 items-center gap-2.5 rounded-sm text-xl font-semibold tracking-tight hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus;
   }
 
   .account-link {
