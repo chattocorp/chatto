@@ -33,11 +33,8 @@
     "slow_mode_bypassed": "Slow Mode: {interval} (you're exempt).",
     "slow_mode_rejected": "Slow Mode is active. Wait before sending another message.",
     "threads_encouraged": "Threads are encouraged in this room.",
-    "recent_thread_confirm_title": "Continue the latest thread?",
-    "recent_thread_confirm_body": "The latest message in this room has a thread. Where should this message go?",
-    "post_as_new_message": "Post as new message",
-    "start_new_thread": "Start a new thread",
-    "continue_in_thread": "Continue in thread",
+    "latest_thread_hint": "The latest message has a thread.",
+    "reply_in_latest_thread": "Reply there",
     "edit_failed": "Failed to edit message",
     "edit_empty": "Message cannot be empty",
     "upload": {

@@ -6,7 +6,6 @@ import type {} from '@vitest/browser-playwright';
 import { render } from 'vitest-browser-svelte';
 import { createRawSnippet, flushSync, tick, type ComponentProps } from 'svelte';
 import { loadEditor } from './loadEditor';
-import { latestThreadRootCandidate } from '../../../routes/chat/[serverId]/[roomId]/latestThreadRoot';
 import { SvelteMap } from 'svelte/reactivity';
 import MessageComposer, { type MessageComposerApi } from './MessageComposer.svelte';
 import ReplyFocusTestHarness from './ReplyFocusTestHarness.svelte';
@@ -4714,181 +4713,130 @@ describe('MessageComposer', () => {
       await expect.element(threadToggle).toHaveAttribute('aria-pressed', 'true');
     });
 
-    it('checks the latest thread age when sending a draft left open past 30 minutes', async () => {
-      vi.useFakeTimers({ toFake: ['Date'] });
-      vi.setSystemTime(new Date('2026-11-09T12:29:00Z'));
-      const root = postedMessageEvent('previous-root');
-      root.createdAt = '2026-11-09T12:00:00Z';
-      const events = [{ ...root, event: { ...root.event, threadExists: true } }];
-      const getLatestThreadRootCandidate = vi.fn(() =>
-        latestThreadRootCandidate(events, 'room_456')
-      );
-      const { container, getByRole } = renderMessageComposer({
-        roomId: 'room_456',
-        getLatestThreadRootCandidate
-      });
-      const editor = await findEditor(container);
-      await typeInEditor(editor, 'a new topic after a break');
-      expect(getLatestThreadRootCandidate).not.toHaveBeenCalled();
-
-      vi.setSystemTime(new Date('2026-11-09T12:30:00.001Z'));
-      await userEvent.click(
-        q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement
-      );
-
-      await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
-      expect(getLatestThreadRootCandidate).toHaveBeenCalledOnce();
-      await expect
-        .element(getByRole('dialog', { name: 'Continue the latest thread?' }))
-        .not.toBeInTheDocument();
-      expect(mutationMock.mock.calls[0][1].input).toMatchObject({
-        body: 'a new topic after a break',
-        threadRootEventId: null
-      });
+    const latestThread = (expiresAt = Date.now() + 60_000) => ({
+      threadRootEventId: 'previous-root',
+      expiresAt
     });
+    const sendButton = (container: HTMLElement) =>
+      q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement;
 
-    it('offers the latest thread before upload and routes the draft into it', async () => {
+    it('suggests the latest thread while the user writes and still posts to the room', async () => {
       const onMessageSent = vi.fn();
-      const onThreadMessageSent = vi.fn();
-      const getLatestThreadRootCandidate = vi.fn(() => ({
-        threadRootEventId: 'previous-root'
-      }));
-      const { container, getByRole } = renderMessageComposer({
+      const { container, getByTestId } = renderMessageComposer({
         roomId: 'room_456',
         showCreateThread: true,
         createThreadDefault: true,
-        getLatestThreadRootCandidate,
-        onMessageSent,
-        onThreadMessageSent
+        getLatestThreadRootCandidate: () => latestThread(),
+        onMessageSent
       });
+      const hint = getByTestId('latest-thread-hint');
+      await expect.element(hint).not.toBeInTheDocument();
+
       const editor = await findEditor(container);
-      await typeInEditor(editor, 'continue this thought');
-      await userEvent.click(
-        q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement
-      );
+      await typeInEditor(editor, 'a distinct topic');
+      await expect.element(hint).toHaveTextContent('The latest message has a thread.');
+      await expect.element(hint.getByRole('button', { name: 'Reply there' })).toBeVisible();
 
-      await expect
-        .element(getByRole('dialog', { name: 'Continue the latest thread?' }))
-        .toBeInTheDocument();
-      expect(mutationMock).not.toHaveBeenCalled();
-      await userEvent.click(getByRole('button', { name: 'Continue in thread' }));
-
+      await userEvent.click(sendButton(container));
       await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
       expect(mutationMock.mock.calls[0][1].input).toMatchObject({
-        body: 'continue this thought',
-        threadRootEventId: 'previous-root',
-        createThread: false
+        body: 'a distinct topic',
+        threadRootEventId: null,
+        createThread: true
       });
-      expect(onMessageSent).not.toHaveBeenCalled();
-      expect(onThreadMessageSent).toHaveBeenCalledWith(
-        'previous-root',
-        expect.objectContaining({ id: 'msg_123' })
-      );
+      expect(onMessageSent).toHaveBeenCalledOnce();
     });
 
-    it.each([
-      { createThreadDefault: true, createThreadRequired: false, label: 'Start a new thread' },
-      { createThreadDefault: false, createThreadRequired: true, label: 'Start a new thread' },
-      { createThreadDefault: false, createThreadRequired: false, label: 'Post as new message' }
-    ])(
-      'keeps the prepared root unchanged with destination label $label and required=$createThreadRequired',
-      async ({ createThreadDefault, createThreadRequired, label }) => {
-        const onMessageSent = vi.fn();
-        const { container, getByRole } = renderMessageComposer({
+    it('moves the draft into the latest thread and opens it', async () => {
+      sessionStorage.setItem('chatto:draft:room_456:thread:previous-root', 'earlier thread draft');
+      const onOpenLatestThread = vi.fn();
+      const { container, getByRole, getByTestId } = renderMessageComposer(
+        {
           roomId: 'room_456',
-          showCreateThread: true,
-          createThreadDefault,
-          createThreadRequired,
-          getLatestThreadRootCandidate: () => ({ threadRootEventId: 'previous-root' }),
-          onMessageSent
-        });
-        const editor = await findEditor(container);
-        await typeInEditor(editor, 'a distinct topic');
-        await userEvent.click(
-          q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement
-        );
-        await userEvent.click(getByRole('button', { name: label }));
+          getLatestThreadRootCandidate: () => latestThread(),
+          onOpenLatestThread
+        },
+        { exactRoomId: true }
+      );
+      const editor = await findEditor(container);
+      await typeInEditor(editor, 'continue this thought');
+      await userEvent.click(getByRole('button', { name: 'Reply there' }));
 
-        await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
-        expect(mutationMock.mock.calls[0][1].input).toMatchObject({
-          body: 'a distinct topic',
-          threadRootEventId: null,
-          createThread: createThreadDefault || createThreadRequired
-        });
-        expect(onMessageSent).toHaveBeenCalledOnce();
-      }
-    );
+      expect(onOpenLatestThread).toHaveBeenCalledExactlyOnceWith('previous-root');
+      expect(sessionStorage.getItem('chatto:draft:room_456:thread:previous-root')).toBe(
+        'earlier thread draft\n\ncontinue this thought'
+      );
+      expect(sessionStorage.getItem('chatto:draft:room_456')).toBeNull();
+      await expect.element(editor).toHaveTextContent('');
+      await expect.element(getByTestId('latest-thread-hint')).not.toBeInTheDocument();
+      expect(mutationMock).not.toHaveBeenCalled();
+    });
 
-    it('keeps the draft and attachments untouched when the destination choice is cancelled', async () => {
-      const { container, getByRole } = renderMessageComposer({
+    it('hides the suggestion when it expires', async () => {
+      const { container, getByTestId } = renderMessageComposer({
         roomId: 'room_456',
-        getLatestThreadRootCandidate: () => ({ threadRootEventId: 'previous-root' })
+        getLatestThreadRootCandidate: () => latestThread(Date.now() + 300)
       });
       const editor = await findEditor(container);
-      const file = selectFirstAttachment(q(container, 'input[type="file"]') as HTMLInputElement);
-
-      await expect.poll(() => q(container, 'img')).toBeTruthy();
-      await typeInEditor(editor, 'keep this destination undecided');
-      await userEvent.click(
-        q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement
-      );
-
-      const dialog = getByRole('dialog', { name: 'Continue the latest thread?' });
-      await expect.element(dialog).toBeInTheDocument();
-      expect(mutationMock).not.toHaveBeenCalled();
-
-      await userEvent.click(getByRole('button', { name: 'Cancel' }));
-
-      await expect.element(dialog).not.toBeInTheDocument();
-      await expect.element(editor).toHaveTextContent('keep this destination undecided');
-      await expect.poll(() => q(container, 'img')).toBeTruthy();
-      expect(mutationMock).not.toHaveBeenCalled();
-      expect(file.name).toBe('paste.png');
+      await typeInEditor(editor, 'a new topic after a break');
+      const hint = getByTestId('latest-thread-hint');
+      await expect.element(hint).toBeInTheDocument();
+      await expect.element(hint).not.toBeInTheDocument();
     });
 
-    it.each(['previous-root', 'older-root'])(
-      'preserves an explicit room reply to %s without suggesting the latest thread',
-      async (replyTarget) => {
-        roomStateMock.replyState!.startReply(replyTarget, 'Reply target', 'excerpt');
-        const getLatestThreadRootCandidate = vi.fn(() => ({
-          threadRootEventId: 'previous-root'
-        }));
-        const { container, getByRole } = renderMessageComposer({
-          roomId: 'room_456',
-          getLatestThreadRootCandidate
-        });
-        const editor = await findEditor(container);
-        await typeInEditor(editor, 'reply to the selected message');
-        await userEvent.click(
-          q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement
-        );
-        await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
-        expect(getLatestThreadRootCandidate).not.toHaveBeenCalled();
-        await expect
-          .element(getByRole('dialog', { name: 'Continue the latest thread?' }))
-          .not.toBeInTheDocument();
-        expect(mutationMock.mock.calls[0][1].input).toMatchObject({
-          threadRootEventId: null,
-          inReplyTo: replyTarget,
-          createThread: false
-        });
-      }
-    );
+    it('does not suggest the latest thread for an expired candidate', async () => {
+      const { container, getByTestId } = renderMessageComposer({
+        roomId: 'room_456',
+        getLatestThreadRootCandidate: () => latestThread(Date.now() - 1)
+      });
+      const editor = await findEditor(container);
+      await typeInEditor(editor, 'a new topic after a break');
+      await expect.element(sendButton(container)).toBeEnabled();
+      await expect.element(getByTestId('latest-thread-hint')).not.toBeInTheDocument();
+    });
 
-    it('does not offer another destination when sending inside a thread', async () => {
-      const getLatestThreadRootCandidate = vi.fn(() => ({ threadRootEventId: 'other-thread' }));
-      const { container } = renderMessageComposer({
+    it('notes under a room reply that the room encourages threads', async () => {
+      const rendered = renderMessageComposer({ roomId: 'room_456', threadsEncouraged: true });
+      const hint = rendered.getByTestId('threads-encouraged-hint');
+      await expect.element(hint).not.toBeInTheDocument();
+
+      roomStateMock.replyState!.startReply('previous-root', 'Reply target', 'excerpt');
+      await expect.element(hint).toHaveTextContent('Threads are encouraged in this room.');
+
+      await rendered.rerender({ threadsEncouraged: false });
+      await expect.element(hint).not.toBeInTheDocument();
+    });
+
+    it('does not suggest the latest thread for an explicit room reply', async () => {
+      roomStateMock.replyState!.startReply('previous-root', 'Reply target', 'excerpt');
+      const { container, getByTestId } = renderMessageComposer({
+        roomId: 'room_456',
+        getLatestThreadRootCandidate: () => latestThread()
+      });
+      const editor = await findEditor(container);
+      await typeInEditor(editor, 'reply to the selected message');
+      await expect.element(getByTestId('latest-thread-hint')).not.toBeInTheDocument();
+      await userEvent.click(sendButton(container));
+      await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
+      expect(mutationMock.mock.calls[0][1].input).toMatchObject({
+        threadRootEventId: null,
+        inReplyTo: 'previous-root'
+      });
+    });
+
+    it('does not suggest another thread inside a thread', async () => {
+      const getLatestThreadRootCandidate = vi.fn(() => latestThread());
+      const { container, getByTestId } = renderMessageComposer({
         roomId: 'room_456',
         inThread: 'current-thread',
         getLatestThreadRootCandidate
       });
       const editor = await findEditor(container, 'thread-reply-input');
       await typeInEditor(editor, 'stay in this thread');
-      await userEvent.click(
-        q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement
-      );
-      await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
+      await expect.element(getByTestId('latest-thread-hint')).not.toBeInTheDocument();
       expect(getLatestThreadRootCandidate).not.toHaveBeenCalled();
+      await userEvent.click(sendButton(container));
+      await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
       expect(mutationMock.mock.calls[0][1].input.threadRootEventId).toBe('current-thread');
     });
 

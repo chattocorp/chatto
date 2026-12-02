@@ -33,11 +33,8 @@
     "slow_mode_bypassed": "الوضع البطيء: {interval} (أنت مُعفى).",
     "slow_mode_rejected": "الوضع البطيء مفعّل. انتظر قبل إرسال رسالة أخرى.",
     "threads_encouraged": "يُنصح باستخدام سلاسل المحادثات في هذه الغرفة.",
-    "recent_thread_confirm_title": "هل تريد المتابعة في أحدث سلسلة محادثة؟",
-    "recent_thread_confirm_body": "لأحدث رسالة في هذه الغرفة سلسلة محادثة. أين تريد نشر هذه الرسالة؟",
-    "post_as_new_message": "نشر كرسالة جديدة",
-    "start_new_thread": "ابدأ سلسلة محادثة جديدة",
-    "continue_in_thread": "المتابعة في سلسلة المحادثة",
+    "latest_thread_hint": "لأحدث رسالة سلسلة محادثة.",
+    "reply_in_latest_thread": "رُدّ هناك",
     "edit_failed": "فشل في تحرير الرسالة",
     "edit_empty": "لا يمكن أن تكون الرسالة فارغة",
     "upload": {

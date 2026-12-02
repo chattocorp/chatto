@@ -115,7 +115,7 @@ test.describe('Message Threading', () => {
     await roomPage.expectThreadPaneFollowing();
   });
 
-  test('latest threaded root offers to receive another user’s message after five minutes', async ({
+  test('latest threaded root hint moves another user’s draft into its thread', async ({
     page,
     chatPage,
     roomPage,
@@ -145,17 +145,13 @@ test.describe('Message Threading', () => {
         const followup = `Follow-up from another author ${Date.now()}`;
         await roomPage2.waitForInputEditable();
         await roomPage2.messageInput.fill(followup);
-        await roomPage2.messageInput.press('Control+Enter');
+        await roomPage2.latestThreadHint.getByRole('button', { name: 'Reply there' }).click();
 
-        await expect(roomPage2.latestThreadConfirmationDialog).toBeVisible();
-        await expect(roomPage2.messageInput).toHaveText(followup);
-        await roomPage2.latestThreadConfirmationDialog
-          .getByRole('button', { name: 'Continue in thread' })
-          .click();
-
-        await expect(roomPage2.latestThreadConfirmationDialog).toBeHidden();
         await roomPage2.expectThreadPaneVisible();
         await roomPage2.expectTextInThreadPane(rootMessage);
+        const threadInput = roomPage2.threadReplyInput;
+        await expect(threadInput).toHaveText(followup);
+        await threadInput.press('Control+Enter');
         await roomPage2.expectTextInThreadPane(followup);
         await expect(
           roomPage.getMessage(rootMessage).locator.getByRole('link', { name: '1 reply' })
@@ -164,7 +160,7 @@ test.describe('Message Threading', () => {
     );
   });
 
-  test('another user attaching a thread triggers the safeguard for the root author', async ({
+  test('another user attaching a thread shows the hint without blocking a room post', async ({
     page,
     chatPage,
     roomPage,
@@ -199,13 +195,8 @@ test.describe('Message Threading', () => {
 
     const followup = `Separate root after external thread ${Date.now()}`;
     await roomPage.messageInput.fill(followup);
+    await expect(roomPage.latestThreadHint).toBeVisible();
     await roomPage.messageInput.press('Control+Enter');
-
-    await expect(roomPage.latestThreadConfirmationDialog).toBeVisible();
-    await expect(roomPage.messageInput).toHaveText(followup);
-    await roomPage.latestThreadConfirmationDialog
-      .getByRole('button', { name: /^(Post as new message|Start a new thread)$/ })
-      .click();
 
     await expect(roomPage.getMessage(followup).locator).toBeVisible();
     await root.openThread();

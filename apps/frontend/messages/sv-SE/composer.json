@@ -33,11 +33,8 @@
     "slow_mode_bypassed": "Långsamt läge: {interval} (du är undantagen).",
     "slow_mode_rejected": "Långsamt läge är aktivt. Vänta innan du skickar ett nytt meddelande.",
     "threads_encouraged": "Trådar rekommenderas i det här rummet.",
-    "recent_thread_confirm_title": "Fortsätta i den senaste tråden?",
-    "recent_thread_confirm_body": "Det senaste meddelandet i det här rummet har en tråd. Var vill du publicera det här meddelandet?",
-    "post_as_new_message": "Publicera som nytt meddelande",
-    "start_new_thread": "Starta en ny tråd",
-    "continue_in_thread": "Fortsätt i tråden",
+    "latest_thread_hint": "Det senaste meddelandet har en tråd.",
+    "reply_in_latest_thread": "Svara där",
     "edit_failed": "Det gick inte att redigera meddelandet",
     "edit_empty": "Meddelandet får inte vara tomt",
     "upload": {

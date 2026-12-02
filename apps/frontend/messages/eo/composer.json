@@ -33,11 +33,8 @@
     "slow_mode_bypassed": "Malrapida reĝimo: {interval} (vi estas esceptita).",
     "slow_mode_rejected": "Malrapida reĝimo estas aktiva. Atendu antaŭ ol sendi alian mesaĝon.",
     "threads_encouraged": "Fadenoj estas instigitaj en ĉi tiu ĉambro.",
-    "recent_thread_confirm_title": "Ĉu daŭrigi la plej novan fadenon?",
-    "recent_thread_confirm_body": "La plej nova mesaĝo en ĉi tiu ĉambro havas fadenon. Kien vi volas afiŝi ĉi tiun mesaĝon?",
-    "post_as_new_message": "Afiŝi kiel novan mesaĝon",
-    "start_new_thread": "Komenci novan fadenon",
-    "continue_in_thread": "Daŭrigi en la fadeno",
+    "latest_thread_hint": "La plej nova mesaĝo havas fadenon.",
+    "reply_in_latest_thread": "Respondi tie",
     "edit_failed": "Malsukcesis redakti mesaĝon",
     "edit_empty": "Mesaĝo ne povas esti malplena",
     "upload": {

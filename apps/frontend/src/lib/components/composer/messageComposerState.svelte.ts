@@ -52,8 +52,11 @@ export type MessageComposerApi = {
   insertQuote: (text: QuoteInsertionContent) => void;
 };
 
+/** The newest room root, when it has a thread the composer can suggest. */
 export type LatestThreadRootCandidate = {
   threadRootEventId: string;
+  /** Epoch milliseconds after which the composer stops suggesting the thread. */
+  expiresAt: number;
 };
 
 export type MessageComposerProps = {
@@ -79,7 +82,13 @@ export type MessageComposerProps = {
   threadsEncouraged?: boolean;
   /** Users that rank first in @mention autocomplete, such as thread participants. */
   mentionPriorityUserIds?: ReadonlySet<string>;
+  /**
+   * The latest room thread to suggest above a room draft. The composer reads it
+   * reactively and hides the suggestion after `expiresAt`.
+   */
   getLatestThreadRootCandidate?: () => LatestThreadRootCandidate | null;
+  /** Opens the suggested thread after the composer moved the room draft into it. */
+  onOpenLatestThread?: (threadRootEventId: string) => void;
   onThreadMessageSent?: (threadRootEventId: string, event: TimelineEventView | null) => void;
   /**
    * Inline status badges, such as the typing indicator. The composer places
@@ -102,7 +111,6 @@ type MessageComposerDependencies = {
   getCanCreateThread: () => boolean;
   getCreateThreadRequired: () => boolean;
   getCreateThreadDefault: () => boolean;
-  getLatestThreadRootCandidate: () => LatestThreadRootCandidate | null;
   getAutoFocus: () => boolean;
   getComposerSendMode: () => ComposerSendMode;
   getPlaceholder: () => string | undefined;
@@ -164,12 +172,7 @@ export class MessageComposerState {
   #insertedQuoteRequestId = 0;
   #focusRequested = false;
   #threadCreationPolicyKey = '';
-  #threadDestinationChoicePending = false;
   #cancelPreviewDetection: (() => void) | undefined;
-  pendingThreadDestinationConfirmation = $state<{
-    post: PreparedPost;
-    candidate: LatestThreadRootCandidate;
-  } | null>(null);
 
   constructor(dependencies: MessageComposerDependencies) {
     this.#dependencies = dependencies;
@@ -265,6 +268,19 @@ export class MessageComposerState {
 
   get hasSendableAttachments(): boolean {
     return this.#dependencies.getCanAttach() && this.attachments.selectedFiles.length > 0;
+  }
+
+  /**
+   * Moves the room draft, with its attachments, into the draft of the given
+   * thread. The thread composer loads it when the thread opens. Call only when
+   * `canSubmit` is true, so no attachment is still being prepared.
+   */
+  moveDraftToThread(threadRootEventId: string): void {
+    const targetKey = draftKey(this.#dependencies.getRoomId(), threadRootEventId);
+    this.draft.appendTo(targetKey, this.message, this.attachments.takeAll());
+    this.draft.clearText();
+    this.#resetEditor();
+    this.linkPreviews.clear();
   }
 
   /** Allow send attempts during cooldown so submit can explain the block. */
@@ -366,7 +382,6 @@ export class MessageComposerState {
       this.submission.roleMentionCheckLoading ||
       this.submission.roleMentionConfirmationLoading ||
       this.submission.pendingRoleMentionConfirmation ||
-      this.pendingThreadDestinationConfirmation ||
       this.inputDisabled ||
       this.attachments.pendingCount > 0
     ) {
@@ -378,39 +393,6 @@ export class MessageComposerState {
       return;
     }
     await (this.isEditing ? this.#editMessage() : this.#createMessage());
-  }
-
-  cancelThreadDestinationConfirmation(): void {
-    if (this.#threadDestinationChoicePending) return;
-    this.pendingThreadDestinationConfirmation = null;
-  }
-
-  async postInLatestThread(): Promise<void> {
-    const pending = this.pendingThreadDestinationConfirmation;
-    if (!pending || this.#threadDestinationChoicePending) return;
-    this.#threadDestinationChoicePending = true;
-    this.pendingThreadDestinationConfirmation = null;
-    try {
-      await this.submission.requestPost({
-        ...pending.post,
-        threadRootEventId: pending.candidate.threadRootEventId,
-        createThread: false
-      });
-    } finally {
-      this.#threadDestinationChoicePending = false;
-    }
-  }
-
-  async postAsNewRoot(): Promise<void> {
-    const pending = this.pendingThreadDestinationConfirmation;
-    if (!pending || this.#threadDestinationChoicePending) return;
-    this.#threadDestinationChoicePending = true;
-    this.pendingThreadDestinationConfirmation = null;
-    try {
-      await this.submission.requestPost(pending.post);
-    } finally {
-      this.#threadDestinationChoicePending = false;
-    }
   }
 
   cancelEdit(): void {
@@ -680,15 +662,6 @@ export class MessageComposerState {
           !this.#dependencies.getThreadRootEventId() &&
           this.createThread)
     };
-    // An explicit reply already has a destination. Never suggest an unrelated thread.
-    const candidate =
-      post.threadRootEventId === null && post.inReplyTo === null
-        ? this.#dependencies.getLatestThreadRootCandidate()
-        : null;
-    if (candidate) {
-      this.pendingThreadDestinationConfirmation = { post, candidate };
-      return;
-    }
     await this.submission.requestPost(post);
   }
 

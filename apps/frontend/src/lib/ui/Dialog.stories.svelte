@@ -97,7 +97,7 @@
     {/snippet}
     {#snippet secondaryActions()}
       <Button variant="danger-secondary" onclick={() => (referenceDialogVisible = false)}>
-        <span class="iconify icon-[uil--signout]"></span>
+        <span aria-hidden="true" class="iconify icon-[uil--sign-out-alt] rtl:-scale-x-100"></span>
         All Servers
       </Button>
     {/snippet}
@@ -244,9 +244,9 @@
 >
   <Button onclick={() => (dialogWithFooterVisible = true)}>Open Dialog With Footer</Button>
 
-  <Dialog bind:visible={dialogWithFooterVisible} title="Continue the latest thread?" size="md">
+  <Dialog bind:visible={dialogWithFooterVisible} title="Leave this room?" size="md">
     <p class="text-pretty">
-      The latest message in this room has a thread. Where should this message go?
+      You will stop receiving messages from this room. You can join it again later.
     </p>
 
     {#snippet dismissAction()}
@@ -254,13 +254,13 @@
     {/snippet}
     {#snippet secondaryActions()}
       <Button variant="secondary" onclick={() => (dialogWithFooterVisible = false)}>
-        Post as new message
+        Mute instead
       </Button>
     {/snippet}
     {#snippet primaryAction()}
       <Button defaultAction onclick={() => (dialogWithFooterVisible = false)}>
-        <span class="iconify icon-[uil--comment-alt-lines]"></span>
-        Continue in thread
+        <span aria-hidden="true" class="iconify icon-[uil--sign-out-alt] rtl:-scale-x-100"></span>
+        Leave room
       </Button>
     {/snippet}
   </Dialog>

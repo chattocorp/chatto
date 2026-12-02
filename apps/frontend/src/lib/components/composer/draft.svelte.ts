@@ -46,6 +46,17 @@ export class DraftState {
     }
   }
 
+  /**
+   * Adds a draft's text and files to the draft at `key`, after any draft that
+   * is already there. The composer for `key` loads them when it opens.
+   */
+  appendTo(key: string, message: string, files: FileWithUrl[]): void {
+    const existing = sessionStorage.getItem(key);
+    const merged = existing && message ? `${existing}\n\n${message}` : existing || message;
+    if (merged) sessionStorage.setItem(key, merged);
+    if (files.length > 0) draftFilesMap.set(key, [...(draftFilesMap.get(key) ?? []), ...files]);
+  }
+
   discardFiles(key = this.key): FileWithUrl[] {
     if (!key) return [];
     const files = draftFilesMap.get(key) ?? [];
