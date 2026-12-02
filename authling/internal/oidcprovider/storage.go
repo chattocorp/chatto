@@ -69,7 +69,13 @@ type authRequestState struct {
 	ForceLogin      bool                        `json:"force_login,omitempty"`
 	ForceConsent    bool                        `json:"force_consent,omitempty"`
 	// Silent prohibits login, consent, and other interactive pages.
-	Silent     bool      `json:"silent,omitempty"`
+	Silent bool `json:"silent,omitempty"`
+	// Create (prompt=create) starts an unauthenticated browser on signup
+	// instead of login. It does not change authentication requirements.
+	Create bool `json:"create,omitempty"`
+	// LoginHint is a normalized email address that only prefills forms. It is
+	// personal data: it stays in this encrypted, short-lived record.
+	LoginHint  string    `json:"login_hint,omitempty"`
 	Subject    string    `json:"subject,omitempty"`
 	Authorized bool      `json:"authorized"`
 	AuthTime   time.Time `json:"auth_time,omitempty"`
@@ -125,6 +131,11 @@ type ConsentRequest struct {
 	ForceConsent                                         bool
 	// Silent requires a code or protocol error without interactive pages.
 	Silent bool
+	// Create starts an unauthenticated browser on signup instead of login.
+	Create bool
+	// LoginHint is an email address to prefill. It proves nothing about the
+	// account and must never select, skip, or reveal one.
+	LoginHint string
 }
 
 // Storage persists OIDC protocol state in Authling's encrypted runtime bucket.
@@ -182,6 +193,8 @@ func (s *Storage) CreateAuthRequest(ctx context.Context, request *liboidc.AuthRe
 		ForceConsent: slices.Contains(request.Prompt, liboidc.PromptConsent),
 		ForceLogin:   slices.Contains(request.Prompt, liboidc.PromptLogin),
 		Silent:       slices.Contains(request.Prompt, liboidc.PromptNone),
+		Create:       slices.Contains(request.Prompt, PromptCreate),
+		LoginHint:    normalizeLoginHint(request.LoginHint),
 		MaxAge:       request.MaxAge,
 	}
 	if err := s.create(ctx, s.requestKey(id), state, authRequestLifetime); err != nil {
@@ -268,7 +281,32 @@ func (s *Storage) Consent(ctx context.Context, id string) (ConsentRequest, error
 		Scopes:       append([]string(nil), state.Scopes...),
 		ForceConsent: state.ForceConsent,
 		Silent:       state.Silent,
+		Create:       state.Create,
+		LoginHint:    state.LoginHint,
 	}, nil
+}
+
+// maxLoginHintLength is the longest email address that SMTP permits.
+const maxLoginHintLength = 254
+
+// normalizeLoginHint keeps a hint only when it looks like an email address.
+// The hint is a convenience, so other values are ignored instead of rejected.
+// Account email validation still runs when the form is submitted.
+func normalizeLoginHint(raw string) string {
+	hint := strings.TrimSpace(raw)
+	if len(hint) > maxLoginHintLength || strings.Count(hint, "@") != 1 {
+		return ""
+	}
+	local, domain, _ := strings.Cut(hint, "@")
+	if local == "" || domain == "" {
+		return ""
+	}
+	for _, char := range hint {
+		if char <= ' ' || char == 0x7f {
+			return ""
+		}
+	}
+	return hint
 }
 
 // CheckAuthentication checks persisted request constraints against server-owned

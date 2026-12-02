@@ -104,8 +104,9 @@ response or two tabs that refresh together end the session.
 No access token is returned after a failed rotation. A revocation concurrent with issuance can overlap an in-flight
 response; every later refresh checks the durable grant again.
 
-Revocation and introspection endpoints, RP-initiated logout, and first-party
-consent bypass remain separate work. None is required for this design.
+Revocation and introspection endpoints and RP-initiated logout remain
+separate work. None is required for this design. First-party consent bypass
+is implemented separately; see FDR-010.
 
 Additional consent merges scopes separately for each resource in encrypted
 grant metadata. It preserves existing families without transferring permissions

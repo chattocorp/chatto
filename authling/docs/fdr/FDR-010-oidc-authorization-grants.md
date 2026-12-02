@@ -1,7 +1,7 @@
 # FDR-010: OIDC Authorization Grants
 
 **Status:** Experimental
-**Last reviewed:** 2026-11-13
+**Last reviewed:** 2026-12-02
 
 ## Overview
 
@@ -27,7 +27,12 @@ sessions.
   disclosure version and the same resource. Authentication is still
   required, and all ordinary client, redirect, request, and PKCE validation
   still runs.
-- `prompt=consent` always displays consent. Allowing it renews the active grant
+- A client that the operator configures with `first_party = true` gets the
+  grant without the consent page when no grant covers the request. The grant
+  is the same as after explicit approval, and the account can revoke it.
+  Authling records it again at the next authorization of that client. CIMD
+  clients are never first-party. See [FDR-004](FDR-004-openid-connect-provider.md#conventional-clients).
+- `prompt=consent` always displays consent, also for a first-party client. Allowing it renews the active grant
   and records a new authorization fact without changing the active grant ID.
 - Consent disclosure version 3 lists the stable account ID (`sub`), names for
   `profile`, and the current verified address for `email`. It explains that
@@ -184,8 +189,8 @@ families. Existing access tokens
 retain their issuance-time claims until expiry; UserInfo returns current data.
 Relying-party sessions remain under the relying party's control.
 
-Token revocation, introspection, RP-initiated logout, and first-party consent
-bypass are not implemented and are not required for this flow.
+Token revocation, introspection, and RP-initiated logout are not implemented
+and are not required for this flow.
 
 ### Relying-party grouping
 

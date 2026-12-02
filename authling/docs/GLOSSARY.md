@@ -83,6 +83,11 @@ validated from Authling configuration or a CIMD document. Authling initially
 treats every client ID as a separate account-facing application; a future
 relying-party identity may deliberately group multiple clients.
 
+**First-party client** — A configured OIDC client that the operator marks
+with `first_party = true` because it is part of the same service. Authling
+records its authorization grant without the consent screen. A CIMD client is
+never a first-party client.
+
 **Authorization grant** — A durable, account-owned authorization for one exact
 OIDC client, scope set, and API resource. It lets a covered future request skip repeated
 consent and can be revoked independently of Authling browser sessions. Grant

@@ -48,6 +48,9 @@ type Client struct {
 	// RefreshAllowed follows the configured policy or explicit CIMD grant_types.
 	RefreshAllowed   bool
 	AllowWithoutPKCE bool
+	// FirstParty skips the consent screen. Only configured clients set it;
+	// CIMD resolution never does.
+	FirstParty bool
 }
 
 func (c *Client) GetID() string                     { return c.IDValue }
@@ -140,6 +143,7 @@ func NewResolver(cfg config.Config, cimd *CIMDResolver) *Resolver {
 			RefreshAllowed: declared.AllowRefreshTokens == nil || *declared.AllowRefreshTokens, IDValue: declared.ID, NameValue: strings.TrimSpace(declared.Name), DisplayHost: configuredClientHost,
 			Resources: append([]string(nil), declared.Resources...), AccessTokenClaims: cloneClaims(declared.AccessTokenClaims), Redirects: append([]string(nil), declared.RedirectURIs...), Method: method,
 			AllowWithoutPKCE: declared.RequirePKCE != nil && !*declared.RequirePKCE,
+			FirstParty:       declared.FirstParty,
 			Secret:           declared.Secret, Source: ClientSourceConfigured, Development: development,
 		}
 	}

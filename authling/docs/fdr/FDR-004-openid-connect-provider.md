@@ -1,7 +1,7 @@
 # FDR-004: OpenID Connect Provider
 
 **Status:** Experimental
-**Last reviewed:** 2026-11-16
+**Last reviewed:** 2026-12-02
 
 ## Overview
 
@@ -31,11 +31,13 @@ and returns to the relying party with an Authorization Code.
   document may use loopback HTTP redirect URIs only when the issuer itself is
   loopback.
 - A signed-out person is sent through local login and then resumes the pending
-  consent decision. When consent is required, the screen identifies the
+  consent decision. With `prompt=create`, the person starts on signup
+  instead. See [Signup Entry and Login Hints](#signup-entry-and-login-hints). When consent is required, the screen identifies the
   signed-in account and client and lists only the requested information. It
   explains that profile and email access include future changes.
 - Allowing creates or renews a durable exact-client authorization grant and
-  binds the request to the current account. Later requests covered by that
+  binds the request to the current account. A first-party client gets this
+  grant without the consent screen; see [Conventional Clients](#conventional-clients). Later requests covered by that
   grant skip the consent screen only when its disclosure version is current
   and the request does not use `prompt=consent`. Denying
   returns `access_denied` and the original state to the validated redirect URI.
@@ -116,6 +118,17 @@ clients require PKCE by default. Only a client with a configured secret may set 
 If either PKCE parameter is present, the request must contain a valid S256
 challenge and method. Token exchange must then contain the matching verifier.
 A verifier without an original challenge is rejected.
+
+An operator may set `first_party = true` on a configured client that is part
+of the same service, such as the operator's own website or console. When no
+grant covers the request, Authling records the grant from the requested scopes
+and resource without the consent screen. The grant is the same durable grant
+as after explicit consent (FDR-010): the account can list and revoke it. A
+revoked first-party grant is recorded again at the next authorization.
+`prompt=consent` still shows the consent screen, and `prompt=none` can
+complete silently. Authling reads the setting from current configuration at
+each request. CIMD clients are never first-party: their metadata is
+self-asserted.
 
 This exception supports confidential OIDC clients that use other code-injection
 defenses, such as a transaction-bound nonce with ID Token validation. A client
@@ -212,6 +225,28 @@ Browser preflight at the token endpoint returns CORS headers before POST
 validation. Actual token requests still require the supported form encoding,
 parameters, and PKCE proof.
 
+## Signup Entry and Login Hints
+
+Authorization accepts `prompt=create` from [OpenID Connect Prompt Create 1.0](https://openid.net/specs/openid-connect-prompt-create-1_0.html).
+Discovery advertises `prompt_values_supported` with `none`, `login`,
+`consent`, and `create`. `create` must be the only prompt value; a combination
+returns `invalid_request`, as the specification recommends.
+
+`create` changes only the first page of a browser that must authenticate: it
+goes to signup instead of login. The signup page links to login for the same
+pending request. `create` does not force a new authentication. A browser with
+an active session continues as without `create`, and `max_age` still applies.
+A relying party must not assume that the person created a new account: the
+person can sign in to an existing account instead.
+
+Authorization accepts one `login_hint`. If the hint is an email address of at
+most 254 characters without spaces or control characters, the login and signup
+pages for that request fill in the email field. Authling ignores other hints.
+The hint does not select an account, skip a step, or change any response, so
+it does not reveal whether an account exists. The hint is personal data. It is
+kept only in the encrypted, ten-minute authorization request record. It is not
+put in a URL that Authling makes, a log, or a durable event.
+
 ## Authentication Freshness
 
 Authorization accepts `prompt=login`, `prompt=consent`, and their combination.
@@ -282,6 +317,12 @@ freshness parameters in [OpenID Connect Core](https://openid.net/specs/openid-co
 - **Signing-key rotation:** [FDR-012](FDR-012-automatic-oidc-signing-key-rotation.md)
 
 ## Upgrade Behavior
+
+`prompt=create`, `login_hint`, and `first_party` add no durable event
+variants. Historical pending requests omit the new fields and start on login
+without a prefilled email. During a rolling upgrade, an older replica rejects
+`prompt=create` with `invalid_request` and shows consent to first-party
+clients. Upgrade all replicas before relying on these features.
 
 Request admission and silent-request handling add no durable event variants.
 Historical pending requests omit `silent` and retain their interactive

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -23,6 +24,12 @@ import (
 	liboidc "github.com/zitadel/oidc/v3/pkg/oidc"
 	"github.com/zitadel/oidc/v3/pkg/op"
 )
+
+// PromptCreate is the prompt value of OpenID Connect Prompt Create 1.0.
+const PromptCreate = "create"
+
+// supportedPrompts is advertised as prompt_values_supported.
+var supportedPrompts = []string{liboidc.PromptNone, liboidc.PromptLogin, liboidc.PromptConsent, PromptCreate}
 
 // Service owns Authling's OIDC protocol handler and user-consent operations.
 type Service struct {
@@ -145,6 +152,7 @@ func (s *Service) Authorize(ctx context.Context, id, accountID string, authentic
 
 // TryAuthorize approves a pending request from an existing durable grant.
 // accountID and authenticatedAt must come from the validated browser session.
+// A first-party client records a grant without a consent decision.
 // prompt=consent requires an explicit decision even after fresh authentication.
 func (s *Service) TryAuthorize(ctx context.Context, id, accountID string, authenticatedAt time.Time) (string, bool, error) {
 	consent, err := s.storage.Consent(ctx, id)
@@ -162,13 +170,34 @@ func (s *Service) TryAuthorize(ctx context.Context, id, accountID string, authen
 		return "", false, err
 	}
 	if !covered {
-		return "", false, nil
+		if !s.firstParty(consent.ClientID) {
+			return "", false, nil
+		}
+		// A first-party client gets the same durable grant as explicit consent,
+		// so the account can list and revoke it. A revoked grant is recorded
+		// again at the next authorization.
+		grant, err = s.grants.Authorize(ctx, accountID, authorizations.Client{
+			ID: consent.ClientID, Name: consent.ClientName, Host: consent.ClientHost,
+		}, consent.Scopes, consent.Resource)
+		if err != nil {
+			return "", false, err
+		}
 	}
 	if err := s.storage.Authorize(ctx, id, accountID, authenticatedAt, grant.ID, grant.PasswordVersion); err != nil {
 		return "", false, err
 	}
 	target, err := s.callback(ctx, id)
 	return target, err == nil, err
+}
+
+// firstParty reads only current operator configuration. A CIMD client is
+// never first-party, and removing the setting takes effect at the next request.
+func (s *Service) firstParty(clientID string) bool {
+	if s.storage == nil || s.storage.clients == nil {
+		return false
+	}
+	client, ok := s.storage.clients.configured[clientID]
+	return ok && client.Source == ClientSourceConfigured && client.FirstParty
 }
 
 func (s *Service) callback(ctx context.Context, id string) (string, error) {
@@ -430,6 +459,7 @@ func (s *Service) serveDiscovery(w http.ResponseWriter, r *http.Request) {
 		"token_endpoint_auth_methods_supported": []string{"none", "client_secret_basic", "client_secret_post"},
 		"claims_supported":                      []string{"sub", "preferred_username", "name", "email", "email_verified", "auth_time"},
 		"code_challenge_methods_supported":      []string{"S256"},
+		"prompt_values_supported":               supportedPrompts,
 		"request_parameter_supported":           false,
 		"client_id_metadata_document_supported": s.storage != nil && s.storage.clients != nil && s.storage.clients.cimd != nil,
 	})
@@ -449,7 +479,7 @@ func validateAuthorizeRequest(r *http.Request, requirePKCE bool) *authorizationR
 		return localError()
 	}
 	query := r.URL.Query()
-	for _, name := range []string{"client_id", "redirect_uri", "response_type", "response_mode", "scope", "code_challenge", "code_challenge_method", "state", "nonce", "prompt", "max_age"} {
+	for _, name := range []string{"client_id", "redirect_uri", "response_type", "response_mode", "scope", "code_challenge", "code_challenge_method", "state", "nonce", "prompt", "max_age", "login_hint"} {
 		if len(query[name]) > 1 {
 			return localError()
 		}
@@ -481,12 +511,13 @@ func validateAuthorizeRequest(r *http.Request, requirePKCE bool) *authorizationR
 	prompts := strings.Fields(query.Get("prompt"))
 	seenPrompts := make(map[string]bool, len(prompts))
 	for _, prompt := range prompts {
-		switch prompt {
-		case liboidc.PromptConsent, liboidc.PromptLogin, liboidc.PromptNone:
-		default:
+		if !slices.Contains(supportedPrompts, prompt) {
 			return clientError("invalid_request")
 		}
-		if seenPrompts[prompt] || prompt == liboidc.PromptNone && len(prompts) != 1 {
+		// Prompt Create 1.0 recommends that create stand alone. Combined values
+		// can conflict, so reject them as for none.
+		exclusive := prompt == liboidc.PromptNone || prompt == PromptCreate
+		if seenPrompts[prompt] || exclusive && len(prompts) != 1 {
 			return clientError("invalid_request")
 		}
 		seenPrompts[prompt] = true

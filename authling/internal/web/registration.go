@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/chattocorp/chatto/authling/internal/accounts"
+	"github.com/chattocorp/chatto/authling/internal/oidcprovider"
 	"github.com/chattocorp/chatto/authling/internal/registration"
 )
 
@@ -14,11 +15,18 @@ import (
 func mountRegistration(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) {
 	mux.HandleFunc("GET /signup", func(w http.ResponseWriter, r *http.Request) {
 		requestID := r.URL.Query().Get("id")
-		if requestID != "" && (deps.OIDC == nil || !validConsentRequest(w, r, deps.OIDC, requestID)) {
-			http.Error(w, "authorization request unavailable", http.StatusBadRequest)
-			return
+		var consent oidcprovider.ConsentRequest
+		if requestID != "" {
+			var ok bool
+			if deps.OIDC != nil {
+				consent, ok = openConsentRequest(w, r, deps.OIDC, requestID)
+			}
+			if !ok {
+				http.Error(w, "authorization request unavailable", http.StatusBadRequest)
+				return
+			}
 		}
-		render(w, r, http.StatusOK, signupPage("", requestID))
+		render(w, r, http.StatusOK, signupPage("", requestID, consent.LoginHint))
 	})
 	mux.HandleFunc("POST /signup", func(w http.ResponseWriter, r *http.Request) {
 		if deps.Registration == nil {
@@ -29,7 +37,7 @@ func mountRegistration(mux *http.ServeMux, deps Dependencies, publicOrigin *url.
 			return
 		}
 		if err := r.ParseForm(); err != nil {
-			render(w, r, http.StatusBadRequest, signupPage("Invalid form submission.", ""))
+			render(w, r, http.StatusBadRequest, signupPage("Invalid form submission.", "", ""))
 			return
 		}
 		requestID := r.FormValue("oidc_request")
@@ -39,7 +47,7 @@ func mountRegistration(mux *http.ServeMux, deps Dependencies, publicOrigin *url.
 		}
 		flow, err := deps.Registration.Start(r.Context(), r.FormValue("email"))
 		if err != nil {
-			render(w, r, http.StatusUnprocessableEntity, signupPage(publicStartError(err), requestID))
+			render(w, r, http.StatusUnprocessableEntity, signupPage(publicStartError(err), requestID, r.FormValue("email")))
 			return
 		}
 		render(w, r, http.StatusOK, codePage(flow, "", requestID))
@@ -98,7 +106,7 @@ func mountRegistration(mux *http.ServeMux, deps Dependencies, publicOrigin *url.
 			return
 		}
 		if err != nil {
-			render(w, r, http.StatusUnprocessableEntity, signupPage(registration.ErrInvalidFlow.Error(), requestID))
+			render(w, r, http.StatusUnprocessableEntity, signupPage(registration.ErrInvalidFlow.Error(), requestID, ""))
 			return
 		}
 		if deps.Sessions == nil {

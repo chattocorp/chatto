@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/chattocorp/chatto/authling/internal/accounts"
+	"github.com/chattocorp/chatto/authling/internal/oidcprovider"
 )
 
 // mountLogin registers local login and its OIDC return handling.
@@ -14,11 +15,18 @@ func mountLogin(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) {
 	mux.HandleFunc("GET /login", func(w http.ResponseWriter, r *http.Request) {
 		requestID := r.URL.Query().Get("id")
 		returnPath := loginReturnPath(r.URL.Query().Get(loginReturnParameter))
-		if requestID != "" && (deps.OIDC == nil || !validConsentRequest(w, r, deps.OIDC, requestID)) {
-			http.Error(w, "authorization request unavailable", http.StatusBadRequest)
-			return
+		var consent oidcprovider.ConsentRequest
+		if requestID != "" {
+			var ok bool
+			if deps.OIDC != nil {
+				consent, ok = openConsentRequest(w, r, deps.OIDC, requestID)
+			}
+			if !ok {
+				http.Error(w, "authorization request unavailable", http.StatusBadRequest)
+				return
+			}
 		}
-		render(w, r, http.StatusOK, loginPage("", requestID, returnPath))
+		render(w, r, http.StatusOK, loginPage("", requestID, returnPath, consent.LoginHint))
 	})
 	mux.HandleFunc("POST /login", func(w http.ResponseWriter, r *http.Request) {
 		if deps.Authentication == nil || deps.Sessions == nil {
@@ -29,7 +37,7 @@ func mountLogin(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) {
 			return
 		}
 		if err := r.ParseForm(); err != nil {
-			render(w, r, http.StatusBadRequest, loginPage("Invalid form submission.", "", ""))
+			render(w, r, http.StatusBadRequest, loginPage("Invalid form submission.", "", "", ""))
 			return
 		}
 		requestID := r.FormValue("oidc_request")
@@ -41,15 +49,15 @@ func mountLogin(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) {
 		authenticatedAt := time.Now().UTC()
 		account, err := deps.Authentication.Login(r.Context(), r.FormValue("email"), r.FormValue("password"))
 		if errors.Is(err, accounts.ErrInvalidCredentials) {
-			render(w, r, http.StatusUnprocessableEntity, loginPage("The email address or password is incorrect.", requestID, returnPath))
+			render(w, r, http.StatusUnprocessableEntity, loginPage("The email address or password is incorrect.", requestID, returnPath, r.FormValue("email")))
 			return
 		}
 		if err != nil {
-			render(w, r, http.StatusServiceUnavailable, loginPage("We couldn't sign you in. Please try again later.", requestID, returnPath))
+			render(w, r, http.StatusServiceUnavailable, loginPage("We couldn't sign you in. Please try again later.", requestID, returnPath, r.FormValue("email")))
 			return
 		}
 		if err := establishSessionAtAuthenticationVersion(w, r, deps, account.ID, account.AuthenticationVersion, authenticatedAt); err != nil {
-			render(w, r, http.StatusServiceUnavailable, loginPage("We couldn't sign you in. Please try again later.", requestID, returnPath))
+			render(w, r, http.StatusServiceUnavailable, loginPage("We couldn't sign you in. Please try again later.", requestID, returnPath, r.FormValue("email")))
 			return
 		}
 		if requestID != "" {

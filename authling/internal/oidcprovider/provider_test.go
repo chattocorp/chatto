@@ -483,6 +483,9 @@ func TestFreshnessParameterValidation(t *testing.T) {
 		{"max_age=18446744073709551616", false}, {"max_age=1&max_age=2", false},
 		{"prompt=login", true}, {"prompt=login+consent", true}, {"prompt=consent+login", true},
 		{"prompt=login+login", false}, {"prompt=none+login", false}, {"prompt=select_account", false},
+		{"prompt=create", true}, {"prompt=create+login", false}, {"prompt=consent+create", false},
+		{"prompt=create+none", false}, {"prompt=create+create", false},
+		{"login_hint=a%40example.com", true}, {"login_hint=a%40example.com&login_hint=b%40example.com", false},
 	} {
 		t.Run(tt.query, func(t *testing.T) {
 			err := validateAuthorizeRequest(httptest.NewRequest(http.MethodGet, valid+"&"+tt.query, nil), true)
@@ -490,6 +493,46 @@ func TestFreshnessParameterValidation(t *testing.T) {
 				t.Fatalf("validation = %v, want allowed %v", err, tt.want)
 			}
 		})
+	}
+}
+
+func TestNormalizeLoginHintKeepsOnlyEmailLikeValues(t *testing.T) {
+	for raw, want := range map[string]string{
+		"person@example.com":                 "person@example.com",
+		"  person@example.com ":              "person@example.com",
+		"":                                   "",
+		"person":                             "",
+		"@example.com":                       "",
+		"person@":                            "",
+		"a@b@example.com":                    "",
+		"person @example.com":                "",
+		"person@exa\nmple.com":               "",
+		"person\x00@example.com":             "",
+		strings.Repeat("a", 251) + "@b.c":    "",
+		strings.Repeat("a", 240) + "@b.test": strings.Repeat("a", 240) + "@b.test",
+	} {
+		if got := normalizeLoginHint(raw); got != want {
+			t.Errorf("normalizeLoginHint(%q) = %q, want %q", raw, got, want)
+		}
+	}
+}
+
+func TestFirstPartyRequiresConfiguredClient(t *testing.T) {
+	cfg := config.Config{OIDC: config.OIDCConfig{Clients: []config.OIDCClientConfig{
+		{ID: "console", RedirectURIs: []string{"https://console.example/callback"}, FirstParty: true},
+		{ID: "other", RedirectURIs: []string{"https://other.example/callback"}},
+	}}}
+	service := &Service{storage: &Storage{clients: NewResolver(cfg, nil)}}
+	if !service.firstParty("console") {
+		t.Fatal("configured first-party client was not first-party")
+	}
+	for _, clientID := range []string{"other", "https://console.example/client.json", ""} {
+		if service.firstParty(clientID) {
+			t.Fatalf("client %q was first-party", clientID)
+		}
+	}
+	if (&Service{}).firstParty("console") {
+		t.Fatal("service without clients reported a first-party client")
 	}
 }
 

@@ -171,12 +171,27 @@ func useTrustedProxyOrigin(next http.Handler) http.Handler {
 // A successful login or recovery POST can reach that origin through automatic
 // consent reuse. Browsers apply the initiating form's CSP to that redirect chain.
 func validConsentRequest(w http.ResponseWriter, r *http.Request, service *oidcprovider.Service, id string) bool {
+	_, ok := openConsentRequest(w, r, service, id)
+	return ok
+}
+
+// openConsentRequest is validConsentRequest for pages that also read the request.
+func openConsentRequest(w http.ResponseWriter, r *http.Request, service *oidcprovider.Service, id string) (oidcprovider.ConsentRequest, bool) {
 	consent, err := service.Consent(r.Context(), id)
 	if err != nil {
-		return false
+		return oidcprovider.ConsentRequest{}, false
 	}
 	w.Header().Set("Content-Security-Policy", contentSecurityPolicy(consent.RedirectOrigin))
-	return true
+	return consent, true
+}
+
+// authenticationEntryURL is the page where an unauthenticated browser starts an
+// OIDC request: signup for prompt=create, otherwise login.
+func authenticationEntryURL(consent oidcprovider.ConsentRequest, id string) string {
+	if consent.Create {
+		return signupURL(id)
+	}
+	return loginURL(id)
 }
 
 // rejectSilentRequest returns a protocol error without rendering an interactive page.

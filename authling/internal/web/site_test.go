@@ -44,7 +44,7 @@ func TestSiteCopyIsEscapedAcrossBrowserPages(t *testing.T) {
 	site := config.SiteConfig{Name: `Accounts <script>alert(1)</script>`, Description: `Description " onload="alert(1)`}
 	ctx := context.WithValue(t.Context(), siteContextKey{}, site)
 	for name, page := range map[string]templ.Component{
-		"login": loginPage("", "", ""), "signup": signupPage("", ""),
+		"login": loginPage("", "", "", ""), "signup": signupPage("", "", ""),
 		"password reset": newPasswordPage("", "", 10, ""),
 		"email change":   emailChangePage("", ""), "email confirmation": emailChangeConfirmPage("", "", ""),
 		"password change": passwordChangePage("", 10, ""),
