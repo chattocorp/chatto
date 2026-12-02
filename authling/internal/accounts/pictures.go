@@ -97,13 +97,17 @@ func (p *Projection) applyPicture(event *corev1.Event) (bool, error) {
 		if err := p.checkCurrentPicture(accountID, set.GetReplacedPictureId(), set.GetReplacedLocation()); err != nil {
 			return true, err
 		}
-		if _, used := p.pictureOwners[set.GetPictureId()]; used {
-			return true, fmt.Errorf("profile picture id is already in use")
+		// A cleanup job deletes the object of every replaced or removed
+		// picture, so an ID must never become current twice.
+		if _, used := p.usedPictureIDs[set.GetPictureId()]; used {
+			return true, fmt.Errorf("profile picture id was used before")
 		}
 		if p.pictures == nil {
 			p.pictures = make(map[string]protectedPicture)
 			p.pictureOwners = make(map[string]string)
+			p.usedPictureIDs = make(map[string]struct{})
 		}
+		p.usedPictureIDs[set.GetPictureId()] = struct{}{}
 		if current, has := p.pictures[accountID]; has {
 			delete(p.pictureOwners, current.pictureID)
 		}

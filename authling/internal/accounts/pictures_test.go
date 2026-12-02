@@ -273,6 +273,8 @@ func TestProjectionRejectsInconsistentPictureHistory(t *testing.T) {
 		{"replaces another picture", []*corev1.Event{set("pic_a", "", "uk_one"), set("pic_b", "pic_x", "uk_one")}},
 		{"replaces without a current picture", []*corev1.Event{set("pic_b", "pic_a", "uk_one")}},
 		{"reuses a picture id", []*corev1.Event{set("pic_a", "", "uk_one"), set("pic_a", "pic_a", "uk_one")}},
+		{"reuses a removed picture id", []*corev1.Event{set("pic_a", "", "uk_one"), removed("pic_a"), set("pic_a", "", "uk_one")}},
+		{"reuses a replaced picture id", []*corev1.Event{set("pic_a", "", "uk_one"), set("pic_b", "pic_a", "uk_one"), set("pic_a", "pic_b", "uk_one")}},
 		{"removes another picture", []*corev1.Event{set("pic_a", "", "uk_one"), removed("pic_b")}},
 		{"removes without a picture", []*corev1.Event{removed("pic_a")}},
 		{"erasure omits the current picture", []*corev1.Event{set("pic_a", "", "uk_one"), {Id: "evt_erase", CreatedAt: timestamppb.Now(), Event: &corev1.Event_AccountErasureRequested{AccountErasureRequested: &corev1.AccountErasureRequestedEvent{AccountId: "acc_one", UserKeyRef: "uk_one", CredentialKeyRef: "dk_one"}}}}},

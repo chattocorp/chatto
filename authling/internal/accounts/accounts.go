@@ -183,9 +183,11 @@ type Projection struct {
 	// current picture ID to its account for public serving.
 	pictures      map[string]protectedPicture
 	pictureOwners map[string]string
-	erasedReplay  map[string]bool
-	erasures      map[string]string
-	releases      map[string]string
+	// usedPictureIDs holds every picture ID in history. IDs are never reused.
+	usedPictureIDs map[string]struct{}
+	erasedReplay   map[string]bool
+	erasures       map[string]string
+	releases       map[string]string
 	// checkErasure crosses the key-free erasure index before protected replay.
 	checkErasure func(context.Context, string) (bool, error)
 	vault        *keyvault.Vault

@@ -684,9 +684,14 @@ that a `ProfilePictureRemovedEvent` removes, or that an
 event and needs no projection. Picture IDs are never reused, so a deleted
 object never becomes current again.
 
-The picture events are new variants. Older binaries reject them during replay.
-Upgrade all replicas before the first upload, and do not roll back after a
-picture event has been written.
+The picture events are new variants. Older binaries reject them during replay,
+and they also reject consent disclosure version 4. Upgrade all replicas
+together, and do not roll back after the upgrade.
+
+An object that Authling wrote but whose event did not commit stays in the
+store when the process stops before it deletes the object, or when the
+deletion fails. No event records it, so no cleanup job deletes it. Upload
+rate limits bound this growth. Reconciliation of such orphans is open work.
 
 ## Deliberately absent
 

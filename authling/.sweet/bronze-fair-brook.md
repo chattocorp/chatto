@@ -8,4 +8,4 @@ With the `profile` scope, ID tokens and UserInfo publish the picture as the stan
 
 Administrators can remove a user's picture from the account directory.
 
-Authling stores pictures encrypted in the new `AUTHLING_PROFILE_PICTURES` NATS object store. Set `profile_pictures.max_upload_bytes` (default 5 MB) to limit one upload and `profile_pictures.store_max_bytes` (default: no limit) to limit the store. Upgrade all replicas before the first upload. Do not roll back after a picture was uploaded, because older versions cannot replay picture events.
+Authling stores pictures encrypted in the new `AUTHLING_PROFILE_PICTURES` NATS object store. Set `profile_pictures.max_upload_bytes` (default 5 MB) to limit one upload and `profile_pictures.store_max_bytes` (default: no limit) to limit the store. Upgrade all replicas together. Older versions cannot replay picture events or grants with consent disclosure version 4, so do not roll back after the upgrade.
