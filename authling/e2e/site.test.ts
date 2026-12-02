@@ -96,6 +96,8 @@ test('uses the site identity and keeps account settings usable on small screens'
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('main')).toBeFocused();
+  // Keyboard focus on <main> is a reading position, not a control.
+  await expect(page.locator('main')).toHaveCSS('outline-style', 'none');
 
   await completeSignup(
     page,
