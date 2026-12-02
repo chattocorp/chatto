@@ -10,7 +10,6 @@ templ accountWorkspace(title, active string) {
 			<nav class="account-tabs" aria-label="Account sections">
 				@accountTab("/account", "Your account", "Account", active == "account")
 				@accountTab("/account/apps", "Connected apps", "Apps", active == "apps")
-				@accountTab("/account/sessions", "Sessions", "Sessions", active == "sessions")
 			</nav>
 			<div class="account-section">{ children... }</div>
 		</div>

@@ -41,10 +41,9 @@ experience.
 - Signing out invalidates the current session on the server and removes its
   browser cookie. It does not sign out other browsers or relying-party
   sessions.
-- The account page lists the account's active browser sessions, identifies the
-  current browser, and can sign out one or all other browsers. It stores no
-  browser name, IP address, or location for this purpose; FDR-009 owns the
-  enumeration and remote-revocation behavior.
+- Administrators can see an account's active browser sessions. Authling stores
+  no browser name, IP address, or location for this purpose; FDR-009 owns the
+  session inventory. Password change signs out every other browser.
 - Signed-in Authling pages identify the active account by its current verified
   email address in the shared site header.
 - Sessions remain valid across an Authling process restart when the browser

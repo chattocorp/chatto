@@ -16,10 +16,10 @@ record planned behavior as active functionality.
 | [FDR-006](FDR-006-password-reset.md) | Password Reset | Experimental | 2026-11-17 |
 | [FDR-007](FDR-007-verified-email-change.md) | Verified Email Change | Experimental | 2026-11-17 |
 | [FDR-008](FDR-008-signed-in-password-change.md) | Signed-in Password Change | Experimental | 2026-11-13 |
-| [FDR-009](FDR-009-browser-session-management.md) | Browser Session Management | Experimental | 2026-09-15 |
+| [FDR-009](FDR-009-browser-session-management.md) | Browser Session Inventory | Experimental | 2026-12-02 |
 | [FDR-010](FDR-010-oidc-authorization-grants.md) | OIDC Authorization Grants | Experimental | 2026-11-13 |
 | [FDR-011](FDR-011-account-profile.md) | Account Profile | Experimental | 2026-12-02 |
 | [FDR-012](FDR-012-automatic-oidc-signing-key-rotation.md) | Automatic OIDC Signing-Key Rotation | Experimental | 2026-11-13 |
 | [FDR-013](FDR-013-account-deletion.md) | Account Deletion | Experimental | 2026-11-13 |
 | [FDR-014](FDR-014-site-identity.md) | Site Identity | Experimental | 2026-10-30 |
-| [FDR-015](FDR-015-administration.md) | Administration | Experimental | 2026-10-30 |
+| [FDR-015](FDR-015-administration.md) | Administration | Experimental | 2026-12-02 |

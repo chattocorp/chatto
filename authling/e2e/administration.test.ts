@@ -154,6 +154,21 @@ test('limits the user directory to administrators and renders it on small screen
   for (const userRow of await table.locator('tbody tr').all()) {
     expect((await userRow.boundingBox())!.height).toBeLessThanOrEqual(56);
   }
+  // Each user has a read-only page with masked data and browser sessions. The
+  // ordinary user's signup session is still active after its cookie was cleared.
+  await row.getByRole('link', { name: 'o•••@e•••.invalid', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'o•••@e•••.invalid' })).toBeVisible();
+  await expect(page.getByText('ordinary@example.invalid')).toHaveCount(0);
+  const sessions = page.getByRole('table', { name: 'Browser sessions' });
+  await expect(sessions.getByRole('columnheader')).toHaveText([
+    'Started',
+    'Last active',
+    'Expires'
+  ]);
+  await expect(sessions.locator('tbody tr')).toHaveCount(1);
+  await expect(page.getByRole('button')).toHaveCount(0);
+  await page.getByRole('link', { name: 'All users', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Registered users' })).toBeVisible();
   await page.getByRole('banner').getByRole('link', { name: 'Test Accounts', exact: true }).click();
   await expect(page).toHaveURL(`${stack.baseURL}/account`);
   await page.getByRole('link', { name: 'Administration', exact: true }).click();

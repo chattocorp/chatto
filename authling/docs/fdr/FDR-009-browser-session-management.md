@@ -1,32 +1,27 @@
-# FDR-009: Browser Session Management
+# FDR-009: Browser Session Inventory
 
 **Status:** Experimental
-**Last reviewed:** 2026-09-15
+**Last reviewed:** 2026-12-02
 
 ## Overview
 
-A signed-in person can review the active Authling browser sessions for their
-account, identify the current browser, sign out one other browser, or sign out
-all other browsers. Authling deliberately does not collect browser names, IP
-addresses, or locations to make the list more descriptive.
+Administrators can see the active Authling browser sessions of an account on
+its administration page. People do not see or manage their own session list.
+Authling deliberately does not collect browser names, IP addresses, or
+locations to make the list more descriptive.
 
 ## Behavior
 
-- The Sessions tab at `/account/sessions` lists every currently valid first-party browser session for
-  the signed-in account. The current browser appears first and is labelled
-  explicitly.
+- The administration page of an account at `/admin/accounts/{id}` lists every
+  currently valid first-party browser session of that account, the most
+  recently active first. The page has no session actions.
 - Each row shows when the session started, when it was last active, and its
   absolute expiry. Activity can be several minutes behind because session
   touches are deliberately rate-limited.
-- A person can sign out one other browser or all other browsers. The current
-  browser cannot be revoked through these controls; its existing Sign out
-  action remains the explicit way to end it.
-- A revoked browser fails its next authenticated request. Revoking Authling
-  browser sessions does not revoke already issued OIDC tokens or sessions held
-  by relying parties.
-- Session-management forms require Authling's canonical browser origin and a
-  valid current session. Missing, expired, foreign-account, forged, and already
-  revoked session identifiers do not disclose another account's state.
+- The account page has no Sessions tab. `/account/sessions` redirects to
+  `/account`. A person ends the current browser session with Sign out. To end
+  every other browser session, a person changes the password
+  ([FDR-008](FDR-008-signed-in-password-change.md)).
 - Session inventory survives Authling process restarts by rebuilding from
   authoritative runtime state. It is not a durable authentication history.
 
@@ -49,36 +44,21 @@ entire disposable index after restart.
 index is bounded by the 90-day absolute session lifetime, and Authling must
 replay it before becoming ready.
 
-### 2. Keep public session IDs separate from bearers and storage keys
+### 2. Show sessions only to administrators
 
-**Decision:** Account-page forms use an opaque `ses_` identifier derived with a
-domain-separated keyed digest of the private session storage key. The browser
-bearer and bearer-derived KV key never enter page content or form values.
+**Decision:** Only the administration page of an account shows its sessions.
+The account page has no session list and no remote sign-out. The earlier
+Sessions tab, its revocation forms, and its opaque `ses_` form identifiers are
+removed.
 
-**Why:** A session-management identifier should be safe to render and submit
-without becoming a credential or exposing JetStream coordinates. Derivation
-also gives existing runtime records an identifier without changing their
-encrypted storage schema.
+**Why:** Without browser names or locations, the list told people little that
+they could act on, and most people have one browser session. Administrators
+need the data to understand an account's activity. Password change already
+ends every other browser session.
 
-**Tradeoff:** The identifier is meaningful only to the Authling deployment that
-derived it. That is intentional: sessions do not migrate independently between
-issuers or key hierarchies.
-
-### 3. Re-authorize every revocation against runtime state
-
-**Decision:** The in-memory index selects a candidate, but revocation re-reads
-and decrypts its authoritative KV record, confirms the signed-in account owns
-it, and deletes it with optimistic concurrency control. The service waits for
-the deletion revision to reach its local watcher before returning.
-
-**Why:** A disposable index can briefly lag or contain a record that changed
-after selection. Authoritative re-authorization prevents stale projection
-state or a forged opaque ID from crossing an account boundary. OCC prevents a
-concurrent activity touch from resurrecting a revoked session, while the
-watcher wait makes the refreshed account page read its own write.
-
-**Tradeoff:** Signing out all other browsers can partially progress if storage
-fails mid-operation. Retrying is safe and converges on the desired result.
+**Tradeoff:** A person cannot end one specific other browser. To remove access
+from a lost device, the person changes the password, which also signs out every
+other browser. Administrators cannot end sessions either.
 
 ### 4. Minimize session metadata
 
@@ -97,26 +77,25 @@ retention decision.
 
 ## Security and Failure Behavior
 
-- The account boundary comes from the authenticated current session, never
-  from a submitted account ID.
-- Opaque session IDs are compared only within that account's inventory, then
-  checked again against decrypted authoritative state.
-- The current session is identified from its bearer-derived internal key and
-  cannot be ended through a modified remote-revocation form.
+- The page requires a current administrator check
+  ([FDR-015](FDR-015-administration.md)). The account comes from the URL; an
+  unknown, malformed, or deleted account ID returns 404 only to
+  administrators.
+- Rows contain only lifecycle timestamps. No browser bearer, internal KV key,
+  IP address, or user agent enters the page.
 - Malformed or undecryptable runtime records cannot authenticate and are
   omitted from the inventory. A watcher startup failure prevents readiness; a
   later watcher failure terminates the required runtime model.
-- Session creation, activity touches, logout, and remote revocation wait for
-  their own KV revisions when the inventory is running.
-- No browser bearer, public session ID, internal KV key, account identifier,
-  timestamp, IP address, or user agent is written to logs by this feature.
+- Session creation, activity touches, and logout wait for their own KV
+  revisions when the inventory is running.
+- No browser bearer, internal KV key, account identifier, timestamp, IP
+  address, or user agent is written to logs by this feature.
 
 ## Compatibility
 
-The session-management controls add no encrypted-record or cookie-format
-change. Valid session records receive deterministic account-page identifiers
-when a process indexes them. Revocation uses authoritative KV deletions and
-does not require a new persisted index.
+The change removes the account-page session controls and adds no
+encrypted-record or cookie-format change. `POST /account/sessions/revoke` and
+`POST /account/sessions/revoke-others` no longer exist.
 
 This does not make every historical session valid under current authentication
 rules. Records without authentication time fail closed and require fresh
@@ -126,8 +105,8 @@ defines the session and authentication-freshness upgrade requirements.
 ## Limitations
 
 - Session rows do not identify a browser, device, IP address, or location.
-- Authling does not provide durable login history or record remote-revocation
-  audit events.
+- Neither people nor administrators can end one specific other browser.
+- Authling does not provide durable login history.
 - OIDC token revocation and relying-party logout remain separate protocol
   features.
 
@@ -139,4 +118,5 @@ defines the session and authentication-freshness upgrade requirements.
 - **Features:** [FDR-003](FDR-003-local-login-and-browser-sessions.md),
   [FDR-006](FDR-006-password-reset.md),
   [FDR-007](FDR-007-verified-email-change.md),
-  [FDR-008](FDR-008-signed-in-password-change.md)
+  [FDR-008](FDR-008-signed-in-password-change.md),
+  [FDR-015](FDR-015-administration.md)

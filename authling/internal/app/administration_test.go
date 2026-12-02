@@ -268,3 +268,79 @@ func TestAdministrationDirectorySort(t *testing.T) {
 		t.Fatal("last page is incorrect")
 	}
 }
+
+func TestAdministrationAccountPageShowsMaskedDataAndSessions(t *testing.T) {
+	cfg := embeddedTestConfig(t)
+	runtime, cancel, runErrors := startTestRuntime(t, cfg)
+	defer func() { stopTestRuntime(t, runtime, cancel, runErrors) }()
+	password := "a deliberately uncommon administrator password"
+	admin, err := runtime.Accounts.CreateLocal(t.Context(), "admin@example.invalid", password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	user, err := runtime.Accounts.CreateLocal(t.Context(), "user@example.invalid", password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	adminToken, _, err := runtime.Sessions.Create(t.Context(), admin.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	userTokens := make([]string, 2)
+	for i := range userTokens {
+		if userTokens[i], _, err = runtime.Sessions.Create(t.Context(), user.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h := web.Handler(web.Dependencies{Accounts: runtime.Accounts, Sessions: runtime.Sessions, Administration: config.AdministrationConfig{AdminEmails: []string{"admin@example.invalid"}}})
+	request := func(path, token string, want int) string {
+		t.Helper()
+		r := httptest.NewRequest(http.MethodGet, path, nil)
+		if token != "" {
+			r.AddCookie(&http.Cookie{Name: "authling_session", Value: token})
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("GET %s status = %d, want %d", path, w.Code, want)
+		}
+		if w.Header().Get("Cache-Control") != "no-store" {
+			t.Fatalf("GET %s response can be cached", path)
+		}
+		return w.Body.String()
+	}
+	page := "/admin/accounts/" + user.ID
+
+	// Only administrators can read the page. It does not show whether the
+	// account exists to anyone else.
+	request(page, "", http.StatusSeeOther)
+	request(page, userTokens[0], http.StatusForbidden)
+	request("/admin/accounts/acc_unknown", userTokens[0], http.StatusForbidden)
+
+	body := request(page, adminToken, http.StatusOK)
+	if !strings.Contains(body, "u•••@e•••.invalid") || strings.Contains(body, "user@example.invalid") {
+		t.Fatal("account page does not mask the email address")
+	}
+	if strings.Count(body, "<tr class=\"whitespace-nowrap\">") != 2 || !strings.Contains(body, "do not store browser names, IP addresses, or locations") {
+		t.Fatalf("account page does not list the two browser sessions: %s", body)
+	}
+	for _, token := range append(userTokens, adminToken) {
+		if strings.Contains(body, token) {
+			t.Fatal("account page shows a session bearer")
+		}
+	}
+	if !strings.Contains(request("/admin", adminToken, http.StatusOK), `href="`+page+`"`) {
+		t.Fatal("directory does not link to the account page")
+	}
+
+	request("/admin/accounts/acc_unknown", adminToken, http.StatusNotFound)
+	request("/admin/accounts/not%20an%20id", adminToken, http.StatusNotFound)
+
+	// A signed-out browser is no longer listed.
+	if err := runtime.Sessions.Revoke(t.Context(), userTokens[1]); err != nil {
+		t.Fatal(err)
+	}
+	if body := request(page, adminToken, http.StatusOK); strings.Count(body, "<tr class=\"whitespace-nowrap\">") != 1 {
+		t.Fatalf("account page lists a signed-out session: %s", body)
+	}
+}

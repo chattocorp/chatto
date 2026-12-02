@@ -196,7 +196,7 @@ func (s *Service) RegisteredAccounts(ctx context.Context, query DirectoryQuery, 
 	more := end < len(entries)
 	rows := make([]RegisteredAccount, 0, end-query.Offset)
 	for _, e := range entries[query.Offset:end] {
-		row, err := s.registeredAccount(ctx, e.account.ID, adminEmails)
+		row, err := s.RegisteredAccountByID(ctx, e.account.ID, adminEmails)
 		if errors.Is(err, ErrInvalidCredentials) {
 			continue
 		}
@@ -208,8 +208,15 @@ func (s *Service) RegisteredAccounts(ctx context.Context, query DirectoryQuery, 
 	return rows, more, nil
 }
 
-// registeredAccount loads one directory row and masks its personal data.
-func (s *Service) registeredAccount(ctx context.Context, id string, adminEmails []string) (RegisteredAccount, error) {
+// RegisteredAccountByID loads one directory row and masks its personal data.
+// It does not check the caller's administrator access. It returns
+// ErrInvalidCredentials for an unknown or deleted account.
+func (s *Service) RegisteredAccountByID(ctx context.Context, id string, adminEmails []string) (RegisteredAccount, error) {
+	// An unknown or malformed ID is not in the projection. Reject it before
+	// any storage read.
+	if _, ok := s.Get(id); !ok {
+		return RegisteredAccount{}, ErrInvalidCredentials
+	}
 	email, err := s.EmailAddress(ctx, id)
 	if err != nil {
 		return RegisteredAccount{}, err

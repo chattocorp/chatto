@@ -94,23 +94,18 @@ for (const javaScriptEnabled of [true, false]) {
       const sections = page.getByRole('navigation', { name: 'Account sections' });
       for (const [name, path] of [
         ['Your account', '/account'],
-        ['Connected apps', '/account/apps'],
-        ['Sessions', '/account/sessions']
+        ['Connected apps', '/account/apps']
       ]) {
         await sections.getByRole('link', { name, exact: true }).click();
         await expect(page).toHaveURL(`${stack.baseURL}${path}`);
         await expect(sections.locator('[aria-current="page"]')).toHaveAccessibleName(name);
         await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
         await expect(page.locator('.focus-card')).toHaveCount(0);
-        if (name !== 'Sessions')
-          await expect(page.getByText('Browser session', { exact: true })).toHaveCount(0);
         if (name !== 'Connected apps')
           await expect(page.getByText('You haven’t authorized any apps yet.')).toHaveCount(0);
       }
       await page.goBack();
-      await expect(sections.locator('[aria-current="page"]')).toHaveAccessibleName(
-        'Connected apps'
-      );
+      await expect(sections.locator('[aria-current="page"]')).toHaveAccessibleName('Your account');
       for (const path of [
         '/account/profile',
         '/account/email',
@@ -127,9 +122,11 @@ for (const javaScriptEnabled of [true, false]) {
           expect((await panel.boundingBox())!.width).toBeCloseTo(main!.width, 0);
         }
       }
-      // The former Security section redirects to the merged account section.
-      await page.goto('/account/security');
-      await expect(page).toHaveURL(`${stack.baseURL}/account`);
+      // The former Security and Sessions sections redirect to the account section.
+      for (const path of ['/account/security', '/account/sessions']) {
+        await page.goto(path);
+        await expect(page).toHaveURL(`${stack.baseURL}/account`);
+      }
       await page.goto('/password-reset');
       await expect(page.locator('.focus-card')).toHaveCount(0);
       await expect(page.locator('.panel')).toBeVisible();

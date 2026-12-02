@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
-	"strings"
 	"testing"
 	"time"
 
@@ -191,112 +190,42 @@ func TestGenerationBoundSessionRemovesRecordWhenVersionChangesAfterStore(t *test
 	}
 }
 
-func TestSessionInventoryListsAndRevokesOnlyAuthorizedOtherSession(t *testing.T) {
-	service, _, _, cleanup := testInventoryService(t)
-	defer cleanup()
-	stopInventory := startTestInventory(t, service)
-	defer stopInventory()
-
-	currentToken, _, err := service.Create(t.Context(), "acc_owner")
-	if err != nil {
-		t.Fatal(err)
-	}
-	otherToken, _, err := service.Create(t.Context(), "acc_owner")
-	if err != nil {
-		t.Fatal(err)
-	}
-	foreignToken, _, err := service.Create(t.Context(), "acc_foreign")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	ownerSessions, err := service.List(t.Context(), "acc_owner", currentToken)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(ownerSessions) != 2 || !ownerSessions[0].Current || ownerSessions[1].Current {
-		t.Fatalf("owner sessions = %+v, want current first and one other", ownerSessions)
-	}
-	if !validSessionID(ownerSessions[0].ID) || ownerSessions[0].ID == ownerSessions[1].ID || strings.Contains(ownerSessions[0].ID, service.sessionKey(currentToken)) {
-		t.Fatalf("opaque session IDs = %q, %q", ownerSessions[0].ID, ownerSessions[1].ID)
-	}
-
-	foreignSessions, err := service.List(t.Context(), "acc_foreign", foreignToken)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := service.RevokeSession(t.Context(), "acc_owner", foreignSessions[0].ID, currentToken); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("cross-account revocation error = %v, want ErrNotFound", err)
-	}
-	if _, err := service.Validate(t.Context(), foreignToken); err != nil {
-		t.Fatalf("foreign session was revoked: %v", err)
-	}
-	if err := service.RevokeSession(t.Context(), "acc_owner", ownerSessions[0].ID, currentToken); !errors.Is(err, ErrCurrentSession) {
-		t.Fatalf("current-session revocation error = %v, want ErrCurrentSession", err)
-	}
-	if err := service.RevokeSession(t.Context(), "acc_owner", ownerSessions[1].ID, currentToken); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := service.Validate(t.Context(), otherToken); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("revoked other session validation error = %v, want ErrNotFound", err)
-	}
-	if _, err := service.Validate(t.Context(), currentToken); err != nil {
-		t.Fatalf("current session was revoked: %v", err)
-	}
-	if sessions, err := service.List(t.Context(), "acc_owner", currentToken); err != nil || len(sessions) != 1 || !sessions[0].Current {
-		t.Fatalf("sessions after revocation = %+v, %v", sessions, err)
-	}
-}
-
-func TestSessionInventoryRevokesAllOthersAndRebuildsAfterRestart(t *testing.T) {
+func TestSessionInventoryListsOnlyTheAccountsSessionsAndRebuildsAfterRestart(t *testing.T) {
 	first, stores, key, cleanup := testInventoryService(t)
 	defer cleanup()
 	stopFirst := startTestInventory(t, first)
 
-	currentToken, _, err := first.Create(t.Context(), "acc_restart")
-	if err != nil {
-		t.Fatal(err)
-	}
-	otherTokens := make([]string, 2)
-	for i := range otherTokens {
-		otherTokens[i], _, err = first.Create(t.Context(), "acc_restart")
-		if err != nil {
+	for range 2 {
+		if _, _, err := first.Create(t.Context(), "acc_owner"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	beforeRestart, err := first.List(t.Context(), "acc_restart", currentToken)
-	if err != nil {
+	if _, _, err := first.Create(t.Context(), "acc_foreign"); err != nil {
 		t.Fatal(err)
+	}
+	owner, err := first.List(t.Context(), "acc_owner")
+	if err != nil || len(owner) != 2 {
+		t.Fatalf("owner sessions = %+v, %v, want two", owner, err)
+	}
+	if owner[0].LastSeenAt.Before(owner[1].LastSeenAt) {
+		t.Fatalf("owner sessions = %+v, want most recently active first", owner)
+	}
+	if foreign, err := first.List(t.Context(), "acc_foreign"); err != nil || len(foreign) != 1 {
+		t.Fatalf("foreign sessions = %+v, %v, want one", foreign, err)
+	}
+	if none, err := first.List(t.Context(), "acc_unknown"); err != nil || len(none) != 0 {
+		t.Fatalf("unknown account sessions = %+v, %v, want none", none, err)
+	}
+	if _, err := first.List(t.Context(), " "); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("blank account error = %v, want ErrNotFound", err)
 	}
 	stopFirst()
 
 	restarted := New(stores.RuntimeState, key, nil)
 	stopRestarted := startTestInventory(t, restarted)
 	defer stopRestarted()
-	afterRestart, err := restarted.List(t.Context(), "acc_restart", currentToken)
-	if err != nil || len(afterRestart) != 3 {
-		t.Fatalf("restarted inventory sessions = %+v, %v, want three", afterRestart, err)
-	}
-	beforeIDs := make(map[string]struct{}, len(beforeRestart))
-	for _, session := range beforeRestart {
-		beforeIDs[session.ID] = struct{}{}
-	}
-	for _, session := range afterRestart {
-		if _, ok := beforeIDs[session.ID]; !ok {
-			t.Fatalf("session ID %q changed across restart", session.ID)
-		}
-	}
-	revoked, err := restarted.RevokeOtherSessions(t.Context(), "acc_restart", currentToken)
-	if err != nil || revoked != 2 {
-		t.Fatalf("revoke others = %d, %v, want 2, nil", revoked, err)
-	}
-	for _, token := range otherTokens {
-		if _, err := restarted.Validate(t.Context(), token); !errors.Is(err, ErrNotFound) {
-			t.Fatalf("other session survived bulk revocation: %v", err)
-		}
-	}
-	if sessions, err := restarted.List(t.Context(), "acc_restart", currentToken); err != nil || len(sessions) != 1 || !sessions[0].Current {
-		t.Fatalf("sessions after bulk revocation = %+v, %v", sessions, err)
+	if afterRestart, err := restarted.List(t.Context(), "acc_owner"); err != nil || len(afterRestart) != 2 {
+		t.Fatalf("restarted inventory sessions = %+v, %v, want two", afterRestart, err)
 	}
 }
 
@@ -318,12 +247,12 @@ func TestSessionInventoryOmitsMalformedAndStaleAuthenticationVersions(t *testing
 		t.Fatal(err)
 	}
 	version++
-	currentToken, _, err := service.Create(t.Context(), "acc_filtered")
+	_, _, err = service.Create(t.Context(), "acc_filtered")
 	if err != nil {
 		t.Fatal(err)
 	}
-	sessions, err := service.List(t.Context(), "acc_filtered", currentToken)
-	if err != nil || len(sessions) != 1 || !sessions[0].Current {
+	sessions, err := service.List(t.Context(), "acc_filtered")
+	if err != nil || len(sessions) != 1 {
 		t.Fatalf("filtered sessions = %+v, %v, want only current generation", sessions, err)
 	}
 	if _, err := service.Validate(t.Context(), staleToken); !errors.Is(err, ErrNotFound) {
@@ -337,7 +266,7 @@ func TestSessionInventoryRemovesRuntimeTTLExpirations(t *testing.T) {
 	stopInventory := startTestInventory(t, service)
 	defer stopInventory()
 
-	currentToken, current, err := service.Create(t.Context(), "acc_expiry")
+	_, current, err := service.Create(t.Context(), "acc_expiry")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -358,7 +287,7 @@ func TestSessionInventoryRemovesRuntimeTTLExpirations(t *testing.T) {
 	waitForCount := func(want int) {
 		t.Helper()
 		for {
-			sessions, listErr := service.List(deadline, "acc_expiry", currentToken)
+			sessions, listErr := service.List(deadline, "acc_expiry")
 			if listErr == nil && len(sessions) == want {
 				return
 			}
@@ -387,7 +316,7 @@ func TestSessionInventoryReflectsWritesFromAnotherService(t *testing.T) {
 	deadline, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	for {
-		sessions, listErr := indexed.List(deadline, "acc_replicated", currentToken)
+		sessions, listErr := indexed.List(deadline, "acc_replicated")
 		if listErr == nil && len(sessions) == 1 {
 			break
 		}
@@ -401,8 +330,8 @@ func TestSessionInventoryReflectsWritesFromAnotherService(t *testing.T) {
 		t.Fatal(err)
 	}
 	for {
-		sessions, listErr := indexed.List(deadline, "acc_replicated", currentToken)
-		if errors.Is(listErr, ErrNotFound) && len(sessions) == 0 {
+		sessions, listErr := indexed.List(deadline, "acc_replicated")
+		if listErr == nil && len(sessions) == 0 {
 			break
 		}
 		select {

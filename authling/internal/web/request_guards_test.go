@@ -31,7 +31,7 @@ func TestBrowserMutationsRejectOriginBeforeReadingBody(t *testing.T) {
 		"/password-reset", "/password-reset/verify", "/password-reset/complete",
 		"/oidc/consent", "/account/profile", "/account/password", "/account/delete",
 		"/account/email", "/account/email/verify", "/account/email/complete",
-		"/account/authorizations/revoke", "/account/sessions/revoke", "/account/sessions/revoke-others",
+		"/account/authorizations/revoke",
 	}
 	for _, path := range paths {
 		for _, origin := range []string{"", "https://evil.example", "https://auth.example"} {

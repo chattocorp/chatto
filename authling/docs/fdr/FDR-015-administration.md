@@ -5,8 +5,9 @@
 
 ## Overview
 
-Administrators can inspect registered accounts through a directory, remove a
-user's profile picture, and edit public site text in Appearance.
+Administrators can inspect registered accounts through a directory and a page
+for each account, remove a user's profile picture, and edit public site text in
+Appearance.
 Authling uses one administrator flag per account and an operator-controlled
 email override. There are no roles, groups, or configurable permissions.
 
@@ -38,6 +39,11 @@ email override. There are no roles, groups, or configurable permissions.
   Registration times and configured-access details appear in cell titles.
   On narrow screens, the table scrolls horizontally by pointer or keyboard
   without widening the page.
+- The masked email in each row links to the account's page at
+  `/admin/accounts/{id}`. It shows the same masked data as the row and the
+  account's active browser sessions: start, last activity, and expiry
+  ([FDR-009](FDR-009-browser-session-management.md)). The page has no
+  actions. An unknown or deleted account returns 404 to administrators.
 - The header logo returns signed-in users to their account page. It does not
   sign them out. Signed-out visitors go directly to sign-in.
 - Signed-out users must sign in. Other users cannot read the directory.
@@ -63,7 +69,7 @@ email override. There are no roles, groups, or configurable permissions.
   administrator access before it appends the removal event, and the event
   records the acting administrator's account ID. A cleanup job then deletes
   the stored object. The picture URL returns 404 at once.
-- Picture removal is the only change that the directory makes. It does not let
+- Picture removal is the only change that administration makes to accounts. It does not let
   administrators change other user data or administrator flags.
   Administrator access has no effect on connected apps.
 
@@ -110,8 +116,21 @@ only deletes public data that the user can upload again.
 **Tradeoff:** Removal needs no recent authentication. The removal event
 records the administrator, so the action is auditable.
 
+### Session timestamps for administrators
+
+**Decision:** The account page shows the account's browser sessions to
+administrators. People do not see their own session list.
+**Why:** Without browser names or locations, a session list does not help most
+people. Administrators need it to understand account activity, for example
+after a report of a compromised account.
+**Tradeoff:** Administrators see when a user signs in and is active. The
+timestamps are bounded by the 90-day session lifetime and contain no device or
+network data.
+
 ## Open questions
 
+- Decide if administrators can end an account's browser sessions, and which
+  audit record that action needs.
 - Before adding flag-editing actions, define recent-authentication checks,
   last-administrator protection, and an audit record of the acting administrator.
 - User suspension and account edits remain future work.

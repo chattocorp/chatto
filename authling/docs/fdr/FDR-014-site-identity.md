@@ -36,9 +36,9 @@ account pages and transactional emails.
 - Changes do not change issuer identity,
   account IDs, connected-app names, credentials, or the SMTP sender address.
 - Only sign-in and registration use centered cards. Account settings use
-  URL-backed Your account, Connected apps, and Sessions tabs. Your account
-  (`/account`) shows the profile, the password action, and account deletion.
-  `/account/security` redirects to it. Account editing and recovery use
+  URL-backed Your account and Connected apps tabs. Your account (`/account`)
+  shows the profile, the password action, Sign out, and account deletion.
+  `/account/security` and `/account/sessions` redirect to it. Account editing and recovery use
   full-width panels. Light and dark
   appearance, keyboard navigation, and use without JavaScript remain supported.
 

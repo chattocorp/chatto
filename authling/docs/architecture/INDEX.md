@@ -75,8 +75,10 @@ layer and the HTML receive no verbatim personal data. The last row of a page tha
 links to the next page. The browser script loads that page when the row
 scrolls into view and appends its rows in place of the link. Each protected read checks the account's durable
 boundary. Erased accounts are omitted; other read errors fail the page. The
-handler checks administrator access again before rendering. This page does not
-add external connections. Existing NATS connections supply account state; the
+handler checks administrator access again before rendering.
+`GET /admin/accounts/{id}` shows one account's masked row and its active
+browser sessions from the process-wide session inventory: lifecycle timestamps
+only. It has no actions. These pages do not add external connections. Existing NATS connections supply account state; the
 browser loads assets from Authling's own origin.
 
 `AdministratorChangedEvent` records a replacement administrator flag on the
@@ -405,18 +407,9 @@ storage formats are unchanged; all replicas must run the fix to close the old
 session-creation path. Logout deletes the server record before clearing the
 cookie.
 
-`GET /account` renders the profile summary and the password and deletion
-actions. `GET /account/security` redirects to `/account`. Each account section
-requires an active session.
-`GET /account/sessions` reads the current account's active sessions from the
-process-wide inventory. It renders lifecycle timestamps and identifies the
-current browser without collecting user agents, IP addresses, device names, or
-locations. Same-origin `POST /account/sessions/revoke` signs out one other
-browser, while `POST /account/sessions/revoke-others` signs out every other
-browser. Forms carry a deployment-local opaque session ID derived separately
-from the bearer and internal KV coordinate. Every deletion authoritatively
-re-reads, decrypts, and re-authorizes the KV record, uses OCC, and waits for the
-local watcher before redirecting.
+`GET /account` renders the profile summary and the password, sign-out, and
+deletion actions. `GET /account/security` and `GET /account/sessions` redirect
+to `/account`. Each account section requires an active session.
 
 `GET /password-reset` starts verified-email recovery. Three POST endpoints
 create an expiring flow, verify its six-digit code, and commit a new password.

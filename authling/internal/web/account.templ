@@ -1,7 +1,6 @@
 package web
 
 import (
-	"github.com/chattocorp/chatto/authling/internal/sessions"
 	"github.com/chattocorp/chatto/authling/internal/web/ui"
 	"slices"
 	"time"
@@ -27,21 +26,6 @@ templ accountPage(data accountPageData) {
 		if data.notificationFailed {
 			@ui.Notice(ui.Warning) {
 				<p>We couldn’t send a security notice to your previous address. Your email address was still changed.</p>
-			}
-		}
-		if data.sessionRevoked {
-			@ui.Toast(ui.Success) {
-				<p>The other browser session was signed out.</p>
-			}
-		}
-		if data.otherSessionsRevoked {
-			@ui.Toast(ui.Success) {
-				<p>Your other browser sessions were signed out.</p>
-			}
-		}
-		if data.sessionMissing {
-			@ui.Toast(ui.Neutral) {
-				<p>That browser session is no longer active.</p>
 			}
 		}
 		if data.appRevoked {
@@ -100,7 +84,7 @@ templ accountPage(data accountPageData) {
 			</section>
 			<section class="panel" aria-labelledby="sign-out-heading">
 				<h2 id="sign-out-heading" class="settings-heading">Sign out</h2>
-				<p class="settings-description">Sign out of { siteFromContext(ctx).Name } in this browser. To sign out other browsers, use the Sessions tab.</p>
+				<p class="settings-description">Sign out of { siteFromContext(ctx).Name } in this browser.</p>
 				<form class="settings-actions" method="post" action="/logout">
 					<button class="button button-secondary" type="submit">Sign out</button>
 				</form>
@@ -155,59 +139,7 @@ templ accountPage(data accountPageData) {
 				}
 			</section>
 		}
-		if data.section == "sessions" {
-			<section class="panel">
-				<h2 class="settings-heading">Sessions</h2>
-				<p class="settings-description">Review your sign-ins on { siteFromContext(ctx).Name }. We do not store browser names, IP addresses, or locations.</p>
-				<div class="mt-5">
-					@ui.DataTable("Browser sessions", []string{"Session", "Started", "Last active", "Expires", "Action"}) {
-						for _, browserSession := range data.browserSessions {
-							<tr class="whitespace-nowrap">
-								<th scope="row" class="font-medium">
-									if browserSession.Current {
-										@ui.Badge("This browser")
-									} else {
-										Other browser
-									}
-								</th>
-								<td>
-									@sessionTimestamp(browserSession.CreatedAt)
-								</td>
-								<td>
-									@sessionTimestamp(browserSession.LastSeenAt)
-								</td>
-								<td>
-									@sessionTimestamp(browserSession.ExpiresAt)
-								</td>
-								<td class="text-right">
-									if !browserSession.Current {
-										<form method="post" action="/account/sessions/revoke">
-											<input type="hidden" name="session_id" value={ browserSession.ID }/>
-											<button class="button button-danger button-compact" type="submit">Sign out</button>
-										</form>
-									}
-								</td>
-							</tr>
-						}
-					}
-				</div>
-				if hasOtherBrowserSession(data.browserSessions) {
-					<form class="mt-4 flex justify-end" method="post" action="/account/sessions/revoke-others">
-						<button class="button button-danger button-compact" type="submit">Sign out all other browsers</button>
-					</form>
-				}
-			</section>
-		}
 	}
-}
-
-func hasOtherBrowserSession(browserSessions []sessions.BrowserSession) bool {
-	for _, browserSession := range browserSessions {
-		if !browserSession.Current {
-			return true
-		}
-	}
-	return false
 }
 
 func formatSessionTime(value time.Time) string {
