@@ -31,6 +31,10 @@ or a current verified email on the operator's administrator list. This grants
 access to Authling's administration area, not privileges in connected apps.
 See [FDR-015](fdr/FDR-015-administration.md).
 
+**Profile picture** — One optional image that represents an account. Authling
+publishes it as the OIDC `picture` claim. It is identity data, not application
+data. Planned; see [ADR-011](adr/ADR-011-profile-pictures-in-nats-object-store.md).
+
 **Local credential** — An Authling login method based on a verified normalized
 email address and an Argon2id password verifier. Both values are retained only
 inside an encrypted credential payload.

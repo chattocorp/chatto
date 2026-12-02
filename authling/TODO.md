@@ -36,6 +36,10 @@ current runtime in `docs/architecture/`.
 - [ ] Extend automated official-suite coverage to the remaining Basic OP modules and screenshot-review flows
 - [ ] Add version-skew fixtures for CIMD-aware Chatto consumers
 
+## Profile pictures
+
+- [ ] Implement profile pictures as specified in ADR-011 and FDR-011, including administrator removal, the consent disclosure version, decoder limits, an upload rate limit, and adversarial tests
+
 ## Later user interface work
 
 - [ ] Extend the read-only admin directory with user management
