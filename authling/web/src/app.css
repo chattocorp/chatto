@@ -223,6 +223,14 @@
     box-shadow: var(--ui-raised-shadow);
   }
 
+  /* Below 40rem wide, the card fills the height below the header and centers
+     its contents. A taller form grows the card and the page scrolls. */
+  @media (width < 40rem) {
+    .focus-card {
+      @apply flex flex-1 flex-col justify-center;
+    }
+  }
+
   @media (height < 36rem) {
     .focus-card {
       @apply p-5;

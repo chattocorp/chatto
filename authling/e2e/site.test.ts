@@ -34,9 +34,15 @@ test('shows sign-in and signup forms in a compact card on phones', async ({ page
     await expect(card).toHaveCSS('padding-top', '24px');
     const box = await card.boundingBox();
     const header = await page.locator('body > header').boundingBox();
-    // The card starts just below the header and uses the width of the screen.
+    // The card fills the screen below the header and centers its contents.
     expect(box!.y - (header!.y + header!.height)).toBeLessThanOrEqual(32);
     expect(box!.width).toBeGreaterThanOrEqual(390 - 2 * 16);
+    expect(844 - (box!.y + box!.height)).toBeLessThanOrEqual(48);
+    const heading = await page.getByRole('heading', { level: 1 }).boundingBox();
+    const actions = await page.locator('.focus-card > :last-child').boundingBox();
+    const top = heading!.y - box!.y;
+    const bottom = box!.y + box!.height - (actions!.y + actions!.height);
+    expect(Math.abs(top - bottom)).toBeLessThan(2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true
     );
