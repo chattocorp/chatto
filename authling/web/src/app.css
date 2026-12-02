@@ -130,7 +130,7 @@
   }
 
   .page-main {
-    @apply mx-auto w-full px-4 pt-6 pb-12 sm:px-8 sm:pt-10;
+    @apply mx-auto w-full px-4 pt-6 pb-12 sm:px-8 sm:pt-8;
   }
 
   .page-main-wide {
@@ -161,7 +161,7 @@
   }
 
   .account-section {
-    @apply mt-4 space-y-4;
+    @apply space-y-4;
   }
 
   .account-task > form,
