@@ -49,7 +49,7 @@ func encodeTestWebP(t *testing.T) []byte {
 
 // animatedWebPHeader is the start of an extended WebP file whose VP8X flags
 // mark an animation.
-var animatedWebPHeader = []byte("RIFF\x1a\x00\x00\x00WEBPVP8X\x0a\x00\x00\x00\x02\x00\x00\x00\x05\x00\x00\x03\x00\x00")
+var animatedWebPHeader = []byte("RIFF\x16\x00\x00\x00WEBPVP8X\x0a\x00\x00\x00\x02\x00\x00\x00\x05\x00\x00\x03\x00\x00")
 
 func encodeTestPNG(t *testing.T) []byte {
 	t.Helper()
@@ -136,7 +136,6 @@ func TestFetchMediaRejectsUnusableImages(t *testing.T) {
 	}{
 		{name: "not an image", contentType: "image/png", body: []byte("not an image")},
 		{name: "unsupported type", contentType: "image/svg+xml", body: []byte("<svg/>")},
-		{name: "animated WebP", contentType: "image/webp", body: animatedWebPHeader},
 		{name: "too large", contentType: "image/gif", body: make([]byte, MaxMediaSize+1)},
 	}
 	for _, tt := range tests {
@@ -151,6 +150,25 @@ func TestFetchMediaRejectsUnusableImages(t *testing.T) {
 			assert.Empty(t, stored)
 		})
 	}
+}
+
+func TestFetchMediaPlaysAnimatedWebPWithoutStillImage(t *testing.T) {
+	var stored []storedMedia
+	fetcher := newMediaTestFetcher(func(*http.Request) (*http.Response, error) {
+		return response(http.StatusOK, "image/webp", string(animatedWebPHeader)), nil
+	}, &stored)
+
+	result, err := fetcher.Fetch(context.Background(), "https://example.com/cat.webp")
+	require.NoError(t, err)
+	require.NotNil(t, result.Media)
+	assert.True(t, result.Media.GetAnimated())
+	assert.Equal(t, uint32(6), result.Media.GetWidth())
+	assert.Equal(t, uint32(4), result.Media.GetHeight())
+	assert.Equal(t, "image/webp", result.Media.GetOriginal().GetContentType())
+	// Chatto cannot decode the frames, so it stores only the original.
+	assert.Nil(t, result.ImageAsset)
+	require.Len(t, stored, 1)
+	assert.Equal(t, animatedWebPHeader, stored[0].data)
 }
 
 func TestFetchMediaUsesSmallerUploadLimit(t *testing.T) {

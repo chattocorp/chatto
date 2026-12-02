@@ -37,7 +37,7 @@ func (c *ChattoCore) linkPreviewVideoAssetID(sourceID string) string {
 // message posted before the conversion finishes keeps the GIF.
 func (c *ChattoCore) attachLinkPreviewVideo(ctx context.Context, preview *evtv1.LinkPreview) bool {
 	media := preview.GetMedia()
-	if !media.GetAnimated() || media.GetVideo() != nil || media.GetOriginal().GetId() == "" || !c.VideoUploadsEnabled {
+	if !LinkPreviewMediaHasVideo(media) || media.GetVideo() != nil || !c.VideoUploadsEnabled {
 		return false
 	}
 	sourceID := media.GetOriginal().GetId()
@@ -49,6 +49,13 @@ func (c *ChattoCore) attachLinkPreviewVideo(ctx context.Context, preview *evtv1.
 		c.logger.Warn("Failed to queue link preview GIF conversion", "asset_id", sourceID, "error", err)
 	}
 	return false
+}
+
+// LinkPreviewMediaHasVideo reports whether media is an animated GIF that the
+// link_preview_media job converts to MP4. Animated WebP plays as it is: the
+// ffmpeg versions in common use cannot decode it.
+func LinkPreviewMediaHasVideo(media *evtv1.MediaPreview) bool {
+	return media.GetAnimated() && media.GetOriginal().GetId() != "" && media.GetOriginal().GetContentType() == "image/gif"
 }
 
 // linkPreviewVideoMissTTL is how long a process remembers that a GIF has no

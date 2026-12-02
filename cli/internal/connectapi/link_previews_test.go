@@ -138,7 +138,7 @@ func TestAPILinkPreviewResolvesLaterMP4(t *testing.T) {
 		Url:       "https://example.com/cat.gif",
 		EmbedType: "media",
 		Media: &evtv1.MediaPreview{
-			Original: &evtv1.AssetRecord{Id: sourceID, Storage: &evtv1.AssetRecord_Nats{Nats: &evtv1.NATSAsset{Key: sourceKey}}},
+			Original: &evtv1.AssetRecord{Id: sourceID, ContentType: "image/gif", Storage: &evtv1.AssetRecord_Nats{Nats: &evtv1.NATSAsset{Key: sourceKey}}},
 			Animated: true,
 		},
 	}

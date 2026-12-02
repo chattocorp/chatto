@@ -25,8 +25,8 @@ const (
 )
 
 // mediaContentTypes lists the original formats that a media preview stores.
-// The server can decode each of them to make the still preview image. WebP
-// must be still; animated WebP gets no preview.
+// The server can decode each of them to make the still preview image, except
+// animated WebP, which browsers play from the original.
 var mediaContentTypes = map[string]string{
 	"image/png":  ".png",
 	"image/jpeg": ".jpg",
@@ -99,20 +99,28 @@ func (f *Fetcher) mediaPreview(ctx context.Context, rawURL string, body io.Reade
 	if err != nil {
 		return nil, fmt.Errorf("%w: inspect media: %v", ErrUnavailable, err)
 	}
-	poster, err := assets.ProcessLinkPreviewPoster(data)
-	if err != nil {
-		return nil, fmt.Errorf("%w: process media poster: %v", ErrUnavailable, err)
-	}
 	if f.storeImage == nil {
 		return nil, fmt.Errorf("store media: no image store configured")
+	}
+	// An animated WebP gets no still image: Chatto cannot decode its frames,
+	// and browsers play the original. Clients that do not know media previews
+	// then show a card without an image.
+	animatedWebP := assets.IsAnimatedWebP(data)
+	var poster []byte
+	if !animatedWebP {
+		if poster, err = assets.ProcessLinkPreviewPoster(data); err != nil {
+			return nil, fmt.Errorf("%w: process media poster: %v", ErrUnavailable, err)
+		}
 	}
 	original, err := f.storeImage(ctx, data, contentType, "link-preview"+extension)
 	if err != nil {
 		return nil, fmt.Errorf("store media: %w", err)
 	}
-	still, err := f.storeImage(ctx, poster, "image/webp", "link-preview.webp")
-	if err != nil {
-		return nil, fmt.Errorf("store media poster: %w", err)
+	var still *evtv1.AssetRecord
+	if poster != nil {
+		if still, err = f.storeImage(ctx, poster, "image/webp", "link-preview.webp"); err != nil {
+			return nil, fmt.Errorf("store media poster: %w", err)
+		}
 	}
 
 	result := &FetchResult{
@@ -122,7 +130,7 @@ func (f *Fetcher) mediaPreview(ctx context.Context, rawURL string, body io.Reade
 			Original: original,
 			Width:    uint32(info.Width),
 			Height:   uint32(info.Height),
-			Animated: info.Format == "gif" && info.Frames > 1,
+			Animated: animatedWebP || (info.Format == "gif" && info.Frames > 1),
 		},
 	}
 	if parsed, err := url.Parse(rawURL); err == nil {

@@ -159,6 +159,10 @@ func TestAttachLinkPreviewVideoSkipsStillsAndDisabledVideo(t *testing.T) {
 	still := animatedPreview(source)
 	still.Media.Animated = false
 	require.False(t, c.attachLinkPreviewVideo(ctx, still))
+	// ffmpeg in common use cannot decode animated WebP, so it plays as it is.
+	webp, err := c.storeLinkPreviewImage(ctx, []byte("RIFF-animated-webp"), "image/webp", "link-preview.webp")
+	require.NoError(t, err)
+	require.False(t, c.attachLinkPreviewVideo(ctx, animatedPreview(webp)))
 	require.Empty(t, jobsOfType(t, ctx, c, JobTypeLinkPreviewMedia))
 }
 

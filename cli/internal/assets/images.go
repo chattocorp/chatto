@@ -148,17 +148,15 @@ func validateDecodedDimensions(width, height int) error {
 }
 
 // InspectLinkPreviewMedia inspects the headers of a link-preview image: PNG,
-// JPEG, GIF, or still WebP. It applies the limits of InspectImageForVideo and
-// rejects animated WebP, which the WebP decoder cannot read. The WebP decoder
-// is used only here and in ProcessLinkPreviewPoster: registering it with the
-// image package would change the formats of every image decode, such as
-// avatar uploads.
+// JPEG, GIF, or WebP. It applies the limits of InspectImageForVideo. For an
+// animated WebP, it reads only the canvas size: the WebP decoder cannot read
+// animation frames, so Chatto never decodes them (see IsAnimatedWebP). The
+// WebP decoder is used only here and in ProcessLinkPreviewPoster:
+// registering it with the image package would change the formats of every
+// image decode, such as avatar uploads.
 func InspectLinkPreviewMedia(data []byte) (ImageInfo, error) {
 	if DetectImageContentType(data) != "image/webp" {
 		return InspectImageForVideo(bytes.NewReader(data))
-	}
-	if isAnimatedWebP(data) {
-		return ImageInfo{}, fmt.Errorf("animated WebP is not supported")
 	}
 	config, err := webp.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
@@ -170,9 +168,10 @@ func InspectLinkPreviewMedia(data []byte) (ImageInfo, error) {
 	return ImageInfo{Width: config.Width, Height: config.Height, Format: "webp"}, nil
 }
 
-// isAnimatedWebP reports whether data is an extended WebP file with the
+// IsAnimatedWebP reports whether data is an extended WebP file with the
 // animation flag set. The flags are the first byte of the VP8X chunk payload.
-func isAnimatedWebP(data []byte) bool {
+// ProcessLinkPreviewPoster cannot decode such a file.
+func IsAnimatedWebP(data []byte) bool {
 	const animationFlag = 1 << 1
 	return len(data) > 20 && string(data[12:16]) == "VP8X" && data[20]&animationFlag != 0
 }

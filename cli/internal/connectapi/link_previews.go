@@ -102,7 +102,7 @@ func apiMediaPreview(ctx context.Context, api *API, media *evtv1.MediaPreview) *
 		Animated: media.GetAnimated(),
 	}
 	video := media.GetVideo()
-	if video.GetId() == "" && media.GetAnimated() {
+	if video.GetId() == "" && core.LinkPreviewMediaHasVideo(media) {
 		// The message can be older than the conversion of its GIF.
 		video = api.core.LinkPreviewVideo(ctx, media.GetOriginal().GetId())
 	}
