@@ -2728,3 +2728,44 @@ func TestAsset_ServerVideoRangeWaitsForFreeBuffer(t *testing.T) {
 		t.Fatalf("range response = %d %q, want 206 \"0123\"", r.status, r.body)
 	}
 }
+
+func TestAsset_ServerVideoStreamsCompletelyAfterBoundedWait(t *testing.T) {
+	env := setupAssetTestServer(t)
+	videoKey := core.PublicServerAssetObjectKey(core.NewAssetID())
+	if _, err := env.core.ServerStore().Put(env.ctx, jetstream.ObjectMeta{
+		Name:    videoKey,
+		Headers: map[string][]string{"Content-Type": {"video/mp4"}},
+	}, bytes.NewReader([]byte("0123456789"))); err != nil {
+		t.Fatalf("store video fixture: %v", err)
+	}
+	wait := bufferedServerVideoSlotWait
+	bufferedServerVideoSlotWait = 50 * time.Millisecond
+	// Stalled clients hold every buffer slot.
+	for range cap(bufferedServerVideoSlots) {
+		bufferedServerVideoSlots <- struct{}{}
+	}
+	t.Cleanup(func() {
+		for range cap(bufferedServerVideoSlots) {
+			<-bufferedServerVideoSlots
+		}
+		bufferedServerVideoSlotWait = wait
+	})
+
+	req, err := http.NewRequest(http.MethodGet, env.url("/assets/server/"+videoKey), nil)
+	if err != nil {
+		t.Fatalf("create request: %v", err)
+	}
+	req.Header.Set("Range", "bytes=0-3")
+	resp, err := env.client.Do(req)
+	if err != nil {
+		t.Fatalf("get video: %v", err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read video: %v", err)
+	}
+	if resp.StatusCode != http.StatusOK || string(body) != "0123456789" {
+		t.Fatalf("response = %d %q, want the complete video with 200", resp.StatusCode, body)
+	}
+}
