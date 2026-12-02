@@ -76,9 +76,6 @@ test.describe('Message links', () => {
     await roomPage.composer.fill(`[Eh](${url})`);
     await expect(page.getByTestId('message-preview-card')).toContainText(body);
     await page.getByRole('button', { name: 'Send: Send message', exact: true }).click();
-    await roomPage.latestThreadConfirmationDialog
-      .getByRole('button', { name: /^(Post as new message|Start a new thread)$/ })
-      .click();
     const posted = page.locator('[role="article"]', { hasText: 'Eh' });
     await expect(posted.getByTestId('message-preview-card')).toContainText(body);
     expect(errors).toEqual([]);

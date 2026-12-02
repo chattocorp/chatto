@@ -1,7 +1,9 @@
 <!--
 @component
-Reply and edit context inside the message composer. The text follows the
-draft's inset, with a quiet cancel control for pointer and keyboard users.
+Reply, edit, and latest-thread context inside the message composer. The text
+follows the draft's inset, with a quiet cancel control for pointer and keyboard
+users. The latest-thread suggestion never blocks a send: the draft goes to the
+room until the user chooses the thread.
 -->
 <script lang="ts">
   import AccountName from '$lib/components/users/AccountName.svelte';
@@ -10,6 +12,10 @@ draft's inset, with a quiet cancel control for pointer and keyboard users.
   import { CompactActionButton } from '$lib/ui';
 
   let {
+    latestThreadSuggestion = null,
+    postingInLatestThread = false,
+    onpostinlatestthread,
+    oncancellatestthread,
     inReplyTo,
     replyDisplayName,
     replyIdentity,
@@ -19,6 +25,12 @@ draft's inset, with a quiet cancel control for pointer and keyboard users.
     oncancelreply,
     oncanceledit
   }: {
+    /** Thread root to suggest for the current room draft, if any. */
+    latestThreadSuggestion?: string | null;
+    /** Whether the user chose to send the draft into the latest thread. */
+    postingInLatestThread?: boolean;
+    onpostinlatestthread?: (threadRootEventId: string) => void;
+    oncancellatestthread?: () => void;
     inReplyTo?: string;
     replyDisplayName?: string;
     replyIdentity?: AccountNameIdentity;
@@ -29,23 +41,39 @@ draft's inset, with a quiet cancel control for pointer and keyboard users.
     oncancelreply: () => void;
     oncanceledit: () => void;
   } = $props();
+
+  const rowClass = $derived([
+    'relative flex min-w-0 items-center gap-2 ps-0.5 text-xs text-muted',
+    !expandedDraft && '@min-[400px]/composer:ps-8.5'
+  ]);
 </script>
 
+{#if postingInLatestThread}
+  <div data-testid="latest-thread-indicator" class={rowClass}>
+    {@render rowIcon('icon-[uil--comment-alt-lines]')}
+    <span class="min-w-0 flex-1 truncate">{m('composer.posting_in_latest_thread')}</span>
+    {@render cancel(() => oncancellatestthread?.())}
+  </div>
+{:else if latestThreadSuggestion}
+  {@const threadRootEventId = latestThreadSuggestion}
+  <div data-testid="latest-thread-hint" class={rowClass}>
+    {@render rowIcon('icon-[uil--comment-alt-lines]')}
+    <span class="min-w-0 flex-1 truncate">
+      {m('composer.latest_thread_hint')}
+      <button
+        type="button"
+        class="cursor-pointer font-semibold link"
+        onclick={() => onpostinlatestthread?.(threadRootEventId)}
+      >
+        {m('composer.reply_in_latest_thread')}
+      </button>
+    </span>
+  </div>
+{/if}
+
 {#if inReplyTo && replyDisplayName}
-  <div
-    data-testid="reply-indicator"
-    class={[
-      'relative flex min-w-0 items-center gap-2 ps-0.5 text-xs text-muted',
-      !expandedDraft && '@min-[400px]/composer:ps-8.5'
-    ]}
-  >
-    <span
-      aria-hidden="true"
-      class={[
-        'iconify absolute start-1 icon-[uil--corner-up-left] hidden rtl:-scale-x-100',
-        !expandedDraft && '@min-[400px]/composer:block'
-      ]}
-    ></span>
+  <div data-testid="reply-indicator" class={rowClass}>
+    {@render rowIcon('icon-[uil--corner-up-left] rtl:-scale-x-100')}
     <span class="min-w-0 flex-1 truncate">
       {m('composer.replying_to')}
       <strong class="inline-flex max-w-full min-w-0 font-semibold"
@@ -60,24 +88,23 @@ draft's inset, with a quiet cancel control for pointer and keyboard users.
 {/if}
 
 {#if isEditing}
-  <div
-    data-testid="edit-indicator"
-    class={[
-      'relative flex min-w-0 items-center gap-2 ps-0.5 text-xs text-muted',
-      !expandedDraft && '@min-[400px]/composer:ps-8.5'
-    ]}
-  >
-    <span
-      aria-hidden="true"
-      class={[
-        'iconify absolute start-1 icon-[uil--pen] hidden',
-        !expandedDraft && '@min-[400px]/composer:block'
-      ]}
-    ></span>
+  <div data-testid="edit-indicator" class={rowClass}>
+    {@render rowIcon('icon-[uil--pen]')}
     <span class="min-w-0 flex-1">{m('composer.editing')}</span>
     {@render cancel(oncanceledit)}
   </div>
 {/if}
+
+{#snippet rowIcon(icon: string)}
+  <span
+    aria-hidden="true"
+    class={[
+      'iconify absolute start-1 hidden',
+      icon,
+      !expandedDraft && '@min-[400px]/composer:block'
+    ]}
+  ></span>
+{/snippet}
 
 {#snippet cancel(onclick: () => void)}
   <CompactActionButton

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { TimelineEventKind, type TimelineEventView } from '@chatto/client/timeline/timelineEvents';
 import { latestThreadRootCandidate } from './latestThreadRoot';
 
@@ -34,35 +34,28 @@ function root(
 }
 
 describe('latestThreadRootCandidate', () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-11-09T12:30:00Z'));
-  });
-
-  afterEach(() => vi.useRealTimers());
+  const expiresAt = Date.parse('2026-11-09T12:30:00Z');
 
   it('offers the newest root regardless of its author, even without replies', () => {
     const events = [root('mine'), root('someone-else', { actorId: 'other' })];
     expect(latestThreadRootCandidate(events, 'room-1')).toEqual({
-      threadRootEventId: 'someone-else'
+      threadRootEventId: 'someone-else',
+      expiresAt
     });
   });
 
-  it.each([
-    ['just posted', '2026-11-09T12:30:00Z', true],
-    ['just under 30 minutes old', '2026-11-09T12:00:00.001Z', true],
-    ['exactly 30 minutes old', '2026-11-09T12:00:00Z', true],
-    ['over 30 minutes old', '2026-11-09T11:59:59.999Z', false],
-    ['from the future', '2026-11-09T12:30:00.001Z', false],
-    ['invalid', 'invalid', false]
-  ])('checks the original posting time when it is %s', (_, createdAt, eligible) => {
-    expect(latestThreadRootCandidate([root('thread', { createdAt })], 'room-1')).toEqual(
-      eligible ? { threadRootEventId: 'thread' } : null
-    );
+  it('expires 30 minutes after the original posting time', () => {
+    expect(latestThreadRootCandidate([root('thread')], 'room-1')?.expiresAt).toBe(expiresAt);
+  });
+
+  it('has no candidate when the posting time is invalid', () => {
+    expect(
+      latestThreadRootCandidate([root('thread', { createdAt: 'invalid' })], 'room-1')
+    ).toBeNull();
   });
 
   it('does not extend the window for edits or new replies', () => {
-    const event = root('old-thread', { createdAt: '2026-11-09T11:00:00Z' });
+    const event = root('old-thread');
     const activeThread = {
       ...event,
       event: {
@@ -71,7 +64,7 @@ describe('latestThreadRootCandidate', () => {
         lastReplyAt: '2026-11-09T12:30:00Z'
       }
     };
-    expect(latestThreadRootCandidate([activeThread], 'room-1')).toBeNull();
+    expect(latestThreadRootCandidate([activeThread], 'room-1')?.expiresAt).toBe(expiresAt);
   });
 
   it('does not skip a newer flat root to find an older thread', () => {
@@ -99,7 +92,7 @@ describe('latestThreadRootCandidate', () => {
         ],
         'room-1'
       )
-    ).toEqual({ threadRootEventId: 'thread' });
+    ).toEqual({ threadRootEventId: 'thread', expiresAt });
   });
 
   it('has no candidate without a room or root', () => {

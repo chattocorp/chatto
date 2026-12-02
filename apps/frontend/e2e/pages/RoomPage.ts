@@ -67,9 +67,9 @@ export class RoomPage {
     return this.page.getByRole('button', { name: 'Send message' });
   }
 
-  /** The destination prompt shown when the newest room root has a thread. */
-  get latestThreadConfirmationDialog(): Locator {
-    return this.page.getByRole('dialog', { name: 'Continue the latest thread?' });
+  /** The composer hint shown while a room draft could go to the newest root's thread. */
+  get latestThreadHint(): Locator {
+    return this.page.getByTestId('latest-thread-hint');
   }
 
   /** Video attachment preview in the composer (shown when a video file is staged) */
@@ -212,21 +212,15 @@ export class RoomPage {
   }
 
   /**
-   * Send a new root message when the composer asks whether the latest thread
-   * should receive it instead. This asserts that the safeguard was shown.
+   * Send a new root message while the composer suggests the latest thread.
+   * This asserts that the hint was shown and that it did not block the send.
    */
   async sendNewRootAfterThread(text: string): Promise<MessageComponent> {
     await this.waitForInputEditable();
     await this.messageInput.fill(text);
     await this.dismissAutocompleteIfOpen(this.messageInput);
+    await expect(this.latestThreadHint).toBeVisible({ timeout: TIMEOUTS.UI_FAST });
     await this.messageInput.press('Control+Enter');
-
-    await expect(this.latestThreadConfirmationDialog).toBeVisible({
-      timeout: TIMEOUTS.UI_FAST
-    });
-    await this.latestThreadConfirmationDialog
-      .getByRole('button', { name: /^(Post as new message|Start a new thread)$/ })
-      .click();
 
     const message = this.getMessage(text);
     await expect(message.locator).toBeVisible({ timeout: TIMEOUTS.UI_FAST });

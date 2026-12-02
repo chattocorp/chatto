@@ -18,8 +18,8 @@
   import { createLinkPreviewAPI } from '@chatto/client/api/linkPreviews';
   import { m } from '$lib/i18n/messages';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { ConfirmDialog, Dialog, FormDialog, CompactActionButton } from '$lib/ui';
-  import { Button, TextArea } from '$lib/ui/form';
+  import { ConfirmDialog, FormDialog, CompactActionButton } from '$lib/ui';
+  import { TextArea } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
   import { useRoomMembersStore, getComposerContext } from '$lib/state/room';
   import { shouldAutoFocus } from '$lib/utils/shouldAutoFocus';
@@ -39,6 +39,7 @@
   import { MessageComposerState, type MessageComposerProps } from './messageComposerState.svelte';
   import { userPreferences } from '$lib/state/userPreferences.svelte';
   import { loadEditor } from './loadEditor';
+  import Deadline from '$lib/lifecycle/Deadline.svelte';
   const serverScope = useServerScope();
   const stores = serverScope.store;
   const serverInfo = stores.serverInfo;
@@ -134,11 +135,6 @@
   const userSettings = $derived(timeFormatSettingsFor(stores.currentUser.user?.settings));
   const composerContext = getComposerContext();
   const replyState = $derived(composerContext.replyState);
-  const membersStore = useRoomMembersStore();
-  provideLinkPreview(
-    (href) => composer.linkPreviews.previews.get(href),
-    (href) => composer.linkPreviews.fetchingURLs.has(href)
-  );
   const composer = new MessageComposerState({
     draftReplies: serverUi(stores).draftReplies,
     getRoomId: () => roomId,
@@ -150,7 +146,6 @@
     getCanCreateThread: () => showCreateThread,
     getCreateThreadRequired: () => createThreadRequired,
     getCreateThreadDefault: () => createThreadDefault,
-    getLatestThreadRootCandidate: () => getLatestThreadRootCandidate(),
     getAutoFocus: () => autoFocus,
     getComposerSendMode: () => userPreferences.composerSendMode,
     getPlaceholder: () => placeholder,
@@ -185,6 +180,26 @@
     getMessageAPI: () => serverScope.connection.getAPI(createMessageAPI),
     getLinkPreviewAPI: () => serverScope.connection.getAPI(createLinkPreviewAPI)
   });
+  // The latest room thread, unless the draft already has a destination.
+  const latestThread = $derived(
+    inThread || composer.isEditing || replyState.messageEventId
+      ? null
+      : getLatestThreadRootCandidate()
+  );
+  // Suggest the thread while the user writes a room draft, not on an empty composer.
+  const latestThreadSuggestion = $derived(
+    latestThread &&
+      !composer.latestThreadTarget &&
+      composer.hasDraftContent &&
+      latestThread.expiresAt >= clock.getTime()
+      ? latestThread.threadRootEventId
+      : null
+  );
+  const membersStore = useRoomMembersStore();
+  provideLinkPreview(
+    (href) => composer.linkPreviews.previews.get(href),
+    (href) => composer.linkPreviews.fetchingURLs.has(href)
+  );
 
   async function editorReady(api: ComposerEditorApi) {
     composer.handleEditorReady(api);
@@ -320,6 +335,10 @@
       class:opacity-50={composer.inputDisabled}
     >
       <ComposerModeIndicators
+        {latestThreadSuggestion}
+        postingInLatestThread={composer.latestThreadTarget !== null}
+        onpostinlatestthread={(threadRootEventId) => composer.postInLatestThread(threadRootEventId)}
+        oncancellatestthread={() => composer.cancelLatestThread()}
         inReplyTo={replyState.messageEventId ?? undefined}
         replyDisplayName={replyState.actorDisplayName || undefined}
         replyIdentity={replyState.actorIdentity}
@@ -429,7 +448,10 @@
           canSubmit={composer.canSubmit}
           fileInputElement={composer.fileInputElement}
           effectiveTimezone={userSettings.effectiveTimezone}
-          showCreateThread={showCreateThread && !composer.isEditing && !inThread}
+          showCreateThread={showCreateThread &&
+            !composer.isEditing &&
+            !inThread &&
+            !composer.latestThreadTarget}
           createThread={createThreadRequired || composer.createThread}
           {createThreadRequired}
           onToggleCreateThread={() => (composer.createThread = !composer.createThread)}
@@ -481,32 +503,7 @@
   </FormDialog>
 {/if}
 
-{#if composer.pendingThreadDestinationConfirmation}
-  <Dialog
-    visible
-    size="md"
-    title={m('composer.recent_thread_confirm_title')}
-    onclose={() => composer.cancelThreadDestinationConfirmation()}
-  >
-    <p class="text-muted">{m('composer.recent_thread_confirm_body')}</p>
-
-    {#snippet dismissAction()}
-      <Button variant="secondary" onclick={() => composer.cancelThreadDestinationConfirmation()}>
-        {m('common.cancel')}
-      </Button>
-    {/snippet}
-    {#snippet secondaryActions()}
-      <Button variant="secondary" onclick={() => composer.postAsNewRoot()}>
-        {composer.pendingThreadDestinationConfirmation?.post.createThread
-          ? m('composer.start_new_thread')
-          : m('composer.post_as_new_message')}
-      </Button>
-    {/snippet}
-    {#snippet primaryAction()}
-      <Button defaultAction variant="action" onclick={() => composer.postInLatestThread()}>
-        <span aria-hidden="true" class="iconify icon-[uil--comment-alt-lines]"></span>
-        {m('composer.continue_in_thread')}
-      </Button>
-    {/snippet}
-  </Dialog>
+{#if latestThread}
+  <!-- Refresh the clock when the suggestion expires, so the hint disappears. -->
+  <Deadline at={latestThread.expiresAt} onreached={() => clock.setTime(Date.now())} />
 {/if}
