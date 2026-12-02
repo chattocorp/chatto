@@ -28,10 +28,8 @@ import (
 // ============================================================================
 
 const (
-	pushEndpointOwnerKeyPrefix            = "push_endpoint_owner."
-	pushTestNotificationThrottleKeyPrefix = "push_test_notification_throttle."
-	pushEndpointOwnerMaxRetries           = 8
-	pushTestNotificationThrottleTTL       = 10 * time.Second
+	pushEndpointOwnerKeyPrefix  = "push_endpoint_owner."
+	pushEndpointOwnerMaxRetries = 8
 
 	// MaxPushSubscriptionsPerUser is the maximum number of active browser
 	// subscriptions that one account can fan push delivery out to.
@@ -214,16 +212,15 @@ func (c *ChattoCore) checkPushSubscriptionCapacity(ctx context.Context, userID, 
 	return nil
 }
 
-// AdmitPushTestNotification reserves the per-account test-notification window
-// in shared runtime state so concurrent replicas enforce one limit.
+// AdmitPushTestNotification uses the per-account test-notification allowance,
+// which all replicas share (ADR-131).
 func (c *ChattoCore) AdmitPushTestNotification(ctx context.Context, userID string) error {
-	key := pushTestNotificationThrottleKeyPrefix + userID
-	_, err := c.storage.runtimeStateKV.Create(ctx, key, []byte{1}, jetstream.KeyTTL(pushTestNotificationThrottleTTL))
-	if jetstreamutil.IsSequenceConflict(err) {
-		return ErrPushTestNotificationRateLimited
-	}
+	decision, err := c.rateLimiter.Bucket(pushTestNotificationBucket).Allow(ctx, c.rateLimitHash(pushTestNotificationBucket, userID))
 	if err != nil {
-		return fmt.Errorf("failed to reserve push test notification window: %w", err)
+		return fmt.Errorf("check push test notification limit: %w", err)
+	}
+	if !decision.Allowed {
+		return ErrPushTestNotificationRateLimited
 	}
 	return nil
 }

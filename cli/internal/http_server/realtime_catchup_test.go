@@ -43,29 +43,23 @@ func TestRealtimeCatchUpAdmissionBoundsUserAndProcessConcurrency(t *testing.T) {
 	releaseSecond()
 }
 
-func TestRealtimeCatchUpAdmissionPrunesInactiveUsers(t *testing.T) {
+// The admission keeps no per-user entry after a release. The rate-limit
+// buckets bound their own memory.
+func TestRealtimeCatchUpAdmissionReleaseRemovesActiveUser(t *testing.T) {
 	now := time.Date(2026, time.July, 17, 12, 0, 0, 0, time.UTC)
 	admission := newRealtimeCatchUpAdmissionWithLimits(1, 1, time.Hour, func() time.Time { return now })
 
-	release, err := admission.acquire("inactive-user")
+	release, err := admission.acquire("user-1")
 	if err != nil {
-		t.Fatalf("acquire inactive user: %v", err)
+		t.Fatalf("acquire: %v", err)
+	}
+	if _, active := admission.active["user-1"]; !active {
+		t.Fatal("admitted user is not active")
 	}
 	release()
-
-	now = now.Add(realtimeCatchUpLimiterStateLifetime + time.Second)
-	admission.acquisitions = 255
-	release, err = admission.acquire("active-user")
-	if err != nil {
-		t.Fatalf("acquire active user after cleanup interval: %v", err)
-	}
 	release()
-
-	if _, exists := admission.users["inactive-user"]; exists {
-		t.Fatal("inactive catch-up user was not pruned")
-	}
-	if _, exists := admission.users["active-user"]; !exists {
-		t.Fatal("current catch-up user was pruned")
+	if len(admission.active) != 0 {
+		t.Fatalf("active users after release = %d, want 0", len(admission.active))
 	}
 }
 

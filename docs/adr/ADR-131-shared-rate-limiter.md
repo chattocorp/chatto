@@ -156,15 +156,15 @@ show if an account exists or which identifiers belong to one account.
 
 ### Moving existing limiters
 
-| Current limiter                               | Change                                                                         |
-| --------------------------------------------- | ------------------------------------------------------------------------------ |
-| MCP admission keyed limiters                  | `Local` buckets. The concurrency limits (`maxInFlight`) stay in MCP admission. |
-| Realtime catch-up rate                        | A `Local` bucket. The concurrency semaphore stays.                             |
-| `password_reset_request.{hmac}`               | A `Shared` bucket with one unit every five minutes.                            |
-| `push_test_notification_throttle.{userId}`    | A `Shared` bucket.                                                             |
-| Authling failed-login counter                 | A `Shared` bucket in Authling's bucket.                                        |
-| Email code counters (`email_otp.*.challenge`) | No change. They limit the attempts on one code, not a rate.                    |
-| Slow mode (FDR-035)                           | No change. It is a room setting, not abuse protection.                         |
+| Current limiter                               | Change                                                                                                                                                                                                                       |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Realtime catch-up rates                       | Two `Local` buckets per user. The concurrency semaphore and the one-catch-up-per-user rule stay.                                                                                                                             |
+| `push_test_notification_throttle.{userId}`    | A `Shared` bucket with one unit every ten seconds.                                                                                                                                                                           |
+| MCP admission keyed limiters                  | No change. Each entry joins a rate with a count of requests in progress, and eviction keeps entries with requests in progress. Separate buckets would add code.                                                              |
+| `password_reset_request.{hmac}`               | No change. It is a reservation for one delivered link: a failed delivery releases it. A bucket cannot give back a unit.                                                                                                      |
+| Authling failed-login counter                 | No change. Authling hides a throttled login as a wrong password, checks the password also when throttled, and resets the count after a correct login. These are Authling product rules; a change needs an Authling decision. |
+| Email code counters (`email_otp.*.challenge`) | No change. They limit the attempts on one code, not a rate.                                                                                                                                                                  |
+| Slow mode (FDR-035)                           | No change. It is a room setting, not abuse protection.                                                                                                                                                                       |
 
 When a moved limiter changes its key family, the old keys expire through
 their TTLs. A replica of an older version still uses the old keys during a

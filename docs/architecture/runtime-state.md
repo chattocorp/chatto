@@ -49,7 +49,6 @@ Presence and push:
   no KV TTL. Reads reject and delete a record 180 days after its latest save.
 - `push_endpoint_owner.{sha256(endpoint)}`: JSON, no TTL. Active owner and
   subscription revision of one endpoint.
-- `push_test_notification_throttle.{userId}`: one byte, 10 seconds.
 
 Credentials and sessions (auth-generation validation in
 [`auth_generation.go`](../../cli/internal/core/auth_generation.go); global revocation

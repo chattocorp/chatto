@@ -34,6 +34,10 @@ const (
 	// an attacker needs many networks to throttle an identifier for its
 	// owner, and it bounds guesses from many networks.
 	loginAttemptBucket = "auth.login_attempt"
+
+	// pushTestNotificationBucket limits the test push notifications of one
+	// account over all replicas.
+	pushTestNotificationBucket = "push.test_notification"
 )
 
 var (
@@ -41,6 +45,9 @@ var (
 	loginAttemptNetworkPolicy = ratelimit.Every(time.Minute, 10)
 	loginAttemptPolicy        = ratelimit.Every(10*time.Second, 50)
 	loginAttemptReplicaLimit  = ratelimit.Every(10*time.Millisecond, 200)
+
+	pushTestNotificationPolicy       = ratelimit.Every(10*time.Second, 1)
+	pushTestNotificationReplicaLimit = ratelimit.Every(100*time.Millisecond, 50)
 )
 
 // newRateLimiter declares Chatto's rate-limit buckets on the MEMORY_CACHE
@@ -54,6 +61,12 @@ func newRateLimiter(memoryCacheKV *jetstreamutil.KeyValue, now func() time.Time)
 			Policy:       loginAttemptPolicy,
 			Backend:      ratelimit.Shared,
 			ReplicaLimit: loginAttemptReplicaLimit,
+		},
+		ratelimit.BucketSpec{
+			Name:         pushTestNotificationBucket,
+			Policy:       pushTestNotificationPolicy,
+			Backend:      ratelimit.Shared,
+			ReplicaLimit: pushTestNotificationReplicaLimit,
 		},
 	)
 }

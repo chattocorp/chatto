@@ -1,8 +1,11 @@
 package http_server
 
 import (
+	"context"
 	"sync"
 	"time"
+
+	"github.com/chattocorp/chatto/pkg/ratelimit"
 )
 
 const (
@@ -11,8 +14,12 @@ const (
 	realtimeCatchUpRateRefillInterval    = 20 * time.Second
 	realtimeCatchUpGeneralRateBurst      = 20
 	realtimeCatchUpGeneralRefillInterval = time.Second
-	realtimeCatchUpLimiterStateLifetime  = 24 * time.Hour
 	realtimeCatchUpDefaultTimeout        = 30 * time.Second
+
+	// Local rate-limit buckets of the catch-up admission (ADR-131). They are
+	// keyed by user ID.
+	realtimeCatchUpGeneralBucket = "realtime.catch_up"
+	realtimeCatchUpReplayBucket  = "realtime.catch_up_replay"
 )
 
 type realtimeCatchUpAdmissionError struct {
@@ -24,27 +31,18 @@ func (e *realtimeCatchUpAdmissionError) Error() string {
 	return e.code
 }
 
-type realtimeCatchUpUserState struct {
-	active            bool
-	tokens            float64
-	lastRefill        time.Time
-	generalTokens     float64
-	generalLastRefill time.Time
-	lastSeen          time.Time
-}
-
 // realtimeCatchUpAdmission bounds expensive projection catch-up work per
 // process. It is a capacity guard only: correctness and authorization never
 // depend on this process-local state.
 type realtimeCatchUpAdmission struct {
-	mu             sync.Mutex
-	global         chan struct{}
-	users          map[string]*realtimeCatchUpUserState
-	burst          int
-	refillInterval time.Duration
-	timeout        time.Duration
-	now            func() time.Time
-	acquisitions   uint64
+	mu sync.Mutex
+	// global holds one slot for each catch-up that runs on this replica.
+	global chan struct{}
+	// active holds the users with a catch-up on this replica. A user is
+	// removed when the catch-up releases its admission.
+	active  map[string]struct{}
+	limits  *ratelimit.Limiter
+	timeout time.Duration
 }
 
 func newRealtimeCatchUpAdmission() *realtimeCatchUpAdmission {
@@ -58,67 +56,53 @@ func newRealtimeCatchUpAdmission() *realtimeCatchUpAdmission {
 
 func newRealtimeCatchUpAdmissionWithLimits(maxConcurrent, burst int, refillInterval time.Duration, now func() time.Time) *realtimeCatchUpAdmission {
 	return &realtimeCatchUpAdmission{
-		global:         make(chan struct{}, maxConcurrent),
-		users:          make(map[string]*realtimeCatchUpUserState),
-		burst:          burst,
-		refillInterval: refillInterval,
-		timeout:        realtimeCatchUpDefaultTimeout,
-		now:            now,
+		global: make(chan struct{}, maxConcurrent),
+		active: make(map[string]struct{}),
+		limits: ratelimit.New(ratelimit.Options{Now: now},
+			ratelimit.BucketSpec{
+				Name:    realtimeCatchUpGeneralBucket,
+				Policy:  ratelimit.Every(realtimeCatchUpGeneralRefillInterval, realtimeCatchUpGeneralRateBurst),
+				Backend: ratelimit.Local,
+			},
+			ratelimit.BucketSpec{
+				Name:    realtimeCatchUpReplayBucket,
+				Policy:  ratelimit.Every(refillInterval, burst),
+				Backend: ratelimit.Local,
+			},
+		),
+		timeout: realtimeCatchUpDefaultTimeout,
 	}
 }
 
 // acquire admits at most one catch-up per authenticated user on this replica
-// and reserves one global slot. Every attempt consumes a general catch-up
-// token. Planning charges an additional replay token for large gaps and invalid
-// cursors. The returned release function is idempotent.
+// and reserves one global slot. Every admitted attempt uses a general
+// catch-up unit; an attempt that finds no global slot uses none. Planning
+// charges an additional replay unit for large gaps and invalid cursors. The
+// returned release function is idempotent.
 func (a *realtimeCatchUpAdmission) acquire(userID string) (func(), *realtimeCatchUpAdmissionError) {
-	now := a.now()
 	a.mu.Lock()
 	defer a.mu.Unlock()
 
-	a.acquisitions++
-	if a.acquisitions%256 == 0 {
-		a.removeStaleUsers(now)
-	}
-
-	state := a.users[userID]
-	if state == nil {
-		state = &realtimeCatchUpUserState{
-			tokens:            float64(a.burst),
-			lastRefill:        now,
-			generalTokens:     realtimeCatchUpGeneralRateBurst,
-			generalLastRefill: now,
-			lastSeen:          now,
-		}
-		a.users[userID] = state
-	}
-	if state.active {
+	if _, active := a.active[userID]; active {
 		return nil, &realtimeCatchUpAdmissionError{code: "catch_up_in_progress", retryAfter: time.Second}
 	}
-
-	a.refill(state, now)
-	a.refillGeneral(state, now)
-	state.lastSeen = now
-	if state.generalTokens < 1 {
-		retryAfter := max(time.Duration((1-state.generalTokens)*float64(realtimeCatchUpGeneralRefillInterval)), time.Second)
-		return nil, &realtimeCatchUpAdmissionError{code: "catch_up_rate_limited", retryAfter: retryAfter}
-	}
-
 	select {
 	case a.global <- struct{}{}:
 	default:
 		return nil, &realtimeCatchUpAdmissionError{code: "catch_up_server_busy", retryAfter: time.Second}
 	}
+	if err := a.take(realtimeCatchUpGeneralBucket, userID); err != nil {
+		<-a.global
+		return nil, err
+	}
 
-	state.generalTokens--
-	state.active = true
+	a.active[userID] = struct{}{}
 	var once sync.Once
 	return func() {
 		once.Do(func() {
 			<-a.global
 			a.mu.Lock()
-			state.active = false
-			state.lastSeen = a.now()
+			delete(a.active, userID)
 			a.mu.Unlock()
 		})
 	}, nil
@@ -128,46 +112,22 @@ func (a *realtimeCatchUpAdmission) acquire(userID string) (func(), *realtimeCatc
 // replay is scanned or an invalid cursor selects a fallback. Core calls it at
 // the captured replay boundary so concurrent writes cannot bypass this budget.
 func (a *realtimeCatchUpAdmission) consumeReplayToken(userID string) *realtimeCatchUpAdmissionError {
-	now := a.now()
 	a.mu.Lock()
 	defer a.mu.Unlock()
 
-	state := a.users[userID]
-	if state == nil || !state.active {
+	if _, active := a.active[userID]; !active {
 		return &realtimeCatchUpAdmissionError{code: "catch_up_in_progress", retryAfter: time.Second}
 	}
-	a.refill(state, now)
-	state.lastSeen = now
-	if state.tokens < 1 {
-		retryAfter := max(time.Duration((1-state.tokens)*float64(a.refillInterval)), time.Second)
-		return &realtimeCatchUpAdmissionError{code: "catch_up_rate_limited", retryAfter: retryAfter}
+	return a.take(realtimeCatchUpReplayBucket, userID)
+}
+
+// take uses one unit of bucket for userID. A Local bucket fails only for a
+// key that it does not accept, which no user ID is; the admission then
+// rejects the attempt as rate limited.
+func (a *realtimeCatchUpAdmission) take(bucket, userID string) *realtimeCatchUpAdmissionError {
+	decision, err := a.limits.Bucket(bucket).Allow(context.Background(), userID)
+	if err != nil || !decision.Allowed {
+		return &realtimeCatchUpAdmissionError{code: "catch_up_rate_limited", retryAfter: max(decision.RetryAfter, time.Second)}
 	}
-	state.tokens--
 	return nil
-}
-
-func (a *realtimeCatchUpAdmission) refill(state *realtimeCatchUpUserState, now time.Time) {
-	elapsed := now.Sub(state.lastRefill)
-	if elapsed <= 0 {
-		return
-	}
-	state.tokens = min(float64(a.burst), state.tokens+float64(elapsed)/float64(a.refillInterval))
-	state.lastRefill = now
-}
-
-func (a *realtimeCatchUpAdmission) refillGeneral(state *realtimeCatchUpUserState, now time.Time) {
-	elapsed := now.Sub(state.generalLastRefill)
-	if elapsed <= 0 {
-		return
-	}
-	state.generalTokens = min(realtimeCatchUpGeneralRateBurst, state.generalTokens+float64(elapsed)/float64(realtimeCatchUpGeneralRefillInterval))
-	state.generalLastRefill = now
-}
-
-func (a *realtimeCatchUpAdmission) removeStaleUsers(now time.Time) {
-	for userID, state := range a.users {
-		if !state.active && now.Sub(state.lastSeen) > realtimeCatchUpLimiterStateLifetime {
-			delete(a.users, userID)
-		}
-	}
 }
