@@ -53,7 +53,10 @@ var (
 	// loginAttemptProtectedReplicas is the largest number of replicas for
 	// which one network cannot use up the shared login-attempt limit
 	// (FDR-023). With more replicas, one network that reaches all of them can
-	// throttle an identifier for other networks too.
+	// throttle an identifier for other networks too. The bound also assumes
+	// that replicas keep their local state: a restart or an eviction from the
+	// memory cap gives the network a new local allowance. Device cookies
+	// (#3978) are the planned protection that does not depend on replicas.
 	loginAttemptProtectedReplicas = 4
 
 	pushTestNotificationPolicy       = ratelimit.Every(10*time.Second, 1)

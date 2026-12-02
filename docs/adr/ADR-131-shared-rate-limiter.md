@@ -93,7 +93,9 @@ the source network, and a looser `Shared` bucket keyed by the target only. One
 network can then throttle the target only for itself, and the shared limit
 still bounds the attempts from many networks. Each replica counts the local
 bucket on its own, so the pair protects other networks only while the replica
-count multiplied by the local policy stays below the shared policy. Chatto's
+count multiplied by the local policy stays below the shared policy, and only
+while each replica keeps its local state: a restart or an eviction gives a
+source a new local allowance. Chatto's
 password login uses this pair and pins its replica bound in a test (FDR-023).
 
 ### The algorithm

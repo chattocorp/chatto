@@ -1,7 +1,7 @@
 # Rate Limiter
 
 `github.com/chattocorp/chatto/pkg/ratelimit` limits the rate of events per
-key with named buckets. It is for Chatto and Authling; neither uses it yet.
+key with named buckets. Chatto uses it; Authling does not use it yet.
 See
 [ADR-131](../../docs/adr/ADR-131-shared-rate-limiter.md) for the design.
 
