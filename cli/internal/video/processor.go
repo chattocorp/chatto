@@ -498,6 +498,23 @@ func (s *Service) encodeVariants(ctx context.Context, assetID, inputPath, tmpDir
 	return variantOutputs
 }
 
+// gifInputOptions returns the ffmpeg input options for a GIF source, or nil
+// for other sources. GIF inputs need them to prevent ffmpeg from looping the
+// animation infinitely (older ffmpeg versions like 4.4 respect the GIF loop
+// count). Belt-and-suspenders approach:
+//  1. -ignore_loop 1 tells the demuxer to play once (may not work on all versions)
+//  2. -t caps input reading to the probed duration (or 30s fallback)
+func gifInputOptions(probeResult *ProbeResult) []string {
+	if probeResult.VideoCodec != "gif" {
+		return nil
+	}
+	durationSec := float64(probeResult.DurationMs) / 1000.0
+	if durationSec <= 0 {
+		durationSec = 30 // Fallback: cap at 30 seconds if probe couldn't determine duration
+	}
+	return []string{"-ignore_loop", "1", "-t", fmt.Sprintf("%.3f", durationSec)}
+}
+
 // processVideo handles the full processing pipeline for a single video.
 func (s *Service) processVideo(ctx context.Context, req processRequest) error {
 	// Per-job timeout prevents any single ffmpeg invocation from hanging forever.
@@ -537,19 +554,7 @@ func (s *Service) processVideo(ctx context.Context, req processRequest) error {
 		"codec", probeResult.CodecInfo,
 	)
 
-	// GIF inputs need special handling to prevent ffmpeg from looping the animation
-	// infinitely (older ffmpeg versions like 4.4 respect the GIF loop count).
-	// Belt-and-suspenders approach:
-	// 1. -ignore_loop 1 tells the demuxer to play once (may not work on all versions)
-	// 2. -t caps input reading to the probed duration (or 30s fallback)
-	var inputOpts []string
-	if probeResult.VideoCodec == "gif" {
-		durationSec := float64(probeResult.DurationMs) / 1000.0
-		if durationSec <= 0 {
-			durationSec = 30 // Fallback: cap at 30 seconds if probe couldn't determine duration
-		}
-		inputOpts = []string{"-ignore_loop", "1", "-t", fmt.Sprintf("%.3f", durationSec)}
-	}
+	inputOpts := gifInputOptions(probeResult)
 
 	// Generate thumbnail
 	thumbPath := filepath.Join(tmpDir, "thumb.jpg")

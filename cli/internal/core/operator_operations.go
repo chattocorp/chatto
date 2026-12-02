@@ -69,6 +69,14 @@ func (o *operatorOperation) load(ctx context.Context) error {
 	return nil
 }
 
+// awaitResult waits until this replica's projections include the facts of a
+// stored receipt, so that the caller can read its result, such as the created
+// user. Another replica can have written the receipt, and its facts commit
+// with it.
+func (o *operatorOperation) awaitResult(ctx context.Context) error {
+	return o.core.WaitForProjectionsCurrent(ctx)
+}
+
 func (o *operatorOperation) receipt(id string) evtstream.BatchEntry {
 	e := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_OperatorOperationCompleted{OperatorOperationCompleted: &evtv1.OperatorOperationCompletedEvent{Fingerprint: o.fingerprint, ResourceId: id}}})
 	return evtstream.BatchEntry{Subject: o.subject, Event: e, Expect: events.ExpectSubjectSeq(0)}
@@ -82,6 +90,9 @@ func (c *ChattoCore) CreateHistoricalOperatorUser(ctx context.Context, key, logi
 		return nil, err
 	}
 	if o.resource != "" {
+		if err := o.awaitResult(ctx); err != nil {
+			return nil, err
+		}
 		return c.GetUser(ctx, o.resource)
 	}
 	if NormalizeDisplayName(display) == "" {
@@ -95,6 +106,9 @@ func (c *ChattoCore) CreateHistoricalOperatorUser(ctx context.Context, key, logi
 			return nil, loadErr
 		}
 		if o.resource != "" {
+			if err := o.awaitResult(ctx); err != nil {
+				return nil, err
+			}
 			return c.GetUser(ctx, o.resource)
 		}
 	}
@@ -123,6 +137,9 @@ func (c *ChattoCore) ImportHistoricalUser(ctx context.Context, key string, input
 		return nil, err
 	}
 	if o.resource != "" {
+		if err := o.awaitResult(ctx); err != nil {
+			return nil, err
+		}
 		return c.GetUser(ctx, o.resource)
 	}
 	var authorize func() error
@@ -158,6 +175,9 @@ func (c *ChattoCore) ImportHistoricalUser(ctx context.Context, key string, input
 			return nil, loadErr
 		}
 		if o.resource != "" {
+			if err := o.awaitResult(ctx); err != nil {
+				return nil, err
+			}
 			return c.GetUser(ctx, o.resource)
 		}
 	}
@@ -171,6 +191,9 @@ func (c *ChattoCore) CreateHistoricalOperatorRoom(ctx context.Context, key, grou
 		return nil, err
 	}
 	if o.resource != "" {
+		if err := o.awaitResult(ctx); err != nil {
+			return nil, err
+		}
 		return c.GetRoom(ctx, KindChannel, o.resource)
 	}
 	room, err := c.CreateRoom(ctx, SystemActorID, KindChannel, group, name, description, func(options *createRoomOptions) {
@@ -182,6 +205,9 @@ func (c *ChattoCore) CreateHistoricalOperatorRoom(ctx context.Context, key, grou
 			return nil, loadErr
 		}
 		if o.resource != "" {
+			if err := o.awaitResult(ctx); err != nil {
+				return nil, err
+			}
 			return c.GetRoom(ctx, KindChannel, o.resource)
 		}
 	}

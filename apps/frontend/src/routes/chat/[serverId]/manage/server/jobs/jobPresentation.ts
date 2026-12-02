@@ -26,6 +26,8 @@ export function knownJobTypeLabel(type: string): string | null {
       return m('admin.jobs.webhook');
     case 'media':
       return m('admin.jobs.media');
+    case 'link_preview_media':
+      return m('admin.jobs.link_preview_media');
     case 'neighborhood_refresh':
       return m('admin.jobs.neighborhood_refresh');
     case 'message_body_erasure':

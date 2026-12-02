@@ -5,6 +5,7 @@
     "branding_cleanup",
     "call_key_cleanup",
     "email",
+    "link_preview_media",
     "media",
     "message_body_erasure",
     "neighborhood_refresh",

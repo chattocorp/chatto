@@ -149,7 +149,7 @@ Keys and other records:
 `SERVER_ASSETS`:
 
 - `public/{assetId}`: public avatars, server branding, and link-preview
-  images.
+  images and media. Link-preview IDs are keyed hashes of the content.
 - `{assetId}`: private attachment binaries and historical flat-key public
   assets.
 - `asset-upload.{uploadId}.{offset:020}.{chunkId}`: temporary upload chunk.
@@ -157,7 +157,8 @@ Keys and other records:
 S3 asset keys (`path_prefix` applies only at the S3 boundary):
 
 - `attachments/{assetId}`: attachment originals and derivatives.
-- `instance/{assetId}`: avatars, server branding, and link-preview images.
+- `instance/{assetId}`: avatars, server branding, and link-preview images and
+  media.
 
 ## Process-local state
 

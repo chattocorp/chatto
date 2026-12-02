@@ -54,9 +54,15 @@ func durableWorkerDiagnosticSpecs(videoUploadsEnabled bool) []durableWorkerDiagn
 		{key: "bot_webhook_source", streamName: natsresources.EVT, consumerName: botWebhookSourceConsumer, required: true},
 	}
 	for _, pool := range jobPools() {
-		specs = append(specs, durableWorkerDiagnosticSpec{key: pool.key, streamName: natsresources.Jobs, consumerName: pool.consumer, required: !slices.Equal(pool.types, []string{JobTypeMedia}) || videoUploadsEnabled})
+		specs = append(specs, durableWorkerDiagnosticSpec{key: pool.key, streamName: natsresources.Jobs, consumerName: pool.consumer, required: !isMediaJobPool(pool) || videoUploadsEnabled})
 	}
 	return specs
+}
+
+// isMediaJobPool reports whether pool runs ffmpeg work, which needs a worker
+// only while video uploads are enabled.
+func isMediaJobPool(pool jobPool) bool {
+	return slices.Equal(pool.types, []string{JobTypeMedia}) || slices.Equal(pool.types, []string{JobTypeLinkPreviewMedia})
 }
 
 // jobWorkerKey is the diagnostic key of the JOBS consumer of one job type.

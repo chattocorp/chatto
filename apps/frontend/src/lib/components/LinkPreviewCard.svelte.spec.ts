@@ -576,3 +576,79 @@ describe('LinkPreviewCard', () => {
     expect(card?.textContent).not.toContain('A different hidden post');
   });
 });
+
+describe('media previews', () => {
+  const gif = {
+    url: '/assets/server/public/Aoriginalgif01',
+    width: 320,
+    height: 240,
+    animated: true,
+    contentType: 'image/gif',
+    videoUrl: null
+  };
+
+  it('shows the stored image inline instead of a card', async () => {
+    const { container } = render(LinkPreviewCard, {
+      preview: preview({ url: 'https://example.com/cat.gif', embedType: 'media', media: gif })
+    });
+
+    const frame = container.querySelector('[data-testid="link-preview-media"]');
+    expect(frame).not.toBeNull();
+    expect(frame?.getAttribute('style')).toContain('--preview-media-ratio: 320 / 240');
+    expect(frame?.querySelector('img')?.getAttribute('src')).toBe(gif.url);
+    expect(container.querySelector('[data-testid="link-preview-card"]')).toBeNull();
+  });
+
+  it('opens the stored media in the file viewer instead of the original link', async () => {
+    const screen = render(LinkPreviewCard, {
+      preview: preview({
+        url: 'https://example.com/media/cat%20dance.gif',
+        title: 'Cat dance',
+        embedType: 'media',
+        media: { ...gif, videoUrl: '/assets/server/public/Aconvertedmp41' }
+      })
+    });
+
+    await screen.getByRole('button', { name: 'View Cat dance' }).click();
+    expect(navigation.pushState).toHaveBeenCalledWith('', {
+      modal: {
+        type: 'imageViewer',
+        src: gif.url,
+        videoUrl: '/assets/server/public/Aconvertedmp41',
+        filename: 'cat dance.gif',
+        contentType: 'image/gif',
+        alt: 'Cat dance'
+      }
+    });
+  });
+
+  it('plays the converted MP4 as a muted loop', async () => {
+    const { container } = render(LinkPreviewCard, {
+      preview: preview({
+        url: 'https://example.com/cat.gif',
+        embedType: 'media',
+        media: { ...gif, videoUrl: '/assets/server/public/Aconvertedmp41' }
+      })
+    });
+
+    const video = container.querySelector<HTMLVideoElement>('video[data-autoloop]');
+    expect(video).not.toBeNull();
+    expect(video?.muted).toBe(true);
+    expect(video?.loop).toBe(true);
+    expect(video?.querySelector('source')?.getAttribute('src')).toBe(
+      '/assets/server/public/Aconvertedmp41'
+    );
+    expect(container.querySelector('img')).toBeNull();
+  });
+
+  it('dismisses a media preview in the composer', async () => {
+    const onDismiss = vi.fn();
+    const screen = render(LinkPreviewCard, {
+      preview: preview({ url: 'https://example.com/cat.gif', embedType: 'media', media: gif }),
+      onDismiss
+    });
+
+    await screen.getByRole('button', { name: 'Dismiss preview' }).click();
+    expect(onDismiss).toHaveBeenCalledOnce();
+  });
+});

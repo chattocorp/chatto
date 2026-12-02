@@ -138,6 +138,15 @@ func inspectImage(r io.ReadSeeker, enforceAnimationLimits bool) (ImageInfo, erro
 	return info, nil
 }
 
+// IsAnimatedWebP reports whether data is an extended WebP file with the
+// animation flag set. The flags are the first byte of the VP8X chunk payload.
+// The registered WebP decoder (golang.org/x/image/webp, through nativewebp)
+// reads the canvas size of such a file but cannot decode its frames.
+func IsAnimatedWebP(data []byte) bool {
+	const animationFlag = 1 << 1
+	return len(data) > 20 && string(data[12:16]) == "VP8X" && data[20]&animationFlag != 0
+}
+
 // inspectGIFFrames walks GIF block framing without decompressing image data,
 // allowing size limits to be enforced before decoding. Video admission keeps
 // canvas and per-frame limits but does not retain all frames in memory.
@@ -372,6 +381,23 @@ func ProcessLinkPreviewImageWithConfig(input io.Reader, cfg Config) (io.Reader, 
 	}
 
 	return bytes.NewReader(buf.Bytes()), nil
+}
+
+// ProcessLinkPreviewPoster encodes the first frame of data as a still WebP
+// image within MaxLinkPreviewWidth x MaxLinkPreviewHeight. Callers must bound
+// the input bytes and check data with InspectImageForVideo first. The GIF
+// decoder reads only the first frame, so the GIF frame-count and
+// cumulative-pixel limits of InspectImage do not apply here.
+func ProcessLinkPreviewPoster(data []byte) ([]byte, error) {
+	img, _, err := imageorient.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, fmt.Errorf("failed to decode image: %w", err)
+	}
+	var buf bytes.Buffer
+	if err := nativewebp.Encode(&buf, resizeToFit(img, MaxLinkPreviewWidth, MaxLinkPreviewHeight), nil); err != nil {
+		return nil, fmt.Errorf("failed to encode to webp: %w", err)
+	}
+	return buf.Bytes(), nil
 }
 
 // resizeToFit resizes an image to fit within the specified maximum width and height

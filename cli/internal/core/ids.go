@@ -1,7 +1,9 @@
 package core
 
 import (
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"fmt"
 	"log"
@@ -201,4 +203,26 @@ func NewAuthCode() string {
 // NewPendingOAuthAuthorizeToken generates an opaque browser-flow handle.
 func NewPendingOAuthAuthorizeToken() string {
 	return "cht_" + newID("OA")
+}
+
+// ContentAssetID returns a server asset ID derived from data with
+// HMAC-SHA256 under secret. It has the shape of NewAssetID: "A" and 14
+// characters of idAlphabet, about 83 bits of the MAC. Link-preview media uses
+// it, so the same bytes are stored once, whichever URL, user, or room they
+// come from. The key keeps the ID secret: public server asset URLs need no
+// login, and an unkeyed hash would let anyone who has an image find out
+// whether this server stores it. Do not use it for room-scoped attachments:
+// an attachment asset belongs to exactly one message (FDR-008).
+func ContentAssetID(secret string, data []byte) string {
+	mac := hmac.New(sha256.New, []byte("chatto link-preview asset id\x00"+secret))
+	mac.Write(data)
+	value := new(big.Int).SetBytes(mac.Sum(nil))
+	base := big.NewInt(int64(len(idAlphabet)))
+	digit := new(big.Int)
+	out := make([]byte, idLength)
+	for i := range out {
+		value.DivMod(value, base, digit)
+		out[i] = idAlphabet[digit.Int64()]
+	}
+	return "A" + string(out)
 }

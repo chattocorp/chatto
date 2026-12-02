@@ -44,7 +44,7 @@ All processes share each consumer, so its position belongs to the deployment, no
 
 Many jobs start from a fact that is already durable. Chatto calls this work a durable effect: a durable fact starts work in a different storage system or an external service. Because the fact is durable, Chatto can find unfinished work again after a crash.
 
-Video is a good example. A user posts a message with a video. Chatto appends a processing-started fact in the same atomic write as the message. Thus, a rejected message cannot create work, and an accepted message cannot lose its work (ADR-066, FDR-008). A durable consumer on `EVT` reads that fact and adds a `media` job. It acknowledges the fact only after `JOBS` accepts the job. The media worker can run in the server process, or in a separate process that you start with `chatto asset-processing`.
+Video is a good example. A user posts a message with a video. Chatto appends a processing-started fact in the same atomic write as the message. Thus, a rejected message cannot create work, and an accepted message cannot lose its work (ADR-066, FDR-008). A durable consumer on `EVT` reads that fact and adds a `media` job. It acknowledges the fact only after `JOBS` accepts the job. The media worker can run in the server process, or in a separate process that you start with `chatto asset-processing`. The same workers convert the animated GIF of a link preview to MP4 in a `link_preview_media` job (FDR-009).
 
 Other effects use the same pattern, such as the deletion of the stored bytes of a deleted attachment. The same durable consumer on `EVT` also reads the facts of all cleanup and key-deletion effects. One fact can start more than one effect. For example, an account deletion starts the cleanup of credentials and of push subscriptions. The consumer adds one job for each effect (ADR-123). Each replicated consumer adds work to every NATS server, so one shared consumer costs less than one consumer for each effect.
 
@@ -66,7 +66,7 @@ The Jobs page in the server settings shows the jobs with their state and attempt
 - A failed job stays until an operator retries or deletes it. The setting `core.job_failed_retention` can remove failed jobs automatically.
 - A retry applies only to the failure that the operator saw. Two operators cannot start two retries of the same failure.
 
-Webhook and alert jobs have an attempt limit. Media, cleanup, and key-deletion jobs have none: an outage of a tool or a store must not leave keys undeleted.
+Webhook, alert, and link-preview GIF conversion jobs have an attempt limit. If a GIF conversion fails, the link preview plays the GIF. Media, cleanup, and key-deletion jobs have none: an outage of a tool or a store must not leave keys undeleted.
 
 ## Read the code
 

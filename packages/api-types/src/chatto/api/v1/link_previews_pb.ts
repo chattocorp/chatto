@@ -130,6 +130,15 @@ export class LinkPreview extends Message<LinkPreview> {
    */
   socialPost?: SocialPostPreview;
 
+  /**
+   * Inline image or animated GIF, when the URL points at an image instead of
+   * an HTML page. embed_type is "media". Clients that do not show it can
+   * use image_url as a still preview image.
+   *
+   * @generated from field: chatto.api.v1.MediaPreview media = 10;
+   */
+  media?: MediaPreview;
+
   constructor(data?: PartialMessage<LinkPreview>) {
     super();
     proto3.util.initPartial(data, this);
@@ -147,6 +156,7 @@ export class LinkPreview extends Message<LinkPreview> {
     { no: 7, name: "embed_type", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
     { no: 8, name: "embed_id", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
     { no: 9, name: "social_post", kind: "message", T: SocialPostPreview },
+    { no: 10, name: "media", kind: "message", T: MediaPreview },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LinkPreview {
@@ -163,6 +173,89 @@ export class LinkPreview extends Message<LinkPreview> {
 
   static equals(a: LinkPreview | PlainMessage<LinkPreview> | undefined, b: LinkPreview | PlainMessage<LinkPreview> | undefined): boolean {
     return proto3.util.equals(LinkPreview, a, b);
+  }
+}
+
+/**
+ * Inline image or animated GIF of a link preview. Chatto stores a copy of the
+ * image, so readers do not contact the original site.
+ *
+ * @generated from message chatto.api.v1.MediaPreview
+ */
+export class MediaPreview extends Message<MediaPreview> {
+  /**
+   * URL of the stored original image. An animated GIF keeps its animation.
+   *
+   * @generated from field: string url = 1;
+   */
+  url = "";
+
+  /**
+   * Display width of the original image in pixels.
+   *
+   * @generated from field: uint32 width = 2;
+   */
+  width = 0;
+
+  /**
+   * Display height of the original image in pixels.
+   *
+   * @generated from field: uint32 height = 3;
+   */
+  height = 0;
+
+  /**
+   * True when the original is an animated GIF.
+   *
+   * @generated from field: bool animated = 4;
+   */
+  animated = false;
+
+  /**
+   * URL of a muted MP4 converted from an animated GIF, when available.
+   * Clients should show it as a looping video instead of the GIF.
+   *
+   * @generated from field: optional string video_url = 5;
+   */
+  videoUrl?: string;
+
+  /**
+   * Canonical content type of the stored original, such as "image/gif".
+   *
+   * @generated from field: string content_type = 6;
+   */
+  contentType = "";
+
+  constructor(data?: PartialMessage<MediaPreview>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.MediaPreview";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "url", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "width", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "height", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "animated", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "video_url", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 6, name: "content_type", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MediaPreview {
+    return new MediaPreview().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MediaPreview {
+    return new MediaPreview().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MediaPreview {
+    return new MediaPreview().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MediaPreview | PlainMessage<MediaPreview> | undefined, b: MediaPreview | PlainMessage<MediaPreview> | undefined): boolean {
+    return proto3.util.equals(MediaPreview, a, b);
   }
 }
 

@@ -15,6 +15,7 @@
     videoFrameStyle
   } from '$lib/media/videoFrame';
   import { LoadingFog, PreviewToolbar } from '$lib/ui';
+  import LoopVideo from '$lib/media/LoopVideo.svelte';
 
   import 'vidstack/player/styles/default/theme.css';
   import 'vidstack/player/styles/default/layouts/video.css';
@@ -311,20 +312,15 @@
     {#if status === 'COMPLETED' && selectedVariant && autoLoop}
       {#snippet loopPreview()}
         <!-- Converted GIFs use native video for reliable autoplay and looping. -->
-        <video
-          autoplay
-          loop
-          muted
-          playsinline
-          data-autoloop
+        <LoopVideo
+          src={selectedVariant.url}
+          onsourceerror={onMediaError}
           onerror={handlePlayerError}
           onloadedmetadata={handleVideoMetadata}
-          style:max-width={autoLoop && actions ? 'var(--preview-media-width)' : undefined}
+          style={autoLoop && actions ? 'max-width: var(--preview-media-width)' : undefined}
           class="mx-auto block h-full w-full preview-content object-contain"
           aria-describedby={describedBy}
-        >
-          <source src={selectedVariant.url} type="video/mp4" onerror={onMediaError} />
-        </video>
+        />
       {/snippet}
       {#if onOpen}
         <button

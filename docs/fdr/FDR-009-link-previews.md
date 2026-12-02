@@ -1,7 +1,7 @@
 # FDR-009: Link Previews
 
 **Status:** Active
-**Last reviewed:** 2026-11-01
+**Last reviewed:** 2026-12-01
 
 ## Overview
 
@@ -18,6 +18,10 @@ When a message contains a URL, Chatto can attach a preview card with the page's 
 - YouTube URLs get a specialized embed-ready card without scraping the page.
 - Posted previews for supported Vimeo video URLs show the Vimeo player. This also applies to stored generic previews. Public video links, player links, channel links, group video links, and showcase video links are supported. Unlisted links keep their privacy hash. The player loads lazily with Vimeo's Do Not Track option and without automatic playback. Loading it connects the reader's browser to Vimeo and reveals the reader's IP address to Vimeo. Other Vimeo pages keep the normal link card.
 - Supported public social-post URLs use a native Chatto card populated from provider data. The card can include the provider, author, post text, attached images, an embedded website card, and one quoted post with its own common media. Bluesky and Mastodon are supported providers. Mastodon content warnings and accepted quote posts use the same common fields; warned text and media stay concealed until the reader reveals them, and boosts show the original post without boost attribution. If structured post data is unavailable, the post falls back to a normal link preview.
+- A URL that returns a PNG, JPEG, GIF, or WebP image gets a media preview instead of a card. A Giphy GIF or sticker page also gets a media preview: Chatto asks Giphy's oEmbed endpoint for the GIF and accepts only an HTTPS URL on a Giphy media host. Giphy media URLs are requested as images only, because Giphy sends its HTML page to requests that accept HTML.
+- A media preview shows the image inline in the posted message, in the frame size of a GIF attachment. Selecting it opens the stored media in Chatto's file viewer, which plays the MP4 of a converted GIF and downloads the stored original. The link in the message text and the preview's context menu still open the original site. An animated GIF plays as a muted, looping MP4 when its conversion has finished; until then the GIF plays. The server finds the MP4 when it reads a message, so a message sent before the conversion finishes also gets the MP4. A server process remembers a missing MP4 for 30 seconds, so a reader can see the GIF for that long after the conversion.
+- Chatto stores the original image (at most 15 MB, or the upload limit when it is smaller) and a still WebP image of its first frame. Readers' browsers load the stored copies, never the original site. The still image fills `image_url`, so clients that do not know media previews show a normal card. An animated WebP has no still image: Chatto reads only its size and does not decode its frames. Browsers play the stored original, and older clients show the card without an image. The thumbnail of an animated GIF in the composer row also plays: the MP4 when the server has one, otherwise the stored GIF. The first preview of a new GIF therefore loads the GIF for its author.
+- When video processing is enabled, the first preview of an animated GIF queues a `link_preview_media` job that converts it to MP4. Later previews of the same GIF use the stored MP4.
 - For video and animated-GIF attachments on a social post, the card shows the static thumbnail from the provider as an image. Chatto does not download or play the video. The card does not show audio attachments or video attachments that have no thumbnail.
 - A preview shows up in the composer with a dismiss button. The composer shows a compact preview of one row: a thumbnail, the site, and the title. It does not load video players or show the full social-post card while the user types. A social post with a content warning shows no image or post text in this row. A message-link preview in the composer shows about one line of the message body and shows its attachments as one line of text. Dismissing the preview prevents it from being attached to the sent message, and the dismissal is remembered for that URL during the composition session.
 - When the server returns a preview to the composer, it also returns a short-lived opaque preview token.
@@ -89,7 +93,13 @@ their normal lifetimes; this policy controls new network connections.
 **Why:** A provider-neutral snapshot keeps durable message data and the public API independent from any one social network. Native cards stay visually consistent with the timeline, avoid loading a full third-party website inside a message, and prevent client-side provider requests when reading history.
 **Tradeoff:** Chatto deliberately implements only a common subset of social-post presentation. Provider-specific features require explicit additive support, changes made to the original post are not reflected after the snapshot is stored, the current snapshot does not identify who boosted or reposted a post, and a video thumbnail looks the same as a photo because the snapshot does not record the media type.
 
-### 9. The composer shows a compact preview
+### 9. Image and GIF links become shared, deduplicated media previews
+
+**Decision:** A URL that points at an image, or a Giphy page, becomes a link preview with a `media` snapshot, not a message attachment. Its stored images and the converted MP4 are public server assets, like other preview images. Their asset IDs come from the content with HMAC-SHA256 under the asset signing secret, and Chatto writes an object only when its ID is not stored yet. The MP4 ID comes from the source ID, so every replica and job attempt finds the same object, and a reader finds the MP4 of a message that was sent before the conversion finished. Browsers read the MP4 with byte ranges. The object stores give no seekable reader, so Chatto answers a range request from memory, for at most four videos at a time in each process; further range requests wait up to 10 seconds for a free buffer, then get the complete video. A buffered response may take at most one minute to send, so slow or stalled clients cannot hold the buffers. The conversion job stores no MP4 larger than 15 MB, so every stored MP4 can be served in ranges; a larger result fails the job, and the preview keeps the GIF.
+**Why:** Teams post the same GIFs again and again. A message attachment belongs to exactly one message and is deleted with it (FDR-008), so each post would store a new copy and a new MP4. Preview images are already shared between messages and never deleted, so a content-derived ID stores each GIF once. The key keeps the IDs secret: public server asset URLs need no sign-in, and an unkeyed hash would let anyone who has an image find out whether this server stores it. Converting in a durable job keeps ffmpeg in the asset-processing runtime unit (ADR-066, ADR-123).
+**Tradeoff:** Media previews do not appear in the Files panel, have no description, and are never deleted, like other preview images. Deleting a preview from a message removes only the reference. A new asset signing secret starts a new set of IDs, so equal content can be stored again once. Animated WebP is not converted to MP4 and has no still image: Go's WebP decoder cannot read animation frames, and ffmpeg can decode them only from version 9, which the Alpine packages of the server image do not have yet. Other formats get no media preview.
+
+### 10. The composer shows a compact preview
 
 **Decision:** The composer shows a compact link preview of one row. Posted messages show the full card.
 
@@ -102,4 +112,5 @@ their normal lifetimes; this policy controls new network connections.
 
 ## Related
 
-- **FDRs:** FDR-008 (File Attachments & Video Processing)
+- **FDRs:** FDR-008 (File Attachments & Video Processing), FDR-056 (Background Jobs)
+- **ADRs:** ADR-066 (Durable Asset Processing as a Runtime Unit), ADR-123 (Durable Background Jobs)

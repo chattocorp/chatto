@@ -2616,3 +2616,156 @@ func TestAsset_RemoteImage(t *testing.T) {
 		t.Fatalf("failed source: status %d, X-Cache %q; want 200 STALE with the previous copy", resp.StatusCode, resp.Header.Get("X-Cache"))
 	}
 }
+
+func TestAsset_ServerVideoAnswersRangeRequests(t *testing.T) {
+	env := setupAssetTestServer(t)
+	videoKey := core.PublicServerAssetObjectKey(core.NewAssetID())
+	video := []byte("0123456789-link-preview-mp4")
+	if _, err := env.core.ServerStore().Put(env.ctx, jetstream.ObjectMeta{
+		Name:    videoKey,
+		Headers: map[string][]string{"Content-Type": {"video/mp4"}},
+	}, bytes.NewReader(video)); err != nil {
+		t.Fatalf("store video fixture: %v", err)
+	}
+
+	req, err := http.NewRequest(http.MethodGet, env.url("/assets/server/"+videoKey), nil)
+	if err != nil {
+		t.Fatalf("create request: %v", err)
+	}
+	req.Header.Set("Range", "bytes=2-5")
+	resp, err := env.client.Do(req)
+	if err != nil {
+		t.Fatalf("get video range: %v", err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read video range: %v", err)
+	}
+	if resp.StatusCode != http.StatusPartialContent || string(body) != "2345" {
+		t.Fatalf("range response = %d %q, want 206 \"2345\"", resp.StatusCode, body)
+	}
+	if got := resp.Header.Get("Content-Type"); got != "video/mp4" {
+		t.Fatalf("Content-Type = %q, want video/mp4", got)
+	}
+	if got := resp.Header.Get("Cache-Control"); !strings.Contains(got, "immutable") {
+		t.Fatalf("Cache-Control = %q, want immutable", got)
+	}
+
+	// Without a Range header, the video streams completely.
+	full, err := env.client.Get(env.url("/assets/server/" + videoKey))
+	if err != nil {
+		t.Fatalf("get video: %v", err)
+	}
+	defer full.Body.Close()
+	body, err = io.ReadAll(full.Body)
+	if err != nil {
+		t.Fatalf("read video: %v", err)
+	}
+	if full.StatusCode != http.StatusOK || string(body) != string(video) {
+		t.Fatalf("full response = %d %q, want 200 with the video", full.StatusCode, body)
+	}
+}
+
+func TestAsset_ServerVideoRangeWaitsForFreeBuffer(t *testing.T) {
+	env := setupAssetTestServer(t)
+	videoKey := core.PublicServerAssetObjectKey(core.NewAssetID())
+	if _, err := env.core.ServerStore().Put(env.ctx, jetstream.ObjectMeta{
+		Name:    videoKey,
+		Headers: map[string][]string{"Content-Type": {"video/mp4"}},
+	}, bytes.NewReader([]byte("0123456789"))); err != nil {
+		t.Fatalf("store video fixture: %v", err)
+	}
+	// Hold every buffer slot, as concurrent slow readers would.
+	for range cap(bufferedServerVideoSlots) {
+		bufferedServerVideoSlots <- struct{}{}
+	}
+	released := false
+	release := func() {
+		if !released {
+			released = true
+			for range cap(bufferedServerVideoSlots) {
+				<-bufferedServerVideoSlots
+			}
+		}
+	}
+	t.Cleanup(release)
+
+	type result struct {
+		status int
+		body   string
+		err    error
+	}
+	done := make(chan result, 1)
+	go func() {
+		req, err := http.NewRequest(http.MethodGet, env.url("/assets/server/"+videoKey), nil)
+		if err != nil {
+			done <- result{err: err}
+			return
+		}
+		req.Header.Set("Range", "bytes=0-3")
+		resp, err := env.client.Do(req)
+		if err != nil {
+			done <- result{err: err}
+			return
+		}
+		defer resp.Body.Close()
+		body, err := io.ReadAll(resp.Body)
+		done <- result{status: resp.StatusCode, body: string(body), err: err}
+	}()
+
+	select {
+	case r := <-done:
+		t.Fatalf("request finished while all buffers were busy: %d %q %v", r.status, r.body, r.err)
+	case <-time.After(200 * time.Millisecond):
+	}
+	release()
+	r := <-done
+	if r.err != nil {
+		t.Fatalf("get video range: %v", r.err)
+	}
+	if r.status != http.StatusPartialContent || r.body != "0123" {
+		t.Fatalf("range response = %d %q, want 206 \"0123\"", r.status, r.body)
+	}
+}
+
+func TestAsset_ServerVideoStreamsCompletelyAfterBoundedWait(t *testing.T) {
+	env := setupAssetTestServer(t)
+	videoKey := core.PublicServerAssetObjectKey(core.NewAssetID())
+	if _, err := env.core.ServerStore().Put(env.ctx, jetstream.ObjectMeta{
+		Name:    videoKey,
+		Headers: map[string][]string{"Content-Type": {"video/mp4"}},
+	}, bytes.NewReader([]byte("0123456789"))); err != nil {
+		t.Fatalf("store video fixture: %v", err)
+	}
+	wait := bufferedServerVideoSlotWait
+	bufferedServerVideoSlotWait = 50 * time.Millisecond
+	// Stalled clients hold every buffer slot.
+	for range cap(bufferedServerVideoSlots) {
+		bufferedServerVideoSlots <- struct{}{}
+	}
+	t.Cleanup(func() {
+		for range cap(bufferedServerVideoSlots) {
+			<-bufferedServerVideoSlots
+		}
+		bufferedServerVideoSlotWait = wait
+	})
+
+	req, err := http.NewRequest(http.MethodGet, env.url("/assets/server/"+videoKey), nil)
+	if err != nil {
+		t.Fatalf("create request: %v", err)
+	}
+	req.Header.Set("Range", "bytes=0-3")
+	resp, err := env.client.Do(req)
+	if err != nil {
+		t.Fatalf("get video: %v", err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read video: %v", err)
+	}
+	if resp.StatusCode != http.StatusOK || string(body) != "0123456789" {
+		t.Fatalf("response = %d %q, want the complete video with 200", resp.StatusCode, body)
+	}
+}

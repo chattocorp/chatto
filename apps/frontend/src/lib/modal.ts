@@ -20,10 +20,19 @@ export type ChatModal =
       sources: Array<{ name: string; origin: string }>;
     }
   | { type: 'motd'; motd: string }
-  /** Local diagram snapshot. Keep one source in history; derive download URLs in the viewer. */
+  /**
+   * One image in the shared file viewer: a local diagram snapshot, or the
+   * stored media of a link preview, whose public server asset URLs need no
+   * room access or refresh. Keep one source in history; derive download URLs
+   * in the viewer.
+   */
   | ({
-      type: 'renderedImageViewer';
+      type: 'imageViewer';
       alt: string;
+      filename: string;
+      contentType: string;
+      /** Looping MP4 of a converted GIF; the viewer plays it instead of the image. */
+      videoUrl?: string | null;
     } & (
       | { src: string; svgSource?: never }
       /** Sanitized SVG for the scriptless playback frame, when the image animates. */
@@ -70,7 +79,7 @@ export type EditAttachmentDescriptionModalState = Extract<
   { type: 'editAttachmentDescription' }
 >;
 export type HtmlViewerModalState = Extract<ChatModal, { type: 'htmlViewer' }>;
-export type RenderedImageViewerModalState = Extract<ChatModal, { type: 'renderedImageViewer' }>;
+export type ImageViewerModalState = Extract<ChatModal, { type: 'imageViewer' }>;
 
 /** One opening of the shared file viewer, including an optional image gallery. */
 export type AttachmentViewerModalState = Extract<ChatModal, { type: 'attachmentViewer' }>;

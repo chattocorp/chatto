@@ -42,6 +42,28 @@ message LinkPreview {
   optional string embed_id = 8;
   // Structured, provider-neutral social-post data for native rendering.
   SocialPostPreview social_post = 9;
+  // Inline image or animated GIF, when the URL points at an image instead of
+  // an HTML page. embed_type is "media". Clients that do not show it can
+  // use image_url as a still preview image.
+  MediaPreview media = 10;
+}
+
+// Inline image or animated GIF of a link preview. Chatto stores a copy of the
+// image, so readers do not contact the original site.
+message MediaPreview {
+  // URL of the stored original image. An animated GIF keeps its animation.
+  string url = 1;
+  // Display width of the original image in pixels.
+  uint32 width = 2;
+  // Display height of the original image in pixels.
+  uint32 height = 3;
+  // True when the original is an animated GIF.
+  bool animated = 4;
+  // URL of a muted MP4 converted from an animated GIF, when available.
+  // Clients should show it as a looping video instead of the GIF.
+  optional string video_url = 5;
+  // Canonical content type of the stored original, such as "image/gif".
+  string content_type = 6;
 }
 
 // Bounded, provider-neutral social-post data used for native preview cards.

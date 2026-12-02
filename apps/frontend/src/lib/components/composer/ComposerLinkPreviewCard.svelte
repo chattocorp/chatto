@@ -7,6 +7,8 @@ so this card shows only a thumbnail, the site, and the title. Posted
 messages use the full `LinkPreviewCard`. YouTube and social-post previews also
 use this row, so the composer does not load a third-party player while the
 user types. A social post with a content warning shows no image or post text.
+The thumbnail of an animated GIF link plays: the converted MP4 when the server
+has one, otherwise the stored GIF. Both come from the Chatto server.
 
 **Props:**
 - `preview` - The LinkPreview data to display
@@ -17,6 +19,7 @@ user types. A social post with a content warning shows no image or post text.
   import { m } from '$lib/i18n/messages';
   import { PreviewAction } from '$lib/ui';
   import { renderedLinkTarget, handleRenderedLinkClick } from '$lib/navigation/renderedLink';
+  import LoopVideo from '$lib/media/LoopVideo.svelte';
 
   let { preview, onDismiss }: { preview: LinkPreviewView; onDismiss: () => void } = $props();
 
@@ -34,7 +37,11 @@ user types. A social post with a content warning shows no image or post text.
   const concealed = $derived(
     Boolean(preview.socialPost?.contentWarning || preview.socialPost?.quotedPost?.contentWarning)
   );
-  const thumbnailUrl = $derived(concealed ? null : preview.imageUrl || null);
+  /** An animated media preview plays in the thumbnail; others show the still image. */
+  const animation = $derived(preview.media?.animated ? preview.media : null);
+  const thumbnailUrl = $derived(
+    concealed ? null : (animation && !animation.videoUrl ? animation.url : preview.imageUrl) || null
+  );
   const title = $derived(
     preview.title ||
       preview.socialPost?.author?.displayName ||
@@ -52,7 +59,14 @@ user types. A social post with a content warning shows no image or post text.
       class="flex min-w-0 flex-1 items-center gap-2"
     >
       <div class="flex h-12 w-12 shrink-0 items-center justify-center preview-thumbnail">
-        {#if thumbnailUrl && failedThumbnailUrl !== thumbnailUrl}
+        {#if animation?.videoUrl}
+          <LoopVideo
+            src={animation.videoUrl}
+            aria-hidden="true"
+            poster={preview.imageUrl ?? undefined}
+            class="h-full w-full object-cover"
+          />
+        {:else if thumbnailUrl && failedThumbnailUrl !== thumbnailUrl}
           <img
             src={thumbnailUrl}
             alt=""

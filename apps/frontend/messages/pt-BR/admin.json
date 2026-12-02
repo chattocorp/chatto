@@ -608,6 +608,7 @@
       "delete_message": "O trabalho desta tarefa é abandonado. Você não poderá tentá-la novamente mais tarde.",
       "webhook": "Envio de webhook",
       "media": "Processamento de mídia",
+      "link_preview_media": "Conversão de GIF de prévias de links",
       "neighborhood_refresh": "Atualização da vizinhança",
       "message_body_erasure": "Eliminação do conteúdo das mensagens",
       "branding_cleanup": "Limpeza de logotipos e banners do servidor",

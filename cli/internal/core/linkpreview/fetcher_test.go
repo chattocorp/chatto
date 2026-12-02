@@ -99,14 +99,12 @@ func TestApplyBlueskyEmbedIncludesQuotedPostMedia(t *testing.T) {
 	fetcher := &Fetcher{
 		logger:       log.New(io.Discard),
 		assetsConfig: &assetsConfig,
-		newAssetID: func() string {
-			assetNumber++
-			return fmt.Sprintf("asset-%d", assetNumber)
-		},
 		imageClient: &http.Client{Transport: roundTripFunc(func(_ *http.Request) (*http.Response, error) {
 			return response(http.StatusOK, "image/png", pngData.String()), nil
 		})},
-		storeImage: func(_ context.Context, assetID string, _ []byte, _ string) (*evtv1.AssetRecord, error) {
+		storeImage: func(_ context.Context, _ []byte, _, _ string) (*evtv1.AssetRecord, error) {
+			assetNumber++
+			assetID := fmt.Sprintf("asset-%d", assetNumber)
 			return &evtv1.AssetRecord{
 				Id:      assetID,
 				Storage: &evtv1.AssetRecord_Nats{Nats: &evtv1.NATSAsset{Key: assetID}},
@@ -192,12 +190,12 @@ func TestApplyBlueskyEmbedUsesVideoThumbnail(t *testing.T) {
 			fetcher := &Fetcher{
 				logger:       log.New(io.Discard),
 				assetsConfig: &assetsConfig,
-				newAssetID:   func() string { return "asset-1" },
 				imageClient: &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
 					fetchedURLs = append(fetchedURLs, req.URL.String())
 					return response(http.StatusOK, "image/png", pngData.String()), nil
 				})},
-				storeImage: func(_ context.Context, assetID string, _ []byte, _ string) (*evtv1.AssetRecord, error) {
+				storeImage: func(_ context.Context, _ []byte, _, _ string) (*evtv1.AssetRecord, error) {
+					assetID := "asset-1"
 					return &evtv1.AssetRecord{
 						Id:      assetID,
 						Storage: &evtv1.AssetRecord_Nats{Nats: &evtv1.NATSAsset{Key: assetID}},

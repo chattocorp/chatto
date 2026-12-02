@@ -179,7 +179,7 @@ func (x SidebarGroupEntry_Kind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SidebarGroupEntry_Kind.Descriptor instead.
 func (SidebarGroupEntry_Kind) EnumDescriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{14, 0}
+	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{15, 0}
 }
 
 // CustomUserStatus is a durable, public user-authored status that is
@@ -1038,7 +1038,11 @@ type LinkPreview struct {
 	// Preview image content metadata and storage pointer.
 	ImageAsset *AssetRecord `protobuf:"bytes,8,opt,name=image_asset,json=imageAsset,proto3" json:"image_asset,omitempty"`
 	// Structured provider-neutral social-post snapshot for native rendering.
-	SocialPost    *SocialPostPreview `protobuf:"bytes,9,opt,name=social_post,json=socialPost,proto3" json:"social_post,omitempty"`
+	SocialPost *SocialPostPreview `protobuf:"bytes,9,opt,name=social_post,json=socialPost,proto3" json:"social_post,omitempty"`
+	// Inline image or animated GIF for a URL that points at an image instead of
+	// an HTML page. image_asset still carries a still WebP image, so clients
+	// that do not know this field show a normal preview card.
+	Media         *MediaPreview `protobuf:"bytes,10,opt,name=media,proto3" json:"media,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1136,6 +1140,98 @@ func (x *LinkPreview) GetSocialPost() *SocialPostPreview {
 	return nil
 }
 
+func (x *LinkPreview) GetMedia() *MediaPreview {
+	if x != nil {
+		return x.Media
+	}
+	return nil
+}
+
+// MediaPreview is an inline image or animated GIF of a link preview. Its assets
+// are public server assets with IDs derived from their content (see
+// ContentAssetID), so equal content is stored only once.
+type MediaPreview struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Original image bytes as fetched: PNG, JPEG, GIF, or WebP.
+	Original *AssetRecord `protobuf:"bytes,1,opt,name=original,proto3" json:"original,omitempty"`
+	// Display width of the original image in pixels.
+	Width uint32 `protobuf:"varint,2,opt,name=width,proto3" json:"width,omitempty"`
+	// Display height of the original image in pixels.
+	Height uint32 `protobuf:"varint,3,opt,name=height,proto3" json:"height,omitempty"`
+	// True when the original is an animated GIF.
+	Animated bool `protobuf:"varint,4,opt,name=animated,proto3" json:"animated,omitempty"`
+	// Looping MP4 converted from an animated GIF, when the conversion finished
+	// before the preview was fetched. Absent for still images.
+	Video         *AssetRecord `protobuf:"bytes,5,opt,name=video,proto3" json:"video,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MediaPreview) Reset() {
+	*x = MediaPreview{}
+	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MediaPreview) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MediaPreview) ProtoMessage() {}
+
+func (x *MediaPreview) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MediaPreview.ProtoReflect.Descriptor instead.
+func (*MediaPreview) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *MediaPreview) GetOriginal() *AssetRecord {
+	if x != nil {
+		return x.Original
+	}
+	return nil
+}
+
+func (x *MediaPreview) GetWidth() uint32 {
+	if x != nil {
+		return x.Width
+	}
+	return 0
+}
+
+func (x *MediaPreview) GetHeight() uint32 {
+	if x != nil {
+		return x.Height
+	}
+	return 0
+}
+
+func (x *MediaPreview) GetAnimated() bool {
+	if x != nil {
+		return x.Animated
+	}
+	return false
+}
+
+func (x *MediaPreview) GetVideo() *AssetRecord {
+	if x != nil {
+		return x.Video
+	}
+	return nil
+}
+
 // SocialPostPreview is a bounded, provider-neutral snapshot of a public post.
 type SocialPostPreview struct {
 	state          protoimpl.MessageState  `protogen:"open.v1"`
@@ -1155,7 +1251,7 @@ type SocialPostPreview struct {
 
 func (x *SocialPostPreview) Reset() {
 	*x = SocialPostPreview{}
-	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[10]
+	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1167,7 +1263,7 @@ func (x *SocialPostPreview) String() string {
 func (*SocialPostPreview) ProtoMessage() {}
 
 func (x *SocialPostPreview) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[10]
+	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1180,7 +1276,7 @@ func (x *SocialPostPreview) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SocialPostPreview.ProtoReflect.Descriptor instead.
 func (*SocialPostPreview) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{10}
+	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *SocialPostPreview) GetProvider() string {
@@ -1258,7 +1354,7 @@ type SocialPostAuthor struct {
 
 func (x *SocialPostAuthor) Reset() {
 	*x = SocialPostAuthor{}
-	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[11]
+	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1270,7 +1366,7 @@ func (x *SocialPostAuthor) String() string {
 func (*SocialPostAuthor) ProtoMessage() {}
 
 func (x *SocialPostAuthor) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[11]
+	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1283,7 +1379,7 @@ func (x *SocialPostAuthor) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SocialPostAuthor.ProtoReflect.Descriptor instead.
 func (*SocialPostAuthor) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{11}
+	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *SocialPostAuthor) GetDisplayName() string {
@@ -1320,7 +1416,7 @@ type SocialPostImage struct {
 
 func (x *SocialPostImage) Reset() {
 	*x = SocialPostImage{}
-	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[12]
+	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1332,7 +1428,7 @@ func (x *SocialPostImage) String() string {
 func (*SocialPostImage) ProtoMessage() {}
 
 func (x *SocialPostImage) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[12]
+	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1345,7 +1441,7 @@ func (x *SocialPostImage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SocialPostImage.ProtoReflect.Descriptor instead.
 func (*SocialPostImage) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{12}
+	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SocialPostImage) GetAsset() *AssetRecord {
@@ -1389,7 +1485,7 @@ type SocialPostExternalLink struct {
 
 func (x *SocialPostExternalLink) Reset() {
 	*x = SocialPostExternalLink{}
-	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[13]
+	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1401,7 +1497,7 @@ func (x *SocialPostExternalLink) String() string {
 func (*SocialPostExternalLink) ProtoMessage() {}
 
 func (x *SocialPostExternalLink) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[13]
+	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1414,7 +1510,7 @@ func (x *SocialPostExternalLink) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SocialPostExternalLink.ProtoReflect.Descriptor instead.
 func (*SocialPostExternalLink) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{13}
+	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SocialPostExternalLink) GetUrl() string {
@@ -1455,7 +1551,7 @@ type SidebarGroupEntry struct {
 
 func (x *SidebarGroupEntry) Reset() {
 	*x = SidebarGroupEntry{}
-	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[14]
+	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1467,7 +1563,7 @@ func (x *SidebarGroupEntry) String() string {
 func (*SidebarGroupEntry) ProtoMessage() {}
 
 func (x *SidebarGroupEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[14]
+	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1480,7 +1576,7 @@ func (x *SidebarGroupEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SidebarGroupEntry.ProtoReflect.Descriptor instead.
 func (*SidebarGroupEntry) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{14}
+	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SidebarGroupEntry) GetKind() SidebarGroupEntry_Kind {
@@ -1567,7 +1663,7 @@ const file_chatto_core_evt_v1_event_values_proto_rawDesc = "" +
 	"\x12encryption_version\x18\x02 \x01(\x05R\x11encryptionVersion\x12*\n" +
 	"\x11content_key_epoch\x18\x03 \x01(\x05R\x0fcontentKeyEpoch\x123\n" +
 	"\x15encrypted_description\x18\x04 \x01(\fR\x14encryptedDescription\x12)\n" +
-	"\x10encryption_nonce\x18\x05 \x01(\fR\x0fencryptionNonce\"\x88\x03\n" +
+	"\x10encryption_nonce\x18\x05 \x01(\fR\x0fencryptionNonce\"\xc0\x03\n" +
 	"\vLinkPreview\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
@@ -1580,9 +1676,17 @@ const file_chatto_core_evt_v1_event_values_proto_rawDesc = "" +
 	"\vimage_asset\x18\b \x01(\v2\x1f.chatto.core.evt.v1.AssetRecordR\n" +
 	"imageAsset\x12F\n" +
 	"\vsocial_post\x18\t \x01(\v2%.chatto.core.evt.v1.SocialPostPreviewR\n" +
-	"socialPostB\x11\n" +
+	"socialPost\x126\n" +
+	"\x05media\x18\n" +
+	" \x01(\v2 .chatto.core.evt.v1.MediaPreviewR\x05mediaB\x11\n" +
 	"\x0f_image_asset_idB\v\n" +
-	"\t_embed_id\"\xea\x03\n" +
+	"\t_embed_id\"\xcc\x01\n" +
+	"\fMediaPreview\x12;\n" +
+	"\boriginal\x18\x01 \x01(\v2\x1f.chatto.core.evt.v1.AssetRecordR\boriginal\x12\x14\n" +
+	"\x05width\x18\x02 \x01(\rR\x05width\x12\x16\n" +
+	"\x06height\x18\x03 \x01(\rR\x06height\x12\x1a\n" +
+	"\banimated\x18\x04 \x01(\bR\banimated\x125\n" +
+	"\x05video\x18\x05 \x01(\v2\x1f.chatto.core.evt.v1.AssetRecordR\x05video\"\xea\x03\n" +
 	"\x11SocialPostPreview\x12\x1a\n" +
 	"\bprovider\x18\x01 \x01(\tR\bprovider\x12<\n" +
 	"\x06author\x18\x02 \x01(\v2$.chatto.core.evt.v1.SocialPostAuthorR\x06author\x12\x12\n" +
@@ -1642,7 +1746,7 @@ func file_chatto_core_evt_v1_event_values_proto_rawDescGZIP() []byte {
 }
 
 var file_chatto_core_evt_v1_event_values_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_chatto_core_evt_v1_event_values_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_chatto_core_evt_v1_event_values_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_chatto_core_evt_v1_event_values_proto_goTypes = []any{
 	(RoomKind)(0),                          // 0: chatto.core.evt.v1.RoomKind
 	(RoomThreadingMode)(0),                 // 1: chatto.core.evt.v1.RoomThreadingMode
@@ -1657,41 +1761,45 @@ var file_chatto_core_evt_v1_event_values_proto_goTypes = []any{
 	(*MessageBody)(nil),                    // 10: chatto.core.evt.v1.MessageBody
 	(*EncryptedAttachmentDescription)(nil), // 11: chatto.core.evt.v1.EncryptedAttachmentDescription
 	(*LinkPreview)(nil),                    // 12: chatto.core.evt.v1.LinkPreview
-	(*SocialPostPreview)(nil),              // 13: chatto.core.evt.v1.SocialPostPreview
-	(*SocialPostAuthor)(nil),               // 14: chatto.core.evt.v1.SocialPostAuthor
-	(*SocialPostImage)(nil),                // 15: chatto.core.evt.v1.SocialPostImage
-	(*SocialPostExternalLink)(nil),         // 16: chatto.core.evt.v1.SocialPostExternalLink
-	(*SidebarGroupEntry)(nil),              // 17: chatto.core.evt.v1.SidebarGroupEntry
-	(*timestamppb.Timestamp)(nil),          // 18: google.protobuf.Timestamp
+	(*MediaPreview)(nil),                   // 13: chatto.core.evt.v1.MediaPreview
+	(*SocialPostPreview)(nil),              // 14: chatto.core.evt.v1.SocialPostPreview
+	(*SocialPostAuthor)(nil),               // 15: chatto.core.evt.v1.SocialPostAuthor
+	(*SocialPostImage)(nil),                // 16: chatto.core.evt.v1.SocialPostImage
+	(*SocialPostExternalLink)(nil),         // 17: chatto.core.evt.v1.SocialPostExternalLink
+	(*SidebarGroupEntry)(nil),              // 18: chatto.core.evt.v1.SidebarGroupEntry
+	(*timestamppb.Timestamp)(nil),          // 19: google.protobuf.Timestamp
 }
 var file_chatto_core_evt_v1_event_values_proto_depIdxs = []int32{
-	18, // 0: chatto.core.evt.v1.CustomUserStatus.expires_at:type_name -> google.protobuf.Timestamp
+	19, // 0: chatto.core.evt.v1.CustomUserStatus.expires_at:type_name -> google.protobuf.Timestamp
 	7,  // 1: chatto.core.evt.v1.DeprecatedAsset.nats:type_name -> chatto.core.evt.v1.NATSAsset
 	6,  // 2: chatto.core.evt.v1.DeprecatedAsset.s3:type_name -> chatto.core.evt.v1.S3Asset
 	7,  // 3: chatto.core.evt.v1.AssetRecord.nats:type_name -> chatto.core.evt.v1.NATSAsset
 	6,  // 4: chatto.core.evt.v1.AssetRecord.s3:type_name -> chatto.core.evt.v1.S3Asset
 	5,  // 5: chatto.core.evt.v1.Attachment.storage:type_name -> chatto.core.evt.v1.DeprecatedAsset
-	18, // 6: chatto.core.evt.v1.MessageBody.created_at:type_name -> google.protobuf.Timestamp
-	18, // 7: chatto.core.evt.v1.MessageBody.updated_at:type_name -> google.protobuf.Timestamp
+	19, // 6: chatto.core.evt.v1.MessageBody.created_at:type_name -> google.protobuf.Timestamp
+	19, // 7: chatto.core.evt.v1.MessageBody.updated_at:type_name -> google.protobuf.Timestamp
 	9,  // 8: chatto.core.evt.v1.MessageBody.attachments:type_name -> chatto.core.evt.v1.Attachment
 	11, // 9: chatto.core.evt.v1.MessageBody.attachment_descriptions:type_name -> chatto.core.evt.v1.EncryptedAttachmentDescription
 	12, // 10: chatto.core.evt.v1.MessageBody.link_preview:type_name -> chatto.core.evt.v1.LinkPreview
 	8,  // 11: chatto.core.evt.v1.LinkPreview.image_asset:type_name -> chatto.core.evt.v1.AssetRecord
-	13, // 12: chatto.core.evt.v1.LinkPreview.social_post:type_name -> chatto.core.evt.v1.SocialPostPreview
-	14, // 13: chatto.core.evt.v1.SocialPostPreview.author:type_name -> chatto.core.evt.v1.SocialPostAuthor
-	18, // 14: chatto.core.evt.v1.SocialPostPreview.published_at:type_name -> google.protobuf.Timestamp
-	15, // 15: chatto.core.evt.v1.SocialPostPreview.images:type_name -> chatto.core.evt.v1.SocialPostImage
-	16, // 16: chatto.core.evt.v1.SocialPostPreview.external_link:type_name -> chatto.core.evt.v1.SocialPostExternalLink
-	13, // 17: chatto.core.evt.v1.SocialPostPreview.quoted_post:type_name -> chatto.core.evt.v1.SocialPostPreview
-	8,  // 18: chatto.core.evt.v1.SocialPostAuthor.avatar_asset:type_name -> chatto.core.evt.v1.AssetRecord
-	8,  // 19: chatto.core.evt.v1.SocialPostImage.asset:type_name -> chatto.core.evt.v1.AssetRecord
-	8,  // 20: chatto.core.evt.v1.SocialPostExternalLink.image_asset:type_name -> chatto.core.evt.v1.AssetRecord
-	2,  // 21: chatto.core.evt.v1.SidebarGroupEntry.kind:type_name -> chatto.core.evt.v1.SidebarGroupEntry.Kind
-	22, // [22:22] is the sub-list for method output_type
-	22, // [22:22] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	14, // 12: chatto.core.evt.v1.LinkPreview.social_post:type_name -> chatto.core.evt.v1.SocialPostPreview
+	13, // 13: chatto.core.evt.v1.LinkPreview.media:type_name -> chatto.core.evt.v1.MediaPreview
+	8,  // 14: chatto.core.evt.v1.MediaPreview.original:type_name -> chatto.core.evt.v1.AssetRecord
+	8,  // 15: chatto.core.evt.v1.MediaPreview.video:type_name -> chatto.core.evt.v1.AssetRecord
+	15, // 16: chatto.core.evt.v1.SocialPostPreview.author:type_name -> chatto.core.evt.v1.SocialPostAuthor
+	19, // 17: chatto.core.evt.v1.SocialPostPreview.published_at:type_name -> google.protobuf.Timestamp
+	16, // 18: chatto.core.evt.v1.SocialPostPreview.images:type_name -> chatto.core.evt.v1.SocialPostImage
+	17, // 19: chatto.core.evt.v1.SocialPostPreview.external_link:type_name -> chatto.core.evt.v1.SocialPostExternalLink
+	14, // 20: chatto.core.evt.v1.SocialPostPreview.quoted_post:type_name -> chatto.core.evt.v1.SocialPostPreview
+	8,  // 21: chatto.core.evt.v1.SocialPostAuthor.avatar_asset:type_name -> chatto.core.evt.v1.AssetRecord
+	8,  // 22: chatto.core.evt.v1.SocialPostImage.asset:type_name -> chatto.core.evt.v1.AssetRecord
+	8,  // 23: chatto.core.evt.v1.SocialPostExternalLink.image_asset:type_name -> chatto.core.evt.v1.AssetRecord
+	2,  // 24: chatto.core.evt.v1.SidebarGroupEntry.kind:type_name -> chatto.core.evt.v1.SidebarGroupEntry.Kind
+	25, // [25:25] is the sub-list for method output_type
+	25, // [25:25] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_evt_v1_event_values_proto_init() }
@@ -1709,14 +1817,14 @@ func file_chatto_core_evt_v1_event_values_proto_init() {
 		(*AssetRecord_S3)(nil),
 	}
 	file_chatto_core_evt_v1_event_values_proto_msgTypes[9].OneofWrappers = []any{}
-	file_chatto_core_evt_v1_event_values_proto_msgTypes[10].OneofWrappers = []any{}
+	file_chatto_core_evt_v1_event_values_proto_msgTypes[11].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_core_evt_v1_event_values_proto_rawDesc), len(file_chatto_core_evt_v1_event_values_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   15,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

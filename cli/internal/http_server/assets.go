@@ -1,6 +1,7 @@
 package http_server
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -18,6 +19,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/assets"
 	"github.com/chattocorp/chatto/cli/internal/authctx"
 	"github.com/chattocorp/chatto/cli/internal/core"
+	"github.com/chattocorp/chatto/cli/internal/core/linkpreview"
 	"github.com/chattocorp/chatto/cli/internal/core/remoteimage"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/cli/pkg/signedurl"
@@ -191,6 +193,10 @@ func (s *HTTPServer) serveServerAsset(c *gin.Context) {
 		return
 	}
 
+	if serveServerVideoRange(c, contentType, info.Size, reader) {
+		return
+	}
+
 	c.DataFromReader(
 		http.StatusOK,
 		info.Size,
@@ -198,6 +204,63 @@ func (s *HTTPServer) serveServerAsset(c *gin.Context) {
 		reader,
 		nil,
 	)
+}
+
+// maxBufferedServerVideoSize bounds the public server video that
+// serveServerAsset reads into memory to answer a byte-range request. The
+// link_preview_media job stores no larger MP4.
+const maxBufferedServerVideoSize = linkpreview.MaxMediaSize
+
+// bufferedServerVideoSlots bounds the byte-range responses that buffer a
+// server video at the same time in this process, so unauthenticated requests
+// can hold at most 4 × maxBufferedServerVideoSize bytes.
+var bufferedServerVideoSlots = make(chan struct{}, 4)
+
+// bufferedServerVideoSlotWait bounds how long a range request waits for a
+// free slot. Normal contention ends well within it, and the request keeps
+// range support. Beyond it, the request streams the complete video, so slow
+// or stalled clients cannot block video delivery. A variable, so that tests
+// can shorten it.
+var bufferedServerVideoSlotWait = 10 * time.Second
+
+// bufferedServerVideoWriteTimeout bounds how long one buffered response may
+// take to send, and so how long a slow reader holds a slot.
+const bufferedServerVideoWriteTimeout = time.Minute
+
+// serveServerVideoRange answers a byte-range request for a public server
+// video and reports whether it did. Browsers request video in ranges, and
+// Safari plays only video that answers them. The object stores give no
+// seekable reader, so the video is read into memory. While all slots are in
+// use, the request waits for a free one for at most
+// bufferedServerVideoSlotWait. Requests without a Range header, videos larger
+// than the limit, and requests that waited too long stream the complete video
+// instead.
+func serveServerVideoRange(c *gin.Context, contentType string, size int64, reader io.Reader) bool {
+	if !strings.HasPrefix(contentType, "video/") || size > maxBufferedServerVideoSize || c.GetHeader("Range") == "" {
+		return false
+	}
+	wait := time.NewTimer(bufferedServerVideoSlotWait)
+	defer wait.Stop()
+	select {
+	case bufferedServerVideoSlots <- struct{}{}:
+		defer func() { <-bufferedServerVideoSlots }()
+	case <-wait.C:
+		return false
+	case <-c.Request.Context().Done():
+		// The client went away; there is nobody to answer.
+		return true
+	}
+	data, err := io.ReadAll(io.LimitReader(reader, maxBufferedServerVideoSize+1))
+	if err != nil || int64(len(data)) > maxBufferedServerVideoSize {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Asset not found"})
+		return true
+	}
+	// A writer without deadline support keeps the server's defaults; the
+	// slot count still bounds the memory.
+	_ = http.NewResponseController(c.Writer).SetWriteDeadline(time.Now().Add(bufferedServerVideoWriteTimeout))
+	c.Header("Content-Type", contentType)
+	http.ServeContent(c.Writer, c.Request, "", time.Time{}, bytes.NewReader(data))
+	return true
 }
 
 // serveStableAttachment serves the canonical authenticated asset URL:

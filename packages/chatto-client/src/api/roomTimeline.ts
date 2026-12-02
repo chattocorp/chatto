@@ -6,14 +6,13 @@ import {
   type TimelineEventPayload,
   type TimelineEventView
 } from '../timeline/timelineEvents.js';
-import type { SocialPostPreviewView } from '../timeline/linkPreviews.js';
+import { linkPreviewView } from '../timeline/linkPreviews.js';
 import { VideoProcessingStatus } from '../timeline/messageAttachments.js';
 import { MessageService } from '@chatto/api-types/api/v1/messages_connect';
 import { RoomService } from '@chatto/api-types/api/v1/rooms_connect';
 import { ThreadService } from '@chatto/api-types/api/v1/threads_connect';
 import { createUserAPI } from './users.js';
 import { RoomTimelinePage } from '@chatto/api-types/api/v1/room_timeline_pb';
-import type { LinkPreview } from '@chatto/api-types/api/v1/link_previews_pb';
 import { MessageVideoProcessingStatus } from '@chatto/api-types/api/v1/message_types_pb';
 import type {
   Message,
@@ -392,7 +391,7 @@ export function messagePostedPayload(
     roomId: message.roomId,
     body: message.body !== undefined ? message.body : null,
     attachments: message.attachments.map(attachmentView),
-    linkPreview: linkPreviewView(message.linkPreview),
+    linkPreview: message.linkPreview ? linkPreviewView(message.linkPreview) : null,
     updatedAt: timestampToISOOrNull(message.updatedAt),
     inReplyTo: message.inReplyTo || null,
     threadRootEventId: message.threadRootEventId || null,
@@ -505,56 +504,6 @@ function videoProcessingStatusView(status: MessageVideoProcessingStatus) {
     default:
       return null;
   }
-}
-
-function linkPreviewView(preview?: LinkPreview) {
-  if (!preview) return null;
-  return {
-    url: preview.url,
-    title: preview.title || null,
-    description: preview.description || null,
-    siteName: preview.siteName || null,
-    imageUrl: preview.imageUrl || null,
-    embedType: preview.embedType || null,
-    embedId: preview.embedId || null,
-    socialPost: socialPostPreviewView(preview.socialPost)
-  };
-}
-
-function socialPostPreviewView(
-  post?: LinkPreview['socialPost'],
-  quoteDepth = 0
-): SocialPostPreviewView | null {
-  if (!post) return null;
-  return {
-    provider: post.provider,
-    url: post.url || null,
-    author: post.author
-      ? {
-          displayName: post.author.displayName,
-          handle: post.author.handle,
-          avatarUrl: post.author.avatarUrl || null
-        }
-      : null,
-    text: post.text,
-    publishedAt: timestampToISOOrNull(post.publishedAt),
-    externalLink: post.externalLink
-      ? {
-          url: post.externalLink.url,
-          title: post.externalLink.title || null,
-          description: post.externalLink.description || null,
-          imageUrl: post.externalLink.imageUrl || null
-        }
-      : null,
-    contentWarning: post.contentWarning || null,
-    images: post.images.map((image) => ({
-      url: image.url,
-      alt: image.alt || null,
-      width: image.width || null,
-      height: image.height || null
-    })),
-    quotedPost: quoteDepth === 0 ? socialPostPreviewView(post.quotedPost, quoteDepth + 1) : null
-  };
 }
 
 function assetUrlView(assetUrl?: MessageAssetUrl) {

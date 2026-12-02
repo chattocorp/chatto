@@ -1,10 +1,16 @@
+import { readFileSync } from 'fs';
 import { createServer, type Server } from 'http';
 
 export interface OGMockServer {
   port: number;
   baseURL: string;
+  /** Request paths in arrival order, for tests that count fetches. */
+  requests: string[];
   close: () => Promise<void>;
 }
+
+// The two-frame animation that the GIF upload tests use.
+const ANIMATED_GIF = readFileSync('e2e/fixtures/test-animation.gif');
 
 // Minimal valid 1x1 red PNG (68 bytes)
 const TINY_PNG = Buffer.from(
@@ -40,11 +46,14 @@ function ogPage(opts: {
  * - GET /og-basic       → OG page with title, description, site name (no image)
  * - GET /og-with-image  → OG page with title, description, site name, and og:image
  * - GET /test-image.png → A minimal valid PNG image
+ * - GET /animated.gif, /animated-copy.gif → the same animated GIF under two URLs
  */
 export function startOGMockServer(): Promise<OGMockServer> {
   return new Promise((resolve, reject) => {
+    const requests: string[] = [];
     const server: Server = createServer((req, res) => {
       const url = req.url ?? '/';
+      requests.push(url);
 
       if (url === '/og-basic') {
         const html = ogPage({
@@ -72,6 +81,12 @@ export function startOGMockServer(): Promise<OGMockServer> {
         });
         res.writeHead(200, { 'Content-Type': 'text/html' });
         res.end(html);
+      } else if (url === '/animated.gif' || url === '/animated-copy.gif') {
+        res.writeHead(200, {
+          'Content-Type': 'image/gif',
+          'Content-Length': String(ANIMATED_GIF.length)
+        });
+        res.end(ANIMATED_GIF);
       } else if (url === '/test-image.png') {
         res.writeHead(200, {
           'Content-Type': 'image/png',
@@ -97,6 +112,7 @@ export function startOGMockServer(): Promise<OGMockServer> {
         // Use 127.0.0.1 instead of "localhost" to avoid DNS resolution
         // ambiguity between IPv4 and IPv6 in the Go SSRF dial context.
         baseURL: `http://127.0.0.1:${addr.port}`,
+        requests,
         close: () =>
           new Promise<void>((res, rej) => {
             server.close((err) => (err ? rej(err) : res()));

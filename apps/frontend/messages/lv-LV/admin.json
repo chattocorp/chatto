@@ -620,6 +620,7 @@
       "delete_message": "Šī uzdevuma darbs tiek atmests. Vēlāk jūs to nevarēsiet atkārtot.",
       "webhook": "Tīmekļa aizķeres piegāde",
       "media": "Multivides apstrāde",
+      "link_preview_media": "Saišu priekšskatījumu GIF pārveide",
       "neighborhood_refresh": "Apkaimes atjaunināšana",
       "message_body_erasure": "Ziņojumu satura dzēšana",
       "branding_cleanup": "Servera logotipu un reklāmkarogu tīrīšana",

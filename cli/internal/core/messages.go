@@ -1640,6 +1640,17 @@ func validateLinkPreview(linkPreview *evtv1.LinkPreview) error {
 			return err
 		}
 	}
+	if media := linkPreview.GetMedia(); media != nil {
+		if media.GetOriginal() == nil {
+			return invalidArgument("link preview media is missing its original asset")
+		}
+		if err := validateLinkPreviewAsset("link preview media", media.GetOriginal()); err != nil {
+			return err
+		}
+		if err := validateLinkPreviewAsset("link preview media video", media.GetVideo()); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

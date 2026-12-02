@@ -239,6 +239,28 @@ message LinkPreview {
 
   // Structured provider-neutral social-post snapshot for native rendering.
   SocialPostPreview social_post = 9;
+
+  // Inline image or animated GIF for a URL that points at an image instead of
+  // an HTML page. image_asset still carries a still WebP image, so clients
+  // that do not know this field show a normal preview card.
+  MediaPreview media = 10;
+}
+
+// MediaPreview is an inline image or animated GIF of a link preview. Its assets
+// are public server assets with IDs derived from their content (see
+// ContentAssetID), so equal content is stored only once.
+message MediaPreview {
+  // Original image bytes as fetched: PNG, JPEG, GIF, or WebP.
+  AssetRecord original = 1;
+  // Display width of the original image in pixels.
+  uint32 width = 2;
+  // Display height of the original image in pixels.
+  uint32 height = 3;
+  // True when the original is an animated GIF.
+  bool animated = 4;
+  // Looping MP4 converted from an animated GIF, when the conversion finished
+  // before the preview was fetched. Absent for still images.
+  AssetRecord video = 5;
 }
 
 // SocialPostPreview is a bounded, provider-neutral snapshot of a public post.

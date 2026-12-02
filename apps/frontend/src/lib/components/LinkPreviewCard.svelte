@@ -2,7 +2,7 @@
 @component
 
 Displays an OpenGraph link preview card with image, title, description, and site name.
-Recognized YouTube and Vimeo videos and social posts render rich embeds instead. Supports dismiss (composer) and delete (posted message) actions.
+Recognized YouTube and Vimeo videos, social posts, and image or GIF links render rich embeds instead. Supports dismiss (composer) and delete (posted message) actions.
 When `canDelete` is true, right-click / long-press opens a context menu with Open link, Copy URL, and Delete.
 
 **Props:**
@@ -36,6 +36,7 @@ When `canDelete` is true, right-click / long-press opens a context menu with Ope
   import VimeoEmbed from './VimeoEmbed.svelte';
   import { vimeoEmbedUrl } from './vimeoEmbed';
   import SocialPostEmbed from './SocialPostEmbed.svelte';
+  import MediaPreviewEmbed from './MediaPreviewEmbed.svelte';
 
   let {
     preview,
@@ -113,6 +114,16 @@ When `canDelete` is true, right-click / long-press opens a context menu with Ope
 {:else if vimeoUrl}
   <VimeoEmbed
     embedUrl={vimeoUrl}
+    title={preview.title}
+    {onDismiss}
+    {showDismiss}
+    onContextMenu={handleContextMenu}
+    onDelete={canDelete ? openDeleteConfirmation : undefined}
+  />
+{:else if preview.media}
+  <MediaPreviewEmbed
+    url={preview.url}
+    media={preview.media}
     title={preview.title}
     {onDismiss}
     {showDismiss}

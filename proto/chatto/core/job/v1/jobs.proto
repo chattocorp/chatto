@@ -24,3 +24,10 @@ message MediaJob {
   string asset_id = 1;
   string message_event_id = 2;
 }
+
+// Payload of a link_preview_media job in JOBS: the content-derived ID of a
+// public animated GIF that a link preview stores. The worker stores a looping
+// MP4 under an ID derived from this ID, so the job is idempotent.
+message LinkPreviewMediaJob {
+  string asset_id = 1;
+}

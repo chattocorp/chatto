@@ -608,6 +608,7 @@
       "delete_message": "Arbeidet i denne jobben blir forkastet. Du kan ikke prøve den på nytt senere.",
       "webhook": "Webhook-levering",
       "media": "Mediebehandling",
+      "link_preview_media": "GIF-konvertering for lenkeforhåndsvisninger",
       "neighborhood_refresh": "Oppdatering av nabolaget",
       "message_body_erasure": "Sletting av meldingsinnhold",
       "branding_cleanup": "Opprydding av serverlogoer og bannere",

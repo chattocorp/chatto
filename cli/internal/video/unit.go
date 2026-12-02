@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/nats-io/nats.go/jetstream"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/chattocorp/chatto/cli/internal/core"
 	"github.com/chattocorp/chatto/cli/internal/natsresources"
@@ -48,7 +49,7 @@ func (Unit) Run(ctx context.Context, env runtimeunit.Env) error {
 	// crash gap. Current writers commit Started atomically with the message.
 	runtime.Core().RecoverUnmanifestedVideoAttachments(ctx)
 
-	queue, consumer, err := openJobs(ctx, env)
+	queue, consumer, linkPreviewConsumer, err := openJobs(ctx, env)
 	if err != nil {
 		stopProjection()
 		<-projectionDone
@@ -66,7 +67,17 @@ func (Unit) Run(ctx context.Context, env runtimeunit.Env) error {
 		process := func(ctx context.Context, assetID, messageID string) error {
 			return runtime.Core().ProcessMediaJob(ctx, assetID, messageID, processor.ProcessAsset)
 		}
-		workerDone <- queue.Work(workerCtx, consumer, core.MediaJobHandler(env.Logger, process), env.Config.AssetProcessing.MaxConcurrentJobsOrDefault())
+		convert := func(ctx context.Context, assetID string) error {
+			return runtime.Core().ProcessLinkPreviewMediaJob(ctx, assetID, processor.ConvertLinkPreviewGIF)
+		}
+		g, ctx := errgroup.WithContext(workerCtx)
+		g.Go(func() error {
+			return queue.Work(ctx, consumer, core.MediaJobHandler(env.Logger, process), env.Config.AssetProcessing.MaxConcurrentJobsOrDefault())
+		})
+		g.Go(func() error {
+			return queue.Work(ctx, linkPreviewConsumer, core.LinkPreviewMediaJobHandler(env.Logger, convert), 1)
+		})
+		workerDone <- g.Wait()
 	}()
 
 	var workerErr, projectionErr error
@@ -97,20 +108,24 @@ func (Unit) Run(ctx context.Context, env runtimeunit.Env) error {
 
 var _ runtimeunit.Unit = Unit{}
 
-// openJobs binds the application-owned job stream and the media consumer. A
-// standalone unit runs only media jobs.
-func openJobs(ctx context.Context, env runtimeunit.Env) (*jobqueue.Queue, jetstream.Consumer, error) {
+// openJobs binds the application-owned job stream and the consumers of the
+// ffmpeg job types. A standalone unit runs only these jobs.
+func openJobs(ctx context.Context, env runtimeunit.Env) (*jobqueue.Queue, jetstream.Consumer, jetstream.Consumer, error) {
 	stream, err := env.JS.Stream(ctx, natsresources.Jobs)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	queue, err := core.NewJobQueue(env.JS, stream, env.Config.Core.JobFailedRetention.Duration(), env.Logger, nil)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	consumer, err := stream.CreateOrUpdateConsumer(ctx, core.JobsConsumerConfig(queue, core.JobTypeMedia))
+	media, err := stream.CreateOrUpdateConsumer(ctx, core.JobsConsumerConfig(queue, core.JobTypeMedia))
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	return queue, consumer, nil
+	linkPreviewMedia, err := stream.CreateOrUpdateConsumer(ctx, core.JobsConsumerConfig(queue, core.JobTypeLinkPreviewMedia))
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	return queue, media, linkPreviewMedia, nil
 }

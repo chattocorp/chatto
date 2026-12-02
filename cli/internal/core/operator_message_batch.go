@@ -163,6 +163,9 @@ func (c *ChattoCore) prepareHistoricalMessages(ctx context.Context, operations [
 		}
 		plan := preparedHistoricalMessage{input: in, receipt: o}
 		if o.resource != "" {
+			if err := o.awaitResult(ctx); err != nil {
+				return nil, err
+			}
 			plan.post, err = c.GetRoomEventByEventID(ctx, KindChannel, room, o.resource)
 			if err != nil {
 				return nil, err

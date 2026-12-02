@@ -32,6 +32,11 @@ func (c *ChattoCore) GetLinkPreview(ctx context.Context, url string) (*evtv1.Lin
 		if err := c.markCachedLegacyLinkPreviewPublic(ctx, cached); err != nil {
 			c.logger.Warn("Failed to preserve cached legacy link-preview image", "asset_id", cached.GetImageAssetId(), "error_kind", linkpreview.LogErrorKind(err))
 		}
+		if c.attachLinkPreviewVideo(ctx, cached) {
+			if err := c.linkPreviewCache.Set(ctx, url, cached); err != nil {
+				c.logger.Warn("Failed to cache link preview", "error_kind", linkpreview.LogErrorKind(err))
+			}
+		}
 		return cached, nil
 	}
 
@@ -47,6 +52,7 @@ func (c *ChattoCore) GetLinkPreview(ctx context.Context, url string) (*evtv1.Lin
 	}
 
 	preview := result.ToProto(url)
+	c.attachLinkPreviewVideo(ctx, preview)
 	if err := validateLinkPreview(preview); err != nil {
 		_ = c.linkPreviewCache.SetFailure(ctx, url, err.Error())
 		c.logger.Warn("Discarding invalid fetched link preview", "error_kind", linkpreview.LogErrorKind(err))
@@ -171,39 +177,79 @@ func (c *ChattoCore) HydrateLinkPreviewImageAsset(ctx context.Context, preview *
 	return nil
 }
 
-func (c *ChattoCore) storeLinkPreviewImage(ctx context.Context, assetID string, data []byte, contentType string) (*evtv1.AssetRecord, error) {
-	asset := &evtv1.AssetRecord{
-		Id:          assetID,
-		Filename:    "link-preview.webp",
-		ContentType: contentType,
-		Size:        int64(len(data)),
-	}
-	if c.ShouldUseS3() {
-		s3Key := S3KeyServerAsset(assetID)
-		if _, err := c.s3Client.PutObjectFromBytes(ctx, s3Key, data, contentType); err != nil {
-			return nil, fmt.Errorf("upload link preview image to S3: %w", err)
-		}
-		asset.Storage = &evtv1.AssetRecord_S3{S3: &evtv1.S3Asset{
-			Key:    assetID,
-			Bucket: new(c.s3Client.Bucket()),
-		}}
-		c.logger.Debug("Stored link preview image in S3", "asset_id", assetID, "size", len(data))
+// storeLinkPreviewImage stores a link-preview image as a public server asset.
+// The asset ID comes from the content (ContentAssetID), so equal images from
+// different URLs, users, rooms, or cache periods share one stored object.
+func (c *ChattoCore) storeLinkPreviewImage(ctx context.Context, data []byte, contentType, filename string) (*evtv1.AssetRecord, error) {
+	return c.storePublicServerAssetOnce(ctx, c.contentAssetID(data), data, contentType, filename)
+}
+
+// contentAssetID is ContentAssetID under the asset signing secret, which all
+// replicas share.
+func (c *ChattoCore) contentAssetID(data []byte) string {
+	return ContentAssetID(c.config.Assets.SigningSecret, data)
+}
+
+// storePublicServerAssetOnce stores data as the public server asset assetID
+// unless that asset is stored already. The caller derives assetID from the
+// content or from its source, so a stored object with this ID has the same
+// content. Replicas that store it at the same time write equal content under
+// the same key, so the race is harmless.
+func (c *ChattoCore) storePublicServerAssetOnce(ctx context.Context, assetID string, data []byte, contentType, filename string) (*evtv1.AssetRecord, error) {
+	if asset := c.storedPublicServerAsset(ctx, assetID, contentType, filename); asset != nil {
 		return asset, nil
 	}
-
-	objectKey := PublicServerAssetObjectKey(assetID)
-	meta := jetstream.ObjectMeta{
-		Name: objectKey,
-		Headers: map[string][]string{
-			"Content-Type": {contentType},
-		},
+	asset := c.publicServerAssetRecord(assetID, contentType, filename)
+	asset.Size = int64(len(data))
+	if c.ShouldUseS3() {
+		if _, err := c.s3Client.PutObjectFromBytes(ctx, S3KeyServerAsset(assetID), data, contentType); err != nil {
+			return nil, fmt.Errorf("upload public server asset to S3: %w", err)
+		}
+		c.logger.Debug("Stored public server asset in S3", "asset_id", assetID, "size", len(data))
+		return asset, nil
 	}
-	info, err := c.storage.serverAssets.Put(ctx, meta, bytes.NewReader(data))
+	objectKey := PublicServerAssetObjectKey(assetID)
+	info, err := c.storage.serverAssets.Put(ctx, jetstream.ObjectMeta{
+		Name:    objectKey,
+		Headers: map[string][]string{"Content-Type": {contentType}},
+	}, bytes.NewReader(data))
 	if err != nil {
-		return nil, fmt.Errorf("upload link preview image to SERVER_ASSETS: %w", err)
+		return nil, fmt.Errorf("upload public server asset to SERVER_ASSETS: %w", err)
 	}
 	asset.Size = int64(info.Size)
-	asset.Storage = &evtv1.AssetRecord_Nats{Nats: &evtv1.NATSAsset{Key: objectKey}}
-	c.logger.Debug("Stored link preview image in SERVER_ASSETS", "asset_id", assetID, "size", len(data))
+	c.logger.Debug("Stored public server asset in SERVER_ASSETS", "asset_id", assetID, "size", len(data))
 	return asset, nil
+}
+
+// storedPublicServerAsset returns the record of the public server asset
+// assetID, or nil when it is not stored in the active backend. A failed
+// lookup also returns nil; the caller then stores the content again.
+func (c *ChattoCore) storedPublicServerAsset(ctx context.Context, assetID, contentType, filename string) *evtv1.AssetRecord {
+	asset := c.publicServerAssetRecord(assetID, contentType, filename)
+	if c.ShouldUseS3() {
+		info, err := c.s3Client.StatObject(ctx, S3KeyServerAsset(assetID))
+		if err != nil {
+			return nil
+		}
+		asset.Size = info.Size
+		return asset
+	}
+	info, err := c.storage.serverAssets.GetInfo(ctx, PublicServerAssetObjectKey(assetID))
+	if err != nil || info == nil || info.Deleted {
+		return nil
+	}
+	asset.Size = int64(info.Size)
+	return asset
+}
+
+// publicServerAssetRecord returns the storage record of a public server asset
+// in the active backend, without its size.
+func (c *ChattoCore) publicServerAssetRecord(assetID, contentType, filename string) *evtv1.AssetRecord {
+	asset := &evtv1.AssetRecord{Id: assetID, Filename: filename, ContentType: contentType}
+	if c.ShouldUseS3() {
+		asset.Storage = &evtv1.AssetRecord_S3{S3: &evtv1.S3Asset{Key: assetID, Bucket: new(c.s3Client.Bucket())}}
+	} else {
+		asset.Storage = &evtv1.AssetRecord_Nats{Nats: &evtv1.NATSAsset{Key: PublicServerAssetObjectKey(assetID)}}
+	}
+	return asset
 }

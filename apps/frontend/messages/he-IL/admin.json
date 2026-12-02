@@ -620,6 +620,7 @@
       "delete_message": "העבודה של משימה זו תינטש. לא תוכל לנסות אותה שוב מאוחר יותר.",
       "webhook": "מסירת Webhook",
       "media": "עיבוד מדיה",
+      "link_preview_media": "המרת GIF בתצוגות מקדימות של קישורים",
       "neighborhood_refresh": "רענון השכונה",
       "message_body_erasure": "מחיקת תוכן הודעות",
       "branding_cleanup": "ניקוי סמלים ובאנרים של השרת",

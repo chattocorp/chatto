@@ -64,8 +64,10 @@ shared attachment viewer for pan and zoom. The owner retains image/theme loading
     // Snapshot sanitized artwork; opening never uploads or reads the current message.
     pushState('', {
       modal: {
-        type: 'renderedImageViewer',
+        type: 'imageViewer',
         alt: image.alt,
+        filename: 'diagram.svg',
+        contentType: 'image/svg+xml',
         ...(svgSource ? { svgSource } : { src: image.src })
       }
     });

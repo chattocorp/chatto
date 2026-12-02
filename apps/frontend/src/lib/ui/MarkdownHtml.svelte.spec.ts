@@ -134,7 +134,13 @@ describe('Sanitized SVG previews', () => {
     ).toContain(source);
     await userEvent.click(container.querySelector<HTMLButtonElement>('button.rendered-image')!);
     expect(navigationMocks.pushState).toHaveBeenLastCalledWith('', {
-      modal: { type: 'renderedImageViewer', src: image.src, alt: 'SVG' }
+      modal: {
+        type: 'imageViewer',
+        filename: 'diagram.svg',
+        contentType: 'image/svg+xml',
+        src: image.src,
+        alt: 'SVG'
+      }
     });
   });
 

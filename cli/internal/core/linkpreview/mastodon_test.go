@@ -32,10 +32,6 @@ func TestFetchMastodonStatusUsesProviderNeutralSnapshot(t *testing.T) {
 	fetcher := &Fetcher{
 		logger:       log.New(io.Discard),
 		assetsConfig: &assetsConfig,
-		newAssetID: func() string {
-			assetNumber++
-			return fmt.Sprintf("asset-%d", assetNumber)
-		},
 		httpClient: &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
 			switch req.URL.Path {
 			case "/api/oembed":
@@ -74,7 +70,9 @@ func TestFetchMastodonStatusUsesProviderNeutralSnapshot(t *testing.T) {
 		imageClient: &http.Client{Transport: roundTripFunc(func(_ *http.Request) (*http.Response, error) {
 			return response(http.StatusOK, "image/png", pngData.String()), nil
 		})},
-		storeImage: func(_ context.Context, assetID string, _ []byte, _ string) (*evtv1.AssetRecord, error) {
+		storeImage: func(_ context.Context, _ []byte, _, _ string) (*evtv1.AssetRecord, error) {
+			assetNumber++
+			assetID := fmt.Sprintf("asset-%d", assetNumber)
 			return &evtv1.AssetRecord{
 				Id:      assetID,
 				Storage: &evtv1.AssetRecord_Nats{Nats: &evtv1.NATSAsset{Key: assetID}},
@@ -123,10 +121,6 @@ func TestFetchMastodonStatusUsesVideoThumbnails(t *testing.T) {
 	fetcher := &Fetcher{
 		logger:       log.New(io.Discard),
 		assetsConfig: &assetsConfig,
-		newAssetID: func() string {
-			assetNumber++
-			return fmt.Sprintf("asset-%d", assetNumber)
-		},
 		httpClient: &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
 			switch req.URL.Path {
 			case "/api/oembed":
@@ -156,7 +150,9 @@ func TestFetchMastodonStatusUsesVideoThumbnails(t *testing.T) {
 			fetchedURLs = append(fetchedURLs, req.URL.String())
 			return response(http.StatusOK, "image/png", pngData.String()), nil
 		})},
-		storeImage: func(_ context.Context, assetID string, _ []byte, _ string) (*evtv1.AssetRecord, error) {
+		storeImage: func(_ context.Context, _ []byte, _, _ string) (*evtv1.AssetRecord, error) {
+			assetNumber++
+			assetID := fmt.Sprintf("asset-%d", assetNumber)
 			return &evtv1.AssetRecord{
 				Id:      assetID,
 				Storage: &evtv1.AssetRecord_Nats{Nats: &evtv1.NATSAsset{Key: assetID}},
