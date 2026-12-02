@@ -118,6 +118,11 @@ func TestLoginAttemptsLimitUnknownIdentifiers(t *testing.T) {
 func TestConcurrentLoginAttemptsStayWithinTheLimit(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
+	// A fixed clock keeps the shared limit from refilling while the
+	// requests run. Only request paths use the limiter, and no request runs
+	// yet, so this replacement does not race with background work.
+	fixed := time.Now()
+	core.rateLimiter = newRateLimiter(core.storage.memoryCacheKV, func() time.Time { return fixed })
 	mustCreateUser(t, ctx, core, SystemActorID, "target", "Target", "correct-password")
 
 	const requests = 80
@@ -224,5 +229,25 @@ func TestRateLimitKeysContainNoIdentifiers(t *testing.T) {
 	}
 	if core.rateLimitHash(authNetworkBucket, "same") == core.rateLimitHash(loginAttemptBucket, "same") {
 		t.Fatal("buckets share one key space")
+	}
+}
+
+// One network reaches each replica with its own local allowance. Up to
+// loginAttemptProtectedReplicas replicas, the sum of these allowances must stay
+// below the shared limit, at once and per minute, so one network cannot
+// throttle an identifier for other networks.
+func TestLoginAttemptPoliciesProtectOwnersUpToReplicaBound(t *testing.T) {
+	perMinute := func(p ratelimit.Policy) float64 { return float64(time.Minute) / float64(p.Interval) }
+	replicas := loginAttemptProtectedReplicas
+	if got, shared := replicas*loginAttemptNetworkPolicy.Burst, loginAttemptPolicy.Burst; got >= shared {
+		t.Fatalf("%d replicas allow one network a burst of %d, want less than the shared burst %d", replicas, got, shared)
+	}
+	if got, shared := float64(replicas)*perMinute(loginAttemptNetworkPolicy), perMinute(loginAttemptPolicy); got >= shared {
+		t.Fatalf("%d replicas allow one network %.1f attempts per minute, want less than the shared %.1f", replicas, got, shared)
+	}
+	// The bound is the largest such count: one more replica breaks it.
+	more := replicas + 1
+	if more*loginAttemptNetworkPolicy.Burst < loginAttemptPolicy.Burst && float64(more)*perMinute(loginAttemptNetworkPolicy) < perMinute(loginAttemptPolicy) {
+		t.Fatalf("loginAttemptProtectedReplicas = %d is not the largest protected count", replicas)
 	}
 }

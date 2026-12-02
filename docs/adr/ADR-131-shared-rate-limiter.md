@@ -91,8 +91,10 @@ login name of that user, one shared limit per target is not sufficient. Use
 two buckets for one action: a strict `Local` bucket keyed by the target and
 the source network, and a looser `Shared` bucket keyed by the target only. One
 network can then throttle the target only for itself, and the shared limit
-still bounds the attempts from many networks. Chatto's password login uses
-this pair (FDR-023).
+still bounds the attempts from many networks. Each replica counts the local
+bucket on its own, so the pair protects other networks only while the replica
+count multiplied by the local policy stays below the shared policy. Chatto's
+password login uses this pair and pins its replica bound in a test (FDR-023).
 
 ### The algorithm
 

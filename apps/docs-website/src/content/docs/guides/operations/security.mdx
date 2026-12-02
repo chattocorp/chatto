@@ -37,8 +37,10 @@ reverse proxy, the secrets, and the backups. This page describes both parts.
 - From one client network, each login name or email address can try 10
   password logins, and then one more each minute. From all networks together,
   it can try 50 logins, and then one more every 10 seconds. Correct and wrong
-  passwords both count. Thus an attacker on one network cannot block the
-  owner on another network. The second limit applies to all replicas when all
+  passwords both count. With up to four Chatto replicas, an attacker on one
+  network cannot block the owner on another network. Each replica counts the
+  first limit on its own, so with more replicas, one network can use up the
+  second limit. The second limit applies to all replicas when all
   of them run Chatto 0.7 or later. A login name or email address without an
   account gets the same limits and the same response. Chatto does not lock
   accounts.

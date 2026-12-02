@@ -25,8 +25,12 @@ const (
 
 	// loginAttemptNetworkBucket limits the password logins of one submitted
 	// identifier from one client network on each replica. It is strict, and
-	// it is local because its key comes from a source address. One network
-	// can throttle an identifier only for itself.
+	// it is local because its key comes from a source address. Each replica
+	// counts on its own, so one network that reaches N replicas gets N times
+	// this policy against the shared limit below. While N times this policy
+	// stays below the shared policy, one network can throttle an identifier
+	// only for itself. That holds for up to loginAttemptProtectedReplicas
+	// replicas; TestLoginAttemptPoliciesProtectOwnersUpToReplicaBound pins it.
 	loginAttemptNetworkBucket = "auth.login_attempt_network"
 
 	// loginAttemptBucket limits the password logins of one submitted
@@ -45,6 +49,12 @@ var (
 	loginAttemptNetworkPolicy = ratelimit.Every(time.Minute, 10)
 	loginAttemptPolicy        = ratelimit.Every(10*time.Second, 50)
 	loginAttemptReplicaLimit  = ratelimit.Every(10*time.Millisecond, 200)
+
+	// loginAttemptProtectedReplicas is the largest number of replicas for
+	// which one network cannot use up the shared login-attempt limit
+	// (FDR-023). With more replicas, one network that reaches all of them can
+	// throttle an identifier for other networks too.
+	loginAttemptProtectedReplicas = 4
 
 	pushTestNotificationPolicy       = ratelimit.Every(10*time.Second, 1)
 	pushTestNotificationReplicaLimit = ratelimit.Every(100*time.Millisecond, 50)
