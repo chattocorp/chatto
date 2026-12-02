@@ -73,12 +73,10 @@ templ accountPage(data accountPageData) {
 				<a class="button button-secondary" href="/account/password">Change password</a>
 			</div>
 		</section>
-		<section id="connected-apps" class="panel" aria-labelledby="apps-heading">
-			<h2 id="apps-heading" class="settings-heading">Connected apps</h2>
-			<p class="settings-description">Apps you allowed to access your { siteFromContext(ctx).Name } account. Each app can read the information listed below. Revoking access stops the app from renewing tokens and makes it ask again next time. It does not sign you out of the app. Existing access tokens expire within five minutes.</p>
-			if len(data.authorizationGrants) == 0 {
-				<p class="mt-4 text-muted">You haven’t authorized any apps yet.</p>
-			} else {
+		if len(data.authorizationGrants) > 0 {
+			<section id="connected-apps" class="panel" aria-labelledby="apps-heading">
+				<h2 id="apps-heading" class="settings-heading">Connected apps</h2>
+				<p class="settings-description">Apps you allowed to access your { siteFromContext(ctx).Name } account. Each app can read the information listed below. Revoking access stops the app from renewing tokens and makes it ask again next time. It does not sign you out of the app. Existing access tokens expire within five minutes.</p>
 				<div class="mt-5 space-y-3">
 					for _, grant := range data.authorizationGrants {
 						<div class="settings-item">
@@ -113,8 +111,8 @@ templ accountPage(data accountPageData) {
 						</div>
 					}
 				</div>
-			}
-		</section>
+			</section>
+		}
 		<section class="panel" aria-labelledby="sign-out-heading">
 			<h2 id="sign-out-heading" class="settings-heading">Sign out</h2>
 			<p class="settings-description">Sign out of { siteFromContext(ctx).Name } in this browser.</p>

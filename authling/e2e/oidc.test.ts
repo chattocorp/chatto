@@ -175,7 +175,7 @@ test('completes a conventional OIDC Authorization Code flow', async ({ page, req
   await expect(
     page.getByText('The app’s authorization was revoked', { exact: false })
   ).toBeVisible();
-  await expect(authorizedApps.getByText('You haven’t authorized any apps yet.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Connected apps' })).toHaveCount(0);
 
   await page.goto(authorize.toString());
   await expect(page.getByRole('heading', { name: 'Authorize Authling E2E client?' })).toBeVisible();

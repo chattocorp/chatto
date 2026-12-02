@@ -86,7 +86,8 @@ reads it once per request with `currentViewer`.
 The account page (`/account`) has no visible page heading and no section
 navigation. An `sr-only` h1 keeps "Your account" for assistive technology. The
 page shows the Profile, Connected apps, Sign out, and Delete account
-panels in this order. Account tasks use full-width panels. Fields and
+panels in this order. Connected apps shows only when the account has at least
+one authorized app; there is no empty state. Account tasks use full-width panels. Fields and
 explanatory text have a narrower maximum width for readability.
 Each functional section
 uses a `panel` that fills the container width. The user directory keeps its

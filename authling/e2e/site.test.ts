@@ -94,11 +94,11 @@ for (const javaScriptEnabled of [true, false]) {
       // The account page has no section navigation. Its panels follow one another.
       await expect(page.getByRole('navigation', { name: 'Account sections' })).toHaveCount(0);
       await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-        'Connected apps',
         'Sign out',
         'Delete account'
       ]);
-      await expect(page.getByText('You haven’t authorized any apps yet.')).toBeVisible();
+      // Connected apps shows only when the account has authorized an app.
+      await expect(page.getByRole('heading', { name: 'Connected apps' })).toHaveCount(0);
       await expect(page.locator('.focus-card')).toHaveCount(0);
       for (const path of [
         '/account/profile',
