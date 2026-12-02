@@ -25,6 +25,9 @@ tasks:
     ports: [chatto-full]
     needs: [mailpit, livekit, authling]
     url: http://localhost:{chatto-full}/
+  authling-open:
+    label: Authling
+    url: http://localhost:{authling}/
   mailpit:
     label: Full stack / Mailpit
     command: tools/geordi-dev-stack.sh dev-stack-mailpit
