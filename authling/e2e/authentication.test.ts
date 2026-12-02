@@ -21,16 +21,15 @@ test('signs in after signup, logs out, and signs back in', async ({ page, reques
   await expect(page.locator('code')).toHaveText(accountID);
 
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Test Accounts' })).toBeVisible();
   expect(
     (await page.context().cookies(stack.baseURL)).some(
       (cookie) => cookie.name === 'authling_session'
     )
   ).toBe(false);
 
-  await page.getByRole('banner').getByRole('link', { name: 'Test Accounts', exact: true }).click();
+  await expect(page.getByRole('banner')).toHaveCount(0);
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
 
   await page.context().addCookies([
     {

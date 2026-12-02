@@ -106,14 +106,10 @@
 }
 
 @layer components {
-  /* From 40rem wide, the header and the footer get the same extra space at
-     the window edges, so centered cards stay centered. */
   .site-header {
     @apply shrink-0 sm:mt-3;
   }
 
-  /* The header row and the footer row are both 60px high, so a sign-in card
-     centered between them is centered in the whole window. */
   .site-header-row {
     @apply min-h-15;
   }
@@ -255,8 +251,7 @@
     box-shadow: var(--ui-raised-shadow);
   }
 
-  /* From 36rem tall, auto margins center the card between the header and the
-     footer, at every width. */
+  /* From 36rem tall, auto margins center the card in the available space. */
   @media (height >= 36rem) {
     .focus-card {
       @apply my-auto;

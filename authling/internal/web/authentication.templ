@@ -15,9 +15,12 @@ templ loginPage(message, oidcRequest, returnPath, email string) {
 }
 
 templ loginCard(message, oidcRequest, returnPath, email string) {
-	@ui.Heading("Sign in") {
-		@loginIntroduction()
-	}
+	<header class="page-heading">
+		<h1 class="page-title flex items-center justify-center gap-2.5">@siteBrand()</h1>
+		if introduction := siteFromContext(ctx).Introduction; introduction != "" {
+			<p class="page-description">{ introduction }</p>
+		}
+	</header>
 	@ui.Error(message)
 	<form class="form-stack" method="post" action="/login" hx-boost={ strconv.FormatBool(oidcRequest == "") } hx-push-url="true" hx-disabled-elt="find button[type='submit']">
 		if oidcRequest != "" {
@@ -34,14 +37,6 @@ templ loginCard(message, oidcRequest, returnPath, email string) {
 		<a class="button button-quiet" href={ passwordResetURL(oidcRequest) }>Forgot your password?</a>
 		<a class="button button-quiet text-accent-text" href={ signupURL(oidcRequest) }>Create account</a>
 	</nav>
-}
-
-// loginIntroduction shows the configured sign-in introduction. Without one,
-// the form needs no explanation.
-templ loginIntroduction() {
-	if siteFromContext(ctx).Introduction != "" {
-		<p>{ siteFromContext(ctx).Introduction }</p>
-	}
 }
 
 func loginURL(oidcRequest string) string {

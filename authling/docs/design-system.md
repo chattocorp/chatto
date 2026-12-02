@@ -63,20 +63,17 @@ forms are the most important surface, so they adapt to the screen:
 
 - The form always sits in a raised card.
 - Below 40rem, the card has 24px padding and fills the width inside a 16px
-  gutter. From 36rem tall, it is centered vertically between the header and
+  gutter. From 36rem tall, it is centered vertically in the available space above
   the footer.
 - Below 36rem tall, such as a phone in landscape, the card has 20px padding.
 - Below 44rem tall, spacing is compact and the page heading is 20px, so the
   sign-in form fits a small laptop window or a 500 × 445px sign-in popup
   without scrolling. A phone in
   landscape shows the primary action without scrolling.
-- Sign-in has no footer section. "Forgot your password?" and "Create account"
+- The sign-in heading shows the shield and site name. "Forgot your password?" and "Create account"
   share one row of quiet 44px buttons below the Sign in button.
-- From 40rem wide and 36rem tall, the card has 40px padding. `focus-main` centers the card
-  horizontally and vertically in the whole window: the site header row is
-  60px high, and the same space below the card balances it. On short
-  screens, auto margins collapse and the document scrolls; the card's top stays
-  accessible.
+- From 40rem wide and 36rem tall, the card has 40px padding. On short
+  screens, auto margins collapse so the top of the card stays accessible.
 
 Every page except consent ends with a site footer: a 60px row, like the
 header row, with the copyright line and legal links. It is hardcoded for
@@ -85,8 +82,8 @@ footer follows below it. Consent opens in small popups that must not scroll,
 so it has no footer.
 
 Account, recovery, and administration pages use a 64rem content container.
-The site header aligns with this container. It shows the signed-in account on
-every page: its picture or a generic icon, and its email address. This is
+Only signed-in users see the site header. It aligns with this container and
+shows the account picture or a generic icon beside the email address. This is
 plain text, not a link: the site name and logo lead to the account page. On
 narrow screens, only the picture shows. For
 administrators, it also shows Administration navigation on every page except
