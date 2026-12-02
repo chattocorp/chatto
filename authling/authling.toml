@@ -24,6 +24,12 @@ password_minimum_length = 10
 allow_unregistered_clients = false
 signing_key_rotation_interval_days = 90
 
+# Profile-picture limits. Override with AUTHLING_PROFILE_PICTURES_MAX_UPLOAD_BYTES
+# and AUTHLING_PROFILE_PICTURES_STORE_MAX_BYTES. Zero store size means no limit.
+[profile_pictures]
+max_upload_bytes = 5242880
+store_max_bytes = 0
+
 [nats]
 replicas = 1
 

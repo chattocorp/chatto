@@ -1,0 +1,64 @@
+package pictures
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"time"
+
+	"github.com/chattocorp/chatto/authling/internal/accounts"
+	"github.com/chattocorp/chatto/authling/internal/storage"
+)
+
+const (
+	// UploadLimit is the number of upload attempts that one account can make
+	// in UploadWindow. Rejected and invalid files also count, because each
+	// attempt can cost a decode.
+	UploadLimit = 10
+	// UploadWindow is the rate-limit window of uploads.
+	UploadWindow = time.Hour
+)
+
+// ErrRateLimited indicates that the account made too many upload attempts.
+var ErrRateLimited = errors.New("too many profile picture uploads")
+
+// Service accepts uploads for the account aggregate.
+type Service struct {
+	accounts *accounts.Service
+	kv       storage.KeyValue
+	key      []byte
+}
+
+// NewService binds uploads to the account boundary and the runtime-state
+// bucket that holds the upload counters. key derives opaque counter keys.
+func NewService(accountService *accounts.Service, kv storage.KeyValue, key []byte) *Service {
+	return &Service{accounts: accountService, kv: kv, key: append([]byte(nil), key...)}
+}
+
+// Prepare counts one upload attempt and processes the untrusted file. It
+// stores nothing: the caller passes the result to accounts.SaveProfile. It
+// returns ErrRateLimited, ErrUnsupportedFormat, ErrImageTooLarge, or
+// ErrInvalidImage for rejected uploads.
+func (s *Service) Prepare(ctx context.Context, accountID string, data []byte) ([]byte, error) {
+	if err := s.accounts.RequireActive(ctx, accountID); err != nil {
+		return nil, err
+	}
+	key := storage.DigestKey("picture-upload-limit.", s.key, "picture-upload\x00"+accountID)
+	limited, err := storage.IncrementCounter(ctx, s.kv, key, UploadLimit, UploadWindow)
+	if err != nil {
+		return nil, err
+	}
+	if limited {
+		return nil, ErrRateLimited
+	}
+	return Process(ctx, data)
+}
+
+// URL returns the absolute public URL of a picture under the issuer's public
+// URL. It returns "" when pictureID is empty.
+func URL(publicURL, pictureID string) string {
+	if pictureID == "" {
+		return ""
+	}
+	return strings.TrimSuffix(publicURL, "/") + "/pictures/" + pictureID
+}

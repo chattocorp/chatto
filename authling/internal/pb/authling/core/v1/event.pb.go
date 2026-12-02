@@ -104,6 +104,8 @@ type Event struct {
 	//	*Event_AccountErased
 	//	*Event_AdministratorChanged
 	//	*Event_SiteSettingsChanged
+	//	*Event_ProfilePictureSet
+	//	*Event_ProfilePictureRemoved
 	Event         isEvent_Event `protobuf_oneof:"event"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -340,6 +342,24 @@ func (x *Event) GetSiteSettingsChanged() *SiteSettingsChangedEvent {
 	return nil
 }
 
+func (x *Event) GetProfilePictureSet() *ProfilePictureSetEvent {
+	if x != nil {
+		if x, ok := x.Event.(*Event_ProfilePictureSet); ok {
+			return x.ProfilePictureSet
+		}
+	}
+	return nil
+}
+
+func (x *Event) GetProfilePictureRemoved() *ProfilePictureRemovedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*Event_ProfilePictureRemoved); ok {
+			return x.ProfilePictureRemoved
+		}
+	}
+	return nil
+}
+
 type isEvent_Event interface {
 	isEvent_Event()
 }
@@ -424,6 +444,14 @@ type Event_SiteSettingsChanged struct {
 	SiteSettingsChanged *SiteSettingsChangedEvent `protobuf:"bytes,119,opt,name=site_settings_changed,json=siteSettingsChanged,proto3,oneof"`
 }
 
+type Event_ProfilePictureSet struct {
+	ProfilePictureSet *ProfilePictureSetEvent `protobuf:"bytes,120,opt,name=profile_picture_set,json=profilePictureSet,proto3,oneof"`
+}
+
+type Event_ProfilePictureRemoved struct {
+	ProfilePictureRemoved *ProfilePictureRemovedEvent `protobuf:"bytes,121,opt,name=profile_picture_removed,json=profilePictureRemoved,proto3,oneof"`
+}
+
 func (*Event_AccountCreated) isEvent_Event() {}
 
 func (*Event_EmailClaimed) isEvent_Event() {}
@@ -464,6 +492,327 @@ func (*Event_AdministratorChanged) isEvent_Event() {}
 
 func (*Event_SiteSettingsChanged) isEvent_Event() {}
 
+func (*Event_ProfilePictureSet) isEvent_Event() {}
+
+func (*Event_ProfilePictureRemoved) isEvent_Event() {}
+
+// ProfilePictureSetEvent makes a new encrypted picture the account's current
+// profile picture. Authling writes the object before it appends this event.
+// The object holds only ciphertext. The nonce and key references here,
+// together with the event and picture IDs, authenticate it.
+type ProfilePictureSetEvent struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	AccountId string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	// Random opaque ID. It is the public URL token and is unique for each upload.
+	PictureId string                  `protobuf:"bytes,2,opt,name=picture_id,json=pictureId,proto3" json:"picture_id,omitempty"`
+	Location  *ProfilePictureLocation `protobuf:"bytes,3,opt,name=location,proto3" json:"location,omitempty"`
+	// Media type of the decrypted image. Version 1 writes only "image/jpeg".
+	MediaType              string `protobuf:"bytes,4,opt,name=media_type,json=mediaType,proto3" json:"media_type,omitempty"`
+	PictureEnvelopeVersion uint32 `protobuf:"varint,5,opt,name=picture_envelope_version,json=pictureEnvelopeVersion,proto3" json:"picture_envelope_version,omitempty"`
+	UserKeyRef             string `protobuf:"bytes,6,opt,name=user_key_ref,json=userKeyRef,proto3" json:"user_key_ref,omitempty"`
+	CredentialKeyRef       string `protobuf:"bytes,7,opt,name=credential_key_ref,json=credentialKeyRef,proto3" json:"credential_key_ref,omitempty"`
+	PictureNonce           []byte `protobuf:"bytes,8,opt,name=picture_nonce,json=pictureNonce,proto3" json:"picture_nonce,omitempty"`
+	// The picture that this event replaces, or empty. It must be the current
+	// picture. A cleanup job deletes its object after this event commits.
+	ReplacedPictureId string                  `protobuf:"bytes,9,opt,name=replaced_picture_id,json=replacedPictureId,proto3" json:"replaced_picture_id,omitempty"`
+	ReplacedLocation  *ProfilePictureLocation `protobuf:"bytes,10,opt,name=replaced_location,json=replacedLocation,proto3" json:"replaced_location,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *ProfilePictureSetEvent) Reset() {
+	*x = ProfilePictureSetEvent{}
+	mi := &file_authling_core_v1_event_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProfilePictureSetEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProfilePictureSetEvent) ProtoMessage() {}
+
+func (x *ProfilePictureSetEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_authling_core_v1_event_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProfilePictureSetEvent.ProtoReflect.Descriptor instead.
+func (*ProfilePictureSetEvent) Descriptor() ([]byte, []int) {
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ProfilePictureSetEvent) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *ProfilePictureSetEvent) GetPictureId() string {
+	if x != nil {
+		return x.PictureId
+	}
+	return ""
+}
+
+func (x *ProfilePictureSetEvent) GetLocation() *ProfilePictureLocation {
+	if x != nil {
+		return x.Location
+	}
+	return nil
+}
+
+func (x *ProfilePictureSetEvent) GetMediaType() string {
+	if x != nil {
+		return x.MediaType
+	}
+	return ""
+}
+
+func (x *ProfilePictureSetEvent) GetPictureEnvelopeVersion() uint32 {
+	if x != nil {
+		return x.PictureEnvelopeVersion
+	}
+	return 0
+}
+
+func (x *ProfilePictureSetEvent) GetUserKeyRef() string {
+	if x != nil {
+		return x.UserKeyRef
+	}
+	return ""
+}
+
+func (x *ProfilePictureSetEvent) GetCredentialKeyRef() string {
+	if x != nil {
+		return x.CredentialKeyRef
+	}
+	return ""
+}
+
+func (x *ProfilePictureSetEvent) GetPictureNonce() []byte {
+	if x != nil {
+		return x.PictureNonce
+	}
+	return nil
+}
+
+func (x *ProfilePictureSetEvent) GetReplacedPictureId() string {
+	if x != nil {
+		return x.ReplacedPictureId
+	}
+	return ""
+}
+
+func (x *ProfilePictureSetEvent) GetReplacedLocation() *ProfilePictureLocation {
+	if x != nil {
+		return x.ReplacedLocation
+	}
+	return nil
+}
+
+// ProfilePictureRemovedEvent removes the account's current profile picture. A
+// cleanup job deletes its object after this event commits.
+type ProfilePictureRemovedEvent struct {
+	state     protoimpl.MessageState  `protogen:"open.v1"`
+	AccountId string                  `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	PictureId string                  `protobuf:"bytes,2,opt,name=picture_id,json=pictureId,proto3" json:"picture_id,omitempty"`
+	Location  *ProfilePictureLocation `protobuf:"bytes,3,opt,name=location,proto3" json:"location,omitempty"`
+	// The administrator who removed the picture, or empty when the account
+	// owner removed it.
+	AdministratorAccountId string `protobuf:"bytes,4,opt,name=administrator_account_id,json=administratorAccountId,proto3" json:"administrator_account_id,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *ProfilePictureRemovedEvent) Reset() {
+	*x = ProfilePictureRemovedEvent{}
+	mi := &file_authling_core_v1_event_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProfilePictureRemovedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProfilePictureRemovedEvent) ProtoMessage() {}
+
+func (x *ProfilePictureRemovedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_authling_core_v1_event_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProfilePictureRemovedEvent.ProtoReflect.Descriptor instead.
+func (*ProfilePictureRemovedEvent) Descriptor() ([]byte, []int) {
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ProfilePictureRemovedEvent) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *ProfilePictureRemovedEvent) GetPictureId() string {
+	if x != nil {
+		return x.PictureId
+	}
+	return ""
+}
+
+func (x *ProfilePictureRemovedEvent) GetLocation() *ProfilePictureLocation {
+	if x != nil {
+		return x.Location
+	}
+	return nil
+}
+
+func (x *ProfilePictureRemovedEvent) GetAdministratorAccountId() string {
+	if x != nil {
+		return x.AdministratorAccountId
+	}
+	return ""
+}
+
+// ProfilePictureLocation records where a picture object is stored. Reads and
+// deletions use this location and never probe other backends.
+type ProfilePictureLocation struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Backend:
+	//
+	//	*ProfilePictureLocation_Nats
+	Backend       isProfilePictureLocation_Backend `protobuf_oneof:"backend"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProfilePictureLocation) Reset() {
+	*x = ProfilePictureLocation{}
+	mi := &file_authling_core_v1_event_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProfilePictureLocation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProfilePictureLocation) ProtoMessage() {}
+
+func (x *ProfilePictureLocation) ProtoReflect() protoreflect.Message {
+	mi := &file_authling_core_v1_event_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProfilePictureLocation.ProtoReflect.Descriptor instead.
+func (*ProfilePictureLocation) Descriptor() ([]byte, []int) {
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ProfilePictureLocation) GetBackend() isProfilePictureLocation_Backend {
+	if x != nil {
+		return x.Backend
+	}
+	return nil
+}
+
+func (x *ProfilePictureLocation) GetNats() *NATSObjectLocation {
+	if x != nil {
+		if x, ok := x.Backend.(*ProfilePictureLocation_Nats); ok {
+			return x.Nats
+		}
+	}
+	return nil
+}
+
+type isProfilePictureLocation_Backend interface {
+	isProfilePictureLocation_Backend()
+}
+
+type ProfilePictureLocation_Nats struct {
+	Nats *NATSObjectLocation `protobuf:"bytes,1,opt,name=nats,proto3,oneof"`
+}
+
+func (*ProfilePictureLocation_Nats) isProfilePictureLocation_Backend() {}
+
+// NATSObjectLocation names an object in Authling's own NATS account.
+type NATSObjectLocation struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ObjectStore   string                 `protobuf:"bytes,1,opt,name=object_store,json=objectStore,proto3" json:"object_store,omitempty"`
+	ObjectName    string                 `protobuf:"bytes,2,opt,name=object_name,json=objectName,proto3" json:"object_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NATSObjectLocation) Reset() {
+	*x = NATSObjectLocation{}
+	mi := &file_authling_core_v1_event_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NATSObjectLocation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NATSObjectLocation) ProtoMessage() {}
+
+func (x *NATSObjectLocation) ProtoReflect() protoreflect.Message {
+	mi := &file_authling_core_v1_event_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NATSObjectLocation.ProtoReflect.Descriptor instead.
+func (*NATSObjectLocation) Descriptor() ([]byte, []int) {
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *NATSObjectLocation) GetObjectStore() string {
+	if x != nil {
+		return x.ObjectStore
+	}
+	return ""
+}
+
+func (x *NATSObjectLocation) GetObjectName() string {
+	if x != nil {
+		return x.ObjectName
+	}
+	return ""
+}
+
 // SiteSettingsChangedEvent records an administrator's replacement settings.
 // Public display text is stored directly. The envelope records time.
 type SiteSettingsChangedEvent struct {
@@ -477,7 +826,7 @@ type SiteSettingsChangedEvent struct {
 
 func (x *SiteSettingsChangedEvent) Reset() {
 	*x = SiteSettingsChangedEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[1]
+	mi := &file_authling_core_v1_event_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -489,7 +838,7 @@ func (x *SiteSettingsChangedEvent) String() string {
 func (*SiteSettingsChangedEvent) ProtoMessage() {}
 
 func (x *SiteSettingsChangedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[1]
+	mi := &file_authling_core_v1_event_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -502,7 +851,7 @@ func (x *SiteSettingsChangedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SiteSettingsChangedEvent.ProtoReflect.Descriptor instead.
 func (*SiteSettingsChangedEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{1}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *SiteSettingsChangedEvent) GetActorAccountId() string {
@@ -538,7 +887,7 @@ type SiteSettings struct {
 
 func (x *SiteSettings) Reset() {
 	*x = SiteSettings{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[2]
+	mi := &file_authling_core_v1_event_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -550,7 +899,7 @@ func (x *SiteSettings) String() string {
 func (*SiteSettings) ProtoMessage() {}
 
 func (x *SiteSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[2]
+	mi := &file_authling_core_v1_event_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -563,7 +912,7 @@ func (x *SiteSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SiteSettings.ProtoReflect.Descriptor instead.
 func (*SiteSettings) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{2}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SiteSettings) GetName() string {
@@ -599,7 +948,7 @@ type AdministratorChangedEvent struct {
 
 func (x *AdministratorChangedEvent) Reset() {
 	*x = AdministratorChangedEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[3]
+	mi := &file_authling_core_v1_event_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -611,7 +960,7 @@ func (x *AdministratorChangedEvent) String() string {
 func (*AdministratorChangedEvent) ProtoMessage() {}
 
 func (x *AdministratorChangedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[3]
+	mi := &file_authling_core_v1_event_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -624,7 +973,7 @@ func (x *AdministratorChangedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdministratorChangedEvent.ProtoReflect.Descriptor instead.
 func (*AdministratorChangedEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{3}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *AdministratorChangedEvent) GetAccountId() string {
@@ -659,7 +1008,7 @@ type ProfileUpdatedEvent struct {
 
 func (x *ProfileUpdatedEvent) Reset() {
 	*x = ProfileUpdatedEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[4]
+	mi := &file_authling_core_v1_event_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -671,7 +1020,7 @@ func (x *ProfileUpdatedEvent) String() string {
 func (*ProfileUpdatedEvent) ProtoMessage() {}
 
 func (x *ProfileUpdatedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[4]
+	mi := &file_authling_core_v1_event_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -684,7 +1033,7 @@ func (x *ProfileUpdatedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProfileUpdatedEvent.ProtoReflect.Descriptor instead.
 func (*ProfileUpdatedEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{4}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ProfileUpdatedEvent) GetAccountId() string {
@@ -756,7 +1105,7 @@ type IssuerEstablishedEvent struct {
 
 func (x *IssuerEstablishedEvent) Reset() {
 	*x = IssuerEstablishedEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[5]
+	mi := &file_authling_core_v1_event_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -768,7 +1117,7 @@ func (x *IssuerEstablishedEvent) String() string {
 func (*IssuerEstablishedEvent) ProtoMessage() {}
 
 func (x *IssuerEstablishedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[5]
+	mi := &file_authling_core_v1_event_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -781,7 +1130,7 @@ func (x *IssuerEstablishedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IssuerEstablishedEvent.ProtoReflect.Descriptor instead.
 func (*IssuerEstablishedEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{5}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *IssuerEstablishedEvent) GetIssuer() string {
@@ -817,7 +1166,7 @@ type OIDCSigningKeyRotationRequestedEvent struct {
 
 func (x *OIDCSigningKeyRotationRequestedEvent) Reset() {
 	*x = OIDCSigningKeyRotationRequestedEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[6]
+	mi := &file_authling_core_v1_event_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -829,7 +1178,7 @@ func (x *OIDCSigningKeyRotationRequestedEvent) String() string {
 func (*OIDCSigningKeyRotationRequestedEvent) ProtoMessage() {}
 
 func (x *OIDCSigningKeyRotationRequestedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[6]
+	mi := &file_authling_core_v1_event_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -842,7 +1191,7 @@ func (x *OIDCSigningKeyRotationRequestedEvent) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use OIDCSigningKeyRotationRequestedEvent.ProtoReflect.Descriptor instead.
 func (*OIDCSigningKeyRotationRequestedEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{6}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *OIDCSigningKeyRotationRequestedEvent) GetSigningKeyRef() string {
@@ -865,7 +1214,7 @@ type OIDCSigningKeyPreparedEvent struct {
 
 func (x *OIDCSigningKeyPreparedEvent) Reset() {
 	*x = OIDCSigningKeyPreparedEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[7]
+	mi := &file_authling_core_v1_event_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -877,7 +1226,7 @@ func (x *OIDCSigningKeyPreparedEvent) String() string {
 func (*OIDCSigningKeyPreparedEvent) ProtoMessage() {}
 
 func (x *OIDCSigningKeyPreparedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[7]
+	mi := &file_authling_core_v1_event_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -890,7 +1239,7 @@ func (x *OIDCSigningKeyPreparedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OIDCSigningKeyPreparedEvent.ProtoReflect.Descriptor instead.
 func (*OIDCSigningKeyPreparedEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{7}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *OIDCSigningKeyPreparedEvent) GetSigningKeyRef() string {
@@ -929,7 +1278,7 @@ type OIDCSigningKeyActivatedEvent struct {
 
 func (x *OIDCSigningKeyActivatedEvent) Reset() {
 	*x = OIDCSigningKeyActivatedEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[8]
+	mi := &file_authling_core_v1_event_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -941,7 +1290,7 @@ func (x *OIDCSigningKeyActivatedEvent) String() string {
 func (*OIDCSigningKeyActivatedEvent) ProtoMessage() {}
 
 func (x *OIDCSigningKeyActivatedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[8]
+	mi := &file_authling_core_v1_event_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -954,7 +1303,7 @@ func (x *OIDCSigningKeyActivatedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OIDCSigningKeyActivatedEvent.ProtoReflect.Descriptor instead.
 func (*OIDCSigningKeyActivatedEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{8}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *OIDCSigningKeyActivatedEvent) GetSigningKeyRef() string {
@@ -1004,7 +1353,7 @@ type OIDCSigningKeyRetirementRequestedEvent struct {
 
 func (x *OIDCSigningKeyRetirementRequestedEvent) Reset() {
 	*x = OIDCSigningKeyRetirementRequestedEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[9]
+	mi := &file_authling_core_v1_event_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1016,7 +1365,7 @@ func (x *OIDCSigningKeyRetirementRequestedEvent) String() string {
 func (*OIDCSigningKeyRetirementRequestedEvent) ProtoMessage() {}
 
 func (x *OIDCSigningKeyRetirementRequestedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[9]
+	mi := &file_authling_core_v1_event_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1029,7 +1378,7 @@ func (x *OIDCSigningKeyRetirementRequestedEvent) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use OIDCSigningKeyRetirementRequestedEvent.ProtoReflect.Descriptor instead.
 func (*OIDCSigningKeyRetirementRequestedEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{9}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *OIDCSigningKeyRetirementRequestedEvent) GetSigningKeyRef() string {
@@ -1057,7 +1406,7 @@ type OIDCSigningKeyRetiredEvent struct {
 
 func (x *OIDCSigningKeyRetiredEvent) Reset() {
 	*x = OIDCSigningKeyRetiredEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[10]
+	mi := &file_authling_core_v1_event_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1069,7 +1418,7 @@ func (x *OIDCSigningKeyRetiredEvent) String() string {
 func (*OIDCSigningKeyRetiredEvent) ProtoMessage() {}
 
 func (x *OIDCSigningKeyRetiredEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[10]
+	mi := &file_authling_core_v1_event_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1082,7 +1431,7 @@ func (x *OIDCSigningKeyRetiredEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OIDCSigningKeyRetiredEvent.ProtoReflect.Descriptor instead.
 func (*OIDCSigningKeyRetiredEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{10}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *OIDCSigningKeyRetiredEvent) GetSigningKeyRef() string {
@@ -1114,7 +1463,7 @@ type EmailClaimedEvent struct {
 
 func (x *EmailClaimedEvent) Reset() {
 	*x = EmailClaimedEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[11]
+	mi := &file_authling_core_v1_event_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1126,7 +1475,7 @@ func (x *EmailClaimedEvent) String() string {
 func (*EmailClaimedEvent) ProtoMessage() {}
 
 func (x *EmailClaimedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[11]
+	mi := &file_authling_core_v1_event_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1139,7 +1488,7 @@ func (x *EmailClaimedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmailClaimedEvent.ProtoReflect.Descriptor instead.
 func (*EmailClaimedEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{11}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *EmailClaimedEvent) GetAccountId() string {
@@ -1180,7 +1529,7 @@ type AccountCreatedEvent struct {
 
 func (x *AccountCreatedEvent) Reset() {
 	*x = AccountCreatedEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[12]
+	mi := &file_authling_core_v1_event_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1192,7 +1541,7 @@ func (x *AccountCreatedEvent) String() string {
 func (*AccountCreatedEvent) ProtoMessage() {}
 
 func (x *AccountCreatedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[12]
+	mi := &file_authling_core_v1_event_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1205,7 +1554,7 @@ func (x *AccountCreatedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountCreatedEvent.ProtoReflect.Descriptor instead.
 func (*AccountCreatedEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{12}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *AccountCreatedEvent) GetAccountId() string {
@@ -1303,7 +1652,7 @@ type PasswordChangedEvent struct {
 
 func (x *PasswordChangedEvent) Reset() {
 	*x = PasswordChangedEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[13]
+	mi := &file_authling_core_v1_event_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1315,7 +1664,7 @@ func (x *PasswordChangedEvent) String() string {
 func (*PasswordChangedEvent) ProtoMessage() {}
 
 func (x *PasswordChangedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[13]
+	mi := &file_authling_core_v1_event_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1328,7 +1677,7 @@ func (x *PasswordChangedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PasswordChangedEvent.ProtoReflect.Descriptor instead.
 func (*PasswordChangedEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{13}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *PasswordChangedEvent) GetAccountId() string {
@@ -1407,7 +1756,7 @@ type PasswordResetRequestedEvent struct {
 
 func (x *PasswordResetRequestedEvent) Reset() {
 	*x = PasswordResetRequestedEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[14]
+	mi := &file_authling_core_v1_event_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1419,7 +1768,7 @@ func (x *PasswordResetRequestedEvent) String() string {
 func (*PasswordResetRequestedEvent) ProtoMessage() {}
 
 func (x *PasswordResetRequestedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[14]
+	mi := &file_authling_core_v1_event_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1432,7 +1781,7 @@ func (x *PasswordResetRequestedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PasswordResetRequestedEvent.ProtoReflect.Descriptor instead.
 func (*PasswordResetRequestedEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{14}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *PasswordResetRequestedEvent) GetAccountId() string {
@@ -1461,7 +1810,7 @@ type EmailChangeRequestedEvent struct {
 
 func (x *EmailChangeRequestedEvent) Reset() {
 	*x = EmailChangeRequestedEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[15]
+	mi := &file_authling_core_v1_event_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1473,7 +1822,7 @@ func (x *EmailChangeRequestedEvent) String() string {
 func (*EmailChangeRequestedEvent) ProtoMessage() {}
 
 func (x *EmailChangeRequestedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[15]
+	mi := &file_authling_core_v1_event_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1486,7 +1835,7 @@ func (x *EmailChangeRequestedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmailChangeRequestedEvent.ProtoReflect.Descriptor instead.
 func (*EmailChangeRequestedEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{15}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *EmailChangeRequestedEvent) GetAccountId() string {
@@ -1521,7 +1870,7 @@ type EmailChangedEvent struct {
 
 func (x *EmailChangedEvent) Reset() {
 	*x = EmailChangedEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[16]
+	mi := &file_authling_core_v1_event_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1533,7 +1882,7 @@ func (x *EmailChangedEvent) String() string {
 func (*EmailChangedEvent) ProtoMessage() {}
 
 func (x *EmailChangedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[16]
+	mi := &file_authling_core_v1_event_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1546,7 +1895,7 @@ func (x *EmailChangedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmailChangedEvent.ProtoReflect.Descriptor instead.
 func (*EmailChangedEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{16}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *EmailChangedEvent) GetAccountId() string {
@@ -1639,7 +1988,7 @@ type OIDCGrantAuthorizedEvent struct {
 
 func (x *OIDCGrantAuthorizedEvent) Reset() {
 	*x = OIDCGrantAuthorizedEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[17]
+	mi := &file_authling_core_v1_event_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1651,7 +2000,7 @@ func (x *OIDCGrantAuthorizedEvent) String() string {
 func (*OIDCGrantAuthorizedEvent) ProtoMessage() {}
 
 func (x *OIDCGrantAuthorizedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[17]
+	mi := &file_authling_core_v1_event_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1664,7 +2013,7 @@ func (x *OIDCGrantAuthorizedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OIDCGrantAuthorizedEvent.ProtoReflect.Descriptor instead.
 func (*OIDCGrantAuthorizedEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{17}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *OIDCGrantAuthorizedEvent) GetAccountId() string {
@@ -1770,7 +2119,7 @@ type OIDCGrantRevokedEvent struct {
 
 func (x *OIDCGrantRevokedEvent) Reset() {
 	*x = OIDCGrantRevokedEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[18]
+	mi := &file_authling_core_v1_event_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1782,7 +2131,7 @@ func (x *OIDCGrantRevokedEvent) String() string {
 func (*OIDCGrantRevokedEvent) ProtoMessage() {}
 
 func (x *OIDCGrantRevokedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[18]
+	mi := &file_authling_core_v1_event_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1795,7 +2144,7 @@ func (x *OIDCGrantRevokedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OIDCGrantRevokedEvent.ProtoReflect.Descriptor instead.
 func (*OIDCGrantRevokedEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{18}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *OIDCGrantRevokedEvent) GetAccountId() string {
@@ -1827,13 +2176,17 @@ type AccountErasureRequestedEvent struct {
 	PriorCredentialEventId string                 `protobuf:"bytes,2,opt,name=prior_credential_event_id,json=priorCredentialEventId,proto3" json:"prior_credential_event_id,omitempty"`
 	UserKeyRef             string                 `protobuf:"bytes,3,opt,name=user_key_ref,json=userKeyRef,proto3" json:"user_key_ref,omitempty"`
 	CredentialKeyRef       string                 `protobuf:"bytes,4,opt,name=credential_key_ref,json=credentialKeyRef,proto3" json:"credential_key_ref,omitempty"`
+	// The account's current profile picture, which a cleanup job deletes.
+	// Empty when the account has no picture, and in historical requests.
+	ProfilePictureId       string                  `protobuf:"bytes,5,opt,name=profile_picture_id,json=profilePictureId,proto3" json:"profile_picture_id,omitempty"`
+	ProfilePictureLocation *ProfilePictureLocation `protobuf:"bytes,6,opt,name=profile_picture_location,json=profilePictureLocation,proto3" json:"profile_picture_location,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
 
 func (x *AccountErasureRequestedEvent) Reset() {
 	*x = AccountErasureRequestedEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[19]
+	mi := &file_authling_core_v1_event_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1845,7 +2198,7 @@ func (x *AccountErasureRequestedEvent) String() string {
 func (*AccountErasureRequestedEvent) ProtoMessage() {}
 
 func (x *AccountErasureRequestedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[19]
+	mi := &file_authling_core_v1_event_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1858,7 +2211,7 @@ func (x *AccountErasureRequestedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountErasureRequestedEvent.ProtoReflect.Descriptor instead.
 func (*AccountErasureRequestedEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{19}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *AccountErasureRequestedEvent) GetAccountId() string {
@@ -1889,6 +2242,20 @@ func (x *AccountErasureRequestedEvent) GetCredentialKeyRef() string {
 	return ""
 }
 
+func (x *AccountErasureRequestedEvent) GetProfilePictureId() string {
+	if x != nil {
+		return x.ProfilePictureId
+	}
+	return ""
+}
+
+func (x *AccountErasureRequestedEvent) GetProfilePictureLocation() *ProfilePictureLocation {
+	if x != nil {
+		return x.ProfilePictureLocation
+	}
+	return nil
+}
+
 // EmailReleasedEvent releases the claim owned by the erased account.
 type EmailReleasedEvent struct {
 	state                 protoimpl.MessageState `protogen:"open.v1"`
@@ -1900,7 +2267,7 @@ type EmailReleasedEvent struct {
 
 func (x *EmailReleasedEvent) Reset() {
 	*x = EmailReleasedEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[20]
+	mi := &file_authling_core_v1_event_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1912,7 +2279,7 @@ func (x *EmailReleasedEvent) String() string {
 func (*EmailReleasedEvent) ProtoMessage() {}
 
 func (x *EmailReleasedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[20]
+	mi := &file_authling_core_v1_event_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1925,7 +2292,7 @@ func (x *EmailReleasedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmailReleasedEvent.ProtoReflect.Descriptor instead.
 func (*EmailReleasedEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{20}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *EmailReleasedEvent) GetAccountId() string {
@@ -1953,7 +2320,7 @@ type AccountErasedEvent struct {
 
 func (x *AccountErasedEvent) Reset() {
 	*x = AccountErasedEvent{}
-	mi := &file_authling_core_v1_event_proto_msgTypes[21]
+	mi := &file_authling_core_v1_event_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1965,7 +2332,7 @@ func (x *AccountErasedEvent) String() string {
 func (*AccountErasedEvent) ProtoMessage() {}
 
 func (x *AccountErasedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_authling_core_v1_event_proto_msgTypes[21]
+	mi := &file_authling_core_v1_event_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1978,7 +2345,7 @@ func (x *AccountErasedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountErasedEvent.ProtoReflect.Descriptor instead.
 func (*AccountErasedEvent) Descriptor() ([]byte, []int) {
-	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{21}
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *AccountErasedEvent) GetAccountId() string {
@@ -1999,7 +2366,7 @@ var File_authling_core_v1_event_proto protoreflect.FileDescriptor
 
 const file_authling_core_v1_event_proto_rawDesc = "" +
 	"\n" +
-	"\x1cauthling/core/v1/event.proto\x12\x10authling.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x80\x10\n" +
+	"\x1cauthling/core/v1/event.proto\x12\x10authling.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc4\x11\n" +
 	"\x05Event\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x129\n" +
 	"\n" +
@@ -2023,8 +2390,40 @@ const file_authling_core_v1_event_proto_rawDesc = "" +
 	"\x0eemail_released\x18t \x01(\v2$.authling.core.v1.EmailReleasedEventH\x00R\remailReleased\x12M\n" +
 	"\x0eaccount_erased\x18u \x01(\v2$.authling.core.v1.AccountErasedEventH\x00R\raccountErased\x12b\n" +
 	"\x15administrator_changed\x18v \x01(\v2+.authling.core.v1.AdministratorChangedEventH\x00R\x14administratorChanged\x12`\n" +
-	"\x15site_settings_changed\x18w \x01(\v2*.authling.core.v1.SiteSettingsChangedEventH\x00R\x13siteSettingsChangedB\a\n" +
-	"\x05event\"\xad\x01\n" +
+	"\x15site_settings_changed\x18w \x01(\v2*.authling.core.v1.SiteSettingsChangedEventH\x00R\x13siteSettingsChanged\x12Z\n" +
+	"\x13profile_picture_set\x18x \x01(\v2(.authling.core.v1.ProfilePictureSetEventH\x00R\x11profilePictureSet\x12f\n" +
+	"\x17profile_picture_removed\x18y \x01(\v2,.authling.core.v1.ProfilePictureRemovedEventH\x00R\x15profilePictureRemovedB\a\n" +
+	"\x05event\"\xf1\x03\n" +
+	"\x16ProfilePictureSetEvent\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\x12\x1d\n" +
+	"\n" +
+	"picture_id\x18\x02 \x01(\tR\tpictureId\x12D\n" +
+	"\blocation\x18\x03 \x01(\v2(.authling.core.v1.ProfilePictureLocationR\blocation\x12\x1d\n" +
+	"\n" +
+	"media_type\x18\x04 \x01(\tR\tmediaType\x128\n" +
+	"\x18picture_envelope_version\x18\x05 \x01(\rR\x16pictureEnvelopeVersion\x12 \n" +
+	"\fuser_key_ref\x18\x06 \x01(\tR\n" +
+	"userKeyRef\x12,\n" +
+	"\x12credential_key_ref\x18\a \x01(\tR\x10credentialKeyRef\x12#\n" +
+	"\rpicture_nonce\x18\b \x01(\fR\fpictureNonce\x12.\n" +
+	"\x13replaced_picture_id\x18\t \x01(\tR\x11replacedPictureId\x12U\n" +
+	"\x11replaced_location\x18\n" +
+	" \x01(\v2(.authling.core.v1.ProfilePictureLocationR\x10replacedLocation\"\xda\x01\n" +
+	"\x1aProfilePictureRemovedEvent\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\x12\x1d\n" +
+	"\n" +
+	"picture_id\x18\x02 \x01(\tR\tpictureId\x12D\n" +
+	"\blocation\x18\x03 \x01(\v2(.authling.core.v1.ProfilePictureLocationR\blocation\x128\n" +
+	"\x18administrator_account_id\x18\x04 \x01(\tR\x16administratorAccountId\"_\n" +
+	"\x16ProfilePictureLocation\x12:\n" +
+	"\x04nats\x18\x01 \x01(\v2$.authling.core.v1.NATSObjectLocationH\x00R\x04natsB\t\n" +
+	"\abackend\"X\n" +
+	"\x12NATSObjectLocation\x12!\n" +
+	"\fobject_store\x18\x01 \x01(\tR\vobjectStore\x12\x1f\n" +
+	"\vobject_name\x18\x02 \x01(\tR\n" +
+	"objectName\"\xad\x01\n" +
 	"\x18SiteSettingsChangedEvent\x12(\n" +
 	"\x10actor_account_id\x18\x01 \x01(\tR\x0eactorAccountId\x12+\n" +
 	"\x11previous_revision\x18\x02 \x01(\x04R\x10previousRevision\x12:\n" +
@@ -2145,14 +2544,16 @@ const file_authling_core_v1_event_proto_rawDesc = "" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12\x19\n" +
 	"\bgrant_id\x18\x02 \x01(\tR\agrantId\x124\n" +
-	"\x16authorization_event_id\x18\x03 \x01(\tR\x14authorizationEventId\"\xc8\x01\n" +
+	"\x16authorization_event_id\x18\x03 \x01(\tR\x14authorizationEventId\"\xda\x02\n" +
 	"\x1cAccountErasureRequestedEvent\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x129\n" +
 	"\x19prior_credential_event_id\x18\x02 \x01(\tR\x16priorCredentialEventId\x12 \n" +
 	"\fuser_key_ref\x18\x03 \x01(\tR\n" +
 	"userKeyRef\x12,\n" +
-	"\x12credential_key_ref\x18\x04 \x01(\tR\x10credentialKeyRef\"l\n" +
+	"\x12credential_key_ref\x18\x04 \x01(\tR\x10credentialKeyRef\x12,\n" +
+	"\x12profile_picture_id\x18\x05 \x01(\tR\x10profilePictureId\x12b\n" +
+	"\x18profile_picture_location\x18\x06 \x01(\v2(.authling.core.v1.ProfilePictureLocationR\x16profilePictureLocation\"l\n" +
 	"\x12EmailReleasedEvent\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x127\n" +
@@ -2179,64 +2580,75 @@ func file_authling_core_v1_event_proto_rawDescGZIP() []byte {
 }
 
 var file_authling_core_v1_event_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_authling_core_v1_event_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_authling_core_v1_event_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_authling_core_v1_event_proto_goTypes = []any{
 	(PasswordChangeKind)(0),                        // 0: authling.core.v1.PasswordChangeKind
 	(*Event)(nil),                                  // 1: authling.core.v1.Event
-	(*SiteSettingsChangedEvent)(nil),               // 2: authling.core.v1.SiteSettingsChangedEvent
-	(*SiteSettings)(nil),                           // 3: authling.core.v1.SiteSettings
-	(*AdministratorChangedEvent)(nil),              // 4: authling.core.v1.AdministratorChangedEvent
-	(*ProfileUpdatedEvent)(nil),                    // 5: authling.core.v1.ProfileUpdatedEvent
-	(*IssuerEstablishedEvent)(nil),                 // 6: authling.core.v1.IssuerEstablishedEvent
-	(*OIDCSigningKeyRotationRequestedEvent)(nil),   // 7: authling.core.v1.OIDCSigningKeyRotationRequestedEvent
-	(*OIDCSigningKeyPreparedEvent)(nil),            // 8: authling.core.v1.OIDCSigningKeyPreparedEvent
-	(*OIDCSigningKeyActivatedEvent)(nil),           // 9: authling.core.v1.OIDCSigningKeyActivatedEvent
-	(*OIDCSigningKeyRetirementRequestedEvent)(nil), // 10: authling.core.v1.OIDCSigningKeyRetirementRequestedEvent
-	(*OIDCSigningKeyRetiredEvent)(nil),             // 11: authling.core.v1.OIDCSigningKeyRetiredEvent
-	(*EmailClaimedEvent)(nil),                      // 12: authling.core.v1.EmailClaimedEvent
-	(*AccountCreatedEvent)(nil),                    // 13: authling.core.v1.AccountCreatedEvent
-	(*PasswordChangedEvent)(nil),                   // 14: authling.core.v1.PasswordChangedEvent
-	(*PasswordResetRequestedEvent)(nil),            // 15: authling.core.v1.PasswordResetRequestedEvent
-	(*EmailChangeRequestedEvent)(nil),              // 16: authling.core.v1.EmailChangeRequestedEvent
-	(*EmailChangedEvent)(nil),                      // 17: authling.core.v1.EmailChangedEvent
-	(*OIDCGrantAuthorizedEvent)(nil),               // 18: authling.core.v1.OIDCGrantAuthorizedEvent
-	(*OIDCGrantRevokedEvent)(nil),                  // 19: authling.core.v1.OIDCGrantRevokedEvent
-	(*AccountErasureRequestedEvent)(nil),           // 20: authling.core.v1.AccountErasureRequestedEvent
-	(*EmailReleasedEvent)(nil),                     // 21: authling.core.v1.EmailReleasedEvent
-	(*AccountErasedEvent)(nil),                     // 22: authling.core.v1.AccountErasedEvent
-	(*timestamppb.Timestamp)(nil),                  // 23: google.protobuf.Timestamp
+	(*ProfilePictureSetEvent)(nil),                 // 2: authling.core.v1.ProfilePictureSetEvent
+	(*ProfilePictureRemovedEvent)(nil),             // 3: authling.core.v1.ProfilePictureRemovedEvent
+	(*ProfilePictureLocation)(nil),                 // 4: authling.core.v1.ProfilePictureLocation
+	(*NATSObjectLocation)(nil),                     // 5: authling.core.v1.NATSObjectLocation
+	(*SiteSettingsChangedEvent)(nil),               // 6: authling.core.v1.SiteSettingsChangedEvent
+	(*SiteSettings)(nil),                           // 7: authling.core.v1.SiteSettings
+	(*AdministratorChangedEvent)(nil),              // 8: authling.core.v1.AdministratorChangedEvent
+	(*ProfileUpdatedEvent)(nil),                    // 9: authling.core.v1.ProfileUpdatedEvent
+	(*IssuerEstablishedEvent)(nil),                 // 10: authling.core.v1.IssuerEstablishedEvent
+	(*OIDCSigningKeyRotationRequestedEvent)(nil),   // 11: authling.core.v1.OIDCSigningKeyRotationRequestedEvent
+	(*OIDCSigningKeyPreparedEvent)(nil),            // 12: authling.core.v1.OIDCSigningKeyPreparedEvent
+	(*OIDCSigningKeyActivatedEvent)(nil),           // 13: authling.core.v1.OIDCSigningKeyActivatedEvent
+	(*OIDCSigningKeyRetirementRequestedEvent)(nil), // 14: authling.core.v1.OIDCSigningKeyRetirementRequestedEvent
+	(*OIDCSigningKeyRetiredEvent)(nil),             // 15: authling.core.v1.OIDCSigningKeyRetiredEvent
+	(*EmailClaimedEvent)(nil),                      // 16: authling.core.v1.EmailClaimedEvent
+	(*AccountCreatedEvent)(nil),                    // 17: authling.core.v1.AccountCreatedEvent
+	(*PasswordChangedEvent)(nil),                   // 18: authling.core.v1.PasswordChangedEvent
+	(*PasswordResetRequestedEvent)(nil),            // 19: authling.core.v1.PasswordResetRequestedEvent
+	(*EmailChangeRequestedEvent)(nil),              // 20: authling.core.v1.EmailChangeRequestedEvent
+	(*EmailChangedEvent)(nil),                      // 21: authling.core.v1.EmailChangedEvent
+	(*OIDCGrantAuthorizedEvent)(nil),               // 22: authling.core.v1.OIDCGrantAuthorizedEvent
+	(*OIDCGrantRevokedEvent)(nil),                  // 23: authling.core.v1.OIDCGrantRevokedEvent
+	(*AccountErasureRequestedEvent)(nil),           // 24: authling.core.v1.AccountErasureRequestedEvent
+	(*EmailReleasedEvent)(nil),                     // 25: authling.core.v1.EmailReleasedEvent
+	(*AccountErasedEvent)(nil),                     // 26: authling.core.v1.AccountErasedEvent
+	(*timestamppb.Timestamp)(nil),                  // 27: google.protobuf.Timestamp
 }
 var file_authling_core_v1_event_proto_depIdxs = []int32{
-	23, // 0: authling.core.v1.Event.created_at:type_name -> google.protobuf.Timestamp
-	13, // 1: authling.core.v1.Event.account_created:type_name -> authling.core.v1.AccountCreatedEvent
-	12, // 2: authling.core.v1.Event.email_claimed:type_name -> authling.core.v1.EmailClaimedEvent
-	6,  // 3: authling.core.v1.Event.issuer_established:type_name -> authling.core.v1.IssuerEstablishedEvent
-	14, // 4: authling.core.v1.Event.password_changed:type_name -> authling.core.v1.PasswordChangedEvent
-	15, // 5: authling.core.v1.Event.password_reset_requested:type_name -> authling.core.v1.PasswordResetRequestedEvent
-	16, // 6: authling.core.v1.Event.email_change_requested:type_name -> authling.core.v1.EmailChangeRequestedEvent
-	17, // 7: authling.core.v1.Event.email_changed:type_name -> authling.core.v1.EmailChangedEvent
-	18, // 8: authling.core.v1.Event.oidc_grant_authorized:type_name -> authling.core.v1.OIDCGrantAuthorizedEvent
-	19, // 9: authling.core.v1.Event.oidc_grant_revoked:type_name -> authling.core.v1.OIDCGrantRevokedEvent
-	5,  // 10: authling.core.v1.Event.profile_updated:type_name -> authling.core.v1.ProfileUpdatedEvent
-	7,  // 11: authling.core.v1.Event.oidc_signing_key_rotation_requested:type_name -> authling.core.v1.OIDCSigningKeyRotationRequestedEvent
-	8,  // 12: authling.core.v1.Event.oidc_signing_key_prepared:type_name -> authling.core.v1.OIDCSigningKeyPreparedEvent
-	9,  // 13: authling.core.v1.Event.oidc_signing_key_activated:type_name -> authling.core.v1.OIDCSigningKeyActivatedEvent
-	10, // 14: authling.core.v1.Event.oidc_signing_key_retirement_requested:type_name -> authling.core.v1.OIDCSigningKeyRetirementRequestedEvent
-	11, // 15: authling.core.v1.Event.oidc_signing_key_retired:type_name -> authling.core.v1.OIDCSigningKeyRetiredEvent
-	20, // 16: authling.core.v1.Event.account_erasure_requested:type_name -> authling.core.v1.AccountErasureRequestedEvent
-	21, // 17: authling.core.v1.Event.email_released:type_name -> authling.core.v1.EmailReleasedEvent
-	22, // 18: authling.core.v1.Event.account_erased:type_name -> authling.core.v1.AccountErasedEvent
-	4,  // 19: authling.core.v1.Event.administrator_changed:type_name -> authling.core.v1.AdministratorChangedEvent
-	2,  // 20: authling.core.v1.Event.site_settings_changed:type_name -> authling.core.v1.SiteSettingsChangedEvent
-	3,  // 21: authling.core.v1.SiteSettingsChangedEvent.settings:type_name -> authling.core.v1.SiteSettings
-	23, // 22: authling.core.v1.OIDCSigningKeyPreparedEvent.activate_at:type_name -> google.protobuf.Timestamp
-	23, // 23: authling.core.v1.OIDCSigningKeyActivatedEvent.retire_after:type_name -> google.protobuf.Timestamp
-	0,  // 24: authling.core.v1.PasswordChangedEvent.kind:type_name -> authling.core.v1.PasswordChangeKind
-	25, // [25:25] is the sub-list for method output_type
-	25, // [25:25] is the sub-list for method input_type
-	25, // [25:25] is the sub-list for extension type_name
-	25, // [25:25] is the sub-list for extension extendee
-	0,  // [0:25] is the sub-list for field type_name
+	27, // 0: authling.core.v1.Event.created_at:type_name -> google.protobuf.Timestamp
+	17, // 1: authling.core.v1.Event.account_created:type_name -> authling.core.v1.AccountCreatedEvent
+	16, // 2: authling.core.v1.Event.email_claimed:type_name -> authling.core.v1.EmailClaimedEvent
+	10, // 3: authling.core.v1.Event.issuer_established:type_name -> authling.core.v1.IssuerEstablishedEvent
+	18, // 4: authling.core.v1.Event.password_changed:type_name -> authling.core.v1.PasswordChangedEvent
+	19, // 5: authling.core.v1.Event.password_reset_requested:type_name -> authling.core.v1.PasswordResetRequestedEvent
+	20, // 6: authling.core.v1.Event.email_change_requested:type_name -> authling.core.v1.EmailChangeRequestedEvent
+	21, // 7: authling.core.v1.Event.email_changed:type_name -> authling.core.v1.EmailChangedEvent
+	22, // 8: authling.core.v1.Event.oidc_grant_authorized:type_name -> authling.core.v1.OIDCGrantAuthorizedEvent
+	23, // 9: authling.core.v1.Event.oidc_grant_revoked:type_name -> authling.core.v1.OIDCGrantRevokedEvent
+	9,  // 10: authling.core.v1.Event.profile_updated:type_name -> authling.core.v1.ProfileUpdatedEvent
+	11, // 11: authling.core.v1.Event.oidc_signing_key_rotation_requested:type_name -> authling.core.v1.OIDCSigningKeyRotationRequestedEvent
+	12, // 12: authling.core.v1.Event.oidc_signing_key_prepared:type_name -> authling.core.v1.OIDCSigningKeyPreparedEvent
+	13, // 13: authling.core.v1.Event.oidc_signing_key_activated:type_name -> authling.core.v1.OIDCSigningKeyActivatedEvent
+	14, // 14: authling.core.v1.Event.oidc_signing_key_retirement_requested:type_name -> authling.core.v1.OIDCSigningKeyRetirementRequestedEvent
+	15, // 15: authling.core.v1.Event.oidc_signing_key_retired:type_name -> authling.core.v1.OIDCSigningKeyRetiredEvent
+	24, // 16: authling.core.v1.Event.account_erasure_requested:type_name -> authling.core.v1.AccountErasureRequestedEvent
+	25, // 17: authling.core.v1.Event.email_released:type_name -> authling.core.v1.EmailReleasedEvent
+	26, // 18: authling.core.v1.Event.account_erased:type_name -> authling.core.v1.AccountErasedEvent
+	8,  // 19: authling.core.v1.Event.administrator_changed:type_name -> authling.core.v1.AdministratorChangedEvent
+	6,  // 20: authling.core.v1.Event.site_settings_changed:type_name -> authling.core.v1.SiteSettingsChangedEvent
+	2,  // 21: authling.core.v1.Event.profile_picture_set:type_name -> authling.core.v1.ProfilePictureSetEvent
+	3,  // 22: authling.core.v1.Event.profile_picture_removed:type_name -> authling.core.v1.ProfilePictureRemovedEvent
+	4,  // 23: authling.core.v1.ProfilePictureSetEvent.location:type_name -> authling.core.v1.ProfilePictureLocation
+	4,  // 24: authling.core.v1.ProfilePictureSetEvent.replaced_location:type_name -> authling.core.v1.ProfilePictureLocation
+	4,  // 25: authling.core.v1.ProfilePictureRemovedEvent.location:type_name -> authling.core.v1.ProfilePictureLocation
+	5,  // 26: authling.core.v1.ProfilePictureLocation.nats:type_name -> authling.core.v1.NATSObjectLocation
+	7,  // 27: authling.core.v1.SiteSettingsChangedEvent.settings:type_name -> authling.core.v1.SiteSettings
+	27, // 28: authling.core.v1.OIDCSigningKeyPreparedEvent.activate_at:type_name -> google.protobuf.Timestamp
+	27, // 29: authling.core.v1.OIDCSigningKeyActivatedEvent.retire_after:type_name -> google.protobuf.Timestamp
+	0,  // 30: authling.core.v1.PasswordChangedEvent.kind:type_name -> authling.core.v1.PasswordChangeKind
+	4,  // 31: authling.core.v1.AccountErasureRequestedEvent.profile_picture_location:type_name -> authling.core.v1.ProfilePictureLocation
+	32, // [32:32] is the sub-list for method output_type
+	32, // [32:32] is the sub-list for method input_type
+	32, // [32:32] is the sub-list for extension type_name
+	32, // [32:32] is the sub-list for extension extendee
+	0,  // [0:32] is the sub-list for field type_name
 }
 
 func init() { file_authling_core_v1_event_proto_init() }
@@ -2265,6 +2677,11 @@ func file_authling_core_v1_event_proto_init() {
 		(*Event_AccountErased)(nil),
 		(*Event_AdministratorChanged)(nil),
 		(*Event_SiteSettingsChanged)(nil),
+		(*Event_ProfilePictureSet)(nil),
+		(*Event_ProfilePictureRemoved)(nil),
+	}
+	file_authling_core_v1_event_proto_msgTypes[3].OneofWrappers = []any{
+		(*ProfilePictureLocation_Nats)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -2272,7 +2689,7 @@ func file_authling_core_v1_event_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_authling_core_v1_event_proto_rawDesc), len(file_authling_core_v1_event_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   22,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -59,7 +59,7 @@ type erasureDuringProfileAppend struct {
 	erase func() error
 }
 
-func (p *erasureDuringProfileAppend) AppendProfileUpdated(ctx context.Context, event *corev1.Event, tail uint64) (events.StreamPosition, error) {
+func (p *erasureDuringProfileAppend) AppendProfileChange(ctx context.Context, batch []*corev1.Event, tail uint64) (events.StreamPosition, error) {
 	if p.erase != nil {
 		f := p.erase
 		p.erase = nil
@@ -67,7 +67,7 @@ func (p *erasureDuringProfileAppend) AppendProfileUpdated(ctx context.Context, e
 			return events.StreamPosition{}, err
 		}
 	}
-	return p.Publisher.AppendProfileUpdated(ctx, event, tail)
+	return p.Publisher.AppendProfileChange(ctx, batch, tail)
 }
 func TestProfileCannotCommitAfterConcurrentErasure(t *testing.T) {
 	fixture := newSafetyFixture(t, t.TempDir(), nil)

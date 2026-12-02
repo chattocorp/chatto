@@ -1,7 +1,7 @@
 # FDR-010: OIDC Authorization Grants
 
 **Status:** Experimental
-**Last reviewed:** 2026-11-13
+**Last reviewed:** 2026-12-02
 
 ## Overview
 
@@ -29,8 +29,9 @@ sessions.
   still runs.
 - `prompt=consent` always displays consent. Allowing it renews the active grant
   and records a new authorization fact without changing the active grant ID.
-- Consent disclosure version 3 lists the stable account ID (`sub`), names for
-  `profile`, and the current verified address for `email`. It explains that
+- Consent disclosure version 4 lists the stable account ID (`sub`), names and
+  the profile picture for `profile`, and the current verified address for
+  `email`. It explains that
   access includes later changes to the requested profile and email information.
   The consent page groups this information by permission. The account ID is
   available under **Your account ID**. Approval and denial are adjacent actions.
@@ -75,11 +76,12 @@ fields retain their original tags but must be empty. Authling has not been
 deployed; this implementation does not provide a migration from plaintext
 grant history.
 
-Disclosure versions 1, 2, and 3 replay and decrypt with their original
-associated data. Only version 3 permits consent reuse. Older grants remain
-visible and revocable but require fresh approval. Version 3 stores the resource
+Disclosure versions 1 through 4 replay and decrypt with their original
+associated data. Only version 4 permits consent reuse. Older grants remain
+visible and revocable but require fresh approval. Version 4 adds the profile
+picture to the `profile` disclosure. Versions 3 and 4 store the resource
 inside encrypted metadata. No raw resource URL enters durable plaintext.
-Upgrade all replicas together. Older binaries reject version-3 grants, so
+Upgrade all replicas together. Older binaries reject version-4 grants, so
 rollback is not supported after the first new grant. No protobuf tag changes
 are required.
 

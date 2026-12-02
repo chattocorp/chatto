@@ -146,3 +146,29 @@ func OpenJobs(ctx context.Context, js jetstream.JetStream, replicas int) (jetstr
 	}
 	return stream, nil
 }
+
+// ProfilePictureStore holds encrypted profile pictures. Object names are random
+// opaque picture IDs; they contain no account ID or personal data.
+const ProfilePictureStore = "AUTHLING_PROFILE_PICTURES"
+
+// OpenProfilePictures ensures that the profile-picture object store exists.
+// maxBytes limits the total size of the store; zero or less means no limit.
+// Objects hold ciphertext, so the store does not compress them.
+func OpenProfilePictures(ctx context.Context, js jetstream.JetStream, replicas int, maxBytes int64) (jetstream.ObjectStore, error) {
+	if maxBytes <= 0 {
+		maxBytes = -1
+	}
+	store, err := jetstreamutil.CreateJetStreamResourceWithRetry(ctx, provisioningRetry, func(ctx context.Context) (jetstream.ObjectStore, error) {
+		return js.CreateOrUpdateObjectStore(ctx, jetstream.ObjectStoreConfig{
+			Bucket:      ProfilePictureStore,
+			Description: "Authling encrypted profile pictures",
+			Storage:     jetstream.FileStorage,
+			Replicas:    replicas,
+			MaxBytes:    maxBytes,
+		})
+	})
+	if err != nil {
+		return nil, fmt.Errorf("ensure %s object store: %w", ProfilePictureStore, err)
+	}
+	return store, nil
+}

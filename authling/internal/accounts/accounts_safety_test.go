@@ -92,7 +92,7 @@ func newSafetyReplica(t *testing.T, js jetstream.JetStream, stream jetstream.Str
 	if err != nil {
 		t.Fatal(err)
 	}
-	service, err := NewService(ctx, publisher, handle, vault, 12)
+	service, err := NewService(ctx, publisher, handle, vault, 12, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

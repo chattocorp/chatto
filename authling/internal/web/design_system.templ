@@ -4,7 +4,7 @@ import "github.com/chattocorp/chatto/authling/internal/web/ui"
 
 // designSystemPage is a static reference, reachable only in bootstrap builds.
 templ designSystemPage() {
-	@pageLayout("Design system", "", true) {
+	@pageLayout("Design system", true) {
 		@ui.Heading("Design system") {
 			<p>Development reference for Authling’s shared components. Examples do not save data.</p>
 		}

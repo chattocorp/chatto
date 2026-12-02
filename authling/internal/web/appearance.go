@@ -40,18 +40,13 @@ func mountAppearance(mux *http.ServeMux, deps Dependencies, origin *url.URL) {
 				http.Error(w, "administrator access required", http.StatusForbidden)
 				return
 			}
-			email, err := deps.Accounts.EmailAddress(r.Context(), account.ID)
-			if err != nil {
-				http.Error(w, "administration unavailable", http.StatusServiceUnavailable)
-				return
-			}
 			if r.Method == http.MethodGet {
 				snapshot, err := deps.SiteSettings.Read(r.Context())
 				if err != nil {
 					http.Error(w, "site settings unavailable", http.StatusServiceUnavailable)
 					return
 				}
-				render(w, r, http.StatusOK, appearancePage(email, snapshot, "", r.URL.Query().Get("saved") == "1"))
+				render(w, r, http.StatusOK, appearancePage(snapshot, "", r.URL.Query().Get("saved") == "1"))
 				return
 			}
 			if err := r.ParseForm(); err != nil {
@@ -67,7 +62,7 @@ func mountAppearance(mux *http.ServeMux, deps Dependencies, origin *url.URL) {
 				Name: r.PostForm.Get("name"), Description: r.PostForm.Get("description"), Introduction: r.PostForm.Get("introduction"),
 			}}
 			if err := sitesettings.Validate(input.Site); err != nil {
-				render(w, r, http.StatusUnprocessableEntity, appearancePage(email, input, "Enter a site name of up to 120 characters. Description and introduction can each have up to 500 characters. Use single-line plain text.", false))
+				render(w, r, http.StatusUnprocessableEntity, appearancePage(input, "Enter a site name of up to 120 characters. Description and introduction can each have up to 500 characters. Use single-line plain text.", false))
 				return
 			}
 			switch r.PostForm.Get("action") {
@@ -77,9 +72,9 @@ func mountAppearance(mux *http.ServeMux, deps Dependencies, origin *url.URL) {
 				case errors.Is(err, sitesettings.ErrForbidden):
 					http.Error(w, "administrator access required", http.StatusForbidden)
 				case errors.Is(err, sitesettings.ErrConflict):
-					render(w, r, http.StatusConflict, appearancePage(email, input, "Someone changed these settings while you were editing. Your text is still below. Open the saved settings in another tab and compare before starting a new edit.", false))
+					render(w, r, http.StatusConflict, appearancePage(input, "Someone changed these settings while you were editing. Your text is still below. Open the saved settings in another tab and compare before starting a new edit.", false))
 				case err != nil:
-					render(w, r, http.StatusServiceUnavailable, appearancePage(email, input, "We couldn't confirm the save. Your text is still below. Check the saved settings before trying again.", false))
+					render(w, r, http.StatusServiceUnavailable, appearancePage(input, "We couldn't confirm the save. Your text is still below. Check the saved settings before trying again.", false))
 				default:
 					redirect(w, r, appearancePath+"?saved=1")
 				}

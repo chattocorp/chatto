@@ -2,21 +2,23 @@ package web
 
 import "strconv"
 
-templ layout(title, signedInAs string) {
-	@pageLayout(title, signedInAs, false) {
+templ layout(title string) {
+	@pageLayout(title, false) {
 		{ children... }
 	}
 }
 
-templ pageLayout(title, signedInAs string, wide bool, administrator ...bool) {
-	@documentLayout(title, signedInAs, wide, false, administrator...) {
+templ pageLayout(title string, wide bool) {
+	@documentLayout(title, wide, false) {
 		{ children... }
 	}
 }
 
 // documentLayout centers focused tasks in the space below the header. Wide
 // pages own their panels; consent retains its compact authorization shell.
-templ documentLayout(title, signedInAs string, wide, consent bool, administrator ...bool) {
+// The header shows the signed-in account from currentViewer, so pages do not
+// pass it.
+templ documentLayout(title string, wide, consent bool) {
 	<!DOCTYPE html>
 	<html lang="en">
 		<head>
@@ -42,9 +44,9 @@ templ documentLayout(title, signedInAs string, wide, consent bool, administrator
 						<span class="iconify uil--shield-check shrink-0 text-2xl text-action" aria-hidden="true"></span>
 						<span class="min-w-0 break-words">{ siteFromContext(ctx).Name }</span>
 					</a>
-					if signedInAs != "" {
+					if signedIn := currentViewer(ctx); signedIn.SignedIn() {
 						<nav class="flex flex-wrap items-center gap-3" aria-label="Account navigation">
-							if len(administrator) > 0 && administrator[0] {
+							if signedIn.Administrator && !consent {
 								<a
 									class="button button-secondary button-compact"
 									href="/admin"
@@ -53,9 +55,13 @@ templ documentLayout(title, signedInAs string, wide, consent bool, administrator
 									}
 								>Administration</a>
 							}
-							<a class="account-link" href="/account" aria-label={ "Signed in as " + signedInAs + ". View your account." }>
-								<span class="iconify uil--user-circle shrink-0 text-xl" aria-hidden="true"></span>
-								<span class="hidden max-w-56 truncate sm:block" title={ signedInAs }>{ signedInAs }</span>
+							<a class="account-link" href="/account" aria-label={ "Signed in as " + signedIn.Email + ". View your account." }>
+								if signedIn.PictureID != "" {
+									<img class="avatar avatar-header" src={ pictureURL(signedIn.PictureID) } alt=""/>
+								} else {
+									<span class="iconify uil--user-circle shrink-0 text-xl" aria-hidden="true"></span>
+								}
+								<span class="hidden max-w-56 truncate sm:block" title={ signedIn.Email }>{ signedIn.Email }</span>
 								<span class="sm:hidden">Account</span>
 							</a>
 						</nav>

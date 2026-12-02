@@ -246,6 +246,24 @@ rejects exact, case-insensitive matches from its small built-in list of common
 passwords. This baseline list is not yet a comprehensive compromised-password
 corpus.
 
+### Profile pictures
+
+Authling stores profile pictures encrypted in the `AUTHLING_PROFILE_PICTURES`
+NATS object store. It needs no other storage. Configure the limits in the
+`[profile_pictures]` table:
+
+- `max_upload_bytes` (or `AUTHLING_PROFILE_PICTURES_MAX_UPLOAD_BYTES`) limits
+  one uploaded file. The default is 5 MB (5242880); the range is 1024 through
+  20971520.
+- `store_max_bytes` (or `AUTHLING_PROFILE_PICTURES_STORE_MAX_BYTES`) limits the
+  total size of the object store. The default, 0, means no limit. When the
+  store is full, uploads fail. A stored picture is usually smaller than 100 KB,
+  multiplied by the replica count.
+
+Pictures are public at `/pictures/<picture-id>`. Relying parties receive this
+URL as the `picture` claim, so the public URL must be reachable from them and
+from their users' browsers.
+
 Authling's HTTP listener does not terminate TLS. Production deployments must
 place it behind an HTTPS reverse proxy and configure an `https://` public URL.
 Plain HTTP is supported only when both the public URL and listener are loopback.

@@ -108,6 +108,10 @@ type RegisteredAccount struct {
 	// username if there is no full name. It is empty if both are empty.
 	NameHint string
 	Access   AdministratorAccess
+	// PictureID is the current profile picture, or empty. The directory does
+	// not show the picture; it links to the public URL so that an
+	// administrator can check a reported picture before removing it.
+	PictureID string
 }
 
 // DirectorySort selects the column that orders the account directory. Masked
@@ -226,7 +230,7 @@ func (s *Service) registeredAccount(ctx context.Context, id string, adminEmails 
 	if name == "" {
 		name = profile.PreferredUsername
 	}
-	return RegisteredAccount{Account: account, EmailHint: maskEmail(email), NameHint: maskText(name), Access: access}, nil
+	return RegisteredAccount{Account: account, EmailHint: maskEmail(email), NameHint: maskText(name), Access: access, PictureID: profile.PictureID}, nil
 }
 
 // maskText keeps only the first character. A fixed mask hides the length.

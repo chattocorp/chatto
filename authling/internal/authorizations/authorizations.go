@@ -25,8 +25,9 @@ import (
 )
 
 // ConsentVersion identifies scope, API resource, and offline-access disclosure.
-// Increase it before expanding the claim-release policy.
-const ConsentVersion uint32 = 3
+// Increase it before expanding the claim-release policy. Version 4 adds the
+// profile picture to the profile disclosure.
+const ConsentVersion uint32 = 4
 
 // ErrNotFound indicates that an account or active authorization grant is not
 // available to the command.

@@ -7,7 +7,7 @@ import (
 )
 
 templ loginPage(message, oidcRequest, returnPath string) {
-	@layout("Sign in", "") {
+	@layout("Sign in") {
 		@loginCard(message, oidcRequest, returnPath)
 	}
 }

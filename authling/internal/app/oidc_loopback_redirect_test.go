@@ -74,7 +74,7 @@ func TestOIDCConfiguredClientCompletesFlowWithLoopbackHTTPRedirectOnHTTPSIssuer(
 				}
 				cookie = login.Result().Cookies()[0]
 			}
-			consent := request(http.MethodPost, "/oidc/consent", url.Values{"id": {requestID}, "decision": {"allow"}, "consent_version": {"3"}}.Encode(), cookie)
+			consent := request(http.MethodPost, "/oidc/consent", url.Values{"id": {requestID}, "decision": {"allow"}, "consent_version": {"4"}}.Encode(), cookie)
 			if consent.Code != http.StatusSeeOther {
 				t.Fatalf("consent status/body = %d %s", consent.Code, consent.Body.String())
 			}

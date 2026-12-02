@@ -136,14 +136,20 @@ type Storage struct {
 	clients *Resolver
 	issuer  *issuer.Service
 	now     func() time.Time
-	profile func(context.Context, string) (string, string, error)
+	profile func(context.Context, string) (ProfileClaims, error)
 	active  func(context.Context, string) error
 	email   func(context.Context, string) (string, error)
 }
 
+// ProfileClaims are the standard claims that the profile scope releases.
+// Empty values are omitted. Picture is an absolute URL.
+type ProfileClaims struct {
+	PreferredUsername, Name, Picture string
+}
+
 // NewStorage receives account read boundaries. Email must return the current
 // verified address; no account PII is retained in protocol state.
-func NewStorage(kv storage.KeyValue, key []byte, clients *Resolver, issuerService *issuer.Service, profile func(context.Context, string) (string, string, error), active func(context.Context, string) error, email func(context.Context, string) (string, error)) *Storage {
+func NewStorage(kv storage.KeyValue, key []byte, clients *Resolver, issuerService *issuer.Service, profile func(context.Context, string) (ProfileClaims, error), active func(context.Context, string) error, email func(context.Context, string) (string, error)) *Storage {
 	return &Storage{kv: kv, key: append([]byte(nil), key...), clients: clients, issuer: issuerService, now: time.Now, profile: profile, active: active, email: email}
 }
 
@@ -437,6 +443,7 @@ func (s *Storage) SetUserinfoFromScopes(ctx context.Context, info *liboidc.UserI
 	info.Subject = subject
 	info.PreferredUsername, _ = claims["preferred_username"].(string)
 	info.Name, _ = claims["name"].(string)
+	info.Picture, _ = claims["picture"].(string)
 	info.Email, _ = claims["email"].(string)
 	if info.Email != "" {
 		info.EmailVerified = liboidc.Bool(true)
@@ -471,15 +478,18 @@ func (s *Storage) accountClaims(ctx context.Context, subject string, scopes []st
 		if s.profile == nil {
 			return nil, errors.New("profile service unavailable")
 		}
-		username, name, err := s.profile(ctx, subject)
+		profile, err := s.profile(ctx, subject)
 		if err != nil {
 			return nil, err
 		}
-		if username != "" {
-			claims["preferred_username"] = username
+		if profile.PreferredUsername != "" {
+			claims["preferred_username"] = profile.PreferredUsername
 		}
-		if name != "" {
-			claims["name"] = name
+		if profile.Name != "" {
+			claims["name"] = profile.Name
+		}
+		if profile.Picture != "" {
+			claims["picture"] = profile.Picture
 		}
 	}
 	if slices.Contains(scopes, liboidc.ScopeEmail) {

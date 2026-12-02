@@ -133,20 +133,20 @@ test('limits the user directory to administrators and renders it on small screen
   await expect(page.getByRole('heading', { name: 'Registered users' })).toBeVisible();
   const table = page.getByRole('table', { name: 'Registered users' });
   const headers = table.getByRole('columnheader');
-  const labels = ['Email', 'Name', 'Access', 'Registered', 'Account ID'];
+  const labels = ['Email', 'Name', 'Picture', 'Access', 'Registered', 'Account ID'];
   await expect(headers).toHaveCount(labels.length);
   for (const [index, label] of labels.entries()) {
     await expect(headers.nth(index)).toHaveAccessibleName(label);
   }
   const emails = table.getByRole('rowheader');
   // Newest registrations come first by default. Emails are masked.
-  await expect(headers.nth(3)).toHaveAttribute('aria-sort', 'descending');
+  await expect(headers.nth(4)).toHaveAttribute('aria-sort', 'descending');
   await expect(emails).toHaveText(['a•••@e•••.invalid', 'o•••@e•••.invalid']);
   await expect(table.getByText('ordinary@example.invalid')).toHaveCount(0);
   await expect(table.getByRole('link', { name: 'Email', exact: true })).toHaveCount(0);
   await table.getByRole('link', { name: 'Registered', exact: true }).click();
   await expect(page).toHaveURL(`${stack.baseURL}/admin?order=asc`);
-  await expect(headers.nth(3)).toHaveAttribute('aria-sort', 'ascending');
+  await expect(headers.nth(4)).toHaveAttribute('aria-sort', 'ascending');
   await expect(emails).toHaveText(['o•••@e•••.invalid', 'a•••@e•••.invalid']);
   await expect(table.getByTitle('Via server configuration', { exact: true })).toBeVisible();
   const row = table.getByRole('row').filter({ hasText: 'o•••@e•••.invalid' });

@@ -1,20 +1,22 @@
 # FDR-015: Administration
 
 **Status:** Experimental
-**Last reviewed:** 2026-11-16
+**Last reviewed:** 2026-12-02
 
 ## Overview
 
-Administrators can inspect registered accounts through a read-only directory
-and edit public site text in Appearance.
+Administrators can inspect registered accounts through a directory, remove a
+user's profile picture, and edit public site text in Appearance.
 Authling uses one administrator flag per account and an operator-controlled
 email override. There are no roles, groups, or configurable permissions.
 
 ## Behavior
 
-- An administrator sees an Administration link in the account-page header.
-- The directory shows a masked email, a masked name, account ID, registration
-  time, and the source of administrator access. It never shows a verbatim
+- An administrator sees an Administration link in the site header on every
+  page except consent.
+- The directory shows a masked email, a masked name, the profile picture
+  status, account ID, registration time, and the source of administrator
+  access. It never shows a verbatim
   email address or profile name. The masked email keeps the first character of
   the local part and of the domain name, and the top-level domain, for example
   `a•••@e•••.com`. The masked name keeps the first character of the full name,
@@ -52,7 +54,17 @@ email override. There are no roles, groups, or configurable permissions.
 - The Users and Appearance sections share navigation. Appearance provides
   editing and saving for site name, description, and sign-in introduction, as
   specified in FDR-014. Only current administrators can edit or save.
-- The directory does not let administrators change users or administrator flags.
+- For an account with a profile picture, the Picture column links to the
+  public picture URL and has a **Remove** action. The directory does not show
+  the picture itself. The picture is public data
+  ([FDR-011](FDR-011-account-profile.md)), so the link discloses nothing that
+  the URL does not already make public.
+- **Remove** is a same-origin form POST. The command checks current
+  administrator access before it appends the removal event, and the event
+  records the acting administrator's account ID. A cleanup job then deletes
+  the stored object. The picture URL returns 404 at once.
+- Picture removal is the only change that the directory makes. It does not let
+  administrators change other user data or administrator flags.
   Administrator access has no effect on connected apps.
 
 ## Design decisions
@@ -87,6 +99,17 @@ personal data.
 shift later pages. The browser drops loaded rows for users that already show.
 A user can be skipped when an account is deleted until the page reloads.
 
+### Picture removal without other account edits
+
+**Decision:** Administrators can remove a profile picture, but cannot edit
+other account data.
+**Why:** A hosted instance serves user images from its own domain. An
+operator must be able to remove an unacceptable picture quickly
+([ADR-011](../adr/ADR-011-profile-pictures-in-nats-object-store.md)). Removal
+only deletes public data that the user can upload again.
+**Tradeoff:** Removal needs no recent authentication. The removal event
+records the administrator, so the action is auditable.
+
 ## Open questions
 
 - Before adding flag-editing actions, define recent-authentication checks,
@@ -102,4 +125,6 @@ A user can be skipped when an account is deleted until the page reloads.
 - [FDR-002: Verified Email Signup](FDR-002-verified-email-signup.md)
 - [FDR-007: Verified Email Change](FDR-007-verified-email-change.md)
 - [FDR-013: Account Deletion](FDR-013-account-deletion.md)
+- [FDR-011: Account Profile](FDR-011-account-profile.md)
+- [ADR-011: Profile Pictures in a NATS Object Store](../adr/ADR-011-profile-pictures-in-nats-object-store.md)
 - [ADR-003: Server-rendered UI](../adr/ADR-003-server-rendered-templ-ui.md)

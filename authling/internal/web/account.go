@@ -13,13 +13,13 @@ import (
 
 // accountPageData contains only the records needed by the selected account section.
 type accountPageData struct {
-	accountID, signedInAs, section                                    string
+	accountID, email, section                                         string
 	profile                                                           accounts.Profile
 	browserSessions                                                   []sessions.BrowserSession
 	authorizationGrants                                               []authorizations.Grant
 	passwordChanged, emailChanged, profileUpdated, notificationFailed bool
 	sessionRevoked, otherSessionsRevoked, sessionMissing              bool
-	appRevoked, appMissing, administrator                             bool
+	appRevoked, appMissing                                            bool
 }
 
 // mountAccount registers the account overview and grant/session management.
@@ -73,14 +73,9 @@ func mountAccount(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) 
 			}
 		}
 		emailChanged := r.URL.Query().Get("email_changed") == "1"
-		adminAccess, err := deps.Accounts.Administrator(r.Context(), account.ID, deps.Administration.AdminEmails)
-		if err != nil {
-			http.Error(w, "account unavailable", http.StatusServiceUnavailable)
-			return
-		}
 		passwordChanged := r.URL.Query().Get("password_changed") == "1"
 		render(w, r, http.StatusOK, accountPage(accountPageData{
-			accountID: account.ID, signedInAs: email, section: section, profile: profile,
+			accountID: account.ID, email: email, section: section, profile: profile,
 			browserSessions: browserSessions, authorizationGrants: authorizationGrants,
 			passwordChanged: passwordChanged, emailChanged: emailChanged,
 			profileUpdated:       r.URL.Query().Get("profile_updated") == "1",
@@ -90,7 +85,6 @@ func mountAccount(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) 
 			sessionMissing:       r.URL.Query().Get("session_missing") == "1",
 			appRevoked:           r.URL.Query().Get("app_revoked") == "1",
 			appMissing:           r.URL.Query().Get("app_missing") == "1",
-			administrator:        adminAccess.Allowed(),
 		}))
 	}
 	for _, path := range []string{"/account", "/account/security", "/account/apps", "/account/sessions"} {

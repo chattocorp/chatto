@@ -35,7 +35,9 @@ test('shows sign-in and signup forms without a card on phones', async ({ page })
     // The form starts just below the header and uses the width of the screen.
     expect(box!.y - (header!.y + header!.height)).toBeLessThanOrEqual(32);
     expect(box!.width).toBeGreaterThanOrEqual(390 - 2 * 24);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true
+    );
   }
 });
 
@@ -44,24 +46,34 @@ test('fits sign-in on short screens', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 640 });
   await page.goto('/login');
   await expect(page.locator('.focus-card')).toHaveCSS('border-top-width', '1px');
-  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(
+    true
+  );
 
   // Below 36rem tall, the form drops its card frame and still fits.
   await page.setViewportSize({ width: 1280, height: 540 });
   await page.goto('/login');
   await expect(page.locator('.focus-card')).toHaveCSS('border-top-width', '0px');
-  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(
+    true
+  );
 
   // A small sign-in popup fits the whole form.
   await page.setViewportSize({ width: 500, height: 445 });
   await page.goto('/login');
-  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
-  await expect(page.getByRole('link', { name: 'Create account', exact: true })).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(
+    true
+  );
+  await expect(page.getByRole('link', { name: 'Create account', exact: true })).toBeInViewport({
+    ratio: 1
+  });
 
   // A phone in landscape shows the primary action without scrolling.
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto('/login');
-  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeInViewport({
+    ratio: 1
+  });
 });
 
 for (const javaScriptEnabled of [true, false]) {
@@ -111,7 +123,10 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(sections).toBeVisible();
         await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
         const main = await page.locator('.account-section').boundingBox();
-        expect((await page.locator('.panel').boundingBox())!.width).toBeCloseTo(main!.width, 0);
+        // A task page can have more than one panel; each uses the full width.
+        for (const panel of await page.locator('.panel').all()) {
+          expect((await panel.boundingBox())!.width).toBeCloseTo(main!.width, 0);
+        }
       }
       await page.goto('/password-reset');
       await expect(page.locator('.focus-card')).toHaveCount(0);

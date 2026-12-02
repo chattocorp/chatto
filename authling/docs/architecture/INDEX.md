@@ -15,7 +15,8 @@ JetStream tier error also includes an account-quota hint.
 
 The HTTP surface contains server-rendered signup, login, password-reset,
 signed-in password-change, verified email-change, account deletion, consent,
-account, and logout pages plus embedded browser assets. It also exposes OpenID Connect discovery,
+account, and logout pages plus embedded browser assets and public profile
+pictures. It also exposes OpenID Connect discovery,
 authorization, token, UserInfo, and JWKS endpoints. Authling exposes no public
 account-management, application-data, document, or synchronization API.
 
@@ -116,6 +117,11 @@ the direct listener must remain trusted-only in that mode. HTTPS deployments
 use a host-bound `__Host-` session cookie; the unprefixed cookie name exists
 only for loopback development.
 
+`profile_pictures.max_upload_bytes` limits one uploaded picture file and
+defaults to 5 MB. `profile_pictures.store_max_bytes` sets the maximum size of
+the `AUTHLING_PROFILE_PICTURES` object store; zero means no limit. Equivalent
+`AUTHLING_PROFILE_PICTURES_*` environment variables override both.
+
 `authentication.password_minimum_length` sets the local signup password
 minimum and defaults to ten Unicode characters. Values from eight through 128
 are accepted. `AUTHLING_AUTHENTICATION_PASSWORD_MINIMUM_LENGTH` provides the
@@ -168,6 +174,7 @@ private-listener, storage-path, logging, and deployment policy.
 | `AUTHLING_RUNTIME_STATE` | KV bucket | File, history 1 | Opaque HMAC-derived keys | Encrypted signup, password-reset, email-change, session, OIDC request, code, access-token, and refresh-family state, plus bounded delivery and login-attempt counters |
 | `AUTHLING_KEYS` | KV bucket | File, history 1 | Opaque key references | Workflow, OIDC signing, user, and wrapped credential data keys |
 | `AUTHLING_JOBS` | Stream | File, no maximum age, per-message TTLs | `authling.jobs.>` | Background job facts for the shared `pkg/jobs` queue. Succeeded facts and failed mail facts expire after three days; failed erasure facts and unfinished jobs stay |
+| `AUTHLING_PROFILE_PICTURES` | Object store | File, no compression, optional `profile_pictures.store_max_bytes` limit | Object names are random `pic_...` IDs | Encrypted profile pictures; see [Profile pictures](#profile-pictures) |
 
 `AUTHLING_EVT` enables JetStream atomic publication for multi-event
 commands. The key bucket is a separate, exceptionally sensitive backup and
@@ -217,7 +224,9 @@ token-safe vocabulary.
 | `EmailClaimedEvent` | `authling.evt.account-registry` | Account registry | Opaque account and optional staged credential-event IDs |
 | `OIDCGrantAuthorizedEvent` | `authling.evt.account.{accountId}` | Account | Opaque account, grant, and prior-authorization IDs; keyed exact-client digest; encrypted client display snapshot and account key references; granted scopes; consent disclosure version |
 | `OIDCGrantRevokedEvent` | `authling.evt.account.{accountId}` | Account | Opaque account, grant, and active authorization-event IDs |
-| `AccountErasureRequestedEvent` | `authling.evt.account.{accountId}` | Account | Current credential and key references; permanent access denial |
+| `ProfilePictureSetEvent` | `authling.evt.account.{accountId}` | Account | Opaque account, picture, and key references; NATS object location; media type; nonce; replaced picture and its location |
+| `ProfilePictureRemovedEvent` | `authling.evt.account.{accountId}` | Account | Opaque account and picture IDs, NATS object location, and the acting administrator's account ID when not self-service |
+| `AccountErasureRequestedEvent` | `authling.evt.account.{accountId}` | Account | Current credential and key references, and the current picture and its location; permanent access denial |
 | `EmailReleasedEvent` | `authling.evt.account-registry` | Account registry | Opaque account and erasure-request correlation; atomic email release |
 | `AccountErasedEvent` | `authling.evt.account.{accountId}` | Account | Opaque account and request correlation; live key purge completion |
 | `IssuerEstablishedEvent` | `authling.evt.issuer` | Issuer singleton | Immutable issuer URL and opaque signing-key reference and ID |
@@ -651,6 +660,38 @@ Restoring a snapshot from before deletion can restore the identity and keys;
 do not serve that restore as current state without reconciling later deletions.
 New event variants require all replicas to use this release before deletion.
 There is no migration or mixed-version fallback for this undeployed product.
+
+## Profile pictures
+
+[FDR-011](../fdr/FDR-011-account-profile.md) and
+[ADR-011](../adr/ADR-011-profile-pictures-in-nats-object-store.md) define the
+behavior.
+
+| Part | Location | Role |
+|------|----------|------|
+| Upload processing | [`internal/pictures/process.go`](../../internal/pictures/process.go) | Format sniffing, decoder limits, square crop, scale, JPEG re-encoding |
+| Upload rate limit | [`internal/pictures/service.go`](../../internal/pictures/service.go) | `picture-upload-limit.` counter in `AUTHLING_RUNTIME_STATE`, 10 attempts per hour per account |
+| Object access | [`internal/pictures/objects.go`](../../internal/pictures/objects.go) | Reads, writes, and idempotent deletes in `AUTHLING_PROFILE_PICTURES` |
+| Commands and projection | [`internal/accounts/profile_change.go`](../../internal/accounts/profile_change.go), [`internal/accounts/pictures.go`](../../internal/accounts/pictures.go) | One atomic name-and-picture batch per save, encryption, account-subject OCC, current picture per account, decryption for serving |
+| Cleanup job | [`internal/pictures/cleanup.go`](../../internal/pictures/cleanup.go) | Durable consumer `authling-profile-picture-cleanup` hands `profile_picture_cleanup` jobs to the `authling-jobs` consumer |
+| `GET /pictures/{id}` | [`internal/web/profile.go`](../../internal/web/profile.go) | Public, immutable picture response; 404 for unknown, replaced, removed, and erased pictures |
+| `POST /account/profile` | [`internal/web/profile.go`](../../internal/web/profile.go) | Same-origin multipart Save profile: names, a new picture, or a removal |
+| `POST /admin/accounts/{id}/picture/remove` | [`internal/web/administration.go`](../../internal/web/administration.go) | Same-origin administrator removal |
+
+The cleanup job deletes the object that a `ProfilePictureSetEvent` replaces,
+that a `ProfilePictureRemovedEvent` removes, or that an
+`AccountErasureRequestedEvent` names. It reads the location from the source
+event and needs no projection. Picture IDs are never reused, so a deleted
+object never becomes current again.
+
+The picture events are new variants. Older binaries reject them during replay,
+and they also reject consent disclosure version 4. Upgrade all replicas
+together, and do not roll back after the upgrade.
+
+An object that Authling wrote but whose event did not commit stays in the
+store when the process stops before it deletes the object, when the
+deletion fails, or when the append outcome is unknown. No event records it, so no cleanup job deletes it. Upload
+rate limits bound this growth. Reconciliation of such orphans is open work.
 
 ## Deliberately absent
 
