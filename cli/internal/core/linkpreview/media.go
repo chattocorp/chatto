@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/chattocorp/chatto/cli/internal/assets"
+	"github.com/chattocorp/chatto/cli/internal/core/remoteimage"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
@@ -52,33 +53,19 @@ func (f *Fetcher) maxMediaSize() int64 {
 	return MaxMediaSize
 }
 
-// fetchMediaURL downloads mediaURL and makes a media preview from it.
+// fetchMediaURL downloads mediaURL and makes a media preview from it. The
+// remote-image fetcher asks for images only, which Giphy's media hosts need,
+// and keeps URLs and addresses out of its errors.
 func (f *Fetcher) fetchMediaURL(ctx context.Context, mediaURL string) (*FetchResult, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, mediaURL, nil)
-	if err != nil {
-		return nil, fmt.Errorf("create media request: %w", err)
-	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; ChattoBot/1.0; Link Preview)")
-	req.Header.Set("Accept", "image/gif,image/png,image/jpeg,image/webp;q=0.9")
-	resp, err := f.imageClient.Do(req)
+	data, _, err := remoteimage.FetchCounted(ctx, f.imageClient, mediaURL, f.maxMediaSize())
 	if err != nil {
 		return nil, fmt.Errorf("%w: fetch media: %v", ErrUnavailable, err)
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%w: media returned status %d", ErrUnavailable, resp.StatusCode)
-	}
-	if !isMediaResponse(resp.Header.Get("Content-Type")) {
-		return nil, fmt.Errorf("%w: unsupported media type", ErrUnavailable)
-	}
-	return f.mediaPreview(ctx, mediaURL, resp.Body)
+	return f.mediaPreview(ctx, mediaURL, data)
 }
 
-// mediaPreview stores the image in body and returns a media preview for it.
-// It stores two public server assets: the original bytes, which keep the
-// animation of a GIF, and a still WebP image of the first frame. Clients that
-// do not know media previews show the still image in a normal card.
-func (f *Fetcher) mediaPreview(ctx context.Context, rawURL string, body io.Reader) (*FetchResult, error) {
+// readMedia reads a media response body of at most the media size limit.
+func (f *Fetcher) readMedia(body io.Reader) ([]byte, error) {
 	limit := f.maxMediaSize()
 	data, err := io.ReadAll(io.LimitReader(body, limit+1))
 	if err != nil {
@@ -87,6 +74,14 @@ func (f *Fetcher) mediaPreview(ctx context.Context, rawURL string, body io.Reade
 	if int64(len(data)) > limit {
 		return nil, fmt.Errorf("%w: media is larger than %d bytes", ErrUnavailable, limit)
 	}
+	return data, nil
+}
+
+// mediaPreview stores the image data and returns a media preview for it.
+// It stores two public server assets: the original bytes, which keep the
+// animation of a GIF, and a still WebP image of the first frame. Clients that
+// do not know media previews show the still image in a normal card.
+func (f *Fetcher) mediaPreview(ctx context.Context, rawURL string, data []byte) (*FetchResult, error) {
 	contentType := assets.DetectImageContentType(data)
 	extension, ok := mediaContentTypes[contentType]
 	if !ok {

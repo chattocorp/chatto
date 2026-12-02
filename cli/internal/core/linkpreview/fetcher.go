@@ -180,7 +180,11 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (*FetchResult, error
 
 	contentType := resp.Header.Get("Content-Type")
 	if isMediaResponse(contentType) {
-		return f.mediaPreview(ctx, rawURL, resp.Body)
+		data, err := f.readMedia(resp.Body)
+		if err != nil {
+			return nil, err
+		}
+		return f.mediaPreview(ctx, rawURL, data)
 	}
 	if contentType != "" && !strings.HasPrefix(contentType, "text/html") && !strings.HasPrefix(contentType, "application/xhtml") {
 		return nil, fmt.Errorf("%w: not an HTML page: %s", ErrUnavailable, contentType)
