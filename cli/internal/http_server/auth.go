@@ -1024,9 +1024,24 @@ func (s *HTTPServer) setupAuthRoutes() {
 		}
 
 		ctx := c.Request.Context()
+		writeResetError := func(err error) {
+			if errors.Is(err, core.ErrPasswordResetTokenNotFound) || errors.Is(err, core.ErrPasswordResetTokenExpired) {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid or expired reset link"})
+				return
+			}
+			log.Error("Failed to reset password", "error", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to reset password"})
+		}
 
-		// Hash the new password
-		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+		// Check the token before the bcrypt hash, so an invalid token causes no
+		// hashing work (#2984). ResetPassword checks the token again and claims
+		// it with OCC, so this early check does not replace single use.
+		if _, err := s.core.ValidatePasswordResetToken(ctx, req.Token); err != nil {
+			writeResetError(err)
+			return
+		}
+
+		hashedPassword, err := hashResetPassword([]byte(req.Password))
 		if err != nil {
 			log.Error("Failed to hash password", "error", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to process password"})
@@ -1034,14 +1049,8 @@ func (s *HTTPServer) setupAuthRoutes() {
 		}
 
 		// Reset password (validates token, updates password, deletes token)
-		err = s.core.ResetPassword(ctx, req.Token, string(hashedPassword))
-		if err != nil {
-			if errors.Is(err, core.ErrPasswordResetTokenNotFound) || errors.Is(err, core.ErrPasswordResetTokenExpired) {
-				c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid or expired reset link"})
-				return
-			}
-			log.Error("Failed to reset password", "error", err)
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to reset password"})
+		if err := s.core.ResetPassword(ctx, req.Token, string(hashedPassword)); err != nil {
+			writeResetError(err)
 			return
 		}
 
@@ -1051,6 +1060,12 @@ func (s *HTTPServer) setupAuthRoutes() {
 
 	// Register test endpoints if built with -tags test_endpoints
 	registerTestEndpoints(auth, s)
+}
+
+// hashResetPassword hashes the new password of a password reset. Tests replace
+// it to count the hash work.
+var hashResetPassword = func(password []byte) ([]byte, error) {
+	return bcrypt.GenerateFromPassword(password, bcrypt.DefaultCost)
 }
 
 // Registration also excludes consecutive periods.
