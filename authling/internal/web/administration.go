@@ -139,6 +139,15 @@ type accountView struct {
 	pictureRemoved bool
 }
 
+// appNamer decrypts app names for the account timeline, or returns nil when
+// the authorizations service is not configured.
+func appNamer(deps Dependencies) accounts.AppNamer {
+	if deps.Authorizations == nil {
+		return nil
+	}
+	return deps.Authorizations.AppName
+}
+
 // requireAdministrator authenticates the request and checks current
 // administrator access. It writes the response and returns false when the
 // request cannot continue.
@@ -213,7 +222,7 @@ func mountAdministration(mux *http.ServeMux, deps Dependencies, publicOrigin *ur
 			http.Error(w, "browser sessions unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		view.timeline, view.olderEntries, err = deps.Accounts.Timeline(r.Context(), row.ID, timelineLimit)
+		view.timeline, view.olderEntries, err = deps.Accounts.Timeline(r.Context(), row.ID, timelineLimit, appNamer(deps))
 		if errors.Is(err, accounts.ErrInvalidCredentials) {
 			http.Error(w, "account not found", http.StatusNotFound)
 			return

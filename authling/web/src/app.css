@@ -214,6 +214,11 @@
     @apply flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3;
   }
 
+  /* The email address or app name that an entry is about. */
+  .timeline-detail {
+    @apply ml-2 font-medium break-all;
+  }
+
   /* A directory row's avatar and name, one link to the account page. */
   .directory-user {
     @apply inline-flex items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;

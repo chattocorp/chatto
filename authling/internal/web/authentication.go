@@ -2,12 +2,14 @@ package web
 
 import (
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"time"
 
 	"github.com/chattocorp/chatto/authling/internal/accounts"
 	"github.com/chattocorp/chatto/authling/internal/oidcprovider"
+	corev1 "github.com/chattocorp/chatto/authling/internal/pb/authling/core/v1"
 )
 
 // mountLogin registers local login and its OIDC return handling.
@@ -56,6 +58,15 @@ func mountLogin(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) {
 			render(w, r, http.StatusServiceUnavailable, loginPage("We couldn't sign you in. Please try again later.", requestID, returnPath, r.FormValue("email")))
 			return
 		}
+		// The sign-in is recorded before the session exists: without a
+		// durable record, the browser is not signed in.
+		if err := recordSignIn(r, deps, account.ID, corev1.SignInMethod_SIGN_IN_METHOD_PASSWORD); errors.Is(err, accounts.ErrInvalidCredentials) {
+			render(w, r, http.StatusUnprocessableEntity, loginPage("The email address or password is incorrect.", requestID, returnPath, r.FormValue("email")))
+			return
+		} else if err != nil {
+			render(w, r, http.StatusServiceUnavailable, loginPage("We couldn't sign you in. Please try again later.", requestID, returnPath, r.FormValue("email")))
+			return
+		}
 		if err := establishSessionAtAuthenticationVersion(w, r, deps, account.ID, account.AuthenticationVersion, authenticatedAt); err != nil {
 			render(w, r, http.StatusServiceUnavailable, loginPage("We couldn't sign you in. Please try again later.", requestID, returnPath, r.FormValue("email")))
 			return
@@ -72,6 +83,15 @@ func mountLogin(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) {
 	})
 }
 
+// recordSignIn records an accepted sign-in. Without account services, as in
+// some handler tests, there is nothing to record.
+func recordSignIn(r *http.Request, deps Dependencies, accountID string, method corev1.SignInMethod) error {
+	if deps.Accounts == nil {
+		return nil
+	}
+	return deps.Accounts.RecordSignIn(r.Context(), accountID, method)
+}
+
 // mountLogout registers browser-session logout.
 func mountLogout(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) {
 	mux.HandleFunc("POST /logout", func(w http.ResponseWriter, r *http.Request) {
@@ -84,9 +104,19 @@ func mountLogout(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) {
 		}
 		cookie, err := sessionCookie(r, deps.SecureCookies)
 		if err == nil {
+			// Read the account before the session is gone, so the sign-out
+			// can be recorded.
+			session, inspectErr := deps.Sessions.Inspect(r.Context(), cookie.Value)
 			if err := deps.Sessions.Revoke(r.Context(), cookie.Value); err != nil {
 				http.Error(w, "logout unavailable", http.StatusServiceUnavailable)
 				return
+			}
+			// Signing out never depends on the audit record. A failed record
+			// leaves a gap in the account's activity.
+			if inspectErr == nil && deps.Accounts != nil {
+				if err := deps.Accounts.RecordSignOut(r.Context(), session.AccountID); err != nil && !errors.Is(err, accounts.ErrInvalidCredentials) {
+					slog.Warn("record sign-out failed", "error", err)
+				}
 			}
 		} else if !errors.Is(err, http.ErrNoCookie) {
 			http.Error(w, "invalid session cookie", http.StatusBadRequest)

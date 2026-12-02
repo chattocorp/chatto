@@ -147,7 +147,7 @@ templ administrationAccountPage(view accountView) {
 		</section>
 		<section class="panel" aria-labelledby="activity-heading">
 			<h2 id="activity-heading" class="settings-heading">Activity</h2>
-			<p class="settings-description">Changes to this account, newest first. Details such as names and app names stay encrypted and do not show here.</p>
+			<p class="settings-description">Sign-ins and changes to this account, newest first.</p>
 			if len(view.timeline) == 0 {
 				<p class="mt-4 text-muted">No activity recorded.</p>
 			} else {
@@ -156,6 +156,9 @@ templ administrationAccountPage(view accountView) {
 						<li class="timeline-entry">
 							<span>
 								{ timelineLabel(entry.Kind) }
+								if entry.Detail != "" {
+									<span class="timeline-detail">{ entry.Detail }</span>
+								}
 								if entry.ActorAccountID != "" {
 									<span class="text-muted">
 										by
@@ -206,6 +209,12 @@ func timelineLabel(kind accounts.TimelineKind) string {
 		return "Administrator access removed"
 	case accounts.TimelineDeletionRequested:
 		return "Deletion requested"
+	case accounts.TimelineSignedIn:
+		return "Signed in"
+	case accounts.TimelineSignedInAfterReset:
+		return "Signed in after password reset"
+	case accounts.TimelineSignedOut:
+		return "Signed out"
 	}
 	return string(kind)
 }

@@ -41,6 +41,8 @@ message Event {
     SiteSettingsChangedEvent site_settings_changed = 119;
     ProfilePictureSetEvent profile_picture_set = 120;
     ProfilePictureRemovedEvent profile_picture_removed = 121;
+    SignedInEvent signed_in = 122;
+    SignedOutEvent signed_out = 123;
   }
 }
 
@@ -323,4 +325,29 @@ message EmailReleasedEvent {
 message AccountErasedEvent {
   string account_id = 1;
   string erasure_request_event_id = 2;
+}
+
+// SignedInEvent records that Authling verified a credential and accepted a
+// sign-in for the account. It is written before the browser session is
+// created, so it proves acceptance, not that the session still exists. It is
+// audit-only and carries no bearer, IP address, or browser metadata.
+message SignedInEvent {
+  string account_id = 1;
+  SignInMethod method = 2;
+}
+
+// SignInMethod is the credential ceremony that accepted a sign-in.
+enum SignInMethod {
+  SIGN_IN_METHOD_UNSPECIFIED = 0;
+  // The sign-in form verified the email address and password.
+  SIGN_IN_METHOD_PASSWORD = 1;
+  // A completed password reset signed the browser in.
+  SIGN_IN_METHOD_PASSWORD_RESET = 2;
+}
+
+// SignedOutEvent records that the account's owner signed out one browser
+// session. It is audit-only. Expired sessions and sessions ended by a
+// credential change have no SignedOutEvent.
+message SignedOutEvent {
+  string account_id = 1;
 }

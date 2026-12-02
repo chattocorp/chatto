@@ -64,7 +64,9 @@ other browser. Administrators cannot end sessions either.
 
 **Decision:** The inventory exposes only lifecycle timestamps and whether a
 session is current. Authling does not retain user agents, device labels, raw IP
-addresses, inferred locations, or a durable login history for this feature.
+addresses, or inferred locations. Sign-ins and sign-outs are recorded in the
+account's history ([FDR-015](FDR-015-administration.md)) with their time and
+method only.
 
 **Why:** Device and network metadata is personal data, is often inaccurate,
 and is not required for authoritative revocation. A deliberately modest list
@@ -106,7 +108,9 @@ defines the session and authentication-freshness upgrade requirements.
 
 - Session rows do not identify a browser, device, IP address, or location.
 - Neither people nor administrators can end one specific other browser.
-- Authling does not provide durable login history.
+- The durable sign-in history contains only password sign-ins, sign-ins after
+  a password reset, and explicit sign-outs. Signup, password change, and
+  email change also start sessions; the history shows those actions instead.
 - OIDC token revocation and relying-party logout remain separate protocol
   features.
 

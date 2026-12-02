@@ -43,13 +43,21 @@ email override. There are no roles, groups, or configurable permissions.
   ([FDR-009](FDR-009-browser-session-management.md)). An unknown or deleted
   account returns 404 to administrators.
 - The account page's Activity panel lists the account's history, newest
-  first: for example account creation, profile, picture, email, and password
-  changes, app authorizations and revocations, administrator access changes,
-  and deletion requests. Each entry shows what happened and when. An entry
-  that an administrator caused links to that administrator's page. The panel
-  shows the newest 100 entries and says when it leaves out older ones.
-- Activity entries show no encrypted detail: no names, no email addresses, and
-  no app names. Sign-ins do not appear; browser sessions are not events.
+  first: sign-ins and sign-outs, account creation, profile, picture, email,
+  and password changes, app authorizations and revocations, administrator
+  access changes, and deletion requests. Each entry shows what happened and
+  when. An entry that an administrator caused links to that administrator's
+  page. The panel shows the newest 100 entries and says when it leaves out
+  older ones.
+- Account creation and email changes show the email address at that time.
+  App authorizations and revocations show the app name. Other entries show no
+  personal data.
+- Password sign-ins and sign-ins after a password reset are recorded before
+  the browser session starts; when Authling cannot record one, the sign-in
+  fails. Explicit sign-outs are recorded after the session ends; when
+  Authling cannot record one, the sign-out still succeeds. Expired sessions
+  and sessions ended by a password or email change have no sign-out entry.
+  Entries contain no IP address, browser name, or location.
 - The header logo returns signed-in users to their account page. It does not
   sign them out. Signed-out visitors go directly to sign-in.
 - Signed-out users must sign in. Other users cannot read the directory.
@@ -139,31 +147,34 @@ after a report of a compromised account.
 timestamps are bounded by the 90-day session lifetime and contain no device or
 network data.
 
-### Activity from event types and times only
+### Activity with sign-ins and decrypted details
 
-**Decision:** The Activity panel reads the account's events and shows only
-their type, time, and acting administrator. It decrypts nothing.
-**Why:** These fields are stored in plain text, so the panel adds no new
-decryption of personal data and needs no additional key access
-([ADR-002](../adr/ADR-002-hierarchical-keys-and-cryptographic-erasure.md)).
-Administrators can see what happened to an account and when, for example
-after a report of a compromised account.
-**Tradeoff:** Administrators see when a user changed their profile, email,
-or password, and when they authorized apps. The panel cannot say which app
-or what changed.
+**Decision:** The Activity panel reads the account's events. Sign-ins and
+sign-outs are recorded as audit-only account events. The panel decrypts the
+email addresses in account creation and email changes and the app names in
+app authorizations.
+**Why:** Administrators need the account's history to help a user or to act
+on a report of a compromised account: when it signed in, which address it
+used, and which apps it authorized. A sign-in is a durable security fact, so
+it belongs in the event log ([ADR-001](../adr/ADR-001-event-sourced-nats-architecture.md));
+the session itself stays expiring runtime state.
+**Tradeoff:** Every administrator can read an account's sign-in times, past
+email addresses, and app names, with no extra verification or disclosure
+audit. Sign-in times stay in the event history permanently, including after
+account deletion; deletion makes the email addresses and app names
+unreadable ([FDR-013](FDR-013-account-deletion.md)). Each sign-in adds an
+event, which the sign-in rate limits bound.
 
 ## Open questions
 
-- Decide whether the Activity panel shows decrypted details, such as app
-  names, and which audit record that needs.
 
 - Decide if administrators can end an account's browser sessions, and which
   audit record that action needs.
 - Before adding flag-editing actions, define recent-authentication checks,
   last-administrator protection, and an audit record of the acting administrator.
 - User suspension and account edits remain future work.
-- Decide whether showing an email address on the account page needs an audit
-  record or additional verification.
+- Decide whether reading an account's email address or Activity needs an
+  audit record or additional verification.
 
 ## Related
 

@@ -41,6 +41,10 @@ experience.
 - Signing out invalidates the current session on the server and removes its
   browser cookie. It does not sign out other browsers or relying-party
   sessions.
+- A password sign-in is recorded as a `SignedInEvent` in the account's history
+  before the session is created; if the record fails, sign-in fails. Signing
+  out records a `SignedOutEvent` after the session is deleted
+  ([FDR-015](FDR-015-administration.md)).
 - Administrators can see an account's active browser sessions. Authling stores
   no browser name, IP address, or location for this purpose; FDR-009 owns the
   session inventory. Password change signs out every other browser.

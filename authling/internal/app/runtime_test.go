@@ -610,6 +610,18 @@ func TestOIDCAuthorizationGrantsReuseConsentAndRevokeFutureAccess(t *testing.T) 
 	if remaining, err := runtime.Authorizations.List(testContext(t), account.ID); err != nil || len(remaining) != 0 {
 		t.Fatalf("grants after revoke = %+v, %v", remaining, err)
 	}
+	// The account timeline names the app in its authorization and revocation.
+	timeline, _, err := runtime.Accounts.Timeline(testContext(t), account.ID, 100, runtime.Authorizations.AppName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	named := map[accounts.TimelineKind]string{}
+	for _, entry := range timeline {
+		named[entry.Kind] = entry.Detail
+	}
+	if named[accounts.TimelineAppAuthorized] != "Test Client" || named[accounts.TimelineAppRevoked] != "Test Client" {
+		t.Fatalf("timeline app names = %v", named)
+	}
 
 	userinfoRequest := httptest.NewRequest(http.MethodGet, "http://localhost:8080/oauth/userinfo", nil)
 	userinfoRequest.Header.Set("Authorization", "Bearer "+tokens.AccessToken)
@@ -1294,6 +1306,18 @@ func TestEmailChangePreservesAccountAndInvalidatesSessionsAcrossRestart(t *testi
 	}
 	if _, err := replayed.EmailChange.Complete(testContext(t), account.ID, flow); !errors.Is(err, emailchange.ErrInvalidFlow) {
 		t.Fatalf("reused email change error = %v, want ErrInvalidFlow", err)
+	}
+	// After replay, the timeline decrypts the original and the new address.
+	timeline, _, err := replayed.Accounts.Timeline(testContext(t), account.ID, 100, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	details := map[accounts.TimelineKind]string{}
+	for _, entry := range timeline {
+		details[entry.Kind] = entry.Detail
+	}
+	if details[accounts.TimelineAccountCreated] != "before@example.com" || details[accounts.TimelineEmailChanged] != "after@example.com" {
+		t.Fatalf("timeline email details = %v", details)
 	}
 }
 

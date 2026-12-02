@@ -384,7 +384,7 @@ func TestAccountTimelineListsHistoryNewestFirst(t *testing.T) {
 		}
 		return result
 	}
-	entries, older, err := runtime.Accounts.Timeline(t.Context(), account.ID, 100)
+	entries, older, err := runtime.Accounts.Timeline(t.Context(), account.ID, 100, nil)
 	want := []accounts.TimelineKind{accounts.TimelineAdministratorRemoved, accounts.TimelineAdministratorGranted, accounts.TimelineProfileUpdated, accounts.TimelineAccountCreated}
 	if err != nil || older || !slices.Equal(kinds(entries), want) {
 		t.Fatalf("timeline = %v, older = %v, err = %v; want %v", kinds(entries), older, err, want)
@@ -394,13 +394,17 @@ func TestAccountTimelineListsHistoryNewestFirst(t *testing.T) {
 			t.Fatalf("timeline is not newest first: %v", entries)
 		}
 	}
+	// Account creation shows the decrypted email address.
+	if created := entries[len(entries)-1]; created.Detail != "timeline@example.invalid" {
+		t.Fatalf("account creation detail = %q", created.Detail)
+	}
 	// The limit keeps the newest entries and reports the rest.
-	entries, older, err = runtime.Accounts.Timeline(t.Context(), account.ID, 2)
+	entries, older, err = runtime.Accounts.Timeline(t.Context(), account.ID, 2, nil)
 	if err != nil || !older || !slices.Equal(kinds(entries), want[:2]) {
 		t.Fatalf("limited timeline = %v, older = %v, err = %v", kinds(entries), older, err)
 	}
 	for _, id := range []string{"acc_unknown", "not an id"} {
-		if _, _, err := runtime.Accounts.Timeline(t.Context(), id, 100); !errors.Is(err, accounts.ErrInvalidCredentials) {
+		if _, _, err := runtime.Accounts.Timeline(t.Context(), id, 100, nil); !errors.Is(err, accounts.ErrInvalidCredentials) {
 			t.Fatalf("timeline of %q error = %v, want ErrInvalidCredentials", id, err)
 		}
 	}
