@@ -85,7 +85,7 @@ consent. Pages do not pass the signed-in account to the layout: the layout
 reads it once per request with `currentViewer`.
 The account page (`/account`) has no visible page heading and no section
 navigation. An `sr-only` h1 keeps "Your account" for assistive technology. The
-page shows the Profile, Connected apps, Security, Sign out, and Delete account
+page shows the Profile, Connected apps, Sign out, and Delete account
 panels in this order. Account tasks use full-width panels. Fields and
 explanatory text have a narrower maximum width for readability.
 Each functional section

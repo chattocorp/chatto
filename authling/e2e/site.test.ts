@@ -96,7 +96,6 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page.getByRole('heading', { level: 2 })).toHaveText([
         'Profile',
         'Connected apps',
-        'Security',
         'Sign out',
         'Delete account'
       ]);
@@ -163,7 +162,8 @@ test('uses the site identity and keeps account settings usable on small screens'
     expect((await panel.boundingBox())!.width).toBeCloseTo(container!.width, 0);
   }
   await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Security', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Security', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Change password', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Delete account', exact: true })).toBeVisible();
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });

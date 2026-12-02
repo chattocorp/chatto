@@ -72,6 +72,7 @@ templ accountPage(data accountPageData) {
 			<div class="mt-6 flex flex-wrap gap-3">
 				<a class="button button-primary" href="/account/profile">Edit profile</a>
 				<a class="button button-secondary" href="/account/email">Change email address</a>
+				<a class="button button-secondary" href="/account/password">Change password</a>
 			</div>
 		</section>
 		<section id="connected-apps" class="panel" aria-labelledby="apps-heading">
@@ -115,13 +116,6 @@ templ accountPage(data accountPageData) {
 					}
 				</div>
 			}
-		</section>
-		<section class="panel" aria-labelledby="security-heading">
-			<h2 id="security-heading" class="settings-heading">Security</h2>
-			<p class="settings-description">Keep your sign-in details up to date.</p>
-			<div class="settings-actions">
-				<a class="button button-secondary" href="/account/password">Change password</a>
-			</div>
 		</section>
 		<section class="panel" aria-labelledby="sign-out-heading">
 			<h2 id="sign-out-heading" class="settings-heading">Sign out</h2>
