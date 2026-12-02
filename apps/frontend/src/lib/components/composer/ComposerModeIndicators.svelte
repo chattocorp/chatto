@@ -1,9 +1,9 @@
 <!--
 @component
-Reply, edit, latest-thread, and Threading Mode context inside the message composer. The text
-follows the draft's inset, with a quiet cancel control for pointer and keyboard
-users. The latest-thread suggestion never blocks a send: the draft goes to the
-room unless the user moves it to the thread.
+Reply, edit, latest-thread, and Threading Mode context inside the message
+composer. The text follows the draft's inset, with a quiet cancel control for
+pointer and keyboard users. The latest-thread suggestion never blocks a send:
+the draft goes to the room unless the user moves it to the thread.
 -->
 <script lang="ts">
   import AccountName from '$lib/components/users/AccountName.svelte';

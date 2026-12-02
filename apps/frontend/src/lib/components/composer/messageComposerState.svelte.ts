@@ -87,10 +87,7 @@ export type MessageComposerProps = {
    * reactively and hides the suggestion after `expiresAt`.
    */
   getLatestThreadRootCandidate?: () => LatestThreadRootCandidate | null;
-  /**
-   * Opens the suggested thread after the composer moved the room draft into
-   * that thread's draft. Without it, the composer shows no suggestion.
-   */
+  /** Opens the suggested thread after the composer moved the room draft into it. */
   onOpenLatestThread?: (threadRootEventId: string) => void;
   onThreadMessageSent?: (threadRootEventId: string, event: TimelineEventView | null) => void;
   /**
@@ -120,7 +117,7 @@ type MessageComposerDependencies = {
   getOnReady: () => MessageComposerProps['onReady'];
   getCallbacks: () => Pick<
     MessageComposerProps,
-    'onTyping' | 'onMessageSent' | 'onThreadMessageSent' | 'onEscape' | 'onOpenLatestThread'
+    'onTyping' | 'onMessageSent' | 'onThreadMessageSent' | 'onEscape'
   >;
   onPostError?: (error: unknown) => boolean;
   context: ComposerContext;
@@ -273,12 +270,10 @@ export class MessageComposerState {
     return this.#dependencies.getCanAttach() && this.attachments.selectedFiles.length > 0;
   }
 
-  /** Allow send attempts during cooldown so submit can explain the block. */
   /**
    * Moves the room draft, with its attachments, into the draft of the given
-   * thread and asks the owner to open that thread. The thread composer loads
-   * the draft when it opens. Call only when `canSubmit` is true, so no
-   * attachment is still being prepared.
+   * thread. The thread composer loads it when the thread opens. Call only when
+   * `canSubmit` is true, so no attachment is still being prepared.
    */
   moveDraftToThread(threadRootEventId: string): void {
     const targetKey = draftKey(this.#dependencies.getRoomId(), threadRootEventId);
@@ -286,9 +281,9 @@ export class MessageComposerState {
     this.draft.clearText();
     this.#resetEditor();
     this.linkPreviews.clear();
-    this.#dependencies.getCallbacks().onOpenLatestThread?.(threadRootEventId);
   }
 
+  /** Allow send attempts during cooldown so submit can explain the block. */
   get canSubmit(): boolean {
     return (
       !this.submission.loading &&

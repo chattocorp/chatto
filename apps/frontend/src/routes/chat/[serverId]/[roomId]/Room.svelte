@@ -649,7 +649,7 @@
           createThreadDefault: threadingMode === RoomThreadingMode.ENCOURAGED,
           threadsEncouraged: threadingMode === RoomThreadingMode.ENCOURAGED,
           getLatestThreadRootCandidate,
-          onOpenLatestThread: (threadRootEventId) => openThread(threadRootEventId),
+          onOpenLatestThread: openThread,
           autoFocus: !threadId && !hasMobileRoomSidebar,
           onThreadMessageSent: (threadRootEventId, event) =>
             openThread(threadRootEventId, { highlightEventId: event?.id })

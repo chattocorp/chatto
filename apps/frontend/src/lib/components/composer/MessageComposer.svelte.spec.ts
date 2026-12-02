@@ -4727,7 +4727,6 @@ describe('MessageComposer', () => {
         showCreateThread: true,
         createThreadDefault: true,
         getLatestThreadRootCandidate: () => latestThread(),
-        onOpenLatestThread: vi.fn(),
         onMessageSent
       });
       const hint = getByTestId('latest-thread-hint');
@@ -4773,22 +4772,10 @@ describe('MessageComposer', () => {
       expect(mutationMock).not.toHaveBeenCalled();
     });
 
-    it('does not suggest the latest thread without a way to open it', async () => {
-      const { container, getByTestId } = renderMessageComposer({
-        roomId: 'room_456',
-        getLatestThreadRootCandidate: () => latestThread(),
-        onOpenLatestThread: undefined
-      });
-      const editor = await findEditor(container);
-      await typeInEditor(editor, 'no thread pane here');
-      await expect.element(getByTestId('latest-thread-hint')).not.toBeInTheDocument();
-    });
-
     it('hides the suggestion when it expires', async () => {
       const { container, getByTestId } = renderMessageComposer({
         roomId: 'room_456',
-        getLatestThreadRootCandidate: () => latestThread(Date.now() + 300),
-        onOpenLatestThread: vi.fn()
+        getLatestThreadRootCandidate: () => latestThread(Date.now() + 300)
       });
       const editor = await findEditor(container);
       await typeInEditor(editor, 'a new topic after a break');
@@ -4800,8 +4787,7 @@ describe('MessageComposer', () => {
     it('does not suggest the latest thread for an expired candidate', async () => {
       const { container, getByTestId } = renderMessageComposer({
         roomId: 'room_456',
-        getLatestThreadRootCandidate: () => latestThread(Date.now() - 1),
-        onOpenLatestThread: vi.fn()
+        getLatestThreadRootCandidate: () => latestThread(Date.now() - 1)
       });
       const editor = await findEditor(container);
       await typeInEditor(editor, 'a new topic after a break');
@@ -4825,8 +4811,7 @@ describe('MessageComposer', () => {
       roomStateMock.replyState!.startReply('previous-root', 'Reply target', 'excerpt');
       const { container, getByTestId } = renderMessageComposer({
         roomId: 'room_456',
-        getLatestThreadRootCandidate: () => latestThread(),
-        onOpenLatestThread: vi.fn()
+        getLatestThreadRootCandidate: () => latestThread()
       });
       const editor = await findEditor(container);
       await typeInEditor(editor, 'reply to the selected message');
@@ -4844,8 +4829,7 @@ describe('MessageComposer', () => {
       const { container, getByTestId } = renderMessageComposer({
         roomId: 'room_456',
         inThread: 'current-thread',
-        getLatestThreadRootCandidate,
-        onOpenLatestThread: vi.fn()
+        getLatestThreadRootCandidate
       });
       const editor = await findEditor(container, 'thread-reply-input');
       await typeInEditor(editor, 'stay in this thread');

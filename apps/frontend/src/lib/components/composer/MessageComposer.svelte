@@ -136,6 +136,11 @@
   const userSettings = $derived(timeFormatSettingsFor(stores.currentUser.user?.settings));
   const composerContext = getComposerContext();
   const replyState = $derived(composerContext.replyState);
+  const membersStore = useRoomMembersStore();
+  provideLinkPreview(
+    (href) => composer.linkPreviews.previews.get(href),
+    (href) => composer.linkPreviews.fetchingURLs.has(href)
+  );
   const composer = new MessageComposerState({
     draftReplies: serverUi(stores).draftReplies,
     getRoomId: () => roomId,
@@ -160,8 +165,7 @@
         onMessageSent?.(event);
       },
       onThreadMessageSent,
-      onEscape,
-      onOpenLatestThread
+      onEscape
     }),
     onPostError: (error) => {
       if (slowModeSeconds <= 0 || !(error instanceof ConnectError)) return false;
@@ -184,7 +188,7 @@
   });
   // The latest room thread, unless the draft already has a destination.
   const latestThread = $derived(
-    !onOpenLatestThread || inThread || composer.isEditing || replyState.messageEventId
+    inThread || composer.isEditing || replyState.messageEventId
       ? null
       : getLatestThreadRootCandidate()
   );
@@ -193,11 +197,6 @@
     latestThread && composer.canSubmit && latestThread.expiresAt > clock.getTime()
       ? latestThread.threadRootEventId
       : null
-  );
-  const membersStore = useRoomMembersStore();
-  provideLinkPreview(
-    (href) => composer.linkPreviews.previews.get(href),
-    (href) => composer.linkPreviews.fetchingURLs.has(href)
   );
 
   async function editorReady(api: ComposerEditorApi) {
@@ -330,7 +329,10 @@
       <ComposerModeIndicators
         {latestThreadSuggestion}
         threadsEncouraged={threadsEncouraged && !inThread}
-        onopenlatestthread={(threadRootEventId) => composer.moveDraftToThread(threadRootEventId)}
+        onopenlatestthread={(threadRootEventId) => {
+          composer.moveDraftToThread(threadRootEventId);
+          onOpenLatestThread?.(threadRootEventId);
+        }}
         inReplyTo={replyState.messageEventId ?? undefined}
         replyDisplayName={replyState.actorDisplayName || undefined}
         replyIdentity={replyState.actorIdentity}
