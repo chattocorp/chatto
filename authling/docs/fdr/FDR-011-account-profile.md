@@ -122,8 +122,8 @@ records the administrator's account ID.
   Replay rejects history in which an event does not name the current picture.
 - Authling writes the object before it appends the event. If the append is
   rejected, Authling deletes the object. If the outcome is unknown, Authling
-  reads the account again and deletes the object only when the picture did
-  not become current.
+  keeps the object: the append can still commit later, and a committed event
+  must never name a deleted object.
 - After the event commits, a durable job on `AUTHLING_JOBS` deletes the
   replaced or removed object.
 - An account deletion request records the current picture. A durable job then

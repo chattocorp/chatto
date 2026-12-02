@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/chattocorp/chatto/authling/internal/evtstream"
 	"github.com/chattocorp/chatto/authling/internal/ids"
@@ -180,19 +179,6 @@ func (s *Service) SetProfilePicture(ctx context.Context, accountID string, encod
 		return "", err
 	}
 	return profile.PictureID, nil
-}
-
-// pictureMayBeCurrent resolves an unknown append outcome. It reports false
-// only when the authoritative projection shows that the picture did not
-// become current, so deleting the object cannot break a committed event.
-func (s *Service) pictureMayBeCurrent(accountID, pictureID string) bool {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if _, err := s.accountAtTail(ctx, accountID); err != nil {
-		return !errors.Is(err, ErrInvalidCredentials)
-	}
-	current, ok := s.handle.Projection().currentPicture(accountID)
-	return ok && current.pictureID == pictureID
 }
 
 // RemoveProfilePicture removes the account owner's current picture without

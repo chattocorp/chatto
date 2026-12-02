@@ -689,8 +689,8 @@ and they also reject consent disclosure version 4. Upgrade all replicas
 together, and do not roll back after the upgrade.
 
 An object that Authling wrote but whose event did not commit stays in the
-store when the process stops before it deletes the object, or when the
-deletion fails. No event records it, so no cleanup job deletes it. Upload
+store when the process stops before it deletes the object, when the
+deletion fails, or when the append outcome is unknown. No event records it, so no cleanup job deletes it. Upload
 rate limits bound this growth. Reconciliation of such orphans is open work.
 
 ## Deliberately absent

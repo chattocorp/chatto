@@ -240,6 +240,18 @@ test('stages a dropped picture until Save profile, with undo and size checks', a
   await expect(page.getByText('Not saved yet.')).toBeHidden();
   expect(saves).toBe(0);
 
+  // A rejected file after a valid one returns to the saved state.
+  await drop();
+  await expect(page.getByRole('img', { name: 'New profile picture' })).toBeVisible();
+  await page.getByLabel('Choose a picture').setInputFiles({
+    name: 'notes.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('not an image')
+  });
+  await expect(page.getByText('Choose a JPEG, PNG, or WebP picture.')).toBeVisible();
+  await expect(page.getByRole('img', { name: 'New profile picture' })).toHaveCount(0);
+  await expect(page.getByText('Not saved yet.')).toBeHidden();
+
   // Save profile applies a dropped picture.
   await drop();
   await page.getByRole('button', { name: 'Save profile' }).click();

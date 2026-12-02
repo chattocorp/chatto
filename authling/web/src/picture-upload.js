@@ -78,11 +78,14 @@ function setPending(zone, pending) {
 /** Stages a chosen file: validates it and shows a local preview. */
 function stage(zone, file) {
   const message = validate(zone, file);
-  showError(zone, message);
   if (message) {
-    fileInput(zone).value = '';
+    // Return to the saved state, so the preview never shows a picture that
+    // Save profile would not submit.
+    undo(zone);
+    showError(zone, message);
     return;
   }
+  showError(zone, '');
   const removeInput = zone.querySelector('[data-picture-remove-input]');
   if (removeInput) removeInput.checked = false;
   // The page policy allows data: images but not blob: URLs.

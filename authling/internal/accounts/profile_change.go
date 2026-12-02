@@ -136,9 +136,10 @@ func (s *Service) commitProfile(ctx context.Context, accountID string, names *pr
 			continue
 		}
 		if err != nil {
-			if draft != nil {
-				keepObject = s.pictureMayBeCurrent(accountID, draft.pictureID)
-			}
+			// The outcome is unknown: a timed-out batch can still commit after
+			// any read that tries to settle it. Keep the object, so a committed
+			// event never names a deleted object. At worst it is an orphan.
+			keepObject = true
 			return Profile{}, fmt.Errorf("commit profile change: %w", err)
 		}
 		keepObject = true

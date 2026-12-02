@@ -183,7 +183,8 @@ func TestProfilePictureObjectCleanupAfterFailedAppend(t *testing.T) {
 		wantObject bool
 	}{
 		{name: "repeated conflict", err: events.ErrConflict},
-		{name: "reply lost before commit", err: context.DeadlineExceeded},
+		// An unknown outcome keeps the object: the batch can still commit.
+		{name: "reply lost before commit", err: context.DeadlineExceeded, wantObject: true},
 		{name: "reply lost after commit", err: context.DeadlineExceeded, commit: true, wantObject: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -207,6 +208,10 @@ func TestProfilePictureObjectCleanupAfterFailedAppend(t *testing.T) {
 				t.Fatalf("object kept = %v, want %v", got, tc.wantObject)
 			}
 			if tc.commit {
+				// The command returns without waiting; wait for the commit here.
+				if _, err := f.service.accountAtTail(ctx, account.ID); err != nil {
+					t.Fatal(err)
+				}
 				if data, _, err := f.service.ReadProfilePicture(ctx, pictureID); err != nil || string(data) != "jpeg" {
 					t.Fatalf("committed picture read = %q %v", data, err)
 				}
