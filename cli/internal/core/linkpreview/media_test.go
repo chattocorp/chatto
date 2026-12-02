@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/HugoSmits86/nativewebp"
 	"github.com/charmbracelet/log"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -38,6 +39,17 @@ func encodeTestGIF(t *testing.T, frames int) []byte {
 	require.NoError(t, gif.EncodeAll(&buf, animation))
 	return buf.Bytes()
 }
+
+func encodeTestWebP(t *testing.T) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	require.NoError(t, nativewebp.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 6, 4)), nil))
+	return buf.Bytes()
+}
+
+// animatedWebPHeader is the start of an extended WebP file whose VP8X flags
+// mark an animation.
+var animatedWebPHeader = []byte("RIFF\x1a\x00\x00\x00WEBPVP8X\x0a\x00\x00\x00\x02\x00\x00\x00\x05\x00\x00\x03\x00\x00")
 
 func encodeTestPNG(t *testing.T) []byte {
 	t.Helper()
@@ -68,6 +80,7 @@ func TestFetchMediaURL(t *testing.T) {
 	animated := encodeTestGIF(t, 3)
 	still := encodeTestGIF(t, 1)
 	pngData := encodeTestPNG(t)
+	webpData := encodeTestWebP(t)
 	tests := []struct {
 		name         string
 		contentType  string
@@ -79,6 +92,7 @@ func TestFetchMediaURL(t *testing.T) {
 	}{
 		{name: "animated GIF", contentType: "image/gif", body: animated, wantType: "image/gif", wantAnimated: true, wantWidth: 4, wantHeight: 3},
 		{name: "single-frame GIF", contentType: "image/gif", body: still, wantType: "image/gif", wantWidth: 4, wantHeight: 3},
+		{name: "still WebP", contentType: "image/webp", body: webpData, wantType: "image/webp", wantWidth: 6, wantHeight: 4},
 		{name: "PNG with parameters", contentType: "image/png; charset=binary", body: pngData, wantType: "image/png", wantWidth: 5, wantHeight: 2},
 		// The stored type comes from the content, not from the header.
 		{name: "PNG served as GIF", contentType: "image/gif", body: pngData, wantType: "image/png", wantWidth: 5, wantHeight: 2},
@@ -122,6 +136,7 @@ func TestFetchMediaRejectsUnusableImages(t *testing.T) {
 	}{
 		{name: "not an image", contentType: "image/png", body: []byte("not an image")},
 		{name: "unsupported type", contentType: "image/svg+xml", body: []byte("<svg/>")},
+		{name: "animated WebP", contentType: "image/webp", body: animatedWebPHeader},
 		{name: "too large", contentType: "image/gif", body: make([]byte, MaxMediaSize+1)},
 	}
 	for _, tt := range tests {

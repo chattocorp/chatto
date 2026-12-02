@@ -16,6 +16,7 @@ import (
 	"github.com/HugoSmits86/nativewebp"
 	"github.com/disintegration/imageorient"
 	xdraw "golang.org/x/image/draw"
+	"golang.org/x/image/webp"
 )
 
 // Default values for asset processing
@@ -119,12 +120,8 @@ func inspectImage(r io.ReadSeeker, enforceAnimationLimits bool) (ImageInfo, erro
 			return ImageInfo{}, err
 		}
 	}
-	if config.Width <= 0 || config.Height <= 0 || config.Width > MaxDecodedImageDimension || config.Height > MaxDecodedImageDimension {
-		return ImageInfo{}, fmt.Errorf("image dimensions %dx%d exceed the supported limit", config.Width, config.Height)
-	}
-	pixels := int64(config.Width) * int64(config.Height)
-	if pixels > MaxDecodedImagePixels {
-		return ImageInfo{}, fmt.Errorf("image contains %d pixels, exceeding the supported limit of %d", pixels, MaxDecodedImagePixels)
+	if err := validateDecodedDimensions(config.Width, config.Height); err != nil {
+		return ImageInfo{}, err
 	}
 	info := ImageInfo{Width: config.Width, Height: config.Height, Format: format}
 	if format == "gif" {
@@ -136,6 +133,48 @@ func inspectImage(r io.ReadSeeker, enforceAnimationLimits bool) (ImageInfo, erro
 		}
 	}
 	return info, nil
+}
+
+// validateDecodedDimensions applies the decoder dimension and pixel limits.
+func validateDecodedDimensions(width, height int) error {
+	if width <= 0 || height <= 0 || width > MaxDecodedImageDimension || height > MaxDecodedImageDimension {
+		return fmt.Errorf("image dimensions %dx%d exceed the supported limit", width, height)
+	}
+	pixels := int64(width) * int64(height)
+	if pixels > MaxDecodedImagePixels {
+		return fmt.Errorf("image contains %d pixels, exceeding the supported limit of %d", pixels, MaxDecodedImagePixels)
+	}
+	return nil
+}
+
+// InspectLinkPreviewMedia inspects the headers of a link-preview image: PNG,
+// JPEG, GIF, or still WebP. It applies the limits of InspectImageForVideo and
+// rejects animated WebP, which the WebP decoder cannot read. The WebP decoder
+// is used only here and in ProcessLinkPreviewPoster: registering it with the
+// image package would change the formats of every image decode, such as
+// avatar uploads.
+func InspectLinkPreviewMedia(data []byte) (ImageInfo, error) {
+	if DetectImageContentType(data) != "image/webp" {
+		return InspectImageForVideo(bytes.NewReader(data))
+	}
+	if isAnimatedWebP(data) {
+		return ImageInfo{}, fmt.Errorf("animated WebP is not supported")
+	}
+	config, err := webp.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return ImageInfo{}, fmt.Errorf("failed to decode image configuration: %w", err)
+	}
+	if err := validateDecodedDimensions(config.Width, config.Height); err != nil {
+		return ImageInfo{}, err
+	}
+	return ImageInfo{Width: config.Width, Height: config.Height, Format: "webp"}, nil
+}
+
+// isAnimatedWebP reports whether data is an extended WebP file with the
+// animation flag set. The flags are the first byte of the VP8X chunk payload.
+func isAnimatedWebP(data []byte) bool {
+	const animationFlag = 1 << 1
+	return len(data) > 20 && string(data[12:16]) == "VP8X" && data[20]&animationFlag != 0
 }
 
 // inspectGIFFrames walks GIF block framing without decompressing image data,
@@ -380,7 +419,13 @@ func ProcessLinkPreviewImageWithConfig(input io.Reader, cfg Config) (io.Reader, 
 // decoder reads only the first frame, so the GIF frame-count and
 // cumulative-pixel limits of InspectImage do not apply here.
 func ProcessLinkPreviewPoster(data []byte) ([]byte, error) {
-	img, _, err := imageorient.Decode(bytes.NewReader(data))
+	var img image.Image
+	var err error
+	if DetectImageContentType(data) == "image/webp" {
+		img, err = webp.Decode(bytes.NewReader(data))
+	} else {
+		img, _, err = imageorient.Decode(bytes.NewReader(data))
+	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to decode image: %w", err)
 	}

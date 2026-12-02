@@ -1,7 +1,6 @@
 package linkpreview
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -26,11 +25,13 @@ const (
 )
 
 // mediaContentTypes lists the original formats that a media preview stores.
-// The server can decode each of them to make the still preview image.
+// The server can decode each of them to make the still preview image. WebP
+// must be still; animated WebP gets no preview.
 var mediaContentTypes = map[string]string{
 	"image/png":  ".png",
 	"image/jpeg": ".jpg",
 	"image/gif":  ".gif",
+	"image/webp": ".webp",
 }
 
 // isMediaResponse reports whether a Content-Type header names a format that
@@ -58,7 +59,7 @@ func (f *Fetcher) fetchMediaURL(ctx context.Context, mediaURL string) (*FetchRes
 		return nil, fmt.Errorf("create media request: %w", err)
 	}
 	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; ChattoBot/1.0; Link Preview)")
-	req.Header.Set("Accept", "image/gif,image/png,image/jpeg;q=0.9")
+	req.Header.Set("Accept", "image/gif,image/png,image/jpeg,image/webp;q=0.9")
 	resp, err := f.imageClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("%w: fetch media: %v", ErrUnavailable, err)
@@ -94,7 +95,7 @@ func (f *Fetcher) mediaPreview(ctx context.Context, rawURL string, body io.Reade
 	// The video admission check keeps the canvas and frame-size limits but
 	// allows long GIFs: the poster decodes only the first frame, and browsers
 	// or the MP4 conversion play the rest.
-	info, err := assets.InspectImageForVideo(bytes.NewReader(data))
+	info, err := assets.InspectLinkPreviewMedia(data)
 	if err != nil {
 		return nil, fmt.Errorf("%w: inspect media: %v", ErrUnavailable, err)
 	}
