@@ -71,3 +71,4 @@ See [`.agents/skills/fdr/SKILL.md`](../../.agents/skills/fdr/SKILL.md) for the F
 | [FDR-059](FDR-059-client-experimental-features.md)          | Client Experimental Features          | Active       | 2026-11-19    |
 | [FDR-060](FDR-060-release-highlights.md)                    | Release Highlights and Changelog      | Active       | 2026-11-22    |
 | [FDR-061](FDR-061-server-overview.md)                       | Server Overview                       | Active       | 2026-11-26    |
+| [FDR-062](FDR-062-moderation-and-safety.md)                 | Moderation and Safety                 | Proposed     | 2026-12-02    |
