@@ -137,10 +137,6 @@
     @apply max-w-5xl;
   }
 
-  .account-sheet {
-    @apply mt-8;
-  }
-
   /* A segmented control: the current section is a raised pill on a soft track. */
   .account-tabs {
     @apply grid grid-cols-2 gap-1 rounded-surface bg-subtle p-1;

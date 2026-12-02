@@ -8,10 +8,8 @@ import (
 
 templ administrationWorkspace(active string) {
 	@pageLayout("Administration", true) {
-		@ui.Heading("Administration") {
-			<p>Manage your account service.</p>
-		}
-		<div class="account-sheet">
+		<h1 class="sr-only">Administration</h1>
+		<div>
 			<nav class="account-tabs administration-tabs" aria-label="Administration sections">
 				@accountTab("/admin", "Users", "Users", active == "users")
 				@accountTab("/admin/appearance", "Appearance", "Appearance", active == "appearance")

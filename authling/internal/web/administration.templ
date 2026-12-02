@@ -82,7 +82,6 @@ templ administrationPage(rows []accounts.RegisteredAccount, configured bool, vie
 // directory row, and the account's active browser sessions. It has no actions.
 templ administrationAccountPage(row accounts.RegisteredAccount, browserSessions []sessions.BrowserSession) {
 	@administrationWorkspace("users") {
-		<p><a class="text-link" href="/admin">All users</a></p>
 		<section class="panel" aria-labelledby="account-heading">
 			<h2 id="account-heading" class="settings-heading">{ row.EmailHint }</h2>
 			<dl class="identity-details">

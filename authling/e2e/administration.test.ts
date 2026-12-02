@@ -167,7 +167,10 @@ test('limits the user directory to administrators and renders it on small screen
   ]);
   await expect(sessions.locator('tbody tr')).toHaveCount(1);
   await expect(page.getByRole('button')).toHaveCount(0);
-  await page.getByRole('link', { name: 'All users', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Administration sections' })
+    .getByRole('link', { name: 'Users', exact: true })
+    .click();
   await expect(page.getByRole('heading', { name: 'Registered users' })).toBeVisible();
   await page.getByRole('banner').getByRole('link', { name: 'Test Accounts', exact: true }).click();
   await expect(page).toHaveURL(`${stack.baseURL}/account`);
