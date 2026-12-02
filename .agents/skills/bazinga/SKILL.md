@@ -67,6 +67,7 @@ It is imperative to note that the three steps "Writing Code", "Running tests" an
 
 - If you're working on a branch/in a PR, make a commit before having the review done. This allows us to see how the code evolves across multiple reviews and commits. Create individual commits for each fix you make.
 - Record the exact reviewed HEAD SHA, target base, diff scope, findings, and dispositions in the context file. Review the complete target-base-to-HEAD diff; an incremental review of only the latest fix is not a final review.
+- Fetch the target branch first, and diff against the remote branch (for example `origin/main...HEAD`). The local `main` can be stale and add unrelated changes to the diff.
 - Perform an adversarial review of the changes. Please consult any skills related to this for guidance. Specifically, review the changes for the following:
   - Code correctness (the changes do what they are supposed to do, and don't break existing functionality)
   - Performance impact (avoid significant performance regressions!)
