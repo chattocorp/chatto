@@ -1,7 +1,7 @@
 // Exercise profile-picture upload, serving, the OIDC claim, and removal in a
 // real browser, with and without JavaScript.
 import { createHash, randomUUID } from 'node:crypto';
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect, type Page } from '@playwright/test';
 import { startStack, stopStack, type TestStack } from './fixtures/stack';
 import { completeSignup } from './fixtures/signup';
 
@@ -28,30 +28,41 @@ const landscapePNG = Buffer.from(
 );
 const password = 'a deliberately uncommon password';
 
+type Upload = { name: string; mimeType: string; buffer: Buffer };
+
+// Chooses a file. With JavaScript, choosing uploads at once; without it, the
+// Upload button submits the form.
+async function choosePicture(page: Page, file: Upload, javaScriptEnabled: boolean) {
+  await page.getByLabel('Choose a picture').setInputFiles(file);
+  if (!javaScriptEnabled) await page.getByRole('button', { name: 'Upload picture' }).click();
+}
+
 for (const javaScriptEnabled of [true, false]) {
   test.describe(`profile picture with JavaScript ${javaScriptEnabled ? 'enabled' : 'disabled'}`, () => {
     test.use({ javaScriptEnabled });
 
-    test('uploads, publishes, replaces, and removes a picture', async ({ page, request, stack }) => {
+    test('uploads, publishes, replaces, and removes a picture', async ({
+      page,
+      request,
+      stack
+    }) => {
       const email = `picture-${randomUUID()}@example.invalid`;
       const accountID = await completeSignup(page, request, stack, email, password);
       await page.getByRole('link', { name: 'Edit profile' }).click();
       await expect(page.getByRole('img', { name: 'Your profile picture' })).toHaveCount(0);
 
-      await page.getByLabel('Choose a picture').setInputFiles({
-        name: 'notes.txt',
-        mimeType: 'image/png',
-        buffer: Buffer.from('not an image')
-      });
-      await page.getByRole('button', { name: 'Upload picture' }).click();
+      await choosePicture(
+        page,
+        { name: 'notes.txt', mimeType: 'image/png', buffer: Buffer.from('not an image') },
+        javaScriptEnabled
+      );
       await expect(page.getByText('Choose a JPEG, PNG, or WebP picture.')).toBeVisible();
 
-      await page.getByLabel('Choose a picture').setInputFiles({
-        name: 'landscape.png',
-        mimeType: 'image/png',
-        buffer: landscapePNG
-      });
-      await page.getByRole('button', { name: 'Upload picture' }).click();
+      await choosePicture(
+        page,
+        { name: 'landscape.png', mimeType: 'image/png', buffer: landscapePNG },
+        javaScriptEnabled
+      );
       await expect(page.getByText('Your profile picture was updated.')).toBeVisible();
       const picture = page.getByRole('img', { name: 'Your profile picture' });
       await expect(picture).toBeVisible();
@@ -81,7 +92,9 @@ for (const javaScriptEnabled of [true, false]) {
       }).toString();
       await page.goto(authorize.toString());
       await expect(page.getByRole('img', { name: 'Your current profile picture' })).toBeVisible();
-      const callbackRequest = page.waitForRequest((r) => r.url().startsWith(`${stack.callbackURL}?`));
+      const callbackRequest = page.waitForRequest((r) =>
+        r.url().startsWith(`${stack.callbackURL}?`)
+      );
       await page.getByRole('button', { name: 'Authorize' }).click();
       const code = new URL((await callbackRequest).url()).searchParams.get('code') ?? '';
       const tokenResponse = await request.post(`${stack.baseURL}/oauth/token`, {
@@ -109,14 +122,15 @@ for (const javaScriptEnabled of [true, false]) {
 
       // A replacement gets a new URL; the old one returns 404.
       await page.goto(`${stack.baseURL}/account/profile`);
-      await page.getByLabel('Choose a picture').setInputFiles({
-        name: 'landscape.png',
-        mimeType: 'image/png',
-        buffer: landscapePNG
-      });
-      await page.getByRole('button', { name: 'Upload picture' }).click();
+      await choosePicture(
+        page,
+        { name: 'landscape.png', mimeType: 'image/png', buffer: landscapePNG },
+        javaScriptEnabled
+      );
       await expect(page.getByText('Your profile picture was updated.')).toBeVisible();
-      const secondPath = await page.getByRole('img', { name: 'Your profile picture' }).getAttribute('src');
+      const secondPath = await page
+        .getByRole('img', { name: 'Your profile picture' })
+        .getAttribute('src');
       expect(secondPath).not.toBe(firstPath);
       expect((await request.get(`${stack.baseURL}${firstPath}`)).status()).toBe(404);
       expect((await userinfo()).picture).toBe(`${stack.baseURL}${secondPath}`);
@@ -143,12 +157,12 @@ test('administrators remove a reported picture', async ({ page, browser, request
   const userEmail = `picture-user-${randomUUID()}@example.invalid`;
   const userID = await completeSignup(page, request, stack, userEmail, password);
   await page.getByRole('link', { name: 'Edit profile' }).click();
-  await page.getByLabel('Choose a picture').setInputFiles({
-    name: 'landscape.png',
-    mimeType: 'image/png',
-    buffer: landscapePNG
-  });
-  await page.getByRole('button', { name: 'Upload picture' }).click();
+  await choosePicture(
+    page,
+    { name: 'landscape.png', mimeType: 'image/png', buffer: landscapePNG },
+    true
+  );
+  await expect(page.getByText('Your profile picture was updated.')).toBeVisible();
   const path = await page.getByRole('img', { name: 'Your profile picture' }).getAttribute('src');
 
   const adminContext = await browser.newContext({ baseURL: stack.baseURL });
@@ -163,4 +177,51 @@ test('administrators remove a reported picture', async ({ page, browser, request
   await expect(adminPage.locator(`#account-${userID}`).getByText('None')).toBeVisible();
   expect((await request.get(`${stack.baseURL}${path}`)).status()).toBe(404);
   await adminContext.close();
+});
+
+test('uploads a dropped picture and rejects oversized files before upload', async ({
+  page,
+  request,
+  stack
+}) => {
+  await completeSignup(
+    page,
+    request,
+    stack,
+    `picture-drop-${randomUUID()}@example.invalid`,
+    password
+  );
+  await page.getByRole('link', { name: 'Edit profile' }).click();
+  await expect(page.getByRole('button', { name: 'Choose picture' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Upload picture' })).toBeHidden();
+
+  // A file larger than the limit shows an error without a request.
+  let uploads = 0;
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && r.url().endsWith('/account/profile/picture')) uploads += 1;
+  });
+  await page.getByLabel('Choose a picture').setInputFiles({
+    name: 'huge.png',
+    mimeType: 'image/png',
+    buffer: Buffer.alloc(6 * 1024 * 1024)
+  });
+  await expect(page.getByText('Choose a picture of at most 5 MB.')).toBeVisible();
+  expect(uploads).toBe(0);
+
+  // Dropping a picture anywhere on the page uploads it.
+  await page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([bytes], 'dropped.png', { type: 'image/png' }));
+    const target = document.querySelector('main')!;
+    target.dispatchEvent(
+      new DragEvent('dragenter', { dataTransfer: transfer, bubbles: true, cancelable: true })
+    );
+    target.dispatchEvent(
+      new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true })
+    );
+  }, landscapePNG.toString('base64'));
+  await expect(page.getByText('Your profile picture was updated.')).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Your profile picture' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Change picture' })).toBeVisible();
 });

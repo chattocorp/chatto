@@ -1,6 +1,7 @@
 package web
 
 import (
+	"strconv"
 	"github.com/chattocorp/chatto/authling/internal/accounts"
 	"github.com/chattocorp/chatto/authling/internal/web/ui"
 )
@@ -36,27 +37,45 @@ templ profilePage(view profileView) {
 		}
 		<section class="profile-picture" aria-labelledby="picture-heading">
 			<h2 id="picture-heading" class="settings-heading">Profile picture</h2>
-			<div class="profile-picture-row">
-				@profileAvatar(view.profile.PictureID, "avatar-large", "Your profile picture")
-				<div class="min-w-0 grow">
-					<form class="form-stack" method="post" action="/account/profile/picture" enctype="multipart/form-data" hx-boost="false">
-						<div class="field">
-							<label class="field-label" for="picture">Choose a picture</label>
-							<input id="picture" class="file-control" type="file" name="picture" accept="image/jpeg,image/png,image/webp" aria-describedby="picture-hint" required/>
-							<p id="picture-hint" class="field-hint">JPEG, PNG, or WebP, up to { formatBytes(view.maxPictureBytes) }. We crop it to a square. Anyone with its link can see your picture.</p>
-						</div>
-						<div class="profile-picture-actions">
-							<button class="button button-secondary" type="submit">Upload picture</button>
-							if view.profile.PictureID != "" {
-								<button class="button button-danger" type="submit" form="picture-remove">Remove picture</button>
-							}
-						</div>
-					</form>
-					if view.profile.PictureID != "" {
-						<form id="picture-remove" method="post" action="/account/profile/picture/remove" hx-boost="false"></form>
-					}
+			<form
+				class="picture-upload"
+				method="post"
+				action="/account/profile/picture"
+				enctype="multipart/form-data"
+				hx-boost="false"
+				data-picture-upload
+				data-max-bytes={ strconv.FormatInt(view.maxPictureBytes, 10) }
+				data-max-size={ formatBytes(view.maxPictureBytes) }
+			>
+				<div class="picture-upload-avatar" data-picture-avatar>
+					@profileAvatar(view.profile.PictureID, "avatar-large", "Your profile picture")
+					<span class="picture-upload-badge" aria-hidden="true"><span class="iconify uil--camera"></span></span>
 				</div>
-			</div>
+				<div class="picture-upload-body">
+					<p class="picture-upload-title js-only"><span class="picture-upload-drop-hint">Drop a picture here, or choose one.</span><span class="picture-upload-touch-hint">Choose a picture from your device.</span></p>
+					<label class="field-label no-js" for="picture">Choose a picture</label>
+					<input id="picture" class="file-control" type="file" name="picture" accept="image/jpeg,image/png,image/webp" aria-describedby="picture-hint" required/>
+					<p id="picture-hint" class="field-hint">JPEG, PNG, or WebP, up to { formatBytes(view.maxPictureBytes) }. We crop it to a square. Anyone with its link can see your picture.</p>
+					<p class="picture-upload-error" role="alert" data-picture-error hidden></p>
+					<div class="profile-picture-actions">
+						<button class="button button-secondary js-only" type="button" data-picture-choose>
+							<span class="iconify uil--image-upload" aria-hidden="true"></span>
+							if view.profile.PictureID != "" {
+								Change picture
+							} else {
+								Choose picture
+							}
+						</button>
+						<button class="button button-secondary no-js" type="submit">Upload picture</button>
+						if view.profile.PictureID != "" {
+							<button class="button button-quiet text-danger" type="submit" form="picture-remove">Remove picture</button>
+						}
+					</div>
+				</div>
+			</form>
+			if view.profile.PictureID != "" {
+				<form id="picture-remove" method="post" action="/account/profile/picture/remove" hx-boost="false"></form>
+			}
 		</section>
 		<form class="form-stack mt-8" method="post" action="/account/profile" hx-boost="true" hx-push-url="true" hx-disabled-elt="find button[type='submit']">
 			@ui.Field("preferred_username", "Preferred username", "This does not have to be unique.", templ.Attributes{"type": "text", "name": "preferred_username", "autocomplete": "username", "minlength": "2", "maxlength": "64", "value": view.profile.PreferredUsername, "autofocus": true, "required": true})

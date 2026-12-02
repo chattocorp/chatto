@@ -52,6 +52,12 @@ storage design.
 - A signed-in person can upload one profile picture on the Profile page, or
   remove it. Both forms are plain HTML forms and work without JavaScript. They
   reject cross-origin submissions, as the profile form does.
+- With JavaScript, the upload form is a drop zone. Choosing a file or dropping
+  it anywhere on the page uploads it at once, and the avatar shows a preview
+  during the upload. A file with a wrong type or a size above the limit shows
+  an error without an upload. The server checks every file again. Touch
+  screens show instructions without the drop zone text.
+- Without JavaScript, the form shows a native file input and an Upload button.
 - Authling accepts JPEG, PNG, and WebP files. It identifies the format from
   the file content, not from the file name or the declared type.
 - The operator sets the upload size limit with
