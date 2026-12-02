@@ -408,9 +408,6 @@
     @apply bg-subtle-strong;
   }
 
-  .profile-picture {
-    @apply mt-8 max-w-2xl;
-  }
   .profile-picture-actions {
     @apply mt-4 flex flex-wrap gap-3;
   }

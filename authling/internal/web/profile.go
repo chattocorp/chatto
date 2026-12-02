@@ -116,7 +116,7 @@ func mountProfile(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) 
 			return
 		}
 		fail := func(status int, message string) {
-			view.message = message
+			view.pictureMessage = message
 			render(w, r, status, profilePage(view))
 		}
 		switch {
@@ -161,7 +161,7 @@ func mountProfile(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) 
 				http.Error(w, "account unavailable", http.StatusServiceUnavailable)
 				return
 			}
-			view.message = "We couldn't remove your picture. Please try again later."
+			view.pictureMessage = "We couldn't remove your picture. Please try again later."
 			render(w, r, http.StatusServiceUnavailable, profilePage(view))
 			return
 		}

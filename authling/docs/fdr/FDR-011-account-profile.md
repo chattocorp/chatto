@@ -50,7 +50,8 @@ storage design.
 ### Upload and removal
 
 - A signed-in person can upload one profile picture on the Profile page, or
-  remove it. Both forms are plain HTML forms and work without JavaScript. They
+  remove it. The picture has its own panel, because its changes apply at once.
+  The name and username panel below it applies changes only with Save profile. Both forms are plain HTML forms and work without JavaScript. They
   reject cross-origin submissions, as the profile form does.
 - With JavaScript, the upload form is a drop zone. Choosing a file or dropping
   it anywhere on the page uploads it at once, and the avatar shows a preview

@@ -1,17 +1,19 @@
 package web
 
 import (
-	"strconv"
 	"github.com/chattocorp/chatto/authling/internal/accounts"
 	"github.com/chattocorp/chatto/authling/internal/web/ui"
+	"strconv"
 )
 
 // profileView is the data of the Profile page. The profile values come from
 // the form input after a failed submission.
 type profileView struct {
 	profile accounts.Profile
-	// message is a validation or storage error for the whole page.
+	// message is a validation or storage error of the name form.
 	message string
+	// pictureMessage is an upload or removal error of the picture panel.
+	pictureMessage string
 	// pictureUpdated and pictureRemoved show a confirmation after a redirect.
 	pictureUpdated, pictureRemoved bool
 	// maxPictureBytes is the configured upload limit.
@@ -19,11 +21,9 @@ type profileView struct {
 }
 
 templ profilePage(view profileView) {
-	@accountTask("Edit your profile", "profile") {
-		@ui.SectionHeading("Edit your profile") {
-			<p>Connected apps with profile access can see your username, full name, and profile picture. Other people can use the same names.</p>
-		}
-		@ui.Error(view.message)
+	// The picture applies at once, so it has its own panel. The names wait for
+	// Save profile in the panel below.
+	@accountWorkspace("Edit your profile", "profile") {
 		if view.pictureUpdated {
 			@ui.Toast(ui.Success) {
 				<p>Your profile picture was updated.</p>
@@ -34,8 +34,10 @@ templ profilePage(view profileView) {
 				<p>Your profile picture was removed.</p>
 			}
 		}
-		<section class="profile-picture" aria-labelledby="picture-heading">
+		<section class="panel account-task" aria-labelledby="picture-heading">
 			<h2 id="picture-heading" class="settings-heading">Profile picture</h2>
+			<p class="settings-description">Changes apply right away. Connected apps with profile access can see your picture.</p>
+			@ui.Error(view.pictureMessage)
 			<form
 				class="picture-upload"
 				method="post"
@@ -76,12 +78,18 @@ templ profilePage(view profileView) {
 				<form id="picture-remove" method="post" action="/account/profile/picture/remove" hx-boost="false"></form>
 			}
 		</section>
-		<form class="form-stack mt-8" method="post" action="/account/profile" hx-boost="true" hx-push-url="true" hx-disabled-elt="find button[type='submit']">
-			@ui.Field("preferred_username", "Preferred username", "This does not have to be unique.", templ.Attributes{"type": "text", "name": "preferred_username", "autocomplete": "username", "minlength": "2", "maxlength": "64", "value": view.profile.PreferredUsername, "autofocus": true, "required": true})
-			@ui.Field("full_name", "Full name", "", templ.Attributes{"type": "text", "name": "full_name", "autocomplete": "name", "maxlength": "128", "value": view.profile.FullName})
-			<button class="button button-primary w-full" type="submit">Save profile</button>
-		</form>
-		<p class="mt-6"><a class="text-link" href="/account">Return to your account</a>.</p>
+		<section class="panel account-task">
+			@ui.SectionHeading("Name and username") {
+				<p>Connected apps with profile access can see your username and full name. Other people can use the same names.</p>
+			}
+			@ui.Error(view.message)
+			<form class="form-stack" method="post" action="/account/profile" hx-boost="true" hx-push-url="true" hx-disabled-elt="find button[type='submit']">
+				@ui.Field("preferred_username", "Preferred username", "This does not have to be unique.", templ.Attributes{"type": "text", "name": "preferred_username", "autocomplete": "username", "minlength": "2", "maxlength": "64", "value": view.profile.PreferredUsername, "autofocus": true, "required": true})
+				@ui.Field("full_name", "Full name", "", templ.Attributes{"type": "text", "name": "full_name", "autocomplete": "name", "maxlength": "128", "value": view.profile.FullName})
+				<button class="button button-primary w-full" type="submit">Save profile</button>
+			</form>
+			<p class="mt-6"><a class="text-link" href="/account">Return to your account</a>.</p>
+		</section>
 	}
 }
 
