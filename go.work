@@ -9,6 +9,7 @@ use (
 	./pkg/jetstreamutil
 	./pkg/jobs
 	./pkg/natsruntime
+	./pkg/ratelimit
 )
 
 // protoc-gen-doc still requires pre-split Google root modules. In workspace

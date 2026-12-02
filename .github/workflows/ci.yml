@@ -878,6 +878,7 @@ jobs:
           mise lint-jetstreamutil
           mise lint-jobs
           mise lint-natsruntime
+          mise lint-ratelimit
 
       - name: Run application configuration tests
         run: mise test-appconfig
@@ -896,6 +897,9 @@ jobs:
 
       - name: Run embedded NATS runtime tests
         run: mise test-natsruntime
+
+      - name: Run rate limiter tests
+        run: mise test-ratelimit
 
   test-cli-chatto:
     needs: changes
