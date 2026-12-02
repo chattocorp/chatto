@@ -116,6 +116,11 @@ Mailpit, LiveKit, Authling, and Chatto. Start **Full stack / Runling bot** to
 also start the Runling bot. You can stop or restart each service alone. The
 tasks use the named ports of the workspace, not the port offsets below.
 
+The Geordi workflow in `.geordi.yml` follows the phases of the `bazinga` skill
+(`.agents/skills/bazinga/SKILL.md`). Start it from the Workflow tab of a
+workspace. When you change the phases, update the skill and the workflow
+steps together.
+
 `mise setup` installs the tools, the Chatto and Authling dependencies, and the
 LiveKit server. It does not build anything. Run it alone to prepare a checkout
 without starting the stack. These tasks trust the repository's `mise.toml`

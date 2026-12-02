@@ -102,3 +102,36 @@ sections:
     title: Documentation website
   - path: apps/whatto-chatto
     title: Whatto Chatto
+
+# The steps of the `bazinga` skill (.agents/skills/bazinga/SKILL.md). The skill
+# holds the rules; each prompt names the phase to follow.
+workflow:
+  - title: Plan
+    prompt: >-
+      Follow the Environment Setup, Planning, and Planning Checkpoint phases of
+      the bazinga skill. Give the implementation brief. Do not write code yet.
+    message: Read the brief. Approve this step to start the implementation, or reply to change the plan.
+    checks:
+      - approved
+  - title: Implement and review
+    prompt: Follow the Writing code, Running tests, and Code Review phases of the bazinga skill.
+    checks:
+      - clean
+  - title: Simplify and final review
+    prompt: Follow the Simplification Pass and Final Head Gate phases of the bazinga skill.
+    checks:
+      - clean
+  - title: Open a pull request
+    prompt: >-
+      Push the branch. Then follow the Pull Request phase of the bazinga skill
+      and the chatto-pr-checklist skill.
+    checks:
+      - pushed
+      - pr-open
+  - title: Get CI green
+    prompt: Follow the Watch CI phase of the bazinga skill.
+    checks:
+      - pushed
+      - checks-green
+  - title: Final report
+    prompt: Follow the Final Report phase of the bazinga skill.
