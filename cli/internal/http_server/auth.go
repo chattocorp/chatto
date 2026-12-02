@@ -437,6 +437,17 @@ func (s *HTTPServer) setupAuthRoutes() {
 		// Verify credentials by login name
 		ctx := c.Request.Context()
 		user, authGeneration, err := s.core.VerifyPasswordWithAuthGeneration(ctx, login, loginRequest.Password)
+		if writeRateLimited(c, err) {
+			log.Info("Password login throttled")
+			return
+		}
+		if err != nil && !errors.Is(err, core.ErrInvalidCredentials) {
+			// A storage failure is not a wrong password. Fail closed without
+			// a failed-login audit fact.
+			log.Error("Password login unavailable", "error", err)
+			writeAuthenticationUnavailable(c)
+			return
+		}
 		if err != nil {
 			if auditErr := s.core.RecordLoginFailed(ctx, login); auditErr != nil {
 				log.Warn("Failed to append failed-login audit event", "error", auditErr)
@@ -537,14 +548,14 @@ func (s *HTTPServer) setupAuthRoutes() {
 
 		c.JSON(http.StatusOK, response)
 	}
-	auth.POST("login", requireJSONAuthenticationRequest, login)
-	auth.POST("browser/login", s.requireBrowserAuthenticationRequest, login)
+	auth.POST("login", requireJSONAuthenticationRequest, s.limitAuthRequests, login)
+	auth.POST("browser/login", s.requireBrowserAuthenticationRequest, s.limitAuthRequests, login)
 
 	// Email-first registration endpoint (step 1)
 	// Accepts email only, creates a registration code, and sends it by email.
 	// The user exchanges the code via POST /auth/register/verify-code, then
 	// completes account creation via POST /auth/register/complete.
-	auth.POST("register", s.requireServerSetupComplete, func(c *gin.Context) {
+	auth.POST("register", s.requireServerSetupComplete, s.limitAuthRequests, func(c *gin.Context) {
 		// Check if registration is enabled
 		if !s.config.Auth.DirectRegistrationEnabled() {
 			c.JSON(http.StatusForbidden, gin.H{"error": "Registration is disabled"})
@@ -650,7 +661,7 @@ func (s *HTTPServer) setupAuthRoutes() {
 
 	// Registration code verification endpoint (step 2)
 	// Validates the emailed six-digit code and returns a short-lived completion token.
-	auth.POST("register/verify-code", s.requireServerSetupComplete, func(c *gin.Context) {
+	auth.POST("register/verify-code", s.requireServerSetupComplete, s.limitAuthRequests, func(c *gin.Context) {
 		if !s.config.Auth.DirectRegistrationEnabled() {
 			c.JSON(http.StatusForbidden, gin.H{"error": "Registration is disabled"})
 			return
@@ -831,11 +842,11 @@ func (s *HTTPServer) setupAuthRoutes() {
 
 		c.JSON(http.StatusOK, response)
 	}
-	auth.POST("register/complete", s.requireServerSetupComplete, requireJSONAuthenticationRequest, completeRegistration)
-	auth.POST("browser/register/complete", s.requireServerSetupComplete, s.requireBrowserAuthenticationRequest, completeRegistration)
+	auth.POST("register/complete", s.requireServerSetupComplete, requireJSONAuthenticationRequest, s.limitAuthRequests, completeRegistration)
+	auth.POST("browser/register/complete", s.requireServerSetupComplete, s.requireBrowserAuthenticationRequest, s.limitAuthRequests, completeRegistration)
 
 	// Authenticated email verification code request.
-	auth.POST("verify-email/request-code", func(c *gin.Context) {
+	auth.POST("verify-email/request-code", s.limitAuthRequests, func(c *gin.Context) {
 		req := s.injectUserIntoContext(c)
 		if authenticationValidationError(req.Context()) != nil {
 			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Authentication service temporarily unavailable"})
@@ -890,7 +901,7 @@ func (s *HTTPServer) setupAuthRoutes() {
 	})
 
 	// Authenticated email verification code confirmation.
-	auth.POST("verify-email/confirm-code", func(c *gin.Context) {
+	auth.POST("verify-email/confirm-code", s.limitAuthRequests, func(c *gin.Context) {
 		req := s.injectUserIntoContext(c)
 		if authenticationValidationError(req.Context()) != nil {
 			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Authentication service temporarily unavailable"})
@@ -935,7 +946,7 @@ func (s *HTTPServer) setupAuthRoutes() {
 
 	// Forgot password endpoint - request a password reset email
 	// When enabled, always returns 200 to prevent email enumeration.
-	auth.POST("forgot-password", func(c *gin.Context) {
+	auth.POST("forgot-password", s.limitAuthRequests, func(c *gin.Context) {
 		if !s.config.Auth.DirectLoginOrDefault() {
 			c.JSON(http.StatusForbidden, gin.H{"error": "Password changes are disabled because this server uses SSO"})
 			return
@@ -991,7 +1002,7 @@ func (s *HTTPServer) setupAuthRoutes() {
 	})
 
 	// Reset password endpoint - set a new password using a reset token
-	auth.POST("reset-password", func(c *gin.Context) {
+	auth.POST("reset-password", s.limitAuthRequests, func(c *gin.Context) {
 		if !s.config.Auth.DirectLoginOrDefault() {
 			c.JSON(http.StatusForbidden, gin.H{"error": "Password changes are disabled because this server uses SSO"})
 			return

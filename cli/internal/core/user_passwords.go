@@ -200,7 +200,22 @@ func (c *ChattoCore) VerifyPassword(ctx context.Context, identifier string, pass
 
 // VerifyPasswordWithAuthGeneration verifies a password and returns the user
 // auth generation that was current when the password hash was checked.
+//
+// Each attempt uses one unit of the login-attempt limit of the submitted
+// identifier before the password check (FDR-023). The unit is taken with OCC
+// before the check, so concurrent requests cannot check more passwords than
+// the limit permits. When the limit has no free unit, it returns a
+// *RateLimitedError. A storage error of the limit is returned, and the login
+// fails. Wrong credentials return an error that matches ErrInvalidCredentials.
 func (c *ChattoCore) VerifyPasswordWithAuthGeneration(ctx context.Context, identifier string, password string) (*readmodel.User, uint64, error) {
+	decision, err := c.rateLimiter.Bucket(loginAttemptBucket).Allow(ctx, c.loginAttemptKey(identifier))
+	if err != nil {
+		return nil, 0, fmt.Errorf("check login-attempt limit: %w", err)
+	}
+	if !decision.Allowed {
+		return nil, 0, &RateLimitedError{RetryAfter: decision.RetryAfter}
+	}
+
 	// Timing attack protection: Always run bcrypt comparison even for non-existent users.
 	// Without this, attackers could enumerate valid logins by measuring response times:
 	// - Non-existent login: fast return (~1μs)
@@ -220,11 +235,11 @@ func (c *ChattoCore) VerifyPasswordWithAuthGeneration(ctx context.Context, ident
 	if err != nil || user == nil {
 		// User doesn't exist - run dummy bcrypt to match timing
 		bcrypt.CompareHashAndPassword(dummyHash, []byte(password))
-		return nil, 0, fmt.Errorf("invalid credentials")
+		return nil, 0, ErrInvalidCredentials
 	}
 	if user.GetIsBot() {
 		bcrypt.CompareHashAndPassword(dummyHash, []byte(password))
-		return nil, 0, fmt.Errorf("invalid credentials")
+		return nil, 0, ErrInvalidCredentials
 	}
 
 	return c.verifyUserPassword(ctx, user, password, dummyHash)
@@ -242,12 +257,12 @@ func (c *ChattoCore) verifyUserPassword(ctx context.Context, user *readmodel.Use
 	if !ok {
 		// No password set (OAuth-only user) - run dummy bcrypt to match timing
 		bcrypt.CompareHashAndPassword(dummyHash, []byte(password))
-		return nil, 0, fmt.Errorf("password not set for this user")
+		return nil, 0, fmt.Errorf("password not set for this user: %w", ErrInvalidCredentials)
 	}
 
 	err = bcrypt.CompareHashAndPassword(passwordHash, []byte(password))
 	if err != nil {
-		return nil, 0, fmt.Errorf("invalid credentials")
+		return nil, 0, ErrInvalidCredentials
 	}
 
 	return user, authGeneration, nil

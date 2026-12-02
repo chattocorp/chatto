@@ -110,6 +110,15 @@ var (
 	// ErrMessageTooLong is returned when a message body exceeds the maximum length.
 	ErrMessageTooLong = errors.New("message body exceeds maximum length")
 
+	// ErrInvalidCredentials is returned when a password login fails because
+	// of the submitted login name, email address, or password. Other errors
+	// of a password check are storage or availability failures.
+	ErrInvalidCredentials = errors.New("invalid credentials")
+
+	// ErrRateLimited is returned when a rate limit denies a request. A
+	// *RateLimitedError carries the retry time.
+	ErrRateLimited = errors.New("rate limited")
+
 	// ErrSlowModeActive is returned when a user attempts to post before the
 	// room's per-user posting interval has elapsed.
 	ErrSlowModeActive = errors.New("slow mode is active")
@@ -205,6 +214,18 @@ func (e *SlowModeActiveError) Error() string {
 }
 
 func (e *SlowModeActiveError) Unwrap() error { return ErrSlowModeActive }
+
+// RateLimitedError reports a denial by a rate limit (ADR-131) and the time
+// after which a retry can succeed. It matches ErrRateLimited.
+type RateLimitedError struct {
+	RetryAfter time.Duration
+}
+
+func (e *RateLimitedError) Error() string {
+	return fmt.Sprintf("rate limited, retry after %s", e.RetryAfter)
+}
+
+func (e *RateLimitedError) Unwrap() error { return ErrRateLimited }
 
 // InvalidArgumentError carries a caller-safe validation message while still
 // matching ErrInvalidArgument through errors.Is.

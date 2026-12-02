@@ -13,8 +13,9 @@ reverse proxy, the secrets, and the backups. This page describes both parts.
 - Serve Chatto over HTTPS and add HSTS at your reverse proxy.
 - Set `webserver.url` to the public HTTPS address.
 - Set `webserver.trusted_proxies` to the address of your reverse proxy only.
-- Add rate limits at your reverse proxy or firewall. Chatto has no built-in
-  rate limits.
+- Add general rate limits at your reverse proxy or firewall. Chatto limits
+  only password logins and the authentication requests of each client
+  network.
 - Keep the Content Security Policy header and meta tag from Chatto. Do not
   inject scripts through your proxy.
 - Protect `chatto.toml`, the environment variables, the NATS data directory,
@@ -33,6 +34,17 @@ reverse proxy, the secrets, and the backups. This page describes both parts.
   refresh credential that changes at each renewal. Sessions end after 90 days
   without use. Change these durations with `auth.access_token_ttl` and
   `auth.token_ttl`.
+- Each login name or email address can try 10 password logins, and then one
+  more each minute. Correct and wrong passwords both count. The limit applies
+  to all replicas when all of them run Chatto 0.7 or later. A login name or
+  email address without an account gets the same limit and the same response.
+  Chatto does not lock accounts.
+- Each client network can send 120 authentication requests at once, and then
+  two each second. These are login, registration, email verification, and
+  password-reset requests. A network is one IPv4 address or one IPv6 `/64`
+  prefix. Each replica counts on its own. Chatto keeps these addresses only
+  in memory. A rejected request gets `429 Too Many Requests` with
+  `Retry-After`.
 - A password change or reset makes older sessions and tokens invalid. Account
   deletion and deactivation also make sessions invalid. Each replica rejects
   the old credential when it has applied the change, usually in milliseconds.
@@ -171,7 +183,9 @@ trusted_proxies = ["172.20.0.0/24"]
 ```
 
 Use the narrowest address range that contains your proxy. The proxy must
-overwrite `X-Forwarded-For`, `X-Real-IP`, and `X-Forwarded-Host`.
+overwrite `X-Forwarded-For`, `X-Real-IP`, and `X-Forwarded-Host`. If you do not
+set `trusted_proxies` behind a proxy, Chatto sees the proxy as the client of
+every request. All users then share one authentication rate limit.
 
 ## Browser protections
 

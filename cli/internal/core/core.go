@@ -20,6 +20,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/pkg/events"
 	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
+	"github.com/chattocorp/chatto/pkg/ratelimit"
 )
 
 // ============================================================================
@@ -85,6 +86,7 @@ type ChattoCore struct {
 	oauthClientModel          *OAuthClientModel
 	myEventsModel             *MyEventsModel
 	presenceModel             *PresenceModel
+	rateLimiter               *ratelimit.Limiter // Rate-limit buckets (ADR-131)
 	mediaModel                *MediaModel
 	callModel                 *CallModel
 	liveKitDiagnostics        liveKitDiagnostics
