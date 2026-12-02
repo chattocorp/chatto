@@ -7,7 +7,6 @@ import (
 
 	"github.com/nats-io/nats.go/jetstream"
 
-	"github.com/chattocorp/chatto/cli/internal/core/linkpreview"
 	"github.com/chattocorp/chatto/cli/internal/core/remoteimage"
 	"github.com/chattocorp/chatto/pkg/jetstreamutil"
 )
@@ -24,9 +23,10 @@ const (
 	remoteImageFailureTTL = 5 * time.Minute
 )
 
-// remoteImageClient fetches remote images. Tests replace it before they
-// fetch; production code must not reassign it.
-var remoteImageClient = linkpreview.NewSSRFSafeClient(remoteImageFetchTimeout)
+// remoteImageClient fetches remote images. newRemoteImageClient depends on
+// the build. Tests replace it before they fetch; production code must not
+// reassign it.
+var remoteImageClient = newRemoteImageClient()
 
 // RemoteImagePath returns the signed, server-relative URL through which this
 // server serves rawURL resized to preset. Sign only URLs that the server
