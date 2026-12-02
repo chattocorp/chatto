@@ -19,10 +19,6 @@ email override. There are no roles, groups, or configurable permissions.
   registration time, and the source of administrator access. The name is the
   full name, or the preferred username if there is no full name. The directory
   shows no email address.
-- Administration shows an email address only masked. The masked email keeps
-  the first character of the local part and of the domain name, and the
-  top-level domain, for example `a•••@e•••.com`. The mask length is fixed and
-  does not show the length of the value.
 - The directory loads 50 users
   at a time. When the end of the table scrolls into view, the next 50 users
   load below it. Without JavaScript, a link at the end of the table opens the
@@ -40,7 +36,7 @@ email override. There are no roles, groups, or configurable permissions.
   On narrow screens, the table scrolls horizontally by pointer or keyboard
   without widening the page.
 - The name in each row links to the account's page at
-  `/admin/accounts/{id}`. It shows the picture, the name, the masked email,
+  `/admin/accounts/{id}`. It shows the picture, the name, the email address,
   access, registration time, account ID, and the account's active browser
   sessions: start, last activity, and expiry
   ([FDR-009](FDR-009-browser-session-management.md)). An unknown or deleted
@@ -88,18 +84,20 @@ email override. There are no roles, groups, or configurable permissions.
 **Why:** Operators need an access path that browser-managed flags cannot remove.
 **Tradeoff:** Operators must protect the listed mailboxes and maintain the list.
 
-### Show names, mask emails
+### Show names in the directory, emails on the account page
 
-**Decision:** The directory and account pages show the full name, or the
-preferred username, and the profile picture. Email addresses show only masked,
-and only on the account page. Name and email do not sort.
-**Why:** Administrators need to recognize a user at a glance. Names and
-pictures are profile data that the user chooses to show to connected apps
-([FDR-011](FDR-011-account-profile.md)); the picture is public. Email
-addresses are sign-in identifiers and stay masked. Sorting by a masked value
-would show its alphabetical order.
-**Tradeoff:** Administrators see users' names. They cannot find a user by
-email, and the directory does not yet sort or search by name.
+**Decision:** The directory shows the full name, or the preferred username,
+and the profile picture, but no email address. The account page also shows
+the email address. Name and email do not sort.
+**Why:** Administrators need to recognize a user at a glance, and they need
+the email address to help a user or to act on a report. Names and pictures
+are profile data that the user chooses to show to connected apps
+([FDR-011](FDR-011-account-profile.md)); the picture is public. Keeping email
+addresses off the directory means browsing many accounts does not show them.
+**Tradeoff:** Every administrator can read any user's email address on the
+account page. There is no extra verification or disclosure audit. Administrators
+cannot find a user by email, and the directory does not yet sort or search by
+name.
 
 ### Page numbers instead of cursors
 
@@ -139,8 +137,8 @@ network data.
 - Before adding flag-editing actions, define recent-authentication checks,
   last-administrator protection, and an audit record of the acting administrator.
 - User suspension and account edits remain future work.
-- Define which administrators can show unmasked email addresses, the
-  additional verification they need, and the audit record of each disclosure.
+- Decide whether showing an email address on the account page needs an audit
+  record or additional verification.
 
 ## Related
 

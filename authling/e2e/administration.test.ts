@@ -144,7 +144,6 @@ test('limits the user directory to administrators and renders it on small screen
   await expect(headers.nth(2)).toHaveAttribute('aria-sort', 'descending');
   await expect(names).toHaveText(['administrator', 'ordinary']);
   await expect(table.getByText('ordinary@example.invalid')).toHaveCount(0);
-  await expect(table.getByText('o•••@e•••.invalid')).toHaveCount(0);
   await expect(table.getByRole('link', { name: 'Name', exact: true })).toHaveCount(0);
   await table.getByRole('link', { name: 'Registered', exact: true }).click();
   await expect(page).toHaveURL(`${stack.baseURL}/admin?order=asc`);
@@ -156,13 +155,12 @@ test('limits the user directory to administrators and renders it on small screen
   for (const userRow of await table.locator('tbody tr').all()) {
     expect((await userRow.boundingBox())!.height).toBeLessThanOrEqual(56);
   }
-  // Each user has a page with the name, the masked email, and browser
+  // Each user has a page with the name, the email address, and browser
   // sessions. The ordinary user's signup session is still active after its
   // cookie was cleared.
   await row.getByRole('link', { name: 'ordinary', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'ordinary' })).toBeVisible();
-  await expect(page.getByText('o•••@e•••.invalid').first()).toBeVisible();
-  await expect(page.getByText('ordinary@example.invalid')).toHaveCount(0);
+  await expect(page.getByText('ordinary@example.invalid').first()).toBeVisible();
   const sessions = page.getByRole('table', { name: 'Browser sessions' });
   await expect(sessions.getByRole('columnheader')).toHaveText([
     'Started',

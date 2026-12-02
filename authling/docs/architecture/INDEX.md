@@ -69,10 +69,9 @@ state denies access. Staged email changes cannot grant the email override.
 
 The `sort`, `order`, and `page` query parameters select the directory order
 and a page of at most 50 rows. Access, registration, and account ID orders use
-projected state; only the rows of the selected page are decrypted. The account
-service masks each row's email before it returns the row, so the web layer and
-the HTML never receive a verbatim email address. Rows carry the profile name
-and picture ID. The last row of a page that has more rows
+projected state; only the rows of the selected page are decrypted. Directory
+rows carry the email address, the profile name, and the picture ID. The
+directory HTML shows no email address; the account page does. The last row of a page that has more rows
 links to the next page. The browser script loads that page when the row
 scrolls into view and appends its rows in place of the link. Each protected read checks the account's durable
 boundary. Erased accounts are omitted; other read errors fail the page. The

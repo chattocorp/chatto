@@ -67,7 +67,7 @@ func TestAdministrationAccessAndReplay(t *testing.T) {
 		t.Fatal("directory content or escaping is incorrect")
 	}
 	// The directory shows names but no email addresses, not even masked ones.
-	if strings.Contains(w.Body.String(), "ordinary@example.invalid") || strings.Contains(w.Body.String(), "o•••@e•••.invalid") {
+	if strings.Contains(w.Body.String(), "ordinary@example.invalid") {
 		t.Fatal("directory shows an email address")
 	}
 	request(handler(), adminToken, http.StatusForbidden)
@@ -190,13 +190,12 @@ func TestAdministrationDirectorySort(t *testing.T) {
 	if rows := order(accounts.DirectoryQuery{Sort: accounts.SortByAccess, Descending: true}); rows[0].ID != alice {
 		t.Fatalf("descending access order = %v", rows)
 	}
-	// Rows mask the email. Name uses the preferred username when the account
-	// has no full name.
+	// Name uses the preferred username when the account has no full name.
 	hints := map[string]string{}
 	for _, row := range order(accounts.DirectoryQuery{Sort: accounts.SortByRegistered}) {
-		hints[row.ID] = row.EmailHint + " " + row.Name
+		hints[row.ID] = row.Email + " " + row.Name
 	}
-	if hints[charlie] != "c•••@e•••.invalid zed" || hints[alice] != "a•••@e•••.invalid Bravo Person" || hints[bob] != "b•••@e•••.invalid alpha person" {
+	if hints[charlie] != "charlie@example.invalid zed" || hints[alice] != "alice@example.invalid Bravo Person" || hints[bob] != "bob@example.invalid alpha person" {
 		t.Fatalf("hints = %v", hints)
 	}
 	// Pages slice the sorted directory.
@@ -240,8 +239,8 @@ func TestAdministrationDirectorySort(t *testing.T) {
 	if strings.Index(rows, "account-"+charlie) > strings.Index(rows, "account-"+bob) {
 		t.Fatal("rendered directory ignores the sort")
 	}
-	// Rows show names but no email address, not even a masked one.
-	if strings.Contains(rows, "@e•••") || strings.Contains(rows, "@example.invalid") {
+	// Rows show names but no email address.
+	if strings.Contains(rows, "@example.invalid") {
 		t.Fatal("directory shows an email address")
 	}
 	for _, name := range []string{"Bravo Person", "alpha person", "zed"} {
@@ -322,8 +321,8 @@ func TestAdministrationAccountPageShowsMaskedDataAndSessions(t *testing.T) {
 	request("/admin/accounts/acc_unknown", userTokens[0], http.StatusForbidden)
 
 	body := request(page, adminToken, http.StatusOK)
-	if !strings.Contains(body, "u•••@e•••.invalid") || strings.Contains(body, "user@example.invalid") {
-		t.Fatal("account page does not mask the email address")
+	if !strings.Contains(body, "user@example.invalid") {
+		t.Fatal("account page does not show the email address")
 	}
 	if strings.Count(body, "<tr class=\"whitespace-nowrap\">") != 2 || !strings.Contains(body, "do not store browser names, IP addresses, or locations") {
 		t.Fatalf("account page does not list the two browser sessions: %s", body)

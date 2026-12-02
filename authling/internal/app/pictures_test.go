@@ -199,8 +199,8 @@ func TestProfilePictureUploadServeClaimAndCleanup(t *testing.T) {
 		t.Fatalf("non-administrator removal status = %d", response.Code)
 	}
 	accountPage := requestHandler(t, handler, http.MethodGet, "/admin/accounts/"+account.ID, "", adminCookie)
-	if !strings.Contains(accountPage.Body.String(), adminRemove) || strings.Contains(accountPage.Body.String(), "oidc@example.com") {
-		t.Fatal("account page omits the removal action or shows the email address")
+	if !strings.Contains(accountPage.Body.String(), adminRemove) || !strings.Contains(accountPage.Body.String(), "oidc@example.com") {
+		t.Fatal("account page omits the removal action or the email address")
 	}
 	if response := requestHandler(t, handler, http.MethodPost, adminRemove, "x=1", adminCookie); response.Code != http.StatusSeeOther || response.Header().Get("Location") != "/admin/accounts/"+account.ID+"?picture_removed=1" {
 		t.Fatalf("administrator removal status/location = %d %q %s", response.Code, response.Header().Get("Location"), response.Body.String())
