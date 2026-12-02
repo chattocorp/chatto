@@ -10,7 +10,9 @@ test('centers focused cards and keeps tall forms reachable on short screens', as
     expect(card).not.toBeNull();
     expect(header).not.toBeNull();
     expect(Math.abs(card!.x + card!.width / 2 - 600)).toBeLessThan(1);
-    expect(Math.abs(card!.y + card!.height / 2 - (900 + header!.height) / 2)).toBeLessThan(1);
+    // The card is centered in the whole window, not below the header.
+    expect(header!.height).toBe(60);
+    expect(Math.abs(card!.y + card!.height / 2 - 900 / 2)).toBeLessThan(1);
   }
   await page.setViewportSize({ width: 320, height: 300 });
   await page.goto('/login');
@@ -23,18 +25,18 @@ test('centers focused cards and keeps tall forms reachable on short screens', as
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeInViewport();
 });
 
-test('shows sign-in and signup forms without a card on phones', async ({ page }) => {
+test('shows sign-in and signup forms in a compact card on phones', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of ['/login', '/signup']) {
     await page.goto(path);
     const card = page.locator('.focus-card');
-    await expect(card).toHaveCSS('box-shadow', 'none');
-    await expect(card).toHaveCSS('border-top-width', '0px');
+    await expect(card).toHaveCSS('border-top-width', '1px');
+    await expect(card).toHaveCSS('padding-top', '24px');
     const box = await card.boundingBox();
     const header = await page.locator('body > header').boundingBox();
-    // The form starts just below the header and uses the width of the screen.
+    // The card starts just below the header and uses the width of the screen.
     expect(box!.y - (header!.y + header!.height)).toBeLessThanOrEqual(32);
-    expect(box!.width).toBeGreaterThanOrEqual(390 - 2 * 24);
+    expect(box!.width).toBeGreaterThanOrEqual(390 - 2 * 16);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true
     );
@@ -50,10 +52,10 @@ test('fits sign-in on short screens', async ({ page }) => {
     true
   );
 
-  // Below 36rem tall, the form drops its card frame and still fits.
+  // Below 36rem tall, the card is compact and the form still fits.
   await page.setViewportSize({ width: 1280, height: 540 });
   await page.goto('/login');
-  await expect(page.locator('.focus-card')).toHaveCSS('border-top-width', '0px');
+  await expect(page.locator('.focus-card')).toHaveCSS('padding-top', '20px');
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(
     true
   );

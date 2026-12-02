@@ -39,7 +39,7 @@ templ documentLayout(title string, wide, consent bool) {
 		<body class="flex min-h-dvh flex-col" hx-boost={ strconv.FormatBool(!consent) } hx-history="false">
 			<a class="skip-link" href="#main-content">Skip to content</a>
 			<header class="site-header">
-				<div class={ "mx-auto flex flex-wrap items-center justify-between gap-4 px-4 py-2 sm:px-8", templ.KV("max-w-5xl", !consent), templ.KV("max-w-lg", consent) }>
+				<div class={ "site-header-row mx-auto flex flex-wrap items-center justify-between gap-4 px-4 py-2 sm:px-8", templ.KV("max-w-5xl", !consent), templ.KV("max-w-lg", consent) }>
 					<a class="site-brand" href="/">
 						<span class="iconify uil--shield-check shrink-0 text-3xl text-action" aria-hidden="true"></span>
 						<span class="min-w-0 break-words">{ siteFromContext(ctx).Name }</span>

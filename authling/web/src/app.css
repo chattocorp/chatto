@@ -110,6 +110,12 @@
     @apply shrink-0;
   }
 
+  /* One header row is 60px high, whether or not someone is signed in. Centered
+     sign-in cards use this height to center in the whole window. */
+  .site-header-row {
+    @apply min-h-15;
+  }
+
   .site-brand {
     @apply flex min-w-0 items-center gap-2.5 rounded-sm text-xl font-semibold tracking-tight hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus;
   }
@@ -203,23 +209,35 @@
   }
 
   .focus-main {
-    @apply flex w-full flex-1 flex-col px-5 pt-6 pb-10 sm:px-4 sm:py-8;
+    @apply flex w-full flex-1 flex-col px-4 pt-6 pb-10 sm:py-8;
   }
 
-  /* Narrow or short screens show the form directly on the page, top-aligned
-     and full width. From 40rem wide and 36rem tall, the form sits in a card.
-     Auto margins center short cards and collapse for safely scrollable tall
-     ones. Short screens also use compact spacing; see the end of this layer. */
+  /* The form always sits in a raised card. Narrow or short screens top-align
+     a compact card. From 40rem wide and 36rem tall, auto margins center the
+     card and collapse for safely scrollable tall ones. Short screens also use
+     compact spacing; see the end of this layer. */
   .focus-card {
-    @apply mx-auto w-full min-w-0 max-w-md;
+    @apply mx-auto w-full min-w-0 max-w-md rounded-surface border p-6;
+    background-color: var(--ui-raised);
+    border-color: var(--ui-raised-border);
+    box-shadow: var(--ui-raised-shadow);
+  }
+
+  @media (height < 36rem) {
+    .focus-card {
+      @apply p-5;
+    }
   }
 
   @media (width >= 40rem) and (height >= 36rem) {
+    /* Extra bottom padding equal to the header row centers the card in the
+       window, not in the space below the header. */
+    .focus-main {
+      @apply pb-23;
+    }
+
     .focus-card {
-      @apply my-auto rounded-surface border p-10;
-      background-color: var(--ui-raised);
-      border-color: var(--ui-raised-border);
-      box-shadow: var(--ui-raised-shadow);
+      @apply my-auto p-10;
     }
   }
 
@@ -668,7 +686,7 @@
      tighten the sign-in and signup spacing so the whole form fits. */
   @media (height < 44rem) {
     .focus-main {
-      @apply pt-4 pb-6 sm:py-4;
+      @apply py-4;
     }
 
     .focus-card h1.page-title {
