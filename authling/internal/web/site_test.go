@@ -35,7 +35,7 @@ func TestSiteSettingsAreLocalToEachHandler(t *testing.T) {
 	handler := Handler(Dependencies{PublicURL: "https://accounts.example.com:8443"})
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "https://accounts.example.com:8443/login", nil))
-	if !strings.Contains(response.Body.String(), "Sign in to accounts.example.com") {
+	if !strings.Contains(response.Body.String(), "<title>Sign in · accounts.example.com</title>") {
 		t.Fatal("missing configured hostname fallback")
 	}
 }

@@ -41,7 +41,7 @@ templ appearancePage(input sitesettings.Snapshot, message string, saved bool) {
 						<div class="field">
 							<label class="field-label" for="site-introduction">Sign-in introduction</label>
 							<textarea id="site-introduction" class="form-control" name="introduction" rows="3" maxlength="500" aria-describedby="site-introduction-hint">{ input.Site.Introduction }</textarea>
-							<p id="site-introduction-hint" class="field-hint">A short welcome above the sign-in form. Leave blank for the default. Plain text, up to 500 characters, without line breaks.</p>
+							<p id="site-introduction-hint" class="field-hint">A short welcome above the sign-in form. Leave blank for none. Plain text, up to 500 characters, without line breaks.</p>
 						</div>
 					</div>
 					<div class="flex flex-wrap gap-3">

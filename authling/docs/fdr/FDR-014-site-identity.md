@@ -32,7 +32,7 @@ account pages and transactional emails.
 - Settings are plain text. Names allow up to 120 Unicode characters; descriptions
   and introductions allow up to 500 each, without control characters or line
   breaks. Edge spaces are removed. The editor requires a nonblank name. A blank
-  introduction uses the standard sign-in instruction.
+  introduction shows nothing.
 - Changes do not change issuer identity,
   account IDs, connected-app names, credentials, or the SMTP sender address.
 - Only sign-in and registration use centered cards. Account settings are one
