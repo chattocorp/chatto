@@ -1,4 +1,4 @@
-//go:build bootstrap
+//go:build bootstrap && !test_endpoints
 
 package core
 
