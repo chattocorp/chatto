@@ -2,11 +2,13 @@ package core
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/nats-io/nats.go/jetstream"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -366,35 +368,34 @@ func TestChattoCore_ResetPassword(t *testing.T) {
 	})
 }
 
+// A stored token whose lifetime has passed is rejected and removed, before
+// any password work.
 func TestChattoCore_PasswordResetTokenExpiration(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
+	user := mustCreateUser(t, ctx, core, "system", "expire-user", "Test User", "password123")
 
-	t.Run("token expires after TTL", func(t *testing.T) {
-		user := mustCreateUser(t, ctx, core, "system", "expire-user", "Test User", "password123")
-		core.AddVerifiedEmailDirect(ctx, user.Id, "expire@example.com")
-
-		// Create token
-		token, _ := core.CreatePasswordResetToken(ctx, "expire@example.com")
-
-		// Manually modify the token's created_at to be in the past
-		// We need to simulate expiration by directly manipulating KV
-		// Since we can't easily mock time, we'll test that the TTL constant is reasonable
-		// and trust that the time.Since check works correctly
-
-		// Verify token is valid when fresh
-		_, err := core.ValidatePasswordResetToken(ctx, token)
-		if err != nil {
-			t.Fatalf("Fresh token should be valid: %v", err)
-		}
-
-		// Note: Full expiration testing would require either:
-		// 1. A time mock
-		// 2. Waiting the full TTL (not practical)
-		// 3. Direct KV manipulation to fake the timestamp
-		// For now, we verify the TTL constant is set correctly
-		if PasswordResetTokenTTL != 1*time.Hour {
-			t.Errorf("Expected TTL of 1 hour, got %v", PasswordResetTokenTTL)
-		}
+	token := NewPasswordResetToken()
+	data, err := json.Marshal(PasswordResetToken{
+		UserID:    user.Id,
+		Email:     "expire@example.com",
+		CreatedAt: time.Now().Add(-PasswordResetTokenTTL - time.Minute),
 	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := core.passwordResetTokenKey(token)
+	if _, err := core.storage.runtimeStateKV.Create(ctx, key, data, jetstream.KeyTTL(PasswordResetTokenTTL)); err != nil {
+		t.Fatalf("store expired token: %v", err)
+	}
+
+	if _, err := core.ValidatePasswordResetToken(ctx, token); !errors.Is(err, ErrPasswordResetTokenExpired) {
+		t.Fatalf("ValidatePasswordResetToken = %v, want ErrPasswordResetTokenExpired", err)
+	}
+	if _, err := core.storage.runtimeStateKV.Get(ctx, key); !errors.Is(err, jetstream.ErrKeyNotFound) {
+		t.Fatalf("expired token record = %v, want removed", err)
+	}
+	if err := core.ResetPassword(ctx, token, "unused-hash"); !errors.Is(err, ErrPasswordResetTokenNotFound) {
+		t.Fatalf("ResetPassword after expiry = %v, want ErrPasswordResetTokenNotFound", err)
+	}
 }

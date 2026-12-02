@@ -109,3 +109,45 @@ func TestResetPasswordChecksTokenBeforeHashing(t *testing.T) {
 		t.Fatalf("reused token caused another hash")
 	}
 }
+
+// A token that disappears between the early check and the claim, for
+// example because a failed delivery cancels it, gives 400 and no reset.
+func TestResetPasswordRejectsTokenCancelledAfterCheck(t *testing.T) {
+	ts, client, chattoCore := setupTestHTTPServer(t)
+	ctx := testContext(t)
+	user, err := chattoCore.CreateUser(ctx, "system", "cancelled", "Cancelled", "oldpassword123")
+	if err != nil {
+		t.Fatalf("CreateUser: %v", err)
+	}
+	if err := chattoCore.AddVerifiedEmailDirect(ctx, user.Id, "cancelled@example.test"); err != nil {
+		t.Fatalf("AddVerifiedEmailDirect: %v", err)
+	}
+	token, err := chattoCore.CreatePasswordResetToken(ctx, "cancelled@example.test")
+	if err != nil || token == "" {
+		t.Fatalf("CreatePasswordResetToken = %q, %v", token, err)
+	}
+
+	// The hash runs after the early check and before the claim, so cancelling
+	// the token here puts the cancellation between the two.
+	original := hashResetPassword
+	hashResetPassword = func(password []byte) ([]byte, error) {
+		if err := chattoCore.CancelPasswordResetToken(ctx, token); err != nil {
+			t.Errorf("CancelPasswordResetToken: %v", err)
+		}
+		return original(password)
+	}
+	t.Cleanup(func() { hashResetPassword = original })
+
+	body := `{"token":"` + token + `","password":"newpassword456"}`
+	resp, err := client.Post(ts.URL+"/auth/reset-password", "application/json", strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400", resp.StatusCode)
+	}
+	if _, err := chattoCore.VerifyPassword(ctx, "cancelled", "oldpassword123"); err != nil {
+		t.Fatalf("old password no longer works: %v", err)
+	}
+}
