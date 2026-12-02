@@ -79,15 +79,15 @@ forms are the most important surface, so they adapt to the screen:
 
 Account, recovery, and administration pages use a 64rem content container.
 The site header aligns with this container. It shows the signed-in account on
-every page: its picture or a generic icon, and its email address. Next to the account, a Sign out icon button signs out the current browser. For
-administrators, the header also shows Administration navigation on every page
-except consent. Pages do not pass the signed-in account to the layout: the layout
+every page: its picture or a generic icon, and its email address. For
+administrators, it also shows Administration navigation on every page except
+consent. Pages do not pass the signed-in account to the layout: the layout
 reads it once per request with `currentViewer`.
 The account workspace has no visible page heading: the tabs name the page, and
 an `sr-only` h1 keeps "Your account" for assistive technology. It has three
 URL-backed sections: Your account (`/account`),
 Connected apps (`/account/apps`), and Sessions (`/account/sessions`). Your
-account shows the profile, security, and account deletion panels. Use ordinary
+account shows the profile, security, sign-out, and account deletion panels. Use ordinary
 links with `aria-current="page"` for the active section. The three equal-width
 tabs form a segmented control above the section's panels: the current section
 is a raised pill on a soft track. They remain in one row on small screens,

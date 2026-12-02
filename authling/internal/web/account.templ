@@ -98,6 +98,13 @@ templ accountPage(data accountPageData) {
 					<a class="button button-secondary" href="/account/password">Change password</a>
 				</div>
 			</section>
+			<section class="panel" aria-labelledby="sign-out-heading">
+				<h2 id="sign-out-heading" class="settings-heading">Sign out</h2>
+				<p class="settings-description">Sign out of { siteFromContext(ctx).Name } in this browser. To sign out other browsers, use the Sessions tab.</p>
+				<form class="settings-actions" method="post" action="/logout">
+					<button class="button button-secondary" type="submit">Sign out</button>
+				</form>
+			</section>
 			<section class="panel" aria-labelledby="delete-heading">
 				<h2 id="delete-heading" class="settings-heading">Delete account</h2>
 				<p class="settings-description">Permanently close your account on { siteFromContext(ctx).Name }.</p>

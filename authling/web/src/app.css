@@ -137,12 +137,6 @@
     @apply max-w-5xl;
   }
 
-  /* A square header action that shows only an icon. Give it an aria-label
-     and a title. */
-  .icon-button {
-    @apply inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-control text-base text-muted/60 hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
-  }
-
   .account-sheet {
     @apply mt-8;
   }
