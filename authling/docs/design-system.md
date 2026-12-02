@@ -7,34 +7,45 @@ account, and admin pages.
 
 ## Foundations
 
-Use IBM Plex Sans for interface text. Use monospace only for identifiers and
-verification codes. All interface text uses 17px, including headings, inputs,
-buttons, hints, badges, and metadata. Use weight, spacing, and secondary text
-color for hierarchy instead of different font sizes. Normal line height is 24px.
-Input text at 17px also avoids focus zoom on mobile browsers.
+The design is quiet and friendly: soft surfaces, few lines, and one accent
+color. Use IBM Plex Sans for interface text. Use monospace only for identifiers
+and verification codes. Use a small type scale:
+
+| Size | Use |
+| --- | --- |
+| 24px semibold | The page heading (`h1.page-title`) |
+| 18px semibold | Panel and section headings |
+| 16px | Body text, inputs, and buttons |
+| 14px | Field labels, hints, table headers, badges, and tabs on small screens |
+
+Normal line height is 24px. Input text at 16px avoids focus zoom on mobile
+browsers.
 
 Use a 4px spacing grid. Forms have 16px between fields and 24px before the first
 field. Related text has 4–8px between lines or groups. Buttons and inputs are at
-least 44px high, including compact buttons. Control corners are 8px; record and
-table corners are 12px. Cards and panels use `--ui-raised`, `--ui-raised-border`,
-and `--ui-raised-shadow` for separation from the canvas. Inputs and nested records
-do not have elevation shadows. The page canvas
-has a subtle radial gradient from `--ui-canvas-glow` at the top center to
-`--ui-canvas`.
+least 44px high, including compact buttons. Control corners are 10px; card,
+record, and table corners are 16px. Cards and panels use `--ui-raised`,
+`--ui-raised-border`, and `--ui-raised-shadow` for separation from the canvas.
+Inputs and nested records do not have elevation shadows. The page canvas is a
+flat color. Cards have no title bars or footer bars: headings sit in the card
+body, and a card footer is separated by a single line.
 
 Shared colors live in `web/src/app.css`. Light and dark values are defined once;
 components use semantic Tailwind names. Do not add per-page neutral shades.
-Dark mode uses blue-gray surfaces and soft gray text. Primary actions use a
-muted blue-gray fill instead of a bright white block.
+Both modes use neutral gray surfaces and an indigo accent for primary actions,
+focus, and the brand mark. Dark mode uses near-black surfaces and soft gray text.
+Secondary and destructive buttons use tinted fills, not outlines.
 
 | Token | Use |
 | --- | --- |
 | `canvas` | Page background |
 | `surface` | Input and record background |
-| `subtle` | Hover areas, badges, and table headers |
+| `raised` | Cards, panels, and toasts |
+| `subtle`, `subtle-strong` | Secondary buttons and their hover, badges, records, and the tab track |
 | `ink`, `muted` | Primary and secondary text |
 | `line`, `control-line` | Content separators and control boundaries |
 | `action`, `action-hover`, `on-action` | Primary actions and their text |
+| `accent-text` | Accent-colored link text, such as Create account |
 | `focus` | Keyboard outlines and input rings |
 | `danger`, `success`, `warning` | Status text, paired with matching `*-surface` |
 
@@ -47,10 +58,24 @@ show a focus outline.
 
 ## Layouts and components
 
-Sign-in and registration use a `focus-card` with a 32rem maximum width.
-`focus-main` centers the card
-horizontally and vertically in the space below the site header. On short screens,
-auto margins collapse and the document scrolls; the card's top stays accessible.
+Sign-in and registration use a `focus-card` with a 28rem maximum width. These
+forms are the most important surface, so they adapt to the screen:
+
+- Below 40rem, the form sits directly on the page, without a card frame. It
+  starts just below the site header and uses the full width inside a 20px
+  gutter.
+- Below 36rem tall, such as a phone in landscape, the form also sits directly
+  on the page.
+- Below 44rem tall, spacing is compact and the page heading is 20px, so the
+  sign-in form fits a small laptop window or a 500 × 445px sign-in popup
+  without scrolling. A phone in
+  landscape shows the primary action without scrolling.
+- Sign-in has no footer section. "Forgot your password?" and "Create account"
+  share one row of quiet 44px buttons below the Sign in button.
+- From 40rem wide and 36rem tall, the form sits in a raised card. `focus-main` centers the card
+  horizontally and vertically in the space below the site header. On short
+  screens, auto margins collapse and the document scrolls; the card's top stays
+  accessible.
 
 Account, recovery, and administration pages use a 64rem content container.
 The site header aligns with this container. Administrator navigation appears
@@ -58,18 +83,17 @@ in the header on the account overview and administration pages.
 The account workspace has four URL-backed sections: Profile (`/account`),
 Security (`/account/security`), Connected apps (`/account/apps`), and Sessions
 (`/account/sessions`). Use ordinary links with `aria-current="page"` for the
-active section. The four equal-width tabs form the top edge of the content
-sheet. They remain in one row on small screens, where Connected apps is
-displayed as Apps. The accessible name remains Connected apps.
+active section. The four equal-width tabs form a segmented control above the
+section's panels: the current section is a raised pill on a soft track. They
+remain in one row on small screens, where Connected apps is displayed as Apps. The accessible name remains Connected apps.
 Account tasks retain this navigation and use full-width panels. Fields and
 explanatory text have a narrower maximum width for readability.
 Each functional section
 uses a `panel` that fills the container width. The user directory keeps its
 heading, table, and pagination in one panel. Panels use the same surface and
-border tokens as focused cards. Standalone card and panel titles use a full-width
-title bar with a bottom divider. In the account sheet, the tab strip supplies
-the shared frame and section titles sit inside the content. Descriptions remain
-in the padded content body.
+border tokens as focused cards, and the panels of one section are separate cards
+with 16px between them. Titles and descriptions sit in the padded content body.
+Single-card pages, such as sign-in, center their heading.
 Sessions and connected apps remain records inside
 their panels. Consent keeps its narrow, compact layout for authorization popups.
 

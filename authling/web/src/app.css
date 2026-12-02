@@ -9,22 +9,25 @@
 
 @theme {
   --font-sans: 'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif;
-  --text-base: 1.0625rem;
+  --text-base: 1rem;
   --text-base--line-height: 1.5rem;
-  --radius-control: 0.5rem;
-  --radius-surface: 0.75rem;
+  --radius-control: 0.625rem;
+  --radius-surface: 1rem;
 }
 
 /* Semantic colors are the only palette used by shared components. */
 @theme inline {
   --color-canvas: var(--ui-canvas);
   --color-surface: var(--ui-surface);
+  --color-raised: var(--ui-raised);
   --color-subtle: var(--ui-subtle);
+  --color-subtle-strong: var(--ui-subtle-strong);
   --color-ink: var(--ui-ink);
   --color-muted: var(--ui-muted);
   --color-line: var(--ui-line);
   --color-control-line: var(--ui-control-line);
   --color-action: var(--ui-action);
+  --color-accent-text: var(--ui-accent-text);
   --color-action-hover: var(--ui-action-hover);
   --color-on-action: var(--ui-on-action);
   --color-focus: var(--ui-focus);
@@ -40,52 +43,56 @@
   html {
     color-scheme: light dark;
     background-color: var(--ui-canvas);
-    --ui-canvas: #fafafa;
-    --ui-canvas-glow: #edf1f5;
+    --ui-canvas: #f6f6f8;
     --ui-surface: #ffffff;
     --ui-raised: #ffffff;
-    --ui-raised-border: #cfd6de;
-    --ui-raised-shadow: 0 12px 36px rgb(30 45 60 / 8%), 0 2px 6px rgb(30 45 60 / 4%);
-    --ui-subtle: #f0f0f0;
-    --ui-ink: #171717;
-    --ui-muted: #595959;
-    --ui-line: #dedede;
-    --ui-control-line: #888888;
-    --ui-action: #202020;
-    --ui-action-hover: #404040;
+    --ui-raised-border: #e8e8ec;
+    --ui-raised-shadow: 0 1px 2px rgb(20 20 40 / 4%), 0 8px 24px rgb(20 20 40 / 5%);
+    --ui-subtle: #f1f1f4;
+    --ui-subtle-strong: #e5e5ea;
+    --ui-segment: #ffffff;
+    --ui-ink: #1d1d22;
+    --ui-muted: #64646f;
+    --ui-line: #ececf0;
+    --ui-control-line: #8e8e9a;
+    --ui-action: #5753c6;
+    --ui-action-hover: #4a46b3;
+    --ui-accent-text: #5753c6;
     --ui-on-action: #ffffff;
-    --ui-focus: #525252;
+    --ui-focus: #5753c6;
     --ui-danger: #b42318;
-    --ui-danger-surface: #fff0ee;
+    --ui-danger-surface: #fdf0ee;
     --ui-success: #166534;
-    --ui-success-surface: #edf9f0;
+    --ui-success-surface: #ecf7ef;
     --ui-warning: #854d0e;
-    --ui-warning-surface: #fff8e6;
+    --ui-warning-surface: #fdf6e3;
   }
 
   @media (prefers-color-scheme: dark) {
     html {
-      --ui-canvas: #20252b;
-      --ui-canvas-glow: #29333e;
-      --ui-surface: #272d34;
-      --ui-raised: #303841;
-      --ui-raised-border: #4c5865;
-      --ui-raised-shadow: 0 12px 36px rgb(0 0 0 / 20%), 0 2px 6px rgb(0 0 0 / 12%), inset 0 1px 0 rgb(255 255 255 / 4%);
-      --ui-subtle: #303842;
-      --ui-ink: #d6dbe1;
-      --ui-muted: #a8b0ba;
-      --ui-line: #3b444f;
-      --ui-control-line: #687481;
-      --ui-action: #8da4b5;
-      --ui-action-hover: #a1b6c5;
-      --ui-on-action: #20262d;
-      --ui-focus: #9bb2c6;
-      --ui-danger: #d99c96;
-      --ui-danger-surface: #382b2f;
-      --ui-success: #a3c6aa;
-      --ui-success-surface: #27372f;
-      --ui-warning: #d2b888;
-      --ui-warning-surface: #39332a;
+      --ui-canvas: #17171a;
+      --ui-surface: #1b1b1f;
+      --ui-raised: #202024;
+      --ui-raised-border: #2b2b31;
+      --ui-raised-shadow: 0 1px 2px rgb(0 0 0 / 20%), 0 8px 24px rgb(0 0 0 / 20%);
+      --ui-subtle: #2a2a30;
+      --ui-subtle-strong: #35353c;
+      --ui-segment: #3a3a42;
+      --ui-ink: #ececf1;
+      --ui-muted: #a3a3ae;
+      --ui-line: #2d2d33;
+      --ui-control-line: #6c6c78;
+      --ui-action: #6a66d9;
+      --ui-action-hover: #7773e0;
+      --ui-accent-text: #aeacf5;
+      --ui-on-action: #ffffff;
+      --ui-focus: #9d9af0;
+      --ui-danger: #f0a39b;
+      --ui-danger-surface: #36201f;
+      --ui-success: #9fd3ac;
+      --ui-success-surface: #1d3024;
+      --ui-warning: #e3c27f;
+      --ui-warning-surface: #352c1b;
     }
   }
 
@@ -95,22 +102,20 @@
 
   body {
     @apply bg-canvas text-ink text-base leading-6 antialiased;
-    background-image: radial-gradient(ellipse at 50% 0%, var(--ui-canvas-glow), transparent 75%);
-    background-attachment: fixed;
   }
 }
 
 @layer components {
   .site-header {
-    @apply shrink-0 border-b border-line;
+    @apply shrink-0;
   }
 
   .site-brand {
-    @apply flex min-w-0 items-center gap-2.5 rounded-sm text-base font-semibold tracking-tight hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus;
+    @apply flex min-w-0 items-center gap-2.5 rounded-sm font-semibold tracking-tight hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus;
   }
 
   .account-link {
-    @apply flex min-h-11 shrink-0 items-center gap-2 rounded-control px-2 text-muted hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
+    @apply flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3 text-muted hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
   }
 
   .skip-link {
@@ -125,7 +130,7 @@
   }
 
   .page-main {
-    @apply mx-auto w-full px-4 py-6 sm:px-8;
+    @apply mx-auto w-full px-4 pt-6 pb-12 sm:px-8 sm:pt-10;
   }
 
   .page-main-wide {
@@ -137,43 +142,30 @@
   }
 
   .account-sheet {
-    @apply mt-6 overflow-hidden rounded-surface border;
-    border-color: var(--ui-raised-border);
-    background: var(--ui-raised);
-    box-shadow: var(--ui-raised-shadow);
+    @apply mt-8;
   }
 
+  /* A segmented control: the current section is a raised pill on a soft track. */
   .account-tabs {
-    @apply grid grid-cols-4 border-b;
-    border-color: var(--ui-raised-border);
-    background: var(--ui-surface);
+    @apply grid grid-cols-4 gap-1 rounded-surface bg-subtle p-1;
   }
 
   .account-tab {
-    @apply relative flex min-h-14 min-w-0 items-center justify-center whitespace-nowrap py-3 font-medium text-muted hover:bg-subtle hover:text-ink focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-focus sm:px-4 sm:py-4;
+    @apply relative flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-control px-1 py-2 text-sm font-medium text-muted hover:text-ink motion-safe:transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus sm:px-4 sm:text-base;
   }
 
   .administration-tabs {
-    @apply grid-cols-2;
+    @apply grid-cols-2 sm:max-w-sm;
   }
 
   .account-tab[aria-current='page'] {
-    @apply font-semibold text-ink;
-    background: var(--ui-raised);
-    box-shadow: inset 0 -3px var(--ui-action);
+    @apply text-ink;
+    background: var(--ui-segment);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 8%), 0 1px 3px rgb(0 0 0 / 4%);
   }
 
-  .account-section > .panel {
-    @apply m-0 rounded-none border-0 shadow-none;
-  }
-
-  .account-section > .panel + .panel {
-    @apply border-t border-line;
-  }
-
-  .account-section > .notice,
-  .account-section > [data-toast] {
-    @apply mx-4 mb-4 sm:mx-6;
+  .account-section {
+    @apply mt-4 space-y-4;
   }
 
   .account-task > form,
@@ -204,13 +196,24 @@
   }
 
   .focus-main {
-    @apply flex w-full flex-1 flex-col px-4 py-6;
+    @apply flex w-full flex-1 flex-col px-5 pt-6 pb-10 sm:px-4 sm:py-8;
   }
 
-  /* Auto margins center short cards and collapse for safely scrollable tall ones. */
+  /* Narrow or short screens show the form directly on the page, top-aligned
+     and full width. From 40rem wide and 36rem tall, the form sits in a card.
+     Auto margins center short cards and collapse for safely scrollable tall
+     ones. Short screens also use compact spacing; see the end of this layer. */
   .focus-card {
-    @apply m-auto w-full min-w-0 max-w-lg rounded-surface border border-line bg-surface p-5 sm:p-8;
-    --surface-padding: 1.25rem;
+    @apply mx-auto w-full min-w-0 max-w-md;
+  }
+
+  @media (width >= 40rem) and (height >= 36rem) {
+    .focus-card {
+      @apply my-auto rounded-surface border p-10;
+      background-color: var(--ui-raised);
+      border-color: var(--ui-raised-border);
+      box-shadow: var(--ui-raised-shadow);
+    }
   }
 
   /* Consent identifies the requesting app, then lists each shared item in one
@@ -266,56 +269,27 @@
   }
 
   .panel {
-    @apply w-full min-w-0 rounded-surface border border-line bg-surface p-4 sm:p-6;
-    --surface-padding: 1rem;
-  }
-
-  @media (width >= 40rem) {
-    .focus-card {
-      --surface-padding: 2rem;
-    }
-
-    .panel {
-      --surface-padding: 1.5rem;
-    }
-  }
-
-  /* Title bars share the surface edge; descriptions remain in the content body. */
-  .focus-card > .page-heading > .page-title,
-  .panel > .page-heading > .page-title,
-  .panel > .settings-heading:first-child {
-    margin: calc(-1 * var(--surface-padding)) calc(-1 * var(--surface-padding)) 0;
-    padding: 1rem var(--surface-padding);
-    background-color: var(--ui-surface);
-    border-bottom: 1px solid var(--ui-raised-border);
-    border-radius: calc(var(--radius-surface) - 1px) calc(var(--radius-surface) - 1px) 0 0;
-  }
-
-  .focus-card > .page-heading > .page-description,
-  .panel > .page-heading > .page-description,
-  .panel > .settings-heading:first-child + .settings-description {
-    margin-top: 1.25rem;
-  }
-
-  /* The tab strip owns the sheet's chrome; section titles stay in the content. */
-  .account-section > .panel > .settings-heading:first-child,
-  .account-section > .panel > .page-heading > .page-title {
-    @apply m-0 rounded-none border-0 bg-transparent p-0;
-  }
-
-  .focus-card,
-  .panel {
+    @apply w-full min-w-0 rounded-surface border p-5 sm:p-8;
     background-color: var(--ui-raised);
     border-color: var(--ui-raised-border);
     box-shadow: var(--ui-raised-shadow);
   }
 
   .page-title {
-    @apply font-semibold text-balance;
+    @apply text-lg font-semibold tracking-tight text-balance;
+  }
+
+  h1.page-title {
+    @apply text-2xl/8;
+  }
+
+  /* Sign-in and other single-card pages center their heading. */
+  .focus-card > .page-heading {
+    @apply text-center;
   }
 
   .page-description {
-    @apply mt-2 text-muted empty:hidden;
+    @apply mt-1.5 text-muted empty:hidden;
   }
 
   .form-stack {
@@ -327,11 +301,11 @@
   }
 
   .field-label {
-    @apply block font-medium;
+    @apply block text-sm/5 font-medium;
   }
 
   .field-hint {
-    @apply mt-1.5 text-muted;
+    @apply mt-1.5 text-sm/5 text-muted;
   }
 
   .data-table-scroll {
@@ -343,7 +317,7 @@
   }
 
   .data-table thead th {
-    @apply bg-subtle px-4 py-2.5 font-medium text-muted;
+    @apply px-4 py-3 text-sm font-medium text-muted;
   }
 
   .table-sort {
@@ -403,7 +377,7 @@
   }
 
   .badge {
-    @apply inline-flex items-center whitespace-nowrap rounded-control bg-subtle px-2 py-0.5 font-medium text-ink;
+    @apply inline-flex items-center whitespace-nowrap rounded-full bg-subtle px-2.5 py-0.5 text-sm font-medium text-ink;
   }
 
   .pagination {
@@ -411,7 +385,7 @@
   }
 
   .settings-heading {
-    @apply text-base font-semibold tracking-tight;
+    @apply text-lg font-semibold tracking-tight;
   }
 
   .settings-description {
@@ -427,11 +401,11 @@
   }
 
   .settings-item {
-    @apply rounded-control border border-line bg-surface p-4;
+    @apply rounded-control bg-subtle/60 p-4;
   }
 
   .button {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-control px-4 py-2 font-semibold motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-control px-4 py-2 font-medium motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .button-primary {
@@ -439,22 +413,17 @@
   }
 
   .button-secondary {
-    @apply border border-control-line bg-transparent text-ink hover:bg-subtle disabled:hover:bg-transparent;
+    @apply bg-subtle text-ink hover:bg-subtle-strong disabled:hover:bg-subtle;
   }
 
   .button-quiet {
     @apply font-medium text-muted hover:bg-subtle hover:text-ink active:bg-surface disabled:hover:bg-transparent disabled:hover:text-muted;
   }
 
-  .card-footer {
-    @apply mt-6 flex flex-col items-center justify-between gap-3 sm:flex-row sm:flex-wrap;
-    margin-right: calc(-1 * var(--surface-padding));
-    margin-bottom: calc(-1 * var(--surface-padding));
-    margin-left: calc(-1 * var(--surface-padding));
-    padding: 1rem var(--surface-padding);
-    border-top: 1px solid var(--ui-raised-border);
-    border-radius: 0 0 calc(var(--radius-surface) - 1px) calc(var(--radius-surface) - 1px);
-    background-color: var(--ui-surface);
+  /* Secondary links below a sign-in form share one row. Their negative margin
+     aligns the text with the form edges while each keeps a 44px target. */
+  .form-links {
+    @apply -mx-4 mt-2 flex flex-wrap items-center justify-between;
   }
 
   .button-primary:active:not(:disabled),
@@ -463,7 +432,7 @@
   }
 
   .button-danger {
-    @apply border border-danger/60 text-danger hover:bg-danger-surface disabled:hover:bg-transparent;
+    @apply bg-danger/10 text-danger hover:bg-danger/15 disabled:hover:bg-danger/10;
   }
 
   .button-compact {
@@ -475,11 +444,11 @@
   }
 
   .form-control {
-    @apply mt-1.5 min-h-11 w-full rounded-control border border-control-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted focus:border-focus focus:ring-focus disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted aria-invalid:border-danger aria-invalid:focus:ring-danger;
+    @apply mt-1.5 min-h-11 w-full rounded-control border border-control-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted motion-safe:transition-shadow focus:border-focus focus:ring-3 focus:ring-focus/25 disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted aria-invalid:border-danger aria-invalid:focus:ring-danger;
   }
 
   .notice {
-    @apply mt-4 rounded-control border border-current/20 px-3 py-2.5;
+    @apply mt-4 rounded-control px-4 py-3;
   }
 
   .toast-region {
@@ -488,7 +457,7 @@
   }
 
   .toast {
-    @apply relative shrink-0 pointer-events-auto rounded-surface border border-line bg-surface text-ink shadow-xl;
+    @apply relative shrink-0 pointer-events-auto rounded-surface border border-line bg-raised text-ink shadow-lg;
   }
 
   .toast > .notice {
@@ -535,7 +504,7 @@
   }
 
   .otp-code:focus-within .otp-code-boxes > span {
-    @apply border-focus ring-2 ring-focus/25;
+    @apply border-focus ring-3 ring-focus/25;
   }
 
   .otp-code-input {
@@ -551,5 +520,27 @@
 
   .otp-code-input:focus {
     @apply border-0 ring-0 outline-none;
+  }
+
+  /* Short screens, such as a phone in landscape or a small browser window,
+     tighten the sign-in and signup spacing so the whole form fits. */
+  @media (height < 44rem) {
+    .focus-main {
+      @apply pt-4 pb-6 sm:py-4;
+    }
+
+    .focus-card h1.page-title {
+      @apply text-xl/7;
+    }
+
+    .focus-card .form-stack {
+      @apply mt-4 space-y-3;
+    }
+  }
+
+  @media (width >= 40rem) and (36rem <= height < 44rem) {
+    .focus-card {
+      @apply p-7;
+    }
   }
 }

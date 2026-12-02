@@ -28,13 +28,10 @@ templ loginCard(message, oidcRequest, returnPath string) {
 		@ui.Field("password", "Password", "", templ.Attributes{"type": "password", "name": "password", "autocomplete": "current-password", "maxlength": "1024", "required": true})
 		<button class="button button-primary w-full" type="submit">Sign in</button>
 	</form>
-	<div class="mt-2 flex justify-center">
+	<nav class="form-links" aria-label="Other sign-in options">
 		<a class="button button-quiet" href={ passwordResetURL(oidcRequest) }>Forgot your password?</a>
-	</div>
-	<footer class="card-footer">
-		<p class="text-muted">No account yet?</p>
-		<a class="button button-secondary w-full sm:w-auto" href={ signupURL(oidcRequest) }>Create account</a>
-	</footer>
+		<a class="button button-quiet text-accent-text" href={ signupURL(oidcRequest) }>Create account</a>
+	</nav>
 }
 
 templ loginIntroduction() {

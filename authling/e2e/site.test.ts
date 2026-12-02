@@ -23,6 +23,47 @@ test('centers focused cards and keeps tall forms reachable on short screens', as
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeInViewport();
 });
 
+test('shows sign-in and signup forms without a card on phones', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ['/login', '/signup']) {
+    await page.goto(path);
+    const card = page.locator('.focus-card');
+    await expect(card).toHaveCSS('box-shadow', 'none');
+    await expect(card).toHaveCSS('border-top-width', '0px');
+    const box = await card.boundingBox();
+    const header = await page.locator('body > header').boundingBox();
+    // The form starts just below the header and uses the width of the screen.
+    expect(box!.y - (header!.y + header!.height)).toBeLessThanOrEqual(32);
+    expect(box!.width).toBeGreaterThanOrEqual(390 - 2 * 24);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
+
+test('fits sign-in on short screens', async ({ page }) => {
+  // A small laptop window keeps the card and fits the whole form.
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await page.goto('/login');
+  await expect(page.locator('.focus-card')).toHaveCSS('border-top-width', '1px');
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+
+  // Below 36rem tall, the form drops its card frame and still fits.
+  await page.setViewportSize({ width: 1280, height: 540 });
+  await page.goto('/login');
+  await expect(page.locator('.focus-card')).toHaveCSS('border-top-width', '0px');
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+
+  // A small sign-in popup fits the whole form.
+  await page.setViewportSize({ width: 500, height: 445 });
+  await page.goto('/login');
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+  await expect(page.getByRole('link', { name: 'Create account', exact: true })).toBeInViewport({ ratio: 1 });
+
+  // A phone in landscape shows the primary action without scrolling.
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/login');
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeInViewport({ ratio: 1 });
+});
+
 for (const javaScriptEnabled of [true, false]) {
   test.describe(`account sections (JavaScript ${javaScriptEnabled ? 'on' : 'off'})`, () => {
     test.use({ javaScriptEnabled });
