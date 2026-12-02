@@ -19,6 +19,7 @@ has one, otherwise the stored GIF. Both come from the Chatto server.
   import { m } from '$lib/i18n/messages';
   import { PreviewAction } from '$lib/ui';
   import { renderedLinkTarget, handleRenderedLinkClick } from '$lib/navigation/renderedLink';
+  import LoopVideo from '$lib/media/LoopVideo.svelte';
 
   let { preview, onDismiss }: { preview: LinkPreviewView; onDismiss: () => void } = $props();
 
@@ -59,18 +60,12 @@ has one, otherwise the stored GIF. Both come from the Chatto server.
     >
       <div class="flex h-12 w-12 shrink-0 items-center justify-center preview-thumbnail">
         {#if animation?.videoUrl}
-          <video
-            autoplay
-            loop
-            muted
-            playsinline
-            data-autoloop
+          <LoopVideo
+            src={animation.videoUrl}
             aria-hidden="true"
             poster={preview.imageUrl ?? undefined}
             class="h-full w-full object-cover"
-          >
-            <source src={animation.videoUrl} type="video/mp4" />
-          </video>
+          />
         {:else if thumbnailUrl && failedThumbnailUrl !== thumbnailUrl}
           <img
             src={thumbnailUrl}

@@ -14,6 +14,7 @@ message text and the context menu still open the original site. The parent owns 
   import { PreviewToolbar, PreviewAction } from '$lib/ui';
   import { pushState } from '$app/navigation';
   import { videoFrameStyle } from '$lib/media/videoFrame';
+  import LoopVideo from '$lib/media/LoopVideo.svelte';
 
   let {
     url,
@@ -72,17 +73,11 @@ message text and the context menu still open the original site. The parent owns 
     class="block h-full w-full cursor-pointer preview-content"
   >
     {#if media.videoUrl}
-      <video
-        autoplay
-        loop
-        muted
-        playsinline
-        data-autoloop
+      <LoopVideo
+        src={media.videoUrl}
         aria-hidden="true"
         class="block h-full w-full object-contain"
-      >
-        <source src={media.videoUrl} type="video/mp4" />
-      </video>
+      />
     {:else}
       <img src={media.url} alt="" loading="lazy" class="block h-full w-full object-contain" />
     {/if}

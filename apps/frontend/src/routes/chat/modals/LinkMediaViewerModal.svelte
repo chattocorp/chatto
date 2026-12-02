@@ -7,6 +7,7 @@ gives the stored original. The modal container owns its lifetime and history-bas
   import type { LinkMediaViewerModalState } from '$lib/modal';
   import { m } from '$lib/i18n/messages';
   import { AttachmentModal, ZoomableImage } from '$lib/ui/attachments';
+  import LoopVideo from '$lib/media/LoopVideo.svelte';
 
   let { modal, onclose }: { modal: LinkMediaViewerModalState; onclose: () => void } = $props();
   let failed = $state(false);
@@ -23,17 +24,11 @@ gives the stored original. The modal container owns its lifetime and history-bas
   {onclose}
 >
   {#if modal.videoUrl}
-    <video
-      autoplay
-      loop
-      muted
-      playsinline
-      data-autoloop
+    <LoopVideo
+      src={modal.videoUrl}
       class="mx-auto block max-h-full max-w-full object-contain"
-      onerror={() => (failed = true)}
-    >
-      <source src={modal.videoUrl} type="video/mp4" />
-    </video>
+      onsourceerror={() => (failed = true)}
+    />
   {:else}
     <ZoomableImage src={modal.url} alt={modal.alt} onerror={() => (failed = true)} />
   {/if}
