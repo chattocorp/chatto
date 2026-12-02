@@ -210,9 +210,12 @@ func TestRoomInvitationReplicaRecovery(t *testing.T) {
 	accepted, err := recovered.RoomInvitations().Get(ctx, recipient.Id, invite.ID)
 	require.NoError(t, err)
 	require.Equal(t, "accepted", accepted.Status)
-	member, err := recovered.RoomMembershipExists(ctx, KindChannel, recipient.Id, room.Id)
-	require.NoError(t, err)
-	require.True(t, member)
+	// Get waited only for the invitation projection. The recovered replica
+	// applies the membership from EVT on its own schedule.
+	require.Eventually(t, func() bool {
+		member, err := recovered.RoomMembershipExists(ctx, KindChannel, recipient.Id, room.Id)
+		return err == nil && member
+	}, 5*time.Second, 10*time.Millisecond)
 }
 
 func TestRoomInvitationRequiresPersistentPermission(t *testing.T) {
