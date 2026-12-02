@@ -36,7 +36,8 @@ email override. There are no roles, groups, or configurable permissions.
   On narrow screens, the table scrolls horizontally by pointer or keyboard
   without widening the page.
 - The name in each row links to the account's page at
-  `/admin/accounts/{id}`. It shows the picture, the name, the email address,
+  `/admin/accounts/{id}`. It shows the picture, the name, the preferred
+  username when the name is a full name, the email address,
   access, registration time, account ID, and the account's active browser
   sessions: start, last activity, and expiry
   ([FDR-009](FDR-009-browser-session-management.md)). An unknown or deleted

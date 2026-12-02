@@ -324,6 +324,13 @@ func TestAdministrationAccountPageShowsMaskedDataAndSessions(t *testing.T) {
 	if !strings.Contains(body, "user@example.invalid") {
 		t.Fatal("account page does not show the email address")
 	}
+	// With a full name, the preferred username is the summary's second line.
+	if _, err := runtime.Accounts.UpdateProfile(t.Context(), user.ID, "user-handle", "User Person"); err != nil {
+		t.Fatal(err)
+	}
+	if body := request(page, adminToken, http.StatusOK); !strings.Contains(body, "User Person") || !strings.Contains(body, `<p class="text-muted">user-handle</p>`) {
+		t.Fatalf("account page does not show the name and username: %s", body)
+	}
 	if strings.Count(body, "<tr class=\"whitespace-nowrap\">") != 2 || !strings.Contains(body, "do not store browser names, IP addresses, or locations") {
 		t.Fatalf("account page does not list the two browser sessions: %s", body)
 	}

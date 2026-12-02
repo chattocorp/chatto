@@ -73,8 +73,8 @@ templ directoryName(name string) {
 	}
 }
 
-// administrationAccountPage shows one account: its picture, name, email
-// address, and active browser sessions. Its only action removes the profile picture.
+// administrationAccountPage shows one account: its picture, name, preferred
+// username, email address, and active browser sessions. Its only action removes the profile picture.
 templ administrationAccountPage(row accounts.RegisteredAccount, browserSessions []sessions.BrowserSession, pictureRemoved bool) {
 	@administrationWorkspace("users") {
 		if pictureRemoved {
@@ -93,7 +93,9 @@ templ administrationAccountPage(row accounts.RegisteredAccount, browserSessions 
 							Unnamed account
 						}
 					</h2>
-					<p class="text-muted">{ row.Email }</p>
+					if row.PreferredUsername != "" && row.PreferredUsername != row.Name {
+						<p class="text-muted">{ row.PreferredUsername }</p>
+					}
 				</div>
 			</div>
 			<dl class="identity-details">

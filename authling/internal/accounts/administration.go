@@ -105,8 +105,10 @@ type RegisteredAccount struct {
 	Email string
 	// Name is the full name, or the preferred username if there is no full
 	// name. It is empty if both are empty.
-	Name   string
-	Access AdministratorAccess
+	Name string
+	// PreferredUsername is the profile's preferred username, or empty.
+	PreferredUsername string
+	Access            AdministratorAccess
 	// PictureID is the current profile picture, or empty.
 	PictureID string
 }
@@ -234,7 +236,7 @@ func (s *Service) RegisteredAccountByID(ctx context.Context, id string, adminEma
 	if name == "" {
 		name = profile.PreferredUsername
 	}
-	return RegisteredAccount{Account: account, Email: email, Name: name, Access: access, PictureID: profile.PictureID}, nil
+	return RegisteredAccount{Account: account, Email: email, Name: name, PreferredUsername: profile.PreferredUsername, Access: access, PictureID: profile.PictureID}, nil
 }
 
 // compareBool orders false before true.

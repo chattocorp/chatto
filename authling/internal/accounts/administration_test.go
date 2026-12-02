@@ -71,4 +71,3 @@ func TestAdministratorProjectionRejectsAbsentAccount(t *testing.T) {
 		t.Fatal("invalid event changed accounts")
 	}
 }
-
