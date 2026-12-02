@@ -158,18 +158,13 @@ func mountAdministration(mux *http.ServeMux, deps Dependencies, publicOrigin *ur
 			http.Error(w, "account directory unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		email, err := deps.Accounts.EmailAddress(r.Context(), account.ID)
-		if err != nil {
-			http.Error(w, "administration unavailable", http.StatusServiceUnavailable)
-			return
-		}
 		// A long directory read must not retain privileges revoked while it ran.
 		access, err = deps.Accounts.Administrator(r.Context(), account.ID, deps.Administration.AdminEmails)
 		if err != nil || !access.Allowed() {
 			http.Error(w, "administration unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		render(w, r, http.StatusOK, administrationPage(email, rows, access.Configured, view, more, r.URL.Query().Get("picture_removed") == "1"))
+		render(w, r, http.StatusOK, administrationPage(rows, access.Configured, view, more, r.URL.Query().Get("picture_removed") == "1"))
 	})
 	mux.HandleFunc("POST /admin/accounts/{id}/picture/remove", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")

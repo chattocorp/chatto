@@ -31,11 +31,7 @@ func mountProfile(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) 
 		if err != nil {
 			return profileView{}, err
 		}
-		email, err := deps.Accounts.EmailAddress(r.Context(), accountID)
-		if err != nil {
-			return profileView{}, err
-		}
-		return profileView{profile: profile, signedInAs: email, maxPictureBytes: deps.MaxPictureBytes}, nil
+		return profileView{profile: profile, maxPictureBytes: deps.MaxPictureBytes}, nil
 	}
 	// signedIn returns the session account or writes the response itself.
 	signedIn := func(w http.ResponseWriter, r *http.Request) (accounts.Account, bool) {

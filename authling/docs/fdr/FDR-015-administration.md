@@ -12,7 +12,8 @@ email override. There are no roles, groups, or configurable permissions.
 
 ## Behavior
 
-- An administrator sees an Administration link in the account-page header.
+- An administrator sees an Administration link in the site header on every
+  page except consent.
 - The directory shows a masked email, a masked name, the profile picture
   status, account ID, registration time, and the source of administrator
   access. It never shows a verbatim

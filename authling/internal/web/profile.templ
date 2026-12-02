@@ -9,8 +9,7 @@ import (
 // profileView is the data of the Profile page. The profile values come from
 // the form input after a failed submission.
 type profileView struct {
-	profile    accounts.Profile
-	signedInAs string
+	profile accounts.Profile
 	// message is a validation or storage error for the whole page.
 	message string
 	// pictureUpdated and pictureRemoved show a confirmation after a redirect.
@@ -20,7 +19,7 @@ type profileView struct {
 }
 
 templ profilePage(view profileView) {
-	@accountTask("Edit your profile", view.signedInAs, "profile") {
+	@accountTask("Edit your profile", "profile") {
 		@ui.SectionHeading("Edit your profile") {
 			<p>Connected apps with profile access can see your username, full name, and profile picture. Other people can use the same names.</p>
 		}

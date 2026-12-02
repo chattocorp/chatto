@@ -8,7 +8,7 @@ import (
 )
 
 templ accountPage(data accountPageData) {
-	@accountWorkspace("Your account", data.signedInAs, data.section, data.administrator) {
+	@accountWorkspace("Your account", data.section) {
 		if data.passwordChanged {
 			@ui.Toast(ui.Success) {
 				<p>Your password was changed. Your other browser sessions on { siteFromContext(ctx).Name } were signed out.</p>
@@ -68,11 +68,11 @@ templ accountPage(data accountPageData) {
 								{ data.profile.PreferredUsername }
 							}
 						</p>
-						<p class="text-muted">{ data.signedInAs }</p>
+						<p class="text-muted">{ data.email }</p>
 					</div>
 				</div>
 				<dl class="identity-details">
-					<div><dt>Email address</dt><dd>{ data.signedInAs }</dd></div>
+					<div><dt>Email address</dt><dd>{ data.email }</dd></div>
 					<div><dt>Preferred username</dt><dd>{ data.profile.PreferredUsername }</dd></div>
 					<div>
 						<dt>Full name</dt>

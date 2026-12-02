@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/a-h/templ"
@@ -142,8 +143,10 @@ func Handler(dependencies ...Dependencies) http.Handler {
 			current = snapshot.Site
 		}
 		ctx := context.WithValue(r.Context(), siteContextKey{}, current)
-		ctx = context.WithValue(ctx, viewerContextKey{}, &viewer{accounts: deps.Accounts})
-		handler.ServeHTTP(w, r.WithContext(ctx))
+		request := r.WithContext(ctx)
+		loader := &viewerLoader{}
+		loader.load = func() viewer { return loadViewer(request, deps) }
+		handler.ServeHTTP(w, request.WithContext(context.WithValue(ctx, viewerContextKey{}, loader)))
 	}))
 }
 
@@ -304,9 +307,6 @@ func authenticatedAccountAndToken(r *http.Request, deps Dependencies, active boo
 		_ = deps.Sessions.Revoke(r.Context(), cookie.Value)
 		return accounts.Account{}, "", sessions.ErrNotFound
 	}
-	if current, ok := r.Context().Value(viewerContextKey{}).(*viewer); ok {
-		current.accountID = account.ID
-	}
 	return account, cookie.Value, nil
 }
 
@@ -464,30 +464,62 @@ func contentSecurityPolicy(additionalFormOrigin string) string {
 // siteContextKey keeps each handler's display configuration local to its requests.
 type siteContextKey struct{}
 
-// viewerContextKey holds the request's *viewer.
+// viewerContextKey holds the request's *viewerLoader.
 type viewerContextKey struct{}
 
-// viewer records the account that a request authenticated, so the page
-// layout can show its picture without a parameter on every page template.
-// Each request has its own viewer; authentication sets accountID.
+// viewer is the signed-in account as the page layout shows it. The zero
+// value means that nobody is signed in. It is for display only: handlers
+// authorize requests with authenticatedAccount.
 type viewer struct {
-	accounts  *accounts.Service
-	accountID string
+	AccountID     string
+	Email         string
+	PictureID     string
+	Administrator bool
 }
 
-// headerPictureID returns the signed-in account's current picture ID for the
-// site header, or "" when there is none or it cannot be read. The header then
-// shows a generic icon.
-func headerPictureID(ctx context.Context) string {
-	current, ok := ctx.Value(viewerContextKey{}).(*viewer)
-	if !ok || current.accounts == nil || current.accountID == "" {
-		return ""
+// SignedIn reports whether the request has a valid browser session.
+func (v viewer) SignedIn() bool { return v.AccountID != "" }
+
+// viewerLoader resolves the viewer once, on first use. Pages that do not
+// render the layout, such as assets, pictures, and OIDC endpoints, never
+// load it.
+type viewerLoader struct {
+	once  sync.Once
+	load  func() viewer
+	value viewer
+}
+
+// currentViewer returns the request's viewer. It inspects the session without
+// changing its last activity time. A failed lookup shows the page as signed
+// out; the handler's own authentication decides access.
+func currentViewer(ctx context.Context) viewer {
+	loader, ok := ctx.Value(viewerContextKey{}).(*viewerLoader)
+	if !ok {
+		return viewer{}
 	}
-	pictureID, err := current.accounts.ProfilePictureID(ctx, current.accountID)
+	loader.once.Do(func() { loader.value = loader.load() })
+	return loader.value
+}
+
+// loadViewer reads the display data of the request's signed-in account.
+func loadViewer(r *http.Request, deps Dependencies) viewer {
+	account, err := authenticatedAccountMode(r, deps, false)
 	if err != nil {
-		return ""
+		return viewer{}
 	}
-	return pictureID
+	email, err := deps.Accounts.EmailAddress(r.Context(), account.ID)
+	if err != nil {
+		return viewer{}
+	}
+	pictureID, err := deps.Accounts.ProfilePictureID(r.Context(), account.ID)
+	if err != nil {
+		return viewer{}
+	}
+	access, err := deps.Accounts.Administrator(r.Context(), account.ID, deps.Administration.AdminEmails)
+	if err != nil {
+		return viewer{}
+	}
+	return viewer{AccountID: account.ID, Email: email, PictureID: pictureID, Administrator: access.Allowed()}
 }
 
 func siteFromContext(ctx context.Context) config.SiteConfig {

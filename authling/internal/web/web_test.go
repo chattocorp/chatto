@@ -163,7 +163,7 @@ func TestOneTimeCodeInputsDisableOnePassword(t *testing.T) {
 	}{
 		{name: "signup", page: codePage("flow", "", "")},
 		{name: "password reset", page: passwordResetCodePage("flow", "", "")},
-		{name: "email change", page: emailChangeCodePage("flow", "", "person@example.com")},
+		{name: "email change", page: emailChangeCodePage("flow", "")},
 	}
 
 	for _, test := range tests {

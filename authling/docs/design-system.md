@@ -78,8 +78,11 @@ forms are the most important surface, so they adapt to the screen:
   accessible.
 
 Account, recovery, and administration pages use a 64rem content container.
-The site header aligns with this container. Administrator navigation appears
-in the header on the account overview and administration pages.
+The site header aligns with this container. It shows the signed-in account on
+every page: its picture or a generic icon, and its email address. For
+administrators, it also shows Administration navigation on every page except
+consent. Pages do not pass the signed-in account to the layout: the layout
+reads it once per request with `currentViewer`.
 The account workspace has four URL-backed sections: Profile (`/account`),
 Security (`/account/security`), Connected apps (`/account/apps`), and Sessions
 (`/account/sessions`). Use ordinary links with `aria-current="page"` for the

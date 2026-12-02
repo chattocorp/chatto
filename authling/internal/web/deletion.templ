@@ -3,7 +3,7 @@ package web
 import "github.com/chattocorp/chatto/authling/internal/web/ui"
 
 templ deleteAccountPage(message string) {
-	@accountTask("Delete account", "", "security") {
+	@accountTask("Delete account", "security") {
 		@ui.SectionHeading("Delete your account")
 		<p class="mt-4 leading-7">This cannot be undone. You will be signed out of { siteFromContext(ctx).Name } on every device. Your private account details will become unreadable when background key erasure finishes. Encrypted history and basic audit records remain.</p>
 		<p class="mt-4 leading-7">This does not delete your data or end sessions in other apps. Those apps may still accept identity tokens already issued by { siteFromContext(ctx).Name } until they expire.</p>

@@ -5,8 +5,8 @@ import (
 	"github.com/chattocorp/chatto/authling/internal/web/ui"
 )
 
-templ administrationPage(signedInAs string, rows []accounts.RegisteredAccount, configured bool, view directoryView, more bool, pictureRemoved bool) {
-	@administrationWorkspace(signedInAs, "users") {
+templ administrationPage(rows []accounts.RegisteredAccount, configured bool, view directoryView, more bool, pictureRemoved bool) {
+	@administrationWorkspace("users") {
 		if pictureRemoved {
 			@ui.Toast(ui.Success) {
 				<p>The profile picture was removed.</p>

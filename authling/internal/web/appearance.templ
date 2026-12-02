@@ -6,8 +6,8 @@ import (
 	"strconv"
 )
 
-templ administrationWorkspace(signedInAs, active string) {
-	@pageLayout("Administration", signedInAs, true, true) {
+templ administrationWorkspace(active string) {
+	@pageLayout("Administration", true) {
 		@ui.Heading("Administration") {
 			<p>Manage your account service.</p>
 		}
@@ -22,8 +22,8 @@ templ administrationWorkspace(signedInAs, active string) {
 	}
 }
 
-templ appearancePage(signedInAs string, input sitesettings.Snapshot, message string, saved bool) {
-	@administrationWorkspace(signedInAs, "appearance") {
+templ appearancePage(input sitesettings.Snapshot, message string, saved bool) {
+	@administrationWorkspace("appearance") {
 		<section class="panel">
 			@ui.SectionHeading("Appearance") {
 				<p>Make this service feel like yours. Changes apply to everyone when you save.</p>
