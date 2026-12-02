@@ -88,7 +88,7 @@ func (s *Service) Initialize(ctx context.Context) error {
 	}
 	provider, err := op.NewProvider(&op.Config{
 		CryptoKey: tokenKey, CryptoKeyId: "authling-oidc-token-v1", CodeMethodS256: true, AuthMethodPost: true,
-		SupportedClaims: []string{"sub", "preferred_username", "name", "email", "email_verified", "auth_time"}, SupportedScopes: []string{liboidc.ScopeOpenID, liboidc.ScopeProfile, liboidc.ScopeEmail, liboidc.ScopeOfflineAccess},
+		SupportedClaims: []string{"sub", "preferred_username", "name", "picture", "email", "email_verified", "auth_time"}, SupportedScopes: []string{liboidc.ScopeOpenID, liboidc.ScopeProfile, liboidc.ScopeEmail, liboidc.ScopeOfflineAccess},
 	}, s.storage, op.StaticIssuer(state.Issuer), options...)
 	if err != nil {
 		return fmt.Errorf("construct OIDC provider: %w", err)
@@ -459,7 +459,7 @@ func (s *Service) serveDiscovery(w http.ResponseWriter, r *http.Request) {
 		"subject_types_supported":               []string{"public"},
 		"id_token_signing_alg_values_supported": []string{"RS256"},
 		"token_endpoint_auth_methods_supported": []string{"none", "client_secret_basic", "client_secret_post"},
-		"claims_supported":                      []string{"sub", "preferred_username", "name", "email", "email_verified", "auth_time"},
+		"claims_supported":                      []string{"sub", "preferred_username", "name", "picture", "email", "email_verified", "auth_time"},
 		"code_challenge_methods_supported":      []string{"S256"},
 		"prompt_values_supported":               supportedPrompts,
 		"request_parameter_supported":           false,

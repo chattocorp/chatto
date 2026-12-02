@@ -24,6 +24,7 @@ import (
 	"github.com/chattocorp/chatto/authling/internal/natsruntime"
 	"github.com/chattocorp/chatto/authling/internal/oidcprovider"
 	"github.com/chattocorp/chatto/authling/internal/passwordreset"
+	"github.com/chattocorp/chatto/authling/internal/pictures"
 	"github.com/chattocorp/chatto/authling/internal/registration"
 	"github.com/chattocorp/chatto/authling/internal/sessions"
 	"github.com/chattocorp/chatto/authling/internal/sitesettings"
@@ -48,9 +49,12 @@ type Runtime struct {
 	mailConsumer     jetstream.Consumer
 	mailSender       *email.QueueSender
 	mailQueue        *jobs.Queue
+	pictureCleanup   *pictures.Cleanup
 	// Erasure resumes durable account key destruction.
 	Erasure *erasure.Service
 
+	// Pictures accepts profile-picture uploads.
+	Pictures *pictures.Service
 	// Accounts is Authling's account command and read boundary.
 	Accounts *accounts.Service
 	// SiteSettings owns live public presentation configuration.
@@ -133,7 +137,7 @@ func newRuntimeWithOptions(ctx context.Context, cfg config.Config, logger *slog.
 	}
 	jobsConsumer, err := jobStream.CreateOrUpdateConsumer(ctx, jetstream.ConsumerConfig{
 		Name: storage.JobsConsumerName, Durable: storage.JobsConsumerName, Description: "Authling background jobs",
-		FilterSubjects: jobQueue.FilterSubjects(erasure.JobType), AckPolicy: jetstream.AckExplicitPolicy,
+		FilterSubjects: jobQueue.FilterSubjects(erasure.JobType, pictures.CleanupJobType), AckPolicy: jetstream.AckExplicitPolicy,
 		// A job that waits for a retry holds a delivery, so pending
 		// acknowledgements have no limit.
 		AckWait: 2 * time.Minute, MaxAckPending: -1, MaxDeliver: -1, DeliverPolicy: jetstream.DeliverAllPolicy,
@@ -149,6 +153,11 @@ func newRuntimeWithOptions(ctx context.Context, cfg config.Config, logger *slog.
 	if err != nil {
 		return closeOnError(fmt.Errorf("ensure email job consumer: %w", err))
 	}
+	pictureStore, err := storage.OpenProfilePictures(ctx, js, cfg.NATS.ReplicasOrDefault(), cfg.ProfilePictures.StoreMaxBytes)
+	if err != nil {
+		return closeOnError(err)
+	}
+	pictureObjects := pictures.NewObjects(pictureStore, storage.ProfilePictureStore)
 	vault := keyvault.New(stores.Keys)
 	workflowKey, err := vault.WorkflowKey(ctx)
 	if err != nil {
@@ -175,7 +184,7 @@ func newRuntimeWithOptions(ctx context.Context, cfg config.Config, logger *slog.
 	if err != nil {
 		return closeOnError(fmt.Errorf("construct account projector: %w", err))
 	}
-	accountService, err := accounts.NewService(ctx, publisher, handle, vault, cfg.Authentication.PasswordMinimumLengthOrDefault())
+	accountService, err := accounts.NewService(ctx, publisher, handle, vault, cfg.Authentication.PasswordMinimumLengthOrDefault(), pictureObjects)
 	if err != nil {
 		return closeOnError(fmt.Errorf("open account service: %w", err))
 	}
@@ -207,6 +216,10 @@ func newRuntimeWithOptions(ctx context.Context, cfg config.Config, logger *slog.
 	}); err != nil {
 		return closeOnError(fmt.Errorf("configure account erasure: %w", err))
 	}
+	pictureCleanup, err := pictures.ConfigureCleanup(ctx, stream, jobQueue, pictureObjects, logger)
+	if err != nil {
+		return closeOnError(fmt.Errorf("configure profile picture cleanup: %w", err))
+	}
 	var cimd *oidcprovider.CIMDResolver
 	if cfg.OIDC.AllowUnregisteredClients {
 		cimd, err = oidcprovider.NewCIMDResolver(
@@ -223,9 +236,12 @@ func newRuntimeWithOptions(ctx context.Context, cfg config.Config, logger *slog.
 		return closeOnError(err)
 	}
 	clients := oidcprovider.NewResolver(cfg, cimd)
-	oidcStorage := oidcprovider.NewStorage(stores.RuntimeState, workflowKey, clients, issuerService, func(ctx context.Context, accountID string) (string, string, error) {
+	oidcStorage := oidcprovider.NewStorage(stores.RuntimeState, workflowKey, clients, issuerService, func(ctx context.Context, accountID string) (oidcprovider.ProfileClaims, error) {
 		profile, err := accountService.Profile(ctx, accountID)
-		return profile.PreferredUsername, profile.FullName, err
+		return oidcprovider.ProfileClaims{
+			PreferredUsername: profile.PreferredUsername, Name: profile.FullName,
+			Picture: pictures.URL(cfg.HTTP.PublicURLOrDefault(), profile.PictureID),
+		}, err
 	}, accountService.RequireActive, accountService.EmailAddress)
 	oidcService := oidcprovider.New(cfg, issuerService, oidcStorage, authorizationService, vault)
 	authenticationService := authentication.New(stores.RuntimeState, workflowKey, accountService)
@@ -251,6 +267,8 @@ func newRuntimeWithOptions(ctx context.Context, cfg config.Config, logger *slog.
 		mailConsumer:     mailConsumer,
 		mailSender:       mailSender,
 		mailQueue:        mailQueue,
+		pictureCleanup:   pictureCleanup,
+		Pictures:         pictures.NewService(accountService, stores.RuntimeState, workflowKey),
 		Erasure:          erasureService,
 		projectors:       []*events.Projector{handle.Projector(), issuerHandle.Projector(), authorizationHandle.Projector(), siteHandle.Projector()},
 		issuer:           issuerService,
@@ -276,8 +294,14 @@ func (r *Runtime) Run(ctx context.Context) error {
 	group.Go(func() error {
 		// Erasure jobs ran one at a time before the queue existed; keep that.
 		// Authling shows no jobs, so it does not run the job view.
-		return r.jobs.Work(groupContext, r.jobsConsumer, r.Erasure.Effect().Handle, 1)
+		return r.jobs.Work(groupContext, r.jobsConsumer, func(ctx context.Context, job jobs.Job) error {
+			if job.Type == pictures.CleanupJobType {
+				return r.pictureCleanup.Effect().Handle(ctx, job)
+			}
+			return r.Erasure.Effect().Handle(ctx, job)
+		}, 1)
 	})
+	group.Go(func() error { return r.pictureCleanup.Run(groupContext) })
 	for _, projector := range r.projectors {
 		projector := projector
 		group.Go(func() error {
@@ -377,6 +401,8 @@ func serveRuntime(ctx context.Context, cfg config.Config, logger *slog.Logger, r
 			Site:              cfg.Site.Resolve(cfg.HTTP.PublicURLOrDefault()),
 			SiteSettings:      runtime.SiteSettings,
 			Accounts:          runtime.Accounts,
+			Pictures:          runtime.Pictures,
+			MaxPictureBytes:   cfg.ProfilePictures.MaxUploadBytesOrDefault(),
 			Authentication:    runtime.Authentication,
 			Registration:      runtime.Registration,
 			PasswordReset:     runtime.PasswordReset,

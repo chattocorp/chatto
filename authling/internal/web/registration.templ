@@ -7,7 +7,7 @@ import (
 
 // signupPage prefills email from a login hint or an earlier submission.
 templ signupPage(message, oidcRequest, email string) {
-	@layout("Create your account", "") {
+	@layout("Create your account") {
 		@ui.Heading("Create your account") {
 			<p>We’ll email you a six-digit verification code.</p>
 		}
@@ -26,7 +26,7 @@ templ signupPage(message, oidcRequest, email string) {
 }
 
 templ codePage(flow, message, oidcRequest string) {
-	@layout("Verify your email", "") {
+	@layout("Verify your email") {
 		@ui.Heading("Check your email") {
 			<p>If that address can be used, we sent a six-digit code. It expires in 15 minutes.</p>
 		}
@@ -43,7 +43,7 @@ templ codePage(flow, message, oidcRequest string) {
 }
 
 templ passwordPage(flow, message string, passwordMinimumLength int, oidcRequest string) {
-	@layout("Choose a password", "") {
+	@layout("Choose a password") {
 		@ui.Heading("Choose a password") {
 			<p>Use at least { strconv.Itoa(passwordMinimumLength) } characters. Spaces and passphrases are welcome.</p>
 		}
@@ -61,7 +61,7 @@ templ passwordPage(flow, message string, passwordMinimumLength int, oidcRequest 
 }
 
 templ accountCreatedPage(accountID string) {
-	@layout("Account created", "") {
+	@layout("Account created") {
 		@ui.Heading("Your account is ready") {
 			<p>Your email was verified and your account was created.</p>
 		}

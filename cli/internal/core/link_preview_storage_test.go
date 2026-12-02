@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -119,8 +120,13 @@ func TestAttachLinkPreviewVideo(t *testing.T) {
 	require.False(t, c.attachLinkPreviewVideo(ctx, preview))
 	require.Nil(t, preview.GetMedia().GetVideo())
 	require.False(t, c.attachLinkPreviewVideo(ctx, animatedPreview(source)))
-	job, err := c.jobs.Get(ctx, jobqueue.ID(JobTypeLinkPreviewMedia, source.GetId()))
-	require.NoError(t, err)
+	// The jobs view follows the queue asynchronously, so wait for the job.
+	var job jobqueue.Job
+	require.Eventually(t, func() bool {
+		var err error
+		job, err = c.jobs.Get(ctx, jobqueue.ID(JobTypeLinkPreviewMedia, source.GetId()))
+		return err == nil
+	}, 10*time.Second, 10*time.Millisecond)
 	require.Equal(t, JobTypeLinkPreviewMedia, job.Type)
 	require.Len(t, jobsOfType(t, ctx, c, JobTypeLinkPreviewMedia), 1)
 

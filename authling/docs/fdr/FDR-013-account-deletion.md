@@ -1,7 +1,7 @@
 # FDR-013: Account Deletion
 
 **Status:** Experimental
-**Last reviewed:** 2026-11-13
+**Last reviewed:** 2026-12-02
 
 ## Overview
 
@@ -29,6 +29,10 @@ account's encrypted history unreadable in live storage.
   and encrypted event payloads remain in history. The account's email,
   password verifier, profile, and client display metadata become unreadable
   after live key erasure.
+- The profile picture URL returns 404 at once. The deletion request records
+  the current picture, and a durable job deletes its encrypted object. Key
+  erasure also makes the object unreadable. Copies that relying parties or
+  caches made earlier stay.
 - Encrypted short-lived verification records expire separately, normally
   within 15 minutes of their creation. Browser-session records expire within
   90 days; access is denied immediately after the deletion boundary. OIDC

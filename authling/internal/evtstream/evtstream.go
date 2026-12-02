@@ -148,19 +148,65 @@ func (p *Publisher) AppendPasswordChanged(
 
 }
 
-// AppendProfileUpdated replaces profile hints at an explicitly observed
-// account tail.
-func (p *Publisher) AppendProfileUpdated(ctx context.Context, event *corev1.Event, expectedTail uint64) (events.StreamPosition, error) {
-	payload := event.GetProfileUpdated()
+// AppendProfileChange commits one profile save at an observed account tail:
+// profile_updated, profile_picture_set, and profile_picture_removed events of
+// one account. Two or more events form one atomic batch, so either all of them
+// commit or none does. Only the first entry carries the subject guard,
+// because JetStream checks every entry against the state before the batch.
+// It returns the position of the last event. A conflict proves rejection;
+// other errors can leave the outcome unknown.
+func (p *Publisher) AppendProfileChange(ctx context.Context, batch []*corev1.Event, expectedTail uint64) (events.StreamPosition, error) {
+	if len(batch) == 0 {
+		return events.StreamPosition{}, fmt.Errorf("append profile change: no events")
+	}
+	accountID := ""
+	for _, event := range batch {
+		var eventAccount string
+		switch {
+		case event.GetProfileUpdated() != nil:
+			eventAccount = event.GetProfileUpdated().GetAccountId()
+		case event.GetProfilePictureSet() != nil:
+			eventAccount = event.GetProfilePictureSet().GetAccountId()
+		case event.GetProfilePictureRemoved() != nil:
+			eventAccount = event.GetProfilePictureRemoved().GetAccountId()
+		default:
+			return events.StreamPosition{}, fmt.Errorf("append profile change: unsupported event payload")
+		}
+		if accountID != "" && eventAccount != accountID {
+			return events.StreamPosition{}, fmt.Errorf("append profile change: events of different accounts")
+		}
+		accountID = eventAccount
+	}
+	subject, err := AccountSubject(accountID)
+	if err != nil {
+		return events.StreamPosition{}, err
+	}
+	if len(batch) == 1 {
+		return p.appendAtPosition(ctx, subject, batch[0], expectedTail)
+	}
+	entries := make([]events.TypedBatchEntry[*corev1.Event], len(batch))
+	for i, event := range batch {
+		entries[i] = events.TypedBatchEntry[*corev1.Event]{Subject: subject, Event: event}
+	}
+	entries[0].Expect = events.ExpectSubjectSeq(expectedTail)
+	sequences, err := p.AppendBatch(ctx, entries)
+	if err != nil {
+		return events.StreamPosition{}, err
+	}
+	return events.SubjectPosition(subject, sequences[len(sequences)-1]), nil
+}
+
+// AppendProfilePictureRemoved removes the current picture at an observed account tail.
+func (p *Publisher) AppendProfilePictureRemoved(ctx context.Context, event *corev1.Event, expectedTail uint64) (events.StreamPosition, error) {
+	payload := event.GetProfilePictureRemoved()
 	if payload == nil {
-		return events.StreamPosition{}, fmt.Errorf("append profile updated: event payload is not profile_updated")
+		return events.StreamPosition{}, fmt.Errorf("append profile picture removal: event payload is not profile_picture_removed")
 	}
 	subject, err := AccountSubject(payload.GetAccountId())
 	if err != nil {
 		return events.StreamPosition{}, err
 	}
 	return p.appendAtPosition(ctx, subject, event, expectedTail)
-
 }
 
 // AppendAdministratorChanged replaces the stored flag at the observed account tail.
@@ -362,6 +408,25 @@ func validate(event *corev1.Event) error {
 		if !validSubjectToken(r.GetAccountId()) || !validSubjectToken(r.GetPriorCredentialEventId()) || !strings.HasPrefix(r.GetUserKeyRef(), "uk_") || !validSubjectToken(r.GetUserKeyRef()) || !strings.HasPrefix(r.GetCredentialKeyRef(), "dk_") || !validSubjectToken(r.GetCredentialKeyRef()) {
 			return fmt.Errorf("invalid account erasure request")
 		}
+		if !validOptionalPicture(r.GetProfilePictureId(), r.GetProfilePictureLocation()) {
+			return fmt.Errorf("invalid account erasure picture")
+		}
+	case *corev1.Event_ProfilePictureSet:
+		set := payload.ProfilePictureSet
+		if !validSubjectToken(set.GetAccountId()) || !validPicture(set.GetPictureId(), set.GetLocation()) || set.GetMediaType() != "image/jpeg" || set.GetPictureEnvelopeVersion() != 1 || !validSubjectToken(set.GetUserKeyRef()) || !validSubjectToken(set.GetCredentialKeyRef()) || len(set.GetPictureNonce()) != 24 {
+			return fmt.Errorf("profile picture envelope is incomplete or unsupported")
+		}
+		if !validOptionalPicture(set.GetReplacedPictureId(), set.GetReplacedLocation()) || set.GetReplacedPictureId() == set.GetPictureId() {
+			return fmt.Errorf("replaced profile picture is invalid")
+		}
+	case *corev1.Event_ProfilePictureRemoved:
+		removed := payload.ProfilePictureRemoved
+		if !validSubjectToken(removed.GetAccountId()) || !validPicture(removed.GetPictureId(), removed.GetLocation()) {
+			return fmt.Errorf("profile picture removal is invalid")
+		}
+		if actor := removed.GetAdministratorAccountId(); actor != "" && (!strings.HasPrefix(actor, "acc_") || !validSubjectToken(actor)) {
+			return fmt.Errorf("profile picture removal administrator is invalid")
+		}
 	case *corev1.Event_EmailReleased:
 		if !validSubjectToken(payload.EmailReleased.GetAccountId()) || !validSubjectToken(payload.EmailReleased.GetErasureRequestEventId()) {
 			return fmt.Errorf("invalid email release")
@@ -442,7 +507,7 @@ func validate(event *corev1.Event) error {
 		if !validSubjectToken(grant.GetAccountId()) || !validSubjectToken(grant.GetGrantId()) || len(grant.GetClientIdDigest()) != sha256.Size || !validScopes(grant.GetScopes()) {
 			return fmt.Errorf("OIDC grant authorization is incomplete or invalid")
 		}
-		if grant.GetMetadataEnvelopeVersion() != 1 || grant.GetClientName() != "" || grant.GetClientHost() != "" || !validSubjectToken(grant.GetUserKeyRef()) || !validSubjectToken(grant.GetCredentialKeyRef()) || len(grant.GetMetadataNonce()) != 24 || len(grant.GetMetadataCiphertext()) < 16 || len(grant.GetMetadataCiphertext()) > 4096 || (grant.GetConsentVersion() != 1 && grant.GetConsentVersion() != 2 && grant.GetConsentVersion() != 3) {
+		if grant.GetMetadataEnvelopeVersion() != 1 || grant.GetClientName() != "" || grant.GetClientHost() != "" || !validSubjectToken(grant.GetUserKeyRef()) || !validSubjectToken(grant.GetCredentialKeyRef()) || len(grant.GetMetadataNonce()) != 24 || len(grant.GetMetadataCiphertext()) < 16 || len(grant.GetMetadataCiphertext()) > 4096 || (grant.GetConsentVersion() < 1 || grant.GetConsentVersion() > 4) {
 			return fmt.Errorf("protected OIDC grant metadata is invalid")
 		}
 		if priorID := grant.GetPriorAuthorizationEventId(); priorID != "" && !validSubjectToken(priorID) {
@@ -516,6 +581,26 @@ func AccountSubject(accountID string) (string, error) {
 		return "", fmt.Errorf("invalid account id")
 	}
 	return accountSubjectPrefix + accountID, nil
+}
+
+// ValidSubjectToken reports whether value is one NATS-safe subject token, the
+// format of Authling's opaque IDs.
+func ValidSubjectToken(value string) bool { return validSubjectToken(value) }
+
+// validPicture checks a picture ID and its location. Authling has one storage
+// backend: a NATS object whose name is the picture ID.
+func validPicture(pictureID string, location *corev1.ProfilePictureLocation) bool {
+	nats := location.GetNats()
+	return strings.HasPrefix(pictureID, "pic_") && len(pictureID) <= 128 && validSubjectToken(pictureID) &&
+		nats != nil && validSubjectToken(nats.GetObjectStore()) && nats.GetObjectName() == pictureID
+}
+
+// validOptionalPicture accepts no picture or one valid picture.
+func validOptionalPicture(pictureID string, location *corev1.ProfilePictureLocation) bool {
+	if pictureID == "" {
+		return location == nil
+	}
+	return validPicture(pictureID, location)
 }
 
 func validSubjectToken(value string) bool {

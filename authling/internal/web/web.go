@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/a-h/templ"
@@ -21,6 +22,7 @@ import (
 	"github.com/chattocorp/chatto/authling/internal/emailchange"
 	"github.com/chattocorp/chatto/authling/internal/oidcprovider"
 	"github.com/chattocorp/chatto/authling/internal/passwordreset"
+	"github.com/chattocorp/chatto/authling/internal/pictures"
 	"github.com/chattocorp/chatto/authling/internal/registration"
 	"github.com/chattocorp/chatto/authling/internal/sessions"
 	"github.com/chattocorp/chatto/authling/internal/sitesettings"
@@ -41,18 +43,22 @@ var errAmbiguousSessionCookie = errors.New("ambiguous session cookie")
 type Dependencies struct {
 	Administration config.AdministrationConfig
 	// Site is display text shared by every browser page.
-	Site           config.SiteConfig
-	SiteSettings   *sitesettings.Service
-	Accounts       *accounts.Service
-	Authentication *authentication.Service
-	Registration   *registration.Service
-	PasswordReset  *passwordreset.Service
-	EmailChange    *emailchange.Service
-	Sessions       *sessions.Service
-	Authorizations *authorizations.Service
-	OIDC           *oidcprovider.Service
-	SecureCookies  bool
-	PublicURL      string
+	Site         config.SiteConfig
+	SiteSettings *sitesettings.Service
+	Accounts     *accounts.Service
+	// Pictures accepts profile-picture uploads. Nil disables uploads.
+	Pictures *pictures.Service
+	// MaxPictureBytes is the configured size limit of one uploaded picture.
+	MaxPictureBytes int64
+	Authentication  *authentication.Service
+	Registration    *registration.Service
+	PasswordReset   *passwordreset.Service
+	EmailChange     *emailchange.Service
+	Sessions        *sessions.Service
+	Authorizations  *authorizations.Service
+	OIDC            *oidcprovider.Service
+	SecureCookies   bool
+	PublicURL       string
 	// TrustProxyHeaders treats X-Forwarded-Host and X-Forwarded-Proto as the
 	// browser-facing origin. Enable it only behind a proxy that overwrites them.
 	TrustProxyHeaders bool
@@ -107,7 +113,8 @@ func Handler(dependencies ...Dependencies) http.Handler {
 	mountConsent(mux, deps, publicOrigin)
 	mountDeletion(mux, deps, publicOrigin)
 	mountAccount(mux, deps, publicOrigin)
-	mountAdministration(mux, deps)
+	mountAdministration(mux, deps, publicOrigin)
+	mountPictures(mux, deps)
 	mountAppearance(mux, deps, publicOrigin)
 	mountProfile(mux, deps, publicOrigin)
 	mountPasswordChange(mux, deps, publicOrigin)
@@ -126,7 +133,7 @@ func Handler(dependencies ...Dependencies) http.Handler {
 		current := site
 		// OIDC protocol endpoints and versioned assets do not depend on branding.
 		_, pattern := mux.Handler(r)
-		if deps.SiteSettings != nil && pattern != "/" && pattern != "GET /assets/" {
+		if deps.SiteSettings != nil && pattern != "/" && pattern != "GET /assets/" && pattern != "GET /pictures/{id}" {
 			snapshot, err := deps.SiteSettings.Read(r.Context())
 			if err != nil {
 				w.Header().Set("Cache-Control", "no-store")
@@ -135,7 +142,11 @@ func Handler(dependencies ...Dependencies) http.Handler {
 			}
 			current = snapshot.Site
 		}
-		handler.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), siteContextKey{}, current)))
+		ctx := context.WithValue(r.Context(), siteContextKey{}, current)
+		request := r.WithContext(ctx)
+		loader := &viewerLoader{}
+		loader.load = func() viewer { return loadViewer(request, deps) }
+		handler.ServeHTTP(w, request.WithContext(context.WithValue(ctx, viewerContextKey{}, loader)))
 	}))
 }
 
@@ -467,6 +478,64 @@ func contentSecurityPolicy(additionalFormOrigin string) string {
 
 // siteContextKey keeps each handler's display configuration local to its requests.
 type siteContextKey struct{}
+
+// viewerContextKey holds the request's *viewerLoader.
+type viewerContextKey struct{}
+
+// viewer is the signed-in account as the page layout shows it. The zero
+// value means that nobody is signed in. It is for display only: handlers
+// authorize requests with authenticatedAccount.
+type viewer struct {
+	AccountID     string
+	Email         string
+	PictureID     string
+	Administrator bool
+}
+
+// SignedIn reports whether the request has a valid browser session.
+func (v viewer) SignedIn() bool { return v.AccountID != "" }
+
+// viewerLoader resolves the viewer once, on first use. Pages that do not
+// render the layout, such as assets, pictures, and OIDC endpoints, never
+// load it.
+type viewerLoader struct {
+	once  sync.Once
+	load  func() viewer
+	value viewer
+}
+
+// currentViewer returns the request's viewer. It inspects the session without
+// changing its last activity time. A failed lookup shows the page as signed
+// out; the handler's own authentication decides access.
+func currentViewer(ctx context.Context) viewer {
+	loader, ok := ctx.Value(viewerContextKey{}).(*viewerLoader)
+	if !ok {
+		return viewer{}
+	}
+	loader.once.Do(func() { loader.value = loader.load() })
+	return loader.value
+}
+
+// loadViewer reads the display data of the request's signed-in account.
+func loadViewer(r *http.Request, deps Dependencies) viewer {
+	account, err := authenticatedAccountMode(r, deps, false)
+	if err != nil {
+		return viewer{}
+	}
+	email, err := deps.Accounts.EmailAddress(r.Context(), account.ID)
+	if err != nil {
+		return viewer{}
+	}
+	pictureID, err := deps.Accounts.ProfilePictureID(r.Context(), account.ID)
+	if err != nil {
+		return viewer{}
+	}
+	access, err := deps.Accounts.Administrator(r.Context(), account.ID, deps.Administration.AdminEmails)
+	if err != nil {
+		return viewer{}
+	}
+	return viewer{AccountID: account.ID, Email: email, PictureID: pictureID, Administrator: access.Allowed()}
+}
 
 func siteFromContext(ctx context.Context) config.SiteConfig {
 	site, _ := ctx.Value(siteContextKey{}).(config.SiteConfig)

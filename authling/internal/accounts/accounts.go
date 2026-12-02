@@ -87,6 +87,9 @@ type Account struct {
 type Profile struct {
 	PreferredUsername string
 	FullName          string
+	// PictureID is the current profile picture's opaque ID, or empty. The
+	// picture is public at /pictures/<PictureID>.
+	PictureID string
 }
 
 type protectedProfile struct {
@@ -176,6 +179,12 @@ type Projection struct {
 	credentials    map[string]protectedCredential
 	keyReferences  map[string]struct{}
 	profiles       map[string]protectedProfile
+	// pictures is the current picture of each account; pictureOwners maps a
+	// current picture ID to its account for public serving.
+	pictures      map[string]protectedPicture
+	pictureOwners map[string]string
+	// usedPictureIDs holds every picture ID in history. IDs are never reused.
+	usedPictureIDs map[string]struct{}
 	erasedReplay   map[string]bool
 	erasures       map[string]string
 	releases       map[string]string
@@ -200,6 +209,9 @@ func (*Projection) Subjects() []string {
 
 // Apply adds one durable account fact to the in-memory registry.
 func (p *Projection) Apply(event *corev1.Event, sequence uint64) error {
+	if handled, err := p.applyPicture(event); handled {
+		return err
+	}
 	if changed := event.GetAdministratorChanged(); changed != nil {
 		p.Lock()
 		defer p.Unlock()
@@ -221,6 +233,11 @@ func (p *Projection) Apply(event *corev1.Event, sequence uint64) error {
 		if _, pending := p.pendingEmails[r.GetAccountId()]; pending {
 			return fmt.Errorf("erasure overlaps staged credential")
 		}
+		if err := p.checkCurrentPicture(r.GetAccountId(), r.GetProfilePictureId(), r.GetProfilePictureLocation()); err != nil {
+			return err
+		}
+		delete(p.pictureOwners, r.GetProfilePictureId())
+		delete(p.pictures, r.GetAccountId())
 		if p.erasures == nil {
 			p.erasures = map[string]string{}
 			p.releases = map[string]string{}
@@ -720,7 +737,8 @@ type accountPublisher interface {
 	AppendEmailChangeRequested(context.Context, *corev1.Event, uint64) (events.StreamPosition, error)
 	AppendPasswordChanged(context.Context, *corev1.Event, uint64) (events.StreamPosition, error)
 	AppendPasswordResetRequested(context.Context, *corev1.Event, uint64) (events.StreamPosition, error)
-	AppendProfileUpdated(context.Context, *corev1.Event, uint64) (events.StreamPosition, error)
+	AppendProfileChange(context.Context, []*corev1.Event, uint64) (events.StreamPosition, error)
+	AppendProfilePictureRemoved(context.Context, *corev1.Event, uint64) (events.StreamPosition, error)
 	AppendAccountErasure(context.Context, *corev1.Event, *corev1.Event, uint64, uint64) (events.StreamPosition, error)
 }
 
@@ -732,6 +750,8 @@ type Service struct {
 	vault                 *keyvault.Vault
 	dummyCredential       protectedCredential
 	passwordMinimumLength int
+	// pictures stores encrypted profile-picture objects. Nil disables pictures.
+	pictures PictureObjects
 }
 
 // UserKeyRef returns the account's opaque user-key reference for another
@@ -748,16 +768,17 @@ func (s *Service) Profile(ctx context.Context, accountID string) (Profile, error
 	}
 	s.handle.Projection().RLock()
 	profile, ok := s.handle.Projection().profiles[accountID]
+	picture := s.handle.Projection().pictures[accountID]
 	s.handle.Projection().RUnlock()
 	if !ok {
-		return Profile{}, nil
+		return Profile{PictureID: picture.pictureID}, nil
 	}
 	dataKey, err := s.vault.ResolveDataKey(ctx, profile.credentialKeyRef, profile.userKeyRef)
 	if err != nil {
 		return Profile{}, fmt.Errorf("resolve profile key: %w", err)
 	}
 	defer clear(dataKey)
-	result := Profile{}
+	result := Profile{PictureID: picture.pictureID}
 	if len(profile.preferredUsernameCiphertext) > 0 {
 		plaintext, err := datacrypto.Open(dataKey, profile.preferredUsernameCiphertext, profile.preferredUsernameNonce, profile.preferredUsernameAAD)
 		if err != nil {
@@ -779,62 +800,10 @@ func (s *Service) Profile(ctx context.Context, accountID string) (Profile, error
 
 var ErrInvalidProfile = errors.New("profile fields are invalid")
 
-// UpdateProfile replaces the account's non-unique relying-party identity hints.
+// UpdateProfile replaces the account's non-unique relying-party identity hints
+// without changing the picture. See SaveProfile.
 func (s *Service) UpdateProfile(ctx context.Context, accountID, preferredUsername, fullName string) (Profile, error) {
-	if err := s.RequireActive(ctx, accountID); err != nil {
-		return Profile{}, err
-	}
-	preferredUsername = strings.TrimSpace(preferredUsername)
-	fullName = strings.TrimSpace(fullName)
-	if utf8.RuneCountInString(preferredUsername) < 2 || utf8.RuneCountInString(preferredUsername) > 64 || utf8.RuneCountInString(fullName) > 128 || containsControl(preferredUsername) || containsControl(fullName) {
-		return Profile{}, ErrInvalidProfile
-	}
-	credential, ok := s.handle.Projection().credentialForAccount(accountID)
-	if !ok {
-		return Profile{}, ErrInvalidProfile
-	}
-	dataKey, err := s.vault.ResolveDataKey(ctx, credential.credentialKeyRef, credential.userKeyRef)
-	if err != nil {
-		return Profile{}, fmt.Errorf("resolve profile key: %w", err)
-	}
-	defer clear(dataKey)
-	eventID, err := ids.New("evt")
-	if err != nil {
-		return Profile{}, err
-	}
-	seal := func(value, purpose string) (*datacrypto.SealedData, error) {
-		return datacrypto.Seal(dataKey, []byte(value), profileAAD(eventID, accountID, credential.userKeyRef, credential.credentialKeyRef, purpose))
-	}
-	preferred, err := seal(preferredUsername, "preferred-username")
-	if err != nil {
-		return Profile{}, err
-	}
-	name, err := seal(fullName, "full-name")
-	if err != nil {
-		return Profile{}, err
-	}
-	event := &corev1.Event{Id: eventID, CreatedAt: timestamppb.Now(), Event: &corev1.Event_ProfileUpdated{ProfileUpdated: &corev1.ProfileUpdatedEvent{
-		AccountId: accountID, UserKeyRef: credential.userKeyRef, CredentialKeyRef: credential.credentialKeyRef, ProfileEnvelopeVersion: 1,
-		PreferredUsernameNonce: preferred.Nonce, PreferredUsernameCiphertext: preferred.Ciphertext, FullNameNonce: name.Nonce, FullNameCiphertext: name.Ciphertext,
-	}}}
-	for range 5 {
-		tail, _, err := s.identityCredentialAtTail(ctx, accountID, credential.eventID)
-		if err != nil {
-			return Profile{}, err
-		}
-		position, err := s.publisher.AppendProfileUpdated(ctx, event, tail)
-		if errors.Is(err, events.ErrConflict) {
-			continue
-		}
-		if err != nil {
-			return Profile{}, fmt.Errorf("commit profile update: %w", err)
-		}
-		if err := s.handle.Projector().WaitFor(ctx, position); err != nil {
-			return Profile{}, err
-		}
-		return s.Profile(ctx, accountID)
-	}
-	return Profile{}, fmt.Errorf("profile update conflict")
+	return s.SaveProfile(ctx, accountID, ProfileChange{PreferredUsername: preferredUsername, FullName: fullName})
 }
 
 func containsControl(value string) bool {
@@ -848,6 +817,7 @@ func NewService(
 	handle events.ProjectionHandle[*Projection],
 	vault *keyvault.Vault,
 	passwordMinimumLength int,
+	pictures PictureObjects,
 ) (*Service, error) {
 	userRef, dataRef, dataKey, err := vault.AuthenticationDummyKey(ctx)
 	if err != nil {
@@ -865,6 +835,7 @@ func NewService(
 		handle:                handle,
 		vault:                 vault,
 		passwordMinimumLength: passwordMinimumLength,
+		pictures:              pictures,
 		dummyCredential: protectedCredential{
 			accountID: accountID, eventID: eventID, userKeyRef: userRef, credentialKeyRef: dataRef,
 			passwordVerifierNonce: sealed.Nonce, passwordVerifierCiphertext: sealed.Ciphertext,

@@ -179,6 +179,16 @@
     @apply sm:w-auto;
   }
 
+  /* The account overview opens with the picture and name, as connected apps
+     show them. */
+  .identity-summary {
+    @apply mt-6 flex items-center gap-5;
+  }
+
+  .identity-summary-name {
+    @apply text-lg font-semibold break-words;
+  }
+
   .identity-details {
     @apply mt-5 divide-y divide-line;
   }
@@ -380,6 +390,136 @@
     @apply inline-flex items-center whitespace-nowrap rounded-full bg-subtle px-2.5 py-0.5 text-sm font-medium text-ink;
   }
 
+  /* A round profile picture, or a neutral placeholder without one. */
+  .avatar {
+    @apply inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-subtle object-cover text-muted;
+  }
+  .avatar-small {
+    @apply size-6 align-middle text-sm;
+  }
+  .avatar-large {
+    @apply size-24 text-4xl;
+  }
+  /* Replaces the generic user icon in the site header. */
+  .avatar-header {
+    @apply size-7;
+  }
+  .avatar-empty {
+    @apply bg-subtle-strong;
+  }
+
+  .profile-picture-actions {
+    @apply mt-4 flex flex-wrap gap-3;
+  }
+
+  /* The picture zone of the profile form: the avatar, short instructions, and
+     buttons. With JavaScript, choosing or dropping a file, also anywhere on
+     the page, stages a preview; Save profile applies it. Without JavaScript,
+     the native file input and a Remove checkbox remain. */
+  .picture-upload {
+    @apply mt-4 flex flex-col items-center gap-5 rounded-surface bg-subtle/60 p-5 text-center motion-safe:transition-colors sm:flex-row sm:items-center sm:p-6 sm:text-left;
+  }
+
+  .picture-upload.is-dragging {
+    @apply bg-action/20;
+  }
+
+  .picture-upload.is-dragging .picture-upload-badge {
+    @apply motion-safe:scale-110;
+  }
+
+  /* Buttons sit on the card surface so they stand out from the zone. */
+  .picture-upload .button-secondary {
+    @apply bg-raised hover:bg-subtle-strong;
+  }
+
+  .picture-upload-avatar {
+    @apply relative shrink-0;
+  }
+
+  .picture-upload-badge {
+    @apply absolute right-0 bottom-0 flex size-8 items-center justify-center rounded-full bg-action text-base text-on-action motion-safe:transition-transform;
+    box-shadow: 0 0 0 3px var(--ui-raised);
+  }
+
+  .picture-upload-body {
+    @apply min-w-0 grow;
+  }
+
+  .picture-upload-title {
+    @apply font-medium;
+  }
+
+  /* Touch screens cannot drop files, so they get different instructions. */
+  .picture-upload-touch-hint {
+    @apply hidden;
+  }
+
+  @media (pointer: coarse) {
+    .picture-upload-drop-hint {
+      @apply hidden;
+    }
+
+    .picture-upload-touch-hint {
+      @apply inline;
+    }
+  }
+
+  .picture-upload-error {
+    @apply mt-2 text-sm/5 font-medium text-danger;
+  }
+
+  /* A staged change that Save profile has not applied yet. */
+  .picture-upload-status {
+    @apply mt-2 text-sm/5 font-medium text-accent-text;
+  }
+
+  .picture-remove-option {
+    @apply flex min-h-11 items-center gap-2 font-medium;
+  }
+
+  .picture-upload .js-only {
+    @apply hidden;
+  }
+
+  @media (scripting: enabled) {
+    .picture-upload .js-only {
+      @apply block;
+    }
+
+    .picture-upload button.js-only {
+      @apply inline-flex;
+    }
+
+    .picture-upload .no-js {
+      @apply hidden;
+    }
+
+    /* The input stays in the form for the submission and for assistive
+       technology; the Choose button opens it. */
+    .picture-upload input[type='file'] {
+      @apply sr-only;
+    }
+
+    .picture-upload-avatar {
+      @apply cursor-pointer;
+    }
+
+    .picture-upload .profile-picture-actions {
+      @apply justify-center sm:justify-start;
+    }
+  }
+
+  /* A native file input whose button matches button-secondary. */
+  .file-control {
+    @apply mt-1.5 block w-full cursor-pointer rounded-control text-sm text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50 file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-control file:border-0 file:bg-subtle file:px-4 file:py-2 file:font-medium file:text-ink hover:file:bg-subtle-strong motion-safe:file:transition-colors;
+  }
+
+  /* Inline actions in one data-table cell. */
+  .table-actions {
+    @apply flex items-center gap-3;
+  }
+
   .pagination {
     @apply mt-4 flex flex-wrap items-center justify-between gap-3;
   }
@@ -535,6 +675,11 @@
 
     .focus-card .form-stack {
       @apply mt-4 space-y-3;
+    }
+
+    /* Consent opens in small popups; keep the permission list compact. */
+    .consent-scope {
+      @apply py-1;
     }
   }
 

@@ -14,7 +14,7 @@ import (
 	"strconv"
 )
 
-func administrationWorkspace(signedInAs, active string) templ.Component {
+func administrationWorkspace(active string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -95,7 +95,7 @@ func administrationWorkspace(signedInAs, active string) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = pageLayout("Administration", signedInAs, true, true).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = pageLayout("Administration", true).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -103,7 +103,7 @@ func administrationWorkspace(signedInAs, active string) templ.Component {
 	})
 }
 
-func appearancePage(signedInAs string, input sitesettings.Snapshot, message string, saved bool) templ.Component {
+func appearancePage(input sitesettings.Snapshot, message string, saved bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -234,7 +234,7 @@ func appearancePage(signedInAs string, input sitesettings.Snapshot, message stri
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = administrationWorkspace(signedInAs, "appearance").Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = administrationWorkspace("appearance").Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

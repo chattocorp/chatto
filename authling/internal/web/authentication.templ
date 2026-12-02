@@ -9,7 +9,7 @@ import (
 // loginPage prefills email from a login hint or an earlier submission. With a
 // prefilled email, the password field receives focus.
 templ loginPage(message, oidcRequest, returnPath, email string) {
-	@layout("Sign in", "") {
+	@layout("Sign in") {
 		@loginCard(message, oidcRequest, returnPath, email)
 	}
 }

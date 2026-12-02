@@ -65,9 +65,9 @@ func TestOIDCReviewGrantAndRetryBoundaries(t *testing.T) {
 	}
 	fault := &failAccessRecordKV{KeyValue: stores.RuntimeState}
 	inactive := false
-	oidcStore := oidcprovider.NewStorage(fault, workflowKey, oidcprovider.NewResolver(cfg, nil), runtime.issuer, func(ctx context.Context, id string) (string, string, error) {
+	oidcStore := oidcprovider.NewStorage(fault, workflowKey, oidcprovider.NewResolver(cfg, nil), runtime.issuer, func(ctx context.Context, id string) (oidcprovider.ProfileClaims, error) {
 		p, err := runtime.Accounts.Profile(ctx, id)
-		return p.PreferredUsername, p.FullName, err
+		return oidcprovider.ProfileClaims{PreferredUsername: p.PreferredUsername, Name: p.FullName}, err
 	}, func(ctx context.Context, id string) error {
 		if inactive {
 			return accounts.ErrInvalidCredentials
