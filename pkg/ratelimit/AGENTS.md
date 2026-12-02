@@ -17,9 +17,10 @@ and [ADR-131](../../docs/adr/ADR-131-shared-rate-limiter.md).
   bucket and its key prefix, key derivation, and the response to a denial.
 - Keys are opaque. Never log a key, and never add an API that derives a key
   from personal data. Applications pass HMACs or opaque IDs.
-- Never key a `Shared` bucket by a source address, also not by its HMAC.
-  Addresses stay in process memory, in `Local` buckets only (ADR-131). Keep
-  this rule in the README and in examples.
+- Never let a raw source address reach a key. A `Shared` bucket can use an
+  HMAC of an address with a server secret only in a key-value bucket that
+  keeps its data in memory, that backups skip, and whose records expire
+  (ADR-131). Keep this rule in the README and in examples.
 - The shared backend must not become the load that it limits. Keep the rules
   of ADR-131: a denial from cached state sends no request, an allowed unit of
   a known key sends one write, and every request uses a unit of the replica

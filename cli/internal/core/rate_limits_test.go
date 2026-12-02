@@ -232,22 +232,48 @@ func TestRateLimitKeysContainNoIdentifiers(t *testing.T) {
 	}
 }
 
-// One network reaches each replica with its own local allowance. Up to
-// loginAttemptProtectedReplicas replicas, the sum of these allowances must stay
-// below the shared limit, at once and per minute, so one network cannot
-// throttle an identifier for other networks.
-func TestLoginAttemptPoliciesProtectOwnersUpToReplicaBound(t *testing.T) {
+// The per-network limit must stay below the identifier limit, at once and
+// per minute, so one network cannot use up the identifier limit and throttle
+// the owner on another network.
+func TestLoginAttemptPoliciesProtectOwners(t *testing.T) {
 	perMinute := func(p ratelimit.Policy) float64 { return float64(time.Minute) / float64(p.Interval) }
-	replicas := loginAttemptProtectedReplicas
-	if got, shared := replicas*loginAttemptNetworkPolicy.Burst, loginAttemptPolicy.Burst; got >= shared {
-		t.Fatalf("%d replicas allow one network a burst of %d, want less than the shared burst %d", replicas, got, shared)
+	if loginAttemptNetworkPolicy.Burst >= loginAttemptPolicy.Burst {
+		t.Fatalf("network burst %d, want less than the identifier burst %d", loginAttemptNetworkPolicy.Burst, loginAttemptPolicy.Burst)
 	}
-	if got, shared := float64(replicas)*perMinute(loginAttemptNetworkPolicy), perMinute(loginAttemptPolicy); got >= shared {
-		t.Fatalf("%d replicas allow one network %.1f attempts per minute, want less than the shared %.1f", replicas, got, shared)
+	if perMinute(loginAttemptNetworkPolicy) >= perMinute(loginAttemptPolicy) {
+		t.Fatalf("network rate %.1f per minute, want less than the identifier rate %.1f", perMinute(loginAttemptNetworkPolicy), perMinute(loginAttemptPolicy))
 	}
-	// The bound is the largest such count: one more replica breaks it.
-	more := replicas + 1
-	if more*loginAttemptNetworkPolicy.Burst < loginAttemptPolicy.Burst && float64(more)*perMinute(loginAttemptNetworkPolicy) < perMinute(loginAttemptPolicy) {
-		t.Fatalf("loginAttemptProtectedReplicas = %d is not the largest protected count", replicas)
+}
+
+// The per-network limit holds over all replicas: a network that changes
+// replicas, or reaches a restarted replica, gets no new allowance.
+func TestLoginAttemptNetworkLimitHoldsAcrossReplicas(t *testing.T) {
+	core, _ := setupTestCore(t)
+	ctx := testContext(t)
+	fixed := time.Now()
+	clock := func() time.Time { return fixed }
+	// Two limiters on one MEMORY_CACHE act as two replicas. The test uses
+	// them one after the other, and no request runs, so replacing
+	// core.rateLimiter does not race with background work.
+	replicas := []*ratelimit.Limiter{
+		newRateLimiter(core.storage.memoryCacheKV, clock),
+		newRateLimiter(core.storage.memoryCacheKV, clock),
 	}
+	for i := range loginAttemptNetworkPolicy.Burst {
+		core.rateLimiter = replicas[i%2]
+		if err := core.allowLoginAttempt(ctx, "target", attackerAddress); err != nil {
+			t.Fatalf("attempt %d: %v", i+1, err)
+		}
+	}
+	for i, replica := range replicas {
+		core.rateLimiter = replica
+		assertLoginThrottled(t, core.allowLoginAttempt(ctx, "target", attackerAddress))
+		// The owner's network still has attempts on every replica.
+		if err := core.allowLoginAttempt(ctx, "target", ownerAddress); err != nil {
+			t.Fatalf("owner on replica %d: %v", i+1, err)
+		}
+	}
+	// A restarted replica has no local state, but the limit stays.
+	core.rateLimiter = newRateLimiter(core.storage.memoryCacheKV, clock)
+	assertLoginThrottled(t, core.allowLoginAttempt(ctx, "target", attackerAddress))
 }

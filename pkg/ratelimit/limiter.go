@@ -204,9 +204,9 @@ func (d Decision) RetryAfterSeconds() int {
 
 // Allow uses one unit of key when the key has a free unit. key must contain no
 // personal data: use an HMAC of an identifier or of a network, or an opaque
-// ID. Never key a Shared bucket by a source address, also not by its HMAC,
-// because its keys are stored in NATS. A Shared bucket returns a storage error
-// unchanged and does not decide for the caller.
+// ID. Never pass a raw source address: a Shared bucket stores its keys in
+// NATS. A Shared bucket returns a storage error unchanged and does not decide
+// for the caller.
 func (b *Bucket) Allow(ctx context.Context, key string) (Decision, error) {
 	if !validKey.MatchString(key) {
 		return Decision{}, ErrInvalidKey

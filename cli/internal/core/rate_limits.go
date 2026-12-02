@@ -12,8 +12,9 @@ import (
 )
 
 // Rate-limit buckets (ADR-131, FDR-023). Shared buckets keep their records in
-// MEMORY_CACHE under rate_limit.{bucket}.{key}. Source addresses key Local
-// buckets only, so they stay in process memory.
+// MEMORY_CACHE under rate_limit.{bucket}.{key}. A key that comes from a source
+// address is always an HMAC with the server secret; NATS never gets a raw
+// address.
 const (
 	rateLimitKeyPrefix = "rate_limit"
 
@@ -24,13 +25,10 @@ const (
 	authNetworkBucket = "auth.network"
 
 	// loginAttemptNetworkBucket limits the password logins of one submitted
-	// identifier from one client network on each replica. It is strict, and
-	// it is local because its key comes from a source address. Each replica
-	// counts on its own, so one network that reaches N replicas gets N times
-	// this policy against the shared limit below. While N times this policy
-	// stays below the shared policy, one network can throttle an identifier
-	// only for itself. That holds for up to loginAttemptProtectedReplicas
-	// replicas; TestLoginAttemptPoliciesProtectOwnersUpToReplicaBound pins it.
+	// identifier from one client network over all replicas. It is strict,
+	// and its policy is below loginAttemptPolicy, so one network can throttle
+	// an identifier only for itself, not for its owner on another network.
+	// TestLoginAttemptPoliciesProtectOwners pins this relation.
 	loginAttemptNetworkBucket = "auth.login_attempt_network"
 
 	// loginAttemptBucket limits the password logins of one submitted
@@ -50,15 +48,6 @@ var (
 	loginAttemptPolicy        = ratelimit.Every(10*time.Second, 50)
 	loginAttemptReplicaLimit  = ratelimit.Every(10*time.Millisecond, 200)
 
-	// loginAttemptProtectedReplicas is the largest number of replicas for
-	// which one network cannot use up the shared login-attempt limit
-	// (FDR-023). With more replicas, one network that reaches all of them can
-	// throttle an identifier for other networks too. The bound also assumes
-	// that replicas keep their local state: a restart or an eviction from the
-	// memory cap gives the network a new local allowance. Device cookies
-	// (#3978) are the planned protection that does not depend on replicas.
-	loginAttemptProtectedReplicas = 4
-
 	pushTestNotificationPolicy       = ratelimit.Every(10*time.Second, 1)
 	pushTestNotificationReplicaLimit = ratelimit.Every(100*time.Millisecond, 50)
 )
@@ -68,7 +57,12 @@ var (
 func newRateLimiter(memoryCacheKV *jetstreamutil.KeyValue, now func() time.Time) *ratelimit.Limiter {
 	return ratelimit.New(ratelimit.Options{Store: memoryCacheKV, KeyPrefix: rateLimitKeyPrefix, Now: now},
 		ratelimit.BucketSpec{Name: authNetworkBucket, Policy: authNetworkPolicy, Backend: ratelimit.Local},
-		ratelimit.BucketSpec{Name: loginAttemptNetworkBucket, Policy: loginAttemptNetworkPolicy, Backend: ratelimit.Local},
+		ratelimit.BucketSpec{
+			Name:         loginAttemptNetworkBucket,
+			Policy:       loginAttemptNetworkPolicy,
+			Backend:      ratelimit.Shared,
+			ReplicaLimit: loginAttemptReplicaLimit,
+		},
 		ratelimit.BucketSpec{
 			Name:         loginAttemptBucket,
 			Policy:       loginAttemptPolicy,
@@ -116,8 +110,8 @@ func clientNetwork(address string) string {
 }
 
 // allowLoginAttempt uses one unit of both login-attempt limits of
-// identifier. The local limit runs first, so a network that it throttles
-// sends no request to NATS.
+// identifier. The per-network limit runs first, so a network that it
+// throttles uses no unit of the identifier limit.
 func (c *ChattoCore) allowLoginAttempt(ctx context.Context, identifier, clientAddress string) error {
 	identifier = normalizeLoginAttemptIdentifier(identifier)
 	checks := []struct{ bucket, key string }{

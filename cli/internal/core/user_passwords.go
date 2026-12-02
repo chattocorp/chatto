@@ -203,8 +203,8 @@ func (c *ChattoCore) VerifyPassword(ctx context.Context, identifier string, pass
 // uses a unit of two login-attempt limits before the password check
 // (FDR-023):
 //
-//   - a strict limit per submitted identifier and client network, in process
-//     memory. One network can throttle an identifier only for itself.
+//   - a strict limit per submitted identifier and client network. One network
+//     can throttle an identifier only for itself.
 //   - a looser limit per submitted identifier on all replicas. It bounds
 //     guesses that come from many networks.
 //

@@ -77,26 +77,28 @@ no personal data: an HMAC of a login name, an HMAC of a network, or an opaque
 ID. Chatto derives these keys with the HMAC helpers in
 `core/runtime_token_keys.go`. The module never logs keys.
 
-**Source addresses stay in process memory.** Only `Local` buckets use a key
-that comes from a source address. A `Shared` bucket never does, also not as
-an HMAC, so no source address reaches NATS, a backup, or another replica.
-Chatto gets the address from the HTTP server through its trusted-proxy
-configuration. It uses the complete IPv4 address or the `/64` prefix of an
-IPv6 address, and it uses an HMAC of that network as the key. Log messages
-about a denial name the bucket, not the key.
+**No raw source address reaches NATS.** A key that comes from a source address
+is always an HMAC with a server secret. Without the secret, the key does not
+give back the address. A `Shared` bucket can use such a key only in a
+key-value bucket that keeps its data in memory, that backups skip, and whose
+records expire, such as Chatto's `MEMORY_CACHE`. Chatto gets the address from
+the HTTP server through its trusted-proxy configuration. It uses the complete
+IPv4 address or the `/64` prefix of an IPv6 address, and it uses an HMAC of
+that network in the key. Log messages about a denial name the bucket, not the
+key. Chatto's auth audit facts already keep HMAC-hashed addresses in `EVT`,
+which backups include, so these keys add less exposure than those facts.
 
-**Pair a strict local limit with a looser shared limit.** When an attacker
-can use a limit against a different user, for example by throttling the
-login name of that user, one shared limit per target is not sufficient. Use
-two buckets for one action: a strict `Local` bucket keyed by the target and
-the source network, and a looser `Shared` bucket keyed by the target only. One
-network can then throttle the target only for itself, and the shared limit
-still bounds the attempts from many networks. Each replica counts the local
-bucket on its own, so the pair protects other networks only while the replica
-count multiplied by the local policy stays below the shared policy, and only
-while each replica keeps its local state: a restart or an eviction gives a
-source a new local allowance. Chatto's
-password login uses this pair and pins its replica bound in a test (FDR-023).
+**Pair a strict limit per source with a looser limit per target.** When an
+attacker can use a limit against a different user, for example by throttling
+the login name of that user, one shared limit per target is not sufficient.
+Use two `Shared` buckets for one action: a strict bucket keyed by the target
+and the source network, and a looser bucket keyed by the target only, with a
+policy above the strict one. One network can then throttle the target only for
+itself, on every replica and after restarts, and the looser bucket still
+bounds the attempts from many networks. A `Local` bucket does not work for the
+strict limit: each replica counts it on its own, and a restart clears it.
+Chatto's password login uses this pair and pins the relation of the two
+policies in a test (FDR-023).
 
 ### The algorithm
 

@@ -63,9 +63,10 @@ before the check and a unit after it: concurrent requests can all pass the read
 and then do more checks than the limit permits.
 
 A key must not contain personal data. Pass an HMAC of an identifier or of a
-network, or an opaque ID. Key only `Local` buckets by source address: a
-`Shared` bucket stores its keys in NATS, so never key it by an address, also
-not by its HMAC. A key is 1 to 128 ASCII letters, digits, `-`,
+network, or an opaque ID. Never pass a raw source address. A `Shared` bucket
+stores its keys in NATS, so key it by an address only through an HMAC with a
+server secret, and only on a key-value bucket that keeps its data in memory,
+that backups skip, and whose records expire (ADR-131). A key is 1 to 128 ASCII letters, digits, `-`,
 `_`, or `=`, so base64url and hex digests fit.
 
 ## NATS load
