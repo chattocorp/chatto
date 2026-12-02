@@ -64,6 +64,11 @@ templ documentLayout(title string, wide, consent bool) {
 								<span class="hidden max-w-56 truncate sm:block" title={ signedIn.Email }>{ signedIn.Email }</span>
 								<span class="sm:hidden">Account</span>
 							</a>
+							<form class="-ml-2" method="post" action="/logout">
+								<button class="icon-button" type="submit" aria-label="Sign out" title="Sign out">
+									<span class="iconify uil--signout text-xl" aria-hidden="true"></span>
+								</button>
+							</form>
 						</nav>
 					}
 				</div>

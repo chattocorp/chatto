@@ -137,8 +137,10 @@
     @apply max-w-5xl;
   }
 
-  .account-heading {
-    @apply flex flex-wrap items-start justify-between gap-4;
+  /* A square header action that shows only an icon. Give it an aria-label
+     and a title. */
+  .icon-button {
+    @apply inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-control text-muted hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
   }
 
   .account-sheet {
