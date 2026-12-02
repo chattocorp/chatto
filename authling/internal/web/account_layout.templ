@@ -1,18 +1,11 @@
 package web
 
-// accountWorkspace keeps section navigation available throughout account tasks.
-// These are ordinary page links, not JavaScript-only tab widgets. The tabs name
+// accountWorkspace lays out the account page and its tasks. The panels name
 // the page visually, so its h1 is only for assistive technology.
-templ accountWorkspace(title, active string) {
+templ accountWorkspace(title string) {
 	@pageLayout(title, true) {
 		<h1 class="sr-only">Your account</h1>
-		<div>
-			<nav class="account-tabs" aria-label="Account sections">
-				@accountTab("/account", "Your account", "Account", active == "account")
-				@accountTab("/account/apps", "Connected apps", "Apps", active == "apps")
-			</nav>
-			<div class="account-section">{ children... }</div>
-		</div>
+		<div class="account-section">{ children... }</div>
 	}
 }
 
@@ -31,8 +24,8 @@ templ accountTab(href, label, shortLabel string, active bool) {
 }
 
 // accountTask keeps the panel full width and its form fields at a readable width.
-templ accountTask(title, active string) {
-	@accountWorkspace(title, active) {
+templ accountTask(title string) {
+	@accountWorkspace(title) {
 		<section class="panel account-task">{ children... }
 </section>
 	}

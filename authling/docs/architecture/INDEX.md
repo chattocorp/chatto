@@ -407,9 +407,10 @@ storage formats are unchanged; all replicas must run the fix to close the old
 session-creation path. Logout deletes the server record before clearing the
 cookie.
 
-`GET /account` renders the profile summary and the password, sign-out, and
-deletion actions. `GET /account/security` and `GET /account/sessions` redirect
-to `/account`. Each account section requires an active session.
+`GET /account` renders the profile summary, connected apps, and the password,
+sign-out, and deletion actions. `GET /account/security`, `GET /account/sessions`,
+and `GET /account/apps` redirect to `/account`. The page requires an active
+session.
 
 `GET /password-reset` starts verified-email recovery. Three POST endpoints
 create an expiring flow, verify its six-digit code, and commit a new password.
@@ -501,8 +502,8 @@ scopes. ID tokens retain authorized UserInfo claims. UserInfo uses the scopes
 stored in encrypted access-token state, never scopes from the HTTP request.
 Plaintext email is not added to events, projections, or token records.
 
-`GET /account/apps` lists active OIDC grants separately from Authling browser
-sessions. Same-origin `POST /account/authorizations/revoke` authorizes the
+`GET /account` lists active OIDC grants in its Connected apps panel, separately
+from Authling browser sessions. Same-origin `POST /account/authorizations/revoke` authorizes the
 opaque grant ID under the current account and commits revocation. Revocation
 forces future authorization to ask again but does not terminate already issued
 five-minute tokens or relying-party sessions.

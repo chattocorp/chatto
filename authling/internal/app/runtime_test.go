@@ -570,7 +570,7 @@ func TestOIDCAuthorizationGrantsReuseConsentAndRevokeFutureAccess(t *testing.T) 
 	if err != nil || len(grants) != 1 || grants[0].ClientName != "Test Client" {
 		t.Fatalf("active grants = %+v, %v", grants, err)
 	}
-	accountPage := requestHandler(t, handler, http.MethodGet, "/account/apps", "", cookie)
+	accountPage := requestHandler(t, handler, http.MethodGet, "/account", "", cookie)
 	if accountPage.Code != http.StatusOK || !strings.Contains(accountPage.Body.String(), "Connected apps") || !strings.Contains(accountPage.Body.String(), "Test Client") {
 		t.Fatalf("account authorized apps status/body = %d %s", accountPage.Code, accountPage.Body.String())
 	}
@@ -604,7 +604,7 @@ func TestOIDCAuthorizationGrantsReuseConsentAndRevokeFutureAccess(t *testing.T) 
 	}
 
 	revoke := requestHandler(t, handler, http.MethodPost, "/account/authorizations/revoke", url.Values{"grant_id": {grants[0].ID}}.Encode(), cookie)
-	if revoke.Code != http.StatusSeeOther || revoke.Header().Get("Location") != "/account/apps?app_revoked=1" {
+	if revoke.Code != http.StatusSeeOther || revoke.Header().Get("Location") != "/account?app_revoked=1" {
 		t.Fatalf("grant revoke status/location/body = %d %q %s", revoke.Code, revoke.Header().Get("Location"), revoke.Body.String())
 	}
 	if remaining, err := runtime.Authorizations.List(testContext(t), account.ID); err != nil || len(remaining) != 0 {

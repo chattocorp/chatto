@@ -104,7 +104,7 @@ func emailChangePage(message string) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = accountTask("Change your email address", "account").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = accountTask("Change your email address").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -202,7 +202,7 @@ func emailChangeCodePage(flow, message string) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = accountTask("Verify your new email address", "account").Render(templ.WithChildren(ctx, templ_7745c5c3_Var6), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = accountTask("Verify your new email address").Render(templ.WithChildren(ctx, templ_7745c5c3_Var6), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -305,7 +305,7 @@ func emailChangeConfirmPage(flow, message string) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = accountTask("Confirm your email change", "account").Render(templ.WithChildren(ctx, templ_7745c5c3_Var10), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = accountTask("Confirm your email change").Render(templ.WithChildren(ctx, templ_7745c5c3_Var10), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

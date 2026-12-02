@@ -3,7 +3,7 @@ package web
 import "github.com/chattocorp/chatto/authling/internal/web/ui"
 
 templ deleteAccountPage(message string) {
-	@accountTask("Delete account", "account") {
+	@accountTask("Delete account") {
 		@ui.SectionHeading("Delete your account")
 		<p class="mt-4 leading-7">This permanently closes your account on { siteFromContext(ctx).Name }. You cannot undo it.</p>
 		<ul class="mt-4 list-disc space-y-2 pl-5 leading-7">

@@ -77,9 +77,9 @@ test('fits sign-in on short screens', async ({ page }) => {
 });
 
 for (const javaScriptEnabled of [true, false]) {
-  test.describe(`account sections (JavaScript ${javaScriptEnabled ? 'on' : 'off'})`, () => {
+  test.describe(`account page (JavaScript ${javaScriptEnabled ? 'on' : 'off'})`, () => {
     test.use({ javaScriptEnabled });
-    test('keeps sections separate and account tasks full width', async ({
+    test('shows every account section on one page and keeps tasks full width', async ({
       page,
       request,
       stack
@@ -91,21 +91,17 @@ for (const javaScriptEnabled of [true, false]) {
         'account-sections@example.invalid',
         'correct horse battery staple'
       );
-      const sections = page.getByRole('navigation', { name: 'Account sections' });
-      for (const [name, path] of [
-        ['Your account', '/account'],
-        ['Connected apps', '/account/apps']
-      ]) {
-        await sections.getByRole('link', { name, exact: true }).click();
-        await expect(page).toHaveURL(`${stack.baseURL}${path}`);
-        await expect(sections.locator('[aria-current="page"]')).toHaveAccessibleName(name);
-        await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
-        await expect(page.locator('.focus-card')).toHaveCount(0);
-        if (name !== 'Connected apps')
-          await expect(page.getByText('You haven’t authorized any apps yet.')).toHaveCount(0);
-      }
-      await page.goBack();
-      await expect(sections.locator('[aria-current="page"]')).toHaveAccessibleName('Your account');
+      // The account page has no section navigation. Its panels follow one another.
+      await expect(page.getByRole('navigation', { name: 'Account sections' })).toHaveCount(0);
+      await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+        'Profile',
+        'Connected apps',
+        'Security',
+        'Sign out',
+        'Delete account'
+      ]);
+      await expect(page.getByText('You haven’t authorized any apps yet.')).toBeVisible();
+      await expect(page.locator('.focus-card')).toHaveCount(0);
       for (const path of [
         '/account/profile',
         '/account/email',
@@ -114,7 +110,6 @@ for (const javaScriptEnabled of [true, false]) {
       ]) {
         await page.goto(path);
         await expect(page.locator('.focus-card')).toHaveCount(0);
-        await expect(sections).toBeVisible();
         await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
         const main = await page.locator('.account-section').boundingBox();
         // A task page can have more than one panel; each uses the full width.
@@ -122,8 +117,9 @@ for (const javaScriptEnabled of [true, false]) {
           expect((await panel.boundingBox())!.width).toBeCloseTo(main!.width, 0);
         }
       }
-      // The former Security and Sessions sections redirect to the account section.
-      for (const path of ['/account/security', '/account/sessions']) {
+      // The former Security, Sessions, and Connected apps sections redirect to
+      // the account page.
+      for (const path of ['/account/security', '/account/sessions', '/account/apps']) {
         await page.goto(path);
         await expect(page).toHaveURL(`${stack.baseURL}/account`);
       }
