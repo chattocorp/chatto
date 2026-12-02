@@ -4735,7 +4735,8 @@ describe('MessageComposer', () => {
 
       const editor = await findEditor(container);
       await typeInEditor(editor, 'a distinct topic');
-      await expect.element(hint).toHaveTextContent('The latest message has a thread. Reply there');
+      await expect.element(hint).toHaveTextContent('The latest message has a thread.');
+      await expect.element(hint.getByRole('button', { name: 'Reply there' })).toBeVisible();
 
       await userEvent.click(sendButton(container));
       await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
@@ -4804,6 +4805,7 @@ describe('MessageComposer', () => {
       });
       const editor = await findEditor(container);
       await typeInEditor(editor, 'a new topic after a break');
+      await expect.element(sendButton(container)).toBeEnabled();
       await expect.element(getByTestId('latest-thread-hint')).not.toBeInTheDocument();
     });
 

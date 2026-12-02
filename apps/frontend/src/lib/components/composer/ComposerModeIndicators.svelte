@@ -51,16 +51,15 @@ room unless the user moves it to the thread.
   {@const threadRootEventId = latestThreadSuggestion}
   <div data-testid="latest-thread-hint" class={rowClass}>
     {@render rowIcon('icon-[uil--comment-alt-lines]')}
-    <span class="min-w-0 flex-1 truncate">
-      {m('composer.latest_thread_hint')}
-      <button
-        type="button"
-        class="cursor-pointer font-semibold link"
-        onclick={() => onopenlatestthread?.(threadRootEventId)}
-      >
-        {m('composer.reply_in_latest_thread')}
-      </button>
-    </span>
+    <!-- Only the explanation truncates, so the action stays visible in narrow layouts. -->
+    <span class="min-w-0 truncate">{m('composer.latest_thread_hint')}</span>
+    <button
+      type="button"
+      class="shrink-0 cursor-pointer font-semibold link"
+      onclick={() => onopenlatestthread?.(threadRootEventId)}
+    >
+      {m('composer.reply_in_latest_thread')}
+    </button>
   </div>
 {/if}
 

@@ -190,7 +190,7 @@
   );
   // Suggest the thread while the user writes a room draft, not on an empty composer.
   const latestThreadSuggestion = $derived(
-    latestThread && composer.canSubmit && latestThread.expiresAt >= clock.getTime()
+    latestThread && composer.canSubmit && latestThread.expiresAt > clock.getTime()
       ? latestThread.threadRootEventId
       : null
   );
