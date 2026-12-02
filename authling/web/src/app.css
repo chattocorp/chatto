@@ -560,10 +560,15 @@
     @apply font-medium text-muted hover:bg-subtle hover:text-ink active:bg-surface disabled:hover:bg-transparent disabled:hover:text-muted;
   }
 
-  /* Secondary links below a sign-in form share one row. Their negative margin
-     aligns the text with the form edges while each keeps a 44px target. */
+  /* Secondary links below a sign-in form share one row. They have no
+     horizontal padding and no hover fill, so both the text and the 44px
+     target stay inside the form edges. An underline shows hover. */
   .form-links {
-    @apply -mx-4 mt-2 flex flex-wrap items-center justify-between;
+    @apply mt-2 flex flex-wrap items-center justify-between;
+  }
+
+  .form-links > .button {
+    @apply px-0 underline-offset-4 hover:bg-transparent hover:underline active:bg-transparent;
   }
 
   .button-primary:active:not(:disabled),
