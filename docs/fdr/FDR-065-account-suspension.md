@@ -52,9 +52,7 @@ An operator can suspend an account: a deactivation with an end time. It is a ser
 
 ### 5. Moderator mutes and timeouts (#460)
 
-[#460](https://github.com/chattocorp/chatto/issues/460) proposed room mutes and server-wide timeouts that moderators apply. Room removal with a room suspension (FDR-019) covers the room case. A suspension covers the server case.
-
-**Recommendation:** Do not build them now. Close #460, or keep it for a later release.
+**Decided:** not planned. [#460](https://github.com/chattocorp/chatto/issues/460) proposed room mutes and server-wide timeouts that moderators apply. Room removal with a room suspension (FDR-019) covers the room case, and a suspension covers the server case. #460 is closed.
 
 ## Gates
 
