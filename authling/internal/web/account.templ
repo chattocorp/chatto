@@ -38,9 +38,7 @@ templ accountPage(data accountPageData) {
 				<p>That app is no longer authorized.</p>
 			}
 		}
-		<section class="panel" aria-labelledby="profile-heading">
-			<h2 id="profile-heading" class="settings-heading">Profile</h2>
-			<p class="settings-description">Choose how you appear in connected apps.</p>
+		<section class="panel" aria-label="Profile">
 			<div class="identity-summary">
 				@profileAvatar(data.profile.PictureID, "avatar-large", "Your profile picture")
 				<div class="min-w-0">

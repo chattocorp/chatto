@@ -94,7 +94,6 @@ for (const javaScriptEnabled of [true, false]) {
       // The account page has no section navigation. Its panels follow one another.
       await expect(page.getByRole('navigation', { name: 'Account sections' })).toHaveCount(0);
       await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-        'Profile',
         'Connected apps',
         'Sign out',
         'Delete account'
@@ -161,7 +160,7 @@ test('uses the site identity and keeps account settings usable on small screens'
   for (const panel of await page.locator('.panel').all()) {
     expect((await panel.boundingBox())!.width).toBeCloseTo(container!.width, 0);
   }
-  await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Profile', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Security', exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Change password', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Delete account', exact: true })).toBeVisible();

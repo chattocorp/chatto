@@ -178,7 +178,7 @@
   /* The account overview opens with the picture and name, as connected apps
      show them. */
   .identity-summary {
-    @apply mt-6 flex items-center gap-5;
+    @apply flex items-center gap-5;
   }
 
   .identity-summary-name {
