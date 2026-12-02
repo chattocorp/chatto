@@ -111,10 +111,7 @@ workflow:
     checks:
       - approved
   - title: Implement and review
-    prompt: >-
-      Follow the Writing code, Running tests, and Code Review phases of the
-      bazinga skill. Loop until the code review is clean. Add a Sweet Release
-      note for user-visible changes.
+    prompt: Follow the Writing code, Running tests, and Code Review phases of the bazinga skill.
     checks:
       - clean
   - title: Simplify and final review
