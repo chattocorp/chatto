@@ -58,15 +58,15 @@ templ documentLayout(title string, wide, consent bool) {
 									}
 								>Administration</a>
 							}
-							<a class="account-link" href="/account" aria-label={ "Signed in as " + signedIn.Email + ". View your account." }>
+							<p class="account-identity">
 								if signedIn.PictureID != "" {
 									<img class="avatar avatar-header" src={ pictureURL(signedIn.PictureID) } alt=""/>
 								} else {
 									<span class="iconify uil--user-circle shrink-0 text-xl" aria-hidden="true"></span>
 								}
-								<span class="hidden max-w-56 truncate sm:block" title={ signedIn.Email }>{ signedIn.Email }</span>
-								<span class="sm:hidden">Account</span>
-							</a>
+								<span class="sr-only">Signed in as </span>
+								<span class="max-w-56 truncate max-sm:sr-only" title={ signedIn.Email }>{ signedIn.Email }</span>
+							</p>
 						</nav>
 					}
 				</div>

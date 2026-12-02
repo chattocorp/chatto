@@ -179,9 +179,8 @@ test('uses the site identity and keeps account settings usable on small screens'
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true
     );
-    await expect(
-      page.getByRole('link', { name: 'Signed in as site-test@example.invalid. View your account.' })
-    ).toBeVisible();
+    await expect(page.getByRole('banner')).toContainText('Signed in as site-test@example.invalid');
+    await expect(page.getByRole('banner').getByRole('link', { name: /Signed in/ })).toHaveCount(0);
   }
   await page.getByRole('link', { name: 'Edit profile', exact: true }).click();
   await expect(

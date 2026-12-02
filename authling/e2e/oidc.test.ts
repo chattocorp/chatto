@@ -59,9 +59,7 @@ test('completes a conventional OIDC Authorization Code flow', async ({ page, req
 
   await page.goto(authorize.toString());
   await expect(page.getByRole('heading', { name: 'Authorize Authling E2E client?' })).toBeVisible();
-  await expect(
-    page.getByRole('link', { name: `Signed in as ${email}. View your account.` })
-  ).toBeVisible();
+  await expect(page.getByRole('banner')).toContainText(`Signed in as ${email}`);
   await expect(page.getByText(email)).toBeVisible();
   await expect(
     page.getByText('configured by this site’s operator', { exact: false })

@@ -135,8 +135,10 @@
     @apply flex min-w-0 items-center gap-2.5 rounded-sm text-lg font-semibold tracking-tight hover:opacity-80 sm:text-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus;
   }
 
-  .account-link {
-    @apply flex min-h-11 shrink-0 items-center gap-2 rounded-control px-3 text-muted hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
+  /* The signed-in account in the header. Narrow screens show only the
+     picture; the email stays available to assistive technology. */
+  .account-identity {
+    @apply flex min-h-11 shrink-0 items-center gap-2 px-3 text-muted;
   }
 
   .skip-link {

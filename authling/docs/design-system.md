@@ -86,7 +86,9 @@ so it has no footer.
 
 Account, recovery, and administration pages use a 64rem content container.
 The site header aligns with this container. It shows the signed-in account on
-every page: its picture or a generic icon, and its email address. For
+every page: its picture or a generic icon, and its email address. This is
+plain text, not a link: the site name and logo lead to the account page. On
+narrow screens, only the picture shows. For
 administrators, it also shows Administration navigation on every page except
 consent. Pages do not pass the signed-in account to the layout: the layout
 reads it once per request with `currentViewer`.

@@ -78,7 +78,7 @@ for (const javaScriptEnabled of [true, false]) {
       expect(await picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(30);
 
       // The site header shows the picture too.
-      await expect(page.locator('.account-link img')).toHaveAttribute('src', firstPath ?? '');
+      await expect(page.locator('.account-identity img')).toHaveAttribute('src', firstPath ?? '');
 
       const served = await request.get(`${stack.baseURL}${firstPath}`);
       expect(served.status()).toBe(200);
@@ -151,7 +151,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.getByRole('button', { name: 'Save profile' }).click();
       await expect(page.getByText('Your profile was updated.')).toBeVisible();
       await expect(page.getByRole('img', { name: 'Your profile picture' })).toHaveCount(0);
-      await expect(page.locator('.account-link img')).toHaveCount(0);
+      await expect(page.locator('.account-identity img')).toHaveCount(0);
       expect((await request.get(`${stack.baseURL}${secondPath}`)).status()).toBe(404);
       expect(await userinfo()).not.toHaveProperty('picture');
       expect((await userinfo()).sub).toBe(accountID);
