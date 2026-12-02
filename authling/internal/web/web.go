@@ -21,6 +21,7 @@ import (
 	"github.com/chattocorp/chatto/authling/internal/emailchange"
 	"github.com/chattocorp/chatto/authling/internal/oidcprovider"
 	"github.com/chattocorp/chatto/authling/internal/passwordreset"
+	"github.com/chattocorp/chatto/authling/internal/pictures"
 	"github.com/chattocorp/chatto/authling/internal/registration"
 	"github.com/chattocorp/chatto/authling/internal/sessions"
 	"github.com/chattocorp/chatto/authling/internal/sitesettings"
@@ -41,18 +42,22 @@ var errAmbiguousSessionCookie = errors.New("ambiguous session cookie")
 type Dependencies struct {
 	Administration config.AdministrationConfig
 	// Site is display text shared by every browser page.
-	Site           config.SiteConfig
-	SiteSettings   *sitesettings.Service
-	Accounts       *accounts.Service
-	Authentication *authentication.Service
-	Registration   *registration.Service
-	PasswordReset  *passwordreset.Service
-	EmailChange    *emailchange.Service
-	Sessions       *sessions.Service
-	Authorizations *authorizations.Service
-	OIDC           *oidcprovider.Service
-	SecureCookies  bool
-	PublicURL      string
+	Site         config.SiteConfig
+	SiteSettings *sitesettings.Service
+	Accounts     *accounts.Service
+	// Pictures accepts profile-picture uploads. Nil disables uploads.
+	Pictures *pictures.Service
+	// MaxPictureBytes is the configured size limit of one uploaded picture.
+	MaxPictureBytes int64
+	Authentication  *authentication.Service
+	Registration    *registration.Service
+	PasswordReset   *passwordreset.Service
+	EmailChange     *emailchange.Service
+	Sessions        *sessions.Service
+	Authorizations  *authorizations.Service
+	OIDC            *oidcprovider.Service
+	SecureCookies   bool
+	PublicURL       string
 	// TrustProxyHeaders treats X-Forwarded-Host and X-Forwarded-Proto as the
 	// browser-facing origin. Enable it only behind a proxy that overwrites them.
 	TrustProxyHeaders bool
@@ -107,7 +112,8 @@ func Handler(dependencies ...Dependencies) http.Handler {
 	mountConsent(mux, deps, publicOrigin)
 	mountDeletion(mux, deps, publicOrigin)
 	mountAccount(mux, deps, publicOrigin)
-	mountAdministration(mux, deps)
+	mountAdministration(mux, deps, publicOrigin)
+	mountPictures(mux, deps)
 	mountAppearance(mux, deps, publicOrigin)
 	mountProfile(mux, deps, publicOrigin)
 	mountPasswordChange(mux, deps, publicOrigin)
@@ -126,7 +132,7 @@ func Handler(dependencies ...Dependencies) http.Handler {
 		current := site
 		// OIDC protocol endpoints and versioned assets do not depend on branding.
 		_, pattern := mux.Handler(r)
-		if deps.SiteSettings != nil && pattern != "/" && pattern != "GET /assets/" {
+		if deps.SiteSettings != nil && pattern != "/" && pattern != "GET /assets/" && pattern != "GET /pictures/{id}" {
 			snapshot, err := deps.SiteSettings.Read(r.Context())
 			if err != nil {
 				w.Header().Set("Cache-Control", "no-store")

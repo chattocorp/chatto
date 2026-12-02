@@ -123,7 +123,13 @@ func (s *Service) RequestErasure(ctx context.Context, id string, version uint64)
 		if err != nil {
 			return err
 		}
-		request := &corev1.Event{Id: requestID, CreatedAt: timestamppb.Now(), Event: &corev1.Event_AccountErasureRequested{AccountErasureRequested: &corev1.AccountErasureRequestedEvent{AccountId: id, PriorCredentialEventId: credential.eventID, UserKeyRef: credential.userKeyRef, CredentialKeyRef: credential.credentialKeyRef}}}
+		payload := &corev1.AccountErasureRequestedEvent{AccountId: id, PriorCredentialEventId: credential.eventID, UserKeyRef: credential.userKeyRef, CredentialKeyRef: credential.credentialKeyRef}
+		// The tail barrier above includes every picture event, so this is the
+		// current picture at the expected tail. A cleanup job deletes it.
+		if picture, ok := s.handle.Projection().currentPicture(id); ok {
+			payload.ProfilePictureId, payload.ProfilePictureLocation = picture.pictureID, picture.location
+		}
+		request := &corev1.Event{Id: requestID, CreatedAt: timestamppb.Now(), Event: &corev1.Event_AccountErasureRequested{AccountErasureRequested: payload}}
 		release := &corev1.Event{Id: releaseID, CreatedAt: timestamppb.Now(), Event: &corev1.Event_EmailReleased{EmailReleased: &corev1.EmailReleasedEvent{AccountId: id, ErasureRequestEventId: requestID}}}
 		position, err := s.publisher.AppendAccountErasure(ctx, request, release, tail, registryTail)
 		if errors.Is(err, events.ErrConflict) {

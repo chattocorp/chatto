@@ -87,6 +87,9 @@ type Account struct {
 type Profile struct {
 	PreferredUsername string
 	FullName          string
+	// PictureID is the current profile picture's opaque ID, or empty. The
+	// picture is public at /pictures/<PictureID>.
+	PictureID string
 }
 
 type protectedProfile struct {
@@ -176,9 +179,13 @@ type Projection struct {
 	credentials    map[string]protectedCredential
 	keyReferences  map[string]struct{}
 	profiles       map[string]protectedProfile
-	erasedReplay   map[string]bool
-	erasures       map[string]string
-	releases       map[string]string
+	// pictures is the current picture of each account; pictureOwners maps a
+	// current picture ID to its account for public serving.
+	pictures      map[string]protectedPicture
+	pictureOwners map[string]string
+	erasedReplay  map[string]bool
+	erasures      map[string]string
+	releases      map[string]string
 	// checkErasure crosses the key-free erasure index before protected replay.
 	checkErasure func(context.Context, string) (bool, error)
 	vault        *keyvault.Vault
@@ -200,6 +207,9 @@ func (*Projection) Subjects() []string {
 
 // Apply adds one durable account fact to the in-memory registry.
 func (p *Projection) Apply(event *corev1.Event, sequence uint64) error {
+	if handled, err := p.applyPicture(event); handled {
+		return err
+	}
 	if changed := event.GetAdministratorChanged(); changed != nil {
 		p.Lock()
 		defer p.Unlock()
@@ -221,6 +231,11 @@ func (p *Projection) Apply(event *corev1.Event, sequence uint64) error {
 		if _, pending := p.pendingEmails[r.GetAccountId()]; pending {
 			return fmt.Errorf("erasure overlaps staged credential")
 		}
+		if err := p.checkCurrentPicture(r.GetAccountId(), r.GetProfilePictureId(), r.GetProfilePictureLocation()); err != nil {
+			return err
+		}
+		delete(p.pictureOwners, r.GetProfilePictureId())
+		delete(p.pictures, r.GetAccountId())
 		if p.erasures == nil {
 			p.erasures = map[string]string{}
 			p.releases = map[string]string{}
@@ -721,6 +736,8 @@ type accountPublisher interface {
 	AppendPasswordChanged(context.Context, *corev1.Event, uint64) (events.StreamPosition, error)
 	AppendPasswordResetRequested(context.Context, *corev1.Event, uint64) (events.StreamPosition, error)
 	AppendProfileUpdated(context.Context, *corev1.Event, uint64) (events.StreamPosition, error)
+	AppendProfilePictureSet(context.Context, *corev1.Event, uint64) (events.StreamPosition, error)
+	AppendProfilePictureRemoved(context.Context, *corev1.Event, uint64) (events.StreamPosition, error)
 	AppendAccountErasure(context.Context, *corev1.Event, *corev1.Event, uint64, uint64) (events.StreamPosition, error)
 }
 
@@ -732,6 +749,8 @@ type Service struct {
 	vault                 *keyvault.Vault
 	dummyCredential       protectedCredential
 	passwordMinimumLength int
+	// pictures stores encrypted profile-picture objects. Nil disables pictures.
+	pictures PictureObjects
 }
 
 // UserKeyRef returns the account's opaque user-key reference for another
@@ -748,16 +767,17 @@ func (s *Service) Profile(ctx context.Context, accountID string) (Profile, error
 	}
 	s.handle.Projection().RLock()
 	profile, ok := s.handle.Projection().profiles[accountID]
+	picture := s.handle.Projection().pictures[accountID]
 	s.handle.Projection().RUnlock()
 	if !ok {
-		return Profile{}, nil
+		return Profile{PictureID: picture.pictureID}, nil
 	}
 	dataKey, err := s.vault.ResolveDataKey(ctx, profile.credentialKeyRef, profile.userKeyRef)
 	if err != nil {
 		return Profile{}, fmt.Errorf("resolve profile key: %w", err)
 	}
 	defer clear(dataKey)
-	result := Profile{}
+	result := Profile{PictureID: picture.pictureID}
 	if len(profile.preferredUsernameCiphertext) > 0 {
 		plaintext, err := datacrypto.Open(dataKey, profile.preferredUsernameCiphertext, profile.preferredUsernameNonce, profile.preferredUsernameAAD)
 		if err != nil {
@@ -848,6 +868,7 @@ func NewService(
 	handle events.ProjectionHandle[*Projection],
 	vault *keyvault.Vault,
 	passwordMinimumLength int,
+	pictures PictureObjects,
 ) (*Service, error) {
 	userRef, dataRef, dataKey, err := vault.AuthenticationDummyKey(ctx)
 	if err != nil {
@@ -865,6 +886,7 @@ func NewService(
 		handle:                handle,
 		vault:                 vault,
 		passwordMinimumLength: passwordMinimumLength,
+		pictures:              pictures,
 		dummyCredential: protectedCredential{
 			accountID: accountID, eventID: eventID, userKeyRef: userRef, credentialKeyRef: dataRef,
 			passwordVerifierNonce: sealed.Nonce, passwordVerifierCiphertext: sealed.Ciphertext,

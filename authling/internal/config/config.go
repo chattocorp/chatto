@@ -20,18 +20,23 @@ const (
 	DefaultPath                           = "authling.toml"
 	DefaultPasswordMinimumLength          = 10
 	DefaultSigningKeyRotationIntervalDays = 90
+	// DefaultProfilePictureMaxUploadBytes is the default upload size limit.
+	DefaultProfilePictureMaxUploadBytes = 5 << 20
+	// MaxProfilePictureUploadBytes is the highest configurable upload limit.
+	MaxProfilePictureUploadBytes = 20 << 20
 )
 
 // Config is Authling's canonical process configuration.
 type Config struct {
-	Bootstrap      BootstrapConfig      `toml:"bootstrap"`
-	Administration AdministrationConfig `toml:"administration"`
-	Site           SiteConfig           `toml:"site"`
-	HTTP           HTTPConfig           `toml:"http"`
-	Authentication AuthenticationConfig `toml:"authentication"`
-	OIDC           OIDCConfig           `toml:"oidc"`
-	NATS           NATSConfig           `toml:"nats"`
-	SMTP           SMTPConfig           `toml:"smtp"`
+	Bootstrap       BootstrapConfig       `toml:"bootstrap"`
+	Administration  AdministrationConfig  `toml:"administration"`
+	Site            SiteConfig            `toml:"site"`
+	HTTP            HTTPConfig            `toml:"http"`
+	Authentication  AuthenticationConfig  `toml:"authentication"`
+	OIDC            OIDCConfig            `toml:"oidc"`
+	ProfilePictures ProfilePicturesConfig `toml:"profile_pictures"`
+	NATS            NATSConfig            `toml:"nats"`
+	SMTP            SMTPConfig            `toml:"smtp"`
 }
 
 // BootstrapConfig enables the fixed development fixtures only in bootstrap-tag
@@ -181,6 +186,24 @@ func (c AuthenticationConfig) PasswordMinimumLengthOrDefault() int {
 		return DefaultPasswordMinimumLength
 	}
 	return c.PasswordMinimumLength
+}
+
+// ProfilePicturesConfig limits profile-picture uploads and storage.
+type ProfilePicturesConfig struct {
+	// MaxUploadBytes limits the size of one uploaded file. Zero selects
+	// DefaultProfilePictureMaxUploadBytes.
+	MaxUploadBytes int64 `toml:"max_upload_bytes" env:"AUTHLING_PROFILE_PICTURES_MAX_UPLOAD_BYTES"`
+	// StoreMaxBytes limits the total size of the AUTHLING_PROFILE_PICTURES
+	// object store. Zero means no limit. Uploads fail when the store is full.
+	StoreMaxBytes int64 `toml:"store_max_bytes" env:"AUTHLING_PROFILE_PICTURES_STORE_MAX_BYTES"`
+}
+
+// MaxUploadBytesOrDefault returns the effective upload size limit.
+func (c ProfilePicturesConfig) MaxUploadBytesOrDefault() int64 {
+	if c.MaxUploadBytes == 0 {
+		return DefaultProfilePictureMaxUploadBytes
+	}
+	return c.MaxUploadBytes
 }
 
 // SMTPTLSPolicy controls SMTP transport encryption.
@@ -347,6 +370,12 @@ func (c Config) Validate() error {
 	}
 	if days := c.OIDC.SigningKeyRotationIntervalDays; days < 0 || days > 3650 {
 		problems = append(problems, "oidc.signing_key_rotation_interval_days must be between 1 and 3650 when set")
+	}
+	if limit := c.ProfilePictures.MaxUploadBytesOrDefault(); limit < 1024 || limit > MaxProfilePictureUploadBytes {
+		problems = append(problems, "profile_pictures.max_upload_bytes must be between 1024 and 20971520")
+	}
+	if c.ProfilePictures.StoreMaxBytes < 0 {
+		problems = append(problems, "profile_pictures.store_max_bytes must be zero (no limit) or positive")
 	}
 	if minimum := c.Authentication.PasswordMinimumLengthOrDefault(); minimum < 8 || minimum > 128 {
 		problems = append(problems, "authentication.password_minimum_length must be between 8 and 128")

@@ -5,8 +5,13 @@ import (
 	"github.com/chattocorp/chatto/authling/internal/web/ui"
 )
 
-templ administrationPage(signedInAs string, rows []accounts.RegisteredAccount, configured bool, view directoryView, more bool) {
+templ administrationPage(signedInAs string, rows []accounts.RegisteredAccount, configured bool, view directoryView, more bool, pictureRemoved bool) {
 	@administrationWorkspace(signedInAs, "users") {
+		if pictureRemoved {
+			@ui.Toast(ui.Success) {
+				<p>The profile picture was removed.</p>
+			}
+		}
 		<div class="panel">
 			@ui.SectionHeading("Registered users") {
 				<p>Accounts registered with { siteFromContext(ctx).Name }.</p>
@@ -15,17 +20,30 @@ templ administrationPage(signedInAs string, rows []accounts.RegisteredAccount, c
 				@ui.SortableDataTable("Registered users", []ui.Column{
 					{Label: "Email"},
 					{Label: "Name"},
+					{Label: "Picture"},
 					view.column("Access", accounts.SortByAccess),
 					view.column("Registered", accounts.SortByRegistered),
 					view.column("Account ID", accounts.SortByID),
 				}) {
 					if len(rows) == 0 {
-						@ui.TableEmpty(5, "No accounts on this page.")
+						@ui.TableEmpty(6, "No accounts on this page.")
 					}
 					for _, row := range rows {
 						<tr id={ "account-" + row.ID } class="whitespace-nowrap">
 							<th scope="row" class="font-medium">{ row.EmailHint }</th>
 							<td>{ row.NameHint }</td>
+							<td>
+								if row.PictureID != "" {
+									<div class="table-actions">
+										<a class="text-link" href={ templ.SafeURL(pictureURL(row.PictureID)) } target="_blank" rel="noopener noreferrer">View</a>
+										<form method="post" action={ templ.SafeURL("/admin/accounts/" + row.ID + "/picture/remove") } hx-boost="false">
+											<button class="button button-danger button-compact" type="submit" aria-label="Remove profile picture">Remove</button>
+										</form>
+									</div>
+								} else {
+									<span class="text-muted">None</span>
+								}
+							</td>
 							<td>
 								if row.Access.Allowed() {
 									if row.Access.Configured {
@@ -47,7 +65,7 @@ templ administrationPage(signedInAs string, rows []accounts.RegisteredAccount, c
 						</tr>
 					}
 					if next := view.nextPageURL(more); next != "" {
-						@ui.TableLoadMore(5, next, "Load more users")
+						@ui.TableLoadMore(6, next, "Load more users")
 					}
 				}
 			</div>

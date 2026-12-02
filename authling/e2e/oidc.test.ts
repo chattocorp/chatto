@@ -34,6 +34,7 @@ test('completes a conventional OIDC Authorization Code flow', async ({ page, req
     'sub',
     'preferred_username',
     'name',
+    'picture',
     'email',
     'email_verified',
     'auth_time'

@@ -37,6 +37,13 @@ templ consentPage(request oidcprovider.ConsentRequest, signedInAs, accountID str
 							<span class="consent-scope-value">If you add one</span>
 						}
 					}
+					@consentScope("uil--image", "Picture") {
+						if profile.PictureID != "" {
+							<span class="consent-scope-value">@profileAvatar(profile.PictureID, "avatar-small", "Your current profile picture")</span>
+						} else {
+							<span class="consent-scope-value">If you add one</span>
+						}
+					}
 				}
 				if slices.Contains(request.Scopes, "email") {
 					@consentScope("uil--envelope", "Verified email") {
@@ -57,7 +64,7 @@ templ consentPage(request oidcprovider.ConsentRequest, signedInAs, accountID str
 							<p class="font-medium">API this app can use for you</p>
 							<p class="break-all text-muted">{ request.Resource }</p>
 							if slices.Contains(request.ResourceClaims, "profile") {
-								<p class="text-muted">This API also receives your username and full name.</p>
+								<p class="text-muted">This API also receives your username, full name, and profile picture.</p>
 							}
 							if slices.Contains(request.ResourceClaims, "email") {
 								<p class="text-muted">This API also receives your verified email address.</p>

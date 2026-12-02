@@ -124,8 +124,9 @@ func (v directoryView) nextPageURL(more bool) string {
 	return v.url()
 }
 
-// mountAdministration exposes only a read-only, authenticated account directory.
-func mountAdministration(mux *http.ServeMux, deps Dependencies) {
+// mountAdministration exposes an authenticated account directory. Its only
+// change is the removal of a user's profile picture.
+func mountAdministration(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) {
 	mux.HandleFunc("GET /admin", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		account, err := authenticatedAccount(r, deps)
@@ -168,6 +169,34 @@ func mountAdministration(mux *http.ServeMux, deps Dependencies) {
 			http.Error(w, "administration unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		render(w, r, http.StatusOK, administrationPage(email, rows, access.Configured, view, more))
+		render(w, r, http.StatusOK, administrationPage(email, rows, access.Configured, view, more, r.URL.Query().Get("picture_removed") == "1"))
+	})
+	mux.HandleFunc("POST /admin/accounts/{id}/picture/remove", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		if !guardFormRequest(w, r, publicOrigin, 16<<10) {
+			return
+		}
+		account, err := authenticatedAccount(r, deps)
+		if errors.Is(err, sessions.ErrNotFound) {
+			clearSessionCookie(w, deps.SecureCookies)
+			redirect(w, r, "/login?return_to=%2Fadmin")
+			return
+		}
+		if err != nil {
+			http.Error(w, "administration unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		// The command checks administrator access from current durable state.
+		err = deps.Accounts.RemoveProfilePictureAsAdministrator(r.Context(), account.ID, r.PathValue("id"), deps.Administration.AdminEmails)
+		switch {
+		case errors.Is(err, accounts.ErrForbidden):
+			http.Error(w, "administrator access required", http.StatusForbidden)
+		case errors.Is(err, accounts.ErrInvalidCredentials):
+			http.Error(w, "account not found", http.StatusNotFound)
+		case err != nil:
+			http.Error(w, "administration unavailable", http.StatusServiceUnavailable)
+		default:
+			redirect(w, r, "/admin?picture_removed=1")
+		}
 	})
 }

@@ -5,17 +5,74 @@ import (
 	"github.com/chattocorp/chatto/authling/internal/web/ui"
 )
 
-templ profilePage(profile accounts.Profile, message, signedInAs string) {
-	@accountTask("Edit your profile", signedInAs, "profile") {
+// profileView is the data of the Profile page. The profile values come from
+// the form input after a failed submission.
+type profileView struct {
+	profile    accounts.Profile
+	signedInAs string
+	// message is a validation or storage error for the whole page.
+	message string
+	// pictureUpdated and pictureRemoved show a confirmation after a redirect.
+	pictureUpdated, pictureRemoved bool
+	// maxPictureBytes is the configured upload limit.
+	maxPictureBytes int64
+}
+
+templ profilePage(view profileView) {
+	@accountTask("Edit your profile", view.signedInAs, "profile") {
 		@ui.SectionHeading("Edit your profile") {
-			<p>Connected apps with profile access can see your username and full name. Other people can use the same names.</p>
+			<p>Connected apps with profile access can see your username, full name, and profile picture. Other people can use the same names.</p>
 		}
-		@ui.Error(message)
-		<form class="form-stack" method="post" action="/account/profile" hx-boost="true" hx-push-url="true" hx-disabled-elt="find button[type='submit']">
-			@ui.Field("preferred_username", "Preferred username", "This does not have to be unique.", templ.Attributes{"type": "text", "name": "preferred_username", "autocomplete": "username", "minlength": "2", "maxlength": "64", "value": profile.PreferredUsername, "autofocus": true, "required": true})
-			@ui.Field("full_name", "Full name", "", templ.Attributes{"type": "text", "name": "full_name", "autocomplete": "name", "maxlength": "128", "value": profile.FullName})
+		@ui.Error(view.message)
+		if view.pictureUpdated {
+			@ui.Toast(ui.Success) {
+				<p>Your profile picture was updated.</p>
+			}
+		}
+		if view.pictureRemoved {
+			@ui.Toast(ui.Success) {
+				<p>Your profile picture was removed.</p>
+			}
+		}
+		<section class="profile-picture" aria-labelledby="picture-heading">
+			<h2 id="picture-heading" class="settings-heading">Profile picture</h2>
+			<div class="profile-picture-row">
+				@profileAvatar(view.profile.PictureID, "avatar-large", "Your profile picture")
+				<div class="min-w-0 grow">
+					<form class="form-stack" method="post" action="/account/profile/picture" enctype="multipart/form-data" hx-boost="false">
+						<div class="field">
+							<label class="field-label" for="picture">Choose a picture</label>
+							<input id="picture" class="file-control" type="file" name="picture" accept="image/jpeg,image/png,image/webp" aria-describedby="picture-hint" required/>
+							<p id="picture-hint" class="field-hint">JPEG, PNG, or WebP, up to { formatBytes(view.maxPictureBytes) }. We crop it to a square. Anyone with its link can see your picture.</p>
+						</div>
+						<div class="profile-picture-actions">
+							<button class="button button-secondary" type="submit">Upload picture</button>
+							if view.profile.PictureID != "" {
+								<button class="button button-danger" type="submit" form="picture-remove">Remove picture</button>
+							}
+						</div>
+					</form>
+					if view.profile.PictureID != "" {
+						<form id="picture-remove" method="post" action="/account/profile/picture/remove" hx-boost="false"></form>
+					}
+				</div>
+			</div>
+		</section>
+		<form class="form-stack mt-8" method="post" action="/account/profile" hx-boost="true" hx-push-url="true" hx-disabled-elt="find button[type='submit']">
+			@ui.Field("preferred_username", "Preferred username", "This does not have to be unique.", templ.Attributes{"type": "text", "name": "preferred_username", "autocomplete": "username", "minlength": "2", "maxlength": "64", "value": view.profile.PreferredUsername, "autofocus": true, "required": true})
+			@ui.Field("full_name", "Full name", "", templ.Attributes{"type": "text", "name": "full_name", "autocomplete": "name", "maxlength": "128", "value": view.profile.FullName})
 			<button class="button button-primary w-full" type="submit">Save profile</button>
 		</form>
 		<p class="mt-6"><a class="text-link" href="/account">Return to your account</a>.</p>
+	}
+}
+
+// profileAvatar shows a picture, or a neutral placeholder without one. size
+// is an avatar size class.
+templ profileAvatar(pictureID, size, label string) {
+	if pictureID != "" {
+		<img class={ "avatar", size } src={ pictureURL(pictureID) } alt={ label }/>
+	} else {
+		<span class={ "avatar", "avatar-empty", size } aria-hidden="true"><span class="iconify uil--user"></span></span>
 	}
 }

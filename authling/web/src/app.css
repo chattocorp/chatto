@@ -380,6 +380,40 @@
     @apply inline-flex items-center whitespace-nowrap rounded-full bg-subtle px-2.5 py-0.5 text-sm font-medium text-ink;
   }
 
+  /* A round profile picture, or a neutral placeholder without one. */
+  .avatar {
+    @apply inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-subtle object-cover text-muted;
+  }
+  .avatar-small {
+    @apply size-6 align-middle text-sm;
+  }
+  .avatar-large {
+    @apply size-24 text-4xl;
+  }
+  .avatar-empty {
+    @apply bg-subtle-strong;
+  }
+
+  .profile-picture {
+    @apply mt-8 max-w-2xl;
+  }
+  .profile-picture-row {
+    @apply mt-4 flex flex-col gap-5 sm:flex-row sm:items-start;
+  }
+  .profile-picture-actions {
+    @apply flex flex-wrap gap-3;
+  }
+
+  /* A native file input whose button matches button-secondary. */
+  .file-control {
+    @apply mt-1.5 block w-full cursor-pointer rounded-control text-sm text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50 file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-control file:border-0 file:bg-subtle file:px-4 file:py-2 file:font-medium file:text-ink hover:file:bg-subtle-strong motion-safe:file:transition-colors;
+  }
+
+  /* Inline actions in one data-table cell. */
+  .table-actions {
+    @apply flex items-center gap-3;
+  }
+
   .pagination {
     @apply mt-4 flex flex-wrap items-center justify-between gap-3;
   }
@@ -535,6 +569,11 @@
 
     .focus-card .form-stack {
       @apply mt-4 space-y-3;
+    }
+
+    /* Consent opens in small popups; keep the permission list compact. */
+    .consent-scope {
+      @apply py-1;
     }
   }
 

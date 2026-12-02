@@ -50,7 +50,7 @@ func TestCredentialBoundAuditRequestsWaitForEmailClaim(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service, err := NewService(ctx, publisher, handle, vault, 12)
+	service, err := NewService(ctx, publisher, handle, vault, 12, nil)
 	if err != nil {
 		t.Fatalf("create account service: %v", err)
 	}

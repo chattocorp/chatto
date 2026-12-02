@@ -1,0 +1,11 @@
+---
+type: feature
+---
+
+Accounts can have a profile picture. On the Profile page, a person can upload a JPEG, PNG, or WebP file, or remove the picture. Authling crops the picture to a square, scales it to at most 512 × 512 pixels, and removes metadata such as EXIF location data. The forms work without JavaScript.
+
+With the `profile` scope, ID tokens and UserInfo publish the picture as the standard `picture` claim. The URL is public and changes with each upload. Consent now shows the picture, so existing grants need one new approval (consent disclosure version 4).
+
+Administrators can remove a user's picture from the account directory.
+
+Authling stores pictures encrypted in the new `AUTHLING_PROFILE_PICTURES` NATS object store. Set `profile_pictures.max_upload_bytes` (default 5 MB) to limit one upload and `profile_pictures.store_max_bytes` (default: no limit) to limit the store. Upgrade all replicas before the first upload. Do not roll back after a picture was uploaded, because older versions cannot replay picture events.

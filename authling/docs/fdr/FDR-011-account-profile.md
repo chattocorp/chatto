@@ -6,10 +6,9 @@
 ## Overview
 
 An Authling account has a small, user-editable profile containing a preferred
-username and optional full name. These are non-unique identity hints for
-authorized relying parties, not Authling login identifiers or application
-profile data. An optional profile picture is planned; see
-[Profile picture (planned)](#profile-picture-planned).
+username, an optional full name, and an optional profile picture. These are
+non-unique identity hints for authorized relying parties, not Authling login
+identifiers or application profile data. See [Profile picture](#profile-picture).
 
 ## Behavior
 
@@ -43,31 +42,79 @@ profile data. An optional profile picture is planned; see
 - Cross-origin form submissions are rejected and editing requires a valid
   Authling browser session.
 
-## Profile picture (planned)
+## Profile picture
 
-**Not implemented.** This section records the accepted design from
-[ADR-011](../adr/ADR-011-profile-pictures-in-nats-object-store.md). Authling
-does not publish a `picture` claim yet.
+[ADR-011](../adr/ADR-011-profile-pictures-in-nats-object-store.md) records the
+storage design.
+
+### Upload and removal
 
 - A signed-in person can upload one profile picture on the Profile page, or
-  remove it. The upload form works without JavaScript.
-- Authling accepts JPEG, PNG, and WebP files up to a configured size limit. It
-  crops the picture to a centered square, scales it to at most 512 × 512
-  pixels, and encodes it again without metadata.
+  remove it. Both forms are plain HTML forms and work without JavaScript. They
+  reject cross-origin submissions, as the profile form does.
+- Authling accepts JPEG, PNG, and WebP files. It identifies the format from
+  the file content, not from the file name or the declared type.
+- The operator sets the upload size limit with
+  `profile_pictures.max_upload_bytes`. The default is 5 MB.
+- Authling reads the image dimensions before it decodes the image. It rejects
+  an image with more than 10,000 pixels on one side or more than 25 million
+  pixels. This prevents decompression bombs.
+- Authling crops the picture to a centered square and scales it to at most
+  512 × 512 pixels. It flattens transparency onto white and encodes the result
+  again as JPEG. The new file contains no metadata from the upload, such as
+  EXIF location data.
+- One account can make 10 upload attempts in one hour. Rejected files also
+  count, because each attempt can cost a decode.
+- An upload or a removal does not change the account ID, the credentials, the
+  browser sessions, the authentication version, or the OIDC `sub`.
+
+### Publication
+
 - With the `profile` scope, ID tokens and UserInfo publish the picture URL as
-  the standard `picture` claim. Without a picture, the claim is absent.
+  the standard `picture` claim. The URL is absolute and uses the issuer's
+  public URL. Without a picture, the claim is absent. Discovery lists
+  `picture` in `claims_supported`.
 - The URL is `/pictures/<picture-id>`. The picture ID is random and changes
   with each upload. The URL needs no authentication: anyone who has it can see
-  the picture. After a removal, a replacement, or account deletion, it returns
-  404.
-- Consent discloses the picture with the other profile values. This needs a
-  new consent disclosure version ([FDR-010](FDR-010-oidc-authorization-grants.md)).
-- Administrators can remove a picture. This must be available before the
-  feature ships.
+  the picture.
+- A found picture is immutable. The response permits long caching and
+  cross-origin use, and has `X-Content-Type-Options: nosniff`.
+- After a removal, a replacement, or account deletion, the URL returns 404.
+  Caches can keep a copy that they received before.
+- Consent shows the current picture with the other profile values (consent
+  disclosure version 4, [FDR-010](FDR-010-oidc-authorization-grants.md)).
 - Relying parties that copy the picture do not receive later changes.
-- Pictures are encrypted in the `AUTHLING_PROFILE_PICTURES` object store.
-  Account deletion makes them unreadable and removes them
+
+### Administrator removal
+
+An administrator can remove the picture of any account from the account
+directory ([FDR-015](FDR-015-administration.md)). The directory shows whether
+an account has a picture and links to its public URL. The removal event
+records the administrator's account ID.
+
+### Storage
+
+- Each picture is encrypted with the account's credential data key. The
+  associated data binds the event ID, the account ID, the picture ID, the key
+  references, and the media type. The `AUTHLING_PROFILE_PICTURES` object store
+  holds only ciphertext. The event holds the nonce.
+- The object name is the picture ID. It contains no account ID and no
+  personal data.
+- An event on the account subject records each new or removed picture. It
+  uses account-subject optimistic concurrency control and records the storage
+  location. A new picture event also records the picture that it replaces.
+  Replay rejects history in which an event does not name the current picture.
+- Authling writes the object before it appends the event. If the append is
+  rejected, Authling deletes the object. If the outcome is unknown, Authling
+  reads the account again and deletes the object only when the picture did
+  not become current.
+- After the event commits, a durable job on `AUTHLING_JOBS` deletes the
+  replaced or removed object.
+- An account deletion request records the current picture. A durable job then
+  deletes its object. Key destruction also makes the object unreadable
   ([FDR-013](FDR-013-account-deletion.md)).
+- The operator can limit the total size of the object store with
+  `profile_pictures.store_max_bytes`. When the store is full, uploads fail.
 
 ## Product boundary
 
