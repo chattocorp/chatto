@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.4.0
+
+### Features
+
+- The administration page of each user has an Activity panel. It lists the account's history, newest first: sign-ins and sign-outs, account creation, profile, email, and password changes, app authorizations and revocations, administrator access changes, and deletion requests. Account creation and email changes show the email address, and app entries show the app name. An entry that an administrator caused links to that administrator.
+
+  Authling now records password sign-ins, sign-ins after a password reset, and sign-outs as events, with their time and method only: no IP address, browser name, or location. If Authling cannot record a sign-in, the sign-in fails. These are new event types: upgrade all replicas together, and do not roll back to an earlier version after the upgrade. ([#3981](https://github.com/chattocorp/chatto/pull/3981))
+- Your own website or console can now send people straight to Authling signup and skip the consent screen. Clients can send `prompt=create` to start a signed-out person on signup instead of login, and `login_hint` with an email address to fill in the email field. Discovery lists the supported values in `prompt_values_supported`. Set `first_party = true` on a configured `[[oidc.clients]]` entry that belongs to your own service: Authling then records the authorization without asking, and people can still revoke it under Connected apps. CIMD clients cannot be first-party. ([#3975](https://github.com/chattocorp/chatto/pull/3975))
+- Accounts can have a profile picture. On the Profile page, a person can drop or choose a JPEG, PNG, or WebP file, or remove the picture, and Save profile applies it together with the names. Authling crops the picture to a square, scales it to at most 512 × 512 pixels, and removes metadata such as EXIF location data. The form works without JavaScript.
+
+  With the `profile` scope, ID tokens and UserInfo publish the picture as the standard `picture` claim. The URL is public and changes with each upload. Consent now shows the picture, so existing grants need one new approval (consent disclosure version 4).
+
+  Administrators can remove a user's picture from the account directory.
+
+  Authling stores pictures encrypted in the new `AUTHLING_PROFILE_PICTURES` NATS object store. Set `profile_pictures.max_upload_bytes` (default 5 MB) to limit one upload and `profile_pictures.store_max_bytes` (default: no limit) to limit the store. Upgrade all replicas together. Older versions cannot replay picture events or grants with consent disclosure version 4, so do not roll back after the upgrade. ([#3973](https://github.com/chattocorp/chatto/pull/3973))
+- The Administration directory shows each user's profile picture and name (the full name, or the username if there is none) instead of a masked email and a masked name. Select a name to open the user's page: it shows the picture, name, email address, access, registration time, and account ID. Remove picture is now on this page. ([#3977](https://github.com/chattocorp/chatto/pull/3977))
+
+### Fixes
+
+- The main page area no longer shows a focus outline after you sign in or move between pages. ([#3965](https://github.com/chattocorp/chatto/pull/3965))
+
+### Polish
+
+- Every page except the consent screen ends with a footer: a copyright line for ChattoCorp GmbH and links to ChattoCorp's legal notice and privacy policy on www.chatto.run. The footer is not configurable yet, so self-hosted servers show it too. ([#3977](https://github.com/chattocorp/chatto/pull/3977))
+- Authling has a fresher, calmer look in light and dark mode: clearer headings, softer cards without title bars, filled buttons, segmented account tabs, and an indigo accent color. Sign-in and signup now adapt to small screens: on phones, in short windows, and in small sign-in popups, the form card uses compact spacing, so it fits without scrolling. On larger screens, the card is centered above the footer. The sign-in heading shows the shield and site name. The site header appears only when you are signed in. ([#3967](https://github.com/chattocorp/chatto/pull/3967))
+- The account page is simpler. It is now one page without tabs or a page heading: your profile, Connected apps, Change password, Sign out, and Delete account. The Sessions tab is removed: to sign out every other browser, change your password. Links to the old Security, Sessions, and Connected apps pages open the account page. ([#3977](https://github.com/chattocorp/chatto/pull/3977))
+
 ## 0.3.0
 
 ### Features
