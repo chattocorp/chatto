@@ -58,6 +58,19 @@ templ accountPage(data accountPageData) {
 			<section class="panel" aria-labelledby="profile-heading">
 				<h2 id="profile-heading" class="settings-heading">Profile</h2>
 				<p class="settings-description">Choose how you appear in connected apps.</p>
+				<div class="identity-summary">
+					@profileAvatar(data.profile.PictureID, "avatar-large", "Your profile picture")
+					<div class="min-w-0">
+						<p class="identity-summary-name">
+							if data.profile.FullName != "" {
+								{ data.profile.FullName }
+							} else {
+								{ data.profile.PreferredUsername }
+							}
+						</p>
+						<p class="text-muted">{ data.signedInAs }</p>
+					</div>
+				</div>
 				<dl class="identity-details">
 					<div><dt>Email address</dt><dd>{ data.signedInAs }</dd></div>
 					<div><dt>Preferred username</dt><dd>{ data.profile.PreferredUsername }</dd></div>

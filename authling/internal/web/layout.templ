@@ -54,7 +54,11 @@ templ documentLayout(title, signedInAs string, wide, consent bool, administrator
 								>Administration</a>
 							}
 							<a class="account-link" href="/account" aria-label={ "Signed in as " + signedInAs + ". View your account." }>
-								<span class="iconify uil--user-circle shrink-0 text-xl" aria-hidden="true"></span>
+								if pictureID := headerPictureID(ctx); pictureID != "" {
+									<img class="avatar avatar-header" src={ pictureURL(pictureID) } alt=""/>
+								} else {
+									<span class="iconify uil--user-circle shrink-0 text-xl" aria-hidden="true"></span>
+								}
 								<span class="hidden max-w-56 truncate sm:block" title={ signedInAs }>{ signedInAs }</span>
 								<span class="sm:hidden">Account</span>
 							</a>

@@ -58,6 +58,9 @@ storage design.
   an error without an upload. The server checks every file again. Touch
   screens show instructions without the drop zone text.
 - Without JavaScript, the form shows a native file input and an Upload button.
+- The account overview shows the picture with the name and email address. The
+  site header shows a small copy of the picture next to the email address of
+  the signed-in account. Without a picture, both show a generic icon.
 - Authling accepts JPEG, PNG, and WebP files. It identifies the format from
   the file content, not from the file name or the declared type.
 - The operator sets the upload size limit with

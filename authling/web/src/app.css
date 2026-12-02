@@ -179,6 +179,16 @@
     @apply sm:w-auto;
   }
 
+  /* The account overview opens with the picture and name, as connected apps
+     show them. */
+  .identity-summary {
+    @apply mt-6 flex items-center gap-5;
+  }
+
+  .identity-summary-name {
+    @apply text-lg font-semibold break-words;
+  }
+
   .identity-details {
     @apply mt-5 divide-y divide-line;
   }
@@ -389,6 +399,10 @@
   }
   .avatar-large {
     @apply size-24 text-4xl;
+  }
+  /* Replaces the generic user icon in the site header. */
+  .avatar-header {
+    @apply size-7;
   }
   .avatar-empty {
     @apply bg-subtle-strong;

@@ -70,6 +70,16 @@ for (const javaScriptEnabled of [true, false]) {
       expect(firstPath).toMatch(/^\/pictures\/pic_[A-Za-z0-9_-]+$/);
       expect(await picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(30);
 
+      // The account overview and the site header show the picture.
+      const headerPicture = page.locator('.account-link img');
+      await expect(headerPicture).toHaveAttribute('src', firstPath ?? '');
+      await page.goto(`${stack.baseURL}/account`);
+      await expect(page.getByRole('img', { name: 'Your profile picture' })).toHaveAttribute(
+        'src',
+        firstPath ?? ''
+      );
+      await expect(headerPicture).toHaveAttribute('src', firstPath ?? '');
+
       const served = await request.get(`${stack.baseURL}${firstPath}`);
       expect(served.status()).toBe(200);
       expect(served.headers()['content-type']).toBe('image/jpeg');
@@ -138,6 +148,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.getByRole('button', { name: 'Remove picture' }).click();
       await expect(page.getByText('Your profile picture was removed.')).toBeVisible();
       await expect(page.getByRole('img', { name: 'Your profile picture' })).toHaveCount(0);
+      await expect(page.locator('.account-link img')).toHaveCount(0);
       expect((await request.get(`${stack.baseURL}${secondPath}`)).status()).toBe(404);
       expect(await userinfo()).not.toHaveProperty('picture');
       expect((await userinfo()).sub).toBe(accountID);
