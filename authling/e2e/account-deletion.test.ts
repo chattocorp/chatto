@@ -24,7 +24,7 @@ test('deletes an account, denies other browsers, and permits a new identity afte
   await page.getByRole('link', { name: 'Delete account', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Delete your account' })).toBeVisible();
   await expect(
-    page.getByText('This does not delete your data or end sessions in other apps.', {
+    page.getByText('keep your accounts and data. Delete those in each app.', {
       exact: false
     })
   ).toBeVisible();
