@@ -358,7 +358,7 @@ func documentLayout(title string, wide, consent bool) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</span> <span class=\"sm:hidden\">Account</span></a><form class=\"-ml-2\" method=\"post\" action=\"/logout\"><button class=\"icon-button\" type=\"submit\" aria-label=\"Sign out\" title=\"Sign out\"><span class=\"iconify uil--signout text-xl\" aria-hidden=\"true\"></span></button></form></nav>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</span> <span class=\"sm:hidden\">Account</span></a><form class=\"-ml-2\" method=\"post\" action=\"/logout\"><button class=\"icon-button\" type=\"submit\" aria-label=\"Sign out\" title=\"Sign out\"><span class=\"iconify uil--signout\" aria-hidden=\"true\"></span></button></form></nav>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
