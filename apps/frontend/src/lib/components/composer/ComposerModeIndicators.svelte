@@ -1,6 +1,6 @@
 <!--
 @component
-Reply, edit, and latest-thread context inside the message composer. The text
+Reply, edit, latest-thread, and Threading Mode context inside the message composer. The text
 follows the draft's inset, with a quiet cancel control for pointer and keyboard
 users. The latest-thread suggestion never blocks a send: the draft goes to the
 room unless the user moves it to the thread.
@@ -14,6 +14,7 @@ room unless the user moves it to the thread.
   let {
     latestThreadSuggestion = null,
     onopenlatestthread,
+    threadsEncouraged = false,
     inReplyTo,
     replyDisplayName,
     replyIdentity,
@@ -27,6 +28,8 @@ room unless the user moves it to the thread.
     latestThreadSuggestion?: string | null;
     /** Moves the draft into the suggested thread and opens it. */
     onopenlatestthread?: (threadRootEventId: string) => void;
+    /** Note under a room reply that the room encourages threads. */
+    threadsEncouraged?: boolean;
     inReplyTo?: string;
     replyDisplayName?: string;
     replyIdentity?: AccountNameIdentity;
@@ -75,6 +78,11 @@ room unless the user moves it to the thread.
     </span>
     {@render cancel(oncancelreply)}
   </div>
+  {#if threadsEncouraged}
+    <div data-testid="threads-encouraged-hint" class={rowClass}>
+      <span class="min-w-0 flex-1">{m('composer.threads_encouraged')}</span>
+    </div>
+  {/if}
 {/if}
 
 {#if isEditing}

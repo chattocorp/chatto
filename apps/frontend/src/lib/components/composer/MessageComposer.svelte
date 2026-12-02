@@ -291,12 +291,6 @@
     ondescription={openAttachmentDescription}
   />
 
-  {#if threadsEncouraged && replyState.messageEventId && !inThread}
-    <p class="px-0.5 text-xs text-muted" data-testid="threads-encouraged-hint">
-      {m('composer.threads_encouraged')}
-    </p>
-  {/if}
-
   {#if canAttach && !composer.isEditing}
     <input
       bind:this={composer.fileInputElement}
@@ -335,6 +329,7 @@
     >
       <ComposerModeIndicators
         {latestThreadSuggestion}
+        threadsEncouraged={threadsEncouraged && !inThread}
         onopenlatestthread={(threadRootEventId) => composer.moveDraftToThread(threadRootEventId)}
         inReplyTo={replyState.messageEventId ?? undefined}
         replyDisplayName={replyState.actorDisplayName || undefined}

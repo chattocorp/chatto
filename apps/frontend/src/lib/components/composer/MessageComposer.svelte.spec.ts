@@ -4807,6 +4807,18 @@ describe('MessageComposer', () => {
       await expect.element(getByTestId('latest-thread-hint')).not.toBeInTheDocument();
     });
 
+    it('notes under a room reply that the room encourages threads', async () => {
+      const rendered = renderMessageComposer({ roomId: 'room_456', threadsEncouraged: true });
+      const hint = rendered.getByTestId('threads-encouraged-hint');
+      await expect.element(hint).not.toBeInTheDocument();
+
+      roomStateMock.replyState!.startReply('previous-root', 'Reply target', 'excerpt');
+      await expect.element(hint).toHaveTextContent('Threads are encouraged in this room.');
+
+      await rendered.rerender({ threadsEncouraged: false });
+      await expect.element(hint).not.toBeInTheDocument();
+    });
+
     it('does not suggest the latest thread for an explicit room reply', async () => {
       roomStateMock.replyState!.startReply('previous-root', 'Reply target', 'excerpt');
       const { container, getByTestId } = renderMessageComposer({
