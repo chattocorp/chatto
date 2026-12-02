@@ -212,6 +212,16 @@ func (p *Projection) Apply(event *corev1.Event, sequence uint64) error {
 	if handled, err := p.applyPicture(event); handled {
 		return err
 	}
+	// Sign-in and sign-out facts are audit-only: they advance the account tail
+	// but change no account state. Their account must exist.
+	if accountID := sessionActivityAccount(event); accountID != "" {
+		p.RLock()
+		defer p.RUnlock()
+		if _, ok := p.accounts[accountID]; !ok || p.erasures[accountID] != "" {
+			return fmt.Errorf("session activity references an absent or erased account")
+		}
+		return nil
+	}
 	if changed := event.GetAdministratorChanged(); changed != nil {
 		p.Lock()
 		defer p.Unlock()
@@ -728,7 +738,9 @@ func (p *Projection) Count() int {
 // accountPublisher is the event boundary used by account commands. Publication
 // errors other than an OCC conflict may leave the commit outcome unknown.
 type accountPublisher interface {
+	AccountEvents(context.Context, string) ([]*corev1.Event, error)
 	AppendAdministratorChanged(context.Context, *corev1.Event, uint64) (events.StreamPosition, error)
+	AppendSessionActivity(context.Context, *corev1.Event, uint64) (events.StreamPosition, error)
 	AccountRegistryTail(context.Context) (uint64, error)
 	AccountTail(context.Context, string) (uint64, error)
 	AppendAccountCreated(context.Context, *corev1.Event) (events.StreamPosition, error)

@@ -33,7 +33,6 @@ import (
 	"github.com/chattocorp/chatto/authling/internal/web"
 	jose "github.com/go-jose/go-jose/v4"
 	"github.com/go-jose/go-jose/v4/jwt"
-	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 )
 
@@ -609,6 +608,18 @@ func TestOIDCAuthorizationGrantsReuseConsentAndRevokeFutureAccess(t *testing.T) 
 	}
 	if remaining, err := runtime.Authorizations.List(testContext(t), account.ID); err != nil || len(remaining) != 0 {
 		t.Fatalf("grants after revoke = %+v, %v", remaining, err)
+	}
+	// The account timeline names the app in its authorization and revocation.
+	timeline, _, err := runtime.Accounts.Timeline(testContext(t), account.ID, 100, runtime.Authorizations.AppName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	named := map[accounts.TimelineKind]string{}
+	for _, entry := range timeline {
+		named[entry.Kind] = entry.Detail
+	}
+	if named[accounts.TimelineAppAuthorized] != "Test Client" || named[accounts.TimelineAppRevoked] != "Test Client" {
+		t.Fatalf("timeline app names = %v", named)
 	}
 
 	userinfoRequest := httptest.NewRequest(http.MethodGet, "http://localhost:8080/oauth/userinfo", nil)
@@ -1294,6 +1305,18 @@ func TestEmailChangePreservesAccountAndInvalidatesSessionsAcrossRestart(t *testi
 	}
 	if _, err := replayed.EmailChange.Complete(testContext(t), account.ID, flow); !errors.Is(err, emailchange.ErrInvalidFlow) {
 		t.Fatalf("reused email change error = %v, want ErrInvalidFlow", err)
+	}
+	// After replay, the timeline decrypts the original and the new address.
+	timeline, _, err := replayed.Accounts.Timeline(testContext(t), account.ID, 100, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	details := map[accounts.TimelineKind]string{}
+	for _, entry := range timeline {
+		details[entry.Kind] = entry.Detail
+	}
+	if details[accounts.TimelineAccountCreated] != "before@example.com" || details[accounts.TimelineEmailChanged] != "after@example.com" {
+		t.Fatalf("timeline email details = %v", details)
 	}
 }
 
@@ -2242,80 +2265,6 @@ func eventCount(t *testing.T, runtime *Runtime) uint64 {
 		t.Fatal(err)
 	}
 	return info.State.Msgs
-}
-
-// A stopped inventory used to cancel projectors without releasing Serve's
-// readiness wait, hiding the underlying NATS error until external cancellation.
-func TestServeReturnsInventoryStartupFailure(t *testing.T) {
-	for _, missingTier := range []bool{false, true} {
-		t.Run(fmt.Sprintf("missing_tier=%v", missingTier), func(t *testing.T) {
-			cfg := embeddedTestConfig(t)
-			cfg.HTTP = config.HTTPConfig{BindAddress: "127.0.0.1:0", PublicURL: "http://localhost:8080"}
-			logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-			runtime, err := New(testContext(t), cfg, logger)
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer runtime.Close()
-			js, err := jetstream.New(runtime.connection.NATS)
-			if err != nil {
-				t.Fatal(err)
-			}
-			stream, err := js.Stream(testContext(t), "KV_"+storage.RuntimeStateBucket)
-			if err != nil {
-				t.Fatal(err)
-			}
-			info, err := stream.Info(testContext(t))
-			if err != nil {
-				t.Fatal(err)
-			}
-			info.Config.MaxConsumers = 1
-			if _, err := js.UpdateStream(testContext(t), info.Config); err != nil {
-				t.Fatal(err)
-			}
-			if _, err := stream.CreateConsumer(testContext(t), jetstream.ConsumerConfig{Name: "occupy-quota", AckPolicy: jetstream.AckExplicitPolicy}); err != nil {
-				t.Fatal(err)
-			}
-			if missingTier {
-				runtime.Sessions = sessions.New(failingInventoryKV{}, make([]byte, 32), runtime.Accounts.AuthenticationVersion)
-			}
-			ctx, cancel := context.WithCancel(context.Background())
-			defer cancel()
-			done := make(chan error, 1)
-			go func() { done <- serveRuntime(ctx, cfg, logger, runtime) }()
-			select {
-			case err := <-done:
-				var apiErr nats.JetStreamError
-				if !errors.As(err, &apiErr) {
-					t.Fatalf("lost NATS API error: %v", err)
-				}
-				if missingTier && apiErr.APIError().ErrorCode != 10120 {
-					t.Fatalf("NATS error code = %d", apiErr.APIError().ErrorCode)
-				}
-				if missingTier && !strings.Contains(err.Error(), "R1 tier") {
-					t.Fatalf("missing quota hint: %v", err)
-				}
-				if !missingTier && !strings.Contains(err.Error(), "maximum consumers limit reached") {
-					t.Fatalf("lost consumer limit error: %v", err)
-				}
-				if !strings.Contains(err.Error(), "watch browser sessions") {
-					t.Fatalf("lost inventory context: %v", err)
-				}
-			case <-time.After(3 * time.Second):
-				cancel()
-				err := <-done
-				t.Fatalf("startup waited for external cancellation: %v", err)
-			}
-		})
-	}
-}
-
-// Missing R1 tiers on an R3 deployment produce this server API error. Inject
-// only Watch's failure; run the real inventory and projection lifecycles.
-type failingInventoryKV struct{ storage.KeyValue }
-
-func (failingInventoryKV) Watch(context.Context, string, ...jetstream.WatchOpt) (jetstream.KeyWatcher, error) {
-	return nil, &nats.APIError{Code: 400, ErrorCode: 10120, Description: "no JetStream default or applicable tiered limit present"}
 }
 
 func TestGrantKeyLossFailsClosedAndAllowsRevocation(t *testing.T) {

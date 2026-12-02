@@ -212,6 +212,11 @@ func TestProfilePictureUploadServeClaimAndCleanup(t *testing.T) {
 	if event, _ := lastAccountEvent(t, runtime, account.ID); event.GetProfilePictureRemoved().GetAdministratorAccountId() != admin.ID {
 		t.Fatal("removal event does not record the administrator")
 	}
+	// The account's activity names the administrator who removed the picture.
+	activity := requestHandler(t, handler, http.MethodGet, "/admin/accounts/"+account.ID, "", adminCookie).Body.String()
+	if !strings.Contains(activity, "Profile picture removed") || !strings.Contains(activity, `href="/admin/accounts/`+admin.ID+`">an administrator</a>`) {
+		t.Fatalf("activity does not name the administrator: %s", activity)
+	}
 
 	// Self-service removal, then erasure deletes the current object.
 	third := upload()

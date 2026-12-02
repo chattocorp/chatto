@@ -7,7 +7,7 @@ contracts. Keep planned architecture in ADRs until it is implemented.
 
 The [`authling` command](../../cmd/authling/main.go) exposes `help`, `version`,
 and `run`. `run` loads the standalone configuration, opens Authling's NATS
-storage, starts every required projection and the browser-session inventory,
+storage, starts every required projection,
 waits for startup replay, starts the HTTP listener, and then runs until its
 process context is cancelled. A required task failure cancels startup readiness
 waits and is returned to the CLI with its original error chain. A missing
@@ -76,9 +76,20 @@ links to the next page. The browser script loads that page when the row
 scrolls into view and appends its rows in place of the link. Each protected read checks the account's durable
 boundary. Erased accounts are omitted; other read errors fail the page. The
 handler checks administrator access again before rendering.
-`GET /admin/accounts/{id}` shows one account's row and its active browser
-sessions from the process-wide session inventory: lifecycle timestamps only.
-Its only action is picture removal. These pages do not add external connections. Existing NATS connections supply account state; the
+`GET /admin/accounts/{id}` shows one account's row and its Activity panel.
+The Activity panel reads the account's subject in `AUTHLING_EVT` on each
+request through an ephemeral consumer, `evtstream.Publisher.AccountEvents`.
+It decrypts the email addresses in account creation and email change events
+and, through `authorizations.Service.AppName`, the app names in app
+authorizations.
+
+Password sign-in and password-reset completion append a `SignedInEvent` at
+the account tail, with account OCC, before they create the browser session. A
+failed append fails the sign-in. Logout appends a `SignedOutEvent` after it
+deletes the session; a failed append is logged and does not block the
+sign-out. These are new event variants: older binaries reject them during
+replay. Upgrade all replicas together, and do not roll back after the upgrade. Its only action is
+picture removal. These pages do not add external connections. Existing NATS connections supply account state; the
 browser loads assets from Authling's own origin.
 
 `AdministratorChangedEvent` records a replacement administrator flag on the
@@ -231,6 +242,8 @@ token-safe vocabulary.
 | `AccountErasureRequestedEvent` | `authling.evt.account.{accountId}` | Account | Current credential and key references, and the current picture and its location; permanent access denial |
 | `EmailReleasedEvent` | `authling.evt.account-registry` | Account registry | Opaque account and erasure-request correlation; atomic email release |
 | `AccountErasedEvent` | `authling.evt.account.{accountId}` | Account | Opaque account and request correlation; live key purge completion |
+| `SignedInEvent` | `authling.evt.account.{accountId}` | Account | Opaque account ID and sign-in method; audit-only, written before the browser session |
+| `SignedOutEvent` | `authling.evt.account.{accountId}` | Account | Opaque account ID; audit-only, written after the owner signs out one browser |
 | `IssuerEstablishedEvent` | `authling.evt.issuer` | Issuer singleton | Immutable issuer URL and opaque signing-key reference and ID |
 | `OIDCSigningKeyRotationRequestedEvent` | `authling.evt.issuer` | Issuer singleton | Opaque future signing-key reference |
 | `OIDCSigningKeyPreparedEvent` | `authling.evt.issuer` | Issuer singleton | Opaque signing-key reference, public fingerprint ID, and activation time |
@@ -295,16 +308,6 @@ metadata for display and authenticates it before consent reuse. Metadata keys
 must match the account creation event. Only encrypted grant records are
 supported. See [FDR-010](../fdr/FDR-010-oidc-authorization-grants.md) for the
 encryption and disclosure-version rules.
-
-The browser-session inventory is a process-wide in-memory model over one
-filtered `session.*` watcher on `AUTHLING_RUNTIME_STATE`. It decrypts the latest
-session value for each key and maintains account-to-session and reverse-key
-maps. The KV bucket remains authoritative, and the inventory has no snapshot,
-checkpoint, or second persisted index. Startup replays all live session keys;
-delete markers remove them. Malformed records are omitted because they cannot
-authenticate. A watcher startup failure prevents readiness, and a later
-watcher failure stops the runtime. Session writes wait for their observed KV
-revision when this model is running.
 
 The issuer projection consumes the singleton `authling.evt.issuer` subject.
 On first initialization, its service creates or resolves the RS256 signing key
@@ -693,7 +696,7 @@ rate limits bound this growth. Reconciliation of such orphans is open work.
 ## Deliberately absent
 
 The runtime does not yet contain MFA recovery, browser-device
-or location tracking, durable login history, emergency
+or location tracking, emergency
 manual signing-key rotation, diagnostic endpoints, or backup tooling.
 Application data, documents, and generic synchronization are deliberately
 outside Authling's identity-provider boundary.

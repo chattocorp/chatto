@@ -503,6 +503,17 @@ func (s *Service) sealPermissions(ctx context.Context, event *corev1.Event, keys
 	return nil
 }
 
+// AppName decrypts the app name of one historical authorization event. The
+// caller must authorize access to the account's history; Administration is the
+// only caller. The name must not be logged.
+func (s *Service) AppName(ctx context.Context, eventID string, authorized *corev1.OIDCGrantAuthorizedEvent) (string, error) {
+	grant, err := s.openMetadata(ctx, Grant{AuthorizationEventID: eventID, Scopes: authorized.GetScopes(), metadata: authorized})
+	if err != nil {
+		return "", err
+	}
+	return grant.ClientName, nil
+}
+
 // openMetadata decrypts only at the service read boundary. The projection
 // retains ciphertext; grant metadata is never read from plaintext fields.
 func (s *Service) openMetadata(ctx context.Context, grant Grant) (Grant, error) {

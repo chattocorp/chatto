@@ -71,6 +71,58 @@ func (PasswordChangeKind) EnumDescriptor() ([]byte, []int) {
 	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{0}
 }
 
+// SignInMethod is the credential ceremony that accepted a sign-in.
+type SignInMethod int32
+
+const (
+	SignInMethod_SIGN_IN_METHOD_UNSPECIFIED SignInMethod = 0
+	// The sign-in form verified the email address and password.
+	SignInMethod_SIGN_IN_METHOD_PASSWORD SignInMethod = 1
+	// A completed password reset signed the browser in.
+	SignInMethod_SIGN_IN_METHOD_PASSWORD_RESET SignInMethod = 2
+)
+
+// Enum value maps for SignInMethod.
+var (
+	SignInMethod_name = map[int32]string{
+		0: "SIGN_IN_METHOD_UNSPECIFIED",
+		1: "SIGN_IN_METHOD_PASSWORD",
+		2: "SIGN_IN_METHOD_PASSWORD_RESET",
+	}
+	SignInMethod_value = map[string]int32{
+		"SIGN_IN_METHOD_UNSPECIFIED":    0,
+		"SIGN_IN_METHOD_PASSWORD":       1,
+		"SIGN_IN_METHOD_PASSWORD_RESET": 2,
+	}
+)
+
+func (x SignInMethod) Enum() *SignInMethod {
+	p := new(SignInMethod)
+	*p = x
+	return p
+}
+
+func (x SignInMethod) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SignInMethod) Descriptor() protoreflect.EnumDescriptor {
+	return file_authling_core_v1_event_proto_enumTypes[1].Descriptor()
+}
+
+func (SignInMethod) Type() protoreflect.EnumType {
+	return &file_authling_core_v1_event_proto_enumTypes[1]
+}
+
+func (x SignInMethod) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SignInMethod.Descriptor instead.
+func (SignInMethod) EnumDescriptor() ([]byte, []int) {
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{1}
+}
+
 // Event is Authling's persisted envelope for durable domain facts.
 //
 // This message is a storage contract. Existing fields and oneof tags must not
@@ -106,6 +158,8 @@ type Event struct {
 	//	*Event_SiteSettingsChanged
 	//	*Event_ProfilePictureSet
 	//	*Event_ProfilePictureRemoved
+	//	*Event_SignedIn
+	//	*Event_SignedOut
 	Event         isEvent_Event `protobuf_oneof:"event"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -360,6 +414,24 @@ func (x *Event) GetProfilePictureRemoved() *ProfilePictureRemovedEvent {
 	return nil
 }
 
+func (x *Event) GetSignedIn() *SignedInEvent {
+	if x != nil {
+		if x, ok := x.Event.(*Event_SignedIn); ok {
+			return x.SignedIn
+		}
+	}
+	return nil
+}
+
+func (x *Event) GetSignedOut() *SignedOutEvent {
+	if x != nil {
+		if x, ok := x.Event.(*Event_SignedOut); ok {
+			return x.SignedOut
+		}
+	}
+	return nil
+}
+
 type isEvent_Event interface {
 	isEvent_Event()
 }
@@ -452,6 +524,14 @@ type Event_ProfilePictureRemoved struct {
 	ProfilePictureRemoved *ProfilePictureRemovedEvent `protobuf:"bytes,121,opt,name=profile_picture_removed,json=profilePictureRemoved,proto3,oneof"`
 }
 
+type Event_SignedIn struct {
+	SignedIn *SignedInEvent `protobuf:"bytes,122,opt,name=signed_in,json=signedIn,proto3,oneof"`
+}
+
+type Event_SignedOut struct {
+	SignedOut *SignedOutEvent `protobuf:"bytes,123,opt,name=signed_out,json=signedOut,proto3,oneof"`
+}
+
 func (*Event_AccountCreated) isEvent_Event() {}
 
 func (*Event_EmailClaimed) isEvent_Event() {}
@@ -495,6 +575,10 @@ func (*Event_SiteSettingsChanged) isEvent_Event() {}
 func (*Event_ProfilePictureSet) isEvent_Event() {}
 
 func (*Event_ProfilePictureRemoved) isEvent_Event() {}
+
+func (*Event_SignedIn) isEvent_Event() {}
+
+func (*Event_SignedOut) isEvent_Event() {}
 
 // ProfilePictureSetEvent makes a new encrypted picture the account's current
 // profile picture. Authling writes the object before it appends this event.
@@ -2362,11 +2446,114 @@ func (x *AccountErasedEvent) GetErasureRequestEventId() string {
 	return ""
 }
 
+// SignedInEvent records that Authling verified a credential and accepted a
+// sign-in for the account. It is written before the browser session is
+// created, so it proves acceptance, not that the session still exists. It is
+// audit-only and carries no bearer, IP address, or browser metadata.
+type SignedInEvent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Method        SignInMethod           `protobuf:"varint,2,opt,name=method,proto3,enum=authling.core.v1.SignInMethod" json:"method,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SignedInEvent) Reset() {
+	*x = SignedInEvent{}
+	mi := &file_authling_core_v1_event_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SignedInEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SignedInEvent) ProtoMessage() {}
+
+func (x *SignedInEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_authling_core_v1_event_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SignedInEvent.ProtoReflect.Descriptor instead.
+func (*SignedInEvent) Descriptor() ([]byte, []int) {
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *SignedInEvent) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *SignedInEvent) GetMethod() SignInMethod {
+	if x != nil {
+		return x.Method
+	}
+	return SignInMethod_SIGN_IN_METHOD_UNSPECIFIED
+}
+
+// SignedOutEvent records that the account's owner signed out one browser
+// session. It is audit-only. Expired sessions and sessions ended by a
+// credential change have no SignedOutEvent.
+type SignedOutEvent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SignedOutEvent) Reset() {
+	*x = SignedOutEvent{}
+	mi := &file_authling_core_v1_event_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SignedOutEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SignedOutEvent) ProtoMessage() {}
+
+func (x *SignedOutEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_authling_core_v1_event_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SignedOutEvent.ProtoReflect.Descriptor instead.
+func (*SignedOutEvent) Descriptor() ([]byte, []int) {
+	return file_authling_core_v1_event_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *SignedOutEvent) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
 var File_authling_core_v1_event_proto protoreflect.FileDescriptor
 
 const file_authling_core_v1_event_proto_rawDesc = "" +
 	"\n" +
-	"\x1cauthling/core/v1/event.proto\x12\x10authling.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc4\x11\n" +
+	"\x1cauthling/core/v1/event.proto\x12\x10authling.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc7\x12\n" +
 	"\x05Event\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x129\n" +
 	"\n" +
@@ -2392,7 +2579,10 @@ const file_authling_core_v1_event_proto_rawDesc = "" +
 	"\x15administrator_changed\x18v \x01(\v2+.authling.core.v1.AdministratorChangedEventH\x00R\x14administratorChanged\x12`\n" +
 	"\x15site_settings_changed\x18w \x01(\v2*.authling.core.v1.SiteSettingsChangedEventH\x00R\x13siteSettingsChanged\x12Z\n" +
 	"\x13profile_picture_set\x18x \x01(\v2(.authling.core.v1.ProfilePictureSetEventH\x00R\x11profilePictureSet\x12f\n" +
-	"\x17profile_picture_removed\x18y \x01(\v2,.authling.core.v1.ProfilePictureRemovedEventH\x00R\x15profilePictureRemovedB\a\n" +
+	"\x17profile_picture_removed\x18y \x01(\v2,.authling.core.v1.ProfilePictureRemovedEventH\x00R\x15profilePictureRemoved\x12>\n" +
+	"\tsigned_in\x18z \x01(\v2\x1f.authling.core.v1.SignedInEventH\x00R\bsignedIn\x12A\n" +
+	"\n" +
+	"signed_out\x18{ \x01(\v2 .authling.core.v1.SignedOutEventH\x00R\tsignedOutB\a\n" +
 	"\x05event\"\xf1\x03\n" +
 	"\x16ProfilePictureSetEvent\x12\x1d\n" +
 	"\n" +
@@ -2561,11 +2751,22 @@ const file_authling_core_v1_event_proto_rawDesc = "" +
 	"\x12AccountErasedEvent\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x127\n" +
-	"\x18erasure_request_event_id\x18\x02 \x01(\tR\x15erasureRequestEventId*\x81\x01\n" +
+	"\x18erasure_request_event_id\x18\x02 \x01(\tR\x15erasureRequestEventId\"f\n" +
+	"\rSignedInEvent\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\x126\n" +
+	"\x06method\x18\x02 \x01(\x0e2\x1e.authling.core.v1.SignInMethodR\x06method\"/\n" +
+	"\x0eSignedOutEvent\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId*\x81\x01\n" +
 	"\x12PasswordChangeKind\x12$\n" +
 	" PASSWORD_CHANGE_KIND_UNSPECIFIED\x10\x00\x12!\n" +
 	"\x1dPASSWORD_CHANGE_KIND_RECOVERY\x10\x01\x12\"\n" +
-	"\x1ePASSWORD_CHANGE_KIND_SIGNED_IN\x10\x02BKZIgithub.com/chattocorp/chatto/authling/internal/pb/authling/core/v1;corev1b\x06proto3"
+	"\x1ePASSWORD_CHANGE_KIND_SIGNED_IN\x10\x02*n\n" +
+	"\fSignInMethod\x12\x1e\n" +
+	"\x1aSIGN_IN_METHOD_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17SIGN_IN_METHOD_PASSWORD\x10\x01\x12!\n" +
+	"\x1dSIGN_IN_METHOD_PASSWORD_RESET\x10\x02BKZIgithub.com/chattocorp/chatto/authling/internal/pb/authling/core/v1;corev1b\x06proto3"
 
 var (
 	file_authling_core_v1_event_proto_rawDescOnce sync.Once
@@ -2579,76 +2780,82 @@ func file_authling_core_v1_event_proto_rawDescGZIP() []byte {
 	return file_authling_core_v1_event_proto_rawDescData
 }
 
-var file_authling_core_v1_event_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_authling_core_v1_event_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
+var file_authling_core_v1_event_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_authling_core_v1_event_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_authling_core_v1_event_proto_goTypes = []any{
 	(PasswordChangeKind)(0),                        // 0: authling.core.v1.PasswordChangeKind
-	(*Event)(nil),                                  // 1: authling.core.v1.Event
-	(*ProfilePictureSetEvent)(nil),                 // 2: authling.core.v1.ProfilePictureSetEvent
-	(*ProfilePictureRemovedEvent)(nil),             // 3: authling.core.v1.ProfilePictureRemovedEvent
-	(*ProfilePictureLocation)(nil),                 // 4: authling.core.v1.ProfilePictureLocation
-	(*NATSObjectLocation)(nil),                     // 5: authling.core.v1.NATSObjectLocation
-	(*SiteSettingsChangedEvent)(nil),               // 6: authling.core.v1.SiteSettingsChangedEvent
-	(*SiteSettings)(nil),                           // 7: authling.core.v1.SiteSettings
-	(*AdministratorChangedEvent)(nil),              // 8: authling.core.v1.AdministratorChangedEvent
-	(*ProfileUpdatedEvent)(nil),                    // 9: authling.core.v1.ProfileUpdatedEvent
-	(*IssuerEstablishedEvent)(nil),                 // 10: authling.core.v1.IssuerEstablishedEvent
-	(*OIDCSigningKeyRotationRequestedEvent)(nil),   // 11: authling.core.v1.OIDCSigningKeyRotationRequestedEvent
-	(*OIDCSigningKeyPreparedEvent)(nil),            // 12: authling.core.v1.OIDCSigningKeyPreparedEvent
-	(*OIDCSigningKeyActivatedEvent)(nil),           // 13: authling.core.v1.OIDCSigningKeyActivatedEvent
-	(*OIDCSigningKeyRetirementRequestedEvent)(nil), // 14: authling.core.v1.OIDCSigningKeyRetirementRequestedEvent
-	(*OIDCSigningKeyRetiredEvent)(nil),             // 15: authling.core.v1.OIDCSigningKeyRetiredEvent
-	(*EmailClaimedEvent)(nil),                      // 16: authling.core.v1.EmailClaimedEvent
-	(*AccountCreatedEvent)(nil),                    // 17: authling.core.v1.AccountCreatedEvent
-	(*PasswordChangedEvent)(nil),                   // 18: authling.core.v1.PasswordChangedEvent
-	(*PasswordResetRequestedEvent)(nil),            // 19: authling.core.v1.PasswordResetRequestedEvent
-	(*EmailChangeRequestedEvent)(nil),              // 20: authling.core.v1.EmailChangeRequestedEvent
-	(*EmailChangedEvent)(nil),                      // 21: authling.core.v1.EmailChangedEvent
-	(*OIDCGrantAuthorizedEvent)(nil),               // 22: authling.core.v1.OIDCGrantAuthorizedEvent
-	(*OIDCGrantRevokedEvent)(nil),                  // 23: authling.core.v1.OIDCGrantRevokedEvent
-	(*AccountErasureRequestedEvent)(nil),           // 24: authling.core.v1.AccountErasureRequestedEvent
-	(*EmailReleasedEvent)(nil),                     // 25: authling.core.v1.EmailReleasedEvent
-	(*AccountErasedEvent)(nil),                     // 26: authling.core.v1.AccountErasedEvent
-	(*timestamppb.Timestamp)(nil),                  // 27: google.protobuf.Timestamp
+	(SignInMethod)(0),                              // 1: authling.core.v1.SignInMethod
+	(*Event)(nil),                                  // 2: authling.core.v1.Event
+	(*ProfilePictureSetEvent)(nil),                 // 3: authling.core.v1.ProfilePictureSetEvent
+	(*ProfilePictureRemovedEvent)(nil),             // 4: authling.core.v1.ProfilePictureRemovedEvent
+	(*ProfilePictureLocation)(nil),                 // 5: authling.core.v1.ProfilePictureLocation
+	(*NATSObjectLocation)(nil),                     // 6: authling.core.v1.NATSObjectLocation
+	(*SiteSettingsChangedEvent)(nil),               // 7: authling.core.v1.SiteSettingsChangedEvent
+	(*SiteSettings)(nil),                           // 8: authling.core.v1.SiteSettings
+	(*AdministratorChangedEvent)(nil),              // 9: authling.core.v1.AdministratorChangedEvent
+	(*ProfileUpdatedEvent)(nil),                    // 10: authling.core.v1.ProfileUpdatedEvent
+	(*IssuerEstablishedEvent)(nil),                 // 11: authling.core.v1.IssuerEstablishedEvent
+	(*OIDCSigningKeyRotationRequestedEvent)(nil),   // 12: authling.core.v1.OIDCSigningKeyRotationRequestedEvent
+	(*OIDCSigningKeyPreparedEvent)(nil),            // 13: authling.core.v1.OIDCSigningKeyPreparedEvent
+	(*OIDCSigningKeyActivatedEvent)(nil),           // 14: authling.core.v1.OIDCSigningKeyActivatedEvent
+	(*OIDCSigningKeyRetirementRequestedEvent)(nil), // 15: authling.core.v1.OIDCSigningKeyRetirementRequestedEvent
+	(*OIDCSigningKeyRetiredEvent)(nil),             // 16: authling.core.v1.OIDCSigningKeyRetiredEvent
+	(*EmailClaimedEvent)(nil),                      // 17: authling.core.v1.EmailClaimedEvent
+	(*AccountCreatedEvent)(nil),                    // 18: authling.core.v1.AccountCreatedEvent
+	(*PasswordChangedEvent)(nil),                   // 19: authling.core.v1.PasswordChangedEvent
+	(*PasswordResetRequestedEvent)(nil),            // 20: authling.core.v1.PasswordResetRequestedEvent
+	(*EmailChangeRequestedEvent)(nil),              // 21: authling.core.v1.EmailChangeRequestedEvent
+	(*EmailChangedEvent)(nil),                      // 22: authling.core.v1.EmailChangedEvent
+	(*OIDCGrantAuthorizedEvent)(nil),               // 23: authling.core.v1.OIDCGrantAuthorizedEvent
+	(*OIDCGrantRevokedEvent)(nil),                  // 24: authling.core.v1.OIDCGrantRevokedEvent
+	(*AccountErasureRequestedEvent)(nil),           // 25: authling.core.v1.AccountErasureRequestedEvent
+	(*EmailReleasedEvent)(nil),                     // 26: authling.core.v1.EmailReleasedEvent
+	(*AccountErasedEvent)(nil),                     // 27: authling.core.v1.AccountErasedEvent
+	(*SignedInEvent)(nil),                          // 28: authling.core.v1.SignedInEvent
+	(*SignedOutEvent)(nil),                         // 29: authling.core.v1.SignedOutEvent
+	(*timestamppb.Timestamp)(nil),                  // 30: google.protobuf.Timestamp
 }
 var file_authling_core_v1_event_proto_depIdxs = []int32{
-	27, // 0: authling.core.v1.Event.created_at:type_name -> google.protobuf.Timestamp
-	17, // 1: authling.core.v1.Event.account_created:type_name -> authling.core.v1.AccountCreatedEvent
-	16, // 2: authling.core.v1.Event.email_claimed:type_name -> authling.core.v1.EmailClaimedEvent
-	10, // 3: authling.core.v1.Event.issuer_established:type_name -> authling.core.v1.IssuerEstablishedEvent
-	18, // 4: authling.core.v1.Event.password_changed:type_name -> authling.core.v1.PasswordChangedEvent
-	19, // 5: authling.core.v1.Event.password_reset_requested:type_name -> authling.core.v1.PasswordResetRequestedEvent
-	20, // 6: authling.core.v1.Event.email_change_requested:type_name -> authling.core.v1.EmailChangeRequestedEvent
-	21, // 7: authling.core.v1.Event.email_changed:type_name -> authling.core.v1.EmailChangedEvent
-	22, // 8: authling.core.v1.Event.oidc_grant_authorized:type_name -> authling.core.v1.OIDCGrantAuthorizedEvent
-	23, // 9: authling.core.v1.Event.oidc_grant_revoked:type_name -> authling.core.v1.OIDCGrantRevokedEvent
-	9,  // 10: authling.core.v1.Event.profile_updated:type_name -> authling.core.v1.ProfileUpdatedEvent
-	11, // 11: authling.core.v1.Event.oidc_signing_key_rotation_requested:type_name -> authling.core.v1.OIDCSigningKeyRotationRequestedEvent
-	12, // 12: authling.core.v1.Event.oidc_signing_key_prepared:type_name -> authling.core.v1.OIDCSigningKeyPreparedEvent
-	13, // 13: authling.core.v1.Event.oidc_signing_key_activated:type_name -> authling.core.v1.OIDCSigningKeyActivatedEvent
-	14, // 14: authling.core.v1.Event.oidc_signing_key_retirement_requested:type_name -> authling.core.v1.OIDCSigningKeyRetirementRequestedEvent
-	15, // 15: authling.core.v1.Event.oidc_signing_key_retired:type_name -> authling.core.v1.OIDCSigningKeyRetiredEvent
-	24, // 16: authling.core.v1.Event.account_erasure_requested:type_name -> authling.core.v1.AccountErasureRequestedEvent
-	25, // 17: authling.core.v1.Event.email_released:type_name -> authling.core.v1.EmailReleasedEvent
-	26, // 18: authling.core.v1.Event.account_erased:type_name -> authling.core.v1.AccountErasedEvent
-	8,  // 19: authling.core.v1.Event.administrator_changed:type_name -> authling.core.v1.AdministratorChangedEvent
-	6,  // 20: authling.core.v1.Event.site_settings_changed:type_name -> authling.core.v1.SiteSettingsChangedEvent
-	2,  // 21: authling.core.v1.Event.profile_picture_set:type_name -> authling.core.v1.ProfilePictureSetEvent
-	3,  // 22: authling.core.v1.Event.profile_picture_removed:type_name -> authling.core.v1.ProfilePictureRemovedEvent
-	4,  // 23: authling.core.v1.ProfilePictureSetEvent.location:type_name -> authling.core.v1.ProfilePictureLocation
-	4,  // 24: authling.core.v1.ProfilePictureSetEvent.replaced_location:type_name -> authling.core.v1.ProfilePictureLocation
-	4,  // 25: authling.core.v1.ProfilePictureRemovedEvent.location:type_name -> authling.core.v1.ProfilePictureLocation
-	5,  // 26: authling.core.v1.ProfilePictureLocation.nats:type_name -> authling.core.v1.NATSObjectLocation
-	7,  // 27: authling.core.v1.SiteSettingsChangedEvent.settings:type_name -> authling.core.v1.SiteSettings
-	27, // 28: authling.core.v1.OIDCSigningKeyPreparedEvent.activate_at:type_name -> google.protobuf.Timestamp
-	27, // 29: authling.core.v1.OIDCSigningKeyActivatedEvent.retire_after:type_name -> google.protobuf.Timestamp
-	0,  // 30: authling.core.v1.PasswordChangedEvent.kind:type_name -> authling.core.v1.PasswordChangeKind
-	4,  // 31: authling.core.v1.AccountErasureRequestedEvent.profile_picture_location:type_name -> authling.core.v1.ProfilePictureLocation
-	32, // [32:32] is the sub-list for method output_type
-	32, // [32:32] is the sub-list for method input_type
-	32, // [32:32] is the sub-list for extension type_name
-	32, // [32:32] is the sub-list for extension extendee
-	0,  // [0:32] is the sub-list for field type_name
+	30, // 0: authling.core.v1.Event.created_at:type_name -> google.protobuf.Timestamp
+	18, // 1: authling.core.v1.Event.account_created:type_name -> authling.core.v1.AccountCreatedEvent
+	17, // 2: authling.core.v1.Event.email_claimed:type_name -> authling.core.v1.EmailClaimedEvent
+	11, // 3: authling.core.v1.Event.issuer_established:type_name -> authling.core.v1.IssuerEstablishedEvent
+	19, // 4: authling.core.v1.Event.password_changed:type_name -> authling.core.v1.PasswordChangedEvent
+	20, // 5: authling.core.v1.Event.password_reset_requested:type_name -> authling.core.v1.PasswordResetRequestedEvent
+	21, // 6: authling.core.v1.Event.email_change_requested:type_name -> authling.core.v1.EmailChangeRequestedEvent
+	22, // 7: authling.core.v1.Event.email_changed:type_name -> authling.core.v1.EmailChangedEvent
+	23, // 8: authling.core.v1.Event.oidc_grant_authorized:type_name -> authling.core.v1.OIDCGrantAuthorizedEvent
+	24, // 9: authling.core.v1.Event.oidc_grant_revoked:type_name -> authling.core.v1.OIDCGrantRevokedEvent
+	10, // 10: authling.core.v1.Event.profile_updated:type_name -> authling.core.v1.ProfileUpdatedEvent
+	12, // 11: authling.core.v1.Event.oidc_signing_key_rotation_requested:type_name -> authling.core.v1.OIDCSigningKeyRotationRequestedEvent
+	13, // 12: authling.core.v1.Event.oidc_signing_key_prepared:type_name -> authling.core.v1.OIDCSigningKeyPreparedEvent
+	14, // 13: authling.core.v1.Event.oidc_signing_key_activated:type_name -> authling.core.v1.OIDCSigningKeyActivatedEvent
+	15, // 14: authling.core.v1.Event.oidc_signing_key_retirement_requested:type_name -> authling.core.v1.OIDCSigningKeyRetirementRequestedEvent
+	16, // 15: authling.core.v1.Event.oidc_signing_key_retired:type_name -> authling.core.v1.OIDCSigningKeyRetiredEvent
+	25, // 16: authling.core.v1.Event.account_erasure_requested:type_name -> authling.core.v1.AccountErasureRequestedEvent
+	26, // 17: authling.core.v1.Event.email_released:type_name -> authling.core.v1.EmailReleasedEvent
+	27, // 18: authling.core.v1.Event.account_erased:type_name -> authling.core.v1.AccountErasedEvent
+	9,  // 19: authling.core.v1.Event.administrator_changed:type_name -> authling.core.v1.AdministratorChangedEvent
+	7,  // 20: authling.core.v1.Event.site_settings_changed:type_name -> authling.core.v1.SiteSettingsChangedEvent
+	3,  // 21: authling.core.v1.Event.profile_picture_set:type_name -> authling.core.v1.ProfilePictureSetEvent
+	4,  // 22: authling.core.v1.Event.profile_picture_removed:type_name -> authling.core.v1.ProfilePictureRemovedEvent
+	28, // 23: authling.core.v1.Event.signed_in:type_name -> authling.core.v1.SignedInEvent
+	29, // 24: authling.core.v1.Event.signed_out:type_name -> authling.core.v1.SignedOutEvent
+	5,  // 25: authling.core.v1.ProfilePictureSetEvent.location:type_name -> authling.core.v1.ProfilePictureLocation
+	5,  // 26: authling.core.v1.ProfilePictureSetEvent.replaced_location:type_name -> authling.core.v1.ProfilePictureLocation
+	5,  // 27: authling.core.v1.ProfilePictureRemovedEvent.location:type_name -> authling.core.v1.ProfilePictureLocation
+	6,  // 28: authling.core.v1.ProfilePictureLocation.nats:type_name -> authling.core.v1.NATSObjectLocation
+	8,  // 29: authling.core.v1.SiteSettingsChangedEvent.settings:type_name -> authling.core.v1.SiteSettings
+	30, // 30: authling.core.v1.OIDCSigningKeyPreparedEvent.activate_at:type_name -> google.protobuf.Timestamp
+	30, // 31: authling.core.v1.OIDCSigningKeyActivatedEvent.retire_after:type_name -> google.protobuf.Timestamp
+	0,  // 32: authling.core.v1.PasswordChangedEvent.kind:type_name -> authling.core.v1.PasswordChangeKind
+	5,  // 33: authling.core.v1.AccountErasureRequestedEvent.profile_picture_location:type_name -> authling.core.v1.ProfilePictureLocation
+	1,  // 34: authling.core.v1.SignedInEvent.method:type_name -> authling.core.v1.SignInMethod
+	35, // [35:35] is the sub-list for method output_type
+	35, // [35:35] is the sub-list for method input_type
+	35, // [35:35] is the sub-list for extension type_name
+	35, // [35:35] is the sub-list for extension extendee
+	0,  // [0:35] is the sub-list for field type_name
 }
 
 func init() { file_authling_core_v1_event_proto_init() }
@@ -2679,6 +2886,8 @@ func file_authling_core_v1_event_proto_init() {
 		(*Event_SiteSettingsChanged)(nil),
 		(*Event_ProfilePictureSet)(nil),
 		(*Event_ProfilePictureRemoved)(nil),
+		(*Event_SignedIn)(nil),
+		(*Event_SignedOut)(nil),
 	}
 	file_authling_core_v1_event_proto_msgTypes[3].OneofWrappers = []any{
 		(*ProfilePictureLocation_Nats)(nil),
@@ -2688,8 +2897,8 @@ func file_authling_core_v1_event_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_authling_core_v1_event_proto_rawDesc), len(file_authling_core_v1_event_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   26,
+			NumEnums:      2,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

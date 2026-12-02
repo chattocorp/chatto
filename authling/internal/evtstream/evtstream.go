@@ -58,6 +58,25 @@ func NewPublisher(log *events.EncodedEventLog) *Publisher {
 	}
 }
 
+// AccountEvents returns every event on one account's subject in stream order.
+// Each page reads at most 100 records and 1 MiB; one account has few events,
+// so the result stays small.
+func (p *Publisher) AccountEvents(ctx context.Context, accountID string) ([]*corev1.Event, error) {
+	subject, err := AccountSubject(accountID)
+	if err != nil {
+		return nil, err
+	}
+	records, _, err := p.SubjectEventsWithSubjectsAfter(ctx, subject, 0, 100, 1<<20)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]*corev1.Event, len(records))
+	for i, record := range records {
+		result[i] = record.Event
+	}
+	return result, nil
+}
+
 // AccountRegistrySubject is the PII-free serialization point for local email
 // claims. It prevents duplicate registrations across replicas without putting
 // identifier digests into durable subjects.
@@ -210,6 +229,25 @@ func (p *Publisher) AppendProfilePictureRemoved(ctx context.Context, event *core
 }
 
 // AppendAdministratorChanged replaces the stored flag at the observed account tail.
+// AppendSessionActivity appends a sign-in or sign-out fact to its account
+// subject at the expected account tail.
+func (p *Publisher) AppendSessionActivity(ctx context.Context, event *corev1.Event, expectedTail uint64) (events.StreamPosition, error) {
+	var accountID string
+	switch payload := event.GetEvent().(type) {
+	case *corev1.Event_SignedIn:
+		accountID = payload.SignedIn.GetAccountId()
+	case *corev1.Event_SignedOut:
+		accountID = payload.SignedOut.GetAccountId()
+	default:
+		return events.StreamPosition{}, fmt.Errorf("append session activity: event payload is not signed_in or signed_out")
+	}
+	subject, err := AccountSubject(accountID)
+	if err != nil {
+		return events.StreamPosition{}, err
+	}
+	return p.appendAtPosition(ctx, subject, event, expectedTail)
+}
+
 func (p *Publisher) AppendAdministratorChanged(ctx context.Context, event *corev1.Event, expectedTail uint64) (events.StreamPosition, error) {
 	payload := event.GetAdministratorChanged()
 	if payload == nil {
@@ -426,6 +464,20 @@ func validate(event *corev1.Event) error {
 		}
 		if actor := removed.GetAdministratorAccountId(); actor != "" && (!strings.HasPrefix(actor, "acc_") || !validSubjectToken(actor)) {
 			return fmt.Errorf("profile picture removal administrator is invalid")
+		}
+	case *corev1.Event_SignedIn:
+		signedIn := payload.SignedIn
+		if _, err := AccountSubject(signedIn.GetAccountId()); err != nil {
+			return err
+		}
+		switch signedIn.GetMethod() {
+		case corev1.SignInMethod_SIGN_IN_METHOD_PASSWORD, corev1.SignInMethod_SIGN_IN_METHOD_PASSWORD_RESET:
+		default:
+			return fmt.Errorf("sign-in method is unsupported")
+		}
+	case *corev1.Event_SignedOut:
+		if _, err := AccountSubject(payload.SignedOut.GetAccountId()); err != nil {
+			return err
 		}
 	case *corev1.Event_EmailReleased:
 		if !validSubjectToken(payload.EmailReleased.GetAccountId()) || !validSubjectToken(payload.EmailReleased.GetErasureRequestEventId()) {

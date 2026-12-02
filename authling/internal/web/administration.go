@@ -124,6 +124,29 @@ func (v directoryView) nextPageURL(more bool) string {
 	return v.url()
 }
 
+// timelineLimit is the number of newest history entries that the
+// administration account page shows.
+const timelineLimit = 100
+
+// accountView is the data of the administration account page.
+type accountView struct {
+	account accounts.RegisteredAccount
+	// timeline is the account's history, newest first.
+	timeline []accounts.TimelineEntry
+	// olderEntries reports that the timeline leaves out older entries.
+	olderEntries   bool
+	pictureRemoved bool
+}
+
+// appNamer decrypts app names for the account timeline, or returns nil when
+// the authorizations service is not configured.
+func appNamer(deps Dependencies) accounts.AppNamer {
+	if deps.Authorizations == nil {
+		return nil
+	}
+	return deps.Authorizations.AppName
+}
+
 // requireAdministrator authenticates the request and checks current
 // administrator access. It writes the response and returns false when the
 // request cannot continue.
@@ -192,12 +215,17 @@ func mountAdministration(mux *http.ServeMux, deps Dependencies, publicOrigin *ur
 			http.Error(w, "account unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		browserSessions, err := deps.Sessions.List(r.Context(), row.ID)
-		if err != nil {
-			http.Error(w, "browser sessions unavailable", http.StatusServiceUnavailable)
+		view := accountView{account: row, pictureRemoved: r.URL.Query().Get("picture_removed") == "1"}
+		view.timeline, view.olderEntries, err = deps.Accounts.Timeline(r.Context(), row.ID, timelineLimit, appNamer(deps))
+		if errors.Is(err, accounts.ErrInvalidCredentials) {
+			http.Error(w, "account not found", http.StatusNotFound)
 			return
 		}
-		render(w, r, http.StatusOK, administrationAccountPage(row, browserSessions, r.URL.Query().Get("picture_removed") == "1"))
+		if err != nil {
+			http.Error(w, "account history unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		render(w, r, http.StatusOK, administrationAccountPage(view))
 	})
 	mux.HandleFunc("POST /admin/accounts/{id}/picture/remove", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
