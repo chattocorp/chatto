@@ -121,7 +121,16 @@ func TestAdministrationAccessAndReplay(t *testing.T) {
 		t.Fatalf("second page: %v", err)
 	}
 	current, _ := runtime.Accounts.Get(ordinary.ID)
-	if err := runtime.Accounts.RequestErasure(t.Context(), ordinary.ID, current.AuthenticationVersion); err != nil {
+	if err := runtime.Accounts.RequestErasure(t.Context(), ordinary.ID, current.AuthenticationVersion, nil); !errors.Is(err, accounts.ErrAdministratorErasure) {
+		t.Fatalf("stored administrator self-deletion: %v", err)
+	}
+	if err := runtime.Accounts.SetAdministrator(t.Context(), ordinary.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := runtime.Accounts.RequestErasure(t.Context(), ordinary.ID, current.AuthenticationVersion, []string{" ORDINARY@example.invalid "}); !errors.Is(err, accounts.ErrAdministratorErasure) {
+		t.Fatalf("configured administrator self-deletion: %v", err)
+	}
+	if err := runtime.Accounts.RequestErasure(t.Context(), ordinary.ID, current.AuthenticationVersion, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := runtime.Accounts.Administrator(t.Context(), ordinary.ID, nil); err != accounts.ErrInvalidCredentials {

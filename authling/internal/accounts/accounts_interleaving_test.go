@@ -126,7 +126,7 @@ func TestCredentialBoundAuditRequestsWaitForEmailClaim(t *testing.T) {
 	})
 
 	assertNoAuditAppend("erasure request", func(commandCtx context.Context) error {
-		return service.RequestErasure(commandCtx, account.ID, account.AuthenticationVersion)
+		return service.RequestErasure(commandCtx, account.ID, account.AuthenticationVersion, nil)
 	})
 
 	assertNoAuditAppend("login", func(commandCtx context.Context) error {

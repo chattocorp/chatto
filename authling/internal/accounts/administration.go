@@ -29,7 +29,10 @@ func (s *Service) Administrator(ctx context.Context, id string, adminEmails []st
 	if err := s.RequireActive(ctx, id); err != nil {
 		return AdministratorAccess{}, err
 	}
-	p := s.handle.Projection()
+	return s.handle.Projection().administratorAccess(id, adminEmails)
+}
+
+func (p *Projection) administratorAccess(id string, adminEmails []string) (AdministratorAccess, error) {
 	p.RLock()
 	defer p.RUnlock()
 	account, ok := p.accounts[id]

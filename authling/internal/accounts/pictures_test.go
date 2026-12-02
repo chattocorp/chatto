@@ -228,7 +228,7 @@ func TestAccountErasureRecordsAndHidesProfilePicture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.service.RequestErasure(ctx, account.ID, account.AuthenticationVersion); err != nil {
+	if err := f.service.RequestErasure(ctx, account.ID, account.AuthenticationVersion, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := f.service.ReadProfilePicture(ctx, id); !errors.Is(err, ErrPictureNotFound) {

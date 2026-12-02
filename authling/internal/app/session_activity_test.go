@@ -74,7 +74,7 @@ func TestSignInAndSignOutAreRecordedAndReplayed(t *testing.T) {
 	if !ok {
 		t.Fatal("account missing after restart")
 	}
-	if err := restarted.Accounts.RequestErasure(testContext(t), account.ID, current.AuthenticationVersion); err != nil {
+	if err := restarted.Accounts.RequestErasure(testContext(t), account.ID, current.AuthenticationVersion, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := restarted.Accounts.RecordSignIn(testContext(t), account.ID, corev1.SignInMethod_SIGN_IN_METHOD_PASSWORD); !errors.Is(err, accounts.ErrInvalidCredentials) {

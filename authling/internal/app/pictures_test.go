@@ -225,7 +225,7 @@ func TestProfilePictureUploadServeClaimAndCleanup(t *testing.T) {
 	}
 	waitForObjectDeletion(t, store, third)
 	fourth := upload()
-	if err := runtime.Accounts.RequestErasure(testContext(t), account.ID, account.AuthenticationVersion); err != nil {
+	if err := runtime.Accounts.RequestErasure(testContext(t), account.ID, account.AuthenticationVersion, nil); err != nil {
 		t.Fatal(err)
 	}
 	if requestHandler(t, handler, http.MethodGet, "/pictures/"+fourth, "", nil).Code != http.StatusNotFound {

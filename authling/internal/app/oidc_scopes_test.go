@@ -143,7 +143,7 @@ func TestOIDCScopeClaimsAndCurrentEmail(t *testing.T) {
 			t.Fatalf("scope %s released claims without keys", scope)
 		}
 	}
-	if err := runtime.Accounts.RequestErasure(t.Context(), account.ID, account.AuthenticationVersion); err != nil {
+	if err := runtime.Accounts.RequestErasure(t.Context(), account.ID, account.AuthenticationVersion, nil); err != nil {
 		t.Fatal(err)
 	}
 	for scope, tokens := range tokensByScope {

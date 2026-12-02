@@ -13,7 +13,7 @@ import (
 // confirmation, and a fresh throttled password proof bound to that account.
 func mountDeletion(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) {
 	mux.HandleFunc("GET /account/delete", func(w http.ResponseWriter, r *http.Request) {
-		_, err := authenticatedAccount(r, deps)
+		account, err := authenticatedAccount(r, deps)
 		if errors.Is(err, sessions.ErrNotFound) {
 			clearSessionCookie(w, deps.SecureCookies)
 			redirect(w, r, "/login")
@@ -21,6 +21,9 @@ func mountDeletion(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL)
 		}
 		if err != nil {
 			http.Error(w, "account unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		if !allowSelfDeletion(w, r, deps, account.ID) {
 			return
 		}
 		render(w, r, http.StatusOK, deleteAccountPage(""))
@@ -41,6 +44,9 @@ func mountDeletion(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL)
 		}
 		if err != nil {
 			http.Error(w, "account unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		if !allowSelfDeletion(w, r, deps, account.ID) {
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
@@ -67,7 +73,11 @@ func mountDeletion(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL)
 			redirect(w, r, "/login")
 			return
 		}
-		if err := deps.Accounts.RequestErasure(r.Context(), account.ID, proof.AuthenticationVersion); err != nil {
+		if err := deps.Accounts.RequestErasure(r.Context(), account.ID, proof.AuthenticationVersion, deps.Administration.AdminEmails); err != nil {
+			if errors.Is(err, accounts.ErrAdministratorErasure) {
+				http.Error(w, accounts.ErrAdministratorErasure.Error(), http.StatusForbidden)
+				return
+			}
 			render(w, r, http.StatusServiceUnavailable, deleteAccountPage("We couldn't confirm deletion. If you can still sign in, please try again."))
 			return
 		}
@@ -76,4 +86,17 @@ func mountDeletion(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL)
 		clearSessionCookie(w, deps.SecureCookies)
 		render(w, r, http.StatusOK, accountDeletedPage())
 	})
+}
+
+func allowSelfDeletion(w http.ResponseWriter, r *http.Request, deps Dependencies, accountID string) bool {
+	access, err := deps.Accounts.Administrator(r.Context(), accountID, deps.Administration.AdminEmails)
+	if err != nil {
+		http.Error(w, "account unavailable", http.StatusServiceUnavailable)
+		return false
+	}
+	if access.Allowed() {
+		http.Error(w, accounts.ErrAdministratorErasure.Error(), http.StatusForbidden)
+		return false
+	}
+	return true
 }
