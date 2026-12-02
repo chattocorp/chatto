@@ -119,7 +119,9 @@ workflow:
     checks:
       - clean
   - title: Open a pull request
-    prompt: Follow the Pull Request phase of the bazinga skill and the chatto-pr-checklist skill.
+    prompt: >-
+      Push the branch. Then follow the Pull Request phase of the bazinga skill
+      and the chatto-pr-checklist skill.
     checks:
       - pushed
       - pr-open
