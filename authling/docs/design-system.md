@@ -40,7 +40,10 @@ muted blue-gray fill instead of a bright white block.
 
 Color is supplementary. Notices explain results in words. Errors and warnings
 use alert semantics; success and neutral feedback use status semantics. Disabled
-controls remain native disabled controls. Do not remove keyboard focus outlines.
+controls remain native disabled controls. Do not remove keyboard focus outlines
+from controls. Elements that only scripts and skip links can focus, such as
+`<main>` with `tabindex="-1"`, are reading positions, not controls. They do not
+show a focus outline.
 
 ## Layouts and components
 

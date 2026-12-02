@@ -117,6 +117,13 @@
     @apply sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-control focus:bg-surface focus:p-3 focus:text-ink focus:outline-2 focus:outline-focus;
   }
 
+  /* Scripts focus <main> after each page navigation, and the skip link
+     focuses it too. It is a reading position for assistive technology,
+     not a control, so it has no focus ring. */
+  #main-content:focus {
+    @apply outline-none;
+  }
+
   .page-main {
     @apply mx-auto w-full px-4 py-6 sm:px-8;
   }
