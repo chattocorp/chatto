@@ -6,13 +6,13 @@
 
 ## Context
 
-Some per-member state concerns only the client: which messages a member hid,
-which notices a member dismissed. Today each such value needs its own
-protobuf event, server code, and API. Issue
+Some per-member state concerns only the client, for example which room
+notices a member dismissed. Today each such value needs its own protobuf
+event, server code, and API. Issue
 [#3253](https://github.com/chattocorp/chatto/issues/3253) asks for one generic
-store instead. Hidden messages and threads
-([FDR-062](../fdr/FDR-062-hidden-messages-and-threads.md)) are the first
-user.
+store instead. The store has no committed first user. Dismissed notices
+(FDR-054) are a candidate. This ADR stays Proposed until a client-only
+feature needs it.
 
 The current per-user state uses three mechanisms:
 
@@ -36,8 +36,8 @@ Requirements:
 4. No new NATS stream, bucket, or durable consumer (NATS Diet,
    [#3953](https://github.com/chattocorp/chatto/issues/3953)).
 
-The store holds data about **one server**, such as the hidden messages or the
-dismissed notices of that server. That server already knows everything that
+The store holds data about **one server**, such as the dismissed notices of that
+server. That server already knows everything that
 such an entry refers to. Data **across servers**, such as the server
 catalogue and UI preferences, does not go into the store of any server.
 [ADR-125](ADR-125-store-user-data-in-the-users-own-pds.md) owns it: it stays
@@ -51,13 +51,13 @@ Each member has at most one record, `user_store.{userId}`. It is a protobuf
 `runtime_state.v1.UserStore`: a version number and a list of entries. Each
 entry has a key, a value, and the version of its last change.
 
-| Option                                            | Result                                                                                                                                                                                                                                                                                |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A: EVT**                                        | Rejected. The audit log (FDR-021) and every projection on every replica read EVT. History grows with each hide and unhide forever. Replay and projection memory grow with it. The facts are not domain facts (`chatto-event-sourcing`: add EVT events only for durable domain facts). |
-| **B: one `RUNTIME_STATE` key for each entry**     | Rejected. An exact quota needs a sum over many keys, which needs a list or a counter record. A snapshot needs a filtered listing at each connect. Key names show the hidden message IDs in plain text.                                                                                |
-| **C: a new bucket**                               | Rejected. It adds HA assets on each NATS server (#3953).                                                                                                                                                                                                                              |
-| **D: one `RUNTIME_STATE` record for each member** | **Recommended.** ADR-036 puts latest-value user state in `RUNTIME_STATE`. One record gives an exact quota, a snapshot with one read, and one key to delete.                                                                                                                           |
-| **E: the Chatto server as an AT Protocol PDS**    | Rejected. A PDS is general storage by design. Identity must not be per server. Many servers are not publicly reachable. AT Protocol spaces are an alpha (ADR-125).                                                                                                                    |
+| Option                                            | Result                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A: EVT**                                        | Rejected. The audit log (FDR-021) and every projection on every replica read EVT. History grows with each change forever. Replay and projection memory grow with it. The facts are not domain facts (`chatto-event-sourcing`: add EVT events only for durable domain facts). |
+| **B: one `RUNTIME_STATE` key for each entry**     | Rejected. An exact quota needs a sum over many keys, which needs a list or a counter record. A snapshot needs a filtered listing at each connect. Key names show the IDs that entries refer to in plain text.                                                                |
+| **C: a new bucket**                               | Rejected. It adds HA assets on each NATS server (#3953).                                                                                                                                                                                                                     |
+| **D: one `RUNTIME_STATE` record for each member** | **Recommended.** ADR-036 puts latest-value user state in `RUNTIME_STATE`. One record gives an exact quota, a snapshot with one read, and one key to delete.                                                                                                                  |
+| **E: the Chatto server as an AT Protocol PDS**    | Rejected. A PDS is general storage by design. Identity must not be per server. Many servers are not publicly reachable. AT Protocol spaces are an alpha (ADR-125).                                                                                                           |
 
 The quota (section 4) keeps the record small. Thus a write can replace the
 complete record, and a snapshot can return all of it.
@@ -82,7 +82,7 @@ state. The request applies completely or not at all.
 - With an expected version, a stale write fails with `ABORTED`. A client
   that stores a document in one value uses this.
 - Two devices that change **different** keys never conflict. The server
-  merges them. Thus a set, such as hidden items, uses one key for each item.
+  merges them. Thus a set uses one key for each item.
 
 ### 3. Encryption and account deletion
 
@@ -116,30 +116,29 @@ A write that passes a limit fails with `RESOURCE_EXHAUSTED` and a reason
 (`key_count`, `total_size`, `value_size`). No entry is removed
 automatically.
 
-Cost: 128 KiB is about 1,900 hidden messages (about 67 bytes each, FDR-062). One film of 2 GB needs more
-than 16,000 accounts. One abusive account writes at most 30 × 128 KiB, about
+Cost: one film of 2 GB needs more than 16,000 accounts. One abusive account writes at most 30 × 128 KiB, about
 4 MiB per minute, to the bucket. A normal write is a few KiB.
 
-The same limits apply to bots. A bot is an account, and `@chatto/client`
-applies the filters for it.
+The same limits apply to bots. A bot is an account.
 
 ### 5. Generic keys, not server-known namespaces
 
 The alternative is a fixed list of namespaces that the server knows, each
-with its own limits and value schema. For example, `hidden` with empty values
-and message IDs as keys.
+with its own limits and value schema. For example, a namespace for dismissed
+notices with room IDs as keys and empty values.
 
 **Recommendation: generic keys with one quota.** The quota, not the schema,
 stops abuse. A server schema cannot check presentation meaning. A
 server-known namespace needs a server release for each new client feature,
 which is the cost that #3253 wants to remove.
 
-Keys are case-sensitive, because Chatto IDs are: a message ID is `E` and 14
-NanoID characters from `[0-9A-Za-z]` (`cli/internal/core/ids.go`, ADR-026).
+Keys are case-sensitive and allow mixed case, because Chatto IDs are mixed
+case: `E`, `R`, or `U` and 14 NanoID characters from `[0-9A-Za-z]`
+(`cli/internal/core/ids.go`, ADR-026).
 
 Namespace convention: the first key segment is the namespace. `chatto.` is
 reserved for keys that `@chatto/client` documents, such as
-`chatto.hidden.{messageId}`. Other applications use their own first segment.
+`chatto.dismissed_notice.{roomId}`. Other applications use their own first segment.
 The server does not enforce ownership: all clients of a member act as that
 member. `@chatto/client` ignores an entry that it cannot parse and never
 writes over it.
@@ -197,40 +196,22 @@ next reconnect.
 > moderation, or what other members see), it is domain or runtime state with
 > its own record.
 
-| Case                        | Fits?              | Why                                                                                                                                       |
-| --------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Hidden messages             | Yes                | Only the member's view changes.                                                                                                           |
-| Hidden threads              | Yes, with unfollow | The view part is in the store. The server part (Threads list, followed-thread notifications) is the existing unfollow (FDR-002, FDR-044). |
-| User muting (FDR-063)       | No                 | The server must filter notifications by author.                                                                                           |
-| User blocking (FDR-064)     | No                 | The server enforces it.                                                                                                                   |
-| Dismissed notices (FDR-054) | Yes                | Presentation only. A later change can sync them.                                                                                          |
-| Server catalogue (ADR-112)  | No                 | It is data across servers. A server that stores it learns the other servers of its members (ADR-125).                                     |
-| Last-read markers           | No                 | The server computes unread state and notifications from them. They stay in `read.*` (ADR-028).                                            |
+| Case                        | Fits? | Why                                                                                                                             |
+| --------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Hidden messages             | No    | Hidden content is also silent: no notification and no push. The server decides notifications, so it must read the hidden items. |
+| Hidden threads              | No    | Same reason as hidden messages.                                                                                                 |
+| User muting (FDR-063)       | No    | The server must filter notifications by author.                                                                                 |
+| User blocking (FDR-064)     | No    | The server enforces it.                                                                                                         |
+| Dismissed notices (FDR-054) | Yes   | Presentation only. A later change can sync them.                                                                                |
+| Server catalogue (ADR-112)  | No    | It is data across servers. A server that stores it learns the other servers of its members (ADR-125).                           |
+| Last-read markers           | No    | The server computes unread state and notifications from them. They stay in `read.*` (ADR-028).                                  |
 
-### 9. Unread markers and notifications for hidden content
-
-The server does not know what a member hid. Code check:
-
-- The room Unread state uses the newest root message after the read marker
-  (`cli/internal/core/room_unread.go`). A hidden newest message keeps the
-  room Unread until the member opens it. Opening the room marks it read.
-- Mentions and replies in a hidden message or thread still create
-  notification occurrences (FDR-012), and push still sends them. The server's
-  unread counts include them.
-- `NotificationStore` already says that a host that hides notifications
-  derives its own counts.
-
-**Recommendation:** accept the room Unread quirk and push. In
-`@chatto/client`, omit occurrences whose target is hidden from lists and
-derived counts. Do not add server state.
-
-### 10. Placement
+### 9. Placement
 
 Following `chatto-client-placement`: the facade (`src/api/userStore.ts`), the
-`UserStore` (`src/server/`), and the hidden-items filter go into
-`@chatto/client`, because bots and other frontends need them. The Settings
-list and the menu actions go into the frontend. Feature code in
-`@chatto/client`, such as the hidden-items filter, uses the `UserStore`
+`UserStore` (`src/server/`) go into `@chatto/client`, because bots and other
+frontends need them. The UI of each feature goes into the frontend. Feature
+code in `@chatto/client` uses the `UserStore`
 through its typed interface and never calls the RPC facade directly, so that a
 different backing can replace it later (the storage adapter seam of ADR-125,
 decision 6).
@@ -244,14 +225,17 @@ decision 6).
   read.
 - The server cannot act on store values. A feature that later needs server
   behavior moves to its own record.
-- A third-party client that does not use `@chatto/client` ignores hidden
-  items. Hiding is not access control.
+- A third-party client that does not use `@chatto/client` ignores store
+  values unless it reads the store itself.
 - Each write replaces the complete record. The quota bounds this cost.
 - A session can stay stale until reconnect after a lost event.
 - The quota is shared by all applications of a member. One application can
   fill it for the others.
 
 ## Decisions for Review
+
+No decision is requested now. When a client-only feature needs the store,
+review these:
 
 1. Storage: one `RUNTIME_STATE` record for each member (section 1).
 2. Concurrency: last write wins for each key, with an optional expected
@@ -262,7 +246,6 @@ decision 6).
 5. Generic keys, not server-known namespaces (section 5).
 6. Events carry the changed entries; a gap reads the snapshot again
    (section 6).
-7. Accept the Unread and push quirk; filter in the client (section 9).
 
 ## Related
 
