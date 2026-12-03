@@ -88,6 +88,22 @@ describe('job details', () => {
     await expect.element(missing.getByText('This job no longer exists.')).toBeVisible();
   });
 
+  it('shows the start time of a scheduled job', async () => {
+    mocks.getJob.mockResolvedValue(
+      job({
+        status: JobStatus.SCHEDULED,
+        retry: JobRetryAvailability.NOT_FAILED,
+        attempts: 0,
+        failure: '',
+        nextAttemptAt: new Date('2027-01-15T09:30:00Z')
+      })
+    );
+    const screen = render(JobPage);
+    await expect.element(screen.getByText('Starts', { exact: true })).toBeVisible();
+    expect(screen.container.querySelector('dl')?.textContent).toContain('2027');
+    expect(screen.container.textContent).not.toContain('Next attempt');
+  });
+
   it('shows the attempt count alone when the job has no attempt limit', async () => {
     mocks.getJob.mockResolvedValue(job({ attempts: 7, maxAttempts: undefined }));
     const screen = render(JobPage);

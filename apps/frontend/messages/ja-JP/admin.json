@@ -615,6 +615,8 @@
       "attempts": "試行回数",
       "updated": "更新日時",
       "next_attempt": "次の試行",
+      "scheduled": "予定済み",
+      "starts": "開始",
       "expired": "このジョブは期限切れのため再試行できません。",
       "job": "ジョブ",
       "created": "作成日時",

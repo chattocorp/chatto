@@ -111,6 +111,8 @@ Subject: `jobs.{type}.{jobId}.{fact}` in `JOBS`.
 
 - Facts: `queued`, `started`, `attempt_failed`, `succeeded`, `failed`,
   `retried`, `deleted` ([`pkg/jobs/queue.go`](../../pkg/jobs/queue.go)).
+- `jobs.{type}.{jobId}.schedule`: the JetStream schedule message of a job
+  with a start time; NATS moves it to `queued` at that time (ADR-123).
 - Job types: `jobTypes` in [`jobs.go`](../../cli/internal/core/jobs.go) gives
   the list.
 - The `webhook` job payload is `chatto.core.job.v1.WebhookJob`.

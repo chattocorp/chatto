@@ -651,6 +651,8 @@
       "attempts": "Próby",
       "updated": "Zaktualizowano",
       "next_attempt": "Następna próba",
+      "scheduled": "Zaplanowane",
+      "starts": "Początek",
       "expired": "To zadanie wygasło i nie można go ponowić.",
       "job": "Zadanie",
       "created": "Utworzono",

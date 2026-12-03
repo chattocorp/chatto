@@ -627,6 +627,8 @@
       "attempts": "Pogingen",
       "updated": "Bijgewerkt",
       "next_attempt": "Volgende poging",
+      "scheduled": "Gepland",
+      "starts": "Start",
       "expired": "Deze taak is verlopen en kan niet opnieuw worden geprobeerd.",
       "job": "Taak",
       "created": "Aangemaakt",

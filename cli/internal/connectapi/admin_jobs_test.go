@@ -148,3 +148,34 @@ func TestJobSummaryRetryAvailabilityAndAttemptLimit(t *testing.T) {
 	unlimited := jobSummary(jobqueue.Job{ID: "job", Status: jobqueue.Queued, MaxAttempts: jobqueue.UnlimitedAttempts})
 	require.Nil(t, unlimited.MaxAttempts)
 }
+
+// A job with a future start time is listed as scheduled, with its start time,
+// and only under the scheduled filter.
+func TestJobsAPIListsScheduledJobsWithTheirStartTime(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	service := &adminJobService{api: env.api}
+	require.NoError(t, env.core.GrantUserPermission(env.ctx, core.SystemActorID, env.viewer.Id, core.PermServerManage))
+	ctx := withBearerCredential(env.ctx, env.viewer, "unarmed")
+	js, err := jetstream.New(env.nc)
+	require.NoError(t, err)
+	stream, err := js.Stream(ctx, "JOBS")
+	require.NoError(t, err)
+	queue, err := core.NewJobQueue(js, stream, 0, log.New(io.Discard), nil)
+	require.NoError(t, err)
+	start := time.Now().Add(30 * 24 * time.Hour).Truncate(time.Second)
+	require.NoError(t, queue.Enqueue(ctx, jobqueue.Spec{ID: "later", Type: "unregistered-test", MaxAttempts: jobqueue.UnlimitedAttempts, RetryDelay: time.Second, NotBefore: start}))
+
+	var scheduled *connect.Response[adminv1.ListJobsResponse]
+	require.Eventually(t, func() bool {
+		scheduled, err = service.ListJobs(ctx, connect.NewRequest(&adminv1.ListJobsRequest{Status: adminv1.JobStatus_JOB_STATUS_SCHEDULED}))
+		return err == nil && len(scheduled.Msg.Jobs) == 1
+	}, 5*time.Second, 20*time.Millisecond)
+	job := scheduled.Msg.Jobs[0]
+	require.Equal(t, adminv1.JobStatus_JOB_STATUS_SCHEDULED, job.Status)
+	require.True(t, job.NextAttemptAt.AsTime().Equal(start), "next_attempt_at = %v, want %v", job.NextAttemptAt.AsTime(), start)
+	require.Equal(t, adminv1.JobRetryAvailability_JOB_RETRY_AVAILABILITY_NOT_FAILED, job.GetRetry())
+
+	queued, err := service.ListJobs(ctx, connect.NewRequest(&adminv1.ListJobsRequest{Status: adminv1.JobStatus_JOB_STATUS_QUEUED}))
+	require.NoError(t, err)
+	require.Empty(t, queued.Msg.Jobs)
+}

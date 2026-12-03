@@ -627,6 +627,8 @@
       "attempts": "Tentatives",
       "updated": "Mise à jour",
       "next_attempt": "Prochaine tentative",
+      "scheduled": "Planifiée",
+      "starts": "Début",
       "expired": "Cette tâche a expiré et ne peut plus être relancée.",
       "job": "Tâche",
       "created": "Créée",

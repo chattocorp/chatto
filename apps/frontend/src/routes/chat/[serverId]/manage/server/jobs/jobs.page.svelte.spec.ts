@@ -286,6 +286,45 @@ describe('job queue list', () => {
     });
   });
 
+  it('offers no scheduled filter when the server does not advertise it', async () => {
+    // Earlier servers reject the scheduled status in a job list request.
+    mocks.url = new URL(`${JOBS_URL}?status=scheduled`);
+    mocks.listJobs.mockResolvedValue({ jobs: [job('failed')], nextCursor: '' });
+    const screen = render(JobsPage);
+    await expect.element(screen.getByRole('radio', { name: 'All' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Scheduled' }).query()).toBeNull();
+    expect(mocks.listJobs.mock.calls[0][0]).toMatchObject({ status: JobStatus.UNSPECIFIED });
+  });
+
+  it('lists scheduled jobs with their start time in place of the update time', async () => {
+    createTestServerScope({ api: mocks, serverInfo: { supportsScheduledJobs: true } });
+    mocks.url = new URL(`${JOBS_URL}?status=scheduled`);
+    const start = new Date('2027-01-15T09:30:00Z');
+    mocks.listJobs.mockResolvedValue({
+      jobs: [
+        job('later', {
+          status: JobStatus.SCHEDULED,
+          retry: JobRetryAvailability.NOT_FAILED,
+          attempts: 0,
+          failure: '',
+          updatedAt: new Date('2026-11-10T12:00:00Z'),
+          nextAttemptAt: start
+        })
+      ],
+      nextCursor: ''
+    });
+    const screen = render(JobsPage);
+    await expect.element(screen.getByRole('radio', { name: 'Scheduled' })).toBeChecked();
+    expect(mocks.listJobs.mock.calls[0][0]).toMatchObject({ status: JobStatus.SCHEDULED });
+    await expect.element(screen.getByRole('link', { name: 'Webhook delivery' })).toBeVisible();
+    expect(screen.container.querySelector('thead')?.textContent).toContain('Starts');
+    // The time column shows the start year, not the update year.
+    const row = screen.container.querySelector('tbody')?.textContent ?? '';
+    expect(row).toContain('Scheduled');
+    expect(row).toContain('2027');
+    expect(screen.getByRole('button', { name: 'Delete' }).query()).toBeNull();
+  });
+
   it('lists all jobs for an unknown status filter', async () => {
     mocks.url = new URL(`${JOBS_URL}?status=succeeded`);
     mocks.listJobs.mockResolvedValue({ jobs: [job('failed')], nextCursor: '' });

@@ -21,6 +21,8 @@ func storedFacts() []struct {
 	deadline := created.Add(time.Hour)
 	spec := &factSpec{Payload: []byte("ref"), MaxAttempts: 3, RetryDelayMillis: 30000, ExpiresAt: &deadline}
 	unlimited := &factSpec{MaxAttempts: UnlimitedAttempts, RetryDelayMillis: 1000}
+	start := created.Add(30 * 24 * time.Hour)
+	scheduled := &factSpec{Payload: []byte("ref"), MaxAttempts: UnlimitedAttempts, RetryDelayMillis: 30000, NotBefore: &start}
 	return []struct {
 		name string
 		json string
@@ -65,6 +67,16 @@ func storedFacts() []struct {
 			"retried",
 			`{"id":"j","type":"work","fact":"retried","occurred_at":"2026-11-16T12:01:00Z","created_at":"2026-11-16T12:00:00Z","spec":{"payload":"cmVm","max_attempts":3,"retry_delay_ms":30000,"expires_at":"2026-11-16T13:00:00Z"}}`,
 			fact{ID: "j", Type: "work", Kind: factRetried, OccurredAt: later, CreatedAt: created, Spec: spec},
+		},
+		{
+			"queued with a start time",
+			`{"id":"j","type":"work","fact":"queued","occurred_at":"2026-11-16T12:00:00Z","created_at":"2026-11-16T12:00:00Z","spec":{"payload":"cmVm","max_attempts":4294967295,"retry_delay_ms":30000,"not_before":"2026-12-16T12:00:00Z"}}`,
+			fact{ID: "j", Type: "work", Kind: factQueued, OccurredAt: created, CreatedAt: created, Spec: scheduled},
+		},
+		{
+			"failed with a start time",
+			`{"id":"j","type":"work","fact":"failed","occurred_at":"2026-11-16T12:01:00Z","created_at":"2026-11-16T12:00:00Z","spec":{"payload":"cmVm","max_attempts":4294967295,"retry_delay_ms":30000,"not_before":"2026-12-16T12:00:00Z"},"attempts":1,"failure":"gone"}`,
+			fact{ID: "j", Type: "work", Kind: factFailed, OccurredAt: later, CreatedAt: created, Spec: scheduled, Attempts: 1, Failure: "gone"},
 		},
 		{
 			"deleted",
@@ -112,6 +124,40 @@ func TestViewFoldsStoredFacts(t *testing.T) {
 	e, ok := v.get("j")
 	if !ok || e.job.Status != Succeeded || e.job.Attempts != 2 || e.job.MaxAttempts != 3 || e.job.Failure != "" || e.job.Revision != 6 || e.job.RetryDelay != 30*time.Second || e.job.ExpiresAt.IsZero() {
 		t.Fatalf("job = %+v", e)
+	}
+}
+
+// A queued fact with a start time makes a scheduled job that waits until that
+// time. The fact that the schedule fires has the same form, so the job stays
+// scheduled until its first attempt starts. A retry of the job is queued at
+// once.
+func TestViewFoldsScheduledJob(t *testing.T) {
+	stored := map[string]string{}
+	for _, tt := range storedFacts() {
+		stored[tt.name] = tt.json
+	}
+	start := time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC)
+	v := &view{jobs: map[string]*entry{}}
+	apply := func(seq uint64, name string) Job {
+		t.Helper()
+		noError(t, v.Apply(must(decodeFact([]byte(stored[name]))), seq))
+		e, _ := v.get("j")
+		return e.job
+	}
+	for seq := uint64(1); seq <= 2; seq++ {
+		if job := apply(seq, "queued with a start time"); job.Status != Scheduled || !job.NextAttemptAt.Equal(start) {
+			t.Fatalf("scheduled job = %+v", job)
+		}
+	}
+	if job := apply(3, "started"); job.Status != Running || !job.NextAttemptAt.IsZero() {
+		t.Fatalf("started job = %+v", job)
+	}
+	if job := apply(4, "failed with a start time"); job.Status != Failed {
+		t.Fatalf("failed job = %+v", job)
+	}
+	noError(t, v.Apply(&fact{ID: "j", Type: "work", Kind: factRetried, Spec: must(decodeFact([]byte(stored["failed with a start time"]))).Spec}, 5))
+	if e, _ := v.get("j"); e.job.Status != Queued || !e.job.NextAttemptAt.IsZero() {
+		t.Fatalf("retried job = %+v", e.job)
 	}
 }
 

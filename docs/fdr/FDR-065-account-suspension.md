@@ -11,7 +11,7 @@ An operator can suspend an account: a deactivation with an end time. It is a ser
 
 - **Account deactivation (FDR-018).** A holder of `admin.view-users` and `user.manage-accounts` can deactivate another account. Deactivation blocks sign-in, invalidates sessions, and closes realtime connections. A fixed check at the start of each human permission resolution denies every permission, so bot owner ceilings and call reconciliation honor it. Data, roles, and memberships stay. Owners and the administrator themselves cannot be deactivated. Reactivation permits new sign-ins; old sessions stay invalid.
 - **Room suspension (FDR-019, decisions 7 and 9).** The system compares an optional end time with the current time at each check, so expiry needs no background work and stays correct after a restart. The Moderation page lists active room suspensions.
-- **Background jobs (ADR-123, FDR-056).** The JOBS queue has no scheduling: a job cannot wait until a set time before its first attempt.
+- **Background jobs (ADR-123, FDR-056).** A job can wait for a start time (`Spec.NotBefore`) before its first attempt. A JetStream message schedule holds the job until that time. A scheduled job cannot be cancelled.
 
 ## Proposed Behavior
 
@@ -39,9 +39,9 @@ An operator can suspend an account: a deactivation with an end time. It is a ser
 
 - The comparison of the end time with the current time is the authority, on each replica and after each restart. No in-process timer is needed.
 - At the end time, a scheduled job appends a durable "suspension ended" fact. It updates the deactivation flag on public profiles and the DM notices for other members. A repeated job has no effect.
-- The JOBS queue needs an optional "not before" time for this: an additive change to the job facts in `pkg/jobs`. Delayed crypto-shredding (FDR-066), report evidence retention (FDR-068), and delayed message erasure (FDR-069) need the same change.
+- The JOBS queue has an optional "not before" time for this (ADR-123). Delayed crypto-shredding (FDR-066), report evidence retention (FDR-068), and delayed message erasure (FDR-069) use the same function.
 
-**Recommendation:** Read-time comparison as the authority, and a scheduled job for the "ended" fact. Add "not before" to `pkg/jobs`.
+**Recommendation:** Read-time comparison as the authority, and a scheduled job for the "ended" fact, with the "not before" time of `pkg/jobs`.
 
 ### 4. Reason and note
 

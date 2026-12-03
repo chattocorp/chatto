@@ -70,6 +70,27 @@ describe('ServerInfoState.init()', () => {
     expect(state.supportsAllSessionsSignOut).toBe(false);
   });
 
+  it('reports each advertised capability separately', async () => {
+    vi.mocked(serverApi.listServerFeatures).mockResolvedValue([
+      {
+        id: 'scheduledJobs',
+        name: 'Scheduled jobs',
+        description: 'Jobs that wait for their start time',
+        introducedVersion: '0.7.0-beta.0'
+      }
+    ]);
+    const state = new ServerInfoState(
+      'https://acme.test',
+      async () => publicServerInfo(),
+      () => null,
+      false,
+      true
+    );
+    await state.init();
+    await vi.waitFor(() => expect(state.supportsScheduledJobs).toBe(true));
+    expect(state.supportsAllSessionsSignOut).toBe(false);
+  });
+
   it('does not read the catalog unless the host opts in', async () => {
     const state = new ServerInfoState('https://bot.test', async () => publicServerInfo());
     await state.init();

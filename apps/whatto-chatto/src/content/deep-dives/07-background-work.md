@@ -25,6 +25,8 @@ The other facts are `failed`, `retried`, and `deleted`. The state of a job is th
 
 Chatto appends `queued` only when the job has no facts. Thus, a repeated request to add the same job changes nothing.
 
+A job can wait for a start time. Then Chatto writes `queued` to a different subject, `jobs.{type}.{id}.schedule`, as a JetStream message schedule. At the start time, NATS copies the fact to the `queued` subject and removes the schedule. No process waits with a timer, so the wait survives a restart (ADR-123). The Jobs page shows such a job as scheduled, with its start time.
+
 ## How a job runs
 
 A durable consumer is a named read position on a stream. JetStream stores this position, so it continues to exist while no process reads from it. Each job pool has one durable consumer and its own workers. Thus, a slow pool cannot delay a different pool. Most job types have their own pool. The rare cleanup and key-deletion types share one pool, because each consumer adds work to every NATS server (ADR-123).

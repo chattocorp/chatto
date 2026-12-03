@@ -17,7 +17,15 @@ import (
 
 func startTestNATS(t *testing.T) jetstream.JetStream {
 	t.Helper()
-	natsServer, err := server.NewServer(&server.Options{JetStream: true, DontListen: true, StoreDir: t.TempDir(), NoSigs: true})
+	_, js := startTestNATSAt(t, t.TempDir())
+	return js
+}
+
+// startTestNATSAt starts a NATS server on storeDir. A server that starts again
+// on the same directory has the same file-backed streams.
+func startTestNATSAt(t *testing.T, storeDir string) (*server.Server, jetstream.JetStream) {
+	t.Helper()
+	natsServer, err := server.NewServer(&server.Options{JetStream: true, DontListen: true, StoreDir: storeDir, NoSigs: true})
 	if err != nil {
 		t.Fatalf("create NATS server: %v", err)
 	}
@@ -38,7 +46,7 @@ func startTestNATS(t *testing.T) jetstream.JetStream {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return js
+	return natsServer, js
 }
 
 // must unwraps test setup results. A panic fails the calling test.
@@ -57,7 +65,7 @@ func noError(t *testing.T, err error) {
 }
 
 func testStreamConfig() jetstream.StreamConfig {
-	return jetstream.StreamConfig{Name: "JOBS", Subjects: []string{"jobs.>"}, Storage: jetstream.MemoryStorage, AllowMsgTTL: true}
+	return jetstream.StreamConfig{Name: "JOBS", Subjects: []string{"jobs.>"}, Storage: jetstream.MemoryStorage, AllowMsgTTL: true, AllowMsgSchedules: true}
 }
 
 // testJS is the JetStream context of the server that the current test started.
@@ -782,11 +790,15 @@ func TestNewRejectsInvalidOptions(t *testing.T) {
 			t.Errorf("%s: New accepted invalid options", name)
 		}
 	}
-	plain := must(js.CreateStream(ctx, jetstream.StreamConfig{Name: "PLAIN", Subjects: []string{"plain.>"}, Storage: jetstream.MemoryStorage}))
+	plain := must(js.CreateStream(ctx, jetstream.StreamConfig{Name: "PLAIN", Subjects: []string{"plain.>"}, Storage: jetstream.MemoryStorage, AllowMsgSchedules: true}))
 	if _, err := New(js, plain, Options{SubjectPrefix: "plain"}); err == nil {
 		t.Error("New accepted a stream without per-message TTLs")
 	}
-	aged := must(js.CreateStream(ctx, jetstream.StreamConfig{Name: "AGED", Subjects: []string{"aged.>"}, Storage: jetstream.MemoryStorage, MaxAge: time.Hour, AllowMsgTTL: true}))
+	unscheduled := must(js.CreateStream(ctx, jetstream.StreamConfig{Name: "UNSCHEDULED", Subjects: []string{"unscheduled.>"}, Storage: jetstream.MemoryStorage, AllowMsgTTL: true}))
+	if _, err := New(js, unscheduled, Options{SubjectPrefix: "unscheduled"}); err == nil {
+		t.Error("New accepted a stream without message schedules")
+	}
+	aged := must(js.CreateStream(ctx, jetstream.StreamConfig{Name: "AGED", Subjects: []string{"aged.>"}, Storage: jetstream.MemoryStorage, MaxAge: time.Hour, AllowMsgTTL: true, AllowMsgSchedules: true}))
 	if _, err := New(js, aged, Options{SubjectPrefix: "aged"}); err == nil {
 		t.Error("New accepted a stream that removes unfinished jobs by age")
 	}
@@ -796,6 +808,8 @@ func TestNewRejectsInvalidOptions(t *testing.T) {
 		"bad type":    {ID: "a", Type: "wo rk", MaxAttempts: 1, RetryDelay: time.Second},
 		"no attempts": {ID: "a", Type: "work", RetryDelay: time.Second},
 		"no delay":    {ID: "a", Type: "work", MaxAttempts: 1},
+		"start at deadline": {ID: "a", Type: "work", MaxAttempts: 1, RetryDelay: time.Second,
+			NotBefore: time.Now().Add(time.Hour), ExpiresAt: time.Now().Add(time.Hour)},
 	} {
 		if err := q.Enqueue(ctx, spec); err == nil {
 			t.Errorf("%s: Enqueue accepted an invalid specification", name)
@@ -806,5 +820,135 @@ func TestNewRejectsInvalidOptions(t *testing.T) {
 	}
 	if Backoff(time.Second, 1) != time.Second || Backoff(time.Second, 3) != 4*time.Second || Backoff(time.Minute, 30) != 30*time.Minute {
 		t.Fatal("Backoff must double from the initial delay to the cap")
+	}
+}
+
+// scheduledSpec returns a job specification that starts after delay. The
+// start time has whole seconds, as the queue stores it.
+func scheduledSpec(id string, delay time.Duration) Spec {
+	spec := testSpec(id)
+	spec.NotBefore = time.Now().Add(delay).Truncate(time.Second).Add(time.Second)
+	return spec
+}
+
+// handlerStarts records the time of each handler call.
+func handlerStarts() (Handler, <-chan time.Time) {
+	starts := make(chan time.Time, 8)
+	return func(context.Context, Job) error {
+		starts <- time.Now()
+		return nil
+	}, starts
+}
+
+func TestQueueStartsScheduledJobAtItsStartTime(t *testing.T) {
+	q, consumer := testQueue(t, Options{})
+	ctx := t.Context()
+	runView(t, q)
+	handler, starts := handlerStarts()
+	runWorker(t, q, consumer, handler, 1)
+	spec := scheduledSpec("later", 2*time.Second)
+	noError(t, q.Enqueue(ctx, spec))
+	// A repeated handoff accepts nothing new while the job waits.
+	noError(t, q.Enqueue(ctx, spec))
+	job := awaitStatus(t, q, "later", Scheduled)
+	if !job.NextAttemptAt.Equal(spec.NotBefore) || job.Attempts != 0 {
+		t.Fatalf("scheduled job = %+v", job)
+	}
+	if subjects := factNames(t, q); len(subjects) != 1 || subjects["jobs.work.later.schedule"] != 1 {
+		t.Fatalf("retained facts of the scheduled job = %v", subjects)
+	}
+	if page, _, err := q.List(ctx, ListOptions{Status: Scheduled, Limit: 10}); err != nil || len(page) != 1 {
+		t.Fatalf("scheduled jobs = %+v (%v)", page, err)
+	}
+	select {
+	case started := <-starts:
+		if started.Before(spec.NotBefore) {
+			t.Fatalf("job started at %v, before %v", started, spec.NotBefore)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("scheduled job did not start")
+	}
+	if job = awaitStatus(t, q, "later", Succeeded); job.Attempts != 1 {
+		t.Fatalf("job = %+v", job)
+	}
+	// The schedule fired once and is gone.
+	if subjects := factNames(t, q); len(subjects) != 1 || subjects["jobs.work.later.succeeded"] != 1 {
+		t.Fatalf("retained facts = %v, want only the success", subjects)
+	}
+}
+
+func TestQueueQueuesJobWithPastStartTimeAtOnce(t *testing.T) {
+	q, consumer := testQueue(t, Options{})
+	ctx := t.Context()
+	runView(t, q)
+	spec := testSpec("past")
+	spec.NotBefore = time.Now().Add(-time.Hour)
+	noError(t, q.Enqueue(ctx, spec))
+	if job := awaitStatus(t, q, "past", Queued); !job.NextAttemptAt.IsZero() {
+		t.Fatalf("job = %+v", job)
+	}
+	runWorker(t, q, consumer, func(context.Context, Job) error { return nil }, 1)
+	awaitStatus(t, q, "past", Succeeded)
+}
+
+// The NATS server holds the schedule. It survives a restart of NATS and of
+// the application, with no process that waits for the time.
+func TestQueueScheduledJobSurvivesRestart(t *testing.T) {
+	storeDir := t.TempDir()
+	natsServer, js := startTestNATSAt(t, storeDir)
+	config := testStreamConfig()
+	config.Storage = jetstream.FileStorage
+	stream := must(js.CreateStream(t.Context(), config))
+	q := must(New(js, stream, Options{SubjectPrefix: "jobs"}))
+	spec := scheduledSpec("durable", 2*time.Second)
+	noError(t, q.Enqueue(t.Context(), spec))
+	natsServer.Shutdown()
+	natsServer.WaitForShutdown()
+
+	_, js = startTestNATSAt(t, storeDir)
+	testJS = js
+	stream = must(js.Stream(t.Context(), "JOBS"))
+	q = must(New(js, stream, Options{SubjectPrefix: "jobs"}))
+	consumer := must(stream.CreateOrUpdateConsumer(t.Context(), jetstream.ConsumerConfig{
+		Durable: "jobs-work", FilterSubjects: q.FilterSubjects("work"), AckPolicy: jetstream.AckExplicitPolicy,
+		AckWait: 2 * time.Minute, MaxDeliver: -1, MaxAckPending: -1,
+	}))
+	runView(t, q)
+	if job := awaitStatus(t, q, "durable", Scheduled); !job.NextAttemptAt.Equal(spec.NotBefore) {
+		t.Fatalf("job after restart = %+v", job)
+	}
+	handler, starts := handlerStarts()
+	runWorker(t, q, consumer, handler, 1)
+	select {
+	case started := <-starts:
+		if started.Before(spec.NotBefore) {
+			t.Fatalf("job started at %v, before %v", started, spec.NotBefore)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("scheduled job did not start after the restart")
+	}
+	awaitStatus(t, q, "durable", Succeeded)
+}
+
+// The NATS server fires a schedule by its clock. A worker whose clock is
+// behind does not start the job early: it returns the delivery until the
+// start time by its own clock.
+func TestQueueWaitsForStartTimeByItsOwnClock(t *testing.T) {
+	q, _ := testQueue(t, Options{})
+	ctx := t.Context()
+	spec := testSpec("early")
+	spec.NotBefore = time.Now().Add(time.Hour).Truncate(time.Second)
+	// Accept the job as if the start time had passed, so that the queued fact
+	// exists now.
+	q.now = func() time.Time { return spec.NotBefore.Add(-time.Minute) }
+	stored := &factSpec{MaxAttempts: 3, RetryDelayMillis: 1, NotBefore: &spec.NotBefore}
+	queued := &fact{ID: "early", Type: "work", Kind: factQueued, OccurredAt: time.Now(), CreatedAt: time.Now(), Spec: stored}
+	must(q.append(ctx, queued, "queued.early", 0, nil))
+	err := q.process(ctx, queuedDelivery(t, q, "early", 1), func(context.Context, Job) error {
+		t.Fatal("handler ran before the start time")
+		return nil
+	})
+	if err == nil {
+		t.Fatal("early delivery was acknowledged")
 	}
 }

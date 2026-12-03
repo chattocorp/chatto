@@ -47,6 +47,14 @@ export enum JobStatus {
    * @generated from enum value: JOB_STATUS_FAILED = 4;
    */
   FAILED = 4,
+
+  /**
+   * Waiting for its first attempt, which does not start before
+   * next_attempt_at. The job stays scheduled until the attempt starts.
+   *
+   * @generated from enum value: JOB_STATUS_SCHEDULED = 5;
+   */
+  SCHEDULED = 5,
 }
 // Retrieve enum metadata with: proto3.getEnumType(JobStatus)
 proto3.util.setEnumType(JobStatus, "chatto.admin.v1.JobStatus", [
@@ -55,6 +63,7 @@ proto3.util.setEnumType(JobStatus, "chatto.admin.v1.JobStatus", [
   { no: 2, name: "JOB_STATUS_RUNNING" },
   { no: 3, name: "JOB_STATUS_SUCCEEDED" },
   { no: 4, name: "JOB_STATUS_FAILED" },
+  { no: 5, name: "JOB_STATUS_SCHEDULED" },
 ]);
 
 /**
@@ -161,7 +170,8 @@ export class Job extends Message<Job> {
   updatedAt?: Timestamp;
 
   /**
-   * Earliest next automatic attempt, when queued.
+   * Earliest next automatic attempt, when queued or scheduled. For a
+   * scheduled job, this is its start time.
    *
    * @generated from field: google.protobuf.Timestamp next_attempt_at = 8;
    */

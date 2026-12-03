@@ -38,6 +38,9 @@ const (
 	// Automatic attempts stopped. The job stays until it is retried or deleted,
 	// or until the retention for failed jobs that the server operator set.
 	JobStatus_JOB_STATUS_FAILED JobStatus = 4
+	// Waiting for its first attempt, which does not start before
+	// next_attempt_at. The job stays scheduled until the attempt starts.
+	JobStatus_JOB_STATUS_SCHEDULED JobStatus = 5
 )
 
 // Enum value maps for JobStatus.
@@ -48,6 +51,7 @@ var (
 		2: "JOB_STATUS_RUNNING",
 		3: "JOB_STATUS_SUCCEEDED",
 		4: "JOB_STATUS_FAILED",
+		5: "JOB_STATUS_SCHEDULED",
 	}
 	JobStatus_value = map[string]int32{
 		"JOB_STATUS_UNSPECIFIED": 0,
@@ -55,6 +59,7 @@ var (
 		"JOB_STATUS_RUNNING":     2,
 		"JOB_STATUS_SUCCEEDED":   3,
 		"JOB_STATUS_FAILED":      4,
+		"JOB_STATUS_SCHEDULED":   5,
 	}
 )
 
@@ -165,7 +170,8 @@ type Job struct {
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// Most recent state change.
 	UpdatedAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	// Earliest next automatic attempt, when queued.
+	// Earliest next automatic attempt, when queued or scheduled. For a
+	// scheduled job, this is its start time.
 	NextAttemptAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=next_attempt_at,json=nextAttemptAt,proto3" json:"next_attempt_at,omitempty"`
 	// Safe failure category, without exception text or external response content.
 	Failure string `protobuf:"bytes,9,opt,name=failure,proto3" json:"failure,omitempty"`
@@ -739,13 +745,14 @@ const file_chatto_admin_v1_jobs_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tB\n" +
 	"\xbaH\ar\x05\x10\x01\x18\x80\x01R\x02id\x12\"\n" +
 	"\aversion\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x98\x01@R\aversion\"\x13\n" +
-	"\x11DeleteJobResponse*\x87\x01\n" +
+	"\x11DeleteJobResponse*\xa1\x01\n" +
 	"\tJobStatus\x12\x1a\n" +
 	"\x16JOB_STATUS_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11JOB_STATUS_QUEUED\x10\x01\x12\x16\n" +
 	"\x12JOB_STATUS_RUNNING\x10\x02\x12\x18\n" +
 	"\x14JOB_STATUS_SUCCEEDED\x10\x03\x12\x15\n" +
-	"\x11JOB_STATUS_FAILED\x10\x04*\xad\x01\n" +
+	"\x11JOB_STATUS_FAILED\x10\x04\x12\x18\n" +
+	"\x14JOB_STATUS_SCHEDULED\x10\x05*\xad\x01\n" +
 	"\x14JobRetryAvailability\x12&\n" +
 	"\"JOB_RETRY_AVAILABILITY_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eJOB_RETRY_AVAILABILITY_ALLOWED\x10\x01\x12%\n" +

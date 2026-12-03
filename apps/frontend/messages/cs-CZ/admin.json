@@ -651,6 +651,8 @@
       "attempts": "Pokusy",
       "updated": "Aktualizováno",
       "next_attempt": "Další pokus",
+      "scheduled": "Naplánovaná",
+      "starts": "Začátek",
       "expired": "Platnost této úlohy vypršela a nelze ji zopakovat.",
       "job": "Úloha",
       "created": "Vytvořeno",

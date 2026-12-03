@@ -69,6 +69,8 @@ export function jobStatusLabel(status: JobStatus): string {
       return m('admin.jobs.succeeded');
     case JobStatus.FAILED:
       return m('admin.jobs.failed');
+    case JobStatus.SCHEDULED:
+      return m('admin.jobs.scheduled');
     default:
       return m('common.unknown');
   }

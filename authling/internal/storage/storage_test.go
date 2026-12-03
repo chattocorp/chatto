@@ -92,3 +92,39 @@ func (js *startupOutageJetStream) CreateOrUpdateKeyValue(ctx context.Context, cf
 	}
 	return js.JetStream.CreateOrUpdateKeyValue(ctx, cfg)
 }
+
+// An AUTHLING_JOBS stream of an earlier release gains message schedules in
+// place, with its facts.
+func TestOpenJobsEnablesMessageSchedulesInPlace(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
+	defer cancel()
+	connection, err := natsruntime.Open(ctx, config.NATSConfig{Embedded: config.EmbeddedNATSConfig{Enabled: true, DataDir: t.TempDir()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	js, err := jetstream.New(connection.NATS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = js.CreateStream(ctx, jetstream.StreamConfig{
+		Name: JobStreamName, Subjects: []string{JobSubjectPrefix + ".>"}, Retention: jetstream.LimitsPolicy,
+		Storage: jetstream.FileStorage, Replicas: 1, AllowMsgTTL: true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = js.Publish(ctx, JobSubjectPrefix+".erasure.j.queued", []byte(`{"id":"j"}`)); err != nil {
+		t.Fatal(err)
+	}
+	stream, err := OpenJobs(ctx, js, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	info, err := stream.Info(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !info.Config.AllowMsgSchedules || !info.Config.AllowRollup || info.State.Msgs != 1 {
+		t.Fatalf("stream after OpenJobs = %+v, %d messages", info.Config, info.State.Msgs)
+	}
+}

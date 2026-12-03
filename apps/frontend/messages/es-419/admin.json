@@ -627,6 +627,8 @@
       "attempts": "Intentos",
       "updated": "Actualizada",
       "next_attempt": "Próximo intento",
+      "scheduled": "Programada",
+      "starts": "Inicio",
       "expired": "Esta tarea ha caducado y no se puede reintentar.",
       "job": "Tarea",
       "created": "Creado",

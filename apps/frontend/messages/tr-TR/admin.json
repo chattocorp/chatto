@@ -627,6 +627,8 @@
       "attempts": "Denemeler",
       "updated": "Güncellendi",
       "next_attempt": "Sonraki deneme",
+      "scheduled": "Zamanlandı",
+      "starts": "Başlangıç",
       "expired": "Bu işin süresi doldu ve yeniden denenemez.",
       "job": "İş",
       "created": "Oluşturuldu",

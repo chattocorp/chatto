@@ -1,4 +1,4 @@
-<!-- @component Server job queue. Each row links to its job details. Failed rows have retry and delete actions. The status filter is in the `status` search parameter. -->
+<!-- @component Server job queue. Each row links to its job details. Failed rows have retry and delete actions. The status filter is in the `status` search parameter. The scheduled filter shows the start time of each job in place of its update time. It appears only when the server advertises `scheduledJobs`: earlier servers reject that status. -->
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -42,21 +42,28 @@
   const serverSegment = serverIdToSegment(scope.serverId);
   // Servers before the job queue have no AdminJobService. Unknown versions may try.
   const unavailable = $derived(scope.store.serverInfo.limitedFeatures.includes('backgroundJobs'));
+  const scheduledJobs = $derived(scope.store.serverInfo.supportsScheduledJobs);
 
   /** Values of the `status` search parameter. Other values select all jobs. */
-  const statusFilters = { failed: JobStatus.FAILED, queued: JobStatus.QUEUED } as const;
+  const statusFilters = {
+    failed: JobStatus.FAILED,
+    queued: JobStatus.QUEUED,
+    scheduled: JobStatus.SCHEDULED
+  } as const;
   type StatusFilter = keyof typeof statusFilters | 'all';
-  const statusOptions: { value: StatusFilter; label: string }[] = [
+  const statusOptions: { value: StatusFilter; label: string }[] = $derived([
     { value: 'all', label: m('admin.jobs.all') },
     { value: 'failed', label: m('admin.jobs.failed') },
-    { value: 'queued', label: m('admin.jobs.queued') }
-  ];
+    { value: 'queued', label: m('admin.jobs.queued') },
+    ...(scheduledJobs ? [{ value: 'scheduled' as const, label: m('admin.jobs.scheduled') }] : [])
+  ]);
   // The URL keeps the filter, so Back from a job restores it.
-  const filter = $derived(statusFilterFromUrl(page.url));
+  const filter = $derived(statusFilterFromUrl(page.url, scheduledJobs));
   const status = $derived(filter === 'all' ? JobStatus.UNSPECIFIED : statusFilters[filter]);
 
-  function statusFilterFromUrl(url: URL): StatusFilter {
+  function statusFilterFromUrl(url: URL, scheduledJobs: boolean): StatusFilter {
     const value = url.searchParams.get('status');
+    if (value === 'scheduled' && !scheduledJobs) return 'all';
     return value !== null && Object.hasOwn(statusFilters, value)
       ? (value as keyof typeof statusFilters)
       : 'all';
@@ -158,7 +165,9 @@
               <th class="table-header-cell">{m('admin.jobs.job')}</th>
               <th class="table-header-cell">{m('admin.common.status')}</th>
               <th class="table-header-cell">{m('admin.jobs.attempts')}</th>
-              <th class="table-header-cell">{m('admin.jobs.updated')}</th>
+              <th class="table-header-cell">
+                {filter === 'scheduled' ? m('admin.jobs.starts') : m('admin.jobs.updated')}
+              </th>
               <th class="table-header-cell">{m('common.reason')}</th>
               <th class="table-header-cell"
                 ><span class="sr-only">{m('admin.neighbors.actions')}</span></th
@@ -174,7 +183,11 @@
               <td class="px-4 py-3 text-sm tabular-nums">
                 {jobAttemptsLabel(job, locale)}
               </td>
-              <td class="px-4 py-3 text-sm">{timestamp(job.updatedAt ?? job.createdAt)}</td>
+              <td class="px-4 py-3 text-sm">
+                {timestamp(
+                  filter === 'scheduled' ? job.nextAttemptAt : (job.updatedAt ?? job.createdAt)
+                )}
+              </td>
               <td class="px-4 py-3 font-mono text-xs text-muted">{job.failure || '—'}</td>
               <td class="px-3 py-2">
                 {#if job.status === JobStatus.FAILED}

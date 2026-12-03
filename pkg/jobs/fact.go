@@ -16,7 +16,9 @@ type fact struct {
 	ID   string `json:"id"`
 	Type string `json:"type"`
 	// Kind names the fact: one of the fact* constants. It is also the last
-	// token of the subject.
+	// token of the subject, except in the schedule message of a scheduled
+	// job: that message holds a queued fact on the subject that ends in
+	// scheduleToken.
 	Kind string `json:"fact"`
 	// OccurredAt is when this fact occurred.
 	OccurredAt time.Time `json:"occurred_at"`
@@ -50,6 +52,10 @@ type factSpec struct {
 	RetryDelayMillis int64  `json:"retry_delay_ms"`
 	// ExpiresAt is an optional deadline. A manual retry never extends it.
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+	// NotBefore is the start time of a scheduled job: its first attempt does
+	// not start before it. Later facts keep it, and it has no effect after the
+	// first attempt.
+	NotBefore *time.Time `json:"not_before,omitempty"`
 }
 
 // decodeFact reads a stored fact. Every reader uses it, so that all of them
@@ -71,10 +77,16 @@ func (f *fact) encode() ([]byte, error) {
 		next := f.NextAttemptAt.UTC()
 		stored.NextAttemptAt = &next
 	}
-	if f.Spec != nil && f.Spec.ExpiresAt != nil {
+	if f.Spec != nil {
 		spec := *f.Spec
-		expires := f.Spec.ExpiresAt.UTC()
-		spec.ExpiresAt = &expires
+		if f.Spec.ExpiresAt != nil {
+			expires := f.Spec.ExpiresAt.UTC()
+			spec.ExpiresAt = &expires
+		}
+		if f.Spec.NotBefore != nil {
+			notBefore := f.Spec.NotBefore.UTC()
+			spec.NotBefore = &notBefore
+		}
 		stored.Spec = &spec
 	}
 	return json.Marshal(stored)

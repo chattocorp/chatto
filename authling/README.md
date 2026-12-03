@@ -479,7 +479,8 @@ readiness deliberately.
 
 Embedded NATS is opt-in and has no TCP listener. For an external NATS
 deployment, configure `nats.client.url` and `nats.client.credentials_file`
-instead. Equivalent `AUTHLING_NATS_*` environment variables override TOML.
+instead. Equivalent `AUTHLING_NATS_*` environment variables override TOML. An external NATS server must be version
+2.12.0 or later: the job stream uses JetStream message schedules.
 
 The runtime currently has no public account-management, application-data,
 document, or synchronization API.

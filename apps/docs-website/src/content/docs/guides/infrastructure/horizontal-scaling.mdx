@@ -55,7 +55,8 @@ sufficiently above the peak memory use that you monitor.
 
 ## Requirements
 
-- An external NATS deployment with JetStream. Use a cluster of 3 or more nodes
+- An external NATS deployment with JetStream, version 2.12.0 or later. Chatto
+  does not start with an earlier version. Use a cluster of 3 or more nodes
   for high availability. One external NATS server lets replicas share data, but
   it is a single point of failure.
 - A load balancer that supports WebSockets, such as Caddy, nginx, or Traefik.

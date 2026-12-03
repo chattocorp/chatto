@@ -627,6 +627,8 @@
       "attempts": "Attempts",
       "updated": "Updated",
       "next_attempt": "Next attempt",
+      "scheduled": "Scheduled",
+      "starts": "Starts",
       "expired": "This job has expired and cannot be retried.",
       "job": "Job",
       "created": "Created",

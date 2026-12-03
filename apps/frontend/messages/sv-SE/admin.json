@@ -627,6 +627,8 @@
       "attempts": "Försök",
       "updated": "Uppdaterat",
       "next_attempt": "Nästa försök",
+      "scheduled": "Schemalagd",
+      "starts": "Start",
       "expired": "Jobbet har gått ut och kan inte köras igen.",
       "job": "Jobb",
       "created": "Skapat",

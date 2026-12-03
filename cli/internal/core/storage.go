@@ -404,7 +404,10 @@ func (c *ChattoCore) runtimeStateReady(ctx context.Context) error {
 // jobsStreamConfig is the event log of background jobs. The stream has no
 // maximum age: an unfinished job stays until it finishes. Succeeded facts, and
 // failed facts when core.job_failed_retention is set, have a per-message TTL.
-// The worker removes the earlier facts of a finished job.
+// The worker removes the earlier facts of a finished job. Message schedules
+// hold scheduled jobs until their start time; they need roll-ups. NATS does
+// not let an update disable message schedules, so an earlier Chatto release
+// cannot start against a JOBS stream that has them (ADR-123).
 func jobsStreamConfig(cfg config.CoreConfig) jetstream.StreamConfig {
-	return jetstream.StreamConfig{Name: natsresources.Jobs, Description: "Durable background job facts", Subjects: []string{"jobs.>"}, Storage: jetstream.FileStorage, Compression: jetstream.S2Compression, Replicas: cfg.Replicas, Retention: jetstream.LimitsPolicy, AllowMsgTTL: true}
+	return jetstream.StreamConfig{Name: natsresources.Jobs, Description: "Durable background job facts", Subjects: []string{"jobs.>"}, Storage: jetstream.FileStorage, Compression: jetstream.S2Compression, Replicas: cfg.Replicas, Retention: jetstream.LimitsPolicy, AllowMsgTTL: true, AllowMsgSchedules: true, AllowRollup: true}
 }

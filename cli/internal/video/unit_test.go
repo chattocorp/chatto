@@ -25,7 +25,7 @@ func TestStandaloneMediaWorkerRunsOnlyMediaJobs(t *testing.T) {
 	ctx := t.Context()
 	js, err := jetstream.New(nc)
 	require.NoError(t, err)
-	_, err = js.CreateStream(ctx, jetstream.StreamConfig{Name: "JOBS", Subjects: []string{"jobs.>"}, AllowMsgTTL: true})
+	_, err = js.CreateStream(ctx, jetstream.StreamConfig{Name: "JOBS", Subjects: []string{"jobs.>"}, AllowMsgTTL: true, AllowMsgSchedules: true})
 	require.NoError(t, err)
 	queue, consumer, linkPreviewConsumer, err := openJobs(ctx, runtimeunit.Env{NC: nc, JS: js, Logger: log.New(io.Discard)})
 	require.NoError(t, err)
@@ -103,7 +103,7 @@ func TestMediaStartupProbeRequiresJobConsumer(t *testing.T) {
 	require.ErrorIs(t, (Unit{}).Run(runCtx, env), jetstream.ErrStreamNotFound)
 	require.NoError(t, runCtx.Err(), "a failed startup must not signal readiness")
 
-	stream, err := js.CreateStream(ctx, jetstream.StreamConfig{Name: "JOBS", Subjects: []string{"jobs.>"}, AllowMsgTTL: true})
+	stream, err := js.CreateStream(ctx, jetstream.StreamConfig{Name: "JOBS", Subjects: []string{"jobs.>"}, AllowMsgTTL: true, AllowMsgSchedules: true})
 	require.NoError(t, err)
 	require.NoError(t, (Unit{}).Run(runCtx, env))
 	require.ErrorIs(t, runCtx.Err(), context.Canceled, "the probe must see the startup message")

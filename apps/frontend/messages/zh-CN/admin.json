@@ -615,6 +615,8 @@
       "attempts": "尝试次数",
       "updated": "更新时间",
       "next_attempt": "下次尝试",
+      "scheduled": "已计划",
+      "starts": "开始时间",
       "expired": "此任务已过期，无法重试。",
       "job": "任务",
       "created": "创建时间",

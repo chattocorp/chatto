@@ -64,6 +64,62 @@ the same failure cannot both take effect. The public API exposes a job version
 that is a digest of the job ID and the sequence of the latest fact, never the
 broker position.
 
+### A job can wait for a start time
+
+**Updated 2026-12-03 (#3969):** A job specification can have a start time
+(`Spec.NotBefore`). The first attempt does not start before that time. The
+moderation features need waits of 30 to 90 days (FDR-065, FDR-066, FDR-068,
+FDR-069). Such a wait must survive restarts and must work on all replicas.
+Thus the queue does not use a timer in a process, and it does not use the
+redelivery delay of the consumer. It uses JetStream message schedules:
+
+- Enqueue writes the `queued` fact on `{prefix}.{type}.{id}.schedule`, with
+  the header `Nats-Schedule: @at <start time>` and the target subject
+  `{prefix}.{type}.{id}.queued`. The OCC guard of enqueue applies: the write
+  succeeds only when the job has no facts. `schedule` is not a fact name, and
+  no worker consumer receives it.
+- At the start time, the stream leader copies the message to the target
+  subject and removes the schedule message. The worker consumer receives the
+  copy as an ordinary `queued` fact. The stream stores the schedule, so it
+  survives restarts of NATS and of the application, and a change of the
+  stream leader. When the start time passes while NATS is stopped, the
+  schedule fires when the stream starts again.
+- A schedule has whole seconds. The queue rounds the start time up to the next
+  second. A start time that is not in the future queues the job at once. A
+  start time must be before the deadline of the job.
+- NATS fires the schedule by the clock of the NATS server. The worker also
+  compares the start time with the clock of its process. When the job is early
+  by that clock, the worker returns the delivery until the start time. That
+  delivery counts as an attempt.
+- The view shows the job as scheduled, with its start time, until an attempt
+  starts. The schedule message and its copy hold the same fact, so the view
+  cannot see when the schedule fired. A job that waits for a free worker after
+  its start time thus still shows as scheduled. We accept this quirk; it needs
+  no more state.
+- `retried` and `failed` keep the start time in their copy of the policy. The
+  start time has no effect after the first attempt, so a manual retry starts at
+  once.
+- Retention and TTLs do not change. The schedule message has no TTL. Until it
+  fires, it is the only fact of the job. A backup contains it. A restore puts
+  the schedule back, and a start time that passed fires after the restore.
+- There is no cancellation of a scheduled job.
+
+Message schedules need NATS Server 2.12.0 or later, and roll-ups. The server
+adds a subject roll-up header to each schedule message. On the schedule
+subject, that header removes only an earlier schedule message of the same job.
+`pkg/jobs.New` rejects a job stream without message schedules. Thus an external
+NATS server that is too old stops startup with a clear error. Chatto's `JOBS`
+stream and Authling's `AUTHLING_JOBS` stream set `AllowMsgSchedules` and
+`AllowRollup` at startup. JetStream applies them to an existing stream in
+place, and the stream keeps its facts.
+
+**This upgrade is one way.** NATS does not let a stream update disable message
+schedules. An earlier Chatto or Authling release updates its job stream at
+startup without the flag, and thus it does not start against the same NATS
+data. A standalone media process (`chatto asset-processing`) does not update
+`JOBS`. A standalone media process of this release thus starts only after a
+server process of this release has updated the stream.
+
 ### A durable consumer runs the jobs
 
 Each job pool has one durable consumer, filtered to the `queued` and `retried`
@@ -301,8 +357,9 @@ work survives restart. Media can run inside server replicas or in standalone
 processes without changing its domain facts. The queue has no claims, leases,
 or repair pass of its own; JetStream consumer semantics do this work.
 
-V1 has no cancellation of unfinished jobs, priorities, scheduling, bulk
-actions, or separate dead-letter stream. Job state has no realtime event; the Jobs page polls.
+V1 has no cancellation of unfinished jobs, priorities, repeating schedules,
+bulk actions, or separate dead-letter stream. A job can wait for one start
+time (see above). Job state has no realtime event; the Jobs page polls.
 
 - Failed jobs accumulate until an operator retries or deletes them, or until
   `core.job_failed_retention` when it is set. There is no bulk delete.
@@ -321,6 +378,10 @@ actions, or separate dead-letter stream. Job state has no realtime event; the Jo
 - Rolling back to a server version without the queue leaves accepted,
   unfinished jobs in the stream; their sources are already acknowledged. Roll
   forward again to run them.
+- After the upgrade that enables message schedules on the job stream, an
+  earlier release cannot start. A rollback past that release is not possible.
+- A scheduled job shows as scheduled until its first attempt starts, also
+  after its start time.
 
 Authling keeps job facts in a dedicated `AUTHLING_JOBS` stream with the same
 retention rules for erasure. Email uses its own consumer and pool; failed mail

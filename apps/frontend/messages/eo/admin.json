@@ -627,6 +627,8 @@
       "attempts": "Provoj",
       "updated": "Ĝisdatigita",
       "next_attempt": "Sekva provo",
+      "scheduled": "Planita",
+      "starts": "Komenco",
       "expired": "Ĉi tiu tasko eksvalidiĝis kaj ne povas esti reprovata.",
       "job": "Tasko",
       "created": "Kreita",

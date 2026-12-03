@@ -47,6 +47,12 @@ const (
 	factDeleted       = "deleted"
 )
 
+// scheduleToken is the last subject token of the schedule message of a
+// scheduled job. It is not a fact kind: the message holds the queued fact.
+// The worker consumers do not receive it. At the start time, the NATS server
+// copies the message to the queued subject and removes the schedule message.
+const scheduleToken = "schedule"
+
 var (
 	// ErrNotFound reports a job ID that the view does not hold.
 	ErrNotFound = errors.New("job not found")
@@ -88,6 +94,7 @@ type Options struct {
 // retried facts. Run keeps an in-memory view of all jobs for Get, List, Retry,
 // and Delete.
 type Queue struct {
+	js        jetstream.JetStream
 	stream    jetstream.Stream
 	log       *events.EncodedEventLog
 	opts      Options
@@ -98,8 +105,10 @@ type Queue struct {
 }
 
 // New binds an already provisioned job stream. The stream must allow
-// per-message TTLs and must not set a maximum age: an unfinished job stays
-// until it finishes, and succeeded and failed jobs have their own retention.
+// per-message TTLs and message schedules, and must not set a maximum age: an
+// unfinished job stays until it finishes, and succeeded and failed jobs have
+// their own retention. Message schedules need NATS Server 2.12 or later; they
+// hold scheduled jobs until their start time.
 // New panics when js or stream is nil and returns an error for invalid options
 // or an unsuitable stream.
 func New(js jetstream.JetStream, stream jetstream.Stream, opts Options) (*Queue, error) {
@@ -122,6 +131,9 @@ func New(js jetstream.JetStream, stream jetstream.Stream, opts Options) (*Queue,
 	if !config.AllowMsgTTL {
 		return nil, errors.New("jobs: job stream must allow per-message TTLs")
 	}
+	if !config.AllowMsgSchedules {
+		return nil, errors.New("jobs: job stream must allow message schedules (NATS Server 2.12 or later)")
+	}
 	if config.MaxAge != 0 {
 		return nil, errors.New("jobs: job stream must not set a maximum age")
 	}
@@ -130,7 +142,7 @@ func New(js jetstream.JetStream, stream jetstream.Stream, opts Options) (*Queue,
 		logger = slog.New(slog.DiscardHandler)
 	}
 	q := &Queue{
-		stream: stream, log: events.NewEncodedEventLog(js, stream, logger),
+		js: js, stream: stream, log: events.NewEncodedEventLog(js, stream, logger),
 		opts: opts, logger: logger, now: time.Now,
 		view: &view{subjects: []string{opts.SubjectPrefix + ".>"}, jobs: map[string]*entry{}},
 	}
@@ -195,7 +207,8 @@ func (q *Queue) append(ctx context.Context, f *fact, messageID string, ttl time.
 }
 
 // Enqueue accepts a job once: it appends the queued fact only when the job has
-// no facts. A repeated handoff changes nothing. Enqueue returns nil only when
+// no facts. A repeated handoff changes nothing. A job with a future NotBefore
+// is scheduled: its queued fact waits in a schedule message until that time. Enqueue returns nil only when
 // a fact of the job is stored, so sources must acknowledge their messages
 // after it returns. A job whose facts are gone is unknown again: one that
 // succeeded and passed its retention, or one that was deleted an hour ago.
@@ -203,17 +216,34 @@ func (q *Queue) Enqueue(ctx context.Context, spec Spec) error {
 	if !safeToken.MatchString(spec.ID) || !safeToken.MatchString(spec.Type) || spec.MaxAttempts == 0 || spec.RetryDelay < time.Millisecond {
 		return errors.New("jobs: invalid job specification")
 	}
+	// A schedule has whole seconds. Round up, so that it does not fire early.
+	notBefore := spec.NotBefore
+	if truncated := notBefore.Truncate(time.Second); truncated.Before(notBefore) {
+		notBefore = truncated.Add(time.Second)
+	}
+	if !notBefore.IsZero() && !spec.ExpiresAt.IsZero() && !notBefore.Before(spec.ExpiresAt) {
+		return errors.New("jobs: invalid job specification: start time is not before the deadline")
+	}
 	now := q.now()
 	stored := &factSpec{Payload: spec.Payload, MaxAttempts: spec.MaxAttempts, RetryDelayMillis: spec.RetryDelay.Milliseconds()}
 	if !spec.ExpiresAt.IsZero() {
 		stored.ExpiresAt = &spec.ExpiresAt
 	}
+	if notBefore.After(now) {
+		stored.NotBefore = &notBefore
+	}
 	queued := &fact{ID: spec.ID, Type: spec.Type, Kind: factQueued, OccurredAt: now, CreatedAt: now, Spec: stored}
-	expect := events.ExpectFilterSeq(q.jobFilter(spec.Type, spec.ID), 0)
 	// The guard makes a repeated handoff safe. The message ID must not: the
 	// stream would acknowledge a repeated ID in its duplicate window without
 	// storing a fact, also when the facts of the job are gone.
-	_, err := q.append(ctx, queued, fmt.Sprintf("%s.%d", factQueued, now.UnixNano()), 0, &expect)
+	messageID := fmt.Sprintf("%s.%d", factQueued, now.UnixNano())
+	var err error
+	if stored.NotBefore != nil {
+		err = q.schedule(ctx, queued, messageID)
+	} else {
+		expect := events.ExpectFilterSeq(q.jobFilter(spec.Type, spec.ID), 0)
+		_, err = q.append(ctx, queued, messageID, 0, &expect)
+	}
 	if !errors.Is(err, events.ErrConflict) {
 		return err
 	}
@@ -224,6 +254,30 @@ func (q *Queue) Enqueue(ctx context.Context, spec Spec) error {
 		err = errors.New("jobs: concurrent job acceptance is not confirmed")
 	}
 	return err
+}
+
+// schedule stores the queued fact of a job with a start time in a schedule
+// message, only when the job has no facts. At the start time, the NATS server
+// leader copies the message to the queued subject, where the worker consumer
+// receives it, and removes the schedule message. The server keeps the schedule
+// across restarts and leader changes.
+func (q *Queue) schedule(ctx context.Context, queued *fact, messageID string) error {
+	data, err := queued.encode()
+	if err != nil {
+		return err
+	}
+	_, err = q.js.Publish(ctx, q.subject(queued.Type, queued.ID, scheduleToken), data,
+		jetstream.WithMsgID(queued.Type+"."+queued.ID+"."+messageID),
+		jetstream.WithExpectLastSequenceForSubject(0, q.jobFilter(queued.Type, queued.ID)),
+		jetstream.WithScheduleAt(*queued.Spec.NotBefore),
+		jetstream.WithScheduleTarget(q.subject(queued.Type, queued.ID, factQueued)))
+	if apiErr, ok := errors.AsType[*jetstream.APIError](err); ok && (apiErr.ErrorCode == jetstream.JSErrCodeStreamWrongLastSequence || apiErr.ErrorCode == jetstream.JSErrCodeStreamWrongLastSequenceConstant) {
+		return events.ErrConflict
+	}
+	if err != nil {
+		return fmt.Errorf("jobs: schedule job: %w", err)
+	}
+	return nil
 }
 
 // Get returns the current state of a job from the view, without its payload.
@@ -519,6 +573,14 @@ func (q *Queue) process(ctx context.Context, d events.DurableDelivery, handler H
 	}
 	if seq > d.StreamSequence && (latest == factSucceeded || latest == factFailed || latest == factDeleted || latest == factRetried) {
 		return q.purgeBefore(ctx, job.Type, job.ID, seq)
+	}
+	// The NATS server fires a schedule by its own clock. When the clock of
+	// this process is behind, the job waits for the rest of the time. This
+	// delivery then counts as an attempt.
+	if spec.NotBefore != nil && delivered.Kind == factQueued {
+		if wait := spec.NotBefore.Sub(q.now()); wait > 0 {
+			return events.RetryDeliveryAfter(errors.New("job start time not reached"), wait)
+		}
 	}
 	if job.Expired(q.now()) {
 		job.Attempts--
