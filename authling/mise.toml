@@ -92,6 +92,7 @@ sources = [
     "go.mod",
     "go.sum",
     "**/*.go",
+    "internal/web/fonts/*.ttf",
     "!**/*_test.go",
     "internal/web/assets/**/*",
     "../pkg/**/*.go",
@@ -108,7 +109,7 @@ description = "Build Authling with development-only account bootstrap"
 depends = ["deps-go", "codegen-templates", "build-web"]
 # Keep tagged and release binaries separate, including their source caches.
 run = "go build -trimpath -tags bootstrap -o bin/authling-dev ./cmd/authling"
-sources = ["go.mod", "go.sum", "**/*.go", "internal/web/assets/**/*", "../pkg/**/*.go", "../pkg/*/go.mod", "../pkg/*/go.sum", "../go.work", "../go.work.sum"]
+sources = ["go.mod", "go.sum", "**/*.go", "internal/web/fonts/*.ttf", "internal/web/assets/**/*", "../pkg/**/*.go", "../pkg/*/go.mod", "../pkg/*/go.sum", "../go.work", "../go.work.sum"]
 outputs = ["bin/authling-dev"]
 
 [tasks.test]
@@ -124,6 +125,7 @@ sources = [
     "go.mod",
     "go.sum",
     "**/*.go",
+    "internal/web/fonts/*.ttf",
     "../pkg/**/*.go",
     "../pkg/*/go.mod",
     "../pkg/*/go.sum",

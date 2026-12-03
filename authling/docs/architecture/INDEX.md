@@ -345,6 +345,7 @@ captures the settings subject tail and waits for its required in-memory
 projection before returning current values. Browser handlers attach these
 values to request context; email workflows resolve them before composition.
 Configuration defaults apply only before the first settings event.
+`GET /opengraph.jpg` serves the link preview image with the current site name.
 
 `GET /admin/appearance` and `POST /admin/appearance` require current administrator
 access. POST also requires a matching origin and a bounded form body. Save checks

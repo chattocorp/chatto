@@ -125,6 +125,9 @@ Frontend, Examples, and Documentation Components:
 - Fontsource IBM Plex Sans and IBM Plex Mono
   (https://fontsource.org/fonts/ibm-plex-sans,
   https://fontsource.org/fonts/ibm-plex-mono) - SIL Open Font License 1.1
+- IBM Plex Sans Bold (https://github.com/IBM/plex), embedded in Authling to draw
+  link preview images - SIL Open Font License 1.1; Copyright 2017 IBM Corp.
+  with Reserved Font Name "Plex"
 - daisyUI, used by the Runling console (https://daisyui.com/) - MIT License
 - gemoji (https://github.com/github/gemoji) - MIT License
 - Twemoji graphics (https://github.com/jdecked/twemoji) - Creative Commons

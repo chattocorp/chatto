@@ -29,8 +29,21 @@ templ documentLayout(title string, wide, consent, showHeader bool) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="color-scheme" content="light dark"/>
 			@templ.Raw("<style>" + initialCanvasCSS + "</style>")
-			if siteFromContext(ctx).Description != "" {
-				<meta name="description" content={ siteFromContext(ctx).Description }/>
+			{{ site := siteFromContext(ctx) }}
+			if origin, ok := ctx.Value(previewOriginKey{}).(string); ok {
+				<meta property="og:type" content="website"/>
+				<meta property="og:site_name" content={ site.Name }/>
+				<meta property="og:title" content={ site.Name }/>
+				<meta property="og:url" content={ origin + "/" }/>
+				<meta property="og:image" content={ origin + previewImagePath }/>
+				<meta property="og:image:type" content="image/jpeg"/>
+				<meta property="og:image:width" content={ strconv.Itoa(previewWidth) }/>
+				<meta property="og:image:height" content={ strconv.Itoa(previewHeight) }/>
+				<meta property="og:image:alt" content={ site.Name }/>
+			}
+			if site.Description != "" {
+				<meta property="og:description" content={ site.Description }/>
+				<meta name="description" content={ site.Description }/>
 			}
 			<title>{ sitePageTitle(ctx, title) }</title>
 			<link rel="preload" href={ browserAssets.url("ibm-plex-sans-latin-wght-normal.woff2") } as="font" type="font/woff2" crossorigin="anonymous"/>

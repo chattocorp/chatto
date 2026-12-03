@@ -288,7 +288,9 @@ introduction = "Welcome back. Sign in to continue."
 `AUTHLING_SITE_NAME`, `AUTHLING_SITE_DESCRIPTION`, and
 `AUTHLING_SITE_INTRODUCTION` override these TOML defaults.
 The name appears in page headers, page titles, account messages, and transactional
-email subjects and bodies. The optional description appears in page metadata.
+email subjects and bodies. Shared links use the site name as their Open Graph
+title and show it in a preview image. The optional description appears in page
+metadata and link previews.
 The root URL sends visitors to sign-in, or to their account if already signed in.
 Values are plain text; HTML is escaped. Names allow up to 120
 Unicode characters; descriptions and sign-in introductions allow up to 500
