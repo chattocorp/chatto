@@ -1,7 +1,7 @@
 # FDR-014: Site Identity
 
 **Status:** Experimental
-**Last reviewed:** 2026-10-30
+**Last reviewed:** 2026-12-02
 
 ## Overview
 
@@ -29,6 +29,8 @@ account pages and transactional emails.
 - Headers, page titles, account messages, verification emails, recovery emails,
   and email-change notices use the site name. The description appears in page
   metadata. An empty description is omitted.
+- Link previews show the site name, optional description, and a JPEG image with
+  the site name. All pages use the configured public root URL for the preview.
 - The root URL redirects signed-out visitors to sign-in and active sessions to
   their account. There is no separate welcome page.
 - Settings are plain text. Names allow up to 120 Unicode characters; descriptions

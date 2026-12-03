@@ -85,6 +85,7 @@ func Handler(dependencies ...Dependencies) http.Handler {
 	}
 	mux := http.NewServeMux()
 	mux.Handle("GET /assets/", browserAssets)
+	mux.Handle("GET "+previewImagePath, &previewImage{})
 	mountDesignSystem(mux)
 	mux.HandleFunc("GET "+changePasswordWellKnownPath, func(w http.ResponseWriter, r *http.Request) {
 		redirect(w, r, accountPasswordPath)
@@ -115,6 +116,7 @@ func Handler(dependencies ...Dependencies) http.Handler {
 		handler = useTrustedProxyOrigin(handler)
 	}
 	site := deps.Site.Resolve(deps.PublicURL)
+	previewOrigin := strings.TrimRight(config.HTTPConfig{PublicURL: deps.PublicURL}.PublicURLOrDefault(), "/")
 	return securityHeaders(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		current := site
 		// OIDC protocol endpoints and versioned assets do not depend on branding.
@@ -129,6 +131,7 @@ func Handler(dependencies ...Dependencies) http.Handler {
 			current = snapshot.Site
 		}
 		ctx := context.WithValue(r.Context(), siteContextKey{}, current)
+		ctx = context.WithValue(ctx, previewOriginKey{}, previewOrigin)
 		request := r.WithContext(ctx)
 		loader := &viewerLoader{}
 		loader.load = func() viewer { return loadViewer(request, deps) }

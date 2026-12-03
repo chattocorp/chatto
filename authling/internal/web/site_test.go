@@ -3,8 +3,10 @@ package web
 import (
 	"context"
 	"html"
+	"image/jpeg"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -12,6 +14,7 @@ import (
 	"github.com/chattocorp/chatto/authling/internal/accounts"
 	"github.com/chattocorp/chatto/authling/internal/config"
 	"github.com/chattocorp/chatto/authling/internal/oidcprovider"
+	"golang.org/x/image/font/opentype"
 )
 
 func TestSiteSettingsAreLocalToEachHandler(t *testing.T) {
@@ -70,5 +73,65 @@ func TestSiteCopyIsEscapedAcrossBrowserPages(t *testing.T) {
 				t.Fatal("branding replaced the connected app name")
 			}
 		})
+	}
+}
+
+func TestOpenGraphUsesOnlyPublicSiteSettings(t *testing.T) {
+	const origin = "https://accounts.example:8443"
+	for _, test := range []struct{ name, description, wantName string }{
+		{"North & South", "Your <account>", "North &amp; South"},
+		{"", "", "accounts.example"},
+	} {
+		h := Handler(Dependencies{PublicURL: origin + "/", Site: config.SiteConfig{Name: test.name, Description: test.description}})
+		response := httptest.NewRecorder()
+		h.ServeHTTP(response, httptest.NewRequest(http.MethodGet, origin+"/login?state=private", nil))
+		body := response.Body.String()
+		for property, want := range map[string]string{
+			"og:type": "website", "og:title": test.wantName, "og:site_name": test.wantName,
+			"og:url": origin + "/", "og:image": origin + previewImagePath, "og:image:alt": test.wantName,
+		} {
+			if !strings.Contains(body, `property="`+property+`" content="`+want+`"`) {
+				t.Errorf("missing %s with value %q", property, want)
+			}
+		}
+		if test.description == "" {
+			if strings.Contains(body, `property="og:description"`) {
+				t.Error("empty preview description")
+			}
+		} else if !strings.Contains(body, `property="og:description" content="Your &lt;account&gt;"`) {
+			t.Error("missing escaped description")
+		}
+		response = httptest.NewRecorder()
+		h.ServeHTTP(response, httptest.NewRequest(http.MethodGet, origin+previewImagePath, nil))
+		revalidation := httptest.NewRequest(http.MethodGet, origin+previewImagePath, nil)
+		revalidation.Header.Set("If-None-Match", response.Header().Get("ETag"))
+		cached := httptest.NewRecorder()
+		h.ServeHTTP(cached, revalidation)
+		if response.Header().Get("ETag") == "" || cached.Code != http.StatusNotModified || cached.Body.Len() != 0 {
+			t.Fatalf("revalidation response %d with %d bytes", cached.Code, cached.Body.Len())
+		}
+		card, err := jpeg.Decode(response.Body)
+		if response.Code != http.StatusOK || response.Header().Get("Content-Type") != "image/jpeg" || err != nil {
+			t.Fatalf("image response %d: %v", response.Code, err)
+		}
+		if card.Bounds().Dx() != 1200 || card.Bounds().Dy() != 630 {
+			t.Fatalf("unexpected preview size %v", card.Bounds())
+		}
+	}
+}
+
+func TestPreviewLinesBreakHostnames(t *testing.T) {
+	typeface, err := opentype.Parse(previewFont)
+	if err != nil {
+		t.Fatal(err)
+	}
+	face, err := opentype.NewFace(typeface, &opentype.FaceOptions{Size: 72, DPI: 72})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer face.Close()
+	got := previewLines(face, "login.example-community.org")
+	if want := []string{"login.example-", "community.org"}; !slices.Equal(got, want) {
+		t.Fatalf("lines %q, want %q", got, want)
 	}
 }

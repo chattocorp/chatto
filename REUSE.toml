@@ -111,3 +111,9 @@ SPDX-License-Identifier = "LicenseRef-Eurosky-Mu-Brand"
 path = ["tools/fixtures/profile-photos/**", "tools/fixtures/dev-seed/branding/**"]
 SPDX-FileCopyrightText = "2026 ChattoCorp GmbH"
 SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = "authling/internal/web/fonts/IBMPlexSans-Bold.ttf"
+precedence = "override"
+SPDX-FileCopyrightText = "2017 IBM Corp."
+SPDX-License-Identifier = "OFL-1.1"

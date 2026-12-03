@@ -39,9 +39,7 @@ func TestAppearanceAuthorizationSaveAndRestart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := func() http.Handler {
-		return web.Handler(web.Dependencies{Accounts: runtime.Accounts, Sessions: runtime.Sessions, Administration: cfg.Administration, SiteSettings: runtime.SiteSettings, PublicURL: "http://localhost"})
-	}
+	handler := web.Handler(web.Dependencies{Accounts: runtime.Accounts, Sessions: runtime.Sessions, Administration: cfg.Administration, SiteSettings: runtime.SiteSettings, PublicURL: "http://localhost"})
 	request := func(method, path, token, origin string, form url.Values, want int) *httptest.ResponseRecorder {
 		t.Helper()
 		r := httptest.NewRequest(method, "http://localhost"+path, strings.NewReader(form.Encode()))
@@ -53,12 +51,13 @@ func TestAppearanceAuthorizationSaveAndRestart(t *testing.T) {
 			r.AddCookie(&http.Cookie{Name: "authling_session", Value: token})
 		}
 		w := httptest.NewRecorder()
-		handler().ServeHTTP(w, r)
+		handler.ServeHTTP(w, r)
 		if w.Code != want {
 			t.Fatalf("%s %s status %d, want %d: %s", method, path, w.Code, want, w.Body.String())
 		}
 		return w
 	}
+	originalCard := request("GET", "/opengraph.jpg", "", "", nil, http.StatusOK)
 	const path = "/admin/appearance"
 	form := url.Values{"name": {"New <script>name</script>"}, "description": {"Public description"}, "introduction": {"Welcome <img src=x onerror=alert(1)>"}, "revision": {"0"}, "action": {"preview"}}
 	request("GET", path, "", "", nil, http.StatusSeeOther)
@@ -101,6 +100,10 @@ func TestAppearanceAuthorizationSaveAndRestart(t *testing.T) {
 		t.Fatal("obsolete settings bucket was provisioned")
 	}
 	request("POST", path, adminToken, "http://localhost", form, http.StatusConflict)
+	updatedCard := request("GET", "/opengraph.jpg", "", "", nil, http.StatusOK)
+	if bytes.Equal(originalCard.Body.Bytes(), updatedCard.Body.Bytes()) {
+		t.Fatal("preview image retained the previous site name")
+	}
 	login := request("GET", "/login", "", "", nil, http.StatusOK)
 	if !strings.Contains(login.Body.String(), "New identity") || !strings.Contains(login.Body.String(), "Welcome &lt;img") || !strings.Contains(login.Body.String(), `content="Public description"`) {
 		t.Fatal("saved branding not applied to login")
