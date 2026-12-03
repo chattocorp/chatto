@@ -39,11 +39,11 @@ A member can hide a message or a thread that they no longer want to see. Hiding 
 - **A: one key for each hidden item:** `chatto.hidden.{messageId}`. The value has the room ID and the hide time.
 - **B: one key for the complete list.**
 
-**Recommendation:** Option A. Two devices that hide different items never conflict (ADR-132, section 2). An entry is about 64 bytes. The client knows from the message whether it is a thread root.
+**Recommendation:** Option A. Two devices that hide different items never conflict (ADR-132, section 2). A message ID is `E` and 14 case-sensitive characters from `[0-9A-Za-z]`; a thread is identified by its root message ID. Thus the key is 29 bytes, and a compact value with the room ID and the hide time is about 38 bytes: about 67 bytes for each entry. The client knows from the message whether it is a thread root.
 
 ### 3. Limit
 
-**Recommendation:** 1,000 hidden items. They use about 64 KiB, half of the user-store quota. `@chatto/client` checks the limit before it writes and returns a typed error. The user-store quota stops a client that does not check.
+**Recommendation:** 1,000 hidden items. They use about 65 KiB, about half of the 128 KiB user-store quota. `@chatto/client` checks the limit before it writes and returns a typed error. The user-store quota stops a client that does not check.
 
 ### 4. Replies to a hidden message
 

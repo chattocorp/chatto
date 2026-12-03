@@ -36,6 +36,13 @@ Requirements:
 4. No new NATS stream, bucket, or durable consumer (NATS Diet,
    [#3953](https://github.com/chattocorp/chatto/issues/3953)).
 
+The store holds data about **one server**, such as the hidden messages or the
+dismissed notices of that server. That server already knows everything that
+such an entry refers to. Data **across servers**, such as the server
+catalogue and UI preferences, does not go into the store of any server.
+[ADR-125](ADR-125-store-user-data-in-the-users-own-pds.md) owns it: it stays
+on the device or in the user's own AT Protocol PDS.
+
 ## Decision
 
 ### 1. Where the data lives: one record per member in `RUNTIME_STATE`
@@ -50,6 +57,7 @@ entry has a key, a value, and the version of its last change.
 | **B: one `RUNTIME_STATE` key for each entry**     | Rejected. An exact quota needs a sum over many keys, which needs a list or a counter record. A snapshot needs a filtered listing at each connect. Key names show the hidden message IDs in plain text.                                                                                |
 | **C: a new bucket**                               | Rejected. It adds HA assets on each NATS server (#3953).                                                                                                                                                                                                                              |
 | **D: one `RUNTIME_STATE` record for each member** | **Recommended.** ADR-036 puts latest-value user state in `RUNTIME_STATE`. One record gives an exact quota, a snapshot with one read, and one key to delete.                                                                                                                           |
+| **E: the Chatto server as an AT Protocol PDS**    | Rejected. A PDS is general storage by design. Identity must not be per server. Many servers are not publicly reachable. AT Protocol spaces are an alpha (ADR-125).                                                                                                                    |
 
 The quota (section 4) keeps the record small. Thus a write can replace the
 complete record, and a snapshot can return all of it.
@@ -91,14 +99,14 @@ does not encrypt end to end.
 
 ### 4. Limits
 
-| Limit                                                  | Value                                         | Enforcement                                 |
-| ------------------------------------------------------ | --------------------------------------------- | ------------------------------------------- |
-| Key                                                    | 1 to 128 bytes, `[a-z0-9]` then `[a-z0-9._-]` | Exact, per request                          |
-| Value                                                  | 8 KiB                                         | Exact, per request                          |
-| Keys for each member                                   | 2,000                                         | Exact, on the record                        |
-| **Total for each member** (sum of key and value bytes) | **128 KiB**                                   | **Exact, on the record**                    |
-| Changes for each request                               | 100                                           | Exact, per request                          |
-| Write requests                                         | 30 per minute, burst 10, for each account     | Shared bucket of the rate limiter (ADR-131) |
+| Limit                                                  | Value                                                               | Enforcement                                 |
+| ------------------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------- |
+| Key                                                    | 1 to 128 bytes, `[A-Za-z0-9]` then `[A-Za-z0-9._-]`; case-sensitive | Exact, per request                          |
+| Value                                                  | 8 KiB                                                               | Exact, per request                          |
+| Keys for each member                                   | 2,000                                                               | Exact, on the record                        |
+| **Total for each member** (sum of key and value bytes) | **128 KiB**                                                         | **Exact, on the record**                    |
+| Changes for each request                               | 100                                                                 | Exact, per request                          |
+| Write requests                                         | 30 per minute, burst 10, for each account                           | Shared bucket of the rate limiter (ADR-131) |
 
 All replicas write the same record with revision OCC. Thus the quota is
 **exact on all replicas. The worst-case overshoot is zero.** The rate limit
@@ -108,7 +116,7 @@ A write that passes a limit fails with `RESOURCE_EXHAUSTED` and a reason
 (`key_count`, `total_size`, `value_size`). No entry is removed
 automatically.
 
-Cost: 128 KiB is about 2,000 hidden messages. One film of 2 GB needs more
+Cost: 128 KiB is about 1,900 hidden messages (about 67 bytes each, FDR-062). One film of 2 GB needs more
 than 16,000 accounts. One abusive account writes at most 30 × 128 KiB, about
 4 MiB per minute, to the bucket. A normal write is a few KiB.
 
@@ -125,6 +133,9 @@ and message IDs as keys.
 stops abuse. A server schema cannot check presentation meaning. A
 server-known namespace needs a server release for each new client feature,
 which is the cost that #3253 wants to remove.
+
+Keys are case-sensitive, because Chatto IDs are: a message ID is `E` and 14
+NanoID characters from `[0-9A-Za-z]` (`cli/internal/core/ids.go`, ADR-026).
 
 Namespace convention: the first key segment is the namespace. `chatto.` is
 reserved for keys that `@chatto/client` documents, such as
@@ -193,6 +204,7 @@ next reconnect.
 | User muting (FDR-063)       | No                 | The server must filter notifications by author.                                                                                           |
 | User blocking (FDR-064)     | No                 | The server enforces it.                                                                                                                   |
 | Dismissed notices (FDR-054) | Yes                | Presentation only. A later change can sync them.                                                                                          |
+| Server catalogue (ADR-112)  | No                 | It is data across servers. A server that stores it learns the other servers of its members (ADR-125).                                     |
 | Last-read markers           | No                 | The server computes unread state and notifications from them. They stay in `read.*` (ADR-028).                                            |
 
 ### 9. Unread markers and notifications for hidden content
@@ -217,7 +229,11 @@ derived counts. Do not add server state.
 Following `chatto-client-placement`: the facade (`src/api/userStore.ts`), the
 `UserStore` (`src/server/`), and the hidden-items filter go into
 `@chatto/client`, because bots and other frontends need them. The Settings
-list and the menu actions go into the frontend.
+list and the menu actions go into the frontend. Feature code in
+`@chatto/client`, such as the hidden-items filter, uses the `UserStore`
+through its typed interface and never calls the RPC facade directly, so that a
+different backing can replace it later (the storage adapter seam of ADR-125,
+decision 6).
 
 ## Consequences
 
@@ -247,6 +263,10 @@ list and the menu actions go into the frontend.
 6. Events carry the changed entries; a gap reads the snapshot again
    (section 6).
 7. Accept the Unread and push quirk; filter in the client (section 9).
+
+## Related
+
+- [ADR-007](ADR-007-per-user-encryption-with-crypto-shredding.md), [ADR-036](ADR-036-runtime-state-kv-boundary.md), [ADR-111](ADR-111-move-client-state-into-chatto-client.md), [ADR-125](ADR-125-store-user-data-in-the-users-own-pds.md), [ADR-131](ADR-131-shared-rate-limiter.md)
 
 ## Open Questions
 
