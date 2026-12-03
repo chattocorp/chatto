@@ -39,7 +39,7 @@ Ordinary navigation uses locally bundled htmx 2 to replace the body without
 reloading the document. This addresses repeated white flashes during full-page
 navigation. The earlier plan to wait for htmx 4 is replaced by this limited use
 of the stable htmx 2 release. The server still returns complete HTML pages.
-Ordinary sign-in uses htmx so its account redirect can animate. Login validation
+Ordinary sign-in uses htmx to show the signed-in home page. Login validation
 errors replace the form without a second submission. OAuth sign-in, other forms,
 consent pages, and authentication links with query parameters use native
 navigation. JavaScript is not a prerequisite for any authentication flow.

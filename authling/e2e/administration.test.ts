@@ -183,6 +183,8 @@ test('limits the user directory to administrators and renders it on small screen
     .click();
   await expect(page.getByRole('heading', { name: 'Registered users' })).toBeVisible();
   await page.getByRole('banner').getByRole('link', { name: 'Test Accounts', exact: true }).click();
+  await expect(page).toHaveURL(`${stack.baseURL}/`);
+  await page.getByRole('link', { name: 'View account' }).click();
   await expect(page).toHaveURL(`${stack.baseURL}/account`);
   await page.getByRole('link', { name: 'Administration', exact: true }).click();
   for (const colorScheme of ['light', 'dark'] as const) {

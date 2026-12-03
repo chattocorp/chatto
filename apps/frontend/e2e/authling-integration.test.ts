@@ -63,7 +63,7 @@ test('Desktop registration through SSO stays in one window and returns to the cl
     await page.getByLabel('Password', { exact: true }).fill('correct horse battery staple');
     await page.getByLabel('Confirm password').fill('correct horse battery staple');
     await page.getByRole('button', { name: 'Create account' }).click();
-    await expect(page.getByRole('link', { name: 'Edit profile' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'View account' })).toBeVisible();
 
     await page.addInitScript(() => {
       window.chattoDesktop = {
@@ -121,6 +121,7 @@ test('transfers an editable Authling profile into a new Chatto account', async (
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByLabel('Confirm password').fill(password);
   await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByRole('link', { name: 'View account' }).click();
   await page.getByRole('link', { name: 'Edit profile' }).click();
   await page.getByLabel('Preferred username').fill(preferredUsername);
   await page.getByLabel('Full name').fill(authlingName);

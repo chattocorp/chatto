@@ -10,7 +10,7 @@ import (
 
 // email is the verified email address that the email scope discloses.
 templ consentPage(request oidcprovider.ConsentRequest, email, accountID string, profile accounts.Profile) {
-	@documentLayout("Authorize access", false, true) {
+	@documentLayout("Authorize access", false, true, true) {
 		<header class="consent-client">
 			<span class="consent-client-icon" aria-hidden="true"><span class="iconify uil--apps"></span></span>
 			<div class="min-w-0">

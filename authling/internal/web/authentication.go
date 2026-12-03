@@ -10,6 +10,7 @@ import (
 	"github.com/chattocorp/chatto/authling/internal/accounts"
 	"github.com/chattocorp/chatto/authling/internal/oidcprovider"
 	corev1 "github.com/chattocorp/chatto/authling/internal/pb/authling/core/v1"
+	"github.com/chattocorp/chatto/authling/internal/sessions"
 )
 
 // mountLogin registers local login and its OIDC return handling.
@@ -27,6 +28,9 @@ func mountLogin(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) {
 				http.Error(w, "authorization request unavailable", http.StatusBadRequest)
 				return
 			}
+		}
+		if requestID == "" && returnPath == "" && serveSignedInHome(w, r, deps) {
+			return
 		}
 		render(w, r, http.StatusOK, loginPage("", requestID, returnPath, consent.LoginHint))
 	})
@@ -79,8 +83,33 @@ func mountLogin(mux *http.ServeMux, deps Dependencies, publicOrigin *url.URL) {
 			redirect(w, r, returnPath)
 			return
 		}
-		redirect(w, r, "/account")
+		redirect(w, r, "/")
 	})
+}
+
+// serveSignedInHome handles valid sessions and session lookup failures.
+// It clears a stale cookie and lets the caller show or redirect to sign-in.
+func serveSignedInHome(w http.ResponseWriter, r *http.Request, deps Dependencies) bool {
+	if _, err := sessionCookie(r, deps.SecureCookies); errors.Is(err, http.ErrNoCookie) {
+		return false
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	account, err := authenticatedAccount(r, deps)
+	if errors.Is(err, sessions.ErrNotFound) {
+		clearSessionCookie(w, deps.SecureCookies)
+		return false
+	}
+	if err != nil {
+		http.Error(w, "account unavailable", http.StatusServiceUnavailable)
+		return true
+	}
+	profile, err := deps.Accounts.Profile(r.Context(), account.ID)
+	if err != nil {
+		http.Error(w, "profile unavailable", http.StatusServiceUnavailable)
+		return true
+	}
+	render(w, r, http.StatusOK, signedInHomePage(profile))
+	return true
 }
 
 // recordSignIn records an accepted sign-in. Without account services, as in

@@ -1,6 +1,7 @@
 package web
 
 import (
+ "github.com/chattocorp/chatto/authling/internal/accounts"
 	"github.com/chattocorp/chatto/authling/internal/web/ui"
 	"net/url"
 	"strconv"
@@ -16,7 +17,7 @@ templ loginPage(message, oidcRequest, returnPath, email string) {
 
 templ loginCard(message, oidcRequest, returnPath, email string) {
 	<header class="page-heading">
-		<h1 class="page-title flex items-center justify-center gap-2.5">@siteBrand()</h1>
+		<h1 class="page-title card-brand">@siteBrand()</h1>
 		if introduction := siteFromContext(ctx).Introduction; introduction != "" {
 			<p class="page-description">{ introduction }</p>
 		}
@@ -37,6 +38,31 @@ templ loginCard(message, oidcRequest, returnPath, email string) {
 		<a class="button button-quiet" href={ passwordResetURL(oidcRequest) }>Forgot your password?</a>
 		<a class="button button-quiet text-accent-text" href={ signupURL(oidcRequest) }>Create account</a>
 	</nav>
+}
+
+// signedInHomePage gives the signed-in person a focused account summary and
+// uses the same native sign-out action as the account page.
+templ signedInHomePage(profile accounts.Profile) {
+	@documentLayout("Signed in", false, false, false) {
+		<div class="page-title card-brand">@siteBrand()</div>
+		<div class="mt-6 flex flex-col items-center text-center">
+			@profileAvatar(profile.PictureID, "avatar-large", "")
+			if profile.FullName != "" {
+				<h1 class="page-title mt-3">{ profile.FullName }</h1>
+				<p class="mt-1 text-muted">{ profile.PreferredUsername }</p>
+			} else if profile.PreferredUsername != "" {
+				<h1 class="page-title mt-3">{ profile.PreferredUsername }</h1>
+			} else {
+				<h1 class="page-title mt-3">Signed in</h1>
+			}
+		</div>
+		<div class="form-stack">
+			<a class="button button-primary w-full" href="/account">View account</a>
+			<form method="post" action="/logout">
+				<button class="button button-secondary w-full" type="submit">Sign out</button>
+			</form>
+		</div>
+	}
 }
 
 func loginURL(oidcRequest string) string {

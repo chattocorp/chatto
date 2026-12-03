@@ -41,7 +41,7 @@ durable account and starts the browser session defined by FDR-003.
    and falls back to `user` when fewer than two characters remain. The value
    is an identity hint, not a login credential or an Authling-wide unique name.
 8. Authling creates a fresh browser session and takes the person to the signed-in
-   account page, or resumes the pending OIDC consent request when signup started
+   home page, or resumes the pending OIDC consent request when signup started
    from an app. Signup carries the opaque request ID through each form and
    validates it before email, verification, or account creation. Form validation
    errors preserve that ID. An unavailable request stops the OIDC signup flow.

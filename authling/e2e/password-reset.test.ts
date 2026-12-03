@@ -21,10 +21,9 @@ test('resets the password without changing sub and invalidates other browser ses
   await otherPage.getByLabel('Email address').fill(email);
   await otherPage.getByLabel('Password').fill(originalPassword);
   await otherPage.getByRole('button', { name: 'Sign in' }).click();
-  await expect(otherPage.getByRole('heading', { name: 'Your account' })).toBeVisible();
+  await expect(otherPage.getByRole('link', { name: 'View account' })).toBeVisible();
 
-  await page.goto('/login');
-  await page.getByRole('link', { name: 'Forgot your password?' }).click();
+  await page.goto('/password-reset');
   await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
   await page.getByLabel('Email address').fill(email.toUpperCase());
   await page.getByRole('button', { name: 'Email me a reset code' }).click();
@@ -37,6 +36,7 @@ test('resets the password without changing sub and invalidates other browser ses
   await expect(page.getByText('signs out your other browser sessions on Test Accounts')).toBeVisible();
   await page.getByLabel('New password').fill(replacementPassword);
   await page.getByRole('button', { name: 'Reset password' }).click();
+  await page.getByRole('link', { name: 'View account' }).click();
   await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
   await expect(page.locator('code')).toHaveText(accountID);
 
@@ -53,6 +53,7 @@ test('resets the password without changing sub and invalidates other browser ses
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password').fill(replacementPassword);
   await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('link', { name: 'View account' }).click();
   await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
   await expect(page.locator('code')).toHaveText(accountID);
 });
