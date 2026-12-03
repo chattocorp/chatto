@@ -53,6 +53,7 @@ export async function runAutomated({ api, suite, issuer, state, configPath, summ
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByLabel('Confirm password').fill(password);
     await page.getByRole('button', { name: 'Create account' }).click();
+    await page.getByRole('link', { name: 'View account' }).click();
     await page.getByRole('link', { name: 'Edit profile' }).click();
     await page.getByLabel('Preferred username').fill('conformance-handle');
     await page.getByLabel('Full name').fill('Conformance Test Person');
