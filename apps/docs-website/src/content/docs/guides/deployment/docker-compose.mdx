@@ -78,6 +78,22 @@ hostname.
 That is enough for a complete single-server deployment. The remaining sections
 explain how the pieces fit together and how to customize them.
 
+## Use the Stable Image Channel
+
+For a seven-day delay on new Chatto releases, set the `chatto` service image in
+`compose.yml` to `ghcr.io/chattocorp/chatto:stable`. Then pull the image and
+refresh the service.
+
+```bash
+docker compose pull chatto
+docker compose up -d chatto
+```
+
+The `stable` tag follows the highest Chatto release published at least seven
+days ago. Check the version before you switch an existing deployment to this
+tag. If your server already runs a newer version, wait until `stable` reaches
+that version before you switch.
+
 ## Understand the Stack
 
 <ArchDiagram />

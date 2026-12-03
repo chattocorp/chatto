@@ -985,7 +985,7 @@ const stableRelease = (tag_name, published_at = promotionCutoff, metadata = {}) 
 });
 
 /** Run stable promotion with fixed time, GitHub releases, and registry responses. */
-function promoteStable(t, pages, { publish = true, client = '', server = '' } = {}) {
+function promoteStable(t, pages, { publish = true, tags = {}, aliasVersion = '0.9.9' } = {}) {
   return run(t, script('promote-stable-images.sh'), {
     stubs: `date() { echo "$PROMOTION_TIME"; }
 gh() { printf '%s' "$RELEASES"; }
@@ -994,12 +994,18 @@ docker() {
     record "$@"
     return
   fi
-  local ref=$6 digest=$SERVER_DIGEST existing=$SERVER_TAG
+  if [[ "$5" == '{{json .Image}}' ]]; then
+    jq -nc --arg version "$ALIAS_VERSION" '
+      {"linux/amd64": {config: {Labels: {"org.opencontainers.image.version": $version}}}}
+    '
+    return
+  fi
+  local ref=$6 digest=$SERVER_DIGEST existing
   if [[ "$ref" == */chatto-client:* ]]; then
     digest=$CLIENT_DIGEST
-    existing=$CLIENT_TAG
   fi
-  if [[ "$ref" == *:stable-* ]] && ! grep -Fq -- "--tag $ref " "$CALLS"; then
+  if [[ "$ref" == *:stable || "$ref" == *:stable-* ]] && ! grep -Fq -- "--tag $ref " "$CALLS"; then
+    existing=$(jq -r --arg key "\${ref##*/}" '.[$key] // empty' <<< "$REGISTRY_TAGS")
     if [[ -z "$existing" ]]; then
       echo "ERROR: $ref: not found" >&2
       return 1
@@ -1016,8 +1022,8 @@ docker() {
       RELEASES: JSON.stringify(pages),
       CLIENT_DIGEST: amd64Digest,
       SERVER_DIGEST: arm64Digest,
-      CLIENT_TAG: client,
-      SERVER_TAG: server
+      REGISTRY_TAGS: JSON.stringify(tags),
+      ALIAS_VERSION: aliasVersion
     }
   });
 }
@@ -1036,7 +1042,9 @@ test('stable promotion selects the highest eligible Chatto version and tags the 
   ]);
   assert.deepEqual(calls, [
     `buildx imagetools create --prefer-index=false --tag ghcr.io/chattocorp/chatto-client:stable-0.10.0 ghcr.io/chattocorp/chatto-client@${amd64Digest}`,
-    `buildx imagetools create --prefer-index=false --tag ghcr.io/chattocorp/chatto:stable-0.10.0 ghcr.io/chattocorp/chatto@${arm64Digest}`
+    `buildx imagetools create --prefer-index=false --tag ghcr.io/chattocorp/chatto-client:stable ghcr.io/chattocorp/chatto-client@${amd64Digest}`,
+    `buildx imagetools create --prefer-index=false --tag ghcr.io/chattocorp/chatto:stable-0.10.0 ghcr.io/chattocorp/chatto@${arm64Digest}`,
+    `buildx imagetools create --prefer-index=false --tag ghcr.io/chattocorp/chatto:stable ghcr.io/chattocorp/chatto@${arm64Digest}`
   ]);
 });
 
@@ -1053,20 +1061,42 @@ test('stable promotion waits for the current stable stream version to become eli
     [stableRelease('v0.6.0', '2026-11-24T10:00:01Z'), stableRelease('v0.5.0')]
   ]);
   assert.deepEqual(calls, []);
-  assert.equal(promoteStable(t, [[stableRelease('v0.6.0')]]).calls.length, 2);
+  assert.equal(promoteStable(t, [[stableRelease('v0.6.0')]]).calls.length, 4);
 });
 
 test('stable promotion preserves matching tags and completes a partial promotion', (t) => {
   const pages = [[stableRelease('v0.10.0')]];
-  assert.deepEqual(promoteStable(t, pages, { client: amd64Digest, server: arm64Digest }).calls, []);
-  assert.deepEqual(promoteStable(t, pages, { client: amd64Digest }).calls, [
-    `buildx imagetools create --prefer-index=false --tag ghcr.io/chattocorp/chatto:stable-0.10.0 ghcr.io/chattocorp/chatto@${arm64Digest}`
-  ]);
+  const tags = {
+    'chatto-client:stable-0.10.0': amd64Digest,
+    'chatto-client:stable': amd64Digest,
+    'chatto:stable-0.10.0': arm64Digest
+  };
+  assert.deepEqual(
+    promoteStable(t, pages, { tags: { ...tags, 'chatto:stable': arm64Digest } }).calls,
+    []
+  );
+  assert.deepEqual(
+    promoteStable(t, pages, { tags: { ...tags, 'chatto:stable': amd64Digest } }).calls,
+    [
+      `buildx imagetools create --prefer-index=false --tag ghcr.io/chattocorp/chatto:stable ghcr.io/chattocorp/chatto@${arm64Digest}`
+    ]
+  );
+});
+
+test('stable promotion preserves a newer stable alias', (t) => {
+  const { calls } = promoteStable(t, [[stableRelease('v0.10.0')]], {
+    tags: { 'chatto:stable': amd64Digest },
+    aliasVersion: '0.11.0'
+  });
+  assert.deepEqual(calls, []);
 });
 
 test('stable promotion rejects a tag that points to different content', (t) => {
   assert.throws(
-    () => promoteStable(t, [[stableRelease('v0.10.0')]], { server: amd64Digest }),
+    () =>
+      promoteStable(t, [[stableRelease('v0.10.0')]], {
+        tags: { 'chatto:stable-0.10.0': amd64Digest }
+      }),
     (error) =>
       error.stderr.toString().includes('stable-0.10.0 already exists with a different digest')
   );

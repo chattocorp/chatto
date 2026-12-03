@@ -31,45 +31,81 @@ image_digest() {
   docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$1"
 }
 
+existing_digest() {
+  local result
+  if result=$(image_digest "$1" 2>&1); then
+    printf '%s\n' "$result"
+  elif [[ "$result" != *": $1: not found" && "$result" != *"manifest unknown"* ]]; then
+    echo "$result" >&2
+    return 1
+  fi
+}
+
+# Compare against the version recorded in every platform of the current alias.
+stable_alias_version() {
+  docker buildx imagetools inspect --format '{{json .Image}}' "$1" | jq -er '
+    (if has("config") then [.] else [.[]] end)
+    | map(.config.Labels["org.opencontainers.image.version"])
+    | unique
+    | if length == 1 and (.[0] | type == "string" and test("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"))
+      then .[0] else error("The stable image must have one stable version across all platforms.") end
+  '
+}
+
 echo "Selected Chatto $version."
 
-# Check both source images before publishing. The server tag is the signal for Flux.
-images=("$image_namespace/chatto-client" "$image_namespace/chatto")
-digests=()
-publish_images=()
-for image in "${images[@]}"; do
+# Check both repositories before publishing. The server tag is the signal for Flux.
+targets=()
+target_digests=()
+for image in "$image_namespace/chatto-client" "$image_namespace/chatto"; do
   source_digest=$(image_digest "$image:$version")
   if [[ ! "$source_digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
     echo "Invalid digest for $image:$version: $source_digest" >&2
     exit 1
   fi
-  digests+=("$source_digest")
 
-  target="$image:stable-$version"
-  if target_digest=$(image_digest "$target" 2>&1); then
-    if [[ "$target_digest" != "$source_digest" ]]; then
-      echo "$target already exists with a different digest." >&2
-      exit 1
+  for tag in "stable-$version" stable; do
+    target="$image:$tag"
+    target_digest=$(existing_digest "$target")
+    if [[ "$target_digest" == "$source_digest" ]]; then
+      echo "$target already points to $source_digest."
+      continue
     fi
-    echo "$target already points to $source_digest."
-    publish_images+=(false)
-  elif [[ "$target_digest" == *": $target: not found" || "$target_digest" == *"manifest unknown"* ]]; then
-    publish_images+=(true)
-  else
-    echo "$target_digest" >&2
-    exit 1
-  fi
+
+    if [[ -n "$target_digest" ]]; then
+      if [[ "$tag" != stable ]]; then
+        echo "$target already exists with a different digest." >&2
+        exit 1
+      fi
+      alias_version=$(stable_alias_version "$image@$target_digest")
+      order=$(jq -nr --arg current "$alias_version" --arg next "$version" '
+        def numbers: split(".") | map(tonumber);
+        if $current == $next then "same"
+        elif ($current | numbers) > ($next | numbers) then "newer"
+        else "older" end
+      ')
+      case "$order" in
+        newer)
+          echo "$target already points to a newer version ($alias_version)."
+          exit 0
+          ;;
+        same)
+          echo "$target already points to $version with a different digest." >&2
+          exit 1
+          ;;
+      esac
+    fi
+
+    targets+=("$target")
+    target_digests+=("$source_digest")
+  done
 done
 
-for index in "${!images[@]}"; do
-  if [[ "${publish_images[index]}" == false ]]; then
-    continue
-  fi
-  image=${images[index]}
-  digest=${digests[index]}
-  target="$image:stable-$version"
+for index in "${!targets[@]}"; do
+  target=${targets[index]}
+  digest=${target_digests[index]}
   if [[ "${PUBLISH:-false}" == true ]]; then
-    docker buildx imagetools create --prefer-index=false --tag "$target" "$image@$digest"
+    docker buildx imagetools create --prefer-index=false --tag "$target" "${target%:*}@$digest"
     if [[ "$(image_digest "$target")" != "$digest" ]]; then
       echo "$target does not point to $digest after publication." >&2
       exit 1
