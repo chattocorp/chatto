@@ -16,12 +16,11 @@ templ loginPage(message, oidcRequest, returnPath, email string) {
 }
 
 templ loginCard(message, oidcRequest, returnPath, email string) {
-	<header class="page-heading">
-		<h1 class="page-title card-brand">@siteBrand()</h1>
+	@ui.Heading("Sign in") {
 		if introduction := siteFromContext(ctx).Introduction; introduction != "" {
-			<p class="page-description">{ introduction }</p>
+			<p>{ introduction }</p>
 		}
-	</header>
+	}
 	@ui.Error(message)
 	<form class="form-stack" method="post" action="/login" hx-boost={ strconv.FormatBool(oidcRequest == "") } hx-push-url="true" hx-disabled-elt="find button[type='submit']">
 		if oidcRequest != "" {
@@ -43,9 +42,8 @@ templ loginCard(message, oidcRequest, returnPath, email string) {
 // signedInHomePage gives the signed-in person a focused account summary and
 // uses the same native sign-out action as the account page.
 templ signedInHomePage(profile accounts.Profile) {
-	@documentLayout("Signed in", false, false, false) {
-		<div class="page-title card-brand">@siteBrand()</div>
-		<div class="mt-6 flex flex-col items-center text-center">
+	@layout("Signed in") {
+		<div class="flex flex-col items-center text-center">
 			@profileAvatar(profile.PictureID, "avatar-large", "")
 			if profile.FullName != "" {
 				<h1 class="page-title mt-3">{ profile.FullName }</h1>

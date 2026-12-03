@@ -12,16 +12,14 @@ templ layout(title string) {
 }
 
 templ pageLayout(title string, wide bool) {
-	@documentLayout(title, wide, false, true) {
+	@documentLayout(title, wide, false) {
 		{ children... }
 	}
 }
 
-// documentLayout centers focused tasks in the available space. Wide
-// pages own their panels; consent retains its compact authorization shell.
-// The header shows the signed-in account from currentViewer, so pages do not
-// pass it.
-templ documentLayout(title string, wide, consent, showHeader bool) {
+// documentLayout centers focused tasks in the available space. Wide pages
+// own their panels. Consent uses native navigation and form submission.
+templ documentLayout(title string, wide, consent bool) {
 	<!DOCTYPE html>
 	<html lang="en">
 		<head>
@@ -54,53 +52,51 @@ templ documentLayout(title string, wide, consent, showHeader bool) {
 		</head>
 		<body class="flex min-h-dvh flex-col" hx-boost={ strconv.FormatBool(!consent) } hx-history="false">
 			<a class="skip-link" href="#main-content">Skip to content</a>
-			if showHeader {
-				if signedIn := currentViewer(ctx); signedIn.SignedIn() {
-					<header class="site-header">
-						<div class={ "site-header-row mx-auto flex flex-wrap items-center justify-between gap-4 px-4 py-2 sm:px-8", templ.KV("max-w-5xl", !consent), templ.KV("max-w-lg", consent) }>
-							<a class="site-brand" href="/">
-								@siteBrand()
-							</a>
-							<nav class="flex flex-wrap items-center gap-3" aria-label="Account navigation">
-								if signedIn.Administrator && !consent {
-									<a
-										class="button button-secondary button-compact"
-										href="/admin"
-										if title == "Administration" {
-											aria-current="page"
-										}
-									>Administration</a>
-								}
-								<p class="account-identity">
-									if signedIn.PictureID != "" {
-										<img class="avatar avatar-header" src={ pictureURL(signedIn.PictureID) } alt=""/>
-									} else {
-										<span class="iconify uil--user-circle shrink-0 text-xl" aria-hidden="true"></span>
-									}
-									<span class="sr-only">Signed in as </span>
-									<span class="max-w-56 truncate max-sm:sr-only" title={ signedIn.Email }>{ signedIn.Email }</span>
-								</p>
-							</nav>
-						</div>
-					</header>
-				}
-			}
-			<main id="main-content" tabindex="-1" class={ templ.KV("focus-main", !wide && !consent), templ.KV("page-main page-main-wide", wide), templ.KV("mx-auto w-full max-w-lg px-5 py-5 sm:px-8", consent) }>
-				<div class={ "min-w-0 wrap-anywhere", templ.KV("focus-card", !wide && !consent) }>
+			{{ pageWidth := templ.Classes("page-width", templ.KV("page-width-wide", wide), templ.KV("page-width-consent", consent)).String() }}
+			@siteHeader(title, pageWidth)
+			<main id="main-content" tabindex="-1" class={ pageWidth, templ.KV("focus-main", !wide), templ.KV("page-main", wide), templ.KV("py-2", consent) }>
+				<div class={ "min-w-0 wrap-anywhere", templ.KV("focus-card", !wide), templ.KV("consent-card", consent) }>
 					{ children... }
 				</div>
 			</main>
-			// Consent opens in small popups that must not scroll; it has no footer.
-			if !consent {
-				@siteFooter()
-			}
+			@siteFooter()
 		</body>
 	</html>
 }
 
-templ siteBrand() {
-	<span class="iconify uil--shield-check shrink-0 text-2xl text-action sm:text-3xl" aria-hidden="true"></span>
-	<span class="min-w-0 break-words">{ siteFromContext(ctx).Name }</span>
+// siteHeader identifies the site on every page and shows account controls
+// when the person is signed in.
+templ siteHeader(title, pageWidth string) {
+	<header class="site-header">
+		<div class={ pageWidth, "site-header-row flex flex-wrap items-center justify-between gap-4 py-2" }>
+			<a class="site-brand" href="/">
+				<span class="iconify uil--shield-check shrink-0 text-2xl text-action sm:text-3xl" aria-hidden="true"></span>
+				<span class="min-w-0 break-words">{ siteFromContext(ctx).Name }</span>
+			</a>
+			if signedIn := currentViewer(ctx); signedIn.SignedIn() {
+				<nav class="ml-auto flex flex-wrap items-center gap-3" aria-label="Account navigation">
+					if signedIn.Administrator {
+						<a
+							class="button button-secondary button-compact"
+							href="/admin"
+							if title == "Administration" {
+								aria-current="page"
+							}
+						>Administration</a>
+					}
+					<p class="account-identity">
+						if signedIn.PictureID != "" {
+							<img class="avatar avatar-header" src={ pictureURL(signedIn.PictureID) } alt=""/>
+						} else {
+							<span class="iconify uil--user-circle shrink-0 text-xl" aria-hidden="true"></span>
+						}
+						<span class="sr-only">Signed in as </span>
+						<span class="max-w-56 truncate max-sm:sr-only" title={ signedIn.Email }>{ signedIn.Email }</span>
+					</p>
+				</nav>
+			}
+		</div>
+	</header>
 }
 
 // siteFooter names the operator of this deployment. It is hardcoded for

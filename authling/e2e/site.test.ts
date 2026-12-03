@@ -7,12 +7,15 @@ test('centers focused cards and keeps tall forms reachable on short screens', as
     await page.goto(path);
     const card = await page.locator('.focus-card').boundingBox();
     expect(card).not.toBeNull();
-    await expect(page.getByRole('banner')).toHaveCount(0);
+    const header = page.getByRole('banner');
+    await expect(header.getByRole('link', { name: 'Test Accounts', exact: true })).toBeVisible();
+    const headerBox = await header.boundingBox();
     expect(Math.abs(card!.x + card!.width / 2 - 600)).toBeLessThan(1);
     const footer = page.getByRole('contentinfo');
     await expect(footer).toBeInViewport({ ratio: 1 });
     const footerBox = await footer.boundingBox();
-    expect(Math.abs(card!.y + card!.height / 2 - footerBox!.y / 2)).toBeLessThan(1);
+    const availableCenter = (headerBox!.y + headerBox!.height + footerBox!.y) / 2;
+    expect(Math.abs(card!.y + card!.height / 2 - availableCenter)).toBeLessThan(1);
   }
   await page.setViewportSize({ width: 320, height: 300 });
   await page.goto('/login');
@@ -32,12 +35,13 @@ test('shows sign-in and signup forms in a compact card on phones', async ({ page
     await expect(card).toHaveCSS('border-top-width', '1px');
     await expect(card).toHaveCSS('padding-top', '24px');
     const box = await card.boundingBox();
-    // The card uses the width of the screen and is centered above the footer.
+    // The card uses the width of the screen and centers between the header and footer.
     expect(box!.width).toBeGreaterThanOrEqual(390 - 2 * 16);
     const footer = page.getByRole('contentinfo');
     await expect(footer).toBeInViewport({ ratio: 1 });
     const footerBox = await footer.boundingBox();
-    const above = box!.y;
+    const headerBox = await page.getByRole('banner').boundingBox();
+    const above = box!.y - (headerBox!.y + headerBox!.height);
     const below = footerBox!.y - (box!.y + box!.height);
     expect(Math.abs(above - below)).toBeLessThan(2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -66,6 +70,13 @@ test('fits sign-in on short screens', async ({ page }) => {
   // A small sign-in popup fits the whole form. The footer follows below it.
   await page.setViewportSize({ width: 500, height: 445 });
   await page.goto('/login');
+  const headerEdges = await page.locator('.site-header-row').evaluate((row) => {
+    const { left, right } = row.getBoundingClientRect();
+    const { paddingLeft, paddingRight } = getComputedStyle(row);
+    return [left + parseFloat(paddingLeft), right - parseFloat(paddingRight)];
+  });
+  const card = await page.locator('.focus-card').boundingBox();
+  expect(headerEdges).toEqual([card!.x, card!.x + card!.width]);
   await expect(page.getByRole('link', { name: 'Create account', exact: true })).toBeInViewport({
     ratio: 1
   });
@@ -139,7 +150,10 @@ test('uses the site identity and keeps account settings usable on small screens'
   await page.goto('/');
   await expect(page).toHaveURL(/\/login$/);
   await expect(page).toHaveTitle('Sign in · Test Accounts');
-  await expect(page.getByRole('heading', { name: 'Test Accounts', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('banner').getByRole('link', { name: 'Test Accounts', exact: true })
+  ).toBeVisible();
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     'content',
     'Your test account.'

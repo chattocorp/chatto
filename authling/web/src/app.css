@@ -106,12 +106,26 @@
 }
 
 @layer components {
+  /* These limits include the horizontal gutters, so the focused cards
+     themselves stay 28 or 32rem wide. The header shares them on narrow screens. */
+  .page-width {
+    @apply mx-auto w-full max-w-[30rem] px-4;
+  }
+
+  .page-width-wide {
+    @apply max-w-5xl sm:px-8;
+  }
+
+  .page-width-consent {
+    @apply max-w-[34rem];
+  }
+
   .site-header {
     @apply shrink-0 sm:mt-3;
   }
 
   .site-header-row {
-    @apply min-h-15;
+    @apply min-h-15 sm:max-w-none sm:px-8;
   }
 
   .site-footer {
@@ -134,7 +148,7 @@
   /* The signed-in account in the header. Narrow screens show only the
      picture; the email stays available to assistive technology. */
   .account-identity {
-    @apply flex min-h-11 shrink-0 items-center gap-2 px-3 text-muted;
+    @apply flex min-h-11 shrink-0 items-center gap-2 pl-3 text-muted;
   }
 
   .skip-link {
@@ -149,11 +163,7 @@
   }
 
   .page-main {
-    @apply mx-auto w-full px-4 pt-6 pb-12 sm:px-8 sm:pt-8;
-  }
-
-  .page-main-wide {
-    @apply max-w-5xl;
+    @apply pt-6 pb-12 sm:pt-8;
   }
 
   /* A segmented control: the current section is a raised pill on a soft track. */
@@ -237,7 +247,7 @@
   }
 
   .focus-main {
-    @apply flex w-full flex-1 flex-col px-4 py-6 sm:py-8;
+    @apply flex flex-1 flex-col py-6 sm:py-8;
   }
 
   /* The form always sits in a raised card. Narrow screens use compact
@@ -245,7 +255,7 @@
      tall ones. Short screens top-align the card and use compact spacing; see
      the end of this layer. */
   .focus-card {
-    @apply mx-auto w-full min-w-0 max-w-md rounded-surface border p-6;
+    @apply w-full min-w-0 rounded-surface border p-6;
     background-color: var(--ui-raised);
     border-color: var(--ui-raised-border);
     box-shadow: var(--ui-raised-shadow);
@@ -276,24 +286,26 @@
     }
   }
 
-  /* Consent identifies the requesting app, then lists each shared item in one
-     raised list that fits a 520 × 500px authorization popup. */
+  /* Center consent whenever it fits. Auto margins collapse when a long
+     disclosure needs to scroll. */
+  .consent-card {
+    @apply my-auto max-sm:p-4;
+  }
+
   .consent-client {
-    @apply flex items-start gap-4;
+    @apply grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 sm:gap-x-4;
   }
 
   .consent-client-icon {
     @apply flex size-12 shrink-0 items-center justify-center rounded-surface border text-2xl text-muted;
     border-color: var(--ui-raised-border);
-    background: var(--ui-raised);
-    box-shadow: var(--ui-raised-shadow);
+    background: var(--ui-surface);
   }
 
   .consent-scopes {
     @apply mt-2 divide-y divide-line overflow-hidden rounded-surface border;
     border-color: var(--ui-raised-border);
-    background: var(--ui-raised);
-    box-shadow: var(--ui-raised-shadow);
+    background: var(--ui-surface);
   }
 
   .consent-scope {
@@ -339,13 +351,8 @@
     @apply text-lg/6 font-semibold tracking-tight text-balance;
   }
 
-  h1.page-title,
-  .card-brand {
+  h1.page-title {
     @apply text-2xl/8;
-  }
-
-  .card-brand {
-    @apply flex items-center justify-center gap-2.5;
   }
 
   /* Sign-in and other single-card pages center their heading. */
@@ -733,8 +740,7 @@
       @apply py-4;
     }
 
-    .focus-card h1.page-title,
-    .focus-card .card-brand {
+    .focus-card h1.page-title {
       @apply text-xl/7;
     }
 
