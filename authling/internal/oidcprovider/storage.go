@@ -473,7 +473,14 @@ func (*Storage) GetRefreshTokenInfo(context.Context, string, string) (string, st
 	return "", "", op.ErrInvalidRefreshToken
 }
 
+// GetClientByClientID returns the client snapshot that the authorization
+// endpoint resolved for this request, when there is one, so the library
+// validates the request against it. That snapshot can list a port-relaxed
+// loopback redirect URI. Other endpoints resolve the client again.
 func (s *Storage) GetClientByClientID(ctx context.Context, id string) (op.Client, error) {
+	if client, ok := ctx.Value(resolvedClientKey{}).(*Client); ok && client.GetID() == id {
+		return client, nil
+	}
 	return s.clients.Resolve(ctx, id)
 }
 func (s *Storage) AuthorizeClientIDSecret(ctx context.Context, id, secret string) error {

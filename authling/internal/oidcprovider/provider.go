@@ -344,6 +344,12 @@ func (s *Service) wrap(next http.Handler) http.Handler {
 					}
 					return
 				}
+				// The library matches redirect URIs exactly. Pass a loopback URI
+				// that differs from a registered one only in its port as a
+				// registered URI of this request's client snapshot (RFC 8252).
+				if redirect := r.URL.Query().Get("redirect_uri"); client.acceptsRedirectURI(redirect) && !slices.Contains(client.Redirects, redirect) {
+					client = client.withRedirect(redirect)
+				}
 				ctx = context.WithValue(ctx, resolvedClientKey{}, client)
 			}
 			r = r.WithContext(ctx)
@@ -367,19 +373,12 @@ func (s *Service) redirectAuthorizationError(w http.ResponseWriter, r *http.Requ
 		return false
 	}
 	query := r.URL.Query()
-	client, err := s.storage.GetClientByClientID(r.Context(), query.Get("client_id"))
+	client, err := s.storage.clients.Resolve(r.Context(), query.Get("client_id"))
 	if err != nil {
 		return false
 	}
 	redirectURI := query.Get("redirect_uri")
-	validRedirect := false
-	for _, candidate := range client.RedirectURIs() {
-		if candidate == redirectURI {
-			validRedirect = true
-			break
-		}
-	}
-	if !validRedirect {
+	if !client.acceptsRedirectURI(redirectURI) {
 		return false
 	}
 	target, err := url.Parse(redirectURI)

@@ -467,7 +467,10 @@ equivalent environment variables are
 named address class. Link-local, multicast, and all other special-use
 destinations remain blocked.
 
-Redirect matching is exact, including the port. A configured client's
+Redirect matching is exact, including the port. As RFC 8252 permits, a
+registered plain-HTTP URI on a loopback IP literal, such as
+`http://127.0.0.1/callback` or `http://[::1]/callback`, also matches the same
+URI on any other port. URIs on `localhost` must match exactly. A configured client's
 redirect URIs must use HTTPS, or plain HTTP on a loopback host (`localhost`,
 `*.localhost`, `127.0.0.0/8`, or `[::1]`) on any issuer. This lets a local
 development server sign in against a production issuer. CIMD clients get

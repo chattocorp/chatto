@@ -13,16 +13,19 @@ import (
 
 // A configured client on a public HTTPS issuer can complete the authorization
 // code flow with a plain-HTTP loopback redirect URI, as a relying party's local
-// development server does. The provider still matches the redirect URI
-// exactly, so a different port or host is not a valid redirect target.
+// development server does. A URI on a loopback IP literal matches on any port
+// (RFC 8252 sections 7.3 and 8.3); every other URI, including localhost, must
+// match exactly. The token request must repeat the authorization request's URI.
 func TestOIDCConfiguredClientCompletesFlowWithLoopbackHTTPRedirectOnHTTPSIssuer(t *testing.T) {
 	const origin = "https://auth.example"
 	const redirectURI = "http://localhost:5173/auth/callback"
+	const loopbackIPRedirect = "http://127.0.0.1/auth/callback"
+	const loopbackIPPortRedirect = "http://127.0.0.1:43123/auth/callback"
 	const secret = "a-confidential-client-secret-of-sufficient-length"
 	cfg := embeddedTestConfig(t)
 	cfg.HTTP = config.HTTPConfig{PublicURL: origin}
 	cfg.OIDC.Clients = []config.OIDCClientConfig{
-		{ID: "public-client", Name: "Public Client", RedirectURIs: []string{redirectURI}},
+		{ID: "public-client", Name: "Public Client", RedirectURIs: []string{redirectURI, loopbackIPRedirect}},
 		{ID: "confidential-client", Name: "Confidential Client", Secret: secret, RedirectURIs: []string{redirectURI}},
 	}
 	runtime, cancel, runErrors := startTestRuntime(t, cfg)
@@ -58,8 +61,14 @@ func TestOIDCConfiguredClientCompletesFlowWithLoopbackHTTPRedirectOnHTTPSIssuer(
 	}
 
 	var cookie *http.Cookie
-	for _, clientID := range []string{"public-client", "confidential-client"} {
-		t.Run(clientID, func(t *testing.T) {
+	flows := []struct{ clientID, redirect string }{
+		{"public-client", redirectURI},
+		{"confidential-client", redirectURI},
+		{"public-client", loopbackIPPortRedirect},
+	}
+	for _, flow := range flows {
+		clientID, redirectURI := flow.clientID, flow.redirect
+		t.Run(clientID+" "+redirectURI, func(t *testing.T) {
 			authorize := request(http.MethodGet, "/oauth/authorize?"+authorizeQuery(clientID, redirectURI), "", cookie)
 			location := authorize.Header().Get("Location")
 			if authorize.Code < 300 || authorize.Code >= 400 || !strings.HasPrefix(location, "/oidc/consent?id=") {
@@ -84,6 +93,15 @@ func TestOIDCConfiguredClientCompletesFlowWithLoopbackHTTPRedirectOnHTTPSIssuer(
 				t.Fatalf("callback status/location = %d %q, error = %v", callback.Code, callback.Header().Get("Location"), err)
 			}
 			form := url.Values{"grant_type": {"authorization_code"}, "redirect_uri": {redirectURI}, "code": {redirect.Query().Get("code")}, "code_verifier": {verifier}}
+			if redirectURI == loopbackIPPortRedirect {
+				// The token request must repeat the exact URI, not the registered one.
+				for _, other := range []string{loopbackIPRedirect, "http://127.0.0.1:43124/auth/callback"} {
+					mismatch := url.Values{"grant_type": {"authorization_code"}, "redirect_uri": {other}, "code": {redirect.Query().Get("code")}, "code_verifier": {verifier}, "client_id": {clientID}}
+					if token := request(http.MethodPost, "/oauth/token", mismatch.Encode(), nil); token.Code == http.StatusOK {
+						t.Fatalf("token request with redirect %q accepted: %s", other, token.Body.String())
+					}
+				}
+			}
 			var token *httptest.ResponseRecorder
 			if clientID == "confidential-client" {
 				token = request(http.MethodPost, "/oauth/token", form.Encode(), nil, clientID, secret)
@@ -97,8 +115,23 @@ func TestOIDCConfiguredClientCompletesFlowWithLoopbackHTTPRedirectOnHTTPSIssuer(
 		})
 	}
 
-	// Exact matching: no RFC 8252 "any port" matching, no other loopback name.
-	for _, redirect := range []string{"http://localhost:5174/auth/callback", "http://127.0.0.1:5173/auth/callback", "http://localhost:5173/auth/callback/"} {
+	// Authorization errors go to a port-relaxed loopback URI only after it matched.
+	t.Run("error redirect to loopback port", func(t *testing.T) {
+		query := strings.Replace(authorizeQuery("public-client", "http://127.0.0.1:43125/auth/callback"), "scope=openid", "scope=openid+unknown", 1)
+		response := request(http.MethodGet, "/oauth/authorize?"+query, "", cookie)
+		location, err := url.Parse(response.Header().Get("Location"))
+		if response.Code != http.StatusFound || err != nil || location.Host != "127.0.0.1:43125" || location.Query().Get("error") != "invalid_scope" {
+			t.Fatalf("error redirect status/location = %d %q", response.Code, response.Header().Get("Location"))
+		}
+	})
+
+	// Only loopback IP literals get "any port" matching; localhost, other
+	// loopback names, other paths, and other schemes must match exactly.
+	for _, redirect := range []string{
+		"http://localhost:5174/auth/callback", "http://127.0.0.1:5173/auth/callback/", "http://localhost:5173/auth/callback/",
+		"http://[::1]:5173/auth/callback", "https://127.0.0.1:5173/auth/callback", "http://127.0.0.1:5173@attacker.example/auth/callback",
+		"http://127.0.0.1:5173/auth/callback?x=1",
+	} {
 		t.Run("unregistered "+redirect, func(t *testing.T) {
 			response := request(http.MethodGet, "/oauth/authorize?"+authorizeQuery("public-client", redirect), "", cookie)
 			if location := response.Header().Get("Location"); strings.HasPrefix(location, "http://") || strings.HasPrefix(location, "/oidc/consent") {

@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"fmt"
+	"net"
 	"net/url"
 	"slices"
 	"strings"
@@ -246,4 +247,94 @@ func (c *Client) requiresPKCE() bool {
 func isCIMDClientID(clientID string) bool {
 	lower := strings.ToLower(clientID)
 	return strings.HasPrefix(lower, "https://") || strings.HasPrefix(lower, "http://")
+}
+
+// acceptsRedirectURI reports whether requested is a valid redirect URI for the
+// client. A registered URI must match exactly, except that RFC 8252 sections
+// 7.3 and 8.3 let a native app's loopback listener use any port: when a
+// registered URI is plain HTTP on a loopback IP literal, such as
+// http://127.0.0.1/cb or http://[::1]:8080/cb, a requested URI that differs only
+// in its port matches. The comparison is on the raw strings, so the scheme,
+// host spelling, path, and query must be byte-identical. Host names such as
+// localhost never get port relaxation: RFC 8252 section 8.3 notes that a name
+// can resolve to a non-loopback interface.
+func (c *Client) acceptsRedirectURI(requested string) bool {
+	if slices.Contains(c.Redirects, requested) {
+		return true
+	}
+	wantHost, wantRest, ok := splitLoopbackRedirect(requested)
+	if !ok {
+		return false
+	}
+	for _, registered := range c.Redirects {
+		host, rest, ok := splitLoopbackRedirect(registered)
+		if ok && host == wantHost && rest == wantRest {
+			return true
+		}
+	}
+	return false
+}
+
+// withRedirect returns a copy of the client that also lists redirect. The
+// authorization endpoint uses it to pass a port-relaxed loopback match to the
+// library, which compares redirect URIs exactly.
+func (c *Client) withRedirect(redirect string) *Client {
+	copy := *c
+	copy.Redirects = append(slices.Clip(c.Redirects), redirect)
+	return &copy
+}
+
+// splitLoopbackRedirect splits raw, an http URI on a loopback IP literal, into
+// its host (with brackets for IPv6) and the part after the authority. It
+// rejects userinfo, fragments, and any port that is not a decimal number from 1
+// to 65535 without leading zeros. An absent port is allowed.
+func splitLoopbackRedirect(raw string) (host, rest string, ok bool) {
+	remainder, found := strings.CutPrefix(raw, "http://")
+	if !found || strings.ContainsAny(raw, "#@\\") {
+		return "", "", false
+	}
+	end := strings.IndexAny(remainder, "/?")
+	if end < 0 {
+		end = len(remainder)
+	}
+	authority, rest := remainder[:end], remainder[end:]
+	host, port := authority, ""
+	if separator := strings.LastIndexByte(authority, ':'); separator >= 0 && separator > strings.LastIndexByte(authority, ']') {
+		host, port = authority[:separator], authority[separator+1:]
+		if !validPort(port) {
+			return "", "", false
+		}
+	}
+	literal := host
+	if strings.HasPrefix(host, "[") && strings.HasSuffix(host, "]") {
+		literal = host[1 : len(host)-1]
+		if !strings.Contains(literal, ":") {
+			return "", "", false
+		}
+	} else if strings.Contains(host, ":") {
+		return "", "", false
+	}
+	address := net.ParseIP(literal)
+	if address == nil || !address.IsLoopback() || strings.Contains(literal, "%") {
+		return "", "", false
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.Hostname() != literal || parsed.User != nil || parsed.Fragment != "" {
+		return "", "", false
+	}
+	return host, rest, true
+}
+
+func validPort(port string) bool {
+	if port == "" || len(port) > 5 || port[0] == '0' {
+		return false
+	}
+	value := 0
+	for _, digit := range port {
+		if digit < '0' || digit > '9' {
+			return false
+		}
+		value = value*10 + int(digit-'0')
+	}
+	return value <= 65535
 }
