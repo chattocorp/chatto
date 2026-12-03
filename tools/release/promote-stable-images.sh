@@ -1,24 +1,29 @@
 #!/usr/bin/env bash
-# Promote the highest Chatto version published for at least 14 days.
+# Promote the highest Chatto version published for at least 7 days.
 # PUBLISH=true permits registry writes. IMAGE_NAMESPACE defaults to Chatto's GHCR namespace.
 set -euo pipefail
 
 : "${GH_REPO:?}"
 image_namespace=${IMAGE_NAMESPACE:-ghcr.io/chattocorp}
-cutoff=$(( $(date +%s) - 14 * 86400 ))
+minimum_age_days=7
+cutoff=$(( $(date +%s) - minimum_age_days * 86400 ))
+# The stable stream already runs this version when image promotion starts.
+minimum_version=0.6.0
 
 version=$(gh api --paginate --slurp "repos/${GH_REPO}/releases?per_page=100" |
-  jq -r --argjson cutoff "$cutoff" '
+  jq -r --argjson cutoff "$cutoff" --arg minimum_version "$minimum_version" '
+    def version_numbers: split(".") | map(tonumber);
     [ .[][]
       | select(.draft == false and .prerelease == false and .published_at != null)
       | select(.tag_name | test("^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"))
       | select((.published_at | fromdateiso8601) <= $cutoff)
       | .tag_name | ltrimstr("v")
-    ] | max_by(split(".") | map(tonumber)) // empty
+      | select(version_numbers >= ($minimum_version | version_numbers))
+    ] | max_by(version_numbers) // empty
   ')
 
 if [[ -z "$version" ]]; then
-  echo 'No stable Chatto release has been published for 14 days.'
+  echo "No stable Chatto release at or above $minimum_version has been published for $minimum_age_days days."
   exit 0
 fi
 

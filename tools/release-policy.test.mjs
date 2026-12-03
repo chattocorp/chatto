@@ -975,7 +975,7 @@ test('Authling publication needs the digests of both platforms', (t) => {
 });
 
 const promotionTime = Date.parse('2026-12-01T10:00:00Z') / 1000;
-const promotionCutoff = '2026-11-17T10:00:00Z';
+const promotionCutoff = '2026-11-24T10:00:00Z';
 const stableRelease = (tag_name, published_at = promotionCutoff, metadata = {}) => ({
   tag_name,
   published_at,
@@ -1025,12 +1025,12 @@ docker() {
 test('stable promotion selects the highest eligible Chatto version and tags the frontend first', (t) => {
   const { calls } = promoteStable(t, [
     [
-      stableRelease('v0.11.0', '2026-11-17T10:00:01Z'),
+      stableRelease('v0.11.0', '2026-11-24T10:00:01Z'),
       stableRelease('v0.10.1', promotionCutoff, { draft: true }),
       stableRelease('v0.10.2', promotionCutoff, { prerelease: true }),
       stableRelease('v0.10.3-rc.1'),
       stableRelease('authling/v2.0.0'),
-      stableRelease('v0.9.9', '2026-11-16T10:00:00Z')
+      stableRelease('v0.9.9', '2026-11-23T10:00:00Z')
     ],
     [stableRelease('v0.10.0')]
   ]);
@@ -1043,9 +1043,17 @@ test('stable promotion selects the highest eligible Chatto version and tags the 
 test('stable promotion skips registry writes in a dry run or with no eligible version', (t) => {
   assert.deepEqual(promoteStable(t, [[stableRelease('v0.10.0')]], { publish: false }).calls, []);
   assert.deepEqual(
-    promoteStable(t, [[stableRelease('v0.10.0', '2026-11-17T10:00:01Z')]]).calls,
+    promoteStable(t, [[stableRelease('v0.10.0', '2026-11-24T10:00:01Z')]]).calls,
     []
   );
+});
+
+test('stable promotion waits for the current stable stream version to become eligible', (t) => {
+  const { calls } = promoteStable(t, [
+    [stableRelease('v0.6.0', '2026-11-24T10:00:01Z'), stableRelease('v0.5.0')]
+  ]);
+  assert.deepEqual(calls, []);
+  assert.equal(promoteStable(t, [[stableRelease('v0.6.0')]]).calls.length, 2);
 });
 
 test('stable promotion preserves matching tags and completes a partial promotion', (t) => {
