@@ -1,30 +1,24 @@
 #!/usr/bin/env bash
-# Promote the highest Chatto version published for at least 7 days.
+# Promote one published stable Chatto version (X.Y.Z).
 # PUBLISH=true permits registry writes. IMAGE_NAMESPACE defaults to Chatto's GHCR namespace.
 set -euo pipefail
 
 : "${GH_REPO:?}"
 image_namespace=${IMAGE_NAMESPACE:-ghcr.io/chattocorp}
-minimum_age_days=7
-cutoff=$(( $(date +%s) - minimum_age_days * 86400 ))
-# The stable stream already runs this version when image promotion starts.
-minimum_version=0.6.0
+version=${1:-}
 
-version=$(gh api --paginate --slurp "repos/${GH_REPO}/releases?per_page=100" |
-  jq -r --argjson cutoff "$cutoff" --arg minimum_version "$minimum_version" '
-    def version_numbers: split(".") | map(tonumber);
-    [ .[][]
-      | select(.draft == false and .prerelease == false and .published_at != null)
-      | select(.tag_name | test("^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"))
-      | select((.published_at | fromdateiso8601) <= $cutoff)
-      | .tag_name | ltrimstr("v")
-      | select(version_numbers >= ($minimum_version | version_numbers))
-    ] | max_by(version_numbers) // empty
-  ')
+if [[ $# != 1 || ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+  echo 'Enter one exact stable Chatto version (X.Y.Z).' >&2
+  exit 1
+fi
 
-if [[ -z "$version" ]]; then
-  echo "No stable Chatto release at or above $minimum_version has been published for $minimum_age_days days."
-  exit 0
+tag="v$version"
+release=$(gh api "repos/${GH_REPO}/releases/tags/$tag")
+if ! jq -e --arg tag "$tag" '
+  .tag_name == $tag and .draft == false and .prerelease == false and .published_at != null
+' <<< "$release" >/dev/null; then
+  echo "$tag must be a published stable Chatto release." >&2
+  exit 1
 fi
 
 image_digest() {
@@ -86,8 +80,8 @@ for image in "$image_namespace/chatto-client" "$image_namespace/chatto"; do
       ')
       case "$order" in
         newer)
-          echo "$target already points to a newer version ($alias_version)."
-          exit 0
+          echo "$target already points to a newer version ($alias_version)." >&2
+          exit 1
           ;;
         same)
           echo "$target already points to $version with a different digest." >&2

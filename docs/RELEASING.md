@@ -141,19 +141,15 @@ content.
 
 ## Stable image promotion
 
-The **Promote Chatto stable images** workflow runs daily. It selects the highest
-stable Chatto version whose GitHub release was published at least 7 days ago.
-Promotion starts at `0.6.0`, the version on the stable stream at cutover. The
-workflow waits until this version or a higher version meets the age requirement.
-It adds `stable-<version>` and moves `stable` on the published frontend and server
-images, in that order. The server's versioned promotion tag tells Flux that both
-images are ready. Each tag uses the digest of its version tag. A retry preserves
-tags that already have that digest. The workflow never replaces a versioned
-promotion tag or moves `stable` to an earlier version.
+Run **Promote Chatto stable images** from `main` and enter the exact published
+stable Chatto version, for example `0.6.1`.
 
-To check the next promotion, run the workflow from `main` and leave **Publish
-the stable tags** off. To publish an eligible version immediately, run it with
-that option on.
+The workflow adds `stable-<version>` and moves `stable` on the published
+frontend and server images, in that order. The server's versioned promotion tag
+tells Flux that both images are ready. Each tag uses the digest of its version
+tag. A retry preserves tags that already have that digest. The workflow stops
+if a versioned promotion tag has a different digest or `stable` already points
+to a later version.
 
 ## iOS TestFlight
 

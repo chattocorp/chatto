@@ -1,14 +1,12 @@
 name: Promote Chatto stable images
 
 on:
-  schedule:
-    - cron: '37 5 * * *'
   workflow_dispatch:
     inputs:
-      publish:
-        description: Publish the stable tags
-        type: boolean
-        default: false
+      version:
+        description: Exact published Chatto version (for example 0.6.1)
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -29,16 +27,16 @@ jobs:
           persist-credentials: false
 
       - name: Log in to GitHub Container Registry
-        if: github.event_name == 'schedule' || inputs.publish
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Promote the eligible version
+      - name: Promote the selected version
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish }}
-        run: bash tools/release/promote-stable-images.sh
+          RELEASE_VERSION: ${{ inputs.version }}
+          PUBLISH: 'true'
+        run: bash tools/release/promote-stable-images.sh "$RELEASE_VERSION"
