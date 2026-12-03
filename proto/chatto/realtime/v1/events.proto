@@ -87,6 +87,8 @@ message RoomCreatedEvent {
   bool universal = 5;
   // Threading policy in the source fact.
   chatto.api.v1.RoomThreadingMode threading_mode = 6;
+  // Private membership setting in the source fact.
+  bool private = 7;
 }
 
 // RoomUpdatedEvent reports changed room metadata.

@@ -40,6 +40,7 @@ func (s *roomService) CreateRoom(ctx context.Context, req *connect.Request[apiv1
 		Name:          req.Msg.Name,
 		Description:   req.Msg.Description,
 		Universal:     req.Msg.Universal,
+		Private:       req.Msg.Private,
 		ThreadingMode: threadingMode,
 	})
 	if err != nil {
@@ -389,6 +390,7 @@ func apiRoom(room *readmodel.Room) *apiv1.Room {
 		Archived:              room.Archived,
 		GroupId:               room.GroupId,
 		Universal:             room.Universal,
+		Private:               room.Private,
 		SlowModeSeconds:       room.SlowModeSeconds,
 		ThreadSlowModeSeconds: new(core.EffectiveThreadSlowModeSeconds(room)),
 		ThreadingMode:         apiRoomThreadingMode(room),

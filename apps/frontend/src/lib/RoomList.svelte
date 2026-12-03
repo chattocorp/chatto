@@ -934,6 +934,11 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
       <span class="relative flex size-5 shrink-0 items-center justify-center">
         {#if isJoined}
           {@const icon = roomIcon(room)}
+          {@const iconLabel = room.isPrivate
+            ? m('room.create.private_label')
+            : room.isUniversal
+              ? m('room.directory.universal')
+              : undefined}
           <span
             class={[
               'sidebar-icon transition-opacity feedback-quick',
@@ -941,9 +946,9 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
               showUnread ? 'text-text-top' : 'text-muted',
               showDragHandle ? 'group-focus-within/room:opacity-0 group-hover/room:opacity-0' : ''
             ]}
-            role={room.isUniversal ? 'img' : undefined}
-            aria-label={room.isUniversal ? m('room.directory.universal') : undefined}
-            title={room.isUniversal ? m('room.directory.universal_title') : undefined}
+            role={iconLabel ? 'img' : undefined}
+            aria-label={iconLabel}
+            title={room.isUniversal ? m('room.directory.universal_title') : iconLabel}
             >{icon.text}</span
           >
         {:else if room.viewerInvitation}

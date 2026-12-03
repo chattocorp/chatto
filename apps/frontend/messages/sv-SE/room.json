@@ -30,6 +30,8 @@
       "slow_mode_off": "Av"
     },
     "create": {
+      "private_label": "Privat rum",
+      "private_description": "Du kan gå med via en inbjudan eller när en rumsansvarig lägger till dig.",
       "title": "Skapa ett nytt rum",
       "description": "Rum är konversationer på din server.",
       "name_placeholder": "Ange rummets namn",

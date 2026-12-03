@@ -61,7 +61,7 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 		target.Event = &realtimev1.RealtimeEvent_RoomInvitationDeclined{RoomInvitationDeclined: &realtimev1.RoomInvitationDeclinedEvent{RoomId: v.GetRoomId(), InvitationId: v.GetInvitationId()}}
 	case *evtv1.Event_RoomCreated:
 		v := e.RoomCreated
-		target.Event = &realtimev1.RealtimeEvent_RoomCreated{RoomCreated: &realtimev1.RoomCreatedEvent{RoomId: v.GetRoomId(), Name: v.GetName(), Description: v.GetDescription(), Kind: connectapi.APIRoomKind(v.GetKind()), Universal: v.GetUniversal(), ThreadingMode: connectapi.APIRoomThreadingModeValue(v.GetThreadingMode())}}
+		target.Event = &realtimev1.RealtimeEvent_RoomCreated{RoomCreated: &realtimev1.RoomCreatedEvent{RoomId: v.GetRoomId(), Name: v.GetName(), Description: v.GetDescription(), Kind: connectapi.APIRoomKind(v.GetKind()), Universal: v.GetUniversal(), ThreadingMode: connectapi.APIRoomThreadingModeValue(v.GetThreadingMode()), Private: v.GetPrivate()}}
 	case *evtv1.Event_RoomUpdated:
 		v := e.RoomUpdated
 		target.Event = &realtimev1.RealtimeEvent_RoomUpdated{RoomUpdated: &realtimev1.RoomUpdatedEvent{RoomId: v.GetRoomId(), Name: v.GetName(), Description: v.GetDescription()}}

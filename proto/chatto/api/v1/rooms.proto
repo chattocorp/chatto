@@ -54,6 +54,8 @@ message Room {
   // Whether clients show room join/leave activity. Absence on older servers
   // means true. Membership state and event delivery are not affected.
   optional bool show_membership_events = 12;
+  // True when a channel requires an invitation or a manager add for access.
+  bool private = 13;
 }
 
 // Current member-only notice in a channel room.
@@ -130,6 +132,9 @@ message CreateRoomRequest {
   bool universal = 4;
   // Threading policy for the new channel. UNSPECIFIED selects ENABLED.
   RoomThreadingMode threading_mode = 5;
+  // Create a private channel and add the caller as its first member.
+  // Requires Chatto 0.7.0-beta.0 or later. A private room cannot be universal.
+  bool private = 6;
 }
 
 // Result of creating a room.

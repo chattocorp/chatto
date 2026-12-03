@@ -30,6 +30,8 @@
       "slow_mode_off": "關閉"
     },
     "create": {
+      "private_label": "私人房間",
+      "private_description": "收到邀請或由房間管理員加入後，即可進入房間。",
       "title": "建立新聊天室",
       "description": "聊天室是伺服器內的對話空間。",
       "name_placeholder": "輸入聊天室名稱",

@@ -140,6 +140,13 @@ export class Room extends Message<Room> {
    */
   showMembershipEvents?: boolean;
 
+  /**
+   * True when a channel requires an invitation or a manager add for access.
+   *
+   * @generated from field: bool private = 13;
+   */
+  private = false;
+
   constructor(data?: PartialMessage<Room>) {
     super();
     proto3.util.initPartial(data, this);
@@ -160,6 +167,7 @@ export class Room extends Message<Room> {
     { no: 10, name: "thread_slow_mode_seconds", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
     { no: 11, name: "created_at", kind: "message", T: Timestamp },
     { no: 12, name: "show_membership_events", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
+    { no: 13, name: "private", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Room {
@@ -604,6 +612,14 @@ export class CreateRoomRequest extends Message<CreateRoomRequest> {
    */
   threadingMode = RoomThreadingMode.UNSPECIFIED;
 
+  /**
+   * Create a private channel and add the caller as its first member.
+   * Requires Chatto 0.7.0-beta.0 or later. A private room cannot be universal.
+   *
+   * @generated from field: bool private = 6;
+   */
+  private = false;
+
   constructor(data?: PartialMessage<CreateRoomRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -617,6 +633,7 @@ export class CreateRoomRequest extends Message<CreateRoomRequest> {
     { no: 3, name: "group_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 4, name: "universal", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 5, name: "threading_mode", kind: "enum", T: proto3.getEnumType(RoomThreadingMode) },
+    { no: 6, name: "private", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateRoomRequest {

@@ -63,11 +63,13 @@ func newRoomCommandModel(
 }
 
 type RoomCreateInput struct {
-	ActorID       string
-	GroupID       string
-	Name          string
-	Description   string
-	Universal     bool
+	ActorID     string
+	GroupID     string
+	Name        string
+	Description string
+	Universal   bool
+	// Private requires explicit membership and adds the creator at creation.
+	Private       bool
 	ThreadingMode evtv1.RoomThreadingMode
 }
 
@@ -142,7 +144,8 @@ func (s *RoomCommandModel) CreateRoom(ctx context.Context, input RoomCreateInput
 		return nil, invalidArgument("invalid room threading mode")
 	}
 	return s.createRoom(ctx, input.ActorID, KindChannel, input.GroupID, input.Name, input.Description,
-		WithUniversalRoom(input.Universal), WithRoomThreadingMode(input.ThreadingMode))
+		WithUniversalRoom(input.Universal), WithRoomThreadingMode(input.ThreadingMode),
+		func(options *createRoomOptions) { options.private = input.Private })
 }
 
 // UpdateRoom commits all supplied fields atomically. Omitted fields retain
@@ -193,6 +196,9 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 		room, err := s.rooms.GetRoom(ctx, kind, input.RoomID)
 		if err != nil {
 			return nil, err
+		}
+		if room.Private && input.Universal != nil && *input.Universal {
+			return nil, invalidArgument("private rooms cannot be universal")
 		}
 		name, description := room.GetName(), room.GetDescription()
 		if input.Name != nil {

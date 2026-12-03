@@ -2,6 +2,22 @@ import compare from 'semver/functions/compare.js';
 import valid from 'semver/functions/valid.js';
 import type { PublicServerFeature } from '../api/server.js';
 
+/** First release that applies the private flag on CreateRoom. */
+export const PRIVATE_ROOMS_MINIMUM_SERVER_VERSION = '0.7.0-beta.0';
+
+/**
+ * Releases must meet the version requirement. Development builds use the
+ * previous release number and must advertise private rooms before use.
+ */
+export function privateRoomCreationSupport(
+  version: string
+): 'supported' | 'development' | 'unsupported' {
+  const comparison = compareReleaseVersions(version, PRIVATE_ROOMS_MINIMUM_SERVER_VERSION);
+  if (comparison === null) return 'unsupported';
+  if (/^v?\d+\.\d+\.\d+-dev(?:\+|$)/.test(version.trim())) return 'development';
+  return comparison >= 0 ? 'supported' : 'unsupported';
+}
+
 /**
  * Features introduced after a bundled frontend release. Unknown feature IDs
  * are expected. Ignore incomplete entries, unknown versions, and duplicate IDs.

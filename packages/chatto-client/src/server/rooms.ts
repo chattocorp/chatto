@@ -21,6 +21,8 @@ export type RoomListItem = {
   description?: string | null;
   type: RoomKind;
   isUniversal: boolean;
+  /** True when access requires explicit membership. */
+  isPrivate?: boolean;
   /** Displayed membership. The connection verifies the session before allowing commands. */
   viewerIsMember: boolean | null;
   viewerCanReadMessages?: boolean | null;
@@ -112,6 +114,7 @@ export class RoomListView {
           description: room.description,
           type: roomKindOrChannel(room.kind),
           isUniversal: room.isUniversal,
+          isPrivate: room.isPrivate,
           viewerIsMember: room.isMember,
           viewerCanReadMessages: room.canReadMessages,
           viewerCanJoinRoom: room.canJoinRoom,

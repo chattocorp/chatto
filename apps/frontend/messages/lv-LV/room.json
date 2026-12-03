@@ -30,6 +30,8 @@
       "slow_mode_off": "Izslēgts"
     },
     "create": {
+      "private_label": "Privāta telpa",
+      "private_description": "Telpai var pievienoties ar uzaicinājumu vai tad, ja telpas pārvaldnieks jūs pievieno.",
       "title": "Izveidojiet jaunu istabu",
       "description": "Telpas ir sarunas jūsu serverī.",
       "name_placeholder": "Ievadiet telpas nosaukumu",

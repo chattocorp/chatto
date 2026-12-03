@@ -33,6 +33,8 @@ export type DirectoryRoomSummary = {
   kind: RoomKind;
   archived: boolean;
   isUniversal: boolean;
+  /** True when access requires explicit membership. */
+  isPrivate?: boolean;
   slowModeSeconds: number;
   /** Undefined for the legacy shared cooldown; zero disables thread cooldowns. */
   threadSlowModeSeconds?: number;
@@ -224,6 +226,7 @@ export function mapDirectoryRoom(entry: RoomWithViewerState): DirectoryRoomSumma
     kind: entry.room.kind,
     archived: entry.room.archived,
     isUniversal: entry.room.universal,
+    isPrivate: entry.room.private,
     slowModeSeconds: entry.room.slowModeSeconds ?? 0,
     threadSlowModeSeconds: entry.room.threadSlowModeSeconds,
     threadingMode: normalizeRoomThreadingMode(entry.room.kind, entry.room.threadingMode),

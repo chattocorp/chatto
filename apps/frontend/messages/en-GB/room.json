@@ -30,6 +30,8 @@
       "slow_mode_off": "Off"
     },
     "create": {
+      "private_label": "Private room",
+      "private_description": "People can join by invitation or when a room manager adds them.",
       "title": "Create a New Room",
       "description": "Rooms are conversations within your server.",
       "name_placeholder": "Enter room name",

@@ -40,21 +40,26 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
   subtitle={m('admin.rooms_admin.settings.visibility_subtitle')}
   icon="iconify icon-[uil--eye]"
 >
-  <RoomSettingsForm
-    bind:this={form}
-    {changed}
-    onSave={() => onSave({ universal: universal.value })}
-    onDiscard={discard}
-  >
-    {#snippet children(saving: boolean)}
-      <Checkbox
-        id="room-settings-universal"
-        bind:checked={universal.value}
-        disabled={saving}
-        label={m('admin.rooms_admin.universal_room')}
-        description={m('admin.rooms_admin.settings.universal_description')}
-      />
-      <Hint>{m('admin.rooms_admin.settings.visibility_help')}</Hint>
-    {/snippet}
-  </RoomSettingsForm>
+  {#if room.isPrivate}
+    <p class="font-medium">{m('room.create.private_label')}</p>
+    <Hint>{m('room.create.private_description')}</Hint>
+  {:else}
+    <RoomSettingsForm
+      bind:this={form}
+      {changed}
+      onSave={() => onSave({ universal: universal.value })}
+      onDiscard={discard}
+    >
+      {#snippet children(saving: boolean)}
+        <Checkbox
+          id="room-settings-universal"
+          bind:checked={universal.value}
+          disabled={saving}
+          label={m('admin.rooms_admin.universal_room')}
+          description={m('admin.rooms_admin.settings.universal_description')}
+        />
+        <Hint>{m('admin.rooms_admin.settings.visibility_help')}</Hint>
+      {/snippet}
+    </RoomSettingsForm>
+  {/if}
 </Panel>

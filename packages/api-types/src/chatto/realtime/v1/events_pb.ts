@@ -444,6 +444,13 @@ export class RoomCreatedEvent extends Message<RoomCreatedEvent> {
    */
   threadingMode = RoomThreadingMode.UNSPECIFIED;
 
+  /**
+   * Private membership setting in the source fact.
+   *
+   * @generated from field: bool private = 7;
+   */
+  private = false;
+
   constructor(data?: PartialMessage<RoomCreatedEvent>) {
     super();
     proto3.util.initPartial(data, this);
@@ -458,6 +465,7 @@ export class RoomCreatedEvent extends Message<RoomCreatedEvent> {
     { no: 4, name: "kind", kind: "enum", T: proto3.getEnumType(RoomKind) },
     { no: 5, name: "universal", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 6, name: "threading_mode", kind: "enum", T: proto3.getEnumType(RoomThreadingMode) },
+    { no: 7, name: "private", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomCreatedEvent {

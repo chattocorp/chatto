@@ -30,6 +30,8 @@
       "slow_mode_off": "Vypnuto"
     },
     "create": {
+      "private_label": "Soukromá místnost",
+      "private_description": "Do místnosti se lze připojit na pozvání nebo po přidání správcem místnosti.",
       "title": "Vytvořit novou místnost",
       "description": "Místnosti jsou konverzace na vašem serveru.",
       "name_placeholder": "Zadejte název místnosti",

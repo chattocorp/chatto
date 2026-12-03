@@ -30,6 +30,8 @@
       "slow_mode_off": "Aus"
     },
     "create": {
+      "private_label": "Privater Raum",
+      "private_description": "Du kannst per Einladung beitreten oder dich von der Raumverwaltung hinzufügen lassen.",
       "title": "Neuen Raum erstellen",
       "description": "Räume sind Unterhaltungen innerhalb deines Servers.",
       "name_placeholder": "Raumnamen eingeben",

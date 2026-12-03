@@ -17,6 +17,7 @@
   import { m } from '$lib/i18n/messages';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
+  import RoomName from '$lib/components/chat/RoomName.svelte';
 
   let { room, serverSegment }: { room: RoomsListItem; serverSegment: string } = $props();
   const scope = useServerScope();
@@ -78,7 +79,13 @@
   >
     <span class="iconify mb-4 icon-[uil--envelope-alt] text-3xl text-action" aria-hidden="true"
     ></span>
-    <h1 class="text-2xl font-semibold text-text-top"><bdi>#{room.name}</bdi></h1>
+    <h1 class="text-2xl font-semibold text-text-top">
+      {#if room.isPrivate}
+        <RoomName name={room.name} isPrivate />
+      {:else}
+        <bdi>#{room.name}</bdi>
+      {/if}
+    </h1>
     <div class="mt-4 flex flex-wrap items-center justify-center gap-x-2 text-text">
       <span>{m('room.invitation.invited_by')}</span>
       {#if sender.data}

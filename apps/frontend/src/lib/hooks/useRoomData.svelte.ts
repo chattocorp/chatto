@@ -13,6 +13,8 @@ export type RoomData = {
     /** Creation provenance, when reported by the server. */
     createdAt?: string | null;
     isUniversal: boolean;
+    /** True when access requires explicit membership. */
+    isPrivate?: boolean;
     slowModeSeconds: number;
     threadSlowModeSeconds?: number;
     threadingMode: RoomThreadingMode;
@@ -77,6 +79,7 @@ export function useRoomData(getProps: () => { roomId: string }) {
         createdAt: room.createdAt,
         type: roomKindOrChannel(room.kind ?? RoomKind.CHANNEL),
         isUniversal: room.isUniversal,
+        isPrivate: room.isPrivate,
         slowModeSeconds: room.slowModeSeconds,
         threadSlowModeSeconds: room.threadSlowModeSeconds,
         threadingMode: room.threadingMode,

@@ -73,6 +73,7 @@ describe('CreateRoom', () => {
     expect(submit).toHaveAttribute('form', form.id);
     expect(container.querySelector('#room-description')).toBeNull();
     expect(container.querySelector('#room-universal')).toBeNull();
+    expect(container.querySelector('#room-private')).toBeNull();
     expect(container.querySelector('[role="radiogroup"]')).toBeNull();
 
     await getByRole('button', { name: 'Cancel' }).click();
@@ -95,6 +96,7 @@ describe('CreateRoom', () => {
       description: null,
       groupId: 'group-1',
       universal: false,
+      private: false,
       threadingMode: RoomThreadingMode.ENABLED
     });
     expect(mocks.joinRoom).toHaveBeenCalledWith('room-1');
@@ -114,6 +116,7 @@ describe('CreateRoom', () => {
         description: null,
         groupId: 'group-1',
         universal: false,
+        private: false,
         threadingMode: RoomThreadingMode.ENABLED
       });
     });

@@ -90,6 +90,7 @@ const maxRoomNameClaimRetries = 5
 
 type createRoomOptions struct {
 	universal                  bool
+	private                    bool
 	threadingMode              evtv1.RoomThreadingMode
 	applyAnnouncementsDefaults bool
 	importContext              *evtv1.ImportContext

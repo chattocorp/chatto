@@ -30,6 +30,8 @@
       "slow_mode_off": "Av"
     },
     "create": {
+      "private_label": "Privat rom",
+      "private_description": "Du kan bli med via en invitasjon eller når en romadministrator legger deg til.",
       "title": "Opprett et nytt rom",
       "description": "Rom er samtaler på serveren din.",
       "name_placeholder": "Skriv inn romnavn",

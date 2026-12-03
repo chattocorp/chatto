@@ -45,7 +45,12 @@ The entitlement is not always in effect. The owner override applies only while t
 
 Privileged mode belongs to one session and has a fixed 15-minute deadline (ADR-096). Use of a permission does not extend the deadline. Activation gives no new permission: it only makes the grants of the selected protected roles usable. Direct user grants and grants from unprotected roles apply without it. A bot cannot activate privileged mode.
 
-## Direct messages and the permission to read
+## Private rooms, direct messages, and the permission to read
+
+A private channel room admits people by invitation or when a manager adds
+them (FDR-019). Members and people with a pending invitation can find it in
+the room directory. Permission grants, including the owner override,
+cannot let a person join it on their own.
 
 A direct message (DM) is a room without a room group. Membership is the privacy boundary: only a participant can find or use a DM. An owner does not bypass this rule.
 

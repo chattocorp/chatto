@@ -563,6 +563,8 @@ message RoomSnapshot {
   RoomNoticeSnapshot notice = 15;
   // Room-owned display setting. Membership facts remain available.
   bool show_membership_events = 16;
+  // Channel membership is explicit and self-service joins are disabled.
+  bool private = 17;
 }
 
 // RoomNoticeSnapshot stores room notice state for projection restore.

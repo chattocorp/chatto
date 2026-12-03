@@ -30,6 +30,8 @@
       "slow_mode_off": "Malŝaltita"
     },
     "create": {
+      "private_label": "Privata ĉambro",
+      "private_description": "Vi povas aliĝi per invito aŭ se ĉambrestro aldonas vin.",
       "title": "Kreu Novan Ĉambron",
       "description": "Ĉambroj estas konversacioj en via servilo.",
       "name_placeholder": "Enigu la nomon de la ĉambro",

@@ -125,6 +125,12 @@ func serverFeatureCatalog(locale string) []*discoveryv1.ServerFeature {
 			Description:       "End all sessions and app authorizations for your account on this server.",
 			IntroducedVersion: "0.7.0-beta.0",
 		},
+		{
+			Id:                "privateRooms",
+			Name:              "Private rooms",
+			Description:       "Create rooms that require an invitation or a manager add.",
+			IntroducedVersion: "0.7.0-beta.0",
+		},
 	}
 	for _, feature := range features {
 		if text, ok := featureTranslation(locale, feature.Id); ok {

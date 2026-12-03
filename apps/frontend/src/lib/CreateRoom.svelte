@@ -4,7 +4,7 @@
   import { m } from '$lib/i18n/messages';
   import { createRoomCommandAPI } from '@chatto/client/api/rooms';
   import { normalizeRoomName, roomNameValidationError } from '@chatto/client/util/roomName';
-  import { TextInput, createFormState, z } from '$lib/ui/form';
+  import { Checkbox, TextInput, createFormState, z } from '$lib/ui/form';
   import { FormDialog } from '$lib/ui';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
 
@@ -22,6 +22,9 @@
   } = $props();
 
   const serverScope = useServerScope();
+  const supportsPrivateRooms = $derived(
+    serverScope.store.serverInfo?.supportsPrivateRooms ?? false
+  );
 
   const roomNameSchema = z
     .string()
@@ -36,11 +39,13 @@
     );
 
   const schema = z.object({
-    name: roomNameSchema
+    name: roomNameSchema,
+    private: z.boolean()
   });
 
   const form = createFormState(schema, {
-    name: ''
+    name: '',
+    private: false
   });
 
   let isLoading = $state(false);
@@ -78,12 +83,13 @@
         description: null,
         groupId: targetGroupId,
         universal: false,
+        private: values.private,
         threadingMode: RoomThreadingMode.ENABLED
       });
       const roomId = created?.id;
       if (!roomId) throw new Error(m('room.create.failed'));
 
-      await api.joinRoom(roomId);
+      if (!values.private) await api.joinRoom(roomId);
 
       if (!serverScope.isCurrent()) return;
       onroomcreated?.(roomId);
@@ -103,7 +109,7 @@
   submitIcon="iconify icon-[uil--plus]"
   submitLoadingText={m('room.create.creating')}
   loading={isLoading}
-  disabled={!form.isValid}
+  disabled={!form.isValid || (form.values.private && !supportsPrivateRooms)}
   error={submitError}
   onsubmit={handleSubmit}
   onclose={handleClose}
@@ -117,4 +123,13 @@
     placeholder={m('room.create.name_placeholder')}
     disabled={isLoading}
   />
+  {#if supportsPrivateRooms || form.values.private}
+    <Checkbox
+      id="room-private"
+      bind:checked={form.values.private}
+      label={m('room.create.private_label')}
+      description={m('room.create.private_description')}
+      disabled={isLoading}
+    />
+  {/if}
 </FormDialog>

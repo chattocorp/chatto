@@ -6,6 +6,7 @@
   import { timeFormatSettingsFor } from '$lib/utils/formatTime';
   import { conversationPath, userConversationRoomId } from '$lib/navigation/conversationPath';
   import DirectMessageName from '$lib/components/users/DirectMessageName.svelte';
+  import RoomName from '$lib/components/chat/RoomName.svelte';
   import { serverUi } from '$lib/state/server/serverUi';
   import { untrack } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
@@ -356,6 +357,7 @@
     livekitUrl: serverInfo.livekitUrl ?? undefined,
     canBanRoomMembers: canBanMembersFromRoomSidebar(room.isDM, room.roomData?.canBanRoomMembers),
     isUniversal: room.roomData?.room.isUniversal ?? false,
+    isPrivate: room.roomData?.room.isPrivate ?? false,
     currentUserId: stores.viewerId,
     membersStore: roomMembersStore,
     onOpenProfile: (userId: string) => appUi.openMemberProfile(userId),
@@ -687,11 +689,18 @@
                 getDisplayName={getLiveDisplayName}
               />{/if}
           {/snippet}
+          {#snippet privateRoomTitle()}
+            {#if room.roomData}
+              <RoomName name={room.roomData.room.name} isPrivate />
+            {/if}
+          {/snippet}
           <PaneHeader
             title={presentation.title}
-            titleContent={room.isDM && room.dmData?.participants.length
-              ? directMessageTitle
-              : undefined}
+            titleContent={room.roomData?.room.isPrivate
+              ? privateRoomTitle
+              : room.isDM && room.dmData?.participants.length
+                ? directMessageTitle
+                : undefined}
             subtitle={presentation.description}
             collapseActions="wide"
             hideOnKeyboard
