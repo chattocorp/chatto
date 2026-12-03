@@ -31,7 +31,7 @@
     },
     "create": {
       "private_label": "私人房間",
-      "private_description": "收到邀請或由房間管理員加入後，即可進入房間。",
+      "private_description": "接受邀請後即可加入，房間管理員也可以直接新增成員。",
       "title": "建立新聊天室",
       "description": "聊天室是伺服器內的對話空間。",
       "name_placeholder": "輸入聊天室名稱",

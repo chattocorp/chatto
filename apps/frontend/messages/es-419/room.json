@@ -31,7 +31,7 @@
     },
     "create": {
       "private_label": "Sala privada",
-      "private_description": "Puedes unirte con una invitación o si te agrega quien administra la sala.",
+      "private_description": "Puedes unirte con una invitación o si te agrega alguien que administra la sala.",
       "title": "Crear una Nueva Sala",
       "description": "Las salas son conversaciones dentro de tu servidor.",
       "name_placeholder": "Ingresa el nombre de la sala",

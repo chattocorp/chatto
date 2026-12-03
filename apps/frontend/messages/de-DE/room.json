@@ -31,7 +31,7 @@
     },
     "create": {
       "private_label": "Privater Raum",
-      "private_description": "Du kannst per Einladung beitreten oder dich von der Raumverwaltung hinzufügen lassen.",
+      "private_description": "Nur eingeladene Personen können selbst beitreten. Wer den Raum verwalten darf, kann Personen direkt hinzufügen.",
       "title": "Neuen Raum erstellen",
       "description": "Räume sind Unterhaltungen innerhalb deines Servers.",
       "name_placeholder": "Raumnamen eingeben",

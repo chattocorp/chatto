@@ -29,8 +29,8 @@
       "description": "Du wirst auf diesem Gerät und allen anderen Geräten und Apps von diesem Server abgemeldet."
     },
     "privateRooms": {
-      "name": "Privater Raum",
-      "description": "Du kannst per Einladung beitreten oder dich von der Raumverwaltung hinzufügen lassen."
+      "name": "Private Räume",
+      "description": "Nur eingeladene Personen können selbst beitreten. Wer den Raum verwalten darf, kann Personen direkt hinzufügen."
     }
   },
   "fr": {
@@ -63,7 +63,7 @@
       "description": "Vous serez déconnecté de ce serveur sur cet appareil et sur tous les autres appareils et applications."
     },
     "privateRooms": {
-      "name": "Salon privé",
+      "name": "Salons privés",
       "description": "Vous pouvez rejoindre le salon sur invitation ou si un responsable du salon vous ajoute."
     }
   },
@@ -97,7 +97,7 @@
       "description": "Se cerrará tu sesión en este servidor en este dispositivo y en todos los demás dispositivos y aplicaciones."
     },
     "privateRooms": {
-      "name": "Sala privada",
+      "name": "Salas privadas",
       "description": "Puedes unirte con una invitación o si te añade alguien que administra la sala."
     }
   },
@@ -131,7 +131,7 @@
       "description": "Je wordt uitgelogd van deze server op dit apparaat en alle andere apparaten en apps."
     },
     "privateRooms": {
-      "name": "Privéruimte",
+      "name": "Privéruimtes",
       "description": "Je kunt deelnemen met een uitnodiging of als een ruimtebeheerder je toevoegt."
     }
   },
@@ -165,7 +165,7 @@
       "description": "Du loggas ut från den här servern på den här enheten och alla andra enheter och appar."
     },
     "privateRooms": {
-      "name": "Privat rum",
+      "name": "Privata rum",
       "description": "Du kan gå med via en inbjudan eller när en rumsansvarig lägger till dig."
     }
   },
@@ -199,7 +199,7 @@
       "description": "A sessão neste servidor será terminada neste dispositivo e em todos os outros dispositivos e aplicações."
     },
     "privateRooms": {
-      "name": "Sala privada",
+      "name": "Salas privadas",
       "description": "Você pode entrar por convite ou quando alguém que gerencia a sala adiciona você."
     }
   },
@@ -233,8 +233,8 @@
       "description": "Você sairá deste servidor neste dispositivo e em todos os outros dispositivos e aplicativos."
     },
     "privateRooms": {
-      "name": "Sala privada",
-      "description": "Você pode entrar por convite ou quando alguém que gerencia a sala adiciona você."
+      "name": "Salas privadas",
+      "description": "Você pode entrar por convite ou se alguém com permissão para gerenciar a sala adicionar você."
     }
   },
   "nb": {
@@ -267,7 +267,7 @@
       "description": "Du blir logget ut fra denne serveren på denne enheten og alle andre enheter og apper."
     },
     "privateRooms": {
-      "name": "Privat rom",
+      "name": "Private rom",
       "description": "Du kan bli med via en invitasjon eller når en romadministrator legger deg til."
     }
   },
@@ -301,8 +301,8 @@
       "description": "Wylogujesz się z tego serwera na tym urządzeniu oraz na wszystkich innych urządzeniach i w aplikacjach."
     },
     "privateRooms": {
-      "name": "Pokój prywatny",
-      "description": "Można dołączyć za zaproszeniem lub gdy zarządca pokoju doda daną osobę."
+      "name": "Pokoje prywatne",
+      "description": "Możesz dołączyć z zaproszeniem lub gdy doda Cię osoba zarządzająca pokojem."
     }
   },
   "uk": {
@@ -335,8 +335,8 @@
       "description": "Ви вийдете з цього сервера на цьому пристрої та на всіх інших пристроях і в застосунках."
     },
     "privateRooms": {
-      "name": "Приватна кімната",
-      "description": "Приєднатися можна за запрошенням або якщо вас додасть керівник кімнати."
+      "name": "Приватні кімнати",
+      "description": "Ви можете приєднатися за запрошенням або якщо вас додасть адміністратор кімнати."
     }
   },
   "it": {
@@ -369,7 +369,7 @@
       "description": "Uscirai da questo server su questo dispositivo e su tutti gli altri dispositivi e app."
     },
     "privateRooms": {
-      "name": "Stanza privata",
+      "name": "Stanze private",
       "description": "Puoi entrare su invito o se un amministratore della stanza ti aggiunge."
     }
   },
@@ -403,7 +403,7 @@
       "description": "Jūs tiksiet izrakstīts no šī servera šajā ierīcē un visās pārējās ierīcēs un lietotnēs."
     },
     "privateRooms": {
-      "name": "Privāta telpa",
+      "name": "Privātas telpas",
       "description": "Telpai var pievienoties ar uzaicinājumu vai tad, ja telpas pārvaldnieks jūs pievieno."
     }
   },
@@ -437,7 +437,7 @@
       "description": "Teid logitakse sellest serverist välja selles seadmes ning kõigis teistes seadmetes ja rakendustes."
     },
     "privateRooms": {
-      "name": "Privaatne ruum",
+      "name": "Privaatsed ruumid",
       "description": "Ruumiga saab liituda kutsega või siis, kui ruumi haldur sind lisab."
     }
   },
@@ -471,7 +471,7 @@
       "description": "Bu cihazda ve diğer tüm cihaz ve uygulamalarda bu sunucudan çıkış yapacaksınız."
     },
     "privateRooms": {
-      "name": "Özel oda",
+      "name": "Özel odalar",
       "description": "Davetle veya bir oda yöneticisi seni eklediğinde katılabilirsin."
     }
   },
@@ -505,7 +505,7 @@
       "description": "Budete odhlášeni z tohoto serveru na tomto zařízení i na všech ostatních zařízeních a v aplikacích."
     },
     "privateRooms": {
-      "name": "Soukromá místnost",
+      "name": "Soukromé místnosti",
       "description": "Do místnosti se lze připojit na pozvání nebo po přidání správcem místnosti."
     }
   },
@@ -539,7 +539,7 @@
       "description": "Вы выйдете с этого сервера на этом устройстве и на всех других устройствах и в приложениях."
     },
     "privateRooms": {
-      "name": "Закрытая комната",
+      "name": "Приватные комнаты",
       "description": "Вы можете войти по приглашению или если администратор комнаты добавит вас."
     }
   },
@@ -573,7 +573,7 @@
       "description": "Θα αποσυνδεθείτε από αυτόν τον διακομιστή σε αυτή τη συσκευή και σε όλες τις άλλες συσκευές και εφαρμογές."
     },
     "privateRooms": {
-      "name": "Ιδιωτικό δωμάτιο",
+      "name": "Ιδιωτικά δωμάτια",
       "description": "Μπορείς να μπεις με πρόσκληση ή αν σε προσθέσει ο διαχειριστής του δωματίου."
     }
   },
@@ -607,7 +607,7 @@
       "description": "سيتم تسجيل خروجك من هذا الخادم على هذا الجهاز وجميع الأجهزة والتطبيقات الأخرى."
     },
     "privateRooms": {
-      "name": "غرفة خاصة",
+      "name": "غرف خاصة",
       "description": "يمكن للأشخاص الانضمام بدعوة أو عندما يضيفهم مدير الغرفة."
     }
   },
@@ -641,7 +641,7 @@
       "description": "תנותק מהשרת הזה במכשיר הזה ובכל שאר המכשירים והיישומים."
     },
     "privateRooms": {
-      "name": "חדר פרטי",
+      "name": "חדרים פרטיים",
       "description": "אפשר להצטרף בהזמנה או כשמנהל החדר מוסיף אותך."
     }
   },
@@ -676,7 +676,7 @@
     },
     "privateRooms": {
       "name": "非公開ルーム",
-      "description": "招待を受けるか、ルームの管理者に追加されると参加できます。"
+      "description": "招待を承諾するか、ルームの管理者に追加されると参加できます。"
     }
   },
   "zh": {
@@ -710,7 +710,7 @@
     },
     "privateRooms": {
       "name": "私密房间",
-      "description": "收到邀请或由房间管理员添加后即可加入。"
+      "description": "接受邀请后即可加入，房间管理员也可以直接添加成员。"
     }
   },
   "zh-Hant": {
@@ -744,7 +744,7 @@
     },
     "privateRooms": {
       "name": "私人房間",
-      "description": "收到邀請或由房間管理員加入後，即可進入房間。"
+      "description": "接受邀請後即可加入，房間管理員也可以直接新增成員。"
     }
   },
   "eo": {
@@ -777,7 +777,7 @@
       "description": "Vi elsalutos el ĉi tiu servilo en ĉi tiu aparato kaj ĉiuj aliaj aparatoj kaj aplikaĵoj."
     },
     "privateRooms": {
-      "name": "Privata ĉambro",
+      "name": "Privataj ĉambroj",
       "description": "Vi povas aliĝi per invito aŭ se ĉambrestro aldonas vin."
     }
   },
@@ -812,7 +812,7 @@
     },
     "privateRooms": {
       "name": "私人房間",
-      "description": "收到邀請或由房間管理員加入後，即可進入房間。"
+      "description": "接受邀請後即可加入，房間管理員也可以直接新增成員。"
     }
   }
 }
