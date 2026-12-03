@@ -84,13 +84,17 @@ redelivery delay of the consumer. It uses JetStream message schedules:
   survives restarts of NATS and of the application, and a change of the
   stream leader. When the start time passes while NATS is stopped, the
   schedule fires when the stream starts again.
-- A schedule has whole seconds. The queue rounds the start time up to the next
-  second. A start time that is not in the future queues the job at once. A
-  start time must be before the deadline of the job.
+- A schedule has whole seconds. The queue rounds the time of the schedule up to
+  the next second, so a job can start up to one second after its start time.
+  The fact keeps the exact start time. A start time must be before the
+  deadline of the job.
+- A start time that is not in the future by the clock of the enqueuing process
+  queues the job at once. The fact still holds the start time.
 - NATS fires the schedule by the clock of the NATS server. The worker also
   compares the start time with the clock of its process. When the job is early
   by that clock, the worker returns the delivery until the start time. That
-  delivery counts as an attempt.
+  delivery counts as an attempt. Thus a process with a fast clock cannot make
+  a job start early on a worker with a slower clock.
 - The view shows the job as scheduled, with its start time, until an attempt
   starts. The schedule message and its copy hold the same fact, so the view
   cannot see when the schedule fired. A job that waits for a free worker after

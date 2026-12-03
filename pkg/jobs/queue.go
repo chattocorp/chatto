@@ -216,12 +216,7 @@ func (q *Queue) Enqueue(ctx context.Context, spec Spec) error {
 	if !safeToken.MatchString(spec.ID) || !safeToken.MatchString(spec.Type) || spec.MaxAttempts == 0 || spec.RetryDelay < time.Millisecond {
 		return errors.New("jobs: invalid job specification")
 	}
-	// A schedule has whole seconds. Round up, so that it does not fire early.
-	notBefore := spec.NotBefore
-	if truncated := notBefore.Truncate(time.Second); truncated.Before(notBefore) {
-		notBefore = truncated.Add(time.Second)
-	}
-	if !notBefore.IsZero() && !spec.ExpiresAt.IsZero() && !notBefore.Before(spec.ExpiresAt) {
+	if !spec.NotBefore.IsZero() && !spec.ExpiresAt.IsZero() && !spec.NotBefore.Before(spec.ExpiresAt) {
 		return errors.New("jobs: invalid job specification: start time is not before the deadline")
 	}
 	now := q.now()
@@ -229,8 +224,10 @@ func (q *Queue) Enqueue(ctx context.Context, spec Spec) error {
 	if !spec.ExpiresAt.IsZero() {
 		stored.ExpiresAt = &spec.ExpiresAt
 	}
-	if notBefore.After(now) {
-		stored.NotBefore = &notBefore
+	// The fact keeps the start time also when this process sees it as passed.
+	// The clock of the worker can be behind, and the worker enforces it.
+	if !spec.NotBefore.IsZero() {
+		stored.NotBefore = &spec.NotBefore
 	}
 	queued := &fact{ID: spec.ID, Type: spec.Type, Kind: factQueued, OccurredAt: now, CreatedAt: now, Spec: stored}
 	// The guard makes a repeated handoff safe. The message ID must not: the
@@ -238,7 +235,7 @@ func (q *Queue) Enqueue(ctx context.Context, spec Spec) error {
 	// storing a fact, also when the facts of the job are gone.
 	messageID := fmt.Sprintf("%s.%d", factQueued, now.UnixNano())
 	var err error
-	if stored.NotBefore != nil {
+	if spec.NotBefore.After(now) {
 		err = q.schedule(ctx, queued, messageID)
 	} else {
 		expect := events.ExpectFilterSeq(q.jobFilter(spec.Type, spec.ID), 0)
@@ -269,7 +266,7 @@ func (q *Queue) schedule(ctx context.Context, queued *fact, messageID string) er
 	_, err = q.js.Publish(ctx, q.subject(queued.Type, queued.ID, scheduleToken), data,
 		jetstream.WithMsgID(queued.Type+"."+queued.ID+"."+messageID),
 		jetstream.WithExpectLastSequenceForSubject(0, q.jobFilter(queued.Type, queued.ID)),
-		jetstream.WithScheduleAt(*queued.Spec.NotBefore),
+		jetstream.WithScheduleAt(scheduleTime(*queued.Spec.NotBefore)),
 		jetstream.WithScheduleTarget(q.subject(queued.Type, queued.ID, factQueued)))
 	if apiErr, ok := errors.AsType[*jetstream.APIError](err); ok && (apiErr.ErrorCode == jetstream.JSErrCodeStreamWrongLastSequence || apiErr.ErrorCode == jetstream.JSErrCodeStreamWrongLastSequenceConstant) {
 		return events.ErrConflict
@@ -278,6 +275,16 @@ func (q *Queue) schedule(ctx context.Context, queued *fact, messageID string) er
 		return fmt.Errorf("jobs: schedule job: %w", err)
 	}
 	return nil
+}
+
+// scheduleTime returns the time of a schedule for a start time. A schedule
+// has whole seconds, so the time is rounded up: the schedule must not fire
+// before the start time.
+func scheduleTime(notBefore time.Time) time.Time {
+	if truncated := notBefore.Truncate(time.Second); truncated.Before(notBefore) {
+		return truncated.Add(time.Second)
+	}
+	return notBefore
 }
 
 // Get returns the current state of a job from the view, without its payload.

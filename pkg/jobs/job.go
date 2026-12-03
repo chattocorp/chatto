@@ -53,10 +53,11 @@ type Spec struct {
 	// ExpiresAt is an optional deadline. Manual retries never extend it.
 	ExpiresAt time.Time
 	// NotBefore is an optional start time. The first attempt does not start
-	// before it. The queue rounds it up to a full second. A time that is not
-	// in the future queues the job at once. It must be before ExpiresAt. The
-	// job stream holds the job as a JetStream schedule message until that
-	// time, so the wait survives restarts and needs no running process.
+	// before it. It must be before ExpiresAt. The job stream holds the job as
+	// a JetStream schedule message until that time, so the wait survives
+	// restarts and needs no running process. A schedule has whole seconds, so
+	// it fires up to one second late. A time that is not in the future queues
+	// the job at once; the worker still waits for it by its own clock.
 	NotBefore time.Time
 }
 

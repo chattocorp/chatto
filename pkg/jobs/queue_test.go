@@ -803,13 +803,14 @@ func TestNewRejectsInvalidOptions(t *testing.T) {
 		t.Error("New accepted a stream that removes unfinished jobs by age")
 	}
 	q := must(New(js, stream, Options{SubjectPrefix: "jobs"}))
+	deadline := time.Now().Add(time.Hour).Truncate(time.Second)
 	for name, spec := range map[string]Spec{
 		"bad id":      {ID: "a.b", Type: "work", MaxAttempts: 1, RetryDelay: time.Second},
 		"bad type":    {ID: "a", Type: "wo rk", MaxAttempts: 1, RetryDelay: time.Second},
 		"no attempts": {ID: "a", Type: "work", RetryDelay: time.Second},
 		"no delay":    {ID: "a", Type: "work", MaxAttempts: 1},
 		"start at deadline": {ID: "a", Type: "work", MaxAttempts: 1, RetryDelay: time.Second,
-			NotBefore: time.Now().Add(time.Hour), ExpiresAt: time.Now().Add(time.Hour)},
+			NotBefore: deadline, ExpiresAt: deadline},
 	} {
 		if err := q.Enqueue(ctx, spec); err == nil {
 			t.Errorf("%s: Enqueue accepted an invalid specification", name)
@@ -884,8 +885,9 @@ func TestQueueQueuesJobWithPastStartTimeAtOnce(t *testing.T) {
 	spec := testSpec("past")
 	spec.NotBefore = time.Now().Add(-time.Hour)
 	noError(t, q.Enqueue(ctx, spec))
-	if job := awaitStatus(t, q, "past", Queued); !job.NextAttemptAt.IsZero() {
-		t.Fatalf("job = %+v", job)
+	// The fact is queued at once, without a schedule message.
+	if subjects := factNames(t, q); len(subjects) != 1 || subjects["jobs.work.past.queued"] != 1 {
+		t.Fatalf("facts = %v", subjects)
 	}
 	runWorker(t, q, consumer, func(context.Context, Job) error { return nil }, 1)
 	awaitStatus(t, q, "past", Succeeded)
@@ -930,20 +932,21 @@ func TestQueueScheduledJobSurvivesRestart(t *testing.T) {
 	awaitStatus(t, q, "durable", Succeeded)
 }
 
-// The NATS server fires a schedule by its clock. A worker whose clock is
-// behind does not start the job early: it returns the delivery until the
-// start time by its own clock.
+// A worker whose clock is behind does not start a job early: it returns the
+// delivery until the start time by its own clock. Here a replica whose clock
+// is ahead accepts the job and queues it at once.
 func TestQueueWaitsForStartTimeByItsOwnClock(t *testing.T) {
 	q, _ := testQueue(t, Options{})
 	ctx := t.Context()
+	start := time.Now().Add(time.Hour)
+	// The deadline is in the same second as the start time. Rounding must not
+	// reject the job.
 	spec := testSpec("early")
-	spec.NotBefore = time.Now().Add(time.Hour).Truncate(time.Second)
-	// Accept the job as if the start time had passed, so that the queued fact
-	// exists now.
-	q.now = func() time.Time { return spec.NotBefore.Add(-time.Minute) }
-	stored := &factSpec{MaxAttempts: 3, RetryDelayMillis: 1, NotBefore: &spec.NotBefore}
-	queued := &fact{ID: "early", Type: "work", Kind: factQueued, OccurredAt: time.Now(), CreatedAt: time.Now(), Spec: stored}
-	must(q.append(ctx, queued, "queued.early", 0, nil))
+	spec.NotBefore, spec.ExpiresAt = start, start.Add(time.Millisecond)
+	fast := must(New(testJS, q.stream, Options{SubjectPrefix: "jobs"}))
+	fast.now = func() time.Time { return start.Add(time.Second) }
+	noError(t, fast.Enqueue(ctx, spec))
+	q.now = func() time.Time { return start.Add(-time.Minute) }
 	err := q.process(ctx, queuedDelivery(t, q, "early", 1), func(context.Context, Job) error {
 		t.Fatal("handler ran before the start time")
 		return nil
