@@ -47,6 +47,24 @@ func TestExtractMentionUsernames(t *testing.T) {
 	}
 }
 
+func TestExtractMentionUsernamesPreservesLinkEscapeBehavior(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		body string
+	}{
+		{name: "parenthesis in destination", body: `[@alice](/a\) @bob`},
+		{name: "quote in title", body: `[@alice](/a "x\") @bob"`},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			// The server treats backslashes as literal when identifying mentions.
+			want := []string{"bob"}
+			if got := ExtractMentionUsernames(tt.body); !slices.Equal(got, want) {
+				t.Errorf("ExtractMentionUsernames(%q) = %q, want %q", tt.body, got, want)
+			}
+		})
+	}
+}
+
 func TestLinkifiedURLRanges(t *testing.T) {
 	tests := []struct {
 		name   string

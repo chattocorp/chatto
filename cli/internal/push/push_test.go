@@ -610,6 +610,87 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 	})
 }
 
+func TestPreviewLocationFallsBackToUTC(t *testing.T) {
+	for _, zone := range []string{"", "Local", "Unavailable/Zone"} {
+		if got := previewLocation(zone); got != time.UTC {
+			t.Errorf("previewLocation(%q) = %v, want UTC", zone, got)
+		}
+	}
+}
+
+func TestOccurrencePushPayloadFormatsMessageTimestamps(t *testing.T) {
+	occurrence := notificationOccurrenceForTest("notif-123", "", "", "room-1", "event-1", "", notificationTestSignalDirectMention)
+	for _, tt := range []struct {
+		name    string
+		message string
+		want    string
+	}{
+		{
+			name:    "multiple timestamps",
+			message: "From <t:0:F> to <t:3600:F>.",
+			want:    "From 1970-01-01 00:00 UTC to 1970-01-01 01:00 UTC.",
+		},
+		{
+			name:    "literal text",
+			message: "Examples: <t:soon:F>, <t:3600:R>, and <t:1234567890123:F>.",
+			want:    "Examples: <t:soon:F>, <t:3600:R>, and <t:1234567890123:F>.",
+		},
+		{
+			name:    "inline code and backslashes",
+			message: "Use ``<t:0:F>`` or see \\<t:3600:F>.",
+			want:    "Use ``<t:0:F>`` or see \\1970-01-01 01:00 UTC.",
+		},
+		{
+			name:    "fenced code",
+			message: "~~~txt\n<t:0:F>\n~~~\nThen <t:1:F>.",
+			want:    "~~~txt\n<t:0:F>\n~~~\nThen 1970-01-01 00:00 UTC.",
+		},
+		{
+			name:    "indented code",
+			message: "    <t:0:F>\n\nThen <t:3600:F>.",
+			want:    "    <t:0:F>\n\nThen 1970-01-01 01:00 UTC.",
+		},
+		{
+			name:    "blockquote with a continuation line",
+			message: "> Quote <t:0:F>\ncontinued <t:1:F>\n\nThen <t:3600:F>.",
+			want:    "> Quote <t:0:F>\ncontinued <t:1:F>\n\nThen 1970-01-01 01:00 UTC.",
+		},
+		{
+			name:    "link label and title",
+			message: "[**<t:0:F>**](/help \"<t:1:F>\") then **<t:3600:F>**.",
+			want:    "[**<t:0:F>**](/help \"<t:1:F>\") then **1970-01-01 01:00 UTC**.",
+		},
+		{
+			name:    "link with an escaped quote in its title",
+			message: `[<t:0:F>](/help "\"<t:1:F>\"") then <t:3600:F>.`,
+			want:    `[<t:0:F>](/help "\"<t:1:F>\"") then 1970-01-01 01:00 UTC.`,
+		},
+		{
+			name:    "format before truncating",
+			message: strings.Repeat("界", 89) + " <t:0:F>",
+			want:    strings.Repeat("界", 89) + "…",
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			payload := BuildPayloadFromOccurrenceForSubscription(occurrence, "Alice", "https://chatto.example.com", nil, &PayloadContext{MessagePreview: tt.message})
+			data, err := json.Marshal(payload)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var decoded struct {
+				Body         string                  `json:"body"`
+				Notification declarativeNotification `json:"notification"`
+			}
+			if err := json.Unmarshal(data, &decoded); err != nil {
+				t.Fatal(err)
+			}
+			if decoded.Body != tt.want || decoded.Notification.Body != tt.want {
+				t.Errorf("legacy body = %q, declarative body = %q, want both %q", decoded.Body, decoded.Notification.Body, tt.want)
+			}
+		})
+	}
+}
+
 func TestBuildPayloadFromOccurrenceForSubscription(t *testing.T) {
 	notif := notificationOccurrenceForTest(
 		"notif-remote",

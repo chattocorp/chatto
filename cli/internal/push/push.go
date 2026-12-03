@@ -13,6 +13,8 @@ import (
 	"io"
 	"net"
 	"net/url"
+	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -24,6 +26,7 @@ import (
 	"golang.org/x/net/idna"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
+	"github.com/chattocorp/chatto/cli/internal/messagemarkdown"
 	"github.com/chattocorp/chatto/cli/internal/pushendpoint"
 )
 
@@ -202,8 +205,13 @@ func (p Payload) deliveryTTL(now time.Time) (int, bool) {
 
 // PayloadContext provides optional context for building push payloads.
 type PayloadContext struct {
-	// MessagePreview is a truncated preview of the message body
+	// MessagePreview is the raw message text to format and truncate.
 	MessagePreview string
+	// PreviewTimezone is the recipient's saved IANA time zone. If the server
+	// cannot use it, it formats the timestamp in UTC.
+	PreviewTimezone string
+	// PreviewHour12 requests a 12-hour clock. The default is 24-hour time.
+	PreviewHour12 bool
 	// RoomName is the name of the room (for mentions)
 	RoomName string
 }
@@ -211,6 +219,77 @@ type PayloadContext struct {
 // maxPreviewLength is the maximum number of Unicode code points in a message
 // preview, including the ellipsis added when truncating.
 const maxPreviewLength = 100
+
+// Match the supported timestamp token syntax from FDR-030 and the Chatto client.
+var messageTimestampToken = regexp.MustCompile(`<t:[0-9]{1,12}:F>`)
+
+// Match each backslash run together with the character that follows it.
+var previewBackslashRun = regexp.MustCompile(`\\+[^\\]?`)
+
+// previewLocation uses UTC for browser default, a zone the server cannot
+// load, or Go's "Local" alias, which refers to the server's own time zone.
+func previewLocation(zone string) *time.Location {
+	if zone != "" && zone != "Local" {
+		if location, err := time.LoadLocation(zone); err == nil {
+			return location
+		}
+	}
+	return time.UTC
+}
+
+// formatPreviewTimestamps changes only tokens in plain Markdown text. The
+// time uses the UTC offset at each instant so a browser can display it without
+// access to the recipient's settings or a running service worker.
+func formatPreviewTimestamps(body, zone string, hour12 bool) string {
+	if !messageTimestampToken.MatchString(body) {
+		return body
+	}
+	source := []byte(replacePreviewBackslashes(body, `\`, `\\`))
+	location := previewLocation(zone)
+	layout := "2006-01-02 15:04 UTC"
+	if hour12 {
+		layout = "2006-01-02 3:04 PM UTC"
+	}
+	var formatted strings.Builder
+	last := 0
+	messagemarkdown.WalkPlainText(source, func(start, stop int) {
+		for _, match := range messageTimestampToken.FindAllIndex(source[start:stop], -1) {
+			tokenStart, tokenEnd := start+match[0], start+match[1]
+			formatted.Write(source[last:tokenStart])
+			digits := source[tokenStart+len("<t:") : tokenEnd-len(":F>")]
+			// The pattern limits the match to at most 12 decimal digits.
+			seconds, _ := strconv.ParseInt(string(digits), 10, 64)
+			date := time.Unix(seconds, 0).In(location)
+			formatted.WriteString(date.Format(layout))
+			if _, offset := date.Zone(); offset != 0 {
+				formatted.WriteString(date.Format("-07:00"))
+			}
+			last = tokenEnd
+		}
+	})
+	if last == 0 {
+		return body
+	}
+	formatted.Write(source[last:])
+	// The formatted timestamps do not add backslashes or change which runs
+	// precede quotes or parentheses, so the preview can restore each run.
+	return replacePreviewBackslashes(formatted.String(), `\\`, `\`)
+}
+
+// replacePreviewBackslashes doubles backslashes before parsing and restores
+// them after formatting. It preserves escapes before quotes and parentheses
+// so the parser can recognize link titles and destinations.
+func replacePreviewBackslashes(body, old, replacement string) string {
+	if !strings.Contains(body, old) {
+		return body
+	}
+	return previewBackslashRun.ReplaceAllStringFunc(body, func(run string) string {
+		if strings.IndexByte(`"'()`, run[len(run)-1]) >= 0 {
+			return run
+		}
+		return strings.ReplaceAll(run, old, replacement)
+	})
+}
 
 // truncatePreview truncates a message to maxPreviewLength Unicode code points,
 // preferring a nearby whitespace boundary and including the ellipsis in the
@@ -595,11 +674,10 @@ func buildPayloadFromOccurrence(
 		payload.ServerOrigin = serverURL.Scheme + "://" + serverURL.Host
 	}
 
-	// Get preview from context, truncate if needed
 	preview := ""
 	roomName := ""
 	if payloadCtx != nil {
-		preview = truncatePreview(payloadCtx.MessagePreview)
+		preview = truncatePreview(formatPreviewTimestamps(payloadCtx.MessagePreview, payloadCtx.PreviewTimezone, payloadCtx.PreviewHour12))
 		roomName = payloadCtx.RoomName
 	}
 
