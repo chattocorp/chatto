@@ -19,7 +19,7 @@ test('deletes an account, denies other browsers, and permits a new identity afte
   await otherPage.getByLabel('Email address').fill(email);
   await otherPage.getByLabel('Password').fill(password);
   await otherPage.getByRole('button', { name: 'Sign in' }).click();
-  await expect(otherPage.getByRole('heading', { name: 'Your account' })).toBeVisible();
+  await expect(otherPage.getByRole('link', { name: 'View account' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Delete account', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Delete your account' })).toBeVisible();

@@ -113,6 +113,6 @@ func mountPasswordReset(mux *http.ServeMux, deps Dependencies, publicOrigin *url
 			redirect(w, r, "/oidc/consent?id="+url.QueryEscape(requestID))
 			return
 		}
-		redirect(w, r, "/account")
+		redirect(w, r, "/")
 	})
 }

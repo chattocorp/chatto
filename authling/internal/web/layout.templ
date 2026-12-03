@@ -12,7 +12,7 @@ templ layout(title string) {
 }
 
 templ pageLayout(title string, wide bool) {
-	@documentLayout(title, wide, false) {
+	@documentLayout(title, wide, false, true) {
 		{ children... }
 	}
 }
@@ -21,7 +21,7 @@ templ pageLayout(title string, wide bool) {
 // pages own their panels; consent retains its compact authorization shell.
 // The header shows the signed-in account from currentViewer, so pages do not
 // pass it.
-templ documentLayout(title string, wide, consent bool) {
+templ documentLayout(title string, wide, consent, showHeader bool) {
 	<!DOCTYPE html>
 	<html lang="en">
 		<head>
@@ -41,34 +41,36 @@ templ documentLayout(title string, wide, consent bool) {
 		</head>
 		<body class="flex min-h-dvh flex-col" hx-boost={ strconv.FormatBool(!consent) } hx-history="false">
 			<a class="skip-link" href="#main-content">Skip to content</a>
-			if signedIn := currentViewer(ctx); signedIn.SignedIn() {
-				<header class="site-header">
-					<div class={ "site-header-row mx-auto flex flex-wrap items-center justify-between gap-4 px-4 py-2 sm:px-8", templ.KV("max-w-5xl", !consent), templ.KV("max-w-lg", consent) }>
-						<a class="site-brand" href="/">
-							@siteBrand()
-						</a>
-						<nav class="flex flex-wrap items-center gap-3" aria-label="Account navigation">
-							if signedIn.Administrator && !consent {
-								<a
-									class="button button-secondary button-compact"
-									href="/admin"
-									if title == "Administration" {
-										aria-current="page"
-									}
-								>Administration</a>
-							}
-							<p class="account-identity">
-								if signedIn.PictureID != "" {
-									<img class="avatar avatar-header" src={ pictureURL(signedIn.PictureID) } alt=""/>
-								} else {
-									<span class="iconify uil--user-circle shrink-0 text-xl" aria-hidden="true"></span>
+			if showHeader {
+				if signedIn := currentViewer(ctx); signedIn.SignedIn() {
+					<header class="site-header">
+						<div class={ "site-header-row mx-auto flex flex-wrap items-center justify-between gap-4 px-4 py-2 sm:px-8", templ.KV("max-w-5xl", !consent), templ.KV("max-w-lg", consent) }>
+							<a class="site-brand" href="/">
+								@siteBrand()
+							</a>
+							<nav class="flex flex-wrap items-center gap-3" aria-label="Account navigation">
+								if signedIn.Administrator && !consent {
+									<a
+										class="button button-secondary button-compact"
+										href="/admin"
+										if title == "Administration" {
+											aria-current="page"
+										}
+									>Administration</a>
 								}
-								<span class="sr-only">Signed in as </span>
-								<span class="max-w-56 truncate max-sm:sr-only" title={ signedIn.Email }>{ signedIn.Email }</span>
-							</p>
-						</nav>
-					</div>
-				</header>
+								<p class="account-identity">
+									if signedIn.PictureID != "" {
+										<img class="avatar avatar-header" src={ pictureURL(signedIn.PictureID) } alt=""/>
+									} else {
+										<span class="iconify uil--user-circle shrink-0 text-xl" aria-hidden="true"></span>
+									}
+									<span class="sr-only">Signed in as </span>
+									<span class="max-w-56 truncate max-sm:sr-only" title={ signedIn.Email }>{ signedIn.Email }</span>
+								</p>
+							</nav>
+						</div>
+					</header>
+				}
 			}
 			<main id="main-content" tabindex="-1" class={ templ.KV("focus-main", !wide && !consent), templ.KV("page-main page-main-wide", wide), templ.KV("mx-auto w-full max-w-lg px-5 py-5 sm:px-8", consent) }>
 				<div class={ "min-w-0 wrap-anywhere", templ.KV("focus-card", !wide && !consent) }>

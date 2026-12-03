@@ -470,7 +470,7 @@ func TestPasswordManagerDiscoveryResumesPasswordChangeAfterLogin(t *testing.T) {
 		"email": {"password-manager@example.com"}, "password": {"a deliberately uncommon password"},
 		"return_to": {"https://attacker.example"},
 	}.Encode(), nil)
-	if externalReturn.Code != http.StatusSeeOther || externalReturn.Header().Get("Location") != "/account" {
+	if externalReturn.Code != http.StatusSeeOther || externalReturn.Header().Get("Location") != "/" {
 		t.Fatalf("external return status/location = %d %q", externalReturn.Code, externalReturn.Header().Get("Location"))
 	}
 }

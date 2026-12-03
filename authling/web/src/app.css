@@ -339,8 +339,13 @@
     @apply text-lg/6 font-semibold tracking-tight text-balance;
   }
 
-  h1.page-title {
+  h1.page-title,
+  .card-brand {
     @apply text-2xl/8;
+  }
+
+  .card-brand {
+    @apply flex items-center justify-center gap-2.5;
   }
 
   /* Sign-in and other single-card pages center their heading. */
@@ -728,7 +733,8 @@
       @apply py-4;
     }
 
-    .focus-card h1.page-title {
+    .focus-card h1.page-title,
+    .focus-card .card-brand {
       @apply text-xl/7;
     }
 

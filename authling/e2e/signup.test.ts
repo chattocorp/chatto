@@ -49,6 +49,7 @@ test('creates an account only after confirming the emailed code', async ({ page,
   await page.getByLabel('Password', { exact: true }).fill('correct horse battery staple');
   await page.getByLabel('Confirm password').fill('correct horse battery staple');
   await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByRole('link', { name: 'View account' }).click();
   await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
   await expect(page.locator('code')).toHaveText(/^acc_[a-z0-9]+$/);
 
@@ -129,5 +130,6 @@ test('enforces password policy on the server and keeps the verified flow usable'
     .fill('password123 is only part of this passphrase');
   await page.getByLabel('Confirm password').fill('password123 is only part of this passphrase');
   await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByRole('link', { name: 'View account' }).click();
   await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
 });

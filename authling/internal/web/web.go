@@ -90,23 +90,9 @@ func Handler(dependencies ...Dependencies) http.Handler {
 		redirect(w, r, accountPasswordPath)
 	})
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		// Active sessions go to the account page; other visitors go to sign-in.
-		// Storage errors preserve the cookie and fail closed.
-		if _, err := sessionCookie(r, deps.SecureCookies); !errors.Is(err, http.ErrNoCookie) {
-			_, err := authenticatedAccount(r, deps)
-			switch {
-			case err == nil:
-				redirect(w, r, "/account")
-				return
-			case errors.Is(err, sessions.ErrNotFound):
-				clearSessionCookie(w, deps.SecureCookies)
-			default:
-				w.Header().Set("Cache-Control", "no-store")
-				http.Error(w, "account unavailable", http.StatusServiceUnavailable)
-				return
-			}
+		if !serveSignedInHome(w, r, deps) {
+			redirect(w, r, "/login")
 		}
-		redirect(w, r, "/login")
 	})
 	mountLogin(mux, deps, publicOrigin)
 	mountPasswordReset(mux, deps, publicOrigin)

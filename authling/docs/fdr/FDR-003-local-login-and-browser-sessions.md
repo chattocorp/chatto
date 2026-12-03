@@ -22,8 +22,8 @@ experience.
   minutes after the tenth recorded failure. The limit is shared by Authling
   replicas. Password-verification concurrency is also bounded per process.
 - Successful login creates a new browser session. Successful signup does the
-  same and takes the person directly to the signed-in account page. Each new
-  session is bound to the credential generation that authorized login or signup.
+  same. Each new session is bound to the credential generation that authorized
+  login or signup.
   A concurrent password or email change cannot upgrade that proof to a newer
   generation. Login checks both account and email-registry projection boundaries
   after password verification and rejects a credential that changed during the
@@ -47,8 +47,16 @@ experience.
   ([FDR-015](FDR-015-administration.md)).
 - Sessions are not listed anywhere. Password change signs out every other
   browser. Authling stores no browser name, IP address, or location.
-- Signed-in Authling pages identify the active account by its current verified
-  email address in the shared site header.
+- After local sign-in, signup, or password reset, the home page shows a profile
+  card with the person’s picture, full name, and preferred username. The card
+  shows the preferred username as the heading when the full name is empty.
+  If both are empty, the heading reads “Signed in”.
+  **View account** opens `/account`. **Sign out** ends the current browser
+  session. The home page and the ordinary sign-in page show this card when
+  the browser already has a valid session. OIDC and sign-in for a specific
+  account task continue to their requested destination.
+- Other signed-in Authling pages identify the active account by its current
+  verified email address in the shared site header.
 - Sessions remain valid across an Authling process restart when the browser
   still has its session cookie and runtime storage remains available.
 - Sessions carry the account's durable authentication version. Password reset,

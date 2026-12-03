@@ -6,7 +6,8 @@ import { expect, test } from './setup';
 const password = 'correct horse battery staple';
 
 test('signs in after signup, logs out, and signs back in', async ({ page, request, stack }) => {
-  const email = `login-${randomUUID()}@example.invalid`;
+  const username = `login-${randomUUID().slice(0, 8)}`;
+  const email = `${username}@example.invalid`;
   const accountID = await completeSignup(page, request, stack, email, password);
 
   const cookies = await page.context().cookies(stack.baseURL);
@@ -17,8 +18,9 @@ test('signs in after signup, logs out, and signs back in', async ({ page, reques
   expect(remainingDays).toBeLessThanOrEqual(90);
 
   await page.getByRole('banner').getByRole('link', { name: 'Test Accounts', exact: true }).click();
-  await expect(page).toHaveURL(`${stack.baseURL}/account`);
-  await expect(page.locator('code')).toHaveText(accountID);
+  await expect(page).toHaveURL(`${stack.baseURL}/`);
+  await expect(page.getByRole('heading', { name: username })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View account' })).toHaveAttribute('href', '/account');
 
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('heading', { name: 'Test Accounts' })).toBeVisible();
@@ -41,7 +43,7 @@ test('signs in after signup, logs out, and signs back in', async ({ page, reques
     }
   ]);
 
-  await page.goto('/account');
+  await page.goto('/');
   await expect(page).toHaveURL(/\/login$/);
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -59,9 +61,13 @@ test('signs in after signup, logs out, and signs back in', async ({ page, reques
   await page.getByLabel('Email address').fill(email.toUpperCase());
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
-  await expect(page).toHaveURL(`${stack.baseURL}/account`);
+  await expect(page.getByRole('heading', { name: username })).toBeVisible();
+  await expect(page).toHaveURL(`${stack.baseURL}/`);
   await expect(page.locator('html')).toHaveAttribute('data-login-transition', 'pending');
+  await page.goto('/login');
+  await expect(page.getByRole('heading', { name: username })).toBeVisible();
+  await page.getByRole('link', { name: 'View account' }).click();
+  await expect(page).toHaveURL(`${stack.baseURL}/account`);
   await expect(page.locator('code')).toHaveText(accountID);
 });
 

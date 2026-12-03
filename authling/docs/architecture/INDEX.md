@@ -54,9 +54,9 @@ verification-code inputs, notices, native data tables, empty rows, status badges
 sortable column headers, and page navigation. Feature templates own data and validation. Semantic color
 tokens and shared styles live in the Tailwind component layer; these
 primitives add no browser scripts or external assets. The home route checks a
-present session cookie and redirects active sessions to `/account`. Missing or
-expired sessions redirect to `/login`; storage failures preserve the
-cookie and return an unavailable response. The static `/dev/ui` component preview
+present session cookie and renders the signed-in profile card for active
+sessions. Missing or expired sessions go to `/login`. Storage failures preserve
+the cookie and return an unavailable response. The static `/dev/ui` component preview
 is registered only in `bootstrap` builds and reads no account or workflow data.
 See the [design system](../design-system.md) for component and layout rules.
 
@@ -381,7 +381,7 @@ its encrypted `silent` flag survives restart.
 The browser carries a random opaque flow token in hidden fields; raw email addresses, OTPs, and passwords never enter
 URLs.
 
-`GET /login` renders local credential login. `POST /login` applies a shared,
+`GET /login` renders local credential login or the signed-in profile card. `POST /login` applies a shared,
 keyed attempt limit before checking the encrypted credential and creates a
 fresh browser session on success. `GET /account` requires that session, and
 same-origin `POST /logout` revokes it. Successful signup also starts a session.

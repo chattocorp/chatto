@@ -58,8 +58,8 @@ show a focus outline.
 
 ## Layouts and components
 
-Sign-in and registration use a `focus-card` with a 28rem maximum width. These
-forms are the most important surface, so they adapt to the screen:
+Sign-in, registration, and the signed-in home page use a `focus-card` with
+a 28rem maximum width. The card adapts to the screen:
 
 - The form always sits in a raised card.
 - Below 40rem, the card has 24px padding and fills the width inside a 16px
@@ -82,13 +82,13 @@ footer follows below it. Consent opens in small popups that must not scroll,
 so it has no footer.
 
 Account, recovery, and administration pages use a 64rem content container.
-Only signed-in users see the site header. It aligns with this container and
-shows the account picture or a generic icon beside the email address. This is
-plain text, not a link: the site name and logo lead to the account page. On
-narrow screens, only the picture shows. For
-administrators, it also shows Administration navigation on every page except
-consent. Pages do not pass the signed-in account to the layout: the layout
-reads it once per request with `currentViewer`.
+Signed-in users see the site header except on the home card, which shows
+the site name and profile in the card body. The header aligns with the content
+container. It shows the account picture or a generic icon beside the email
+address. The email address is plain text. On narrow screens, only the picture
+shows. The site name and logo link to the home page. For administrators, the
+header also links to Administration except on consent pages. The layout reads
+the signed-in account once per request with `currentViewer`.
 The account page (`/account`) has no visible page heading and no section
 navigation. An `sr-only` h1 keeps "Your account" for assistive technology. The
 page shows the Profile, Connected apps, Sign out, and Delete account
@@ -141,8 +141,8 @@ Its exact CSP hash permits this style without permitting arbitrary inline CSS.
 Keep its fallback colors in `internal/web/assets.go` aligned with the canvas tokens.
 
 Ordinary links use htmx to replace the body while keeping the document alive.
-Ordinary sign-in and profile editing also use htmx, including validation errors
-and account redirects. Their submit buttons are disabled while a request is
+Ordinary sign-in and profile editing also use htmx for validation errors
+and redirects. Their submit buttons are disabled while a request is
 pending. A failed network request preserves input and displays a message; it
 does not automatically repeat the submission.
 OAuth sign-in, other forms, consent pages, and authentication links with

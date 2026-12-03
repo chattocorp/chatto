@@ -21,7 +21,7 @@ test('changes the verified email without changing sub and invalidates other sess
   await otherPage.getByLabel('Email address').fill(originalEmail);
   await otherPage.getByLabel('Password').fill(password);
   await otherPage.getByRole('button', { name: 'Sign in' }).click();
-  await expect(otherPage.getByRole('heading', { name: 'Your account' })).toBeVisible();
+  await expect(otherPage.getByRole('link', { name: 'View account' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Change email address' }).click();
   await expect(page.getByRole('heading', { name: 'Change your email address' })).toBeVisible();
@@ -54,6 +54,7 @@ test('changes the verified email without changing sub and invalidates other sess
   await page.getByLabel('Email address').fill(changedEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('link', { name: 'View account' }).click();
   await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
   await expect(page.locator('code')).toHaveText(accountID);
 });

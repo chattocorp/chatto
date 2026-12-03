@@ -64,6 +64,7 @@ for (const javaScriptEnabled of [true, false]) {
       // Save profile applies the picture and the names together.
       await page.goto(`${stack.baseURL}/account/profile`);
       await page.getByLabel('Full name').fill('Picture Person');
+      await page.getByLabel('Preferred username').fill('picture-person');
       await savePicture(page, {
         name: 'landscape.png',
         mimeType: 'image/png',
@@ -79,6 +80,12 @@ for (const javaScriptEnabled of [true, false]) {
 
       // The site header shows the picture too.
       await expect(page.locator('.account-identity img')).toHaveAttribute('src', firstPath ?? '');
+
+      await page.goto('/');
+      await expect(page.getByRole('heading', { name: 'Picture Person' })).toBeVisible();
+      await expect(page.getByText('picture-person', { exact: true })).toBeVisible();
+      await expect(page.locator('main img')).toHaveAttribute('src', firstPath ?? '');
+      await page.getByRole('link', { name: 'View account' }).click();
 
       const served = await request.get(`${stack.baseURL}${firstPath}`);
       expect(served.status()).toBe(200);
