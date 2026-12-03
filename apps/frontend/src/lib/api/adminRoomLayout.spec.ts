@@ -20,7 +20,7 @@ describe('createAdminRoomLayoutAPI', () => {
 
   it('reads layout and sends group, room, link, and reorder commands through Connect', async () => {
     mocks.getRoom.mockReturnValue({
-      room: { id: 'r1', name: 'general', description: 'General chat' },
+      room: { id: 'r2', name: 'Private project', private: true },
       viewerCanManageRoom: false,
       viewerCanManagePermissions: true
     });
@@ -72,9 +72,10 @@ describe('createAdminRoomLayoutAPI', () => {
 
     const api = roomLayoutAPI();
 
-    await expect(api.getRoom('r1')).resolves.toMatchObject({
-      id: 'r1',
-      name: 'general',
+    await expect(api.getRoom('r2')).resolves.toMatchObject({
+      id: 'r2',
+      name: 'Private project',
+      isPrivate: true,
       canManageRoom: false,
       canManagePermissions: true
     });
@@ -97,6 +98,7 @@ describe('createAdminRoomLayoutAPI', () => {
             description: null,
             archived: true,
             isUniversal: false,
+            isPrivate: false,
             slowModeSeconds: 0,
             threadingMode: RoomThreadingMode.ENABLED
           }
@@ -111,6 +113,7 @@ describe('createAdminRoomLayoutAPI', () => {
               description: null,
               archived: true,
               isUniversal: false,
+              isPrivate: false,
               slowModeSeconds: 0,
               threadingMode: RoomThreadingMode.ENABLED
             }
@@ -148,7 +151,7 @@ describe('createAdminRoomLayoutAPI', () => {
     await api.deleteSidebarLink('docs');
     await api.moveSidebarLinkToGroup({ linkId: 'docs', groupId: 'g1' });
 
-    expect(receivedRequest(mocks.getRoom)).toMatchObject({ roomId: 'r1' });
+    expect(receivedRequest(mocks.getRoom)).toMatchObject({ roomId: 'r2' });
     expect(receivedRequest(mocks.getRoomGroup)).toMatchObject({ groupId: 'g1' });
     expect(mocks.listRoomGroups).toHaveBeenCalledOnce();
     expect(receivedRequest(mocks.createRoomGroup)).toMatchObject({
