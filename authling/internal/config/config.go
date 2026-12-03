@@ -574,7 +574,8 @@ func (c Config) Validate() error {
 // HTTPS URIs are valid on any host. Plain-HTTP URIs are valid only on a
 // loopback host, whatever the issuer is: RFC 8252 section 7.3 permits HTTP for
 // loopback redirects because the response never leaves the user's machine.
-// The provider still matches redirect URIs exactly, including the port.
+// The provider matches redirect URIs exactly. Only a URI on a loopback IP
+// literal matches on any port (RFC 8252 section 7.3), not one on localhost.
 // CIMD clients have their own, stricter rule in the oidcprovider package.
 func validOIDCRedirectURI(raw string) bool {
 	parsed, err := url.Parse(raw)

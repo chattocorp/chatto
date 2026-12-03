@@ -18,9 +18,16 @@ and returns to the relying party with an Authorization Code.
   requires `openid` and accepts optional `profile`, `email`, and `offline_access` scopes. Unknown
   and duplicate scopes are rejected. S256 PKCE is required by default. Operators may
   set `require_pkce = false` only for configured confidential clients.
-- Redirect URI matching is exact, including the port. Authling does not use
-  the "any port" loopback matching of RFC 8252. Authorization errors are sent
-  to a client only after that client and redirect have been validated.
+- Redirect URI matching is exact, including the port, with one exception from
+  RFC 8252 sections 7.3 and 8.3: when a registered URI is plain HTTP on a
+  loopback IP literal, such as `http://127.0.0.1/callback` or
+  `http://[::1]/callback`, a requested URI that differs only in the port
+  matches. A local application or development server can then use any free
+  port. The scheme, host, path, and query must be identical. Loopback host
+  names, such as `localhost`, must match exactly, because a name can resolve
+  to an interface that is not loopback. The token request must repeat the
+  exact redirect URI of the authorization request. Authorization errors are
+  sent to a client only after that client and redirect have been validated.
 - A configured client may register HTTPS redirect URIs, or plain-HTTP
   redirect URIs on a loopback host (`localhost`, `*.localhost`, `127.0.0.0/8`,
   or `::1`), on any issuer. Plain HTTP on any other host is a configuration
@@ -154,7 +161,7 @@ replicas; there is no persisted-data change.
 
 A missing or empty authorization `response_type` returns `invalid_request`.
 An unsupported value returns `unsupported_response_type`. These errors redirect
-only after validation of the client and its exact redirect URI.
+only after validation of the client and its redirect URI.
 
 ## CIMD Clients
 
