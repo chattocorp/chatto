@@ -13,8 +13,7 @@ email override. There are no roles, groups, or configurable permissions.
 
 ## Behavior
 
-- An administrator sees an Administration link in the site header on every
-  page except consent.
+- A signed-in administrator sees an Administration link in the site header.
 - The directory shows each user's profile picture and name, account ID,
   registration time, and the source of administrator access. The name is the
   full name, or the preferred username if there is no full name. The directory

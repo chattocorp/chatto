@@ -10,21 +10,19 @@ import (
 
 // email is the verified email address that the email scope discloses.
 templ consentPage(request oidcprovider.ConsentRequest, email, accountID string, profile accounts.Profile) {
-	@documentLayout("Authorize access", false, true, true) {
+	@documentLayout("Authorize access", false, true) {
 		<header class="consent-client">
-			<span class="consent-client-icon" aria-hidden="true"><span class="iconify uil--apps"></span></span>
-			<div class="min-w-0">
-				<h1 class="page-title">Authorize { request.ClientName }?</h1>
-				<p class="text-muted">
-					if request.ClientHost == "configured by this site’s operator" {
-						This application is configured by this site’s operator.
-					} else {
-						Application from <strong class="font-medium text-ink">{ request.ClientHost }</strong>.
-					}
-				</p>
-			</div>
+			<span class="consent-client-icon min-[24rem]:row-span-2" aria-hidden="true"><span class="iconify uil--apps"></span></span>
+			<h1 class="page-title">Authorize { request.ClientName }?</h1>
+			<p class="col-span-2 text-muted min-[24rem]:col-span-1">
+				if request.ClientHost == "configured by this site’s operator" {
+					This application is configured by this site’s operator.
+				} else {
+					Application from <strong class="font-medium text-ink">{ request.ClientHost }</strong>.
+				}
+			</p>
 		</header>
-		<section class="mt-5" aria-labelledby="permissions-heading">
+		<section class="mt-4 sm:mt-5" aria-labelledby="permissions-heading">
 			<h2 id="permissions-heading" class="text-muted">This app will receive:</h2>
 			<ul class="consent-scopes">
 				if slices.Contains(request.Scopes, "profile") {
@@ -90,7 +88,7 @@ templ consentPage(request oidcprovider.ConsentRequest, email, accountID string, 
 			}
 			You can revoke this access from your account page.
 		</p>
-		<form class="mt-5 grid grid-cols-2 gap-3" method="post" action="/oidc/consent">
+		<form class="mt-4 grid grid-cols-2 gap-3 sm:mt-5" method="post" action="/oidc/consent">
 			<input type="hidden" name="consent_version" value={ strconv.FormatUint(uint64(authorizations.ConsentVersion), 10) }/>
 			<input type="hidden" name="id" value={ request.ID }/>
 			<button class="button button-secondary w-full px-3" type="submit" name="decision" value="deny">Deny</button>

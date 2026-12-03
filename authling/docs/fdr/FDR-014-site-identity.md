@@ -24,8 +24,8 @@ account pages and transactional emails.
   viewer in the browser yet.
 - An omitted or blank name uses the hostname from the configured public URL.
   The local listener default supplies the hostname during local development.
-- The sign-in card shows the shield and site name as its heading. Only signed-in
-  users see the site header.
+- The site header shows the shield and site name on every page. It also shows
+  the account identity when the person is signed in.
 - Headers, page titles, account messages, verification emails, recovery emails,
   and email-change notices use the site name. The description appears in page
   metadata. An empty description is omitted.
@@ -37,13 +37,13 @@ account pages and transactional emails.
   and introductions allow up to 500 each, without control characters or line
   breaks. Edge spaces are removed. The editor requires a nonblank name. A blank
   introduction shows nothing.
-- Every page except consent shows a footer with "© <year> ChattoCorp GmbH" and
+- Every page shows a footer with "© <year> ChattoCorp GmbH" and
   links to ChattoCorp's legal notice and privacy policy on www.chatto.run. The
   footer is hardcoded for chatto.id; operators cannot change it yet. The links
   are plain links, so the page loads nothing from www.chatto.run.
 - Changes do not change issuer identity,
   account IDs, connected-app names, credentials, or the SMTP sender address.
-- Only sign-in and registration use centered cards. Account settings are one
+- Sign-in, registration, and consent use centered cards. Account settings are one
   page at `/account`: the profile, connected apps, the password action, Sign
   out, and account deletion. `/account/security`, `/account/sessions`, and
   `/account/apps` redirect to it. Account editing and recovery use

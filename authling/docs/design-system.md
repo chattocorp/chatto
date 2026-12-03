@@ -63,32 +63,31 @@ a 28rem maximum width. The card adapts to the screen:
 
 - The form always sits in a raised card.
 - Below 40rem, the card has 24px padding and fills the width inside a 16px
-  gutter. From 36rem tall, it is centered vertically in the available space above
-  the footer.
+  gutter. From 36rem tall, it centers vertically in the space between the
+  header and footer.
 - Below 36rem tall, such as a phone in landscape, the card has 20px padding.
 - Below 44rem tall, spacing is compact and the page heading is 20px, so the
   sign-in form fits a small laptop window or a 500 × 445px sign-in popup
   without scrolling. A phone in
   landscape shows the primary action without scrolling.
-- The sign-in heading shows the shield and site name. "Forgot your password?" and "Create account"
-  share one row of quiet 44px buttons below the Sign in button.
+- "Forgot your password?" and "Create account" share one row of quiet 44px
+  buttons below the Sign in button.
 - From 40rem wide and 36rem tall, the card has 40px padding. On short
   screens, auto margins collapse so the top of the card stays accessible.
 
-Every page except consent ends with a site footer: a 60px row, like the
-header row, with the copyright line and legal links. It is hardcoded for
-chatto.id for now. In a small sign-in popup, the form keeps priority and the
-footer follows below it. Consent opens in small popups that must not scroll,
-so it has no footer.
+Every page ends with a site footer. The footer has a 60px row with the
+copyright line and legal links. It uses ChattoCorp's details. In small sign-in
+and consent popups, the footer can scroll below the form.
+
+The site header appears above the content on every page. Below 40rem, it uses
+the same left and right margins as the content. From 40rem, it spans the
+viewport with 32px gutters. The shield and site name link to the home page.
+For signed-in accounts, the header shows the
+picture or a generic icon beside the email address. On narrow screens, only
+the picture shows. The header also links to Administration for administrators.
+The layout reads the signed-in account once per request with `currentViewer`.
 
 Account, recovery, and administration pages use a 64rem content container.
-Signed-in users see the site header except on the home card, which shows
-the site name and profile in the card body. The header aligns with the content
-container. It shows the account picture or a generic icon beside the email
-address. The email address is plain text. On narrow screens, only the picture
-shows. The site name and logo link to the home page. For administrators, the
-header also links to Administration except on consent pages. The layout reads
-the signed-in account once per request with `currentViewer`.
 The account page (`/account`) has no visible page heading and no section
 navigation. An `sr-only` h1 keeps "Your account" for assistive technology. The
 page shows the Profile, Connected apps, Sign out, and Delete account
@@ -101,8 +100,10 @@ heading, table, and pagination in one panel. Panels use the same surface and
 border tokens as focused cards, and the panels of one section are separate cards
 with 16px between them. Titles and descriptions sit in the padded content body.
 Single-card pages, such as sign-in, center their heading.
-Sessions and connected apps remain records inside
-their panels. Consent keeps its narrow, compact layout for authorization popups.
+Sessions and connected apps remain records inside their panels. The consent
+card contains the app name, permissions, and actions. It uses the same raised
+surface as sign-in, with a 32rem maximum width. The card centers between the
+header and footer when it fits. On shorter screens, the page can scroll.
 
 Use `ui.Heading` once per page and `ui.SectionHeading` for account task panels.
 Use `settings-heading` and `settings-description`
