@@ -24,7 +24,10 @@ vi.mock('$lib/client', async () => ({
 
 vi.mock('$lib/render/pageTitle', () => ({ formatPageTitle: () => 'Chatto' }));
 
-vi.mock('@chatto/client/api/server', () => ({ getPublicServerInfo: mocks.getPublicServerInfo }));
+vi.mock('@chatto/client/api/server', () => ({
+  getPublicServerInfo: mocks.getPublicServerInfo,
+  listServerFeatures: vi.fn().mockResolvedValue([])
+}));
 
 vi.mock('$lib/auth/reauth', () => ({
   startRemoteReauthentication: mocks.startRemoteReauthentication
