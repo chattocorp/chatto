@@ -139,6 +139,19 @@ A rerun reuses a draft and replaces its assets. A published release stays
 unchanged. Do not change published tag targets or rebuild a version with new
 content.
 
+## Stable image promotion
+
+The **Promote Chatto stable images** workflow runs daily. It selects the highest
+stable Chatto version whose GitHub release was published at least 14 days ago.
+It adds `stable-<version>` to the published frontend and server images, in that
+order. The server tag tells Flux that both images are ready. Each promotion tag
+uses the digest of its version tag. A retry preserves tags that already have
+that digest and stops if a tag has a different digest.
+
+To check the next promotion, run the workflow from `main` and leave **Publish
+the stable tags** off. To publish an eligible version immediately, run it with
+that option on.
+
 ## iOS TestFlight
 
 For each Chatto `v*` tag, CI also starts the independent `Publish iOS to
