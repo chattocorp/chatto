@@ -20,12 +20,19 @@ events or reminders.
   `<t:UNIX_SECONDS:F>`.
 - Rendered messages replace valid timestamp tokens with localized date-time
   text using the viewer's display preferences.
+- In plain-text Web Push previews, the server formats valid timestamps in the
+  recipient's saved time zone and shows the UTC offset for each timestamp. If
+  the recipient has no saved time zone or the server cannot use it, the server
+  uses UTC. The preview uses the recipient's 12-hour or 24-hour clock setting,
+  with 24-hour time as the default. The server formats the timestamps before
+  it truncates the preview. The browser can display the result without a
+  service worker.
 - Rendered timestamps include a small clock icon and are clickable. Clicking
   opens a compact details popover showing local time and a live-updating
   relative time.
 - Invalid timestamp tokens stay visible as literal message text.
-- Timestamp tokens inside inline code, code blocks, and blockquotes stay
-  literal.
+- In rendered messages and Web Push previews, timestamp tokens in inline
+  code, code blocks, blockquotes, and links stay literal.
 - Editing a message exposes and preserves the raw timestamp token.
 - Older clients that do not understand timestamp tokens show the raw token.
 
@@ -58,4 +65,4 @@ timestamp token in that message body.
 ## Related
 
 - **ADRs:** ADR-011, ADR-043, ADR-065
-- **FDRs:** FDR-004, FDR-006
+- **FDRs:** FDR-004, FDR-006, FDR-013, FDR-022

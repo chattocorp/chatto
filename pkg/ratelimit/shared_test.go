@@ -2,6 +2,7 @@ package ratelimit
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -133,14 +134,22 @@ func TestSharedConcurrentReplicasLoseNoUnit(t *testing.T) {
 	var allowed atomic.Int64
 	var wg sync.WaitGroup
 	errs := make(chan error, replicas*perReplica)
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
 	for _, bucket := range buckets {
 		wg.Go(func() {
-			for range perReplica {
-				decision, err := bucket.Allow(t.Context(), "k")
+			for completed := 0; completed < perReplica; {
+				decision, err := bucket.Allow(ctx, "k")
+				// A call can exhaust its retry budget without using a unit.
+				// Retry that call so the test counts completed decisions.
+				if errors.Is(err, ErrConflict) && ctx.Err() == nil {
+					continue
+				}
 				if err != nil {
 					errs <- err
 					return
 				}
+				completed++
 				if decision.Allowed {
 					allowed.Add(1)
 				}

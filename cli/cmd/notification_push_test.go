@@ -97,6 +97,73 @@ func TestNotificationPushCustomDomain(t *testing.T) {
 	}
 }
 
+func TestNotificationAlertHandlerUsesRecipientTimePreferences(t *testing.T) {
+	chattoCore, ctx, recipient, actor, occurrence := notificationPushFixture(t, 1)
+	message := occurrence.GetSignal().GetDirectMessageReceived().GetMessage()
+	if err := chattoCore.EditMessage(ctx, actor.Id, core.KindDM, message.GetRoomId(), message.GetEventId(),
+		"Winter: <t:1767268800:F>. Summer: <t:1782907200:F>."); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := chattoCore.UpdateUserSettings(ctx, actor.Id, core.UserSettingsInput{
+		Timezone:   new("America/New_York"),
+		TimeFormat: evtv1.TimeFormat_TIME_FORMAT_12H.Enum(),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := chattoCore.SavePushSubscription(ctx, recipient.Id, "https://push.example.test/timezone", "key", "auth", "browser"); err != nil {
+		t.Fatal(err)
+	}
+
+	const utcPreview = "Winter: 2026-01-01 12:00 UTC. Summer: 2026-07-01 12:00 UTC."
+	for _, tt := range []struct {
+		name     string
+		settings core.UserSettingsInput
+		want     string
+	}{
+		{name: "unset", want: utcPreview},
+		{
+			name:     "private zone with 12-hour time",
+			settings: core.UserSettingsInput{Timezone: new("Europe/Berlin"), TimeFormat: evtv1.TimeFormat_TIME_FORMAT_12H.Enum()},
+			want:     "Winter: 2026-01-01 1:00 PM UTC+01:00. Summer: 2026-07-01 2:00 PM UTC+02:00.",
+		},
+		{
+			name:     "same zone with 24-hour time",
+			settings: core.UserSettingsInput{TimeFormat: evtv1.TimeFormat_TIME_FORMAT_24H.Enum()},
+			want:     "Winter: 2026-01-01 13:00 UTC+01:00. Summer: 2026-07-01 14:00 UTC+02:00.",
+		},
+		{
+			name:     "browser default zone with 12-hour time",
+			settings: core.UserSettingsInput{Timezone: new(""), TimeFormat: evtv1.TimeFormat_TIME_FORMAT_12H.Enum()},
+			want:     "Winter: 2026-01-01 12:00 PM UTC. Summer: 2026-07-01 12:00 PM UTC.",
+		},
+		{
+			name:     "server-local zone falls back to UTC",
+			settings: core.UserSettingsInput{Timezone: new("Local"), TimeFormat: evtv1.TimeFormat_TIME_FORMAT_24H.Enum()},
+			want:     utcPreview,
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.settings.Timezone != nil || tt.settings.TimeFormat != nil {
+				if _, err := chattoCore.UpdateUserSettings(ctx, recipient.Id, tt.settings); err != nil {
+					t.Fatal(err)
+				}
+			}
+			sender := &recordingNotificationPushSender{results: func(subscriptions []*runtimestatev1.PushSubscription) []*push.SendResult {
+				return []*push.SendResult{{Endpoint: subscriptions[0].GetEndpoint(), Success: true}}
+			}}
+			if err := notificationAlertHandler(chattoCore, config.ChattoConfig{}, sender, log.New(io.Discard))(ctx, occurrence); err != nil {
+				t.Fatal(err)
+			}
+			if len(sender.payload) != 1 {
+				t.Fatalf("payload count = %d, want 1", len(sender.payload))
+			}
+			if got := sender.payload[0].Body; got != tt.want {
+				t.Errorf("body = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func (s *recordingNotificationPushSender) SendToMany(ctx context.Context, subscriptions []*runtimestatev1.PushSubscription, payload *push.Payload) []*push.SendResult {
 	return s.SendToManyMapped(ctx, subscriptions, func(*runtimestatev1.PushSubscription) *push.Payload {
 		return payload

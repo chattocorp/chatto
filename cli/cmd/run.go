@@ -601,6 +601,12 @@ func notificationAlertHandler(chattoCore *core.ChattoCore, cfg config.ChattoConf
 		if status == core.PresenceStatusDoNotDisturb {
 			return core.ErrNotificationAlertSuppressed
 		}
+		if payloadCtx != nil && strings.Contains(payloadCtx.MessagePreview, "<t:") {
+			if settings, err := chattoCore.GetUserSettings(ctx, occurrence.GetRecipientId()); err == nil {
+				payloadCtx.PreviewTimezone = settings.GetTimezone()
+				payloadCtx.PreviewHour12 = settings.GetTimeFormat() == evtv1.TimeFormat_TIME_FORMAT_12H
+			}
+		}
 		alertDeadline := core.NotificationAlertDeadline(occurrence)
 		remaining := time.Until(alertDeadline)
 		if remaining <= 0 {

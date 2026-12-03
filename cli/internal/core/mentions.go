@@ -7,12 +7,8 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/chattocorp/chatto/cli/internal/messagemarkdown"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
-	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/parser"
-	"github.com/yuin/goldmark/text"
-	"github.com/yuin/goldmark/util"
 )
 
 const (
@@ -101,41 +97,6 @@ func isMentionHandleChar(c byte) bool {
 	return isMentionAlphanumeric(c) || c == '_' || c == '-'
 }
 
-var mentionMarkdown = goldmark.New(
-	goldmark.WithParser(parser.NewParser(
-		// Only the block syntax that the frontend renders: it disables
-		// setext headings and thematic breaks, so a "---" line cannot end
-		// a blockquote there.
-		parser.WithBlockParsers(
-			util.Prioritized(parser.NewListParser(), 300),
-			util.Prioritized(parser.NewListItemParser(), 400),
-			util.Prioritized(parser.NewCodeBlockParser(), 500),
-			util.Prioritized(parser.NewATXHeadingParser(), 600),
-			util.Prioritized(parser.NewFencedCodeBlockParser(), 700),
-			util.Prioritized(parser.NewBlockquoteParser(), 800),
-			util.Prioritized(parser.NewParagraphParser(), 1000),
-		),
-		parser.WithInlineParsers(
-			util.Prioritized(parser.NewCodeSpanParser(), 100),
-			util.Prioritized(parser.NewLinkParser(), 200),
-			util.Prioritized(parser.NewAutoLinkParser(), 300),
-			util.Prioritized(parser.NewEmphasisParser(), 500),
-		),
-		// No paragraph transformers: the frontend disables link reference
-		// definitions, so [@alice]: url stays text with a mention there.
-	)),
-)
-
-func mentionMarkdownSource(body string) string {
-	// Chatto's message renderer disables Markdown backslash escapes in text,
-	// so a backslash does not change emphasis, links, or code spans there.
-	// Goldmark's inline loop hardcodes backslash escaping; doubling every
-	// backslash makes goldmark read each original backslash as a literal
-	// character. markdown-it still honors escapes inside link destinations
-	// and titles; FDR-006 decision 10 accepts that rare difference.
-	return strings.ReplaceAll(body, "\\", "\\\\")
-}
-
 // ExtractMentionUsernames extracts all unique @username mentions from a message body.
 // Returns a slice of usernames (without the @ prefix) in the order they appear.
 // Duplicate mentions are deduplicated. Mentions inside Markdown code spans,
@@ -165,49 +126,17 @@ func ExtractMentionUsernames(body string) []string {
 		usernames = append(usernames, username)
 	}
 
-	source := []byte(mentionMarkdownSource(body))
+	// Treat every backslash as literal to preserve which handles notify.
+	// FDR-006 describes the difference from escapes in frontend links.
+	source := []byte(strings.ReplaceAll(body, `\`, `\\`))
 	urls := newMentionURLIndex(source)
-	root := mentionMarkdown.Parser().Parse(text.NewReader(source))
-
-	// Mentions are found after inline parsing, in runs of adjacent text
-	// nodes, like the frontend's markdown-it rule. Goldmark splits text at
-	// unmatched delimiters such as '_', so adjacent text segments are joined
-	// before scanning. Every other node ends the current run.
-	runStart, runStop := -1, -1
-	flush := func() {
-		if runStart >= 0 {
-			scanMentions(source, runStart, runStop, func(handle string, offset int) {
-				if !urls.contains(offset) {
-					add(handle)
-				}
-			})
-		}
-		runStart, runStop = -1, -1
-	}
-	_ = ast.Walk(root, func(node ast.Node, entering bool) (ast.WalkStatus, error) {
-		switch node.Kind() {
-		case ast.KindText:
-			if entering {
-				segment := node.(*ast.Text).Segment
-				if segment.Start != runStop {
-					flush()
-					runStart = segment.Start
-				}
-				runStop = segment.Stop
+	messagemarkdown.WalkPlainText(source, func(start, stop int) {
+		scanMentions(source, start, stop, func(handle string, offset int) {
+			if !urls.contains(offset) {
+				add(handle)
 			}
-			return ast.WalkContinue, nil
-		// The frontend disables images, so ![label](url) renders as "!"
-		// and a link: the label is link text there too.
-		case ast.KindCodeBlock, ast.KindFencedCodeBlock, ast.KindBlockquote, ast.KindCodeSpan,
-			ast.KindLink, ast.KindAutoLink, ast.KindImage:
-			flush()
-			return ast.WalkSkipChildren, nil
-		default:
-			flush()
-			return ast.WalkContinue, nil
-		}
+		})
 	})
-	flush()
 
 	return usernames
 }
