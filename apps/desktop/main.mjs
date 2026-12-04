@@ -163,6 +163,16 @@ async function start() {
   );
   configureSession(session.defaultSession);
   configureGameCaptureIPC();
+  if (process.platform === 'darwin') {
+    ipcMain.on('chatto:window-buttons:header-height', (event, height) => {
+      if (!isTrustedMainRenderer(event) || !Number.isFinite(height) || height <= 0 || height > 256)
+        return;
+      // AppKit buttons are 14 points tall. Keep the hiddenInset horizontal margin.
+      const y = Math.max(4, Math.round((height - 14) / 2));
+      if (mainWindow.getWindowButtonPosition()?.y !== y)
+        mainWindow.setWindowButtonPosition({ x: 12, y });
+    });
+  }
   ipcMain.handle('chatto:authorization:start', (event, origin, url) => {
     if (!isTrustedMainRenderer(event))
       throw new Error('Sign-in is available only to the Chatto renderer.');

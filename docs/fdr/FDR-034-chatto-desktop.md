@@ -19,6 +19,8 @@ system-browser authentication, and clean-machine media behavior are hardened.
 - Users can resize the main window to a minimum width of 480 pixels and a
   minimum height of 600 pixels. Narrow windows use the frontend's existing
   compact layout.
+- On macOS, the native window buttons align with the app header as users zoom.
+  The buttons keep their standard size.
 - The main window's position, size, and maximized or fullscreen state persist
   across application restarts. If the display layout changes, the restored
   window is adjusted to keep it visible.

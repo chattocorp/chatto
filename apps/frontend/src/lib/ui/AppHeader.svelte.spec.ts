@@ -114,6 +114,33 @@ vi.mock('$lib/state/globals.svelte', () => ({
   }
 }));
 describe('AppHeader', () => {
+  it('updates native window button alignment on page zoom and stops on unmount', async () => {
+    const minimumHeaderHeight = vi.fn(() => Number.NaN);
+    const alignToHeader = vi.fn();
+    vi.stubGlobal('chattoDesktop', { windowButtons: { minimumHeaderHeight, alignToHeader } });
+    const { container, unmount } = render(AppHeader);
+    const header = container.querySelector('header')!;
+    try {
+      await vi.waitFor(() => expect(minimumHeaderHeight).toHaveBeenCalled());
+      expect(alignToHeader).not.toHaveBeenCalled();
+
+      minimumHeaderHeight.mockReturnValue(22);
+      window.dispatchEvent(new Event('resize'));
+      expect(alignToHeader).toHaveBeenLastCalledWith(header.getBoundingClientRect().height);
+
+      minimumHeaderHeight.mockReturnValue(44);
+      window.dispatchEvent(new Event('resize'));
+      expect(header.style.getPropertyValue('--app-header-native-min-height')).toBe('44px');
+      expect(alignToHeader).toHaveBeenCalledTimes(2);
+    } finally {
+      unmount();
+      vi.unstubAllGlobals();
+    }
+
+    window.dispatchEvent(new Event('resize'));
+    expect(alignToHeader).toHaveBeenCalledTimes(2);
+  });
+
   it.each([320, 375, 420, 1280])(
     'keeps the other server call accessible at %i pixels',
     async (width) => {
