@@ -211,13 +211,16 @@ func TestFetchGiphyPage(t *testing.T) {
 					return response(http.StatusOK, "image/gif", string(animated)), nil
 				default:
 					// The fallback page has no Open Graph metadata.
-					return response(http.StatusOK, "text/html", "<html></html>"), nil
+					return response(http.StatusOK, "text/html", `<head>
+						<link rel="alternate" type="application/json+oembed" href="https://other.example/preview">
+					</head>`), nil
 				}
 			}, &stored)
 
 			result, err := fetcher.Fetch(context.Background(), pageURL)
 			require.NoError(t, err)
 			assert.NotContains(t, requested, "evil.example/giphy.gif")
+			assert.NotContains(t, requested, "other.example/preview")
 			if !tt.wantMedia {
 				assert.Nil(t, result.Media)
 				return

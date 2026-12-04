@@ -2,6 +2,7 @@ package linkpreview
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -33,8 +34,7 @@ const (
 	// MaxImageSize is the maximum size of a preview image to download (5MB).
 	MaxImageSize = 5 * 1024 * 1024
 
-	// MaxPageSize is the maximum size of an HTML page to read for OG metadata (2MB).
-	// OG meta tags are in the <head>, so even very large pages need minimal data.
+	// MaxPageSize bounds the HTML read for preview metadata (2 MB).
 	MaxPageSize = 2 * 1024 * 1024
 
 	// ImageFetchTimeout is the timeout for downloading preview images.
@@ -43,7 +43,7 @@ const (
 	// PageFetchTimeout is the timeout for fetching page metadata.
 	PageFetchTimeout = 10 * time.Second
 
-	// MaxOEmbedSize bounds metadata returned by recognized embed providers.
+	// MaxOEmbedSize bounds metadata returned by embed providers.
 	MaxOEmbedSize = 256 * 1024
 
 	// SocialPostFetchTimeout bounds provider metadata and media work as one unit.
@@ -66,7 +66,7 @@ var errProviderModeration = errors.New("provider moderation prevents structured 
 // chooses the asset ID from the content, so equal bytes are stored once.
 type StoreImageFunc func(ctx context.Context, data []byte, contentType, filename string) (*evtv1.AssetRecord, error)
 
-// Fetcher fetches link preview metadata using OpenGraph.
+// Fetcher fetches link preview metadata from web pages and provider APIs.
 type Fetcher struct {
 	httpClient   *http.Client
 	imageClient  *http.Client
@@ -124,8 +124,13 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (*FetchResult, error
 		return result, nil
 	}
 
+	// Specialized providers fall back to Open Graph so generic discovery
+	// cannot bypass their provider-specific preview rules.
+	discoverOEmbed := true
+
 	// Giphy pages have no Open Graph metadata for Chatto; oEmbed gives the GIF.
 	if IsGiphyPageURL(rawURL) {
+		discoverOEmbed = false
 		result, err := f.fetchGiphy(ctx, rawURL)
 		if err == nil {
 			return result, nil
@@ -136,6 +141,7 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (*FetchResult, error
 	// Bluesky's oEmbed response supplies the canonical AT URI used to fetch a
 	// bounded post snapshot. Fall back to OpenGraph if discovery is unavailable.
 	if IsBlueskyPostURL(rawURL) {
+		discoverOEmbed = false
 		result, err := f.fetchBluesky(ctx, rawURL)
 		if err == nil {
 			return result, nil
@@ -149,6 +155,7 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (*FetchResult, error
 	// Mastodon status URLs are instance-local, so discovery and status data are
 	// fetched from the permalink's origin through the same SSRF-safe client.
 	if _, _, ok := ParseMastodonStatusURL(rawURL); ok {
+		discoverOEmbed = false
 		result, err := f.fetchMastodon(ctx, rawURL)
 		if err == nil {
 			return result, nil
@@ -190,11 +197,34 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (*FetchResult, error
 		return nil, fmt.Errorf("%w: not an HTML page: %s", ErrUnavailable, contentType)
 	}
 
-	// Parse OG metadata with a size-limited reader
+	// Parse the bounded page once for Open Graph and oEmbed discovery.
+	page, err := html.Parse(io.LimitReader(resp.Body, MaxPageSize))
+	if err != nil {
+		f.logger.Warn("Failed to parse preview page", "error_kind", LogErrorKind(err))
+		return nil, fmt.Errorf("%w: parse page: %v", ErrUnavailable, err)
+	}
+	pageURL := req.URL
+	if resp.Request != nil {
+		pageURL = resp.Request.URL
+	}
+	var metadata oEmbedMetadata
+	if discoverOEmbed {
+		if endpoint := discoverOEmbedEndpoint(pageURL, resp.Header.Values("Link"), page); endpoint != nil {
+			var private bool
+			metadata, private = f.fetchDiscoveredOEmbed(ctx, *endpoint)
+			if private {
+				return nil, ErrUnavailable
+			}
+		}
+	}
+
 	og := opengraph.New(rawURL)
-	if err := og.Parse(io.LimitReader(resp.Body, MaxPageSize)); err != nil {
+	if err := og.Walk(page); err != nil {
 		f.logger.Warn("Failed to parse OG metadata", "error_kind", LogErrorKind(err))
-		return nil, fmt.Errorf("%w: parse metadata: %v", ErrUnavailable, err)
+		if metadata.Type == "" {
+			return nil, fmt.Errorf("%w: parse metadata: %v", ErrUnavailable, err)
+		}
+		og = opengraph.New(rawURL)
 	}
 
 	// Convert relative URLs to absolute
@@ -205,9 +235,9 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (*FetchResult, error
 	)
 
 	result := &FetchResult{
-		Title:       og.Title,
+		Title:       cmp.Or(og.Title, metadata.Title),
 		Description: og.Description,
-		SiteName:    og.SiteName,
+		SiteName:    cmp.Or(og.SiteName, metadata.ProviderName),
 		EmbedType:   "generic",
 	}
 
@@ -220,9 +250,25 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (*FetchResult, error
 		}
 	}
 
+	if metadata.Type == "photo" {
+		if mediaURL := resolveOEmbedURL(nil, metadata.URL); mediaURL != nil {
+			media, err := f.fetchMediaURL(ctx, mediaURL.String())
+			if err == nil {
+				media.Title = cmp.Or(metadata.Title, og.Title)
+				media.SiteName = cmp.Or(metadata.ProviderName, og.SiteName, pageURL.Hostname())
+				return media, nil
+			}
+		}
+	}
+
 	// Download and store the preview image if available
+	var imageURL string
 	if len(og.Image) > 0 && og.Image[0].URL != "" {
-		imageURL := og.Image[0].URL
+		imageURL = og.Image[0].URL
+	} else if thumbnail := resolveOEmbedURL(nil, metadata.ThumbnailURL); thumbnail != nil {
+		imageURL = thumbnail.String()
+	}
+	if imageURL != "" {
 		f.logger.Debug("Attempting to download preview image")
 		asset, err := f.downloadAndStoreImage(ctx, imageURL)
 		if err != nil {
