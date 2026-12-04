@@ -121,7 +121,9 @@ func splitLinkHeader(value string) iter.Seq[string] {
 }
 
 func parseOEmbedEndpoint(pageURL *url.URL, href, rel, mediaType string) *oEmbedEndpoint {
-	if !slices.Contains(strings.Fields(strings.ToLower(rel)), "alternate") {
+	relations := strings.Fields(strings.ToLower(rel))
+	// Flickr advertises its oEmbed endpoint with rel="alternative".
+	if !slices.Contains(relations, "alternate") && !slices.Contains(relations, "alternative") {
 		return nil
 	}
 	mediaType, _, err := mime.ParseMediaType(mediaType)

@@ -27,7 +27,7 @@ func TestFetchDiscoveredOEmbedPhoto(t *testing.T) {
 			return redirect, nil
 		case "/photos/cat":
 			page := response(http.StatusOK, "text/html", `<head>
-				<link rel="alternate" type="application/json+oembed" href="../preview?url=cat&amp;format=json">
+				<link rel="alternative" type="application/json+oembed" href="../preview?url=cat&amp;format=json">
 				<title>Gallery</title>
 				<meta property="og:image" content="https://images.example/poster.png">
 			</head>`)
