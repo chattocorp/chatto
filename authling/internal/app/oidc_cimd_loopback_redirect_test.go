@@ -98,6 +98,21 @@ func TestOIDCCIMDClientWithLoopbackRedirectOnHTTPSIssuerAlwaysAsksForConsent(t *
 		}
 	})
 
+	// RFC 8252 sections 7.3 and 8.3: a loopback IP literal matches on any port.
+	t.Run("loopback IP redirect on another port", func(t *testing.T) {
+		const otherPort = "http://127.0.0.1:51234/callback"
+		requestID := authorize(otherPort)
+		page := request(http.MethodGet, "/oidc/consent?id="+url.QueryEscape(requestID), "", cookie)
+		if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), warning) {
+			t.Fatalf("other-port consent status/body = %d %s", page.Code, page.Body.String())
+		}
+		allow := request(http.MethodPost, "/oidc/consent", url.Values{"id": {requestID}, "decision": {"allow"}, "consent_version": {"4"}}.Encode(), cookie)
+		callback := request(http.MethodGet, allow.Header().Get("Location"), "", cookie)
+		if target := callback.Header().Get("Location"); !strings.HasPrefix(target, otherPort+"?") || !strings.Contains(target, "code=") {
+			t.Fatalf("other-port callback status/location = %d %q", callback.Code, target)
+		}
+	})
+
 	t.Run("prompt=none fails for a loopback redirect", func(t *testing.T) {
 		requestID := authorize(loopbackRedirect, "none")
 		response := request(http.MethodGet, "/oidc/consent?id="+url.QueryEscape(requestID), "", cookie)
