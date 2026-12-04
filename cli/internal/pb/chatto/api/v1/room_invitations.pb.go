@@ -90,9 +90,12 @@ type RoomInvitation struct {
 	ExpiresAt   *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	Status      RoomInvitationStatus   `protobuf:"varint,7,opt,name=status,proto3,enum=chatto.api.v1.RoomInvitationStatus" json:"status,omitempty"`
 	// True only for the recipient while current room and sender rules permit acceptance.
-	CanAccept     bool `protobuf:"varint,8,opt,name=can_accept,json=canAccept,proto3" json:"can_accept,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	CanAccept bool `protobuf:"varint,8,opt,name=can_accept,json=canAccept,proto3" json:"can_accept,omitempty"`
+	// Whether a private-room invitation includes conversations from before joining.
+	// Absent on servers without this history policy.
+	IncludeHistory *bool `protobuf:"varint,9,opt,name=include_history,json=includeHistory,proto3,oneof" json:"include_history,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *RoomInvitation) Reset() {
@@ -181,12 +184,24 @@ func (x *RoomInvitation) GetCanAccept() bool {
 	return false
 }
 
+func (x *RoomInvitation) GetIncludeHistory() bool {
+	if x != nil && x.IncludeHistory != nil {
+		return *x.IncludeHistory
+	}
+	return false
+}
+
 type CreateRoomInvitationRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RoomId        string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	RecipientId   string                 `protobuf:"bytes,2,opt,name=recipient_id,json=recipientId,proto3" json:"recipient_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	RoomId      string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	RecipientId string                 `protobuf:"bytes,2,opt,name=recipient_id,json=recipientId,proto3" json:"recipient_id,omitempty"`
+	// In a private room, share conversations from before the recipient joins.
+	// By default, the recipient can read only conversations started after joining.
+	// Requires the sender to be able to read the full history.
+	// Has no effect in other rooms.
+	IncludeHistory bool `protobuf:"varint,3,opt,name=include_history,json=includeHistory,proto3" json:"include_history,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreateRoomInvitationRequest) Reset() {
@@ -231,6 +246,13 @@ func (x *CreateRoomInvitationRequest) GetRecipientId() string {
 		return x.RecipientId
 	}
 	return ""
+}
+
+func (x *CreateRoomInvitationRequest) GetIncludeHistory() bool {
+	if x != nil {
+		return x.IncludeHistory
+	}
+	return false
 }
 
 type CreateRoomInvitationResponse struct {
@@ -747,7 +769,7 @@ var File_chatto_api_v1_room_invitations_proto protoreflect.FileDescriptor
 
 const file_chatto_api_v1_room_invitations_proto_rawDesc = "" +
 	"\n" +
-	"$chatto/api/v1/room_invitations.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xcb\x02\n" +
+	"$chatto/api/v1/room_invitations.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8d\x03\n" +
 	"\x0eRoomInvitation\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12\x1b\n" +
@@ -759,10 +781,13 @@ const file_chatto_api_v1_room_invitations_proto_rawDesc = "" +
 	"expires_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12;\n" +
 	"\x06status\x18\a \x01(\x0e2#.chatto.api.v1.RoomInvitationStatusR\x06status\x12\x1d\n" +
 	"\n" +
-	"can_accept\x18\b \x01(\bR\tcanAccept\"k\n" +
+	"can_accept\x18\b \x01(\bR\tcanAccept\x12,\n" +
+	"\x0finclude_history\x18\t \x01(\bH\x00R\x0eincludeHistory\x88\x01\x01B\x12\n" +
+	"\x10_include_history\"\x94\x01\n" +
 	"\x1bCreateRoomInvitationRequest\x12 \n" +
 	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\x12*\n" +
-	"\frecipient_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\vrecipientId\"]\n" +
+	"\frecipient_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\vrecipientId\x12'\n" +
+	"\x0finclude_history\x18\x03 \x01(\bR\x0eincludeHistory\"]\n" +
 	"\x1cCreateRoomInvitationResponse\x12=\n" +
 	"\n" +
 	"invitation\x18\x01 \x01(\v2\x1d.chatto.api.v1.RoomInvitationR\n" +
@@ -881,6 +906,7 @@ func file_chatto_api_v1_room_invitations_proto_init() {
 		return
 	}
 	file_chatto_api_v1_pagination_proto_init()
+	file_chatto_api_v1_room_invitations_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

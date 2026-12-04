@@ -52,7 +52,10 @@ export async function loadAccountMemberships(
               !room.isUniversal &&
               !room.archived &&
               (manager || (isBot && actorCanJoin)),
-            canLeave: joined && !room.isUniversal && (manager || isBot)
+            canLeave: joined && !room.isUniversal && (manager || isBot),
+            ...(room.isPrivate
+              ? { privateRoom: { canShareHistory: room.canShareHistory ?? false } }
+              : {})
           };
         } catch (error) {
           if (error instanceof ConnectError && error.code === Code.PermissionDenied) continue;

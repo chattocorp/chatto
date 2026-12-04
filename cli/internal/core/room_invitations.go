@@ -67,7 +67,7 @@ func (m *RoomInvitationModel) List(ctx context.Context, actorID string, sent, pe
 }
 
 // eligible checks present authority without granting message access or overriding suspensions.
-func (m *RoomInvitationModel) eligible(ctx context.Context, sender, recipient, roomID string) error {
+func (m *RoomInvitationModel) eligible(ctx context.Context, sender, recipient, roomID string, includeHistory bool) error {
 	c := m.core
 	room, err := c.roomModel.GetRoom(ctx, KindChannel, roomID)
 	if err != nil {
@@ -111,6 +111,11 @@ func (m *RoomInvitationModel) eligible(ctx context.Context, sender, recipient, r
 	if !allowed {
 		return ErrPermissionDenied
 	}
+	if room.Private && includeHistory {
+		if err := c.authorization.requireRoomHistorySharing(permissionContext, sender, roomID); err != nil {
+			return err
+		}
+	}
 	if c.roomModel.isRoomBanActive(roomID, recipient, time.Now()) {
 		return ErrPermissionDenied
 	}
@@ -122,7 +127,7 @@ func (m *RoomInvitationModel) CanAccept(ctx context.Context, actorID string, v R
 	if actorID != v.RecipientID || !v.pending(time.Now()) {
 		return false, nil
 	}
-	err := m.core.authorization.authorizeAtStableInputs(ctx, func() error { return m.eligible(ctx, v.SenderID, v.RecipientID, v.RoomID) })
+	err := m.core.authorization.authorizeAtStableInputs(ctx, func() error { return m.eligible(ctx, v.SenderID, v.RecipientID, v.RoomID, v.IncludeHistory) })
 	if errors.Is(err, ErrPermissionDenied) || errors.Is(err, ErrNotFound) || errors.Is(err, ErrRoomArchived) || errors.Is(err, ErrInvalidArgument) {
 		return false, nil
 	}
@@ -148,7 +153,7 @@ func (m *RoomInvitationModel) catchUp(ctx context.Context, roomID string) (uint6
 }
 
 // Create keeps duplicate sends idempotent without extending the existing deadline.
-func (m *RoomInvitationModel) Create(ctx context.Context, actorID, roomID, recipientID string) (RoomInvitationState, error) {
+func (m *RoomInvitationModel) Create(ctx context.Context, actorID, roomID, recipientID string, includeHistory bool) (RoomInvitationState, error) {
 	if err := requireAuthenticatedActor(actorID); err != nil {
 		return RoomInvitationState{}, err
 	}
@@ -157,20 +162,28 @@ func (m *RoomInvitationModel) Create(ctx context.Context, actorID, roomID, recip
 		if err != nil {
 			return RoomInvitationState{}, err
 		}
-		err = m.core.authorization.authorizeAtStableInputs(ctx, func() error { return m.eligible(ctx, actorID, recipientID, roomID) })
+		err = m.core.authorization.authorizeAtStableInputs(ctx, func() error { return m.eligible(ctx, actorID, recipientID, roomID, includeHistory) })
 		if err != nil {
 			return RoomInvitationState{}, err
 		}
 		if m.core.roomModel.hasExplicitRoomMembership(roomID, recipientID) {
 			return RoomInvitationState{}, invalidArgument("account is already a room member")
 		}
+		room, err := m.core.roomModel.GetRoom(ctx, KindChannel, roomID)
+		if err != nil {
+			return RoomInvitationState{}, err
+		}
+		shareHistory := room.Private && includeHistory
 		if v, ok := m.projection.Projection().pending(roomID, recipientID, time.Now()); ok {
 			if v.SenderID != actorID {
 				return RoomInvitationState{}, invalidArgument("account already has a pending invitation")
 			}
+			if v.IncludeHistory != shareHistory {
+				return RoomInvitationState{}, invalidArgument("pending invitation already has a different history setting")
+			}
 			return v, nil
 		}
-		event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RoomInvitationCreated{RoomInvitationCreated: &evtv1.RoomInvitationCreatedEvent{RoomId: roomID, RecipientId: recipientID, ExpiresAt: timestamppb.New(time.Now().Add(7 * 24 * time.Hour))}}})
+		event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RoomInvitationCreated{RoomInvitationCreated: &evtv1.RoomInvitationCreatedEvent{RoomId: roomID, RecipientId: recipientID, IncludeHistory: shareHistory, ExpiresAt: timestamppb.New(time.Now().Add(7 * 24 * time.Hour))}}})
 		event.GetRoomInvitationCreated().InvitationId = event.Id
 		if err = m.append(ctx, roomID, seq, event); err != nil {
 			if jetstreamutil.IsSequenceConflict(err) {
@@ -214,7 +227,7 @@ func (m *RoomInvitationModel) Respond(ctx context.Context, actorID, id string, a
 		}
 		var event *evtv1.Event
 		if accept {
-			err = m.core.authorization.authorizeAtStableInputs(ctx, func() error { return m.eligible(ctx, v.SenderID, v.RecipientID, v.RoomID) })
+			err = m.core.authorization.authorizeAtStableInputs(ctx, func() error { return m.eligible(ctx, v.SenderID, v.RecipientID, v.RoomID, v.IncludeHistory) })
 			if err != nil {
 				return RoomInvitationState{}, err
 			}
@@ -225,7 +238,13 @@ func (m *RoomInvitationModel) Respond(ctx context.Context, actorID, id string, a
 		facts := []*evtv1.Event{event}
 		joining := accept && !m.core.roomModel.hasExplicitRoomMembership(v.RoomID, actorID)
 		if joining {
-			facts = append(facts, newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: v.RoomID}}}))
+			room, err := m.core.roomModel.GetRoom(ctx, KindChannel, v.RoomID)
+			if err != nil {
+				return RoomInvitationState{}, err
+			}
+			facts = append(facts, newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_UserJoinedRoom{
+				UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: v.RoomID, HistoryFromJoin: room.Private && !v.IncludeHistory},
+			}}))
 		}
 		if err = m.append(ctx, v.RoomID, seq, facts...); err != nil {
 			if jetstreamutil.IsSequenceConflict(err) {

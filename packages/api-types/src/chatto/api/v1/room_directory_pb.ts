@@ -145,6 +145,14 @@ export class RoomViewerState extends Message<RoomViewerState> {
    */
   canRejoin?: boolean;
 
+  /**
+   * True if the caller can read the entire private-room history without
+   * privileged mode. Sharing also requires permission to invite or add members.
+   *
+   * @generated from field: bool can_share_history = 7;
+   */
+  canShareHistory = false;
+
   constructor(data?: PartialMessage<RoomViewerState>) {
     super();
     proto3.util.initPartial(data, this);
@@ -159,6 +167,7 @@ export class RoomViewerState extends Message<RoomViewerState> {
     { no: 4, name: "slow_mode_next_post_at", kind: "message", T: Timestamp },
     { no: 5, name: "invitation", kind: "message", T: RoomInvitation },
     { no: 6, name: "can_rejoin", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
+    { no: 7, name: "can_share_history", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomViewerState {

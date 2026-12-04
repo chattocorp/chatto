@@ -581,7 +581,7 @@ func TestBotManagerMembershipAndAuthorizationRetry(t *testing.T) {
 	// The second authorization call follows room catch-up. Change that room's
 	// tail to force OCC failure, then reject the next authorization decision.
 	calls := 0
-	_, err = c.roomMemberships.addMember(ctx, manager.Id, KindChannel, room.Id, bot.User.Id, func() error {
+	_, err = c.roomMemberships.addMember(ctx, manager.Id, KindChannel, room.Id, bot.User.Id, false, func() error {
 		calls++
 		if calls > 2 {
 			return ErrPermissionDenied

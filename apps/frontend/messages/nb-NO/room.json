@@ -30,6 +30,7 @@
       "slow_mode_off": "Av"
     },
     "create": {
+      "private_permanence": "Et privat rom forblir alltid privat.",
       "private_label": "Privat rom",
       "private_description": "Du kan bli med via en invitasjon eller når en romadministrator legger deg til.",
       "title": "Opprett et nytt rom",
@@ -359,6 +360,12 @@
       "indefinite": "Ubestemt",
       "remove_title": "Fjern {user} fra rommet",
       "suspension_period": "Varighet for utestengelse"
+    },
+    "history": {
+      "include": "Del tidligere samtaler",
+      "new_only": "Nye medlemmer kan lese samtaler som starter etter at de har blitt med.",
+      "included": "Denne invitasjonen inkluderer tidligere samtaler.",
+      "upgrade_required": "Oppdater denne serveren for å styre historikken i private rom."
     },
     "invitation": {
       "invite": "Inviter medlem",

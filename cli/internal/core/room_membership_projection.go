@@ -29,8 +29,9 @@ import (
 // RoomDirectoryProjection supplies through roomKind.
 type RoomMembershipProjection struct {
 	events.MemoryProjection
-	// byRoom: room ID → set of user IDs in that room.
-	byRoom map[string]map[string]struct{}
+	// byRoom maps each member to their exclusive history cutoff. Zero permits
+	// earlier conversations.
+	byRoom map[string]map[string]uint64
 	// byUser: user ID → set of room IDs that user is in. Mirror of
 	// byRoom, kept in sync.
 	byUser map[string]map[string]struct{}
@@ -43,7 +44,7 @@ type RoomMembershipProjection struct {
 // Projector wrapping it to populate from the stream.
 func NewRoomMembershipProjection() *RoomMembershipProjection {
 	return &RoomMembershipProjection{
-		byRoom: make(map[string]map[string]struct{}),
+		byRoom: make(map[string]map[string]uint64),
 		byUser: make(map[string]map[string]struct{}),
 	}
 }
@@ -58,7 +59,7 @@ func (p *RoomMembershipProjection) Subjects() []string {
 // Apply implements evtstream.Projection. Apply runs from a single
 // goroutine in stream order, so the write path locks only to publish
 // state to concurrent readers.
-func (p *RoomMembershipProjection) Apply(event *evtv1.Event, _ uint64) error {
+func (p *RoomMembershipProjection) Apply(event *evtv1.Event, seq uint64) error {
 	if event == nil {
 		return nil
 	}
@@ -78,7 +79,11 @@ func (p *RoomMembershipProjection) Apply(event *evtv1.Event, _ uint64) error {
 		if roomID == "" || userID == "" {
 			return fmt.Errorf("UserJoinedRoom missing roomID or userID")
 		}
-		p.addLocked(roomID, userID)
+		var cutoff uint64
+		if e.UserJoinedRoom.GetHistoryFromJoin() {
+			cutoff = seq
+		}
+		p.addLocked(roomID, userID, cutoff)
 	case *evtv1.Event_UserLeftRoom:
 		roomID := e.UserLeftRoom.GetRoomId()
 		userID := event.GetActorId()
@@ -111,13 +116,16 @@ func (p *RoomMembershipProjection) Apply(event *evtv1.Event, _ uint64) error {
 
 // addLocked inserts a (room, user) membership. Caller holds p.Lock.
 // Idempotent.
-func (p *RoomMembershipProjection) addLocked(roomID, userID string) {
+func (p *RoomMembershipProjection) addLocked(roomID, userID string, cutoff uint64) {
 	users, ok := p.byRoom[roomID]
 	if !ok {
-		users = make(map[string]struct{})
+		users = make(map[string]uint64)
 		p.byRoom[roomID] = users
 	}
-	users[userID] = struct{}{}
+	if _, exists := users[userID]; exists {
+		return
+	}
+	users[userID] = cutoff
 
 	rooms, ok := p.byUser[userID]
 	if !ok {
@@ -174,6 +182,20 @@ func (p *RoomMembershipProjection) IsMember(roomID, userID string) bool {
 	}
 	_, ok = users[userID]
 	return ok
+}
+
+// historyCutoff returns the current membership's exclusive EVT lower bound.
+func (p *RoomMembershipProjection) historyCutoff(roomID, userID string) uint64 {
+	cutoff, _ := p.historyAccess(roomID, userID)
+	return cutoff
+}
+
+// historyAccess reads membership and its cutoff from the same projection state.
+func (p *RoomMembershipProjection) historyAccess(roomID, userID string) (uint64, bool) {
+	p.RLock()
+	defer p.RUnlock()
+	cutoff, member := p.byRoom[roomID][userID]
+	return cutoff, member
 }
 
 // Members returns the user IDs of the room's current members. The returned

@@ -1,7 +1,7 @@
 # FDR-039: Message Access & Interactions
 
 **Status:** Experimental
-**Last reviewed:** 2026-09-26
+**Last reviewed:** 2026-12-04
 
 ## Overview
 
@@ -29,6 +29,11 @@ permissions. Room membership remains a separate requirement.
   create an interaction relationship.
 - A relationship gives access to the complete thread. This includes the root,
   replies from before the relationship started, and future replies.
+- The private-room history cutoff applies before both read modes. A restricted
+  member can read a conversation only if its root was posted after they joined.
+  A new reply, edit, echo, or mention does not open an older thread. Historical
+  imports do not start a new conversation for this rule. The same cutoff applies
+  to search, pins, files, notifications, and realtime. See FDR-019.
 - A relationship is a post-time fact. Editing or retracting the message that
   caused it does not remove the relationship. Current edited content and
   retraction tombstones still apply.

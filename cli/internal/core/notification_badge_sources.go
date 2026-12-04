@@ -727,8 +727,16 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 		}
 		scopeThread = thread
 	}
+	cutoff := s.rooms.Membership.historyCutoff(q.roomID, q.userID)
 	includes := func(thread eventHandle) bool {
-		return q.threadRootEventID == "" || thread == scopeThread
+		if q.threadRootEventID != "" && thread != scopeThread {
+			return false
+		}
+		if cutoff == 0 || thread == 0 {
+			return true
+		}
+		root, ok := b.message(thread)
+		return ok && root.source && root.seq > cutoff
 	}
 	lower := s.badgeMembershipStart(user, room, q.userID, q.roomID)
 	expired := expiredBefore(q.now.UnixNano())
@@ -801,7 +809,7 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 				continue
 			}
 			message, exists := b.message(source.message)
-			if !exists || (message.retracted && source.message != q.unretracted) {
+			if !exists || message.seq <= cutoff || (message.retracted && source.message != q.unretracted) {
 				continue
 			}
 			if !broad && source.kind != badgeSourceDirectMention {

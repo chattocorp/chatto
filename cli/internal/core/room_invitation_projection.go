@@ -15,6 +15,8 @@ type RoomInvitationState struct {
 	CreatedAt, ExpiresAt              time.Time
 	// Status is pending, accepted, or declined; expiry is derived from ExpiresAt.
 	Status string
+	// IncludeHistory is the sender’s explicit choice to share prior private-room conversations.
+	IncludeHistory bool
 }
 
 func (s RoomInvitationState) pending(now time.Time) bool {
@@ -42,7 +44,7 @@ func (p *RoomInvitationProjection) Apply(event *evtv1.Event, _ uint64) error {
 	case *evtv1.Event_RoomInvitationCreated:
 		v := e.RoomInvitationCreated
 		p.pendingByRoomUser[[2]string{v.RoomId, v.RecipientId}] = v.InvitationId
-		p.byID[v.InvitationId] = RoomInvitationState{ID: v.InvitationId, RoomID: v.RoomId, SenderID: event.ActorId, RecipientID: v.RecipientId, CreatedAt: event.CreatedAt.AsTime(), ExpiresAt: v.ExpiresAt.AsTime(), Status: "pending"}
+		p.byID[v.InvitationId] = RoomInvitationState{ID: v.InvitationId, RoomID: v.RoomId, SenderID: event.ActorId, RecipientID: v.RecipientId, CreatedAt: event.CreatedAt.AsTime(), ExpiresAt: v.ExpiresAt.AsTime(), Status: "pending", IncludeHistory: v.GetIncludeHistory()}
 	case *evtv1.Event_RoomInvitationAccepted:
 		v, ok := p.byID[e.RoomInvitationAccepted.InvitationId]
 		if ok {

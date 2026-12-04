@@ -122,15 +122,15 @@ func TestListFeaturesVersionFilter(t *testing.T) {
 		version string
 		count   int
 	}{
-		{"0.5.0-beta.15", 8},
-		{"0.5.0-beta.16", 7},
-		{"0.5.0-beta.17", 7},
-		{"0.5.0-beta.18", 6},
-		{"0.5.0-beta.18+custom.1", 6},
-		{"0.5.0", 6},
-		{"0.6.0-beta.0", 4},
-		{"0.6.0", 4},
-		{"0.6.1", 2},
+		{"0.5.0-beta.15", 9},
+		{"0.5.0-beta.16", 8},
+		{"0.5.0-beta.17", 8},
+		{"0.5.0-beta.18", 7},
+		{"0.5.0-beta.18+custom.1", 7},
+		{"0.5.0", 7},
+		{"0.6.0-beta.0", 5},
+		{"0.6.0", 5},
+		{"0.6.1", 3},
 		{"9.0.0", 0},
 	} {
 		t.Run(test.version, func(t *testing.T) {

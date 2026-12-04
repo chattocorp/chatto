@@ -30,6 +30,7 @@
       "slow_mode_off": "Vypnuto"
     },
     "create": {
+      "private_permanence": "Soukromá místnost zůstane vždy soukromá.",
       "private_label": "Soukromá místnost",
       "private_description": "Do místnosti se lze připojit na pozvání nebo po přidání správcem místnosti.",
       "title": "Vytvořit novou místnost",
@@ -359,6 +360,12 @@
       "indefinite": "Na neurčito",
       "remove_title": "Odebrat {user} z místnosti",
       "suspension_period": "Doba pozastavení"
+    },
+    "history": {
+      "include": "Zahrnout předchozí konverzace",
+      "new_only": "Noví členové mohou číst konverzace zahájené po jejich připojení.",
+      "included": "Tato pozvánka zpřístupňuje předchozí konverzace.",
+      "upgrade_required": "Aktualizujte tento server, abyste mohli spravovat historii soukromých místností."
     },
     "invitation": {
       "invite": "Pozvat člena",

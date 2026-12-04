@@ -127,11 +127,11 @@ func (m *RoomMembershipModel) JoinRoom(ctx context.Context, actorID string, kind
 // history remain compatible. A separate moderation event records the manager
 // action for audit.
 func (m *RoomMembershipModel) AddMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string) (*readmodel.RoomMembership, error) {
-	return m.addMember(ctx, actorID, kind, roomID, targetUserID, nil)
+	return m.addMember(ctx, actorID, kind, roomID, targetUserID, false, nil)
 }
 
 // addMember rechecks command authorization after each room aggregate catch-up.
-func (m *RoomMembershipModel) addMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, authorize func() error) (*readmodel.RoomMembership, error) {
+func (m *RoomMembershipModel) addMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, includeHistory bool, authorize func() error) (*readmodel.RoomMembership, error) {
 	if err := m.policy.authorizeAtStableInputs(ctx, authorize); err != nil {
 		return nil, err
 	}
@@ -169,7 +169,17 @@ func (m *RoomMembershipModel) addMember(ctx context.Context, actorID string, kin
 				return nil, fmt.Errorf("wait for room directory projection before member add: %w", err)
 			}
 		}
-		if err := m.policy.authorizeAtStableInputs(ctx, authorize); err != nil {
+		if err := m.policy.authorizeAtStableInputs(ctx, func() error {
+			if authorize != nil {
+				if err := authorize(); err != nil {
+					return err
+				}
+			}
+			if room.Private && includeHistory && !m.rooms.hasExplicitRoomMembership(roomID, targetUserID) {
+				return m.policy.requireRoomHistorySharing(withPrivilegedModeEvaluation(ctx, actorID, false), actorID, roomID)
+			}
+			return nil
+		}); err != nil {
 			return nil, stopRetry(err)
 		}
 		// Room lifecycle changes use the same room aggregate. Check the
@@ -202,7 +212,7 @@ func (m *RoomMembershipModel) addMember(ctx context.Context, actorID string, kin
 		joinEvent := newEvent(targetUserID, &evtv1.Event{
 			Event: &evtv1.Event_UserJoinedRoom{
 				UserJoinedRoom: &evtv1.UserJoinedRoomEvent{
-					RoomId: roomID,
+					RoomId: roomID, HistoryFromJoin: room.Private && !includeHistory,
 				},
 			},
 		})
@@ -478,10 +488,12 @@ func (m *RoomMembershipModel) initializeRoomReadMarker(ctx context.Context, kind
 	// yet" from "no marker at all" (which the lazy-init path treats as a
 	// deploy-era upgrade — see GetLastReadEventID).
 	var initEventID string
-	if lastID, _, exists, err := m.readState.GetRoomLastEvent(ctx, kind, roomID); err != nil {
-		m.logger.Warn("Failed to get room last event during join", "error", err, "room_id", roomID)
-	} else if exists {
-		initEventID = lastID
+	if m.rooms.roomHistoryCutoff(roomID, userID) == 0 {
+		if lastID, _, exists, err := m.readState.GetRoomLastEvent(ctx, kind, roomID); err != nil {
+			m.logger.Warn("Failed to get room last event during join", "error", err, "room_id", roomID)
+		} else if exists {
+			initEventID = lastID
+		}
 	}
 	if err := m.readState.initializeLastReadEventID(ctx, userID, roomID, initEventID); err != nil {
 		m.logger.Warn("Failed to initialize read marker during join", "error", err, "room_id", roomID)

@@ -74,11 +74,11 @@ func TestProjectionSnapshotContractsIncludeCurrentSchema(t *testing.T) {
 		{configSnapshotContractID, "v3", &projectionv1.ConfigProjectionSnapshot{}},
 		{contentKeySnapshotContractID, "v1", &projectionv1.ContentKeyProjectionSnapshot{}},
 		{mentionablesSnapshotContractID, "v2", &projectionv1.MentionablesProjectionSnapshot{}},
-		{notificationDecisionSnapshotContractID, "v3", &projectionv1.NotificationDecisionProjectionSnapshot{}},
+		{notificationDecisionSnapshotContractID, "v4", &projectionv1.NotificationDecisionProjectionSnapshot{}},
 		{notificationSnapshotContractID, "v2", &projectionv1.NotificationProjectionSnapshot{}},
 		{rbacSnapshotContractID, "v2", &projectionv1.RBACProjectionSnapshot{}},
 		{reactionSnapshotContractID, "v2", &projectionv1.ReactionProjectionSnapshot{}},
-		{roomDirectorySnapshotContractID, "v2", &projectionv1.RoomDirectoryProjectionSnapshot{}},
+		{roomDirectorySnapshotContractID, "v3", &projectionv1.RoomDirectoryProjectionSnapshot{}},
 		{roomGroupLayoutSnapshotContractID, "v1", &projectionv1.RoomGroupLayoutProjectionSnapshot{}},
 		{roomTimelineSnapshotContractID, "v11", &projectionv1.RoomTimelineProjectionSnapshot{}},
 		{threadSnapshotContractID, "v3", &projectionv1.ThreadProjectionSnapshot{}},
@@ -300,7 +300,8 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 			p.Catalog.rooms["R1"] = &roomCatalogEntry{name: "General", purpose: "Imported purpose", kind: evtv1.RoomKind_ROOM_KIND_CHANNEL, universal: true}
 			p.Catalog.rooms["R2"] = &roomCatalogEntry{name: "Private", kind: evtv1.RoomKind_ROOM_KIND_CHANNEL, private: true}
 			p.Catalog.seq = 41
-			p.Membership.addLocked("R1", "U1")
+			p.Membership.addLocked("R1", "U1", 0)
+			p.Membership.addLocked("R2", "U2", 40)
 			expires := now.Add(time.Hour)
 			p.Bans.byRoom["R1"] = map[string]RoomBan{"U2": {EventID: "B1", RoomID: "R1", UserID: "U2", ModeratorID: "U1", Reason: "spam", CreatedAt: now, ExpiresAt: &expires}}
 		}},
@@ -438,8 +439,8 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 	}
 
 	expectedContractPrefix := map[string]string{
-		"room_directory": "v2-", "server_config": "v3-", "room_group_layout": "v1-",
-		"notification_decisions": "v3-", "notifications": "v2-",
+		"room_directory": "v3-", "server_config": "v3-", "room_group_layout": "v1-",
+		"notification_decisions": "v4-", "notifications": "v2-",
 		"room_timeline": "v11-", "threads": "v3-", "call_state": "v1-", "assets": "v3-", "reactions": "v2-",
 		"content_keys": "v1-", "rbac": "v2-", "mentionables": "v2-", "users": "v4-",
 	}

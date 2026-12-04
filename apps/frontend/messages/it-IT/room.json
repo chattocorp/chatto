@@ -30,6 +30,7 @@
       "slow_mode_off": "Disattivata"
     },
     "create": {
+      "private_permanence": "Una stanza privata resta sempre privata.",
       "private_label": "Stanza privata",
       "private_description": "Puoi entrare su invito o se un amministratore della stanza ti aggiunge.",
       "title": "Crea una nuova stanza",
@@ -359,6 +360,12 @@
       "indefinite": "Indefinita",
       "remove_title": "Rimuovi {user} dalla stanza",
       "suspension_period": "Durata della sospensione"
+    },
+    "history": {
+      "include": "Includi le conversazioni precedenti",
+      "new_only": "I nuovi membri possono leggere le conversazioni iniziate dopo il loro ingresso.",
+      "included": "Questo invito include le conversazioni precedenti.",
+      "upgrade_required": "Aggiorna questo server per gestire la cronologia delle stanze private."
     },
     "invitation": {
       "invite": "Invita membro",

@@ -372,15 +372,11 @@ func (a *AuthorizationModel) CanReadThreadMessages(ctx context.Context, userID s
 }
 
 func (a *AuthorizationModel) canReadThreadMessages(ctx context.Context, userID string, kind RoomKind, roomID, threadRootEventID string) (bool, error) {
-	broad, err := a.canReadMessages(ctx, userID, kind, roomID)
-	if err != nil || broad {
-		return broad, err
-	}
-	interactions, err := a.canReadMessageInteractions(ctx, userID, kind, roomID)
-	if err != nil || !interactions {
+	access, err := a.roomMessageReadAccess(ctx, userID, kind, roomID)
+	if err != nil {
 		return false, err
 	}
-	return a.rooms.hasThreadInteraction(userID, roomID, threadRootEventID), nil
+	return a.canReadThreadWithAccess(access, userID, roomID, threadRootEventID), nil
 }
 
 // CanReadMessage reports whether the account can read one channel-room
@@ -400,36 +396,67 @@ func (a *AuthorizationModel) canReadMessage(ctx context.Context, userID string, 
 	return a.canReadMessageWithAccess(access, userID, roomID, messageEventID), nil
 }
 
-// roomMessageReadAccess is the room-level part of canReadMessage. It does not
-// depend on the message, so a caller that checks many messages in one room
-// under one content-view barrier can resolve it once.
+// roomMessageReadAccess holds the read permissions and history cutoff that
+// apply to a room in the current content-view read.
 type roomMessageReadAccess struct {
-	// broad permits every message in the room.
-	broad bool
-	// interactions permits messages in threads that the user interacts with.
-	interactions bool
+	broad, interactions bool
+	historyCutoff       uint64
 }
 
 func (a *AuthorizationModel) roomMessageReadAccess(ctx context.Context, userID string, kind RoomKind, roomID string) (roomMessageReadAccess, error) {
 	broad, err := a.canReadMessages(ctx, userID, kind, roomID)
-	if err != nil || broad {
-		return roomMessageReadAccess{broad: broad}, err
+	if err != nil {
+		return roomMessageReadAccess{}, err
 	}
-	interactions, err := a.canReadMessageInteractions(ctx, userID, kind, roomID)
-	return roomMessageReadAccess{interactions: interactions && err == nil}, err
+	access := roomMessageReadAccess{broad: broad}
+	if kind == KindChannel {
+		if room, ok := a.rooms.room(roomID); ok && room.Private {
+			cutoff, member := a.rooms.directory.Projection().Membership.historyAccess(roomID, userID)
+			if !member {
+				return roomMessageReadAccess{}, nil
+			}
+			access.historyCutoff = cutoff
+		}
+	}
+	if !broad {
+		access.interactions, err = a.canReadMessageInteractions(ctx, userID, kind, roomID)
+	}
+	return access, err
 }
 
-// canReadMessageWithAccess completes canReadMessage for one message with the
-// room-level access that roomMessageReadAccess returned in the same barrier.
+// requireRoomHistorySharing lets a member share only history they can read in full.
+func (a *AuthorizationModel) requireRoomHistorySharing(ctx context.Context, userID, roomID string) error {
+	if !a.rooms.hasExplicitRoomMembership(roomID, userID) || a.rooms.roomHistoryCutoff(roomID, userID) != 0 {
+		return ErrPermissionDenied
+	}
+	allowed, err := a.canReadMessages(ctx, userID, KindChannel, roomID)
+	if err != nil {
+		return err
+	}
+	if !allowed {
+		return ErrPermissionDenied
+	}
+	return nil
+}
+
+// canReadMessageWithAccess completes a read check against the message's
+// canonical thread. Full-history broad reads keep their existing fast path.
 func (a *AuthorizationModel) canReadMessageWithAccess(access roomMessageReadAccess, userID, roomID, messageEventID string) bool {
-	if access.broad {
+	if access.broad && access.historyCutoff == 0 {
 		return true
 	}
-	if !access.interactions {
+	if !access.broad && !access.interactions {
 		return false
 	}
 	rootID, ok := a.rooms.threadRootForMessage(roomID, messageEventID)
-	return ok && a.rooms.hasThreadInteraction(userID, roomID, rootID)
+	return ok && a.canReadThreadWithAccess(access, userID, roomID, rootID)
+}
+
+func (a *AuthorizationModel) canReadThreadWithAccess(access roomMessageReadAccess, userID, roomID, rootID string) bool {
+	if access.historyCutoff != 0 && !a.rooms.threadStartedAfter(roomID, rootID, access.historyCutoff) {
+		return false
+	}
+	return access.broad || (access.interactions && a.rooms.hasThreadInteraction(userID, roomID, rootID))
 }
 
 // CanReadMessageEvent reports whether the account can receive one durable
@@ -441,16 +468,15 @@ func (a *AuthorizationModel) CanReadMessageEvent(ctx context.Context, userID str
 }
 
 func (a *AuthorizationModel) canReadMessageEvent(ctx context.Context, userID string, kind RoomKind, roomID string, event *evtv1.Event) (bool, error) {
-	broad, err := a.canReadMessages(ctx, userID, kind, roomID)
-	if err != nil || broad {
-		return broad, err
+	access, err := a.roomMessageReadAccess(ctx, userID, kind, roomID)
+	if err != nil || (access.broad && access.historyCutoff == 0) {
+		return access.broad, err
 	}
-	interactions, err := a.canReadMessageInteractions(ctx, userID, kind, roomID)
-	if err != nil || !interactions {
-		return false, err
+	if !access.broad && !access.interactions {
+		return false, nil
 	}
 	rootID, ok := a.messages.MessageEventThreadRoot(roomID, event)
-	return ok && a.rooms.hasThreadInteraction(userID, roomID, rootID), nil
+	return ok && a.canReadThreadWithAccess(access, userID, roomID, rootID), nil
 }
 
 // CanPostMessage checks if a user can post new root messages in a specific room.

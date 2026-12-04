@@ -154,9 +154,12 @@ type RoomViewerState struct {
 	Invitation *RoomInvitation `protobuf:"bytes,5,opt,name=invitation,proto3" json:"invitation,omitempty"`
 	// Whether current permissions and room state allow joining without an invitation,
 	// even if already a member. Absent on servers that do not report this decision.
-	CanRejoin     *bool `protobuf:"varint,6,opt,name=can_rejoin,json=canRejoin,proto3,oneof" json:"can_rejoin,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	CanRejoin *bool `protobuf:"varint,6,opt,name=can_rejoin,json=canRejoin,proto3,oneof" json:"can_rejoin,omitempty"`
+	// True if the caller can read the entire private-room history without
+	// privileged mode. Sharing also requires permission to invite or add members.
+	CanShareHistory bool `protobuf:"varint,7,opt,name=can_share_history,json=canShareHistory,proto3" json:"can_share_history,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *RoomViewerState) Reset() {
@@ -227,6 +230,13 @@ func (x *RoomViewerState) GetInvitation() *RoomInvitation {
 func (x *RoomViewerState) GetCanRejoin() bool {
 	if x != nil && x.CanRejoin != nil {
 		return *x.CanRejoin
+	}
+	return false
+}
+
+func (x *RoomViewerState) GetCanShareHistory() bool {
+	if x != nil {
+		return x.CanShareHistory
 	}
 	return false
 }
@@ -1186,7 +1196,7 @@ var File_chatto_api_v1_room_directory_proto protoreflect.FileDescriptor
 
 const file_chatto_api_v1_room_directory_proto_rawDesc = "" +
 	"\n" +
-	"\"chatto/api/v1/room_directory.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fchatto/api/v1/permissions.proto\x1a$chatto/api/v1/room_invitations.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x19chatto/api/v1/rooms.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd1\x02\n" +
+	"\"chatto/api/v1/room_directory.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fchatto/api/v1/permissions.proto\x1a$chatto/api/v1/room_invitations.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x19chatto/api/v1/rooms.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xfd\x02\n" +
 	"\x0fRoomViewerState\x12\x1b\n" +
 	"\tis_member\x18\x01 \x01(\bR\bisMember\x12\x1d\n" +
 	"\n" +
@@ -1197,7 +1207,8 @@ const file_chatto_api_v1_room_directory_proto_rawDesc = "" +
 	"invitation\x18\x05 \x01(\v2\x1d.chatto.api.v1.RoomInvitationR\n" +
 	"invitation\x12\"\n" +
 	"\n" +
-	"can_rejoin\x18\x06 \x01(\bH\x00R\tcanRejoin\x88\x01\x01B\r\n" +
+	"can_rejoin\x18\x06 \x01(\bH\x00R\tcanRejoin\x88\x01\x01\x12*\n" +
+	"\x11can_share_history\x18\a \x01(\bR\x0fcanShareHistoryB\r\n" +
 	"\v_can_rejoin\"\xd3\x04\n" +
 	"\x13RoomWithViewerState\x12'\n" +
 	"\x04room\x18\x01 \x01(\v2\x13.chatto.api.v1.RoomR\x04room\x12A\n" +

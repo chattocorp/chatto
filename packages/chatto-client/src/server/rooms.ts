@@ -16,6 +16,8 @@ export type RoomListItem = {
   viewerInvitation?: import('../api/roomDirectory.js').ViewerRoomInvitation;
   /** Whether this member can invite human accounts. */
   viewerCanInvite?: boolean;
+  /** Whether the viewer can share all earlier conversations in a private room. */
+  viewerCanShareHistory?: boolean;
   id: string;
   name: string;
   description?: string | null;
@@ -121,6 +123,7 @@ export class RoomListView {
           viewerCanRejoin: room.canRejoin,
           viewerInvitation: room.invitation,
           viewerCanInvite: room.canInvite,
+          viewerCanShareHistory: room.canShareHistory,
           viewerCanManageRoom: room.canManageRoom,
           hasMessageHistory: room.kind === RoomKind.DM ? (entry.hasMessageHistory ?? null) : null,
           createdAt: room.createdAt,

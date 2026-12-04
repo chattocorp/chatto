@@ -14,7 +14,7 @@ import (
 
 // getRoomLastRootEntry returns the latest non-historical root message.
 func (m *RoomModel) getRoomLastRootEntry(roomID string) *TimelineEntry {
-	entry, ok := m.lastVisibleRoomEntry(roomID, func(entry *TimelineEntry) bool {
+	entry, ok := m.lastVisibleRoomEntry(roomID, 0, func(entry *TimelineEntry) bool {
 		return entry != nil && entry.IsMessagePost() && entry.InThreadEventID == "" && !entry.HistoricalImport
 	})
 	if !ok {

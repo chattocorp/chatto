@@ -18,6 +18,8 @@ export type ViewerRoomInvitation = {
   senderId: string;
   expiresAt: Date;
   viewerCanAccept: boolean;
+  /** Whether earlier private-room conversations are included. Absent on older servers. */
+  includeHistory?: boolean;
 };
 
 export type DirectoryRoomSummary = {
@@ -25,6 +27,8 @@ export type DirectoryRoomSummary = {
   canManageNotice?: boolean;
   invitation?: ViewerRoomInvitation;
   canInvite?: boolean;
+  /** Whether the viewer has durable authority to share the complete private-room history. */
+  canShareHistory?: boolean;
   id: string;
   name: string;
   description: string | null;
@@ -212,12 +216,14 @@ export function mapDirectoryRoom(entry: RoomWithViewerState): DirectoryRoomSumma
           id: entry.viewerState.invitation.id,
           senderId: entry.viewerState.invitation.senderId,
           expiresAt: entry.viewerState.invitation.expiresAt.toDate(),
-          viewerCanAccept: entry.viewerState.invitation.canAccept
+          viewerCanAccept: entry.viewerState.invitation.canAccept,
+          includeHistory: entry.viewerState.invitation.includeHistory
         }
       : undefined,
     canInvite:
       entry.viewerState?.permissions.some((p) => p.permission === 'room.invite' && p.granted) ??
       false,
+    canShareHistory: entry.viewerState?.canShareHistory ?? false,
     canManageNotice: hasRoomPermission(entry.viewerState, 'room.manage-notice'),
     id: entry.room.id,
     name: entry.room.name,

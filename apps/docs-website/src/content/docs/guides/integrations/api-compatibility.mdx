@@ -71,8 +71,8 @@ curl -s https://chat.example.com/api/connect/chatto.discovery.v1.ServerDiscovery
 The response also contains `login` and `setup_required`.
 
 - Keep an explicit minimum server version in your client, and compare it with
-  `profile.version`. Discovery has no feature flags and no list of supported
-  methods.
+  `profile.version`. Use `ServerDiscoveryService.ListFeatures` for features
+  that the server advertises.
 - Generate your client from the `proto/` directory of the release tag that
   you target, for example `v0.5.0`. A client from newer source can fail on an
   older server, and an older client can fail on a newer server.
@@ -85,6 +85,16 @@ The 0.5 bundled web client does not connect to remote 0.4 servers. Select
 **Server information** in the server menu to see the server version. Its
 **Compatibility** section shows known feature limitations and the required
 server versions. Follow its upgrade recommendation if one appears.
+
+## Private-room history
+
+Check for `privateRoomHistory` in `ServerDiscoveryService.ListFeatures` before
+you use private-room history controls. After every serving replica supports
+the feature, a private-room invitation or manager add shares only
+conversations that start after the recipient joins by default. To share
+earlier conversations, send `include_history: true` in
+`CreateRoomInvitation` or `AddMember`. The caller must be a member who can
+read the complete history without privileged mode.
 
 ## Sign-out scope
 

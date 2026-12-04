@@ -65,7 +65,7 @@ func TestAddMemberRechecksRoomAfterConcurrentArchive(t *testing.T) {
 	require.NoError(t, err)
 
 	checks := 0
-	_, err = c.roomMemberships.addMember(ctx, SystemActorID, KindChannel, room.GetId(), user.GetId(), func() error {
+	_, err = c.roomMemberships.addMember(ctx, SystemActorID, KindChannel, room.GetId(), user.GetId(), false, func() error {
 		checks++
 		if checks == 2 {
 			_, archiveErr := c.ArchiveRoom(ctx, SystemActorID, KindChannel, room.GetId())
