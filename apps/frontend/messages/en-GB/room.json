@@ -363,6 +363,7 @@
     },
     "history": {
       "include": "Include previous conversations",
+      "include_description": "Leave unchecked to share only conversations started after each person joins.",
       "new_only": "New members can read conversations started after they join.",
       "included": "This invitation includes earlier conversations.",
       "upgrade_required": "Upgrade this server to control private room history."

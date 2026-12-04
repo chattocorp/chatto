@@ -363,6 +363,7 @@
     },
     "history": {
       "include": "Del tidligere samtaler",
+      "include_description": "La boksen stå tom for å dele bare samtaler som starter etter at de nye medlemmene har blitt med.",
       "new_only": "Nye medlemmer kan lese samtaler som starter etter at de har blitt med.",
       "included": "Denne invitasjonen inkluderer tidligere samtaler.",
       "upgrade_required": "Oppdater denne serveren for å styre historikken i private rom."

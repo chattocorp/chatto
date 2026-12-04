@@ -27,7 +27,7 @@
     bind:checked={includeHistory}
     {disabled}
     label={m('room.history.include')}
-    description={m('room.history.new_only')}
+    description={m('room.history.include_description')}
   />
 {:else}
   <Hint>{m('room.history.new_only')}</Hint>

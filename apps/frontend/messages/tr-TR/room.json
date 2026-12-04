@@ -363,6 +363,7 @@
     },
     "history": {
       "include": "Önceki sohbetleri paylaş",
+      "include_description": "Yalnızca yeni üyeler katıldıktan sonra başlayan sohbetleri paylaşmak için kutuyu boş bırakın.",
       "new_only": "Yeni üyeler, katıldıktan sonra başlayan sohbetleri okuyabilir.",
       "included": "Bu davet önceki sohbetlere erişim sağlar.",
       "upgrade_required": "Özel odaların sohbet geçmişini yönetmek için bu sunucuyu güncelleyin."

@@ -10,6 +10,8 @@ channel room. The recipient accepts or declines in the room welcome screen.
 
 ## Behavior
 
+- In a private room, members with invitation permission can open the invitation
+  dialog from the top of the member list.
 - The invitation dialog names the room and explains the seven-day response
   period. Senders can select several members as removable pills before sending.
   Search results include existing room members as disabled choices with an

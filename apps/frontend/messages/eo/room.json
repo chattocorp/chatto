@@ -363,6 +363,7 @@
     },
     "history": {
       "include": "Inkluzivi antaŭajn konversaciojn",
+      "include_description": "Lasu la skatolon nemarkita por kunhavigi nur konversaciojn komencitajn post la aliĝo de la novaj membroj.",
       "new_only": "Novaj membroj povas legi konversaciojn komencitajn post sia aliĝo.",
       "included": "Ĉi tiu invito inkluzivas antaŭajn konversaciojn.",
       "upgrade_required": "Ĝisdatigu ĉi tiun servilon por regi la historion de privataj ĉambroj."

@@ -20,6 +20,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
   import { untrack } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import { m } from '$lib/i18n/messages';
+  import { Button } from '$lib/ui/form';
   import { startDMWith } from '$lib/dm/startDM';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import {
@@ -94,6 +95,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
     fileGroupingNow,
     onOpenFileMessage,
     onOpenSearchResult,
+    onInviteMember,
     onOpenPin,
     onToggleMaximized,
     onOpenProfile,
@@ -129,6 +131,8 @@ calls, and similar room-specific panels can plug into the same shell. See the
     fileGroupingNow?: Date;
     onOpenFileMessage?: (messageEventId: string, threadRootEventId: string | null) => void;
     onOpenSearchResult?: (messageEventId: string, threadRootEventId: string | null) => void;
+    /** Opens the invitation dialog when the viewer can invite to this private room. */
+    onInviteMember?: () => void;
     onOpenPin?: (messageEventId: string, threadRootEventId: string | null) => void;
     onToggleMaximized?: () => void;
     onOpenProfile?: (userId: string) => void;
@@ -497,6 +501,14 @@ calls, and similar room-specific panels can plug into the same shell. See the
     {/key}
   {:else if activePanel === 'members'}
     <div class="flex min-h-0 flex-1 flex-col">
+      {#if onInviteMember}
+        <div class="shrink-0 p-2">
+          <Button size="sm" variant="secondary" fullWidth onclick={onInviteMember}>
+            <span class="iconify icon-[uil--user-plus]" aria-hidden="true"></span>
+            {m('room.invitation.invite')}
+          </Button>
+        </div>
+      {/if}
       <ScrollFader
         top
         bottom

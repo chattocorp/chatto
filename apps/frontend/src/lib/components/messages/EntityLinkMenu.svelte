@@ -112,14 +112,7 @@
     {m('room.management.archive_room_prompt', { room: room.name })}
   </ConfirmDialog>
 {:else if dialog === 'invite' && room}
-  <InviteRoomMemberDialog
-    room={{
-      ...room,
-      viewerNotificationCount: store.notifications.roomUnreadCounts[room.id] ?? 0,
-      viewerImportantNotificationCount: store.notifications.roomImportantUnreadCounts[room.id] ?? 0
-    }}
-    {onclose}
-  />
+  <InviteRoomMemberDialog {room} {onclose} />
 {:else}
   <ContextMenu
     role={menu.presentation === 'sheet' ? 'dialog' : 'menu'}

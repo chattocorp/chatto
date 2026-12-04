@@ -5,7 +5,7 @@
   import { isBotAccount } from '@chatto/client/timeline/accountName';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { createSessionGuard } from '$lib/state/server/sessionGuard.svelte';
-  import type { RoomsListItem } from '$lib/state/server/navigation';
+  import type { RoomListItem } from '@chatto/client/server/rooms';
   import { createQuery } from '$lib/query/client';
   import { directoryQueryKeys } from '$lib/query/directory';
   import {
@@ -22,7 +22,13 @@
   import { toast } from '$lib/ui/toast';
   import PrivateRoomHistoryField from './PrivateRoomHistoryField.svelte';
 
-  let { room, onclose }: { room: RoomsListItem; onclose: () => void } = $props();
+  let {
+    room,
+    onclose
+  }: {
+    room: Pick<RoomListItem, 'id' | 'name' | 'isPrivate' | 'viewerCanShareHistory'>;
+    onclose: () => void;
+  } = $props();
   const scope = useServerScope();
   const session = createSessionGuard(scope);
   const supportsHistory = $derived(scope.store.serverInfo?.supportsPrivateRoomHistory ?? false);

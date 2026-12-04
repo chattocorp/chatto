@@ -363,6 +363,7 @@
     },
     "history": {
       "include": "Dela tidigare konversationer",
+      "include_description": "Lämna rutan tom för att bara dela konversationer som startar efter att de nya medlemmarna har gått med.",
       "new_only": "Nya medlemmar kan läsa konversationer som startar efter att de har gått med.",
       "included": "Den här inbjudan omfattar tidigare konversationer.",
       "upgrade_required": "Uppdatera servern för att styra historiken i privata rum."

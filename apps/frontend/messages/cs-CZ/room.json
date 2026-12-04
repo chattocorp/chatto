@@ -363,6 +363,7 @@
     },
     "history": {
       "include": "Zahrnout předchozí konverzace",
+      "include_description": "Ponechte políčko nezaškrtnuté, pokud chcete sdílet pouze konverzace zahájené po připojení nových členů.",
       "new_only": "Noví členové mohou číst konverzace zahájené po jejich připojení.",
       "included": "Tato pozvánka zpřístupňuje předchozí konverzace.",
       "upgrade_required": "Aktualizujte tento server, abyste mohli spravovat historii soukromých místností."

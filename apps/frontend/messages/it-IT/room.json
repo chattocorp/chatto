@@ -363,6 +363,7 @@
     },
     "history": {
       "include": "Includi le conversazioni precedenti",
+      "include_description": "Lascia la casella deselezionata per condividere solo le conversazioni che iniziano dopo l’ingresso dei nuovi membri.",
       "new_only": "I nuovi membri possono leggere le conversazioni iniziate dopo il loro ingresso.",
       "included": "Questo invito include le conversazioni precedenti.",
       "upgrade_required": "Aggiorna questo server per gestire la cronologia delle stanze private."

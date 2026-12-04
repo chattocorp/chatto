@@ -363,6 +363,7 @@
     },
     "history": {
       "include": "Iekļaut iepriekšējās sarunas",
+      "include_description": "Atstājiet izvēles rūtiņu neatzīmētu, lai kopīgotu tikai sarunas, kas sāktas pēc jauno dalībnieku pievienošanās.",
       "new_only": "Jaunie dalībnieki var lasīt sarunas, kas sāktas pēc viņu pievienošanās.",
       "included": "Šis uzaicinājums ietver iepriekšējās sarunas.",
       "upgrade_required": "Atjauniniet šo serveri, lai pārvaldītu privāto istabu vēsturi."

@@ -363,6 +363,7 @@
     },
     "history": {
       "include": "Incluir conversaciones anteriores",
+      "include_description": "Deja la casilla sin marcar para compartir solo las conversaciones que comiencen después de que se unan los nuevos miembros.",
       "new_only": "Los nuevos miembros pueden leer las conversaciones que comiencen después de unirse.",
       "included": "Esta invitación incluye las conversaciones anteriores.",
       "upgrade_required": "Actualiza este servidor para controlar el historial de las salas privadas."

@@ -363,6 +363,7 @@
     },
     "history": {
       "include": "分享之前的对话",
+      "include_description": "保持未勾选，只分享新成员加入后开始的对话。",
       "new_only": "新成员可以阅读加入后开始的对话。",
       "included": "此邀请包含之前的对话。",
       "upgrade_required": "请更新此服务器，以管理私密房间的对话历史。"

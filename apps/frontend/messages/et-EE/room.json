@@ -363,6 +363,7 @@
     },
     "history": {
       "include": "Jaga varasemaid vestlusi",
+      "include_description": "Jätke ruut märkimata, et jagada ainult pärast uute liikmete liitumist alustatud vestlusi.",
       "new_only": "Uued liikmed saavad lugeda pärast nende liitumist alustatud vestlusi.",
       "included": "See kutse annab juurdepääsu varasematele vestlustele.",
       "upgrade_required": "Privaatsete ruumide ajaloo haldamiseks uuendage seda serverit."

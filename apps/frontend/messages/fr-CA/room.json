@@ -363,6 +363,7 @@
     },
     "history": {
       "include": "Inclure les conversations précédentes",
+      "include_description": "Laissez la case décochée pour partager uniquement les conversations qui commencent après l’arrivée des nouveaux membres.",
       "new_only": "Les nouveaux membres peuvent lire les conversations qui commencent après leur arrivée.",
       "included": "Cette invitation donne accès aux conversations précédentes.",
       "upgrade_required": "Mettez ce serveur à jour pour gérer l’historique des salons privés."
