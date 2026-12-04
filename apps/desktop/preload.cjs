@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 ChattoCorp GmbH
 // SPDX-License-Identifier: Apache-2.0
 
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
 // These listeners belong to this document. Cancel both halves of a side-button
 // click so Chromium cannot also navigate on release.
@@ -53,6 +53,21 @@ ipcRenderer.on(gameCapturePublisherChannel, (event, message) => {
 contextBridge.exposeInMainWorld(
   'chattoDesktop',
   Object.freeze({
+    windowButtons:
+      process.platform === 'darwin'
+        ? Object.freeze({
+            // Leave four points above and below the 14-point AppKit buttons.
+            minimumHeaderHeight: () => 22 / webFrame.getZoomFactor(),
+            alignToHeader: (cssHeight) => {
+              if (Number.isFinite(cssHeight)) {
+                ipcRenderer.send(
+                  'chatto:window-buttons:header-height',
+                  cssHeight * webFrame.getZoomFactor()
+                );
+              }
+            }
+          })
+        : undefined,
     pushToTalk: Object.freeze({
       set: (chord, token) => ipcRenderer.invoke('chatto:ptt:set', chord, token),
       onEdge: (callback) => {

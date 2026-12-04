@@ -9,6 +9,12 @@ export type CallbackRegistrationFailure =
   'callback-registration' | 'missing-xdg-mime' | 'install-in-applications';
 
 export interface ChattoDesktopBridge {
+  /** Align native window buttons to a header measured in CSS pixels. */
+  windowButtons?: {
+    /** Height in CSS pixels that fits the native buttons at the current page zoom. */
+    minimumHeaderHeight(): number;
+    alignToHeader(height: number): void;
+  };
   /** Subscribe to native popup closures, identified by the original window name. */
   onAuthorizationWindowClosed?: (callback: (frameName: string) => void) => () => void;
   /** Open an authorization request in the system browser and wait for its deep link. */

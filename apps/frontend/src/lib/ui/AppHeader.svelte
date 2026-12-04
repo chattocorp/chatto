@@ -21,6 +21,7 @@
   import MotdContent from '$lib/ui/MotdContent.svelte';
   import { SERVER_SETTINGS_ROOT_ROUTE } from '$lib/navigation/settingsRoutes';
   import { desktopUpdates, type DesktopUpdates } from '$lib/desktop/updates.svelte';
+  import { alignWindowButtons } from '$lib/desktop/windowButtons';
   import type { Snippet } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import type { ServerStateStore } from '@chatto/client/server/store';
@@ -118,6 +119,7 @@
 
 <!-- WebKit extends the solid background of a sticky header into its top system bar. -->
 <header
+  {@attach alignWindowButtons}
   class="app-header @container sticky top-0 flex keyboard-hide-mobile h-[var(--app-header-height)] shrink-0 items-center justify-between gap-1 overflow-x-auto bg-surface px-2 text-muted sm:gap-3 desktop-presentation:text-sm"
 >
   <!-- Leading: global navigation, notifications, and client-wide actions -->
@@ -268,6 +270,8 @@
      Overlay coordinates use the viewport, not the padded shell width.
      The custom properties also let stories model the host-provided safe area. */
   .app-header {
+    /* Apply the minimum only while the host overlays its window buttons. */
+    min-height: min(var(--app-header-native-min-height, 0px), env(titlebar-area-height, 0px));
     padding-left: calc(0.5rem + var(--app-header-titlebar-x, env(titlebar-area-x, 0px)));
     padding-right: calc(
       0.5rem + 100vw - var(--app-header-titlebar-x, env(titlebar-area-x, 0px)) -
