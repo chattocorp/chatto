@@ -25,6 +25,8 @@ export type AdminRoomInfo = {
   threadingMode: RoomThreadingMode;
   /** Absent when the server cannot change membership event display. */
   showMembershipEvents?: boolean;
+  /** Default channel experience when the server supports room modes. */
+  mode?: import('@chatto/client/api/rooms').RoomMode;
 };
 
 export type AdminManagedRoom = AdminRoomInfo & {
@@ -258,7 +260,8 @@ function mapAdminRoom(room: Room): AdminRoomInfo {
     slowModeSeconds: room.slowModeSeconds ?? 0,
     threadSlowModeSeconds: room.threadSlowModeSeconds,
     threadingMode: normalizeRoomThreadingMode(RoomKind.CHANNEL, room.threadingMode),
-    showMembershipEvents: room.showMembershipEvents
+    showMembershipEvents: room.showMembershipEvents,
+    mode: room.mode || undefined
   };
 }
 

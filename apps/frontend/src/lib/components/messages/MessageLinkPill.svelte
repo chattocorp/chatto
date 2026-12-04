@@ -3,16 +3,33 @@
   import type { UserAvatarUserView } from '@chatto/client/timeline/users';
   import { handleRenderedLinkClick, renderedLinkTarget } from '$lib/navigation/renderedLink';
   import UserAvatar from '../UserAvatar.svelte';
+  import RoomName from '$lib/components/chat/RoomName.svelte';
+  import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
   import { m } from '$lib/i18n/messages';
 
   let {
     href,
     name,
     context,
-    user
-  }: { href: string; name: string; context: string; user?: UserAvatarUserView } = $props();
+    user,
+    roomMode
+  }: {
+    href: string;
+    name: string;
+    context: string;
+    user?: UserAvatarUserView;
+    roomMode?: RoomMode;
+  } = $props();
   const destination = $derived(renderedLinkTarget(href));
 </script>
+
+{#snippet location()}
+  {#if roomMode === RoomMode.CALL}
+    <RoomName name={context} mode={roomMode} truncate />
+  {:else}
+    <bdi class="truncate">{context}</bdi>
+  {/if}
+{/snippet}
 
 <a
   {...destination}
@@ -39,10 +56,11 @@
         ></span>
       {/if}
     </span>
-    <bdi class="min-w-0 truncate"
-      >{user ? m('message_preview.message_from', { name }) : context}</bdi
-    ></span
-  >
-  {#if user && context}<span class="inline-pill-meta"><bdi class="truncate">{context}</bdi></span
-    >{/if}
+    {#if user}
+      <bdi class="min-w-0 truncate">{m('message_preview.message_from', { name })}</bdi>
+    {:else}
+      {@render location()}
+    {/if}
+  </span>
+  {#if user && context}<span class="inline-pill-meta">{@render location()}</span>{/if}
 </a>

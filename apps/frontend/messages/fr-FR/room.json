@@ -1,5 +1,12 @@
 {
   "room": {
+    "mode": {
+      "label": "Mode du salon",
+      "chat": "Discussion",
+      "call": "Appel",
+      "description": "Choisissez ce qui s’ouvre quand un membre entre dans le salon.",
+      "open_chat": "Ouvrir la discussion"
+    },
     "notice": {
       "title": "Annonce du salon",
       "dismiss": "Fermer",

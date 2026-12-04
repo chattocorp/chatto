@@ -1,3 +1,4 @@
+import { roomIcon } from '$lib/render/roomIcon';
 import type { DMData, RoomData } from '$lib/hooks/useRoomData.svelte';
 import {
   buildDirectMessagePresentation,
@@ -30,9 +31,10 @@ export function buildRoomPresentation({
   }
 
   if (!isDM) {
-    const title = roomData.room.isPrivate ? roomData.room.name : `# ${roomData.room.name}`;
+    const prefix = roomIcon(roomData.room).text;
+    const title = prefix ? `${prefix} ${roomData.room.name}` : roomData.room.name;
     const description = roomData.room.description?.trim() || undefined;
-    const pageTitle = roomData.room.isPrivate ? roomData.room.name : `#${roomData.room.name}`;
+    const pageTitle = `${prefix}${roomData.room.name}`;
     return { title, description, pageTitle };
   }
 

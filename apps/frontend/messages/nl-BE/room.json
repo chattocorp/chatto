@@ -1,5 +1,12 @@
 {
   "room": {
+    "mode": {
+      "label": "Kamermodus",
+      "chat": "Chat",
+      "call": "Oproep",
+      "description": "Kies wat er opent wanneer een lid de kamer binnengaat.",
+      "open_chat": "Chat openen"
+    },
     "notice": {
       "title": "Kamermededeling",
       "dismiss": "Sluiten",

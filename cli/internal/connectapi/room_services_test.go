@@ -76,11 +76,15 @@ func TestRoomServiceLifecycleCommands(t *testing.T) {
 		GroupId:       groupID,
 		Universal:     true,
 		ThreadingMode: apiv1.RoomThreadingMode_ROOM_THREADING_MODE_REQUIRED,
+		Mode:          apiv1.RoomMode_ROOM_MODE_CALL,
 	}))
 	if err != nil {
 		t.Fatalf("CreateRoom: %v", err)
 	}
 	room := createResp.Msg.GetRoom()
+	if room.GetMode() != apiv1.RoomMode_ROOM_MODE_CALL {
+		t.Fatalf("created mode = %v, want Call", room.GetMode())
+	}
 	if room.ShowMembershipEvents == nil || !room.GetShowMembershipEvents() {
 		t.Fatal("created room must explicitly enable membership activity")
 	}
@@ -108,6 +112,15 @@ func TestRoomServiceLifecycleCommands(t *testing.T) {
 	}))
 	if err != nil || !reset.Msg.GetRoom().GetShowMembershipEvents() {
 		t.Fatalf("reset membership activity: %v", err)
+	}
+	if reset.Msg.GetRoom().GetMode() != apiv1.RoomMode_ROOM_MODE_CALL {
+		t.Fatalf("omitted mode changed to %v", reset.Msg.GetRoom().GetMode())
+	}
+	modeReset, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{
+		RoomId: room.GetId(), UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"mode"}},
+	}))
+	if err != nil || modeReset.Msg.GetRoom().GetMode() != apiv1.RoomMode_ROOM_MODE_CHAT {
+		t.Fatalf("reset mode: room = %v, err = %v", modeReset, err)
 	}
 	encouraged := apiv1.RoomThreadingMode_ROOM_THREADING_MODE_ENCOURAGED
 	threadingResp, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{

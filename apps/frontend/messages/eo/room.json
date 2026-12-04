@@ -1,5 +1,12 @@
 {
   "room": {
+    "mode": {
+      "label": "Ĉambra reĝimo",
+      "chat": "Babilejo",
+      "call": "Voko",
+      "description": "Elektu, kio malfermiĝas kiam membro eniras la ĉambron.",
+      "open_chat": "Malfermi babilejon"
+    },
     "notice": {
       "title": "Ĉambra avizo",
       "dismiss": "Fermi",

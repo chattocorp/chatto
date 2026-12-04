@@ -1,5 +1,12 @@
 {
   "room": {
+    "mode": {
+      "label": "Room mode",
+      "chat": "Chat",
+      "call": "Call",
+      "description": "Choose what opens when a member enters the room.",
+      "open_chat": "Open chat"
+    },
     "notice": {
       "title": "Room notice",
       "dismiss": "Dismiss",

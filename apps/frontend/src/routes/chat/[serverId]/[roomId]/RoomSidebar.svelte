@@ -61,6 +61,8 @@ calls, and similar room-specific panels can plug into the same shell. See the
   import RoomSearchPanel from './RoomSearchPanel.svelte';
   import RoomInformationPanel, { type RoomPostingRules } from './RoomInformationPanel.svelte';
   import type { RoomNoticeStore } from '@chatto/client/room/notice';
+  import RoomName from '$lib/components/chat/RoomName.svelte';
+  import type { RoomIconInput } from '$lib/render/roomIcon';
   import type { MarkdownMentionOptions } from '$lib/components/composer/mentionOptions';
 
   const paneId = $props.id();
@@ -76,10 +78,12 @@ calls, and similar room-specific panels can plug into the same shell. See the
     activeProfileUserId = null,
     presentation = 'desktop',
     maximized = false,
+    isCallRoomStage = false,
     hasActiveCall = false,
     canBanRoomMembers = false,
     isUniversal = false,
     isPrivate = false,
+    roomMode,
     currentUserId = null,
     membersStore,
     searchStore,
@@ -110,10 +114,13 @@ calls, and similar room-specific panels can plug into the same shell. See the
     activeProfileUserId?: string | null;
     presentation?: 'desktop' | 'overlay';
     maximized?: boolean;
+    /** The room uses this stage as its primary view. */
+    isCallRoomStage?: boolean;
     hasActiveCall?: boolean;
     canBanRoomMembers?: boolean;
     isUniversal?: boolean;
     isPrivate?: boolean;
+    roomMode?: RoomIconInput['mode'];
     currentUserId?: string | null;
     membersStore: RoomMembersStore;
     searchStore?: MessageSearchStore;
@@ -160,7 +167,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
     if (activePanel === 'search') return m('search.in_room');
     if (activePanel === 'files') return m('room.sidebar.files');
     if (activePanel === 'pins') return m('room.information.title');
-    return m('room.sidebar.call');
+    return isCallRoomStage ? roomName : m('room.sidebar.call');
   });
   const showMaximizeButton = $derived(
     !activeProfileUserId &&
@@ -446,8 +453,12 @@ calls, and similar room-specific panels can plug into the same shell. See the
       label={m('room.sidebar.resize')}
     />
   {/if}
+  {#snippet callRoomTitle()}
+    <RoomName name={roomName} mode={roomMode} {isUniversal} {isPrivate} truncate />
+  {/snippet}
   <PaneHeader
     {title}
+    titleContent={isCallRoomStage ? callRoomTitle : undefined}
     onBack={presentation === 'overlay'
       ? backFromOverlay
       : activeProfileUserId
@@ -477,8 +488,12 @@ calls, and similar room-specific panels can plug into the same shell. See the
       {/if}
       {#if presentation === 'desktop'}
         <HeaderIconButton
-          icon="icon-[uil--times]"
-          label={isCallFullscreen ? m('voice.exit_fullscreen_call') : m('room.sidebar.hide')}
+          icon={isCallRoomStage && !isCallFullscreen ? 'icon-[uil--comments]' : 'icon-[uil--times]'}
+          label={isCallFullscreen
+            ? m('voice.exit_fullscreen_call')
+            : isCallRoomStage
+              ? m('room.mode.open_chat')
+              : m('room.sidebar.hide')}
           iconSize="lg"
           onclick={() => (isCallFullscreen ? void toggleCallFullscreen() : onClose?.())}
         />
@@ -583,6 +598,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
       memberCount={membersStore.hasFirstPage ? memberCount : null}
       {isUniversal}
       {isPrivate}
+      mode={roomMode}
       {pinsStore}
       {noticeStore}
       {canManageNotice}

@@ -79,6 +79,7 @@ const (
 	EventRoomSlowModeChanged                   = "room_slow_mode_changed"
 	EventRoomNoticeChanged                     = "room_notice_changed"
 	EventRoomThreadingModeChanged              = "room_threading_mode_changed"
+	EventRoomModeChanged                       = "room_mode_changed"
 	EventRoomMembershipEventsVisibilityChanged = "room_membership_events_visibility_changed"
 	EventRoomDeleted                           = "room_deleted"
 	EventUserJoinedRoom                        = "user_joined"
@@ -290,6 +291,8 @@ func EventTypeOf(e *evtv1.Event) string {
 		return EventRoomNoticeChanged
 	case *evtv1.Event_RoomThreadingModeChanged:
 		return EventRoomThreadingModeChanged
+	case *evtv1.Event_RoomModeChanged:
+		return EventRoomModeChanged
 	case *evtv1.Event_RoomMembershipEventsVisibilityChanged:
 		return EventRoomMembershipEventsVisibilityChanged
 	case *evtv1.Event_RoomDeleted:

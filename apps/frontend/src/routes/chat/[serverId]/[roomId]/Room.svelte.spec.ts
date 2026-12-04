@@ -8,7 +8,7 @@ import { q, testSnippet } from '$lib/test-utils';
 import FullscreenVideoOverlay from '$lib/components/chat/FullscreenVideoOverlay.svelte';
 import { fullscreenVideo } from '$lib/state/globals.svelte';
 import ContextMenu from '$lib/ui/ContextMenu.svelte';
-import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
+import { RoomKind, RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
 import { RoomWithViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
 import { RoomNoticeStore } from '@chatto/client/room/notice';
 import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
@@ -51,6 +51,7 @@ const mocks = vi.hoisted(() => ({
   roomFilesRetain: vi.fn(),
   livekitUrl: null as string | null,
   roomKind: 1,
+  roomMode: 0,
   dmParticipantIds: ['test-user', 'user-1'] as string[],
   deletedPartner: false,
   threadingMode: 3,
@@ -131,6 +132,7 @@ vi.mock('$lib/hooks', () => ({
         description: 'Room description',
         type: mocks.roomKind,
         isUniversal: false,
+        mode: mocks.roomMode,
         threadingMode: mocks.threadingMode
       },
       spaceName: 'Test Space',
@@ -467,6 +469,7 @@ beforeEach(() => {
     }
   });
   mocks.roomKind = RoomKind.CHANNEL;
+  mocks.roomMode = RoomMode.CHAT;
   const membersByRoom: Record<string, RoomMembersStore> = Object.create(null);
   mocks.roomMembers.mockImplementation((roomId: string) => {
     let store = membersByRoom[roomId];
@@ -2067,6 +2070,52 @@ describe('Room local message echo', () => {
       .element(q(container, '[data-testid="room-sidebar-desktop-pane"]'))
       .not.toBeInTheDocument();
     expect(mocks.goto).not.toHaveBeenCalled();
+  });
+
+  it('opens the wide stage of an empty Call room on a narrow screen', async () => {
+    stubMatchMedia(false);
+    mocks.roomMode = RoomMode.CALL;
+    mocks.livekitUrl = 'wss://livekit.example.test';
+    server.scope.store.projection.rooms.set(
+      'room-1',
+      new RoomWithViewerState({ viewerState: { isMember: true } })
+    );
+    const notice = new RoomNoticeStore(server.scope.connection, 'room-1');
+    vi.spyOn(notice, 'retain').mockReturnValue(() => {});
+    server.scope.store.rooms.notice = () => notice;
+
+    const { container } = render(Room, { props: { roomId: 'room-1' } });
+
+    expect(q(container, '[data-room-call-stage]')).not.toBeNull();
+    expect(q(container, '[data-testid="room-view-region"]')?.classList.contains('hidden')).toBe(
+      true
+    );
+    expect(
+      q(container, '[data-testid="room-sidebar-desktop-pane"]')?.classList.contains('flex-1')
+    ).toBe(true);
+  });
+
+  it('opens an explicit chat view of a Call room', async () => {
+    mocks.roomMode = RoomMode.CALL;
+    mocks.livekitUrl = 'wss://livekit.example.test';
+    mocks.pageUrl.searchParams.set('view', 'chat');
+    server.scope.store.projection.rooms.set(
+      'room-1',
+      new RoomWithViewerState({ viewerState: { isMember: true } })
+    );
+    const notice = new RoomNoticeStore(server.scope.connection, 'room-1');
+    vi.spyOn(notice, 'retain').mockReturnValue(() => {});
+    server.scope.store.rooms.notice = () => notice;
+
+    const { container } = render(Room, { props: { roomId: 'room-1' } });
+
+    expect(q(container, '[data-room-call-stage]')).toBeNull();
+    expect(q(container, '[data-testid="room-view-region"]')?.classList.contains('hidden')).toBe(
+      false
+    );
+    expect(
+      q(container, '[role="img"][aria-label="Call"]')?.classList.contains('icon-[uil--phone]')
+    ).toBe(true);
   });
 
   it('lets a maximized desktop call sidebar fill the room route content area', async () => {

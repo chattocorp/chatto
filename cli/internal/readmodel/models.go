@@ -34,6 +34,8 @@ type Room struct {
 	// Thread policy for channel rooms. See evtv1.RoomThreadingMode for legacy and DM
 	// normalization rules.
 	ThreadingMode evtv1.RoomThreadingMode
+	// Mode is the default channel experience. DMs report UNSPECIFIED.
+	Mode evtv1.RoomMode
 	// ShowMembershipEvents controls client timeline display, not membership delivery.
 	ShowMembershipEvents bool
 	// Independent per-user thread interval. Absence in legacy records uses

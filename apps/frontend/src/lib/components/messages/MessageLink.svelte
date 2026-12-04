@@ -45,6 +45,6 @@
   {#if children}
     {@render children()}
   {:else}
-    <MessageLinkPill {href} {name} {context} {user} />
+    <MessageLinkPill {href} {name} {context} {user} roomMode={room?.mode} />
   {/if}
 </LinkHover>

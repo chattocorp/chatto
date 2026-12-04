@@ -1,5 +1,12 @@
 {
   "room": {
+    "mode": {
+      "label": "Mode du salon",
+      "chat": "Clavardage",
+      "call": "Appel",
+      "description": "Choisissez ce qui s’ouvre quand un membre entre dans le salon.",
+      "open_chat": "Ouvrir le clavardage"
+    },
     "notice": {
       "title": "Annonce du salon",
       "dismiss": "Fermer",

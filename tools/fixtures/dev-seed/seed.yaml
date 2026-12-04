@@ -1,4 +1,4 @@
-# Curated development seed data. `mise dev` applies it once through
+# Curated development seed data. `mise dev` reads it through
 # [bootstrap].fixture in cli/chatto.toml. See README.md in this directory.
 #
 # Everyone here is fictional. Photos come from ../profile-photos.
@@ -186,6 +186,10 @@ profiles:
 server:
   logo: branding/logo.png
   banner: branding/banner.jpg
+
+call_room:
+  name: voice-lounge
+  description: Drop in for a call.
 
 rooms:
   - name: engineering

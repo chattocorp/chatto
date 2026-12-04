@@ -29,6 +29,7 @@ export function applyRoomSettingsResponse(
     ...('threadSlowModeSeconds' in patch && {
       threadSlowModeSeconds: updated.threadSlowModeSeconds
     }),
+    ...('mode' in patch && { mode: updated.mode }),
     ...('threadingMode' in patch && { threadingMode: updated.threadingMode }),
     ...('showMembershipEvents' in patch && {
       showMembershipEvents: updated.showMembershipEvents

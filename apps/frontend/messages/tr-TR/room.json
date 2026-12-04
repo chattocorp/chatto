@@ -1,5 +1,12 @@
 {
   "room": {
+    "mode": {
+      "label": "Oda modu",
+      "chat": "Sohbet",
+      "call": "Arama",
+      "description": "Bir üye odaya girdiğinde neyin açılacağını seçin.",
+      "open_chat": "Sohbeti aç"
+    },
     "notice": {
       "title": "Oda duyurusu",
       "dismiss": "Kapat",

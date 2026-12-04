@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -63,9 +64,7 @@ func TestResourceUpdateMaskCoverage(t *testing.T) {
 				require.NoError(t, applyUpdateMask(request))
 				mask := request.Get(maskField).Message().Interface().(*fieldmaskpb.FieldMask)
 				want := strings.Fields(spec.fields)
-				if desc.FullName() == "chatto.admin.v1.UpdateRoleRequest" {
-					want = []string{"display_name", "description", "pingable"}
-				}
+				want = slices.DeleteFunc(want, func(field string) bool { return field == spec.wildcardRequiresValue })
 				require.Equal(t, want, mask.Paths)
 				request.Set(maskField, protoreflect.ValueOfMessage((&fieldmaskpb.FieldMask{}).ProtoReflect()))
 				requireConnectCode(t, applyUpdateMask(request), connect.CodeInvalidArgument)
@@ -100,6 +99,17 @@ func TestRoomMembershipEventsUpdateMask(t *testing.T) {
 			require.NoError(t, applyUpdateMask(masked))
 			require.Equal(t, test.want, masked.ShowMembershipEvents)
 		})
+	}
+}
+
+// A wildcard from an older client preserves the room mode.
+func TestRoomWildcardPreservesMode(t *testing.T) {
+	wildcard := &fieldmaskpb.FieldMask{Paths: []string{"*"}}
+	request, err := normalizeUpdateMask(&apiv1.UpdateRoomRequest{
+		RoomId: "room", Name: new("Renamed"), UpdateMask: wildcard,
+	})
+	if err != nil || request.Mode != nil {
+		t.Fatalf("older wildcard request = %v, err = %v", request, err)
 	}
 }
 

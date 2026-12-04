@@ -1,5 +1,12 @@
 {
   "room": {
+    "mode": {
+      "label": "房间模式",
+      "chat": "聊天",
+      "call": "通话",
+      "description": "选择成员进入房间时打开的界面。",
+      "open_chat": "打开聊天"
+    },
     "notice": {
       "title": "房间公告",
       "dismiss": "关闭",

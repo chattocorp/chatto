@@ -563,6 +563,7 @@ message RoomSnapshot {
   RoomNoticeSnapshot notice = 15;
   // Room-owned display setting. Membership facts remain available.
   bool show_membership_events = 16;
+  chatto.core.evt.v1.RoomMode mode = 18;
   // Channel membership is explicit and self-service joins are disabled.
   bool private = 17;
 }

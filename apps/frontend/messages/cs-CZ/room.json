@@ -1,5 +1,12 @@
 {
   "room": {
+    "mode": {
+      "label": "Režim místnosti",
+      "chat": "Chat",
+      "call": "Hovor",
+      "description": "Vyberte, co se otevře, když člen vstoupí do místnosti.",
+      "open_chat": "Otevřít chat"
+    },
     "notice": {
       "title": "Oznámení místnosti",
       "dismiss": "Zavřít",

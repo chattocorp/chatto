@@ -3,7 +3,7 @@ import { NavigationStore } from '$lib/state/server/navigation';
 import { RoomListView } from '@chatto/client/server/rooms';
 import { RoomGroup, RoomGroupViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
 import { PermissionGrant } from '@chatto/api-types/api/v1/permissions_pb';
-import { Room, RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
+import { Room, RoomKind, RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
 import { RoomWithViewerState, RoomViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
 import { Timestamp } from '@bufbuild/protobuf';
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
@@ -2017,6 +2017,29 @@ describe('RoomList', () => {
       scrollIntoView.mockRestore();
     }
   });
+
+  it.each([
+    { id: 'channel-1', isUniversal: true },
+    { id: 'joinable-channel', isUniversal: false }
+  ])(
+    'uses the phone icon for a Call room available in the sidebar (%o)',
+    async ({ id, isUniversal }) => {
+      const room = mocks.store.navigation.rooms.find((room: { id: string }) => room.id === id);
+      expect(room).toBeDefined();
+      Object.assign(room!, { mode: RoomMode.CALL, isUniversal });
+
+      const { container } = render(RoomList);
+      if (!isUniversal) q(container, '[data-testid="room-group-more"]')?.click();
+
+      const selector = `[href="/chat/-/${id}"]`;
+      await vi.waitFor(() => expect(q(container, selector)).not.toBeNull());
+      const row = q(container, selector)!;
+      await expect
+        .element(q(row, '[class~="icon-[uil--phone]"]'))
+        .toHaveAttribute('aria-label', 'Call');
+      expect(q(row, '[class~="icon-[uil--globe]"]')).toBeNull();
+    }
+  );
 
   it('uses the established globe icon for universal joined rooms', async () => {
     const universal = mocks.store.navigation.rooms.find(

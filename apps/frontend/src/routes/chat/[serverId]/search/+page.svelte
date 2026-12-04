@@ -5,6 +5,8 @@ Server-local message search. Query text and hydrated results remain transient
 in the active server store so browser Back can restore the current search.
 -->
 <script lang="ts">
+  import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+  import RoomName from '$lib/components/chat/RoomName.svelte';
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { serverUi } from '$lib/state/server/serverUi';
@@ -131,12 +133,20 @@ in the active server store so browser Back can restore the current search.
                   onOpen={navigateToResult}
                 >
                   {#snippet headerMeta()}
+                    {@const roomMode = serverScope.store.projection.rooms.get(result.roomId)?.room
+                      ?.mode}
                     <a
                       class="min-w-0 truncate text-xs text-muted hover:text-text hover:underline"
                       href={conversationPath(serverId, result.roomId, { store: serverScope.store })}
                     >
                       {#if result.roomKind === RoomKind.DM}
                         {m('room.title.direct_message')}
+                      {:else if roomMode === RoomMode.CALL}
+                        <RoomName
+                          name={result.roomName ?? m('search.scope.room')}
+                          mode={roomMode}
+                          truncate
+                        />
                       {:else}
                         <bdi>#{result.roomName ?? m('search.scope.room')}</bdi>
                       {/if}

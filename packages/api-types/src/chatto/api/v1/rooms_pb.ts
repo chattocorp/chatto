@@ -46,6 +46,40 @@ proto3.util.setEnumType(RoomKind, "chatto.api.v1.RoomKind", [
 ]);
 
 /**
+ * Default experience of a channel room.
+ *
+ * @generated from enum chatto.api.v1.RoomMode
+ */
+export enum RoomMode {
+  /**
+   * A direct-message room or a server that does not report room modes.
+   *
+   * @generated from enum value: ROOM_MODE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * Opens the conversation by default.
+   *
+   * @generated from enum value: ROOM_MODE_CHAT = 1;
+   */
+  CHAT = 1,
+
+  /**
+   * Opens the call view by default.
+   *
+   * @generated from enum value: ROOM_MODE_CALL = 2;
+   */
+  CALL = 2,
+}
+// Retrieve enum metadata with: proto3.getEnumType(RoomMode)
+proto3.util.setEnumType(RoomMode, "chatto.api.v1.RoomMode", [
+  { no: 0, name: "ROOM_MODE_UNSPECIFIED" },
+  { no: 1, name: "ROOM_MODE_CHAT" },
+  { no: 2, name: "ROOM_MODE_CALL" },
+]);
+
+/**
  * Public room metadata returned by room commands.
  *
  * @generated from message chatto.api.v1.Room
@@ -147,6 +181,13 @@ export class Room extends Message<Room> {
    */
   private = false;
 
+  /**
+   * Default experience of this channel. Direct-message rooms report UNSPECIFIED.
+   *
+   * @generated from field: chatto.api.v1.RoomMode mode = 14;
+   */
+  mode = RoomMode.UNSPECIFIED;
+
   constructor(data?: PartialMessage<Room>) {
     super();
     proto3.util.initPartial(data, this);
@@ -168,6 +209,7 @@ export class Room extends Message<Room> {
     { no: 11, name: "created_at", kind: "message", T: Timestamp },
     { no: 12, name: "show_membership_events", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
     { no: 13, name: "private", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 14, name: "mode", kind: "enum", T: proto3.getEnumType(RoomMode) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Room {
@@ -620,6 +662,13 @@ export class CreateRoomRequest extends Message<CreateRoomRequest> {
    */
   private = false;
 
+  /**
+   * Default experience of the new channel. UNSPECIFIED selects CHAT.
+   *
+   * @generated from field: chatto.api.v1.RoomMode mode = 7;
+   */
+  mode = RoomMode.UNSPECIFIED;
+
   constructor(data?: PartialMessage<CreateRoomRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -634,6 +683,7 @@ export class CreateRoomRequest extends Message<CreateRoomRequest> {
     { no: 4, name: "universal", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 5, name: "threading_mode", kind: "enum", T: proto3.getEnumType(RoomThreadingMode) },
     { no: 6, name: "private", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 7, name: "mode", kind: "enum", T: proto3.getEnumType(RoomMode) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateRoomRequest {
@@ -751,10 +801,11 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
   threadingMode?: RoomThreadingMode;
 
   /**
-   * Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events.
+   * Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, mode.
    * Omit to infer populated fields; * selects all editable fields. An explicit
    * empty mask is invalid. Unselected values are ignored. Selected absent values
-   * reset the field to its default, subject to field validation.
+   * reset the field to its default, subject to field validation. A wildcard
+   * preserves mode when the request omits its value.
    *
    * @generated from field: google.protobuf.FieldMask update_mask = 7;
    */
@@ -776,6 +827,13 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
    */
   showMembershipEvents?: boolean;
 
+  /**
+   * Default experience of this channel. Selecting an absent value resets to CHAT.
+   *
+   * @generated from field: optional chatto.api.v1.RoomMode mode = 10;
+   */
+  mode?: RoomMode;
+
   constructor(data?: PartialMessage<UpdateRoomRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -793,6 +851,7 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
     { no: 7, name: "update_mask", kind: "message", T: FieldMask },
     { no: 8, name: "thread_slow_mode_seconds", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
     { no: 9, name: "show_membership_events", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
+    { no: 10, name: "mode", kind: "enum", T: proto3.getEnumType(RoomMode), opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UpdateRoomRequest {

@@ -21,13 +21,15 @@ import (
 
 // SeedFixture is a curated development dataset: people with complete
 // profiles, channels, and back-dated conversations. Development bootstrap
-// applies it once on `mise dev`; see tools/fixtures/dev-seed/README.md.
+// applies the dataset once and checks for its Call room on each start.
 type SeedFixture struct {
 	Users []SeedFixtureUser `yaml:"users"`
 	// Profiles complete existing accounts, such as the bootstrap users. Only
 	// login is required; missing accounts are skipped.
 	Profiles []SeedFixtureUser `yaml:"profiles"`
 	Rooms    []SeedFixtureRoom `yaml:"rooms"`
+	// CallRoom is an optional Call room with a fixed name and explicit membership.
+	CallRoom *SeedFixtureCallRoom `yaml:"call_room"`
 	// Server sets branding images that the server does not have yet.
 	Server *SeedFixtureServer `yaml:"server"`
 }
@@ -36,6 +38,12 @@ type SeedFixture struct {
 type SeedFixtureServer struct {
 	Logo   string `yaml:"logo"`
 	Banner string `yaml:"banner"`
+}
+
+// SeedFixtureCallRoom names the Call room to create if the name is available.
+type SeedFixtureCallRoom struct {
+	Name        string `yaml:"name"`
+	Description string `yaml:"description"`
 }
 
 // ImagePaths lists every image path in the fixture, in order of appearance.
@@ -147,9 +155,17 @@ func (f *SeedFixture) Validate() error {
 		}
 	}
 	rooms := map[string]bool{}
+	if r := f.CallRoom; r != nil {
+		if err := validateRoomNameAndDescription(r.Name, r.Description); err != nil {
+			return fmt.Errorf("call_room: %w", err)
+		}
+	}
 	for _, r := range f.Rooms {
 		if r.Name == "" || rooms[r.Name] {
 			return fmt.Errorf("room names must be unique and non-empty (%q)", r.Name)
+		}
+		if f.CallRoom != nil && canonicalRoomName(r.Name) == canonicalRoomName(f.CallRoom.Name) {
+			return fmt.Errorf("room %q shares the call_room name", r.Name)
 		}
 		rooms[r.Name] = true
 		for ci, conv := range r.Conversations {
@@ -191,13 +207,22 @@ func validateSeedFixtureMessages(messages []SeedFixtureMessage, roots bool) erro
 
 // ApplySeedFixture creates the fixture through normal domain services and the
 // historical import operations, so conversations keep their back-dated times.
-// It is additive and runs once: when the first fixture login already exists,
-// it returns false without writes. Avatars maps fixture avatar paths to image
-// bytes; images maps fixture image paths to their bytes. A failure leaves the
-// earlier writes in place.
+// Each run checks for the Call room. The result reports whether it applied
+// the one-time dataset, which it skips once the first fixture login exists.
+// Images maps fixture image paths to their bytes. A failure leaves the earlier
+// writes in place.
 func (c *ChattoCore) ApplySeedFixture(ctx context.Context, f *SeedFixture, images map[string][]byte, now time.Time) (bool, error) {
 	if err := f.Validate(); err != nil {
 		return false, err
+	}
+	if r := f.CallRoom; r != nil {
+		// The usual name claim also prevents duplicates when two replicas start
+		// together. An existing room with this name keeps its settings.
+		_, err := c.CreateRoom(ctx, SystemActorID, KindChannel, "", r.Name, r.Description,
+			WithRoomMode(evtv1.RoomMode_ROOM_MODE_CALL))
+		if err != nil && !errors.Is(err, ErrRoomNameExists) {
+			return false, fmt.Errorf("seed call room %q: %w", r.Name, err)
+		}
 	}
 	if _, err := c.GetUserByLogin(ctx, f.Users[0].Login); err == nil {
 		return false, nil

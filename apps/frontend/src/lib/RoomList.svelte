@@ -52,7 +52,8 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   import { NotificationAttentionLevel } from '@chatto/client/api/notifications';
   import { openRoomNotification } from '$lib/notifications/openRoomNotification';
   import { getAppUiState, getRoomSidebarPresentation } from '$lib/state/appUi.svelte';
-  import { openAndJoinRoomCall } from '$lib/navigation/joinRoomCall';
+  import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+  import { openAndJoinRoomCall, openCallRoom } from '$lib/navigation/joinRoomCall';
   import { sidebarNav } from '$lib/state/globals.svelte';
   import { getLiveDisplayName } from '$lib/state/userProfiles.svelte';
   import {
@@ -811,7 +812,19 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   }
 
   function handleRoomLinkClick(event: MouseEvent, room: RoomsListItem): void {
-    if (room.viewerIsMember && activeCallRooms.has(room.id) && wasCallIconClick(event)) {
+    if (room.viewerIsMember && room.mode === RoomMode.CALL) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      event.preventDefault();
+      void openCallRoom(serverScope, room.id);
+    } else if (room.viewerIsMember && activeCallRooms.has(room.id) && wasCallIconClick(event)) {
       event.preventDefault();
       void openAndJoinRoomCall(serverScope, appUi, room.id);
     }
@@ -820,8 +833,15 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   function handleRoomLinkKeydown(event: KeyboardEvent, room: RoomsListItem): void {
     if (event.target !== event.currentTarget) return;
     if (!room.viewerIsMember) return;
-    if (!activeCallRooms.has(room.id)) return;
     if (event.key !== 'Enter' && event.key !== ' ') return;
+    if (room.mode === RoomMode.CALL) {
+      if (event.key === ' ') {
+        event.preventDefault();
+        void openCallRoom(serverScope, room.id);
+      }
+      return;
+    }
+    if (!activeCallRooms.has(room.id)) return;
 
     // The keyboard cannot select the icon alone, so a key press on the row does not join.
     event.preventDefault();
@@ -932,13 +952,9 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
       >
     {:else}
       <span class="relative flex size-5 shrink-0 items-center justify-center">
-        {#if isJoined}
+        {#if isJoined || room.mode === RoomMode.CALL}
           {@const icon = roomIcon(room)}
-          {@const iconLabel = room.isPrivate
-            ? m('room.create.private_label')
-            : room.isUniversal
-              ? m('room.directory.universal')
-              : undefined}
+          {@const iconLabel = icon.labelKey ? m(icon.labelKey) : undefined}
           <span
             class={[
               'sidebar-icon transition-opacity feedback-quick',
@@ -951,6 +967,9 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
             title={room.isUniversal ? m('room.directory.universal_title') : iconLabel}
             >{icon.text}</span
           >
+          {#if room.viewerInvitation}
+            <span class="sr-only">{m('room.invitation.invited')}</span>
+          {/if}
         {:else if room.viewerInvitation}
           <span
             class="iconify sidebar-icon icon-[uil--envelope-alt] text-action"

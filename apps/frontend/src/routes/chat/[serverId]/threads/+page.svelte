@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RoomName from '$lib/components/chat/RoomName.svelte';
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { serverUi } from '$lib/state/server/serverUi';
@@ -307,16 +308,6 @@
     return threadRowActors(thread.rootMessage?.actor, others, thread.latestReply?.actor);
   }
 
-  function roomLabel(thread: FollowedThread): string {
-    if (!thread.isDirectMessage) return `#${thread.roomName}`;
-    return buildDirectMessagePresentation(
-      thread.directMessageParticipants,
-      serverStore.viewerId,
-      directMessageLabels(),
-      getLiveDisplayName
-    ).label;
-  }
-
   function threadActivityAt(thread: FollowedThread): string | null {
     return (
       thread.lastReplyAt ?? thread.latestReply?.createdAt ?? thread.rootMessage?.createdAt ?? null
@@ -467,7 +458,13 @@
                             currentUserId={serverStore.viewerId}
                             getDisplayName={getLiveDisplayName}
                           />
-                        {:else}{roomLabel(thread)}{/if}
+                        {:else}
+                          <RoomName
+                            name={thread.roomName}
+                            mode={serverStore.projection.rooms.get(thread.roomId)?.room?.mode}
+                            truncate
+                          />
+                        {/if}
                       {/snippet}
                     </ThreadRow>
                   {/each}

@@ -1,5 +1,12 @@
 {
   "room": {
+    "mode": {
+      "label": "Rommodus",
+      "chat": "Chat",
+      "call": "Samtale",
+      "description": "Velg hva som åpnes når et medlem går inn i rommet.",
+      "open_chat": "Åpne chat"
+    },
     "notice": {
       "title": "Romkunngjøring",
       "dismiss": "Lukk",

@@ -89,6 +89,16 @@ message RoomCreatedEvent {
   chatto.api.v1.RoomThreadingMode threading_mode = 6;
   // Private membership setting in the source fact.
   bool private = 7;
+  // Default channel experience in the source fact.
+  chatto.api.v1.RoomMode mode = 8;
+}
+
+// RoomModeChangedEvent reports a change to the default experience of a channel.
+message RoomModeChangedEvent {
+  // ID of the affected room.
+  string room_id = 1;
+  // New mode of the room.
+  chatto.api.v1.RoomMode mode = 2;
 }
 
 // RoomUpdatedEvent reports changed room metadata.

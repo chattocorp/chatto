@@ -1,5 +1,12 @@
 {
   "room": {
+    "mode": {
+      "label": "Raummodus",
+      "chat": "Chat",
+      "call": "Anruf",
+      "description": "Wähle, was sich öffnet, wenn ein Mitglied den Raum betritt.",
+      "open_chat": "Chat öffnen"
+    },
     "notice": {
       "title": "Raumhinweis",
       "dismiss": "Ausblenden",

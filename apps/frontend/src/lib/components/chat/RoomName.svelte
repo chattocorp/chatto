@@ -6,29 +6,32 @@ isolates user-authored text from the surrounding reading direction.
 -->
 <script lang="ts">
   import { m } from '$lib/i18n/messages';
-  import { roomIcon } from '$lib/render/roomIcon';
+  import { roomIcon, type RoomIconInput } from '$lib/render/roomIcon';
 
   let {
     name,
-    isUniversal = false,
-    isPrivate = false
-  }: { name: string; isUniversal?: boolean; isPrivate?: boolean } = $props();
-  const icon = $derived(roomIcon({ isUniversal, isPrivate }));
-  const iconLabel = $derived(
-    isPrivate
-      ? m('room.create.private_label')
-      : isUniversal
-        ? m('room.create.universal_label')
-        : undefined
-  );
+    mode,
+    isUniversal,
+    isPrivate,
+    truncate = false
+  }: {
+    name: string;
+    mode?: RoomIconInput['mode'];
+    isUniversal?: boolean;
+    isPrivate?: boolean;
+    /** Keep one line when the name shares a compact row. */
+    truncate?: boolean;
+  } = $props();
+  const icon = $derived(roomIcon({ mode, isUniversal, isPrivate }));
+  const iconLabel = $derived(icon.labelKey ? m(icon.labelKey) : undefined);
 </script>
 
-<span class="inline-flex min-w-0 items-baseline gap-2">
+<span class="inline-flex max-w-full min-w-0 items-baseline gap-2">
   <span
     class={['shrink-0 text-muted', iconLabel && 'self-center', icon.className]}
     role={iconLabel ? 'img' : undefined}
     aria-label={iconLabel}
     aria-hidden={iconLabel ? undefined : true}>{icon.text}</span
   >
-  <bdi class="min-w-0 break-words">{name}</bdi>
+  <bdi class={truncate ? 'min-w-0 truncate' : 'min-w-0 break-words'}>{name}</bdi>
 </span>

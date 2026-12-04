@@ -6,6 +6,8 @@
   import { Button } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
   import { PageTitle, LoadingDots, AccessDenied } from '$lib/ui';
+  import RoomName from '$lib/components/chat/RoomName.svelte';
+  import { roomIcon } from '$lib/render/roomIcon';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import MessageContent from '$lib/components/MessageContent.svelte';
   import type { RoomsListItem } from '$lib/state/server/navigation';
@@ -21,7 +23,7 @@
   const serverScope = useServerScope();
   const stores = serverScope.store;
   const overviewPath = $derived(resolve('/chat/[serverId]', { serverId: serverSegment }));
-  const title = $derived(`#${room.name}`);
+  const title = $derived(`${roomIcon(room).text}${room.name}`);
   let joining = $state(false);
   const groupName = $derived(
     serverUi(stores).navigation.roomGroups.find((group) => group.roomIds.includes(room.id))?.name ??
@@ -65,7 +67,7 @@
       data-testid="room-join-preview"
     >
       <h1 class="text-2xl font-semibold text-text-top">
-        {title}
+        <RoomName {...room} />
       </h1>
 
       {#if groupName}

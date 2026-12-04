@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RoomName from '$lib/components/chat/RoomName.svelte';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import { flattenUniquePages, nextOffset } from '$lib/query/pagination';
   import { onDestroy } from 'svelte';
@@ -87,10 +88,6 @@
   function formatDate(value: string | null | undefined): string {
     if (!value) return m('room.moderation.indefinite');
     return formatDateUtil(value, userSettings, activeLocale);
-  }
-
-  function roomLabel(ban: RoomSuspensionSummary): string {
-    return ban.room ? `#${ban.room.name}` : ban.roomId;
   }
 
   function openUnbanDialog(ban: RoomSuspensionSummary) {
@@ -190,7 +187,19 @@
               </div>
             </td>
             <td class="max-w-56 px-3 py-2">
-              <div class="truncate">{roomLabel(ban)}</div>
+              <div class="truncate">
+                {#if ban.room}
+                  <RoomName
+                    name={ban.room.name}
+                    mode={ban.room.mode}
+                    isUniversal={ban.room.universal}
+                    isPrivate={ban.room.isPrivate}
+                    truncate
+                  />
+                {:else}
+                  {ban.roomId}
+                {/if}
+              </div>
             </td>
             <td class="min-w-64 px-3 py-2">
               <div class="line-clamp-2 break-words whitespace-pre-wrap">{ban.reason}</div>
