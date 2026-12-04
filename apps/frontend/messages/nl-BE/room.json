@@ -4,8 +4,7 @@
       "label": "Kamermodus",
       "chat": "Chat",
       "call": "Oproep",
-      "description": "Kies wat er opent wanneer een lid de kamer binnengaat.",
-      "open_chat": "Chat openen"
+      "description": "Kies wat er opent wanneer een lid de kamer binnengaat."
     },
     "notice": {
       "title": "Kamermededeling",

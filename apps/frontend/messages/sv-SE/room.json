@@ -4,8 +4,7 @@
       "label": "Rumsläge",
       "chat": "Chatt",
       "call": "Samtal",
-      "description": "Välj vad som öppnas när en medlem går in i rummet.",
-      "open_chat": "Öppna chatten"
+      "description": "Välj vad som öppnas när en medlem går in i rummet."
     },
     "notice": {
       "title": "Rumsmeddelande",

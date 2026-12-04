@@ -176,8 +176,10 @@ test.describe('Voice calls', () => {
     ] as const) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(roomPath);
+      await expect(widePane.getByRole('heading', { name: 'Call', exact: true })).toBeVisible();
       await expect(widePane.getByTestId('call-join-button')).toHaveText('Start call');
-      await widePane.getByRole('button', { name: 'Open chat', exact: true }).click();
+      await widePane.getByRole('button', { name: 'Hide room extras', exact: true }).click();
+      await expect(page.getByTestId(sidebar)).toHaveCount(0);
 
       const callTab = await roomHeaderAction(page, 'Call');
       await expect(header.locator('button:visible:has([class~="icon-[uil--phone]"])')).toHaveCount(

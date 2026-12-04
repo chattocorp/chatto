@@ -4,8 +4,7 @@
       "label": "房間模式",
       "chat": "聊天",
       "call": "通話",
-      "description": "選擇成員進入房間時開啟的畫面。",
-      "open_chat": "開啟聊天"
+      "description": "選擇成員進入房間時開啟的畫面。"
     },
     "notice": {
       "title": "房間公告",

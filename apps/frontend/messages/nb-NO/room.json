@@ -4,8 +4,7 @@
       "label": "Rommodus",
       "chat": "Chat",
       "call": "Samtale",
-      "description": "Velg hva som åpnes når et medlem går inn i rommet.",
-      "open_chat": "Åpne chat"
+      "description": "Velg hva som åpnes når et medlem går inn i rommet."
     },
     "notice": {
       "title": "Romkunngjøring",

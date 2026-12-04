@@ -4,8 +4,7 @@
       "label": "Telpas režīms",
       "chat": "Tērzēšana",
       "call": "Zvans",
-      "description": "Izvēlieties, kas tiek atvērts, kad dalībnieks ienāk telpā.",
-      "open_chat": "Atvērt tērzēšanu"
+      "description": "Izvēlieties, kas tiek atvērts, kad dalībnieks ienāk telpā."
     },
     "notice": {
       "title": "Telpas paziņojums",

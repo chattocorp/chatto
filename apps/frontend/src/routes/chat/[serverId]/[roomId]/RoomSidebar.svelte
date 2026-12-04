@@ -61,7 +61,6 @@ calls, and similar room-specific panels can plug into the same shell. See the
   import RoomSearchPanel from './RoomSearchPanel.svelte';
   import RoomInformationPanel, { type RoomPostingRules } from './RoomInformationPanel.svelte';
   import type { RoomNoticeStore } from '@chatto/client/room/notice';
-  import RoomName from '$lib/components/chat/RoomName.svelte';
   import type { RoomIconInput } from '$lib/render/roomIcon';
   import type { MarkdownMentionOptions } from '$lib/components/composer/mentionOptions';
 
@@ -101,7 +100,6 @@ calls, and similar room-specific panels can plug into the same shell. See the
     onToggleMaximized,
     onOpenProfile,
     onBackToMembers,
-    onOpenChat,
     onClose
   }: {
     loading?: boolean;
@@ -139,8 +137,6 @@ calls, and similar room-specific panels can plug into the same shell. See the
     onOpenProfile?: (userId: string) => void;
     /** Return from a context-menu profile to this room's member list. */
     onBackToMembers?: () => void;
-    /** Return from a room's default wide call view to its chat timeline. */
-    onOpenChat?: () => void;
     onClose?: () => void;
   } = $props();
 
@@ -167,7 +163,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
     if (activePanel === 'search') return m('search.in_room');
     if (activePanel === 'files') return m('room.sidebar.files');
     if (activePanel === 'pins') return m('room.information.title');
-    return onOpenChat ? roomName : m('room.sidebar.call');
+    return m('room.sidebar.call');
   });
   const showMaximizeButton = $derived(
     !activeProfileUserId &&
@@ -175,7 +171,6 @@ calls, and similar room-specific panels can plug into the same shell. See the
       activePanel === 'call' &&
       hasActiveCall &&
       isInThisCall &&
-      !onOpenChat &&
       !!onToggleMaximized
   );
   const showCallFullscreenButton = $derived(
@@ -454,12 +449,8 @@ calls, and similar room-specific panels can plug into the same shell. See the
       label={m('room.sidebar.resize')}
     />
   {/if}
-  {#snippet callRoomTitle()}
-    <RoomName name={roomName} mode={roomMode} {isUniversal} {isPrivate} truncate />
-  {/snippet}
   <PaneHeader
     {title}
-    titleContent={onOpenChat ? callRoomTitle : undefined}
     onBack={presentation === 'overlay'
       ? backFromOverlay
       : activeProfileUserId
@@ -489,15 +480,10 @@ calls, and similar room-specific panels can plug into the same shell. See the
       {/if}
       {#if presentation === 'desktop'}
         <HeaderIconButton
-          icon={onOpenChat && !isCallFullscreen ? 'icon-[uil--comments]' : 'icon-[uil--times]'}
-          label={isCallFullscreen
-            ? m('voice.exit_fullscreen_call')
-            : onOpenChat
-              ? m('room.mode.open_chat')
-              : m('room.sidebar.hide')}
+          icon="icon-[uil--times]"
+          label={isCallFullscreen ? m('voice.exit_fullscreen_call') : m('room.sidebar.hide')}
           iconSize="lg"
-          onclick={() =>
-            isCallFullscreen ? void toggleCallFullscreen() : (onOpenChat ?? onClose)?.()}
+          onclick={() => (isCallFullscreen ? void toggleCallFullscreen() : onClose?.())}
         />
       {/if}
     {/snippet}

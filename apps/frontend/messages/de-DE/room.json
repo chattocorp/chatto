@@ -4,8 +4,7 @@
       "label": "Raummodus",
       "chat": "Chat",
       "call": "Anruf",
-      "description": "Wähle, was sich öffnet, wenn ein Mitglied den Raum betritt.",
-      "open_chat": "Chat öffnen"
+      "description": "Wähle, was sich öffnet, wenn ein Mitglied den Raum betritt."
     },
     "notice": {
       "title": "Raumhinweis",

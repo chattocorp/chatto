@@ -4,8 +4,7 @@
       "label": "Ruumi režiim",
       "chat": "Vestlus",
       "call": "Kõne",
-      "description": "Valige, mis avaneb, kui liige ruumi siseneb.",
-      "open_chat": "Ava vestlus"
+      "description": "Valige, mis avaneb, kui liige ruumi siseneb."
     },
     "notice": {
       "title": "Ruumi teade",

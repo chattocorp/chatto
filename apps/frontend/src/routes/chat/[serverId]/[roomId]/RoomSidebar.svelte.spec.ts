@@ -2112,25 +2112,6 @@ describe('RoomSidebar', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('offers Open chat from the wide call pane before a call starts', async () => {
-    const onOpenChat = vi.fn();
-    const onClose = vi.fn();
-    const view = render(RoomSidebarTestHarness, {
-      props: {
-        activePanel: 'call',
-        maximized: true,
-        roomData: roomData([], 0, false),
-        livekitUrl: 'wss://livekit.example.test',
-        onOpenChat,
-        onClose
-      }
-    });
-
-    await view.getByRole('button', { name: 'Open chat', exact: true }).click();
-    expect(onOpenChat).toHaveBeenCalledOnce();
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
   it.each(['members', 'search', 'files', 'pins', 'call'] as const)(
     'uses one back arrow to exit the %s overlay',
     async (activePanel) => {

@@ -4,8 +4,7 @@
       "label": "Room mode",
       "chat": "Chat",
       "call": "Call",
-      "description": "Choose what opens when a member enters the room.",
-      "open_chat": "Open chat"
+      "description": "Choose what opens when a member enters the room."
     },
     "notice": {
       "title": "Room notice",

@@ -183,11 +183,11 @@ Operators can limit concurrent call participants with `livekit.max_global_partic
   An empty room starts a call when the member has permission. Room links
   and restored navigation open the room without connecting. Message and
   thread links open their content.
-  **Open chat** opens the timeline without leaving the call. The timeline
-  uses the same call sidebar as a Chat room. Closing a thread opened from
-  this view returns to the timeline. Hanging up
-  leaves the wide view open. When the server has no LiveKit configuration,
-  the Call room opens the timeline.
+  Close the call pane to show the timeline without leaving the call.
+  Minimize the pane to show the call beside the timeline. Closing a thread
+  opened from the timeline returns to it. Hanging up leaves the wide view
+  open. When the server has no LiveKit configuration, the Call room opens
+  the timeline.
 - Opening the call tab shows the current room call. If no call is active, it offers a "Start call" action. If a call is active and the viewer has not joined, it shows projected participants as ungrouped participant cards and a "Join call" action.
 - When the current room has an active call, the phone tab is accent-highlighted and pulses while another sidebar tab is selected. Selecting the pulsing tab opens the call tab and joins the call.
 - Joining the call switches the call tab into participant mode. The sidebar keeps a featured source above a separate scrolling participant list. Other screen shares come first in the list, then cameras, then compact voice-only cards. The featured person has no second card in the list, with or without a camera. A screen share is a separate source: its owner's person card stays visible when the share is featured. Participant mode exposes a voice activity glow, mute state, camera toggle, screen-share toggle, device selector, and hang-up controls.

@@ -477,18 +477,15 @@
     void joinActiveRoomCall(serverScope, roomId);
   }
 
-  function closeDesktopRoomSidebarPanel(): void {
-    focusSearchOnOpen = null;
-    appUi.closeDesktopRoomSidebarPanel();
-  }
-
   function closeDesktopRoomSidebar(): void {
     const wasMemberProfile = appUi.isMemberProfileOpen;
     if (activeRoomSidebarProfileUserId) {
       appUi.closeRoomSidebarProfile('desktop');
       if (!wasMemberProfile) return;
     }
-    closeDesktopRoomSidebarPanel();
+    focusSearchOnOpen = null;
+    appUi.closeDesktopRoomSidebarPanel();
+    if (defaultToWideCall) showRoomTimeline();
   }
 
   function closeMobileRoomSidebar(): void {
@@ -525,14 +522,19 @@
     }
   }
 
-  /** Switch the room's primary view without changing call participation. */
-  function showCallRoomChat(): void {
-    appUi.disableRoomCallWideFor(activeServerId, roomId);
+  /** Record that the viewer dismissed the default wide view on this room visit. */
+  function showRoomTimeline(): void {
     void goto(conversationPath(activeServerId, roomId, { store: stores, view: 'chat' }));
   }
 
   function toggleDesktopCallWide(): void {
     if (activeRoomSidebarPanel !== 'call' || !hasActiveRoomCall) return;
+    if (defaultToWideCall) {
+      appUi.openDesktopRoomSidebarPanel('call');
+      appUi.disableRoomCallWideFor(activeServerId, roomId);
+      showRoomTimeline();
+      return;
+    }
     appUi.toggleRoomCallWide(activeServerId, roomId);
   }
 
@@ -627,7 +629,7 @@
 {/if}
 
 {#key roomId}
-  {#if shouldHydrateRoom && !defaultToWideCall}
+  {#if shouldHydrateRoom}
     <RoomWindowLifecycle
       {roomId}
       store={stores}
@@ -668,7 +670,7 @@
         {roomId}
         messageStore={roomMessageStore}
         {threadingMode}
-        canReadMessages={canReadMessages && !defaultToWideCall}
+        {canReadMessages}
         hasLimitedMessageAccess={room.roomData?.hasLimitedMessageAccess ?? false}
         canPost={permissions.canPostMessage}
         canAttach={composerCanAttach}
@@ -860,7 +862,6 @@
           onOpenSearchResult: openMessage,
           onOpenPin: openMessage,
           onToggleMaximized: toggleDesktopCallWide,
-          onOpenChat: defaultToWideCall ? showCallRoomChat : undefined,
           onClose: closeDesktopRoomSidebar
         }}
       />

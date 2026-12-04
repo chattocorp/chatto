@@ -4,8 +4,7 @@
       "label": "Ĉambra reĝimo",
       "chat": "Babilejo",
       "call": "Voko",
-      "description": "Elektu, kio malfermiĝas kiam membro eniras la ĉambron.",
-      "open_chat": "Malfermi babilejon"
+      "description": "Elektu, kio malfermiĝas kiam membro eniras la ĉambron."
     },
     "notice": {
       "title": "Ĉambra avizo",

@@ -2096,6 +2096,31 @@ describe('Room local message echo', () => {
     ).toBe(true);
   });
 
+  it('uses the normal minimize action to open the call sidebar in a Call room', async () => {
+    mocks.roomMode = RoomMode.CALL;
+    mocks.livekitUrl = 'wss://livekit.example.test';
+    mocks.activeCallRoomIds.add('room-1');
+    server.scope.store.projection.rooms.set(
+      'room-1',
+      new RoomWithViewerState({ viewerState: { isMember: true } })
+    );
+    const notice = new RoomNoticeStore(server.scope.connection, 'room-1');
+    vi.spyOn(notice, 'retain').mockReturnValue(() => {});
+    server.scope.store.rooms.notice = () => notice;
+
+    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const minimize = await waitForElement<HTMLButtonElement>(
+      container,
+      '[data-testid="toggle-maximized-call"]'
+    );
+    await expect.element(minimize).toHaveAttribute('data-maximized', 'true');
+    minimize.click();
+
+    expect(mocks.goto).toHaveBeenLastCalledWith('/chat/-/room-1?view=chat');
+    expect(appUi.desktopRoomSidebarPanel()).toBe('call');
+    expect(appUi.isRoomCallWideFor('server-1', 'room-1')).toBe(false);
+  });
+
   it('keeps the explicit chat view of a Call room when opening and closing a thread', async () => {
     mocks.roomMode = RoomMode.CALL;
     mocks.livekitUrl = 'wss://livekit.example.test';

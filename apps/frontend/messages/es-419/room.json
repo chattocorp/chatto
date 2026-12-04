@@ -4,8 +4,7 @@
       "label": "Modo de sala",
       "chat": "Chat",
       "call": "Llamada",
-      "description": "Elige qué se abre cuando alguien entra a la sala.",
-      "open_chat": "Abrir chat"
+      "description": "Elige qué se abre cuando alguien entra a la sala."
     },
     "notice": {
       "title": "Aviso de la sala",

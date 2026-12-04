@@ -4,8 +4,7 @@
       "label": "Tryb pokoju",
       "chat": "Czat",
       "call": "Rozmowa",
-      "description": "Wybierz, co otwiera się, gdy członek wchodzi do pokoju.",
-      "open_chat": "Otwórz czat"
+      "description": "Wybierz, co otwiera się, gdy członek wchodzi do pokoju."
     },
     "notice": {
       "title": "Ogłoszenie pokoju",
