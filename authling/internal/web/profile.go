@@ -275,8 +275,11 @@ func mountPictures(mux *http.ServeMux, deps Dependencies) {
 		header.Set("Content-Type", mediaType)
 		header.Set("Content-Length", strconv.Itoa(len(data)))
 		header.Set("Cache-Control", "public, max-age=31536000, immutable")
-		// Relying parties show the picture on their own origins.
+		// Relying parties show the picture on their own origins. CORS lets
+		// their scripts read the bytes too; the URL is already public and the
+		// response never depends on credentials.
 		header.Set("Cross-Origin-Resource-Policy", "cross-origin")
+		header.Set("Access-Control-Allow-Origin", "*")
 		header.Set("Content-Security-Policy", "default-src 'none'; sandbox")
 		header.Set("Content-Disposition", "inline")
 		w.WriteHeader(http.StatusOK)
