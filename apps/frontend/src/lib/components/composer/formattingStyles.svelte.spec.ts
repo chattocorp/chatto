@@ -24,6 +24,30 @@ it('keeps fenced code upright inside a source quote', async () => {
   expect(getComputedStyle(code).fontStyle).toBe('normal');
 });
 
+it.each(['', '\n```'])('shows a continuous code block with closing fence %j', async (closing) => {
+  let api: ComposerEditorApi | undefined;
+  const { container } = render(MarkdownEditor, { onReady: (ready) => (api = ready) });
+  await vi.waitFor(() => expect(api).toBeDefined());
+
+  const markdown = `\`\`\`ruby\nIO.puts "moo"${closing}`;
+  api!.setContent(markdown);
+  await expect
+    .poll(() => container.querySelectorAll('.cm-code-fence').length)
+    .toBe(closing ? 3 : 2);
+
+  const lines = [...container.querySelectorAll('.cm-code-fence')];
+  const opening = getComputedStyle(lines[0]!);
+  for (const line of lines.slice(1)) {
+    const style = getComputedStyle(line);
+    expect(style.backgroundColor).toBe(opening.backgroundColor);
+    expect(style.fontSize).toBe(opening.fontSize);
+    expect(style.paddingInlineStart).toBe(opening.paddingInlineStart);
+  }
+  expect(parseFloat(opening.borderStartStartRadius)).toBeGreaterThan(0);
+  expect(parseFloat(getComputedStyle(lines.at(-1)!).borderEndStartRadius)).toBeGreaterThan(0);
+  expect(api!.getText()).toBe(markdown);
+});
+
 it('uses the same preview typography in both composers across themes and edits', async () => {
   const apis: ComposerEditorApi[] = [];
   const visual = render(TipTapEditor, { onReady: (api) => apis.push(api) }).container;
