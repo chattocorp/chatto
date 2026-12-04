@@ -113,11 +113,17 @@
 
   function openThread(threadRootEventId: string, options: ThreadOpenOptions = {}) {
     navigation.prepareThreadOpen(roomId, threadRootEventId, options);
-    goto(conversationPath(activeServerId, roomId, { threadId: threadRootEventId, store: stores }));
+    goto(
+      conversationPath(activeServerId, roomId, {
+        threadId: threadRootEventId,
+        store: stores,
+        view: callRoomChatView
+      })
+    );
   }
 
   function closeThread() {
-    goto(conversationPath(activeServerId, roomId, { store: stores }));
+    goto(conversationPath(activeServerId, roomId, { store: stores, view: callRoomChatView }));
   }
 
   // Create context-based state (must be synchronous, before children render)
@@ -229,9 +235,12 @@
       !!serverInfo.livekitUrl &&
       stores.projection.rooms.get(roomId)?.viewerState?.isMember === true
   );
+  const callRoomChatView: 'chat' | undefined = $derived(
+    isCallRoom && page.url.searchParams.get('view') === 'chat' ? 'chat' : undefined
+  );
   const showCallRoomStage = $derived(
     isCallRoom &&
-      page.url.searchParams.get('view') !== 'chat' &&
+      !callRoomChatView &&
       !threadId &&
       !routeMessageId &&
       !highlightParam &&
@@ -265,7 +274,7 @@
     const path = conversationPath(activeServerId, targetRoomId, {
       threadId: targetThreadId,
       store: stores,
-      view: isCallRoom && !targetThreadId ? 'chat' : undefined
+      view: isCallRoom && !targetThreadId ? 'chat' : callRoomChatView
     });
     try {
       replaceState(path, page.state);

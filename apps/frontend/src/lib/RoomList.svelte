@@ -913,8 +913,41 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   </span>
 {/snippet}
 
+{#snippet roomAccessIcon(room: RoomsListItem, showDragHandle: boolean)}
+  {@const hideOnDrag = showDragHandle
+    ? 'group-focus-within/room:opacity-0 group-hover/room:opacity-0'
+    : ''}
+  {#if room.viewerInvitation}
+    <span
+      class="iconify sidebar-icon icon-[uil--envelope-alt] text-action"
+      role="img"
+      aria-label={m('room.invitation.invited')}
+      title={m('room.invitation.invited')}
+    ></span>
+  {:else if room.viewerCanJoinRoom}
+    {@const label = room.mode === RoomMode.CALL ? m('room.join.action') : undefined}
+    <span
+      class={['sidebar-icon text-muted transition-opacity feedback-quick', hideOnDrag]}
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      title={label}>+</span
+    >
+  {:else}
+    <span
+      class={[
+        'iconify sidebar-icon icon-[uil--lock] text-muted transition-opacity feedback-quick',
+        hideOnDrag
+      ]}
+      role="img"
+      aria-label={m('room.directory.restricted')}
+      title={m('room.directory.restricted_title')}
+    ></span>
+  {/if}
+{/snippet}
+
 {#snippet navigationRoomLink(room: RoomsListItem)}
   {@const isDM = room.type === RoomKind.DM}
+  {@const isCallRoom = !isDM && room.mode === RoomMode.CALL}
   {@const isCurrentRoom = room.id === activeRoomId}
   {@const hasActiveCall = activeCallRooms.has(room.id)}
   {@const hasUnread = roomUnreadStore.roomIsUnread(room.id)}
@@ -923,7 +956,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   {@const showActiveCall = hasActiveCall && (isDM || isJoined)}
   {@const presentation = isDM ? dmPresentation(room) : null}
   {@const owningGroup = groupByRoomId.get(room.id)}
-  {@const showDragHandle = sidebarDragEnabled && owningGroup?.viewerCanManageGroup}
+  {@const showDragHandle = sidebarDragEnabled && owningGroup?.viewerCanManageGroup === true}
   <a
     href={conversationPath(activeServerId, room.id, { store: stores })}
     class={[
@@ -952,7 +985,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
       >
     {:else}
       <span class="relative flex size-5 shrink-0 items-center justify-center">
-        {#if isJoined || room.mode === RoomMode.CALL}
+        {#if isJoined || isCallRoom}
           {@const icon = roomIcon(room)}
           {@const iconLabel = icon.labelKey ? m(icon.labelKey) : undefined}
           <span
@@ -964,36 +997,12 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
             ]}
             role={iconLabel ? 'img' : undefined}
             aria-label={iconLabel}
-            title={room.isUniversal ? m('room.directory.universal_title') : iconLabel}
-            >{icon.text}</span
-          >
-          {#if room.viewerInvitation}
-            <span class="sr-only">{m('room.invitation.invited')}</span>
-          {/if}
-        {:else if room.viewerInvitation}
-          <span
-            class="iconify sidebar-icon icon-[uil--envelope-alt] text-action"
-            role="img"
-            aria-label={m('room.invitation.invited')}
-            title={m('room.invitation.invited')}
-          ></span>
-        {:else if room.viewerCanJoinRoom}
-          <span
-            class={[
-              'sidebar-icon text-muted transition-opacity feedback-quick',
-              showDragHandle ? 'group-focus-within/room:opacity-0 group-hover/room:opacity-0' : ''
-            ]}>+</span
+            title={room.isUniversal && !isCallRoom
+              ? m('room.directory.universal_title')
+              : iconLabel}>{icon.text}</span
           >
         {:else}
-          <span
-            class={[
-              'iconify sidebar-icon icon-[uil--lock] text-muted transition-opacity feedback-quick',
-              showDragHandle ? 'group-focus-within/room:opacity-0 group-hover/room:opacity-0' : ''
-            ]}
-            role="img"
-            aria-label={m('room.directory.restricted')}
-            title={m('room.directory.restricted_title')}
-          ></span>
+          {@render roomAccessIcon(room, showDragHandle)}
         {/if}
         {#if showDragHandle}
           <button
@@ -1017,6 +1026,9 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     {/if}
     <div class="relative ms-auto flex shrink-0 items-center">
       <div class="flex shrink-0 items-center gap-2">
+        {#if isCallRoom && !isJoined}
+          {@render roomAccessIcon(room, false)}
+        {/if}
         {#if showActiveCall}
           <CallParticipantAvatars
             participants={activeCallRooms.getParticipants(room.id)}

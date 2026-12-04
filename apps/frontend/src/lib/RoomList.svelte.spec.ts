@@ -2041,6 +2041,36 @@ describe('RoomList', () => {
     }
   );
 
+  it.each([
+    { id: 'restricted-channel', invited: true, label: 'You have been invited' },
+    { id: 'joinable-channel', invited: false, label: 'Join room' },
+    { id: 'restricted-channel', invited: false, label: 'Restricted' }
+  ])(
+    'shows the phone and $label cues for a nonmember Call room',
+    async ({ id, invited, label }) => {
+      const rooms = mocks.store.navigation.rooms as RoomsListItem[];
+      const room = rooms.find((room) => room.id === id)!;
+      room.mode = RoomMode.CALL;
+      if (invited) {
+        room.viewerInvitation = {
+          id: 'invitation-1',
+          senderId: 'sender-1',
+          expiresAt: new Date('2099-01-01'),
+          viewerCanAccept: true
+        };
+      }
+
+      const { container } = render(RoomList);
+      if (!invited) q(container, '[data-testid="room-group-more"]')?.click();
+
+      const row = browserPage
+        .getByRole('link')
+        .filter({ has: browserPage.getByText(room.name, { exact: true }) });
+      await expect.element(row.getByRole('img', { name: 'Call', exact: true })).toBeVisible();
+      await expect.element(row.getByRole('img', { name: label, exact: true })).toBeVisible();
+    }
+  );
+
   it('uses the established globe icon for universal joined rooms', async () => {
     const universal = mocks.store.navigation.rooms.find(
       (room: { id: string }) => room.id === 'channel-1'

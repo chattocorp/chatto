@@ -174,12 +174,16 @@ Operators can limit concurrent call participants with `livekit.max_global_partic
 - Members of a room with the right permission see a phone tab alongside the room sidebar's members/files tabs when LiveKit is configured.
 - While a room call is active, a tinted row above the message list shows participant avatars and names, with the call action at the end of the row. **Join call** connects without opening the call panel. The conversation and draft stay visible. After joining, **Open call** opens the panel. Members who are already in another call confirm before switching.
 - **Call rooms** use a phone icon and open the wide call view for members.
+  The sidebar also shows the invitation or access indicator for rooms the
+  viewer has not joined.
   Selecting the room in the sidebar or Quick Switcher, or joining from its
   room preview, joins the call with the microphone muted and the camera off.
+  Selecting a Call room switches from the member's current call.
   An empty room starts a call when the member has permission. Room links
   and restored navigation open the room without connecting. Message and
   thread links open their content.
-  **Open chat** opens the timeline without leaving the call. Hanging up
+  **Open chat** opens the timeline without leaving the call. Closing a
+  thread opened from this view returns to the timeline. Hanging up
   leaves the wide view open. When the server has no LiveKit configuration,
   the Call room opens the timeline.
 - Opening the call tab shows the current room call. If no call is active, it offers a "Start call" action. If a call is active and the viewer has not joined, it shows projected participants as ungrouped participant cards and a "Join call" action.

@@ -393,6 +393,7 @@ async function waitForElement<T extends Element>(
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.pageUrl = new URL('https://chat.example.test/chat/-/room-1');
   localStorage.clear();
   userPreferences.threadPanePresentation = 'overlay';
   sessionStorage.clear();
@@ -2095,7 +2096,7 @@ describe('Room local message echo', () => {
     ).toBe(true);
   });
 
-  it('opens an explicit chat view of a Call room', async () => {
+  it('keeps the explicit chat view of a Call room when opening and closing a thread', async () => {
     mocks.roomMode = RoomMode.CALL;
     mocks.livekitUrl = 'wss://livekit.example.test';
     mocks.pageUrl.searchParams.set('view', 'chat');
@@ -2107,7 +2108,7 @@ describe('Room local message echo', () => {
     vi.spyOn(notice, 'retain').mockReturnValue(() => {});
     server.scope.store.rooms.notice = () => notice;
 
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container, rerender } = render(Room, { props: { roomId: 'room-1' } });
 
     expect(q(container, '[data-room-call-stage]')).toBeNull();
     expect(q(container, '[data-testid="room-view-region"]')?.classList.contains('hidden')).toBe(
@@ -2116,6 +2117,18 @@ describe('Room local message echo', () => {
     expect(
       q(container, '[role="img"][aria-label="Call"]')?.classList.contains('icon-[uil--phone]')
     ).toBe(true);
+
+    await browserPage.getByRole('button', { name: 'Open thread', exact: true }).click();
+    expect(mocks.goto).toHaveBeenLastCalledWith('/chat/-/room-1/thread-root?view=chat');
+
+    mocks.pageUrl = new URL(mocks.goto.mock.lastCall![0], mocks.pageUrl);
+    await rerender({ threadId: 'thread-root' });
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(mocks.goto).toHaveBeenLastCalledWith('/chat/-/room-1?view=chat');
+
+    mocks.pageUrl = new URL(mocks.goto.mock.lastCall![0], mocks.pageUrl);
+    await rerender({ threadId: undefined });
+    expect(q(container, '[data-room-call-stage]')).toBeNull();
   });
 
   it('lets a maximized desktop call sidebar fill the room route content area', async () => {
