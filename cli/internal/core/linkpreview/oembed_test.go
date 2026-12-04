@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -29,7 +30,6 @@ func TestFetchDiscoveredOEmbedPhoto(t *testing.T) {
 				<link rel="alternate" type="application/json+oembed" href="../preview?url=cat&amp;format=json">
 				<title>Gallery</title>
 				<meta property="og:image" content="https://images.example/poster.png">
-				<meta property="og:image:width" content="invalid">
 			</head>`)
 			page.Request = req
 			return page, nil
@@ -162,6 +162,63 @@ func TestFetchDiscoveredOEmbedFallback(t *testing.T) {
 				assert.Len(t, requests, 2)
 			}
 			assert.Empty(t, stored)
+		})
+	}
+}
+
+func TestFetchDiscoveredOEmbedPhotoFallsBackWithSharedDeadline(t *testing.T) {
+	const page = "https://gallery.example/photos/cat"
+	const photo = "https://images.example/cat.gif"
+	const thumbnail = "https://images.example/thumbnail.png"
+	const ogImage = "https://images.example/poster.png"
+	png := encodeTestPNG(t)
+
+	for _, tt := range []struct {
+		name      string
+		openGraph string
+		wantImage string
+	}{
+		{name: "oEmbed thumbnail", wantImage: thumbnail},
+		{name: "Open Graph image", openGraph: `<meta property="og:image" content="` + ogImage + `">`, wantImage: ogImage},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var stored []storedMedia
+			var deadlines []time.Time
+			fetcher := newMediaTestFetcher(func(req *http.Request) (*http.Response, error) {
+				switch req.URL.String() {
+				case page:
+					return response(http.StatusOK, "text/html", `<head>
+						<link rel="alternate" type="application/json+oembed" href="/preview">
+						`+tt.openGraph+`
+					</head>`), nil
+				case "https://gallery.example/preview":
+					return response(http.StatusOK, "application/json", `{
+						"type":"photo", "url":"`+photo+`", "thumbnail_url":"`+thumbnail+`", "title":"Cat"
+					}`), nil
+				case photo, tt.wantImage:
+					deadline, ok := req.Context().Deadline()
+					assert.True(t, ok, "the image request has a deadline")
+					deadlines = append(deadlines, deadline)
+					if req.URL.String() == photo {
+						return response(http.StatusNotFound, "text/plain", ""), nil
+					}
+					return response(http.StatusOK, "image/png", string(png)), nil
+				default:
+					t.Fatalf("unexpected request %q", req.URL)
+					return nil, nil
+				}
+			}, &stored)
+			fetcher.imageClient = &http.Client{Transport: fetcher.imageClient.Transport, Timeout: ImageFetchTimeout}
+
+			result, err := fetcher.Fetch(context.Background(), page)
+			require.NoError(t, err)
+			require.Len(t, deadlines, 2)
+			assert.True(t, deadlines[0].Equal(deadlines[1]), "the two image requests share the same deadline")
+			assert.Equal(t, "generic", result.EmbedType)
+			assert.Equal(t, "Cat", result.Title)
+			assert.Nil(t, result.Media)
+			assert.Equal(t, "image/webp", result.ImageAsset.GetContentType())
+			assert.Len(t, stored, 1)
 		})
 	}
 }

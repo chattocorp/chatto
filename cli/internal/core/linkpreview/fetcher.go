@@ -219,13 +219,8 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (*FetchResult, error
 	}
 
 	og := opengraph.New(rawURL)
-	if err := og.Walk(page); err != nil {
-		f.logger.Warn("Failed to parse OG metadata", "error_kind", LogErrorKind(err))
-		if metadata.Type == "" {
-			return nil, fmt.Errorf("%w: parse metadata: %v", ErrUnavailable, err)
-		}
-		og = opengraph.New(rawURL)
-	}
+	// Walking a document skips errors in individual tags.
+	_ = og.Walk(page)
 
 	// Convert relative URLs to absolute
 	og.ToAbs()
@@ -252,6 +247,10 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (*FetchResult, error
 
 	if metadata.Type == "photo" {
 		if mediaURL := resolveOEmbedURL(nil, metadata.URL); mediaURL != nil {
+			// A failed photo download and the fallback image share one deadline.
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithTimeout(ctx, ImageFetchTimeout)
+			defer cancel()
 			media, err := f.fetchMediaURL(ctx, mediaURL.String())
 			if err == nil {
 				media.Title = cmp.Or(metadata.Title, og.Title)
