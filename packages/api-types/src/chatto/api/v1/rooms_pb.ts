@@ -142,6 +142,7 @@ export class Room extends Message<Room> {
 
   /**
    * True when a channel requires an invitation or a manager add for access.
+   * This value is fixed at creation.
    *
    * @generated from field: bool private = 13;
    */
@@ -614,7 +615,8 @@ export class CreateRoomRequest extends Message<CreateRoomRequest> {
 
   /**
    * Create a private channel and add the caller as its first member.
-   * Requires Chatto 0.7.0-beta.0 or later. A private room cannot be universal.
+   * Requires Chatto 0.7.0-beta.0 or later. A private room stays private
+   * for its lifetime and cannot be universal.
    *
    * @generated from field: bool private = 6;
    */
@@ -1364,6 +1366,16 @@ export class AddMemberRequest extends Message<AddMemberRequest> {
    */
   userId = "";
 
+  /**
+   * In a private room, share conversations from before the member joins.
+   * By default, the member can read only conversations started after joining.
+   * Requires the caller to be a member who can read the full history.
+   * Has no effect in other rooms.
+   *
+   * @generated from field: bool include_history = 3;
+   */
+  includeHistory = false;
+
   constructor(data?: PartialMessage<AddMemberRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1374,6 +1386,7 @@ export class AddMemberRequest extends Message<AddMemberRequest> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "user_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "include_history", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AddMemberRequest {

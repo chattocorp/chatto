@@ -85,7 +85,7 @@
     }
   },
   "permissions": {
-    "reviewed": "2026-12-03",
+    "reviewed": "2026-12-04",
     "records": {
       "ADR-031": "6537bff11192",
       "ADR-040": "47495860e72f",
@@ -97,7 +97,9 @@
       "ADR-105": "c035d911f442",
       "ADR-115": "574a52d763f5",
       "FDR-001": "942f0348b28d",
-      "FDR-019": "dc7f57bd49a8"
+      "FDR-019": "51bb9ad1b0fd",
+      "FDR-039": "f664ddc17ffc",
+      "FDR-051": "a64d317fbbed"
     }
   },
   "encryption-and-deletion": {

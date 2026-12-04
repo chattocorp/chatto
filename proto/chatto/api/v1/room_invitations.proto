@@ -24,10 +24,18 @@ message RoomInvitation {
   RoomInvitationStatus status = 7;
   // True only for the recipient while current room and sender rules permit acceptance.
   bool can_accept = 8;
+  // Whether a private-room invitation includes conversations from before joining.
+  // Absent on servers without this history policy.
+  optional bool include_history = 9;
 }
 message CreateRoomInvitationRequest {
   string room_id = 1 [(buf.validate.field).string.min_len = 1];
   string recipient_id = 2 [(buf.validate.field).string.min_len = 1];
+  // In a private room, share conversations from before the recipient joins.
+  // By default, the recipient can read only conversations started after joining.
+  // Requires the sender to be able to read the full history.
+  // Has no effect in other rooms.
+  bool include_history = 3;
 }
 message CreateRoomInvitationResponse {
   RoomInvitation invitation = 1;

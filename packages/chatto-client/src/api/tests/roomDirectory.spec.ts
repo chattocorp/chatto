@@ -175,6 +175,7 @@ describe('createRoomDirectoryAPI', () => {
         hasUnread: true,
         canReadMessages: null,
         canInvite: false,
+        canShareHistory: false,
         invitation: undefined,
         canJoinRoom: false,
         canManageRoom: false,
@@ -198,6 +199,7 @@ describe('createRoomDirectoryAPI', () => {
         hasUnread: false,
         canReadMessages: null,
         canInvite: false,
+        canShareHistory: false,
         invitation: undefined,
         canJoinRoom: true,
         canManageRoom: false,
@@ -206,7 +208,7 @@ describe('createRoomDirectoryAPI', () => {
     ]);
   });
 
-  it('gets one room and maps viewer permissions', async () => {
+  it('gets one private room and maps viewer permissions', async () => {
     mocks.getRoom.mockReturnValue({
       room: {
         room: {
@@ -215,22 +217,26 @@ describe('createRoomDirectoryAPI', () => {
           description: 'Lobby channel',
           kind: RoomKind.CHANNEL,
           archived: false,
-          universal: true
+          universal: false,
+          private: true
         },
-        viewerState: roomViewerState({
-          isMember: true,
-          hasUnread: true,
-          [Permission.JoinRoom]: false,
-          [Permission.PostMessage]: true,
-          [Permission.ReadMessages]: true,
-          [Permission.PostInThread]: true,
-          [Permission.Attach]: false,
-          [Permission.React]: true,
-          [Permission.EchoMessage]: true,
-          [Permission.ManageMessage]: false,
-          [Permission.ManageRoom]: true,
-          [Permission.BanMember]: false
-        })
+        viewerState: {
+          ...roomViewerState({
+            isMember: true,
+            hasUnread: true,
+            [Permission.JoinRoom]: false,
+            [Permission.PostMessage]: true,
+            [Permission.ReadMessages]: true,
+            [Permission.PostInThread]: true,
+            [Permission.Attach]: false,
+            [Permission.React]: true,
+            [Permission.EchoMessage]: true,
+            [Permission.ManageMessage]: false,
+            [Permission.ManageRoom]: true,
+            [Permission.BanMember]: false
+          }),
+          canShareHistory: true
+        }
       }
     });
 
@@ -246,8 +252,8 @@ describe('createRoomDirectoryAPI', () => {
       hasLimitedMessageAccess: false,
       kind: RoomKind.CHANNEL,
       archived: false,
-      isUniversal: true,
-      isPrivate: false,
+      isUniversal: false,
+      isPrivate: true,
       slowModeSeconds: 0,
       threadingMode: RoomThreadingMode.ENABLED,
       slowModeNextPostAt: null,
@@ -257,6 +263,7 @@ describe('createRoomDirectoryAPI', () => {
       hasUnread: true,
       canReadMessages: true,
       canInvite: false,
+      canShareHistory: true,
       invitation: undefined,
       canJoinRoom: false,
       canPostMessage: true,

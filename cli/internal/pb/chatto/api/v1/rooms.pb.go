@@ -110,6 +110,7 @@ type Room struct {
 	// means true. Membership state and event delivery are not affected.
 	ShowMembershipEvents *bool `protobuf:"varint,12,opt,name=show_membership_events,json=showMembershipEvents,proto3,oneof" json:"show_membership_events,omitempty"`
 	// True when a channel requires an invitation or a manager add for access.
+	// This value is fixed at creation.
 	Private       bool `protobuf:"varint,13,opt,name=private,proto3" json:"private,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -695,7 +696,8 @@ type CreateRoomRequest struct {
 	// Threading policy for the new channel. UNSPECIFIED selects ENABLED.
 	ThreadingMode RoomThreadingMode `protobuf:"varint,5,opt,name=threading_mode,json=threadingMode,proto3,enum=chatto.api.v1.RoomThreadingMode" json:"threading_mode,omitempty"`
 	// Create a private channel and add the caller as its first member.
-	// Requires Chatto 0.7.0-beta.0 or later. A private room cannot be universal.
+	// Requires Chatto 0.7.0-beta.0 or later. A private room stays private
+	// for its lifetime and cannot be universal.
 	Private       bool `protobuf:"varint,6,opt,name=private,proto3" json:"private,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1552,9 +1554,14 @@ type AddMemberRequest struct {
 	// Required. Channel room to add the user to.
 	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
 	// Required. User to add as an explicit room member.
-	UserId        string `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	UserId string `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// In a private room, share conversations from before the member joins.
+	// By default, the member can read only conversations started after joining.
+	// Requires the caller to be a member who can read the full history.
+	// Has no effect in other rooms.
+	IncludeHistory bool `protobuf:"varint,3,opt,name=include_history,json=includeHistory,proto3" json:"include_history,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *AddMemberRequest) Reset() {
@@ -1599,6 +1606,13 @@ func (x *AddMemberRequest) GetUserId() string {
 		return x.UserId
 	}
 	return ""
+}
+
+func (x *AddMemberRequest) GetIncludeHistory() bool {
+	if x != nil {
+		return x.IncludeHistory
+	}
+	return false
 }
 
 // Result of adding a user to a room.
@@ -2921,10 +2935,11 @@ const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	"\x04room\x18\x01 \x01(\v2\x13.chatto.api.v1.RoomR\x04room\"4\n" +
 	"\x10LeaveRoomRequest\x12 \n" +
 	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\"\x1f\n" +
-	"\x11LeaveRoomResponseJ\x04\b\x01\x10\x02R\x04left\"V\n" +
+	"\x11LeaveRoomResponseJ\x04\b\x01\x10\x02R\x04left\"\x7f\n" +
 	"\x10AddMemberRequest\x12 \n" +
 	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\x12 \n" +
-	"\auser_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06userId\"K\n" +
+	"\auser_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06userId\x12'\n" +
+	"\x0finclude_history\x18\x03 \x01(\bR\x0eincludeHistory\"K\n" +
 	"\x11AddMemberResponse\x126\n" +
 	"\x06member\x18\x01 \x01(\v2\x1e.chatto.api.v1.DirectoryMemberR\x06member\"Y\n" +
 	"\x13RemoveMemberRequest\x12 \n" +

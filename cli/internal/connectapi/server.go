@@ -131,6 +131,12 @@ func serverFeatureCatalog(locale string) []*discoveryv1.ServerFeature {
 			Description:       "Create rooms that require an invitation or a manager add.",
 			IntroducedVersion: "0.7.0-beta.0",
 		},
+		{
+			Id:                "privateRoomHistory",
+			Name:              "Private room history",
+			Description:       "Choose whether new private-room members can read earlier conversations.",
+			IntroducedVersion: "0.7.0-beta.0",
+		},
 	}
 	for _, feature := range features {
 		if text, ok := featureTranslation(locale, feature.Id); ok {

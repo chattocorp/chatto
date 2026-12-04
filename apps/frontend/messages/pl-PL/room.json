@@ -30,6 +30,7 @@
       "slow_mode_off": "Wyłączony"
     },
     "create": {
+      "private_permanence": "Pokój prywatny zawsze pozostaje prywatny.",
       "private_label": "Pokój prywatny",
       "private_description": "Możesz dołączyć z zaproszeniem lub gdy doda Cię osoba zarządzająca pokojem.",
       "title": "Utwórz nowy pokój",
@@ -366,6 +367,13 @@
       "indefinite": "Bezterminowo",
       "remove_title": "Usuń {user} z pokoju",
       "suspension_period": "Okres zawieszenia"
+    },
+    "history": {
+      "include": "Udostępnij wcześniejsze rozmowy",
+      "include_description": "Pozostaw to pole niezaznaczone, aby udostępnić tylko rozmowy rozpoczęte po dołączeniu nowych członków.",
+      "new_only": "Nowi członkowie mogą czytać rozmowy rozpoczęte po dołączeniu do pokoju.",
+      "included": "To zaproszenie daje dostęp do wcześniejszych rozmów.",
+      "upgrade_required": "Zaktualizuj ten serwer, aby zarządzać historią prywatnych pokoi."
     },
     "invitation": {
       "invite": "Zaproś członka",

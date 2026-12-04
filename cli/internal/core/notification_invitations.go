@@ -106,7 +106,7 @@ func (m *NotificationOccurrenceModel) invitationVisible(ctx context.Context, rec
 	if err != nil || member {
 		return false, err
 	}
-	err = m.core.roomInvitations.eligible(ctx, invitation.SenderID, recipientID, invitation.RoomID)
+	err = m.core.roomInvitations.eligible(ctx, invitation.SenderID, recipientID, invitation.RoomID, invitation.IncludeHistory)
 	if errors.Is(err, ErrPermissionDenied) || errors.Is(err, ErrNotFound) || errors.Is(err, ErrRoomArchived) || errors.Is(err, ErrInvalidArgument) {
 		return false, nil
 	}

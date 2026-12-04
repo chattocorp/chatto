@@ -30,6 +30,7 @@
       "slow_mode_off": "Väljas"
     },
     "create": {
+      "private_permanence": "Privaatne ruum jääb alati privaatseks.",
       "private_label": "Privaatne ruum",
       "private_description": "Ruumiga saab liituda kutsega või siis, kui ruumi haldur sind lisab.",
       "title": "Looge uus tuba",
@@ -359,6 +360,13 @@
       "indefinite": "Tähtajatult",
       "remove_title": "Eemalda {user} toast",
       "suspension_period": "Peatamise kestus"
+    },
+    "history": {
+      "include": "Jaga varasemaid vestlusi",
+      "include_description": "Jätke ruut märkimata, et jagada ainult pärast uute liikmete liitumist alustatud vestlusi.",
+      "new_only": "Uued liikmed saavad lugeda pärast nende liitumist alustatud vestlusi.",
+      "included": "See kutse annab juurdepääsu varasematele vestlustele.",
+      "upgrade_required": "Privaatsete ruumide ajaloo haldamiseks uuendage seda serverit."
     },
     "invitation": {
       "invite": "Kutsu liige",

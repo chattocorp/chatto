@@ -31,6 +31,8 @@ export type RoomData = {
   canEchoMessage: boolean;
   canPinMessages: boolean;
   canManageNotice?: boolean;
+  canInvite?: boolean;
+  canShareHistory?: boolean;
   canManageRoom: boolean;
   canBanRoomMembers: boolean;
   slowModeNextPostAt: string | null;
@@ -96,6 +98,8 @@ export function useRoomData(getProps: () => { roomId: string }) {
       canEchoMessage: room.canEchoMessage,
       canPinMessages: room.canPinMessages,
       canManageNotice: room.canManageNotice,
+      canInvite: room.canInvite,
+      canShareHistory: room.canShareHistory,
       canManageRoom: room.canManageRoom,
       canBanRoomMembers: room.canBanRoomMembers,
       slowModeNextPostAt: room.slowModeNextPostAt

@@ -43,6 +43,11 @@ export class ServerInfoState {
   #capabilityGeneration = 0;
   readonly #allSessionsSignOut = signal(false);
   readonly #privateRooms = signal(false);
+  readonly #privateRoomHistory = signal(false);
+  /** Whether this server advertises private-room history controls. */
+  get supportsPrivateRoomHistory(): boolean {
+    return this.#privateRoomHistory.get();
+  }
   /** True only after this server advertises global session revocation. */
   get supportsAllSessionsSignOut(): boolean {
     return this.#allSessionsSignOut.get();
@@ -320,6 +325,7 @@ export class ServerInfoState {
     const generation = ++this.#capabilityGeneration;
     this.#allSessionsSignOut.set(false);
     this.#privateRooms.set(false);
+    this.#privateRoomHistory.set(false);
     try {
       const info = await this.#getPublicServerInfo(this.#label);
       if (generation !== this.#capabilityGeneration) return;
@@ -337,6 +343,7 @@ export class ServerInfoState {
     const generation = ++this.#capabilityGeneration;
     this.#allSessionsSignOut.set(false);
     this.#privateRooms.set(false);
+    this.#privateRoomHistory.set(false);
     batch(() => {
       this.#discoverySignal.set(info);
       this.error = null;
@@ -363,6 +370,9 @@ export class ServerInfoState {
               features.some((feature) => feature.id === 'allSessionsSignOut')
             );
             this.#privateRooms.set(features.some((feature) => feature.id === 'privateRooms'));
+            this.#privateRoomHistory.set(
+              features.some((feature) => feature.id === 'privateRoomHistory')
+            );
           }
         });
     }

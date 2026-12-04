@@ -25,7 +25,7 @@ func apiRoomInvitation(v core.RoomInvitationState, canAccept bool) *apiv1.RoomIn
 			status = apiv1.RoomInvitationStatus_ROOM_INVITATION_STATUS_EXPIRED
 		}
 	}
-	return &apiv1.RoomInvitation{Id: v.ID, RoomId: v.RoomID, SenderId: v.SenderID, RecipientId: v.RecipientID, CreatedAt: timestamppb.New(v.CreatedAt), ExpiresAt: timestamppb.New(v.ExpiresAt), Status: status, CanAccept: canAccept}
+	return &apiv1.RoomInvitation{Id: v.ID, RoomId: v.RoomID, SenderId: v.SenderID, RecipientId: v.RecipientID, CreatedAt: timestamppb.New(v.CreatedAt), ExpiresAt: timestamppb.New(v.ExpiresAt), Status: status, CanAccept: canAccept, IncludeHistory: new(v.IncludeHistory)}
 }
 func (s *roomInvitationService) assemble(ctx context.Context, actor string, v core.RoomInvitationState) (*apiv1.RoomInvitation, error) {
 	can, err := s.api.core.RoomInvitations().CanAccept(ctx, actor, v)
@@ -39,7 +39,7 @@ func (s *roomInvitationService) CreateRoomInvitation(ctx context.Context, req *c
 	if err != nil {
 		return nil, err
 	}
-	v, err := s.api.core.RoomInvitations().Create(ctx, caller.UserID, req.Msg.RoomId, req.Msg.RecipientId)
+	v, err := s.api.core.RoomInvitations().Create(ctx, caller.UserID, req.Msg.RoomId, req.Msg.RecipientId, req.Msg.GetIncludeHistory())
 	if err != nil {
 		return nil, err
 	}

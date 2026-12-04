@@ -109,6 +109,13 @@
           )
         })}
       </p>
+      {#if room.isPrivate}
+        <p class="mt-2 text-muted">
+          {m(
+            invitation.includeHistory === false ? 'room.history.new_only' : 'room.history.included'
+          )}
+        </p>
+      {/if}
       {#if !invitation.viewerCanAccept}
         <p class="mt-4 text-muted">{m('room.invitation.unavailable')}</p>
       {/if}

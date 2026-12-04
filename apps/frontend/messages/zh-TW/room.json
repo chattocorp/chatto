@@ -30,6 +30,7 @@
       "slow_mode_off": "關閉"
     },
     "create": {
+      "private_permanence": "私人房間一經建立，就會一直維持私人狀態。",
       "private_label": "私人房間",
       "private_description": "接受邀請後即可加入，房間管理員也可以直接新增成員。",
       "title": "建立新聊天室",
@@ -359,6 +360,13 @@
       "indefinite": "無期限",
       "remove_title": "將 {user} 移出聊天室",
       "suspension_period": "暫停期限"
+    },
+    "history": {
+      "include": "分享先前的對話",
+      "include_description": "保持未勾選，只分享新成員加入後開始的對話。",
+      "new_only": "新成員可以閱讀加入後開始的對話。",
+      "included": "這份邀請包含先前的對話。",
+      "upgrade_required": "請更新此伺服器以管理私人房間的對話記錄。"
     },
     "invitation": {
       "invite": "邀請成員",

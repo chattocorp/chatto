@@ -31,6 +31,10 @@
     "privateRooms": {
       "name": "Private Räume",
       "description": "Nur eingeladene Personen können selbst beitreten. Wer den Raum verwalten darf, kann Personen direkt hinzufügen."
+    },
+    "privateRoomHistory": {
+      "name": "Verlauf privater Räume",
+      "description": "Neue Mitglieder können Unterhaltungen lesen, die nach ihrem Beitritt beginnen."
     }
   },
   "fr": {
@@ -65,6 +69,10 @@
     "privateRooms": {
       "name": "Salons privés",
       "description": "Vous pouvez rejoindre le salon sur invitation ou si un responsable du salon vous ajoute."
+    },
+    "privateRoomHistory": {
+      "name": "Historique des salons privés",
+      "description": "Les nouveaux membres peuvent lire les conversations qui commencent après leur arrivée."
     }
   },
   "es": {
@@ -99,6 +107,10 @@
     "privateRooms": {
       "name": "Salas privadas",
       "description": "Puedes unirte con una invitación o si te añade alguien que administra la sala."
+    },
+    "privateRoomHistory": {
+      "name": "Historial de salas privadas",
+      "description": "Los nuevos miembros pueden leer las conversaciones que empiecen después de que se unan."
     }
   },
   "nl": {
@@ -133,6 +145,10 @@
     "privateRooms": {
       "name": "Privéruimtes",
       "description": "Je kunt deelnemen met een uitnodiging of als een ruimtebeheerder je toevoegt."
+    },
+    "privateRoomHistory": {
+      "name": "Geschiedenis van privékamers",
+      "description": "Nieuwe leden kunnen gesprekken lezen die na hun toetreding beginnen."
     }
   },
   "sv": {
@@ -167,6 +183,10 @@
     "privateRooms": {
       "name": "Privata rum",
       "description": "Du kan gå med via en inbjudan eller när en rumsansvarig lägger till dig."
+    },
+    "privateRoomHistory": {
+      "name": "Historik i privata rum",
+      "description": "Nya medlemmar kan läsa konversationer som startar efter att de har gått med."
     }
   },
   "pt": {
@@ -201,6 +221,10 @@
     "privateRooms": {
       "name": "Salas privadas",
       "description": "Você pode entrar por convite ou quando alguém que gerencia a sala adiciona você."
+    },
+    "privateRoomHistory": {
+      "name": "Histórico de salas privadas",
+      "description": "Os novos membros podem ler as conversas iniciadas depois de aderirem à sala."
     }
   },
   "pt-BR": {
@@ -235,6 +259,10 @@
     "privateRooms": {
       "name": "Salas privadas",
       "description": "Você pode entrar por convite ou se alguém com permissão para gerenciar a sala adicionar você."
+    },
+    "privateRoomHistory": {
+      "name": "Histórico de salas privadas",
+      "description": "Novos membros podem ler as conversas que começarem depois que entrarem na sala."
     }
   },
   "nb": {
@@ -269,6 +297,10 @@
     "privateRooms": {
       "name": "Private rom",
       "description": "Du kan bli med via en invitasjon eller når en romadministrator legger deg til."
+    },
+    "privateRoomHistory": {
+      "name": "Historikk i private rom",
+      "description": "Nye medlemmer kan lese samtaler som starter etter at de har blitt med."
     }
   },
   "pl": {
@@ -303,6 +335,10 @@
     "privateRooms": {
       "name": "Pokoje prywatne",
       "description": "Możesz dołączyć z zaproszeniem lub gdy doda Cię osoba zarządzająca pokojem."
+    },
+    "privateRoomHistory": {
+      "name": "Historia prywatnych pokoi",
+      "description": "Nowi członkowie mogą czytać rozmowy rozpoczęte po dołączeniu do pokoju."
     }
   },
   "uk": {
@@ -337,6 +373,10 @@
     "privateRooms": {
       "name": "Приватні кімнати",
       "description": "Ви можете приєднатися за запрошенням або якщо вас додасть адміністратор кімнати."
+    },
+    "privateRoomHistory": {
+      "name": "Історія приватних кімнат",
+      "description": "Нові учасники можуть читати розмови, які почнуться після їхнього приєднання."
     }
   },
   "it": {
@@ -371,6 +411,10 @@
     "privateRooms": {
       "name": "Stanze private",
       "description": "Puoi entrare su invito o se un amministratore della stanza ti aggiunge."
+    },
+    "privateRoomHistory": {
+      "name": "Cronologia delle stanze private",
+      "description": "I nuovi membri possono leggere le conversazioni iniziate dopo il loro ingresso."
     }
   },
   "lv": {
@@ -405,6 +449,10 @@
     "privateRooms": {
       "name": "Privātas telpas",
       "description": "Telpai var pievienoties ar uzaicinājumu vai tad, ja telpas pārvaldnieks jūs pievieno."
+    },
+    "privateRoomHistory": {
+      "name": "Privāto istabu vēsture",
+      "description": "Jaunie dalībnieki var lasīt sarunas, kas sāktas pēc viņu pievienošanās."
     }
   },
   "et": {
@@ -439,6 +487,10 @@
     "privateRooms": {
       "name": "Privaatsed ruumid",
       "description": "Ruumiga saab liituda kutsega või siis, kui ruumi haldur sind lisab."
+    },
+    "privateRoomHistory": {
+      "name": "Privaatsete ruumide ajalugu",
+      "description": "Uued liikmed saavad lugeda pärast nende liitumist alustatud vestlusi."
     }
   },
   "tr": {
@@ -473,6 +525,10 @@
     "privateRooms": {
       "name": "Özel odalar",
       "description": "Davetle veya bir oda yöneticisi seni eklediğinde katılabilirsin."
+    },
+    "privateRoomHistory": {
+      "name": "Özel oda geçmişi",
+      "description": "Yeni üyeler, katıldıktan sonra başlayan sohbetleri okuyabilir."
     }
   },
   "cs": {
@@ -507,6 +563,10 @@
     "privateRooms": {
       "name": "Soukromé místnosti",
       "description": "Do místnosti se lze připojit na pozvání nebo po přidání správcem místnosti."
+    },
+    "privateRoomHistory": {
+      "name": "Historie soukromých místností",
+      "description": "Noví členové mohou číst konverzace zahájené po jejich připojení."
     }
   },
   "ru": {
@@ -541,6 +601,10 @@
     "privateRooms": {
       "name": "Приватные комнаты",
       "description": "Вы можете войти по приглашению или если администратор комнаты добавит вас."
+    },
+    "privateRoomHistory": {
+      "name": "История закрытых комнат",
+      "description": "Выберите, могут ли новые участники читать предыдущие обсуждения в закрытой комнате."
     }
   },
   "el": {
@@ -575,6 +639,10 @@
     "privateRooms": {
       "name": "Ιδιωτικά δωμάτια",
       "description": "Μπορείς να μπεις με πρόσκληση ή αν σε προσθέσει ο διαχειριστής του δωματίου."
+    },
+    "privateRoomHistory": {
+      "name": "Ιστορικό ιδιωτικών δωματίων",
+      "description": "Τα νέα μέλη μπορούν να διαβάζουν τις συζητήσεις που ξεκινούν μετά την είσοδό τους."
     }
   },
   "ar": {
@@ -609,6 +677,10 @@
     "privateRooms": {
       "name": "غرف خاصة",
       "description": "يمكن للأشخاص الانضمام بدعوة أو عندما يضيفهم مدير الغرفة."
+    },
+    "privateRoomHistory": {
+      "name": "سجل الغرف الخاصة",
+      "description": "يمكن للأعضاء الجدد قراءة المحادثات التي تبدأ بعد انضمامهم."
     }
   },
   "he": {
@@ -643,6 +715,10 @@
     "privateRooms": {
       "name": "חדרים פרטיים",
       "description": "אפשר להצטרף בהזמנה או כשמנהל החדר מוסיף אותך."
+    },
+    "privateRoomHistory": {
+      "name": "היסטוריית חדרים פרטיים",
+      "description": "חברים חדשים יכולים לקרוא שיחות שהתחילו לאחר שהצטרפו."
     }
   },
   "ja": {
@@ -677,6 +753,10 @@
     "privateRooms": {
       "name": "非公開ルーム",
       "description": "招待を承諾するか、ルームの管理者に追加されると参加できます。"
+    },
+    "privateRoomHistory": {
+      "name": "非公開ルームの履歴",
+      "description": "新しいメンバーは、参加後に始まった会話を読めます。"
     }
   },
   "zh": {
@@ -711,6 +791,10 @@
     "privateRooms": {
       "name": "私密房间",
       "description": "接受邀请后即可加入，房间管理员也可以直接添加成员。"
+    },
+    "privateRoomHistory": {
+      "name": "私密房间历史",
+      "description": "新成员可以阅读加入后开始的对话。"
     }
   },
   "zh-Hant": {
@@ -745,6 +829,10 @@
     "privateRooms": {
       "name": "私人房間",
       "description": "接受邀請後即可加入，房間管理員也可以直接新增成員。"
+    },
+    "privateRoomHistory": {
+      "name": "私人房間記錄",
+      "description": "新成員可以閱讀加入後開始的對話。"
     }
   },
   "eo": {
@@ -779,6 +867,10 @@
     "privateRooms": {
       "name": "Privataj ĉambroj",
       "description": "Vi povas aliĝi per invito aŭ se ĉambrestro aldonas vin."
+    },
+    "privateRoomHistory": {
+      "name": "Historio de privataj ĉambroj",
+      "description": "Novaj membroj povas legi konversaciojn komencitajn post sia aliĝo."
     }
   },
   "zh-TW": {
@@ -813,6 +905,10 @@
     "privateRooms": {
       "name": "私人房間",
       "description": "接受邀請後即可加入，房間管理員也可以直接新增成員。"
+    },
+    "privateRoomHistory": {
+      "name": "私人房間記錄",
+      "description": "新成員可以閱讀加入後開始的對話。"
     }
   }
 }

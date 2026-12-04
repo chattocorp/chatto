@@ -190,6 +190,7 @@ No message description provided.
 | --- | --- | --- |
 | `room_id` | `string` | No field description provided. |
 | `recipient_id` | `string` | No field description provided. |
+| `include_history` | `bool` | In a private room, share conversations from before the recipient joins. By default, the recipient can read only conversations started after joining. Requires the sender to be able to read the full history. Has no effect in other rooms. |
 
 
 <a id="chatto-api-v1-CreateRoomInvitationResponse"></a>
@@ -655,7 +656,7 @@ Request to create a channel room.
 | `group_id` | `string` | Required. Room group that should contain the new channel. |
 | `universal` | `bool` | Whether the new channel should grant effective membership to eligible server members. |
 | `threading_mode` | [`RoomThreadingMode`](#chatto-api-v1-RoomThreadingMode) | Threading policy for the new channel. UNSPECIFIED selects ENABLED. |
-| `private` | `bool` | Create a private channel and add the caller as its first member. Requires Chatto 0.7.0-beta.0 or later. A private room cannot be universal. |
+| `private` | `bool` | Create a private channel and add the caller as its first member. Requires Chatto 0.7.0-beta.0 or later. A private room stays private for its lifetime and cannot be universal. |
 
 
 <a id="chatto-api-v1-CreateRoomResponse"></a>
@@ -1050,6 +1051,7 @@ Request to add a user to a channel room.
 | --- | --- | --- |
 | `room_id` | `string` | Required. Channel room to add the user to. |
 | `user_id` | `string` | Required. User to add as an explicit room member. |
+| `include_history` | `bool` | In a private room, share conversations from before the member joins. By default, the member can read only conversations started after joining. Requires the caller to be a member who can read the full history. Has no effect in other rooms. |
 
 
 <a id="chatto-api-v1-AddMemberResponse"></a>
@@ -5517,6 +5519,7 @@ An invitation visible only to its sender and recipient.
 | `expires_at` | `google.protobuf.Timestamp` | No field description provided. |
 | `status` | [`RoomInvitationStatus`](#chatto-api-v1-RoomInvitationStatus) | No field description provided. |
 | `can_accept` | `bool` | True only for the recipient while current room and sender rules permit acceptance. |
+| `include_history` | `optional bool` | Whether a private-room invitation includes conversations from before joining. Absent on servers without this history policy. |
 
 
 
@@ -6119,7 +6122,7 @@ Public room metadata returned by room commands.
 | `thread_slow_mode_seconds` | `optional uint32` | Per-user interval within each thread, including its root. Zero disables the interval. Absent on servers without independent thread slow mode. |
 | `created_at` | `google.protobuf.Timestamp` | When the room was created. Absent when unavailable on an older server. |
 | `show_membership_events` | `optional bool` | Whether clients show room join/leave activity. Absence on older servers means true. Membership state and event delivery are not affected. |
-| `private` | `bool` | True when a channel requires an invitation or a manager add for access. |
+| `private` | `bool` | True when a channel requires an invitation or a manager add for access. This value is fixed at creation. |
 
 
 
@@ -6228,6 +6231,7 @@ Viewer-specific state and permission decisions for one room.
 | `slow_mode_next_post_at` | `google.protobuf.Timestamp` | Earliest time the current user may create another root message. Absent when slow mode is disabled, expired, or bypassed by moderation permissions. |
 | `invitation` | [`RoomInvitation`](#chatto-api-v1-RoomInvitation) | Pending invitation for this viewer; does not grant access to room content. |
 | `can_rejoin` | `optional bool` | Whether current permissions and room state allow joining without an invitation, even if already a member. Absent on servers that do not report this decision. |
+| `can_share_history` | `bool` | True if the caller can read the entire private-room history without privileged mode. Sharing also requires permission to invite or add members. |
 
 
 

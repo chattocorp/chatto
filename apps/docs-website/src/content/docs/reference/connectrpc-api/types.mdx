@@ -252,6 +252,7 @@ An invitation visible only to its sender and recipient.
 | `expires_at` | `google.protobuf.Timestamp` | No field description provided. |
 | `status` | [`RoomInvitationStatus`](#chatto-api-v1-RoomInvitationStatus) | No field description provided. |
 | `can_accept` | `bool` | True only for the recipient while current room and sender rules permit acceptance. |
+| `include_history` | `optional bool` | Whether a private-room invitation includes conversations from before joining. Absent on servers without this history policy. |
 
 <a id="chatto-api-v1-ImageTransformOptions"></a>
 
@@ -784,7 +785,7 @@ Public room metadata returned by room commands.
 | `thread_slow_mode_seconds` | `optional uint32` | Per-user interval within each thread, including its root. Zero disables the interval. Absent on servers without independent thread slow mode. |
 | `created_at` | `google.protobuf.Timestamp` | When the room was created. Absent when unavailable on an older server. |
 | `show_membership_events` | `optional bool` | Whether clients show room join/leave activity. Absence on older servers means true. Membership state and event delivery are not affected. |
-| `private` | `bool` | True when a channel requires an invitation or a manager add for access. |
+| `private` | `bool` | True when a channel requires an invitation or a manager add for access. This value is fixed at creation. |
 
 <a id="chatto-api-v1-RoomNotice"></a>
 
@@ -879,6 +880,7 @@ Viewer-specific state and permission decisions for one room.
 | `slow_mode_next_post_at` | `google.protobuf.Timestamp` | Earliest time the current user may create another root message. Absent when slow mode is disabled, expired, or bypassed by moderation permissions. |
 | `invitation` | [`RoomInvitation`](#chatto-api-v1-RoomInvitation) | Pending invitation for this viewer; does not grant access to room content. |
 | `can_rejoin` | `optional bool` | Whether current permissions and room state allow joining without an invitation, even if already a member. Absent on servers that do not report this decision. |
+| `can_share_history` | `bool` | True if the caller can read the entire private-room history without privileged mode. Sharing also requires permission to invite or add members. |
 
 <a id="chatto-api-v1-RoomWithViewerState"></a>
 

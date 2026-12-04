@@ -1,7 +1,7 @@
 # FDR-051: Room Invitations
 
 **Status:** Experimental
-**Last reviewed:** 2026-10-22
+**Last reviewed:** 2026-12-04
 
 ## Overview
 
@@ -10,6 +10,8 @@ channel room. The recipient accepts or declines in the room welcome screen.
 
 ## Behavior
 
+- In a private room, members with invitation permission can open the invitation
+  dialog from the top of the member list.
 - The invitation dialog names the room and explains the seven-day response
   period. Senders can select several members as removable pills before sending.
   Search results include existing room members as disabled choices with an
@@ -17,7 +19,14 @@ channel room. The recipient accepts or declines in the room welcome screen.
   If some invitations fail, successful recipients leave the selection and
   failed recipients remain available for retry.
 - Invitations expire after seven days. A room and recipient can have one
-  pending invitation. Sending it again does not extend its expiry.
+  pending invitation. Sending it again does not extend its expiry or change
+  its history choice.
+- In a private room, the default is to share conversations started after the
+  recipient joins. A sender with full history access without privileged mode
+  can select **Include previous conversations**. The welcome screen shows the
+  choice before acceptance. Acceptance checks the sender's history access
+  again when the invitation includes earlier conversations. Pending private-room
+  invitations from before this feature use the default. See FDR-019.
 - The sender must be a room member with `room.invite`. Acceptance checks that
   the sender still meets both conditions. Suspensions prevent acceptance.
 - Acceptance grants membership without `room.join`. It does not grant message,

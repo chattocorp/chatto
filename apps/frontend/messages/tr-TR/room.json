@@ -30,6 +30,7 @@
       "slow_mode_off": "Kapalı"
     },
     "create": {
+      "private_permanence": "Özel bir oda her zaman özel kalır.",
       "private_label": "Özel oda",
       "private_description": "Davetle veya bir oda yöneticisi seni eklediğinde katılabilirsin.",
       "title": "Yeni Oda Oluştur",
@@ -359,6 +360,13 @@
       "indefinite": "Süresiz",
       "remove_title": "{user} adlı kullanıcıyı odadan çıkar",
       "suspension_period": "Uzaklaştırma süresi"
+    },
+    "history": {
+      "include": "Önceki sohbetleri paylaş",
+      "include_description": "Yalnızca yeni üyeler katıldıktan sonra başlayan sohbetleri paylaşmak için kutuyu boş bırakın.",
+      "new_only": "Yeni üyeler, katıldıktan sonra başlayan sohbetleri okuyabilir.",
+      "included": "Bu davet önceki sohbetlere erişim sağlar.",
+      "upgrade_required": "Özel odaların sohbet geçmişini yönetmek için bu sunucuyu güncelleyin."
     },
     "invitation": {
       "invite": "Üye davet et",

@@ -95,6 +95,14 @@ export class RoomInvitation extends Message<RoomInvitation> {
    */
   canAccept = false;
 
+  /**
+   * Whether a private-room invitation includes conversations from before joining.
+   * Absent on servers without this history policy.
+   *
+   * @generated from field: optional bool include_history = 9;
+   */
+  includeHistory?: boolean;
+
   constructor(data?: PartialMessage<RoomInvitation>) {
     super();
     proto3.util.initPartial(data, this);
@@ -111,6 +119,7 @@ export class RoomInvitation extends Message<RoomInvitation> {
     { no: 6, name: "expires_at", kind: "message", T: Timestamp },
     { no: 7, name: "status", kind: "enum", T: proto3.getEnumType(RoomInvitationStatus) },
     { no: 8, name: "can_accept", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 9, name: "include_history", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomInvitation {
@@ -144,6 +153,16 @@ export class CreateRoomInvitationRequest extends Message<CreateRoomInvitationReq
    */
   recipientId = "";
 
+  /**
+   * In a private room, share conversations from before the recipient joins.
+   * By default, the recipient can read only conversations started after joining.
+   * Requires the sender to be able to read the full history.
+   * Has no effect in other rooms.
+   *
+   * @generated from field: bool include_history = 3;
+   */
+  includeHistory = false;
+
   constructor(data?: PartialMessage<CreateRoomInvitationRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -154,6 +173,7 @@ export class CreateRoomInvitationRequest extends Message<CreateRoomInvitationReq
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "recipient_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "include_history", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateRoomInvitationRequest {

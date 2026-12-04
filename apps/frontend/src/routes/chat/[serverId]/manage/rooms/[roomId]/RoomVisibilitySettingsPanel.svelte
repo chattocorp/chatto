@@ -42,7 +42,7 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
 >
   {#if room.isPrivate}
     <p class="font-medium">{m('room.create.private_label')}</p>
-    <Hint>{m('room.create.private_description')}</Hint>
+    <Hint>{m('room.create.private_permanence')} {m('room.create.private_description')}</Hint>
   {:else}
     <RoomSettingsForm
       bind:this={form}

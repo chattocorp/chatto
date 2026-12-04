@@ -55,6 +55,7 @@ message Room {
   // means true. Membership state and event delivery are not affected.
   optional bool show_membership_events = 12;
   // True when a channel requires an invitation or a manager add for access.
+  // This value is fixed at creation.
   bool private = 13;
 }
 
@@ -133,7 +134,8 @@ message CreateRoomRequest {
   // Threading policy for the new channel. UNSPECIFIED selects ENABLED.
   RoomThreadingMode threading_mode = 5;
   // Create a private channel and add the caller as its first member.
-  // Requires Chatto 0.7.0-beta.0 or later. A private room cannot be universal.
+  // Requires Chatto 0.7.0-beta.0 or later. A private room stays private
+  // for its lifetime and cannot be universal.
   bool private = 6;
 }
 
@@ -277,6 +279,11 @@ message AddMemberRequest {
   string room_id = 1 [(buf.validate.field).string.min_len = 1];
   // Required. User to add as an explicit room member.
   string user_id = 2 [(buf.validate.field).string.min_len = 1];
+  // In a private room, share conversations from before the member joins.
+  // By default, the member can read only conversations started after joining.
+  // Requires the caller to be a member who can read the full history.
+  // Has no effect in other rooms.
+  bool include_history = 3;
 }
 
 // Result of adding a user to a room.

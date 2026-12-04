@@ -51,27 +51,26 @@ func (s *ReadStateModel) GetRoomLastEvent(ctx context.Context, kind RoomKind, ro
 // userID can currently read. Channel echoes use the interaction relationship
 // of their canonical thread root.
 func (s *ReadStateModel) GetRoomLastReadableEvent(ctx context.Context, kind RoomKind, userID, roomID string) (eventID string, ts time.Time, exists bool, err error) {
-	broad, err := s.policy.CanReadMessages(ctx, userID, kind, roomID)
+	var access roomMessageReadAccess
+	err = s.policy.view.ReadContext(ctx, func(readCtx context.Context, _ uint64) error {
+		var err error
+		access, err = s.policy.roomMessageReadAccess(readCtx, userID, kind, roomID)
+		return err
+	})
 	if err != nil {
 		return "", time.Time{}, false, err
 	}
-	interactions := false
-	if !broad {
-		interactions, err = s.policy.CanReadMessageInteractions(ctx, userID, kind, roomID)
-		if err != nil {
-			return "", time.Time{}, false, err
-		}
-	}
+	timeline := s.rooms.timeline.Projection()
 	visible := func(entry *TimelineEntry) bool {
-		if entry == nil || !entry.IsMessagePost() || entry.InThreadEventID != "" || entry.HistoricalImport {
+		if entry == nil || !entry.IsMessagePost() || entry.InThreadEventID != "" || entry.HistoricalImport || !timeline.historyVisibleLocked(entry, access.historyCutoff) {
 			return false
 		}
-		if broad {
+		if access.broad {
 			return true
 		}
-		return interactions && s.rooms.hasThreadInteraction(userID, roomID, entry.ThreadRootEventID)
+		return access.interactions && s.rooms.hasThreadInteraction(userID, roomID, entry.ThreadRootEventID)
 	}
-	entry, ok := s.rooms.lastVisibleRoomEntry(roomID, visible)
+	entry, ok := s.rooms.lastVisibleRoomEntry(roomID, access.historyCutoff, visible)
 	if !ok || entry == nil {
 		return "", time.Time{}, false, nil
 	}

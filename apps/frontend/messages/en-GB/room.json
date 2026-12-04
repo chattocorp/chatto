@@ -30,6 +30,7 @@
       "slow_mode_off": "Off"
     },
     "create": {
+      "private_permanence": "A private room stays private for its lifetime.",
       "private_label": "Private room",
       "private_description": "People can join by invitation or when a room manager adds them.",
       "title": "Create a New Room",
@@ -359,6 +360,13 @@
       "indefinite": "Indefinite",
       "remove_title": "Remove {user} from room",
       "suspension_period": "Suspension period"
+    },
+    "history": {
+      "include": "Include previous conversations",
+      "include_description": "Leave unchecked to share only conversations started after each person joins.",
+      "new_only": "New members can read conversations started after they join.",
+      "included": "This invitation includes earlier conversations.",
+      "upgrade_required": "Upgrade this server to control private room history."
     },
     "invitation": {
       "invite": "Invite member",

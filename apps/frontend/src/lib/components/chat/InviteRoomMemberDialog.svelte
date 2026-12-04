@@ -5,7 +5,7 @@
   import { isBotAccount } from '@chatto/client/timeline/accountName';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { createSessionGuard } from '$lib/state/server/sessionGuard.svelte';
-  import type { RoomsListItem } from '$lib/state/server/navigation';
+  import type { RoomListItem } from '@chatto/client/server/rooms';
   import { createQuery } from '$lib/query/client';
   import { directoryQueryKeys } from '$lib/query/directory';
   import {
@@ -20,10 +20,20 @@
   import { m } from '$lib/i18n/messages';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { toast } from '$lib/ui/toast';
+  import PrivateRoomHistoryField from './PrivateRoomHistoryField.svelte';
 
-  let { room, onclose }: { room: RoomsListItem; onclose: () => void } = $props();
+  let {
+    room,
+    onclose
+  }: {
+    room: Pick<RoomListItem, 'id' | 'name' | 'isPrivate' | 'viewerCanShareHistory'>;
+    onclose: () => void;
+  } = $props();
   const scope = useServerScope();
   const session = createSessionGuard(scope);
+  const supportsHistory = $derived(scope.store.serverInfo?.supportsPrivateRoomHistory ?? false);
+  const canSend = $derived(!room.isPrivate || supportsHistory);
+  let includeHistory = $state(false);
   let selected = $state<RoomMemberCandidate[]>([]);
   let search = $state('');
   let sending = $state(false);
@@ -68,10 +78,11 @@
 
   async function send(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    if (!activeSelected.length || sending) return;
+    if (!activeSelected.length || sending || !canSend) return;
     const snapshot = session.snapshot();
     const targetRoom = room.id;
     const recipients = [...activeSelected];
+    const shareHistory = room.isPrivate && room.viewerCanShareHistory && includeHistory;
     const failures: string[] = [];
     sending = true;
     error = null;
@@ -81,9 +92,10 @@
       for (const recipient of recipients) {
         if (!session.isCurrent(snapshot) || targetRoom !== room.id) return;
         try {
-          await scope.connection
-            .getAPI(createRoomInvitationAPI)
-            .createInvitation(targetRoom, recipient.id);
+          const api = scope.connection.getAPI(createRoomInvitationAPI);
+          if (shareHistory)
+            await api.createInvitation(targetRoom, recipient.id, { includeHistory: true });
+          else await api.createInvitation(targetRoom, recipient.id);
           if (!session.isCurrent(snapshot) || targetRoom !== room.id) return;
           selected = selected.filter((user) => user.id !== recipient.id);
         } catch (cause) {
@@ -114,7 +126,7 @@
   submitLabel={m('room.invitation.send')}
   submitIcon="iconify icon-[uil--user-plus]"
   loading={sending}
-  disabled={!activeSelected.length}
+  disabled={!activeSelected.length || !canSend}
   {error}
   onsubmit={send}
   oncloserequest={() => session.invalidate()}
@@ -156,4 +168,13 @@
       </span>
     {/snippet}
   </Combobox>
+  {#if room.isPrivate}
+    <PrivateRoomHistoryField
+      id="room-invitation-history"
+      bind:includeHistory
+      supported={supportsHistory}
+      canShareHistory={room.viewerCanShareHistory ?? false}
+      disabled={sending}
+    />
+  {/if}
 </FormDialog>

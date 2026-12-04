@@ -26,6 +26,9 @@ message RoomViewerState {
   // Whether current permissions and room state allow joining without an invitation,
   // even if already a member. Absent on servers that do not report this decision.
   optional bool can_rejoin = 6;
+  // True if the caller can read the entire private-room history without
+  // privileged mode. Sharing also requires permission to invite or add members.
+  bool can_share_history = 7;
 }
 
 // Room kinds to include in directory responses.

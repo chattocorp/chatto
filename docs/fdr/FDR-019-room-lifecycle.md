@@ -1,7 +1,7 @@
 # FDR-019: Room Lifecycle
 
 **Status:** Active
-**Last reviewed:** 2026-12-03
+**Last reviewed:** 2026-12-04
 
 ## Overview
 
@@ -29,6 +29,12 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
   grants cannot allow self-service joining or discovery. Shield Mode does not
   change this rule. Room management remains available to authorized managers.
   Private rooms cannot be Universal. The Private setting is fixed at creation.
+  A private room stays private for its lifetime.
+- **Private room history** — members admitted by invitation or a manager add
+  can read conversations started after they join. This is the default.
+  A current member with full history access without privileged mode can
+  explicitly include earlier conversations. The new member still needs the
+  applicable read permission. See FDR-039 and FDR-051.
 - **Bootstrap defaults** — fresh servers seed `#announcements` as Universal with announcement-only posting defaults and `#general` as a normal channel room in the default Lobby group. Those posting defaults are an explicit trusted seed option; a user-created room merely named `announcements` receives ordinary permissions.
 - **Join / leave** — joining a Universal room succeeds without writing an explicit membership event. Leaving a Universal room is rejected; users can instead configure that room's notification policy. DMs cannot be Universal.
 - **API surface** — ConnectRPC `RoomService` exposes create, edit, archive, unarchive, Universal, Threading Mode, join, leave, manager add/remove, moderated removal, suspension listing, and suspension lifting. ConnectRPC `RoomDirectoryService` exposes the complementary room list, room-group/sidebar list, single-room refresh, per-room viewer capability state, and group join-all command.
@@ -180,6 +186,21 @@ checks for discovery and self-service joins.
 room to other members.
 **Tradeoff:** A role cannot admit people to a private room. A member can
 invite them, or an authorized manager can add them.
+
+### 17. Private room history is part of the current membership
+
+**Decision:** Record the history restriction with the join fact. For a
+restricted membership, the join position is the exclusive lower bound for
+thread roots. Leaving or removal ends the membership. A later restricted
+admission uses the new join position. A duplicate add does not change an
+existing membership. Join facts from before this feature keep their existing
+access.
+**Why:** The join position orders membership and posts from all replicas.
+A later edit, reply, mention, or echo cannot reveal a conversation that
+started before the cutoff.
+**Tradeoff:** Older replicas do not apply the cutoff. Upgrade all serving
+replicas before you rely on it. Roll back only to a version that enforces
+the cutoff after you admit a restricted member.
 
 ## Permissions
 
