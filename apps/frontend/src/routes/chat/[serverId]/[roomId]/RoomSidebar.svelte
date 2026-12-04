@@ -61,6 +61,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
   import RoomSearchPanel from './RoomSearchPanel.svelte';
   import RoomInformationPanel, { type RoomPostingRules } from './RoomInformationPanel.svelte';
   import type { RoomNoticeStore } from '@chatto/client/room/notice';
+  import type { RoomIconInput } from '$lib/render/roomIcon';
   import type { MarkdownMentionOptions } from '$lib/components/composer/mentionOptions';
 
   const paneId = $props.id();
@@ -80,6 +81,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
     canBanRoomMembers = false,
     isUniversal = false,
     isPrivate = false,
+    roomMode,
     currentUserId = null,
     membersStore,
     searchStore,
@@ -114,6 +116,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
     canBanRoomMembers?: boolean;
     isUniversal?: boolean;
     isPrivate?: boolean;
+    roomMode?: RoomIconInput['mode'];
     currentUserId?: string | null;
     membersStore: RoomMembersStore;
     searchStore?: MessageSearchStore;
@@ -583,6 +586,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
       memberCount={membersStore.hasFirstPage ? memberCount : null}
       {isUniversal}
       {isPrivate}
+      mode={roomMode}
       {pinsStore}
       {noticeStore}
       {canManageNotice}

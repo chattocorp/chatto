@@ -42,6 +42,7 @@ func (s *roomService) CreateRoom(ctx context.Context, req *connect.Request[apiv1
 		Universal:     req.Msg.Universal,
 		Private:       req.Msg.Private,
 		ThreadingMode: threadingMode,
+		Mode:          evtv1.RoomMode(req.Msg.GetMode()),
 	})
 	if err != nil {
 		return nil, err
@@ -67,6 +68,10 @@ func (s *roomService) UpdateRoom(ctx context.Context, req *connect.Request[apiv1
 		}
 		threadingMode = &value
 	}
+	var mode *evtv1.RoomMode
+	if req.Msg.Mode != nil {
+		mode = new(evtv1.RoomMode(*req.Msg.Mode))
+	}
 	room, err := s.api.core.RoomCommands().UpdateRoom(ctx, core.RoomUpdateInput{
 		ActorID:               caller.UserID,
 		RoomID:                req.Msg.RoomId,
@@ -77,6 +82,7 @@ func (s *roomService) UpdateRoom(ctx context.Context, req *connect.Request[apiv1
 		ThreadSlowModeSeconds: req.Msg.ThreadSlowModeSeconds,
 		ThreadingMode:         threadingMode,
 		ShowMembershipEvents:  req.Msg.ShowMembershipEvents,
+		Mode:                  mode,
 	})
 	if err != nil {
 		return nil, err
@@ -395,7 +401,13 @@ func apiRoom(room *readmodel.Room) *apiv1.Room {
 		ThreadSlowModeSeconds: new(core.EffectiveThreadSlowModeSeconds(room)),
 		ThreadingMode:         apiRoomThreadingMode(room),
 		ShowMembershipEvents:  new(room.ShowMembershipEvents),
+		Mode:                  APIRoomMode(room.Mode),
 	}
+}
+
+// APIRoomMode maps the durable channel mode to the public API.
+func APIRoomMode(mode evtv1.RoomMode) apiv1.RoomMode {
+	return apiv1.RoomMode(mode)
 }
 
 func coreRoomThreadingMode(mode apiv1.RoomThreadingMode, allowUnspecified bool) (evtv1.RoomThreadingMode, error) {

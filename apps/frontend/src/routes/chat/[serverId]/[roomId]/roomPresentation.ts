@@ -1,3 +1,4 @@
+import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
 import type { DMData, RoomData } from '$lib/hooks/useRoomData.svelte';
 import {
   buildDirectMessagePresentation,
@@ -30,9 +31,11 @@ export function buildRoomPresentation({
   }
 
   if (!isDM) {
-    const title = roomData.room.isPrivate ? roomData.room.name : `# ${roomData.room.name}`;
+    const { name, isPrivate, mode } = roomData.room;
+    const showHash = !isPrivate && mode !== RoomMode.CALL;
+    const title = showHash ? `# ${name}` : name;
     const description = roomData.room.description?.trim() || undefined;
-    const pageTitle = roomData.room.isPrivate ? roomData.room.name : `#${roomData.room.name}`;
+    const pageTitle = showHash ? `#${name}` : name;
     return { title, description, pageTitle };
   }
 

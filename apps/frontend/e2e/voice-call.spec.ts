@@ -13,20 +13,24 @@
  */
 
 import { roomHeaderAction } from './pages/RoomPage';
+import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
 import type { Page } from '@playwright/test';
 import { test, expect } from './setup';
 import { createAndLoginTestUser } from './fixtures/testUser';
+import { withBootstrapAdminRequest } from './fixtures/adminRequest';
 import { withServerUser } from './fixtures/serverUser';
 import { waitForRoomReady } from './fixtures/realtimeSync';
 import {
   connectPost,
   connectPostResponse,
+  getDefaultRoomGroupIdViaConnect,
   getIdsFromUrlViaConnect,
   getRoomIdByNameViaConnect,
   joinRoomViaConnect
 } from './fixtures/connectHelpers';
 import { DMPage } from './pages/DMPage';
 import { TIMEOUTS } from './constants';
+import * as routes from './routes';
 
 // Configure the test server with LiveKit credentials via the server fixture.
 // This scopes the env vars to the spawned server process without polluting
@@ -146,6 +150,50 @@ test.describe('Voice calls', () => {
 
     const callTab = await roomHeaderAction(page, 'Call');
     await expect(callTab).toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
+  });
+
+  test('a Call room opens wide and its chat view uses the call sidebar', async ({
+    page,
+    serverURL
+  }) => {
+    await createAndLoginTestUser(page);
+    const { room } = await withBootstrapAdminRequest(serverURL, async (admin) =>
+      connectPost<{ room: { id: string } }>(admin, 'chatto.api.v1.RoomService/CreateRoom', {
+        name: 'voice-lounge',
+        groupId: await getDefaultRoomGroupIdViaConnect(admin),
+        mode: RoomMode.CALL
+      })
+    );
+    await joinRoomViaConnect(page, room.id);
+    const roomPath = routes.room(room.id);
+    const widePane = page.locator('[data-room-call-wide]');
+    const roomPane = page.getByTestId('room-main-pane');
+    const header = roomPane.locator('[data-page-reveal]').first();
+
+    for (const [width, sidebar] of [
+      [1440, 'room-sidebar-desktop-pane'],
+      [390, 'room-sidebar-mobile-pane']
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(roomPath);
+      await expect(widePane.getByRole('heading', { name: 'Call', exact: true })).toBeVisible();
+      await expect(widePane.getByTestId('call-join-button')).toHaveText('Start call');
+      await widePane.getByRole('button', { name: 'Hide room extras', exact: true }).click();
+      await expect(page.getByTestId(sidebar)).toHaveCount(0);
+
+      const callTab = await roomHeaderAction(page, 'Call');
+      await expect(header.locator('button:visible:has([class~="icon-[uil--phone]"])')).toHaveCount(
+        1
+      );
+      await expect(callTab).toHaveAttribute('aria-pressed', 'false');
+      await callTab.click();
+      await expect(page.getByTestId(sidebar).getByTestId('call-join-button')).toHaveText(
+        'Start call'
+      );
+      await expect(roomPane).toBeVisible();
+      await expect(page).toHaveURL(roomPath + '?view=chat');
+      await expect(widePane).toHaveCount(0);
+    }
   });
 
   test('call tab appears in DM rooms', async ({ page, browser, serverURL }) => {

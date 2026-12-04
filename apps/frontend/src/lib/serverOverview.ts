@@ -5,6 +5,7 @@
 
 import type { ServerPublicProfile } from '@chatto/api-types/api/v1/server_pb';
 import { RoomKind } from '@chatto/client/api/roomDirectory';
+import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
 import type { RoomsListItem } from '$lib/state/server/navigation';
 
 /** A public profile field that a server without it shows as a setup step. */
@@ -24,6 +25,7 @@ export function missingProfileItems(
 
 /** A joined room that the "Catch up" card lists. */
 export type CatchUpRoom = {
+  mode?: RoomMode;
   id: string;
   name: string;
   /** Important notification occurrences that need attention. */
@@ -55,6 +57,7 @@ export function catchUpRooms(
     .map((room) => ({
       id: room.id,
       name: room.name,
+      ...(room.mode === RoomMode.CALL && { mode: room.mode }),
       importantCount: room.viewerImportantNotificationCount,
       otherCount: Math.max(0, room.viewerNotificationCount - room.viewerImportantNotificationCount)
     }))

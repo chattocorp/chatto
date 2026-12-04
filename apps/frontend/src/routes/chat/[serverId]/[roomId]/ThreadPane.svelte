@@ -23,6 +23,8 @@
   import ConversationPane from './ConversationPane.svelte';
   import type { PendingComposerInput, PendingHighlight } from './roomNavigationState.svelte';
   import { ThreadFollowState } from './threadFollowState.svelte';
+  import RoomName from '$lib/components/chat/RoomName.svelte';
+  import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
 
   const paneId = $props.id();
@@ -30,6 +32,7 @@
   let {
     roomId,
     roomName,
+    roomMode,
     isDirectMessage = false,
     threadRootEventId,
     onClose,
@@ -50,6 +53,7 @@
   }: {
     roomId: string;
     roomName: string;
+    roomMode?: RoomMode;
     isDirectMessage?: boolean;
     threadRootEventId: string;
     onClose: () => void;
@@ -177,8 +181,20 @@
         : canPostInThread)
   );
 
-  let threadTitle = $derived(
-    isDirectMessage ? roomName : m('room.thread.title', { room: roomName })
+  // Keep the room in its translated position and let RoomName supply the icon.
+  const roomPlaceholder = '\uFFFC';
+  const callRoomTitle = $derived(
+    m('room.thread.title', { room: roomPlaceholder })
+      .replace(`#${roomPlaceholder}`, roomPlaceholder)
+      .split(roomPlaceholder)
+  );
+  const isCallRoom = $derived(!isDirectMessage && roomMode === RoomMode.CALL);
+  const threadTitle = $derived(
+    isDirectMessage
+      ? roomName
+      : isCallRoom
+        ? callRoomTitle.join(roomName)
+        : m('room.thread.title', { room: roomName })
   );
 
   const threadFollow = new ThreadFollowState({
@@ -250,7 +266,15 @@
     {onOpenProfile}
   >
     {#snippet header()}
-      <PaneHeader title={threadTitle} onBack={onClose} backLabel={m('room.thread.back_to_room')}>
+      {#snippet callRoomThreadTitle()}
+        {callRoomTitle[0]}<RoomName name={roomName} mode={roomMode} truncate />{callRoomTitle[1]}
+      {/snippet}
+      <PaneHeader
+        title={threadTitle}
+        titleContent={isCallRoom ? callRoomThreadTitle : undefined}
+        onBack={onClose}
+        backLabel={m('room.thread.back_to_room')}
+      >
         {#snippet actions()}
           {#if participantCount > 0}
             <div

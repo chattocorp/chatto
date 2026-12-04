@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
 
 const mocks = vi.hoisted(() => ({
   goto: vi.fn().mockResolvedValue(undefined),
@@ -19,22 +20,41 @@ vi.mock(
 );
 vi.mock('$lib/ui/toast', () => ({ toast: { error: mocks.toastError } }));
 
-import { joinActiveRoomCall, openAndJoinRoomCall } from './joinRoomCall';
+import {
+  joinActiveRoomCall,
+  joinCallAfterRoomMembership,
+  openAndJoinRoomCall,
+  openCallRoom
+} from './joinRoomCall';
 
 /** A scope whose store also serves as its `serverUi` state. */
-function createScope(options: { livekitUrl?: string | null; active?: boolean; join?: boolean }) {
+function createScope(options: {
+  livekitUrl?: string | null;
+  active?: boolean;
+  join?: boolean;
+  start?: boolean;
+}) {
+  const updates = new Set<() => void>();
+  const room = { room: { mode: RoomMode.CALL }, viewerState: { isMember: false } };
   const store = {
+    projection: { rooms: new Map([['room-1', room]]) },
+    onUpdate(listener: () => void) {
+      updates.add(listener);
+      return () => updates.delete(listener);
+    },
     serverInfo: { livekitUrl: options.livekitUrl === undefined ? 'wss://lk' : options.livekitUrl },
     activeCallRooms: { has: vi.fn(() => options.active ?? true) },
     voiceCall: {
       join: vi.fn().mockResolvedValue(undefined),
-      permissionsFor: vi.fn(() => ({ join: options.join ?? true }))
+      permissionsFor: vi.fn(() => ({ join: options.join ?? true, start: options.start ?? false }))
     },
     handleVoiceCallJoinFailed: vi.fn()
   };
   const scope = { serverId: 'server-1', store, isCurrent: vi.fn(() => true) };
   return {
     store,
+    room,
+    updates,
     isCurrent: scope.isCurrent,
     scope: scope as unknown as Parameters<typeof joinActiveRoomCall>[0]
   };
@@ -113,5 +133,76 @@ describe('openAndJoinRoomCall', () => {
     expect(appUi.requestRoomSidebarPanel).toHaveBeenCalled();
     expect(mocks.goto).toHaveBeenCalledWith('/chat/server-1/room-1');
     expect(store.voiceCall.join).not.toHaveBeenCalled();
+  });
+});
+
+describe('openCallRoom', () => {
+  it.each([
+    { active: true, start: false },
+    { active: false, start: true }
+  ])('enters a call room muted when admission is available (%o)', async (options) => {
+    const { scope, store } = createScope(options);
+
+    await openCallRoom(scope, 'room-1');
+
+    expect(store.voiceCall.join).toHaveBeenCalledWith('wss://lk', 'room-1', true);
+    expect(mocks.goto).toHaveBeenCalledWith('/chat/server-1/room-1');
+  });
+
+  it.each([{ active: false, start: false }, { join: false, start: true }, { livekitUrl: null }])(
+    'opens the room without connecting when admission is unavailable (%o)',
+    async (options) => {
+      const { scope, store } = createScope(options);
+
+      await openCallRoom(scope, 'room-1');
+
+      expect(store.voiceCall.join).not.toHaveBeenCalled();
+      expect(mocks.goto).toHaveBeenCalledWith('/chat/server-1/room-1');
+    }
+  );
+});
+
+describe('joinCallAfterRoomMembership', () => {
+  it('joins muted after membership reaches the projection', async () => {
+    const { scope, store, room, updates } = createScope({ active: false, start: true });
+
+    const joined = joinCallAfterRoomMembership(scope, 'room-1');
+    expect(store.voiceCall.join).not.toHaveBeenCalled();
+
+    room.viewerState.isMember = true;
+    for (const update of updates) update();
+    await joined;
+
+    expect(store.voiceCall.join).toHaveBeenCalledExactlyOnceWith('wss://lk', 'room-1', true);
+    expect(mocks.goto).not.toHaveBeenCalled();
+    expect(updates.size).toBe(0);
+  });
+
+  it('waits for the active call when the new member has only join permission', async () => {
+    const { scope, store, room, updates } = createScope({ active: false, start: false });
+    const joined = joinCallAfterRoomMembership(scope, 'room-1');
+    room.viewerState.isMember = true;
+    for (const update of updates) update();
+    expect(store.voiceCall.join).not.toHaveBeenCalled();
+
+    store.activeCallRooms.has.mockReturnValue(true);
+    for (const update of updates) update();
+    await joined;
+
+    expect(store.voiceCall.join).toHaveBeenCalledOnce();
+    expect(updates.size).toBe(0);
+  });
+
+  it('drops the join if the viewer navigates away while membership is pending', async () => {
+    const { scope, store, room, updates, isCurrent } = createScope({ start: true });
+    const joined = joinCallAfterRoomMembership(scope, 'room-1');
+
+    isCurrent.mockReturnValue(false);
+    room.viewerState.isMember = true;
+    for (const update of updates) update();
+    await joined;
+
+    expect(store.voiceCall.join).not.toHaveBeenCalled();
+    expect(updates.size).toBe(0);
   });
 });

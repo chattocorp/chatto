@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/stretchr/testify/require"
 )
 
@@ -29,6 +30,44 @@ func TestParseSeedFixtureDuration(t *testing.T) {
 		}
 		require.NoError(t, err, tc.in)
 		require.Equal(t, tc.want, got, tc.in)
+	}
+}
+
+func TestApplySeedFixtureAddsCallRoomToExistingDevelopmentData(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	fixture := &SeedFixture{Users: []SeedFixtureUser{{Login: "maya", DisplayName: "Maya"}}}
+	_, err := c.ApplySeedFixture(ctx, fixture, nil, time.Now())
+	require.NoError(t, err)
+	user, err := c.GetUserByLogin(ctx, "maya")
+	require.NoError(t, err)
+
+	fixture.CallRoom = &SeedFixtureCallRoom{Name: "voice-lounge", Description: "Drop in for a call."}
+	var roomID string
+	for range 2 {
+		applied, err := c.ApplySeedFixture(ctx, fixture, nil, time.Now())
+		require.NoError(t, err)
+		require.False(t, applied, "the one-time dataset should stay applied")
+
+		rooms, err := c.ListRooms(ctx, KindChannel)
+		require.NoError(t, err)
+		var matches int
+		for _, room := range rooms {
+			if room.Name != fixture.CallRoom.Name {
+				continue
+			}
+			matches++
+			require.Equal(t, evtv1.RoomMode_ROOM_MODE_CALL, room.Mode)
+			require.False(t, room.Universal)
+			member, err := c.RoomMembershipExists(ctx, KindChannel, user.Id, room.Id)
+			require.NoError(t, err)
+			require.False(t, member)
+			if roomID == "" {
+				roomID = room.Id
+			}
+			require.Equal(t, roomID, room.Id)
+		}
+		require.Equal(t, 1, matches)
 	}
 }
 

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import RoomName from '$lib/components/chat/RoomName.svelte';
+  import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+  import type { RoomIconInput } from '$lib/render/roomIcon';
   import { accountNameToken } from '@chatto/client/timeline/accountName';
   import AccountNameTokens from '$lib/components/users/AccountNameTokens.svelte';
   import AccountName from '$lib/components/users/AccountName.svelte';
@@ -19,7 +22,7 @@
     presenceStatus: PresenceStatus;
   };
 
-  type Room = {
+  type Room = RoomIconInput & {
     id: string;
     name: string;
   };
@@ -48,7 +51,6 @@
   let reason = $state('');
 
   const displayName = $derived(user?.displayName || user?.login || userId);
-  const roomLabel = $derived(room ? `#${room.name}` : roomId);
   const disabled = $derived(reason.trim().length === 0 || submitting);
 
   function handleSubmit() {
@@ -89,7 +91,13 @@
     {/if}
     <div class="min-w-0 flex-1">
       <AccountName name={displayName} identity={user} class="font-medium text-text" />
-      <div class="truncate text-sm text-muted">{roomLabel}</div>
+      <div class="truncate text-sm text-muted">
+        {#if room?.mode === RoomMode.CALL}
+          <RoomName name={room.name} mode={room.mode} truncate />
+        {:else}
+          {room ? `#${room.name}` : roomId}
+        {/if}
+      </div>
     </div>
   </div>
 

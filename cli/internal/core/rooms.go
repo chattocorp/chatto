@@ -92,6 +92,7 @@ type createRoomOptions struct {
 	universal                  bool
 	private                    bool
 	threadingMode              evtv1.RoomThreadingMode
+	mode                       evtv1.RoomMode
 	applyAnnouncementsDefaults bool
 	importContext              *evtv1.ImportContext
 	importReceipt              func(string) evtstream.BatchEntry
@@ -114,6 +115,29 @@ func WithRoomThreadingMode(mode evtv1.RoomThreadingMode) CreateRoomOption {
 	return func(options *createRoomOptions) {
 		options.threadingMode = mode
 	}
+}
+
+// WithRoomMode sets the initial channel mode. Omitting it selects Chat.
+func WithRoomMode(mode evtv1.RoomMode) CreateRoomOption {
+	return func(options *createRoomOptions) {
+		options.mode = mode
+	}
+}
+
+// isValidRoomMode reports whether the mode is a supported channel setting.
+func isValidRoomMode(mode evtv1.RoomMode) bool {
+	return mode == evtv1.RoomMode_ROOM_MODE_CHAT || mode == evtv1.RoomMode_ROOM_MODE_CALL
+}
+
+// effectiveRoomMode supplies the Chat default for historical channel rooms.
+func effectiveRoomMode(kind evtv1.RoomKind, mode evtv1.RoomMode) evtv1.RoomMode {
+	if kind != evtv1.RoomKind_ROOM_KIND_CHANNEL {
+		return evtv1.RoomMode_ROOM_MODE_UNSPECIFIED
+	}
+	if mode == evtv1.RoomMode_ROOM_MODE_UNSPECIFIED {
+		return evtv1.RoomMode_ROOM_MODE_CHAT
+	}
+	return mode
 }
 
 // IsValidRoomThreadingMode reports whether mode is an explicit channel-room

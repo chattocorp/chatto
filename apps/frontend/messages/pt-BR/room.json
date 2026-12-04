@@ -1,5 +1,11 @@
 {
   "room": {
+    "mode": {
+      "label": "Modo da sala",
+      "chat": "Chat",
+      "call": "Chamada",
+      "description": "Escolha o que abre quando alguém entra na sala."
+    },
     "notice": {
       "title": "Aviso da sala",
       "dismiss": "Fechar",

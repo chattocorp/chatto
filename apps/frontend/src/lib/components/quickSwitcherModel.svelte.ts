@@ -13,6 +13,8 @@ import {
 } from '@chatto/client/api/messageSearch';
 import { useDebounce } from '$lib/hooks/useDebounce.svelte';
 import { startDMWith } from '$lib/dm/startDM';
+import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+import { openCallRoom } from '$lib/navigation/joinRoomCall';
 import { conversationPath } from '$lib/navigation/conversationPath';
 import { m } from '$lib/i18n/messages';
 import { buildMessageLinkPath } from '$lib/chatLinks';
@@ -43,6 +45,8 @@ export type QuickSwitcherItem = {
   serverId: string;
   serverName: string;
   serverLogo?: ServerLogo;
+  /** Channel mode of a room result or a message location. */
+  roomMode?: RoomMode;
   participants?: QuickSwitcherAvatarUser[];
   currentUserId?: string;
   targetUserId?: string;
@@ -254,6 +258,25 @@ export class QuickSwitcherModel {
     const url = this.#itemUrl(item);
     if (!url) return;
     if (item.kind !== 'message') recentQuickSwitcher.record(url);
+    if (item.kind === 'room') {
+      const store = serverRegistry.tryGetStore(item.serverId);
+      const entry = store?.projection.rooms.get(item.id);
+      if (
+        store?.isAuthenticated &&
+        entry?.viewerState?.isMember &&
+        entry.room?.mode === RoomMode.CALL
+      ) {
+        await openCallRoom(
+          {
+            serverId: item.serverId,
+            store,
+            isCurrent: () => serverRegistry.tryGetStore(item.serverId) === store
+          },
+          item.id
+        );
+        return;
+      }
+    }
     await goto(resolve(url as '/'));
   }
 
@@ -399,6 +422,7 @@ export class QuickSwitcherModel {
 
         if (!room.viewerIsMember) continue;
         items.push({
+          roomMode: room.mode,
           kind: 'room',
           id: room.id,
           label: room.name,
@@ -512,22 +536,27 @@ export class QuickSwitcherModel {
             order: MessageSearchOrder.RELEVANCE,
             pageSize: 10
           });
-        return page.results.map((message) => ({
-          kind: 'message',
-          id: message.id,
-          label: message.body,
-          detail: [
-            message.actor ? accountNameToken(0) : undefined,
-            message.roomName ? `#${message.roomName}` : null,
-            serverName
-          ]
-            .filter(Boolean)
-            .join(' · '),
-          serverId: instance.id,
-          serverName,
-          message,
-          score: message.relevanceScore
-        }));
+        return page.results.map((message) => {
+          const roomMode = store.projection.rooms.get(message.roomId)?.room?.mode;
+          const isCallRoom = roomMode === RoomMode.CALL;
+          return {
+            kind: 'message',
+            roomMode,
+            id: message.id,
+            label: message.body,
+            detail: [
+              message.actor ? accountNameToken(0) : undefined,
+              message.roomName && !isCallRoom ? `#${message.roomName}` : null,
+              serverName
+            ]
+              .filter(Boolean)
+              .join(' · '),
+            serverId: instance.id,
+            serverName,
+            message,
+            score: message.relevanceScore
+          };
+        });
       } catch {
         return [];
       }

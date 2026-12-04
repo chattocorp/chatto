@@ -61,7 +61,7 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 		target.Event = &realtimev1.RealtimeEvent_RoomInvitationDeclined{RoomInvitationDeclined: &realtimev1.RoomInvitationDeclinedEvent{RoomId: v.GetRoomId(), InvitationId: v.GetInvitationId()}}
 	case *evtv1.Event_RoomCreated:
 		v := e.RoomCreated
-		target.Event = &realtimev1.RealtimeEvent_RoomCreated{RoomCreated: &realtimev1.RoomCreatedEvent{RoomId: v.GetRoomId(), Name: v.GetName(), Description: v.GetDescription(), Kind: connectapi.APIRoomKind(v.GetKind()), Universal: v.GetUniversal(), ThreadingMode: connectapi.APIRoomThreadingModeValue(v.GetThreadingMode()), Private: v.GetPrivate()}}
+		target.Event = &realtimev1.RealtimeEvent_RoomCreated{RoomCreated: &realtimev1.RoomCreatedEvent{RoomId: v.GetRoomId(), Name: v.GetName(), Description: v.GetDescription(), Kind: connectapi.APIRoomKind(v.GetKind()), Universal: v.GetUniversal(), ThreadingMode: connectapi.APIRoomThreadingModeValue(v.GetThreadingMode()), Private: v.GetPrivate(), Mode: connectapi.APIRoomMode(v.GetMode())}}
 	case *evtv1.Event_RoomUpdated:
 		v := e.RoomUpdated
 		target.Event = &realtimev1.RealtimeEvent_RoomUpdated{RoomUpdated: &realtimev1.RoomUpdatedEvent{RoomId: v.GetRoomId(), Name: v.GetName(), Description: v.GetDescription()}}
@@ -86,6 +86,9 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 	case *evtv1.Event_RoomThreadingModeChanged:
 		v := e.RoomThreadingModeChanged
 		target.Event = &realtimev1.RealtimeEvent_RoomThreadingModeChanged{RoomThreadingModeChanged: &realtimev1.RoomThreadingModeChangedEvent{RoomId: v.GetRoomId(), ThreadingMode: connectapi.APIRoomThreadingModeValue(v.GetThreadingMode())}}
+	case *evtv1.Event_RoomModeChanged:
+		v := e.RoomModeChanged
+		target.Event = &realtimev1.RealtimeEvent_RoomModeChanged{RoomModeChanged: &realtimev1.RoomModeChangedEvent{RoomId: v.GetRoomId(), Mode: connectapi.APIRoomMode(v.GetMode())}}
 	case *evtv1.Event_RoomMembershipEventsVisibilityChanged:
 		v := e.RoomMembershipEventsVisibilityChanged
 		target.Event = &realtimev1.RealtimeEvent_RoomMembershipEventsVisibilityChanged{RoomMembershipEventsVisibilityChanged: &realtimev1.RoomMembershipEventsVisibilityChangedEvent{RoomId: v.GetRoomId(), ShowMembershipEvents: v.GetShowMembershipEvents()}}

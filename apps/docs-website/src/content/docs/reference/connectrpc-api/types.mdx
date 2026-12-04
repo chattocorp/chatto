@@ -785,6 +785,7 @@ Public room metadata returned by room commands.
 | `created_at` | `google.protobuf.Timestamp` | When the room was created. Absent when unavailable on an older server. |
 | `show_membership_events` | `optional bool` | Whether clients show room join/leave activity. Absence on older servers means true. Membership state and event delivery are not affected. |
 | `private` | `bool` | True when a channel requires an invitation or a manager add for access. |
+| `mode` | [`RoomMode`](#chatto-api-v1-RoomMode) | Default experience of this channel. Direct-message rooms report UNSPECIFIED. |
 
 <a id="chatto-api-v1-RoomNotice"></a>
 
@@ -2291,6 +2292,18 @@ Kind of room represented by the public API.
 | `ROOM_KIND_UNSPECIFIED` | `0` | The room kind was not specified. |
 | `ROOM_KIND_CHANNEL` | `1` | A regular channel governed by server and room permissions. |
 | `ROOM_KIND_DM` | `2` | A direct-message conversation between members. |
+
+<a id="chatto-api-v1-RoomMode"></a>
+
+### RoomMode
+
+Default experience of a channel room.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `ROOM_MODE_UNSPECIFIED` | `0` | A direct-message room or a server that does not report room modes. |
+| `ROOM_MODE_CHAT` | `1` | Opens the conversation by default. |
+| `ROOM_MODE_CALL` | `2` | Opens the call view by default. |
 
 <a id="chatto-api-v1-RoomArchiveFilter"></a>
 

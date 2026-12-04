@@ -43,6 +43,12 @@ export class ServerInfoState {
   #capabilityGeneration = 0;
   readonly #allSessionsSignOut = signal(false);
   readonly #privateRooms = signal(false);
+  readonly #roomModes = signal(false);
+
+  /** True when this server advertises channel room modes. */
+  get supportsRoomModes(): boolean {
+    return this.error === null && this.#roomModes.get();
+  }
   /** True only after this server advertises global session revocation. */
   get supportsAllSessionsSignOut(): boolean {
     return this.#allSessionsSignOut.get();
@@ -320,6 +326,7 @@ export class ServerInfoState {
     const generation = ++this.#capabilityGeneration;
     this.#allSessionsSignOut.set(false);
     this.#privateRooms.set(false);
+    this.#roomModes.set(false);
     try {
       const info = await this.#getPublicServerInfo(this.#label);
       if (generation !== this.#capabilityGeneration) return;
@@ -337,6 +344,7 @@ export class ServerInfoState {
     const generation = ++this.#capabilityGeneration;
     this.#allSessionsSignOut.set(false);
     this.#privateRooms.set(false);
+    this.#roomModes.set(false);
     batch(() => {
       this.#discoverySignal.set(info);
       this.error = null;
@@ -363,6 +371,7 @@ export class ServerInfoState {
               features.some((feature) => feature.id === 'allSessionsSignOut')
             );
             this.#privateRooms.set(features.some((feature) => feature.id === 'privateRooms'));
+            this.#roomModes.set(features.some((feature) => feature.id === 'roomModes'));
           }
         });
     }

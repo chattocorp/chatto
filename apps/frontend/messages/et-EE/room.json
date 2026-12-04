@@ -1,5 +1,11 @@
 {
   "room": {
+    "mode": {
+      "label": "Ruumi režiim",
+      "chat": "Vestlus",
+      "call": "Kõne",
+      "description": "Valige, mis avaneb, kui liige ruumi siseneb."
+    },
     "notice": {
       "title": "Ruumi teade",
       "dismiss": "Sulge",
