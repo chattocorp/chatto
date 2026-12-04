@@ -11,6 +11,9 @@
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import MessageContent from '$lib/components/MessageContent.svelte';
   import type { RoomsListItem } from '$lib/state/server/navigation';
+  import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+  import { joinCallAfterRoomMembership } from '$lib/navigation/joinRoomCall';
+  import { captureMutationCompletion } from '$lib/navigation/mutationCompletion';
 
   let {
     room,
@@ -34,9 +37,11 @@
   async function joinRoom(): Promise<void> {
     if (joining || !room.viewerCanJoinRoom) return;
 
+    const { id, mode } = room;
+    const isCurrent = captureMutationCompletion(serverScope);
     joining = true;
     try {
-      const result = await serverUi(stores).roomDirectory.joinRoom(room.id);
+      const result = await serverUi(stores).roomDirectory.joinRoom(id);
       if (!serverScope.isCurrent()) return;
 
       if (!result.ok) {
@@ -50,6 +55,9 @@
           ? m('room.join.success', { room: result.room.name })
           : m('room.join.success_generic')
       );
+      if (mode === RoomMode.CALL && isCurrent()) {
+        void joinCallAfterRoomMembership({ ...serverScope, isCurrent }, id);
+      }
     } finally {
       if (serverScope.isCurrent()) joining = false;
     }
@@ -67,7 +75,11 @@
       data-testid="room-join-preview"
     >
       <h1 class="text-2xl font-semibold text-text-top">
-        <RoomName {...room} />
+        {#if room.mode === RoomMode.CALL}
+          <RoomName {...room} />
+        {:else}
+          {title}
+        {/if}
       </h1>
 
       {#if groupName}

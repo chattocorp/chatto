@@ -1,4 +1,4 @@
-import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
+import { RoomKind, RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
 
 // Title composition has separate coverage; these fixtures model route access only.
 // The store mock also carries the frontend UI state of its server.
@@ -13,13 +13,28 @@ vi.mock('$lib/client', async () => ({
     isOriginServer: () => true,
     getStore: () => ({
       accountId: mocks.currentUserId,
-      projection: {
-        rooms: new Map(
-          mocks.roomsStore.rooms.map((room) => [
-            room.id,
-            { room: { kind: room.type }, memberUserIds: room.members.map((user) => user.id) }
-          ])
-        )
+      get projection() {
+        return {
+          rooms: new Map(
+            mocks.roomsStore.rooms.map((room) => [
+              room.id,
+              {
+                room: { kind: room.type, mode: room.mode },
+                viewerState: { isMember: room.viewerIsMember },
+                memberUserIds: room.members.map((user) => user.id)
+              }
+            ])
+          )
+        };
+      },
+      serverInfo: { livekitUrl: 'wss://livekit.example.test' },
+      voiceCall: {
+        join: mocks.joinCall,
+        permissionsFor: () => ({ join: true, start: true })
+      },
+      onUpdate(listener: () => void) {
+        mocks.projectionUpdates.add(listener);
+        return () => mocks.projectionUpdates.delete(listener);
       },
       realtimeSync: mocks.realtimeSync,
       pendingHighlights: { set: vi.fn() },
@@ -86,6 +101,8 @@ const { mocks } = vi.hoisted(() => ({
     currentUserId: 'viewer-1',
     realtimeSync: null as RealtimeProjectionSyncState | null,
     joinRoom: vi.fn(),
+    joinCall: vi.fn(),
+    projectionUpdates: new Set<() => void>(),
     loadJoinPreview: vi.fn(),
     toastSuccess: vi.fn(),
     toastError: vi.fn()
@@ -225,6 +242,8 @@ beforeEach(() => {
   mocks.currentUserId = 'viewer-1';
   mocks.loadJoinPreview.mockResolvedValue(null);
   mocks.joinRoom.mockResolvedValue({ ok: true, room: { id: 'room-1', name: 'development' } });
+  mocks.joinCall.mockResolvedValue(undefined);
+  mocks.projectionUpdates.clear();
 });
 
 describe('room route layout access handling', () => {
@@ -498,6 +517,32 @@ describe('room route layout access handling', () => {
       expect(mocks.joinRoom).toHaveBeenCalledWith('room-1');
       expect(mocks.toastSuccess).toHaveBeenCalledWith('Joined #development');
     });
+    expect(mocks.goto).not.toHaveBeenCalled();
+    expect(mocks.joinCall).not.toHaveBeenCalled();
+  });
+
+  it('joins the call after the preview Join action confirms Call room membership', async () => {
+    mocks.roomsStore.rooms = [room({ mode: RoomMode.CALL, viewerIsMember: false })];
+
+    const { container } = renderLayout();
+    (q(container, 'button') as HTMLButtonElement).click();
+
+    await vi.waitFor(() => {
+      expect(mocks.joinRoom).toHaveBeenCalledWith('room-1');
+      expect(mocks.projectionUpdates.size).toBe(1);
+    });
+    expect(mocks.joinCall).not.toHaveBeenCalled();
+
+    mocks.roomsStore.rooms = [room({ mode: RoomMode.CALL, viewerIsMember: true })];
+    for (const update of mocks.projectionUpdates) update();
+
+    await vi.waitFor(() =>
+      expect(mocks.joinCall).toHaveBeenCalledExactlyOnceWith(
+        'wss://livekit.example.test',
+        'room-1',
+        true
+      )
+    );
     expect(mocks.goto).not.toHaveBeenCalled();
   });
 
