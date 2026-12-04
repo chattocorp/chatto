@@ -238,7 +238,7 @@
   const callRoomChatView: 'chat' | undefined = $derived(
     isCallRoom && page.url.searchParams.get('view') === 'chat' ? 'chat' : undefined
   );
-  const showCallRoomStage = $derived(
+  const defaultToWideCall = $derived(
     isCallRoom &&
       !callRoomChatView &&
       !threadId &&
@@ -292,14 +292,12 @@
   let showLeaveRoom = $derived(!!room.roomData && !room.isDM && !room.roomData.room.isUniversal);
   const defaultDesktopRoomSidebarPanel = $derived(room.roomData && !room.isDM ? 'members' : null);
   const activeRoomSidebarPanel = $derived(
-    showCallRoomStage
-      ? 'call'
-      : roomSidebarPanelForRoom(
-          room.isDM,
-          appUi.desktopRoomSidebarPanel(defaultDesktopRoomSidebarPanel),
-          showVoiceCall,
-          messageSearchAvailable
-        )
+    roomSidebarPanelForRoom(
+      room.isDM,
+      defaultToWideCall ? 'call' : appUi.desktopRoomSidebarPanel(defaultDesktopRoomSidebarPanel),
+      showVoiceCall,
+      messageSearchAvailable
+    )
   );
   const mobileRoomSidebarPanel = $derived(
     roomSidebarPanelForRoom(
@@ -339,10 +337,8 @@
     serverUi(stores).activeCallRooms.has(roomId) || serverUi(stores).voiceCall.isInCall(roomId)
   );
   const isCallMaximized = $derived(
-    showCallRoomStage ||
-      (activeRoomSidebarPanel === 'call' &&
-        hasActiveRoomCall &&
-        appUi.isRoomCallWideFor(activeServerId, roomId))
+    activeRoomSidebarPanel === 'call' &&
+      (defaultToWideCall || (hasActiveRoomCall && appUi.isRoomCallWideFor(activeServerId, roomId)))
   );
   // Keep one call pane mounted in wide mode. Other mobile panels stay selected
   // in app UI state, so they can reopen after wide mode ends.
@@ -635,7 +631,7 @@
 {/if}
 
 {#key roomId}
-  {#if shouldHydrateRoom && !showCallRoomStage}
+  {#if shouldHydrateRoom && !defaultToWideCall}
     <RoomWindowLifecycle
       {roomId}
       store={stores}
@@ -648,7 +644,6 @@
 {#if room.roomData !== null}
   <div
     class="flex min-h-0 min-w-0 flex-1"
-    data-room-call-stage={showCallRoomStage || undefined}
     {@attach syncRoomFiles}
     {@attach syncRoomPins}
     {@attach syncRoomCallWide}
@@ -677,7 +672,7 @@
         {roomId}
         messageStore={roomMessageStore}
         {threadingMode}
-        canReadMessages={canReadMessages && !showCallRoomStage}
+        canReadMessages={canReadMessages && !defaultToWideCall}
         hasLimitedMessageAccess={room.roomData?.hasLimitedMessageAccess ?? false}
         canPost={permissions.canPostMessage}
         canAttach={composerCanAttach}
@@ -692,7 +687,7 @@
           threadsEncouraged: threadingMode === RoomThreadingMode.ENCOURAGED,
           getLatestThreadRootCandidate,
           onOpenLatestThread: openThread,
-          autoFocus: !threadId && !hasMobileRoomSidebar && !showCallRoomStage,
+          autoFocus: !threadId && !hasMobileRoomSidebar && !isCallMaximized,
           onThreadMessageSent: (threadRootEventId, event) =>
             openThread(threadRootEventId, { highlightEventId: event?.id })
         }}
@@ -872,12 +867,12 @@
           onSearchFocused: () => searchFocused('desktop'),
           activeProfileUserId: activeDesktopRoomSidebarProfileUserId,
           maximized: isCallMaximized,
-          isCallRoomStage: showCallRoomStage,
           onOpenFileMessage: openMessage,
           onOpenSearchResult: openMessage,
           onOpenPin: openMessage,
-          onToggleMaximized: showCallRoomStage ? undefined : toggleDesktopCallWide,
-          onClose: showCallRoomStage ? showCallRoomChat : closeDesktopRoomSidebar
+          onToggleMaximized: toggleDesktopCallWide,
+          onOpenChat: defaultToWideCall ? showCallRoomChat : undefined,
+          onClose: closeDesktopRoomSidebar
         }}
       />
     {/if}

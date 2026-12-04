@@ -78,7 +78,6 @@ calls, and similar room-specific panels can plug into the same shell. See the
     activeProfileUserId = null,
     presentation = 'desktop',
     maximized = false,
-    isCallRoomStage = false,
     hasActiveCall = false,
     canBanRoomMembers = false,
     isUniversal = false,
@@ -102,6 +101,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
     onToggleMaximized,
     onOpenProfile,
     onBackToMembers,
+    onOpenChat,
     onClose
   }: {
     loading?: boolean;
@@ -114,8 +114,6 @@ calls, and similar room-specific panels can plug into the same shell. See the
     activeProfileUserId?: string | null;
     presentation?: 'desktop' | 'overlay';
     maximized?: boolean;
-    /** The room uses this stage as its primary view. */
-    isCallRoomStage?: boolean;
     hasActiveCall?: boolean;
     canBanRoomMembers?: boolean;
     isUniversal?: boolean;
@@ -141,6 +139,8 @@ calls, and similar room-specific panels can plug into the same shell. See the
     onOpenProfile?: (userId: string) => void;
     /** Return from a context-menu profile to this room's member list. */
     onBackToMembers?: () => void;
+    /** Return from a room's default wide call view to its chat timeline. */
+    onOpenChat?: () => void;
     onClose?: () => void;
   } = $props();
 
@@ -167,7 +167,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
     if (activePanel === 'search') return m('search.in_room');
     if (activePanel === 'files') return m('room.sidebar.files');
     if (activePanel === 'pins') return m('room.information.title');
-    return isCallRoomStage ? roomName : m('room.sidebar.call');
+    return onOpenChat ? roomName : m('room.sidebar.call');
   });
   const showMaximizeButton = $derived(
     !activeProfileUserId &&
@@ -175,6 +175,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
       activePanel === 'call' &&
       hasActiveCall &&
       isInThisCall &&
+      !onOpenChat &&
       !!onToggleMaximized
   );
   const showCallFullscreenButton = $derived(
@@ -458,7 +459,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
   {/snippet}
   <PaneHeader
     {title}
-    titleContent={isCallRoomStage ? callRoomTitle : undefined}
+    titleContent={onOpenChat ? callRoomTitle : undefined}
     onBack={presentation === 'overlay'
       ? backFromOverlay
       : activeProfileUserId
@@ -488,14 +489,15 @@ calls, and similar room-specific panels can plug into the same shell. See the
       {/if}
       {#if presentation === 'desktop'}
         <HeaderIconButton
-          icon={isCallRoomStage && !isCallFullscreen ? 'icon-[uil--comments]' : 'icon-[uil--times]'}
+          icon={onOpenChat && !isCallFullscreen ? 'icon-[uil--comments]' : 'icon-[uil--times]'}
           label={isCallFullscreen
             ? m('voice.exit_fullscreen_call')
-            : isCallRoomStage
+            : onOpenChat
               ? m('room.mode.open_chat')
               : m('room.sidebar.hide')}
           iconSize="lg"
-          onclick={() => (isCallFullscreen ? void toggleCallFullscreen() : onClose?.())}
+          onclick={() =>
+            isCallFullscreen ? void toggleCallFullscreen() : (onOpenChat ?? onClose)?.()}
         />
       {/if}
     {/snippet}

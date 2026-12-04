@@ -173,7 +173,8 @@ Operators can limit concurrent call participants with `livekit.max_global_partic
 
 - Members of a room with the right permission see a phone tab alongside the room sidebar's members/files tabs when LiveKit is configured.
 - While a room call is active, a tinted row above the message list shows participant avatars and names, with the call action at the end of the row. **Join call** connects without opening the call panel. The conversation and draft stay visible. After joining, **Open call** opens the panel. Members who are already in another call confirm before switching.
-- **Call rooms** use a phone icon and open the wide call view for members.
+- **Call rooms** use a phone icon and open the maximized call pane for
+  members, even when no call is active.
   The sidebar also shows the invitation or access indicator for rooms the
   viewer has not joined.
   Selecting the room in the sidebar or Quick Switcher, or joining from its

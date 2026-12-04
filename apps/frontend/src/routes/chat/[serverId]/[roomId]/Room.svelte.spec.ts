@@ -2087,7 +2087,7 @@ describe('Room local message echo', () => {
 
     const { container } = render(Room, { props: { roomId: 'room-1' } });
 
-    expect(q(container, '[data-room-call-stage]')).not.toBeNull();
+    expect(q(container, '[data-room-call-wide]')).not.toBeNull();
     expect(q(container, '[data-testid="room-view-region"]')?.classList.contains('hidden')).toBe(
       true
     );
@@ -2110,7 +2110,7 @@ describe('Room local message echo', () => {
 
     const { container, rerender } = render(Room, { props: { roomId: 'room-1' } });
 
-    expect(q(container, '[data-room-call-stage]')).toBeNull();
+    expect(q(container, '[data-room-call-wide]')).toBeNull();
     expect(q(container, '[data-testid="room-view-region"]')?.classList.contains('hidden')).toBe(
       false
     );
@@ -2128,7 +2128,7 @@ describe('Room local message echo', () => {
 
     mocks.pageUrl = new URL(mocks.goto.mock.lastCall![0], mocks.pageUrl);
     await rerender({ threadId: undefined });
-    expect(q(container, '[data-room-call-stage]')).toBeNull();
+    expect(q(container, '[data-room-call-wide]')).toBeNull();
   });
 
   it('lets a maximized desktop call sidebar fill the room route content area', async () => {
@@ -2152,6 +2152,7 @@ describe('Room local message echo', () => {
     maximizeButton.click();
 
     await expect.element(maximizeButton).toHaveAttribute('data-maximized', 'true');
+    await expect.element(desktopSidebarPane).toHaveAttribute('data-room-call-wide');
     expect(roomRegion.classList.contains('hidden')).toBe(true);
     expect(desktopSidebarPane.className).toContain('flex-1');
     expect(desktopSidebarPane.className).not.toContain('shrink-0');

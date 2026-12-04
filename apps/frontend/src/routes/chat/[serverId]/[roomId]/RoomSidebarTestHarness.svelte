@@ -34,6 +34,7 @@ can exercise pagination wiring without mounting the full chat room.
     onOpenFileMessage,
     onOpenSearchResult,
     onToggleMaximized,
+    onOpenChat,
     onClose
   }: {
     roomId?: string;
@@ -52,6 +53,7 @@ can exercise pagination wiring without mounting the full chat room.
     onOpenFileMessage?: (messageEventId: string, threadRootEventId: string | null) => void;
     onOpenSearchResult?: (messageEventId: string, threadRootEventId: string | null) => void;
     onToggleMaximized?: () => void;
+    onOpenChat?: () => void;
     onClose?: () => void;
   } = $props();
 
@@ -95,6 +97,7 @@ can exercise pagination wiring without mounting the full chat room.
     {onOpenFileMessage}
     {onOpenSearchResult}
     {onToggleMaximized}
+    {onOpenChat}
     {onClose}
   />
 </div>

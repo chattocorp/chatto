@@ -229,9 +229,7 @@
 
     <!-- Keep a wide call visible when the navigation would take its space. -->
     <Frame
-      class="relative flex-col max-lg:has-[[data-room-call-stage]]:[&_[data-app-sidebar]]:hidden {appUi.isRoomCallWide
-        ? 'max-lg:[&_[data-app-sidebar]]:hidden'
-        : ''}"
+      class="relative flex-col max-lg:has-[[data-room-call-wide]]:[&_[data-app-sidebar]]:hidden"
     >
       <MobileSidebarChrome>
         {@render children?.()}
