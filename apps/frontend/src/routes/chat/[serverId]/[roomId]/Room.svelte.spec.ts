@@ -2117,7 +2117,7 @@ describe('Room local message echo', () => {
     minimize.click();
 
     expect(mocks.goto).toHaveBeenLastCalledWith('/chat/-/room-1?view=chat');
-    expect(appUi.desktopRoomSidebarPanel()).toBe('call');
+    expect(appUi.desktopRoomSidebarPanel('members')).toBe('call');
     expect(appUi.isRoomCallWideFor('server-1', 'room-1')).toBe(false);
   });
 
