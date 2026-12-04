@@ -264,10 +264,11 @@
 
     const path = conversationPath(activeServerId, targetRoomId, {
       threadId: targetThreadId,
-      store: stores
+      store: stores,
+      view: isCallRoom && !targetThreadId ? 'chat' : undefined
     });
     try {
-      replaceState(isCallRoom && !targetThreadId ? `${path}?view=chat` : path, page.state);
+      replaceState(path, page.state);
     } catch (error) {
       console.warn('Failed to remove the highlight parameter:', error);
     }
@@ -522,7 +523,7 @@
   /** Switch the room's primary view without changing call participation. */
   function showCallRoomChat(): void {
     appUi.disableRoomCallWideFor(activeServerId, roomId);
-    void goto(`${conversationPath(activeServerId, roomId, { store: stores })}?view=chat`);
+    void goto(conversationPath(activeServerId, roomId, { store: stores, view: 'chat' }));
   }
 
   function showCallRoom(): void {
@@ -730,7 +731,7 @@
               ? room.dmData?.participants.length
                 ? directMessageTitle
                 : undefined
-              : room.roomData
+              : room.roomData?.room.isPrivate || room.roomData?.room.mode === RoomMode.CALL
                 ? channelRoomTitle
                 : undefined}
             subtitle={presentation.description}

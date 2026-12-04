@@ -55,6 +55,14 @@ describe('buildRoomPresentation', () => {
     });
   });
 
+  it('keeps the channel titles for a Universal Chat room', () => {
+    const room = { ...roomData().room, isUniversal: true, mode: RoomMode.CHAT };
+    expect(build(roomData({ room }))).toMatchObject({
+      title: '# general',
+      pageTitle: '#general'
+    });
+  });
+
   it.each([{ isPrivate: true }, { isUniversal: true }])(
     'uses the phone icon for a Call room with %o',
     (membership) => {

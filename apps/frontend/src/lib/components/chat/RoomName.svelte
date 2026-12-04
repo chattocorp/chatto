@@ -23,7 +23,13 @@ isolates user-authored text from the surrounding reading direction.
     truncate?: boolean;
   } = $props();
   const icon = $derived(roomIcon({ mode, isUniversal, isPrivate }));
-  const iconLabel = $derived(icon.labelKey ? m(icon.labelKey) : undefined);
+  const iconLabel = $derived(
+    icon.labelKey === 'room.directory.universal'
+      ? m('room.create.universal_label')
+      : icon.labelKey
+        ? m(icon.labelKey)
+        : undefined
+  );
 </script>
 
 <span class="inline-flex max-w-full min-w-0 items-baseline gap-2">
