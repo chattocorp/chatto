@@ -362,7 +362,7 @@
     ) === 'pins'
   );
   const roomSidebarTogglePanels = $derived(
-    roomSidebarPanelsForRoom(room.isDM, showVoiceCall, messageSearchAvailable)
+    roomSidebarPanelsForRoom(room.isDM, showVoiceCall && !isCallRoom, messageSearchAvailable)
   );
   const sharedRoomSidebarProps = $derived({
     roomId,
@@ -748,7 +748,7 @@
               {#if isCallRoom}
                 <HeaderIconButton
                   icon="icon-[uil--phone]"
-                  label={m('room.sidebar.call')}
+                  label={m('voice.open_call')}
                   onclick={showCallRoom}
                 />
               {/if}
