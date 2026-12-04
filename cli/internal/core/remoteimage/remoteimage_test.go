@@ -30,6 +30,10 @@ func TestFetch(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/image.png":
+			if r.Header.Get("Accept-Encoding") != "identity" {
+				w.WriteHeader(http.StatusForbidden)
+				return
+			}
 			w.Header().Set("Content-Type", "image/png")
 			_, _ = w.Write(pngData)
 		case "/untyped":

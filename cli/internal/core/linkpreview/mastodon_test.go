@@ -211,7 +211,10 @@ func TestFetchMastodonFallsBackToOpenGraphWhenDiscoveryFails(t *testing.T) {
 				return response(http.StatusNotFound, "application/json", `{}`), nil
 			}
 			assert.Equal(t, postURL, req.URL.String())
-			return response(http.StatusOK, "text/html", `<meta property="og:title" content="Fallback title">`), nil
+			return response(http.StatusOK, "text/html", `<head>
+				<link rel="alternate" type="application/json+oembed" href="https://other.example/preview">
+				<meta property="og:title" content="Fallback title">
+			</head>`), nil
 		})},
 	}
 
