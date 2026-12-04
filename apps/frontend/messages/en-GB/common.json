@@ -3,6 +3,7 @@
     "code_source": "Source",
     "code_render": "Render",
     "code_render_failed": "Preview unavailable. The source is still available.",
+    "code_shader": "GLSL shader",
     "keyboard_shortcuts": {
       "description": "Choose keys for common actions",
       "system": "System-wide shortcuts",

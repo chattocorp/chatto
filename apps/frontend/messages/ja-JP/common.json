@@ -3,6 +3,7 @@
     "code_source": "ソース",
     "code_render": "表示",
     "code_render_failed": "プレビューを表示できません。ソースは引き続き利用できます。",
+    "code_shader": "GLSL シェーダー",
     "keyboard_shortcuts": {
       "description": "よく使う操作にキーを割り当てます",
       "system": "システム全体のショートカット",
