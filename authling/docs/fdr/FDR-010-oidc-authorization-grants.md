@@ -24,7 +24,9 @@ sessions.
   the validated client name and display host used by the account UI.
 - A later request skips the consent page only when its exact client ID has an
   active grant containing every requested scope and the current consent
-  disclosure version and the same resource. Authentication is still
+  disclosure version and the same resource. A CIMD request with a loopback
+  redirect URI on an issuer that is not loopback never skips the consent page
+  (FDR-004). Authentication is still
   required, and all ordinary client, redirect, request, and PKCE validation
   still runs.
 - A client that the operator configures with `first_party = true` gets the

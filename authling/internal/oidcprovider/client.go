@@ -96,6 +96,19 @@ type Resolver struct {
 	cimd              *CIMDResolver
 }
 
+// selfAssertedLocalRedirect reports whether a request sends its code to this
+// device for a client that the operator did not configure. Any local
+// application can publish or reuse a CIMD document with a loopback redirect
+// URI, so the client identifier does not prove which application receives the
+// code. A loopback issuer is exempt: the issuer, the client, and the account
+// are all on the developer's computer.
+func (r *Resolver) selfAssertedLocalRedirect(clientID string, redirect *url.URL) bool {
+	if _, configured := r.configured[clientID]; configured || r.cimd == nil || r.cimd.allowLoopback {
+		return false
+	}
+	return config.IsLoopbackHost(redirect.Hostname())
+}
+
 // configuredClientHost is the consent and grant host label of configured clients.
 const configuredClientHost = "configured by this site’s operator"
 

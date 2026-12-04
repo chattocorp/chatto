@@ -54,7 +54,13 @@ Authling supports two client sources behind the same protocol boundary:
    remote image retrieval; bounds time, size, concurrency, and cache lifetime;
    rejects special-use network destinations before fetching and again when
    dialing; requires the document's `client_id` to exactly equal its URL; and
-   accepts only the initial public Authorization Code profile.
+   accepts only the initial public Authorization Code profile. Redirect URIs
+   must use HTTPS, or plain HTTP on a loopback host on any issuer (RFC 8252
+   section 7.3). A loopback redirect does not identify the local application
+   that receives the code, so on an issuer that is not loopback, Authling
+   shows the redirect host with a warning and never reuses a stored grant for
+   the request. This follows the localhost redirect guidance of the MCP
+   authorization specification.
 
 Special-use CIMD destinations remain denied by default. An issuer with a
 loopback hostname permits loopback CIMD destinations for local development.

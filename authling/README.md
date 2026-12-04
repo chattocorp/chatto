@@ -473,9 +473,11 @@ registered plain-HTTP URI on a loopback IP literal, such as
 URI on any other port. URIs on `localhost` must match exactly. A configured client's
 redirect URIs must use HTTPS, or plain HTTP on a loopback host (`localhost`,
 `*.localhost`, `127.0.0.0/8`, or `[::1]`) on any issuer. This lets a local
-development server sign in against a production issuer. CIMD clients get
-loopback HTTP redirects only when Authling itself is in loopback development
-mode. The
+development server sign in against a production issuer. A CIMD document may
+also use loopback HTTP redirect URIs on any issuer. Any local application can
+use such a client ID, so on an issuer that is not loopback, Authling shows the
+redirect host and a warning on the consent page and always asks for consent
+again. The
 configured `http.public_url` becomes the deployment's immutable issuer after
 first startup. Reusing its data directory with another public URL fails
 readiness deliberately.

@@ -154,6 +154,8 @@ func (s *Service) Authorize(ctx context.Context, id, accountID string, authentic
 // accountID and authenticatedAt must come from the validated browser session.
 // A first-party client records a grant without a consent decision.
 // prompt=consent requires an explicit decision even after fresh authentication.
+// A CIMD request with a redirect URI on this device also requires one, because
+// a different local application can use the same client identifier.
 func (s *Service) TryAuthorize(ctx context.Context, id, accountID string, authenticatedAt time.Time) (string, bool, error) {
 	consent, err := s.storage.Consent(ctx, id)
 	if err != nil {
@@ -162,7 +164,7 @@ func (s *Service) TryAuthorize(ctx context.Context, id, accountID string, authen
 	if err := s.storage.CheckAuthentication(ctx, id, authenticatedAt); err != nil {
 		return "", false, err
 	}
-	if consent.ForceConsent || s.grants == nil {
+	if consent.ForceConsent || consent.LocalRedirect || s.grants == nil {
 		return "", false, nil
 	}
 	grant, covered, err := s.grants.CoveringGrant(ctx, accountID, consent.ClientID, consent.Scopes, consent.Resource)
