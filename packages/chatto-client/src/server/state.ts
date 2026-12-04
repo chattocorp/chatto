@@ -40,10 +40,21 @@ export function serverDisplayName(
 
 export class ServerInfoState {
   #capabilityGeneration = 0;
-  readonly #allSessionsSignOut = signal(false);
+  /**
+   * IDs from the feature catalog of this server. Empty until the catalog was
+   * read for the current discovery, and after a failed read.
+   */
+  readonly #advertisedFeatures = signal<ReadonlySet<string>>(new Set());
   /** True only after this server advertises global session revocation. */
   get supportsAllSessionsSignOut(): boolean {
-    return this.#allSessionsSignOut.get();
+    return this.#advertisedFeatures.get().has('allSessionsSignOut');
+  }
+  /**
+   * True only after this server advertises jobs that wait for a start time.
+   * Earlier servers reject the scheduled status in a job list request.
+   */
+  get supportsScheduledJobs(): boolean {
+    return this.#advertisedFeatures.get().has('scheduledJobs');
   }
   #label: string;
   #getPublicServerInfo: (baseUrl: string) => Promise<PublicServerInfo>;
@@ -310,14 +321,14 @@ export class ServerInfoState {
   /** Refresh discovery without changing loading; retain the error on failure. */
   async refreshProfile(): Promise<void> {
     const generation = ++this.#capabilityGeneration;
-    this.#allSessionsSignOut.set(false);
+    this.#advertisedFeatures.set(new Set());
     try {
       const info = await this.#getPublicServerInfo(this.#label);
       if (generation !== this.#capabilityGeneration) return;
       this.applyDiscovery(info);
     } catch (err) {
       if (generation !== this.#capabilityGeneration) return;
-      this.#allSessionsSignOut.set(false);
+      this.#advertisedFeatures.set(new Set());
       this.error = err;
       console.error(`[server:${this.#label}] failed to load server info`, err);
     }
@@ -326,7 +337,7 @@ export class ServerInfoState {
   /** Adopt discovery already fetched by a caller, including before registration. */
   applyDiscovery(info: PublicServerInfo): void {
     const generation = ++this.#capabilityGeneration;
-    this.#allSessionsSignOut.set(false);
+    this.#advertisedFeatures.set(new Set());
     batch(() => {
       this.#discoverySignal.set(info);
       this.error = null;
@@ -349,9 +360,7 @@ export class ServerInfoState {
         .catch(() => [])
         .then((features) => {
           if (generation === this.#capabilityGeneration && this.error === null) {
-            this.#allSessionsSignOut.set(
-              features.some((feature) => feature.id === 'allSessionsSignOut')
-            );
+            this.#advertisedFeatures.set(new Set(features.map((feature) => feature.id)));
           }
         });
     }

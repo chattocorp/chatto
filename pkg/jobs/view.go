@@ -65,6 +65,11 @@ func (v *view) Apply(f *fact, seq uint64) error {
 	switch f.Kind {
 	case factQueued, factRetried:
 		e.job.Status, e.job.Attempts, e.job.Failure, e.job.NextAttemptAt = Queued, 0, "", time.Time{}
+		// The schedule message and the fact that it fires hold the same
+		// queued fact. The job stays scheduled until an attempt starts.
+		if f.Kind == factQueued && spec != nil && spec.NotBefore != nil {
+			e.job.Status, e.job.NextAttemptAt = Scheduled, *spec.NotBefore
+		}
 	case factSucceeded:
 		e.job.Status, e.job.Attempts, e.job.Failure, e.job.NextAttemptAt = Succeeded, f.Attempts, "", time.Time{}
 		e.job.MaxAttempts = f.MaxAttempts

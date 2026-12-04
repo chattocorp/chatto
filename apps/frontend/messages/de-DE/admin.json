@@ -627,6 +627,8 @@
       "attempts": "Versuche",
       "updated": "Aktualisiert",
       "next_attempt": "Nächster Versuch",
+      "scheduled": "Geplant",
+      "starts": "Start",
       "expired": "Dieser Auftrag ist abgelaufen und kann nicht wiederholt werden.",
       "job": "Auftrag",
       "created": "Erstellt",

@@ -17,6 +17,9 @@ enum JobStatus {
   // Automatic attempts stopped. The job stays until it is retried or deleted,
   // or until the retention for failed jobs that the server operator set.
   JOB_STATUS_FAILED = 4;
+  // Waiting for its first attempt, which does not start before
+  // next_attempt_at. The job stays scheduled until the attempt starts.
+  JOB_STATUS_SCHEDULED = 5;
 }
 
 // Whether the current viewer can retry this job now.
@@ -53,7 +56,8 @@ message Job {
   google.protobuf.Timestamp created_at = 6;
   // Most recent state change.
   google.protobuf.Timestamp updated_at = 7;
-  // Earliest next automatic attempt, when queued.
+  // Earliest next automatic attempt, when queued or scheduled. For a
+  // scheduled job, this is its start time.
   google.protobuf.Timestamp next_attempt_at = 8;
   // Safe failure category, without exception text or external response content.
   string failure = 9;

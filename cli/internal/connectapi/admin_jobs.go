@@ -26,6 +26,8 @@ func (s *adminJobService) ListJobs(ctx context.Context, req *connect.Request[adm
 		status = jobqueue.Succeeded
 	case adminv1.JobStatus_JOB_STATUS_FAILED:
 		status = jobqueue.Failed
+	case adminv1.JobStatus_JOB_STATUS_SCHEDULED:
+		status = jobqueue.Scheduled
 	}
 	jobs, next, err := s.api.core.ListJobs(ctx, caller.UserID, int(req.Msg.PageSize), req.Msg.Cursor, status)
 	if err != nil {
@@ -84,6 +86,8 @@ func jobSummary(job jobqueue.Job) *adminv1.Job {
 		status = adminv1.JobStatus_JOB_STATUS_SUCCEEDED
 	case jobqueue.Failed:
 		status = adminv1.JobStatus_JOB_STATUS_FAILED
+	case jobqueue.Scheduled:
+		status = adminv1.JobStatus_JOB_STATUS_SCHEDULED
 	}
 	// Expiry blocks only the retry of a failed job; other states are not failed.
 	retry := adminv1.JobRetryAvailability_JOB_RETRY_AVAILABILITY_NOT_FAILED

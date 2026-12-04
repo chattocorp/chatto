@@ -34,7 +34,9 @@ Chatto does not use MySQL or PostgreSQL. Chatto uses NATS and JetStream to store
 durable event data and runtime data.
 
 Chatto can start an embedded NATS server. Chatto can also connect to an
-external NATS server.
+external NATS server. An external NATS server must be version 2.12.0 or later.
+Chatto needs the message schedules of JetStream, and it does not start with an
+earlier version.
 
 Use external NATS when you run more than one Chatto server process. The
 external service lets all Chatto server processes use the same durable data.

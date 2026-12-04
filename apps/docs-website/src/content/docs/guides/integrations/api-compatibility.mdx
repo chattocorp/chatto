@@ -111,6 +111,10 @@ Offer global sign-out only when the unfiltered
 Older servers ignore the `allSessions` JSON field. A missing catalog or entry means the
 client must hide the action. Existing plain sign-out calls need no wire change.
 
+Send `JOB_STATUS_SCHEDULED` in `AdminJobService.ListJobs` only when the catalog
+contains `scheduledJobs`. Earlier servers reject that status with
+`INVALID_ARGUMENT`, and they have no scheduled jobs.
+
 Credential validation has the following delay bounds. After ordinary logout, an HTTP
 read from a lagging runtime-state replica can accept the deleted credential
 until that replica catches up. Global revocation has the same maximum

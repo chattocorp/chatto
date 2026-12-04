@@ -627,6 +627,8 @@
       "attempts": "Forsøk",
       "updated": "Oppdatert",
       "next_attempt": "Neste forsøk",
+      "scheduled": "Planlagt",
+      "starts": "Start",
       "expired": "Denne jobben har utløpt og kan ikke prøves på nytt.",
       "job": "Jobb",
       "created": "Opprettet",

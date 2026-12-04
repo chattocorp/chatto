@@ -22,6 +22,10 @@ const (
 	// Failed jobs exhausted their budget, expired, or failed permanently.
 	// They stay until a manual retry, a delete, or the failed retention.
 	Failed
+	// Scheduled jobs wait for their first attempt, which does not start before
+	// Job.NextAttemptAt. A job stays scheduled after that time until its first
+	// attempt starts.
+	Scheduled
 )
 
 // UnlimitedAttempts is an attempt budget without a practical limit. A job with
@@ -48,6 +52,13 @@ type Spec struct {
 	RetryDelay time.Duration
 	// ExpiresAt is an optional deadline. Manual retries never extend it.
 	ExpiresAt time.Time
+	// NotBefore is an optional start time. The first attempt does not start
+	// before it. It must be before ExpiresAt. The job stream holds the job as
+	// a JetStream schedule message until that time, so the wait survives
+	// restarts and needs no running process. A schedule has whole seconds, so
+	// it fires up to one second late. A time that is not in the future queues
+	// the job at once; the worker still waits for it by its own clock.
+	NotBefore time.Time
 }
 
 // Job is a detached snapshot of a job. Zero times mean "not set". Handlers get
@@ -61,7 +72,8 @@ type Job struct {
 	MaxAttempts uint32
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
-	// NextAttemptAt is set while a queued job waits for its next attempt.
+	// NextAttemptAt is set while a queued job waits for its next attempt, and
+	// while a scheduled job waits for its start time.
 	NextAttemptAt time.Time
 	// Failure is the safe category of the last failed attempt.
 	Failure    string

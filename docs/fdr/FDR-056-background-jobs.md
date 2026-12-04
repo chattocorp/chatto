@@ -1,7 +1,7 @@
 # FDR-056: Background Jobs
 
 **Status:** Experimental
-**Last reviewed:** 2026-11-20
+**Last reviewed:** 2026-12-03
 
 ## Overview
 
@@ -18,8 +18,14 @@ notification alerts, and transactional email.
   Server owners can inspect durable consumer progress in diagnostics. Retry on
   the Jobs page applies to an individual failed job.
 - Accepted jobs survive restart. An external effect can occur more than once.
-- Jobs show queued, running, succeeded, or failed state, attempt counts, times,
-  and a safe failure category. Content and credentials are not shown.
+- Jobs show scheduled, queued, running, succeeded, or failed state, attempt
+  counts, times, and a safe failure category. Content and credentials are not
+  shown.
+- A job can wait for a start time. Its first attempt does not start before that
+  time, also after a restart and on every replica. Until an attempt starts, the
+  job is scheduled, and the page shows its start time. A scheduled job that
+  waits for a free worker after its start time still shows as scheduled. A
+  scheduled job cannot be retried, deleted, or cancelled.
 - Temporary failures retry automatically with increasing delays. Delays are
   capped at thirty minutes. Exhausted or permanent failures remain visible.
 - An attempt that a server restart interrupts counts as an attempt.
@@ -44,7 +50,11 @@ notification alerts, and transactional email.
 - A notification alert job also succeeds when the alert expired or is no longer
   eligible. Retry does not extend the alert delivery window.
 - The list shows the most recently updated jobs first and can show all, failed,
-  or queued jobs. The selected filter is part of the page address, so it stays
+  queued, or scheduled jobs. The scheduled filter shows the start time of each
+  job in place of its update time. It appears only when the server advertises
+  `scheduledJobs` in its feature catalog
+  ([FDR-031](FDR-031-client-server-compatibility-discovery.md)). Earlier
+  servers reject the scheduled status and cannot hold scheduled jobs. The selected filter is part of the page address, so it stays
   after the operator opens a job and goes back. The list refreshes every three
   seconds while it is visible, and loads more results as it scrolls. A job
   detail page refreshes until the job succeeds or fails. The pages have no
@@ -101,6 +111,18 @@ Polling needs no new realtime contract or delivery filter.
 **Tradeoff:** Changes appear up to three seconds late, and each open page reads
 the job list repeatedly.
 
+### 5. Hold start times in JetStream
+
+**Decision:** A job with a start time waits in a JetStream message schedule.
+At the start time, NATS queues the job for its worker pool.
+**Why:** Deletion grace periods last 30 to 90 days. The wait must survive
+restarts and replica changes without a timer in a process. NATS is the primary
+data store, so the schedule is stored with the other job facts. See
+[ADR-123](../adr/ADR-123-durable-background-jobs.md#a-job-can-wait-for-a-start-time).
+**Tradeoff:** An external NATS server must be version 2.12.0 or later. The
+upgrade is one way: an earlier release cannot start after it. A start time has
+whole seconds.
+
 ## Gates
 
 - `server.manage`: view job summaries, retry eligible failed jobs, and delete
@@ -115,5 +137,4 @@ the job list repeatedly.
 
 ## Open Questions
 
-- Decide how to schedule future configurable deletion grace periods.
 - Add a bulk delete for failed jobs when operators need it.

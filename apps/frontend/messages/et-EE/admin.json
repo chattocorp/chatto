@@ -627,6 +627,8 @@
       "attempts": "Katsed",
       "updated": "Uuendatud",
       "next_attempt": "Järgmine katse",
+      "scheduled": "Ajastatud",
+      "starts": "Algus",
       "expired": "See töö on aegunud ja seda ei saa uuesti proovida.",
       "job": "Töö",
       "created": "Loodud",

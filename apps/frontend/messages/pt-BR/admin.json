@@ -627,6 +627,8 @@
       "attempts": "Tentativas",
       "updated": "Atualizada",
       "next_attempt": "Próxima tentativa",
+      "scheduled": "Agendada",
+      "starts": "Início",
       "expired": "Esta tarefa expirou e não pode ser tentada novamente.",
       "job": "Tarefa",
       "created": "Criada",

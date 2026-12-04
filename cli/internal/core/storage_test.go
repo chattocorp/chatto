@@ -62,7 +62,7 @@ func TestStorageConfigsArePinned(t *testing.T) {
 	}
 
 	streams := map[string][2]jetstream.StreamConfig{
-		"JOBS": {jobsStreamConfig(cfg), {Name: "JOBS", Description: "Durable background job facts", Subjects: []string{"jobs.>"}, Storage: jetstream.FileStorage, Compression: jetstream.S2Compression, Replicas: 3, Retention: jetstream.LimitsPolicy, AllowMsgTTL: true}},
+		"JOBS": {jobsStreamConfig(cfg), {Name: "JOBS", Description: "Durable background job facts", Subjects: []string{"jobs.>"}, Storage: jetstream.FileStorage, Compression: jetstream.S2Compression, Replicas: 3, Retention: jetstream.LimitsPolicy, AllowMsgTTL: true, AllowMsgSchedules: true, AllowRollup: true}},
 		"EVT": {evtStreamConfig(cfg), {
 			Name: "EVT", Description: "Event-sourcing log (ADR-033)", Subjects: []string{"evt.>"},
 			Storage: jetstream.FileStorage, Compression: jetstream.S2Compression, Replicas: 3,
@@ -127,5 +127,36 @@ func TestNewChattoCoreProvisionsExactlyTheRegisteredResources(t *testing.T) {
 	slices.Sort(registered)
 	if !slices.Equal(provisioned, registered) {
 		t.Fatalf("provisioned streams = %v, registered = %v", provisioned, registered)
+	}
+}
+
+// A JOBS stream of an earlier release gains message schedules in place, with
+// its facts. Existing servers upgrade without a migration.
+func TestJobsStreamGainsMessageSchedulesInPlace(t *testing.T) {
+	_, nc := testutil.StartNATS(t)
+	ctx := testContext(t)
+	js, err := jetstream.New(nc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.CoreConfig{Replicas: 1}
+	earlier := jobsStreamConfig(cfg)
+	earlier.AllowMsgSchedules, earlier.AllowRollup = false, false
+	if _, err = js.CreateStream(ctx, earlier); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = js.Publish(ctx, "jobs.work.j.queued", []byte(`{"id":"j"}`)); err != nil {
+		t.Fatal(err)
+	}
+	stream, err := js.CreateOrUpdateStream(ctx, jobsStreamConfig(cfg))
+	if err != nil {
+		t.Fatalf("update JOBS: %v", err)
+	}
+	info, err := stream.Info(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !info.Config.AllowMsgSchedules || !info.Config.AllowRollup || !info.Config.AllowMsgTTL || info.State.Msgs != 1 {
+		t.Fatalf("JOBS after update = %+v, %d messages", info.Config, info.State.Msgs)
 	}
 }

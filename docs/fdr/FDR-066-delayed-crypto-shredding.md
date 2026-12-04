@@ -11,7 +11,7 @@ An operator can configure a delay between an account deletion and the destructio
 
 - **Account deletion (FDR-018, decision 4; ADR-007).** A durable shredding request makes all projections fail closed at once: profile, authentication, search, and authored messages. Clients discard the profile and the content of the account when they get the deletion event. A durable job then destroys the keys at once.
 - **Logical revocation (ADR-007, 2026-12-01 amendment).** After a process applies the shredding request, its key resolver returns no key for the user, also while the physical keys still exist.
-- **Background jobs (ADR-123, FDR-056).** The JOBS queue has no scheduling and no cancellation.
+- **Background jobs (ADR-123, FDR-056).** A job can wait for a start time, but a scheduled job cannot be cancelled.
 
 ## Proposed Behavior
 

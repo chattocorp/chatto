@@ -128,17 +128,22 @@ func openBucket(ctx context.Context, js jetstream.JetStream, config jetstream.Ke
 // OpenJobs ensures that the background job stream exists. The stream has no
 // maximum age: an erasure job must stay until it finishes. The fact of a
 // succeeded job expires through its per-message TTL, and the worker removes the
-// earlier facts of that job, so only unfinished and failed jobs stay.
+// earlier facts of that job, so only unfinished and failed jobs stay. Message
+// schedules, which need roll-ups, hold jobs with a start time. NATS does not
+// let an update disable them, so an earlier Authling release cannot start
+// against the stream after this one has enabled them.
 func OpenJobs(ctx context.Context, js jetstream.JetStream, replicas int) (jetstream.Stream, error) {
 	stream, err := jetstreamutil.CreateJetStreamResourceWithRetry(ctx, provisioningRetry, func(ctx context.Context) (jetstream.Stream, error) {
 		return js.CreateOrUpdateStream(ctx, jetstream.StreamConfig{
-			Name:        JobStreamName,
-			Description: "Authling background job facts",
-			Subjects:    []string{JobSubjectPrefix + ".>"},
-			Retention:   jetstream.LimitsPolicy,
-			Storage:     jetstream.FileStorage,
-			Replicas:    replicas,
-			AllowMsgTTL: true,
+			Name:              JobStreamName,
+			Description:       "Authling background job facts",
+			Subjects:          []string{JobSubjectPrefix + ".>"},
+			Retention:         jetstream.LimitsPolicy,
+			Storage:           jetstream.FileStorage,
+			Replicas:          replicas,
+			AllowMsgTTL:       true,
+			AllowMsgSchedules: true,
+			AllowRollup:       true,
 		})
 	})
 	if err != nil {

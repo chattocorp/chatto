@@ -627,6 +627,8 @@
       "attempts": "Tentativi",
       "updated": "Aggiornata",
       "next_attempt": "Prossimo tentativo",
+      "scheduled": "Pianificata",
+      "starts": "Inizio",
       "expired": "Questa attività è scaduta e non può essere riprovata.",
       "job": "Attività",
       "created": "Creata",

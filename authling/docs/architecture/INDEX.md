@@ -186,7 +186,7 @@ private-listener, storage-path, logging, and deployment policy.
 | `AUTHLING_EVT` | Stream | File, S2-compressed | `authling.evt.>` | Authoritative Authling event history |
 | `AUTHLING_RUNTIME_STATE` | KV bucket | File, history 1 | Opaque HMAC-derived keys | Encrypted signup, password-reset, email-change, session, OIDC request, code, access-token, and refresh-family state, plus bounded delivery and login-attempt counters |
 | `AUTHLING_KEYS` | KV bucket | File, history 1 | Opaque key references | Workflow, OIDC signing, user, and wrapped credential data keys |
-| `AUTHLING_JOBS` | Stream | File, no maximum age, per-message TTLs | `authling.jobs.>` | Background job facts for the shared `pkg/jobs` queue. Succeeded facts and failed mail facts expire after three days; failed erasure facts and unfinished jobs stay |
+| `AUTHLING_JOBS` | Stream | File, no maximum age, per-message TTLs, message schedules | `authling.jobs.>` | Background job facts for the shared `pkg/jobs` queue. Succeeded facts and failed mail facts expire after three days; failed erasure facts and unfinished jobs stay |
 | `AUTHLING_PROFILE_PICTURES` | Object store | File, no compression, optional `profile_pictures.store_max_bytes` limit | Object names are random `pic_...` IDs | Encrypted profile pictures; see [Profile pictures](#profile-pictures) |
 
 `AUTHLING_EVT` enables JetStream atomic publication for multi-event

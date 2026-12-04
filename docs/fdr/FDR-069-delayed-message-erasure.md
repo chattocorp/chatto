@@ -11,7 +11,7 @@ An operator can configure a delay between a message deletion and the erasure of 
 
 - **Message deletion (FDR-004, decisions 6 and 7; ADR-007).** Deletion appends a retraction at once. A placeholder without context disappears from clients at once. A durable job then erases the body payload from the event log. Attachments are deleted when they belong to that exact message.
 - **Edits (FDR-004, decision 6).** An edit also starts the erasure of the obsolete body payload.
-- **Background jobs (ADR-123, FDR-056).** The JOBS queue has no scheduling. FDR-056 lists the scheduling of deletion grace periods as an open question.
+- **Background jobs (ADR-123, FDR-056).** A job can wait for a start time (`Spec.NotBefore`). A scheduled job cannot be cancelled.
 
 ## Proposed Behavior
 

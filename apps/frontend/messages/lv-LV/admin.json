@@ -639,6 +639,8 @@
       "attempts": "Mēģinājumi",
       "updated": "Atjaunināts",
       "next_attempt": "Nākamais mēģinājums",
+      "scheduled": "Ieplānots",
+      "starts": "Sākums",
       "expired": "Šī uzdevuma termiņš ir beidzies, un to nevar atkārtot.",
       "job": "Uzdevums",
       "created": "Izveidots",

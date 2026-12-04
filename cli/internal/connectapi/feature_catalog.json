@@ -27,6 +27,10 @@
     "allSessionsSignOut": {
       "name": "Auf allen Geräten abmelden",
       "description": "Du wirst auf diesem Gerät und allen anderen Geräten und Apps von diesem Server abgemeldet."
+    },
+    "scheduledJobs": {
+      "name": "Geplante Aufträge",
+      "description": "Sieh in den Servereinstellungen Hintergrundaufträge, die auf ihre Startzeit warten."
     }
   },
   "fr": {
@@ -57,6 +61,10 @@
     "allSessionsSignOut": {
       "name": "Se déconnecter de tous les appareils",
       "description": "Vous serez déconnecté de ce serveur sur cet appareil et sur tous les autres appareils et applications."
+    },
+    "scheduledJobs": {
+      "name": "Tâches planifiées",
+      "description": "Consultez dans les paramètres du serveur les tâches en arrière-plan qui attendent leur heure de début."
     }
   },
   "es": {
@@ -87,6 +95,10 @@
     "allSessionsSignOut": {
       "name": "Cerrar sesión en todos los dispositivos",
       "description": "Se cerrará tu sesión en este servidor en este dispositivo y en todos los demás dispositivos y aplicaciones."
+    },
+    "scheduledJobs": {
+      "name": "Tareas programadas",
+      "description": "Consulta en los ajustes del servidor las tareas en segundo plano que esperan su hora de inicio."
     }
   },
   "nl": {
@@ -117,6 +129,10 @@
     "allSessionsSignOut": {
       "name": "Uitloggen op alle apparaten",
       "description": "Je wordt uitgelogd van deze server op dit apparaat en alle andere apparaten en apps."
+    },
+    "scheduledJobs": {
+      "name": "Geplande taken",
+      "description": "Bekijk in de serverinstellingen achtergrondtaken die op hun starttijd wachten."
     }
   },
   "sv": {
@@ -147,6 +163,10 @@
     "allSessionsSignOut": {
       "name": "Logga ut på alla enheter",
       "description": "Du loggas ut från den här servern på den här enheten och alla andra enheter och appar."
+    },
+    "scheduledJobs": {
+      "name": "Schemalagda jobb",
+      "description": "Se bakgrundsjobb som väntar på sin starttid i serverinställningarna."
     }
   },
   "pt": {
@@ -177,6 +197,10 @@
     "allSessionsSignOut": {
       "name": "Terminar sessão em todos os dispositivos",
       "description": "A sessão neste servidor será terminada neste dispositivo e em todos os outros dispositivos e aplicações."
+    },
+    "scheduledJobs": {
+      "name": "Tarefas agendadas",
+      "description": "Consulte nas definições do servidor as tarefas em segundo plano que aguardam a hora de início."
     }
   },
   "pt-BR": {
@@ -207,6 +231,10 @@
     "allSessionsSignOut": {
       "name": "Sair de todos os dispositivos",
       "description": "Você sairá deste servidor neste dispositivo e em todos os outros dispositivos e aplicativos."
+    },
+    "scheduledJobs": {
+      "name": "Tarefas agendadas",
+      "description": "Veja nas configurações do servidor as tarefas em segundo plano que aguardam o horário de início."
     }
   },
   "nb": {
@@ -237,6 +265,10 @@
     "allSessionsSignOut": {
       "name": "Logg ut på alle enheter",
       "description": "Du blir logget ut fra denne serveren på denne enheten og alle andre enheter og apper."
+    },
+    "scheduledJobs": {
+      "name": "Planlagte jobber",
+      "description": "Se bakgrunnsjobber som venter på starttiden sin i serverinnstillingene."
     }
   },
   "pl": {
@@ -267,6 +299,10 @@
     "allSessionsSignOut": {
       "name": "Wyloguj się ze wszystkich urządzeń",
       "description": "Wylogujesz się z tego serwera na tym urządzeniu oraz na wszystkich innych urządzeniach i w aplikacjach."
+    },
+    "scheduledJobs": {
+      "name": "Zaplanowane zadania",
+      "description": "Zobacz w ustawieniach serwera zadania w tle, które czekają na czas rozpoczęcia."
     }
   },
   "uk": {
@@ -297,6 +333,10 @@
     "allSessionsSignOut": {
       "name": "Вийти на всіх пристроях",
       "description": "Ви вийдете з цього сервера на цьому пристрої та на всіх інших пристроях і в застосунках."
+    },
+    "scheduledJobs": {
+      "name": "Заплановані завдання",
+      "description": "Переглядайте в налаштуваннях сервера фонові завдання, які очікують на час початку."
     }
   },
   "it": {
@@ -327,6 +367,10 @@
     "allSessionsSignOut": {
       "name": "Esci da tutti i dispositivi",
       "description": "Uscirai da questo server su questo dispositivo e su tutti gli altri dispositivi e app."
+    },
+    "scheduledJobs": {
+      "name": "Attività pianificate",
+      "description": "Visualizza nelle impostazioni del server le attività in background che attendono l'ora di inizio."
     }
   },
   "lv": {
@@ -357,6 +401,10 @@
     "allSessionsSignOut": {
       "name": "Izrakstīties visās ierīcēs",
       "description": "Jūs tiksiet izrakstīts no šī servera šajā ierīcē un visās pārējās ierīcēs un lietotnēs."
+    },
+    "scheduledJobs": {
+      "name": "Ieplānoti darbi",
+      "description": "Skatiet servera iestatījumos fona darbus, kas gaida savu sākuma laiku."
     }
   },
   "et": {
@@ -387,6 +435,10 @@
     "allSessionsSignOut": {
       "name": "Logi kõigist seadmetest välja",
       "description": "Teid logitakse sellest serverist välja selles seadmes ning kõigis teistes seadmetes ja rakendustes."
+    },
+    "scheduledJobs": {
+      "name": "Ajastatud tööd",
+      "description": "Vaadake serveri seadetes taustatöid, mis ootavad oma algusaega."
     }
   },
   "tr": {
@@ -417,6 +469,10 @@
     "allSessionsSignOut": {
       "name": "Tüm cihazlardan çıkış yap",
       "description": "Bu cihazda ve diğer tüm cihaz ve uygulamalarda bu sunucudan çıkış yapacaksınız."
+    },
+    "scheduledJobs": {
+      "name": "Zamanlanmış işler",
+      "description": "Sunucu ayarlarında başlangıç zamanını bekleyen arka plan işlerini görün."
     }
   },
   "cs": {
@@ -447,6 +503,10 @@
     "allSessionsSignOut": {
       "name": "Odhlásit se ze všech zařízení",
       "description": "Budete odhlášeni z tohoto serveru na tomto zařízení i na všech ostatních zařízeních a v aplikacích."
+    },
+    "scheduledJobs": {
+      "name": "Naplánované úlohy",
+      "description": "Zobrazte v nastavení serveru úlohy na pozadí, které čekají na čas spuštění."
     }
   },
   "ru": {
@@ -477,6 +537,10 @@
     "allSessionsSignOut": {
       "name": "Выйти на всех устройствах",
       "description": "Вы выйдете с этого сервера на этом устройстве и на всех других устройствах и в приложениях."
+    },
+    "scheduledJobs": {
+      "name": "Запланированные задания",
+      "description": "Просматривайте в настройках сервера фоновые задания, которые ждут времени начала."
     }
   },
   "el": {
@@ -507,6 +571,10 @@
     "allSessionsSignOut": {
       "name": "Αποσύνδεση από όλες τις συσκευές",
       "description": "Θα αποσυνδεθείτε από αυτόν τον διακομιστή σε αυτή τη συσκευή και σε όλες τις άλλες συσκευές και εφαρμογές."
+    },
+    "scheduledJobs": {
+      "name": "Προγραμματισμένες εργασίες",
+      "description": "Δείτε στις ρυθμίσεις του διακομιστή τις εργασίες παρασκηνίου που περιμένουν την ώρα έναρξής τους."
     }
   },
   "ar": {
@@ -537,6 +605,10 @@
     "allSessionsSignOut": {
       "name": "تسجيل الخروج من جميع الأجهزة",
       "description": "سيتم تسجيل خروجك من هذا الخادم على هذا الجهاز وجميع الأجهزة والتطبيقات الأخرى."
+    },
+    "scheduledJobs": {
+      "name": "المهام المجدولة",
+      "description": "اعرض في إعدادات الخادم المهام الخلفية التي تنتظر وقت بدئها."
     }
   },
   "he": {
@@ -567,6 +639,10 @@
     "allSessionsSignOut": {
       "name": "התנתק מכל המכשירים",
       "description": "תנותק מהשרת הזה במכשיר הזה ובכל שאר המכשירים והיישומים."
+    },
+    "scheduledJobs": {
+      "name": "משימות מתוזמנות",
+      "description": "הצג בהגדרות השרת משימות רקע שממתינות לשעת ההתחלה שלהן."
     }
   },
   "ja": {
@@ -597,6 +673,10 @@
     "allSessionsSignOut": {
       "name": "すべてのデバイスからログアウト",
       "description": "このデバイスと他のすべてのデバイスおよびアプリで、このサーバーからログアウトします。"
+    },
+    "scheduledJobs": {
+      "name": "予定済みのジョブ",
+      "description": "開始時刻を待っているバックグラウンドジョブをサーバー設定で確認できます。"
     }
   },
   "zh": {
@@ -627,6 +707,10 @@
     "allSessionsSignOut": {
       "name": "退出所有设备",
       "description": "你将在此设备以及所有其他设备和应用上退出此服务器。"
+    },
+    "scheduledJobs": {
+      "name": "计划任务",
+      "description": "在服务器设置中查看等待开始时间的后台任务。"
     }
   },
   "zh-Hant": {
@@ -657,6 +741,10 @@
     "allSessionsSignOut": {
       "name": "登出所有裝置",
       "description": "你將在此裝置以及所有其他裝置和應用程式上登出此伺服器。"
+    },
+    "scheduledJobs": {
+      "name": "排程工作",
+      "description": "在伺服器設定中查看等待開始時間的背景工作。"
     }
   },
   "eo": {
@@ -687,6 +775,10 @@
     "allSessionsSignOut": {
       "name": "Elsaluti el ĉiuj aparatoj",
       "description": "Vi elsalutos el ĉi tiu servilo en ĉi tiu aparato kaj ĉiuj aliaj aparatoj kaj aplikaĵoj."
+    },
+    "scheduledJobs": {
+      "name": "Planitaj taskoj",
+      "description": "Vidu en la servilaj agordoj fonajn taskojn, kiuj atendas sian komencan tempon."
     }
   },
   "zh-TW": {
@@ -717,6 +809,10 @@
     "allSessionsSignOut": {
       "name": "登出所有裝置",
       "description": "你將在此裝置以及所有其他裝置和應用程式上登出此伺服器。"
+    },
+    "scheduledJobs": {
+      "name": "排程工作",
+      "description": "在伺服器設定中查看等待開始時間的背景工作。"
     }
   }
 }

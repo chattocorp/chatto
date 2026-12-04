@@ -43,7 +43,8 @@
     refetchInterval: (query) =>
       query.state.status === 'error' ||
       query.state.data?.status === JobStatus.QUEUED ||
-      query.state.data?.status === JobStatus.RUNNING
+      query.state.data?.status === JobStatus.RUNNING ||
+      query.state.data?.status === JobStatus.SCHEDULED
         ? JOBS_POLL_INTERVAL_MS
         : false
   }));
@@ -141,6 +142,9 @@
 
               {#if job.nextAttemptAt && job.status === JobStatus.QUEUED}
                 <dt class="text-sm text-muted">{m('admin.jobs.next_attempt')}</dt>
+                <dd class="text-sm">{timestamp(job.nextAttemptAt)}</dd>
+              {:else if job.nextAttemptAt && job.status === JobStatus.SCHEDULED}
+                <dt class="text-sm text-muted">{m('admin.jobs.starts')}</dt>
                 <dd class="text-sm">{timestamp(job.nextAttemptAt)}</dd>
               {/if}
 
