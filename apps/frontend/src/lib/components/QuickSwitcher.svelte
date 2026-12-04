@@ -1,6 +1,7 @@
 <script lang="ts">
   import { bindingText, shortcutPreferences } from '$lib/state/shortcutPreferences.svelte';
   import RoomName from '$lib/components/chat/RoomName.svelte';
+  import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import AccountNameTokens from '$lib/components/users/AccountNameTokens.svelte';
   import DirectMessageName from '$lib/components/users/DirectMessageName.svelte';
@@ -164,9 +165,9 @@
                     data-testid="message-search-provenance"
                     dir="auto"
                     class="mt-0.5 block truncate text-muted"
-                    >{#if item.roomIcon && item.message?.roomName}<RoomName
+                    >{#if item.roomMode === RoomMode.CALL && item.message?.roomName}<RoomName
                         name={item.message.roomName}
-                        {...item.roomIcon}
+                        mode={item.roomMode}
                         truncate
                       /> ·
                     {/if}<AccountNameTokens
@@ -185,14 +186,15 @@
               </span>
             {:else}
               <span class="min-w-0 flex-1 truncate">
-                {#if item.kind === 'room'}<RoomName
+                {#if item.kind === 'room' && item.roomMode === RoomMode.CALL}<RoomName
                     name={item.label}
-                    {...item.roomIcon}
+                    mode={item.roomMode}
                     truncate
                   />{:else if item.kind === 'dm'}<DirectMessageName
                     participants={item.participants ?? []}
                     currentUserId={item.currentUserId}
-                  />{:else}<AccountName
+                  />{:else}{#if item.kind === 'room'}<span class="text-muted">#</span
+                    >{/if}<AccountName
                     name={item.label}
                     identity={item.kind === 'user' ? item.participants?.[0] : undefined}
                   />{/if}{#if item.detail}<span class="text-muted"

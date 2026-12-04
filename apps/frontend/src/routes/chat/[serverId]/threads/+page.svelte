@@ -1,5 +1,6 @@
 <script lang="ts">
   import RoomName from '$lib/components/chat/RoomName.svelte';
+  import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { serverUi } from '$lib/state/server/serverUi';
@@ -452,18 +453,18 @@
                       onunfollow={() => void unfollowThread(thread)}
                     >
                       {#snippet room()}
+                        {@const roomMode = serverStore.projection.rooms.get(thread.roomId)?.room
+                          ?.mode}
                         {#if thread.isDirectMessage}
                           <DirectMessageName
                             participants={thread.directMessageParticipants}
                             currentUserId={serverStore.viewerId}
                             getDisplayName={getLiveDisplayName}
                           />
+                        {:else if roomMode === RoomMode.CALL}
+                          <RoomName name={thread.roomName} mode={roomMode} truncate />
                         {:else}
-                          <RoomName
-                            name={thread.roomName}
-                            mode={serverStore.projection.rooms.get(thread.roomId)?.room?.mode}
-                            truncate
-                          />
+                          #{thread.roomName}
                         {/if}
                       {/snippet}
                     </ThreadRow>

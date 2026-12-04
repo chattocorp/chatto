@@ -13,7 +13,6 @@ import {
 } from '@chatto/client/api/messageSearch';
 import { useDebounce } from '$lib/hooks/useDebounce.svelte';
 import { startDMWith } from '$lib/dm/startDM';
-import type { RoomIconInput } from '$lib/render/roomIcon';
 import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
 import { openCallRoom } from '$lib/navigation/joinRoomCall';
 import { conversationPath } from '$lib/navigation/conversationPath';
@@ -46,8 +45,8 @@ export type QuickSwitcherItem = {
   serverId: string;
   serverName: string;
   serverLogo?: ServerLogo;
-  /** Channel metadata for rendering a room result or a message location. */
-  roomIcon?: RoomIconInput;
+  /** Channel mode of a room result or a message location. */
+  roomMode?: RoomMode;
   participants?: QuickSwitcherAvatarUser[];
   currentUserId?: string;
   targetUserId?: string;
@@ -423,7 +422,7 @@ export class QuickSwitcherModel {
 
         if (!room.viewerIsMember) continue;
         items.push({
-          roomIcon: { mode: room.mode, isUniversal: room.isUniversal, isPrivate: room.isPrivate },
+          roomMode: room.mode,
           kind: 'room',
           id: room.id,
           label: room.name,
@@ -542,7 +541,7 @@ export class QuickSwitcherModel {
           const isCallRoom = roomMode === RoomMode.CALL;
           return {
             kind: 'message',
-            roomIcon: isCallRoom ? { mode: roomMode } : undefined,
+            roomMode,
             id: message.id,
             label: message.body,
             detail: [
