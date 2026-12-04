@@ -31,28 +31,25 @@
   }
 
   & .cm-code-fence {
-    box-sizing: border-box;
-    border-inline: 4px solid var(--color-surface);
-    padding-inline: 0.75rem;
-    background: var(--color-background);
+    @apply bg-background px-3 font-mono text-sm leading-normal;
   }
 
   & .cm-code-fence-open {
-    @apply mt-2 rounded-t-lg bg-surface shell-lighting font-mono text-xs leading-4 text-muted;
-    min-height: 1.5rem;
-    padding-block: 0.25rem;
+    @apply mt-2 rounded-t-md pt-1;
+  }
+
+  & .cm-code-fence-end {
+    @apply mb-2 rounded-b-md pb-1;
+  }
+
+  & :is(.cm-code-fence-open, .cm-code-fence-close) {
+    @apply text-muted;
   }
 
   & .cm-code-fence-body {
-    @apply font-mono text-sm;
     direction: ltr;
     unicode-bidi: isolate;
     color: var(--composer-code-text);
-    line-height: 1.5;
-  }
-
-  & .cm-code-fence-close {
-    @apply mb-2 rounded-b-lg border-b-4 border-surface pb-1 font-mono text-xs text-muted;
   }
 
   & .ProseMirror blockquote,
@@ -104,7 +101,7 @@
   }
 
   & .ProseMirror code:not(pre code),
-  & .cm-line:not(.cm-code-fence-body) .cm-format-code {
+  & .cm-line:not(.cm-code-fence) .cm-format-code {
     border-radius: 0.25rem;
     background: var(--color-surface-emphasized);
     padding: 0.125rem 0.375rem;
