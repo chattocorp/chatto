@@ -418,9 +418,7 @@ Admission of unregistered clients is disabled by default. To allow it, set
 allow_unregistered_clients = true
 ```
 
-This setting controls client admission, not the metadata format or client
-authentication method. Currently, unregistered clients are discovered through
-CIMD. Explicitly registered CIMD URL clients are not yet supported.
+This setting admits CIMD clients and localhost development clients.
 
 Restart Authling after changing the setting. Existing CIMD deployments must
 explicitly enable it when upgrading. All replicas must use the same setting.
@@ -433,6 +431,30 @@ When enabled, CIMD public clients use their HTTPS metadata-document URL as
 the document host, which can observe the issuer server's outbound IP address
 and requested document path. The user's browser does not fetch the document.
 PKCE remains mandatory for these public clients.
+
+For local development, use a client ID of `http://localhost` with an optional
+query. Authling reads the query directly and does not fetch metadata. Discovery
+advertises this feature as `localhost_client_id_supported`.
+
+Add a URL-encoded `redirect_uri` parameter for each callback. Use
+`http://127.0.0.1` or `http://[::1]` with the app's callback path. If you omit
+the parameter, Authling allows the root path on both addresses. The callback
+can use any valid port. Its scheme, address, path, and query must match the
+declared callback.
+
+For example, use this client ID for a local callback at
+`http://127.0.0.1:5173/auth/callback` and the scopes `openid profile`.
+
+```text
+http://localhost?redirect_uri=http%3A%2F%2F127.0.0.1%3A5173%2Fauth%2Fcallback&scope=openid%20profile
+```
+
+The `scope` parameter defaults to `openid`. Request only scopes listed in
+the client ID. The issuer must also allow email for unregistered clients
+before the app can request the `email` scope. Use Authorization Code with
+S256 PKCE and token authentication method `none`. Authling asks for consent
+each time and issues short-lived tokens for the current sign-in only. Use the
+exact client ID, including its query, as the expected ID token audience.
 
 Conventional consumers can be declared regardless of the CIMD setting:
 

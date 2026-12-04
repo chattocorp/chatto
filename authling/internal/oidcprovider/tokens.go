@@ -52,12 +52,19 @@ func (s *Storage) checkResource(client *Client, resource string) error {
 // checkAuthorizationPolicy applies current client policy to requested scopes
 // and resource. Authorization admission, auth-request creation and every token
 // request use it, so the rules cannot drift apart.
-// CIMD clients cannot request email unless the operator enables it.
+// Unregistered clients cannot request email unless the operator enables it.
 func (s *Storage) checkAuthorizationPolicy(client *Client, scopes []string, resource string) error {
 	if slices.Contains(scopes, liboidc.ScopeOfflineAccess) && !slices.Contains(client.GrantTypes(), liboidc.GrantTypeRefreshToken) {
 		return liboidc.ErrInvalidScope()
 	}
-	if client.Source == ClientSourceCIMD && slices.Contains(scopes, liboidc.ScopeEmail) && !s.cfg.CIMDAllowEmail {
+	if client.Source == ClientSourceLocalhost {
+		for _, scope := range scopes {
+			if !slices.Contains(client.localhostScopes, scope) {
+				return liboidc.ErrInvalidScope()
+			}
+		}
+	}
+	if (client.Source == ClientSourceCIMD || client.Source == ClientSourceLocalhost) && slices.Contains(scopes, liboidc.ScopeEmail) && !s.cfg.CIMDAllowEmail {
 		return liboidc.ErrInvalidScope()
 	}
 	return s.checkResource(client, resource)
@@ -211,6 +218,12 @@ func (s *Service) codeGrantRequest(ctx context.Context, r *http.Request, provide
 	resolved, resolvedOK := client.(*Client)
 	if !ok || !resolvedOK {
 		return nil, nil, "", errOIDCStateNotFound
+	}
+	if request.LocalhostClient != (resolved.Source == ClientSourceLocalhost) {
+		return nil, nil, "", liboidc.ErrInvalidClient()
+	}
+	if request.LocalhostClient && (r.Header.Get("Authorization") != "" || r.PostForm.Has("client_secret")) {
+		return nil, nil, "", liboidc.ErrInvalidClient()
 	}
 	return request, resolved, parsed.Code, nil
 }

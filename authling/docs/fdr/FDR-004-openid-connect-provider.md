@@ -1,7 +1,7 @@
 # FDR-004: OpenID Connect Provider
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-02
+**Last reviewed:** 2026-12-04
 
 ## Overview
 
@@ -184,8 +184,7 @@ only after validation of the client and its redirect URI.
 Admission of unregistered clients is disabled by default. Operators must set
 `oidc.allow_unregistered_clients = true` or `AUTHLING_OIDC_ALLOW_UNREGISTERED_CLIENTS=true` to allow it.
 This is an admission policy, independent of client authentication and metadata
-format. Currently, CIMD is the only supported discovery mechanism for
-unregistered clients; explicitly registered CIMD URL clients are not supported.
+format. Authling admits CIMD clients and localhost development clients.
 When disabled, discovery advertises the capability as false and Authling
 rejects URL clients without resolving DNS or fetching metadata. Configured
 clients remain available. Trusted-host exceptions do not enable this feature.
@@ -230,6 +229,33 @@ issuers require explicit trust for exact loopback hostnames. Operators may also
 trust exact private hostnames in controlled development environments. A CIMD URL must use HTTPS, or plain HTTP on a loopback host for local development. A plain-HTTP fetch must resolve only to loopback addresses. Private-host and loopback-host trust are
 separate exceptions, and each admits only its named address class. Neither
 permits link-local, multicast, or other special-use destinations.
+
+### Localhost development clients
+
+- When unregistered clients are enabled, discovery advertises
+  `localhost_client_id_supported`. A developer can use `http://localhost`
+  with an optional query as a client ID. Authling reads the metadata from
+  the identifier without DNS or HTTP requests.
+- The query can list one or more HTTP callback URIs on `127.0.0.1` or `[::1]`.
+  The default is the root path on both addresses. Authling accepts a different
+  port at authorization. The scheme, address, path, and query must match.
+  At code exchange the client must repeat the exact callback URI used at
+  authorization, including its port.
+- The query can declare one scope set. The default is `openid`. A request
+  may use only the declared scopes that the issuer allows. The existing
+  CIMD email setting also applies. These clients use Authorization Code
+  with S256 PKCE and public-client authentication. Access is limited to
+  UserInfo. Offline access is unavailable.
+- Authling identifies the client as **Local development app** on the
+  consent page. Each sign-in requires a new decision. Authling keeps the
+  decision only for the current request. A signed-in user who requests
+  `prompt=none` receives `consent_required`. The ID token audience is the
+  exact client ID, including its query.
+
+During a rolling upgrade, older replicas reject localhost requests that an
+upgraded replica starts. They cannot record a grant for those requests.
+Wait for all replicas to finish upgrading before you use localhost sign-in.
+The feature requires no migration of persisted account or grant data.
 
 ## Request Admission
 

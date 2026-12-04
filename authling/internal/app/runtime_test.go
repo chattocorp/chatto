@@ -2566,8 +2566,9 @@ func TestDiscoveryReflectsUnregisteredClientAdmission(t *testing.T) {
 				t.Fatalf("discovery status: %d", response.Code)
 			}
 			var metadata struct {
-				CIMD    bool     `json:"client_id_metadata_document_supported"`
-				Methods []string `json:"token_endpoint_auth_methods_supported"`
+				CIMD      bool     `json:"client_id_metadata_document_supported"`
+				Localhost *bool    `json:"localhost_client_id_supported"`
+				Methods   []string `json:"token_endpoint_auth_methods_supported"`
 			}
 			if err := json.Unmarshal(response.Body.Bytes(), &metadata); err != nil {
 				t.Fatal(err)
@@ -2577,6 +2578,18 @@ func TestDiscoveryReflectsUnregisteredClientAdmission(t *testing.T) {
 			}
 			if metadata.CIMD != enabled {
 				t.Fatal("discovery differs from configured CIMD policy")
+			}
+			if metadata.Localhost == nil || *metadata.Localhost != enabled {
+				t.Fatal("localhost discovery differs from configured unregistered client policy")
+			}
+			if !enabled {
+				query := url.Values{"client_id": {"http://localhost"}, "redirect_uri": {"http://127.0.0.1:5173/"},
+					"response_type": {"code"}, "scope": {"openid"},
+					"code_challenge": {"7w_YNF9DSfIdPf_pRjSq646_kPr-2-o9NAl16JGghdM"}, "code_challenge_method": {"S256"}}
+				rejected := requestHandler(t, handler, http.MethodGet, "/oauth/authorize?"+query.Encode(), "", nil)
+				if rejected.Code != http.StatusBadRequest || rejected.Header().Get("Location") != "" {
+					t.Fatalf("disabled localhost authorization status/location = %d %q", rejected.Code, rejected.Header().Get("Location"))
+				}
 			}
 		})
 	}

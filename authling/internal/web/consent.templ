@@ -91,10 +91,14 @@ templ consentPage(request oidcprovider.ConsentRequest, email, accountID string, 
 			</ul>
 		</section>
 		<p class="mt-3 text-muted">
-			if slices.Contains(request.Scopes, "profile") || slices.Contains(request.Scopes, "email") {
-				This access includes future changes to the information listed above.
+			if request.LocalhostClient {
+				This approval applies only to this sign-in.
+			} else {
+				if slices.Contains(request.Scopes, "profile") || slices.Contains(request.Scopes, "email") {
+					This access includes future changes to the information listed above.
+				}
+				You can revoke this access from your account page.
 			}
-			You can revoke this access from your account page.
 		</p>
 		<form class="mt-4 grid grid-cols-2 gap-3 sm:mt-5" method="post" action="/oidc/consent">
 			<input type="hidden" name="consent_version" value={ strconv.FormatUint(uint64(authorizations.ConsentVersion), 10) }/>

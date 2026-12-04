@@ -112,6 +112,11 @@ explicit opt-in for each resource. See [ADR-010](adr/ADR-010-resource-access-and
 also a public OIDC client's identifier. Authling uses CIMD for automatic,
 read-only client onboarding without a dynamic registration write API.
 
+**Localhost development client** — A public OpenID Connect client that uses
+`http://localhost` with optional callback and scope parameters as its client
+ID. Authling reads the metadata from that ID and asks for consent for each
+sign-in. See [FDR-004](fdr/FDR-004-openid-connect-provider.md#localhost-development-clients).
+
 ## Backend
 
 **Loom Architecture** — Repository-wide event-sourced architecture adopted by
