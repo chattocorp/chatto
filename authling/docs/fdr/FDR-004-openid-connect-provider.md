@@ -34,19 +34,28 @@ and returns to the relying party with an Authorization Code.
   error. RFC 8252 section 7.3 permits loopback HTTP because the response does
   not leave the user's computer. This lets a relying party's local development
   server sign in against a production issuer without local TLS. The operator
-  registers each such URI explicitly. A CIMD client is self-asserted, so its
-  document may use loopback HTTP redirect URIs only when the issuer itself is
-  loopback.
+  registers each such URI explicitly. A CIMD document may also use loopback
+  HTTP redirect URIs on any issuer, as native and command-line clients do.
+- A CIMD client is self-asserted. When its redirect URI is on a loopback host
+  and the issuer is not loopback, any local application can use the same
+  client ID, and the client ID does not prove which application receives the
+  code. For such a request, the consent screen shows the redirect host and a
+  warning, and a stored grant never skips the consent screen. `prompt=none`
+  then returns `consent_required`. A loopback issuer is exempt because the
+  issuer, the client, and the account are all on the developer's computer.
 - A signed-out person is sent through local login and then resumes the pending
   consent decision. With `prompt=create`, the person starts on signup
   instead. See [Signup Entry and Login Hints](#signup-entry-and-login-hints). When consent is required, the screen identifies the
-  signed-in account and client and lists only the requested information. It
-  explains that profile and email access include future changes.
+  signed-in account and client and lists only the requested information. For a
+  CIMD client, it also shows the redirect host when that host differs from the
+  client ID host. It explains that profile and email access include future
+  changes.
 - Allowing creates or renews a durable exact-client authorization grant and
   binds the request to the current account. A first-party client gets this
   grant without the consent screen; see [Conventional Clients](#conventional-clients). Later requests covered by that
-  grant skip the consent screen only when its disclosure version is current
-  and the request does not use `prompt=consent`. Denying
+  grant skip the consent screen only when its disclosure version is current,
+  the request does not use `prompt=consent`, and the request is not a CIMD
+  request with a loopback redirect URI on an issuer that is not loopback. Denying
   returns `access_denied` and the original state to the validated redirect URI.
 - The authorization code expires with its ten-minute request, is bound to the
   client, redirect, and PKCE verifier, and succeeds in at most one concurrent

@@ -129,8 +129,14 @@ type ConsentRequest struct {
 	// resource receives in access tokens. It is empty unless configured.
 	ResourceClaims                                       []string
 	ID, ClientID, ClientName, ClientHost, RedirectOrigin string
-	Scopes                                               []string
-	ForceConsent                                         bool
+	// RedirectHost is the host name that receives the authorization response.
+	RedirectHost string
+	// LocalRedirect marks a CIMD client whose redirect URI is on this device.
+	// The page must warn that Authling cannot identify the receiving
+	// application, and a stored grant must never approve the request.
+	LocalRedirect bool
+	Scopes        []string
+	ForceConsent  bool
 	// Silent requires a code or protocol error without interactive pages.
 	Silent bool
 	// Create starts an unauthenticated browser on signup instead of login.
@@ -286,11 +292,13 @@ func (s *Storage) Consent(ctx context.Context, id string) (ConsentRequest, error
 	return ConsentRequest{
 		ID: state.ID, ClientID: state.ClientID, ClientName: state.ClientName, ClientHost: state.ClientHost,
 		Resource: state.Resource, ResourceClaims: s.resourceClaims(state), RedirectOrigin: redirectOrigin,
-		Scopes:       append([]string(nil), state.Scopes...),
-		ForceConsent: state.ForceConsent,
-		Silent:       state.Silent,
-		Create:       state.Create,
-		LoginHint:    state.LoginHint,
+		RedirectHost:  redirect.Hostname(),
+		LocalRedirect: s.clients != nil && s.clients.selfAssertedLocalRedirect(state.ClientID, redirect),
+		Scopes:        append([]string(nil), state.Scopes...),
+		ForceConsent:  state.ForceConsent,
+		Silent:        state.Silent,
+		Create:        state.Create,
+		LoginHint:     state.LoginHint,
 	}, nil
 }
 

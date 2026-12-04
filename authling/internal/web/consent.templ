@@ -19,9 +19,17 @@ templ consentPage(request oidcprovider.ConsentRequest, email, accountID string, 
 					This application is configured by this site’s operator.
 				} else {
 					Application from <strong class="font-medium text-ink">{ request.ClientHost }</strong>.
+					if request.RedirectHost != request.ClientHost {
+						Returns you to <strong class="font-medium text-ink">{ request.RedirectHost }</strong>.
+					}
 				}
 			</p>
 		</header>
+		if request.LocalRedirect {
+			<p class="notice notice-warning" role="note">
+				This app receives the sign-in on your own device. Authling cannot confirm which app on your device that is. Continue only if you started this sign-in in { request.ClientName }.
+			</p>
+		}
 		<section class="mt-4 sm:mt-5" aria-labelledby="permissions-heading">
 			<h2 id="permissions-heading" class="text-muted">This app will receive:</h2>
 			<ul class="consent-scopes">
