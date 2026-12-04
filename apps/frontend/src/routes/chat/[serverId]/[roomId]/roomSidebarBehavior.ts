@@ -35,12 +35,12 @@ export function roomSidebarPanelForRoom(
 
 export function roomSidebarPanelsForRoom(
   isDM: boolean,
-  showCallToggle: boolean,
+  livekitEnabled: boolean,
   messageSearchEnabled = true
 ): RoomSidebarPanel[] {
   const panels = isDM ? DM_ROOM_SIDEBAR_PANELS : CHANNEL_ROOM_SIDEBAR_PANELS;
   return panels.filter(
-    (panel) => (showCallToggle || panel !== 'call') && (messageSearchEnabled || panel !== 'search')
+    (panel) => (livekitEnabled || panel !== 'call') && (messageSearchEnabled || panel !== 'search')
   );
 }
 

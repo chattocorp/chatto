@@ -362,7 +362,7 @@
     ) === 'pins'
   );
   const roomSidebarTogglePanels = $derived(
-    roomSidebarPanelsForRoom(room.isDM, showVoiceCall && !isCallRoom, messageSearchAvailable)
+    roomSidebarPanelsForRoom(room.isDM, showVoiceCall, messageSearchAvailable)
   );
   const sharedRoomSidebarProps = $derived({
     roomId,
@@ -529,10 +529,6 @@
   function showCallRoomChat(): void {
     appUi.disableRoomCallWideFor(activeServerId, roomId);
     void goto(conversationPath(activeServerId, roomId, { store: stores, view: 'chat' }));
-  }
-
-  function showCallRoom(): void {
-    void goto(conversationPath(activeServerId, roomId, { store: stores }));
   }
 
   function toggleDesktopCallWide(): void {
@@ -745,13 +741,6 @@
           >
             {#snippet actions()}
               {@render roomPanelActions(roomSidebarTogglePanels)}
-              {#if isCallRoom}
-                <HeaderIconButton
-                  icon="icon-[uil--phone]"
-                  label={m('voice.open_call')}
-                  onclick={showCallRoom}
-                />
-              {/if}
               {#if room.isDM && directMessageProfileUserId}
                 <HeaderIconButton
                   icon="icon-[uil--info-circle]"

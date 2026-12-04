@@ -183,8 +183,9 @@ Operators can limit concurrent call participants with `livekit.max_global_partic
   An empty room starts a call when the member has permission. Room links
   and restored navigation open the room without connecting. Message and
   thread links open their content.
-  **Open chat** opens the timeline without leaving the call. Closing a
-  thread opened from this view returns to the timeline. Hanging up
+  **Open chat** opens the timeline without leaving the call. The timeline
+  uses the same call sidebar as a Chat room. Closing a thread opened from
+  this view returns to the timeline. Hanging up
   leaves the wide view open. When the server has no LiveKit configuration,
   the Call room opens the timeline.
 - Opening the call tab shows the current room call. If no call is active, it offers a "Start call" action. If a call is active and the viewer has not joined, it shows projected participants as ungrouped participant cards and a "Join call" action.
