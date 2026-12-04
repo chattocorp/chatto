@@ -26,6 +26,8 @@ type Room struct {
 	// who is currently eligible to join the room. Explicit memberships are
 	// preserved separately so disabling universal restores the previous state.
 	Universal bool
+	// Private channels require explicit membership and do not allow self-joins.
+	Private bool
 	// Minimum number of seconds a non-exempt member must wait between original
 	// message posts. Channel rooms only; zero disables slow mode.
 	SlowModeSeconds uint32

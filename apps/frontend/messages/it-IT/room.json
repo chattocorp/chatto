@@ -30,6 +30,8 @@
       "slow_mode_off": "Disattivata"
     },
     "create": {
+      "private_label": "Stanza privata",
+      "private_description": "Puoi entrare su invito o se un amministratore della stanza ti aggiunge.",
       "title": "Crea una nuova stanza",
       "description": "Le stanze virtuali sono conversazioni all'interno del tuo server.",
       "name_placeholder": "Inserisci il nome della stanza",

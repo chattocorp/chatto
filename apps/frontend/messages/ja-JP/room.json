@@ -30,6 +30,8 @@
       "slow_mode_off": "オフ"
     },
     "create": {
+      "private_label": "非公開ルーム",
+      "private_description": "招待を承諾するか、ルームの管理者に追加されると参加できます。",
       "title": "新しいルームを作成する",
       "description": "ルームはサーバー内の会話です。",
       "name_placeholder": "ルーム名を入力してください",

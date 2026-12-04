@@ -18,6 +18,8 @@ export type AdminRoomInfo = {
   description?: string | null;
   archived: boolean;
   isUniversal: boolean;
+  /** True when access requires explicit membership. */
+  isPrivate?: boolean;
   slowModeSeconds: number;
   threadSlowModeSeconds?: number;
   threadingMode: RoomThreadingMode;
@@ -252,6 +254,7 @@ function mapAdminRoom(room: Room): AdminRoomInfo {
     description: room.description || null,
     archived: room.archived ?? false,
     isUniversal: room.universal ?? false,
+    isPrivate: room.private,
     slowModeSeconds: room.slowModeSeconds ?? 0,
     threadSlowModeSeconds: room.threadSlowModeSeconds,
     threadingMode: normalizeRoomThreadingMode(RoomKind.CHANNEL, room.threadingMode),

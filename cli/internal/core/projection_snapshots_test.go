@@ -298,6 +298,7 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 		{"room_directory", func() snapshotProjection { return NewRoomDirectoryProjection() }, func(raw snapshotProjection) {
 			p := raw.(*RoomDirectoryProjection)
 			p.Catalog.rooms["R1"] = &roomCatalogEntry{name: "General", purpose: "Imported purpose", kind: evtv1.RoomKind_ROOM_KIND_CHANNEL, universal: true}
+			p.Catalog.rooms["R2"] = &roomCatalogEntry{name: "Private", kind: evtv1.RoomKind_ROOM_KIND_CHANNEL, private: true}
 			p.Catalog.seq = 41
 			p.Membership.addLocked("R1", "U1")
 			expires := now.Add(time.Hour)

@@ -207,6 +207,8 @@ func (a *AuthorizationModel) CanManageRoomGroup(ctx context.Context, userID, gro
 // affordance). A user can see a room iff they are already a member OR
 // `room.list` resolves to allow at the room (room → group → server walk).
 //
+// Private rooms are visible here only to explicit members. The room
+// directory also checks for pending invitations.
 // `room.list` is distinct from `room.join`: a restricted room can be
 // visible in the directory (request-access flow) without being directly
 // joinable. Pair with `CanJoinRoomAt` to decide whether to show a "Join"
@@ -230,6 +232,9 @@ func (a *AuthorizationModel) canSeeRoom(ctx context.Context, userID string, kind
 	room, err := a.rooms.GetRoom(ctx, kind, roomID)
 	if err != nil {
 		return false, err
+	}
+	if room.Private {
+		return false, nil
 	}
 	if room.GetUniversal() {
 		canJoin, joinErr := a.canJoinRoomAt(ctx, userID, kind, roomID)
@@ -281,8 +286,8 @@ func (a *AuthorizationModel) CanJoinRoom(ctx context.Context, userID string, kin
 // CanJoinRoomAt checks if a user can join a specific room. Uses room-scope
 // permission resolution (room override > group override > server default).
 // This is the gate for global-room implicit membership: a global room's
-// members are exactly the users for whom this returns true. Active room bans
-// deny joins even when RBAC would otherwise allow them.
+// members are exactly the users for whom this returns true. Private rooms and
+// active room bans deny self-service joins even when RBAC grants room.join.
 func (a *AuthorizationModel) CanJoinRoomAt(ctx context.Context, userID string, kind RoomKind, roomID string) (bool, error) {
 	return a.readContentDecision(ctx, func(readCtx context.Context) (bool, error) {
 		return a.canJoinRoomAt(readCtx, userID, kind, roomID)
@@ -290,10 +295,18 @@ func (a *AuthorizationModel) CanJoinRoomAt(ctx context.Context, userID string, k
 }
 
 func (a *AuthorizationModel) canJoinRoomAt(ctx context.Context, userID string, kind RoomKind, roomID string) (bool, error) {
-	if kind == KindChannel && a.rooms.isRoomBanActive(roomID, userID, time.Now()) {
-		return false, nil
+	var groupID string
+	if kind == KindChannel {
+		room, err := a.rooms.GetRoom(ctx, kind, roomID)
+		if err != nil {
+			return false, err
+		}
+		if room.Private || a.rooms.isRoomBanActive(roomID, userID, time.Now()) {
+			return false, nil
+		}
+		groupID = room.GroupId
 	}
-	decision, err := a.resolver.resolveWithGroup(ctx, userID, kind, roomID, "", PermRoomJoin)
+	decision, err := a.resolver.resolveWithGroup(ctx, userID, kind, roomID, groupID, PermRoomJoin)
 	return decision == DecisionAllow, err
 }
 

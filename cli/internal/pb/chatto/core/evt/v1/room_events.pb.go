@@ -161,7 +161,9 @@ type RoomCreatedEvent struct {
 	// are interpreted as ENABLED. DM rooms leave it UNSPECIFIED.
 	ThreadingMode RoomThreadingMode `protobuf:"varint,7,opt,name=threading_mode,json=threadingMode,proto3,enum=chatto.core.evt.v1.RoomThreadingMode" json:"threading_mode,omitempty"`
 	// Separate source room purpose, retained for interchange exports.
-	Purpose       string `protobuf:"bytes,8,opt,name=purpose,proto3" json:"purpose,omitempty"`
+	Purpose string `protobuf:"bytes,8,opt,name=purpose,proto3" json:"purpose,omitempty"`
+	// Channel membership is explicit and self-service joins are disabled.
+	Private       bool `protobuf:"varint,9,opt,name=private,proto3" json:"private,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -243,6 +245,13 @@ func (x *RoomCreatedEvent) GetPurpose() string {
 		return x.Purpose
 	}
 	return ""
+}
+
+func (x *RoomCreatedEvent) GetPrivate() bool {
+	if x != nil {
+		return x.Private
+	}
+	return false
 }
 
 type RoomUpdatedEvent struct {
@@ -1293,7 +1302,7 @@ const file_chatto_core_evt_v1_room_events_proto_rawDesc = "" +
 	"\x16RoomNoticeChangedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x12\n" +
 	"\x04body\x18\x02 \x01(\tR\x04body\x12\x1c\n" +
-	"\tannounced\x18\x03 \x01(\bR\tannounced\"\xa9\x02\n" +
+	"\tannounced\x18\x03 \x01(\bR\tannounced\"\xc3\x02\n" +
 	"\x10RoomCreatedEvent\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12 \n" +
@@ -1301,7 +1310,8 @@ const file_chatto_core_evt_v1_room_events_proto_rawDesc = "" +
 	"\x04kind\x18\x05 \x01(\x0e2\x1c.chatto.core.evt.v1.RoomKindR\x04kind\x12\x1c\n" +
 	"\tuniversal\x18\x06 \x01(\bR\tuniversal\x12L\n" +
 	"\x0ethreading_mode\x18\a \x01(\x0e2%.chatto.core.evt.v1.RoomThreadingModeR\rthreadingMode\x12\x18\n" +
-	"\apurpose\x18\b \x01(\tR\apurposeJ\x04\b\x01\x10\x02R\bspace_id\"\x9c\x01\n" +
+	"\apurpose\x18\b \x01(\tR\apurpose\x12\x18\n" +
+	"\aprivate\x18\t \x01(\bR\aprivateJ\x04\b\x01\x10\x02R\bspace_id\"\x9c\x01\n" +
 	"\x10RoomUpdatedEvent\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12 \n" +

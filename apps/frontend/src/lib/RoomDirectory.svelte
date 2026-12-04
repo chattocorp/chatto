@@ -27,6 +27,7 @@ store owns only optimistic join/leave state.
   import { isNewRoom } from '$lib/serverOverview';
   import { Button, TextInput } from '$lib/ui/form';
   import type { RoomDirectoryStore, DirectoryRoom } from '$lib/state/server/roomDirectory';
+  import { roomIcon } from '$lib/render/roomIcon';
 
   let {
     directory,
@@ -156,6 +157,12 @@ store owns only optimistic join/leave state.
 </script>
 
 {#snippet roomTile(room: DirectoryRoom)}
+  {@const icon = roomIcon(room)}
+  {@const iconLabel = room.isPrivate
+    ? m('room.create.private_label')
+    : room.isUniversal
+      ? m('room.directory.universal')
+      : undefined}
   {@const joined = directory.isJoined(room.id)}
   {@const invited = !!room.viewerInvitation}
   {@const joining = directory.joiningIds.has(room.id)}
@@ -174,17 +181,13 @@ store owns only optimistic join/leave state.
     class={['relative flex min-w-0 flex-col gap-1 tile px-3 py-2.5', linked && 'tile-interactive']}
   >
     <div class="flex h-6 min-w-0 items-center gap-2">
-      {#if room.isUniversal}
-        <!-- The globe alone marks a universal room, as in the room list. -->
-        <span
-          role="img"
-          aria-label={m('room.directory.universal')}
-          title={m('room.directory.universal_title')}
-          class="iconify icon-[uil--globe] w-4 shrink-0 text-muted/70"
-        ></span>
-      {:else}
-        <span aria-hidden="true" class="w-4 shrink-0 text-center text-muted/70">#</span>
-      {/if}
+      <span
+        role={iconLabel ? 'img' : undefined}
+        aria-label={iconLabel}
+        aria-hidden={iconLabel ? undefined : true}
+        title={room.isUniversal ? m('room.directory.universal_title') : iconLabel}
+        class={['w-4 shrink-0 text-center text-muted/70', icon.className]}>{icon.text}</span
+      >
       <!-- The name and its New dot share the free width; the dot sits right after the name. -->
       <div class="flex min-w-0 flex-1 items-center gap-1.5">
         {#if linked}

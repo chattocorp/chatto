@@ -30,6 +30,8 @@
       "slow_mode_off": "关闭"
     },
     "create": {
+      "private_label": "私密房间",
+      "private_description": "接受邀请后即可加入，房间管理员也可以直接添加成员。",
       "title": "创建新聊天室",
       "description": "聊天室是服务器内的对话空间。",
       "name_placeholder": "输入聊天室名称",

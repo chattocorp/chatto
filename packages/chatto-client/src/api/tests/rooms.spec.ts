@@ -1,7 +1,7 @@
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 import { Code, ConnectError } from '@connectrpc/connect';
 import { Timestamp } from '@bufbuild/protobuf';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RoomThreadingMode } from '../../util/roomThreading.js';
 
 import { PresenceStatus as APIPresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
@@ -80,6 +80,10 @@ describe('createRoomCommandAPI', () => {
     vi.resetAllMocks();
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('creates a room and maps the response', async () => {
     mocks.createRoom.mockReturnValue({
       room: {
@@ -117,9 +121,41 @@ describe('createRoomCommandAPI', () => {
       archived: false,
       groupId: 'group-1',
       universal: true,
+      isPrivate: false,
       slowModeSeconds: 0,
       threadingMode: RoomThreadingMode.REQUIRED
     });
+  });
+
+  it.each(['0.6.1', '0.7.0-alpha.12', 'unknown'])(
+    'does not send a private create request to %s',
+    async (version) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(Response.json({ profile: { name: 'Chatto', version } }))
+      );
+      await expect(
+        roomAPI().createRoom({ name: 'Private project', groupId: 'group-1', private: true })
+      ).rejects.toMatchObject({ code: Code.FailedPrecondition });
+      expect(mocks.createRoom).not.toHaveBeenCalled();
+    }
+  );
+
+  it('sends the private flag through CreateRoom at the first supported release', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(Response.json({ profile: { name: 'Chatto', version: '0.7.0-beta.0' } }))
+    );
+    mocks.createRoom.mockReturnValue({
+      room: { id: 'room-1', name: 'Private project', groupId: 'group-1', private: true }
+    });
+
+    await expect(
+      roomAPI().createRoom({ name: 'Private project', groupId: 'group-1', private: true })
+    ).resolves.toMatchObject({ id: 'room-1', isPrivate: true });
+    expect(receivedRequest(mocks.createRoom)).toMatchObject({ private: true, universal: false });
   });
 
   it('updates room metadata and universal state through RoomService', async () => {
@@ -153,6 +189,7 @@ describe('createRoomCommandAPI', () => {
       archived: false,
       groupId: 'group-1',
       universal: true,
+      isPrivate: false,
       slowModeSeconds: 0,
       threadingMode: RoomThreadingMode.ENCOURAGED
     });
@@ -359,6 +396,7 @@ describe('createRoomCommandAPI', () => {
             archived: false,
             groupId: 'group-1',
             universal: false,
+            isPrivate: false,
             slowModeSeconds: 0,
             threadingMode: RoomThreadingMode.ENABLED
           },

@@ -28,6 +28,7 @@ const { roomCreationMocks } = vi.hoisted(() => ({
 
 vi.mock('$lib/state/server/scope.svelte', () => ({
   useServerScope: () => ({
+    store: { serverInfo: { supportsPrivateRooms: false } },
     connection: {
       getAPI: (factory: (config: never) => unknown) => factory({} as never)
     },
@@ -254,6 +255,7 @@ describe('AdminRoomLayoutEditor', () => {
         description: null,
         groupId: 'g1',
         universal: false,
+        private: false,
         threadingMode: RoomThreadingMode.ENABLED
       });
       expect(goto).toHaveBeenCalledWith('/chat/-/manage/rooms/new-room');

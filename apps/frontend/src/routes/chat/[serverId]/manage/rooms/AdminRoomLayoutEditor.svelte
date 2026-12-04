@@ -512,7 +512,16 @@
                     <div class="min-w-0 flex-1">
                       {#if room.kind === 'room'}
                         <div class="flex min-w-0 items-start gap-2">
-                          <span class="mt-0.5 shrink-0 text-muted">#</span>
+                          {#if room.room.isPrivate}
+                            <span
+                              class="iconify mt-0.5 icon-[uil--lock] shrink-0 text-muted"
+                              role="img"
+                              aria-label={m('room.create.private_label')}
+                              title={m('room.create.private_label')}
+                            ></span>
+                          {:else}
+                            <span class="mt-0.5 shrink-0 text-muted">#</span>
+                          {/if}
                           <div class="min-w-0 flex-1">
                             <div class="flex min-w-0 items-center gap-2">
                               <span class="min-w-0 truncate font-medium">{room.room.name}</span>

@@ -30,6 +30,8 @@
       "slow_mode_off": "Wyłączony"
     },
     "create": {
+      "private_label": "Pokój prywatny",
+      "private_description": "Możesz dołączyć z zaproszeniem lub gdy doda Cię osoba zarządzająca pokojem.",
       "title": "Utwórz nowy pokój",
       "description": "Pokoje to rozmowy prowadzone na Twoim serwerze.",
       "name_placeholder": "Wpisz nazwę pokoju",

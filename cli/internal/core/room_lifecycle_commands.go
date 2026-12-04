@@ -21,6 +21,9 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 		return nil, err
 	}
 	options := collectCreateRoomOptions(opts)
+	if options.private && (kind != KindChannel || options.universal || actorID == SystemActorID) {
+		return nil, invalidArgument("private rooms require a channel and a creator, and cannot be universal")
+	}
 	if kind == KindDM && options.universal {
 		return nil, fmt.Errorf("DM rooms cannot be universal")
 	}
@@ -59,6 +62,7 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 		Description:          description,
 		GroupId:              groupID,
 		Universal:            options.universal,
+		Private:              options.private,
 		ThreadingMode:        threadingMode,
 		ShowMembershipEvents: true,
 	}
@@ -71,6 +75,7 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 				Description:   description,
 				Kind:          ProtoKindForRoomKind(kind),
 				Universal:     options.universal,
+				Private:       options.private,
 				ThreadingMode: threadingMode,
 			},
 		},
@@ -82,6 +87,15 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 	}
 	if kind == KindChannel && options.applyAnnouncementsDefaults {
 		defaultPermissionEntries = rbacSeedEntries(nil, nil, defaultAnnouncementsRoomDecisions(room_id))
+	}
+	var creatorEntry *evtstream.BatchEntry
+	if options.private {
+		// Commit the creator's membership with the room so a retry or a failed
+		// follow-up request cannot leave a new private room without a member.
+		joined := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_UserJoinedRoom{
+			UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: room_id},
+		}})
+		creatorEntry = &evtstream.BatchEntry{Subject: evtstream.RoomAggregate(room_id).SubjectFor(joined), Event: joined}
 	}
 	additionalEntries := func(ctx context.Context) ([]evtstream.BatchEntry, error) {
 		entries := make([]evtstream.BatchEntry, 0, len(defaultPermissionEntries)+1)
@@ -109,6 +123,9 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 				Expect:  events.ExpectFilterSeq(evtstream.GroupSubjectFilter(), groupPosition.Seq),
 			})
 		}
+		if creatorEntry != nil {
+			entries = append(entries, *creatorEntry)
+		}
 		entries = append(entries, defaultPermissionEntries...)
 		if options.importReceipt != nil {
 			for _, entry := range entries {
@@ -135,6 +152,15 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 		groupSubject := evtstream.GroupAggregate(groupID).Subject(evtstream.EventRoomAddedToGroup)
 		if err := s.rooms.waitForGroupLayout(ctx, events.SubjectPosition(groupSubject, seqs[groupEntryIndex])); err != nil {
 			return nil, fmt.Errorf("wait for created room group membership: %w", err)
+		}
+	}
+	if creatorEntry != nil {
+		index := 1
+		if groupID != "" {
+			index++
+		}
+		if err := s.rooms.waitForDirectoryAndTimeline(ctx, events.SubjectPosition(creatorEntry.Subject, seqs[index])); err != nil {
+			return nil, err
 		}
 	}
 	if len(defaultPermissionEntries) > 0 {

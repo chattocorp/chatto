@@ -484,6 +484,8 @@ type RoomCreatedEvent struct {
 	Universal bool `protobuf:"varint,5,opt,name=universal,proto3" json:"universal,omitempty"`
 	// Threading policy in the source fact.
 	ThreadingMode v1.RoomThreadingMode `protobuf:"varint,6,opt,name=threading_mode,json=threadingMode,proto3,enum=chatto.api.v1.RoomThreadingMode" json:"threading_mode,omitempty"`
+	// Private membership setting in the source fact.
+	Private       bool `protobuf:"varint,7,opt,name=private,proto3" json:"private,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -558,6 +560,13 @@ func (x *RoomCreatedEvent) GetThreadingMode() v1.RoomThreadingMode {
 		return x.ThreadingMode
 	}
 	return v1.RoomThreadingMode(0)
+}
+
+func (x *RoomCreatedEvent) GetPrivate() bool {
+	if x != nil {
+		return x.Private
+	}
+	return false
 }
 
 // RoomUpdatedEvent reports changed room metadata.
@@ -3415,14 +3424,15 @@ const file_chatto_realtime_v1_events_proto_rawDesc = "" +
 	"\trole_name\x18\x02 \x01(\tR\broleName\":\n" +
 	"\x1bRolePermissionsChangedEvent\x12\x1b\n" +
 	"\trole_name\x18\x01 \x01(\tR\broleName\"\x1f\n" +
-	"\x1dViewerPermissionsChangedEvent\"\xf5\x01\n" +
+	"\x1dViewerPermissionsChangedEvent\"\x8f\x02\n" +
 	"\x10RoomCreatedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12+\n" +
 	"\x04kind\x18\x04 \x01(\x0e2\x17.chatto.api.v1.RoomKindR\x04kind\x12\x1c\n" +
 	"\tuniversal\x18\x05 \x01(\bR\tuniversal\x12G\n" +
-	"\x0ethreading_mode\x18\x06 \x01(\x0e2 .chatto.api.v1.RoomThreadingModeR\rthreadingMode\"a\n" +
+	"\x0ethreading_mode\x18\x06 \x01(\x0e2 .chatto.api.v1.RoomThreadingModeR\rthreadingMode\x12\x18\n" +
+	"\aprivate\x18\a \x01(\bR\aprivate\"a\n" +
 	"\x10RoomUpdatedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +

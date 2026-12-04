@@ -30,6 +30,8 @@
       "slow_mode_off": "כבוי"
     },
     "create": {
+      "private_label": "חדר פרטי",
+      "private_description": "אפשר להצטרף בהזמנה או כשמנהל החדר מוסיף אותך.",
       "title": "צור חדר חדש",
       "description": "חדרים הם שיחות בתוך השרת שלך.",
       "name_placeholder": "הזן את שם החדר",

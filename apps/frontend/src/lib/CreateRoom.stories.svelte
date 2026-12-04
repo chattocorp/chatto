@@ -27,6 +27,7 @@
       archived: false,
       groupId: input.groupId,
       universal: input.universal ?? false,
+      isPrivate: input.private ?? false,
       slowModeSeconds: 0,
       threadingMode: input.threadingMode ?? RoomThreadingMode.ENABLED
     }),
@@ -38,7 +39,7 @@
     connection: {
       getAPI: () => roomAPI
     } as unknown as ServerConnection,
-    store: {} as ServerStateStore,
+    store: { serverInfo: { supportsPrivateRooms: true } } as ServerStateStore,
     isCurrent: () => true
   });
 </script>

@@ -31,6 +31,7 @@ func (p *RoomDirectoryProjection) Snapshot() ([]byte, error) {
 		snapshot.Rooms = append(snapshot.Rooms, &projectionv1.RoomSnapshot{
 			Id: roomID, Name: entry.name, Description: entry.description,
 			Archived: entry.archived, Kind: entry.kind, Universal: entry.universal,
+			Private:         entry.private,
 			SlowModeSeconds: entry.slowModeSeconds,
 			// Keep the raw enum; runtime reads normalize unknown future values.
 			ThreadingMode: entry.threadingMode, ThreadSlowModeSeconds: entry.threadSlowModeSeconds,
@@ -84,6 +85,7 @@ func (p *RoomDirectoryProjection) Restore(data []byte) error {
 			purpose:   room.GetPurpose(),
 			name:      room.GetName(), description: room.GetDescription(), kind: room.GetKind(),
 			archived: room.GetArchived(), universal: room.GetUniversal(), slowModeSeconds: room.GetSlowModeSeconds(),
+			private:               room.GetPrivate(),
 			threadingMode:         room.GetThreadingMode(),
 			showMembershipEvents:  room.GetShowMembershipEvents(),
 			threadSlowModeSeconds: room.ThreadSlowModeSeconds,

@@ -109,8 +109,10 @@ type Room struct {
 	// Whether clients show room join/leave activity. Absence on older servers
 	// means true. Membership state and event delivery are not affected.
 	ShowMembershipEvents *bool `protobuf:"varint,12,opt,name=show_membership_events,json=showMembershipEvents,proto3,oneof" json:"show_membership_events,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// True when a channel requires an invitation or a manager add for access.
+	Private       bool `protobuf:"varint,13,opt,name=private,proto3" json:"private,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Room) Reset() {
@@ -223,6 +225,13 @@ func (x *Room) GetCreatedAt() *timestamppb.Timestamp {
 func (x *Room) GetShowMembershipEvents() bool {
 	if x != nil && x.ShowMembershipEvents != nil {
 		return *x.ShowMembershipEvents
+	}
+	return false
+}
+
+func (x *Room) GetPrivate() bool {
+	if x != nil {
+		return x.Private
 	}
 	return false
 }
@@ -685,6 +694,9 @@ type CreateRoomRequest struct {
 	Universal bool `protobuf:"varint,4,opt,name=universal,proto3" json:"universal,omitempty"`
 	// Threading policy for the new channel. UNSPECIFIED selects ENABLED.
 	ThreadingMode RoomThreadingMode `protobuf:"varint,5,opt,name=threading_mode,json=threadingMode,proto3,enum=chatto.api.v1.RoomThreadingMode" json:"threading_mode,omitempty"`
+	// Create a private channel and add the caller as its first member.
+	// Requires Chatto 0.7.0-beta.0 or later. A private room cannot be universal.
+	Private       bool `protobuf:"varint,6,opt,name=private,proto3" json:"private,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -752,6 +764,13 @@ func (x *CreateRoomRequest) GetThreadingMode() RoomThreadingMode {
 		return x.ThreadingMode
 	}
 	return RoomThreadingMode_ROOM_THREADING_MODE_UNSPECIFIED
+}
+
+func (x *CreateRoomRequest) GetPrivate() bool {
+	if x != nil {
+		return x.Private
+	}
+	return false
 }
 
 // Result of creating a room.
@@ -2804,7 +2823,7 @@ var File_chatto_api_v1_rooms_proto protoreflect.FileDescriptor
 
 const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	"\n" +
-	"\x19chatto/api/v1/rooms.proto\x12\rchatto.api.v1\x1a google/protobuf/field_mask.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1fchatto/api/v1/attachments.proto\x1a\x1achatto/api/v1/common.proto\x1a$chatto/api/v1/member_directory.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x1echatto/api/v1/read_state.proto\x1a!chatto/api/v1/room_timeline.proto\x1a!chatto/api/v1/message_types.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xaf\x04\n" +
+	"\x19chatto/api/v1/rooms.proto\x12\rchatto.api.v1\x1a google/protobuf/field_mask.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1fchatto/api/v1/attachments.proto\x1a\x1achatto/api/v1/common.proto\x1a$chatto/api/v1/member_directory.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x1echatto/api/v1/read_state.proto\x1a!chatto/api/v1/room_timeline.proto\x1a!chatto/api/v1/message_types.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc9\x04\n" +
 	"\x04Room\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12+\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x17.chatto.api.v1.RoomKindR\x04kind\x12\x12\n" +
@@ -2819,7 +2838,8 @@ const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	" \x01(\rH\x00R\x15threadSlowModeSeconds\x88\x01\x01\x129\n" +
 	"\n" +
 	"created_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
-	"\x16show_membership_events\x18\f \x01(\bH\x01R\x14showMembershipEvents\x88\x01\x01B\x1b\n" +
+	"\x16show_membership_events\x18\f \x01(\bH\x01R\x14showMembershipEvents\x88\x01\x01\x12\x18\n" +
+	"\aprivate\x18\r \x01(\bR\aprivateB\x1b\n" +
 	"\x19_thread_slow_mode_secondsB\x19\n" +
 	"\x17_show_membership_events\"\xa0\x01\n" +
 	"\n" +
@@ -2848,13 +2868,14 @@ const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	"\vRoomSummary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12+\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x17.chatto.api.v1.RoomKindR\x04kind\x12\x12\n" +
-	"\x04name\x18\x03 \x01(\tR\x04name\"\xe9\x01\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\"\x83\x02\n" +
 	"\x11CreateRoomRequest\x12\x1d\n" +
 	"\x04name\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18\x1eR\x04name\x12*\n" +
 	"\vdescription\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xf4\x03R\vdescription\x12\"\n" +
 	"\bgroup_id\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\agroupId\x12\x1c\n" +
 	"\tuniversal\x18\x04 \x01(\bR\tuniversal\x12G\n" +
-	"\x0ethreading_mode\x18\x05 \x01(\x0e2 .chatto.api.v1.RoomThreadingModeR\rthreadingMode\"=\n" +
+	"\x0ethreading_mode\x18\x05 \x01(\x0e2 .chatto.api.v1.RoomThreadingModeR\rthreadingMode\x12\x18\n" +
+	"\aprivate\x18\x06 \x01(\bR\aprivate\"=\n" +
 	"\x12CreateRoomResponse\x12'\n" +
 	"\x04room\x18\x01 \x01(\v2\x13.chatto.api.v1.RoomR\x04room\"\x80\x05\n" +
 	"\x11UpdateRoomRequest\x12 \n" +

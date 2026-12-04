@@ -10,6 +10,11 @@ import {
   roomNameCharacterCount
 } from '../util/roomName.js';
 import { normalizeRoomThreadingMode, type RoomThreadingMode } from '../util/roomThreading.js';
+import {
+  PRIVATE_ROOMS_MINIMUM_SERVER_VERSION,
+  privateRoomCreationSupport
+} from '../server/compatibility.js';
+import { getPublicServerInfo, listServerFeatures } from './server.js';
 
 export type { ConnectAPIConfig } from './connect.js';
 
@@ -20,6 +25,8 @@ export type PublicRoom = {
   archived: boolean;
   groupId: string;
   universal: boolean;
+  /** True when access requires explicit membership. */
+  isPrivate?: boolean;
   slowModeSeconds: number;
   /** Undefined on servers with a shared channel cooldown. Zero means Off. */
   threadSlowModeSeconds?: number;
@@ -63,6 +70,7 @@ function publicRoom(room: Room | undefined): PublicRoom | null {
     archived: room.archived,
     groupId: room.groupId,
     universal: room.universal,
+    isPrivate: room.private,
     slowModeSeconds: room.slowModeSeconds ?? 0,
     threadSlowModeSeconds: room.threadSlowModeSeconds,
     threadingMode: normalizeRoomThreadingMode(room.kind, room.threadingMode),
@@ -105,21 +113,48 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
   const rooms = createChattoClient(RoomService, config);
 
   return {
+    /** Create a channel. Private creation checks server support before sending the write. */
     async createRoom(input: {
       name: string;
       description?: string | null;
       groupId: string;
       universal?: boolean;
+      /** Require explicit membership and add the caller as the first member. */
+      private?: boolean;
       threadingMode?: RoomThreadingMode;
     }): Promise<PublicRoom | null> {
+      if (input.private) {
+        const { version } = await getPublicServerInfo(config.baseUrl);
+        const support = privateRoomCreationSupport(version);
+        const supported =
+          support === 'supported' ||
+          (support === 'development' &&
+            (await listServerFeatures(config.baseUrl)).some(
+              (feature) => feature.id === 'privateRooms'
+            ));
+        if (!supported) {
+          throw new ConnectError(
+            `Private rooms require Chatto ${PRIVATE_ROOMS_MINIMUM_SERVER_VERSION} or later.`,
+            Code.FailedPrecondition
+          );
+        }
+      }
+
       try {
         const response = await rooms.createRoom({
           name: input.name,
           description: input.description ?? '',
           groupId: input.groupId,
           universal: input.universal ?? false,
+          private: input.private ?? false,
           threadingMode: input.threadingMode
         });
+        if (input.private && !response.room?.private) {
+          throw new ConnectError(
+            'The server did not confirm private room creation.',
+            Code.FailedPrecondition
+          );
+        }
         return publicRoom(response.room);
       } catch (err) {
         throw roomValidationError(err, input);

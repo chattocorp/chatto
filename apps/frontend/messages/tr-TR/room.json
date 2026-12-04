@@ -30,6 +30,8 @@
       "slow_mode_off": "Kapalı"
     },
     "create": {
+      "private_label": "Özel oda",
+      "private_description": "Davetle veya bir oda yöneticisi seni eklediğinde katılabilirsin.",
       "title": "Yeni Oda Oluştur",
       "description": "Odalar sunucunuz içindeki konuşmalardır.",
       "name_placeholder": "Oda adını girin",

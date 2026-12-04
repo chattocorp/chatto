@@ -57,6 +57,8 @@ message RoomCreatedEvent {
   RoomThreadingMode threading_mode = 7;
   // Separate source room purpose, retained for interchange exports.
   string purpose = 8;
+  // Channel membership is explicit and self-service joins are disabled.
+  bool private = 9;
 }
 
 message RoomUpdatedEvent {

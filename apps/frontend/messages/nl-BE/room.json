@@ -30,6 +30,8 @@
       "slow_mode_off": "Uit"
     },
     "create": {
+      "private_label": "Privékamer",
+      "private_description": "Je kunt deelnemen met een uitnodiging of als een kamerbeheerder je toevoegt.",
       "title": "Maak een nieuwe kamer",
       "description": "Kamers zijn gesprekken binnen uw server.",
       "name_placeholder": "Voer de kamernaam in",

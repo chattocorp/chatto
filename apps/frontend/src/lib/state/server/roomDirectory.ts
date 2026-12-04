@@ -11,6 +11,8 @@ export type DirectoryRoom = {
   description?: string | null;
   archived: boolean;
   isUniversal: boolean;
+  /** True when access requires explicit membership. */
+  isPrivate?: boolean;
   viewerCanJoinRoom: boolean;
   /** Pending invitation from the canonical room projection; cleared when handled or expired. */
   viewerInvitation?: RoomsListItem['viewerInvitation'];
@@ -70,6 +72,7 @@ export class RoomDirectoryStore {
         description: room.description,
         archived: false,
         isUniversal: room.isUniversal,
+        isPrivate: room.isPrivate,
         viewerCanJoinRoom: room.viewerCanJoinRoom,
         viewerInvitation: room.viewerInvitation,
         createdAt: room.createdAt

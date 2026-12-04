@@ -30,6 +30,8 @@
       "slow_mode_off": "Desativado"
     },
     "create": {
+      "private_label": "Sala privada",
+      "private_description": "Você pode entrar por convite ou se alguém com permissão para gerenciar a sala adicionar você.",
       "title": "Crie uma nova sala",
       "description": "Salas são conversas dentro do seu servidor.",
       "name_placeholder": "Digite o nome da sala",

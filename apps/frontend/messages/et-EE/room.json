@@ -30,6 +30,8 @@
       "slow_mode_off": "Väljas"
     },
     "create": {
+      "private_label": "Privaatne ruum",
+      "private_description": "Ruumiga saab liituda kutsega või siis, kui ruumi haldur sind lisab.",
       "title": "Looge uus tuba",
       "description": "Ruumid on vestlused teie serveris.",
       "name_placeholder": "Sisestage ruumi nimi",

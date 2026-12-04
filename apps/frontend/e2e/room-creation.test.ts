@@ -3,6 +3,67 @@ import { expect } from '@playwright/test';
 import { test } from './setup';
 import { createAndLoginTestUser } from './fixtures/testUser';
 import { TIMEOUTS } from './constants';
+import { connectPost } from './fixtures/connectHelpers';
+import { withBootstrapAdminRequest } from './fixtures/adminRequest';
+import * as routes from './routes';
+
+test('creates a private room with a lock and shows it to a new member only after admission', async ({
+  page,
+  chatPage,
+  browser,
+  serverURL,
+  serverAdminRoomsPage
+}) => {
+  const visitorContext = await browser.newContext({ baseURL: serverURL });
+  try {
+    const visitorPage = await visitorContext.newPage();
+    const visitor = await createAndLoginTestUser(visitorPage, { loginPrefix: 'privatevisitor' });
+    await visitorPage.goto(routes.serverOverview);
+    await expect(visitorPage.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
+    await createAndLoginTestUser(page);
+    await chatPage.goto();
+
+    const roomName = 'Private project';
+    await chatPage.openCreateRoomModal();
+    await chatPage.roomNameInput.fill(roomName);
+    await page.getByText('Private room', { exact: true }).click();
+    await expect(page.getByRole('checkbox', { name: /Private room/ })).toBeChecked();
+    await chatPage.roomFormSubmitButton.click();
+    await expect(serverAdminRoomsPage.roomSettingsNameInput).toHaveValue(roomName);
+    const response = await connectPost<{ rooms: { room: { id: string; name: string } }[] }>(
+      page,
+      'chatto.api.v1.RoomDirectoryService/ListRooms',
+      {}
+    );
+    const roomId = response.rooms.find((entry) => entry.room.name === roomName)?.room.id;
+    if (!roomId) throw new Error('The creator cannot find the private room in the directory.');
+    const roomLink = `a[href="${routes.room(roomId)}"]`;
+    await page.getByRole('link', { name: 'Back to Server' }).click();
+    const creatorRoom = page.getByTestId('server-sidebar').locator(roomLink);
+    await expect(creatorRoom.getByRole('img', { name: 'Private room' })).toBeVisible();
+    await creatorRoom.click();
+    await expect(
+      page
+        .getByRole('heading', { name: /Private project/ })
+        .getByRole('img', { name: 'Private room' })
+    ).toBeVisible();
+
+    const visitorRoom = visitorPage.getByTestId('server-sidebar').locator(roomLink);
+    await expect(visitorRoom).not.toBeAttached();
+    await expect(visitorPage.getByText(roomName, { exact: true })).not.toBeAttached();
+    await withBootstrapAdminRequest(serverURL, (admin) =>
+      connectPost(admin, 'chatto.api.v1.RoomService/AddMember', {
+        roomId,
+        userId: visitor.id
+      })
+    );
+    await expect(visitorRoom.getByRole('img', { name: 'Private room' })).toBeVisible({
+      timeout: TIMEOUTS.REALTIME_EVENT
+    });
+  } finally {
+    await visitorContext.close();
+  }
+});
 
 test('creates and renames a flexible Unicode room name', async ({
   page,

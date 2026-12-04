@@ -9,6 +9,73 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestPrivateRoomRequiresExplicitMembership(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	ctx := withCaller(env.ctx, env.viewer)
+	input := apiv1.CreateRoomRequest{
+		Name: "private project", GroupId: env.defaultRoomGroupID(t), Private: true,
+	}
+	_, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&input))
+	require.Equal(t, connect.CodePermissionDenied, errorCode(err))
+	for _, permission := range []core.Permission{core.PermRoomCreate, core.PermRoomManage, core.PermRoomInvite} {
+		require.NoError(t, env.core.GrantServerPermission(env.ctx, core.SystemActorID, core.RoleEveryone, permission))
+	}
+	input.Universal = true
+	_, err = env.rooms.CreateRoom(ctx, connect.NewRequest(&input))
+	require.Equal(t, connect.CodeInvalidArgument, errorCode(err))
+	input.Universal = false
+	created, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&input))
+	require.NoError(t, err)
+	roomID := created.Msg.Room.GetId()
+	require.True(t, created.Msg.Room.GetPrivate())
+	require.False(t, created.Msg.Room.GetUniversal())
+	room, err := env.directory.GetRoom(ctx, connect.NewRequest(&apiv1.GetRoomRequest{RoomId: roomID}))
+	require.NoError(t, err)
+	require.True(t, room.Msg.Room.GetRoom().GetPrivate())
+	require.True(t, room.Msg.Room.GetViewerState().GetIsMember())
+	require.False(t, room.Msg.Room.GetViewerState().GetCanRejoin())
+
+	_, err = env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}))
+	require.Equal(t, connect.CodeInvalidArgument, errorCode(err))
+
+	visitor, err := env.core.CreateUser(env.ctx, core.SystemActorID, "private-visitor", "Visitor", "password123")
+	require.NoError(t, err)
+	visitorContext := withCaller(env.ctx, visitor)
+	// Even a direct room allow cannot bypass the membership boundary.
+	for _, permission := range []core.Permission{core.PermRoomList, core.PermRoomJoin} {
+		require.NoError(t, env.core.GrantUserRoomPermission(env.ctx, core.SystemActorID, roomID, visitor.Id, permission))
+	}
+	list, err := env.directory.ListRooms(visitorContext, connect.NewRequest(&apiv1.ListRoomsRequest{}))
+	require.NoError(t, err)
+	require.NotContains(t, directoryRoomsByID(list.Msg.GetRooms()), roomID)
+	_, err = env.directory.GetRoom(visitorContext, connect.NewRequest(&apiv1.GetRoomRequest{RoomId: roomID}))
+	require.Equal(t, connect.CodePermissionDenied, errorCode(err))
+	_, err = env.rooms.JoinRoom(visitorContext, connect.NewRequest(&apiv1.JoinRoomRequest{RoomId: roomID}))
+	require.Equal(t, connect.CodePermissionDenied, errorCode(err))
+
+	invitations := &roomInvitationService{api: env.api}
+	invited, err := invitations.CreateRoomInvitation(ctx, connect.NewRequest(&apiv1.CreateRoomInvitationRequest{RoomId: roomID, RecipientId: visitor.Id}))
+	require.NoError(t, err)
+	room, err = env.directory.GetRoom(visitorContext, connect.NewRequest(&apiv1.GetRoomRequest{RoomId: roomID}))
+	require.NoError(t, err)
+	require.False(t, room.Msg.Room.GetViewerState().GetIsMember())
+	require.False(t, apiRoomPermissionGranted(room.Msg.Room, core.PermMessageRead))
+
+	_, err = invitations.AcceptRoomInvitation(visitorContext, connect.NewRequest(&apiv1.AcceptRoomInvitationRequest{InvitationId: invited.Msg.Invitation.GetId()}))
+	require.NoError(t, err)
+	room, err = env.directory.GetRoom(visitorContext, connect.NewRequest(&apiv1.GetRoomRequest{RoomId: roomID}))
+	require.NoError(t, err)
+	require.True(t, room.Msg.Room.GetViewerState().GetIsMember())
+	require.True(t, apiRoomPermissionGranted(room.Msg.Room, core.PermMessageRead))
+
+	_, err = env.rooms.LeaveRoom(visitorContext, connect.NewRequest(&apiv1.LeaveRoomRequest{RoomId: roomID}))
+	require.NoError(t, err)
+	_, err = env.rooms.JoinRoom(visitorContext, connect.NewRequest(&apiv1.JoinRoomRequest{RoomId: roomID}))
+	require.Equal(t, connect.CodePermissionDenied, errorCode(err))
+	_, err = env.rooms.AddMember(ctx, connect.NewRequest(&apiv1.AddMemberRequest{RoomId: roomID, UserId: visitor.Id}))
+	require.NoError(t, err)
+}
+
 func TestRoomDirectoryRejoinPresence(t *testing.T) {
 	for _, allowed := range []bool{false, true} {
 		view := apiRoomWithViewerState(&core.DirectoryRoom{

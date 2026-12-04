@@ -30,6 +30,8 @@
       "slow_mode_off": "Désactivé"
     },
     "create": {
+      "private_label": "Salon privé",
+      "private_description": "Vous pouvez rejoindre le salon sur invitation ou si un responsable du salon vous ajoute.",
       "title": "Créer une nouvelle salle",
       "description": "Les salons sont des conversations au sein de votre serveur.",
       "name_placeholder": "Entrez le nom de la salle",

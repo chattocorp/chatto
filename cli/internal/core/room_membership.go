@@ -54,6 +54,9 @@ func (m *RoomMembershipModel) JoinRoom(ctx context.Context, actorID string, kind
 	if room.Archived {
 		return nil, fmt.Errorf("cannot join archived room")
 	}
+	if room.Private {
+		return nil, ErrPermissionDenied
+	}
 	if kind == KindChannel && m.rooms.isRoomBanActive(room_id, user_id, time.Now()) {
 		return nil, ErrPermissionDenied
 	}

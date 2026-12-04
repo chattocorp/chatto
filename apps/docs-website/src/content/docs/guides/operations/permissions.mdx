@@ -98,6 +98,12 @@ messages value, the Server setting applies.
 
 ## Check room access
 
+Private rooms require an invitation or a manager add. The room directory
+shows a private room to its members and to people with a pending invitation.
+Upgrade all serving replicas to Chatto 0.7.0-beta.0 or later before you create
+a private room. An earlier replica reads the room as an ordinary channel and
+uses its regular room permissions.
+
 Explicit membership gives access independently of `room.list` and `room.join`.
 A deny of discovery or self-join does not remove current members. Check the member
 list when you restrict a room. Message access still requires a read permission.

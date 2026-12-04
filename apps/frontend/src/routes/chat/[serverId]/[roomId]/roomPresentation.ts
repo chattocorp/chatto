@@ -30,9 +30,9 @@ export function buildRoomPresentation({
   }
 
   if (!isDM) {
-    const title = `# ${roomData.room.name}`;
+    const title = roomData.room.isPrivate ? roomData.room.name : `# ${roomData.room.name}`;
     const description = roomData.room.description?.trim() || undefined;
-    const pageTitle = `#${roomData.room.name}`;
+    const pageTitle = roomData.room.isPrivate ? roomData.room.name : `#${roomData.room.name}`;
     return { title, description, pageTitle };
   }
 

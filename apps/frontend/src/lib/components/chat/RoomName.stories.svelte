@@ -11,6 +11,7 @@
 
 <Story name="Channel" args={{ name: 'general' }} />
 <Story name="Universal room" args={{ name: 'announcements', isUniversal: true }} />
+<Story name="Private room" args={{ name: 'engineering leads', isPrivate: true }} />
 <Story name="Long name" asChild>
   <div class="w-48 font-semibold">
     <RoomName name="Development questions and community support" />

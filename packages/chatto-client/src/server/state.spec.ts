@@ -47,6 +47,36 @@ describe('ServerInfoState.init()', () => {
     expect(state.supportsAllSessionsSignOut).toBe(false);
   });
 
+  it.each([
+    ['0.6.1', true, false],
+    ['0.7.0-alpha.12', true, false],
+    ['0.7.0-beta.0', false, true],
+    ['0.7.0', false, true],
+    ['unknown', true, false],
+    ['0.6.0-dev', false, false],
+    ['0.6.0-dev', true, true]
+  ])('gates private rooms for %s with advertisement %s', async (version, advertised, supported) => {
+    if (advertised) {
+      vi.mocked(serverApi.listServerFeatures).mockResolvedValue([
+        {
+          id: 'privateRooms',
+          name: 'Private rooms',
+          description: 'Create a private room.',
+          introducedVersion: '0.7.0-beta.0'
+        }
+      ]);
+    }
+    const state = new ServerInfoState(
+      'https://acme.test',
+      async () => publicServerInfo({ version }),
+      undefined,
+      false,
+      true
+    );
+    await state.init();
+    expect(state.supportsPrivateRooms).toBe(supported);
+  });
+
   it('uses the advertised capability, including for the origin server', async () => {
     vi.mocked(serverApi.listServerFeatures).mockResolvedValue([
       {

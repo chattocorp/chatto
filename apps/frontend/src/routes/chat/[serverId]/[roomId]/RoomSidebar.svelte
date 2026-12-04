@@ -79,6 +79,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
     hasActiveCall = false,
     canBanRoomMembers = false,
     isUniversal = false,
+    isPrivate = false,
     currentUserId = null,
     membersStore,
     searchStore,
@@ -112,6 +113,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
     hasActiveCall?: boolean;
     canBanRoomMembers?: boolean;
     isUniversal?: boolean;
+    isPrivate?: boolean;
     currentUserId?: string | null;
     membersStore: RoomMembersStore;
     searchStore?: MessageSearchStore;
@@ -580,6 +582,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
       {postingRules}
       memberCount={membersStore.hasFirstPage ? memberCount : null}
       {isUniversal}
+      {isPrivate}
       {pinsStore}
       {noticeStore}
       {canManageNotice}

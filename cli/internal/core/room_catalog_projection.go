@@ -43,6 +43,7 @@ type roomCatalogEntry struct {
 	kind                  evtv1.RoomKind
 	archived              bool
 	universal             bool
+	private               bool
 	slowModeSeconds       uint32
 	threadSlowModeSeconds *uint32
 	threadingMode         evtv1.RoomThreadingMode
@@ -89,6 +90,7 @@ func (p *RoomCatalogProjection) Apply(event *evtv1.Event, seq uint64) error {
 			purpose:              c.GetPurpose(),
 			kind:                 c.GetKind(),
 			universal:            c.GetUniversal(),
+			private:              c.GetPrivate(),
 			threadingMode:        c.GetThreadingMode(),
 			showMembershipEvents: true,
 		}
@@ -239,6 +241,7 @@ func entryToRoom(id string, entry *roomCatalogEntry) *readmodel.Room {
 		Archived:              entry.archived,
 		Kind:                  entry.kind,
 		Universal:             entry.universal,
+		Private:               entry.private,
 		SlowModeSeconds:       entry.slowModeSeconds,
 		ThreadSlowModeSeconds: entry.threadSlowModeSeconds,
 		ThreadingMode:         normalizedRoomThreadingMode(entry.kind, entry.threadingMode),

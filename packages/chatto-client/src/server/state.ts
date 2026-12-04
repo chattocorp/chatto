@@ -16,6 +16,7 @@ import {
   isConnectableServerVersion,
   isSupportedServerVersion,
   limitedServerFeatures,
+  privateRoomCreationSupport,
   type ServerFeature,
   type ServerCompatibilityProblem,
   type ServerCompatibilityResult
@@ -41,9 +42,16 @@ export function serverDisplayName(
 export class ServerInfoState {
   #capabilityGeneration = 0;
   readonly #allSessionsSignOut = signal(false);
+  readonly #privateRooms = signal(false);
   /** True only after this server advertises global session revocation. */
   get supportsAllSessionsSignOut(): boolean {
     return this.#allSessionsSignOut.get();
+  }
+  /** Whether this release, or an advertising development build, supports private creation. */
+  get supportsPrivateRooms(): boolean {
+    if (this.error !== null) return false;
+    const support = privateRoomCreationSupport(this.version);
+    return support === 'supported' || (support === 'development' && this.#privateRooms.get());
   }
   #label: string;
   #getPublicServerInfo: (baseUrl: string) => Promise<PublicServerInfo>;
@@ -311,6 +319,7 @@ export class ServerInfoState {
   async refreshProfile(): Promise<void> {
     const generation = ++this.#capabilityGeneration;
     this.#allSessionsSignOut.set(false);
+    this.#privateRooms.set(false);
     try {
       const info = await this.#getPublicServerInfo(this.#label);
       if (generation !== this.#capabilityGeneration) return;
@@ -327,6 +336,7 @@ export class ServerInfoState {
   applyDiscovery(info: PublicServerInfo): void {
     const generation = ++this.#capabilityGeneration;
     this.#allSessionsSignOut.set(false);
+    this.#privateRooms.set(false);
     batch(() => {
       this.#discoverySignal.set(info);
       this.error = null;
@@ -352,6 +362,7 @@ export class ServerInfoState {
             this.#allSessionsSignOut.set(
               features.some((feature) => feature.id === 'allSessionsSignOut')
             );
+            this.#privateRooms.set(features.some((feature) => feature.id === 'privateRooms'));
           }
         });
     }
