@@ -25,7 +25,14 @@ and returns to the relying party with an Authorization Code.
   matches. A local application or development server can then use any free
   port. The scheme, host, path, and query must be identical. Loopback host
   names, such as `localhost`, must match exactly, because a name can resolve
-  to an interface that is not loopback. The token request must repeat the
+  to an interface that is not loopback. RFC 9700 sections 2.1 and 4.1.3 name
+  `localhost` for the port exception, but they refer to RFC 8252 section 7.3
+  for the rule, and that section applies only to loopback IP literals. RFC
+  8252 section 8.3 and OAuth 2.1 section 8.4.2 do not recommend `localhost`.
+  CIMD draft-03 section 4.2 refers to RFC 9700. Authling applies the rule only
+  to IP literals: this meets each requirement and is the safer interpretation.
+  Port relaxation for `localhost` can be added later without a breaking change.
+  It cannot be removed later without one. The token request must repeat the
   exact redirect URI of the authorization request. Authorization errors are
   sent to a client only after that client and redirect have been validated.
 - A configured client may register HTTPS redirect URIs, or plain-HTTP
