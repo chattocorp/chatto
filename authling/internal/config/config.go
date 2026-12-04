@@ -106,7 +106,7 @@ type OIDCConfig struct {
 	// An empty value selects the documented default of 10 seconds.
 	RefreshTokenReuseGrace string `toml:"refresh_token_reuse_grace" env:"AUTHLING_OIDC_REFRESH_TOKEN_REUSE_GRACE"`
 	// AllowUnregisteredClients permits clients not declared in operator configuration.
-	// It defaults to false. Currently, admission uses HTTPS CIMD discovery.
+	// It defaults to false. It enables CIMD discovery and localhost client IDs.
 	AllowUnregisteredClients bool `toml:"allow_unregistered_clients" env:"AUTHLING_OIDC_ALLOW_UNREGISTERED_CLIENTS"`
 	// CIMDAllowEmail permits CIMD clients to request the email scope. It
 	// defaults to false: CIMD clients cannot receive email addresses.

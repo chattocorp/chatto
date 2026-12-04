@@ -44,7 +44,7 @@ defined by [FDR-011](../fdr/FDR-011-account-profile.md) and the authentication
 time defined by [FDR-004](../fdr/FDR-004-openid-connect-provider.md), without
 adding another scope.
 
-Authling supports two client sources behind the same protocol boundary:
+Authling supports three client sources behind the same protocol boundary:
 
 1. Operators may declare conventional public or `client_secret_basic` clients
    in `authling.toml`. Redirect URIs are exact values. HTTPS is required except
@@ -61,6 +61,18 @@ Authling supports two client sources behind the same protocol boundary:
    shows the redirect host with a warning and never reuses a stored grant for
    the request. This follows the localhost redirect guidance of the MCP
    authorization specification.
+3. If the operator allows unregistered clients, Authling accepts the reserved
+   `http://localhost` client ID with optional callback and scope parameters.
+   Authling reads this metadata locally. This adapts the optional
+   [AT Protocol localhost convention](https://atproto.com/specs/oauth#localhost-client-development)
+   to Authling's OpenID Connect profile. The exact client ID identifies the
+   request and remains the ID token audience. The client declares only
+   HTTP loopback IP callbacks and scopes. Authling supplies the display name,
+   requires explicit consent for each request, and keeps the decision only
+   in the expiring authorization request. This permits development against
+   a remote issuer while keeping the CIMD network-fetch restrictions.
+   The pending request uses a dedicated key prefix so older replicas reject
+   it before their durable grant flow can record consent.
 
 Special-use CIMD destinations remain denied by default. An issuer with a
 loopback hostname permits loopback CIMD destinations for local development.

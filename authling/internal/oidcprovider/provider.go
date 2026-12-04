@@ -132,6 +132,14 @@ func (s *Service) Authorize(ctx context.Context, id, accountID string, authentic
 	if consent.Silent {
 		return "", errOIDCStateNotFound
 	}
+	if consent.LocalhostClient {
+		// Approval applies only to this expiring request. The self-asserted
+		// client ID must never become a durable authorization grant.
+		if err := s.storage.Authorize(ctx, id, accountID, authenticatedAt, "", ""); err != nil {
+			return "", err
+		}
+		return s.callback(ctx, id)
+	}
 	if s.grants == nil {
 		return "", fmt.Errorf("OIDC authorization grants unavailable")
 	}
@@ -338,7 +346,12 @@ func (s *Service) wrap(next http.Handler) http.Handler {
 			// Reject policy errors here: the library logs client metadata on storage errors.
 			// CreateAuthRequest reuses the resolved client, so CIMD resolves once.
 			ctx := context.WithValue(r.Context(), resourceContextKey{}, r.URL.Query().Get("resource"))
-			client, err := s.storage.clients.Resolve(r.Context(), r.URL.Query().Get("client_id"))
+			clientID := r.URL.Query().Get("client_id")
+			client, err := s.storage.clients.Resolve(r.Context(), clientID)
+			if isLocalhostClientID(clientID) && (err != nil || client.Source == ClientSourceLocalhost && !client.acceptsRedirectURI(r.URL.Query().Get("redirect_uri"))) {
+				http.Error(w, "invalid authorization", http.StatusBadRequest)
+				return
+			}
 			if err == nil {
 				if err := s.storage.checkAuthorizationPolicy(client, strings.Fields(r.URL.Query().Get("scope")), r.URL.Query().Get("resource")); err != nil {
 					if !s.redirectAuthorizationError(w, r, &authorizationRequestError{code: protocolErrorCode(err), redirectable: true}) {
@@ -447,7 +460,7 @@ func (s *Service) serveDiscovery(w http.ResponseWriter, r *http.Request) {
 	issuer := strings.TrimSuffix(state.Issuer, "/")
 	w.Header().Set("Cache-Control", "public, max-age=300")
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]any{
+	metadata := map[string]any{
 		"issuer":                                issuer,
 		"authorization_endpoint":                issuer + "/oauth/authorize",
 		"token_endpoint":                        issuer + "/oauth/token",
@@ -465,7 +478,11 @@ func (s *Service) serveDiscovery(w http.ResponseWriter, r *http.Request) {
 		"prompt_values_supported":               supportedPrompts,
 		"request_parameter_supported":           false,
 		"client_id_metadata_document_supported": s.storage != nil && s.storage.clients != nil && s.storage.clients.cimd != nil,
-	})
+	}
+	if s.storage != nil && s.storage.clients != nil && s.storage.clients.localhostEnabled {
+		metadata["localhost_client_id_supported"] = true
+	}
+	_ = json.NewEncoder(w).Encode(metadata)
 }
 
 func validateAuthorizeRequest(r *http.Request, requirePKCE bool) *authorizationRequestError {

@@ -25,9 +25,10 @@ import (
 )
 
 const (
-	authRequestLifetime = 10 * time.Minute
-	accessTokenLifetime = 5 * time.Minute
-	maxAuthRequests     = 1000
+	authRequestLifetime      = 10 * time.Minute
+	accessTokenLifetime      = 5 * time.Minute
+	maxAuthRequests          = 1000
+	localhostRequestIDPrefix = "ar-localhost"
 )
 
 // ErrLoginRequired means the browser must authenticate again before approval.
@@ -50,6 +51,9 @@ func storageError(err error) error {
 }
 
 type authRequestState struct {
+	// LocalhostClient binds this request to a synthesized client across replicas
+	// and prevents exchange under a configured client with the same identifier.
+	LocalhostClient bool                        `json:"localhost_client,omitempty"`
 	PasswordVersion string                      `json:"password_version,omitempty"`
 	Resource        string                      `json:"resource,omitempty"`
 	GrantID         string                      `json:"grant_id,omitempty"`
@@ -131,12 +135,14 @@ type ConsentRequest struct {
 	ID, ClientID, ClientName, ClientHost, RedirectOrigin string
 	// RedirectHost is the host name that receives the authorization response.
 	RedirectHost string
-	// LocalRedirect marks a CIMD client whose redirect URI is on this device.
+	// LocalRedirect marks a self-asserted client whose redirect URI is on this device.
 	// The page must warn that Authling cannot identify the receiving
 	// application, and a stored grant must never approve the request.
 	LocalRedirect bool
-	Scopes        []string
-	ForceConsent  bool
+	// LocalhostClient records that consent applies only to this sign-in.
+	LocalhostClient bool
+	Scopes          []string
+	ForceConsent    bool
 	// Silent requires a code or protocol error without interactive pages.
 	Silent bool
 	// Create starts an unauthenticated browser on signup instead of login.
@@ -193,7 +199,11 @@ func (s *Storage) CreateAuthRequest(ctx context.Context, request *liboidc.AuthRe
 	if err := s.checkAuthorizationPolicy(client, request.Scopes, resource); err != nil {
 		return nil, err
 	}
-	id, err := ids.New("ar")
+	idPrefix := "ar"
+	if client.Source == ClientSourceLocalhost {
+		idPrefix = localhostRequestIDPrefix
+	}
+	id, err := ids.New(idPrefix)
 	if err != nil {
 		return nil, err
 	}
@@ -204,12 +214,13 @@ func (s *Storage) CreateAuthRequest(ctx context.Context, request *liboidc.AuthRe
 		State: request.State, Nonce: request.Nonce, Scopes: append([]string(nil), request.Scopes...),
 		ResponseType: request.ResponseType, ResponseMode: request.ResponseMode,
 		CodeChallenge: request.CodeChallenge, CodeMethod: request.CodeChallengeMethod,
-		ForceConsent: slices.Contains(request.Prompt, liboidc.PromptConsent),
-		ForceLogin:   slices.Contains(request.Prompt, liboidc.PromptLogin),
-		Silent:       slices.Contains(request.Prompt, liboidc.PromptNone),
-		Create:       slices.Contains(request.Prompt, PromptCreate),
-		LoginHint:    normalizeLoginHint(request.LoginHint),
-		MaxAge:       request.MaxAge,
+		LocalhostClient: client.Source == ClientSourceLocalhost,
+		ForceConsent:    slices.Contains(request.Prompt, liboidc.PromptConsent),
+		ForceLogin:      slices.Contains(request.Prompt, liboidc.PromptLogin),
+		Silent:          slices.Contains(request.Prompt, liboidc.PromptNone),
+		Create:          slices.Contains(request.Prompt, PromptCreate),
+		LoginHint:       normalizeLoginHint(request.LoginHint),
+		MaxAge:          request.MaxAge,
 	}
 	if err := s.create(ctx, s.requestKey(id), state, authRequestLifetime); err != nil {
 		return nil, err
@@ -289,16 +300,26 @@ func (s *Storage) Consent(ctx context.Context, id string) (ConsentRequest, error
 	if err != nil {
 		return ConsentRequest{}, errOIDCStateNotFound
 	}
+	if state.LocalhostClient {
+		if s.clients == nil {
+			return ConsentRequest{}, errOIDCStateNotFound
+		}
+		client, err := s.clients.Resolve(ctx, state.ClientID)
+		if err != nil || client.Source != ClientSourceLocalhost {
+			return ConsentRequest{}, errOIDCStateNotFound
+		}
+	}
 	return ConsentRequest{
 		ID: state.ID, ClientID: state.ClientID, ClientName: state.ClientName, ClientHost: state.ClientHost,
 		Resource: state.Resource, ResourceClaims: s.resourceClaims(state), RedirectOrigin: redirectOrigin,
-		RedirectHost:  redirect.Hostname(),
-		LocalRedirect: s.clients != nil && s.clients.selfAssertedLocalRedirect(state.ClientID, redirect),
-		Scopes:        append([]string(nil), state.Scopes...),
-		ForceConsent:  state.ForceConsent,
-		Silent:        state.Silent,
-		Create:        state.Create,
-		LoginHint:     state.LoginHint,
+		RedirectHost:    redirect.Hostname(),
+		LocalRedirect:   state.LocalhostClient || s.clients != nil && s.clients.selfAssertedLocalRedirect(state.ClientID, redirect),
+		LocalhostClient: state.LocalhostClient,
+		Scopes:          append([]string(nil), state.Scopes...),
+		ForceConsent:    state.ForceConsent,
+		Silent:          state.Silent,
+		Create:          state.Create,
+		LoginHint:       state.LoginHint,
 	}, nil
 }
 
@@ -656,6 +677,15 @@ func (s *Storage) open(key string, data []byte, value any) error {
 func (s *Storage) derivedKey(kind, secret string) string {
 	return storage.DigestKey("oidc."+kind+".", s.key, "oidc:"+kind+"\x00"+secret)
 }
-func (s *Storage) requestKey(id string) string { return s.derivedKey("request", id) }
-func (s *Storage) codeKey(code string) string  { return s.derivedKey("code", code) }
-func (s *Storage) tokenKey(id string) string   { return s.derivedKey("token", id) }
+
+// requestKey isolates localhost requests so older replicas cannot read or
+// approve them through their ordinary, durable-grant consent flow.
+func (s *Storage) requestKey(id string) string {
+	if strings.HasPrefix(id, localhostRequestIDPrefix+"_") {
+		return s.derivedKey("localhost-request", id)
+	}
+	return s.derivedKey("request", id)
+}
+
+func (s *Storage) codeKey(code string) string { return s.derivedKey("code", code) }
+func (s *Storage) tokenKey(id string) string  { return s.derivedKey("token", id) }
