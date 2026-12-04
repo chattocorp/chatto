@@ -2579,10 +2579,14 @@ func TestDiscoveryReflectsUnregisteredClientAdmission(t *testing.T) {
 			if metadata.CIMD != enabled {
 				t.Fatal("discovery differs from configured CIMD policy")
 			}
-			if metadata.Localhost == nil || *metadata.Localhost != enabled {
-				t.Fatal("localhost discovery differs from configured unregistered client policy")
-			}
-			if !enabled {
+			if enabled {
+				if metadata.Localhost == nil || !*metadata.Localhost {
+					t.Fatal("discovery does not advertise enabled localhost clients")
+				}
+			} else {
+				if metadata.Localhost != nil {
+					t.Fatal("discovery advertises the localhost extension with unregistered clients disabled")
+				}
 				query := url.Values{"client_id": {"http://localhost"}, "redirect_uri": {"http://127.0.0.1:5173/"},
 					"response_type": {"code"}, "scope": {"openid"},
 					"code_challenge": {"7w_YNF9DSfIdPf_pRjSq646_kPr-2-o9NAl16JGghdM"}, "code_challenge_method": {"S256"}}

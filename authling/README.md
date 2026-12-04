@@ -434,7 +434,8 @@ PKCE remains mandatory for these public clients.
 
 For local development, use a client ID of `http://localhost` with an optional
 query. Authling reads the query directly and does not fetch metadata. Discovery
-advertises this feature as `localhost_client_id_supported`.
+advertises this feature as `localhost_client_id_supported: true` when
+unregistered clients are enabled. Otherwise discovery omits the field.
 
 Add a URL-encoded `redirect_uri` parameter for each callback. Use
 `http://127.0.0.1` or `http://[::1]` with the app's callback path. If you omit

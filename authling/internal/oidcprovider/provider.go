@@ -460,7 +460,7 @@ func (s *Service) serveDiscovery(w http.ResponseWriter, r *http.Request) {
 	issuer := strings.TrimSuffix(state.Issuer, "/")
 	w.Header().Set("Cache-Control", "public, max-age=300")
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]any{
+	metadata := map[string]any{
 		"issuer":                                issuer,
 		"authorization_endpoint":                issuer + "/oauth/authorize",
 		"token_endpoint":                        issuer + "/oauth/token",
@@ -478,8 +478,11 @@ func (s *Service) serveDiscovery(w http.ResponseWriter, r *http.Request) {
 		"prompt_values_supported":               supportedPrompts,
 		"request_parameter_supported":           false,
 		"client_id_metadata_document_supported": s.storage != nil && s.storage.clients != nil && s.storage.clients.cimd != nil,
-		"localhost_client_id_supported":         s.storage != nil && s.storage.clients != nil && s.storage.clients.localhostEnabled,
-	})
+	}
+	if s.storage != nil && s.storage.clients != nil && s.storage.clients.localhostEnabled {
+		metadata["localhost_client_id_supported"] = true
+	}
+	_ = json.NewEncoder(w).Encode(metadata)
 }
 
 func validateAuthorizeRequest(r *http.Request, requirePKCE bool) *authorizationRequestError {
