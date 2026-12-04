@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+
+### Features
+
+- CIMD clients can use plain-HTTP redirect URIs on loopback hosts, such as `http://127.0.0.1/callback`, on any issuer. Native apps, command-line tools, and local development servers can now sign in against a production issuer with a Client ID Metadata Document. Any local application can use the same client ID, so the consent page shows the redirect host and a warning for these requests, and Authling asks for consent each time instead of reusing a stored grant. ([#4000](https://github.com/chattocorp/chatto/pull/4000))
+- Profile pictures now send `Access-Control-Allow-Origin: *`, so relying parties can read them from scripts, for example to draw them on a canvas or to load them with `fetch()`. ([#4003](https://github.com/chattocorp/chatto/pull/4003))
+
 ## 0.5.0
 
 ### Features
