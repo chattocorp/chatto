@@ -215,6 +215,7 @@
 
   function scheduleDirectorySearch(text: string): void {
     selectedUser = null;
+    includeHistory = false;
     const search = text.trim();
     searchDebounce.cancel();
     if (!search) {
@@ -363,7 +364,10 @@
           emptyMessage={m('common.no_users')}
           clearLabel={m('common.clear')}
           ontextchange={scheduleDirectorySearch}
-          onselect={(user) => (selectedUser = user)}
+          onselect={(user) => {
+            if (selectedUser?.id !== user.id) includeHistory = false;
+            selectedUser = user;
+          }}
           onclear={clearSelectedUser}
           selectionDescription={isBotAccount(selectedUser) ? BOT_ACCOUNT_LABEL : undefined}
         >
@@ -383,7 +387,7 @@
               bind:includeHistory
               supported={supportsHistory}
               {canShareHistory}
-              disabled={!!addingUserId}
+              disabled={!selectedUser || !!addingUserId}
             />
           </div>
         {/if}

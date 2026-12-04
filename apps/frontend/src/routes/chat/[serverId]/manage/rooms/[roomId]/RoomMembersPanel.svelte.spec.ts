@@ -40,7 +40,8 @@ const mocks = vi.hoisted(() => ({
   serverId: 'server-1',
   queryScope: 'session-1',
   scopeCurrent: true,
-  canViewAccounts: true
+  canViewAccounts: true,
+  canShareHistory: false
 }));
 
 vi.mock('$lib/state/userProfiles.svelte', () => ({
@@ -58,6 +59,8 @@ vi.mock('$lib/state/server/scope.svelte', () => ({
     store: {
       projection: { users: { get: () => undefined } },
       accountId: 'viewer',
+      serverInfo: { supportsPrivateRoomHistory: true },
+      roomList: { rooms: [{ id: 'room-1', viewerCanShareHistory: mocks.canShareHistory }] },
       permissions: {
         canAdminViewUsers: mocks.canViewAccounts,
         canManageBots: mocks.canViewAccounts,
@@ -166,6 +169,7 @@ function renderPanel(
     serverId: string;
     roomId: string;
     isUniversal: boolean;
+    isPrivate: boolean;
     archived: boolean;
     canManageMembers: boolean;
   }> = {}
@@ -176,6 +180,7 @@ function renderPanel(
       roomId: overrides.roomId ?? 'room-1',
       roomName: 'general',
       isUniversal: overrides.isUniversal ?? false,
+      isPrivate: overrides.isPrivate ?? false,
       archived: overrides.archived ?? false,
       canManageMembers: overrides.canManageMembers ?? true
     }
@@ -246,6 +251,7 @@ describe('RoomMembersPanel', () => {
     mocks.queryScope = 'session-1';
     mocks.scopeCurrent = true;
     mocks.canViewAccounts = true;
+    mocks.canShareHistory = false;
   });
 
   it('searches the directory, excludes existing members, and successfully adds a user', async () => {
@@ -283,6 +289,39 @@ describe('RoomMembersPanel', () => {
         })
       )
     );
+  });
+
+  it('clears private-room history sharing when the manager changes the recipient', async () => {
+    mocks.canShareHistory = true;
+    const { addMember } = setup({
+      directoryUsers: [member('bob', 'Bob'), member('carol', 'Carol')]
+    });
+    const { container } = renderPanel({ isPrivate: true });
+    await settle();
+
+    const picker = container.querySelector<HTMLInputElement>('#room-member-picker')!;
+    async function selectRecipient(name: string) {
+      picker.value = name;
+      picker.dispatchEvent(new Event('input', { bubbles: true }));
+      await settleDirectorySearch();
+      const option = [...document.querySelectorAll<HTMLButtonElement>('[role="option"]')].find(
+        (candidate) => candidate.textContent?.includes(name)
+      );
+      expect(option).toBeDefined();
+      option!.click();
+      flushSync();
+    }
+
+    await selectRecipient('Bob');
+    const history = container.querySelector<HTMLInputElement>('#room-add-member-history')!;
+    expect(history.checked).toBe(false);
+    history.click();
+    flushSync();
+    expect(history.checked).toBe(true);
+    await selectRecipient('Carol');
+    buttonByText(container, 'Add member').click();
+    await settle();
+    expect(addMember).toHaveBeenCalledWith({ roomId: 'room-1', userId: 'carol' });
   });
 
   it('requires confirmation before removing a member', async () => {
