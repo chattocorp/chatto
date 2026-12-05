@@ -61,11 +61,12 @@ func TestAuthRoutes_LoginThrottlesFailedAttempts(t *testing.T) {
 	assertRateLimitedResponse(t, postLogin(t, client, ts.URL, "victim", "password123"))
 }
 
-// Every authentication request uses a unit of the client network. Requests
-// that fail validation use units too, so junk requests cannot flood the
-// server.
+// With the network limit enabled, the covered authentication routes share
+// one allowance. Requests that fail validation use units too.
 func TestAuthRoutes_NetworkLimitAppliesToAuthRoutes(t *testing.T) {
-	ts, client, _ := setupTestHTTPServer(t)
+	ts, client, _ := setupTestHTTPServerWithHook(t, func(s *HTTPServer) {
+		s.config.Auth.RequestRateLimitEnabled = true
+	})
 	const burst = 120
 
 	status := func(path string) int {
@@ -92,26 +93,32 @@ func TestAuthRoutes_NetworkLimitAppliesToAuthRoutes(t *testing.T) {
 // The limit keys the address that Gin resolves through the trusted proxies. A
 // client cannot choose its key with X-Forwarded-For unless the connection
 // comes from a trusted proxy.
-func TestAuthRoutes_NetworkLimitUsesTrustedProxyAddress(t *testing.T) {
+func TestAuthRoutes_NetworkLimitOptInAndTrustedProxyAddress(t *testing.T) {
 	const burst = 120
 	tests := []struct {
 		name           string
+		enabled        bool
 		trustedProxies []string
 		wantThrottled  bool
 	}{
-		{"untrusted forwarding header", nil, true},
-		{"trusted proxy", []string{"127.0.0.1", "::1"}, false},
+		{name: "disabled by default"},
+		{name: "untrusted forwarding header", enabled: true, wantThrottled: true},
+		{name: "trusted proxy", enabled: true, trustedProxies: []string{"127.0.0.1", "::1"}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			ts, client, _ := setupTestHTTPServerWithHook(t, func(s *HTTPServer) {
+				s.config.Auth.RequestRateLimitEnabled = test.enabled
 				if err := s.router.SetTrustedProxies(test.trustedProxies); err != nil {
 					t.Fatal(err)
 				}
 			})
 			throttled := false
 			for i := range burst + 1 {
-				req, _ := http.NewRequest(http.MethodPost, ts.URL+"/auth/login", bytes.NewReader([]byte(`{}`)))
+				req, err := http.NewRequest(http.MethodPost, ts.URL+"/auth/login", bytes.NewReader([]byte(`{}`)))
+				if err != nil {
+					t.Fatal(err)
+				}
 				req.Header.Set("Content-Type", "application/json")
 				req.Header.Set("X-Forwarded-For", "198.51.100."+strconv.Itoa(i%250+1))
 				resp, err := client.Do(req)
@@ -119,7 +126,13 @@ func TestAuthRoutes_NetworkLimitUsesTrustedProxyAddress(t *testing.T) {
 					t.Fatal(err)
 				}
 				resp.Body.Close()
-				throttled = throttled || resp.StatusCode == http.StatusTooManyRequests
+				switch resp.StatusCode {
+				case http.StatusTooManyRequests:
+					throttled = true
+				case http.StatusBadRequest:
+				default:
+					t.Fatalf("request %d: status = %d, want 400 or 429", i+1, resp.StatusCode)
+				}
 			}
 			if throttled != test.wantThrottled {
 				t.Fatalf("throttled = %v, want %v", throttled, test.wantThrottled)
