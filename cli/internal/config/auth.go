@@ -154,6 +154,9 @@ type AuthConfig struct {
 	LoopbackClientEnabled bool                 `toml:"loopback_client_enabled,commented" env:"CHATTO_AUTH_LOOPBACK_CLIENT_ENABLED" comment:"Let a Chatto web client that runs on a local address of the user's device, such as a development server on localhost, sign in to this server. Its sessions end at most 24 hours after sign-in. Disabling this setting also ends existing sessions of that client. Upgrade every serving replica before enabling, and use the same value on every replica; sign-ins made while replicas differ can end. Default: false."`
 	EmailOTP              EmailOTPConfig       `toml:"email_otp,commented" comment:"Email OTP guardrails for registration and email verification."`
 	Providers             []AuthProviderConfig `toml:"providers" comment:"External login providers. Configure as repeated [[auth.providers]] tables."`
+
+	// RequestRateLimitEnabled enables the per-replica authentication allowance for each client network.
+	RequestRateLimitEnabled bool `toml:"request_rate_limit_enabled,commented" env:"CHATTO_AUTH_REQUEST_RATE_LIMIT_ENABLED" comment:"Limit authentication requests from each client network. Password-attempt limits apply independently. Default: false."`
 }
 
 // EmailOTPConfig controls registration and email-verification one-time-password guardrails.

@@ -14,8 +14,8 @@ reverse proxy, the secrets, and the backups. This page describes both parts.
 - Set `webserver.url` to the public HTTPS address.
 - Set `webserver.trusted_proxies` to the address of your reverse proxy only.
 - Add general rate limits at your reverse proxy or firewall. Chatto limits
-  only password logins and the authentication requests of each client
-  network.
+  password attempts by default. Set `CHATTO_AUTH_REQUEST_RATE_LIMIT_ENABLED=true`
+  to also limit authentication requests from each client network.
 - Keep the Content Security Policy header and meta tag from Chatto. Do not
   inject scripts through your proxy.
 - Protect `chatto.toml`, the environment variables, the NATS data directory,
@@ -185,9 +185,10 @@ trusted_proxies = ["172.20.0.0/24"]
 ```
 
 Use the narrowest address range that contains your proxy. The proxy must
-overwrite `X-Forwarded-For`, `X-Real-IP`, and `X-Forwarded-Host`. If you do not
-set `trusted_proxies` behind a proxy, Chatto sees the proxy as the client of
-every request. All users then share one authentication rate limit.
+overwrite `X-Forwarded-For`, `X-Real-IP`, and `X-Forwarded-Host`. Without
+`trusted_proxies`, features that rate-limit requests by client network treat
+all users behind the proxy as one network. For example, password attempts for
+the same login name or email address share one per-network allowance.
 
 ## Browser protections
 
