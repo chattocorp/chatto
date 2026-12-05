@@ -245,3 +245,61 @@ func TestPrivateRoomHistoryAdmission(t *testing.T) {
 	}))
 	require.Equal(t, connect.CodePermissionDenied, errorCode(err))
 }
+
+func TestPrivateRoomHistoryResetsOnRejoin(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	creatorContext := withCaller(env.ctx, env.viewer)
+	for _, permission := range []core.Permission{core.PermRoomCreate, core.PermRoomInvite} {
+		require.NoError(t, env.core.GrantServerPermission(env.ctx, core.SystemActorID, core.RoleEveryone, permission))
+	}
+	created, err := env.rooms.CreateRoom(creatorContext, connect.NewRequest(&apiv1.CreateRoomRequest{
+		Name: "private rejoin", GroupId: env.defaultRoomGroupID(t), Private: true,
+	}))
+	require.NoError(t, err)
+	roomID := created.Msg.GetRoom().GetId()
+	member, err := env.core.CreateUser(env.ctx, core.SystemActorID, "rejoining-member", "Rejoining member", "password123")
+	require.NoError(t, err)
+	memberContext := withCaller(env.ctx, member)
+	invitations := &roomInvitationService{api: env.api}
+
+	var allPosts []string
+	for i, admission := range []struct {
+		name           string
+		includeHistory bool
+	}{
+		{name: "first join with full history", includeHistory: true},
+		{name: "first rejoin with limited history"},
+		{name: "second rejoin with limited history"},
+		{name: "final rejoin with full history", includeHistory: true},
+	} {
+		if i > 0 {
+			_, err := env.rooms.LeaveRoom(memberContext, connect.NewRequest(&apiv1.LeaveRoomRequest{RoomId: roomID}))
+			require.NoError(t, err, "leave before %s", admission.name)
+		}
+		invited, err := invitations.CreateRoomInvitation(creatorContext, connect.NewRequest(&apiv1.CreateRoomInvitationRequest{
+			RoomId: roomID, RecipientId: member.GetId(), IncludeHistory: admission.includeHistory,
+		}))
+		require.NoError(t, err, "invite for %s", admission.name)
+		before := env.post(roomID, env.viewer.GetId(), "before "+admission.name, "")
+		_, err = invitations.AcceptRoomInvitation(memberContext, connect.NewRequest(&apiv1.AcceptRoomInvitationRequest{
+			InvitationId: invited.Msg.GetInvitation().GetId(),
+		}))
+		require.NoError(t, err, "accept for %s", admission.name)
+		after := env.post(roomID, env.viewer.GetId(), "after "+admission.name, "")
+		allPosts = append(allPosts, before.GetId(), after.GetId())
+
+		timeline, err := env.rooms.GetRoomEvents(memberContext, connect.NewRequest(&apiv1.GetRoomEventsRequest{RoomId: roomID}))
+		require.NoError(t, err, "read timeline after %s", admission.name)
+		var visiblePosts []string
+		for _, event := range timeline.Msg.GetPage().GetEvents() {
+			if event.GetMessagePosted() != nil {
+				visiblePosts = append(visiblePosts, event.GetId())
+			}
+		}
+		want := allPosts
+		if !admission.includeHistory {
+			want = []string{after.GetId()}
+		}
+		require.ElementsMatch(t, want, visiblePosts, "visible posts after %s", admission.name)
+	}
+}
