@@ -76,11 +76,15 @@ func TestRoomServiceLifecycleCommands(t *testing.T) {
 		GroupId:       groupID,
 		Universal:     true,
 		ThreadingMode: apiv1.RoomThreadingMode_ROOM_THREADING_MODE_REQUIRED,
+		Format:        apiv1.RoomFormat_ROOM_FORMAT_CALL,
 	}))
 	if err != nil {
 		t.Fatalf("CreateRoom: %v", err)
 	}
 	room := createResp.Msg.GetRoom()
+	if room.GetFormat() != apiv1.RoomFormat_ROOM_FORMAT_CALL {
+		t.Fatalf("created format = %v, want Call", room.GetFormat())
+	}
 	if room.ShowMembershipEvents == nil || !room.GetShowMembershipEvents() {
 		t.Fatal("created room must explicitly enable membership activity")
 	}
@@ -108,6 +112,15 @@ func TestRoomServiceLifecycleCommands(t *testing.T) {
 	}))
 	if err != nil || !reset.Msg.GetRoom().GetShowMembershipEvents() {
 		t.Fatalf("reset membership activity: %v", err)
+	}
+	if reset.Msg.GetRoom().GetFormat() != apiv1.RoomFormat_ROOM_FORMAT_CALL {
+		t.Fatalf("omitted format changed to %v", reset.Msg.GetRoom().GetFormat())
+	}
+	formatReset, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{
+		RoomId: room.GetId(), UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"format"}},
+	}))
+	if err != nil || formatReset.Msg.GetRoom().GetFormat() != apiv1.RoomFormat_ROOM_FORMAT_CHAT {
+		t.Fatalf("reset format: room = %v, err = %v", formatReset, err)
 	}
 	encouraged := apiv1.RoomThreadingMode_ROOM_THREADING_MODE_ENCOURAGED
 	threadingResp, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{

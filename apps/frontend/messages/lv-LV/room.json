@@ -1,5 +1,11 @@
 {
   "room": {
+    "format": {
+      "label": "Telpas formāts",
+      "chat": "Tērzēšana",
+      "call": "Zvans",
+      "description": "Izvēlies, kā telpa ir organizēta."
+    },
     "notice": {
       "title": "Telpas paziņojums",
       "dismiss": "Aizvērt",

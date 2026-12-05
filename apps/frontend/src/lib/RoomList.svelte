@@ -52,7 +52,8 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   import { NotificationAttentionLevel } from '@chatto/client/api/notifications';
   import { openRoomNotification } from '$lib/notifications/openRoomNotification';
   import { getAppUiState, getRoomSidebarPresentation } from '$lib/state/appUi.svelte';
-  import { openAndJoinRoomCall } from '$lib/navigation/joinRoomCall';
+  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
+  import { openAndJoinRoomCall, openCallRoom } from '$lib/navigation/joinRoomCall';
   import { sidebarNav } from '$lib/state/globals.svelte';
   import { getLiveDisplayName } from '$lib/state/userProfiles.svelte';
   import {
@@ -811,7 +812,19 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   }
 
   function handleRoomLinkClick(event: MouseEvent, room: RoomsListItem): void {
-    if (room.viewerIsMember && activeCallRooms.has(room.id) && wasCallIconClick(event)) {
+    if (room.viewerIsMember && room.format === RoomFormat.CALL) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      event.preventDefault();
+      void openCallRoom(serverScope, room.id);
+    } else if (room.viewerIsMember && activeCallRooms.has(room.id) && wasCallIconClick(event)) {
       event.preventDefault();
       void openAndJoinRoomCall(serverScope, appUi, room.id);
     }
@@ -820,8 +833,15 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   function handleRoomLinkKeydown(event: KeyboardEvent, room: RoomsListItem): void {
     if (event.target !== event.currentTarget) return;
     if (!room.viewerIsMember) return;
-    if (!activeCallRooms.has(room.id)) return;
     if (event.key !== 'Enter' && event.key !== ' ') return;
+    if (room.format === RoomFormat.CALL) {
+      if (event.key === ' ') {
+        event.preventDefault();
+        void openCallRoom(serverScope, room.id);
+      }
+      return;
+    }
+    if (!activeCallRooms.has(room.id)) return;
 
     // The keyboard cannot select the icon alone, so a key press on the row does not join.
     event.preventDefault();
@@ -893,8 +913,41 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   </span>
 {/snippet}
 
+{#snippet roomAccessIcon(room: RoomsListItem, showDragHandle: boolean)}
+  {@const hideOnDrag = showDragHandle
+    ? 'group-focus-within/room:opacity-0 group-hover/room:opacity-0'
+    : ''}
+  {#if room.viewerInvitation}
+    <span
+      class="iconify sidebar-icon icon-[uil--envelope-alt] text-action"
+      role="img"
+      aria-label={m('room.invitation.invited')}
+      title={m('room.invitation.invited')}
+    ></span>
+  {:else if room.viewerCanJoinRoom}
+    {@const label = room.format === RoomFormat.CALL ? m('room.join.action') : undefined}
+    <span
+      class={['sidebar-icon text-muted transition-opacity feedback-quick', hideOnDrag]}
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      title={label}>+</span
+    >
+  {:else}
+    <span
+      class={[
+        'iconify sidebar-icon icon-[uil--lock] text-muted transition-opacity feedback-quick',
+        hideOnDrag
+      ]}
+      role="img"
+      aria-label={m('room.directory.restricted')}
+      title={m('room.directory.restricted_title')}
+    ></span>
+  {/if}
+{/snippet}
+
 {#snippet navigationRoomLink(room: RoomsListItem)}
   {@const isDM = room.type === RoomKind.DM}
+  {@const isCallRoom = !isDM && room.format === RoomFormat.CALL}
   {@const isCurrentRoom = room.id === activeRoomId}
   {@const hasActiveCall = activeCallRooms.has(room.id)}
   {@const hasUnread = roomUnreadStore.roomIsUnread(room.id)}
@@ -903,7 +956,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   {@const showActiveCall = hasActiveCall && (isDM || isJoined)}
   {@const presentation = isDM ? dmPresentation(room) : null}
   {@const owningGroup = groupByRoomId.get(room.id)}
-  {@const showDragHandle = sidebarDragEnabled && owningGroup?.viewerCanManageGroup}
+  {@const showDragHandle = sidebarDragEnabled && owningGroup?.viewerCanManageGroup === true}
   <a
     href={conversationPath(activeServerId, room.id, { store: stores })}
     class={[
@@ -932,13 +985,9 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
       >
     {:else}
       <span class="relative flex size-5 shrink-0 items-center justify-center">
-        {#if isJoined}
+        {#if isJoined || isCallRoom}
           {@const icon = roomIcon(room)}
-          {@const iconLabel = room.isPrivate
-            ? m('room.create.private_label')
-            : room.isUniversal
-              ? m('room.directory.universal')
-              : undefined}
+          {@const iconLabel = icon.labelKey ? m(icon.labelKey) : undefined}
           <span
             class={[
               'sidebar-icon transition-opacity feedback-quick',
@@ -948,33 +997,12 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
             ]}
             role={iconLabel ? 'img' : undefined}
             aria-label={iconLabel}
-            title={room.isUniversal ? m('room.directory.universal_title') : iconLabel}
-            >{icon.text}</span
-          >
-        {:else if room.viewerInvitation}
-          <span
-            class="iconify sidebar-icon icon-[uil--envelope-alt] text-action"
-            role="img"
-            aria-label={m('room.invitation.invited')}
-            title={m('room.invitation.invited')}
-          ></span>
-        {:else if room.viewerCanJoinRoom}
-          <span
-            class={[
-              'sidebar-icon text-muted transition-opacity feedback-quick',
-              showDragHandle ? 'group-focus-within/room:opacity-0 group-hover/room:opacity-0' : ''
-            ]}>+</span
+            title={room.isUniversal && !isCallRoom
+              ? m('room.directory.universal_title')
+              : iconLabel}>{icon.text}</span
           >
         {:else}
-          <span
-            class={[
-              'iconify sidebar-icon icon-[uil--lock] text-muted transition-opacity feedback-quick',
-              showDragHandle ? 'group-focus-within/room:opacity-0 group-hover/room:opacity-0' : ''
-            ]}
-            role="img"
-            aria-label={m('room.directory.restricted')}
-            title={m('room.directory.restricted_title')}
-          ></span>
+          {@render roomAccessIcon(room, showDragHandle)}
         {/if}
         {#if showDragHandle}
           <button
@@ -998,6 +1026,9 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     {/if}
     <div class="relative ms-auto flex shrink-0 items-center">
       <div class="flex shrink-0 items-center gap-2">
+        {#if isCallRoom && !isJoined}
+          {@render roomAccessIcon(room, false)}
+        {/if}
         {#if showActiveCall}
           <CallParticipantAvatars
             participants={activeCallRooms.getParticipants(room.id)}

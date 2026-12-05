@@ -77,6 +77,59 @@ func (RoomKind) EnumDescriptor() ([]byte, []int) {
 	return file_chatto_api_v1_rooms_proto_rawDescGZIP(), []int{0}
 }
 
+// How a channel room presents its conversation and calls.
+type RoomFormat int32
+
+const (
+	// A direct-message room or a server that does not report room formats.
+	RoomFormat_ROOM_FORMAT_UNSPECIFIED RoomFormat = 0
+	// Opens the conversation by default.
+	RoomFormat_ROOM_FORMAT_CHAT RoomFormat = 1
+	// Opens the call view by default.
+	RoomFormat_ROOM_FORMAT_CALL RoomFormat = 2
+)
+
+// Enum value maps for RoomFormat.
+var (
+	RoomFormat_name = map[int32]string{
+		0: "ROOM_FORMAT_UNSPECIFIED",
+		1: "ROOM_FORMAT_CHAT",
+		2: "ROOM_FORMAT_CALL",
+	}
+	RoomFormat_value = map[string]int32{
+		"ROOM_FORMAT_UNSPECIFIED": 0,
+		"ROOM_FORMAT_CHAT":        1,
+		"ROOM_FORMAT_CALL":        2,
+	}
+)
+
+func (x RoomFormat) Enum() *RoomFormat {
+	p := new(RoomFormat)
+	*p = x
+	return p
+}
+
+func (x RoomFormat) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (RoomFormat) Descriptor() protoreflect.EnumDescriptor {
+	return file_chatto_api_v1_rooms_proto_enumTypes[1].Descriptor()
+}
+
+func (RoomFormat) Type() protoreflect.EnumType {
+	return &file_chatto_api_v1_rooms_proto_enumTypes[1]
+}
+
+func (x RoomFormat) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use RoomFormat.Descriptor instead.
+func (RoomFormat) EnumDescriptor() ([]byte, []int) {
+	return file_chatto_api_v1_rooms_proto_rawDescGZIP(), []int{1}
+}
+
 // Public room metadata returned by room commands.
 type Room struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -110,7 +163,9 @@ type Room struct {
 	// means true. Membership state and event delivery are not affected.
 	ShowMembershipEvents *bool `protobuf:"varint,12,opt,name=show_membership_events,json=showMembershipEvents,proto3,oneof" json:"show_membership_events,omitempty"`
 	// True when a channel requires an invitation or a manager add for access.
-	Private       bool `protobuf:"varint,13,opt,name=private,proto3" json:"private,omitempty"`
+	Private bool `protobuf:"varint,13,opt,name=private,proto3" json:"private,omitempty"`
+	// Format of this channel. Direct-message rooms report UNSPECIFIED.
+	Format        RoomFormat `protobuf:"varint,14,opt,name=format,proto3,enum=chatto.api.v1.RoomFormat" json:"format,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -234,6 +289,13 @@ func (x *Room) GetPrivate() bool {
 		return x.Private
 	}
 	return false
+}
+
+func (x *Room) GetFormat() RoomFormat {
+	if x != nil {
+		return x.Format
+	}
+	return RoomFormat_ROOM_FORMAT_UNSPECIFIED
 }
 
 // Current member-only notice in a channel room.
@@ -696,7 +758,9 @@ type CreateRoomRequest struct {
 	ThreadingMode RoomThreadingMode `protobuf:"varint,5,opt,name=threading_mode,json=threadingMode,proto3,enum=chatto.api.v1.RoomThreadingMode" json:"threading_mode,omitempty"`
 	// Create a private channel and add the caller as its first member.
 	// Requires Chatto 0.7.0-beta.0 or later. A private room cannot be universal.
-	Private       bool `protobuf:"varint,6,opt,name=private,proto3" json:"private,omitempty"`
+	Private bool `protobuf:"varint,6,opt,name=private,proto3" json:"private,omitempty"`
+	// Format of the new channel. UNSPECIFIED selects CHAT.
+	Format        RoomFormat `protobuf:"varint,7,opt,name=format,proto3,enum=chatto.api.v1.RoomFormat" json:"format,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -773,6 +837,13 @@ func (x *CreateRoomRequest) GetPrivate() bool {
 	return false
 }
 
+func (x *CreateRoomRequest) GetFormat() RoomFormat {
+	if x != nil {
+		return x.Format
+	}
+	return RoomFormat_ROOM_FORMAT_UNSPECIFIED
+}
+
 // Result of creating a room.
 type CreateRoomResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -842,10 +913,11 @@ type UpdateRoomRequest struct {
 	// New threading policy. Direct-message rooms cannot set this field, and an
 	// explicitly supplied UNSPECIFIED or unknown value is rejected.
 	ThreadingMode *RoomThreadingMode `protobuf:"varint,6,opt,name=threading_mode,json=threadingMode,proto3,enum=chatto.api.v1.RoomThreadingMode,oneof" json:"threading_mode,omitempty"`
-	// Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events.
+	// Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, format.
 	// Omit to infer populated fields; * selects all editable fields. An explicit
 	// empty mask is invalid. Unselected values are ignored. Selected absent values
-	// reset the field to its default, subject to field validation.
+	// reset the field to its default, subject to field validation. A wildcard
+	// preserves format when the request omits its value.
 	UpdateMask *fieldmaskpb.FieldMask `protobuf:"bytes,7,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	// Per-user interval within each thread. The root starts its author's timer.
 	// Zero disables it. Updating this field does not change the root interval.
@@ -853,8 +925,10 @@ type UpdateRoomRequest struct {
 	// Whether clients show join/leave activity in this channel's history and live
 	// timeline. Requires room.manage. Selecting an absent value resets to true.
 	ShowMembershipEvents *bool `protobuf:"varint,9,opt,name=show_membership_events,json=showMembershipEvents,proto3,oneof" json:"show_membership_events,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// New channel format. Selecting an absent value resets to CHAT.
+	Format        *RoomFormat `protobuf:"varint,10,opt,name=format,proto3,enum=chatto.api.v1.RoomFormat,oneof" json:"format,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UpdateRoomRequest) Reset() {
@@ -948,6 +1022,13 @@ func (x *UpdateRoomRequest) GetShowMembershipEvents() bool {
 		return *x.ShowMembershipEvents
 	}
 	return false
+}
+
+func (x *UpdateRoomRequest) GetFormat() RoomFormat {
+	if x != nil && x.Format != nil {
+		return *x.Format
+	}
+	return RoomFormat_ROOM_FORMAT_UNSPECIFIED
 }
 
 // Result of updating a room.
@@ -2823,7 +2904,7 @@ var File_chatto_api_v1_rooms_proto protoreflect.FileDescriptor
 
 const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	"\n" +
-	"\x19chatto/api/v1/rooms.proto\x12\rchatto.api.v1\x1a google/protobuf/field_mask.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1fchatto/api/v1/attachments.proto\x1a\x1achatto/api/v1/common.proto\x1a$chatto/api/v1/member_directory.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x1echatto/api/v1/read_state.proto\x1a!chatto/api/v1/room_timeline.proto\x1a!chatto/api/v1/message_types.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc9\x04\n" +
+	"\x19chatto/api/v1/rooms.proto\x12\rchatto.api.v1\x1a google/protobuf/field_mask.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1fchatto/api/v1/attachments.proto\x1a\x1achatto/api/v1/common.proto\x1a$chatto/api/v1/member_directory.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x1echatto/api/v1/read_state.proto\x1a!chatto/api/v1/room_timeline.proto\x1a!chatto/api/v1/message_types.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xfc\x04\n" +
 	"\x04Room\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12+\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x17.chatto.api.v1.RoomKindR\x04kind\x12\x12\n" +
@@ -2839,7 +2920,8 @@ const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\x16show_membership_events\x18\f \x01(\bH\x01R\x14showMembershipEvents\x88\x01\x01\x12\x18\n" +
-	"\aprivate\x18\r \x01(\bR\aprivateB\x1b\n" +
+	"\aprivate\x18\r \x01(\bR\aprivate\x121\n" +
+	"\x06format\x18\x0e \x01(\x0e2\x19.chatto.api.v1.RoomFormatR\x06formatB\x1b\n" +
 	"\x19_thread_slow_mode_secondsB\x19\n" +
 	"\x17_show_membership_events\"\xa0\x01\n" +
 	"\n" +
@@ -2868,16 +2950,17 @@ const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	"\vRoomSummary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12+\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x17.chatto.api.v1.RoomKindR\x04kind\x12\x12\n" +
-	"\x04name\x18\x03 \x01(\tR\x04name\"\x83\x02\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\"\xb6\x02\n" +
 	"\x11CreateRoomRequest\x12\x1d\n" +
 	"\x04name\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18\x1eR\x04name\x12*\n" +
 	"\vdescription\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xf4\x03R\vdescription\x12\"\n" +
 	"\bgroup_id\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\agroupId\x12\x1c\n" +
 	"\tuniversal\x18\x04 \x01(\bR\tuniversal\x12G\n" +
 	"\x0ethreading_mode\x18\x05 \x01(\x0e2 .chatto.api.v1.RoomThreadingModeR\rthreadingMode\x12\x18\n" +
-	"\aprivate\x18\x06 \x01(\bR\aprivate\"=\n" +
+	"\aprivate\x18\x06 \x01(\bR\aprivate\x121\n" +
+	"\x06format\x18\a \x01(\x0e2\x19.chatto.api.v1.RoomFormatR\x06format\"=\n" +
 	"\x12CreateRoomResponse\x12'\n" +
-	"\x04room\x18\x01 \x01(\v2\x13.chatto.api.v1.RoomR\x04room\"\x80\x05\n" +
+	"\x04room\x18\x01 \x01(\v2\x13.chatto.api.v1.RoomR\x04room\"\xc3\x05\n" +
 	"\x11UpdateRoomRequest\x12 \n" +
 	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\x12\"\n" +
 	"\x04name\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18\x1eH\x00R\x04name\x88\x01\x01\x12/\n" +
@@ -2888,7 +2971,9 @@ const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	"\vupdate_mask\x18\a \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
 	"updateMask\x12G\n" +
 	"\x18thread_slow_mode_seconds\x18\b \x01(\rB\t\xbaH\x06*\x04\x18\xe0\xa8\x01H\x05R\x15threadSlowModeSeconds\x88\x01\x01\x129\n" +
-	"\x16show_membership_events\x18\t \x01(\bH\x06R\x14showMembershipEvents\x88\x01\x01B\a\n" +
+	"\x16show_membership_events\x18\t \x01(\bH\x06R\x14showMembershipEvents\x88\x01\x01\x126\n" +
+	"\x06format\x18\n" +
+	" \x01(\x0e2\x19.chatto.api.v1.RoomFormatH\aR\x06format\x88\x01\x01B\a\n" +
 	"\x05_nameB\x0e\n" +
 	"\f_descriptionB\f\n" +
 	"\n" +
@@ -2896,7 +2981,8 @@ const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	"\x12_slow_mode_secondsB\x11\n" +
 	"\x0f_threading_modeB\x1b\n" +
 	"\x19_thread_slow_mode_secondsB\x19\n" +
-	"\x17_show_membership_events\"=\n" +
+	"\x17_show_membership_eventsB\t\n" +
+	"\a_format\"=\n" +
 	"\x12UpdateRoomResponse\x12'\n" +
 	"\x04room\x18\x01 \x01(\v2\x13.chatto.api.v1.RoomR\x04room\"6\n" +
 	"\x12ArchiveRoomRequest\x12 \n" +
@@ -3001,7 +3087,12 @@ const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	"\bRoomKind\x12\x19\n" +
 	"\x15ROOM_KIND_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11ROOM_KIND_CHANNEL\x10\x01\x12\x10\n" +
-	"\fROOM_KIND_DM\x10\x022\xa0\x15\n" +
+	"\fROOM_KIND_DM\x10\x02*U\n" +
+	"\n" +
+	"RoomFormat\x12\x1b\n" +
+	"\x17ROOM_FORMAT_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10ROOM_FORMAT_CHAT\x10\x01\x12\x14\n" +
+	"\x10ROOM_FORMAT_CALL\x10\x022\xa0\x15\n" +
 	"\vRoomService\x12N\n" +
 	"\tGetNotice\x12\x1f.chatto.api.v1.GetNoticeRequest\x1a .chatto.api.v1.GetNoticeResponse\x12Z\n" +
 	"\rPublishNotice\x12#.chatto.api.v1.PublishNoticeRequest\x1a$.chatto.api.v1.PublishNoticeResponse\x12T\n" +
@@ -3050,183 +3141,187 @@ func file_chatto_api_v1_rooms_proto_rawDescGZIP() []byte {
 	return file_chatto_api_v1_rooms_proto_rawDescData
 }
 
-var file_chatto_api_v1_rooms_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_chatto_api_v1_rooms_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_chatto_api_v1_rooms_proto_msgTypes = make([]protoimpl.MessageInfo, 47)
 var file_chatto_api_v1_rooms_proto_goTypes = []any{
 	(RoomKind)(0),                          // 0: chatto.api.v1.RoomKind
-	(*Room)(nil),                           // 1: chatto.api.v1.Room
-	(*RoomNotice)(nil),                     // 2: chatto.api.v1.RoomNotice
-	(*GetNoticeRequest)(nil),               // 3: chatto.api.v1.GetNoticeRequest
-	(*GetNoticeResponse)(nil),              // 4: chatto.api.v1.GetNoticeResponse
-	(*PublishNoticeRequest)(nil),           // 5: chatto.api.v1.PublishNoticeRequest
-	(*PublishNoticeResponse)(nil),          // 6: chatto.api.v1.PublishNoticeResponse
-	(*ClearNoticeRequest)(nil),             // 7: chatto.api.v1.ClearNoticeRequest
-	(*ClearNoticeResponse)(nil),            // 8: chatto.api.v1.ClearNoticeResponse
-	(*RoomSummary)(nil),                    // 9: chatto.api.v1.RoomSummary
-	(*CreateRoomRequest)(nil),              // 10: chatto.api.v1.CreateRoomRequest
-	(*CreateRoomResponse)(nil),             // 11: chatto.api.v1.CreateRoomResponse
-	(*UpdateRoomRequest)(nil),              // 12: chatto.api.v1.UpdateRoomRequest
-	(*UpdateRoomResponse)(nil),             // 13: chatto.api.v1.UpdateRoomResponse
-	(*ArchiveRoomRequest)(nil),             // 14: chatto.api.v1.ArchiveRoomRequest
-	(*ArchiveRoomResponse)(nil),            // 15: chatto.api.v1.ArchiveRoomResponse
-	(*UnarchiveRoomRequest)(nil),           // 16: chatto.api.v1.UnarchiveRoomRequest
-	(*UnarchiveRoomResponse)(nil),          // 17: chatto.api.v1.UnarchiveRoomResponse
-	(*JoinRoomRequest)(nil),                // 18: chatto.api.v1.JoinRoomRequest
-	(*JoinRoomResponse)(nil),               // 19: chatto.api.v1.JoinRoomResponse
-	(*JoinRoomGroupRequest)(nil),           // 20: chatto.api.v1.JoinRoomGroupRequest
-	(*JoinRoomGroupResponse)(nil),          // 21: chatto.api.v1.JoinRoomGroupResponse
-	(*StartDMRequest)(nil),                 // 22: chatto.api.v1.StartDMRequest
-	(*StartDMResponse)(nil),                // 23: chatto.api.v1.StartDMResponse
-	(*LeaveRoomRequest)(nil),               // 24: chatto.api.v1.LeaveRoomRequest
-	(*LeaveRoomResponse)(nil),              // 25: chatto.api.v1.LeaveRoomResponse
-	(*AddMemberRequest)(nil),               // 26: chatto.api.v1.AddMemberRequest
-	(*AddMemberResponse)(nil),              // 27: chatto.api.v1.AddMemberResponse
-	(*RemoveMemberRequest)(nil),            // 28: chatto.api.v1.RemoveMemberRequest
-	(*RemoveMemberResponse)(nil),           // 29: chatto.api.v1.RemoveMemberResponse
-	(*RemoveUserRequest)(nil),              // 30: chatto.api.v1.RemoveUserRequest
-	(*RemoveUserResponse)(nil),             // 31: chatto.api.v1.RemoveUserResponse
-	(*LiftSuspensionRequest)(nil),          // 32: chatto.api.v1.LiftSuspensionRequest
-	(*LiftSuspensionResponse)(nil),         // 33: chatto.api.v1.LiftSuspensionResponse
-	(*RoomSuspension)(nil),                 // 34: chatto.api.v1.RoomSuspension
-	(*ListSuspensionsRequest)(nil),         // 35: chatto.api.v1.ListSuspensionsRequest
-	(*ListSuspensionsResponse)(nil),        // 36: chatto.api.v1.ListSuspensionsResponse
-	(*ListRoomAttachmentsRequest)(nil),     // 37: chatto.api.v1.ListRoomAttachmentsRequest
-	(*ListRoomAttachmentsResponse)(nil),    // 38: chatto.api.v1.ListRoomAttachmentsResponse
-	(*PinnedMessage)(nil),                  // 39: chatto.api.v1.PinnedMessage
-	(*ListPinnedMessagesRequest)(nil),      // 40: chatto.api.v1.ListPinnedMessagesRequest
-	(*ListPinnedMessagesResponse)(nil),     // 41: chatto.api.v1.ListPinnedMessagesResponse
-	(*CreatePinnedMessageRequest)(nil),     // 42: chatto.api.v1.CreatePinnedMessageRequest
-	(*CreatePinnedMessageResponse)(nil),    // 43: chatto.api.v1.CreatePinnedMessageResponse
-	(*DeletePinnedMessageRequest)(nil),     // 44: chatto.api.v1.DeletePinnedMessageRequest
-	(*DeletePinnedMessageResponse)(nil),    // 45: chatto.api.v1.DeletePinnedMessageResponse
-	(*RefreshTypingIndicatorRequest)(nil),  // 46: chatto.api.v1.RefreshTypingIndicatorRequest
-	(*RefreshTypingIndicatorResponse)(nil), // 47: chatto.api.v1.RefreshTypingIndicatorResponse
-	(RoomThreadingMode)(0),                 // 48: chatto.api.v1.RoomThreadingMode
-	(*timestamppb.Timestamp)(nil),          // 49: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil),          // 50: google.protobuf.FieldMask
-	(*DirectoryMember)(nil),                // 51: chatto.api.v1.DirectoryMember
-	(*PageRequest)(nil),                    // 52: chatto.api.v1.PageRequest
-	(*PageInfo)(nil),                       // 53: chatto.api.v1.PageInfo
-	(*ImageTransformOptions)(nil),          // 54: chatto.api.v1.ImageTransformOptions
-	(*RoomAttachmentListItem)(nil),         // 55: chatto.api.v1.RoomAttachmentListItem
-	(*Message)(nil),                        // 56: chatto.api.v1.Message
-	(*GetRoomReadStateRequest)(nil),        // 57: chatto.api.v1.GetRoomReadStateRequest
-	(*BatchGetRoomReadStatesRequest)(nil),  // 58: chatto.api.v1.BatchGetRoomReadStatesRequest
-	(*ListMembersRequest)(nil),             // 59: chatto.api.v1.ListMembersRequest
-	(*GetMemberRequest)(nil),               // 60: chatto.api.v1.GetMemberRequest
-	(*BatchGetMembersRequest)(nil),         // 61: chatto.api.v1.BatchGetMembersRequest
-	(*GetRoomEventsRequest)(nil),           // 62: chatto.api.v1.GetRoomEventsRequest
-	(*GetRoomEventsAroundRequest)(nil),     // 63: chatto.api.v1.GetRoomEventsAroundRequest
-	(*MarkRoomAsReadRequest)(nil),          // 64: chatto.api.v1.MarkRoomAsReadRequest
-	(*GetRoomReadStateResponse)(nil),       // 65: chatto.api.v1.GetRoomReadStateResponse
-	(*BatchGetRoomReadStatesResponse)(nil), // 66: chatto.api.v1.BatchGetRoomReadStatesResponse
-	(*ListMembersResponse)(nil),            // 67: chatto.api.v1.ListMembersResponse
-	(*GetMemberResponse)(nil),              // 68: chatto.api.v1.GetMemberResponse
-	(*BatchGetMembersResponse)(nil),        // 69: chatto.api.v1.BatchGetMembersResponse
-	(*GetRoomEventsResponse)(nil),          // 70: chatto.api.v1.GetRoomEventsResponse
-	(*GetRoomEventsAroundResponse)(nil),    // 71: chatto.api.v1.GetRoomEventsAroundResponse
-	(*MarkRoomAsReadResponse)(nil),         // 72: chatto.api.v1.MarkRoomAsReadResponse
+	(RoomFormat)(0),                        // 1: chatto.api.v1.RoomFormat
+	(*Room)(nil),                           // 2: chatto.api.v1.Room
+	(*RoomNotice)(nil),                     // 3: chatto.api.v1.RoomNotice
+	(*GetNoticeRequest)(nil),               // 4: chatto.api.v1.GetNoticeRequest
+	(*GetNoticeResponse)(nil),              // 5: chatto.api.v1.GetNoticeResponse
+	(*PublishNoticeRequest)(nil),           // 6: chatto.api.v1.PublishNoticeRequest
+	(*PublishNoticeResponse)(nil),          // 7: chatto.api.v1.PublishNoticeResponse
+	(*ClearNoticeRequest)(nil),             // 8: chatto.api.v1.ClearNoticeRequest
+	(*ClearNoticeResponse)(nil),            // 9: chatto.api.v1.ClearNoticeResponse
+	(*RoomSummary)(nil),                    // 10: chatto.api.v1.RoomSummary
+	(*CreateRoomRequest)(nil),              // 11: chatto.api.v1.CreateRoomRequest
+	(*CreateRoomResponse)(nil),             // 12: chatto.api.v1.CreateRoomResponse
+	(*UpdateRoomRequest)(nil),              // 13: chatto.api.v1.UpdateRoomRequest
+	(*UpdateRoomResponse)(nil),             // 14: chatto.api.v1.UpdateRoomResponse
+	(*ArchiveRoomRequest)(nil),             // 15: chatto.api.v1.ArchiveRoomRequest
+	(*ArchiveRoomResponse)(nil),            // 16: chatto.api.v1.ArchiveRoomResponse
+	(*UnarchiveRoomRequest)(nil),           // 17: chatto.api.v1.UnarchiveRoomRequest
+	(*UnarchiveRoomResponse)(nil),          // 18: chatto.api.v1.UnarchiveRoomResponse
+	(*JoinRoomRequest)(nil),                // 19: chatto.api.v1.JoinRoomRequest
+	(*JoinRoomResponse)(nil),               // 20: chatto.api.v1.JoinRoomResponse
+	(*JoinRoomGroupRequest)(nil),           // 21: chatto.api.v1.JoinRoomGroupRequest
+	(*JoinRoomGroupResponse)(nil),          // 22: chatto.api.v1.JoinRoomGroupResponse
+	(*StartDMRequest)(nil),                 // 23: chatto.api.v1.StartDMRequest
+	(*StartDMResponse)(nil),                // 24: chatto.api.v1.StartDMResponse
+	(*LeaveRoomRequest)(nil),               // 25: chatto.api.v1.LeaveRoomRequest
+	(*LeaveRoomResponse)(nil),              // 26: chatto.api.v1.LeaveRoomResponse
+	(*AddMemberRequest)(nil),               // 27: chatto.api.v1.AddMemberRequest
+	(*AddMemberResponse)(nil),              // 28: chatto.api.v1.AddMemberResponse
+	(*RemoveMemberRequest)(nil),            // 29: chatto.api.v1.RemoveMemberRequest
+	(*RemoveMemberResponse)(nil),           // 30: chatto.api.v1.RemoveMemberResponse
+	(*RemoveUserRequest)(nil),              // 31: chatto.api.v1.RemoveUserRequest
+	(*RemoveUserResponse)(nil),             // 32: chatto.api.v1.RemoveUserResponse
+	(*LiftSuspensionRequest)(nil),          // 33: chatto.api.v1.LiftSuspensionRequest
+	(*LiftSuspensionResponse)(nil),         // 34: chatto.api.v1.LiftSuspensionResponse
+	(*RoomSuspension)(nil),                 // 35: chatto.api.v1.RoomSuspension
+	(*ListSuspensionsRequest)(nil),         // 36: chatto.api.v1.ListSuspensionsRequest
+	(*ListSuspensionsResponse)(nil),        // 37: chatto.api.v1.ListSuspensionsResponse
+	(*ListRoomAttachmentsRequest)(nil),     // 38: chatto.api.v1.ListRoomAttachmentsRequest
+	(*ListRoomAttachmentsResponse)(nil),    // 39: chatto.api.v1.ListRoomAttachmentsResponse
+	(*PinnedMessage)(nil),                  // 40: chatto.api.v1.PinnedMessage
+	(*ListPinnedMessagesRequest)(nil),      // 41: chatto.api.v1.ListPinnedMessagesRequest
+	(*ListPinnedMessagesResponse)(nil),     // 42: chatto.api.v1.ListPinnedMessagesResponse
+	(*CreatePinnedMessageRequest)(nil),     // 43: chatto.api.v1.CreatePinnedMessageRequest
+	(*CreatePinnedMessageResponse)(nil),    // 44: chatto.api.v1.CreatePinnedMessageResponse
+	(*DeletePinnedMessageRequest)(nil),     // 45: chatto.api.v1.DeletePinnedMessageRequest
+	(*DeletePinnedMessageResponse)(nil),    // 46: chatto.api.v1.DeletePinnedMessageResponse
+	(*RefreshTypingIndicatorRequest)(nil),  // 47: chatto.api.v1.RefreshTypingIndicatorRequest
+	(*RefreshTypingIndicatorResponse)(nil), // 48: chatto.api.v1.RefreshTypingIndicatorResponse
+	(RoomThreadingMode)(0),                 // 49: chatto.api.v1.RoomThreadingMode
+	(*timestamppb.Timestamp)(nil),          // 50: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),          // 51: google.protobuf.FieldMask
+	(*DirectoryMember)(nil),                // 52: chatto.api.v1.DirectoryMember
+	(*PageRequest)(nil),                    // 53: chatto.api.v1.PageRequest
+	(*PageInfo)(nil),                       // 54: chatto.api.v1.PageInfo
+	(*ImageTransformOptions)(nil),          // 55: chatto.api.v1.ImageTransformOptions
+	(*RoomAttachmentListItem)(nil),         // 56: chatto.api.v1.RoomAttachmentListItem
+	(*Message)(nil),                        // 57: chatto.api.v1.Message
+	(*GetRoomReadStateRequest)(nil),        // 58: chatto.api.v1.GetRoomReadStateRequest
+	(*BatchGetRoomReadStatesRequest)(nil),  // 59: chatto.api.v1.BatchGetRoomReadStatesRequest
+	(*ListMembersRequest)(nil),             // 60: chatto.api.v1.ListMembersRequest
+	(*GetMemberRequest)(nil),               // 61: chatto.api.v1.GetMemberRequest
+	(*BatchGetMembersRequest)(nil),         // 62: chatto.api.v1.BatchGetMembersRequest
+	(*GetRoomEventsRequest)(nil),           // 63: chatto.api.v1.GetRoomEventsRequest
+	(*GetRoomEventsAroundRequest)(nil),     // 64: chatto.api.v1.GetRoomEventsAroundRequest
+	(*MarkRoomAsReadRequest)(nil),          // 65: chatto.api.v1.MarkRoomAsReadRequest
+	(*GetRoomReadStateResponse)(nil),       // 66: chatto.api.v1.GetRoomReadStateResponse
+	(*BatchGetRoomReadStatesResponse)(nil), // 67: chatto.api.v1.BatchGetRoomReadStatesResponse
+	(*ListMembersResponse)(nil),            // 68: chatto.api.v1.ListMembersResponse
+	(*GetMemberResponse)(nil),              // 69: chatto.api.v1.GetMemberResponse
+	(*BatchGetMembersResponse)(nil),        // 70: chatto.api.v1.BatchGetMembersResponse
+	(*GetRoomEventsResponse)(nil),          // 71: chatto.api.v1.GetRoomEventsResponse
+	(*GetRoomEventsAroundResponse)(nil),    // 72: chatto.api.v1.GetRoomEventsAroundResponse
+	(*MarkRoomAsReadResponse)(nil),         // 73: chatto.api.v1.MarkRoomAsReadResponse
 }
 var file_chatto_api_v1_rooms_proto_depIdxs = []int32{
 	0,  // 0: chatto.api.v1.Room.kind:type_name -> chatto.api.v1.RoomKind
-	48, // 1: chatto.api.v1.Room.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
-	49, // 2: chatto.api.v1.Room.created_at:type_name -> google.protobuf.Timestamp
-	49, // 3: chatto.api.v1.RoomNotice.published_at:type_name -> google.protobuf.Timestamp
-	2,  // 4: chatto.api.v1.GetNoticeResponse.notice:type_name -> chatto.api.v1.RoomNotice
-	2,  // 5: chatto.api.v1.PublishNoticeResponse.notice:type_name -> chatto.api.v1.RoomNotice
-	2,  // 6: chatto.api.v1.ClearNoticeResponse.notice:type_name -> chatto.api.v1.RoomNotice
-	0,  // 7: chatto.api.v1.RoomSummary.kind:type_name -> chatto.api.v1.RoomKind
-	48, // 8: chatto.api.v1.CreateRoomRequest.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
-	1,  // 9: chatto.api.v1.CreateRoomResponse.room:type_name -> chatto.api.v1.Room
-	48, // 10: chatto.api.v1.UpdateRoomRequest.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
-	50, // 11: chatto.api.v1.UpdateRoomRequest.update_mask:type_name -> google.protobuf.FieldMask
-	1,  // 12: chatto.api.v1.UpdateRoomResponse.room:type_name -> chatto.api.v1.Room
-	1,  // 13: chatto.api.v1.ArchiveRoomResponse.room:type_name -> chatto.api.v1.Room
-	1,  // 14: chatto.api.v1.UnarchiveRoomResponse.room:type_name -> chatto.api.v1.Room
-	1,  // 15: chatto.api.v1.JoinRoomResponse.room:type_name -> chatto.api.v1.Room
-	1,  // 16: chatto.api.v1.StartDMResponse.room:type_name -> chatto.api.v1.Room
-	51, // 17: chatto.api.v1.AddMemberResponse.member:type_name -> chatto.api.v1.DirectoryMember
-	49, // 18: chatto.api.v1.RemoveUserRequest.suspension_expires_at:type_name -> google.protobuf.Timestamp
-	1,  // 19: chatto.api.v1.RoomSuspension.room:type_name -> chatto.api.v1.Room
-	51, // 20: chatto.api.v1.RoomSuspension.user:type_name -> chatto.api.v1.DirectoryMember
-	51, // 21: chatto.api.v1.RoomSuspension.moderator:type_name -> chatto.api.v1.DirectoryMember
-	49, // 22: chatto.api.v1.RoomSuspension.created_at:type_name -> google.protobuf.Timestamp
-	49, // 23: chatto.api.v1.RoomSuspension.expires_at:type_name -> google.protobuf.Timestamp
-	52, // 24: chatto.api.v1.ListSuspensionsRequest.page:type_name -> chatto.api.v1.PageRequest
-	34, // 25: chatto.api.v1.ListSuspensionsResponse.suspensions:type_name -> chatto.api.v1.RoomSuspension
-	53, // 26: chatto.api.v1.ListSuspensionsResponse.page:type_name -> chatto.api.v1.PageInfo
-	54, // 27: chatto.api.v1.ListRoomAttachmentsRequest.thumbnail:type_name -> chatto.api.v1.ImageTransformOptions
-	52, // 28: chatto.api.v1.ListRoomAttachmentsRequest.page:type_name -> chatto.api.v1.PageRequest
-	55, // 29: chatto.api.v1.ListRoomAttachmentsResponse.attachments:type_name -> chatto.api.v1.RoomAttachmentListItem
-	53, // 30: chatto.api.v1.ListRoomAttachmentsResponse.page:type_name -> chatto.api.v1.PageInfo
-	56, // 31: chatto.api.v1.PinnedMessage.message:type_name -> chatto.api.v1.Message
-	52, // 32: chatto.api.v1.ListPinnedMessagesRequest.page:type_name -> chatto.api.v1.PageRequest
-	39, // 33: chatto.api.v1.ListPinnedMessagesResponse.pinned_messages:type_name -> chatto.api.v1.PinnedMessage
-	53, // 34: chatto.api.v1.ListPinnedMessagesResponse.page:type_name -> chatto.api.v1.PageInfo
-	39, // 35: chatto.api.v1.CreatePinnedMessageResponse.pinned_message:type_name -> chatto.api.v1.PinnedMessage
-	3,  // 36: chatto.api.v1.RoomService.GetNotice:input_type -> chatto.api.v1.GetNoticeRequest
-	5,  // 37: chatto.api.v1.RoomService.PublishNotice:input_type -> chatto.api.v1.PublishNoticeRequest
-	7,  // 38: chatto.api.v1.RoomService.ClearNotice:input_type -> chatto.api.v1.ClearNoticeRequest
-	57, // 39: chatto.api.v1.RoomService.GetRoomReadState:input_type -> chatto.api.v1.GetRoomReadStateRequest
-	58, // 40: chatto.api.v1.RoomService.BatchGetRoomReadStates:input_type -> chatto.api.v1.BatchGetRoomReadStatesRequest
-	10, // 41: chatto.api.v1.RoomService.CreateRoom:input_type -> chatto.api.v1.CreateRoomRequest
-	12, // 42: chatto.api.v1.RoomService.UpdateRoom:input_type -> chatto.api.v1.UpdateRoomRequest
-	14, // 43: chatto.api.v1.RoomService.ArchiveRoom:input_type -> chatto.api.v1.ArchiveRoomRequest
-	16, // 44: chatto.api.v1.RoomService.UnarchiveRoom:input_type -> chatto.api.v1.UnarchiveRoomRequest
-	18, // 45: chatto.api.v1.RoomService.JoinRoom:input_type -> chatto.api.v1.JoinRoomRequest
-	20, // 46: chatto.api.v1.RoomService.JoinRoomGroup:input_type -> chatto.api.v1.JoinRoomGroupRequest
-	22, // 47: chatto.api.v1.RoomService.StartDM:input_type -> chatto.api.v1.StartDMRequest
-	24, // 48: chatto.api.v1.RoomService.LeaveRoom:input_type -> chatto.api.v1.LeaveRoomRequest
-	59, // 49: chatto.api.v1.RoomService.ListMembers:input_type -> chatto.api.v1.ListMembersRequest
-	60, // 50: chatto.api.v1.RoomService.GetMember:input_type -> chatto.api.v1.GetMemberRequest
-	61, // 51: chatto.api.v1.RoomService.BatchGetMembers:input_type -> chatto.api.v1.BatchGetMembersRequest
-	26, // 52: chatto.api.v1.RoomService.AddMember:input_type -> chatto.api.v1.AddMemberRequest
-	28, // 53: chatto.api.v1.RoomService.RemoveMember:input_type -> chatto.api.v1.RemoveMemberRequest
-	35, // 54: chatto.api.v1.RoomService.ListSuspensions:input_type -> chatto.api.v1.ListSuspensionsRequest
-	37, // 55: chatto.api.v1.RoomService.ListRoomAttachments:input_type -> chatto.api.v1.ListRoomAttachmentsRequest
-	40, // 56: chatto.api.v1.RoomService.ListPinnedMessages:input_type -> chatto.api.v1.ListPinnedMessagesRequest
-	42, // 57: chatto.api.v1.RoomService.CreatePinnedMessage:input_type -> chatto.api.v1.CreatePinnedMessageRequest
-	44, // 58: chatto.api.v1.RoomService.DeletePinnedMessage:input_type -> chatto.api.v1.DeletePinnedMessageRequest
-	46, // 59: chatto.api.v1.RoomService.RefreshTypingIndicator:input_type -> chatto.api.v1.RefreshTypingIndicatorRequest
-	62, // 60: chatto.api.v1.RoomService.GetRoomEvents:input_type -> chatto.api.v1.GetRoomEventsRequest
-	63, // 61: chatto.api.v1.RoomService.GetRoomEventsAround:input_type -> chatto.api.v1.GetRoomEventsAroundRequest
-	64, // 62: chatto.api.v1.RoomService.MarkRoomAsRead:input_type -> chatto.api.v1.MarkRoomAsReadRequest
-	30, // 63: chatto.api.v1.RoomService.RemoveUser:input_type -> chatto.api.v1.RemoveUserRequest
-	32, // 64: chatto.api.v1.RoomService.LiftSuspension:input_type -> chatto.api.v1.LiftSuspensionRequest
-	4,  // 65: chatto.api.v1.RoomService.GetNotice:output_type -> chatto.api.v1.GetNoticeResponse
-	6,  // 66: chatto.api.v1.RoomService.PublishNotice:output_type -> chatto.api.v1.PublishNoticeResponse
-	8,  // 67: chatto.api.v1.RoomService.ClearNotice:output_type -> chatto.api.v1.ClearNoticeResponse
-	65, // 68: chatto.api.v1.RoomService.GetRoomReadState:output_type -> chatto.api.v1.GetRoomReadStateResponse
-	66, // 69: chatto.api.v1.RoomService.BatchGetRoomReadStates:output_type -> chatto.api.v1.BatchGetRoomReadStatesResponse
-	11, // 70: chatto.api.v1.RoomService.CreateRoom:output_type -> chatto.api.v1.CreateRoomResponse
-	13, // 71: chatto.api.v1.RoomService.UpdateRoom:output_type -> chatto.api.v1.UpdateRoomResponse
-	15, // 72: chatto.api.v1.RoomService.ArchiveRoom:output_type -> chatto.api.v1.ArchiveRoomResponse
-	17, // 73: chatto.api.v1.RoomService.UnarchiveRoom:output_type -> chatto.api.v1.UnarchiveRoomResponse
-	19, // 74: chatto.api.v1.RoomService.JoinRoom:output_type -> chatto.api.v1.JoinRoomResponse
-	21, // 75: chatto.api.v1.RoomService.JoinRoomGroup:output_type -> chatto.api.v1.JoinRoomGroupResponse
-	23, // 76: chatto.api.v1.RoomService.StartDM:output_type -> chatto.api.v1.StartDMResponse
-	25, // 77: chatto.api.v1.RoomService.LeaveRoom:output_type -> chatto.api.v1.LeaveRoomResponse
-	67, // 78: chatto.api.v1.RoomService.ListMembers:output_type -> chatto.api.v1.ListMembersResponse
-	68, // 79: chatto.api.v1.RoomService.GetMember:output_type -> chatto.api.v1.GetMemberResponse
-	69, // 80: chatto.api.v1.RoomService.BatchGetMembers:output_type -> chatto.api.v1.BatchGetMembersResponse
-	27, // 81: chatto.api.v1.RoomService.AddMember:output_type -> chatto.api.v1.AddMemberResponse
-	29, // 82: chatto.api.v1.RoomService.RemoveMember:output_type -> chatto.api.v1.RemoveMemberResponse
-	36, // 83: chatto.api.v1.RoomService.ListSuspensions:output_type -> chatto.api.v1.ListSuspensionsResponse
-	38, // 84: chatto.api.v1.RoomService.ListRoomAttachments:output_type -> chatto.api.v1.ListRoomAttachmentsResponse
-	41, // 85: chatto.api.v1.RoomService.ListPinnedMessages:output_type -> chatto.api.v1.ListPinnedMessagesResponse
-	43, // 86: chatto.api.v1.RoomService.CreatePinnedMessage:output_type -> chatto.api.v1.CreatePinnedMessageResponse
-	45, // 87: chatto.api.v1.RoomService.DeletePinnedMessage:output_type -> chatto.api.v1.DeletePinnedMessageResponse
-	47, // 88: chatto.api.v1.RoomService.RefreshTypingIndicator:output_type -> chatto.api.v1.RefreshTypingIndicatorResponse
-	70, // 89: chatto.api.v1.RoomService.GetRoomEvents:output_type -> chatto.api.v1.GetRoomEventsResponse
-	71, // 90: chatto.api.v1.RoomService.GetRoomEventsAround:output_type -> chatto.api.v1.GetRoomEventsAroundResponse
-	72, // 91: chatto.api.v1.RoomService.MarkRoomAsRead:output_type -> chatto.api.v1.MarkRoomAsReadResponse
-	31, // 92: chatto.api.v1.RoomService.RemoveUser:output_type -> chatto.api.v1.RemoveUserResponse
-	33, // 93: chatto.api.v1.RoomService.LiftSuspension:output_type -> chatto.api.v1.LiftSuspensionResponse
-	65, // [65:94] is the sub-list for method output_type
-	36, // [36:65] is the sub-list for method input_type
-	36, // [36:36] is the sub-list for extension type_name
-	36, // [36:36] is the sub-list for extension extendee
-	0,  // [0:36] is the sub-list for field type_name
+	49, // 1: chatto.api.v1.Room.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
+	50, // 2: chatto.api.v1.Room.created_at:type_name -> google.protobuf.Timestamp
+	1,  // 3: chatto.api.v1.Room.format:type_name -> chatto.api.v1.RoomFormat
+	50, // 4: chatto.api.v1.RoomNotice.published_at:type_name -> google.protobuf.Timestamp
+	3,  // 5: chatto.api.v1.GetNoticeResponse.notice:type_name -> chatto.api.v1.RoomNotice
+	3,  // 6: chatto.api.v1.PublishNoticeResponse.notice:type_name -> chatto.api.v1.RoomNotice
+	3,  // 7: chatto.api.v1.ClearNoticeResponse.notice:type_name -> chatto.api.v1.RoomNotice
+	0,  // 8: chatto.api.v1.RoomSummary.kind:type_name -> chatto.api.v1.RoomKind
+	49, // 9: chatto.api.v1.CreateRoomRequest.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
+	1,  // 10: chatto.api.v1.CreateRoomRequest.format:type_name -> chatto.api.v1.RoomFormat
+	2,  // 11: chatto.api.v1.CreateRoomResponse.room:type_name -> chatto.api.v1.Room
+	49, // 12: chatto.api.v1.UpdateRoomRequest.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
+	51, // 13: chatto.api.v1.UpdateRoomRequest.update_mask:type_name -> google.protobuf.FieldMask
+	1,  // 14: chatto.api.v1.UpdateRoomRequest.format:type_name -> chatto.api.v1.RoomFormat
+	2,  // 15: chatto.api.v1.UpdateRoomResponse.room:type_name -> chatto.api.v1.Room
+	2,  // 16: chatto.api.v1.ArchiveRoomResponse.room:type_name -> chatto.api.v1.Room
+	2,  // 17: chatto.api.v1.UnarchiveRoomResponse.room:type_name -> chatto.api.v1.Room
+	2,  // 18: chatto.api.v1.JoinRoomResponse.room:type_name -> chatto.api.v1.Room
+	2,  // 19: chatto.api.v1.StartDMResponse.room:type_name -> chatto.api.v1.Room
+	52, // 20: chatto.api.v1.AddMemberResponse.member:type_name -> chatto.api.v1.DirectoryMember
+	50, // 21: chatto.api.v1.RemoveUserRequest.suspension_expires_at:type_name -> google.protobuf.Timestamp
+	2,  // 22: chatto.api.v1.RoomSuspension.room:type_name -> chatto.api.v1.Room
+	52, // 23: chatto.api.v1.RoomSuspension.user:type_name -> chatto.api.v1.DirectoryMember
+	52, // 24: chatto.api.v1.RoomSuspension.moderator:type_name -> chatto.api.v1.DirectoryMember
+	50, // 25: chatto.api.v1.RoomSuspension.created_at:type_name -> google.protobuf.Timestamp
+	50, // 26: chatto.api.v1.RoomSuspension.expires_at:type_name -> google.protobuf.Timestamp
+	53, // 27: chatto.api.v1.ListSuspensionsRequest.page:type_name -> chatto.api.v1.PageRequest
+	35, // 28: chatto.api.v1.ListSuspensionsResponse.suspensions:type_name -> chatto.api.v1.RoomSuspension
+	54, // 29: chatto.api.v1.ListSuspensionsResponse.page:type_name -> chatto.api.v1.PageInfo
+	55, // 30: chatto.api.v1.ListRoomAttachmentsRequest.thumbnail:type_name -> chatto.api.v1.ImageTransformOptions
+	53, // 31: chatto.api.v1.ListRoomAttachmentsRequest.page:type_name -> chatto.api.v1.PageRequest
+	56, // 32: chatto.api.v1.ListRoomAttachmentsResponse.attachments:type_name -> chatto.api.v1.RoomAttachmentListItem
+	54, // 33: chatto.api.v1.ListRoomAttachmentsResponse.page:type_name -> chatto.api.v1.PageInfo
+	57, // 34: chatto.api.v1.PinnedMessage.message:type_name -> chatto.api.v1.Message
+	53, // 35: chatto.api.v1.ListPinnedMessagesRequest.page:type_name -> chatto.api.v1.PageRequest
+	40, // 36: chatto.api.v1.ListPinnedMessagesResponse.pinned_messages:type_name -> chatto.api.v1.PinnedMessage
+	54, // 37: chatto.api.v1.ListPinnedMessagesResponse.page:type_name -> chatto.api.v1.PageInfo
+	40, // 38: chatto.api.v1.CreatePinnedMessageResponse.pinned_message:type_name -> chatto.api.v1.PinnedMessage
+	4,  // 39: chatto.api.v1.RoomService.GetNotice:input_type -> chatto.api.v1.GetNoticeRequest
+	6,  // 40: chatto.api.v1.RoomService.PublishNotice:input_type -> chatto.api.v1.PublishNoticeRequest
+	8,  // 41: chatto.api.v1.RoomService.ClearNotice:input_type -> chatto.api.v1.ClearNoticeRequest
+	58, // 42: chatto.api.v1.RoomService.GetRoomReadState:input_type -> chatto.api.v1.GetRoomReadStateRequest
+	59, // 43: chatto.api.v1.RoomService.BatchGetRoomReadStates:input_type -> chatto.api.v1.BatchGetRoomReadStatesRequest
+	11, // 44: chatto.api.v1.RoomService.CreateRoom:input_type -> chatto.api.v1.CreateRoomRequest
+	13, // 45: chatto.api.v1.RoomService.UpdateRoom:input_type -> chatto.api.v1.UpdateRoomRequest
+	15, // 46: chatto.api.v1.RoomService.ArchiveRoom:input_type -> chatto.api.v1.ArchiveRoomRequest
+	17, // 47: chatto.api.v1.RoomService.UnarchiveRoom:input_type -> chatto.api.v1.UnarchiveRoomRequest
+	19, // 48: chatto.api.v1.RoomService.JoinRoom:input_type -> chatto.api.v1.JoinRoomRequest
+	21, // 49: chatto.api.v1.RoomService.JoinRoomGroup:input_type -> chatto.api.v1.JoinRoomGroupRequest
+	23, // 50: chatto.api.v1.RoomService.StartDM:input_type -> chatto.api.v1.StartDMRequest
+	25, // 51: chatto.api.v1.RoomService.LeaveRoom:input_type -> chatto.api.v1.LeaveRoomRequest
+	60, // 52: chatto.api.v1.RoomService.ListMembers:input_type -> chatto.api.v1.ListMembersRequest
+	61, // 53: chatto.api.v1.RoomService.GetMember:input_type -> chatto.api.v1.GetMemberRequest
+	62, // 54: chatto.api.v1.RoomService.BatchGetMembers:input_type -> chatto.api.v1.BatchGetMembersRequest
+	27, // 55: chatto.api.v1.RoomService.AddMember:input_type -> chatto.api.v1.AddMemberRequest
+	29, // 56: chatto.api.v1.RoomService.RemoveMember:input_type -> chatto.api.v1.RemoveMemberRequest
+	36, // 57: chatto.api.v1.RoomService.ListSuspensions:input_type -> chatto.api.v1.ListSuspensionsRequest
+	38, // 58: chatto.api.v1.RoomService.ListRoomAttachments:input_type -> chatto.api.v1.ListRoomAttachmentsRequest
+	41, // 59: chatto.api.v1.RoomService.ListPinnedMessages:input_type -> chatto.api.v1.ListPinnedMessagesRequest
+	43, // 60: chatto.api.v1.RoomService.CreatePinnedMessage:input_type -> chatto.api.v1.CreatePinnedMessageRequest
+	45, // 61: chatto.api.v1.RoomService.DeletePinnedMessage:input_type -> chatto.api.v1.DeletePinnedMessageRequest
+	47, // 62: chatto.api.v1.RoomService.RefreshTypingIndicator:input_type -> chatto.api.v1.RefreshTypingIndicatorRequest
+	63, // 63: chatto.api.v1.RoomService.GetRoomEvents:input_type -> chatto.api.v1.GetRoomEventsRequest
+	64, // 64: chatto.api.v1.RoomService.GetRoomEventsAround:input_type -> chatto.api.v1.GetRoomEventsAroundRequest
+	65, // 65: chatto.api.v1.RoomService.MarkRoomAsRead:input_type -> chatto.api.v1.MarkRoomAsReadRequest
+	31, // 66: chatto.api.v1.RoomService.RemoveUser:input_type -> chatto.api.v1.RemoveUserRequest
+	33, // 67: chatto.api.v1.RoomService.LiftSuspension:input_type -> chatto.api.v1.LiftSuspensionRequest
+	5,  // 68: chatto.api.v1.RoomService.GetNotice:output_type -> chatto.api.v1.GetNoticeResponse
+	7,  // 69: chatto.api.v1.RoomService.PublishNotice:output_type -> chatto.api.v1.PublishNoticeResponse
+	9,  // 70: chatto.api.v1.RoomService.ClearNotice:output_type -> chatto.api.v1.ClearNoticeResponse
+	66, // 71: chatto.api.v1.RoomService.GetRoomReadState:output_type -> chatto.api.v1.GetRoomReadStateResponse
+	67, // 72: chatto.api.v1.RoomService.BatchGetRoomReadStates:output_type -> chatto.api.v1.BatchGetRoomReadStatesResponse
+	12, // 73: chatto.api.v1.RoomService.CreateRoom:output_type -> chatto.api.v1.CreateRoomResponse
+	14, // 74: chatto.api.v1.RoomService.UpdateRoom:output_type -> chatto.api.v1.UpdateRoomResponse
+	16, // 75: chatto.api.v1.RoomService.ArchiveRoom:output_type -> chatto.api.v1.ArchiveRoomResponse
+	18, // 76: chatto.api.v1.RoomService.UnarchiveRoom:output_type -> chatto.api.v1.UnarchiveRoomResponse
+	20, // 77: chatto.api.v1.RoomService.JoinRoom:output_type -> chatto.api.v1.JoinRoomResponse
+	22, // 78: chatto.api.v1.RoomService.JoinRoomGroup:output_type -> chatto.api.v1.JoinRoomGroupResponse
+	24, // 79: chatto.api.v1.RoomService.StartDM:output_type -> chatto.api.v1.StartDMResponse
+	26, // 80: chatto.api.v1.RoomService.LeaveRoom:output_type -> chatto.api.v1.LeaveRoomResponse
+	68, // 81: chatto.api.v1.RoomService.ListMembers:output_type -> chatto.api.v1.ListMembersResponse
+	69, // 82: chatto.api.v1.RoomService.GetMember:output_type -> chatto.api.v1.GetMemberResponse
+	70, // 83: chatto.api.v1.RoomService.BatchGetMembers:output_type -> chatto.api.v1.BatchGetMembersResponse
+	28, // 84: chatto.api.v1.RoomService.AddMember:output_type -> chatto.api.v1.AddMemberResponse
+	30, // 85: chatto.api.v1.RoomService.RemoveMember:output_type -> chatto.api.v1.RemoveMemberResponse
+	37, // 86: chatto.api.v1.RoomService.ListSuspensions:output_type -> chatto.api.v1.ListSuspensionsResponse
+	39, // 87: chatto.api.v1.RoomService.ListRoomAttachments:output_type -> chatto.api.v1.ListRoomAttachmentsResponse
+	42, // 88: chatto.api.v1.RoomService.ListPinnedMessages:output_type -> chatto.api.v1.ListPinnedMessagesResponse
+	44, // 89: chatto.api.v1.RoomService.CreatePinnedMessage:output_type -> chatto.api.v1.CreatePinnedMessageResponse
+	46, // 90: chatto.api.v1.RoomService.DeletePinnedMessage:output_type -> chatto.api.v1.DeletePinnedMessageResponse
+	48, // 91: chatto.api.v1.RoomService.RefreshTypingIndicator:output_type -> chatto.api.v1.RefreshTypingIndicatorResponse
+	71, // 92: chatto.api.v1.RoomService.GetRoomEvents:output_type -> chatto.api.v1.GetRoomEventsResponse
+	72, // 93: chatto.api.v1.RoomService.GetRoomEventsAround:output_type -> chatto.api.v1.GetRoomEventsAroundResponse
+	73, // 94: chatto.api.v1.RoomService.MarkRoomAsRead:output_type -> chatto.api.v1.MarkRoomAsReadResponse
+	32, // 95: chatto.api.v1.RoomService.RemoveUser:output_type -> chatto.api.v1.RemoveUserResponse
+	34, // 96: chatto.api.v1.RoomService.LiftSuspension:output_type -> chatto.api.v1.LiftSuspensionResponse
+	68, // [68:97] is the sub-list for method output_type
+	39, // [39:68] is the sub-list for method input_type
+	39, // [39:39] is the sub-list for extension type_name
+	39, // [39:39] is the sub-list for extension extendee
+	0,  // [0:39] is the sub-list for field type_name
 }
 
 func init() { file_chatto_api_v1_rooms_proto_init() }
@@ -3252,7 +3347,7 @@ func file_chatto_api_v1_rooms_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_api_v1_rooms_proto_rawDesc), len(file_chatto_api_v1_rooms_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   47,
 			NumExtensions: 0,
 			NumServices:   1,

@@ -56,4 +56,10 @@ describe('conversation destinations', () => {
     expect(conversationUserId(store([]), 'missing')).toBeNull();
     expect(userConversationRoomId(store([]), 'peer')).toBeNull();
   });
+
+  it('can open the chat timeline of a Call room', () => {
+    expect(
+      conversationPath('server', 'room', { store: store([], RoomKind.CHANNEL), view: 'chat' })
+    ).toBe('/chat/-/room?view=chat');
+  });
 });

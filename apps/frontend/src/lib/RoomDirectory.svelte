@@ -158,11 +158,7 @@ store owns only optimistic join/leave state.
 
 {#snippet roomTile(room: DirectoryRoom)}
   {@const icon = roomIcon(room)}
-  {@const iconLabel = room.isPrivate
-    ? m('room.create.private_label')
-    : room.isUniversal
-      ? m('room.directory.universal')
-      : undefined}
+  {@const iconLabel = icon.labelKey ? m(icon.labelKey) : undefined}
   {@const joined = directory.isJoined(room.id)}
   {@const invited = !!room.viewerInvitation}
   {@const joining = directory.joiningIds.has(room.id)}
@@ -213,7 +209,7 @@ store owns only optimistic join/leave state.
       </div>
       <div class="relative z-10 flex shrink-0 items-center gap-1">
         {#if joined && room.isUniversal}
-          <!-- Nothing to show: the leading globe marks the room, and it cannot be left. -->
+          <!-- Universal rooms have no Leave action. -->
         {:else if joined}
           <div class="group/leave">
             <Button

@@ -6,6 +6,13 @@ import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1;evtv1";
 
+// Format of a channel room. Historical channel facts imply CHAT.
+enum RoomFormat {
+  ROOM_FORMAT_UNSPECIFIED = 0;
+  ROOM_FORMAT_CHAT = 1;
+  ROOM_FORMAT_CALL = 2;
+}
+
 // RoomKind discriminates between channel rooms and direct-message rooms.
 // Room creation events retain this value; projections use it for room policy.
 enum RoomKind {

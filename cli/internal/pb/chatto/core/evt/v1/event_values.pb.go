@@ -22,6 +22,56 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Format of a channel room. Historical channel facts imply CHAT.
+type RoomFormat int32
+
+const (
+	RoomFormat_ROOM_FORMAT_UNSPECIFIED RoomFormat = 0
+	RoomFormat_ROOM_FORMAT_CHAT        RoomFormat = 1
+	RoomFormat_ROOM_FORMAT_CALL        RoomFormat = 2
+)
+
+// Enum value maps for RoomFormat.
+var (
+	RoomFormat_name = map[int32]string{
+		0: "ROOM_FORMAT_UNSPECIFIED",
+		1: "ROOM_FORMAT_CHAT",
+		2: "ROOM_FORMAT_CALL",
+	}
+	RoomFormat_value = map[string]int32{
+		"ROOM_FORMAT_UNSPECIFIED": 0,
+		"ROOM_FORMAT_CHAT":        1,
+		"ROOM_FORMAT_CALL":        2,
+	}
+)
+
+func (x RoomFormat) Enum() *RoomFormat {
+	p := new(RoomFormat)
+	*p = x
+	return p
+}
+
+func (x RoomFormat) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (RoomFormat) Descriptor() protoreflect.EnumDescriptor {
+	return file_chatto_core_evt_v1_event_values_proto_enumTypes[0].Descriptor()
+}
+
+func (RoomFormat) Type() protoreflect.EnumType {
+	return &file_chatto_core_evt_v1_event_values_proto_enumTypes[0]
+}
+
+func (x RoomFormat) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use RoomFormat.Descriptor instead.
+func (RoomFormat) EnumDescriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{0}
+}
+
 // RoomKind discriminates between channel rooms and direct-message rooms.
 // Room creation events retain this value; projections use it for room policy.
 type RoomKind int32
@@ -59,11 +109,11 @@ func (x RoomKind) String() string {
 }
 
 func (RoomKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_chatto_core_evt_v1_event_values_proto_enumTypes[0].Descriptor()
+	return file_chatto_core_evt_v1_event_values_proto_enumTypes[1].Descriptor()
 }
 
 func (RoomKind) Type() protoreflect.EnumType {
-	return &file_chatto_core_evt_v1_event_values_proto_enumTypes[0]
+	return &file_chatto_core_evt_v1_event_values_proto_enumTypes[1]
 }
 
 func (x RoomKind) Number() protoreflect.EnumNumber {
@@ -72,7 +122,7 @@ func (x RoomKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use RoomKind.Descriptor instead.
 func (RoomKind) EnumDescriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{0}
+	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{1}
 }
 
 // RoomThreadingMode controls thread creation and reply placement for channel
@@ -117,11 +167,11 @@ func (x RoomThreadingMode) String() string {
 }
 
 func (RoomThreadingMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_chatto_core_evt_v1_event_values_proto_enumTypes[1].Descriptor()
+	return file_chatto_core_evt_v1_event_values_proto_enumTypes[2].Descriptor()
 }
 
 func (RoomThreadingMode) Type() protoreflect.EnumType {
-	return &file_chatto_core_evt_v1_event_values_proto_enumTypes[1]
+	return &file_chatto_core_evt_v1_event_values_proto_enumTypes[2]
 }
 
 func (x RoomThreadingMode) Number() protoreflect.EnumNumber {
@@ -130,7 +180,7 @@ func (x RoomThreadingMode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use RoomThreadingMode.Descriptor instead.
 func (RoomThreadingMode) EnumDescriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{1}
+	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{2}
 }
 
 type SidebarGroupEntry_Kind int32
@@ -166,11 +216,11 @@ func (x SidebarGroupEntry_Kind) String() string {
 }
 
 func (SidebarGroupEntry_Kind) Descriptor() protoreflect.EnumDescriptor {
-	return file_chatto_core_evt_v1_event_values_proto_enumTypes[2].Descriptor()
+	return file_chatto_core_evt_v1_event_values_proto_enumTypes[3].Descriptor()
 }
 
 func (SidebarGroupEntry_Kind) Type() protoreflect.EnumType {
-	return &file_chatto_core_evt_v1_event_values_proto_enumTypes[2]
+	return &file_chatto_core_evt_v1_event_values_proto_enumTypes[3]
 }
 
 func (x SidebarGroupEntry_Kind) Number() protoreflect.EnumNumber {
@@ -1720,7 +1770,12 @@ const file_chatto_core_evt_v1_event_values_proto_rawDesc = "" +
 	"\x04Kind\x12\x14\n" +
 	"\x10KIND_UNSPECIFIED\x10\x00\x12\b\n" +
 	"\x04ROOM\x10\x01\x12\x10\n" +
-	"\fSIDEBAR_LINK\x10\x02*N\n" +
+	"\fSIDEBAR_LINK\x10\x02*U\n" +
+	"\n" +
+	"RoomFormat\x12\x1b\n" +
+	"\x17ROOM_FORMAT_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10ROOM_FORMAT_CHAT\x10\x01\x12\x14\n" +
+	"\x10ROOM_FORMAT_CALL\x10\x02*N\n" +
 	"\bRoomKind\x12\x19\n" +
 	"\x15ROOM_KIND_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11ROOM_KIND_CHANNEL\x10\x01\x12\x10\n" +
@@ -1745,56 +1800,57 @@ func file_chatto_core_evt_v1_event_values_proto_rawDescGZIP() []byte {
 	return file_chatto_core_evt_v1_event_values_proto_rawDescData
 }
 
-var file_chatto_core_evt_v1_event_values_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_chatto_core_evt_v1_event_values_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
 var file_chatto_core_evt_v1_event_values_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_chatto_core_evt_v1_event_values_proto_goTypes = []any{
-	(RoomKind)(0),                          // 0: chatto.core.evt.v1.RoomKind
-	(RoomThreadingMode)(0),                 // 1: chatto.core.evt.v1.RoomThreadingMode
-	(SidebarGroupEntry_Kind)(0),            // 2: chatto.core.evt.v1.SidebarGroupEntry.Kind
-	(*CustomUserStatus)(nil),               // 3: chatto.core.evt.v1.CustomUserStatus
-	(*AuditRequestMetadata)(nil),           // 4: chatto.core.evt.v1.AuditRequestMetadata
-	(*DeprecatedAsset)(nil),                // 5: chatto.core.evt.v1.DeprecatedAsset
-	(*S3Asset)(nil),                        // 6: chatto.core.evt.v1.S3Asset
-	(*NATSAsset)(nil),                      // 7: chatto.core.evt.v1.NATSAsset
-	(*AssetRecord)(nil),                    // 8: chatto.core.evt.v1.AssetRecord
-	(*Attachment)(nil),                     // 9: chatto.core.evt.v1.Attachment
-	(*MessageBody)(nil),                    // 10: chatto.core.evt.v1.MessageBody
-	(*EncryptedAttachmentDescription)(nil), // 11: chatto.core.evt.v1.EncryptedAttachmentDescription
-	(*LinkPreview)(nil),                    // 12: chatto.core.evt.v1.LinkPreview
-	(*MediaPreview)(nil),                   // 13: chatto.core.evt.v1.MediaPreview
-	(*SocialPostPreview)(nil),              // 14: chatto.core.evt.v1.SocialPostPreview
-	(*SocialPostAuthor)(nil),               // 15: chatto.core.evt.v1.SocialPostAuthor
-	(*SocialPostImage)(nil),                // 16: chatto.core.evt.v1.SocialPostImage
-	(*SocialPostExternalLink)(nil),         // 17: chatto.core.evt.v1.SocialPostExternalLink
-	(*SidebarGroupEntry)(nil),              // 18: chatto.core.evt.v1.SidebarGroupEntry
-	(*timestamppb.Timestamp)(nil),          // 19: google.protobuf.Timestamp
+	(RoomFormat)(0),                        // 0: chatto.core.evt.v1.RoomFormat
+	(RoomKind)(0),                          // 1: chatto.core.evt.v1.RoomKind
+	(RoomThreadingMode)(0),                 // 2: chatto.core.evt.v1.RoomThreadingMode
+	(SidebarGroupEntry_Kind)(0),            // 3: chatto.core.evt.v1.SidebarGroupEntry.Kind
+	(*CustomUserStatus)(nil),               // 4: chatto.core.evt.v1.CustomUserStatus
+	(*AuditRequestMetadata)(nil),           // 5: chatto.core.evt.v1.AuditRequestMetadata
+	(*DeprecatedAsset)(nil),                // 6: chatto.core.evt.v1.DeprecatedAsset
+	(*S3Asset)(nil),                        // 7: chatto.core.evt.v1.S3Asset
+	(*NATSAsset)(nil),                      // 8: chatto.core.evt.v1.NATSAsset
+	(*AssetRecord)(nil),                    // 9: chatto.core.evt.v1.AssetRecord
+	(*Attachment)(nil),                     // 10: chatto.core.evt.v1.Attachment
+	(*MessageBody)(nil),                    // 11: chatto.core.evt.v1.MessageBody
+	(*EncryptedAttachmentDescription)(nil), // 12: chatto.core.evt.v1.EncryptedAttachmentDescription
+	(*LinkPreview)(nil),                    // 13: chatto.core.evt.v1.LinkPreview
+	(*MediaPreview)(nil),                   // 14: chatto.core.evt.v1.MediaPreview
+	(*SocialPostPreview)(nil),              // 15: chatto.core.evt.v1.SocialPostPreview
+	(*SocialPostAuthor)(nil),               // 16: chatto.core.evt.v1.SocialPostAuthor
+	(*SocialPostImage)(nil),                // 17: chatto.core.evt.v1.SocialPostImage
+	(*SocialPostExternalLink)(nil),         // 18: chatto.core.evt.v1.SocialPostExternalLink
+	(*SidebarGroupEntry)(nil),              // 19: chatto.core.evt.v1.SidebarGroupEntry
+	(*timestamppb.Timestamp)(nil),          // 20: google.protobuf.Timestamp
 }
 var file_chatto_core_evt_v1_event_values_proto_depIdxs = []int32{
-	19, // 0: chatto.core.evt.v1.CustomUserStatus.expires_at:type_name -> google.protobuf.Timestamp
-	7,  // 1: chatto.core.evt.v1.DeprecatedAsset.nats:type_name -> chatto.core.evt.v1.NATSAsset
-	6,  // 2: chatto.core.evt.v1.DeprecatedAsset.s3:type_name -> chatto.core.evt.v1.S3Asset
-	7,  // 3: chatto.core.evt.v1.AssetRecord.nats:type_name -> chatto.core.evt.v1.NATSAsset
-	6,  // 4: chatto.core.evt.v1.AssetRecord.s3:type_name -> chatto.core.evt.v1.S3Asset
-	5,  // 5: chatto.core.evt.v1.Attachment.storage:type_name -> chatto.core.evt.v1.DeprecatedAsset
-	19, // 6: chatto.core.evt.v1.MessageBody.created_at:type_name -> google.protobuf.Timestamp
-	19, // 7: chatto.core.evt.v1.MessageBody.updated_at:type_name -> google.protobuf.Timestamp
-	9,  // 8: chatto.core.evt.v1.MessageBody.attachments:type_name -> chatto.core.evt.v1.Attachment
-	11, // 9: chatto.core.evt.v1.MessageBody.attachment_descriptions:type_name -> chatto.core.evt.v1.EncryptedAttachmentDescription
-	12, // 10: chatto.core.evt.v1.MessageBody.link_preview:type_name -> chatto.core.evt.v1.LinkPreview
-	8,  // 11: chatto.core.evt.v1.LinkPreview.image_asset:type_name -> chatto.core.evt.v1.AssetRecord
-	14, // 12: chatto.core.evt.v1.LinkPreview.social_post:type_name -> chatto.core.evt.v1.SocialPostPreview
-	13, // 13: chatto.core.evt.v1.LinkPreview.media:type_name -> chatto.core.evt.v1.MediaPreview
-	8,  // 14: chatto.core.evt.v1.MediaPreview.original:type_name -> chatto.core.evt.v1.AssetRecord
-	8,  // 15: chatto.core.evt.v1.MediaPreview.video:type_name -> chatto.core.evt.v1.AssetRecord
-	15, // 16: chatto.core.evt.v1.SocialPostPreview.author:type_name -> chatto.core.evt.v1.SocialPostAuthor
-	19, // 17: chatto.core.evt.v1.SocialPostPreview.published_at:type_name -> google.protobuf.Timestamp
-	16, // 18: chatto.core.evt.v1.SocialPostPreview.images:type_name -> chatto.core.evt.v1.SocialPostImage
-	17, // 19: chatto.core.evt.v1.SocialPostPreview.external_link:type_name -> chatto.core.evt.v1.SocialPostExternalLink
-	14, // 20: chatto.core.evt.v1.SocialPostPreview.quoted_post:type_name -> chatto.core.evt.v1.SocialPostPreview
-	8,  // 21: chatto.core.evt.v1.SocialPostAuthor.avatar_asset:type_name -> chatto.core.evt.v1.AssetRecord
-	8,  // 22: chatto.core.evt.v1.SocialPostImage.asset:type_name -> chatto.core.evt.v1.AssetRecord
-	8,  // 23: chatto.core.evt.v1.SocialPostExternalLink.image_asset:type_name -> chatto.core.evt.v1.AssetRecord
-	2,  // 24: chatto.core.evt.v1.SidebarGroupEntry.kind:type_name -> chatto.core.evt.v1.SidebarGroupEntry.Kind
+	20, // 0: chatto.core.evt.v1.CustomUserStatus.expires_at:type_name -> google.protobuf.Timestamp
+	8,  // 1: chatto.core.evt.v1.DeprecatedAsset.nats:type_name -> chatto.core.evt.v1.NATSAsset
+	7,  // 2: chatto.core.evt.v1.DeprecatedAsset.s3:type_name -> chatto.core.evt.v1.S3Asset
+	8,  // 3: chatto.core.evt.v1.AssetRecord.nats:type_name -> chatto.core.evt.v1.NATSAsset
+	7,  // 4: chatto.core.evt.v1.AssetRecord.s3:type_name -> chatto.core.evt.v1.S3Asset
+	6,  // 5: chatto.core.evt.v1.Attachment.storage:type_name -> chatto.core.evt.v1.DeprecatedAsset
+	20, // 6: chatto.core.evt.v1.MessageBody.created_at:type_name -> google.protobuf.Timestamp
+	20, // 7: chatto.core.evt.v1.MessageBody.updated_at:type_name -> google.protobuf.Timestamp
+	10, // 8: chatto.core.evt.v1.MessageBody.attachments:type_name -> chatto.core.evt.v1.Attachment
+	12, // 9: chatto.core.evt.v1.MessageBody.attachment_descriptions:type_name -> chatto.core.evt.v1.EncryptedAttachmentDescription
+	13, // 10: chatto.core.evt.v1.MessageBody.link_preview:type_name -> chatto.core.evt.v1.LinkPreview
+	9,  // 11: chatto.core.evt.v1.LinkPreview.image_asset:type_name -> chatto.core.evt.v1.AssetRecord
+	15, // 12: chatto.core.evt.v1.LinkPreview.social_post:type_name -> chatto.core.evt.v1.SocialPostPreview
+	14, // 13: chatto.core.evt.v1.LinkPreview.media:type_name -> chatto.core.evt.v1.MediaPreview
+	9,  // 14: chatto.core.evt.v1.MediaPreview.original:type_name -> chatto.core.evt.v1.AssetRecord
+	9,  // 15: chatto.core.evt.v1.MediaPreview.video:type_name -> chatto.core.evt.v1.AssetRecord
+	16, // 16: chatto.core.evt.v1.SocialPostPreview.author:type_name -> chatto.core.evt.v1.SocialPostAuthor
+	20, // 17: chatto.core.evt.v1.SocialPostPreview.published_at:type_name -> google.protobuf.Timestamp
+	17, // 18: chatto.core.evt.v1.SocialPostPreview.images:type_name -> chatto.core.evt.v1.SocialPostImage
+	18, // 19: chatto.core.evt.v1.SocialPostPreview.external_link:type_name -> chatto.core.evt.v1.SocialPostExternalLink
+	15, // 20: chatto.core.evt.v1.SocialPostPreview.quoted_post:type_name -> chatto.core.evt.v1.SocialPostPreview
+	9,  // 21: chatto.core.evt.v1.SocialPostAuthor.avatar_asset:type_name -> chatto.core.evt.v1.AssetRecord
+	9,  // 22: chatto.core.evt.v1.SocialPostImage.asset:type_name -> chatto.core.evt.v1.AssetRecord
+	9,  // 23: chatto.core.evt.v1.SocialPostExternalLink.image_asset:type_name -> chatto.core.evt.v1.AssetRecord
+	3,  // 24: chatto.core.evt.v1.SidebarGroupEntry.kind:type_name -> chatto.core.evt.v1.SidebarGroupEntry.Kind
 	25, // [25:25] is the sub-list for method output_type
 	25, // [25:25] is the sub-list for method input_type
 	25, // [25:25] is the sub-list for extension type_name
@@ -1823,7 +1879,7 @@ func file_chatto_core_evt_v1_event_values_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_core_evt_v1_event_values_proto_rawDesc), len(file_chatto_core_evt_v1_event_values_proto_rawDesc)),
-			NumEnums:      3,
+			NumEnums:      4,
 			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   0,

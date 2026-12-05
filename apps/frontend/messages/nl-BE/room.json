@@ -1,5 +1,11 @@
 {
   "room": {
+    "format": {
+      "label": "Kamerindeling",
+      "chat": "Chat",
+      "call": "Oproep",
+      "description": "Kies hoe de kamer is ingedeeld."
+    },
     "notice": {
       "title": "Kamermededeling",
       "dismiss": "Sluiten",

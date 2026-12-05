@@ -1,15 +1,18 @@
 # Development Seed Data
 
-`seed.yaml` is the curated dataset that `mise dev` adds on its first start.
+`seed.yaml` defines the Call room and curated dataset for `mise dev`.
 `[bootstrap].fixture` in `cli/chatto.toml` selects it. Only development builds
 with the `bootstrap` build tag read it.
 
 ## When It Applies
 
-Chatto applies the fixture during startup, after the bootstrap users. It also
-applies the fixture to a server that already has data. It skips the fixture
-when the first login in `users` already exists. To apply a changed fixture,
-stop the stack and run `mise reset`, or change the first login.
+Chatto reads the fixture during startup, after the bootstrap users. It
+creates the Call room if its name is available. Members join it by choice.
+If a room already has that name, it keeps its settings.
+
+The first login in `users` marks the curated dataset as applied. Chatto skips
+that dataset on later starts once the account exists. To apply a changed
+dataset, stop the stack and run `mise reset`, or change the first login.
 
 A failure is logged and does not stop the server. Writes before the failure
 stay in place. The first login is created early, so the next start skips the
@@ -19,6 +22,10 @@ again.
 ## Format
 
 ```yaml
+call_room:
+  name: voice-lounge
+  description: Drop in for a call.
+
 users:
   - login: maya # required, unique
     display_name: Maya Okafor # required

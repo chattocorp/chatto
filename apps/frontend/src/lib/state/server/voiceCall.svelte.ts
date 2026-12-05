@@ -588,9 +588,10 @@ export class VoiceCallState implements CallConnection {
   }
 
   /**
-   * Join a voice call in a room.
+   * Join a voice call in a room. Automatic room entry can start muted
+   * independently of the preference for explicit call joins.
    */
-  async join(livekitUrl: string, roomId: string): Promise<void> {
+  async join(livekitUrl: string, roomId: string, startMuted = false): Promise<void> {
     // Already in this call
     if (this.isInCall(roomId)) return;
 
@@ -598,7 +599,7 @@ export class VoiceCallState implements CallConnection {
 
     const joinPromise = callCoordinator.pending.then(async () => {
       if (this.#disposed || this.isInCall(roomId)) return;
-      await this.performJoin(livekitUrl, roomId);
+      await this.performJoin(livekitUrl, roomId, startMuted);
     });
     // A failed join must not block later attempts, including on another server.
     callCoordinator.pending = joinPromise.catch(() => undefined);
@@ -614,7 +615,11 @@ export class VoiceCallState implements CallConnection {
     }
   }
 
-  private async performJoin(livekitUrl: string, roomId: string): Promise<void> {
+  private async performJoin(
+    livekitUrl: string,
+    roomId: string,
+    startMuted: boolean
+  ): Promise<void> {
     if (!this.permissionsFor(roomId).join)
       throw new VoiceCallJoinError('Call join denied', m('voice.permission_denied'));
     assertLiveKitE2EESupported();
@@ -713,7 +718,7 @@ export class VoiceCallState implements CallConnection {
 
       // Listen-only participants never request microphone access.
       this.isMuted = true;
-      if (this.canUseVoice && !this.preferences?.joinMuted)
+      if (this.canUseVoice && !startMuted && !this.preferences?.joinMuted)
         try {
           await this.runExplicitMediaDeviceOperation(() => this.enableMicrophone(room));
           if (this.room === room) {

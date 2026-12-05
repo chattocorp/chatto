@@ -22,6 +22,7 @@ The sections share one scroll viewport and retain their disclosure preferences.
 <script lang="ts">
   import { serverStorageKey } from '@chatto/client/storage/serverStorage';
   import PaneSection from '$lib/components/chat/PaneSection.svelte';
+  import type { RoomIconInput } from '$lib/render/roomIcon';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import MessageContent from '$lib/components/MessageContent.svelte';
   import { m } from '$lib/i18n/messages';
@@ -46,6 +47,7 @@ The sections share one scroll viewport and retain their disclosure preferences.
     postingRules = null,
     isUniversal = false,
     isPrivate = false,
+    format,
     pinsStore,
     noticeStore,
     canManageNotice = false,
@@ -62,6 +64,7 @@ The sections share one scroll viewport and retain their disclosure preferences.
     postingRules?: RoomPostingRules | null;
     isUniversal?: boolean;
     isPrivate?: boolean;
+    format?: RoomIconInput['format'];
     pinsStore?: RoomPinsStore;
     noticeStore?: RoomNoticeStore;
     canManageNotice?: boolean;
@@ -92,7 +95,7 @@ The sections share one scroll viewport and retain their disclosure preferences.
   >
     {#snippet content()}
       <div class="space-y-2 px-2 py-3">
-        <p class="font-semibold"><RoomName name={roomName} {isUniversal} {isPrivate} /></p>
+        <p class="font-semibold"><RoomName name={roomName} {isUniversal} {isPrivate} {format} /></p>
         {#if roomDescription.trim()}
           <div class="min-w-0 text-muted">
             <MessageContent body={roomDescription} />

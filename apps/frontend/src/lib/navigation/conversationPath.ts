@@ -77,9 +77,12 @@ export function conversationPath(
   roomId: string,
   {
     store = serverRegistry.tryGetStore(serverId),
+    view,
     ...target
   }: ConversationTarget & {
     store?: ConversationStore;
+    /** Open the chat timeline of a Call room. */
+    view?: 'chat';
   } = {}
 ): ResolvedPathname {
   const userId = conversationUserId(store, roomId);
@@ -88,5 +91,6 @@ export function conversationPath(
     serverId: serverIdToSegment(serverId),
     roomId
   });
-  return withTarget(base, target);
+  const path = withTarget(base, target);
+  return view ? (`${path}?view=${view}` as ResolvedPathname) : path;
 }

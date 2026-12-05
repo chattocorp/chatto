@@ -8,7 +8,7 @@ import { q, testSnippet } from '$lib/test-utils';
 import FullscreenVideoOverlay from '$lib/components/chat/FullscreenVideoOverlay.svelte';
 import { fullscreenVideo } from '$lib/state/globals.svelte';
 import ContextMenu from '$lib/ui/ContextMenu.svelte';
-import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
+import { RoomKind, RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import { RoomWithViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
 import { RoomNoticeStore } from '@chatto/client/room/notice';
 import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
@@ -51,6 +51,7 @@ const mocks = vi.hoisted(() => ({
   roomFilesRetain: vi.fn(),
   livekitUrl: null as string | null,
   roomKind: 1,
+  roomFormat: 0,
   dmParticipantIds: ['test-user', 'user-1'] as string[],
   deletedPartner: false,
   threadingMode: 3,
@@ -131,6 +132,7 @@ vi.mock('$lib/hooks', () => ({
         description: 'Room description',
         type: mocks.roomKind,
         isUniversal: false,
+        format: mocks.roomFormat,
         threadingMode: mocks.threadingMode
       },
       spaceName: 'Test Space',
@@ -391,6 +393,7 @@ async function waitForElement<T extends Element>(
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.pageUrl = new URL('https://chat.example.test/chat/-/room-1');
   localStorage.clear();
   userPreferences.threadPanePresentation = 'overlay';
   sessionStorage.clear();
@@ -467,6 +470,7 @@ beforeEach(() => {
     }
   });
   mocks.roomKind = RoomKind.CHANNEL;
+  mocks.roomFormat = RoomFormat.CHAT;
   const membersByRoom: Record<string, RoomMembersStore> = Object.create(null);
   mocks.roomMembers.mockImplementation((roomId: string) => {
     let store = membersByRoom[roomId];
@@ -2069,6 +2073,89 @@ describe('Room local message echo', () => {
     expect(mocks.goto).not.toHaveBeenCalled();
   });
 
+  it('opens the wide stage of an empty Call room on a narrow screen', async () => {
+    stubMatchMedia(false);
+    mocks.roomFormat = RoomFormat.CALL;
+    mocks.livekitUrl = 'wss://livekit.example.test';
+    server.scope.store.projection.rooms.set(
+      'room-1',
+      new RoomWithViewerState({ viewerState: { isMember: true } })
+    );
+    const notice = new RoomNoticeStore(server.scope.connection, 'room-1');
+    vi.spyOn(notice, 'retain').mockReturnValue(() => {});
+    server.scope.store.rooms.notice = () => notice;
+
+    const { container } = render(Room, { props: { roomId: 'room-1' } });
+
+    expect(q(container, '[data-room-call-wide]')).not.toBeNull();
+    expect(q(container, '[data-testid="room-view-region"]')?.classList.contains('hidden')).toBe(
+      true
+    );
+    expect(
+      q(container, '[data-testid="room-sidebar-desktop-pane"]')?.classList.contains('flex-1')
+    ).toBe(true);
+  });
+
+  it('uses the normal minimize action to open the call sidebar in a Call room', async () => {
+    mocks.roomFormat = RoomFormat.CALL;
+    mocks.livekitUrl = 'wss://livekit.example.test';
+    mocks.activeCallRoomIds.add('room-1');
+    server.scope.store.projection.rooms.set(
+      'room-1',
+      new RoomWithViewerState({ viewerState: { isMember: true } })
+    );
+    const notice = new RoomNoticeStore(server.scope.connection, 'room-1');
+    vi.spyOn(notice, 'retain').mockReturnValue(() => {});
+    server.scope.store.rooms.notice = () => notice;
+
+    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const minimize = await waitForElement<HTMLButtonElement>(
+      container,
+      '[data-testid="toggle-maximized-call"]'
+    );
+    await expect.element(minimize).toHaveAttribute('data-maximized', 'true');
+    minimize.click();
+
+    expect(mocks.goto).toHaveBeenLastCalledWith('/chat/-/room-1?view=chat');
+    expect(appUi.desktopRoomSidebarPanel('members')).toBe('call');
+    expect(appUi.isRoomCallWideFor('server-1', 'room-1')).toBe(false);
+  });
+
+  it('keeps the explicit chat view of a Call room when opening and closing a thread', async () => {
+    mocks.roomFormat = RoomFormat.CALL;
+    mocks.livekitUrl = 'wss://livekit.example.test';
+    mocks.pageUrl.searchParams.set('view', 'chat');
+    server.scope.store.projection.rooms.set(
+      'room-1',
+      new RoomWithViewerState({ viewerState: { isMember: true } })
+    );
+    const notice = new RoomNoticeStore(server.scope.connection, 'room-1');
+    vi.spyOn(notice, 'retain').mockReturnValue(() => {});
+    server.scope.store.rooms.notice = () => notice;
+
+    const { container, rerender } = render(Room, { props: { roomId: 'room-1' } });
+
+    expect(q(container, '[data-room-call-wide]')).toBeNull();
+    expect(q(container, '[data-testid="room-view-region"]')?.classList.contains('hidden')).toBe(
+      false
+    );
+    expect(
+      q(container, '[role="img"][aria-label="Call"]')?.classList.contains('icon-[uil--phone]')
+    ).toBe(true);
+
+    await browserPage.getByRole('button', { name: 'Open thread', exact: true }).click();
+    expect(mocks.goto).toHaveBeenLastCalledWith('/chat/-/room-1/thread-root?view=chat');
+
+    mocks.pageUrl = new URL(mocks.goto.mock.lastCall![0], mocks.pageUrl);
+    await rerender({ threadId: 'thread-root' });
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(mocks.goto).toHaveBeenLastCalledWith('/chat/-/room-1?view=chat');
+
+    mocks.pageUrl = new URL(mocks.goto.mock.lastCall![0], mocks.pageUrl);
+    await rerender({ threadId: undefined });
+    expect(q(container, '[data-room-call-wide]')).toBeNull();
+  });
+
   it('lets a maximized desktop call sidebar fill the room route content area', async () => {
     mocks.livekitUrl = 'wss://livekit.example.test';
     mocks.activeCallRoomIds.add('room-1');
@@ -2090,6 +2177,7 @@ describe('Room local message echo', () => {
     maximizeButton.click();
 
     await expect.element(maximizeButton).toHaveAttribute('data-maximized', 'true');
+    await expect.element(desktopSidebarPane).toHaveAttribute('data-room-call-wide');
     expect(roomRegion.classList.contains('hidden')).toBe(true);
     expect(desktopSidebarPane.className).toContain('flex-1');
     expect(desktopSidebarPane.className).not.toContain('shrink-0');

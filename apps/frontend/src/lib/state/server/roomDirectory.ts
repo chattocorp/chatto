@@ -13,6 +13,8 @@ export type DirectoryRoom = {
   isUniversal: boolean;
   /** True when access requires explicit membership. */
   isPrivate?: boolean;
+  /** Default channel experience used to render the room icon. */
+  format?: RoomsListItem['format'];
   viewerCanJoinRoom: boolean;
   /** Pending invitation from the canonical room projection; cleared when handled or expired. */
   viewerInvitation?: RoomsListItem['viewerInvitation'];
@@ -73,6 +75,7 @@ export class RoomDirectoryStore {
         archived: false,
         isUniversal: room.isUniversal,
         isPrivate: room.isPrivate,
+        format: room.format,
         viewerCanJoinRoom: room.viewerCanJoinRoom,
         viewerInvitation: room.viewerInvitation,
         createdAt: room.createdAt

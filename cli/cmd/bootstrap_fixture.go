@@ -52,8 +52,8 @@ func loadBootstrapFixture(path string) (*core.SeedFixture, map[string][]byte, er
 	return &fixture, images, nil
 }
 
-// applyBootstrapFixture applies the configured seed fixture once. Errors are
-// logged, not fatal, so a broken fixture never blocks a development server.
+// applyBootstrapFixture applies the development seed and checks for the
+// configured Call room. A fixture error is logged and startup continues.
 func applyBootstrapFixture(ctx context.Context, logger *log.Logger, c *core.ChattoCore, path string) {
 	if path == "" {
 		return

@@ -31,6 +31,10 @@
     "privateRooms": {
       "name": "Private Räume",
       "description": "Nur eingeladene Personen können selbst beitreten. Wer den Raum verwalten darf, kann Personen direkt hinzufügen."
+    },
+    "roomFormats": {
+      "name": "Raumformat",
+      "description": "Wähle, wie der Raum aufgebaut ist."
     }
   },
   "fr": {
@@ -65,6 +69,10 @@
     "privateRooms": {
       "name": "Salons privés",
       "description": "Vous pouvez rejoindre le salon sur invitation ou si un responsable du salon vous ajoute."
+    },
+    "roomFormats": {
+      "name": "Format du salon",
+      "description": "Choisissez comment le salon est organisé."
     }
   },
   "es": {
@@ -99,6 +107,10 @@
     "privateRooms": {
       "name": "Salas privadas",
       "description": "Puedes unirte con una invitación o si te añade alguien que administra la sala."
+    },
+    "roomFormats": {
+      "name": "Formato de sala",
+      "description": "Elige cómo se organiza la sala."
     }
   },
   "nl": {
@@ -133,6 +145,10 @@
     "privateRooms": {
       "name": "Privéruimtes",
       "description": "Je kunt deelnemen met een uitnodiging of als een ruimtebeheerder je toevoegt."
+    },
+    "roomFormats": {
+      "name": "Kamerindeling",
+      "description": "Kies hoe de kamer is ingedeeld."
     }
   },
   "sv": {
@@ -167,6 +183,10 @@
     "privateRooms": {
       "name": "Privata rum",
       "description": "Du kan gå med via en inbjudan eller när en rumsansvarig lägger till dig."
+    },
+    "roomFormats": {
+      "name": "Rumsformat",
+      "description": "Välj hur rummet är organiserat."
     }
   },
   "pt": {
@@ -201,6 +221,10 @@
     "privateRooms": {
       "name": "Salas privadas",
       "description": "Você pode entrar por convite ou quando alguém que gerencia a sala adiciona você."
+    },
+    "roomFormats": {
+      "name": "Formato da sala",
+      "description": "Escolhe como a sala é organizada."
     }
   },
   "pt-BR": {
@@ -235,6 +259,10 @@
     "privateRooms": {
       "name": "Salas privadas",
       "description": "Você pode entrar por convite ou se alguém com permissão para gerenciar a sala adicionar você."
+    },
+    "roomFormats": {
+      "name": "Formato da sala",
+      "description": "Escolha como a sala é organizada."
     }
   },
   "nb": {
@@ -269,6 +297,10 @@
     "privateRooms": {
       "name": "Private rom",
       "description": "Du kan bli med via en invitasjon eller når en romadministrator legger deg til."
+    },
+    "roomFormats": {
+      "name": "Romformat",
+      "description": "Velg hvordan rommet er organisert."
     }
   },
   "pl": {
@@ -303,6 +335,10 @@
     "privateRooms": {
       "name": "Pokoje prywatne",
       "description": "Możesz dołączyć z zaproszeniem lub gdy doda Cię osoba zarządzająca pokojem."
+    },
+    "roomFormats": {
+      "name": "Format pokoju",
+      "description": "Wybierz sposób organizacji pokoju."
     }
   },
   "uk": {
@@ -337,6 +373,10 @@
     "privateRooms": {
       "name": "Приватні кімнати",
       "description": "Ви можете приєднатися за запрошенням або якщо вас додасть адміністратор кімнати."
+    },
+    "roomFormats": {
+      "name": "Формат кімнати",
+      "description": "Виберіть, як буде організовано кімнату."
     }
   },
   "it": {
@@ -371,6 +411,10 @@
     "privateRooms": {
       "name": "Stanze private",
       "description": "Puoi entrare su invito o se un amministratore della stanza ti aggiunge."
+    },
+    "roomFormats": {
+      "name": "Formato della stanza",
+      "description": "Scegli come è organizzata la stanza."
     }
   },
   "lv": {
@@ -405,6 +449,10 @@
     "privateRooms": {
       "name": "Privātas telpas",
       "description": "Telpai var pievienoties ar uzaicinājumu vai tad, ja telpas pārvaldnieks jūs pievieno."
+    },
+    "roomFormats": {
+      "name": "Telpas formāts",
+      "description": "Izvēlies, kā telpa ir organizēta."
     }
   },
   "et": {
@@ -439,6 +487,10 @@
     "privateRooms": {
       "name": "Privaatsed ruumid",
       "description": "Ruumiga saab liituda kutsega või siis, kui ruumi haldur sind lisab."
+    },
+    "roomFormats": {
+      "name": "Ruumi vorming",
+      "description": "Vali, kuidas ruum on korraldatud."
     }
   },
   "tr": {
@@ -473,6 +525,10 @@
     "privateRooms": {
       "name": "Özel odalar",
       "description": "Davetle veya bir oda yöneticisi seni eklediğinde katılabilirsin."
+    },
+    "roomFormats": {
+      "name": "Oda biçimi",
+      "description": "Odanın nasıl düzenleneceğini seç."
     }
   },
   "cs": {
@@ -507,6 +563,10 @@
     "privateRooms": {
       "name": "Soukromé místnosti",
       "description": "Do místnosti se lze připojit na pozvání nebo po přidání správcem místnosti."
+    },
+    "roomFormats": {
+      "name": "Formát místnosti",
+      "description": "Zvolte, jak bude místnost uspořádaná."
     }
   },
   "ru": {
@@ -541,6 +601,10 @@
     "privateRooms": {
       "name": "Приватные комнаты",
       "description": "Вы можете войти по приглашению или если администратор комнаты добавит вас."
+    },
+    "roomFormats": {
+      "name": "Формат комнаты",
+      "description": "Выберите, как будет устроена комната."
     }
   },
   "el": {
@@ -575,6 +639,10 @@
     "privateRooms": {
       "name": "Ιδιωτικά δωμάτια",
       "description": "Μπορείς να μπεις με πρόσκληση ή αν σε προσθέσει ο διαχειριστής του δωματίου."
+    },
+    "roomFormats": {
+      "name": "Μορφή δωματίου",
+      "description": "Επιλέξτε πώς θα οργανώνεται το δωμάτιο."
     }
   },
   "ar": {
@@ -609,6 +677,10 @@
     "privateRooms": {
       "name": "غرف خاصة",
       "description": "يمكن للأشخاص الانضمام بدعوة أو عندما يضيفهم مدير الغرفة."
+    },
+    "roomFormats": {
+      "name": "تنسيق الغرفة",
+      "description": "اختر كيفية تنظيم الغرفة."
     }
   },
   "he": {
@@ -643,6 +715,10 @@
     "privateRooms": {
       "name": "חדרים פרטיים",
       "description": "אפשר להצטרף בהזמנה או כשמנהל החדר מוסיף אותך."
+    },
+    "roomFormats": {
+      "name": "מבנה החדר",
+      "description": "אפשר לבחור איך החדר יהיה מאורגן."
     }
   },
   "ja": {
@@ -677,6 +753,10 @@
     "privateRooms": {
       "name": "非公開ルーム",
       "description": "招待を承諾するか、ルームの管理者に追加されると参加できます。"
+    },
+    "roomFormats": {
+      "name": "ルーム形式",
+      "description": "ルームの構成を選択します。"
     }
   },
   "zh": {
@@ -711,6 +791,10 @@
     "privateRooms": {
       "name": "私密房间",
       "description": "接受邀请后即可加入，房间管理员也可以直接添加成员。"
+    },
+    "roomFormats": {
+      "name": "房间形式",
+      "description": "选择房间的组织方式。"
     }
   },
   "zh-Hant": {
@@ -745,6 +829,10 @@
     "privateRooms": {
       "name": "私人房間",
       "description": "接受邀請後即可加入，房間管理員也可以直接新增成員。"
+    },
+    "roomFormats": {
+      "name": "房間形式",
+      "description": "選擇房間的組織方式。"
     }
   },
   "eo": {
@@ -779,6 +867,10 @@
     "privateRooms": {
       "name": "Privataj ĉambroj",
       "description": "Vi povas aliĝi per invito aŭ se ĉambrestro aldonas vin."
+    },
+    "roomFormats": {
+      "name": "Ĉambra formato",
+      "description": "Elektu kiel organizi la ĉambron."
     }
   },
   "zh-TW": {
@@ -813,6 +905,10 @@
     "privateRooms": {
       "name": "私人房間",
       "description": "接受邀請後即可加入，房間管理員也可以直接新增成員。"
+    },
+    "roomFormats": {
+      "name": "房間形式",
+      "description": "選擇房間的組織方式。"
     }
   }
 }

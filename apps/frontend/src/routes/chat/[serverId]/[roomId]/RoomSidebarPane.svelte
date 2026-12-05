@@ -62,6 +62,7 @@
 {:else if sidebarProps}
   <div
     class={['min-h-0 min-w-0', maximized ? 'flex flex-1' : 'hidden shrink-0 lg:flex']}
+    data-room-call-wide={maximized || undefined}
     data-testid="room-sidebar-desktop-pane"
   >
     {@render sidebar(sidebarProps)}

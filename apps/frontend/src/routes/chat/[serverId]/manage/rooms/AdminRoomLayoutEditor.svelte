@@ -26,6 +26,7 @@
   import { toast } from '$lib/ui/toast';
   import { flip } from 'svelte/animate';
   import { dragHandle, dragHandleZone, dndzone, type DndEvent } from 'svelte-dnd-action';
+  import RoomName from '$lib/components/chat/RoomName.svelte';
   import { m } from '$lib/i18n/messages';
   import { errorMessage } from '$lib/utils/errorMessage';
 
@@ -512,19 +513,16 @@
                     <div class="min-w-0 flex-1">
                       {#if room.kind === 'room'}
                         <div class="flex min-w-0 items-start gap-2">
-                          {#if room.room.isPrivate}
-                            <span
-                              class="iconify mt-0.5 icon-[uil--lock] shrink-0 text-muted"
-                              role="img"
-                              aria-label={m('room.create.private_label')}
-                              title={m('room.create.private_label')}
-                            ></span>
-                          {:else}
-                            <span class="mt-0.5 shrink-0 text-muted">#</span>
-                          {/if}
                           <div class="min-w-0 flex-1">
                             <div class="flex min-w-0 items-center gap-2">
-                              <span class="min-w-0 truncate font-medium">{room.room.name}</span>
+                              <span class="min-w-0 truncate font-medium">
+                                <RoomName
+                                  name={room.room.name}
+                                  format={room.room.format}
+                                  isPrivate={room.room.isPrivate}
+                                  truncate
+                                />
+                              </span>
                               {#if room.room.isUniversal}
                                 <Pill
                                   tone="action"
