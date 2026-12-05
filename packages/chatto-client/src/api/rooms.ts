@@ -237,7 +237,11 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
       return true;
     },
 
-    async addMember(input: { roomId: string; userId: string }): Promise<DirectoryMember | null> {
+    async addMember(input: {
+      roomId: string;
+      userId: string;
+      includeHistory?: boolean;
+    }): Promise<DirectoryMember | null> {
       const response = await rooms.addMember(input);
       return response.member ? mapDirectoryMember(response.member) : null;
     },

@@ -146,6 +146,8 @@ message RoomDirectoryProjectionSnapshot {
 message RoomMembershipSnapshot {
   string room_id = 1;
   repeated string user_ids = 2;
+  // Exclusive EVT sequence per member with history restricted to their join.
+  map<string, uint64> history_from_join = 3;
 }
 
 message RoomBanSnapshot {

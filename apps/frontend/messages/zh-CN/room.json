@@ -36,6 +36,7 @@
       "slow_mode_off": "关闭"
     },
     "create": {
+      "private_permanence": "私密房间一经创建，就会始终保持私密。",
       "private_label": "私密房间",
       "private_description": "接受邀请后即可加入，房间管理员也可以直接添加成员。",
       "title": "创建新聊天室",
@@ -365,6 +366,13 @@
       "indefinite": "无限期",
       "remove_title": "将 {user} 移出聊天室",
       "suspension_period": "暂停期限"
+    },
+    "history": {
+      "include": "分享之前的对话",
+      "include_description": "保持未勾选，只分享新成员加入后开始的对话。",
+      "new_only": "新成员可以阅读加入后开始的对话。",
+      "included": "此邀请包含之前的对话。",
+      "upgrade_required": "请更新此服务器，以管理私密房间的对话历史。"
     },
     "invitation": {
       "invite": "邀请成员",

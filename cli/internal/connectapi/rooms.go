@@ -188,9 +188,10 @@ func (s *roomService) AddMember(ctx context.Context, req *connect.Request[apiv1.
 		return nil, err
 	}
 	membership, err := s.api.core.RoomCommands().AddMember(ctx, core.RoomUserInput{
-		ActorID: caller.UserID,
-		RoomID:  req.Msg.RoomId,
-		UserID:  req.Msg.UserId,
+		ActorID:        caller.UserID,
+		RoomID:         req.Msg.RoomId,
+		UserID:         req.Msg.UserId,
+		IncludeHistory: req.Msg.GetIncludeHistory(),
 	})
 	if err != nil {
 		return nil, err

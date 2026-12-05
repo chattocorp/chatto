@@ -36,6 +36,7 @@
       "slow_mode_off": "Desactivado"
     },
     "create": {
+      "private_permanence": "Una sala privada siempre será privada.",
       "private_label": "Sala privada",
       "private_description": "Puedes unirte con una invitación o si te agrega alguien que administra la sala.",
       "title": "Crear una Nueva Sala",
@@ -365,6 +366,13 @@
       "indefinite": "Indefinida",
       "remove_title": "Quitar a {user} de la sala",
       "suspension_period": "Duración de la suspensión"
+    },
+    "history": {
+      "include": "Incluir conversaciones anteriores",
+      "include_description": "Deja la casilla sin marcar para compartir solo las conversaciones que comiencen después de que se unan los nuevos miembros.",
+      "new_only": "Los nuevos miembros pueden leer las conversaciones que comiencen después de unirse.",
+      "included": "Esta invitación incluye las conversaciones anteriores.",
+      "upgrade_required": "Actualiza este servidor para controlar el historial de las salas privadas."
     },
     "invitation": {
       "invite": "Invitar a un miembro",

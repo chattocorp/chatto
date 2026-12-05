@@ -16,6 +16,7 @@ rendering to `SubjectPermissionsMatrix`.
   import { createPermissionAPI } from '@chatto/client/api/permissions';
   import { toast } from '$lib/ui/toast';
   import { m } from '$lib/i18n/messages';
+  import PrivateRoomHistoryField from '$lib/components/chat/PrivateRoomHistoryField.svelte';
   import {
     setUserPermission,
     type UserMutationScope,
@@ -52,6 +53,10 @@ rendering to `SubjectPermissionsMatrix`.
   } = $props();
 
   const serverScope = useServerScope();
+  const supportsHistory = $derived(
+    serverScope.store.serverInfo?.supportsPrivateRoomHistory ?? false
+  );
+  let includeHistory = $state(false);
 
   const matrixQuery = createQuery(() => {
     const activeConnection = serverScope.connection;
@@ -105,6 +110,9 @@ rendering to `SubjectPermissionsMatrix`.
   }
   const membershipConfirmation = $derived(new MembershipConfirmation(activeMutationContext));
   const visibleMembershipConfirmation = $derived(membershipConfirmation.pending);
+  const confirmationScope = $derived(
+    data?.scopes.find((scope) => scope.id === visibleMembershipConfirmation?.scopeId)
+  );
   const unregisterPrivacyFence = registerQueryCacheRemovalListener((serverId) => {
     if (serverId !== serverScope.serverId) return;
     mutationGeneration += 1;
@@ -118,6 +126,11 @@ rendering to `SubjectPermissionsMatrix`.
   function requestMembershipChange(scope: MatrixScope, joined: boolean) {
     if (visibleUpdatingKey || !scope.membership) return;
     if (joined ? !scope.membership.canJoin : !scope.membership.canLeave) return;
+    if (joined && scope.membership.privateRoom && !supportsHistory) {
+      toast.error(m('room.history.upgrade_required'));
+      return;
+    }
+    includeHistory = false;
     membershipConfirmation.pending = {
       scopeId: scope.id,
       roomLabel: scope.label,
@@ -127,10 +140,10 @@ rendering to `SubjectPermissionsMatrix`.
 
   function confirmMembershipChange() {
     const pending = visibleMembershipConfirmation;
+    const scope = confirmationScope;
     membershipConfirmation.pending = null;
     if (!pending || !serverScope.isCurrent()) return;
     // Recheck the latest scope after confirmation; permissions may have changed.
-    const scope = data?.scopes.find((scope) => scope.id === pending.scopeId);
     if (scope) void handleMembershipChange(scope, pending.joined);
   }
 
@@ -158,6 +171,8 @@ rendering to `SubjectPermissionsMatrix`.
   async function handleMembershipChange(scope: MatrixScope, joined: boolean) {
     if (!data || visibleUpdatingKey || scope.kind !== 'ROOM' || !scope.membership) return;
     if (joined ? !scope.membership.canJoin : !scope.membership.canLeave) return;
+    if (joined && scope.membership.privateRoom && !supportsHistory) return;
+    const shareHistory = joined && scope.membership.privateRoom?.canShareHistory && includeHistory;
     const generation = ++mutationGeneration;
     const activeConnection = serverScope.connection;
     const activeUserId = data.userId;
@@ -174,7 +189,7 @@ rendering to `SubjectPermissionsMatrix`.
       await queryClient.cancelQueries({ queryKey, exact: true });
       const api = activeConnection.getAPI(createRoomCommandAPI);
       const input = { roomId: scope.id.slice('room:'.length), userId: activeUserId };
-      if (joined) await api.addMember(input);
+      if (joined) await api.addMember(shareHistory ? { ...input, includeHistory: true } : input);
       else await api.removeMember(input);
       if (current()) toast.success(m('common.saved'));
     } catch {
@@ -292,5 +307,15 @@ rendering to `SubjectPermissionsMatrix`.
     onclose={() => (membershipConfirmation.pending = null)}
   >
     {m('rbac.permissions.membership.confirm_immediate')}
+    {#if visibleMembershipConfirmation.joined && confirmationScope?.membership?.privateRoom}
+      <div class="mt-3">
+        <PrivateRoomHistoryField
+          id="account-add-member-history"
+          bind:includeHistory
+          supported={supportsHistory}
+          canShareHistory={confirmationScope.membership.privateRoom.canShareHistory}
+        />
+      </div>
+    {/if}
   </ConfirmDialog>
 {/if}

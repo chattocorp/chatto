@@ -142,6 +142,10 @@ func (m *RoomModel) hasExplicitRoomMembership(roomID, userID string) bool {
 	return m.directory.Projection().Membership.IsMember(roomID, userID)
 }
 
+func (m *RoomModel) roomHistoryCutoff(roomID, userID string) uint64 {
+	return m.directory.Projection().Membership.historyCutoff(roomID, userID)
+}
+
 func (m *RoomModel) explicitRoomIDsForUser(userID string) []string {
 	return m.directory.Projection().Membership.Rooms(userID)
 }
@@ -277,8 +281,8 @@ func (m *RoomModel) messageTombstoned(eventID string) bool {
 	return m.timeline.Projection().MessageTombstoned(eventID)
 }
 
-func (m *RoomModel) lastVisibleRoomEntry(roomID string, visible func(*TimelineEntry) bool) (*TimelineEntry, bool) {
-	return m.timeline.Projection().LastVisibleRoomEntry(roomID, visible)
+func (m *RoomModel) lastVisibleRoomEntry(roomID string, afterStreamSeq uint64, visible func(*TimelineEntry) bool) (*TimelineEntry, bool) {
+	return m.timeline.Projection().LastVisibleRoomEntry(roomID, afterStreamSeq, visible)
 }
 
 func (m *RoomModel) lastRoomMessageEntry(roomID string) (*TimelineEntry, bool) {
@@ -293,16 +297,16 @@ func (m *RoomModel) latestThreadPostAt(roomID, threadID, actorID string) (time.T
 	return m.threads.Projection().latestPostAt(m.timeline.Projection(), roomID, threadID, actorID)
 }
 
-func (m *RoomModel) visibleRoomTimeline(roomID string, limit int, beforeStreamSeq uint64, visible func(*TimelineEntry) bool) []*TimelineEntry {
-	return m.timeline.Projection().VisibleRoomTimeline(roomID, limit, beforeStreamSeq, visible)
+func (m *RoomModel) visibleRoomTimeline(roomID string, limit int, beforeStreamSeq, afterStreamSeq uint64, visible func(*TimelineEntry) bool) []*TimelineEntry {
+	return m.timeline.Projection().VisibleRoomTimeline(roomID, limit, beforeStreamSeq, afterStreamSeq, visible)
 }
 
 func (m *RoomModel) visibleRoomTimelineAfter(roomID string, limit int, afterStreamSeq uint64, visible func(*TimelineEntry) bool) []*TimelineEntry {
 	return m.timeline.Projection().VisibleRoomTimelineAfter(roomID, limit, afterStreamSeq, visible)
 }
 
-func (m *RoomModel) visibleRoomTimelineAround(roomID, eventID string, limit int, visible func(*TimelineEntry) bool) ([]*TimelineEntry, int, bool, bool, bool) {
-	return m.timeline.Projection().VisibleRoomTimelineAround(roomID, eventID, limit, visible)
+func (m *RoomModel) visibleRoomTimelineAround(roomID, eventID string, limit int, afterStreamSeq uint64, visible func(*TimelineEntry) bool) ([]*TimelineEntry, int, bool, bool, bool) {
+	return m.timeline.Projection().VisibleRoomTimelineAround(roomID, eventID, limit, afterStreamSeq, visible)
 }
 
 func (m *RoomModel) threadExists(rootEventID string) bool {
@@ -358,8 +362,22 @@ func (m *RoomModel) threadRootForMessage(roomID, eventID string) (string, bool) 
 	return m.threads.Projection().ThreadRootForMessage(roomID, eventID)
 }
 
+func (m *RoomModel) threadStartedAfter(roomID, rootID string, cutoff uint64) bool {
+	return m.timeline.Projection().threadStartedAfter(roomID, rootID, cutoff)
+}
+
 func (m *RoomModel) hasThreadInteraction(userID, roomID, threadRootEventID string) bool {
 	return m.threads.Projection().HasInteraction(userID, roomID, threadRootEventID)
+}
+
+// canReadTimelineEntryLocked checks the history boundary and read permission
+// for a timeline row. The caller must hold this model's timeline read lock.
+func (m *RoomModel) canReadTimelineEntryLocked(access roomMessageReadAccess, userID, roomID string, entry *TimelineEntry) bool {
+	if entry == nil || !m.timeline.Projection().historyVisibleLocked(entry, access.historyCutoff) {
+		return false
+	}
+	return access.broad || (access.interactions && entry.ThreadRootEventID != "" &&
+		m.hasThreadInteraction(userID, roomID, entry.ThreadRootEventID))
 }
 
 func (m *RoomModel) reactionsForMessage(messageEventID string) []ReactionSummary {

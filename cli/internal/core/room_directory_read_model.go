@@ -90,6 +90,7 @@ type DirectoryRoomViewerState struct {
 	Invitation          *RoomInvitationState
 	CanAcceptInvitation bool
 	CanInvite           bool
+	CanShareHistory     bool
 	CallPermissions     CallPermissions // Effective call actions, false for non-members.
 	IsMember            bool
 	HasUnread           bool
@@ -666,8 +667,16 @@ func (s *RoomDirectoryReadModel) roomViewerState(ctx context.Context, actorID st
 	if err != nil {
 		return DirectoryRoomViewerState{}, err
 	}
+	canShareHistory := false
+	if room.Private && isMember && !room.GetArchived() && s.rooms.roomHistoryCutoff(room.Id, actorID) == 0 {
+		canShareHistory, err = s.authorization.CanReadMessages(withPrivilegedModeEvaluation(ctx, actorID, false), actorID, kind, room.Id)
+		if err != nil {
+			return DirectoryRoomViewerState{}, err
+		}
+	}
 	return DirectoryRoomViewerState{
 		Invitation: invitation, CanAcceptInvitation: canAccept, CanInvite: canInvite && isMember && kind == KindChannel && !room.GetArchived() && !room.GetUniversal(),
+		CanShareHistory:        canShareHistory,
 		CallPermissions:        callPermissions,
 		IsMember:               isMember,
 		HasUnread:              hasUnread,

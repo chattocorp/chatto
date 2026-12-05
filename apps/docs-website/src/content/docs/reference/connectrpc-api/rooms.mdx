@@ -221,7 +221,7 @@ Request to create a channel room.
 | `group_id` | `string` | Required. Room group that should contain the new channel. |
 | `universal` | `bool` | Whether the new channel should grant effective membership to eligible server members. |
 | `threading_mode` | [`RoomThreadingMode`](/reference/connectrpc-api/types/#chatto-api-v1-RoomThreadingMode) | Threading policy for the new channel. UNSPECIFIED selects ENABLED. |
-| `private` | `bool` | Create a private channel and add the caller as its first member. Requires Chatto 0.7.0-beta.0 or later. A private room cannot be universal. |
+| `private` | `bool` | Create a private channel and add the caller as its first member. Requires Chatto 0.7.0-beta.0 or later. A private room stays private for its lifetime and cannot be universal. |
 | `format` | [`RoomFormat`](/reference/connectrpc-api/types/#chatto-api-v1-RoomFormat) | Format of the new channel. UNSPECIFIED selects CHAT. |
 
 
@@ -618,6 +618,7 @@ Request to add a user to a channel room.
 | --- | --- | --- |
 | `room_id` | `string` | Required. Channel room to add the user to. |
 | `user_id` | `string` | Required. User to add as an explicit room member. |
+| `include_history` | `bool` | In a private room, share conversations from before the member joins. By default, the member can read only conversations started after joining. Requires the caller to be a member who can read the full history. Has no effect in other rooms. |
 
 
 <a id="chatto-api-v1-AddMemberResponse"></a>

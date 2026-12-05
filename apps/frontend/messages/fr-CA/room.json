@@ -36,6 +36,7 @@
       "slow_mode_off": "Désactivé"
     },
     "create": {
+      "private_permanence": "Un salon privé reste toujours privé.",
       "private_label": "Salon privé",
       "private_description": "Vous pouvez rejoindre le salon sur invitation ou si un responsable du salon vous ajoute.",
       "title": "Créer une nouvelle salle",
@@ -365,6 +366,13 @@
       "indefinite": "Indéfinie",
       "remove_title": "Retirer {user} du salon",
       "suspension_period": "Durée de la suspension"
+    },
+    "history": {
+      "include": "Inclure les conversations précédentes",
+      "include_description": "Laissez la case décochée pour partager uniquement les conversations qui commencent après l’arrivée des nouveaux membres.",
+      "new_only": "Les nouveaux membres peuvent lire les conversations qui commencent après leur arrivée.",
+      "included": "Cette invitation donne accès aux conversations précédentes.",
+      "upgrade_required": "Mettez ce serveur à jour pour gérer l’historique des salons privés."
     },
     "invitation": {
       "invite": "Inviter un membre",

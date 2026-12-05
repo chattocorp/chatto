@@ -749,10 +749,13 @@ func (x *RoomFormatChangedEvent) GetFormat() RoomFormat {
 }
 
 type UserJoinedRoomEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RoomId        string                 `protobuf:"bytes,2,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	RoomId string                 `protobuf:"bytes,2,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// The join sequence is the exclusive lower bound for readable conversations.
+	// Absent or false preserves full history for legacy memberships.
+	HistoryFromJoin bool `protobuf:"varint,3,opt,name=history_from_join,json=historyFromJoin,proto3" json:"history_from_join,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *UserJoinedRoomEvent) Reset() {
@@ -790,6 +793,13 @@ func (x *UserJoinedRoomEvent) GetRoomId() string {
 		return x.RoomId
 	}
 	return ""
+}
+
+func (x *UserJoinedRoomEvent) GetHistoryFromJoin() bool {
+	if x != nil {
+		return x.HistoryFromJoin
+	}
+	return false
 }
 
 type UserLeftRoomEvent struct {
@@ -1151,13 +1161,15 @@ func (x *CallEndedEvent) GetSource() CallParticipantEventSource {
 
 // A member invited a human account to this room. The envelope records sender and time.
 type RoomInvitationCreatedEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RoomId        string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	InvitationId  string                 `protobuf:"bytes,2,opt,name=invitation_id,json=invitationId,proto3" json:"invitation_id,omitempty"`
-	RecipientId   string                 `protobuf:"bytes,3,opt,name=recipient_id,json=recipientId,proto3" json:"recipient_id,omitempty"`
-	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	RoomId       string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	InvitationId string                 `protobuf:"bytes,2,opt,name=invitation_id,json=invitationId,proto3" json:"invitation_id,omitempty"`
+	RecipientId  string                 `protobuf:"bytes,3,opt,name=recipient_id,json=recipientId,proto3" json:"recipient_id,omitempty"`
+	ExpiresAt    *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	// Explicit choice to include earlier conversations in a private room.
+	IncludeHistory bool `protobuf:"varint,5,opt,name=include_history,json=includeHistory,proto3" json:"include_history,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *RoomInvitationCreatedEvent) Reset() {
@@ -1216,6 +1228,13 @@ func (x *RoomInvitationCreatedEvent) GetExpiresAt() *timestamppb.Timestamp {
 		return x.ExpiresAt
 	}
 	return nil
+}
+
+func (x *RoomInvitationCreatedEvent) GetIncludeHistory() bool {
+	if x != nil {
+		return x.IncludeHistory
+	}
+	return false
 }
 
 // The recipient accepted; the membership fact commits in the same batch.
@@ -1405,9 +1424,10 @@ const file_chatto_core_evt_v1_room_events_proto_rawDesc = "" +
 	"\x16show_membership_events\x18\x02 \x01(\bR\x14showMembershipEvents\"i\n" +
 	"\x16RoomFormatChangedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x126\n" +
-	"\x06format\x18\x02 \x01(\x0e2\x1e.chatto.core.evt.v1.RoomFormatR\x06format\">\n" +
+	"\x06format\x18\x02 \x01(\x0e2\x1e.chatto.core.evt.v1.RoomFormatR\x06format\"j\n" +
 	"\x13UserJoinedRoomEvent\x12\x17\n" +
-	"\aroom_id\x18\x02 \x01(\tR\x06roomIdJ\x04\b\x01\x10\x02R\bspace_id\"<\n" +
+	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12*\n" +
+	"\x11history_from_join\x18\x03 \x01(\bR\x0fhistoryFromJoinJ\x04\b\x01\x10\x02R\bspace_id\"<\n" +
 	"\x11UserLeftRoomEvent\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomIdJ\x04\b\x01\x10\x02R\bspace_id\"C\n" +
 	"\x18ServerMemberDeletedEvent\x12\x17\n" +
@@ -1429,13 +1449,14 @@ const file_chatto_core_evt_v1_room_events_proto_rawDesc = "" +
 	"\x0eCallEndedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x17\n" +
 	"\acall_id\x18\x02 \x01(\tR\x06callId\x12F\n" +
-	"\x06source\x18\x03 \x01(\x0e2..chatto.core.evt.v1.CallParticipantEventSourceR\x06source\"\xb8\x01\n" +
+	"\x06source\x18\x03 \x01(\x0e2..chatto.core.evt.v1.CallParticipantEventSourceR\x06source\"\xe1\x01\n" +
 	"\x1aRoomInvitationCreatedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12#\n" +
 	"\rinvitation_id\x18\x02 \x01(\tR\finvitationId\x12!\n" +
 	"\frecipient_id\x18\x03 \x01(\tR\vrecipientId\x129\n" +
 	"\n" +
-	"expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\x9b\x01\n" +
+	"expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12'\n" +
+	"\x0finclude_history\x18\x05 \x01(\bR\x0eincludeHistory\"\x9b\x01\n" +
 	"\x1bRoomInvitationAcceptedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12#\n" +
 	"\rinvitation_id\x18\x02 \x01(\tR\finvitationId\x12!\n" +

@@ -851,6 +851,13 @@ func (m *NotificationMaterializer) materializeInputs(ctx context.Context, inputs
 		if message == nil {
 			continue
 		}
+		cutoff := m.core.roomModel.roomHistoryCutoff(message.GetRoomId(), input.RecipientID)
+		if cutoff != 0 {
+			rootID, ok := m.core.roomModel.threadRootForMessage(message.GetRoomId(), message.GetEventId())
+			if !ok || !m.core.roomModel.threadStartedAfter(message.GetRoomId(), rootID, cutoff) {
+				continue
+			}
+		}
 		afterBoundary, err := m.sourceAfterVisibilityBoundary(ctx, input.RecipientID, message.GetRoomId(), streamSequence)
 		if err != nil {
 			return err

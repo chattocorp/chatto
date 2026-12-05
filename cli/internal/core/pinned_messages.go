@@ -71,7 +71,7 @@ func (s *RoomTimelineReadModel) ListPinnedMessages(ctx context.Context, input Pi
 			}
 		}
 		latestPinEventID := projectedLatestPinEventID
-		if !broad {
+		if !broad || s.core.roomModel.roomHistoryCutoff(room.GetId(), input.ActorID) != 0 {
 			latestPinEventID = ""
 			if len(pins) > 0 {
 				latestPinEventID = pins[0].PinEventID

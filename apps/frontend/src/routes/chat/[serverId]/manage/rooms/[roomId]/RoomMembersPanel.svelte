@@ -15,6 +15,7 @@
   import { createRoomCommandAPI } from '@chatto/client/api/rooms';
   import { DataTable, LoadingDots, Panel, ConfirmDialog, Hint } from '$lib/ui';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
+  import PrivateRoomHistoryField from '$lib/components/chat/PrivateRoomHistoryField.svelte';
   import { Button, Combobox } from '$lib/ui/form';
   import { useProjectionEvent } from '$lib/hooks';
   import { toast } from '$lib/ui/toast';
@@ -40,6 +41,7 @@
     roomId,
     roomName,
     isUniversal,
+    isPrivate = false,
     archived,
     canManageMembers,
     scrollRoot
@@ -47,6 +49,7 @@
     roomId: string;
     roomName: string;
     isUniversal: boolean;
+    isPrivate?: boolean;
     archived: boolean;
     canManageMembers: boolean;
     scrollRoot?: HTMLElement;
@@ -55,6 +58,17 @@
   const serverScope = useServerScope();
   const session = createSessionGuard(serverScope);
 
+  const supportsHistory = $derived(
+    serverScope.store.serverInfo?.supportsPrivateRoomHistory ?? false
+  );
+  const canAdd = $derived(!isPrivate || supportsHistory);
+  const canShareHistory = $derived(
+    isPrivate &&
+      (serverScope.store.roomList?.rooms.find((room) => room.id === roomId)
+        ?.viewerCanShareHistory ??
+        false)
+  );
+  let includeHistory = $state(false);
   let selectedUser = $state<DirectoryMember | null>(null);
   let selectedUserId = $state('');
   let selectedUserText = $state('');
@@ -114,10 +128,12 @@
   };
 
   const addMemberMutation = createMutation(() => ({
-    mutationFn: (target: MemberMutationScope) =>
-      target.connection
-        .getAPI(createRoomCommandAPI)
-        .addMember({ roomId: target.roomId, userId: target.user.id })
+    mutationFn: (target: MemberMutationScope & { includeHistory: boolean }) =>
+      target.connection.getAPI(createRoomCommandAPI).addMember({
+        roomId: target.roomId,
+        userId: target.user.id,
+        ...(target.includeHistory ? { includeHistory: true } : {})
+      })
   }));
 
   const removeMemberMutation = createMutation(() => ({
@@ -199,6 +215,7 @@
 
   function scheduleDirectorySearch(text: string): void {
     selectedUser = null;
+    includeHistory = false;
     const search = text.trim();
     searchDebounce.cancel();
     if (!search) {
@@ -218,6 +235,7 @@
     selectedUser = null;
     selectedUserId = '';
     selectedUserText = '';
+    includeHistory = false;
     removeCandidate = null;
     activeDirectorySearch = '';
     directoryDebouncePending = false;
@@ -242,11 +260,14 @@
 
   async function addSelectedMember(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    if (!selectedUser || !canEditMembership || addingUserId || removingUserId) return;
+    if (!selectedUser || !canEditMembership || !canAdd || addingUserId || removingUserId) return;
     const user = selectedUser;
     const target = mutationTarget(user);
     try {
-      await addMemberMutation.mutateAsync(target);
+      await addMemberMutation.mutateAsync({
+        ...target,
+        includeHistory: canShareHistory && includeHistory
+      });
       if (!isCurrentTarget(target)) return;
       queryClient.setQueryData<DirectoryMember[]>(
         directoryQueryKeys.eligibleRoomMembers(
@@ -343,7 +364,10 @@
           emptyMessage={m('common.no_users')}
           clearLabel={m('common.clear')}
           ontextchange={scheduleDirectorySearch}
-          onselect={(user) => (selectedUser = user)}
+          onselect={(user) => {
+            if (selectedUser?.id !== user.id) includeHistory = false;
+            selectedUser = user;
+          }}
           onclear={clearSelectedUser}
           selectionDescription={isBotAccount(selectedUser) ? BOT_ACCOUNT_LABEL : undefined}
         >
@@ -356,10 +380,21 @@
             <span class="min-w-0 truncate text-muted">@{user.login}</span>
           {/snippet}
         </Combobox>
+        {#if isPrivate}
+          <div class="mt-3">
+            <PrivateRoomHistoryField
+              id="room-add-member-history"
+              bind:includeHistory
+              supported={supportsHistory}
+              {canShareHistory}
+              disabled={!selectedUser || !!addingUserId}
+            />
+          </div>
+        {/if}
       </div>
       <Button
         type="submit"
-        disabled={!selectedUser || !!removingUserId}
+        disabled={!canAdd || !selectedUser || !!removingUserId}
         loading={!!addingUserId}
         loadingText={m('admin.rooms_admin.adding_member')}
       >

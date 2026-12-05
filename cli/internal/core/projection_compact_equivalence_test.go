@@ -499,7 +499,7 @@ func (c *compactProjections) digest(t *testing.T, h *compactHistory) string {
 			tl.MessageTombstoned(id), deletedAt, deleted)
 	}
 	for _, roomID := range h.rooms {
-		line("timeline room %s newest: %s", roomID, entries(tl.VisibleRoomTimeline(roomID, 1_000, 0, nil)))
+		line("timeline room %s newest: %s", roomID, entries(tl.VisibleRoomTimeline(roomID, 1_000, 0, 0, nil)))
 		line("timeline room %s oldest: %s", roomID, entries(tl.VisibleRoomTimelineAfter(roomID, 1_000, 0, nil)))
 		line("timeline room %s events: %s count=%d", roomID, entries(tl.RoomEvents(roomID, 1_000, 0)), tl.VisibleRoomEventCount(roomID))
 		last, ok := tl.LastRoomMessageEntry(roomID)
@@ -515,7 +515,7 @@ func (c *compactProjections) digest(t *testing.T, h *compactHistory) string {
 			line("timeline room %s latest post %s: %v %v", roomID, userID, at, ok)
 		}
 		if messages := h.roots[roomID]; len(messages) > 0 {
-			around, target, older, newer, ok := tl.VisibleRoomTimelineAround(roomID, messages[len(messages)/2], 7)
+			around, target, older, newer, ok := tl.VisibleRoomTimelineAround(roomID, messages[len(messages)/2], 7, 0, nil)
 			line("timeline room %s around: %s %d %v %v %v", roomID, entries(around), target, older, newer, ok)
 		}
 	}

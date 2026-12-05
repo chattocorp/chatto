@@ -425,7 +425,7 @@ func TestRoomTimeline_LastRoomMessageEntryIncludesThreadReplies(t *testing.T) {
 		postedEvent(postedOpts{envelopeID: "ENV-REPLY", roomID: "R1", actorID: "U2", body: "reply", inThread: "ENV-ROOT", at: 2}),
 	})
 
-	visibleLast, ok := p.LastVisibleRoomEntry("R1", func(entry *TimelineEntry) bool {
+	visibleLast, ok := p.LastVisibleRoomEntry("R1", 0, func(entry *TimelineEntry) bool {
 		return entry.IsMessagePost()
 	})
 	if !ok || visibleLast.EventID != "ENV-ROOT" {
@@ -1058,7 +1058,7 @@ func TestRoomTimeline_RetractingEchoHidesEchoOnly(t *testing.T) {
 	if !p.IsHiddenEcho("ENV-ECHO") {
 		t.Fatal("echo should be marked hidden")
 	}
-	visible := p.VisibleRoomTimeline("R1", 10, 0, func(entry *TimelineEntry) bool { return entry.InThreadEventID == "" })
+	visible := p.VisibleRoomTimeline("R1", 10, 0, 0, func(entry *TimelineEntry) bool { return entry.InThreadEventID == "" })
 	if got := timelineEventIDs(visible); len(got) != 1 || got[0] != "ENV-ROOT" {
 		t.Fatalf("visible room timeline = %v, want only root", got)
 	}
@@ -1084,7 +1084,7 @@ func TestRoomTimeline_DerivedVisibleTimelineSkipsFoldedEntries(t *testing.T) {
 	if got := p.VisibleRoomEventCount("R1"); got != 2 {
 		t.Fatalf("VisibleRoomEventCount = %d, want 2", got)
 	}
-	visible := p.VisibleRoomTimeline("R1", 10, 0, nil)
+	visible := p.VisibleRoomTimeline("R1", 10, 0, 0, nil)
 	if got := timelineEventIDs(visible); !slices.Equal(got, []string{"ENV-JOIN-U2", "ENV-ROOT"}) {
 		t.Fatalf("derived visible timeline = %v, want join and root only", got)
 	}
@@ -1106,7 +1106,7 @@ func TestRoomTimeline_CallLifecycleVisibility(t *testing.T) {
 	if got := p.VisibleRoomEventCount("R1"); got != 3 {
 		t.Fatalf("VisibleRoomEventCount = %d, want 3", got)
 	}
-	visible := p.VisibleRoomTimeline("R1", 10, 0, nil)
+	visible := p.VisibleRoomTimeline("R1", 10, 0, 0, nil)
 	if got := timelineEventIDs(visible); !slices.Equal(got, []string{"ENV-CALL-ENDED", "ENV-CALL-STARTED", "ENV-M1"}) {
 		t.Fatalf("derived visible timeline = %v, want call lifecycle and message", got)
 	}
@@ -1124,7 +1124,7 @@ func TestRoomTimeline_RetractingOriginalTombstonesEchoBody(t *testing.T) {
 	if p.IsHiddenEcho("ENV-ECHO") {
 		t.Fatal("echo should stay visible when original is retracted")
 	}
-	visible := p.VisibleRoomTimeline("R1", 10, 0, func(entry *TimelineEntry) bool { return entry.InThreadEventID == "" })
+	visible := p.VisibleRoomTimeline("R1", 10, 0, 0, func(entry *TimelineEntry) bool { return entry.InThreadEventID == "" })
 	if got := timelineEventIDs(visible); len(got) != 2 || got[0] != "ENV-ECHO" || got[1] != "ENV-ROOT" {
 		t.Fatalf("visible room timeline = %v, want echo and root", got)
 	}
@@ -1144,7 +1144,7 @@ func TestRoomTimeline_VisibleRoomTimelineAroundUsesVisibleIndex(t *testing.T) {
 		postedEvent(postedOpts{envelopeID: "M4", roomID: "R1", actorID: "U1", body: "4", at: 6}),
 	})
 
-	entries, targetIndex, hasOlder, hasNewer, ok := p.VisibleRoomTimelineAround("R1", "M2", 3)
+	entries, targetIndex, hasOlder, hasNewer, ok := p.VisibleRoomTimelineAround("R1", "M2", 3, 0, nil)
 	if !ok {
 		t.Fatal("VisibleRoomTimelineAround ok=false, want true")
 	}

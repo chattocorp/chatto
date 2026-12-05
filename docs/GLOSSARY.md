@@ -123,7 +123,7 @@ another address does not change the selection. See
 
 **Universal room** — Channel room that behaves as joined for every server member currently eligible to join it, without writing per-user membership events. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 
-**Private room** — Channel room that requires a person to accept an invitation or a manager to add them. Room discovery shows it only to members and recipients with a pending invitation. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
+**Private room** — Channel room that stays private for its lifetime. A person joins by accepting an invitation or when a manager adds them. Room discovery shows it to members and recipients with a pending invitation. New members can read conversations started after they join unless a current member explicitly shares earlier conversations. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 
 **Room removal** — A moderator removes a current user from a channel room and records a reason. The user can rejoin when normal room permissions allow it, unless the moderator also applies a suspension. Universal rooms require a suspension. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 

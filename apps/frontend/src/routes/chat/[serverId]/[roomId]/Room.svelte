@@ -131,6 +131,17 @@
   const roomMessageStore = $derived(stores.rooms.messages(roomId));
 
   const room = useRoomData(() => ({ roomId }));
+  let inviteMembersOpen = $state(false);
+  const invitationRoom = $derived.by(() => {
+    const data = room.roomData;
+    if (!data?.room.isPrivate || !data.canInvite || data.room.id !== roomId) return null;
+    return {
+      id: data.room.id,
+      name: data.room.name,
+      isPrivate: true,
+      viewerCanShareHistory: data.canShareHistory
+    };
+  });
   const canReadMessages = $derived(room.roomData?.canReadMessages !== false);
   const shouldHydrateRoom = $derived(
     stores.realtimeSync.isRecoveringSnapshot || (Boolean(room.roomData) && canReadMessages)
@@ -384,6 +395,7 @@
     isPrivate: room.roomData?.room.isPrivate ?? false,
     roomFormat: room.roomData?.room.format,
     currentUserId: stores.viewerId,
+    onInviteMember: invitationRoom ? () => (inviteMembersOpen = true) : undefined,
     membersStore: roomMembersStore,
     onOpenProfile: (userId: string) => appUi.openMemberProfile(userId),
     onBackToMembers: appUi.isMemberProfileOpen ? () => appUi.backToRoomMembers() : undefined
@@ -419,6 +431,7 @@
   let focusSearchOnOpen = $state<RoomSidebarPresentation | null>(null);
 
   beforeNavigate(({ to }) => {
+    inviteMembersOpen = false;
     focusSearchOnOpen = null;
     const highlight = navigation.highlight;
     // A click can queue the next room's request before navigation starts.
@@ -867,4 +880,10 @@
       />
     {/if}
   </div>
+{/if}
+
+{#if inviteMembersOpen && invitationRoom}
+  {#await import('$lib/components/chat/InviteRoomMemberDialog.svelte') then { default: InviteRoomMemberDialog }}
+    <InviteRoomMemberDialog room={invitationRoom} onclose={() => (inviteMembersOpen = false)} />
+  {/await}
 {/if}

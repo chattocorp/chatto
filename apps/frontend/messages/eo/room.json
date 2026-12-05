@@ -36,6 +36,7 @@
       "slow_mode_off": "Malŝaltita"
     },
     "create": {
+      "private_permanence": "Privata ĉambro restas ĉiam privata.",
       "private_label": "Privata ĉambro",
       "private_description": "Vi povas aliĝi per invito aŭ se ĉambrestro aldonas vin.",
       "title": "Kreu Novan Ĉambron",
@@ -365,6 +366,13 @@
       "indefinite": "Senfine",
       "remove_title": "Forigi {user} el ĉambro",
       "suspension_period": "Daŭro de suspendo"
+    },
+    "history": {
+      "include": "Inkluzivi antaŭajn konversaciojn",
+      "include_description": "Lasu la skatolon nemarkita por kunhavigi nur konversaciojn komencitajn post la aliĝo de la novaj membroj.",
+      "new_only": "Novaj membroj povas legi konversaciojn komencitajn post sia aliĝo.",
+      "included": "Ĉi tiu invito inkluzivas antaŭajn konversaciojn.",
+      "upgrade_required": "Ĝisdatigu ĉi tiun servilon por regi la historion de privataj ĉambroj."
     },
     "invitation": {
       "invite": "Inviti membron",

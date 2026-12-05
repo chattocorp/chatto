@@ -24,6 +24,8 @@ parent and scrolls internally with a sticky column header.
     automatic: boolean;
     canJoin: boolean;
     canLeave: boolean;
+    /** Present for private rooms where admission can restrict earlier conversations. */
+    privateRoom?: { canShareHistory: boolean };
   };
   import { Panel, Dialog, Hint } from '$lib/ui';
   import { MatrixTable } from '$lib/ui/matrix';

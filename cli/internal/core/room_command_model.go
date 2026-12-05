@@ -100,6 +100,8 @@ type RoomUserInput struct {
 	ActorID string
 	RoomID  string
 	UserID  string
+	// IncludeHistory explicitly shares pre-join conversations when adding a private-room member.
+	IncludeHistory bool
 }
 
 type RoomStartDMInput struct {
@@ -347,7 +349,7 @@ func (s *RoomCommandModel) AddMember(ctx context.Context, input RoomUserInput) (
 	if err != nil {
 		return nil, err
 	}
-	return s.memberships.addMember(ctx, input.ActorID, kind, input.RoomID, input.UserID, func() error {
+	return s.memberships.addMember(ctx, input.ActorID, kind, input.RoomID, input.UserID, input.IncludeHistory, func() error {
 		return s.authorizeMembershipChange(ctx, input, true)
 	})
 }
@@ -611,7 +613,7 @@ type roomCommandAuthorization interface {
 // roomCommandMemberships supplies membership operations used by the room model.
 type roomCommandMemberships interface {
 	RoomMembershipExists(context.Context, RoomKind, string, string) (bool, error)
-	addMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, authorize func() error) (*readmodel.RoomMembership, error)
+	addMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, includeHistory bool, authorize func() error) (*readmodel.RoomMembership, error)
 	removeMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, authorize func() error) (bool, error)
 	banMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string, expiresAt *time.Time, authorize func() error) (*RoomBan, error)
 	removeUserWithoutSuspension(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string, authorize func() error) error

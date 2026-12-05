@@ -43,7 +43,13 @@ export class ServerInfoState {
   #capabilityGeneration = 0;
   readonly #allSessionsSignOut = signal(false);
   readonly #privateRooms = signal(false);
+  readonly #privateRoomHistory = signal(false);
   readonly #roomFormats = signal(false);
+
+  /** Whether this server advertises private-room history controls. */
+  get supportsPrivateRoomHistory(): boolean {
+    return this.#privateRoomHistory.get();
+  }
 
   /** True when this server advertises room formats. */
   get supportsRoomFormats(): boolean {
@@ -326,6 +332,7 @@ export class ServerInfoState {
     const generation = ++this.#capabilityGeneration;
     this.#allSessionsSignOut.set(false);
     this.#privateRooms.set(false);
+    this.#privateRoomHistory.set(false);
     this.#roomFormats.set(false);
     try {
       const info = await this.#getPublicServerInfo(this.#label);
@@ -344,6 +351,7 @@ export class ServerInfoState {
     const generation = ++this.#capabilityGeneration;
     this.#allSessionsSignOut.set(false);
     this.#privateRooms.set(false);
+    this.#privateRoomHistory.set(false);
     this.#roomFormats.set(false);
     batch(() => {
       this.#discoverySignal.set(info);
@@ -371,6 +379,9 @@ export class ServerInfoState {
               features.some((feature) => feature.id === 'allSessionsSignOut')
             );
             this.#privateRooms.set(features.some((feature) => feature.id === 'privateRooms'));
+            this.#privateRoomHistory.set(
+              features.some((feature) => feature.id === 'privateRoomHistory')
+            );
             this.#roomFormats.set(features.some((feature) => feature.id === 'roomFormats'));
           }
         });

@@ -10,8 +10,9 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// v2: DM memberships ignore UserLeftRoom, so v1 snapshots must be rebuilt.
-var roomDirectorySnapshotContractID = snapshotContractID("v2", &projectionv1.RoomDirectoryProjectionSnapshot{})
+// v3 keeps private-room history cutoffs. Separate it from v2 so an older
+// server cannot overwrite a snapshot without preserving its cutoffs.
+var roomDirectorySnapshotContractID = snapshotContractID("v3", &projectionv1.RoomDirectoryProjectionSnapshot{})
 
 func (*RoomDirectoryProjection) SnapshotContractID() string {
 	return roomDirectorySnapshotContractID
@@ -40,10 +41,17 @@ func (p *RoomDirectoryProjection) Snapshot() ([]byte, error) {
 		})
 	}
 	for _, roomID := range sortedMapKeys(p.Membership.byRoom) {
-		snapshot.Memberships = append(snapshot.Memberships, &projectionv1.RoomMembershipSnapshot{
-			RoomId:  roomID,
-			UserIds: sortedMapKeys(p.Membership.byRoom[roomID]),
-		})
+		users := p.Membership.byRoom[roomID]
+		membership := &projectionv1.RoomMembershipSnapshot{RoomId: roomID, UserIds: sortedMapKeys(users)}
+		for userID, cutoff := range users {
+			if cutoff != 0 {
+				if membership.HistoryFromJoin == nil {
+					membership.HistoryFromJoin = make(map[string]uint64)
+				}
+				membership.HistoryFromJoin[userID] = cutoff
+			}
+		}
+		snapshot.Memberships = append(snapshot.Memberships, membership)
 	}
 	for _, roomID := range sortedMapKeys(p.Bans.byRoom) {
 		for _, userID := range sortedMapKeys(p.Bans.byRoom[roomID]) {
@@ -92,7 +100,7 @@ func (p *RoomDirectoryProjection) Restore(data []byte) error {
 			threadSlowModeSeconds: room.ThreadSlowModeSeconds,
 		}
 	}
-	byRoom := make(map[string]map[string]struct{}, len(snapshot.GetMemberships()))
+	byRoom := make(map[string]map[string]uint64, len(snapshot.GetMemberships()))
 	byUser := make(map[string]map[string]struct{})
 	for _, membership := range snapshot.GetMemberships() {
 		roomID := membership.GetRoomId()
@@ -102,7 +110,7 @@ func (p *RoomDirectoryProjection) Restore(data []byte) error {
 		if _, duplicate := byRoom[roomID]; duplicate {
 			return fmt.Errorf("room directory snapshot repeats membership room %q", roomID)
 		}
-		users := make(map[string]struct{}, len(membership.GetUserIds()))
+		users := make(map[string]uint64, len(membership.GetUserIds()))
 		for _, userID := range membership.GetUserIds() {
 			if userID == "" {
 				return fmt.Errorf("room directory snapshot has empty member in room %q", roomID)
@@ -110,11 +118,16 @@ func (p *RoomDirectoryProjection) Restore(data []byte) error {
 			if _, duplicate := users[userID]; duplicate {
 				return fmt.Errorf("room directory snapshot repeats member %q in room %q", userID, roomID)
 			}
-			users[userID] = struct{}{}
+			users[userID] = membership.GetHistoryFromJoin()[userID]
 			if byUser[userID] == nil {
 				byUser[userID] = make(map[string]struct{})
 			}
 			byUser[userID][roomID] = struct{}{}
+		}
+		for userID, cutoff := range membership.GetHistoryFromJoin() {
+			if _, ok := users[userID]; !ok || cutoff == 0 {
+				return fmt.Errorf("room directory snapshot has invalid history cutoff in room %q", roomID)
+			}
 		}
 		byRoom[roomID] = users
 	}

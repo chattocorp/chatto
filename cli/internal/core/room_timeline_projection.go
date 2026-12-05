@@ -2,6 +2,7 @@ package core
 
 import (
 	"slices"
+	"sort"
 	"strings"
 	"time"
 
@@ -433,6 +434,44 @@ func (p *RoomTimelineProjection) entryAtLocked(idx int) *TimelineEntry {
 		EchoOfEventID:     p.eventIDs.Resolve(row.echoOf),
 		HistoricalImport:  row.historicalImport,
 	}
+}
+
+// threadStartedAfter tests the original root, so a new reply, edit, or
+// channel echo cannot reveal a conversation that began before the cutoff.
+func (p *RoomTimelineProjection) threadStartedAfter(roomID, rootID string, cutoff uint64) bool {
+	p.RLock()
+	defer p.RUnlock()
+	return p.threadStartedAfterLocked(roomID, rootID, cutoff)
+}
+
+func (p *RoomTimelineProjection) threadStartedAfterLocked(roomID, rootID string, cutoff uint64) bool {
+	idx, ok := p.rowIndexLocked(rootID)
+	if !ok {
+		return false
+	}
+	root := &p.entries[idx]
+	return root.kind == timelineMessagePosted && !root.historicalImport && root.streamSeq > cutoff &&
+		p.rooms.Resolve(root.room) == roomID
+}
+
+// matchesVisibility evaluates the same predicate as a timeline scan for a
+// detached entry.
+func (p *RoomTimelineProjection) matchesVisibility(entry *TimelineEntry, visible func(*TimelineEntry) bool) bool {
+	p.RLock()
+	defer p.RUnlock()
+	return visible(entry)
+}
+
+// historyVisibleLocked is called by timeline predicates under the timeline
+// read lock. A non-message row uses its own position in the room history.
+func (p *RoomTimelineProjection) historyVisibleLocked(entry *TimelineEntry, cutoff uint64) bool {
+	if cutoff == 0 {
+		return true
+	}
+	if entry.StreamSeq <= cutoff {
+		return false
+	}
+	return !entry.IsMessagePost() || p.threadStartedAfterLocked(entry.RoomID, entry.ThreadRootEventID, cutoff)
 }
 
 func (p *RoomTimelineProjection) entryByEventIDLocked(eventID string) (*TimelineEntry, bool) {
@@ -1469,6 +1508,19 @@ func (p *RoomTimelineProjection) LinkedEventIDs(eventID string) []string {
 	return linked
 }
 
+// entriesAfterLocked skips rows at or before the stream position. Room
+// entries are appended in stream order, including during snapshot restore.
+func (p *RoomTimelineProjection) entriesAfterLocked(roomID string, after uint64) []uint32 {
+	entries := p.byRoom[roomID]
+	if after == 0 {
+		return entries
+	}
+	start := sort.Search(len(entries), func(i int) bool {
+		return p.entries[entries[i]].streamSeq > after
+	})
+	return entries[start:]
+}
+
 // LastVisibleRoomEntry walks the room's timeline newest-first and
 // returns the first entry that passes `visible`. Useful for
 // "last root message", "last activity", and similar single-entry
@@ -1476,11 +1528,12 @@ func (p *RoomTimelineProjection) LinkedEventIDs(eventID string) []string {
 // (nil, false) if no entry matches.
 func (p *RoomTimelineProjection) LastVisibleRoomEntry(
 	roomID string,
+	afterStreamSeq uint64,
 	visible func(*TimelineEntry) bool,
 ) (*TimelineEntry, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	entryIndexes := p.byRoom[roomID]
+	entryIndexes := p.entriesAfterLocked(roomID, afterStreamSeq)
 	for _, entryIndex := range slices.Backward(entryIndexes) {
 		e := p.entryAtLocked(int(entryIndex))
 		if e == nil {
@@ -1511,7 +1564,7 @@ func (p *RoomTimelineProjection) LastVisibleRoomEntry(
 func (p *RoomTimelineProjection) VisibleRoomTimeline(
 	roomID string,
 	limit int,
-	beforeStreamSeq uint64,
+	beforeStreamSeq, afterStreamSeq uint64,
 	visible func(*TimelineEntry) bool,
 ) []*TimelineEntry {
 	if limit <= 0 {
@@ -1519,7 +1572,7 @@ func (p *RoomTimelineProjection) VisibleRoomTimeline(
 	}
 	p.RLock()
 	defer p.RUnlock()
-	entryIndexes := p.byRoom[roomID]
+	entryIndexes := p.entriesAfterLocked(roomID, afterStreamSeq)
 	out := make([]*TimelineEntry, 0, limit)
 	for i := len(entryIndexes) - 1; i >= 0 && len(out) < limit; i-- {
 		e := p.entryAtLocked(int(entryIndexes[i]))
@@ -1555,14 +1608,11 @@ func (p *RoomTimelineProjection) VisibleRoomTimelineAfter(
 	}
 	p.RLock()
 	defer p.RUnlock()
-	entryIndexes := p.byRoom[roomID]
+	entryIndexes := p.entriesAfterLocked(roomID, afterStreamSeq)
 	out := make([]*TimelineEntry, 0, limit)
 	for _, idx := range entryIndexes {
 		e := p.entryAtLocked(int(idx))
 		if e == nil {
-			continue
-		}
-		if e.StreamSeq <= afterStreamSeq {
 			continue
 		}
 		if p.isHiddenEchoEntryLocked(e) {
@@ -1587,18 +1637,15 @@ func (p *RoomTimelineProjection) VisibleRoomTimelineAround(
 	roomID string,
 	eventID string,
 	limit int,
-	visibility ...func(*TimelineEntry) bool,
+	afterStreamSeq uint64,
+	visible func(*TimelineEntry) bool,
 ) (entries []*TimelineEntry, targetIndex int, hasOlder bool, hasNewer bool, ok bool) {
 	if limit <= 0 || eventID == "" {
 		return nil, 0, false, false, false
 	}
 	p.RLock()
 	defer p.RUnlock()
-	var visible func(*TimelineEntry) bool
-	if len(visibility) > 0 {
-		visible = visibility[0]
-	}
-	roomEntries := p.byRoom[roomID]
+	roomEntries := p.entriesAfterLocked(roomID, afterStreamSeq)
 	targetVisibleIndex := -1
 	visibleCount := 0
 	for _, idx := range roomEntries {

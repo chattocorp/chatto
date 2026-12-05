@@ -36,6 +36,7 @@
       "slow_mode_off": "Uit"
     },
     "create": {
+      "private_permanence": "Een privékamer blijft altijd privé.",
       "private_label": "Privéruimte",
       "private_description": "Je kunt deelnemen met een uitnodiging of als een ruimtebeheerder je toevoegt.",
       "title": "Maak een nieuwe kamer",
@@ -365,6 +366,13 @@
       "indefinite": "Onbepaald",
       "remove_title": "{user} uit de kamer verwijderen",
       "suspension_period": "Duur van schorsing"
+    },
+    "history": {
+      "include": "Eerdere gesprekken delen",
+      "include_description": "Laat dit vakje leeg om alleen gesprekken te delen die na de toetreding van nieuwe leden beginnen.",
+      "new_only": "Nieuwe leden kunnen gesprekken lezen die na hun toetreding beginnen.",
+      "included": "Deze uitnodiging omvat eerdere gesprekken.",
+      "upgrade_required": "Werk deze server bij om de geschiedenis van privékamers te beheren."
     },
     "invitation": {
       "invite": "Lid uitnodigen",

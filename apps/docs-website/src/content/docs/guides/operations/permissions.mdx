@@ -104,6 +104,12 @@ Upgrade all serving replicas to Chatto 0.7.0-beta.0 or later before you create
 a private room. An earlier replica reads the room as an ordinary channel and
 uses its regular room permissions.
 
+A private room stays private for its lifetime. Upgrade all serving replicas
+to a version that advertises **Private room history** before you rely on the
+history cutoff. A replica without this feature can serve earlier
+conversations to a member with restricted history. After you admit a member
+with restricted history, roll back only to a version that applies the cutoff.
+
 Explicit membership gives access independently of `room.list` and `room.join`.
 A deny of discovery or self-join does not remove current members. Check the member
 list when you restrict a room. Message access still requires a read permission.

@@ -36,6 +36,7 @@
       "slow_mode_off": "Aus"
     },
     "create": {
+      "private_permanence": "Ein privater Raum bleibt dauerhaft privat.",
       "private_label": "Privater Raum",
       "private_description": "Nur eingeladene Personen können selbst beitreten. Wer den Raum verwalten darf, kann Personen direkt hinzufügen.",
       "title": "Neuen Raum erstellen",
@@ -365,6 +366,13 @@
       "indefinite": "Unbefristet",
       "remove_title": "{user} aus dem Raum entfernen",
       "suspension_period": "Dauer der Sperre"
+    },
+    "history": {
+      "include": "Frühere Unterhaltungen teilen",
+      "include_description": "Sonst nur Unterhaltungen, die nach dem Beitritt beginnen.",
+      "new_only": "Neue Mitglieder sehen nur Unterhaltungen, die nach ihrem Beitritt beginnen.",
+      "included": "Mit dieser Einladung kannst du auch frühere Unterhaltungen lesen.",
+      "upgrade_required": "Aktualisiere diesen Server, um den Verlauf privater Räume zu verwalten."
     },
     "invitation": {
       "invite": "Mitglied einladen",

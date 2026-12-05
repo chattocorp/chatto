@@ -472,6 +472,29 @@ describe('RoomSidebar', () => {
     callStore.handleVoiceCallJoinFailed.mockClear();
   });
 
+  it.each(['desktop', 'overlay'] as const)(
+    'shows the invitation action above the member list in the %s pane',
+    async (presentation) => {
+      const onInviteMember = vi.fn();
+      const props = { roomData: roomData([], 0, false), presentation };
+      const { rerender } = render(RoomSidebarTestHarness, props);
+      const action = page.getByRole('button', { name: 'Invite member', exact: true });
+      await expect.element(action).not.toBeInTheDocument();
+
+      await rerender({ ...props, onInviteMember });
+      await expect.element(action).toBeVisible();
+      const memberList = page.getByTestId('room-member-list').element();
+      expect(
+        action.element().compareDocumentPosition(memberList) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      await action.click();
+      expect(onInviteMember).toHaveBeenCalledOnce();
+
+      await rerender({ ...props, onInviteMember, activePanel: 'files' });
+      await expect.element(action).not.toBeInTheDocument();
+    }
+  );
+
   it('shows search availability and recovers through the sidebar retry action', async () => {
     const getStatus = vi
       .fn()

@@ -141,6 +141,9 @@ message UserJoinedRoomEvent {
   reserved 1;
   reserved "space_id";
   string room_id = 2;
+  // The join sequence is the exclusive lower bound for readable conversations.
+  // Absent or false preserves full history for legacy memberships.
+  bool history_from_join = 3;
 }
 
 message UserLeftRoomEvent {
@@ -221,6 +224,8 @@ message RoomInvitationCreatedEvent {
   string invitation_id = 2;
   string recipient_id = 3;
   google.protobuf.Timestamp expires_at = 4;
+  // Explicit choice to include earlier conversations in a private room.
+  bool include_history = 5;
 }
 // The recipient accepted; the membership fact commits in the same batch.
 message RoomInvitationAcceptedEvent {

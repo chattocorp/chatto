@@ -50,7 +50,13 @@ Privileged mode belongs to one session and has a fixed 15-minute deadline (ADR-0
 A private channel room admits people by invitation or when a manager adds
 them (FDR-019). Members and people with a pending invitation can find it in
 the room directory. Permission grants, including the owner override,
-cannot let a person join it on their own.
+cannot let a person join it on their own. A private room stays private for its
+lifetime.
+
+By default, new members can read conversations started after they join.
+A person with access to the full history can choose to include it in an
+invitation or when adding a member (FDR-019, FDR-051). A mention or a new
+reply does not give a restricted member access to an older thread (FDR-039).
 
 A direct message (DM) is a room without a room group. Membership is the privacy boundary: only a participant can find or use a DM. An owner does not bypass this rule.
 

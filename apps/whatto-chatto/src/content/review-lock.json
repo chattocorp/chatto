@@ -97,7 +97,9 @@
       "ADR-105": "c035d911f442",
       "ADR-115": "574a52d763f5",
       "FDR-001": "942f0348b28d",
-      "FDR-019": "360091fec228"
+      "FDR-019": "61b1843301b7",
+      "FDR-039": "f664ddc17ffc",
+      "FDR-051": "a64d317fbbed"
     }
   },
   "encryption-and-deletion": {

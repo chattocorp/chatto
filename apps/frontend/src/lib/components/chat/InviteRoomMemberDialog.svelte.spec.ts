@@ -42,7 +42,7 @@ beforeEach(() => {
   toast.clear();
   profiles = new UserStore();
   createTestServerScope({
-    store: { projection: { users: profiles } },
+    store: { projection: { users: profiles }, serverInfo: { supportsPrivateRoomHistory: true } },
     routes: (router) => {
       router.service(RoomInvitationService, invitations);
       router.service(UserService, users);
@@ -86,6 +86,29 @@ describe('Invite room member dialog', () => {
     });
     expect(onclose).toHaveBeenCalledOnce();
   });
+  it.each([false, true])(
+    'sends a private invitation with includeHistory %s',
+    async (includeHistory) => {
+      render(InviteRoomMemberDialog, {
+        room: { ...room, isPrivate: true, viewerCanShareHistory: true },
+        onclose: vi.fn()
+      });
+      const checkbox = page.getByRole('checkbox', { name: /Include previous conversations/ });
+      await expect.element(checkbox).not.toBeChecked();
+      await page.getByRole('combobox', { name: 'Members' }).fill('bob');
+      await page.getByRole('option').click();
+      if (includeHistory) {
+        await page.getByText('Include previous conversations', { exact: true }).click();
+      }
+      await page.getByRole('button', { name: 'Send invitations', exact: true }).click();
+      await vi.waitFor(() => expect(invitations.createRoomInvitation).toHaveBeenCalledOnce());
+      expect(receivedRequest(invitations.createRoomInvitation)).toMatchObject({
+        roomId: 'room-1',
+        recipientId: 'recipient-1',
+        includeHistory
+      });
+    }
+  );
   it('shows current room members as unavailable with an explanation', async () => {
     rooms.batchGetMembers.mockReturnValue({
       members: [{ user: { id: 'recipient-1', login: 'bob', displayName: 'Bob' } }]

@@ -16,6 +16,7 @@ for viewers who can manage the room.
     roomId={detail.roomId}
     roomName={detail.room.name}
     isUniversal={detail.room.isUniversal}
+    isPrivate={detail.room.isPrivate}
     archived={detail.room.archived}
     canManageMembers={detail.canManageRoom}
     scrollRoot={detail.scrollContainer}

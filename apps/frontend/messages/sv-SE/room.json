@@ -36,6 +36,7 @@
       "slow_mode_off": "Av"
     },
     "create": {
+      "private_permanence": "Ett privat rum förblir alltid privat.",
       "private_label": "Privat rum",
       "private_description": "Du kan gå med via en inbjudan eller när en rumsansvarig lägger till dig.",
       "title": "Skapa ett nytt rum",
@@ -365,6 +366,13 @@
       "indefinite": "Tills vidare",
       "remove_title": "Ta bort {user} från rummet",
       "suspension_period": "Avstängningens längd"
+    },
+    "history": {
+      "include": "Dela tidigare konversationer",
+      "include_description": "Lämna rutan tom för att bara dela konversationer som startar efter att de nya medlemmarna har gått med.",
+      "new_only": "Nya medlemmar kan läsa konversationer som startar efter att de har gått med.",
+      "included": "Den här inbjudan omfattar tidigare konversationer.",
+      "upgrade_required": "Uppdatera servern för att styra historiken i privata rum."
     },
     "invitation": {
       "invite": "Bjud in medlem",

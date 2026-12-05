@@ -36,6 +36,7 @@
       "slow_mode_off": "オフ"
     },
     "create": {
+      "private_permanence": "非公開ルームは、作成後も非公開のままです。",
       "private_label": "非公開ルーム",
       "private_description": "招待を承諾するか、ルームの管理者に追加されると参加できます。",
       "title": "新しいルームを作成する",
@@ -365,6 +366,13 @@
       "indefinite": "無期限",
       "remove_title": "{user}をルームから退出させる",
       "suspension_period": "参加停止期間"
+    },
+    "history": {
+      "include": "過去の会話も共有する",
+      "include_description": "チェックを外すと、新しいメンバーが参加した後に始まった会話だけを共有します。",
+      "new_only": "新しいメンバーは、参加後に始まった会話を読めます。",
+      "included": "この招待には過去の会話へのアクセスが含まれます。",
+      "upgrade_required": "非公開ルームの履歴を管理するには、このサーバーを更新してください。"
     },
     "invitation": {
       "invite": "メンバーを招待",

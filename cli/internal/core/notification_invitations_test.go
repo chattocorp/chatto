@@ -47,7 +47,7 @@ func TestInvitationNotificationDeliveryModes(t *testing.T) {
 				_, err := c.NotificationPolicy().UpdateNotificationPolicy(ctx, recipient, "", &evtv1.NotificationDeliveryModes{RoomInvitations: mode.Enum()}, &fieldmaskpb.FieldMask{Paths: []string{"room_invitations"}})
 				require.NoError(t, err)
 			}
-			invite, err := c.RoomInvitations().Create(ctx, sender, room, recipient)
+			invite, err := c.RoomInvitations().Create(ctx, sender, room, recipient, false)
 			require.NoError(t, err)
 			occurrences := testNotificationOccurrences(t, c, recipient)
 			if notificationModeProducesOccurrence(mode) {
@@ -66,7 +66,7 @@ func TestInvitationNotificationDeliveryModes(t *testing.T) {
 				require.NoError(t, err)
 				require.Empty(t, other)
 				// Duplicate domain command cannot make another occurrence.
-				_, err = c.RoomInvitations().Create(ctx, sender, room, recipient)
+				_, err = c.RoomInvitations().Create(ctx, sender, room, recipient, false)
 				require.NoError(t, err)
 				require.Len(t, testNotificationOccurrences(t, c, recipient), 1)
 			}
@@ -94,7 +94,7 @@ func TestInvitationNotificationReadDeleteAndAcceptance(t *testing.T) {
 	c, _ := setupTestCore(t)
 	ctx := testContext(t)
 	sender, recipient, room := invitationNotificationFixture(t, c, ctx)
-	invite, err := c.RoomInvitations().Create(ctx, sender, room, recipient)
+	invite, err := c.RoomInvitations().Create(ctx, sender, room, recipient, false)
 	require.NoError(t, err)
 	occurrences := testNotificationOccurrences(t, c, recipient)
 	require.Len(t, occurrences, 1)
@@ -105,7 +105,7 @@ func TestInvitationNotificationReadDeleteAndAcceptance(t *testing.T) {
 	stillPending, err := c.RoomInvitations().Get(ctx, recipient, invite.ID)
 	require.NoError(t, err)
 	require.True(t, stillPending.pending(time.Now()))
-	_, err = c.RoomInvitations().Create(ctx, sender, room, recipient)
+	_, err = c.RoomInvitations().Create(ctx, sender, room, recipient, false)
 	require.NoError(t, err)
 	require.Empty(t, testNotificationOccurrences(t, c, recipient), "duplicate send does not resurrect dismissed notification")
 	_, err = c.RoomInvitations().Respond(ctx, recipient, invite.ID, true)
@@ -129,7 +129,7 @@ func TestInvitationNotificationCrossReplicaResolution(t *testing.T) {
 	other := startReplica(t, ns, testCoreConfig())
 	ctx := testContext(t)
 	sender, recipient, room := invitationNotificationFixture(t, c, ctx)
-	invite, err := c.RoomInvitations().Create(ctx, sender, room, recipient)
+	invite, err := c.RoomInvitations().Create(ctx, sender, room, recipient, false)
 	require.NoError(t, err)
 	occurrences := testNotificationOccurrences(t, other, recipient)
 	require.Len(t, occurrences, 1)
@@ -152,7 +152,7 @@ func TestInvitationNotificationAlertDeliveryAndResolution(t *testing.T) {
 	startCoreServices(t, c)
 	ctx := testContext(t)
 	sender, recipient, room := invitationNotificationFixture(t, c, ctx)
-	invite, err := c.RoomInvitations().Create(ctx, sender, room, recipient)
+	invite, err := c.RoomInvitations().Create(ctx, sender, room, recipient, false)
 	require.NoError(t, err)
 	var occurrence *notificationv1.NotificationOccurrence
 	select {
@@ -175,7 +175,7 @@ func TestInvitationNotificationSenderDeletionAcrossReplicas(t *testing.T) {
 	other := startReplica(t, ns, testCoreConfig())
 	ctx := testContext(t)
 	sender, recipient, room := invitationNotificationFixture(t, c, ctx)
-	_, err := c.RoomInvitations().Create(ctx, sender, room, recipient)
+	_, err := c.RoomInvitations().Create(ctx, sender, room, recipient, false)
 	require.NoError(t, err)
 	occurrences := testNotificationOccurrences(t, other, recipient)
 	require.Len(t, occurrences, 1)

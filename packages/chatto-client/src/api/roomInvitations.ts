@@ -5,13 +5,18 @@ import { createChattoClient, type ConnectAPIConfig } from './connect.js';
 export function createRoomInvitationAPI(config: ConnectAPIConfig) {
   const client = createChattoClient(RoomInvitationService, config);
   return {
-    /** Invite an existing human member; duplicate sends preserve the original deadline. */
+    /** Invite a human member. Private-room history requires an explicit includeHistory choice. */
     async createInvitation(
       roomId: string,
       recipientId: string,
-      options?: { signal?: AbortSignal }
+      options?: { signal?: AbortSignal; includeHistory?: boolean }
     ) {
-      return (await client.createRoomInvitation({ roomId, recipientId }, options)).invitation;
+      return (
+        await client.createRoomInvitation(
+          { roomId, recipientId, includeHistory: options?.includeHistory },
+          options
+        )
+      ).invitation;
     },
     /** Read an invitation owned by the sender or recipient. */
     async getInvitation(invitationId: string, options?: { signal?: AbortSignal }) {

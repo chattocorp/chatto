@@ -36,6 +36,7 @@
       "slow_mode_off": "Izslēgts"
     },
     "create": {
+      "private_permanence": "Privāta istaba vienmēr paliek privāta.",
       "private_label": "Privāta telpa",
       "private_description": "Telpai var pievienoties ar uzaicinājumu vai tad, ja telpas pārvaldnieks jūs pievieno.",
       "title": "Izveidojiet jaunu istabu",
@@ -365,6 +366,13 @@
       "indefinite": "Bez termiņa",
       "remove_title": "Noņemt {user} no telpas",
       "suspension_period": "Apturējuma ilgums"
+    },
+    "history": {
+      "include": "Iekļaut iepriekšējās sarunas",
+      "include_description": "Atstājiet izvēles rūtiņu neatzīmētu, lai kopīgotu tikai sarunas, kas sāktas pēc jauno dalībnieku pievienošanās.",
+      "new_only": "Jaunie dalībnieki var lasīt sarunas, kas sāktas pēc viņu pievienošanās.",
+      "included": "Šis uzaicinājums ietver iepriekšējās sarunas.",
+      "upgrade_required": "Atjauniniet šo serveri, lai pārvaldītu privāto istabu vēsturi."
     },
     "invitation": {
       "invite": "Uzaicināt dalībnieku",

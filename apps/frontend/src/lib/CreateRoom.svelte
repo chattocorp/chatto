@@ -152,7 +152,7 @@
       id="room-private"
       bind:checked={form.values.private}
       label={m('room.create.private_label')}
-      description={m('room.create.private_description')}
+      description={`${m('room.create.private_permanence')} ${m('room.create.private_description')}`}
       disabled={isLoading}
     />
   {/if}
