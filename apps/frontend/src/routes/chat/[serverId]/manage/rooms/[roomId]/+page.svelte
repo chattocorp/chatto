@@ -2,7 +2,7 @@
 @component
 
 General section of a room: its name and description, visibility, Slow Mode,
-Room Mode, Threading Mode, and membership activity, each in its own form with Save and Discard actions. A viewer who cannot
+Room Format, Threading Mode, and membership activity, each in its own form with Save and Discard actions. A viewer who cannot
 change the settings goes to the Members section instead.
 -->
 <script lang="ts">
@@ -13,7 +13,7 @@ change the settings goes to the Members section instead.
   import { resolve } from '$app/paths';
   import type { AdminManagedRoom } from '$lib/api/adminRoomLayout';
   import { createRoomCommandAPI } from '@chatto/client/api/rooms';
-  import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { m } from '$lib/i18n/messages';
   import { serverIdToSegment } from '$lib/navigation';
   import { adminQueryKeys } from '$lib/query/admin';
@@ -36,9 +36,9 @@ change the settings goes to the Members section instead.
   const detail = useRoomManagement();
   /** Each section exposes its current draft state directly to the navigation guard. */
   type SettingsSection = { hasChanges(): boolean };
-  const modeOptions = $derived([
-    { value: 'chat', label: m('room.mode.chat') },
-    { value: 'call', label: m('room.mode.call') }
+  const formatOptions = $derived([
+    { value: 'chat', label: m('room.format.chat') },
+    { value: 'call', label: m('room.format.call') }
   ]);
   let nameSection = $state<SettingsSection>();
   let visibilitySection = $state<SettingsSection>();
@@ -124,17 +124,17 @@ change the settings goes to the Members section instead.
 {#if detail.canManageRoom}
   {#key detail.room.id}
     <RoomNameSettingsPanel bind:this={nameSection} room={detail.room} onSave={saveSettings} />
-    {#if detail.room.mode === RoomMode.CHAT || detail.room.mode === RoomMode.CALL}
-      <Panel title={m('room.mode.label')} icon="iconify icon-[uil--setting]">
+    {#if detail.room.format === RoomFormat.CHAT || detail.room.format === RoomFormat.CALL}
+      <Panel title={m('room.format.label')} icon="iconify icon-[uil--setting]">
         <Select
-          id="room-mode"
-          label={m('room.mode.label')}
+          id="room-format"
+          label={m('room.format.label')}
           labelHidden
-          description={m('room.mode.description')}
-          options={modeOptions}
-          value={detail.room.mode === RoomMode.CALL ? 'call' : 'chat'}
+          description={m('room.format.description')}
+          options={formatOptions}
+          value={detail.room.format === RoomFormat.CALL ? 'call' : 'chat'}
           onValueChange={async (value) => {
-            await saveSettings({ mode: value === 'call' ? RoomMode.CALL : RoomMode.CHAT });
+            await saveSettings({ format: value === 'call' ? RoomFormat.CALL : RoomFormat.CHAT });
           }}
         />
       </Panel>

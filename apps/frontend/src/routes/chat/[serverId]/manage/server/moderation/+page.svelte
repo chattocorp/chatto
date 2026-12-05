@@ -1,6 +1,6 @@
 <script lang="ts">
   import RoomName from '$lib/components/chat/RoomName.svelte';
-  import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import { flattenUniquePages, nextOffset } from '$lib/query/pagination';
   import { onDestroy } from 'svelte';
@@ -189,8 +189,8 @@
             </td>
             <td class="max-w-56 px-3 py-2">
               <div class="truncate">
-                {#if ban.room?.mode === RoomMode.CALL}
-                  <RoomName name={ban.room.name} mode={ban.room.mode} truncate />
+                {#if ban.room?.format === RoomFormat.CALL}
+                  <RoomName name={ban.room.name} format={ban.room.format} truncate />
                 {:else}
                   {ban.room ? `#${ban.room.name}` : ban.roomId}
                 {/if}

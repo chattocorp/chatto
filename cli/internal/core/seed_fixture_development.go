@@ -219,7 +219,7 @@ func (c *ChattoCore) ApplySeedFixture(ctx context.Context, f *SeedFixture, image
 		// The usual name claim also prevents duplicates when two replicas start
 		// together. An existing room with this name keeps its settings.
 		_, err := c.CreateRoom(ctx, SystemActorID, KindChannel, "", r.Name, r.Description,
-			WithRoomMode(evtv1.RoomMode_ROOM_MODE_CALL))
+			WithRoomFormat(evtv1.RoomFormat_ROOM_FORMAT_CALL))
 		if err != nil && !errors.Is(err, ErrRoomNameExists) {
 			return false, fmt.Errorf("seed call room %q: %w", r.Name, err)
 		}

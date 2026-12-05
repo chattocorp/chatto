@@ -8,7 +8,7 @@ import { q, testSnippet } from '$lib/test-utils';
 import FullscreenVideoOverlay from '$lib/components/chat/FullscreenVideoOverlay.svelte';
 import { fullscreenVideo } from '$lib/state/globals.svelte';
 import ContextMenu from '$lib/ui/ContextMenu.svelte';
-import { RoomKind, RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+import { RoomKind, RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import { RoomWithViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
 import { RoomNoticeStore } from '@chatto/client/room/notice';
 import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
@@ -51,7 +51,7 @@ const mocks = vi.hoisted(() => ({
   roomFilesRetain: vi.fn(),
   livekitUrl: null as string | null,
   roomKind: 1,
-  roomMode: 0,
+  roomFormat: 0,
   dmParticipantIds: ['test-user', 'user-1'] as string[],
   deletedPartner: false,
   threadingMode: 3,
@@ -132,7 +132,7 @@ vi.mock('$lib/hooks', () => ({
         description: 'Room description',
         type: mocks.roomKind,
         isUniversal: false,
-        mode: mocks.roomMode,
+        format: mocks.roomFormat,
         threadingMode: mocks.threadingMode
       },
       spaceName: 'Test Space',
@@ -470,7 +470,7 @@ beforeEach(() => {
     }
   });
   mocks.roomKind = RoomKind.CHANNEL;
-  mocks.roomMode = RoomMode.CHAT;
+  mocks.roomFormat = RoomFormat.CHAT;
   const membersByRoom: Record<string, RoomMembersStore> = Object.create(null);
   mocks.roomMembers.mockImplementation((roomId: string) => {
     let store = membersByRoom[roomId];
@@ -2075,7 +2075,7 @@ describe('Room local message echo', () => {
 
   it('opens the wide stage of an empty Call room on a narrow screen', async () => {
     stubMatchMedia(false);
-    mocks.roomMode = RoomMode.CALL;
+    mocks.roomFormat = RoomFormat.CALL;
     mocks.livekitUrl = 'wss://livekit.example.test';
     server.scope.store.projection.rooms.set(
       'room-1',
@@ -2097,7 +2097,7 @@ describe('Room local message echo', () => {
   });
 
   it('uses the normal minimize action to open the call sidebar in a Call room', async () => {
-    mocks.roomMode = RoomMode.CALL;
+    mocks.roomFormat = RoomFormat.CALL;
     mocks.livekitUrl = 'wss://livekit.example.test';
     mocks.activeCallRoomIds.add('room-1');
     server.scope.store.projection.rooms.set(
@@ -2122,7 +2122,7 @@ describe('Room local message echo', () => {
   });
 
   it('keeps the explicit chat view of a Call room when opening and closing a thread', async () => {
-    mocks.roomMode = RoomMode.CALL;
+    mocks.roomFormat = RoomFormat.CALL;
     mocks.livekitUrl = 'wss://livekit.example.test';
     mocks.pageUrl.searchParams.set('view', 'chat');
     server.scope.store.projection.rooms.set(

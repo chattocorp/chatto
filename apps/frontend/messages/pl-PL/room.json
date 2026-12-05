@@ -1,10 +1,10 @@
 {
   "room": {
-    "mode": {
-      "label": "Tryb pokoju",
+    "format": {
+      "label": "Format pokoju",
       "chat": "Czat",
       "call": "Rozmowa",
-      "description": "Wybierz, co otwiera się, gdy członek wchodzi do pokoju."
+      "description": "Wybierz sposób organizacji pokoju."
     },
     "notice": {
       "title": "Ogłoszenie pokoju",

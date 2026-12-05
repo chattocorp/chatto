@@ -170,7 +170,7 @@ try {
   assert.equal((await listCallRoom.done).code, 0, `Could not read the Call room; see ${logPath}`);
   const { rooms } = JSON.parse(roomOutput);
   assert.equal(rooms.length, 1);
-  assert.equal(rooms[0].mode, 'ROOM_MODE_CALL');
+  assert.equal(rooms[0].format, 'ROOM_FORMAT_CALL');
   assert.equal(rooms[0].universal ?? false, false);
 
   const seed = start(

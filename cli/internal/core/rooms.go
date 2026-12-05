@@ -92,7 +92,7 @@ type createRoomOptions struct {
 	universal                  bool
 	private                    bool
 	threadingMode              evtv1.RoomThreadingMode
-	mode                       evtv1.RoomMode
+	format                     evtv1.RoomFormat
 	applyAnnouncementsDefaults bool
 	importContext              *evtv1.ImportContext
 	importReceipt              func(string) evtstream.BatchEntry
@@ -117,27 +117,27 @@ func WithRoomThreadingMode(mode evtv1.RoomThreadingMode) CreateRoomOption {
 	}
 }
 
-// WithRoomMode sets the initial channel mode. Omitting it selects Chat.
-func WithRoomMode(mode evtv1.RoomMode) CreateRoomOption {
+// WithRoomFormat sets the initial channel format. Omitting it selects Chat.
+func WithRoomFormat(format evtv1.RoomFormat) CreateRoomOption {
 	return func(options *createRoomOptions) {
-		options.mode = mode
+		options.format = format
 	}
 }
 
-// isValidRoomMode reports whether the mode is a supported channel setting.
-func isValidRoomMode(mode evtv1.RoomMode) bool {
-	return mode == evtv1.RoomMode_ROOM_MODE_CHAT || mode == evtv1.RoomMode_ROOM_MODE_CALL
+// isValidRoomFormat reports whether the format is a supported channel setting.
+func isValidRoomFormat(format evtv1.RoomFormat) bool {
+	return format == evtv1.RoomFormat_ROOM_FORMAT_CHAT || format == evtv1.RoomFormat_ROOM_FORMAT_CALL
 }
 
-// effectiveRoomMode supplies the Chat default for historical channel rooms.
-func effectiveRoomMode(kind evtv1.RoomKind, mode evtv1.RoomMode) evtv1.RoomMode {
+// effectiveRoomFormat supplies the Chat default for historical channel rooms.
+func effectiveRoomFormat(kind evtv1.RoomKind, format evtv1.RoomFormat) evtv1.RoomFormat {
 	if kind != evtv1.RoomKind_ROOM_KIND_CHANNEL {
-		return evtv1.RoomMode_ROOM_MODE_UNSPECIFIED
+		return evtv1.RoomFormat_ROOM_FORMAT_UNSPECIFIED
 	}
-	if mode == evtv1.RoomMode_ROOM_MODE_UNSPECIFIED {
-		return evtv1.RoomMode_ROOM_MODE_CHAT
+	if format == evtv1.RoomFormat_ROOM_FORMAT_UNSPECIFIED {
+		return evtv1.RoomFormat_ROOM_FORMAT_CHAT
 	}
-	return mode
+	return format
 }
 
 // IsValidRoomThreadingMode reports whether mode is an explicit channel-room

@@ -1,10 +1,10 @@
 {
   "room": {
-    "mode": {
-      "label": "ルームモード",
+    "format": {
+      "label": "ルーム形式",
       "chat": "チャット",
       "call": "通話",
-      "description": "メンバーがルームに入ったときに開く画面を選びます。"
+      "description": "ルームの構成を選択します。"
     },
     "notice": {
       "title": "ルームのお知らせ",

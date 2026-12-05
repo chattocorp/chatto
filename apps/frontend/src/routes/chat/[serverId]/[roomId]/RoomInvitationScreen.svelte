@@ -17,11 +17,11 @@
   import { m } from '$lib/i18n/messages';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
-  import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import RoomName from '$lib/components/chat/RoomName.svelte';
 
   let { room, serverSegment }: { room: RoomsListItem; serverSegment: string } = $props();
-  const isCallRoom = $derived(room.mode === RoomMode.CALL);
+  const isCallRoom = $derived(room.format === RoomFormat.CALL);
   const title = $derived(isCallRoom ? room.name : `#${room.name}`);
   const scope = useServerScope();
   const session = createSessionGuard(scope);

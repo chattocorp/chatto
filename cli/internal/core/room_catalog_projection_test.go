@@ -32,28 +32,28 @@ func TestRoomCreationMetadataSurvivesUpdatesAndSnapshots(t *testing.T) {
 	require.Equal(t, "Renamed", room.GetName())
 }
 
-func TestRoomModeReplayAndSnapshot(t *testing.T) {
+func TestRoomFormatReplayAndSnapshot(t *testing.T) {
 	p := NewRoomDirectoryProjection()
 	legacy := roomCreatedEvent("legacy", "Legacy", "", evtv1.RoomKind_ROOM_KIND_CHANNEL)
 	call := roomCreatedEvent("call", "Call", "", evtv1.RoomKind_ROOM_KIND_CHANNEL)
-	call.GetRoomCreated().Mode = evtv1.RoomMode_ROOM_MODE_CALL
+	call.GetRoomCreated().Format = evtv1.RoomFormat_ROOM_FORMAT_CALL
 	require.NoError(t, p.Apply(legacy, 1))
 	require.NoError(t, p.Apply(call, 2))
 
 	room, _ := p.Catalog.Get("legacy")
-	require.Equal(t, evtv1.RoomMode_ROOM_MODE_CHAT, room.Mode)
+	require.Equal(t, evtv1.RoomFormat_ROOM_FORMAT_CHAT, room.Format)
 	room, _ = p.Catalog.Get("call")
-	require.Equal(t, evtv1.RoomMode_ROOM_MODE_CALL, room.Mode)
+	require.Equal(t, evtv1.RoomFormat_ROOM_FORMAT_CALL, room.Format)
 
-	require.NoError(t, p.Apply(&evtv1.Event{Event: &evtv1.Event_RoomModeChanged{
-		RoomModeChanged: &evtv1.RoomModeChangedEvent{RoomId: "legacy", Mode: evtv1.RoomMode_ROOM_MODE_CALL},
+	require.NoError(t, p.Apply(&evtv1.Event{Event: &evtv1.Event_RoomFormatChanged{
+		RoomFormatChanged: &evtv1.RoomFormatChangedEvent{RoomId: "legacy", Format: evtv1.RoomFormat_ROOM_FORMAT_CALL},
 	}}, 3))
 	snapshot, err := p.Snapshot()
 	require.NoError(t, err)
 	restored := NewRoomDirectoryProjection()
 	require.NoError(t, restored.Restore(snapshot))
 	room, _ = restored.Catalog.Get("legacy")
-	require.Equal(t, evtv1.RoomMode_ROOM_MODE_CALL, room.Mode)
+	require.Equal(t, evtv1.RoomFormat_ROOM_FORMAT_CALL, room.Format)
 }
 
 func roomCreatedEvent(roomID, name, description string, kind evtv1.RoomKind) *evtv1.Event {

@@ -59,8 +59,8 @@ message RoomCreatedEvent {
   string purpose = 8;
   // Channel membership is explicit and self-service joins are disabled.
   bool private = 9;
-  // Channel mode at creation. Historical channel rooms default to CHAT.
-  RoomMode mode = 10;
+  // Channel format at creation. Historical channel rooms default to CHAT.
+  RoomFormat format = 10;
 }
 
 message RoomUpdatedEvent {
@@ -127,10 +127,10 @@ message RoomMembershipEventsVisibilityChangedEvent {
   bool show_membership_events = 2;
 }
 
-// RoomModeChangedEvent records a change to the default experience of a channel.
-message RoomModeChangedEvent {
+// RoomFormatChangedEvent records a change to the format of a channel.
+message RoomFormatChangedEvent {
   string room_id = 1;
-  RoomMode mode = 2;
+  RoomFormat format = 2;
 }
 
 // ============================================================================

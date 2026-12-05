@@ -3,7 +3,7 @@ import { NavigationStore } from '$lib/state/server/navigation';
 import { RoomListView } from '@chatto/client/server/rooms';
 import { RoomGroup, RoomGroupViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
 import { PermissionGrant } from '@chatto/api-types/api/v1/permissions_pb';
-import { Room, RoomKind, RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+import { Room, RoomKind, RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import { RoomWithViewerState, RoomViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
 import { Timestamp } from '@bufbuild/protobuf';
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
@@ -2026,7 +2026,7 @@ describe('RoomList', () => {
     async ({ id, isUniversal }) => {
       const room = mocks.store.navigation.rooms.find((room: { id: string }) => room.id === id);
       expect(room).toBeDefined();
-      Object.assign(room!, { mode: RoomMode.CALL, isUniversal });
+      Object.assign(room!, { format: RoomFormat.CALL, isUniversal });
 
       const { container } = render(RoomList);
       if (!isUniversal) q(container, '[data-testid="room-group-more"]')?.click();
@@ -2050,7 +2050,7 @@ describe('RoomList', () => {
     async ({ id, invited, label }) => {
       const rooms = mocks.store.navigation.rooms as RoomsListItem[];
       const room = rooms.find((room) => room.id === id)!;
-      room.mode = RoomMode.CALL;
+      room.format = RoomFormat.CALL;
       if (invited) {
         room.viewerInvitation = {
           id: 'invitation-1',

@@ -10,19 +10,19 @@ isolates user-authored text from the surrounding reading direction.
 
   let {
     name,
-    mode,
+    format,
     isUniversal,
     isPrivate,
     truncate = false
   }: {
     name: string;
-    mode?: RoomIconInput['mode'];
+    format?: RoomIconInput['format'];
     isUniversal?: boolean;
     isPrivate?: boolean;
     /** Keep one line when the name shares a compact row. */
     truncate?: boolean;
   } = $props();
-  const icon = $derived(roomIcon({ mode, isUniversal, isPrivate }));
+  const icon = $derived(roomIcon({ format, isUniversal, isPrivate }));
   const iconLabel = $derived(
     icon.labelKey === 'room.directory.universal'
       ? m('room.create.universal_label')

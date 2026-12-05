@@ -52,7 +52,7 @@
   import { RoomNavigationState } from './roomNavigationState.svelte';
   import { buildRoomPresentation } from './roomPresentation';
   import type { ThreadOpenOptions } from './threadOpenOptions';
-  import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
   import { latestThreadRootCandidate } from './latestThreadRoot';
 
@@ -231,7 +231,7 @@
 
   const highlightParam = $derived(page.url.searchParams.get('highlight'));
   const isCallRoom = $derived(
-    room.roomData?.room.mode === RoomMode.CALL &&
+    room.roomData?.room.format === RoomFormat.CALL &&
       !!serverInfo.livekitUrl &&
       stores.projection.rooms.get(roomId)?.viewerState?.isMember === true
   );
@@ -382,7 +382,7 @@
     canBanRoomMembers: canBanMembersFromRoomSidebar(room.isDM, room.roomData?.canBanRoomMembers),
     isUniversal: room.roomData?.room.isUniversal ?? false,
     isPrivate: room.roomData?.room.isPrivate ?? false,
-    roomMode: room.roomData?.room.mode,
+    roomFormat: room.roomData?.room.format,
     currentUserId: stores.viewerId,
     membersStore: roomMembersStore,
     onOpenProfile: (userId: string) => appUi.openMemberProfile(userId),
@@ -733,7 +733,7 @@
               ? room.dmData?.participants.length
                 ? directMessageTitle
                 : undefined
-              : room.roomData?.room.isPrivate || room.roomData?.room.mode === RoomMode.CALL
+              : room.roomData?.room.isPrivate || room.roomData?.room.format === RoomFormat.CALL
                 ? channelRoomTitle
                 : undefined}
             subtitle={presentation.description}
@@ -798,7 +798,7 @@
         <ThreadPane
           {roomId}
           roomName={room.isDM ? presentation.title : (room.roomData?.room.name ?? '')}
-          roomMode={room.roomData?.room.mode}
+          roomFormat={room.roomData?.room.format}
           isDirectMessage={room.isDM}
           threadRootEventId={threadId}
           onClose={closeThread}

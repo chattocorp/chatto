@@ -6,15 +6,15 @@ import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1;evtv1";
 
-// RoomKind discriminates between channel rooms and direct-message rooms.
-// Room creation events retain this value; projections use it for room policy.
-// Default experience of a channel room. Historical channel facts imply CHAT.
-enum RoomMode {
-  ROOM_MODE_UNSPECIFIED = 0;
-  ROOM_MODE_CHAT = 1;
-  ROOM_MODE_CALL = 2;
+// Format of a channel room. Historical channel facts imply CHAT.
+enum RoomFormat {
+  ROOM_FORMAT_UNSPECIFIED = 0;
+  ROOM_FORMAT_CHAT = 1;
+  ROOM_FORMAT_CALL = 2;
 }
 
+// RoomKind discriminates between channel rooms and direct-message rooms.
+// Room creation events retain this value; projections use it for room policy.
 enum RoomKind {
   // Default for legacy rooms written before the field existed. Treat as
   // CHANNEL after boot-time backfill (see ADR-030).

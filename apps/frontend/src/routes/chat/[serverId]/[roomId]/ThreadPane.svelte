@@ -24,7 +24,7 @@
   import type { PendingComposerInput, PendingHighlight } from './roomNavigationState.svelte';
   import { ThreadFollowState } from './threadFollowState.svelte';
   import RoomName from '$lib/components/chat/RoomName.svelte';
-  import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
 
   const paneId = $props.id();
@@ -32,7 +32,7 @@
   let {
     roomId,
     roomName,
-    roomMode,
+    roomFormat,
     isDirectMessage = false,
     threadRootEventId,
     onClose,
@@ -53,7 +53,7 @@
   }: {
     roomId: string;
     roomName: string;
-    roomMode?: RoomMode;
+    roomFormat?: RoomFormat;
     isDirectMessage?: boolean;
     threadRootEventId: string;
     onClose: () => void;
@@ -188,7 +188,7 @@
       .replace(`#${roomPlaceholder}`, roomPlaceholder)
       .split(roomPlaceholder)
   );
-  const isCallRoom = $derived(!isDirectMessage && roomMode === RoomMode.CALL);
+  const isCallRoom = $derived(!isDirectMessage && roomFormat === RoomFormat.CALL);
   const threadTitle = $derived(
     isDirectMessage
       ? roomName
@@ -267,7 +267,11 @@
   >
     {#snippet header()}
       {#snippet callRoomThreadTitle()}
-        {callRoomTitle[0]}<RoomName name={roomName} mode={roomMode} truncate />{callRoomTitle[1]}
+        {callRoomTitle[0]}<RoomName
+          name={roomName}
+          format={roomFormat}
+          truncate
+        />{callRoomTitle[1]}
       {/snippet}
       <PaneHeader
         title={threadTitle}

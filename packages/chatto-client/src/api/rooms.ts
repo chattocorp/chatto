@@ -3,12 +3,12 @@ import { Code, ConnectError, createChattoClient, type ConnectAPIConfig } from '.
 import { Timestamp } from '@bufbuild/protobuf';
 import { RoomService } from '@chatto/api-types/api/v1/rooms_connect';
 import {
-  RoomMode,
+  RoomFormat,
   type Room,
   type RoomSuspension as APIRoomSuspension
 } from '@chatto/api-types/api/v1/rooms_pb';
 
-export { RoomMode };
+export { RoomFormat };
 import { mapDirectoryMember, type DirectoryMember } from './memberDirectory.js';
 import {
   normalizeRoomName,
@@ -39,8 +39,8 @@ export type PublicRoom = {
   threadingMode: RoomThreadingMode;
   /** Undefined on older servers; clients then show membership activity. */
   showMembershipEvents?: boolean;
-  /** Default channel experience. Absent for direct messages and older servers. */
-  mode?: RoomMode;
+  /** Channel room format. Absent for direct messages and older servers. */
+  format?: RoomFormat;
 };
 
 export type RoomSuspensionSummary = {
@@ -83,7 +83,7 @@ function publicRoom(room: Room | undefined): PublicRoom | null {
     threadSlowModeSeconds: room.threadSlowModeSeconds,
     threadingMode: normalizeRoomThreadingMode(room.kind, room.threadingMode),
     showMembershipEvents: room.showMembershipEvents,
-    mode: room.mode || undefined
+    format: room.format || undefined
   };
 }
 
@@ -131,7 +131,7 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
       /** Require explicit membership and add the caller as the first member. */
       private?: boolean;
       threadingMode?: RoomThreadingMode;
-      mode?: RoomMode;
+      format?: RoomFormat;
     }): Promise<PublicRoom | null> {
       if (input.private) {
         const { version } = await getPublicServerInfo(config.baseUrl);
@@ -158,7 +158,7 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
           universal: input.universal ?? false,
           private: input.private ?? false,
           threadingMode: input.threadingMode,
-          mode: input.mode
+          format: input.format
         });
         if (input.private && !response.room?.private) {
           throw new ConnectError(
@@ -180,7 +180,7 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
       slowModeSeconds?: number;
       threadSlowModeSeconds?: number;
       threadingMode?: RoomThreadingMode;
-      mode?: RoomMode;
+      format?: RoomFormat;
       /** Controls join/leave rows only; membership events still arrive. */
       showMembershipEvents?: boolean;
     }): Promise<PublicRoom | null> {
@@ -194,7 +194,7 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
           threadSlowModeSeconds: input.threadSlowModeSeconds,
           threadingMode: input.threadingMode,
           showMembershipEvents: input.showMembershipEvents,
-          mode: input.mode,
+          format: input.format,
           updateMask: updateMask(input, [
             'name',
             'description',
@@ -203,7 +203,7 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
             'threadSlowModeSeconds',
             'threadingMode',
             'showMembershipEvents',
-            'mode'
+            'format'
           ])
         });
         return publicRoom(response.room);

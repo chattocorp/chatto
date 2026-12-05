@@ -1,10 +1,10 @@
 {
   "room": {
-    "mode": {
-      "label": "房间模式",
+    "format": {
+      "label": "房间形式",
       "chat": "聊天",
       "call": "通话",
-      "description": "选择成员进入房间时打开的界面。"
+      "description": "选择房间的组织方式。"
     },
     "notice": {
       "title": "房间公告",

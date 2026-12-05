@@ -13,7 +13,7 @@ import {
 } from '@chatto/client/api/messageSearch';
 import { useDebounce } from '$lib/hooks/useDebounce.svelte';
 import { startDMWith } from '$lib/dm/startDM';
-import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import { openCallRoom } from '$lib/navigation/joinRoomCall';
 import { conversationPath } from '$lib/navigation/conversationPath';
 import { m } from '$lib/i18n/messages';
@@ -45,8 +45,8 @@ export type QuickSwitcherItem = {
   serverId: string;
   serverName: string;
   serverLogo?: ServerLogo;
-  /** Channel mode of a room result or a message location. */
-  roomMode?: RoomMode;
+  /** Channel format of a room result or a message location. */
+  roomFormat?: RoomFormat;
   participants?: QuickSwitcherAvatarUser[];
   currentUserId?: string;
   targetUserId?: string;
@@ -264,7 +264,7 @@ export class QuickSwitcherModel {
       if (
         store?.isAuthenticated &&
         entry?.viewerState?.isMember &&
-        entry.room?.mode === RoomMode.CALL
+        entry.room?.format === RoomFormat.CALL
       ) {
         await openCallRoom(
           {
@@ -422,7 +422,7 @@ export class QuickSwitcherModel {
 
         if (!room.viewerIsMember) continue;
         items.push({
-          roomMode: room.mode,
+          roomFormat: room.format,
           kind: 'room',
           id: room.id,
           label: room.name,
@@ -537,11 +537,11 @@ export class QuickSwitcherModel {
             pageSize: 10
           });
         return page.results.map((message) => {
-          const roomMode = store.projection.rooms.get(message.roomId)?.room?.mode;
-          const isCallRoom = roomMode === RoomMode.CALL;
+          const roomFormat = store.projection.rooms.get(message.roomId)?.room?.format;
+          const isCallRoom = roomFormat === RoomFormat.CALL;
           return {
             kind: 'message',
-            roomMode,
+            roomFormat,
             id: message.id,
             label: message.body,
             detail: [

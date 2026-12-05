@@ -57,7 +57,7 @@ func TestApplySeedFixtureAddsCallRoomToExistingDevelopmentData(t *testing.T) {
 				continue
 			}
 			matches++
-			require.Equal(t, evtv1.RoomMode_ROOM_MODE_CALL, room.Mode)
+			require.Equal(t, evtv1.RoomFormat_ROOM_FORMAT_CALL, room.Format)
 			require.False(t, room.Universal)
 			member, err := c.RoomMembershipExists(ctx, KindChannel, user.Id, room.Id)
 			require.NoError(t, err)

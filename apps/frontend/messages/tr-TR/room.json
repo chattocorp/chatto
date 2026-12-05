@@ -1,10 +1,10 @@
 {
   "room": {
-    "mode": {
-      "label": "Oda modu",
+    "format": {
+      "label": "Oda biçimi",
       "chat": "Sohbet",
       "call": "Arama",
-      "description": "Bir üye odaya girdiğinde neyin açılacağını seçin."
+      "description": "Odanın nasıl düzenleneceğini seç."
     },
     "notice": {
       "title": "Oda duyurusu",

@@ -1,4 +1,4 @@
-import { RoomKind, RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+import { RoomKind, RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 
 // Title composition has separate coverage; these fixtures model route access only.
 // The store mock also carries the frontend UI state of its server.
@@ -19,7 +19,7 @@ vi.mock('$lib/client', async () => ({
             mocks.roomsStore.rooms.map((room) => [
               room.id,
               {
-                room: { kind: room.type, mode: room.mode },
+                room: { kind: room.type, format: room.format },
                 viewerState: { isMember: room.viewerIsMember },
                 memberUserIds: room.members.map((user) => user.id)
               }
@@ -522,7 +522,7 @@ describe('room route layout access handling', () => {
   });
 
   it('joins the call after the preview Join action confirms Call room membership', async () => {
-    mocks.roomsStore.rooms = [room({ mode: RoomMode.CALL, viewerIsMember: false })];
+    mocks.roomsStore.rooms = [room({ format: RoomFormat.CALL, viewerIsMember: false })];
 
     const { container } = renderLayout();
     (q(container, 'button') as HTMLButtonElement).click();
@@ -533,7 +533,7 @@ describe('room route layout access handling', () => {
     });
     expect(mocks.joinCall).not.toHaveBeenCalled();
 
-    mocks.roomsStore.rooms = [room({ mode: RoomMode.CALL, viewerIsMember: true })];
+    mocks.roomsStore.rooms = [room({ format: RoomFormat.CALL, viewerIsMember: true })];
     for (const update of mocks.projectionUpdates) update();
 
     await vi.waitFor(() =>

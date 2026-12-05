@@ -10,7 +10,7 @@
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import MessageContent from '$lib/components/MessageContent.svelte';
   import type { RoomsListItem } from '$lib/state/server/navigation';
-  import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { joinCallAfterRoomMembership } from '$lib/navigation/joinRoomCall';
   import { captureMutationCompletion } from '$lib/navigation/mutationCompletion';
 
@@ -25,7 +25,7 @@
   const serverScope = useServerScope();
   const stores = serverScope.store;
   const overviewPath = $derived(resolve('/chat/[serverId]', { serverId: serverSegment }));
-  const isCallRoom = $derived(room.mode === RoomMode.CALL);
+  const isCallRoom = $derived(room.format === RoomFormat.CALL);
   const title = $derived(isCallRoom ? room.name : `#${room.name}`);
   let joining = $state(false);
   const groupName = $derived(
@@ -37,7 +37,7 @@
   async function joinRoom(): Promise<void> {
     if (joining || !room.viewerCanJoinRoom) return;
 
-    const { id, mode } = room;
+    const { id, format } = room;
     const isCurrent = captureMutationCompletion(serverScope);
     joining = true;
     try {
@@ -55,7 +55,7 @@
           ? m('room.join.success', { room: result.room.name })
           : m('room.join.success_generic')
       );
-      if (mode === RoomMode.CALL && isCurrent()) {
+      if (format === RoomFormat.CALL && isCurrent()) {
         void joinCallAfterRoomMembership({ ...serverScope, isCurrent }, id);
       }
     } finally {

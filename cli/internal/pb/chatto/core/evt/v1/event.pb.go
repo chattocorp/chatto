@@ -75,7 +75,7 @@ type Event struct {
 	//	*Event_RoomInvitationAccepted
 	//	*Event_RoomInvitationDeclined
 	//	*Event_RoomMembershipEventsVisibilityChanged
-	//	*Event_RoomModeChanged
+	//	*Event_RoomFormatChanged
 	//	*Event_UserJoinedRoom
 	//	*Event_UserLeftRoom
 	//	*Event_ServerMemberDeleted
@@ -434,10 +434,10 @@ func (x *Event) GetRoomMembershipEventsVisibilityChanged() *RoomMembershipEvents
 	return nil
 }
 
-func (x *Event) GetRoomModeChanged() *RoomModeChangedEvent {
+func (x *Event) GetRoomFormatChanged() *RoomFormatChangedEvent {
 	if x != nil {
-		if x, ok := x.Event.(*Event_RoomModeChanged); ok {
-			return x.RoomModeChanged
+		if x, ok := x.Event.(*Event_RoomFormatChanged); ok {
+			return x.RoomFormatChanged
 		}
 	}
 	return nil
@@ -1739,8 +1739,8 @@ type Event_RoomMembershipEventsVisibilityChanged struct {
 	RoomMembershipEventsVisibilityChanged *RoomMembershipEventsVisibilityChangedEvent `protobuf:"bytes,315,opt,name=room_membership_events_visibility_changed,json=roomMembershipEventsVisibilityChanged,proto3,oneof"`
 }
 
-type Event_RoomModeChanged struct {
-	RoomModeChanged *RoomModeChangedEvent `protobuf:"bytes,316,opt,name=room_mode_changed,json=roomModeChanged,proto3,oneof"`
+type Event_RoomFormatChanged struct {
+	RoomFormatChanged *RoomFormatChangedEvent `protobuf:"bytes,316,opt,name=room_format_changed,json=roomFormatChanged,proto3,oneof"`
 }
 
 type Event_UserJoinedRoom struct {
@@ -2368,7 +2368,7 @@ func (*Event_RoomInvitationDeclined) isEvent_Event() {}
 
 func (*Event_RoomMembershipEventsVisibilityChanged) isEvent_Event() {}
 
-func (*Event_RoomModeChanged) isEvent_Event() {}
+func (*Event_RoomFormatChanged) isEvent_Event() {}
 
 func (*Event_UserJoinedRoom) isEvent_Event() {}
 
@@ -2644,7 +2644,7 @@ var File_chatto_core_evt_v1_event_proto protoreflect.FileDescriptor
 
 const file_chatto_core_evt_v1_event_proto_rawDesc = "" +
 	"\n" +
-	"\x1echatto/core/evt/v1/event.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$chatto/core/evt/v1/auth_events.proto\x1a%chatto/core/evt/v1/setup_events.proto\x1a&chatto/core/evt/v1/import_events.proto\x1a-chatto/core/evt/v1/authorization_events.proto\x1a%chatto/core/evt/v1/asset_events.proto\x1a'chatto/core/evt/v1/message_events.proto\x1a*chatto/core/evt/v1/moderation_events.proto\x1a$chatto/core/evt/v1/rbac_events.proto\x1a(chatto/core/evt/v1/reaction_events.proto\x1a$chatto/core/evt/v1/room_events.proto\x1a*chatto/core/evt/v1/room_group_events.proto\x1a&chatto/core/evt/v1/config_events.proto\x1a&chatto/core/evt/v1/thread_events.proto\x1a$chatto/core/evt/v1/user_events.proto\x1a*chatto/core/evt/v1/invitation_events.proto\x1a,chatto/core/evt/v1/oauth_client_events.proto\x1a+chatto/core/evt/v1/bot_webhook_events.proto\"\xfe\x84\x01\n" +
+	"\x1echatto/core/evt/v1/event.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$chatto/core/evt/v1/auth_events.proto\x1a%chatto/core/evt/v1/setup_events.proto\x1a&chatto/core/evt/v1/import_events.proto\x1a-chatto/core/evt/v1/authorization_events.proto\x1a%chatto/core/evt/v1/asset_events.proto\x1a'chatto/core/evt/v1/message_events.proto\x1a*chatto/core/evt/v1/moderation_events.proto\x1a$chatto/core/evt/v1/rbac_events.proto\x1a(chatto/core/evt/v1/reaction_events.proto\x1a$chatto/core/evt/v1/room_events.proto\x1a*chatto/core/evt/v1/room_group_events.proto\x1a&chatto/core/evt/v1/config_events.proto\x1a&chatto/core/evt/v1/thread_events.proto\x1a$chatto/core/evt/v1/user_events.proto\x1a*chatto/core/evt/v1/invitation_events.proto\x1a,chatto/core/evt/v1/oauth_client_events.proto\x1a+chatto/core/evt/v1/bot_webhook_events.proto\"\x84\x85\x01\n" +
 	"\x05Event\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x129\n" +
 	"\n" +
@@ -2667,8 +2667,8 @@ const file_chatto_core_evt_v1_event_proto_rawDesc = "" +
 	"\x17room_invitation_created\x18\xb8\x02 \x01(\v2..chatto.core.evt.v1.RoomInvitationCreatedEventH\x00R\x15roomInvitationCreated\x12l\n" +
 	"\x18room_invitation_accepted\x18\xb9\x02 \x01(\v2/.chatto.core.evt.v1.RoomInvitationAcceptedEventH\x00R\x16roomInvitationAccepted\x12l\n" +
 	"\x18room_invitation_declined\x18\xba\x02 \x01(\v2/.chatto.core.evt.v1.RoomInvitationDeclinedEventH\x00R\x16roomInvitationDeclined\x12\x9b\x01\n" +
-	")room_membership_events_visibility_changed\x18\xbb\x02 \x01(\v2>.chatto.core.evt.v1.RoomMembershipEventsVisibilityChangedEventH\x00R%roomMembershipEventsVisibilityChanged\x12W\n" +
-	"\x11room_mode_changed\x18\xbc\x02 \x01(\v2(.chatto.core.evt.v1.RoomModeChangedEventH\x00R\x0froomModeChanged\x12T\n" +
+	")room_membership_events_visibility_changed\x18\xbb\x02 \x01(\v2>.chatto.core.evt.v1.RoomMembershipEventsVisibilityChangedEventH\x00R%roomMembershipEventsVisibilityChanged\x12]\n" +
+	"\x13room_format_changed\x18\xbc\x02 \x01(\v2*.chatto.core.evt.v1.RoomFormatChangedEventH\x00R\x11roomFormatChanged\x12T\n" +
 	"\x10user_joined_room\x18\xb6\x02 \x01(\v2'.chatto.core.evt.v1.UserJoinedRoomEventH\x00R\x0euserJoinedRoom\x12N\n" +
 	"\x0euser_left_room\x18\xb7\x02 \x01(\v2%.chatto.core.evt.v1.UserLeftRoomEventH\x00R\fuserLeftRoom\x12c\n" +
 	"\x15server_member_deleted\x18\xc0\x02 \x01(\v2,.chatto.core.evt.v1.ServerMemberDeletedEventH\x00R\x13serverMemberDeleted\x12t\n" +
@@ -2842,7 +2842,7 @@ var file_chatto_core_evt_v1_event_proto_goTypes = []any{
 	(*RoomInvitationAcceptedEvent)(nil),                 // 17: chatto.core.evt.v1.RoomInvitationAcceptedEvent
 	(*RoomInvitationDeclinedEvent)(nil),                 // 18: chatto.core.evt.v1.RoomInvitationDeclinedEvent
 	(*RoomMembershipEventsVisibilityChangedEvent)(nil),  // 19: chatto.core.evt.v1.RoomMembershipEventsVisibilityChangedEvent
-	(*RoomModeChangedEvent)(nil),                        // 20: chatto.core.evt.v1.RoomModeChangedEvent
+	(*RoomFormatChangedEvent)(nil),                      // 20: chatto.core.evt.v1.RoomFormatChangedEvent
 	(*UserJoinedRoomEvent)(nil),                         // 21: chatto.core.evt.v1.UserJoinedRoomEvent
 	(*UserLeftRoomEvent)(nil),                           // 22: chatto.core.evt.v1.UserLeftRoomEvent
 	(*ServerMemberDeletedEvent)(nil),                    // 23: chatto.core.evt.v1.ServerMemberDeletedEvent
@@ -2999,7 +2999,7 @@ var file_chatto_core_evt_v1_event_proto_depIdxs = []int32{
 	17,  // 16: chatto.core.evt.v1.Event.room_invitation_accepted:type_name -> chatto.core.evt.v1.RoomInvitationAcceptedEvent
 	18,  // 17: chatto.core.evt.v1.Event.room_invitation_declined:type_name -> chatto.core.evt.v1.RoomInvitationDeclinedEvent
 	19,  // 18: chatto.core.evt.v1.Event.room_membership_events_visibility_changed:type_name -> chatto.core.evt.v1.RoomMembershipEventsVisibilityChangedEvent
-	20,  // 19: chatto.core.evt.v1.Event.room_mode_changed:type_name -> chatto.core.evt.v1.RoomModeChangedEvent
+	20,  // 19: chatto.core.evt.v1.Event.room_format_changed:type_name -> chatto.core.evt.v1.RoomFormatChangedEvent
 	21,  // 20: chatto.core.evt.v1.Event.user_joined_room:type_name -> chatto.core.evt.v1.UserJoinedRoomEvent
 	22,  // 21: chatto.core.evt.v1.Event.user_left_room:type_name -> chatto.core.evt.v1.UserLeftRoomEvent
 	23,  // 22: chatto.core.evt.v1.Event.server_member_deleted:type_name -> chatto.core.evt.v1.ServerMemberDeletedEvent
@@ -3182,7 +3182,7 @@ func file_chatto_core_evt_v1_event_proto_init() {
 		(*Event_RoomInvitationAccepted)(nil),
 		(*Event_RoomInvitationDeclined)(nil),
 		(*Event_RoomMembershipEventsVisibilityChanged)(nil),
-		(*Event_RoomModeChanged)(nil),
+		(*Event_RoomFormatChanged)(nil),
 		(*Event_UserJoinedRoom)(nil),
 		(*Event_UserLeftRoom)(nil),
 		(*Event_ServerMemberDeleted)(nil),

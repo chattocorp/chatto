@@ -1,10 +1,10 @@
 {
   "room": {
-    "mode": {
-      "label": "Kamermodus",
+    "format": {
+      "label": "Kamerindeling",
       "chat": "Chat",
       "call": "Oproep",
-      "description": "Kies wat er opent wanneer een lid de kamer binnengaat."
+      "description": "Kies hoe de kamer is ingedeeld."
     },
     "notice": {
       "title": "Kamermededeling",

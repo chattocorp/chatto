@@ -1,10 +1,10 @@
 {
   "room": {
-    "mode": {
-      "label": "Ĉambra reĝimo",
+    "format": {
+      "label": "Ĉambra formato",
       "chat": "Babilejo",
       "call": "Voko",
-      "description": "Elektu, kio malfermiĝas kiam membro eniras la ĉambron."
+      "description": "Elektu kiel organizi la ĉambron."
     },
     "notice": {
       "title": "Ĉambra avizo",

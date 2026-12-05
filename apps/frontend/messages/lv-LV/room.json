@@ -1,10 +1,10 @@
 {
   "room": {
-    "mode": {
-      "label": "Telpas režīms",
+    "format": {
+      "label": "Telpas formāts",
       "chat": "Tērzēšana",
       "call": "Zvans",
-      "description": "Izvēlieties, kas tiek atvērts, kad dalībnieks ienāk telpā."
+      "description": "Izvēlies, kā telpa ir organizēta."
     },
     "notice": {
       "title": "Telpas paziņojums",

@@ -11,7 +11,7 @@ import type {
 import { RoomDirectoryScope } from '@chatto/api-types/api/v1/room_directory_pb';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import { normalizeRoomThreadingMode, type RoomThreadingMode } from '../util/roomThreading.js';
-import type { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+import type { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 
 /** Pending invitation metadata does not grant room-content access. */
 export type ViewerRoomInvitation = {
@@ -42,8 +42,8 @@ export type DirectoryRoomSummary = {
   threadingMode: RoomThreadingMode;
   /** Absent on older servers; clients then show join/leave activity. */
   showMembershipEvents?: boolean;
-  /** Default channel experience. Absent when the server does not report it. */
-  mode?: RoomMode;
+  /** Channel room format. Absent when the server does not report it. */
+  format?: RoomFormat;
   slowModeNextPostAt: string | null;
   isMember: boolean;
   hasUnread: boolean;
@@ -234,7 +234,7 @@ export function mapDirectoryRoom(entry: RoomWithViewerState): DirectoryRoomSumma
     threadSlowModeSeconds: entry.room.threadSlowModeSeconds,
     threadingMode: normalizeRoomThreadingMode(entry.room.kind, entry.room.threadingMode),
     showMembershipEvents: entry.room.showMembershipEvents,
-    mode: entry.room.mode || undefined,
+    format: entry.room.format || undefined,
     slowModeNextPostAt: entry.viewerState?.slowModeNextPostAt?.toDate().toISOString() ?? null,
     isMember: entry.viewerState?.isMember ?? false,
     hasUnread: entry.viewerState?.hasUnread ?? false,

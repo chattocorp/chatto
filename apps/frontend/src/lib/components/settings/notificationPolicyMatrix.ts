@@ -1,4 +1,4 @@
-import type { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+import type { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import { RoomKind } from '@chatto/client/api/roomDirectory';
 import {
   notificationPolicyScopeKey,
@@ -14,7 +14,7 @@ export type NotificationPolicyColumn = {
   kind: 'server' | 'roomGroup' | 'room';
   roomKind: RoomKind | null;
   scope: NotificationPolicyScope;
-  roomMode?: RoomMode;
+  roomFormat?: RoomFormat;
 };
 
 /**
@@ -54,7 +54,7 @@ export function notificationPolicyColumns(
     for (const room of groupMatches ? children : matchedChildren) {
       columns.push({
         ...column({ kind: 'room', id: room.id }, room.name, `#${room.name}`, room.type),
-        roomMode: room.mode
+        roomFormat: room.format
       });
     }
   }
@@ -63,7 +63,7 @@ export function notificationPolicyColumns(
     if (groupedRoomIDs.has(room.id) || !matches(room.name, query)) continue;
     columns.push({
       ...column({ kind: 'room', id: room.id }, room.name, `#${room.name}`, room.type),
-      roomMode: room.mode
+      roomFormat: room.format
     });
   }
   for (const room of memberDMs) {

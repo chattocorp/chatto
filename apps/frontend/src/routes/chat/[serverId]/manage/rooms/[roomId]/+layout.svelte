@@ -35,7 +35,7 @@ through `roomManagementContext`.
   } from '$lib/query/adminInvalidation';
   import { invalidateRoomMemberQueries } from '$lib/query/roomMembers';
   import RoomName from '$lib/components/chat/RoomName.svelte';
-  import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { m } from '$lib/i18n/messages';
   import { provideRoomManagement, type RoomMutationScope } from './roomManagementContext';
 
@@ -189,7 +189,7 @@ through `roomManagementContext`.
     return items;
   });
 
-  const isCallRoom = $derived(room?.mode === RoomMode.CALL);
+  const isCallRoom = $derived(room?.format === RoomFormat.CALL);
   const roomTitle = $derived(room ? `${isCallRoom ? '' : '#'}${room.name}` : null);
   const pageTitle = $derived(
     roomTitle ? `${roomTitle} · ${m('room_list.room_settings')}` : m('room_list.room_settings')

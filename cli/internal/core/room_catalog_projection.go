@@ -47,7 +47,7 @@ type roomCatalogEntry struct {
 	slowModeSeconds       uint32
 	threadSlowModeSeconds *uint32
 	threadingMode         evtv1.RoomThreadingMode
-	mode                  evtv1.RoomMode
+	format                evtv1.RoomFormat
 	showMembershipEvents  bool
 	notice                *readmodel.RoomNotice
 }
@@ -93,7 +93,7 @@ func (p *RoomCatalogProjection) Apply(event *evtv1.Event, seq uint64) error {
 			universal:            c.GetUniversal(),
 			private:              c.GetPrivate(),
 			threadingMode:        c.GetThreadingMode(),
-			mode:                 c.GetMode(),
+			format:               c.GetFormat(),
 			showMembershipEvents: true,
 		}
 	case *evtv1.Event_RoomUpdated:
@@ -130,9 +130,9 @@ func (p *RoomCatalogProjection) Apply(event *evtv1.Event, seq uint64) error {
 		if entry := p.rooms[e.RoomThreadingModeChanged.GetRoomId()]; entry != nil {
 			entry.threadingMode = e.RoomThreadingModeChanged.GetThreadingMode()
 		}
-	case *evtv1.Event_RoomModeChanged:
-		if entry := p.rooms[e.RoomModeChanged.GetRoomId()]; entry != nil {
-			entry.mode = e.RoomModeChanged.GetMode()
+	case *evtv1.Event_RoomFormatChanged:
+		if entry := p.rooms[e.RoomFormatChanged.GetRoomId()]; entry != nil {
+			entry.format = e.RoomFormatChanged.GetFormat()
 		}
 	case *evtv1.Event_RoomMembershipEventsVisibilityChanged:
 		if entry := p.rooms[e.RoomMembershipEventsVisibilityChanged.GetRoomId()]; entry != nil {
@@ -251,7 +251,7 @@ func entryToRoom(id string, entry *roomCatalogEntry) *readmodel.Room {
 		SlowModeSeconds:       entry.slowModeSeconds,
 		ThreadSlowModeSeconds: entry.threadSlowModeSeconds,
 		ThreadingMode:         normalizedRoomThreadingMode(entry.kind, entry.threadingMode),
-		Mode:                  effectiveRoomMode(entry.kind, entry.mode),
+		Format:                effectiveRoomFormat(entry.kind, entry.format),
 		ShowMembershipEvents:  entry.showMembershipEvents,
 	}
 	// Callers can change nested timestamps, notice state, and optional values

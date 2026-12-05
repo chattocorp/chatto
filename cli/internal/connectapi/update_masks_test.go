@@ -102,13 +102,13 @@ func TestRoomMembershipEventsUpdateMask(t *testing.T) {
 	}
 }
 
-// A wildcard from an older client preserves the room mode.
-func TestRoomWildcardPreservesMode(t *testing.T) {
+// A wildcard from an older client preserves the room format.
+func TestRoomWildcardPreservesFormat(t *testing.T) {
 	wildcard := &fieldmaskpb.FieldMask{Paths: []string{"*"}}
 	request, err := normalizeUpdateMask(&apiv1.UpdateRoomRequest{
 		RoomId: "room", Name: new("Renamed"), UpdateMask: wildcard,
 	})
-	if err != nil || request.Mode != nil {
+	if err != nil || request.Format != nil {
 		t.Fatalf("older wildcard request = %v, err = %v", request, err)
 	}
 }

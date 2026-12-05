@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 
 const mocks = vi.hoisted(() => ({
   goto: vi.fn().mockResolvedValue(undefined),
@@ -35,7 +35,7 @@ function createScope(options: {
   start?: boolean;
 }) {
   const updates = new Set<() => void>();
-  const room = { room: { mode: RoomMode.CALL }, viewerState: { isMember: false } };
+  const room = { room: { format: RoomFormat.CALL }, viewerState: { isMember: false } };
   const store = {
     projection: { rooms: new Map([['room-1', room]]) },
     onUpdate(listener: () => void) {

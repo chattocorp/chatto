@@ -13,7 +13,7 @@
  */
 
 import { roomHeaderAction } from './pages/RoomPage';
-import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import type { Page } from '@playwright/test';
 import { test, expect } from './setup';
 import { createAndLoginTestUser } from './fixtures/testUser';
@@ -161,7 +161,7 @@ test.describe('Voice calls', () => {
       connectPost<{ room: { id: string } }>(admin, 'chatto.api.v1.RoomService/CreateRoom', {
         name: 'voice-lounge',
         groupId: await getDefaultRoomGroupIdViaConnect(admin),
-        mode: RoomMode.CALL
+        format: RoomFormat.CALL
       })
     );
     await joinRoomViaConnect(page, room.id);

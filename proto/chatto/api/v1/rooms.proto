@@ -23,14 +23,14 @@ enum RoomKind {
   ROOM_KIND_DM = 2;
 }
 
-// Default experience of a channel room.
-enum RoomMode {
-  // A direct-message room or a server that does not report room modes.
-  ROOM_MODE_UNSPECIFIED = 0;
+// How a channel room presents its conversation and calls.
+enum RoomFormat {
+  // A direct-message room or a server that does not report room formats.
+  ROOM_FORMAT_UNSPECIFIED = 0;
   // Opens the conversation by default.
-  ROOM_MODE_CHAT = 1;
+  ROOM_FORMAT_CHAT = 1;
   // Opens the call view by default.
-  ROOM_MODE_CALL = 2;
+  ROOM_FORMAT_CALL = 2;
 }
 
 // Public room metadata returned by room commands.
@@ -66,8 +66,8 @@ message Room {
   optional bool show_membership_events = 12;
   // True when a channel requires an invitation or a manager add for access.
   bool private = 13;
-  // Default experience of this channel. Direct-message rooms report UNSPECIFIED.
-  RoomMode mode = 14;
+  // Format of this channel. Direct-message rooms report UNSPECIFIED.
+  RoomFormat format = 14;
 }
 
 // Current member-only notice in a channel room.
@@ -147,8 +147,8 @@ message CreateRoomRequest {
   // Create a private channel and add the caller as its first member.
   // Requires Chatto 0.7.0-beta.0 or later. A private room cannot be universal.
   bool private = 6;
-  // Default experience of the new channel. UNSPECIFIED selects CHAT.
-  RoomMode mode = 7;
+  // Format of the new channel. UNSPECIFIED selects CHAT.
+  RoomFormat format = 7;
 }
 
 // Result of creating a room.
@@ -182,11 +182,11 @@ message UpdateRoomRequest {
   // New threading policy. Direct-message rooms cannot set this field, and an
   // explicitly supplied UNSPECIFIED or unknown value is rejected.
   optional RoomThreadingMode threading_mode = 6;
-  // Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, mode.
+  // Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, format.
   // Omit to infer populated fields; * selects all editable fields. An explicit
   // empty mask is invalid. Unselected values are ignored. Selected absent values
   // reset the field to its default, subject to field validation. A wildcard
-  // preserves mode when the request omits its value.
+  // preserves format when the request omits its value.
   google.protobuf.FieldMask update_mask = 7;
   // Per-user interval within each thread. The root starts its author's timer.
   // Zero disables it. Updating this field does not change the root interval.
@@ -194,8 +194,8 @@ message UpdateRoomRequest {
   // Whether clients show join/leave activity in this channel's history and live
   // timeline. Requires room.manage. Selecting an absent value resets to true.
   optional bool show_membership_events = 9;
-  // Default experience of this channel. Selecting an absent value resets to CHAT.
-  optional RoomMode mode = 10;
+  // New channel format. Selecting an absent value resets to CHAT.
+  optional RoomFormat format = 10;
 }
 
 // Result of updating a room.

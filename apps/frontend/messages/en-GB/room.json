@@ -1,10 +1,10 @@
 {
   "room": {
-    "mode": {
-      "label": "Room mode",
+    "format": {
+      "label": "Room format",
       "chat": "Chat",
       "call": "Call",
-      "description": "Choose what opens when a member enters the room."
+      "description": "Choose how the room is organised."
     },
     "notice": {
       "title": "Room notice",

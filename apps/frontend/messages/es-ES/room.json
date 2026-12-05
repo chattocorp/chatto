@@ -1,10 +1,10 @@
 {
   "room": {
-    "mode": {
-      "label": "Modo de sala",
+    "format": {
+      "label": "Formato de sala",
       "chat": "Chat",
       "call": "Llamada",
-      "description": "Elige qué se abre cuando un miembro entra en la sala."
+      "description": "Elige cómo se organiza la sala."
     },
     "notice": {
       "title": "Aviso de la sala",

@@ -15,8 +15,8 @@ export type RoomData = {
     isUniversal: boolean;
     /** True when access requires explicit membership. */
     isPrivate?: boolean;
-    /** Default channel experience reported by the server. */
-    mode?: import('@chatto/client/api/rooms').RoomMode;
+    /** Channel room format reported by the server. */
+    format?: import('@chatto/client/api/rooms').RoomFormat;
     slowModeSeconds: number;
     threadSlowModeSeconds?: number;
     threadingMode: RoomThreadingMode;
@@ -82,7 +82,7 @@ export function useRoomData(getProps: () => { roomId: string }) {
         type: roomKindOrChannel(room.kind ?? RoomKind.CHANNEL),
         isUniversal: room.isUniversal,
         isPrivate: room.isPrivate,
-        mode: room.mode,
+        format: room.format,
         slowModeSeconds: room.slowModeSeconds,
         threadSlowModeSeconds: room.threadSlowModeSeconds,
         threadingMode: room.threadingMode,

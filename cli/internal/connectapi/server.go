@@ -126,9 +126,9 @@ func serverFeatureCatalog(locale string) []*discoveryv1.ServerFeature {
 			IntroducedVersion: "0.7.0-beta.0",
 		},
 		{
-			Id:                "roomModes",
-			Name:              "Room modes",
-			Description:       "Set a channel to open chat or a call by default.",
+			Id:                "roomFormats",
+			Name:              "Room formats",
+			Description:       "Organize channel rooms around chat or calls.",
 			IntroducedVersion: "0.7.0-beta.0",
 		},
 		{

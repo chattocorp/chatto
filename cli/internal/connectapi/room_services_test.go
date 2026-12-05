@@ -76,14 +76,14 @@ func TestRoomServiceLifecycleCommands(t *testing.T) {
 		GroupId:       groupID,
 		Universal:     true,
 		ThreadingMode: apiv1.RoomThreadingMode_ROOM_THREADING_MODE_REQUIRED,
-		Mode:          apiv1.RoomMode_ROOM_MODE_CALL,
+		Format:        apiv1.RoomFormat_ROOM_FORMAT_CALL,
 	}))
 	if err != nil {
 		t.Fatalf("CreateRoom: %v", err)
 	}
 	room := createResp.Msg.GetRoom()
-	if room.GetMode() != apiv1.RoomMode_ROOM_MODE_CALL {
-		t.Fatalf("created mode = %v, want Call", room.GetMode())
+	if room.GetFormat() != apiv1.RoomFormat_ROOM_FORMAT_CALL {
+		t.Fatalf("created format = %v, want Call", room.GetFormat())
 	}
 	if room.ShowMembershipEvents == nil || !room.GetShowMembershipEvents() {
 		t.Fatal("created room must explicitly enable membership activity")
@@ -113,14 +113,14 @@ func TestRoomServiceLifecycleCommands(t *testing.T) {
 	if err != nil || !reset.Msg.GetRoom().GetShowMembershipEvents() {
 		t.Fatalf("reset membership activity: %v", err)
 	}
-	if reset.Msg.GetRoom().GetMode() != apiv1.RoomMode_ROOM_MODE_CALL {
-		t.Fatalf("omitted mode changed to %v", reset.Msg.GetRoom().GetMode())
+	if reset.Msg.GetRoom().GetFormat() != apiv1.RoomFormat_ROOM_FORMAT_CALL {
+		t.Fatalf("omitted format changed to %v", reset.Msg.GetRoom().GetFormat())
 	}
-	modeReset, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{
-		RoomId: room.GetId(), UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"mode"}},
+	formatReset, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{
+		RoomId: room.GetId(), UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"format"}},
 	}))
-	if err != nil || modeReset.Msg.GetRoom().GetMode() != apiv1.RoomMode_ROOM_MODE_CHAT {
-		t.Fatalf("reset mode: room = %v, err = %v", modeReset, err)
+	if err != nil || formatReset.Msg.GetRoom().GetFormat() != apiv1.RoomFormat_ROOM_FORMAT_CHAT {
+		t.Fatalf("reset format: room = %v, err = %v", formatReset, err)
 	}
 	encouraged := apiv1.RoomThreadingMode_ROOM_THREADING_MODE_ENCOURAGED
 	threadingResp, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{

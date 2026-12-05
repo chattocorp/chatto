@@ -584,9 +584,9 @@
                     {@const actor = primaryActor(item.group)}
                     {@const emoji = isReaction ? badgeEmoji(item.group) : null}
                     {@const room = groupRoom(item.group)}
-                    {@const roomMode = room
+                    {@const roomFormat = room
                       ? serverRegistry.tryGetStore(item.serverId)?.projection.rooms.get(room.id)
-                          ?.room?.mode
+                          ?.room?.format
                       : undefined}
                     {@const mutationPending =
                       dismissingRead || pendingMutationKeys.has(mutationKey(item))}
@@ -597,7 +597,7 @@
                       signalKind={occurrence?.signalKind}
                       reactionEmoji={emoji}
                       roomName={room?.name ?? null}
-                      {roomMode}
+                      {roomFormat}
                       time={rowTime(item.group.latestAt, item.timeFormatSettings, activeLocale)}
                       unread={item.group.unread}
                       important={item.group.unread &&

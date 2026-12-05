@@ -77,56 +77,56 @@ func (RoomKind) EnumDescriptor() ([]byte, []int) {
 	return file_chatto_api_v1_rooms_proto_rawDescGZIP(), []int{0}
 }
 
-// Default experience of a channel room.
-type RoomMode int32
+// How a channel room presents its conversation and calls.
+type RoomFormat int32
 
 const (
-	// A direct-message room or a server that does not report room modes.
-	RoomMode_ROOM_MODE_UNSPECIFIED RoomMode = 0
+	// A direct-message room or a server that does not report room formats.
+	RoomFormat_ROOM_FORMAT_UNSPECIFIED RoomFormat = 0
 	// Opens the conversation by default.
-	RoomMode_ROOM_MODE_CHAT RoomMode = 1
+	RoomFormat_ROOM_FORMAT_CHAT RoomFormat = 1
 	// Opens the call view by default.
-	RoomMode_ROOM_MODE_CALL RoomMode = 2
+	RoomFormat_ROOM_FORMAT_CALL RoomFormat = 2
 )
 
-// Enum value maps for RoomMode.
+// Enum value maps for RoomFormat.
 var (
-	RoomMode_name = map[int32]string{
-		0: "ROOM_MODE_UNSPECIFIED",
-		1: "ROOM_MODE_CHAT",
-		2: "ROOM_MODE_CALL",
+	RoomFormat_name = map[int32]string{
+		0: "ROOM_FORMAT_UNSPECIFIED",
+		1: "ROOM_FORMAT_CHAT",
+		2: "ROOM_FORMAT_CALL",
 	}
-	RoomMode_value = map[string]int32{
-		"ROOM_MODE_UNSPECIFIED": 0,
-		"ROOM_MODE_CHAT":        1,
-		"ROOM_MODE_CALL":        2,
+	RoomFormat_value = map[string]int32{
+		"ROOM_FORMAT_UNSPECIFIED": 0,
+		"ROOM_FORMAT_CHAT":        1,
+		"ROOM_FORMAT_CALL":        2,
 	}
 )
 
-func (x RoomMode) Enum() *RoomMode {
-	p := new(RoomMode)
+func (x RoomFormat) Enum() *RoomFormat {
+	p := new(RoomFormat)
 	*p = x
 	return p
 }
 
-func (x RoomMode) String() string {
+func (x RoomFormat) String() string {
 	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
 }
 
-func (RoomMode) Descriptor() protoreflect.EnumDescriptor {
+func (RoomFormat) Descriptor() protoreflect.EnumDescriptor {
 	return file_chatto_api_v1_rooms_proto_enumTypes[1].Descriptor()
 }
 
-func (RoomMode) Type() protoreflect.EnumType {
+func (RoomFormat) Type() protoreflect.EnumType {
 	return &file_chatto_api_v1_rooms_proto_enumTypes[1]
 }
 
-func (x RoomMode) Number() protoreflect.EnumNumber {
+func (x RoomFormat) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Deprecated: Use RoomMode.Descriptor instead.
-func (RoomMode) EnumDescriptor() ([]byte, []int) {
+// Deprecated: Use RoomFormat.Descriptor instead.
+func (RoomFormat) EnumDescriptor() ([]byte, []int) {
 	return file_chatto_api_v1_rooms_proto_rawDescGZIP(), []int{1}
 }
 
@@ -164,8 +164,8 @@ type Room struct {
 	ShowMembershipEvents *bool `protobuf:"varint,12,opt,name=show_membership_events,json=showMembershipEvents,proto3,oneof" json:"show_membership_events,omitempty"`
 	// True when a channel requires an invitation or a manager add for access.
 	Private bool `protobuf:"varint,13,opt,name=private,proto3" json:"private,omitempty"`
-	// Default experience of this channel. Direct-message rooms report UNSPECIFIED.
-	Mode          RoomMode `protobuf:"varint,14,opt,name=mode,proto3,enum=chatto.api.v1.RoomMode" json:"mode,omitempty"`
+	// Format of this channel. Direct-message rooms report UNSPECIFIED.
+	Format        RoomFormat `protobuf:"varint,14,opt,name=format,proto3,enum=chatto.api.v1.RoomFormat" json:"format,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -291,11 +291,11 @@ func (x *Room) GetPrivate() bool {
 	return false
 }
 
-func (x *Room) GetMode() RoomMode {
+func (x *Room) GetFormat() RoomFormat {
 	if x != nil {
-		return x.Mode
+		return x.Format
 	}
-	return RoomMode_ROOM_MODE_UNSPECIFIED
+	return RoomFormat_ROOM_FORMAT_UNSPECIFIED
 }
 
 // Current member-only notice in a channel room.
@@ -759,8 +759,8 @@ type CreateRoomRequest struct {
 	// Create a private channel and add the caller as its first member.
 	// Requires Chatto 0.7.0-beta.0 or later. A private room cannot be universal.
 	Private bool `protobuf:"varint,6,opt,name=private,proto3" json:"private,omitempty"`
-	// Default experience of the new channel. UNSPECIFIED selects CHAT.
-	Mode          RoomMode `protobuf:"varint,7,opt,name=mode,proto3,enum=chatto.api.v1.RoomMode" json:"mode,omitempty"`
+	// Format of the new channel. UNSPECIFIED selects CHAT.
+	Format        RoomFormat `protobuf:"varint,7,opt,name=format,proto3,enum=chatto.api.v1.RoomFormat" json:"format,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -837,11 +837,11 @@ func (x *CreateRoomRequest) GetPrivate() bool {
 	return false
 }
 
-func (x *CreateRoomRequest) GetMode() RoomMode {
+func (x *CreateRoomRequest) GetFormat() RoomFormat {
 	if x != nil {
-		return x.Mode
+		return x.Format
 	}
-	return RoomMode_ROOM_MODE_UNSPECIFIED
+	return RoomFormat_ROOM_FORMAT_UNSPECIFIED
 }
 
 // Result of creating a room.
@@ -913,11 +913,11 @@ type UpdateRoomRequest struct {
 	// New threading policy. Direct-message rooms cannot set this field, and an
 	// explicitly supplied UNSPECIFIED or unknown value is rejected.
 	ThreadingMode *RoomThreadingMode `protobuf:"varint,6,opt,name=threading_mode,json=threadingMode,proto3,enum=chatto.api.v1.RoomThreadingMode,oneof" json:"threading_mode,omitempty"`
-	// Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, mode.
+	// Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, format.
 	// Omit to infer populated fields; * selects all editable fields. An explicit
 	// empty mask is invalid. Unselected values are ignored. Selected absent values
 	// reset the field to its default, subject to field validation. A wildcard
-	// preserves mode when the request omits its value.
+	// preserves format when the request omits its value.
 	UpdateMask *fieldmaskpb.FieldMask `protobuf:"bytes,7,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	// Per-user interval within each thread. The root starts its author's timer.
 	// Zero disables it. Updating this field does not change the root interval.
@@ -925,8 +925,8 @@ type UpdateRoomRequest struct {
 	// Whether clients show join/leave activity in this channel's history and live
 	// timeline. Requires room.manage. Selecting an absent value resets to true.
 	ShowMembershipEvents *bool `protobuf:"varint,9,opt,name=show_membership_events,json=showMembershipEvents,proto3,oneof" json:"show_membership_events,omitempty"`
-	// Default experience of this channel. Selecting an absent value resets to CHAT.
-	Mode          *RoomMode `protobuf:"varint,10,opt,name=mode,proto3,enum=chatto.api.v1.RoomMode,oneof" json:"mode,omitempty"`
+	// New channel format. Selecting an absent value resets to CHAT.
+	Format        *RoomFormat `protobuf:"varint,10,opt,name=format,proto3,enum=chatto.api.v1.RoomFormat,oneof" json:"format,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1024,11 +1024,11 @@ func (x *UpdateRoomRequest) GetShowMembershipEvents() bool {
 	return false
 }
 
-func (x *UpdateRoomRequest) GetMode() RoomMode {
-	if x != nil && x.Mode != nil {
-		return *x.Mode
+func (x *UpdateRoomRequest) GetFormat() RoomFormat {
+	if x != nil && x.Format != nil {
+		return *x.Format
 	}
-	return RoomMode_ROOM_MODE_UNSPECIFIED
+	return RoomFormat_ROOM_FORMAT_UNSPECIFIED
 }
 
 // Result of updating a room.
@@ -2904,7 +2904,7 @@ var File_chatto_api_v1_rooms_proto protoreflect.FileDescriptor
 
 const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	"\n" +
-	"\x19chatto/api/v1/rooms.proto\x12\rchatto.api.v1\x1a google/protobuf/field_mask.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1fchatto/api/v1/attachments.proto\x1a\x1achatto/api/v1/common.proto\x1a$chatto/api/v1/member_directory.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x1echatto/api/v1/read_state.proto\x1a!chatto/api/v1/room_timeline.proto\x1a!chatto/api/v1/message_types.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf6\x04\n" +
+	"\x19chatto/api/v1/rooms.proto\x12\rchatto.api.v1\x1a google/protobuf/field_mask.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1fchatto/api/v1/attachments.proto\x1a\x1achatto/api/v1/common.proto\x1a$chatto/api/v1/member_directory.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x1echatto/api/v1/read_state.proto\x1a!chatto/api/v1/room_timeline.proto\x1a!chatto/api/v1/message_types.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xfc\x04\n" +
 	"\x04Room\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12+\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x17.chatto.api.v1.RoomKindR\x04kind\x12\x12\n" +
@@ -2920,8 +2920,8 @@ const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\x16show_membership_events\x18\f \x01(\bH\x01R\x14showMembershipEvents\x88\x01\x01\x12\x18\n" +
-	"\aprivate\x18\r \x01(\bR\aprivate\x12+\n" +
-	"\x04mode\x18\x0e \x01(\x0e2\x17.chatto.api.v1.RoomModeR\x04modeB\x1b\n" +
+	"\aprivate\x18\r \x01(\bR\aprivate\x121\n" +
+	"\x06format\x18\x0e \x01(\x0e2\x19.chatto.api.v1.RoomFormatR\x06formatB\x1b\n" +
 	"\x19_thread_slow_mode_secondsB\x19\n" +
 	"\x17_show_membership_events\"\xa0\x01\n" +
 	"\n" +
@@ -2950,17 +2950,17 @@ const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	"\vRoomSummary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12+\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x17.chatto.api.v1.RoomKindR\x04kind\x12\x12\n" +
-	"\x04name\x18\x03 \x01(\tR\x04name\"\xb0\x02\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\"\xb6\x02\n" +
 	"\x11CreateRoomRequest\x12\x1d\n" +
 	"\x04name\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18\x1eR\x04name\x12*\n" +
 	"\vdescription\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xf4\x03R\vdescription\x12\"\n" +
 	"\bgroup_id\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\agroupId\x12\x1c\n" +
 	"\tuniversal\x18\x04 \x01(\bR\tuniversal\x12G\n" +
 	"\x0ethreading_mode\x18\x05 \x01(\x0e2 .chatto.api.v1.RoomThreadingModeR\rthreadingMode\x12\x18\n" +
-	"\aprivate\x18\x06 \x01(\bR\aprivate\x12+\n" +
-	"\x04mode\x18\a \x01(\x0e2\x17.chatto.api.v1.RoomModeR\x04mode\"=\n" +
+	"\aprivate\x18\x06 \x01(\bR\aprivate\x121\n" +
+	"\x06format\x18\a \x01(\x0e2\x19.chatto.api.v1.RoomFormatR\x06format\"=\n" +
 	"\x12CreateRoomResponse\x12'\n" +
-	"\x04room\x18\x01 \x01(\v2\x13.chatto.api.v1.RoomR\x04room\"\xbb\x05\n" +
+	"\x04room\x18\x01 \x01(\v2\x13.chatto.api.v1.RoomR\x04room\"\xc3\x05\n" +
 	"\x11UpdateRoomRequest\x12 \n" +
 	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\x12\"\n" +
 	"\x04name\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18\x1eH\x00R\x04name\x88\x01\x01\x12/\n" +
@@ -2971,9 +2971,9 @@ const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	"\vupdate_mask\x18\a \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
 	"updateMask\x12G\n" +
 	"\x18thread_slow_mode_seconds\x18\b \x01(\rB\t\xbaH\x06*\x04\x18\xe0\xa8\x01H\x05R\x15threadSlowModeSeconds\x88\x01\x01\x129\n" +
-	"\x16show_membership_events\x18\t \x01(\bH\x06R\x14showMembershipEvents\x88\x01\x01\x120\n" +
-	"\x04mode\x18\n" +
-	" \x01(\x0e2\x17.chatto.api.v1.RoomModeH\aR\x04mode\x88\x01\x01B\a\n" +
+	"\x16show_membership_events\x18\t \x01(\bH\x06R\x14showMembershipEvents\x88\x01\x01\x126\n" +
+	"\x06format\x18\n" +
+	" \x01(\x0e2\x19.chatto.api.v1.RoomFormatH\aR\x06format\x88\x01\x01B\a\n" +
 	"\x05_nameB\x0e\n" +
 	"\f_descriptionB\f\n" +
 	"\n" +
@@ -2981,8 +2981,8 @@ const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	"\x12_slow_mode_secondsB\x11\n" +
 	"\x0f_threading_modeB\x1b\n" +
 	"\x19_thread_slow_mode_secondsB\x19\n" +
-	"\x17_show_membership_eventsB\a\n" +
-	"\x05_mode\"=\n" +
+	"\x17_show_membership_eventsB\t\n" +
+	"\a_format\"=\n" +
 	"\x12UpdateRoomResponse\x12'\n" +
 	"\x04room\x18\x01 \x01(\v2\x13.chatto.api.v1.RoomR\x04room\"6\n" +
 	"\x12ArchiveRoomRequest\x12 \n" +
@@ -3087,11 +3087,12 @@ const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	"\bRoomKind\x12\x19\n" +
 	"\x15ROOM_KIND_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11ROOM_KIND_CHANNEL\x10\x01\x12\x10\n" +
-	"\fROOM_KIND_DM\x10\x02*M\n" +
-	"\bRoomMode\x12\x19\n" +
-	"\x15ROOM_MODE_UNSPECIFIED\x10\x00\x12\x12\n" +
-	"\x0eROOM_MODE_CHAT\x10\x01\x12\x12\n" +
-	"\x0eROOM_MODE_CALL\x10\x022\xa0\x15\n" +
+	"\fROOM_KIND_DM\x10\x02*U\n" +
+	"\n" +
+	"RoomFormat\x12\x1b\n" +
+	"\x17ROOM_FORMAT_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10ROOM_FORMAT_CHAT\x10\x01\x12\x14\n" +
+	"\x10ROOM_FORMAT_CALL\x10\x022\xa0\x15\n" +
 	"\vRoomService\x12N\n" +
 	"\tGetNotice\x12\x1f.chatto.api.v1.GetNoticeRequest\x1a .chatto.api.v1.GetNoticeResponse\x12Z\n" +
 	"\rPublishNotice\x12#.chatto.api.v1.PublishNoticeRequest\x1a$.chatto.api.v1.PublishNoticeResponse\x12T\n" +
@@ -3144,7 +3145,7 @@ var file_chatto_api_v1_rooms_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_chatto_api_v1_rooms_proto_msgTypes = make([]protoimpl.MessageInfo, 47)
 var file_chatto_api_v1_rooms_proto_goTypes = []any{
 	(RoomKind)(0),                          // 0: chatto.api.v1.RoomKind
-	(RoomMode)(0),                          // 1: chatto.api.v1.RoomMode
+	(RoomFormat)(0),                        // 1: chatto.api.v1.RoomFormat
 	(*Room)(nil),                           // 2: chatto.api.v1.Room
 	(*RoomNotice)(nil),                     // 3: chatto.api.v1.RoomNotice
 	(*GetNoticeRequest)(nil),               // 4: chatto.api.v1.GetNoticeRequest
@@ -3222,18 +3223,18 @@ var file_chatto_api_v1_rooms_proto_depIdxs = []int32{
 	0,  // 0: chatto.api.v1.Room.kind:type_name -> chatto.api.v1.RoomKind
 	49, // 1: chatto.api.v1.Room.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
 	50, // 2: chatto.api.v1.Room.created_at:type_name -> google.protobuf.Timestamp
-	1,  // 3: chatto.api.v1.Room.mode:type_name -> chatto.api.v1.RoomMode
+	1,  // 3: chatto.api.v1.Room.format:type_name -> chatto.api.v1.RoomFormat
 	50, // 4: chatto.api.v1.RoomNotice.published_at:type_name -> google.protobuf.Timestamp
 	3,  // 5: chatto.api.v1.GetNoticeResponse.notice:type_name -> chatto.api.v1.RoomNotice
 	3,  // 6: chatto.api.v1.PublishNoticeResponse.notice:type_name -> chatto.api.v1.RoomNotice
 	3,  // 7: chatto.api.v1.ClearNoticeResponse.notice:type_name -> chatto.api.v1.RoomNotice
 	0,  // 8: chatto.api.v1.RoomSummary.kind:type_name -> chatto.api.v1.RoomKind
 	49, // 9: chatto.api.v1.CreateRoomRequest.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
-	1,  // 10: chatto.api.v1.CreateRoomRequest.mode:type_name -> chatto.api.v1.RoomMode
+	1,  // 10: chatto.api.v1.CreateRoomRequest.format:type_name -> chatto.api.v1.RoomFormat
 	2,  // 11: chatto.api.v1.CreateRoomResponse.room:type_name -> chatto.api.v1.Room
 	49, // 12: chatto.api.v1.UpdateRoomRequest.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
 	51, // 13: chatto.api.v1.UpdateRoomRequest.update_mask:type_name -> google.protobuf.FieldMask
-	1,  // 14: chatto.api.v1.UpdateRoomRequest.mode:type_name -> chatto.api.v1.RoomMode
+	1,  // 14: chatto.api.v1.UpdateRoomRequest.format:type_name -> chatto.api.v1.RoomFormat
 	2,  // 15: chatto.api.v1.UpdateRoomResponse.room:type_name -> chatto.api.v1.Room
 	2,  // 16: chatto.api.v1.ArchiveRoomResponse.room:type_name -> chatto.api.v1.Room
 	2,  // 17: chatto.api.v1.UnarchiveRoomResponse.room:type_name -> chatto.api.v1.Room

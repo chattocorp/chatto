@@ -22,58 +22,58 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// RoomKind discriminates between channel rooms and direct-message rooms.
-// Room creation events retain this value; projections use it for room policy.
-// Default experience of a channel room. Historical channel facts imply CHAT.
-type RoomMode int32
+// Format of a channel room. Historical channel facts imply CHAT.
+type RoomFormat int32
 
 const (
-	RoomMode_ROOM_MODE_UNSPECIFIED RoomMode = 0
-	RoomMode_ROOM_MODE_CHAT        RoomMode = 1
-	RoomMode_ROOM_MODE_CALL        RoomMode = 2
+	RoomFormat_ROOM_FORMAT_UNSPECIFIED RoomFormat = 0
+	RoomFormat_ROOM_FORMAT_CHAT        RoomFormat = 1
+	RoomFormat_ROOM_FORMAT_CALL        RoomFormat = 2
 )
 
-// Enum value maps for RoomMode.
+// Enum value maps for RoomFormat.
 var (
-	RoomMode_name = map[int32]string{
-		0: "ROOM_MODE_UNSPECIFIED",
-		1: "ROOM_MODE_CHAT",
-		2: "ROOM_MODE_CALL",
+	RoomFormat_name = map[int32]string{
+		0: "ROOM_FORMAT_UNSPECIFIED",
+		1: "ROOM_FORMAT_CHAT",
+		2: "ROOM_FORMAT_CALL",
 	}
-	RoomMode_value = map[string]int32{
-		"ROOM_MODE_UNSPECIFIED": 0,
-		"ROOM_MODE_CHAT":        1,
-		"ROOM_MODE_CALL":        2,
+	RoomFormat_value = map[string]int32{
+		"ROOM_FORMAT_UNSPECIFIED": 0,
+		"ROOM_FORMAT_CHAT":        1,
+		"ROOM_FORMAT_CALL":        2,
 	}
 )
 
-func (x RoomMode) Enum() *RoomMode {
-	p := new(RoomMode)
+func (x RoomFormat) Enum() *RoomFormat {
+	p := new(RoomFormat)
 	*p = x
 	return p
 }
 
-func (x RoomMode) String() string {
+func (x RoomFormat) String() string {
 	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
 }
 
-func (RoomMode) Descriptor() protoreflect.EnumDescriptor {
+func (RoomFormat) Descriptor() protoreflect.EnumDescriptor {
 	return file_chatto_core_evt_v1_event_values_proto_enumTypes[0].Descriptor()
 }
 
-func (RoomMode) Type() protoreflect.EnumType {
+func (RoomFormat) Type() protoreflect.EnumType {
 	return &file_chatto_core_evt_v1_event_values_proto_enumTypes[0]
 }
 
-func (x RoomMode) Number() protoreflect.EnumNumber {
+func (x RoomFormat) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Deprecated: Use RoomMode.Descriptor instead.
-func (RoomMode) EnumDescriptor() ([]byte, []int) {
+// Deprecated: Use RoomFormat.Descriptor instead.
+func (RoomFormat) EnumDescriptor() ([]byte, []int) {
 	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{0}
 }
 
+// RoomKind discriminates between channel rooms and direct-message rooms.
+// Room creation events retain this value; projections use it for room policy.
 type RoomKind int32
 
 const (
@@ -1770,11 +1770,12 @@ const file_chatto_core_evt_v1_event_values_proto_rawDesc = "" +
 	"\x04Kind\x12\x14\n" +
 	"\x10KIND_UNSPECIFIED\x10\x00\x12\b\n" +
 	"\x04ROOM\x10\x01\x12\x10\n" +
-	"\fSIDEBAR_LINK\x10\x02*M\n" +
-	"\bRoomMode\x12\x19\n" +
-	"\x15ROOM_MODE_UNSPECIFIED\x10\x00\x12\x12\n" +
-	"\x0eROOM_MODE_CHAT\x10\x01\x12\x12\n" +
-	"\x0eROOM_MODE_CALL\x10\x02*N\n" +
+	"\fSIDEBAR_LINK\x10\x02*U\n" +
+	"\n" +
+	"RoomFormat\x12\x1b\n" +
+	"\x17ROOM_FORMAT_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10ROOM_FORMAT_CHAT\x10\x01\x12\x14\n" +
+	"\x10ROOM_FORMAT_CALL\x10\x02*N\n" +
 	"\bRoomKind\x12\x19\n" +
 	"\x15ROOM_KIND_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11ROOM_KIND_CHANNEL\x10\x01\x12\x10\n" +
@@ -1802,7 +1803,7 @@ func file_chatto_core_evt_v1_event_values_proto_rawDescGZIP() []byte {
 var file_chatto_core_evt_v1_event_values_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
 var file_chatto_core_evt_v1_event_values_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_chatto_core_evt_v1_event_values_proto_goTypes = []any{
-	(RoomMode)(0),                          // 0: chatto.core.evt.v1.RoomMode
+	(RoomFormat)(0),                        // 0: chatto.core.evt.v1.RoomFormat
 	(RoomKind)(0),                          // 1: chatto.core.evt.v1.RoomKind
 	(RoomThreadingMode)(0),                 // 2: chatto.core.evt.v1.RoomThreadingMode
 	(SidebarGroupEntry_Kind)(0),            // 3: chatto.core.evt.v1.SidebarGroupEntry.Kind

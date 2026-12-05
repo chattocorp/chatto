@@ -36,11 +36,11 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 	if kind == KindChannel && options.threadingMode != evtv1.RoomThreadingMode_ROOM_THREADING_MODE_UNSPECIFIED && !IsValidRoomThreadingMode(options.threadingMode) {
 		return nil, invalidArgument("invalid room threading mode")
 	}
-	if options.mode != evtv1.RoomMode_ROOM_MODE_UNSPECIFIED && (kind != KindChannel || !isValidRoomMode(options.mode)) {
-		return nil, invalidArgument("invalid room mode")
+	if options.format != evtv1.RoomFormat_ROOM_FORMAT_UNSPECIFIED && (kind != KindChannel || !isValidRoomFormat(options.format)) {
+		return nil, invalidArgument("invalid room format")
 	}
 	threadingMode := normalizedRoomThreadingMode(ProtoKindForRoomKind(kind), options.threadingMode)
-	mode := effectiveRoomMode(ProtoKindForRoomKind(kind), options.mode)
+	format := effectiveRoomFormat(ProtoKindForRoomKind(kind), options.format)
 
 	if groupID != "" {
 		if _, err := s.rooms.GetRoomGroup(ctx, groupID); err != nil {
@@ -69,7 +69,7 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 		Private:              options.private,
 		ThreadingMode:        threadingMode,
 		ShowMembershipEvents: true,
-		Mode:                 mode,
+		Format:               format,
 	}
 
 	createdEvent := newEvent(actorID, &evtv1.Event{
@@ -82,7 +82,7 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 				Universal:     options.universal,
 				Private:       options.private,
 				ThreadingMode: threadingMode,
-				Mode:          mode,
+				Format:        format,
 			},
 		},
 	})

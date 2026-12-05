@@ -47,7 +47,7 @@ The sections share one scroll viewport and retain their disclosure preferences.
     postingRules = null,
     isUniversal = false,
     isPrivate = false,
-    mode,
+    format,
     pinsStore,
     noticeStore,
     canManageNotice = false,
@@ -64,7 +64,7 @@ The sections share one scroll viewport and retain their disclosure preferences.
     postingRules?: RoomPostingRules | null;
     isUniversal?: boolean;
     isPrivate?: boolean;
-    mode?: RoomIconInput['mode'];
+    format?: RoomIconInput['format'];
     pinsStore?: RoomPinsStore;
     noticeStore?: RoomNoticeStore;
     canManageNotice?: boolean;
@@ -95,7 +95,7 @@ The sections share one scroll viewport and retain their disclosure preferences.
   >
     {#snippet content()}
       <div class="space-y-2 px-2 py-3">
-        <p class="font-semibold"><RoomName name={roomName} {isUniversal} {isPrivate} {mode} /></p>
+        <p class="font-semibold"><RoomName name={roomName} {isUniversal} {isPrivate} {format} /></p>
         {#if roomDescription.trim()}
           <div class="min-w-0 text-muted">
             <MessageContent body={roomDescription} />

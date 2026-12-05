@@ -21,7 +21,7 @@ action, so this component does not depend on app-shell state.
 <script lang="ts">
   import { resolve } from '$app/paths';
   import CallParticipantAvatars from '$lib/components/voice/CallParticipantAvatars.svelte';
-  import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import { m } from '$lib/i18n/messages';
   import type { CatchUpRoom } from '$lib/serverOverview';
@@ -99,9 +99,9 @@ action, so this component does not depend on app-shell state.
                 class="flex min-w-0 flex-1 items-center gap-2 py-1.5 ps-4"
                 href={roomHref(room.id)}
               >
-                {#if room.mode === RoomMode.CALL}
+                {#if room.format === RoomFormat.CALL}
                   <span class="min-w-0 flex-1 font-medium">
-                    <RoomName name={room.name} mode={room.mode} truncate />
+                    <RoomName name={room.name} format={room.format} truncate />
                   </span>
                 {:else}
                   <span aria-hidden="true" class="w-5 shrink-0 text-center text-muted/60">#</span>

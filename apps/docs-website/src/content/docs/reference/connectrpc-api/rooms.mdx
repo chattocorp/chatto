@@ -222,7 +222,7 @@ Request to create a channel room.
 | `universal` | `bool` | Whether the new channel should grant effective membership to eligible server members. |
 | `threading_mode` | [`RoomThreadingMode`](/reference/connectrpc-api/types/#chatto-api-v1-RoomThreadingMode) | Threading policy for the new channel. UNSPECIFIED selects ENABLED. |
 | `private` | `bool` | Create a private channel and add the caller as its first member. Requires Chatto 0.7.0-beta.0 or later. A private room cannot be universal. |
-| `mode` | [`RoomMode`](/reference/connectrpc-api/types/#chatto-api-v1-RoomMode) | Default experience of the new channel. UNSPECIFIED selects CHAT. |
+| `format` | [`RoomFormat`](/reference/connectrpc-api/types/#chatto-api-v1-RoomFormat) | Format of the new channel. UNSPECIFIED selects CHAT. |
 
 
 <a id="chatto-api-v1-CreateRoomResponse"></a>
@@ -263,10 +263,10 @@ mask stay unchanged.
 | `universal` | `optional bool` | New universal membership state, when changing it. Direct-message rooms cannot be universal. |
 | `slow_mode_seconds` | `optional uint32` | New per-user root posting interval in seconds. Zero disables slow mode. The maximum supported interval is six hours. Direct-message rooms cannot use slow mode. |
 | `threading_mode` | optional [`RoomThreadingMode`](/reference/connectrpc-api/types/#chatto-api-v1-RoomThreadingMode) | New threading policy. Direct-message rooms cannot set this field, and an explicitly supplied UNSPECIFIED or unknown value is rejected. |
-| `update_mask` | `google.protobuf.FieldMask` | Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, mode. Omit to infer populated fields; * selects all editable fields. An explicit empty mask is invalid. Unselected values are ignored. Selected absent values reset the field to its default, subject to field validation. A wildcard preserves mode when the request omits its value. |
+| `update_mask` | `google.protobuf.FieldMask` | Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, format. Omit to infer populated fields; * selects all editable fields. An explicit empty mask is invalid. Unselected values are ignored. Selected absent values reset the field to its default, subject to field validation. A wildcard preserves format when the request omits its value. |
 | `thread_slow_mode_seconds` | `optional uint32` | Per-user interval within each thread. The root starts its author's timer. Zero disables it. Updating this field does not change the root interval. |
 | `show_membership_events` | `optional bool` | Whether clients show join/leave activity in this channel's history and live timeline. Requires room.manage. Selecting an absent value resets to true. |
-| `mode` | optional [`RoomMode`](/reference/connectrpc-api/types/#chatto-api-v1-RoomMode) | Default experience of this channel. Selecting an absent value resets to CHAT. |
+| `format` | optional [`RoomFormat`](/reference/connectrpc-api/types/#chatto-api-v1-RoomFormat) | New channel format. Selecting an absent value resets to CHAT. |
 
 
 <a id="chatto-api-v1-UpdateRoomResponse"></a>

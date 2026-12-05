@@ -4,7 +4,7 @@
   import { handleRenderedLinkClick, renderedLinkTarget } from '$lib/navigation/renderedLink';
   import UserAvatar from '../UserAvatar.svelte';
   import RoomName from '$lib/components/chat/RoomName.svelte';
-  import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { m } from '$lib/i18n/messages';
 
   let {
@@ -12,20 +12,20 @@
     name,
     context,
     user,
-    roomMode
+    roomFormat
   }: {
     href: string;
     name: string;
     context: string;
     user?: UserAvatarUserView;
-    roomMode?: RoomMode;
+    roomFormat?: RoomFormat;
   } = $props();
   const destination = $derived(renderedLinkTarget(href));
 </script>
 
 {#snippet location()}
-  {#if roomMode === RoomMode.CALL}
-    <RoomName name={context} mode={roomMode} truncate />
+  {#if roomFormat === RoomFormat.CALL}
+    <RoomName name={context} format={roomFormat} truncate />
   {:else}
     <bdi class="truncate">{context}</bdi>
   {/if}

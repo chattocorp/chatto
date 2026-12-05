@@ -5,7 +5,7 @@
  */
 
 import { goto } from '$app/navigation';
-import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import { conversationPath } from '$lib/navigation/conversationPath';
 import { getRoomSidebarPresentation, type AppUiState } from '$lib/state/appUi.svelte';
 import type { ServerScope } from '$lib/state/server/scope.svelte';
@@ -110,7 +110,7 @@ export async function joinCallAfterRoomMembership(scope: JoinScope, roomId: stri
 
     function check(): void {
       const room = store.projection.rooms.get(roomId);
-      if (!scope.isCurrent() || (room?.room && room.room.mode !== RoomMode.CALL)) {
+      if (!scope.isCurrent() || (room?.room && room.room.format !== RoomFormat.CALL)) {
         finish(false);
         return;
       }

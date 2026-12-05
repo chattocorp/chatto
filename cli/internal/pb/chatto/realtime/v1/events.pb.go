@@ -486,8 +486,8 @@ type RoomCreatedEvent struct {
 	ThreadingMode v1.RoomThreadingMode `protobuf:"varint,6,opt,name=threading_mode,json=threadingMode,proto3,enum=chatto.api.v1.RoomThreadingMode" json:"threading_mode,omitempty"`
 	// Private membership setting in the source fact.
 	Private bool `protobuf:"varint,7,opt,name=private,proto3" json:"private,omitempty"`
-	// Default channel experience in the source fact.
-	Mode          v1.RoomMode `protobuf:"varint,8,opt,name=mode,proto3,enum=chatto.api.v1.RoomMode" json:"mode,omitempty"`
+	// Format of the new channel.
+	Format        v1.RoomFormat `protobuf:"varint,8,opt,name=format,proto3,enum=chatto.api.v1.RoomFormat" json:"format,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -571,38 +571,38 @@ func (x *RoomCreatedEvent) GetPrivate() bool {
 	return false
 }
 
-func (x *RoomCreatedEvent) GetMode() v1.RoomMode {
+func (x *RoomCreatedEvent) GetFormat() v1.RoomFormat {
 	if x != nil {
-		return x.Mode
+		return x.Format
 	}
-	return v1.RoomMode(0)
+	return v1.RoomFormat(0)
 }
 
-// RoomModeChangedEvent reports a change to the default experience of a channel.
-type RoomModeChangedEvent struct {
+// RoomFormatChangedEvent reports a change to the format of a channel.
+type RoomFormatChangedEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// ID of the affected room.
 	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	// New mode of the room.
-	Mode          v1.RoomMode `protobuf:"varint,2,opt,name=mode,proto3,enum=chatto.api.v1.RoomMode" json:"mode,omitempty"`
+	// New format of the room.
+	Format        v1.RoomFormat `protobuf:"varint,2,opt,name=format,proto3,enum=chatto.api.v1.RoomFormat" json:"format,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *RoomModeChangedEvent) Reset() {
-	*x = RoomModeChangedEvent{}
+func (x *RoomFormatChangedEvent) Reset() {
+	*x = RoomFormatChangedEvent{}
 	mi := &file_chatto_realtime_v1_events_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *RoomModeChangedEvent) String() string {
+func (x *RoomFormatChangedEvent) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*RoomModeChangedEvent) ProtoMessage() {}
+func (*RoomFormatChangedEvent) ProtoMessage() {}
 
-func (x *RoomModeChangedEvent) ProtoReflect() protoreflect.Message {
+func (x *RoomFormatChangedEvent) ProtoReflect() protoreflect.Message {
 	mi := &file_chatto_realtime_v1_events_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -614,23 +614,23 @@ func (x *RoomModeChangedEvent) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use RoomModeChangedEvent.ProtoReflect.Descriptor instead.
-func (*RoomModeChangedEvent) Descriptor() ([]byte, []int) {
+// Deprecated: Use RoomFormatChangedEvent.ProtoReflect.Descriptor instead.
+func (*RoomFormatChangedEvent) Descriptor() ([]byte, []int) {
 	return file_chatto_realtime_v1_events_proto_rawDescGZIP(), []int{9}
 }
 
-func (x *RoomModeChangedEvent) GetRoomId() string {
+func (x *RoomFormatChangedEvent) GetRoomId() string {
 	if x != nil {
 		return x.RoomId
 	}
 	return ""
 }
 
-func (x *RoomModeChangedEvent) GetMode() v1.RoomMode {
+func (x *RoomFormatChangedEvent) GetFormat() v1.RoomFormat {
 	if x != nil {
-		return x.Mode
+		return x.Format
 	}
-	return v1.RoomMode(0)
+	return v1.RoomFormat(0)
 }
 
 // RoomUpdatedEvent reports changed room metadata.
@@ -3488,7 +3488,7 @@ const file_chatto_realtime_v1_events_proto_rawDesc = "" +
 	"\trole_name\x18\x02 \x01(\tR\broleName\":\n" +
 	"\x1bRolePermissionsChangedEvent\x12\x1b\n" +
 	"\trole_name\x18\x01 \x01(\tR\broleName\"\x1f\n" +
-	"\x1dViewerPermissionsChangedEvent\"\xbc\x02\n" +
+	"\x1dViewerPermissionsChangedEvent\"\xc2\x02\n" +
 	"\x10RoomCreatedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -3496,11 +3496,11 @@ const file_chatto_realtime_v1_events_proto_rawDesc = "" +
 	"\x04kind\x18\x04 \x01(\x0e2\x17.chatto.api.v1.RoomKindR\x04kind\x12\x1c\n" +
 	"\tuniversal\x18\x05 \x01(\bR\tuniversal\x12G\n" +
 	"\x0ethreading_mode\x18\x06 \x01(\x0e2 .chatto.api.v1.RoomThreadingModeR\rthreadingMode\x12\x18\n" +
-	"\aprivate\x18\a \x01(\bR\aprivate\x12+\n" +
-	"\x04mode\x18\b \x01(\x0e2\x17.chatto.api.v1.RoomModeR\x04mode\"\\\n" +
-	"\x14RoomModeChangedEvent\x12\x17\n" +
-	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12+\n" +
-	"\x04mode\x18\x02 \x01(\x0e2\x17.chatto.api.v1.RoomModeR\x04mode\"a\n" +
+	"\aprivate\x18\a \x01(\bR\aprivate\x121\n" +
+	"\x06format\x18\b \x01(\x0e2\x19.chatto.api.v1.RoomFormatR\x06format\"d\n" +
+	"\x16RoomFormatChangedEvent\x12\x17\n" +
+	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x121\n" +
+	"\x06format\x18\x02 \x01(\x0e2\x19.chatto.api.v1.RoomFormatR\x06format\"a\n" +
 	"\x10RoomUpdatedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -3680,7 +3680,7 @@ var file_chatto_realtime_v1_events_proto_goTypes = []any{
 	(*RolePermissionsChangedEvent)(nil),                // 7: chatto.realtime.v1.RolePermissionsChangedEvent
 	(*ViewerPermissionsChangedEvent)(nil),              // 8: chatto.realtime.v1.ViewerPermissionsChangedEvent
 	(*RoomCreatedEvent)(nil),                           // 9: chatto.realtime.v1.RoomCreatedEvent
-	(*RoomModeChangedEvent)(nil),                       // 10: chatto.realtime.v1.RoomModeChangedEvent
+	(*RoomFormatChangedEvent)(nil),                     // 10: chatto.realtime.v1.RoomFormatChangedEvent
 	(*RoomUpdatedEvent)(nil),                           // 11: chatto.realtime.v1.RoomUpdatedEvent
 	(*RoomDeletedEvent)(nil),                           // 12: chatto.realtime.v1.RoomDeletedEvent
 	(*RoomArchivedEvent)(nil),                          // 13: chatto.realtime.v1.RoomArchivedEvent
@@ -3733,14 +3733,14 @@ var file_chatto_realtime_v1_events_proto_goTypes = []any{
 	(*RoomInvitationDeclinedEvent)(nil),                // 60: chatto.realtime.v1.RoomInvitationDeclinedEvent
 	(v1.RoomKind)(0),                                   // 61: chatto.api.v1.RoomKind
 	(v1.RoomThreadingMode)(0),                          // 62: chatto.api.v1.RoomThreadingMode
-	(v1.RoomMode)(0),                                   // 63: chatto.api.v1.RoomMode
+	(v1.RoomFormat)(0),                                 // 63: chatto.api.v1.RoomFormat
 	(v1.PresenceStatus)(0),                             // 64: chatto.api.v1.PresenceStatus
 }
 var file_chatto_realtime_v1_events_proto_depIdxs = []int32{
 	61, // 0: chatto.realtime.v1.RoomCreatedEvent.kind:type_name -> chatto.api.v1.RoomKind
 	62, // 1: chatto.realtime.v1.RoomCreatedEvent.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
-	63, // 2: chatto.realtime.v1.RoomCreatedEvent.mode:type_name -> chatto.api.v1.RoomMode
-	63, // 3: chatto.realtime.v1.RoomModeChangedEvent.mode:type_name -> chatto.api.v1.RoomMode
+	63, // 2: chatto.realtime.v1.RoomCreatedEvent.format:type_name -> chatto.api.v1.RoomFormat
+	63, // 3: chatto.realtime.v1.RoomFormatChangedEvent.format:type_name -> chatto.api.v1.RoomFormat
 	62, // 4: chatto.realtime.v1.RoomThreadingModeChangedEvent.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
 	31, // 5: chatto.realtime.v1.MessagePostedEvent.mentions:type_name -> chatto.realtime.v1.MessageMention
 	61, // 6: chatto.realtime.v1.MessagePostedEvent.room_kind:type_name -> chatto.api.v1.RoomKind

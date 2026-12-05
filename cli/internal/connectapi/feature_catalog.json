@@ -32,9 +32,9 @@
       "name": "Private Räume",
       "description": "Nur eingeladene Personen können selbst beitreten. Wer den Raum verwalten darf, kann Personen direkt hinzufügen."
     },
-    "roomModes": {
-      "name": "Raummodus",
-      "description": "Wähle, was sich öffnet, wenn ein Mitglied den Raum betritt."
+    "roomFormats": {
+      "name": "Raumformat",
+      "description": "Wähle, wie der Raum aufgebaut ist."
     }
   },
   "fr": {
@@ -70,9 +70,9 @@
       "name": "Salons privés",
       "description": "Vous pouvez rejoindre le salon sur invitation ou si un responsable du salon vous ajoute."
     },
-    "roomModes": {
-      "name": "Mode du salon",
-      "description": "Choisissez ce qui s’ouvre quand un membre entre dans le salon."
+    "roomFormats": {
+      "name": "Format du salon",
+      "description": "Choisissez comment le salon est organisé."
     }
   },
   "es": {
@@ -108,9 +108,9 @@
       "name": "Salas privadas",
       "description": "Puedes unirte con una invitación o si te añade alguien que administra la sala."
     },
-    "roomModes": {
-      "name": "Modo de sala",
-      "description": "Elige qué se abre cuando alguien entra a la sala."
+    "roomFormats": {
+      "name": "Formato de sala",
+      "description": "Elige cómo se organiza la sala."
     }
   },
   "nl": {
@@ -146,9 +146,9 @@
       "name": "Privéruimtes",
       "description": "Je kunt deelnemen met een uitnodiging of als een ruimtebeheerder je toevoegt."
     },
-    "roomModes": {
-      "name": "Kamermodus",
-      "description": "Kies wat er opent wanneer een lid de kamer binnengaat."
+    "roomFormats": {
+      "name": "Kamerindeling",
+      "description": "Kies hoe de kamer is ingedeeld."
     }
   },
   "sv": {
@@ -184,9 +184,9 @@
       "name": "Privata rum",
       "description": "Du kan gå med via en inbjudan eller när en rumsansvarig lägger till dig."
     },
-    "roomModes": {
-      "name": "Rumsläge",
-      "description": "Välj vad som öppnas när en medlem går in i rummet."
+    "roomFormats": {
+      "name": "Rumsformat",
+      "description": "Välj hur rummet är organiserat."
     }
   },
   "pt": {
@@ -222,9 +222,9 @@
       "name": "Salas privadas",
       "description": "Você pode entrar por convite ou quando alguém que gerencia a sala adiciona você."
     },
-    "roomModes": {
-      "name": "Modo da sala",
-      "description": "Escolha o que abre quando alguém entra na sala."
+    "roomFormats": {
+      "name": "Formato da sala",
+      "description": "Escolhe como a sala é organizada."
     }
   },
   "pt-BR": {
@@ -260,9 +260,9 @@
       "name": "Salas privadas",
       "description": "Você pode entrar por convite ou se alguém com permissão para gerenciar a sala adicionar você."
     },
-    "roomModes": {
-      "name": "Modo da sala",
-      "description": "Escolha o que abre quando alguém entra na sala."
+    "roomFormats": {
+      "name": "Formato da sala",
+      "description": "Escolha como a sala é organizada."
     }
   },
   "nb": {
@@ -298,9 +298,9 @@
       "name": "Private rom",
       "description": "Du kan bli med via en invitasjon eller når en romadministrator legger deg til."
     },
-    "roomModes": {
-      "name": "Rommodus",
-      "description": "Velg hva som åpnes når et medlem går inn i rommet."
+    "roomFormats": {
+      "name": "Romformat",
+      "description": "Velg hvordan rommet er organisert."
     }
   },
   "pl": {
@@ -336,9 +336,9 @@
       "name": "Pokoje prywatne",
       "description": "Możesz dołączyć z zaproszeniem lub gdy doda Cię osoba zarządzająca pokojem."
     },
-    "roomModes": {
-      "name": "Tryb pokoju",
-      "description": "Wybierz, co otwiera się, gdy członek wchodzi do pokoju."
+    "roomFormats": {
+      "name": "Format pokoju",
+      "description": "Wybierz sposób organizacji pokoju."
     }
   },
   "uk": {
@@ -374,9 +374,9 @@
       "name": "Приватні кімнати",
       "description": "Ви можете приєднатися за запрошенням або якщо вас додасть адміністратор кімнати."
     },
-    "roomModes": {
-      "name": "Режим кімнати",
-      "description": "Виберіть, що відкривається, коли учасник входить до кімнати."
+    "roomFormats": {
+      "name": "Формат кімнати",
+      "description": "Виберіть, як буде організовано кімнату."
     }
   },
   "it": {
@@ -412,9 +412,9 @@
       "name": "Stanze private",
       "description": "Puoi entrare su invito o se un amministratore della stanza ti aggiunge."
     },
-    "roomModes": {
-      "name": "Modalità della stanza",
-      "description": "Scegli cosa si apre quando un membro entra nella stanza."
+    "roomFormats": {
+      "name": "Formato della stanza",
+      "description": "Scegli come è organizzata la stanza."
     }
   },
   "lv": {
@@ -450,9 +450,9 @@
       "name": "Privātas telpas",
       "description": "Telpai var pievienoties ar uzaicinājumu vai tad, ja telpas pārvaldnieks jūs pievieno."
     },
-    "roomModes": {
-      "name": "Telpas režīms",
-      "description": "Izvēlieties, kas tiek atvērts, kad dalībnieks ienāk telpā."
+    "roomFormats": {
+      "name": "Telpas formāts",
+      "description": "Izvēlies, kā telpa ir organizēta."
     }
   },
   "et": {
@@ -488,9 +488,9 @@
       "name": "Privaatsed ruumid",
       "description": "Ruumiga saab liituda kutsega või siis, kui ruumi haldur sind lisab."
     },
-    "roomModes": {
-      "name": "Ruumi režiim",
-      "description": "Valige, mis avaneb, kui liige ruumi siseneb."
+    "roomFormats": {
+      "name": "Ruumi vorming",
+      "description": "Vali, kuidas ruum on korraldatud."
     }
   },
   "tr": {
@@ -526,9 +526,9 @@
       "name": "Özel odalar",
       "description": "Davetle veya bir oda yöneticisi seni eklediğinde katılabilirsin."
     },
-    "roomModes": {
-      "name": "Oda modu",
-      "description": "Bir üye odaya girdiğinde neyin açılacağını seçin."
+    "roomFormats": {
+      "name": "Oda biçimi",
+      "description": "Odanın nasıl düzenleneceğini seç."
     }
   },
   "cs": {
@@ -564,9 +564,9 @@
       "name": "Soukromé místnosti",
       "description": "Do místnosti se lze připojit na pozvání nebo po přidání správcem místnosti."
     },
-    "roomModes": {
-      "name": "Režim místnosti",
-      "description": "Vyberte, co se otevře, když člen vstoupí do místnosti."
+    "roomFormats": {
+      "name": "Formát místnosti",
+      "description": "Zvolte, jak bude místnost uspořádaná."
     }
   },
   "ru": {
@@ -602,9 +602,9 @@
       "name": "Приватные комнаты",
       "description": "Вы можете войти по приглашению или если администратор комнаты добавит вас."
     },
-    "roomModes": {
-      "name": "Режим комнаты",
-      "description": "Выберите, что открывается, когда участник входит в комнату."
+    "roomFormats": {
+      "name": "Формат комнаты",
+      "description": "Выберите, как будет устроена комната."
     }
   },
   "el": {
@@ -640,9 +640,9 @@
       "name": "Ιδιωτικά δωμάτια",
       "description": "Μπορείς να μπεις με πρόσκληση ή αν σε προσθέσει ο διαχειριστής του δωματίου."
     },
-    "roomModes": {
-      "name": "Λειτουργία δωματίου",
-      "description": "Επιλέξτε τι ανοίγει όταν ένα μέλος μπαίνει στο δωμάτιο."
+    "roomFormats": {
+      "name": "Μορφή δωματίου",
+      "description": "Επιλέξτε πώς θα οργανώνεται το δωμάτιο."
     }
   },
   "ar": {
@@ -678,9 +678,9 @@
       "name": "غرف خاصة",
       "description": "يمكن للأشخاص الانضمام بدعوة أو عندما يضيفهم مدير الغرفة."
     },
-    "roomModes": {
-      "name": "وضع الغرفة",
-      "description": "اختر ما يُفتح عند دخول عضو إلى الغرفة."
+    "roomFormats": {
+      "name": "تنسيق الغرفة",
+      "description": "اختر كيفية تنظيم الغرفة."
     }
   },
   "he": {
@@ -716,9 +716,9 @@
       "name": "חדרים פרטיים",
       "description": "אפשר להצטרף בהזמנה או כשמנהל החדר מוסיף אותך."
     },
-    "roomModes": {
-      "name": "מצב החדר",
-      "description": "בחרו מה ייפתח כשחבר נכנס לחדר."
+    "roomFormats": {
+      "name": "מבנה החדר",
+      "description": "אפשר לבחור איך החדר יהיה מאורגן."
     }
   },
   "ja": {
@@ -754,9 +754,9 @@
       "name": "非公開ルーム",
       "description": "招待を承諾するか、ルームの管理者に追加されると参加できます。"
     },
-    "roomModes": {
-      "name": "ルームモード",
-      "description": "メンバーがルームに入ったときに開く画面を選びます。"
+    "roomFormats": {
+      "name": "ルーム形式",
+      "description": "ルームの構成を選択します。"
     }
   },
   "zh": {
@@ -792,9 +792,9 @@
       "name": "私密房间",
       "description": "接受邀请后即可加入，房间管理员也可以直接添加成员。"
     },
-    "roomModes": {
-      "name": "房间模式",
-      "description": "选择成员进入房间时打开的界面。"
+    "roomFormats": {
+      "name": "房间形式",
+      "description": "选择房间的组织方式。"
     }
   },
   "zh-Hant": {
@@ -830,9 +830,9 @@
       "name": "私人房間",
       "description": "接受邀請後即可加入，房間管理員也可以直接新增成員。"
     },
-    "roomModes": {
-      "name": "房间模式",
-      "description": "选择成员进入房间时打开的界面。"
+    "roomFormats": {
+      "name": "房間形式",
+      "description": "選擇房間的組織方式。"
     }
   },
   "eo": {
@@ -868,9 +868,9 @@
       "name": "Privataj ĉambroj",
       "description": "Vi povas aliĝi per invito aŭ se ĉambrestro aldonas vin."
     },
-    "roomModes": {
-      "name": "Ĉambra reĝimo",
-      "description": "Elektu, kio malfermiĝas kiam membro eniras la ĉambron."
+    "roomFormats": {
+      "name": "Ĉambra formato",
+      "description": "Elektu kiel organizi la ĉambron."
     }
   },
   "zh-TW": {
@@ -906,9 +906,9 @@
       "name": "私人房間",
       "description": "接受邀請後即可加入，房間管理員也可以直接新增成員。"
     },
-    "roomModes": {
-      "name": "房間模式",
-      "description": "選擇成員進入房間時開啟的畫面。"
+    "roomFormats": {
+      "name": "房間形式",
+      "description": "選擇房間的組織方式。"
     }
   }
 }

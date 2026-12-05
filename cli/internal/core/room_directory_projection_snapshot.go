@@ -34,7 +34,7 @@ func (p *RoomDirectoryProjection) Snapshot() ([]byte, error) {
 			Private:         entry.private,
 			SlowModeSeconds: entry.slowModeSeconds,
 			// Keep the raw enum; runtime reads normalize unknown future values.
-			ThreadingMode: entry.threadingMode, Mode: entry.mode, ThreadSlowModeSeconds: entry.threadSlowModeSeconds,
+			ThreadingMode: entry.threadingMode, Format: entry.format, ThreadSlowModeSeconds: entry.threadSlowModeSeconds,
 			ShowMembershipEvents: entry.showMembershipEvents,
 			CreatedAt:            entry.createdAt, Purpose: entry.purpose, Notice: snapshotRoomNotice(entry.notice),
 		})
@@ -87,7 +87,7 @@ func (p *RoomDirectoryProjection) Restore(data []byte) error {
 			archived: room.GetArchived(), universal: room.GetUniversal(), slowModeSeconds: room.GetSlowModeSeconds(),
 			private:               room.GetPrivate(),
 			threadingMode:         room.GetThreadingMode(),
-			mode:                  room.GetMode(),
+			format:                room.GetFormat(),
 			showMembershipEvents:  room.GetShowMembershipEvents(),
 			threadSlowModeSeconds: room.ThreadSlowModeSeconds,
 		}

@@ -1,10 +1,10 @@
 {
   "room": {
-    "mode": {
-      "label": "Ruumi režiim",
+    "format": {
+      "label": "Ruumi vorming",
       "chat": "Vestlus",
       "call": "Kõne",
-      "description": "Valige, mis avaneb, kui liige ruumi siseneb."
+      "description": "Vali, kuidas ruum on korraldatud."
     },
     "notice": {
       "title": "Ruumi teade",

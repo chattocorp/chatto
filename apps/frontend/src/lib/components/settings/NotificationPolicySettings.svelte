@@ -5,7 +5,7 @@ User notification preferences across server, room-group, and room scopes.
 Rows are notification causes. Columns follow the current navigation layout.
 -->
 <script lang="ts">
-  import { RoomMode } from '@chatto/api-types/api/v1/rooms_pb';
+  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { serverUi } from '$lib/state/server/serverUi';
@@ -312,8 +312,8 @@ Rows are notification causes. Columns follow the current navigation layout.
         ]}
         title={column.label}
       >
-        {#if column.roomMode === RoomMode.CALL}
-          <RoomName name={column.label} mode={column.roomMode} truncate />
+        {#if column.roomFormat === RoomFormat.CALL}
+          <RoomName name={column.label} format={column.roomFormat} truncate />
         {:else}
           {column.displayLabel}
         {/if}

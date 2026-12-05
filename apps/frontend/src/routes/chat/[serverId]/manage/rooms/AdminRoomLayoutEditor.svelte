@@ -518,7 +518,7 @@
                               <span class="min-w-0 truncate font-medium">
                                 <RoomName
                                   name={room.room.name}
-                                  mode={room.room.mode}
+                                  format={room.room.format}
                                   isPrivate={room.room.isPrivate}
                                   truncate
                                 />

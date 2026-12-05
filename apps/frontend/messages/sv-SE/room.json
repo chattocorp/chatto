@@ -1,10 +1,10 @@
 {
   "room": {
-    "mode": {
-      "label": "Rumsläge",
+    "format": {
+      "label": "Rumsformat",
       "chat": "Chatt",
       "call": "Samtal",
-      "description": "Välj vad som öppnas när en medlem går in i rummet."
+      "description": "Välj hur rummet är organiserat."
     },
     "notice": {
       "title": "Rumsmeddelande",
