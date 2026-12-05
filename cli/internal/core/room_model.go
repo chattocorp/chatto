@@ -370,6 +370,16 @@ func (m *RoomModel) hasThreadInteraction(userID, roomID, threadRootEventID strin
 	return m.threads.Projection().HasInteraction(userID, roomID, threadRootEventID)
 }
 
+// canReadTimelineEntryLocked checks the history boundary and read permission
+// for a timeline row. The caller must hold this model's timeline read lock.
+func (m *RoomModel) canReadTimelineEntryLocked(access roomMessageReadAccess, userID, roomID string, entry *TimelineEntry) bool {
+	if entry == nil || !m.timeline.Projection().historyVisibleLocked(entry, access.historyCutoff) {
+		return false
+	}
+	return access.broad || (access.interactions && entry.ThreadRootEventID != "" &&
+		m.hasThreadInteraction(userID, roomID, entry.ThreadRootEventID))
+}
+
 func (m *RoomModel) reactionsForMessage(messageEventID string) []ReactionSummary {
 	return m.reactions.Projection().Reactions(messageEventID)
 }

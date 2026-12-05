@@ -60,15 +60,11 @@ func (s *ReadStateModel) GetRoomLastReadableEvent(ctx context.Context, kind Room
 	if err != nil {
 		return "", time.Time{}, false, err
 	}
-	timeline := s.rooms.timeline.Projection()
 	visible := func(entry *TimelineEntry) bool {
-		if entry == nil || !entry.IsMessagePost() || entry.InThreadEventID != "" || entry.HistoricalImport || !timeline.historyVisibleLocked(entry, access.historyCutoff) {
+		if entry == nil || !entry.IsMessagePost() || entry.InThreadEventID != "" || entry.HistoricalImport {
 			return false
 		}
-		if access.broad {
-			return true
-		}
-		return access.interactions && s.rooms.hasThreadInteraction(userID, roomID, entry.ThreadRootEventID)
+		return s.rooms.canReadTimelineEntryLocked(access, userID, roomID, entry)
 	}
 	entry, ok := s.rooms.lastVisibleRoomEntry(roomID, access.historyCutoff, visible)
 	if !ok || entry == nil {

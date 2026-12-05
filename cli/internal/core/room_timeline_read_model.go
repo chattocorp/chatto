@@ -317,13 +317,8 @@ func (s *RoomTimelineReadModel) roomTimelineVisibility(ctx context.Context, acto
 	if !access.broad && !access.interactions {
 		return nil, 0, ErrPermissionDenied
 	}
-	timeline := s.core.roomModel.timeline.Projection()
 	return func(entry *TimelineEntry) bool {
-		if entry == nil || !timeline.historyVisibleLocked(entry, access.historyCutoff) {
-			return false
-		}
-		return access.broad || (entry.ThreadRootEventID != "" &&
-			s.core.roomModel.hasThreadInteraction(actorID, roomID, entry.ThreadRootEventID))
+		return s.core.roomModel.canReadTimelineEntryLocked(access, actorID, roomID, entry)
 	}, access.historyCutoff, nil
 }
 
