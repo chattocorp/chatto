@@ -98,6 +98,8 @@ func FetchCounted(ctx context.Context, client *http.Client, rawURL string, maxBy
 	}
 	req.Header.Set("User-Agent", userAgent)
 	req.Header.Set("Accept", "image/webp,image/png,image/jpeg,image/gif,image/*;q=0.8")
+	// Images are already compressed. Some image hosts reject gzip requests.
+	req.Header.Set("Accept-Encoding", "identity")
 
 	resp, err := client.Do(req)
 	if err != nil {

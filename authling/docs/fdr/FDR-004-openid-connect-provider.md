@@ -1,7 +1,7 @@
 # FDR-004: OpenID Connect Provider
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-02
+**Last reviewed:** 2026-12-04
 
 ## Overview
 
@@ -25,7 +25,14 @@ and returns to the relying party with an Authorization Code.
   matches. A local application or development server can then use any free
   port. The scheme, host, path, and query must be identical. Loopback host
   names, such as `localhost`, must match exactly, because a name can resolve
-  to an interface that is not loopback. The token request must repeat the
+  to an interface that is not loopback. RFC 9700 sections 2.1 and 4.1.3 name
+  `localhost` for the port exception, but they refer to RFC 8252 section 7.3
+  for the rule, and that section applies only to loopback IP literals. RFC
+  8252 section 8.3 and OAuth 2.1 section 8.4.2 do not recommend `localhost`.
+  CIMD draft-03 section 4.2 refers to RFC 9700. Authling applies the rule only
+  to IP literals: this meets each requirement and is the safer interpretation.
+  Port relaxation for `localhost` can be added later without a breaking change.
+  It cannot be removed later without one. The token request must repeat the
   exact redirect URI of the authorization request. Authorization errors are
   sent to a client only after that client and redirect have been validated.
 - A configured client may register HTTPS redirect URIs, or plain-HTTP
@@ -34,19 +41,28 @@ and returns to the relying party with an Authorization Code.
   error. RFC 8252 section 7.3 permits loopback HTTP because the response does
   not leave the user's computer. This lets a relying party's local development
   server sign in against a production issuer without local TLS. The operator
-  registers each such URI explicitly. A CIMD client is self-asserted, so its
-  document may use loopback HTTP redirect URIs only when the issuer itself is
-  loopback.
+  registers each such URI explicitly. A CIMD document may also use loopback
+  HTTP redirect URIs on any issuer, as native and command-line clients do.
+- A CIMD client is self-asserted. When its redirect URI is on a loopback host
+  and the issuer is not loopback, any local application can use the same
+  client ID, and the client ID does not prove which application receives the
+  code. For such a request, the consent screen shows the redirect host and a
+  warning, and a stored grant never skips the consent screen. `prompt=none`
+  then returns `consent_required`. A loopback issuer is exempt because the
+  issuer, the client, and the account are all on the developer's computer.
 - A signed-out person is sent through local login and then resumes the pending
   consent decision. With `prompt=create`, the person starts on signup
   instead. See [Signup Entry and Login Hints](#signup-entry-and-login-hints). When consent is required, the screen identifies the
-  signed-in account and client and lists only the requested information. It
-  explains that profile and email access include future changes.
+  signed-in account and client and lists only the requested information. For a
+  CIMD client, it also shows the redirect host when that host differs from the
+  client ID host. It explains that profile and email access include future
+  changes.
 - Allowing creates or renews a durable exact-client authorization grant and
   binds the request to the current account. A first-party client gets this
   grant without the consent screen; see [Conventional Clients](#conventional-clients). Later requests covered by that
-  grant skip the consent screen only when its disclosure version is current
-  and the request does not use `prompt=consent`. Denying
+  grant skip the consent screen only when its disclosure version is current,
+  the request does not use `prompt=consent`, and the request is not a CIMD
+  request with a loopback redirect URI on an issuer that is not loopback. Denying
   returns `access_denied` and the original state to the validated redirect URI.
 - The authorization code expires with its ten-minute request, is bound to the
   client, redirect, and PKCE verifier, and succeeds in at most one concurrent
@@ -168,8 +184,7 @@ only after validation of the client and its redirect URI.
 Admission of unregistered clients is disabled by default. Operators must set
 `oidc.allow_unregistered_clients = true` or `AUTHLING_OIDC_ALLOW_UNREGISTERED_CLIENTS=true` to allow it.
 This is an admission policy, independent of client authentication and metadata
-format. Currently, CIMD is the only supported discovery mechanism for
-unregistered clients; explicitly registered CIMD URL clients are not supported.
+format. Authling admits CIMD clients and localhost development clients.
 When disabled, discovery advertises the capability as false and Authling
 rejects URL clients without resolving DNS or fetching metadata. Configured
 clients remain available. Trusted-host exceptions do not enable this feature.
@@ -214,6 +229,33 @@ issuers require explicit trust for exact loopback hostnames. Operators may also
 trust exact private hostnames in controlled development environments. A CIMD URL must use HTTPS, or plain HTTP on a loopback host for local development. A plain-HTTP fetch must resolve only to loopback addresses. Private-host and loopback-host trust are
 separate exceptions, and each admits only its named address class. Neither
 permits link-local, multicast, or other special-use destinations.
+
+### Localhost development clients
+
+- When unregistered clients are enabled, discovery advertises
+  `localhost_client_id_supported`. A developer can use `http://localhost`
+  with an optional query as a client ID. Authling reads the metadata from
+  the identifier without DNS or HTTP requests.
+- The query can list one or more HTTP callback URIs on `127.0.0.1` or `[::1]`.
+  The default is the root path on both addresses. Authling accepts a different
+  port at authorization. The scheme, address, path, and query must match.
+  At code exchange the client must repeat the exact callback URI used at
+  authorization, including its port.
+- The query can declare one scope set. The default is `openid`. A request
+  may use only the declared scopes that the issuer allows. The existing
+  CIMD email setting also applies. These clients use Authorization Code
+  with S256 PKCE and public-client authentication. Access is limited to
+  UserInfo. Offline access is unavailable.
+- Authling identifies the client as **Local development app** on the
+  consent page. Each sign-in requires a new decision. Authling keeps the
+  decision only for the current request. A signed-in user who requests
+  `prompt=none` receives `consent_required`. The ID token audience is the
+  exact client ID, including its query.
+
+During a rolling upgrade, older replicas reject localhost requests that an
+upgraded replica starts. They cannot record a grant for those requests.
+Wait for all replicas to finish upgrading before you use localhost sign-in.
+The feature requires no migration of persisted account or grant data.
 
 ## Request Admission
 

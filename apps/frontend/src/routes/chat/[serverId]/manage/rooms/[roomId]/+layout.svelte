@@ -34,6 +34,8 @@ through `roomManagementContext`.
     purgeAdminRoomQuery
   } from '$lib/query/adminInvalidation';
   import { invalidateRoomMemberQueries } from '$lib/query/roomMembers';
+  import RoomName from '$lib/components/chat/RoomName.svelte';
+  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { m } from '$lib/i18n/messages';
   import { provideRoomManagement, type RoomMutationScope } from './roomManagementContext';
 
@@ -187,8 +189,10 @@ through `roomManagementContext`.
     return items;
   });
 
+  const isCallRoom = $derived(room?.format === RoomFormat.CALL);
+  const roomTitle = $derived(room ? `${isCallRoom ? '' : '#'}${room.name}` : null);
   const pageTitle = $derived(
-    room ? `#${room.name} · ${m('room_list.room_settings')}` : m('room_list.room_settings')
+    roomTitle ? `${roomTitle} · ${m('room_list.room_settings')}` : m('room_list.room_settings')
   );
 </script>
 
@@ -211,8 +215,12 @@ through `roomManagementContext`.
   />
 {:else}
   <div class="pane-page">
+    {#snippet roomTitleContent()}
+      {#if room}<RoomName {...room} truncate />{/if}
+    {/snippet}
     <PaneHeader
-      title={room ? `#${room.name}` : m('room_list.room_settings')}
+      title={roomTitle ?? m('room_list.room_settings')}
+      titleContent={isCallRoom ? roomTitleContent : undefined}
       subtitle={m('room_list.room_settings')}
       {backHref}
     >

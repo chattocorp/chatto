@@ -269,6 +269,7 @@ func TestFetchBlueskyPostFallsBackToOpenGraph(t *testing.T) {
 			}
 			assert.Equal(t, postURL, req.URL.String())
 			return response(http.StatusOK, "text/html", `<html><head>
+				<link rel="alternate" type="application/json+oembed" href="https://other.example/preview">
 				<meta property="og:title" content="Fallback title">
 				<meta property="og:description" content="Fallback description">
 				<meta property="og:site_name" content="Bluesky Social">

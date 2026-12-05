@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
+import { roomIcon } from '$lib/render/roomIcon';
 import { RoomKind } from '@chatto/client/api/roomDirectory';
 import type { DMData, RoomData } from '$lib/hooks/useRoomData.svelte';
 import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
@@ -52,6 +54,23 @@ describe('buildRoomPresentation', () => {
       pageTitle: '#general'
     });
   });
+
+  it('keeps the channel titles for a Universal Chat room', () => {
+    const room = { ...roomData().room, isUniversal: true, format: RoomFormat.CHAT };
+    expect(build(roomData({ room }))).toMatchObject({
+      title: '# general',
+      pageTitle: '#general'
+    });
+  });
+
+  it.each([{ isPrivate: true }, { isUniversal: true }])(
+    'uses the phone icon for a Call room with %o',
+    (membership) => {
+      const room = { ...roomData().room, ...membership, format: RoomFormat.CALL };
+      expect(roomIcon(room)).toMatchObject({ className: 'iconify icon-[uil--phone]', text: '' });
+      expect(build(roomData({ room })).pageTitle).toBe('general');
+    }
+  );
 
   it('omits blank channel descriptions and uses the header title without a space name', () => {
     const room = roomData({

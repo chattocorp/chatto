@@ -1,5 +1,11 @@
 {
   "room": {
+    "format": {
+      "label": "Formato della stanza",
+      "chat": "Chat",
+      "call": "Chiamata",
+      "description": "Scegli come è organizzata la stanza."
+    },
     "notice": {
       "title": "Avviso della stanza",
       "dismiss": "Chiudi",

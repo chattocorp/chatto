@@ -71,6 +71,8 @@ type RoomCreateInput struct {
 	// Private requires explicit membership and adds the creator at creation.
 	Private       bool
 	ThreadingMode evtv1.RoomThreadingMode
+	// Format selects how the channel is organized. UNSPECIFIED selects Chat.
+	Format evtv1.RoomFormat
 }
 
 type RoomUpdateInput struct {
@@ -85,6 +87,8 @@ type RoomUpdateInput struct {
 	ThreadingMode         *evtv1.RoomThreadingMode
 	// ShowMembershipEvents changes timeline display without changing membership facts.
 	ShowMembershipEvents *bool
+	// Format changes the channel format when supplied.
+	Format *evtv1.RoomFormat
 }
 
 type RoomIDInput struct {
@@ -146,7 +150,7 @@ func (s *RoomCommandModel) CreateRoom(ctx context.Context, input RoomCreateInput
 		return nil, invalidArgument("invalid room threading mode")
 	}
 	return s.createRoom(ctx, input.ActorID, KindChannel, input.GroupID, input.Name, input.Description,
-		WithUniversalRoom(input.Universal), WithRoomThreadingMode(input.ThreadingMode),
+		WithUniversalRoom(input.Universal), WithRoomThreadingMode(input.ThreadingMode), WithRoomFormat(input.Format),
 		func(options *createRoomOptions) { options.private = input.Private })
 }
 
@@ -164,7 +168,7 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 	if err != nil {
 		return nil, err
 	}
-	if input.Name == nil && input.Description == nil && input.Universal == nil && input.SlowModeSeconds == nil && input.ThreadSlowModeSeconds == nil && input.ThreadingMode == nil && input.ShowMembershipEvents == nil {
+	if input.Name == nil && input.Description == nil && input.Universal == nil && input.SlowModeSeconds == nil && input.ThreadSlowModeSeconds == nil && input.ThreadingMode == nil && input.ShowMembershipEvents == nil && input.Format == nil {
 		return nil, fmt.Errorf("%w: provide at least one room field to update", ErrInvalidArgument)
 	}
 	if input.SlowModeSeconds != nil && *input.SlowModeSeconds > MaxRoomSlowModeSeconds {
@@ -175,6 +179,9 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 	}
 	if input.ThreadingMode != nil && !IsValidRoomThreadingMode(*input.ThreadingMode) {
 		return nil, invalidArgument("invalid room threading mode")
+	}
+	if input.Format != nil && !isValidRoomFormat(*input.Format) {
+		return nil, invalidArgument("invalid room format")
 	}
 	agg := evtstream.RoomAggregate(input.RoomID)
 	filter := agg.AllEventsFilter()
@@ -246,6 +253,11 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 				RoomMembershipEventsVisibilityChanged: &evtv1.RoomMembershipEventsVisibilityChangedEvent{
 					RoomId: input.RoomID, ShowMembershipEvents: *input.ShowMembershipEvents,
 				},
+			}})
+		}
+		if input.Format != nil && *input.Format != room.Format {
+			add(&evtv1.Event{Event: &evtv1.Event_RoomFormatChanged{
+				RoomFormatChanged: &evtv1.RoomFormatChangedEvent{RoomId: input.RoomID, Format: *input.Format},
 			}})
 		}
 		if len(entries) == 0 {

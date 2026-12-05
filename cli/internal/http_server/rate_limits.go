@@ -18,11 +18,14 @@ import (
 // denial does not show whether an account exists.
 const rateLimitedMessage = "Too many attempts. Please try again later."
 
-// limitAuthRequests uses one unit of the authentication allowance of the
-// client network (ADR-131, FDR-023). The client address comes from Gin's
-// trusted-proxy resolution. The allowance is process-local, so the address
-// stays in memory.
+// limitAuthRequests checks the optional per-network allowance for
+// authentication requests (ADR-131, FDR-023). It uses the client address from
+// Gin's trusted-proxy resolution. Password-attempt limits run independently.
 func (s *HTTPServer) limitAuthRequests(c *gin.Context) {
+	if !s.config.Auth.RequestRateLimitEnabled {
+		c.Next()
+		return
+	}
 	err := s.core.AllowAuthRequest(c.Request.Context(), c.ClientIP())
 	if err == nil {
 		c.Next()

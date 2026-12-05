@@ -1,5 +1,11 @@
 {
   "room": {
+    "format": {
+      "label": "Ruumi vorming",
+      "chat": "Vestlus",
+      "call": "Kõne",
+      "description": "Vali, kuidas ruum on korraldatud."
+    },
     "notice": {
       "title": "Ruumi teade",
       "dismiss": "Sulge",

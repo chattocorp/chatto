@@ -1,5 +1,11 @@
 {
   "room": {
+    "format": {
+      "label": "Formát místnosti",
+      "chat": "Chat",
+      "call": "Hovor",
+      "description": "Zvolte, jak bude místnost uspořádaná."
+    },
     "notice": {
       "title": "Oznámení místnosti",
       "dismiss": "Zavřít",

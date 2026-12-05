@@ -3,8 +3,9 @@
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { m } from '$lib/i18n/messages';
   import { createRoomCommandAPI } from '@chatto/client/api/rooms';
+  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { normalizeRoomName, roomNameValidationError } from '@chatto/client/util/roomName';
-  import { Checkbox, TextInput, createFormState, z } from '$lib/ui/form';
+  import { Checkbox, Select, TextInput, createFormState, z } from '$lib/ui/form';
   import { FormDialog } from '$lib/ui';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
 
@@ -26,6 +27,12 @@
     serverScope.store.serverInfo?.supportsPrivateRooms ?? false
   );
 
+  const supportsRoomFormats = $derived(serverScope.store.serverInfo?.supportsRoomFormats ?? false);
+  const formatOptions = $derived([
+    { value: 'chat', label: m('room.format.chat') },
+    { value: 'call', label: m('room.format.call') }
+  ]);
+
   const roomNameSchema = z
     .string()
     .refine((name) => roomNameValidationError(name) !== 'empty', m('room.create.name_required'))
@@ -40,12 +47,14 @@
 
   const schema = z.object({
     name: roomNameSchema,
-    private: z.boolean()
+    private: z.boolean(),
+    format: z.enum(['chat', 'call'])
   });
 
   const form = createFormState(schema, {
     name: '',
-    private: false
+    private: false,
+    format: 'chat'
   });
 
   let isLoading = $state(false);
@@ -84,7 +93,8 @@
         groupId: targetGroupId,
         universal: false,
         private: values.private,
-        threadingMode: RoomThreadingMode.ENABLED
+        threadingMode: RoomThreadingMode.ENABLED,
+        format: values.format === 'call' ? RoomFormat.CALL : undefined
       });
       const roomId = created?.id;
       if (!roomId) throw new Error(m('room.create.failed'));
@@ -109,7 +119,9 @@
   submitIcon="iconify icon-[uil--plus]"
   submitLoadingText={m('room.create.creating')}
   loading={isLoading}
-  disabled={!form.isValid || (form.values.private && !supportsPrivateRooms)}
+  disabled={!form.isValid ||
+    (form.values.private && !supportsPrivateRooms) ||
+    (form.values.format === 'call' && !supportsRoomFormats)}
   error={submitError}
   onsubmit={handleSubmit}
   onclose={handleClose}
@@ -123,6 +135,18 @@
     placeholder={m('room.create.name_placeholder')}
     disabled={isLoading}
   />
+  {#if supportsRoomFormats || form.values.format === 'call'}
+    <Select
+      id="room-format"
+      label={m('room.format.label')}
+      options={formatOptions}
+      value={form.values.format}
+      onValueChange={(value) => {
+        form.values.format = value === 'call' ? 'call' : 'chat';
+      }}
+      disabled={isLoading}
+    />
+  {/if}
   {#if supportsPrivateRooms || form.values.private}
     <Checkbox
       id="room-private"

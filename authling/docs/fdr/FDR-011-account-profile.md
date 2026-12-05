@@ -95,7 +95,10 @@ storage design.
   with each upload. The URL needs no authentication: anyone who has it can see
   the picture.
 - A found picture is immutable. The response permits long caching and
-  cross-origin use, and has `X-Content-Type-Options: nosniff`.
+  cross-origin use, and has `X-Content-Type-Options: nosniff`. It has
+  `Access-Control-Allow-Origin: *`, so scripts of other sites can read the
+  picture, for example to draw it on a canvas. The response does not permit
+  credentials.
 - After a removal, a replacement, or account deletion, the URL returns 404.
   Caches can keep a copy that they received before.
 - Consent shows the current picture with the other profile values (consent

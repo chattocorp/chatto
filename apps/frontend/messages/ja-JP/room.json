@@ -1,5 +1,11 @@
 {
   "room": {
+    "format": {
+      "label": "ルーム形式",
+      "chat": "チャット",
+      "call": "通話",
+      "description": "ルームの構成を選択します。"
+    },
     "notice": {
       "title": "ルームのお知らせ",
       "dismiss": "閉じる",

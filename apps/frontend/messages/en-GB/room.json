@@ -1,5 +1,11 @@
 {
   "room": {
+    "format": {
+      "label": "Room format",
+      "chat": "Chat",
+      "call": "Call",
+      "description": "Choose how the room is organised."
+    },
     "notice": {
       "title": "Room notice",
       "dismiss": "Dismiss",

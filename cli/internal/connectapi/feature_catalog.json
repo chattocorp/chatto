@@ -35,6 +35,10 @@
     "privateRoomHistory": {
       "name": "Verlauf privater Räume",
       "description": "Neue Mitglieder können Unterhaltungen lesen, die nach ihrem Beitritt beginnen."
+    },
+    "roomFormats": {
+      "name": "Raumformat",
+      "description": "Wähle, wie der Raum aufgebaut ist."
     }
   },
   "fr": {
@@ -73,6 +77,10 @@
     "privateRoomHistory": {
       "name": "Historique des salons privés",
       "description": "Les nouveaux membres peuvent lire les conversations qui commencent après leur arrivée."
+    },
+    "roomFormats": {
+      "name": "Format du salon",
+      "description": "Choisissez comment le salon est organisé."
     }
   },
   "es": {
@@ -111,6 +119,10 @@
     "privateRoomHistory": {
       "name": "Historial de salas privadas",
       "description": "Los nuevos miembros pueden leer las conversaciones que empiecen después de que se unan."
+    },
+    "roomFormats": {
+      "name": "Formato de sala",
+      "description": "Elige cómo se organiza la sala."
     }
   },
   "nl": {
@@ -149,6 +161,10 @@
     "privateRoomHistory": {
       "name": "Geschiedenis van privékamers",
       "description": "Nieuwe leden kunnen gesprekken lezen die na hun toetreding beginnen."
+    },
+    "roomFormats": {
+      "name": "Kamerindeling",
+      "description": "Kies hoe de kamer is ingedeeld."
     }
   },
   "sv": {
@@ -187,6 +203,10 @@
     "privateRoomHistory": {
       "name": "Historik i privata rum",
       "description": "Nya medlemmar kan läsa konversationer som startar efter att de har gått med."
+    },
+    "roomFormats": {
+      "name": "Rumsformat",
+      "description": "Välj hur rummet är organiserat."
     }
   },
   "pt": {
@@ -225,6 +245,10 @@
     "privateRoomHistory": {
       "name": "Histórico de salas privadas",
       "description": "Os novos membros podem ler as conversas iniciadas depois de aderirem à sala."
+    },
+    "roomFormats": {
+      "name": "Formato da sala",
+      "description": "Escolhe como a sala é organizada."
     }
   },
   "pt-BR": {
@@ -263,6 +287,10 @@
     "privateRoomHistory": {
       "name": "Histórico de salas privadas",
       "description": "Novos membros podem ler as conversas que começarem depois que entrarem na sala."
+    },
+    "roomFormats": {
+      "name": "Formato da sala",
+      "description": "Escolha como a sala é organizada."
     }
   },
   "nb": {
@@ -301,6 +329,10 @@
     "privateRoomHistory": {
       "name": "Historikk i private rom",
       "description": "Nye medlemmer kan lese samtaler som starter etter at de har blitt med."
+    },
+    "roomFormats": {
+      "name": "Romformat",
+      "description": "Velg hvordan rommet er organisert."
     }
   },
   "pl": {
@@ -339,6 +371,10 @@
     "privateRoomHistory": {
       "name": "Historia prywatnych pokoi",
       "description": "Nowi członkowie mogą czytać rozmowy rozpoczęte po dołączeniu do pokoju."
+    },
+    "roomFormats": {
+      "name": "Format pokoju",
+      "description": "Wybierz sposób organizacji pokoju."
     }
   },
   "uk": {
@@ -377,6 +413,10 @@
     "privateRoomHistory": {
       "name": "Історія приватних кімнат",
       "description": "Нові учасники можуть читати розмови, які почнуться після їхнього приєднання."
+    },
+    "roomFormats": {
+      "name": "Формат кімнати",
+      "description": "Виберіть, як буде організовано кімнату."
     }
   },
   "it": {
@@ -415,6 +455,10 @@
     "privateRoomHistory": {
       "name": "Cronologia delle stanze private",
       "description": "I nuovi membri possono leggere le conversazioni iniziate dopo il loro ingresso."
+    },
+    "roomFormats": {
+      "name": "Formato della stanza",
+      "description": "Scegli come è organizzata la stanza."
     }
   },
   "lv": {
@@ -453,6 +497,10 @@
     "privateRoomHistory": {
       "name": "Privāto istabu vēsture",
       "description": "Jaunie dalībnieki var lasīt sarunas, kas sāktas pēc viņu pievienošanās."
+    },
+    "roomFormats": {
+      "name": "Telpas formāts",
+      "description": "Izvēlies, kā telpa ir organizēta."
     }
   },
   "et": {
@@ -491,6 +539,10 @@
     "privateRoomHistory": {
       "name": "Privaatsete ruumide ajalugu",
       "description": "Uued liikmed saavad lugeda pärast nende liitumist alustatud vestlusi."
+    },
+    "roomFormats": {
+      "name": "Ruumi vorming",
+      "description": "Vali, kuidas ruum on korraldatud."
     }
   },
   "tr": {
@@ -529,6 +581,10 @@
     "privateRoomHistory": {
       "name": "Özel oda geçmişi",
       "description": "Yeni üyeler, katıldıktan sonra başlayan sohbetleri okuyabilir."
+    },
+    "roomFormats": {
+      "name": "Oda biçimi",
+      "description": "Odanın nasıl düzenleneceğini seç."
     }
   },
   "cs": {
@@ -567,6 +623,10 @@
     "privateRoomHistory": {
       "name": "Historie soukromých místností",
       "description": "Noví členové mohou číst konverzace zahájené po jejich připojení."
+    },
+    "roomFormats": {
+      "name": "Formát místnosti",
+      "description": "Zvolte, jak bude místnost uspořádaná."
     }
   },
   "ru": {
@@ -605,6 +665,10 @@
     "privateRoomHistory": {
       "name": "История закрытых комнат",
       "description": "Выберите, могут ли новые участники читать предыдущие обсуждения в закрытой комнате."
+    },
+    "roomFormats": {
+      "name": "Формат комнаты",
+      "description": "Выберите, как будет устроена комната."
     }
   },
   "el": {
@@ -643,6 +707,10 @@
     "privateRoomHistory": {
       "name": "Ιστορικό ιδιωτικών δωματίων",
       "description": "Τα νέα μέλη μπορούν να διαβάζουν τις συζητήσεις που ξεκινούν μετά την είσοδό τους."
+    },
+    "roomFormats": {
+      "name": "Μορφή δωματίου",
+      "description": "Επιλέξτε πώς θα οργανώνεται το δωμάτιο."
     }
   },
   "ar": {
@@ -681,6 +749,10 @@
     "privateRoomHistory": {
       "name": "سجل الغرف الخاصة",
       "description": "يمكن للأعضاء الجدد قراءة المحادثات التي تبدأ بعد انضمامهم."
+    },
+    "roomFormats": {
+      "name": "تنسيق الغرفة",
+      "description": "اختر كيفية تنظيم الغرفة."
     }
   },
   "he": {
@@ -719,6 +791,10 @@
     "privateRoomHistory": {
       "name": "היסטוריית חדרים פרטיים",
       "description": "חברים חדשים יכולים לקרוא שיחות שהתחילו לאחר שהצטרפו."
+    },
+    "roomFormats": {
+      "name": "מבנה החדר",
+      "description": "אפשר לבחור איך החדר יהיה מאורגן."
     }
   },
   "ja": {
@@ -757,6 +833,10 @@
     "privateRoomHistory": {
       "name": "非公開ルームの履歴",
       "description": "新しいメンバーは、参加後に始まった会話を読めます。"
+    },
+    "roomFormats": {
+      "name": "ルーム形式",
+      "description": "ルームの構成を選択します。"
     }
   },
   "zh": {
@@ -795,6 +875,10 @@
     "privateRoomHistory": {
       "name": "私密房间历史",
       "description": "新成员可以阅读加入后开始的对话。"
+    },
+    "roomFormats": {
+      "name": "房间形式",
+      "description": "选择房间的组织方式。"
     }
   },
   "zh-Hant": {
@@ -833,6 +917,10 @@
     "privateRoomHistory": {
       "name": "私人房間記錄",
       "description": "新成員可以閱讀加入後開始的對話。"
+    },
+    "roomFormats": {
+      "name": "房間形式",
+      "description": "選擇房間的組織方式。"
     }
   },
   "eo": {
@@ -871,6 +959,10 @@
     "privateRoomHistory": {
       "name": "Historio de privataj ĉambroj",
       "description": "Novaj membroj povas legi konversaciojn komencitajn post sia aliĝo."
+    },
+    "roomFormats": {
+      "name": "Ĉambra formato",
+      "description": "Elektu kiel organizi la ĉambron."
     }
   },
   "zh-TW": {
@@ -909,6 +1001,10 @@
     "privateRoomHistory": {
       "name": "私人房間記錄",
       "description": "新成員可以閱讀加入後開始的對話。"
+    },
+    "roomFormats": {
+      "name": "房間形式",
+      "description": "選擇房間的組織方式。"
     }
   }
 }

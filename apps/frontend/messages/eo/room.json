@@ -1,5 +1,11 @@
 {
   "room": {
+    "format": {
+      "label": "Ĉambra formato",
+      "chat": "Babilejo",
+      "call": "Voko",
+      "description": "Elektu kiel organizi la ĉambron."
+    },
     "notice": {
       "title": "Ĉambra avizo",
       "dismiss": "Fermi",

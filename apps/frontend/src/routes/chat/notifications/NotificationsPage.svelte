@@ -394,12 +394,8 @@
   }
 
   /** Room shown on the metadata line, for every cause. */
-  function groupRoomName(group: NotificationGroupItem): string | null {
-    return (
-      group.openTarget?.room?.name ??
-      group.occurrences.find((item) => item.room)?.room?.name ??
-      null
-    );
+  function groupRoom(group: NotificationGroupItem) {
+    return group.openTarget?.room ?? group.occurrences.find((item) => item.room)?.room ?? null;
   }
 
   /** Only glyphs fit the avatar badge; unknown names use the reaction icon. */
@@ -587,7 +583,11 @@
                     {@const isReaction = occurrence?.signalKind === NotificationSignalKind.REACTION}
                     {@const actor = primaryActor(item.group)}
                     {@const emoji = isReaction ? badgeEmoji(item.group) : null}
-                    {@const roomName = groupRoomName(item.group)}
+                    {@const room = groupRoom(item.group)}
+                    {@const roomFormat = room
+                      ? serverRegistry.tryGetStore(item.serverId)?.projection.rooms.get(room.id)
+                          ?.room?.format
+                      : undefined}
                     {@const mutationPending =
                       dismissingRead || pendingMutationKeys.has(mutationKey(item))}
                     <NotificationRow
@@ -596,7 +596,8 @@
                       {actor}
                       signalKind={occurrence?.signalKind}
                       reactionEmoji={emoji}
-                      {roomName}
+                      roomName={room?.name ?? null}
+                      {roomFormat}
                       time={rowTime(item.group.latestAt, item.timeFormatSettings, activeLocale)}
                       unread={item.group.unread}
                       important={item.group.unread &&

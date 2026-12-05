@@ -1,5 +1,11 @@
 {
   "room": {
+    "format": {
+      "label": "Format du salon",
+      "chat": "Clavardage",
+      "call": "Appel",
+      "description": "Choisissez comment le salon est organisé."
+    },
     "notice": {
       "title": "Annonce du salon",
       "dismiss": "Fermer",

@@ -521,6 +521,9 @@ five-second lookup deadline includes DNS and body reads. Its cache holds at
 most 256 clients, removes expired entries on access, and evicts the entry with
 the earliest expiry when full. Pending requests, code mappings,
 access-token records, and refresh families are encrypted and expire in runtime state.
+
+- [`oidc.localhost-request.*`](../../internal/oidcprovider/storage.go) stores pending localhost authorizations separately from requests that older replicas can read.
+
 New authorization requests first consume a shared OCC admission counter in
 `AUTHLING_RUNTIME_STATE`. It permits 1,000 admissions and expires ten minutes
 after the last admission. Failed work does not refund it. Recovery uses separate

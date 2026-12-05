@@ -101,6 +101,7 @@ function collectCodeFences(state: EditorState): CodeFence[] {
   return fences;
 }
 
+/** Mark the block edges so the frame includes the last line even before the fence is closed. */
 function codeBodyDecorations(state: EditorState): DecorationSet {
   const ranges: Range<Decoration>[] = [];
   for (const fence of collectCodeFences(state)) {
@@ -109,7 +110,10 @@ function codeBodyDecorations(state: EditorState): DecorationSet {
     for (let lineNumber = firstLine; lineNumber <= lastLine; lineNumber += 1) {
       const classes = ['cm-code-fence'];
       if (lineNumber === firstLine) classes.push('cm-code-fence-open');
-      if (fence.closed && lineNumber === lastLine) classes.push('cm-code-fence-close');
+      if (lineNumber === lastLine) {
+        classes.push('cm-code-fence-end');
+        if (fence.closed) classes.push('cm-code-fence-close');
+      }
       if (lineNumber > firstLine && (!fence.closed || lineNumber < lastLine)) {
         classes.push('cm-code-fence-body');
       }

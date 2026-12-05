@@ -255,6 +255,12 @@ func validateClientIdentifierURL(raw string) (*url.URL, error) {
 	return parsed, nil
 }
 
+// validateCIMD checks a fetched document against the public Authorization Code
+// profile. Each redirect URI must use HTTPS, or plain HTTP on a loopback host
+// on any issuer (RFC 8252 section 7.3). A loopback redirect does not prove
+// which local application receives the code, so Consent marks such requests
+// on an issuer that is not loopback, and TryAuthorize never approves them from
+// a stored grant.
 func validateCIMD(clientID string, identifier *url.URL, document cimdDocument, allowLoopback bool) (*Client, error) {
 	if document.ClientID != clientID {
 		return nil, fmt.Errorf("CIMD client_id does not match its URL")
@@ -275,7 +281,7 @@ func validateCIMD(clientID string, identifier *url.URL, document cimdDocument, a
 		}
 		seen[raw] = struct{}{}
 		redirect, err := url.Parse(raw)
-		if err != nil || redirect.Host == "" || redirect.User != nil || redirect.Fragment != "" || (redirect.Scheme != "https" && !(allowLoopback && redirect.Scheme == "http" && config.IsLoopbackHost(redirect.Hostname()))) {
+		if err != nil || redirect.Host == "" || redirect.User != nil || redirect.Fragment != "" || (redirect.Scheme != "https" && !(redirect.Scheme == "http" && config.IsLoopbackHost(redirect.Hostname()))) {
 			return nil, fmt.Errorf("CIMD contains an invalid redirect URI")
 		}
 	}

@@ -3,7 +3,7 @@ import { NavigationStore } from '$lib/state/server/navigation';
 import { RoomListView } from '@chatto/client/server/rooms';
 import { RoomGroup, RoomGroupViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
 import { PermissionGrant } from '@chatto/api-types/api/v1/permissions_pb';
-import { Room, RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
+import { Room, RoomKind, RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import { RoomWithViewerState, RoomViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
 import { Timestamp } from '@bufbuild/protobuf';
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
@@ -2017,6 +2017,59 @@ describe('RoomList', () => {
       scrollIntoView.mockRestore();
     }
   });
+
+  it.each([
+    { id: 'channel-1', isUniversal: true },
+    { id: 'joinable-channel', isUniversal: false }
+  ])(
+    'uses the phone icon for a Call room available in the sidebar (%o)',
+    async ({ id, isUniversal }) => {
+      const room = mocks.store.navigation.rooms.find((room: { id: string }) => room.id === id);
+      expect(room).toBeDefined();
+      Object.assign(room!, { format: RoomFormat.CALL, isUniversal });
+
+      const { container } = render(RoomList);
+      if (!isUniversal) q(container, '[data-testid="room-group-more"]')?.click();
+
+      const selector = `[href="/chat/-/${id}"]`;
+      await vi.waitFor(() => expect(q(container, selector)).not.toBeNull());
+      const row = q(container, selector)!;
+      await expect
+        .element(q(row, '[class~="icon-[uil--phone]"]'))
+        .toHaveAttribute('aria-label', 'Call');
+      expect(q(row, '[class~="icon-[uil--globe]"]')).toBeNull();
+    }
+  );
+
+  it.each([
+    { id: 'restricted-channel', invited: true, label: 'You have been invited' },
+    { id: 'joinable-channel', invited: false, label: 'Join room' },
+    { id: 'restricted-channel', invited: false, label: 'Restricted' }
+  ])(
+    'shows the phone and $label cues for a nonmember Call room',
+    async ({ id, invited, label }) => {
+      const rooms = mocks.store.navigation.rooms as RoomsListItem[];
+      const room = rooms.find((room) => room.id === id)!;
+      room.format = RoomFormat.CALL;
+      if (invited) {
+        room.viewerInvitation = {
+          id: 'invitation-1',
+          senderId: 'sender-1',
+          expiresAt: new Date('2099-01-01'),
+          viewerCanAccept: true
+        };
+      }
+
+      const { container } = render(RoomList);
+      if (!invited) q(container, '[data-testid="room-group-more"]')?.click();
+
+      const row = browserPage
+        .getByRole('link')
+        .filter({ has: browserPage.getByText(room.name, { exact: true }) });
+      await expect.element(row.getByRole('img', { name: 'Call', exact: true })).toBeVisible();
+      await expect.element(row.getByRole('img', { name: label, exact: true })).toBeVisible();
+    }
+  );
 
   it('uses the established globe icon for universal joined rooms', async () => {
     const universal = mocks.store.navigation.rooms.find(

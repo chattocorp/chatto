@@ -1,5 +1,11 @@
 {
   "room": {
+    "format": {
+      "label": "房间形式",
+      "chat": "聊天",
+      "call": "通话",
+      "description": "选择房间的组织方式。"
+    },
     "notice": {
       "title": "房间公告",
       "dismiss": "关闭",

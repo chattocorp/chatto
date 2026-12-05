@@ -15,6 +15,7 @@
     pendingHighlightId = null,
     highlightRequest = null,
     onJumpToPresent,
+    onOpenThread,
     onReachedBottom,
     onScrollToEventComplete,
     onReadPosition
@@ -34,6 +35,7 @@
     ) => void;
     highlightRequest?: PendingHighlight | null;
     onJumpToPresent?: () => void;
+    onOpenThread?: (threadRootEventId: string) => void;
     onReadPosition?: (position: TimelineReadPosition) => void;
   } = $props();
 
@@ -50,6 +52,9 @@
 <output data-testid="room-event-ids">{events.map((event) => event.id).join(',')}</output>
 <output data-testid="pending-highlight-id">{pendingHighlightId ?? ''}</output>
 <output data-testid="scroll-target-id">{jumpState.scrollToEventId ?? ''}</output>
+{#if onOpenThread}
+  <button type="button" onclick={() => onOpenThread('thread-root')}>Open thread</button>
+{/if}
 <button
   type="button"
   data-testid="request-present"

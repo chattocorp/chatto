@@ -10,7 +10,7 @@ func TestRuntimeKeysArePinned(t *testing.T) {
 		key[i] = byte(i)
 	}
 	s := &Storage{key: key}
-	if got, want := s.derivedKey("request", "abc"), "oidc.request.ad9Zk1CZNYuX8_qWqfBbPwsQegq9yPyzpKNVDMHV5NA"; got != want {
-		t.Errorf("derivedKey = %q, want %q", got, want)
+	if got, want := s.requestKey("abc"), "oidc.request.ad9Zk1CZNYuX8_qWqfBbPwsQegq9yPyzpKNVDMHV5NA"; got != want {
+		t.Errorf("ordinary request key = %q, want %q", got, want)
 	}
 }

@@ -1,7 +1,7 @@
 # FDR-010: OIDC Authorization Grants
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-02
+**Last reviewed:** 2026-12-04
 
 ## Overview
 
@@ -22,9 +22,13 @@ sessions.
 - Explicitly allowing a consent request creates a durable grant for the
   authenticated account, exact client, and granted scopes and resource. The grant captures
   the validated client name and display host used by the account UI.
+- An approval for a localhost development client applies only to its
+  current authorization request. Authling does not record a grant for it.
 - A later request skips the consent page only when its exact client ID has an
   active grant containing every requested scope and the current consent
-  disclosure version and the same resource. Authentication is still
+  disclosure version and the same resource. A CIMD request with a loopback
+  redirect URI on an issuer that is not loopback never skips the consent page
+  (FDR-004). Authentication is still
   required, and all ordinary client, redirect, request, and PKCE validation
   still runs.
 - A client that the operator configures with `first_party = true` gets the

@@ -1,5 +1,11 @@
 {
   "room": {
+    "format": {
+      "label": "Oda biçimi",
+      "chat": "Sohbet",
+      "call": "Arama",
+      "description": "Odanın nasıl düzenleneceğini seç."
+    },
     "notice": {
       "title": "Oda duyurusu",
       "dismiss": "Kapat",

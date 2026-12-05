@@ -52,6 +52,7 @@
   import { RoomNavigationState } from './roomNavigationState.svelte';
   import { buildRoomPresentation } from './roomPresentation';
   import type { ThreadOpenOptions } from './threadOpenOptions';
+  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
   import { latestThreadRootCandidate } from './latestThreadRoot';
 
@@ -112,11 +113,17 @@
 
   function openThread(threadRootEventId: string, options: ThreadOpenOptions = {}) {
     navigation.prepareThreadOpen(roomId, threadRootEventId, options);
-    goto(conversationPath(activeServerId, roomId, { threadId: threadRootEventId, store: stores }));
+    goto(
+      conversationPath(activeServerId, roomId, {
+        threadId: threadRootEventId,
+        store: stores,
+        view: callRoomChatView
+      })
+    );
   }
 
   function closeThread() {
-    goto(conversationPath(activeServerId, roomId, { store: stores }));
+    goto(conversationPath(activeServerId, roomId, { store: stores, view: callRoomChatView }));
   }
 
   // Create context-based state (must be synchronous, before children render)
@@ -234,6 +241,23 @@
   });
 
   const highlightParam = $derived(page.url.searchParams.get('highlight'));
+  const isCallRoom = $derived(
+    room.roomData?.room.format === RoomFormat.CALL &&
+      !!serverInfo.livekitUrl &&
+      stores.projection.rooms.get(roomId)?.viewerState?.isMember === true
+  );
+  const callRoomChatView: 'chat' | undefined = $derived(
+    isCallRoom && page.url.searchParams.get('view') === 'chat' ? 'chat' : undefined
+  );
+  const defaultToWideCall = $derived(
+    isCallRoom &&
+      !callRoomChatView &&
+      !threadId &&
+      !routeMessageId &&
+      !highlightParam &&
+      !navigation.highlightFor(roomId, null) &&
+      !appUi.activeRoomSidebarProfileUserId
+  );
   const routeHighlightKey = $derived(
     JSON.stringify([roomId, threadId ?? null, routeMessageId ?? null, highlightParam])
   );
@@ -260,7 +284,8 @@
 
     const path = conversationPath(activeServerId, targetRoomId, {
       threadId: targetThreadId,
-      store: stores
+      store: stores,
+      view: isCallRoom && !targetThreadId ? 'chat' : callRoomChatView
     });
     try {
       replaceState(path, page.state);
@@ -280,7 +305,7 @@
   const activeRoomSidebarPanel = $derived(
     roomSidebarPanelForRoom(
       room.isDM,
-      appUi.desktopRoomSidebarPanel(defaultDesktopRoomSidebarPanel),
+      defaultToWideCall ? 'call' : appUi.desktopRoomSidebarPanel(defaultDesktopRoomSidebarPanel),
       showVoiceCall,
       messageSearchAvailable
     )
@@ -324,8 +349,7 @@
   );
   const isCallMaximized = $derived(
     activeRoomSidebarPanel === 'call' &&
-      hasActiveRoomCall &&
-      appUi.isRoomCallWideFor(activeServerId, roomId)
+      (defaultToWideCall || (hasActiveRoomCall && appUi.isRoomCallWideFor(activeServerId, roomId)))
   );
   // Keep one call pane mounted in wide mode. Other mobile panels stay selected
   // in app UI state, so they can reopen after wide mode ends.
@@ -369,6 +393,7 @@
     canBanRoomMembers: canBanMembersFromRoomSidebar(room.isDM, room.roomData?.canBanRoomMembers),
     isUniversal: room.roomData?.room.isUniversal ?? false,
     isPrivate: room.roomData?.room.isPrivate ?? false,
+    roomFormat: room.roomData?.room.format,
     currentUserId: stores.viewerId,
     onInviteMember: invitationRoom ? () => (inviteMembersOpen = true) : undefined,
     membersStore: roomMembersStore,
@@ -465,18 +490,15 @@
     void joinActiveRoomCall(serverScope, roomId);
   }
 
-  function closeDesktopRoomSidebarPanel(): void {
-    focusSearchOnOpen = null;
-    appUi.closeDesktopRoomSidebarPanel();
-  }
-
   function closeDesktopRoomSidebar(): void {
     const wasMemberProfile = appUi.isMemberProfileOpen;
     if (activeRoomSidebarProfileUserId) {
       appUi.closeRoomSidebarProfile('desktop');
       if (!wasMemberProfile) return;
     }
-    closeDesktopRoomSidebarPanel();
+    focusSearchOnOpen = null;
+    appUi.closeDesktopRoomSidebarPanel();
+    if (defaultToWideCall) showRoomTimeline();
   }
 
   function closeMobileRoomSidebar(): void {
@@ -513,8 +535,19 @@
     }
   }
 
+  /** Record that the viewer dismissed the default wide view on this room visit. */
+  function showRoomTimeline(): void {
+    void goto(conversationPath(activeServerId, roomId, { store: stores, view: 'chat' }));
+  }
+
   function toggleDesktopCallWide(): void {
     if (activeRoomSidebarPanel !== 'call' || !hasActiveRoomCall) return;
+    if (defaultToWideCall) {
+      appUi.openDesktopRoomSidebarPanel('call');
+      appUi.disableRoomCallWideFor(activeServerId, roomId);
+      showRoomTimeline();
+      return;
+    }
     appUi.toggleRoomCallWide(activeServerId, roomId);
   }
 
@@ -665,7 +698,7 @@
           threadsEncouraged: threadingMode === RoomThreadingMode.ENCOURAGED,
           getLatestThreadRootCandidate,
           onOpenLatestThread: openThread,
-          autoFocus: !threadId && !hasMobileRoomSidebar,
+          autoFocus: !threadId && !hasMobileRoomSidebar && !isCallMaximized,
           onThreadMessageSent: (threadRootEventId, event) =>
             openThread(threadRootEventId, { highlightEventId: event?.id })
         }}
@@ -702,17 +735,19 @@
                 getDisplayName={getLiveDisplayName}
               />{/if}
           {/snippet}
-          {#snippet privateRoomTitle()}
+          {#snippet channelRoomTitle()}
             {#if room.roomData}
-              <RoomName name={room.roomData.room.name} isPrivate />
+              <RoomName {...room.roomData.room} truncate />
             {/if}
           {/snippet}
           <PaneHeader
             title={presentation.title}
-            titleContent={room.roomData?.room.isPrivate
-              ? privateRoomTitle
-              : room.isDM && room.dmData?.participants.length
+            titleContent={room.isDM
+              ? room.dmData?.participants.length
                 ? directMessageTitle
+                : undefined
+              : room.roomData?.room.isPrivate || room.roomData?.room.format === RoomFormat.CALL
+                ? channelRoomTitle
                 : undefined}
             subtitle={presentation.description}
             collapseActions="wide"
@@ -776,6 +811,7 @@
         <ThreadPane
           {roomId}
           roomName={room.isDM ? presentation.title : (room.roomData?.room.name ?? '')}
+          roomFormat={room.roomData?.room.format}
           isDirectMessage={room.isDM}
           threadRootEventId={threadId}
           onClose={closeThread}

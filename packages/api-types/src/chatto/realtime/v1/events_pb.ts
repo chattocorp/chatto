@@ -5,7 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3 } from "@bufbuild/protobuf";
-import { RoomKind } from "../../api/v1/rooms_pb.js";
+import { RoomFormat, RoomKind } from "../../api/v1/rooms_pb.js";
 import { RoomThreadingMode } from "../../api/v1/common_pb.js";
 import { PresenceStatus } from "../../api/v1/presence_pb.js";
 
@@ -451,6 +451,13 @@ export class RoomCreatedEvent extends Message<RoomCreatedEvent> {
    */
   private = false;
 
+  /**
+   * Format of the new channel.
+   *
+   * @generated from field: chatto.api.v1.RoomFormat format = 8;
+   */
+  format = RoomFormat.UNSPECIFIED;
+
   constructor(data?: PartialMessage<RoomCreatedEvent>) {
     super();
     proto3.util.initPartial(data, this);
@@ -466,6 +473,7 @@ export class RoomCreatedEvent extends Message<RoomCreatedEvent> {
     { no: 5, name: "universal", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 6, name: "threading_mode", kind: "enum", T: proto3.getEnumType(RoomThreadingMode) },
     { no: 7, name: "private", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 8, name: "format", kind: "enum", T: proto3.getEnumType(RoomFormat) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomCreatedEvent {
@@ -482,6 +490,55 @@ export class RoomCreatedEvent extends Message<RoomCreatedEvent> {
 
   static equals(a: RoomCreatedEvent | PlainMessage<RoomCreatedEvent> | undefined, b: RoomCreatedEvent | PlainMessage<RoomCreatedEvent> | undefined): boolean {
     return proto3.util.equals(RoomCreatedEvent, a, b);
+  }
+}
+
+/**
+ * RoomFormatChangedEvent reports a change to the format of a channel.
+ *
+ * @generated from message chatto.realtime.v1.RoomFormatChangedEvent
+ */
+export class RoomFormatChangedEvent extends Message<RoomFormatChangedEvent> {
+  /**
+   * ID of the affected room.
+   *
+   * @generated from field: string room_id = 1;
+   */
+  roomId = "";
+
+  /**
+   * New format of the room.
+   *
+   * @generated from field: chatto.api.v1.RoomFormat format = 2;
+   */
+  format = RoomFormat.UNSPECIFIED;
+
+  constructor(data?: PartialMessage<RoomFormatChangedEvent>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.realtime.v1.RoomFormatChangedEvent";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "format", kind: "enum", T: proto3.getEnumType(RoomFormat) },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomFormatChangedEvent {
+    return new RoomFormatChangedEvent().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RoomFormatChangedEvent {
+    return new RoomFormatChangedEvent().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RoomFormatChangedEvent {
+    return new RoomFormatChangedEvent().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RoomFormatChangedEvent | PlainMessage<RoomFormatChangedEvent> | undefined, b: RoomFormatChangedEvent | PlainMessage<RoomFormatChangedEvent> | undefined): boolean {
+    return proto3.util.equals(RoomFormatChangedEvent, a, b);
   }
 }
 

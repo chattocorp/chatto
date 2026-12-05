@@ -146,7 +146,8 @@ func TestProfilePictureUploadServeClaimAndCleanup(t *testing.T) {
 
 	served := requestHandler(t, handler, http.MethodGet, "/pictures/"+first, "", nil)
 	if served.Code != http.StatusOK || served.Header().Get("Content-Type") != "image/jpeg" || served.Header().Get("X-Content-Type-Options") != "nosniff" ||
-		!strings.Contains(served.Header().Get("Cache-Control"), "immutable") || served.Header().Get("Cross-Origin-Resource-Policy") != "cross-origin" {
+		!strings.Contains(served.Header().Get("Cache-Control"), "immutable") || served.Header().Get("Cross-Origin-Resource-Policy") != "cross-origin" ||
+		served.Header().Get("Access-Control-Allow-Origin") != "*" {
 		t.Fatalf("served status/headers = %d %v", served.Code, served.Header())
 	}
 	img, err := jpeg.Decode(served.Body)

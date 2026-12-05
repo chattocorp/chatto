@@ -4634,7 +4634,8 @@ type RoomSnapshot struct {
 	// Member-only notice state. Never expose this through room discovery.
 	Notice *RoomNoticeSnapshot `protobuf:"bytes,15,opt,name=notice,proto3" json:"notice,omitempty"`
 	// Room-owned display setting. Membership facts remain available.
-	ShowMembershipEvents bool `protobuf:"varint,16,opt,name=show_membership_events,json=showMembershipEvents,proto3" json:"show_membership_events,omitempty"`
+	ShowMembershipEvents bool          `protobuf:"varint,16,opt,name=show_membership_events,json=showMembershipEvents,proto3" json:"show_membership_events,omitempty"`
+	Format               v1.RoomFormat `protobuf:"varint,18,opt,name=format,proto3,enum=chatto.core.evt.v1.RoomFormat" json:"format,omitempty"`
 	// Channel membership is explicit and self-service joins are disabled.
 	Private       bool `protobuf:"varint,17,opt,name=private,proto3" json:"private,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -4760,6 +4761,13 @@ func (x *RoomSnapshot) GetShowMembershipEvents() bool {
 		return x.ShowMembershipEvents
 	}
 	return false
+}
+
+func (x *RoomSnapshot) GetFormat() v1.RoomFormat {
+	if x != nil {
+		return x.Format
+	}
+	return v1.RoomFormat(0)
 }
 
 func (x *RoomSnapshot) GetPrivate() bool {
@@ -5568,7 +5576,7 @@ const file_chatto_core_projection_v1_projection_snapshots_proto_rawDesc = "" +
 	"\basset_id\x18\x01 \x01(\tR\aassetId\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12(\n" +
 	"\x10message_event_id\x18\x03 \x01(\tR\x0emessageEventId\x12\x1b\n" +
-	"\tauthor_id\x18\x04 \x01(\tR\bauthorId\"\x81\x05\n" +
+	"\tauthor_id\x18\x04 \x01(\tR\bauthorId\"\xb9\x05\n" +
 	"\fRoomSnapshot\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12 \n" +
@@ -5584,7 +5592,8 @@ const file_chatto_core_projection_v1_projection_snapshots_proto_rawDesc = "" +
 	"created_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x18\n" +
 	"\apurpose\x18\x0e \x01(\tR\apurpose\x12E\n" +
 	"\x06notice\x18\x0f \x01(\v2-.chatto.core.projection.v1.RoomNoticeSnapshotR\x06notice\x124\n" +
-	"\x16show_membership_events\x18\x10 \x01(\bR\x14showMembershipEvents\x12\x18\n" +
+	"\x16show_membership_events\x18\x10 \x01(\bR\x14showMembershipEvents\x126\n" +
+	"\x06format\x18\x12 \x01(\x0e2\x1e.chatto.core.evt.v1.RoomFormatR\x06format\x12\x18\n" +
 	"\aprivate\x18\x11 \x01(\bR\aprivateB\x1b\n" +
 	"\x19_thread_slow_mode_seconds\"\xa8\x01\n" +
 	"\x12RoomNoticeSnapshot\x12\x18\n" +
@@ -5724,8 +5733,9 @@ var file_chatto_core_projection_v1_projection_snapshots_proto_goTypes = []any{
 	(*v1.EncryptedUserString)(nil),                 // 85: chatto.core.evt.v1.EncryptedUserString
 	(v1.RoomKind)(0),                               // 86: chatto.core.evt.v1.RoomKind
 	(v1.RoomThreadingMode)(0),                      // 87: chatto.core.evt.v1.RoomThreadingMode
-	(*v1.CustomUserStatus)(nil),                    // 88: chatto.core.evt.v1.CustomUserStatus
-	(*v1.SidebarGroupEntry)(nil),                   // 89: chatto.core.evt.v1.SidebarGroupEntry
+	(v1.RoomFormat)(0),                             // 88: chatto.core.evt.v1.RoomFormat
+	(*v1.CustomUserStatus)(nil),                    // 89: chatto.core.evt.v1.CustomUserStatus
+	(*v1.SidebarGroupEntry)(nil),                   // 90: chatto.core.evt.v1.SidebarGroupEntry
 }
 var file_chatto_core_projection_v1_projection_snapshots_proto_depIdxs = []int32{
 	70,  // 0: chatto.core.projection.v1.ProjectionSnapshotGeneration.created_at:type_name -> google.protobuf.Timestamp
@@ -5838,16 +5848,17 @@ var file_chatto_core_projection_v1_projection_snapshots_proto_depIdxs = []int32{
 	87,  // 107: chatto.core.projection.v1.RoomSnapshot.threading_mode:type_name -> chatto.core.evt.v1.RoomThreadingMode
 	70,  // 108: chatto.core.projection.v1.RoomSnapshot.created_at:type_name -> google.protobuf.Timestamp
 	64,  // 109: chatto.core.projection.v1.RoomSnapshot.notice:type_name -> chatto.core.projection.v1.RoomNoticeSnapshot
-	70,  // 110: chatto.core.projection.v1.RoomNoticeSnapshot.published_at:type_name -> google.protobuf.Timestamp
-	70,  // 111: chatto.core.projection.v1.UserSnapshot.created_at:type_name -> google.protobuf.Timestamp
-	88,  // 112: chatto.core.projection.v1.UserSnapshot.custom_status:type_name -> chatto.core.evt.v1.CustomUserStatus
-	89,  // 113: chatto.core.projection.v1.RoomGroupSnapshot.entries:type_name -> chatto.core.evt.v1.SidebarGroupEntry
-	68,  // 114: chatto.core.projection.v1.RoomGroupSnapshot.sidebar_links:type_name -> chatto.core.projection.v1.SidebarLinkSnapshot
-	115, // [115:115] is the sub-list for method output_type
-	115, // [115:115] is the sub-list for method input_type
-	115, // [115:115] is the sub-list for extension type_name
-	115, // [115:115] is the sub-list for extension extendee
-	0,   // [0:115] is the sub-list for field type_name
+	88,  // 110: chatto.core.projection.v1.RoomSnapshot.format:type_name -> chatto.core.evt.v1.RoomFormat
+	70,  // 111: chatto.core.projection.v1.RoomNoticeSnapshot.published_at:type_name -> google.protobuf.Timestamp
+	70,  // 112: chatto.core.projection.v1.UserSnapshot.created_at:type_name -> google.protobuf.Timestamp
+	89,  // 113: chatto.core.projection.v1.UserSnapshot.custom_status:type_name -> chatto.core.evt.v1.CustomUserStatus
+	90,  // 114: chatto.core.projection.v1.RoomGroupSnapshot.entries:type_name -> chatto.core.evt.v1.SidebarGroupEntry
+	68,  // 115: chatto.core.projection.v1.RoomGroupSnapshot.sidebar_links:type_name -> chatto.core.projection.v1.SidebarLinkSnapshot
+	116, // [116:116] is the sub-list for method output_type
+	116, // [116:116] is the sub-list for method input_type
+	116, // [116:116] is the sub-list for extension type_name
+	116, // [116:116] is the sub-list for extension extendee
+	0,   // [0:116] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_projection_v1_projection_snapshots_proto_init() }

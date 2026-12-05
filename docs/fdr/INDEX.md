@@ -18,14 +18,14 @@ See [`.agents/skills/fdr/SKILL.md`](../../.agents/skills/fdr/SKILL.md) for the F
 | [FDR-006](FDR-006-mentions.md)                              | @Mentions                             | Active       | 2026-11-02    |
 | [FDR-007](FDR-007-direct-messages.md)                       | Direct Messages                       | Active       | 2026-11-05    |
 | [FDR-008](FDR-008-file-attachments-and-video.md)            | File Attachments & Video Processing   | Active       | 2026-11-12    |
-| [FDR-009](FDR-009-link-previews.md)                         | Link Previews                         | Active       | 2026-12-01    |
+| [FDR-009](FDR-009-link-previews.md)                         | Link Previews                         | Active       | 2026-12-04    |
 | [FDR-010](FDR-010-typing-indicators.md)                     | Typing Indicators                     | Active       | 2026-10-15    |
 | [FDR-011](FDR-011-user-presence.md)                         | User Presence                         | Active       | 2026-09-19    |
 | [FDR-012](FDR-012-notifications.md)                         | Notifications                         | Experimental | 2026-11-23    |
 | [FDR-013](FDR-013-web-push-notifications.md)                | Web Push Notifications                | Active       | 2026-10-28    |
 | [FDR-014](FDR-014-jump-to-present.md)                       | Jump to Present                       | Active       | 2026-11-25    |
 | [FDR-015](FDR-015-quick-switcher.md)                        | Quick Switcher (Cmd-K)                | Active       | 2026-10-28    |
-| [FDR-016](FDR-016-voice-calls.md)                           | Voice Calls                           | Active       | 2026-11-05    |
+| [FDR-016](FDR-016-voice-calls.md)                           | Voice Calls                           | Active       | 2026-12-04    |
 | [FDR-017](FDR-017-room-groups-and-sidebar-layout.md)        | Room Groups & Sidebar Layout          | Active       | 2026-11-01    |
 | [FDR-018](FDR-018-account-lifecycle.md)                     | Account Lifecycle                     | Active       | 2026-10-27    |
 | [FDR-019](FDR-019-room-lifecycle.md)                        | Room Lifecycle                        | Active       | 2026-12-04    |

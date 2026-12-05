@@ -111,6 +111,8 @@ for (const name of ['SIGINT', 'SIGTERM']) {
 try {
   const base = await freeBasePort();
   const env = {
+    // Let mise use the isolated port block selected above inside Geordi too.
+    GEORDI_PORT: '',
     CONDUCTOR_PORT: String(base),
     CHATTO_DEV_DATA_ROOT: data,
     CHATTO_DEV_WORKSPACE: `seed-smoke-${process.pid}`
@@ -144,6 +146,32 @@ try {
   assert.equal((await stat(data)).mode & 0o777, 0o755);
   assert.equal((await stat(dirname(socket))).mode & 0o777, 0o700);
   assert.equal((await stat(socket)).mode & 0o777, 0o600);
+
+  const listCallRoom = start(
+    [
+      'exec',
+      '--',
+      './cli/bin/chatto',
+      'operator',
+      'room',
+      'list',
+      '--name',
+      'voice-lounge',
+      '--operator-socket',
+      socket,
+      '--json'
+    ],
+    env
+  );
+  let roomOutput = '';
+  listCallRoom.stdout.on('data', (chunk) => {
+    roomOutput += chunk;
+  });
+  assert.equal((await listCallRoom.done).code, 0, `Could not read the Call room; see ${logPath}`);
+  const { rooms } = JSON.parse(roomOutput);
+  assert.equal(rooms.length, 1);
+  assert.equal(rooms[0].format, 'ROOM_FORMAT_CALL');
+  assert.equal(rooms[0].universal ?? false, false);
 
   const seed = start(
     [
@@ -214,7 +242,9 @@ try {
     })
   ]);
   assert.equal(readResult.code, 0, `Could not read seeded user; see ${logPath}`);
-  console.log('Development startup, private socket, seed task, and seeded user read passed.');
+  console.log(
+    'Development startup, seed Call room, private socket, seed task, and seeded user read passed.'
+  );
 } finally {
   for (const child of children) await stop(child);
   log.end();

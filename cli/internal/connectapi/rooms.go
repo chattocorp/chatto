@@ -42,6 +42,7 @@ func (s *roomService) CreateRoom(ctx context.Context, req *connect.Request[apiv1
 		Universal:     req.Msg.Universal,
 		Private:       req.Msg.Private,
 		ThreadingMode: threadingMode,
+		Format:        evtv1.RoomFormat(req.Msg.GetFormat()),
 	})
 	if err != nil {
 		return nil, err
@@ -67,6 +68,10 @@ func (s *roomService) UpdateRoom(ctx context.Context, req *connect.Request[apiv1
 		}
 		threadingMode = &value
 	}
+	var format *evtv1.RoomFormat
+	if req.Msg.Format != nil {
+		format = new(evtv1.RoomFormat(*req.Msg.Format))
+	}
 	room, err := s.api.core.RoomCommands().UpdateRoom(ctx, core.RoomUpdateInput{
 		ActorID:               caller.UserID,
 		RoomID:                req.Msg.RoomId,
@@ -77,6 +82,7 @@ func (s *roomService) UpdateRoom(ctx context.Context, req *connect.Request[apiv1
 		ThreadSlowModeSeconds: req.Msg.ThreadSlowModeSeconds,
 		ThreadingMode:         threadingMode,
 		ShowMembershipEvents:  req.Msg.ShowMembershipEvents,
+		Format:                format,
 	})
 	if err != nil {
 		return nil, err
@@ -396,7 +402,13 @@ func apiRoom(room *readmodel.Room) *apiv1.Room {
 		ThreadSlowModeSeconds: new(core.EffectiveThreadSlowModeSeconds(room)),
 		ThreadingMode:         apiRoomThreadingMode(room),
 		ShowMembershipEvents:  new(room.ShowMembershipEvents),
+		Format:                APIRoomFormat(room.Format),
 	}
+}
+
+// APIRoomFormat maps the durable channel format to the public API.
+func APIRoomFormat(format evtv1.RoomFormat) apiv1.RoomFormat {
+	return apiv1.RoomFormat(format)
 }
 
 func coreRoomThreadingMode(mode apiv1.RoomThreadingMode, allowUnspecified bool) (evtv1.RoomThreadingMode, error) {

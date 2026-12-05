@@ -1,7 +1,7 @@
 # FDR-016: Voice Calls
 
 **Status:** Active
-**Last reviewed:** 2026-11-05
+**Last reviewed:** 2026-12-04
 
 ## Overview
 
@@ -173,6 +173,21 @@ Operators can limit concurrent call participants with `livekit.max_global_partic
 
 - Members of a room with the right permission see a phone tab alongside the room sidebar's members/files tabs when LiveKit is configured.
 - While a room call is active, a tinted row above the message list shows participant avatars and names, with the call action at the end of the row. **Join call** connects without opening the call panel. The conversation and draft stay visible. After joining, **Open call** opens the panel. Members who are already in another call confirm before switching.
+- **Call rooms** use a phone icon and open the maximized call pane for
+  members, even when no call is active.
+  The sidebar also shows the invitation or access indicator for rooms the
+  viewer has not joined.
+  Selecting the room in the sidebar or Quick Switcher, or joining from its
+  room preview, joins the call with the microphone muted and the camera off.
+  Selecting a Call room switches from the member's current call.
+  An empty room starts a call when the member has permission. Room links
+  and restored navigation open the room without connecting. Message and
+  thread links open their content.
+  Close the call pane to show the timeline without leaving the call.
+  Minimize the pane to show the call beside the timeline. Closing a thread
+  opened from the timeline returns to it. Hanging up leaves the wide view
+  open. When the server has no LiveKit configuration, the Call room opens
+  the timeline.
 - Opening the call tab shows the current room call. If no call is active, it offers a "Start call" action. If a call is active and the viewer has not joined, it shows projected participants as ungrouped participant cards and a "Join call" action.
 - When the current room has an active call, the phone tab is accent-highlighted and pulses while another sidebar tab is selected. Selecting the pulsing tab opens the call tab and joins the call.
 - Joining the call switches the call tab into participant mode. The sidebar keeps a featured source above a separate scrolling participant list. Other screen shares come first in the list, then cameras, then compact voice-only cards. The featured person has no second card in the list, with or without a camera. A screen share is a separate source: its owner's person card stays visible when the share is featured. Participant mode exposes a voice activity glow, mute state, camera toggle, screen-share toggle, device selector, and hang-up controls.

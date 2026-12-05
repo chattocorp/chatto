@@ -26,6 +26,7 @@ type ClientSource string
 const (
 	ClientSourceConfigured ClientSource = "configured"
 	ClientSourceCIMD       ClientSource = "cimd"
+	ClientSourceLocalhost  ClientSource = "localhost"
 )
 
 // Client is the immutable metadata snapshot used for one protocol operation.
@@ -52,6 +53,8 @@ type Client struct {
 	// FirstParty skips the consent screen. Only configured clients set it;
 	// CIMD resolution never does.
 	FirstParty bool
+	// localhostScopes is the scope set declared in a synthesized localhost client ID.
+	localhostScopes []string
 }
 
 func (c *Client) GetID() string                     { return c.IDValue }
@@ -94,6 +97,20 @@ type Resolver struct {
 	reservedResources map[string]bool
 	configured        map[string]*Client
 	cimd              *CIMDResolver
+	localhostEnabled  bool
+}
+
+// selfAssertedLocalRedirect reports whether a request sends its code to this
+// device for a client that the operator did not configure. Any local
+// application can publish or reuse a CIMD document with a loopback redirect
+// URI, so the client identifier does not prove which application receives the
+// code. A loopback issuer is exempt: the issuer, the client, and the account
+// are all on the developer's computer.
+func (r *Resolver) selfAssertedLocalRedirect(clientID string, redirect *url.URL) bool {
+	if _, configured := r.configured[clientID]; configured || r.cimd == nil || r.cimd.allowLoopback {
+		return false
+	}
+	return config.IsLoopbackHost(redirect.Hostname())
 }
 
 // configuredClientHost is the consent and grant host label of configured clients.
@@ -151,7 +168,7 @@ func NewResolver(cfg config.Config, cimd *CIMDResolver) *Resolver {
 	if !cfg.OIDC.AllowUnregisteredClients {
 		cimd = nil
 	}
-	return &Resolver{configured: configured, cimd: cimd, reservedResources: reserved}
+	return &Resolver{configured: configured, cimd: cimd, reservedResources: reserved, localhostEnabled: cfg.OIDC.AllowUnregisteredClients}
 }
 
 // Resolve resolves one exact client identifier.
@@ -165,6 +182,12 @@ func (r *Resolver) Resolve(ctx context.Context, clientID string) (*Client, error
 	}
 	if r.reservedResources[clientID] {
 		return nil, clientNotFoundError{}
+	}
+	if isLocalhostClientID(clientID) {
+		if !r.localhostEnabled {
+			return nil, clientNotFoundError{}
+		}
+		return resolveLocalhostClient(clientID)
 	}
 	if isCIMDClientID(clientID) && r.cimd != nil {
 		return r.cimd.Resolve(ctx, clientID)
@@ -181,7 +204,7 @@ func (r *Resolver) ResolveForRefresh(ctx context.Context, clientID string) (*Cli
 	if _, ok := r.configured[clientID]; ok || r.reservedResources[clientID] {
 		return r.Resolve(ctx, clientID)
 	}
-	if r.cimd == nil || !isCIMDClientID(clientID) {
+	if r.cimd == nil || !isCIMDClientID(clientID) || isLocalhostClientID(clientID) {
 		return nil, clientNotFoundError{clientID: clientID}
 	}
 	if _, err := validateClientIdentifierURL(clientID); err != nil {

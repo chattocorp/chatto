@@ -1,5 +1,6 @@
 import { computed } from '../reactivity/index.js';
 import { RoomKind } from '../api/roomDirectory.js';
+import type { RoomFormat } from '../api/rooms.js';
 import { roomKindOrChannel } from '../api/enumDefaults.js';
 import { mapDirectoryRoom, mapRoomGroup } from '../api/roomDirectory.js';
 import { deletedDirectMessageParticipant, type UserAvatarUserView } from '../timeline/users.js';
@@ -25,6 +26,8 @@ export type RoomListItem = {
   isUniversal: boolean;
   /** True when access requires explicit membership. */
   isPrivate?: boolean;
+  /** Channel room format reported by the server. */
+  format?: RoomFormat;
   /** Displayed membership. The connection verifies the session before allowing commands. */
   viewerIsMember: boolean | null;
   viewerCanReadMessages?: boolean | null;
@@ -117,6 +120,7 @@ export class RoomListView {
           type: roomKindOrChannel(room.kind),
           isUniversal: room.isUniversal,
           isPrivate: room.isPrivate,
+          format: room.format,
           viewerIsMember: room.isMember,
           viewerCanReadMessages: room.canReadMessages,
           viewerCanJoinRoom: room.canJoinRoom,

@@ -78,6 +78,36 @@ hostname.
 That is enough for a complete single-server deployment. The remaining sections
 explain how the pieces fit together and how to customize them.
 
+## Configure Caddy for client IP addresses
+
+Set Caddy's trusted address so Chatto can use client IP addresses for audit
+records and features that rate-limit requests by client network. Without this
+setting, password attempts for the same login name or email address share one
+per-network allowance behind Caddy.
+
+From your Compose directory, run this command while Caddy is running:
+
+```bash
+docker inspect --format '{{range $name, $network := .NetworkSettings.Networks}}{{println $name $network.IPAddress}}{{end}}' "$(docker compose ps -q caddy)"
+```
+
+Add this line to your existing `.env`. Replace the example address with Caddy's
+IPv4 address on the Docker network it shares with Chatto. Trust only that IP address.
+
+```dotenv
+CHATTO_WEBSERVER_TRUSTED_PROXIES=172.20.0.5
+```
+
+To enable the optional limit, also set `CHATTO_AUTH_REQUEST_RATE_LIMIT_ENABLED=true`
+in `.env`. Recreate the `chatto` service so it reads `.env`:
+
+```bash
+docker compose up -d --no-deps chatto
+```
+
+If you recreate the Caddy container later, check its address again. If the
+address changes, update `.env` and run `docker compose up -d --no-deps chatto`.
+
 ## Use the Stable Image Channel
 
 To follow releases that the Chatto maintainers promote to stable, set the

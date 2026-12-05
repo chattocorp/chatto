@@ -65,6 +65,38 @@ func TestAuthConfig_SessionTTLs(t *testing.T) {
 	}
 }
 
+func TestReadConfig_AuthRequestRateLimitFromTOMLAndEnv(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		toml string
+		env  string
+		want bool
+	}{
+		{name: "disabled by default"},
+		{name: "enabled in TOML", toml: "[auth]\nrequest_rate_limit_enabled = true", want: true},
+		{name: "enabled in environment", env: "true", want: true},
+		{name: "environment overrides TOML", toml: "[auth]\nrequest_rate_limit_enabled = true", env: "false"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			validCheckEnvironment(t)
+			t.Chdir(t.TempDir())
+			if err := os.WriteFile("chatto.toml", []byte(test.toml), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if test.env != "" {
+				t.Setenv("CHATTO_AUTH_REQUEST_RATE_LIMIT_ENABLED", test.env)
+			}
+			cfg, err := ReadConfig("")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := cfg.Auth.RequestRateLimitEnabled; got != test.want {
+				t.Fatalf("RequestRateLimitEnabled = %v, want %v", got, test.want)
+			}
+		})
+	}
+}
+
 func TestEmailOTPConfig_Defaults(t *testing.T) {
 	c := &EmailOTPConfig{}
 	if got := c.ThrottlingEnabledOrDefault(); got != true {

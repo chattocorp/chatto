@@ -100,6 +100,13 @@ strict limit: each replica counts it on its own, and a restart clears it.
 Chatto's password login uses this pair and pins the relation of the two
 policies in a test (FDR-023).
 
+Chatto applies both password-attempt limits by default. Operators behind a
+reverse proxy set `webserver.trusted_proxies` so Chatto can distinguish client
+networks. Without this setting, `auth.login_attempt_network` gives all users
+behind the proxy one shared allowance for each login name or email address.
+If an operator enables the separate `auth.network` limit, it also gives
+requests on the covered routes through that proxy one shared allowance.
+
 ### The algorithm
 
 Both backends use GCRA. The state of a key is one theoretical arrival time

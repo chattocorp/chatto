@@ -1,5 +1,11 @@
 {
   "room": {
+    "format": {
+      "label": "Romformat",
+      "chat": "Chat",
+      "call": "Samtale",
+      "description": "Velg hvordan rommet er organisert."
+    },
     "notice": {
       "title": "Romkunngjøring",
       "dismiss": "Lukk",

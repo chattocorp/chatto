@@ -17,7 +17,6 @@ const { mocks } = vi.hoisted(() => ({
     onNavigate: vi.fn(),
     deactivateManagementLocaleMessages: vi.fn(async () => {}),
     appUi: {
-      isRoomCallWide: false,
       setActiveRoomScope: vi.fn(),
       setActiveServer: vi.fn(),
       loadVisibleRoomMembers: vi.fn()
@@ -142,12 +141,6 @@ vi.mock('$lib/state/activeServer.svelte', () => ({
 
 vi.mock('$lib/state/appUi.svelte', async (importOriginal) => {
   const actual = await importOriginal<typeof import('$lib/state/appUi.svelte')>();
-  const { fromStore, writable } = await import('svelte/store');
-  const wide = fromStore(writable(false));
-  Object.defineProperty(mocks.appUi, 'isRoomCallWide', {
-    get: () => wide.current,
-    set: (value: boolean) => (wide.current = value)
-  });
   return {
     ...actual,
     AppUiState: class {},
@@ -365,7 +358,6 @@ describe('wide call navigation layout', () => {
   });
 
   afterEach(async () => {
-    mocks.appUi.isRoomCallWide = false;
     await browserPage.viewport(previousViewport.width, previousViewport.height);
     resetSidebar();
     vi.clearAllMocks();
@@ -373,11 +365,10 @@ describe('wide call navigation layout', () => {
 
   it('hides navigation below 1024 px only while a call is wide', async () => {
     const view = renderLayout(
-      '<div class="contents"><aside data-app-sidebar="true" data-testid="server-sidebar">Rooms</aside><main>Call</main></div>'
+      '<div class="contents"><aside data-app-sidebar="true" data-testid="server-sidebar">Rooms</aside><main data-room-call-wide>Call</main></div>'
     );
     sidebarNav.setMobile(false);
     if (!sidebarNav.isOpen) sidebarNav.toggle();
-    mocks.appUi.isRoomCallWide = true;
 
     for (const width of [1440, 1024, 1023, 800, 390, 1440]) {
       await browserPage.viewport(width, 480);
@@ -389,7 +380,7 @@ describe('wide call navigation layout', () => {
     }
 
     await browserPage.viewport(800, 480);
-    mocks.appUi.isRoomCallWide = false;
+    view.container.querySelector('main')!.removeAttribute('data-room-call-wide');
     await expect.element(view.getByTestId('server-sidebar')).toBeVisible();
     await expect.element(view.getByTestId('mobile-sidebar-panel')).toBeVisible();
   });

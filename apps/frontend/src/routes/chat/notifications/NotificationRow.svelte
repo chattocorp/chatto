@@ -6,6 +6,8 @@
   import ActivityRowText from '$lib/components/ActivityRowText.svelte';
   import ActivityAvatar, { type ActivityServer } from '$lib/components/ActivityAvatar.svelte';
   import AccountNameTokens from '$lib/components/users/AccountNameTokens.svelte';
+  import RoomName from '$lib/components/chat/RoomName.svelte';
+  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { m } from '$lib/i18n/messages';
 
   let {
@@ -15,6 +17,7 @@
     signalKind,
     reactionEmoji = null,
     roomName,
+    roomFormat,
     time,
     unread,
     important,
@@ -33,6 +36,7 @@
     /** Rendered reaction emoji for the cause badge of a reaction group. */
     reactionEmoji?: string | null;
     roomName: string | null;
+    roomFormat?: RoomFormat;
     /** Relative time for today's activity; local clock time for older days. */
     time: string;
     unread: boolean;
@@ -75,7 +79,11 @@
 </script>
 
 {#snippet location()}
-  {#if roomName}<bdi dir="auto">#{roomName}</bdi>{/if}
+  {#if roomName && roomFormat === RoomFormat.CALL}
+    <RoomName name={roomName} format={roomFormat} truncate />
+  {:else if roomName}
+    <bdi dir="auto">#{roomName}</bdi>
+  {/if}
 {/snippet}
 
 <ActivityListRow

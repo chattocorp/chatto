@@ -16,7 +16,7 @@ over room message events:
 - per-user read markers and thread follows live in `RUNTIME_STATE`.
 
 This keeps message storage simple, but upcoming thread-shaped features need
-durable state beyond "which replies belong under this root": forum-mode rooms,
+durable state beyond "which replies belong under this root": rooms with a Forum format,
 thread/message labels, closed threads, and similar room-local conversation
 metadata.
 
@@ -84,7 +84,7 @@ still consume `evt.room.{roomId}.>` or `evt.room.>`.
 
 Thread projections are responsible for deriving richer thread state from the
 room event history: root message, replies, participants, reply count, latest
-activity, labels, closed/open state, and future forum-mode ordering metadata.
+activity, labels, closed/open state, and future ordering metadata for the Forum format.
 
 Per-user thread read cursors stay in `RUNTIME_STATE`. Notification occurrences
 are projected from the bounded `NOTIFICATIONS` lifecycle log described by
@@ -109,7 +109,7 @@ lifecycle semantics that no longer fit a room-owned consistency boundary.
 - Closing a thread and posting a reply are serialized by the same room aggregate
   history filter, so "no replies after close" is enforceable with the existing
   OCC discipline even though events use event-type subject lanes.
-- Forum mode can add room configuration and richer thread projections without
+- The Forum format can add room configuration and richer thread projections without
   changing where thread replies are written.
 - The room aggregate remains the hot write subject for all activity inside a
   room. This is acceptable for Chatto's current deployment scale and simpler

@@ -21,6 +21,8 @@ action, so this component does not depend on app-shell state.
 <script lang="ts">
   import { resolve } from '$app/paths';
   import CallParticipantAvatars from '$lib/components/voice/CallParticipantAvatars.svelte';
+  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
+  import RoomName from '$lib/components/chat/RoomName.svelte';
   import { m } from '$lib/i18n/messages';
   import type { CatchUpRoom } from '$lib/serverOverview';
   import type { NotificationAttentionLevel } from '@chatto/client/api/notifications';
@@ -97,8 +99,14 @@ action, so this component does not depend on app-shell state.
                 class="flex min-w-0 flex-1 items-center gap-2 py-1.5 ps-4"
                 href={roomHref(room.id)}
               >
-                <span aria-hidden="true" class="w-5 shrink-0 text-center text-muted/60">#</span>
-                <bdi class="min-w-0 flex-1 truncate font-medium">{room.name}</bdi>
+                {#if room.format === RoomFormat.CALL}
+                  <span class="min-w-0 flex-1 font-medium">
+                    <RoomName name={room.name} format={room.format} truncate />
+                  </span>
+                {:else}
+                  <span aria-hidden="true" class="w-5 shrink-0 text-center text-muted/60">#</span>
+                  <bdi class="min-w-0 flex-1 truncate font-medium">{room.name}</bdi>
+                {/if}
                 {#if room.importantCount === 0 && room.otherCount === 0}
                   <!-- The badge buttons' 24 px slot, so dots and badges share a centre line. -->
                   <span class="flex size-6 shrink-0 items-center justify-center">
