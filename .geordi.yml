@@ -72,10 +72,10 @@ tasks:
     url: http://localhost:{storybook}/
 
 sections:
-  - path: cli
-    title: Chatto server and CLI
   - path: proto
     title: Chatto protocols
+  - path: cli
+    title: Chatto server and CLI
   - path: packages/api-types
     title: Chatto API types
   - path: packages/chatto-client
