@@ -1,10 +1,11 @@
 import { AUDIO_LEVEL_SAMPLE_INTERVAL_MS, CallAudioLevels } from '$lib/audio/callAudioLevels';
 import { microphoneCaptureOptions } from '$lib/audio/microphoneCapture';
 import {
+  hasHardwareH264Encoder,
   isScreenShareAudioSafe,
-  SCREEN_SHARE_PUBLISH_OPTIONS,
-  screenShareCaptureOptions
-} from '$lib/audio/screenShareAudio';
+  screenShareCaptureOptions,
+  screenSharePublishOptions
+} from '$lib/audio/screenShareMedia';
 import type { MicrophoneProcessor } from '$lib/audio/microphoneProcessor';
 import { GATE_OFF, microphoneMeter } from '$lib/audio/noiseGate';
 import { participantVolumeGain } from '$lib/audio/participantVolume';
@@ -131,10 +132,14 @@ const MICROPHONE_MAX_BITRATE = 64_000;
  * so that it can drop captured audio before publication when that audio could
  * contain remote call playback (see `isScreenShareAudioSafe`).
  */
-async function publishBrowserScreenShare(room: Room): Promise<void> {
+async function publishBrowserScreenShare(
+  room: Room,
+  hardwareH264Probe: Promise<boolean> | null
+): Promise<void> {
   const { Track } = getLoadedLiveKit();
   const participant = room.localParticipant;
-  let tracks = await participant.createScreenTracks(screenShareCaptureOptions());
+  const hardwareH264 = await (hardwareH264Probe ?? hasHardwareH264Encoder());
+  let tracks = await participant.createScreenTracks(screenShareCaptureOptions(hardwareH264));
   const video = tracks.find((track) => track.source === Track.Source.ScreenShare);
   const audio = tracks.find((track) => track.source === Track.Source.ScreenShareAudio);
   if (
@@ -146,7 +151,7 @@ async function publishBrowserScreenShare(room: Room): Promise<void> {
   }
   try {
     for (const track of tracks) {
-      await participant.publishTrack(track, SCREEN_SHARE_PUBLISH_OPTIONS);
+      await participant.publishTrack(track, screenSharePublishOptions(hardwareH264));
     }
   } catch (err) {
     // Remove a partial share. Unpublishing a track that was not published is a no-op.
@@ -348,6 +353,11 @@ export class VoiceCallState implements CallConnection {
   private microphoneToggleInFlight: Promise<void> | null = null;
   private cameraToggleInFlight: Promise<void> | null = null;
   private screenShareToggleInFlight: Promise<void> | null = null;
+  /**
+   * Hardware H.264 probe for browser screen shares. Join starts it, so that a
+   * share does not wait on it between the user's click and the browser picker.
+   */
+  private hardwareH264Probe: Promise<boolean> | null = null;
   private nativeScreenShareToggleInFlight: Promise<void> | null = null;
   private nativeScreenShareSession: NativeScreenSharePublisherSession | null = null;
   private e2eeWorker: Worker | null = null;
@@ -755,6 +765,7 @@ export class VoiceCallState implements CallConnection {
         return;
       }
       this.liveKitURL = livekitUrl;
+      this.hardwareH264Probe ??= hasHardwareH264Encoder();
 
       // Listen-only participants never request microphone access.
       this.isMuted = true;
@@ -1272,7 +1283,7 @@ export class VoiceCallState implements CallConnection {
     const newEnabled = !this.isScreenShareEnabled;
     try {
       await this.runExplicitMediaDeviceOperation(async () => {
-        if (newEnabled) await publishBrowserScreenShare(room);
+        if (newEnabled) await publishBrowserScreenShare(room, this.hardwareH264Probe);
         else await room.localParticipant.setScreenShareEnabled(false);
       });
       if (this.room !== room) return;

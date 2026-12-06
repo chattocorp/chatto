@@ -1,7 +1,7 @@
 # FDR-034: Chatto Desktop
 
 **Status:** Experimental
-**Last reviewed:** 2026-11-12
+**Last reviewed:** 2026-12-06
 
 ## Overview
 
@@ -67,6 +67,14 @@ system-browser authentication, and clean-machine media behavior are hardened.
   source. The desktop session must provide PipeWire and a screen-sharing
   portal backend. X11 uses Chatto's source dialog. Linux shares video only;
   cancellation or a failed capture request does not start a share.
+- On Windows, a shared screen can include system audio when Chromium removes
+  Chatto's own playback from it (see [FDR-016](FDR-016-voice-calls.md)).
+- On Windows and Linux, Chatto Desktop enables Chromium's hardware encoder for
+  H.264 Constrained Baseline (`PlatformH264CbpEncoding` and
+  `AcceleratedVideoEncoder`). Chromium turns both off by default. The shared
+  frontend uses H.264 for screen sharing only when the encoder reports that it
+  is power-efficient; otherwise it keeps VP8. Features enabled on the command
+  line are kept.
 - Every macOS build embeds a native screen-capture provider. The shared
   screen-share control opens a Chatto-owned picker of ordinary visible windows
   and complete displays, with static in-memory previews. Window capture

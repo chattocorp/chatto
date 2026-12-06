@@ -49,6 +49,15 @@ Operators can limit concurrent call participants with `livekit.max_global_partic
   retains stock H.264 and HEVC simulcast modes with 8/4/1 Mbps layer limits;
   their combined video ceiling is 13 Mbps when viewers need all three layers.
   See [FDR-034](FDR-034-chatto-desktop.md) for rate control and fallback behavior.
+- Browser screen sharing uses H.264 only when the browser reports a
+  power-efficient (hardware) encoder for H.264 Constrained Baseline, the
+  profile that LiveKit negotiates. Such a share captures and publishes 1080p
+  at up to 60 fps with an 8 Mbps video maximum. Otherwise it uses LiveKit's
+  default VP8 at 1080p and 30 fps, because Chromium's software H.264 encoder
+  is single-threaded and slower than VP8. Chatto probes the encoder when the
+  member joins the call, so the probe does not delay the browser picker.
+  Chromium offers this encoder only behind features that Chatto Desktop
+  enables on Windows and Linux; it has none on macOS.
 
 - Open a participant's user context menu with the three-dot button or a
   right-click anywhere on their card, including camera and screen-share video.
