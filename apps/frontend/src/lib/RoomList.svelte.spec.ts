@@ -1613,7 +1613,11 @@ describe('RoomList', () => {
       'call',
       'desktop'
     );
-    expect(mocks.store.voiceCall.join).toHaveBeenCalledWith('wss://livekit.invalid', 'channel-1');
+    expect(mocks.store.voiceCall.join).toHaveBeenCalledExactlyOnceWith(
+      'wss://livekit.invalid',
+      'channel-1',
+      'explicit'
+    );
   });
 
   it('opens the call panel without joining when the viewer cannot join the call', async () => {
