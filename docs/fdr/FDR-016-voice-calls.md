@@ -1,7 +1,7 @@
 # FDR-016: Voice Calls
 
 **Status:** Active
-**Last reviewed:** 2026-12-04
+**Last reviewed:** 2026-12-05
 
 ## Overview
 
@@ -178,8 +178,10 @@ Operators can limit concurrent call participants with `livekit.max_global_partic
   The sidebar also shows the invitation or access indicator for rooms the
   viewer has not joined.
   Selecting the room in the sidebar or Quick Switcher, or joining from its
-  room preview, joins the call with the microphone muted and the camera off.
-  Selecting a Call room switches from the member's current call.
+  room preview, connects with the microphone muted and the camera off if the
+  member has no call in progress. A call in progress on any server stays
+  connected. Use **Switch call** in the call pane and confirm to move to the
+  selected room's call.
   An empty room starts a call when the member has permission. Room links
   and restored navigation open the room without connecting. Message and
   thread links open their content.

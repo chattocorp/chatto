@@ -45,6 +45,7 @@ function createScope(options: {
     serverInfo: { livekitUrl: options.livekitUrl === undefined ? 'wss://lk' : options.livekitUrl },
     activeCallRooms: { has: vi.fn(() => options.active ?? true) },
     voiceCall: {
+      canAutoJoin: true,
       join: vi.fn().mockResolvedValue(undefined),
       permissionsFor: vi.fn(() => ({ join: options.join ?? true, start: options.start ?? false }))
     },
@@ -70,7 +71,7 @@ describe('joinActiveRoomCall', () => {
 
     await joinActiveRoomCall(scope, 'room-1');
 
-    expect(store.voiceCall.join).toHaveBeenCalledWith('wss://lk', 'room-1');
+    expect(store.voiceCall.join).toHaveBeenCalledWith('wss://lk', 'room-1', 'explicit');
   });
 
   it.each([
@@ -121,7 +122,7 @@ describe('openAndJoinRoomCall', () => {
       'desktop'
     );
     expect(mocks.goto).toHaveBeenCalledWith('/chat/server-1/room-1');
-    expect(store.voiceCall.join).toHaveBeenCalledWith('wss://lk', 'room-1');
+    expect(store.voiceCall.join).toHaveBeenCalledWith('wss://lk', 'room-1', 'explicit');
   });
 
   it('opens the room with its call panel when the viewer cannot join', async () => {
@@ -145,7 +146,7 @@ describe('openCallRoom', () => {
 
     await openCallRoom(scope, 'room-1');
 
-    expect(store.voiceCall.join).toHaveBeenCalledWith('wss://lk', 'room-1', true);
+    expect(store.voiceCall.join).toHaveBeenCalledWith('wss://lk', 'room-1', 'automatic');
     expect(mocks.goto).toHaveBeenCalledWith('/chat/server-1/room-1');
   });
 
@@ -173,7 +174,7 @@ describe('joinCallAfterRoomMembership', () => {
     for (const update of updates) update();
     await joined;
 
-    expect(store.voiceCall.join).toHaveBeenCalledExactlyOnceWith('wss://lk', 'room-1', true);
+    expect(store.voiceCall.join).toHaveBeenCalledExactlyOnceWith('wss://lk', 'room-1', 'automatic');
     expect(mocks.goto).not.toHaveBeenCalled();
     expect(updates.size).toBe(0);
   });
@@ -198,6 +199,19 @@ describe('joinCallAfterRoomMembership', () => {
     const joined = joinCallAfterRoomMembership(scope, 'room-1');
 
     isCurrent.mockReturnValue(false);
+    room.viewerState.isMember = true;
+    for (const update of updates) update();
+    await joined;
+
+    expect(store.voiceCall.join).not.toHaveBeenCalled();
+    expect(updates.size).toBe(0);
+  });
+
+  it('keeps a call that started while membership was pending', async () => {
+    const { scope, store, room, updates } = createScope({ start: true });
+    const joined = joinCallAfterRoomMembership(scope, 'room-1');
+
+    store.voiceCall.canAutoJoin = false;
     room.viewerState.isMember = true;
     for (const update of updates) update();
     await joined;

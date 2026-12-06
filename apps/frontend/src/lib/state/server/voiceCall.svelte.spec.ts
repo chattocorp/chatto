@@ -1825,6 +1825,63 @@ describe('VoiceCallState', () => {
     await third.leave();
   });
 
+  it.each(['same server', 'another server'])(
+    'keeps the active call when opening a Call room on the %s',
+    async (server) => {
+      const firstAPI = createVoiceCallClient();
+      const first = createPermittedCallState(firstAPI);
+      const otherAPI = createVoiceCallClient();
+      const target = server === 'same server' ? first : createPermittedCallState(otherAPI);
+      const targetURL =
+        server === 'same server' ? 'wss://livekit.example.test' : 'wss://other.example.test';
+      await first.join('wss://livekit.example.test', 'R1');
+
+      await target.join(targetURL, 'R2', 'automatic');
+
+      expect(first.isInCall('R1')).toBe(true);
+      expect(firstAPI.leaveCall).not.toHaveBeenCalled();
+      expect(firstAPI.joinCall).toHaveBeenCalledExactlyOnceWith('R1');
+      expect(otherAPI.joinCall).not.toHaveBeenCalled();
+
+      await target.join(targetURL, 'R2');
+
+      expect(firstAPI.leaveCall).toHaveBeenCalledExactlyOnceWith('R1');
+      expect(target.isInCall('R2')).toBe(true);
+    }
+  );
+
+  it('auto-joins muted when free and keeps that call when another automatic join is queued', async () => {
+    const first = createPermittedCallState(createVoiceCallClient());
+    const nextAPI = createVoiceCallClient();
+    const next = createPermittedCallState(nextAPI);
+
+    await Promise.all([
+      first.join('wss://livekit.example.test', 'R1', 'automatic'),
+      next.join('wss://other.example.test', 'R2', 'automatic')
+    ]);
+
+    expect(first.isInCall('R1')).toBe(true);
+    expect(first.isMuted).toBe(true);
+    expect(lastRoom?.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
+    expect(lastRoom?.localParticipant.setCameraEnabled).not.toHaveBeenCalled();
+    expect(nextAPI.joinCall).not.toHaveBeenCalled();
+  });
+
+  it('honors an explicit switch queued after an automatic join to the same room', async () => {
+    const first = createPermittedCallState(createVoiceCallClient());
+    const next = createPermittedCallState(createVoiceCallClient());
+
+    await Promise.all([
+      first.join('wss://livekit.example.test', 'R1'),
+      next.join('wss://other.example.test', 'R2', 'automatic'),
+      next.join('wss://other.example.test', 'R2')
+    ]);
+
+    expect(first.isInCall('R1')).toBe(false);
+    expect(next.isInCall('R2')).toBe(true);
+    expect(next.isMuted).toBe(false);
+  });
+
   it('continues queued joins after a failure', async () => {
     const first = createPermittedCallState(
       createVoiceCallClient({
