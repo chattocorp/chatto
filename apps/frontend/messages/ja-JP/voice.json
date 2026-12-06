@@ -26,7 +26,7 @@
     "share_source": "共有元",
     "main_display": "メインディスプレイ",
     "display_number": "ディスプレイ {number}",
-    "video_only": "映像のみ",
+    "without_chatto": "Chatto を除く",
     "share_sources_failed": "共有可能なソースを読み込めませんでした。",
     "no_share_windows": "共有可能なアプリケーションウィンドウが見つかりません。",
     "no_share_displays": "ディスプレイが見つかりません。",

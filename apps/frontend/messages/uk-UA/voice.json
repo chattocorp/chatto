@@ -26,7 +26,7 @@
     "share_source": "Джерело показу",
     "main_display": "Основний екран",
     "display_number": "Екран {number}",
-    "video_only": "Лише відео",
+    "without_chatto": "Без Chatto",
     "share_sources_failed": "Не вдалося завантажити доступні джерела.",
     "no_share_windows": "Не знайдено вікон застосунків для показу.",
     "no_share_displays": "Екрани не знайдено.",

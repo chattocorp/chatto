@@ -26,7 +26,7 @@
     "share_source": "Deelbron",
     "main_display": "Hoofdscherm",
     "display_number": "Scherm {number}",
-    "video_only": "Alleen video",
+    "without_chatto": "Zonder Chatto",
     "share_sources_failed": "Kan deelbare bronnen niet laden.",
     "no_share_windows": "Geen deelbare applicatievensters gevonden.",
     "no_share_displays": "Geen schermen gevonden.",

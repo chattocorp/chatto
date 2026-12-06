@@ -26,7 +26,7 @@
     "share_source": "مصدر المشاركة",
     "main_display": "الشاشة الرئيسية",
     "display_number": "الشاشة {number}",
-    "video_only": "فيديو فقط",
+    "without_chatto": "بدون Chatto",
     "share_sources_failed": "تعذر تحميل المصادر القابلة للمشاركة.",
     "no_share_windows": "لم يتم العثور على نوافذ تطبيقات قابلة للمشاركة.",
     "no_share_displays": "لم يتم العثور على شاشات.",

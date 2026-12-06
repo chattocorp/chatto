@@ -20,10 +20,14 @@ private let previewMaximumWidth = 480
 private let previewMaximumHeight = 270
 let chattoDesktopApplicationBundleIdentifier = "run.chatto.desktop"
 
-/// Both installs can play remote call audio. Never offer either as a source.
+/// Report whether a bundle belongs to Chatto Desktop: the release or
+/// development app, or one of their Electron and capture helpers. They can
+/// play remote call audio, so Chatto never offers them as a source and leaves
+/// them out of display capture.
 func isChattoDesktopApplication(_ bundleIdentifier: String?) -> Bool {
-  bundleIdentifier == chattoDesktopApplicationBundleIdentifier
-    || bundleIdentifier == "run.chatto.desktop.dev"
+  guard let bundleIdentifier else { return false }
+  return bundleIdentifier == chattoDesktopApplicationBundleIdentifier
+    || bundleIdentifier.hasPrefix(chattoDesktopApplicationBundleIdentifier + ".")
 }
 
 private enum ProbeError: LocalizedError {
