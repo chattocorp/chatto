@@ -1,5 +1,10 @@
 import { AUDIO_LEVEL_SAMPLE_INTERVAL_MS, CallAudioLevels } from '$lib/audio/callAudioLevels';
 import { microphoneCaptureOptions } from '$lib/audio/microphoneCapture';
+import {
+  isScreenShareAudioSafe,
+  SCREEN_SHARE_PUBLISH_OPTIONS,
+  screenShareCaptureOptions
+} from '$lib/audio/screenShareAudio';
 import type { MicrophoneProcessor } from '$lib/audio/microphoneProcessor';
 import { GATE_OFF, microphoneMeter } from '$lib/audio/noiseGate';
 import { participantVolumeGain } from '$lib/audio/participantVolume';
@@ -119,6 +124,39 @@ async function loadLiveKit(): Promise<LiveKitModule> {
       throw error;
     });
   return liveKitModulePromise;
+}
+
+/** Upper limit for microphone Opus audio. */
+const MICROPHONE_MAX_BITRATE = 64_000;
+
+/**
+ * Capture and publish a browser screen share. Chatto creates the tracks itself
+ * so that it can drop captured audio before publication when that audio could
+ * contain remote call playback (see `isScreenShareAudioSafe`).
+ */
+async function publishBrowserScreenShare(room: Room): Promise<void> {
+  const { Track } = getLoadedLiveKit();
+  const participant = room.localParticipant;
+  let tracks = await participant.createScreenTracks(screenShareCaptureOptions());
+  const video = tracks.find((track) => track.source === Track.Source.ScreenShare);
+  const audio = tracks.find((track) => track.source === Track.Source.ScreenShareAudio);
+  if (
+    audio &&
+    (!video || !isScreenShareAudioSafe(video.mediaStreamTrack, audio.mediaStreamTrack))
+  ) {
+    audio.stop();
+    tracks = tracks.filter((track) => track !== audio);
+  }
+  try {
+    for (const track of tracks) {
+      await participant.publishTrack(track, SCREEN_SHARE_PUBLISH_OPTIONS);
+    }
+  } catch (err) {
+    // Remove a partial share. Unpublishing a track that was not published is a no-op.
+    await Promise.allSettled(tracks.map((track) => participant.unpublishTrack(track)));
+    for (const track of tracks) track.stop();
+    throw err;
+  }
 }
 
 function getLoadedLiveKit(): LiveKitModule {
@@ -646,7 +684,7 @@ export class VoiceCallState implements CallConnection {
     let ownedRoom: Room | null = null;
 
     try {
-      const { AudioPresets, ExternalE2EEKeyProvider, Room, VideoPresets } = await loadLiveKit();
+      const { ExternalE2EEKeyProvider, Room, VideoPresets } = await loadLiveKit();
 
       await this.#api.joinCall(roomId);
       joinIntentRecorded = true;
@@ -699,7 +737,9 @@ export class VoiceCallState implements CallConnection {
           resolution: VideoPresets.h720.resolution
         },
         publishDefaults: {
-          audioPreset: AudioPresets.speech,
+          // LiveKit's speech preset (24 kbps) has audible Opus artifacts.
+          // DTX keeps silence nearly free, so the higher limit costs little.
+          audioPreset: { maxBitrate: MICROPHONE_MAX_BITRATE },
           forceStereo: false,
           dtx: true,
           red: true,
@@ -1240,29 +1280,11 @@ export class VoiceCallState implements CallConnection {
 
   private async performToggleScreenShare(room: Room): Promise<void> {
     const newEnabled = !this.isScreenShareEnabled;
-    const { AudioPresets } = getLoadedLiveKit();
     try {
-      await this.runExplicitMediaDeviceOperation(() =>
-        room.localParticipant.setScreenShareEnabled(
-          newEnabled,
-          newEnabled
-            ? {
-                audio: true,
-                // Tab audio is useful shared media; whole-system audio can feed
-                // remote call playback back into the room.
-                systemAudio: 'exclude'
-              }
-            : undefined,
-          newEnabled
-            ? {
-                audioPreset: AudioPresets.musicStereo,
-                forceStereo: true,
-                dtx: false,
-                red: false
-              }
-            : undefined
-        )
-      );
+      await this.runExplicitMediaDeviceOperation(async () => {
+        if (newEnabled) await publishBrowserScreenShare(room);
+        else await room.localParticipant.setScreenShareEnabled(false);
+      });
       if (this.room !== room) return;
 
       this.isScreenShareEnabled = newEnabled;

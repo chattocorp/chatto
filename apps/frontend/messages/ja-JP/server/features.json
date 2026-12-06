@@ -1,0 +1,44 @@
+{
+  "features": {
+    "threadViews": {
+      "name": "スレッドの個別表示",
+      "description": "フォロー中のスレッドと自分が開始したスレッドを分けて表示します。"
+    },
+    "independentSlowMode": {
+      "name": "独立した低速モード",
+      "description": "チャンネルのメッセージとスレッドの返信に、それぞれ異なる待機時間を設定できます。"
+    },
+    "backgroundJobs": {
+      "name": "バックグラウンドジョブ",
+      "description": "サーバー設定でバックグラウンドジョブを確認し、失敗したジョブを再試行します。"
+    },
+    "shieldRoleSelection": {
+      "name": "特権モードのロール選択",
+      "description": "15分間有効にするロールを選んでください。"
+    },
+    "shieldPermissionPreview": {
+      "name": "設定のシールドモード",
+      "description": "保護されたロールを有効にすると開ける設定ページを確認できます。"
+    },
+    "incomingCallAlerts": {
+      "name": "着信通知",
+      "description": "ダイレクト通話とルーム通話の通知方法を選べます。"
+    },
+    "allSessionsSignOut": {
+      "name": "すべてのデバイスからログアウト",
+      "description": "このデバイスと他のすべてのデバイスおよびアプリで、このサーバーからログアウトします。"
+    },
+    "roomFormats": {
+      "name": "ルーム形式",
+      "description": "ルームの構成を選択します。"
+    },
+    "privateRooms": {
+      "name": "非公開ルーム",
+      "description": "招待を承諾するか、ルームの管理者に追加されると参加できます。"
+    },
+    "privateRoomHistory": {
+      "name": "非公開ルームの履歴",
+      "description": "新しいメンバーは、参加後に始まった会話を読めます。"
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "features": {
+    "threadViews": {
+      "name": "Oddělené pohledy na vlákna",
+      "description": "Zobrazte sledovaná vlákna odděleně od vláken, která jste založili."
+    },
+    "independentSlowMode": {
+      "name": "Nezávislý pomalý režim",
+      "description": "Používejte samostatné čekací doby pro zprávy v kanálu a odpovědi ve vláknech."
+    },
+    "backgroundJobs": {
+      "name": "Úlohy na pozadí",
+      "description": "Zobrazte úlohy na pozadí a opakujte neúspěšné úlohy v nastavení serveru."
+    },
+    "shieldRoleSelection": {
+      "name": "Výběr rolí v privilegovaném režimu",
+      "description": "Vyberte role, které chcete aktivovat na 15 minut."
+    },
+    "shieldPermissionPreview": {
+      "name": "Režim štítu v nastavení",
+      "description": "Zjistěte, které stránky nastavení můžete otevřít aktivací chráněných rolí."
+    },
+    "incomingCallAlerts": {
+      "name": "Upozornění na příchozí hovory",
+      "description": "Vyberte způsob upozornění na přímé hovory a hovory v místnostech."
+    },
+    "allSessionsSignOut": {
+      "name": "Odhlásit se ze všech zařízení",
+      "description": "Budete odhlášeni z tohoto serveru na tomto zařízení i na všech ostatních zařízeních a v aplikacích."
+    },
+    "roomFormats": {
+      "name": "Formát místnosti",
+      "description": "Zvolte, jak bude místnost uspořádaná."
+    },
+    "privateRooms": {
+      "name": "Soukromé místnosti",
+      "description": "Do místnosti se lze připojit na pozvání nebo po přidání správcem místnosti."
+    },
+    "privateRoomHistory": {
+      "name": "Historie soukromých místností",
+      "description": "Noví členové mohou číst konverzace zahájené po jejich připojení."
+    }
+  }
+}

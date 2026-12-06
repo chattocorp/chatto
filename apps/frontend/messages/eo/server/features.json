@@ -1,0 +1,44 @@
+{
+  "features": {
+    "threadViews": {
+      "name": "Apartaj fadenaj vidoj",
+      "description": "Vidu sekvatajn fadenojn aparte de fadenoj, kiujn vi komencis."
+    },
+    "independentSlowMode": {
+      "name": "Sendependa malrapida reĝimo",
+      "description": "Uzu apartajn atendotempojn por kanalaj mesaĝoj kaj fadenaj respondoj."
+    },
+    "backgroundJobs": {
+      "name": "Fonaj taskoj",
+      "description": "Vidu fonajn taskojn kaj reprovu malsukcesintajn taskojn en la servilaj agordoj."
+    },
+    "shieldRoleSelection": {
+      "name": "Elekto de roloj en privilegia reĝimo",
+      "description": "Elektu la rolojn por aktivigi dum 15 minutoj."
+    },
+    "shieldPermissionPreview": {
+      "name": "Ŝildreĝimo en la agordoj",
+      "description": "Vidu kiujn agordajn paĝojn vi povas malfermi per aktivigo de protektitaj roloj."
+    },
+    "incomingCallAlerts": {
+      "name": "Sciigoj pri alvenantaj vokoj",
+      "description": "Elektu kiel ricevi sciigojn pri rektaj vokoj kaj vokoj en ĉambroj."
+    },
+    "allSessionsSignOut": {
+      "name": "Elsaluti el ĉiuj aparatoj",
+      "description": "Vi elsalutos el ĉi tiu servilo en ĉi tiu aparato kaj ĉiuj aliaj aparatoj kaj aplikaĵoj."
+    },
+    "roomFormats": {
+      "name": "Ĉambra formato",
+      "description": "Elektu kiel organizi la ĉambron."
+    },
+    "privateRooms": {
+      "name": "Privataj ĉambroj",
+      "description": "Vi povas aliĝi per invito aŭ se ĉambrestro aldonas vin."
+    },
+    "privateRoomHistory": {
+      "name": "Historio de privataj ĉambroj",
+      "description": "Novaj membroj povas legi konversaciojn komencitajn post sia aliĝo."
+    }
+  }
+}

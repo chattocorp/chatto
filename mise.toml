@@ -795,9 +795,11 @@ run = [
 ]
 # Go builds the cli module in workspace mode with the shared pkg/* modules as
 # local sources, and selects dependency versions across every workspace
-# module. List those inputs so that a change to them reruns the task.
+# module. The i18n tests also compare the embedded catalogs with their sources.
 sources = [
     "**/*.go",
+    "internal/i18n/messages/**/*.json",
+    "../apps/frontend/messages/*/server/*.json",
     "go.mod",
     "go.sum",
     "chatto.toml",

@@ -68,7 +68,7 @@ func TestEveryFrontendLocaleHasServerCatalogs(t *testing.T) {
 	}
 	for _, entry := range entries {
 		locale := entry.Name()
-		if !entry.IsDir() || fallbackLocales[locale] != "" {
+		if !entry.IsDir() || fallbackLocales[locale] != "" || explicitLocales[locale] {
 			continue
 		}
 		for _, file := range base {
@@ -85,25 +85,28 @@ func TestEveryFrontendLocaleHasServerCatalogs(t *testing.T) {
 func TestCatalogsMatchBaseKeysAndPlaceholders(t *testing.T) {
 	c := Default()
 	base := c.messages[BaseLocale]
-	for _, locale := range c.locales {
-		if _, sparse := fallbackLocales[locale]; sparse && len(c.messages[locale]) == 0 {
-			continue
-		}
-		for key, msg := range c.messages[locale] {
+	for locale, messages := range c.messages {
+		for key, msg := range messages {
 			want, ok := base[key]
 			if !ok {
 				t.Errorf("%s: key %q is not in %s", locale, key, BaseLocale)
 				continue
 			}
+			if (msg.plural == nil) != (want.plural == nil) {
+				t.Errorf("%s: %q differs in message type from %s", locale, key, BaseLocale)
+			}
 			if got, wantSet := placeholders(msg), placeholders(want); !equal(got, wantSet) {
 				t.Errorf("%s: %q has placeholders %v, want %v", locale, key, got, wantSet)
 			}
+			if msg.plural == nil && msg.text == "" {
+				t.Errorf("%s: %q has empty text", locale, key)
+			}
 		}
-		if _, sparse := fallbackLocales[locale]; sparse {
+		if fallbackLocales[locale] != "" || explicitLocales[locale] {
 			continue
 		}
 		for key := range base {
-			if _, ok := c.messages[locale][key]; !ok {
+			if _, ok := messages[key]; !ok {
 				t.Errorf("%s: missing key %q", locale, key)
 			}
 		}

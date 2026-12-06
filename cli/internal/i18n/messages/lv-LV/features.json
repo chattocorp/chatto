@@ -1,0 +1,44 @@
+{
+  "features": {
+    "threadViews": {
+      "name": "Atsevišķi pavedienu skati",
+      "description": "Skatiet pavedienus, kuriem sekojat, atsevišķi no jūsu sāktajiem pavedieniem."
+    },
+    "independentSlowMode": {
+      "name": "Neatkarīgs lēnais režīms",
+      "description": "Izmantojiet atsevišķus gaidīšanas intervālus kanāla ziņojumiem un atbildēm pavedienos."
+    },
+    "backgroundJobs": {
+      "name": "Fona darbi",
+      "description": "Skatiet fona darbus un atkārtojiet neizdevušos darbus servera iestatījumos."
+    },
+    "shieldRoleSelection": {
+      "name": "Lomu izvēle privileģētajā režīmā",
+      "description": "Izvēlieties lomas, kuras vēlaties aktivizēt uz 15 minūtēm."
+    },
+    "shieldPermissionPreview": {
+      "name": "Vairoga režīms iestatījumos",
+      "description": "Skatiet, kuras iestatījumu lapas varat atvērt, aktivizējot aizsargātās lomas."
+    },
+    "incomingCallAlerts": {
+      "name": "Paziņojumi par ienākošajiem zvaniem",
+      "description": "Izvēlieties, kā saņemt paziņojumus par tiešajiem zvaniem un zvaniem istabās."
+    },
+    "allSessionsSignOut": {
+      "name": "Izrakstīties visās ierīcēs",
+      "description": "Jūs tiksiet izrakstīts no šī servera šajā ierīcē un visās pārējās ierīcēs un lietotnēs."
+    },
+    "roomFormats": {
+      "name": "Telpas formāts",
+      "description": "Izvēlies, kā telpa ir organizēta."
+    },
+    "privateRooms": {
+      "name": "Privātas telpas",
+      "description": "Telpai var pievienoties ar uzaicinājumu vai tad, ja telpas pārvaldnieks jūs pievieno."
+    },
+    "privateRoomHistory": {
+      "name": "Privāto istabu vēsture",
+      "description": "Jaunie dalībnieki var lasīt sarunas, kas sāktas pēc viņu pievienošanās."
+    }
+  }
+}

@@ -2,7 +2,10 @@ import { hasAppOrigin } from './security.mjs';
 
 /**
  * Install display capture for the app origin. PipeWire owns source selection;
- * other capturers require a choice in the host dialog. No system audio is granted.
+ * other capturers require a choice in the host dialog. On Windows, a requested
+ * screen share also gets system audio. That audio contains Chatto's own call
+ * playback unless Chromium applies `restrictOwnAudio`. The frontend asks for
+ * that restriction and drops the audio track when it was not applied.
  */
 export function configureScreenSharing(
   appSession,
@@ -42,7 +45,11 @@ export function configureScreenSharing(
           noLink: true
         });
         const source = sources[choice.response];
-        if (source) streams = { video: source };
+        if (source) {
+          const systemAudio =
+            platform === 'win32' && request.audioRequested && source.id.startsWith('screen:');
+          streams = systemAudio ? { video: source, audio: 'loopback' } : { video: source };
+        }
       }
     } catch {
       // Portal cancellation and capture errors must reject getDisplayMedia.
