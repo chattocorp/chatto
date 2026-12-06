@@ -41,6 +41,10 @@ var fallbackLocales = map[string]string{
 	"de-CH": "de-DE",
 }
 
+// explicitLocales hold sparse catalogs for APIs with their own locale
+// selection rules. The Accept-Language matcher does not select them.
+var explicitLocales = map[string]bool{"zh-Hant": true}
+
 // rtlLanguages are the base languages of the supported locales that are
 // written right to left. Add a language here when its locale is added.
 var rtlLanguages = map[string]bool{"ar": true, "he": true}
@@ -115,7 +119,7 @@ func Load(fsys fs.FS, dir string) (*Catalog, error) {
 		}
 	}
 	for locale := range c.messages {
-		if locale != BaseLocale {
+		if locale != BaseLocale && !explicitLocales[locale] {
 			c.locales = append(c.locales, locale)
 		}
 	}
@@ -200,10 +204,10 @@ func (c *Catalog) Match(acceptLanguage string) string {
 	return c.locales[index]
 }
 
-// Translator returns translations for locale. An unsupported locale uses
-// BaseLocale.
+// Translator returns translations for a negotiated locale. An unsupported
+// locale uses BaseLocale.
 func (c *Catalog) Translator(locale string) Translator {
-	if _, ok := c.messages[locale]; !ok {
+	if _, ok := c.messages[locale]; !ok || explicitLocales[locale] {
 		locale = BaseLocale
 	}
 	chain := []string{locale}
@@ -214,6 +218,14 @@ func (c *Catalog) Translator(locale string) Translator {
 		chain = append(chain, BaseLocale)
 	}
 	return Translator{catalog: c, chain: chain, tag: language.MustParse(locale)}
+}
+
+// LookupText returns a non-empty plain-text message from the exact locale.
+// Callers with their own fallback rules can use it to pick a locale for several
+// related messages together.
+func (c *Catalog) LookupText(locale, key string) (string, bool) {
+	text := c.messages[locale][key].text
+	return text, text != ""
 }
 
 // Translator looks up messages for one locale.

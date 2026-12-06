@@ -1,0 +1,44 @@
+{
+  "features": {
+    "threadViews": {
+      "name": "Afzonderlijke threadweergaven",
+      "description": "Bekijk gevolgde threads apart van threads die je zelf bent gestart."
+    },
+    "independentSlowMode": {
+      "name": "Onafhankelijke langzame modus",
+      "description": "Gebruik afzonderlijke wachttijden voor kanaalberichten en threadantwoorden."
+    },
+    "backgroundJobs": {
+      "name": "Achtergrondtaken",
+      "description": "Bekijk achtergrondtaken en probeer mislukte taken opnieuw in de serverinstellingen."
+    },
+    "shieldRoleSelection": {
+      "name": "Rolselectie in de bevoorrechte modus",
+      "description": "Kies de rollen die je 15 minuten wilt activeren."
+    },
+    "shieldPermissionPreview": {
+      "name": "Schildmodus in Instellingen",
+      "description": "Bekijk welke instellingen je kunt openen door beschermde rollen te activeren."
+    },
+    "incomingCallAlerts": {
+      "name": "Meldingen voor inkomende oproepen",
+      "description": "Kies hoe je meldingen ontvangt voor directe oproepen en oproepen in kamers."
+    },
+    "allSessionsSignOut": {
+      "name": "Uitloggen op alle apparaten",
+      "description": "Je wordt uitgelogd van deze server op dit apparaat en alle andere apparaten en apps."
+    },
+    "roomFormats": {
+      "name": "Kamerindeling",
+      "description": "Kies hoe de kamer is ingedeeld."
+    },
+    "privateRooms": {
+      "name": "Privéruimtes",
+      "description": "Je kunt deelnemen met een uitnodiging of als een ruimtebeheerder je toevoegt."
+    },
+    "privateRoomHistory": {
+      "name": "Geschiedenis van privékamers",
+      "description": "Nieuwe leden kunnen gesprekken lezen die na hun toetreding beginnen."
+    }
+  }
+}

@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { managementCatalogSections } from '../src/lib/i18n/catalogSections.js';
+import { selectableLocales } from '../src/lib/i18n/locales.ts';
 
 const manifest = JSON.parse(
   readFileSync(new URL('../.svelte-kit/output/client/.vite/manifest.json', import.meta.url), 'utf8')
@@ -39,7 +40,8 @@ console.log(`i18n: ${management.size} management payloads stay lazy, including e
 const help = new Set(
   Object.keys(manifest).filter((key) => /^translatto-.+-help$/.test(manifest[key].name))
 );
-for (const locale of readdirSync(messages)) {
+// The messages tree can also contain locales that only the server uses.
+for (const locale of selectableLocales) {
   assert.ok(
     [...help].some((key) => manifest[key].name === `translatto-${locale}-help`),
     `${locale} must have a separate help translation payload`

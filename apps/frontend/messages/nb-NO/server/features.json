@@ -1,0 +1,44 @@
+{
+  "features": {
+    "threadViews": {
+      "name": "Separate trådvisninger",
+      "description": "Vis fulgte tråder separat fra tråder du har startet."
+    },
+    "independentSlowMode": {
+      "name": "Uavhengig langsom modus",
+      "description": "Bruk separate ventetider for kanalmeldinger og trådsvar."
+    },
+    "backgroundJobs": {
+      "name": "Bakgrunnsjobber",
+      "description": "Se bakgrunnsjobber og prøv mislykkede jobber på nytt i serverinnstillingene."
+    },
+    "shieldRoleSelection": {
+      "name": "Rollevalg i privilegert modus",
+      "description": "Velg rollene du vil aktivere i 15 minutter."
+    },
+    "shieldPermissionPreview": {
+      "name": "Skjoldmodus i innstillingene",
+      "description": "Se hvilke innstillingssider du kan åpne ved å aktivere beskyttede roller."
+    },
+    "incomingCallAlerts": {
+      "name": "Varsler om innkommende anrop",
+      "description": "Velg hvordan du varsles om direkteanrop og anrop i rom."
+    },
+    "allSessionsSignOut": {
+      "name": "Logg ut på alle enheter",
+      "description": "Du blir logget ut fra denne serveren på denne enheten og alle andre enheter og apper."
+    },
+    "roomFormats": {
+      "name": "Romformat",
+      "description": "Velg hvordan rommet er organisert."
+    },
+    "privateRooms": {
+      "name": "Private rom",
+      "description": "Du kan bli med via en invitasjon eller når en romadministrator legger deg til."
+    },
+    "privateRoomHistory": {
+      "name": "Historikk i private rom",
+      "description": "Nye medlemmer kan lese samtaler som starter etter at de har blitt med."
+    }
+  }
+}

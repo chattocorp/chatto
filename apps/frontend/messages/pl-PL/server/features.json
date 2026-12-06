@@ -1,0 +1,44 @@
+{
+  "features": {
+    "threadViews": {
+      "name": "Oddzielne widoki wątków",
+      "description": "Wyświetlaj obserwowane wątki oddzielnie od tych, które zaczynasz."
+    },
+    "independentSlowMode": {
+      "name": "Niezależny tryb powolny",
+      "description": "Używaj oddzielnych czasów oczekiwania dla wiadomości na kanale i odpowiedzi w wątkach."
+    },
+    "backgroundJobs": {
+      "name": "Zadania w tle",
+      "description": "Przeglądaj zadania w tle i ponawiaj nieudane zadania w ustawieniach serwera."
+    },
+    "shieldRoleSelection": {
+      "name": "Wybór ról w trybie uprzywilejowanym",
+      "description": "Wybierz role, które chcesz włączyć na 15 minut."
+    },
+    "shieldPermissionPreview": {
+      "name": "Tryb tarczy w ustawieniach",
+      "description": "Sprawdź, które strony ustawień możesz otworzyć po aktywowaniu chronionych ról."
+    },
+    "incomingCallAlerts": {
+      "name": "Powiadomienia o połączeniach przychodzących",
+      "description": "Wybierz sposób powiadamiania o połączeniach bezpośrednich i połączeniach w pokojach."
+    },
+    "allSessionsSignOut": {
+      "name": "Wyloguj się ze wszystkich urządzeń",
+      "description": "Wylogujesz się z tego serwera na tym urządzeniu oraz na wszystkich innych urządzeniach i w aplikacjach."
+    },
+    "roomFormats": {
+      "name": "Format pokoju",
+      "description": "Wybierz sposób organizacji pokoju."
+    },
+    "privateRooms": {
+      "name": "Pokoje prywatne",
+      "description": "Możesz dołączyć z zaproszeniem lub gdy doda Cię osoba zarządzająca pokojem."
+    },
+    "privateRoomHistory": {
+      "name": "Historia prywatnych pokoi",
+      "description": "Nowi członkowie mogą czytać rozmowy rozpoczęte po dołączeniu do pokoju."
+    }
+  }
+}

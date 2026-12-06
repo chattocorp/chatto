@@ -1,0 +1,44 @@
+{
+  "features": {
+    "threadViews": {
+      "name": "Ayrı konu görünümleri",
+      "description": "Takip ettiğiniz konuları başlattığınız konulardan ayrı görüntüleyin."
+    },
+    "independentSlowMode": {
+      "name": "Bağımsız yavaş mod",
+      "description": "Kanal mesajları ve konu yanıtları için ayrı bekleme süreleri kullanın."
+    },
+    "backgroundJobs": {
+      "name": "Arka plan işleri",
+      "description": "Sunucu ayarlarında arka plan işlerini görüntüleyin ve başarısız işleri yeniden deneyin."
+    },
+    "shieldRoleSelection": {
+      "name": "Ayrıcalıklı modda rol seçimi",
+      "description": "15 dakika boyunca etkinleştirmek istediğiniz rolleri seçin."
+    },
+    "shieldPermissionPreview": {
+      "name": "Ayarlarda Kalkan Modu",
+      "description": "Korumalı rolleri etkinleştirerek hangi ayar sayfalarını açabileceğinizi görün."
+    },
+    "incomingCallAlerts": {
+      "name": "Gelen arama bildirimleri",
+      "description": "Doğrudan aramalar ve oda aramaları için nasıl bildirim alacağınızı seçin."
+    },
+    "allSessionsSignOut": {
+      "name": "Tüm cihazlardan çıkış yap",
+      "description": "Bu cihazda ve diğer tüm cihaz ve uygulamalarda bu sunucudan çıkış yapacaksınız."
+    },
+    "roomFormats": {
+      "name": "Oda biçimi",
+      "description": "Odanın nasıl düzenleneceğini seç."
+    },
+    "privateRooms": {
+      "name": "Özel odalar",
+      "description": "Davetle veya bir oda yöneticisi seni eklediğinde katılabilirsin."
+    },
+    "privateRoomHistory": {
+      "name": "Özel oda geçmişi",
+      "description": "Yeni üyeler, katıldıktan sonra başlayan sohbetleri okuyabilir."
+    }
+  }
+}

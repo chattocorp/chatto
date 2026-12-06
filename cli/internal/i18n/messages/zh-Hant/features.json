@@ -1,0 +1,8 @@
+{
+  "features": {
+    "incomingCallAlerts": {
+      "name": "來電通知",
+      "description": "選擇如何接收私聊通話和聊天室通話的通知。"
+    }
+  }
+}

@@ -72,13 +72,18 @@ func TestDiscoveryFeatureLocale(t *testing.T) {
 		{"de-AT", "Getrennte Thread-Ansichten"},
 		{"DE-ch", "Getrennte Thread-Ansichten"},
 		{"fr-CA", "Vues séparées des fils"},
+		{"pt", "Vistas de tópicos separadas"},
+		{"pt-BR", "Visualizações de tópicos separadas"},
+		{"zh-HK", "獨立的討論串檢視"},
 		{"zh-TW", "獨立的討論串檢視"},
 		{"zh-CN", "独立的主题视图"},
 		{"invalid_locale!", "Separate thread views"},
 		{"fi-FI", "Separate thread views"},
 	} {
 		t.Run(test.locale, func(t *testing.T) {
-			response, err := service.ListFeatures(t.Context(), connect.NewRequest(&discoveryv1.ListFeaturesRequest{Locale: new(test.locale)}))
+			request := connect.NewRequest(&discoveryv1.ListFeaturesRequest{Locale: new(test.locale)})
+			request.Header().Set("Accept-Language", "ja-JP")
+			response, err := service.ListFeatures(t.Context(), request)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -102,17 +107,28 @@ func TestDiscoveryFeatureLocale(t *testing.T) {
 	}
 }
 
-func TestFeatureTranslations(t *testing.T) {
-	for locale, translations := range featureTranslations {
-		for _, feature := range serverFeatureCatalog("") {
-			text, ok := translations[feature.Id]
-			if !ok || text.Name == "" || text.Description == "" {
-				t.Errorf("%s: missing text for %s", locale, feature.Id)
+func TestDiscoveryFeatureLocaleKeepsTraditionalChineseOverride(t *testing.T) {
+	service := &serverDiscoveryService{}
+	for _, test := range []struct{ locale, description string }{
+		{"zh-Hant", "選擇如何接收私聊通話和聊天室通話的通知。"},
+		{"zh-HK", "選擇如何接收私聊通話和聊天室通話的通知。"},
+		{"zh-TW", "選擇如何接收私訊通話和聊天室通話的通知。"},
+	} {
+		t.Run(test.locale, func(t *testing.T) {
+			response, err := service.ListFeatures(t.Context(), connect.NewRequest(&discoveryv1.ListFeaturesRequest{Locale: new(test.locale)}))
+			if err != nil {
+				t.Fatal(err)
 			}
-		}
-	}
-	if _, ok := featureTranslation("de-DE", "unknown-future-feature"); ok {
-		t.Fatal("missing translations must fall back to English")
+			for _, feature := range response.Msg.Features {
+				if feature.Id == "incomingCallAlerts" {
+					if feature.Name != "來電通知" || feature.Description != test.description {
+						t.Fatalf("unexpected incoming call text: %q / %q", feature.Name, feature.Description)
+					}
+					return
+				}
+			}
+			t.Fatal("feature catalog omitted incoming call alerts")
+		})
 	}
 }
 

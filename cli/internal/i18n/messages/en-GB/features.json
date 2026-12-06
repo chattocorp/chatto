@@ -1,0 +1,44 @@
+{
+  "features": {
+    "threadViews": {
+      "name": "Separate thread views",
+      "description": "View followed threads separately from threads you started."
+    },
+    "independentSlowMode": {
+      "name": "Independent slow mode",
+      "description": "Use separate cooldowns for channel messages and thread replies."
+    },
+    "backgroundJobs": {
+      "name": "Background jobs",
+      "description": "Inspect background jobs and retry failed jobs in server settings."
+    },
+    "shieldRoleSelection": {
+      "name": "Shield Mode role selection",
+      "description": "Choose which protected roles to activate for 15 minutes."
+    },
+    "shieldPermissionPreview": {
+      "name": "Shield Mode in Settings",
+      "description": "See which Settings pages you can open by activating protected roles."
+    },
+    "incomingCallAlerts": {
+      "name": "Incoming call alerts",
+      "description": "Choose how direct calls and room calls notify you."
+    },
+    "allSessionsSignOut": {
+      "name": "Sign out of all devices",
+      "description": "End all sessions and app authorizations for your account on this server."
+    },
+    "roomFormats": {
+      "name": "Room formats",
+      "description": "Organize channel rooms around chat or calls."
+    },
+    "privateRooms": {
+      "name": "Private rooms",
+      "description": "Create rooms that require an invitation or a manager add."
+    },
+    "privateRoomHistory": {
+      "name": "Private room history",
+      "description": "Choose whether new private-room members can read earlier conversations."
+    }
+  }
+}

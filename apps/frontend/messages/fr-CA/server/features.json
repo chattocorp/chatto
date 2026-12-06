@@ -1,0 +1,44 @@
+{
+  "features": {
+    "threadViews": {
+      "name": "Vues séparées des fils",
+      "description": "Affichez les fils suivis séparément de ceux que vous avez créés."
+    },
+    "independentSlowMode": {
+      "name": "Mode lent indépendant",
+      "description": "Utilisez des délais distincts pour les messages du canal et les réponses dans les fils."
+    },
+    "backgroundJobs": {
+      "name": "Tâches en arrière-plan",
+      "description": "Consultez les tâches en arrière-plan et relancez les tâches échouées dans les paramètres du serveur."
+    },
+    "shieldRoleSelection": {
+      "name": "Sélection des rôles en mode privilégié",
+      "description": "Choisissez les rôles à activer pendant 15 minutes."
+    },
+    "shieldPermissionPreview": {
+      "name": "Mode Bouclier dans les paramètres",
+      "description": "Consultez les pages de paramètres que vous pouvez ouvrir en activant des rôles protégés."
+    },
+    "incomingCallAlerts": {
+      "name": "Alertes d’appel entrant",
+      "description": "Choisissez comment recevoir les alertes pour les appels directs et les appels de salon."
+    },
+    "allSessionsSignOut": {
+      "name": "Se déconnecter de tous les appareils",
+      "description": "Vous serez déconnecté de ce serveur sur cet appareil et sur tous les autres appareils et applications."
+    },
+    "roomFormats": {
+      "name": "Format du salon",
+      "description": "Choisissez comment le salon est organisé."
+    },
+    "privateRooms": {
+      "name": "Salons privés",
+      "description": "Vous pouvez rejoindre le salon sur invitation ou si un responsable du salon vous ajoute."
+    },
+    "privateRoomHistory": {
+      "name": "Historique des salons privés",
+      "description": "Les nouveaux membres peuvent lire les conversations qui commencent après leur arrivée."
+    }
+  }
+}
