@@ -26,7 +26,7 @@
     "share_source": "Freigabequelle",
     "main_display": "Hauptbildschirm",
     "display_number": "Bildschirm {number}",
-    "video_only": "Nur Video",
+    "without_chatto": "Ohne Chatto",
     "share_sources_failed": "Freigabequellen konnten nicht geladen werden.",
     "no_share_windows": "Keine teilbaren Anwendungsfenster gefunden.",
     "no_share_displays": "Keine Bildschirme gefunden.",

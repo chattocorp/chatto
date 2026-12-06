@@ -335,9 +335,10 @@ buffer duration. `queueDrops` counts input frames rejected by our bounded queue;
 VBR permits six pending frames; the average-rate mode permits three. This keeps
 the helper from building an unbounded input queue when encoding is slow.
 
-Window publication also includes 128 kbps stereo owning-application audio. Display publication is
-video-only because system audio would include Chatto's remote call playback and
-echo it back into the room. Both paths use the active call's shared E2EE key.
+Window publication also includes 128 kbps stereo owning-application audio. Display publication
+includes system audio. Its capture filter leaves out every Chatto Desktop bundle,
+so Chatto's remote call playback is not echoed back into the room; this also
+hides Chatto's windows from the shared display. Both paths use the active call's shared E2EE key.
 The helper also emits allowlisted `diagnostic` JSON lines every second for the
 first 20 seconds, then every five seconds.
 The desktop host keeps these in memory; only `started`, `error`, and `ended`

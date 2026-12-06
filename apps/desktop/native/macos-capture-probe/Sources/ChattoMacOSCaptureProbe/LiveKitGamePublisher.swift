@@ -5,6 +5,7 @@ import CoreGraphics
 import Darwin
 import Foundation
 import LiveKit
+@preconcurrency import ScreenCaptureKit
 
 private struct PublisherCredential: Decodable {
   let protocolVersion: Int
@@ -56,7 +57,7 @@ enum LiveKitGamePublisher {
     // URLs, credentials, source names, and participant identifiers.
     LiveKitSDK.disableLogging()
     let lifetime = PublisherLifetime()
-    let captureSource: MacOSScreenCaptureSource
+    let captureSource: CaptureSource
     let capturesAudio: Bool
     let showsCursor: Bool
     switch source {
@@ -70,23 +71,22 @@ enum LiveKitGamePublisher {
         owningBundleIdentifier == expectedWindowBundleIdentifier,
         !isChattoDesktopApplication(owningBundleIdentifier)
       else { throw PublisherError.sourceNotFound }
-      captureSource = window
+      captureSource = .window(window)
       capturesAudio = Self.capturesAudio(
         for: source,
         windowBundleIdentifier: owningBundleIdentifier
       )
       showsCursor = Self.showsCursor(for: source)
     case .display(let displayID):
-      let sources = try await MacOSScreenCapturer.sources(for: .display)
-      guard
-        let display = sources.compactMap({ $0 as? MacOSDisplay }).first(where: {
-          $0.displayID == displayID
-        })
+      // Include off-screen windows so that the application list also covers
+      // Chatto's window-less helpers, which play the remote call audio.
+      let content = try await SCShareableContent.excludingDesktopWindows(
+        false,
+        onScreenWindowsOnly: false
+      )
+      guard let display = content.displays.first(where: { $0.displayID == displayID })
       else { throw PublisherError.sourceNotFound }
-      captureSource = display
-      // Display audio includes Chatto's remote call playback. Until the native
-      // path can exclude the parent Electron app upstream, publishing it would
-      // echo other participants back into the room.
+      captureSource = .display(display, content)
       capturesAudio = Self.capturesAudio(for: source)
       showsCursor = Self.showsCursor(for: source)
     case .application:
@@ -97,7 +97,7 @@ enum LiveKitGamePublisher {
 
     let requestedCodec = credential.videoCodec ?? "h264"
     let simulcast = credential.videoSimulcast ?? true
-    var videoOptions = makeVideoPublishOptions(frameRate: frameRate, codec: requestedCodec == "h264" ? .h264 : .h265, simulcast: simulcast)
+    let videoOptions = makeVideoPublishOptions(frameRate: frameRate, codec: requestedCodec == "h264" ? .h264 : .h265, simulcast: simulcast)
     PublisherDiagnostic(phase: "connecting", requestedCodec: requestedCodec, simulcast: simulcast, tunedH264: tunedEncoder != nil, tunedEncoder: tunedEncoder?.snapshot()).write()
     let audioOptions = AudioPublishOptions(
       encoding: .presetMusicHighQualityStereo,
@@ -126,18 +126,84 @@ enum LiveKitGamePublisher {
       _ = try await room.localParticipant.publish(audioTrack: audioTrack, options: audioOptions)
     }
 
-    let captureOptions = ScreenShareCaptureOptions(
-      dimensions: Dimensions(width: Int32(maximumWidth), height: Int32(maximumHeight)),
-      fps: frameRate,
-      showCursor: showsCursor,
-      appAudio: capturesAudio
-    )
-    let videoTrack = await LocalVideoTrack.createMacOSScreenShareTrack(
-      name: "game",
-      source: captureSource,
-      options: captureOptions,
-      reportStatistics: true
-    )
+    let videoTrack: LocalVideoTrack
+    var displayCapture: DisplayCapture?
+    switch captureSource {
+    case .window(let window):
+      let captureOptions = ScreenShareCaptureOptions(
+        dimensions: Dimensions(width: Int32(maximumWidth), height: Int32(maximumHeight)),
+        fps: frameRate,
+        showCursor: showsCursor,
+        appAudio: capturesAudio
+      )
+      videoTrack = await LocalVideoTrack.createMacOSScreenShareTrack(
+        name: "game",
+        source: window,
+        options: captureOptions,
+        reportStatistics: true
+      )
+    case .display(let display, let content):
+      videoTrack = await LocalVideoTrack.createBufferTrack(
+        name: "game",
+        source: .screenShareVideo,
+        options: BufferCaptureOptions(
+          dimensions: Dimensions(width: Int32(maximumWidth), height: Int32(maximumHeight)),
+          fps: frameRate
+        ),
+        reportStatistics: true
+      )
+      guard let capturer = videoTrack.capturer as? BufferCapturer else {
+        throw PublisherError.unsupportedSource
+      }
+      let capture = DisplayCapture(
+        display: display,
+        content: content,
+        capturer: capturer,
+        frameRate: frameRate,
+        maximumWidth: maximumWidth,
+        maximumHeight: maximumHeight,
+        onStop: { _ in lifetime.captureStopped() }
+      )
+      // LiveKit resolves track dimensions from the first frame, so capture
+      // must run before publication.
+      try await capture.start()
+      displayCapture = capture
+    }
+    do {
+      try await publishAndWait(
+        room: room,
+        videoTrack: videoTrack,
+        videoOptions: videoOptions,
+        requestedCodec: requestedCodec,
+        simulcast: simulcast,
+        frameRate: frameRate,
+        maximumWidth: maximumWidth,
+        maximumHeight: maximumHeight,
+        tunedEncoder: tunedEncoder,
+        lifetime: lifetime
+      )
+    } catch {
+      await displayCapture?.stop()
+      throw error
+    }
+    await displayCapture?.stop()
+  }
+
+  /// Publish the video track, report the start to Desktop, and wait until
+  /// Desktop ends the share or the share fails.
+  private static func publishAndWait(
+    room: Room,
+    videoTrack: LocalVideoTrack,
+    videoOptions initialVideoOptions: VideoPublishOptions,
+    requestedCodec: String,
+    simulcast: Bool,
+    frameRate: Int,
+    maximumWidth: Int,
+    maximumHeight: Int,
+    tunedEncoder: TunedEncoderDiagnostics?,
+    lifetime: PublisherLifetime
+  ) async throws {
+    var videoOptions = initialVideoOptions
     do {
       _ = try await room.localParticipant.publish(videoTrack: videoTrack, options: videoOptions)
     } catch let error as LiveKitError where error.type == .codecNotSupported && requestedCodec == "h265" {
@@ -175,6 +241,9 @@ enum LiveKitGamePublisher {
       await room.disconnect()
     case .roomDisconnected:
       throw PublisherError.liveKitDisconnected
+    case .captureStopped:
+      await room.disconnect()
+      throw PublisherError.captureStopped
     }
   }
 
@@ -206,15 +275,20 @@ enum LiveKitGamePublisher {
   }
 
   /// Window capture isolates its owning application's audio. Display capture
-  /// is video-only because it would otherwise include remote call playback.
+  /// includes system audio without Chatto Desktop's processes, so it carries
+  /// no remote call playback (see `DisplayCapture`).
   static func capturesAudio(
     for source: CaptureOptions.Source,
     windowBundleIdentifier: String? = nil
   ) -> Bool {
-    if case .window = source {
+    switch source {
+    case .window:
       return !isChattoDesktopApplication(windowBundleIdentifier)
+    case .display:
+      return true
+    case .application:
+      return false
     }
-    return false
   }
 
   static func showsCursor(for source: CaptureOptions.Source) -> Bool {
@@ -275,10 +349,17 @@ enum LiveKitGamePublisher {
   }
 }
 
+/// The selected source, resolved immediately before capture.
+private enum CaptureSource {
+  case window(MacOSWindow)
+  case display(SCDisplay, SCShareableContent)
+}
+
 private final class PublisherLifetime: NSObject, RoomDelegate, @unchecked Sendable {
   enum StopReason: Sendable {
     case terminationRequested
     case roomDisconnected
+    case captureStopped
   }
 
   private let source: DispatchSourceSignal
@@ -304,6 +385,11 @@ private final class PublisherLifetime: NSObject, RoomDelegate, @unchecked Sendab
     return .terminationRequested
   }
 
+  func captureStopped() {
+    continuation.yield(.captureStopped)
+    continuation.finish()
+  }
+
   func room(_ room: Room, didDisconnectWithError error: LiveKitError?) {
     _ = room
     _ = error
@@ -322,6 +408,7 @@ private enum PublisherError: LocalizedError {
   case liveKitDisconnected
   case sourceNotFound
   case unsupportedSource
+  case captureStopped
 
   var errorDescription: String? {
     switch self {
@@ -335,6 +422,8 @@ private enum PublisherError: LocalizedError {
       "The selected share source is no longer available. Choose it again."
     case .unsupportedSource:
       "The selected capture source is not supported for publishing."
+    case .captureStopped:
+      "Screen capture stopped unexpectedly."
     }
   }
 }

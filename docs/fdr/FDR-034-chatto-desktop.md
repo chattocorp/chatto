@@ -78,9 +78,10 @@ system-browser authentication, and clean-machine media behavior are hardened.
 - Every macOS build embeds a native screen-capture provider. The shared
   screen-share control opens a Chatto-owned picker of ordinary visible windows
   and complete displays, with static in-memory previews. Window capture
-  publishes video and owning-application audio to the existing LiveKit call;
-  display capture is video-only to prevent remote call playback from being
-  captured and echoed. The native publisher supplies several video qualities
+  publishes video and owning-application audio to the existing LiveKit call.
+  Display capture publishes video and system audio without Chatto Desktop's
+  processes, so remote call playback is not captured and echoed; Chatto's own
+  windows are therefore not visible in a shared display. The native publisher supplies several video qualities
   and stops encoding qualities that no receiver consumes. Native and browser
   sharing replace one another, while camera and microphone can remain enabled.
   Acknowledged lifecycle control keeps the UI in a stopping state until the
@@ -376,8 +377,11 @@ The helper uses a separate opaque LiveKit identity whose metadata names the
 owning user. The shared frontend merges its tracks into that user's logical
 participant and suppresses all local companion audio playback to avoid
 feedback. Window capture can publish isolated owning-application audio. Display
-capture remains video-only because its system audio would include Chatto's own
-remote call playback before the frontend could suppress it.
+capture excludes every Chatto Desktop bundle (the app and its Electron and
+capture helpers) from its ScreenCaptureKit filter, which removes their audio,
+including remote call playback, and their windows. ScreenCaptureKit has no
+audio-only exclusion, and the LiveKit SDK's display capturer excludes only the
+capturing process, so the helper runs its own display stream.
 **Why:** A second native LiveKit connection cannot reuse the member's identity
 without disconnecting the existing voice client. A separately authorised
 companion connection avoids the prototype's native encode, browser decode,

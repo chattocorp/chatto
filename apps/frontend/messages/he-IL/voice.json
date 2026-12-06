@@ -26,7 +26,7 @@
     "share_source": "מקור השיתוף",
     "main_display": "המסך הראשי",
     "display_number": "מסך {number}",
-    "video_only": "וידאו בלבד",
+    "without_chatto": "בלי Chatto",
     "share_sources_failed": "לא ניתן לטעון מקורות הניתנים לשיתוף.",
     "no_share_windows": "לא נמצאו חלונות יישום הניתנים לשיתוף.",
     "no_share_displays": "לא נמצאו מסכים.",

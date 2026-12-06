@@ -153,7 +153,7 @@ URL when its source changes or leaves the DOM.
                 {#if source.kind === 'window'}
                   <bdi class="truncate">{source.applicationName}</bdi>
                 {:else}
-                  <span>{m('voice.video_only')}</span>
+                  <span>{m('voice.without_chatto')}</span>
                 {/if}
                 <span class="shrink-0 tabular-nums">{source.width}×{source.height}</span>
               </span>

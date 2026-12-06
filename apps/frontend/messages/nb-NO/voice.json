@@ -26,7 +26,7 @@
     "share_source": "Delingskilde",
     "main_display": "Hovedskjerm",
     "display_number": "Skjerm {number}",
-    "video_only": "Bare video",
+    "without_chatto": "Uten Chatto",
     "share_sources_failed": "Kunne ikke laste inn delbare kilder.",
     "no_share_windows": "Fant ingen delbare programvinduer.",
     "no_share_displays": "Fant ingen skjermer.",
