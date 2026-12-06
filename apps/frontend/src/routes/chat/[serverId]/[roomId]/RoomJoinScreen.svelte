@@ -39,9 +39,11 @@
 
     const { id, format } = room;
     const isCurrent = captureMutationCompletion(serverScope);
+    const ui = serverUi(stores);
+    const shouldAutoJoin = format === RoomFormat.CALL && ui.voiceCall.canAutoJoin;
     joining = true;
     try {
-      const result = await serverUi(stores).roomDirectory.joinRoom(id);
+      const result = await ui.roomDirectory.joinRoom(id);
       if (!serverScope.isCurrent()) return;
 
       if (!result.ok) {
@@ -55,7 +57,7 @@
           ? m('room.join.success', { room: result.room.name })
           : m('room.join.success_generic')
       );
-      if (format === RoomFormat.CALL && isCurrent()) {
+      if (shouldAutoJoin && isCurrent()) {
         void joinCallAfterRoomMembership({ ...serverScope, isCurrent }, id);
       }
     } finally {

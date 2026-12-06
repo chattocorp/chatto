@@ -10,7 +10,10 @@ import { conversationPath } from '$lib/navigation/conversationPath';
 import { getRoomSidebarPresentation, type AppUiState } from '$lib/state/appUi.svelte';
 import type { ServerScope } from '$lib/state/server/scope.svelte';
 import { serverUi } from '$lib/state/server/serverUi';
-import { getVoiceCallJoinErrorMessage } from '$lib/state/server/voiceCall.svelte';
+import {
+  getVoiceCallJoinErrorMessage,
+  type CallJoinIntent
+} from '$lib/state/server/voiceCall.svelte';
 import { toast } from '$lib/ui/toast';
 
 type JoinScope = Pick<ServerScope, 'serverId' | 'store' | 'isCurrent'>;
@@ -19,20 +22,18 @@ type JoinScope = Pick<ServerScope, 'serverId' | 'store' | 'isCurrent'>;
 const ROOM_JOIN_CALL_TIMEOUT_MS = 5_000;
 
 /**
- * Join the call of a room, or start it when the room has none. A failure
- * shows a toast and removes the optimistic participant. This function does
- * not reject.
+ * Join or start a room call. Automatic joins keep the current call connected.
+ * A failure shows a toast and removes the optimistic participant.
  */
 export async function joinRoomCall(
   scope: JoinScope,
   roomId: string,
   livekitUrl: string,
-  startMuted?: true
+  intent: CallJoinIntent = 'explicit'
 ): Promise<void> {
   try {
     const call = serverUi(scope.store).voiceCall;
-    if (startMuted) await call.join(livekitUrl, roomId, true);
-    else await call.join(livekitUrl, roomId);
+    await call.join(livekitUrl, roomId, intent);
   } catch (err) {
     if (!scope.isCurrent()) return;
     scope.store.handleVoiceCallJoinFailed(roomId);
@@ -72,9 +73,8 @@ export async function openAndJoinRoomCall(
 }
 
 /**
- * Open a Call room after a deliberate selection. Join an active call, or start
- * one when the room is empty and the member has permission. Direct links and
- * restored navigation open the view without calling this function.
+ * Open a Call room after a deliberate selection. Connect if the member is
+ * free and has permission. Direct links and restored navigation skip the join.
  */
 export async function openCallRoom(scope: JoinScope, roomId: string): Promise<void> {
   const ui = serverUi(scope.store);
@@ -82,7 +82,7 @@ export async function openCallRoom(scope: JoinScope, roomId: string): Promise<vo
   const permissions = ui.voiceCall.permissionsFor(roomId);
   const canConnect =
     livekitUrl && permissions.join && (permissions.start || ui.activeCallRooms.has(roomId));
-  const joining = canConnect ? joinRoomCall(scope, roomId, livekitUrl, true) : undefined;
+  const joining = canConnect ? joinRoomCall(scope, roomId, livekitUrl, 'automatic') : undefined;
   await goto(conversationPath(scope.serverId, roomId, { store: scope.store }));
   await joining;
 }
@@ -110,7 +110,11 @@ export async function joinCallAfterRoomMembership(scope: JoinScope, roomId: stri
 
     function check(): void {
       const room = store.projection.rooms.get(roomId);
-      if (!scope.isCurrent() || (room?.room && room.room.format !== RoomFormat.CALL)) {
+      if (
+        !scope.isCurrent() ||
+        !ui.voiceCall.canAutoJoin ||
+        (room?.room && room.room.format !== RoomFormat.CALL)
+      ) {
         finish(false);
         return;
       }
@@ -121,5 +125,5 @@ export async function joinCallAfterRoomMembership(scope: JoinScope, roomId: stri
       else if (permissions.start || ui.activeCallRooms.has(roomId)) finish(true);
     }
   });
-  if (shouldJoin && scope.isCurrent()) await joinRoomCall(scope, roomId, livekitUrl, true);
+  if (shouldJoin && scope.isCurrent()) await joinRoomCall(scope, roomId, livekitUrl, 'automatic');
 }

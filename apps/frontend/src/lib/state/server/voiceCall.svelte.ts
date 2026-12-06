@@ -110,6 +110,9 @@ const callCoordinator: { pending: Promise<void>; active: VoiceCallState | null }
   active: null
 };
 
+/** An explicit join may replace the active call. An automatic join must keep it. */
+export type CallJoinIntent = 'explicit' | 'automatic';
+
 async function loadLiveKit(): Promise<LiveKitModule> {
   liveKitModulePromise ??= import('livekit-client')
     .then((module) => {
@@ -339,8 +342,8 @@ export class VoiceCallState implements CallConnection {
     callId: string;
     disconnectedAt: number;
   } | null = null;
-  private joinInFlight: Promise<void> | null = null;
-  private joinInFlightRoomId: string | null = null;
+  private joinInFlight: { promise: Promise<void>; roomId: string; intent: CallJoinIntent } | null =
+    null;
   private leaveInFlight: Promise<void> | null = null;
   private pushToTalkHeld = false;
   private microphoneIntent = 0;
@@ -625,30 +628,37 @@ export class VoiceCallState implements CallConnection {
     this.updateParticipants();
   }
 
-  /**
-   * Join a voice call in a room. Automatic room entry can start muted
-   * independently of the preference for explicit call joins.
-   */
-  async join(livekitUrl: string, roomId: string, startMuted = false): Promise<void> {
-    // Already in this call
-    if (this.isInCall(roomId)) return;
+  /** Whether this app has no connected or connecting call on any server. */
+  get canAutoJoin(): boolean {
+    return callCoordinator.active === null;
+  }
 
-    if (this.joinInFlight && this.joinInFlightRoomId === roomId) return this.joinInFlight;
+  /** Join a voice call. Automatic entry starts muted and skips the join while another call is open. */
+  async join(
+    livekitUrl: string,
+    roomId: string,
+    intent: CallJoinIntent = 'explicit'
+  ): Promise<void> {
+    const automatic = intent === 'automatic';
+    if (this.isInCall(roomId) || (automatic && !this.canAutoJoin)) return;
+
+    // An explicit switch must still run if a pending automatic join skips the call.
+    const pending = this.joinInFlight;
+    if (pending?.roomId === roomId && pending.intent === intent) return pending.promise;
 
     const joinPromise = callCoordinator.pending.then(async () => {
-      if (this.#disposed || this.isInCall(roomId)) return;
-      await this.performJoin(livekitUrl, roomId, startMuted);
+      // Another server may have claimed the media while this request was queued.
+      if (this.#disposed || this.isInCall(roomId) || (automatic && !this.canAutoJoin)) return;
+      await this.performJoin(livekitUrl, roomId, automatic);
     });
     // A failed join must not block later attempts, including on another server.
     callCoordinator.pending = joinPromise.catch(() => undefined);
-    this.joinInFlight = joinPromise;
-    this.joinInFlightRoomId = roomId;
+    this.joinInFlight = { promise: joinPromise, roomId, intent };
     try {
       await joinPromise;
     } finally {
-      if (this.joinInFlight === joinPromise) {
+      if (this.joinInFlight?.promise === joinPromise) {
         this.joinInFlight = null;
-        this.joinInFlightRoomId = null;
       }
     }
   }

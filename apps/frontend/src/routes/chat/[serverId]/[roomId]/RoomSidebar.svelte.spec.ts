@@ -37,6 +37,7 @@ const attachmentMocks = vi.hoisted(() => ({
 vi.mock('$lib/client', async () => ({
   ...(await import('$lib/test-utils/clientMock')).clientMockDefaults,
   serverRegistry: {
+    servers: [{ id: 'test-server' }],
     getStore: () => server.scope.store,
     tryGetStore: () => server.scope.store,
     getServer: () => ({ id: 'test-server', url: 'https://chat.example.test' })
@@ -965,7 +966,11 @@ describe('RoomSidebar', () => {
     (q(container, '[data-testid="call-join-button"]') as HTMLButtonElement).click();
     await tick();
 
-    expect(callStore.voiceCall.join).toHaveBeenCalledWith('wss://livekit.example.test', 'room-1');
+    expect(callStore.voiceCall.join).toHaveBeenCalledWith(
+      'wss://livekit.example.test',
+      'room-1',
+      'explicit'
+    );
   });
 
   it('renders projected call participants before joining', async () => {
@@ -1647,7 +1652,7 @@ describe('RoomSidebar', () => {
     expect(participantList!.className).not.toContain('@min-[368px]:grid-cols-2');
   });
 
-  it('disables joining this room while connected to another call', async () => {
+  it('offers a switch action while connected to another room call', async () => {
     callStore.activeCallRooms.active = true;
     callStore.voiceCall.connected = true;
     callStore.voiceCall.isInAnyCall = true;
@@ -1661,9 +1666,10 @@ describe('RoomSidebar', () => {
       }
     });
 
-    const joinButton = q(container, '[data-testid="call-join-button"]') as HTMLButtonElement;
-    expect(joinButton.disabled).toBe(true);
-    expect(joinButton.title).toBe('Already in another call');
+    const joinButton = q(container, '[data-testid="call-join-button"]');
+    await expect.element(joinButton).toBeEnabled();
+    await expect.element(joinButton).toHaveTextContent('Switch call');
+    expect(callStore.voiceCall.join).not.toHaveBeenCalled();
   });
 
   it('filters room members locally without changing the canonical total count', async () => {

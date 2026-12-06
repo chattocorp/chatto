@@ -1,8 +1,9 @@
 import '../../../app.css';
 import { afterEach, expect, it, vi } from 'vitest';
 import { flushSync } from 'svelte';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { serverRegistry } from '$lib/client';
+import { idleState } from '$lib/state/idle.svelte';
 import { serverUi } from '$lib/state/server/serverUi';
 import { RoomWithViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
 import { renderCallPanelHarness } from './renderCallPanelHarness';
@@ -15,6 +16,27 @@ vi.mock('$app/navigation', async (original) => ({
 }));
 
 afterEach(() => vi.restoreAllMocks());
+
+it('allows an explicit switch from the wide pane while a call is open on another server', async () => {
+  vi.spyOn(idleState, 'isInAnyCall', 'get').mockReturnValue(true);
+  const screen = renderCallPanelHarness({ layout: 'stage', scenario: 'idle' });
+  await expect.element(screen.getByTestId('call-observer-panel')).toBeVisible();
+  const call = serverUi(serverRegistry.getStore(serverRegistry.originServer!.id)).voiceCall;
+  const join = vi.spyOn(call, 'join').mockResolvedValue(undefined);
+
+  await screen.getByRole('button', { name: 'Switch call' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  expect(join).not.toHaveBeenCalled();
+
+  await screen.getByRole('button', { name: 'Switch call' }).click();
+  await dialog.getByRole('button', { name: 'Switch call' }).click();
+  expect(join).toHaveBeenCalledExactlyOnceWith(
+    'wss://livekit.invalid',
+    'storybook-call-room',
+    'explicit'
+  );
+});
 
 it.each([319, 320])('uses card width for overflow at %spx in a wide window', async (width) => {
   const screen = renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });

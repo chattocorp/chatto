@@ -31,6 +31,7 @@ Room sidebar panel for voice/video calls.
     UserCard,
     WipeReveal,
     CompactActionButton,
+    ConfirmDialog,
     PillButtonGroup,
     MenuItem,
     MenuSection
@@ -62,6 +63,7 @@ Room sidebar panel for voice/video calls.
   import type { Track } from 'livekit-client';
   import { startDMWith } from '$lib/dm/startDM';
   import { joinRoomCall } from '$lib/navigation/joinRoomCall';
+  import { idleState } from '$lib/state/idle.svelte';
 
   let {
     roomId,
@@ -76,12 +78,13 @@ Room sidebar panel for voice/video calls.
   } = $props();
 
   let isInThisCall = $derived(voiceCallState.isInCall(roomId));
-  let isInAnotherCall = $derived(voiceCallState.isInAnyCall && !isInThisCall);
+  let isInAnotherCall = $derived(idleState.isInAnyCall && !isInThisCall);
   let isConnecting = $derived(voiceCallState.connecting && voiceCallState.roomId === roomId);
   let hasActiveCall = $derived(activeCallRooms.has(roomId));
   let callPermissions = $derived(voiceCallState.permissionsFor(roomId));
   let canEnterCall = $derived(callPermissions.join && (hasActiveCall || callPermissions.start));
   let isStageLayout = $derived(layout === 'stage');
+  let switchRoomId = $state<string | null>(null);
 
   /** Options for a participant card header. */
   type HeaderOptions = {
@@ -355,6 +358,7 @@ Room sidebar panel for voice/video calls.
   let isIdle = $derived(!hasActiveCall && !isInThisCall);
   let joinLabel = $derived.by(() => {
     if (isConnecting) return hasActiveCall ? m('voice.joining') : m('voice.starting');
+    if (canEnterCall && isInAnotherCall) return m('voice.switch_call');
     return hasActiveCall ? m('voice.join_call') : m('voice.start_call');
   });
   const callTileCardClass =
@@ -416,6 +420,14 @@ Room sidebar panel for voice/video calls.
   }
 
   function handleJoin() {
+    if (isInAnotherCall) switchRoomId = roomId;
+    else void joinRoomCall(serverScope, roomId, livekitUrl);
+  }
+
+  function confirmSwitch() {
+    const targetRoomId = switchRoomId;
+    switchRoomId = null;
+    if (targetRoomId !== roomId || !canEnterCall || isConnecting || isInThisCall) return;
     return joinRoomCall(serverScope, roomId, livekitUrl);
   }
 
@@ -844,12 +856,8 @@ Room sidebar panel for voice/video calls.
             class="shell-action w-full"
             data-testid="call-join-button"
             onclick={handleJoin}
-            disabled={!canEnterCall || isInAnotherCall || isConnecting}
-            title={!canEnterCall
-              ? m('voice.permission_denied')
-              : isInAnotherCall
-                ? m('voice.already_in_another_call')
-                : joinLabel}
+            disabled={!canEnterCall || isConnecting}
+            title={!canEnterCall ? m('voice.permission_denied') : joinLabel}
           >
             {joinLabel}
           </button>
@@ -858,6 +866,18 @@ Room sidebar panel for voice/video calls.
     {/snippet}
   </WipeReveal>
 {/snippet}
+
+{#if switchRoomId === roomId && canEnterCall && !isInThisCall}
+  <ConfirmDialog
+    title={m('voice.switch_call')}
+    actionLabel={m('voice.switch_call')}
+    tone="warning"
+    onconfirm={confirmSwitch}
+    onclose={() => (switchRoomId = null)}
+  >
+    {m('voice.switch_call_confirm')}
+  </ConfirmDialog>
+{/if}
 
 <div
   bind:this={panelElement}

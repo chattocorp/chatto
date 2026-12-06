@@ -30,6 +30,9 @@ vi.mock('$lib/client', async () => ({
       serverInfo: { livekitUrl: 'wss://livekit.example.test' },
       voiceCall: {
         join: mocks.joinCall,
+        get canAutoJoin() {
+          return mocks.canAutoJoin;
+        },
         permissionsFor: () => ({ join: true, start: true })
       },
       onUpdate(listener: () => void) {
@@ -102,6 +105,7 @@ const { mocks } = vi.hoisted(() => ({
     realtimeSync: null as RealtimeProjectionSyncState | null,
     joinRoom: vi.fn(),
     joinCall: vi.fn(),
+    canAutoJoin: true,
     projectionUpdates: new Set<() => void>(),
     loadJoinPreview: vi.fn(),
     toastSuccess: vi.fn(),
@@ -243,6 +247,7 @@ beforeEach(() => {
   mocks.loadJoinPreview.mockResolvedValue(null);
   mocks.joinRoom.mockResolvedValue({ ok: true, room: { id: 'room-1', name: 'development' } });
   mocks.joinCall.mockResolvedValue(undefined);
+  mocks.canAutoJoin = true;
   mocks.projectionUpdates.clear();
 });
 
@@ -540,10 +545,25 @@ describe('room route layout access handling', () => {
       expect(mocks.joinCall).toHaveBeenCalledExactlyOnceWith(
         'wss://livekit.example.test',
         'room-1',
-        true
+        'automatic'
       )
     );
     expect(mocks.goto).not.toHaveBeenCalled();
+  });
+
+  it('joins room membership only when Join room is clicked during another call', async () => {
+    mocks.roomsStore.rooms = [room({ format: RoomFormat.CALL, viewerIsMember: false })];
+    mocks.canAutoJoin = false;
+
+    const { container } = renderLayout();
+    (q(container, 'button') as HTMLButtonElement).click();
+    // The existing call ends while the room join request is still in progress.
+    mocks.canAutoJoin = true;
+
+    await vi.waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalled());
+    expect(mocks.joinRoom).toHaveBeenCalledExactlyOnceWith('room-1');
+    expect(mocks.projectionUpdates.size).toBe(0);
+    expect(mocks.joinCall).not.toHaveBeenCalled();
   });
 
   it('renders inline access denial for restricted nonmember rooms', async () => {
