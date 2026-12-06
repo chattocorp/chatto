@@ -1,0 +1,44 @@
+{
+  "features": {
+    "threadViews": {
+      "name": "Eraldi lõimevaated",
+      "description": "Vaadake jälgitavaid lõimi eraldi enda alustatud lõimedest."
+    },
+    "independentSlowMode": {
+      "name": "Sõltumatu aeglane režiim",
+      "description": "Kasutage kanalisõnumite ja lõimevastuste jaoks eraldi ooteaegu."
+    },
+    "backgroundJobs": {
+      "name": "Taustatööd",
+      "description": "Vaata taustatöid ja proovi ebaõnnestunud töid serveri seadetes uuesti."
+    },
+    "shieldRoleSelection": {
+      "name": "Rollide valik kõrgendatud õigustega režiimis",
+      "description": "Valige rollid, mida soovite 15 minutiks aktiveerida."
+    },
+    "shieldPermissionPreview": {
+      "name": "Kilbirežiim seadetes",
+      "description": "Vaadake, milliseid seadete lehti saate kaitstud rollide aktiveerimisel avada."
+    },
+    "incomingCallAlerts": {
+      "name": "Saabuvate kõnede teavitused",
+      "description": "Valige, kuidas teid otsekõnedest ja ruumide kõnedest teavitatakse."
+    },
+    "allSessionsSignOut": {
+      "name": "Logi kõigist seadmetest välja",
+      "description": "Teid logitakse sellest serverist välja selles seadmes ning kõigis teistes seadmetes ja rakendustes."
+    },
+    "roomFormats": {
+      "name": "Ruumi vorming",
+      "description": "Vali, kuidas ruum on korraldatud."
+    },
+    "privateRooms": {
+      "name": "Privaatsed ruumid",
+      "description": "Ruumiga saab liituda kutsega või siis, kui ruumi haldur sind lisab."
+    },
+    "privateRoomHistory": {
+      "name": "Privaatsete ruumide ajalugu",
+      "description": "Uued liikmed saavad lugeda pärast nende liitumist alustatud vestlusi."
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "features": {
+    "threadViews": {
+      "name": "Separata trådvyer",
+      "description": "Visa följda trådar separat från trådar du har startat."
+    },
+    "independentSlowMode": {
+      "name": "Oberoende långsamt läge",
+      "description": "Använd separata väntetider för kanalmeddelanden och trådsvar."
+    },
+    "backgroundJobs": {
+      "name": "Bakgrundsjobb",
+      "description": "Visa bakgrundsjobb och försök igen med misslyckade jobb i serverinställningarna."
+    },
+    "shieldRoleSelection": {
+      "name": "Rollval i privilegierat läge",
+      "description": "Välj vilka roller du vill aktivera i 15 minuter."
+    },
+    "shieldPermissionPreview": {
+      "name": "Sköldläge i inställningarna",
+      "description": "Se vilka inställningssidor du kan öppna genom att aktivera skyddade roller."
+    },
+    "incomingCallAlerts": {
+      "name": "Aviseringar för inkommande samtal",
+      "description": "Välj hur du vill bli aviserad om direktsamtal och samtal i rum."
+    },
+    "allSessionsSignOut": {
+      "name": "Logga ut på alla enheter",
+      "description": "Du loggas ut från den här servern på den här enheten och alla andra enheter och appar."
+    },
+    "roomFormats": {
+      "name": "Rumsformat",
+      "description": "Välj hur rummet är organiserat."
+    },
+    "privateRooms": {
+      "name": "Privata rum",
+      "description": "Du kan gå med via en inbjudan eller när en rumsansvarig lägger till dig."
+    },
+    "privateRoomHistory": {
+      "name": "Historik i privata rum",
+      "description": "Nya medlemmar kan läsa konversationer som startar efter att de har gått med."
+    }
+  }
+}

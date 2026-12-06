@@ -1,0 +1,44 @@
+{
+  "features": {
+    "threadViews": {
+      "name": "独立的主题视图",
+      "description": "分别查看你关注的主题和你发起的主题。"
+    },
+    "independentSlowMode": {
+      "name": "独立慢速模式",
+      "description": "为频道消息和主题回复使用不同的等待时间。"
+    },
+    "backgroundJobs": {
+      "name": "后台任务",
+      "description": "在服务器设置中查看后台任务并重试失败的任务。"
+    },
+    "shieldRoleSelection": {
+      "name": "特权模式角色选择",
+      "description": "选择要启用 15 分钟的角色。"
+    },
+    "shieldPermissionPreview": {
+      "name": "设置中的护盾模式",
+      "description": "查看激活受保护角色后可以打开哪些设置页面。"
+    },
+    "incomingCallAlerts": {
+      "name": "来电通知",
+      "description": "选择如何接收私聊通话和房间通话的通知。"
+    },
+    "allSessionsSignOut": {
+      "name": "退出所有设备",
+      "description": "你将在此设备以及所有其他设备和应用上退出此服务器。"
+    },
+    "roomFormats": {
+      "name": "房间形式",
+      "description": "选择房间的组织方式。"
+    },
+    "privateRooms": {
+      "name": "私密房间",
+      "description": "接受邀请后即可加入，房间管理员也可以直接添加成员。"
+    },
+    "privateRoomHistory": {
+      "name": "私密房间历史",
+      "description": "新成员可以阅读加入后开始的对话。"
+    }
+  }
+}

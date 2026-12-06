@@ -1,0 +1,44 @@
+{
+  "features": {
+    "threadViews": {
+      "name": "Viste separate delle discussioni",
+      "description": "Visualizza le discussioni che segui separatamente da quelle che hai avviato."
+    },
+    "independentSlowMode": {
+      "name": "Modalità lenta indipendente",
+      "description": "Usa intervalli separati per i messaggi del canale e le risposte nelle discussioni."
+    },
+    "backgroundJobs": {
+      "name": "Attività in background",
+      "description": "Visualizza le attività in background e riprova quelle non riuscite nelle impostazioni del server."
+    },
+    "shieldRoleSelection": {
+      "name": "Selezione dei ruoli in modalità privilegiata",
+      "description": "Scegli i ruoli da attivare per 15 minuti."
+    },
+    "shieldPermissionPreview": {
+      "name": "Modalità scudo nelle impostazioni",
+      "description": "Scopri quali pagine delle impostazioni puoi aprire attivando i ruoli protetti."
+    },
+    "incomingCallAlerts": {
+      "name": "Avvisi per le chiamate in arrivo",
+      "description": "Scegli come ricevere gli avvisi per le chiamate dirette e quelle nelle stanze."
+    },
+    "allSessionsSignOut": {
+      "name": "Esci da tutti i dispositivi",
+      "description": "Uscirai da questo server su questo dispositivo e su tutti gli altri dispositivi e app."
+    },
+    "roomFormats": {
+      "name": "Formato della stanza",
+      "description": "Scegli come è organizzata la stanza."
+    },
+    "privateRooms": {
+      "name": "Stanze private",
+      "description": "Puoi entrare su invito o se un amministratore della stanza ti aggiunge."
+    },
+    "privateRoomHistory": {
+      "name": "Cronologia delle stanze private",
+      "description": "I nuovi membri possono leggere le conversazioni iniziate dopo il loro ingresso."
+    }
+  }
+}

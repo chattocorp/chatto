@@ -172,8 +172,8 @@ minimum client version required to connect. Third-party clients use stable
 feature IDs with their own support policy.
 **Tradeoff:** A client update must keep its version thresholds accurate and
 cannot rely on a server to reject it on the client's behalf.
-The catalog must be maintained when a feature ships. It is not a complete
-API capability list. Each feature needs English fallback text and translations.
+When a feature ships, add its name and description to the shared server
+translation catalogs (ADR-129).
 This first version shows frontend upgrade advice
 on Server information only; it does not add a server-gutter warning.
 
@@ -202,5 +202,5 @@ breaks without prematurely freezing the API.
 ## Related
 
 - **Verification:** [Network recovery checks](../development/network-recovery.md)
-- **ADRs:** ADR-025 (multi-instance client architecture), ADR-042 (protobuf-first public API), ADR-045 (public API stability tiers), ADR-067 (Electron desktop packaging), ADR-091 (semantic realtime events)
+- **ADRs:** ADR-025 (multi-instance client architecture), ADR-042 (protobuf-first public API), ADR-045 (public API stability tiers), ADR-067 (Electron desktop packaging), ADR-091 (semantic realtime events), ADR-129 (server translation catalogs)
 - **FDRs:** FDR-017 (Room Groups & Sidebar Layout), FDR-023 (Authentication & Sessions), FDR-027 (PWA & Service Worker), FDR-034 (Chatto Desktop), FDR-045 (Realtime Event Stream)

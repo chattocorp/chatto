@@ -1,0 +1,44 @@
+{
+  "features": {
+    "threadViews": {
+      "name": "Vistas de tópicos separadas",
+      "description": "Veja os tópicos seguidos separadamente dos que iniciou."
+    },
+    "independentSlowMode": {
+      "name": "Modo lento independente",
+      "description": "Use intervalos separados para mensagens do canal e respostas em tópicos."
+    },
+    "backgroundJobs": {
+      "name": "Tarefas em segundo plano",
+      "description": "Consulte as tarefas em segundo plano e repita as tarefas falhadas nas definições do servidor."
+    },
+    "shieldRoleSelection": {
+      "name": "Seleção de funções no modo privilegiado",
+      "description": "Selecione as funções que pretende ativar durante 15 minutos."
+    },
+    "shieldPermissionPreview": {
+      "name": "Modo de escudo nas definições",
+      "description": "Veja que páginas das definições pode abrir ao ativar funções protegidas."
+    },
+    "incomingCallAlerts": {
+      "name": "Alertas de chamadas recebidas",
+      "description": "Escolha como receber alertas de chamadas diretas e de chamadas em salas."
+    },
+    "allSessionsSignOut": {
+      "name": "Terminar sessão em todos os dispositivos",
+      "description": "A sessão neste servidor será terminada neste dispositivo e em todos os outros dispositivos e aplicações."
+    },
+    "roomFormats": {
+      "name": "Formato da sala",
+      "description": "Escolhe como a sala é organizada."
+    },
+    "privateRooms": {
+      "name": "Salas privadas",
+      "description": "Você pode entrar por convite ou quando alguém que gerencia a sala adiciona você."
+    },
+    "privateRoomHistory": {
+      "name": "Histórico de salas privadas",
+      "description": "Os novos membros podem ler as conversas iniciadas depois de aderirem à sala."
+    }
+  }
+}

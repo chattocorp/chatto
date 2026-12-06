@@ -1,0 +1,44 @@
+{
+  "features": {
+    "threadViews": {
+      "name": "獨立的討論串檢視",
+      "description": "分別查看你追蹤的討論串和你發起的討論串。"
+    },
+    "independentSlowMode": {
+      "name": "獨立慢速模式",
+      "description": "為頻道訊息和討論串回覆使用不同的等待時間。"
+    },
+    "backgroundJobs": {
+      "name": "背景工作",
+      "description": "在伺服器設定中檢視背景工作並重試失敗的工作。"
+    },
+    "shieldRoleSelection": {
+      "name": "特權模式角色選擇",
+      "description": "選擇要啟用 15 分鐘的角色。"
+    },
+    "shieldPermissionPreview": {
+      "name": "設定中的護盾模式",
+      "description": "查看啟用受保護角色後可以開啟哪些設定頁面。"
+    },
+    "incomingCallAlerts": {
+      "name": "來電通知",
+      "description": "選擇如何接收私訊通話和聊天室通話的通知。"
+    },
+    "allSessionsSignOut": {
+      "name": "登出所有裝置",
+      "description": "你將在此裝置以及所有其他裝置和應用程式上登出此伺服器。"
+    },
+    "roomFormats": {
+      "name": "房間形式",
+      "description": "選擇房間的組織方式。"
+    },
+    "privateRooms": {
+      "name": "私人房間",
+      "description": "接受邀請後即可加入，房間管理員也可以直接新增成員。"
+    },
+    "privateRoomHistory": {
+      "name": "私人房間記錄",
+      "description": "新成員可以閱讀加入後開始的對話。"
+    }
+  }
+}

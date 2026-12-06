@@ -1,0 +1,44 @@
+{
+  "features": {
+    "threadViews": {
+      "name": "Getrennte Thread-Ansichten",
+      "description": "Zeige gefolgte Threads getrennt von Threads an, die du gestartet hast."
+    },
+    "independentSlowMode": {
+      "name": "Unabhängiger langsamer Modus",
+      "description": "Verwende getrennte Wartezeiten für Kanalnachrichten und Thread-Antworten."
+    },
+    "backgroundJobs": {
+      "name": "Hintergrundaufträge",
+      "description": "Hintergrundaufträge in den Servereinstellungen ansehen und fehlgeschlagene Aufträge wiederholen."
+    },
+    "shieldRoleSelection": {
+      "name": "Rollenauswahl im privilegierten Modus",
+      "description": "Wähle die Rollen aus, die du für 15 Minuten aktivieren möchtest."
+    },
+    "shieldPermissionPreview": {
+      "name": "Schildmodus in den Einstellungen",
+      "description": "Sieh, welche Einstellungsseiten du durch Aktivieren geschützter Rollen öffnen kannst."
+    },
+    "incomingCallAlerts": {
+      "name": "Benachrichtigungen für eingehende Anrufe",
+      "description": "Wähle, wie du über Direktanrufe und Raumanrufe benachrichtigt wirst."
+    },
+    "allSessionsSignOut": {
+      "name": "Auf allen Geräten abmelden",
+      "description": "Du wirst auf diesem Gerät und allen anderen Geräten und Apps von diesem Server abgemeldet."
+    },
+    "roomFormats": {
+      "name": "Raumformat",
+      "description": "Wähle, wie der Raum aufgebaut ist."
+    },
+    "privateRooms": {
+      "name": "Private Räume",
+      "description": "Nur eingeladene Personen können selbst beitreten. Wer den Raum verwalten darf, kann Personen direkt hinzufügen."
+    },
+    "privateRoomHistory": {
+      "name": "Verlauf privater Räume",
+      "description": "Neue Mitglieder können Unterhaltungen lesen, die nach ihrem Beitritt beginnen."
+    }
+  }
+}
