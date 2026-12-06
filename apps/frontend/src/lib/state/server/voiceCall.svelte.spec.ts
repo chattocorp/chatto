@@ -52,6 +52,7 @@ let lastRoom: {
     audioLevel: number;
     setMicrophoneEnabled: ReturnType<typeof vi.fn>;
     setScreenShareEnabled: ReturnType<typeof vi.fn>;
+    createScreenTracks: ReturnType<typeof vi.fn>;
     setCameraEnabled: ReturnType<typeof vi.fn>;
     publishTrack: ReturnType<typeof vi.fn>;
     unpublishTrack: ReturnType<typeof vi.fn>;
@@ -82,6 +83,25 @@ let cameraFailure: Error | null = null;
 let screenShareGate: { promise: Promise<void>; resolve: () => void } | null = null;
 let screenShareFailure: Error | null = null;
 let screenShareFailureAfterUpdate: Error | null = null;
+/** Settings reported by the captured screen tracks; `null` captures no audio. */
+/** Browser screen capture options when `restrictOwnAudio` is unsupported. */
+const EXPECTED_SCREEN_CAPTURE = {
+  audio: {
+    echoCancellation: false,
+    noiseSuppression: false,
+    autoGainControl: false,
+    voiceIsolation: false
+  },
+  systemAudio: 'exclude'
+};
+const EXPECTED_SCREEN_PUBLISH = {
+  audioPreset: { maxBitrate: 192_000 },
+  forceStereo: true,
+  dtx: false,
+  red: false
+};
+let screenShareVideoSettings: MediaTrackSettings = { displaySurface: 'browser' };
+let screenShareAudioSettings: (MediaTrackSettings & { restrictOwnAudio?: boolean }) | null = {};
 let switchActiveDeviceFailure: Error | null = null;
 let activeMicrophone: string | undefined;
 let roomEventHandlers = new Map<string, (...args: unknown[]) => void>();
@@ -172,7 +192,7 @@ vi.mock('livekit-client', () => {
           throw screenShareFailure;
         }
         localTrackPublications = localTrackPublications.filter(
-          (pub) => pub.track.source !== 'screen_share'
+          (pub) => !pub.track.source.startsWith('screen_share')
         );
         if (enabled) {
           localTrackPublications.push({
@@ -185,19 +205,48 @@ vi.mock('livekit-client', () => {
           throw screenShareFailureAfterUpdate;
         }
       }),
-      publishTrack: vi.fn(async (track: MediaStreamTrack, options: { source: string }) => {
-        calls.push(`publishTrack:${options.source}`);
-        localTrackPublications.push({
-          isMuted: false,
-          track: { source: options.source, mediaStreamTrack: track }
+      createScreenTracks: vi.fn(async () => {
+        calls.push('createScreenTracks');
+        await screenShareGate?.promise;
+        if (screenShareFailure) throw screenShareFailure;
+        const screenTrack = (source: string, settings: MediaTrackSettings) => ({
+          source,
+          mediaStreamTrack: { kind: source, getSettings: () => settings },
+          stop: vi.fn()
         });
+        return [
+          screenTrack('screen_share', screenShareVideoSettings),
+          ...(screenShareAudioSettings
+            ? [screenTrack('screen_share_audio', screenShareAudioSettings)]
+            : [])
+        ];
       }),
-      unpublishTrack: vi.fn(async (track: MediaStreamTrack) => {
-        calls.push(`unpublishTrack:${track.kind}`);
-        localTrackPublications = localTrackPublications.filter(
-          (publication) => publication.track.mediaStreamTrack !== track
-        );
-      }),
+      publishTrack: vi.fn(
+        async (
+          track: MediaStreamTrack | { source: string; mediaStreamTrack: MediaStreamTrack },
+          options: { source?: string }
+        ) => {
+          // Native capture publishes raw tracks with a source; browser screen
+          // shares publish LiveKit tracks that carry their own source.
+          const published =
+            'source' in track
+              ? track
+              : { source: options.source!, mediaStreamTrack: track as MediaStreamTrack };
+          calls.push(`publishTrack:${published.source}`);
+          localTrackPublications.push({ isMuted: false, track: published });
+        }
+      ),
+      unpublishTrack: vi.fn(
+        async (
+          track: MediaStreamTrack | { source: string; mediaStreamTrack: MediaStreamTrack }
+        ) => {
+          const mediaStreamTrack = 'mediaStreamTrack' in track ? track.mediaStreamTrack : track;
+          calls.push(`unpublishTrack:${mediaStreamTrack.kind}`);
+          localTrackPublications = localTrackPublications.filter(
+            (publication) => publication.track.mediaStreamTrack !== mediaStreamTrack
+          );
+        }
+      ),
       getTrackPublication: vi.fn(() => mockMicrophonePublication),
       identity: 'local-user',
       name: 'Local User',
@@ -301,10 +350,6 @@ vi.mock('livekit-client', () => {
         ScreenShareAudio: 'screen_share_audio'
       }
     },
-    AudioPresets: {
-      speech: { maxBitrate: 24_000 },
-      musicStereo: { maxBitrate: 64_000 }
-    },
     VideoPresets: { h720: { resolution: {} } }
   };
 });
@@ -385,6 +430,9 @@ describe('VoiceCallState', () => {
     screenShareGate = null;
     screenShareFailure = null;
     screenShareFailureAfterUpdate = null;
+    screenShareVideoSettings = { displaySurface: 'browser' };
+    screenShareAudioSettings = {};
+    vi.spyOn(navigator.mediaDevices, 'getSupportedConstraints').mockReturnValue({});
     switchActiveDeviceFailure = null;
     activeMicrophone = undefined;
     roomEventHandlers = new Map();
@@ -1064,10 +1112,7 @@ describe('VoiceCallState', () => {
     await state.startNativeScreenShare('source', 'Application');
     expect(lastRoom!.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalledWith(true);
     expect(lastRoom!.localParticipant.setCameraEnabled).not.toHaveBeenCalledWith(true);
-    expect(lastRoom!.localParticipant.setScreenShareEnabled).not.toHaveBeenCalledWith(
-      true,
-      expect.anything()
-    );
+    expect(lastRoom!.localParticipant.createScreenTracks).not.toHaveBeenCalled();
     expect(gameCaptureMocks.start).not.toHaveBeenCalled();
     await state.leave();
   });
@@ -1613,6 +1658,7 @@ describe('VoiceCallState', () => {
       voiceIsolation: true
     });
     expect(lastRoomOptions?.publishDefaults).toMatchObject({
+      audioPreset: { maxBitrate: 64_000 },
       forceStereo: false
     });
   });
@@ -1971,18 +2017,16 @@ describe('VoiceCallState', () => {
 
     await state.toggleScreenShare();
 
-    expect(lastRoom?.localParticipant.setScreenShareEnabled).toHaveBeenCalledWith(
-      true,
-      {
-        audio: true,
-        systemAudio: 'exclude'
-      },
-      {
-        audioPreset: { maxBitrate: 64_000 },
-        forceStereo: true,
-        dtx: false,
-        red: false
-      }
+    expect(lastRoom?.localParticipant.createScreenTracks).toHaveBeenCalledWith(
+      EXPECTED_SCREEN_CAPTURE
+    );
+    expect(lastRoom?.localParticipant.publishTrack).toHaveBeenCalledWith(
+      expect.objectContaining({ source: 'screen_share' }),
+      EXPECTED_SCREEN_PUBLISH
+    );
+    expect(lastRoom?.localParticipant.publishTrack).toHaveBeenCalledWith(
+      expect.objectContaining({ source: 'screen_share_audio' }),
+      EXPECTED_SCREEN_PUBLISH
     );
     expect(state.isScreenShareEnabled).toBe(true);
     expect(state.participants[0]).toMatchObject({
@@ -1995,13 +2039,55 @@ describe('VoiceCallState', () => {
 
     await state.toggleScreenShare();
 
-    expect(lastRoom?.localParticipant.setScreenShareEnabled).toHaveBeenCalledWith(
-      false,
-      undefined,
-      undefined
-    );
+    expect(lastRoom?.localParticipant.setScreenShareEnabled).toHaveBeenCalledWith(false);
     expect(state.isScreenShareEnabled).toBe(false);
     expect(state.participants[0].screenShareTrack).toBeNull();
+  });
+
+  it('requests system audio without call playback when the browser supports it', async () => {
+    vi.mocked(navigator.mediaDevices.getSupportedConstraints).mockReturnValue({
+      restrictOwnAudio: true
+    } as MediaTrackSupportedConstraints);
+    screenShareVideoSettings = { displaySurface: 'monitor' };
+    screenShareAudioSettings = { restrictOwnAudio: true };
+    const state = createPermittedCallState(createVoiceCallClient());
+    await state.join('wss://livekit.example.test', 'R1');
+
+    await state.toggleScreenShare();
+
+    expect(lastRoom?.localParticipant.createScreenTracks).toHaveBeenCalledWith({
+      audio: { ...EXPECTED_SCREEN_CAPTURE.audio, restrictOwnAudio: true },
+      systemAudio: 'include'
+    });
+    expect(calls).toContain('publishTrack:screen_share_audio');
+  });
+
+  it('drops screen audio that can contain call playback before publication', async () => {
+    screenShareVideoSettings = { displaySurface: 'monitor' };
+    screenShareAudioSettings = { restrictOwnAudio: false };
+    const state = createPermittedCallState(createVoiceCallClient());
+    await state.join('wss://livekit.example.test', 'R1');
+
+    await state.toggleScreenShare();
+
+    expect(calls).toContain('publishTrack:screen_share');
+    expect(calls).not.toContain('publishTrack:screen_share_audio');
+    expect(state.isScreenShareEnabled).toBe(true);
+  });
+
+  it('removes a partial browser screen share when publication fails', async () => {
+    const state = createPermittedCallState(createVoiceCallClient());
+    await state.join('wss://livekit.example.test', 'R1');
+    lastRoom!.localParticipant.publishTrack.mockImplementationOnce(async (track) => {
+      localTrackPublications.push({ isMuted: false, track });
+    });
+    lastRoom!.localParticipant.publishTrack.mockRejectedValueOnce(new Error('publish failed'));
+
+    await state.toggleScreenShare();
+
+    expect(localTrackPublications.map(({ track }) => track.source)).not.toContain('screen_share');
+    expect(state.isScreenShareEnabled).toBe(false);
+    expect(state.isInAnyCall).toBe(true);
   });
 
   it('publishes camera and one native screen share under the local participant', async () => {
@@ -2382,18 +2468,8 @@ describe('VoiceCallState', () => {
 
     expect(state.isScreenSharePending).toBe(true);
     expect(state.isScreenShareEnabled).toBe(false);
-    expect(lastRoom?.localParticipant.setScreenShareEnabled).toHaveBeenLastCalledWith(
-      true,
-      {
-        audio: true,
-        systemAudio: 'exclude'
-      },
-      {
-        audioPreset: { maxBitrate: 64_000 },
-        forceStereo: true,
-        dtx: false,
-        red: false
-      }
+    expect(lastRoom?.localParticipant.createScreenTracks).toHaveBeenCalledWith(
+      EXPECTED_SCREEN_CAPTURE
     );
 
     screenShareGate.resolve();
@@ -2435,18 +2511,8 @@ describe('VoiceCallState', () => {
 
     await state.toggleScreenShare();
 
-    expect(lastRoom?.localParticipant.setScreenShareEnabled).toHaveBeenCalledWith(
-      true,
-      {
-        audio: true,
-        systemAudio: 'exclude'
-      },
-      {
-        audioPreset: { maxBitrate: 64_000 },
-        forceStereo: true,
-        dtx: false,
-        red: false
-      }
+    expect(lastRoom?.localParticipant.createScreenTracks).toHaveBeenCalledWith(
+      EXPECTED_SCREEN_CAPTURE
     );
     expect(state.isScreenShareEnabled).toBe(false);
     expect(state.isInAnyCall).toBe(true);

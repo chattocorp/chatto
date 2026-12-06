@@ -129,3 +129,18 @@ test('labels unnamed sources outside the single Linux portal case', async () => 
   await capture.run();
   assert.deepEqual(capture.dialogs[0].buttons, ['Window 1', 'Cancel']);
 });
+
+test('grants Windows system audio only for a requested screen share', async () => {
+  const audioRequest = { ...request, audioRequested: true };
+  for (const [platform, value, response, expected] of [
+    ['win32', audioRequest, 0, { video: screen, audio: 'loopback' }],
+    ['win32', audioRequest, 1, { video: windowSource }],
+    ['win32', request, 0, { video: screen }],
+    ['darwin', audioRequest, 0, { video: screen }],
+    ['linux', audioRequest, 0, { video: screen }]
+  ]) {
+    const capture = setup({ platform, sources: [screen, windowSource], response });
+    await capture.run(value);
+    assert.deepEqual(capture.replies, [expected]);
+  }
+});
