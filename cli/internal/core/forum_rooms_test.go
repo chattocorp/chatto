@@ -35,6 +35,21 @@ func forumFixture(t *testing.T, c *ChattoCore, ctx context.Context, name string)
 	return root.Event, room.Id, user.Id
 }
 
+// waitForThreadTitleErasure waits until every thread_title_erasure job has
+// succeeded. Reads of the title subject must not race the job's deletions.
+func waitForThreadTitleErasure(t *testing.T, c *ChattoCore, ctx context.Context, minJobs int) {
+	t.Helper()
+	require.Eventually(t, func() bool {
+		jobs := jobsOfType(t, ctx, c, jobTypeThreadTitleErasure)
+		for _, job := range jobs {
+			if job.Status != jobqueue.Succeeded {
+				return false
+			}
+		}
+		return len(jobs) >= minJobs
+	}, 5*time.Second, 10*time.Millisecond)
+}
+
 func TestForumRoomForcesRequiredThreading(t *testing.T) {
 	c, _ := setupTestCore(t)
 	ctx := testContext(t)
@@ -184,6 +199,7 @@ func TestUpdateThreadTitleAuthority(t *testing.T) {
 	before := c.roomModel.threads.Projection().CurrentTitle(root.Id)
 	require.NoError(t, c.UpdateThreadTitle(ctx, other.Id, roomID, root.Id, "Renamed by manager"))
 	require.Equal(t, before, c.roomModel.threads.Projection().CurrentTitle(root.Id), "an unchanged title writes no event")
+	waitForThreadTitleErasure(t, c, ctx, 3)
 	changes, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.RoomAggregate(roomID).Subject(evtstream.EventThreadTitleChanged))
 	require.NoError(t, err)
 	for _, change := range changes {
@@ -203,15 +219,7 @@ func TestThreadTitleErasureAndShredding(t *testing.T) {
 	root, roomID, authorID := forumFixture(t, c, ctx, "forum-title-erasure")
 
 	require.NoError(t, c.UpdateThreadTitle(ctx, authorID, roomID, root.Id, "Second title"))
-	require.Eventually(t, func() bool {
-		jobs := jobsOfType(t, ctx, c, jobTypeThreadTitleErasure)
-		for _, job := range jobs {
-			if job.Status != jobqueue.Succeeded {
-				return false
-			}
-		}
-		return len(jobs) >= 2
-	}, 5*time.Second, 10*time.Millisecond)
+	waitForThreadTitleErasure(t, c, ctx, 2)
 
 	subject := evtstream.RoomAggregate(roomID).Subject(evtstream.EventThreadTitleChanged)
 	require.Eventually(t, func() bool {

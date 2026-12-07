@@ -384,7 +384,9 @@ describe('createThreadAPI', () => {
     await expect(
       api.updateThreadTitle({ roomId: 'room-1', threadRootEventId: 'root-1', title: '' })
     ).resolves.toEqual({ title: null });
-    expect(receivedRequest(threads.updateThread)).toMatchObject({ updateMask: { paths: ['title'] } });
+    expect(receivedRequest(threads.updateThread)).toMatchObject({
+      updateMask: { paths: ['title'] }
+    });
   });
 
   it('propagates Connect errors', async () => {
