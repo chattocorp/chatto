@@ -94,6 +94,11 @@ export class RoomThreadsStore {
    * older than the removal, so these roots do not come back from it.
    */
   #removedDuringLoadMore = new Set<string>();
+  /**
+   * Authoritative reads of roots that arrived while a next page was loading.
+   * They replace the page's copies, which can be older.
+   */
+  #updatedDuringLoadMore = new Map<string, RoomThreadRoot>();
   #accessBlocked = false;
   #disposed = false;
 
@@ -130,6 +135,7 @@ export class RoomThreadsStore {
     if (this.#accessBlocked) return;
     const epoch = this.#epoch;
     this.#removedDuringLoadMore = new Set();
+    this.#updatedDuringLoadMore = new Map();
     batch(() => {
       this.#isLoadingMoreSignal.set(true);
       this.#loadMoreErrorSignal.set(null);
@@ -145,9 +151,10 @@ export class RoomThreadsStore {
       // Activity can reorder threads between offset reads. Keep each topic once.
       const known = new Set(this.items.map((item) => item.id));
       const removed = this.#removedDuringLoadMore;
-      const added = threadRoots(page.roots, this.roomId).filter(
-        (root) => !known.has(root.id) && !removed.has(root.id)
-      );
+      const updated = this.#updatedDuringLoadMore;
+      const added = threadRoots(page.roots, this.roomId)
+        .filter((root) => !known.has(root.id) && !removed.has(root.id))
+        .map((root) => updated.get(root.id) ?? root);
       batch(() => {
         this.#itemsSignal.set([...this.items, ...added]);
         this.#hasMoreSignal.set(page.hasMore);
@@ -186,6 +193,7 @@ export class RoomThreadsStore {
       this.#remove(id);
       return;
     }
+    if (this.isLoadingMore) this.#updatedDuringLoadMore.set(id, root);
     if (index < 0) {
       // A new titled root of this room is a new topic.
       if (this.#loaded) this.#markPending(id);
@@ -197,7 +205,7 @@ export class RoomThreadsStore {
     next[index] = root;
     batch(() => {
       this.#itemsSignal.set(next);
-      if (index > 0 && sortKey(previous, this.order) !== sortKey(root, this.order)) {
+      if (movesInList(next, index, sortKey(previous, this.order), this.order)) {
         this.#markPending(id);
       }
     });
@@ -328,6 +336,28 @@ function isThreadRoot(event: TimelineEventView, roomId: string): event is RoomTh
 
 function threadRoots(roots: TimelineEventView[], roomId: string): RoomThreadRoot[] {
   return roots.filter((root): root is RoomThreadRoot => isThreadRoot(root, roomId));
+}
+
+/**
+ * True when the row at `index` can need another position after its sort key
+ * changed from `previousKey`. The first row keeps its position when its key
+ * grows, because the list is in descending order; it moves only when its key
+ * falls below the key of the next row, for example after its latest reply
+ * is deleted.
+ */
+function movesInList(
+  items: RoomThreadRoot[],
+  index: number,
+  previousKey: string,
+  order: ThreadOrder
+): boolean {
+  const item = items[index];
+  if (!item) return false;
+  const key = sortKey(item, order);
+  if (key === previousKey) return false;
+  if (index > 0) return true;
+  const following = items[1];
+  return following !== undefined && key < sortKey(following, order);
 }
 
 /** The value that places a topic in the list for an order. */

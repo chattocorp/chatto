@@ -103,6 +103,46 @@ describe('RoomThreadsStore', () => {
     expect(store.items.map((item) => item.id)).toEqual(['T1', 'T4']);
   });
 
+  it('applies realtime updates that arrive while a next page loads', async () => {
+    let finishPage!: (value: RoomThreadsPage) => void;
+    const list = vi
+      .fn<ListRoomThreads>()
+      .mockResolvedValueOnce(page([root('T1')], true))
+      .mockReturnValueOnce(new Promise((resolve) => (finishPage = resolve)));
+    const store = makeStore(list);
+    store.retain();
+    await vi.waitFor(() => expect(store.items).toHaveLength(1));
+
+    const loading = store.loadMore();
+    store.applyMessageUpdate('T2', root('T2', { title: 'Renamed' }));
+    finishPage(page([root('T2', { title: 'Old title' })]));
+    await loading;
+
+    expect(store.items.map((item) => item.event.threadTitle)).toEqual(['Topic T1', 'Renamed']);
+  });
+
+  it('counts the first topic as pending when it falls below the next topic', async () => {
+    const list = vi
+      .fn()
+      .mockResolvedValueOnce(
+        page([
+          root('T1', { lastReplyAt: '2026-12-03T10:00:00.000Z' }),
+          root('T2', { lastReplyAt: '2026-12-02T10:00:00.000Z' })
+        ])
+      );
+    const store = makeStore(list);
+    store.retain();
+    await vi.waitFor(() => expect(store.items).toHaveLength(2));
+
+    // Newer activity on the first topic keeps it first.
+    store.applyMessageUpdate('T1', root('T1', { lastReplyAt: '2026-12-04T10:00:00.000Z' }));
+    expect(store.pendingCount).toBe(0);
+
+    // Its latest reply is deleted: its activity is now older than the next topic's.
+    store.applyMessageUpdate('T1', root('T1', { lastReplyAt: null }));
+    expect(store.pendingCount).toBe(1);
+  });
+
   it('updates rows in place and counts moved and new topics as pending', async () => {
     const list = vi
       .fn()
