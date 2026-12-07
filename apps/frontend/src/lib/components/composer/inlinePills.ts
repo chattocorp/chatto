@@ -132,7 +132,7 @@ export function inlinePills(context: Map<unknown, unknown>): Plugin {
                 position,
                 () => {
                   const boundary = document.createElement('span');
-                  boundary.textContent = '​';
+                  boundary.textContent = '\u200b';
                   boundary.setAttribute('aria-hidden', 'true');
                   return boundary;
                 },
