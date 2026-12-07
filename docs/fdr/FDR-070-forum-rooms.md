@@ -8,10 +8,8 @@
 A Forum room is a channel room that holds titled topics instead of a flat
 timeline. Each topic is a thread. Its root message starts the topic, and its
 title names it. Forum is a third Room Format, beside Chat and Call (FDR-019).
-This record describes the server and protocol behavior from
-[#988](https://github.com/chattocorp/chatto/issues/988). The bundled
-frontend shows Forum rooms with the Chat view until the forum view is
-available.
+This record describes the server, protocol, and bundled frontend behavior
+from [#988](https://github.com/chattocorp/chatto/issues/988).
 
 Thread titles are a generic thread property. A thread in a Chat or Call room
 can also have a title. A Forum room requires it.
@@ -52,6 +50,52 @@ can also have a title. A Forum room requires it.
   threads whose root message was deleted.
 - **Unread state.** Forum rooms use the unread rules of threads. This feature
   does not change them.
+
+### Bundled frontend
+
+The bundled frontend shows the forum view when the server advertises
+`forumRooms`. Otherwise it shows a Forum room as Chat.
+
+- **Topic list.** The default screen of a Forum room lists its topics in
+  dense rows. A row shows the title, the author, and the creation date. Its
+  end side shows the reply count, the latest activity, and up to three
+  participant avatars. The title is bold, and a dot shows, when the topic has
+  unread replies. A switch sorts the list by latest activity (the default) or
+  by newest topics. The device keeps the selection. The list loads more
+  topics when the reader scrolls to its end.
+- **Live updates.** A change does not move rows under the reader. A pill,
+  such as "3 updated topics", shows the changed topics in their sort
+  positions and scrolls to the top. When the top of the list is visible, the
+  list shows changes at once.
+- **Room read state.** While the top of the list is visible in a focused
+  window, the frontend marks the room read up to the newest topic. Replies
+  stay unread in their topics until the reader opens them.
+- **New topic.** "New topic" shows only when the viewer may post root
+  messages. The empty list has the same action. The new-topic page at
+  `[roomId]/new` has a title field and the full message composer. The post
+  starts the thread with its title, and the topic page opens. The title and
+  the body stay as a draft for the browser session when the viewer leaves the
+  page.
+- **Topic page.** A topic opens at the thread URL, at full width, with a
+  "Back to topics" action. Each message shows as a post card: a filled
+  surface with the avatar, name, most senior role, and time in a header row,
+  and the body below. The opening post shows the large title. Replies show
+  oldest first, with the thread composer below them. The composer has no
+  channel echo. The first visit opens at the opening post. A later visit
+  opens at the first unread reply. A message link or highlight opens at its
+  message.
+- **Title change.** The title has an edit action when the viewer may change
+  it: the root author within the edit window, or a member with
+  `message.manage`. Enter saves, Escape cancels, and a validation error shows
+  below the field.
+- **Earlier messages.** A link or search result for a message outside a
+  topic opens the chat timeline of the room (`?view=chat`), with a notice and
+  "Back to topics". The room has no other path to that timeline. The chat
+  timeline does not accept new posts.
+- **Settings.** A room manager can select Forum when they create a room or in
+  the room settings. A confirmation dialog shows before an existing room
+  becomes Forum. While the room is Forum, the settings show Threading Mode
+  Required without a choice, with an explanation.
 
 ## Design Decisions
 
@@ -103,12 +147,31 @@ window.
 rule as for edits is easy to understand and needs no new permission.
 **Tradeoff:** After 3 hours, only a manager can correct a title.
 
-### 5. Out of scope
+### 5. Live list changes wait for the reader
 
-- The forum view and the title controls in the bundled frontend.
+**Decision:** The topic list does not move rows while the reader looks at
+them. It counts changed topics and shows them on request, or at once when
+the top of the list is visible.
+**Why:** Replies change the activity order often. Rows that move under the
+pointer cause wrong clicks.
+**Tradeoff:** A reply count or title in place can be newer than the row
+order until the reader shows the changes.
+
+### 6. Topics are threads at the thread URL
+
+**Decision:** The topic page uses the thread URL and the thread timeline. The
+frontend does not add a topic resource.
+**Why:** Message links, notifications, My Threads, and unread state already
+point at threads. They open the topic page without changes.
+**Tradeoff:** Messages from before the change to Forum have no topic. They
+stay reachable only through links and search.
+
+### 7. Out of scope
+
+- Title controls in Chat and Call rooms.
 - Search for titles, titles in notifications and push, and the export and
   import of titles. Search, notifications, and push do not include titles.
-- Sticky, closed, or locked topics, and topic filters.
+- Sticky, closed, or locked topics, topic filters, and search inside one forum.
 
 ## Rolling Upgrades
 
