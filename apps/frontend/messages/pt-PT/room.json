@@ -431,7 +431,12 @@
       "convert_action": "Alterar para fórum",
       "threading_locked": "Uma sala de fórum usa sempre o modo de tópicos Obrigatório. Altere o formato da sala para escolher outro modo.",
       "post_reply": "Publicar resposta",
-      "create_topic": "Criar tópico"
+      "create_topic": "Criar tópico",
+      "summary_label": "Resumo do tópico",
+      "summary_created": "Criado",
+      "summary_last_reply": "Última resposta",
+      "summary_replies": "Respostas",
+      "summary_participants": "Participantes"
     }
   }
 }

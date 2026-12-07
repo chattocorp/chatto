@@ -442,7 +442,12 @@
       "convert_action": "Zmień w forum",
       "threading_locked": "Pokój typu forum zawsze używa trybu wątków Wymagany. Zmień format pokoju, aby wybrać inny tryb.",
       "post_reply": "Opublikuj odpowiedź",
-      "create_topic": "Utwórz temat"
+      "create_topic": "Utwórz temat",
+      "summary_label": "Podsumowanie tematu",
+      "summary_created": "Utworzono",
+      "summary_last_reply": "Ostatnia odpowiedź",
+      "summary_replies": "Odpowiedzi",
+      "summary_participants": "Uczestnicy"
     }
   }
 }

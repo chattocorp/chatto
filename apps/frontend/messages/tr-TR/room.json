@@ -431,7 +431,12 @@
       "convert_action": "Foruma dönüştür",
       "threading_locked": "Forum odası her zaman Zorunlu ileti dizisi modunu kullanır. Başka bir mod seçmek için oda biçimini değiştirin.",
       "post_reply": "Yanıtı gönder",
-      "create_topic": "Konu oluştur"
+      "create_topic": "Konu oluştur",
+      "summary_label": "Konu özeti",
+      "summary_created": "Oluşturuldu",
+      "summary_last_reply": "Son yanıt",
+      "summary_replies": "Yanıtlar",
+      "summary_participants": "Katılımcılar"
     }
   }
 }

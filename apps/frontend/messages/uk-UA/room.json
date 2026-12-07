@@ -442,7 +442,12 @@
       "convert_action": "Перетворити на форум",
       "threading_locked": "Кімната-форум завжди використовує режим гілок «Обов’язково». Щоб вибрати інший режим, змініть формат кімнати.",
       "post_reply": "Опублікувати відповідь",
-      "create_topic": "Створити тему"
+      "create_topic": "Створити тему",
+      "summary_label": "Підсумок теми",
+      "summary_created": "Створено",
+      "summary_last_reply": "Остання відповідь",
+      "summary_replies": "Відповіді",
+      "summary_participants": "Учасники"
     }
   }
 }

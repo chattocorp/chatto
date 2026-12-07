@@ -455,7 +455,12 @@
       "convert_action": "التغيير إلى منتدى",
       "threading_locked": "تستخدم غرفة المنتدى دائماً وضع سلاسل المحادثة المطلوب. غيّر تنسيق الغرفة لاختيار وضع آخر.",
       "post_reply": "نشر الرد",
-      "create_topic": "إنشاء موضوع"
+      "create_topic": "إنشاء موضوع",
+      "summary_label": "ملخص الموضوع",
+      "summary_created": "أُنشئ",
+      "summary_last_reply": "آخر رد",
+      "summary_replies": "الردود",
+      "summary_participants": "المشاركون"
     }
   }
 }

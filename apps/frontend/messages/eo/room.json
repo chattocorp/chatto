@@ -431,7 +431,12 @@
       "convert_action": "Ŝanĝi al forumo",
       "threading_locked": "Forum-ĉambro ĉiam uzas la fadenan reĝimon Deviga. Ŝanĝu la ĉambran formaton por elekti alian reĝimon.",
       "post_reply": "Afiŝi respondon",
-      "create_topic": "Krei temon"
+      "create_topic": "Krei temon",
+      "summary_label": "Resumo de la temo",
+      "summary_created": "Kreita",
+      "summary_last_reply": "Lasta respondo",
+      "summary_replies": "Respondoj",
+      "summary_participants": "Partoprenantoj"
     }
   }
 }

@@ -165,6 +165,23 @@ thread IDs can change while the pane stays mounted.
   const { editState, jumpState, quoteInsertionState } = composerContext;
   const replyState = $derived(composerContext.replyState);
 
+  // On a page, the composer is after the last post. A new reply target, for
+  // example from the Reply action of a post, brings it into view. A target
+  // that a restored draft brings along does not scroll the page.
+  let pageComposerElement = $state<HTMLElement>();
+  let seenReply: { state: typeof replyState; id: string | null } | null = null;
+  $effect(() => {
+    if (!pageLayout) return;
+    const state = replyState;
+    const id = state.messageEventId;
+    untrack(() => {
+      const previous = seenReply;
+      seenReply = { state, id };
+      if (!previous || previous.state !== state || !id || id === previous.id) return;
+      pageComposerElement?.scrollIntoView({ block: 'nearest' });
+    });
+  });
+
   const events = $derived(isThread ? messageStore.threadEvents : messageStore.rootEvents);
   // The unread separator marks the first message from another user after the
   // read cursor. System rows, such as the viewer's own join, never start it.
@@ -577,9 +594,9 @@ thread IDs can change while the pane stays mounted.
   {/if}
 </div>
 
-<!-- On a page, the composer lines up with the post cards. -->
+<!-- On a page, the composer lines up with the posts in the reading column. -->
 {#snippet pageComposer()}
-  <div class="pt-1 desktop-presentation:px-2">{@render composerView()}</div>
+  <div class="pt-4 pb-2" bind:this={pageComposerElement}>{@render composerView()}</div>
 {/snippet}
 
 {#snippet composerView()}

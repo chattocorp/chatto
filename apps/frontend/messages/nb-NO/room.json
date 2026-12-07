@@ -431,7 +431,12 @@
       "convert_action": "Endre til forum",
       "threading_locked": "Et forumrom bruker alltid trådmodusen Påkrevd. Endre romformatet for å velge en annen modus.",
       "post_reply": "Publiser svar",
-      "create_topic": "Opprett emne"
+      "create_topic": "Opprett emne",
+      "summary_label": "Sammendrag av emnet",
+      "summary_created": "Opprettet",
+      "summary_last_reply": "Siste svar",
+      "summary_replies": "Svar",
+      "summary_participants": "Deltakere"
     }
   }
 }

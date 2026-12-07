@@ -431,7 +431,12 @@
       "convert_action": "Ändra till forum",
       "threading_locked": "Ett forumrum använder alltid trådläget Krävs. Ändra rummets format för att välja ett annat läge.",
       "post_reply": "Publicera svar",
-      "create_topic": "Skapa ämne"
+      "create_topic": "Skapa ämne",
+      "summary_label": "Sammanfattning av ämnet",
+      "summary_created": "Skapat",
+      "summary_last_reply": "Senaste svar",
+      "summary_replies": "Svar",
+      "summary_participants": "Deltagare"
     }
   }
 }

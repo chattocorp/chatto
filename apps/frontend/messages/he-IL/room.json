@@ -437,7 +437,12 @@
       "convert_action": "שנה לפורום",
       "threading_locked": "חדר פורום משתמש תמיד במצב השרשורים ״נדרש״. כדי לבחור מצב אחר, שנה את מבנה החדר.",
       "post_reply": "פרסם תגובה",
-      "create_topic": "צור נושא"
+      "create_topic": "צור נושא",
+      "summary_label": "סיכום הנושא",
+      "summary_created": "נוצר",
+      "summary_last_reply": "תגובה אחרונה",
+      "summary_replies": "תגובות",
+      "summary_participants": "משתתפים"
     }
   }
 }

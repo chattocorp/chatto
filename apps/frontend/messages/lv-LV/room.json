@@ -433,7 +433,12 @@
       "convert_action": "Mainīt uz forumu",
       "threading_locked": "Foruma telpa vienmēr izmanto pavedienu režīmu Obligāts. Lai izvēlētos citu režīmu, mainiet telpas formātu.",
       "post_reply": "Publicēt atbildi",
-      "create_topic": "Izveidot tēmu"
+      "create_topic": "Izveidot tēmu",
+      "summary_label": "Tēmas kopsavilkums",
+      "summary_created": "Izveidota",
+      "summary_last_reply": "Pēdējā atbilde",
+      "summary_replies": "Atbildes",
+      "summary_participants": "Dalībnieki"
     }
   }
 }

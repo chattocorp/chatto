@@ -6,12 +6,12 @@ the participants. The whole row is a link to the topic page.
 -->
 <script lang="ts">
   import type { RoomThreadRoot } from '@chatto/client/room/roomThreads';
-  import type { UserAvatarUserView } from '@chatto/client/timeline/users';
-  import UserAvatar from '$lib/components/UserAvatar.svelte';
   import { conversationPath, type ConversationStore } from '$lib/navigation/conversationPath';
   import { UnreadDot } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import { getLiveDisplayName } from '$lib/state/userProfiles.svelte';
+  import ParticipantStack from './ParticipantStack.svelte';
+  import { topicParticipants } from './topicParticipants';
   import {
     formatCompactDateTime,
     formatDateTime,
@@ -47,14 +47,9 @@ the participants. The whole row is a link to the topic page.
         : m('common.unknown_user')
   );
   const lastActivity = $derived(topic.event.lastReplyAt ?? topic.createdAt);
-  // The root author starts the topic. Reply authors follow in the server's order.
-  const participants = $derived.by(() => {
-    const people: UserAvatarUserView[] = author ? [author] : [];
-    for (const user of topic.event.threadParticipants) {
-      if (!user.deleted && !people.some((person) => person.id === user.id)) people.push(user);
-    }
-    return people.slice(0, PARTICIPANT_LIMIT);
-  });
+  const participants = $derived(
+    topicParticipants(author, topic.event.threadParticipants, PARTICIPANT_LIMIT)
+  );
 </script>
 
 <a
@@ -103,14 +98,6 @@ the participants. The whole row is a link to the topic page.
         time: formatDateTime(lastActivity, timeSettings, locale)
       })}>{formatRelativeTime(lastActivity, timeSettings, locale)}</time
     >
-    <span class="hidden items-center @sm:flex" aria-hidden="true">
-      {#each participants as participant, index (participant.id)}
-        <UserAvatar
-          user={participant}
-          size="compact"
-          class={index > 0 ? '-ms-2 ring-2 ring-background' : 'ring-2 ring-background'}
-        />
-      {/each}
-    </span>
+    <span class="hidden @sm:flex"><ParticipantStack users={participants} /></span>
   </span>
 </a>

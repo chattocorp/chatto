@@ -431,7 +431,12 @@
       "convert_action": "Omzetten naar forum",
       "threading_locked": "Een forumkamer gebruikt altijd de threadmodus Verplicht. Wijzig het kamerformaat om een andere modus te kiezen.",
       "post_reply": "Antwoord plaatsen",
-      "create_topic": "Onderwerp maken"
+      "create_topic": "Onderwerp maken",
+      "summary_label": "Samenvatting van het onderwerp",
+      "summary_created": "Gemaakt",
+      "summary_last_reply": "Laatste reactie",
+      "summary_replies": "Reacties",
+      "summary_participants": "Deelnemers"
     }
   }
 }

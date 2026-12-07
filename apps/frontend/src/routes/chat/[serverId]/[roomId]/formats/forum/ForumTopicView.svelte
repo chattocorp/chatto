@@ -1,11 +1,11 @@
 <!--
 @component
-The topic page of a Forum room at the thread URL: the topic's posts as
-classic post cards, oldest first, read from the top like a document. The
-reply composer follows the last post.
+The topic page of a Forum room at the thread URL: the topic's posts as flat
+forum posts in a centred reading column, oldest first, read from the top like
+a document. The reply composer follows the last post.
 The opening post shows the large title, which the viewer can change when
-allowed. The page opens at the opening post on the first visit and at the
-first unread reply later (FDR-070).
+allowed, and the topic summary below it. The page opens at the opening post
+on the first visit and at the first unread reply later (FDR-070).
 -->
 <script lang="ts">
   import { HeaderIconButton } from '$lib/ui';
@@ -17,14 +17,17 @@ first unread reply later (FDR-070).
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
   import type { RoomData } from '$lib/hooks/useRoomData.svelte';
   import { m } from '$lib/i18n/messages';
+  import { getLocale } from '$lib/i18n/runtime';
+  import { timeFormatSettingsFor } from '$lib/utils/formatTime';
   import type { RoomPermissions } from '$lib/state/room';
   import { serverUi } from '$lib/state/server/serverUi';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import ConversationPane from '../../timeline/ConversationPane.svelte';
   import { ThreadFollowState } from '../../thread/threadFollowState.svelte';
   import { canEditMessage } from '../../messages/messageEventModel';
-  import { providePostCards } from '../../messages/postCards';
+  import { provideForumPosts } from '../../messages/forumPosts';
   import type { RoomNavigationState } from '../../roomNavigationState.svelte';
+  import ForumTopicSummary from './ForumTopicSummary.svelte';
   import ForumTopicTitle from './ForumTopicTitle.svelte';
 
   let {
@@ -110,7 +113,10 @@ first unread reply later (FDR-070).
     }
   }
 
-  providePostCards(() => ({ rootEventId: topicId, heading: topicHeading }));
+  const timeSettings = $derived(timeFormatSettingsFor(stores.currentUser.user?.settings));
+  const locale = $derived(getLocale());
+
+  provideForumPosts(() => ({ rootEventId: topicId, heading: topicHeading, summary: topicSummary }));
 
   const canPost = $derived(
     rootMessage?.canReplyInThread ?? (roomData.canPostInThread && permissions.canPostInThread)
@@ -131,6 +137,20 @@ first unread reply later (FDR-070).
 
 {#snippet topicHeading()}
   <ForumTopicTitle {title} canEdit={canEditTitle} onSave={saveTitle} />
+{/snippet}
+
+{#snippet topicSummary()}
+  {#if root && rootMessage}
+    <ForumTopicSummary
+      createdAt={root.createdAt}
+      lastReplyAt={rootMessage.lastReplyAt ?? null}
+      replyCount={rootMessage.replyCount}
+      author={root.actor && !root.actor.deleted ? root.actor : null}
+      threadParticipants={rootMessage.threadParticipants}
+      {timeSettings}
+      {locale}
+    />
+  {/if}
 {/snippet}
 
 {#key topicId}
@@ -170,7 +190,8 @@ first unread reply later (FDR-070).
   >
     {#snippet header()}
       {@render roomHeader()}
-      <div class="flex items-center justify-between gap-2 px-4 py-2">
+      <!-- The actions line up with the reading column. -->
+      <div class="mx-auto flex w-full max-w-180 items-center justify-between gap-2 px-4 py-2">
         <Button size="sm" variant="ghost" onclick={onShowTopics}>
           <span class="iconify icon-[uil--arrow-left] rtl:-scale-x-100" aria-hidden="true"></span>
           {m('room.forum.back_to_topics')}

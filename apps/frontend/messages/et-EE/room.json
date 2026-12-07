@@ -431,7 +431,12 @@
       "convert_action": "Muuda foorumiks",
       "threading_locked": "Foorumiruum kasutab alati lõimerežiimi Kohustuslik. Muutke ruumi vormingut, et valida muu režiim.",
       "post_reply": "Postita vastus",
-      "create_topic": "Loo teema"
+      "create_topic": "Loo teema",
+      "summary_label": "Teema kokkuvõte",
+      "summary_created": "Loodud",
+      "summary_last_reply": "Viimane vastus",
+      "summary_replies": "Vastused",
+      "summary_participants": "Osalejad"
     }
   }
 }

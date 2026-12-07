@@ -429,7 +429,12 @@
       "convert_action": "フォーラムに変更",
       "threading_locked": "フォーラムルームでは、スレッドモードは常に「必須」です。別のモードを選ぶには、ルーム形式を変更してください。",
       "post_reply": "返信を投稿",
-      "create_topic": "トピックを作成"
+      "create_topic": "トピックを作成",
+      "summary_label": "トピックの概要",
+      "summary_created": "作成",
+      "summary_last_reply": "最後の返信",
+      "summary_replies": "返信",
+      "summary_participants": "参加者"
     }
   }
 }

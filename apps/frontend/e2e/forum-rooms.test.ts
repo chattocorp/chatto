@@ -131,8 +131,10 @@ test.describe('Forum rooms', () => {
       await expect(memberTopic.getByText(reply)).toHaveCount(1);
       await memberTopic.getByRole('button', { name: 'Post reply' }).click();
       await expect(
-        memberTopic.locator('[data-presentation="card"]').getByText(reply)
+        memberTopic.locator('[data-presentation="post"]').getByText(reply)
       ).toBeVisible();
+      // The summary under the opening post counts the reply.
+      await expect(memberTopic.getByTestId('forum-topic-summary-replies')).toHaveText('1');
       await screenshot(member, 'page-short-topic');
 
       // The author's list shows the reply as unread activity.
@@ -140,9 +142,25 @@ test.describe('Forum rooms', () => {
       await expect(authorRow.getByTestId('forum-topic-replies')).toContainText('1');
       await screenshot(page, 'page-topic-list');
 
-      // The author opens the topic, reads the reply, and renames the topic.
+      // The author opens the topic and answers the reply from its action row.
       await authorRow.click();
       await expect(topicPage.getByText(reply)).toBeVisible();
+      const replyPost = topicPage.locator('[data-presentation="post"]').filter({ hasText: reply });
+      await replyPost.getByTestId('forum-post-reply').click();
+      const authorInput = page.getByTestId('thread-reply-input');
+      await expect(page.getByTestId('reply-indicator')).toBeVisible();
+      await expect(authorInput).toBeInViewport();
+      await expect(authorInput).toBeFocused();
+      const answer = `Answer ${Date.now()}`;
+      await authorInput.pressSequentially(answer);
+      await topicPage.getByRole('button', { name: 'Post reply' }).click();
+      const answerPost = topicPage
+        .locator('[data-presentation="post"]')
+        .filter({ hasText: answer });
+      await expect(answerPost.getByTestId('reply-attribution')).toBeVisible();
+      await screenshot(page, 'page-post-reply-attribution');
+
+      // The author renames the topic.
       await topicPage.getByTestId('forum-topic-title-edit').click();
       const titleInput = topicPage.getByTestId('forum-topic-title-input');
       await titleInput.fill(renamed);
@@ -152,12 +170,12 @@ test.describe('Forum rooms', () => {
 
       await memberTopic.getByRole('button', { name: 'Back to topics' }).click();
       const renamedRow = member.getByTestId('forum-topic-row').filter({ hasText: renamed });
-      await expect(renamedRow.getByTestId('forum-topic-replies')).toContainText('1');
+      await expect(renamedRow.getByTestId('forum-topic-replies')).toContainText('2');
 
       await member.setViewportSize({ width: 390, height: 844 });
       await screenshot(member, 'page-topic-list-narrow');
       await renamedRow.click();
-      await expect(memberTopic.getByText(reply)).toBeVisible();
+      await expect(memberTopic.getByText(answer)).toBeVisible();
       await screenshot(member, 'page-short-topic-narrow');
     });
 
@@ -218,6 +236,12 @@ test.describe('Forum rooms', () => {
       await expect(topicPage.getByText('Opening post of a long topic')).toBeInViewport();
       await expect(member.getByTestId('thread-reply-input')).not.toBeInViewport();
       await expect(topicPage.getByRole('heading', { name: 'Today', exact: true })).toHaveCount(0);
+      // Posts have an action row instead of a hover bar, so nothing sits above the title.
+      const opening = topicPage.locator('[data-presentation="post"]').first();
+      await opening.hover();
+      await expect(opening.getByRole('toolbar')).toHaveCount(1);
+      await expect(opening.getByTestId('forum-post-actions').getByRole('toolbar')).toBeVisible();
+      await expect(topicPage.getByTestId('forum-topic-summary')).toContainText('30');
       await screenshot(member, 'page-long-first-visit');
 
       // Leaving without scrolling keeps the unseen replies unread.

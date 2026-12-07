@@ -431,7 +431,12 @@
       "convert_action": "In Forum umwandeln",
       "threading_locked": "Ein Forum-Raum nutzt immer den Thread-Modus „Erforderlich“. Ändere das Raumformat, um einen anderen Modus zu wählen.",
       "post_reply": "Antwort senden",
-      "create_topic": "Thema erstellen"
+      "create_topic": "Thema erstellen",
+      "summary_label": "Themenübersicht",
+      "summary_created": "Erstellt",
+      "summary_last_reply": "Letzte Antwort",
+      "summary_replies": "Antworten",
+      "summary_participants": "Beteiligte"
     }
   }
 }

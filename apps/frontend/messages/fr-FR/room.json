@@ -431,7 +431,12 @@
       "convert_action": "Transformer en forum",
       "threading_locked": "Un salon forum utilise toujours le mode des fils Obligatoire. Modifiez le format du salon pour choisir un autre mode.",
       "post_reply": "Publier la réponse",
-      "create_topic": "Créer le sujet"
+      "create_topic": "Créer le sujet",
+      "summary_label": "Résumé du sujet",
+      "summary_created": "Créé",
+      "summary_last_reply": "Dernière réponse",
+      "summary_replies": "Réponses",
+      "summary_participants": "Participants"
     }
   }
 }

@@ -435,7 +435,12 @@
       "convert_action": "Změnit na fórum",
       "threading_locked": "Místnost typu fórum vždy používá režim vláken Povinný. Chcete-li zvolit jiný režim, změňte formát místnosti.",
       "post_reply": "Odeslat odpověď",
-      "create_topic": "Vytvořit téma"
+      "create_topic": "Vytvořit téma",
+      "summary_label": "Shrnutí tématu",
+      "summary_created": "Vytvořeno",
+      "summary_last_reply": "Poslední odpověď",
+      "summary_replies": "Odpovědi",
+      "summary_participants": "Účastníci"
     }
   }
 }

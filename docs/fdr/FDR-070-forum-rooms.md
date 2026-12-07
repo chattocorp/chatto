@@ -76,13 +76,27 @@ The bundled frontend shows the forum view when the server advertises
   starts the thread with its title, and the topic page opens. The title and
   the body stay as a draft for the browser session when the viewer leaves the
   page.
-- **Topic page.** A topic opens at the thread URL, at full width, with a
-  "Back to topics" action. The page reads from the top like a document. Each
-  message shows as a post card: a filled surface with the avatar, name, most
-  senior role, and date and time in a header row, and the body below. The
-  card shows the date as "Today 12:46", "Yesterday 12:46", or
-  "3 Dec 2026, 12:46" in the viewer's time settings. The page has no day
-  separators. The opening post shows the large title. Replies follow oldest
+- **Topic page.** A topic opens at the thread URL with a "Back to topics"
+  action. The page reads from the top like a document, in a centred column of
+  about 720 px. Narrow screens use the full width with the normal gutter. The
+  title, the posts, the topic summary, and the composer share the column.
+- **Posts.** Each message shows as a flat post. The avatar is in a gutter at
+  the start. The header row shows the name, the most senior role, and the
+  date and time: "Today 12:46", "Yesterday 12:46", or "3 Dec 2026, 12:46" in
+  the viewer's time settings. The body is below the header, in line with the
+  name. A thin line separates the posts. The page has no day separators.
+  Posts keep all message features: attachments, previews, reactions, edits,
+  deletion, reply attribution, and pins.
+- **Post actions.** Each post has an action row at its end that is always
+  visible: the reactions, "Add reaction", "Copy link", "More actions", and
+  "Reply". "More actions" opens the full message menu. Posts have no hover
+  action bar. "Reply" brings the composer into view, focuses it, and sets
+  the post as the reply target. The "Post reply" button alone sends an
+  ordinary reply to the topic.
+- **Topic summary.** Below the opening post, a summary shows the creation
+  date, the time of the last reply, the reply count, and up to six
+  participant avatars. It uses only the thread summary of the root message.
+- **Replies.** The opening post shows the large title. Replies follow oldest
   first. The post composer follows the last reply and scrolls with the page.
   It has no channel echo. The page does not follow new replies and has no
   jump-to-present action. A new reply shows below the last reply, and the
@@ -180,15 +194,20 @@ stay reachable only through links and search.
 
 ### 7. Topic pages read like documents
 
-**Decision:** The topic page lays out the thread timeline from the top, with
-the composer after the last post, and keeps the viewport still when replies
-arrive. The composer uses its post variant on forum pages.
+**Decision:** The topic page lays out the thread timeline from the top, in a
+centred reading column, with the composer after the last post, and keeps the
+viewport still when replies arrive. Messages show as flat posts with an
+action row that is always visible. The composer uses its post variant on
+forum pages.
 **Why:** A forum reader reads a topic from its start and writes longer,
 formatted replies. A bottom-anchored chat timeline and a chat composer that
-sends on Enter work against both.
+sends on Enter work against both. A narrow column keeps long posts readable.
+Visible actions make Reply easy to find, and a hover bar above the opening
+post would cover the title.
 **Tradeoff:** A reader at the end of a long topic scrolls to see a new reply.
-The chat timeline and the chat composer stay as they are. The post variant
-ignores the viewer's send preference.
+Each post is taller than a chat message because of its action row. The chat
+timeline and the chat composer stay as they are. The post variant ignores the
+viewer's send preference.
 
 ### 8. Out of scope
 

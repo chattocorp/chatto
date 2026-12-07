@@ -431,7 +431,12 @@
       "convert_action": "Change to forum",
       "threading_locked": "A forum room always uses Required threading. Change the room format to select a different mode.",
       "post_reply": "Post reply",
-      "create_topic": "Create topic"
+      "create_topic": "Create topic",
+      "summary_label": "Topic summary",
+      "summary_created": "Created",
+      "summary_last_reply": "Last reply",
+      "summary_replies": "Replies",
+      "summary_participants": "Participants"
     }
   }
 }

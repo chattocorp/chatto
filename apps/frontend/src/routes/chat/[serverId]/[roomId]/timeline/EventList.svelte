@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { usePostCards } from '../messages/postCards';
+  import { useForumPosts } from '../messages/forumPosts';
   import { userPreferences } from '$lib/state/userPreferences.svelte';
   import { timelineShiftsFromEnd } from '$lib/state/room/timelineShift';
   import { onDestroy, tick, untrack, type Snippet } from 'svelte';
@@ -179,7 +179,7 @@
   const hasReachedEnd = $derived(jumpState.hasReachedEnd);
   const scrollToEventId = $derived(jumpState.scrollToEventId);
   // Post cards (Forum topic pages) do not group messages.
-  const postCards = usePostCards();
+  const forumPosts = useForumPosts();
   const serverScope = useServerScope();
   const stores = serverScope.store;
   const currentUser = $derived(stores.currentUser);
@@ -1074,7 +1074,10 @@
     {@attach !pageLayout && anchorTimelineBottom}
   >
     <div
-      class={['mobile-presentation:px-1', !pageLayout && 'mt-auto']}
+      class={pageLayout
+        ? // A page reads in a centred column of about 720 px.
+          'mx-auto w-full max-w-180 px-4'
+        : 'mt-auto mobile-presentation:px-1'}
       {@attach restoreViewport(recoveryTarget)}
       {@attach landOnUnreadEntry(unreadEntryLanding)}
       {@attach scrollToMessage(scrollTarget)}
@@ -1143,7 +1146,7 @@
               {#if eventData}
                 <RoomEvent
                   event={eventData}
-                  compact={!item.isFirstInGroup && !postCards()}
+                  compact={!item.isFirstInGroup && !forumPosts()}
                   {roomId}
                   {permalinkThreadRootEventId}
                   {messageStore}

@@ -429,7 +429,12 @@
       "convert_action": "改為論壇",
       "threading_locked": "論壇房間一律使用「必須」討論串模式。若要選擇其他模式，請變更房間形式。",
       "post_reply": "發布回覆",
-      "create_topic": "建立主題"
+      "create_topic": "建立主題",
+      "summary_label": "主題摘要",
+      "summary_created": "建立於",
+      "summary_last_reply": "最後回覆",
+      "summary_replies": "回覆",
+      "summary_participants": "參與者"
     }
   }
 }

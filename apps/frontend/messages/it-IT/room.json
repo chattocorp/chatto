@@ -431,7 +431,12 @@
       "convert_action": "Trasforma in forum",
       "threading_locked": "Una stanza forum usa sempre la modalità thread Obbligatoria. Cambia il formato della stanza per scegliere un'altra modalità.",
       "post_reply": "Pubblica risposta",
-      "create_topic": "Crea argomento"
+      "create_topic": "Crea argomento",
+      "summary_label": "Riepilogo dell'argomento",
+      "summary_created": "Creato",
+      "summary_last_reply": "Ultima risposta",
+      "summary_replies": "Risposte",
+      "summary_participants": "Partecipanti"
     }
   }
 }

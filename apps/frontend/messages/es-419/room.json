@@ -431,7 +431,12 @@
       "convert_action": "Cambiar a foro",
       "threading_locked": "Una sala de foro siempre usa el modo de hilos Obligatorio. Cambia el formato de la sala para elegir otro modo.",
       "post_reply": "Publicar respuesta",
-      "create_topic": "Crear tema"
+      "create_topic": "Crear tema",
+      "summary_label": "Resumen del tema",
+      "summary_created": "Creado",
+      "summary_last_reply": "Última respuesta",
+      "summary_replies": "Respuestas",
+      "summary_participants": "Participantes"
     }
   }
 }

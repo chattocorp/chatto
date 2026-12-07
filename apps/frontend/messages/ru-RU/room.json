@@ -436,7 +436,12 @@
       "convert_action": "Превратить в форум",
       "threading_locked": "Комната-форум всегда использует режим веток «Обязательный». Чтобы выбрать другой режим, измените формат комнаты.",
       "post_reply": "Опубликовать ответ",
-      "create_topic": "Создать тему"
+      "create_topic": "Создать тему",
+      "summary_label": "Сводка темы",
+      "summary_created": "Создана",
+      "summary_last_reply": "Последний ответ",
+      "summary_replies": "Ответы",
+      "summary_participants": "Участники"
     }
   }
 }

@@ -65,9 +65,10 @@ identity, body rendering, and row geometry consistent.
     timelineClock = false,
     afterBody,
     actions,
-    card = false,
+    post = false,
     heading,
-    authorBadge
+    authorBadge,
+    postFooter
   }: {
     eventId: string;
     /** Loaded message identity that owns reusable images and diagram layouts. */
@@ -115,15 +116,18 @@ identity, body rendering, and row geometry consistent.
     afterBody?: Snippet;
     actions?: Snippet;
     /**
-     * Show the message as a post card: a filled surface with a header row
-     * (avatar, author, badge, and header metadata) and the body below at full
-     * width. Forum topic pages use it. `compact` does not apply.
+     * Show the message as a flat forum post: the avatar in a gutter, a header
+     * row (author, badge, and header metadata), the body below in line with
+     * the author, and a divider after the post. Forum topic pages use it.
+     * `compact` does not apply.
      */
-    card?: boolean;
-    /** Card only: content above the header row, such as a topic title. */
+    post?: boolean;
+    /** Post only: content above the post, such as a topic title. */
     heading?: Snippet;
-    /** Card only: a badge after the author name, such as the author's role. */
+    /** Post only: a badge after the author name, such as the author's role. */
     authorBadge?: Snippet;
+    /** Post only: content after the body, such as the post's action row. */
+    postFooter?: Snippet;
   } = $props();
 
   const actorInteractive = $derived(
@@ -233,17 +237,18 @@ identity, body rendering, and row geometry consistent.
   {/if}
 {/snippet}
 
-{#if card}
+{#if post}
   <div
-    class={['group relative px-2 hover:z-10 desktop-presentation:px-4', className]}
+    class={['group relative flex flex-col', className]}
     role="article"
     data-event-id={eventId}
-    data-presentation="card"
+    data-presentation="post"
   >
-    <!-- Touch and context-menu gestures mirror the hover-bar actions, which are keyboard-reachable buttons. -->
+    {@render heading?.()}
+    <!-- Touch and context-menu gestures mirror the action row and menu, which are keyboard-reachable buttons. -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
-      class={['group/msg group/badges post-card', rowClass]}
+      class={['group/msg group/badges forum-post', rowClass]}
       {ontouchstart}
       {ontouchend}
       {ontouchmove}
@@ -253,24 +258,25 @@ identity, body rendering, and row geometry consistent.
       {onmouseup}
       {onmouseleave}
     >
-      {@render heading?.()}
-      {@render prelude?.()}
-      <div class="flex min-w-0 items-center gap-3">
-        {@render actorAvatar('shrink-0', 'md')}
+      {@render actorAvatar('shrink-0 self-start', 'message')}
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        {@render prelude?.()}
         <div class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-          {#snippet cardAccountName(resolvedActor: UserAvatarUserView)}
+          {#snippet postAccountName(resolvedActor: UserAvatarUserView)}
             <AccountName name={displayName} identity={resolvedActor} badgeSize="md" />
           {/snippet}
-          {@render author(cardAccountName, 'shrink-0')}
+          {@render author(postAccountName, 'shrink-0')}
           {@render headerMeta?.()}
         </div>
-      </div>
-      <div class="min-w-0 space-y-1">
-        {@render messageBodyContent()}
-        {@render afterBody?.()}
+        <div class="min-w-0 space-y-1">
+          {@render messageBodyContent()}
+          {@render afterBody?.()}
+        </div>
+        {@render postFooter?.()}
       </div>
       {@render actions?.()}
     </div>
+    <div class="h-px bg-border" role="separator"></div>
   </div>
 {:else}
   <div class={['group relative hover:z-10', className]} role="article" data-event-id={eventId}>

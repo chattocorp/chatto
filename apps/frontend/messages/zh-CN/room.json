@@ -429,7 +429,12 @@
       "convert_action": "改为论坛",
       "threading_locked": "论坛房间始终使用“必需”话题模式。若要选择其他模式，请更改房间形式。",
       "post_reply": "发布回复",
-      "create_topic": "创建主题"
+      "create_topic": "创建主题",
+      "summary_label": "主题概要",
+      "summary_created": "创建于",
+      "summary_last_reply": "最后回复",
+      "summary_replies": "回复",
+      "summary_participants": "参与者"
     }
   }
 }
