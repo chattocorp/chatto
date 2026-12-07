@@ -659,6 +659,26 @@
     }
   }
 
+  let footerElement = $state<HTMLElement>();
+
+  /**
+   * Page layout: bring the footer, such as the reply composer, into view. A
+   * jump's scrollToIndex keeps its target while rows measure, so a plain DOM
+   * scroll can lose to it. This scroll replaces it in the virtualizer and
+   * follows the measured rows.
+   */
+  export function revealFooter(): void {
+    if (!footerElement) return;
+    if (!virtualizerHandle || virtualItems.length === 0) {
+      footerElement.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    safeScrollToIndex(virtualItems.length - 1, {
+      align: 'end',
+      offset: footerElement.offsetHeight
+    });
+  }
+
   function requestBottomScroll(): Promise<boolean> | undefined {
     // A page never scrolls to the bottom by itself.
     if (pageLayout) return undefined;
@@ -1162,7 +1182,9 @@
           {/snippet}
         </Virtualizer>
       {/if}
-      {@render footer?.()}
+      {#if footer}
+        <div bind:this={footerElement}>{@render footer()}</div>
+      {/if}
     </div>
   </ScrollFader>
 

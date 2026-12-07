@@ -171,7 +171,7 @@ thread IDs can change while the pane stays mounted.
   // On a page, the composer is after the last post. Each reply request, for
   // example from the Reply action of a post, brings it into view. A reply
   // target that a restored draft brings along does not scroll the page.
-  let pageComposerElement = $state<HTMLElement>();
+  let eventList = $state<ReturnType<typeof EventList>>();
   composerContext.onReplyStart = () => {
     // Act after the update that shows the reply target. A caller can run in
     // an effect, and the reads below belong to the pane, not to that effect.
@@ -186,7 +186,7 @@ thread IDs can change while the pane stays mounted.
         jumpState.scrollToEventId = null;
         settleOpenPosition();
       }
-      pageComposerElement?.scrollIntoView({ block: 'nearest' });
+      eventList?.revealFooter();
     });
   };
 
@@ -550,6 +550,7 @@ thread IDs can change while the pane stays mounted.
 
   {#if canReadMessages}
     <EventList
+      bind:this={eventList}
       showTombstones={hasDeletedPartner}
       {roomId}
       permalinkThreadRootEventId={threadRootEventId}
@@ -608,7 +609,7 @@ thread IDs can change while the pane stays mounted.
 
 <!-- On a page, the composer lines up with the posts in the reading column. -->
 {#snippet pageComposer()}
-  <div class="pt-4 pb-2" bind:this={pageComposerElement}>{@render composerView()}</div>
+  <div class="pt-4 pb-2">{@render composerView()}</div>
 {/snippet}
 
 {#snippet composerView()}
