@@ -3,7 +3,7 @@ import { Plugin, PluginKey, TextSelection, type EditorState } from '@tiptap/pm/s
 import { closeHistory } from '@tiptap/pm/history';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import type { Node } from '@tiptap/pm/model';
-import { entityLinkPill, timestampPills, type InlinePill } from './pillSources';
+import { entityLinkPill, revealsPillSource, timestampPills, type InlinePill } from './pillSources';
 
 /** Only automatic links to known Chatto entities or messages get pills. */
 function linkPill(node: Node, from: number): InlinePill | undefined {
@@ -72,19 +72,19 @@ export function inlinePills(context: Map<unknown, unknown>): Plugin {
         if (!(selection instanceof TextSelection) || !selection.empty) return false;
         const direction = event.key === 'ArrowLeft' ? -1 : 1;
         const { head } = selection;
-        // Enter a pill from its edge, or leave it from its first or last character.
-        const crossesEdge = findPills(view.state.doc).some((pill) =>
-          direction < 0
-            ? head === pill.to || head === pill.from + 1
-            : head === pill.from || head === pill.to - 1
-        );
-        if (!crossesEdge) return false;
+        let next: number | undefined;
+        for (const pill of findPills(view.state.doc)) {
+          // Jump over a collapsed pill as one unit; a click reveals its source.
+          if (head === (direction < 0 ? pill.to : pill.from))
+            next = direction < 0 ? pill.from : pill.to;
+          // Leaving revealed source from its first or last character collapses
+          // the text, which changes the DOM caret. Move the caret explicitly.
+          else if (head === (direction < 0 ? pill.from + 1 : pill.to - 1)) next = head + direction;
+        }
+        if (next === undefined) return false;
 
         // Native caret movement skips display:none source text and can leave the
-        // caret in a widget boundary. Enter the document text explicitly so
-        // decorations reveal the source before the next edit. Also handle leaving
-        // the first/last character: collapsing the text changes the DOM caret.
-        const next = head + direction;
+        // caret in a widget boundary, so set the document position explicitly.
         view.dispatch(
           view.state.tr.setSelection(
             TextSelection.create(view.state.doc, event.shiftKey ? selection.anchor : next, next)
@@ -121,7 +121,8 @@ export function inlinePills(context: Map<unknown, unknown>): Plugin {
         for (const pill of findPills(state.doc)) {
           const { from, to } = pill;
           // A caret beside the source (including just after paste) does not edit its text.
-          if (focused && state.selection.from < to && state.selection.to > from) continue;
+          if (focused && revealsPillSource(pill, state.selection.from, state.selection.to))
+            continue;
 
           decorations.push(Decoration.inline(from, to, { class: 'composer-pill-source' }));
           // Give the browser a visible caret boundary on both sides of hidden

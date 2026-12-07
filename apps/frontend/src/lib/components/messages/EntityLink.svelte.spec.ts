@@ -831,8 +831,12 @@ describe('Markdown composer link previews', () => {
     expect(api!.getText()).toBe(source);
     await userEvent.keyboard(' after');
     await vi.waitFor(() => expect(markdown).toBe(`${source} after`));
+    // Arrow keys jump over the pill; a click reveals its source.
     api!.focus('start');
-    await userEvent.keyboard('{ArrowRight}');
+    await userEvent.keyboard('{ArrowRight}Y');
+    expect(api!.getText()).toBe(`${source}Y after`);
+    await userEvent.keyboard('{Backspace}');
+    container.querySelector<HTMLElement>('.composer-pill-preview')!.click();
     await vi.waitFor(() => expect(container.querySelector('.composer-pill-preview')).toBeNull());
     await userEvent.keyboard('X');
     expect(api!.getText()).toBe(`${source.slice(0, 1)}X${source.slice(1)} after`);
@@ -849,7 +853,8 @@ describe('Markdown composer link previews', () => {
     api!.setContent(origin);
     api!.focus('end');
     await userEvent.keyboard('{Shift>}{Home}{/Shift}');
-    await vi.waitFor(() => expect(container.querySelector('.composer-pill-preview')).toBeNull());
+    // A selection that covers the whole pill keeps the preview.
+    expect(container.querySelector('.composer-pill-preview')).not.toBeNull();
     const clipboardData = new DataTransfer();
     container.querySelector('.cm-content')!.dispatchEvent(
       new ClipboardEvent('copy', {
@@ -996,12 +1001,9 @@ it.each([
     api!.focus('start');
     const editor = container.querySelector<HTMLElement>('.ProseMirror')!;
     await vi.waitFor(() => expect(document.activeElement).toBe(editor));
-    await userEvent.keyboard('{ArrowRight}');
-    await vi.waitFor(() => expect(container.querySelector('.composer-pill-preview')).toBeNull());
-    await userEvent.keyboard('{ArrowLeft}');
-    await vi.waitFor(() =>
-      expect(container.querySelector('.composer-pill-preview')).not.toBeNull()
-    );
+    // The caret jumps over the pill and back; the preview stays.
+    await userEvent.keyboard('{ArrowRight}{ArrowLeft}');
+    expect(container.querySelector('.composer-pill-preview')).not.toBeNull();
     await userEvent.keyboard('before ');
     expect(api!.getText()).toBe(`before ${href}${suffix}`);
     expect(markdown).toBe(`before ${href}${suffix}`);
@@ -1014,7 +1016,7 @@ it.each([
   ['end', '{Shift>}{ArrowLeft}{/Shift}', true],
   ['start', '{Shift>}{ArrowRight}{/Shift}', true]
 ] as const)(
-  'reveals a pasted URL on keyboard entry from %s (%s)',
+  'jumps over a pasted pill on keyboard movement from %s (%s)',
   async (position, key, selecting) => {
     let api: ComposerEditorApi | undefined;
     const href = `${origin}/chat/-/${roomId}`;
@@ -1036,19 +1038,10 @@ it.each([
     await vi.waitFor(() => expect(container.querySelector('.composer-pill-source')).not.toBeNull());
 
     await userEvent.keyboard(key);
-    await vi.waitFor(() => expect(container.querySelector('.composer-pill-preview')).toBeNull());
-    expect(editor.textContent).toBe(href);
-    const selection = window.getSelection()!;
-    expect(selection.anchorNode?.parentElement?.closest('.ProseMirror')).toBe(editor);
-    expect(selection.toString()).toBe(
-      selecting ? (position === 'end' ? href.slice(-1) : href[0]) : ''
-    );
-    // The insertion point is in visible URL text, with normal character movement.
+    expect(container.querySelector('.composer-pill-preview')).not.toBeNull();
+    // A caret moves to the other side; a selection covers the whole pill.
     await userEvent.keyboard('X');
-    const expected =
-      position === 'end'
-        ? `${href.slice(0, -1)}X${selecting ? '' : href.slice(-1)}`
-        : `${selecting ? '' : href[0]}X${href.slice(1)}`;
+    const expected = selecting ? 'X' : position === 'end' ? `X${href}` : `${href}X`;
     expect(api!.getText()).toBe(expected);
   }
 );
@@ -1131,10 +1124,11 @@ it('keeps normal character deletion when the visual composer reveals URL source'
   await vi.waitFor(() =>
     expect(document.activeElement).toBe(container.querySelector('.ProseMirror'))
   );
-  await userEvent.keyboard('{ArrowLeft}');
-  expect(container.querySelector('.composer-pill-preview')).toBeNull();
+  container.querySelector<HTMLElement>('.composer-pill-preview')!.click();
+  await vi.waitFor(() => expect(container.querySelector('.composer-pill-preview')).toBeNull());
+  // The click puts the caret after the first character of the URL.
   await userEvent.keyboard('{Backspace}');
-  expect(api!.getText()).toBe(origin.slice(0, -2) + origin.slice(-1));
+  expect(api!.getText()).toBe(origin.slice(1));
 });
 
 it.each([

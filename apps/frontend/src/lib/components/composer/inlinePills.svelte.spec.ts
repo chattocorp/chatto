@@ -77,18 +77,17 @@ describe.each([
     expect(timestampPill(container)).toBeNull();
   });
 
-  it('enters the token with ArrowRight and collapses it again with ArrowLeft', async () => {
+  it('jumps over the pill with the arrow keys', async () => {
     const { api, container } = await renderEditor(Editor);
     api.focus('end');
     api.insertText(`${token} later`);
     api.focus('start');
     await vi.waitFor(() => expect(timestampPill(container)).not.toBeNull());
 
-    await userEvent.keyboard('{ArrowRight}');
-    await vi.waitFor(() => expect(timestampPill(container)).toBeNull());
-    await userEvent.keyboard('{ArrowLeft}');
-    await vi.waitFor(() => expect(timestampPill(container)).not.toBeNull());
-    await userEvent.keyboard('Call ');
+    await userEvent.keyboard('{ArrowRight}!');
+    expect(api.getText()).toBe(`${token}! later`);
+    await userEvent.keyboard('{Backspace}{ArrowLeft}Call ');
     expect(api.getText()).toBe(`Call ${token} later`);
+    expect(timestampPill(container)).not.toBeNull();
   });
 });

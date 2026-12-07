@@ -21,8 +21,8 @@ events or reminders.
   `<t:UNIX_SECONDS:F>`.
 - Both composers show valid timestamp tokens as the same pill that rendered
   messages show, in the viewer's time settings. They use the link pill rules of
-  [FDR-032](FDR-032-message-formatting.md): selecting the pill or moving the
-  caret into it reveals the token for editing, Backspace after the pill or
+  [FDR-032](FDR-032-message-formatting.md): the caret moves over the pill as
+  one unit, clicking the pill reveals the token for editing, Backspace after the pill or
   Delete before it removes the whole token, and the message keeps the token.
   Tokens in code, links, and quotes stay visible as source, because messages do
   not render them there.

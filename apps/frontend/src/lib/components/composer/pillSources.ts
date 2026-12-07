@@ -22,6 +22,15 @@ export type InlinePill = {
   render: (target: HTMLElement, context: Map<unknown, unknown>) => () => void;
 };
 
+/**
+ * Whether a selection edits the pill source. Only a selection end strictly
+ * inside the pill reveals the source; a caret at its edge or a selection that
+ * covers the whole pill keeps the preview.
+ */
+export function revealsPillSource(pill: InlinePill, from: number, to: number): boolean {
+  return (from > pill.from && from < pill.to) || (to > pill.from && to < pill.to);
+}
+
 function mounter<Props extends Record<string, unknown>>(
   component: Component<Props>,
   props: Props

@@ -10,7 +10,7 @@ import {
   keymap,
   type ViewUpdate
 } from '@codemirror/view';
-import { entityLinkPill, timestampPills, type InlinePill } from './pillSources';
+import { entityLinkPill, revealsPillSource, timestampPills, type InlinePill } from './pillSources';
 
 // CodeMirror can reuse DOM with a new WidgetType instance. Keep cleanup with the DOM.
 const previewDisposers = new WeakMap<HTMLElement, () => void>();
@@ -113,7 +113,10 @@ function deleteAdjacentPreview(view: EditorView, direction: -1 | 1): boolean {
   return true;
 }
 
-/** Reveal source on click or caret entry; replacements never change clipboard or message text. */
+/**
+ * Collapsed pills are atomic: cursor motion jumps over them. A click reveals the
+ * source for editing. Replacements never change clipboard or message text.
+ */
 export function sourceInlinePills(context: Map<unknown, unknown>) {
   function decorations(view: EditorView) {
     const ranges: Range<Decoration>[] = [];
@@ -121,7 +124,7 @@ export function sourceInlinePills(context: Map<unknown, unknown>) {
       const { from, to } = pill;
       if (
         view.hasFocus &&
-        view.state.selection.ranges.some((range) => range.from < to && range.to > from)
+        view.state.selection.ranges.some((range) => revealsPillSource(pill, range.from, range.to))
       )
         continue;
       ranges.push(Decoration.replace({ widget: new PillPreview(pill, context) }).range(from, to));
@@ -129,7 +132,32 @@ export function sourceInlinePills(context: Map<unknown, unknown>) {
     return Decoration.set(ranges, true);
   }
 
+  const pills = ViewPlugin.fromClass(
+    class {
+      decorations;
+
+      constructor(view: EditorView) {
+        this.decorations = decorations(view);
+      }
+
+      update(update: ViewUpdate) {
+        if (
+          update.docChanged ||
+          update.selectionSet ||
+          update.focusChanged ||
+          update.viewportChanged ||
+          syntaxTree(update.startState) !== syntaxTree(update.state)
+        )
+          this.decorations = decorations(update.view);
+      }
+    },
+    { decorations: (plugin) => plugin.decorations }
+  );
+
   return [
+    pills,
+    // Revealed sources have no decoration, so the caret moves through them normally.
+    EditorView.atomicRanges.of((view) => view.plugin(pills)?.decorations ?? Decoration.none),
     EditorView.domEventHandlers({
       beforeinput(event, view) {
         const direction =
@@ -141,44 +169,11 @@ export function sourceInlinePills(context: Map<unknown, unknown>) {
         return direction !== null && deleteAdjacentPreview(view, direction);
       }
     }),
-    ViewPlugin.fromClass(
-      class {
-        decorations;
-
-        constructor(view: EditorView) {
-          this.decorations = decorations(view);
-        }
-
-        update(update: ViewUpdate) {
-          if (
-            update.docChanged ||
-            update.selectionSet ||
-            update.focusChanged ||
-            update.viewportChanged ||
-            syntaxTree(update.startState) !== syntaxTree(update.state)
-          )
-            this.decorations = decorations(update.view);
-        }
-      },
-      { decorations: (plugin) => plugin.decorations }
-    ),
+    // Deletion keeps its own handler, so that Undo restores the pill alone.
     Prec.high(
       keymap.of([
         { key: 'Backspace', run: (view) => deleteAdjacentPreview(view, -1) },
-        { key: 'Delete', run: (view) => deleteAdjacentPreview(view, 1) },
-        ...([-1, 1] as const).map((direction) => ({
-          key: direction < 0 ? 'ArrowLeft' : 'ArrowRight',
-          run(view: EditorView) {
-            const selection = view.state.selection.main;
-            if (!selection.empty) return false;
-            const pill = findPills(view).find(
-              (pill) => selection.head === (direction < 0 ? pill.to : pill.from)
-            );
-            if (!pill) return false;
-            view.dispatch({ selection: EditorSelection.cursor(selection.head + direction) });
-            return true;
-          }
-        }))
+        { key: 'Delete', run: (view) => deleteAdjacentPreview(view, 1) }
       ])
     )
   ];
