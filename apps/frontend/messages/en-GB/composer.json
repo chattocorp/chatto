@@ -68,7 +68,9 @@
     "timestamp": {
       "title": "Insert timestamp",
       "insert_label": "Insert timestamp",
-      "date_time": "Date and time",
+      "date": "Date",
+      "hour": "Hour",
+      "minute": "Minute",
       "timezone": "Timezone",
       "insert": "Insert",
       "error_required": "Choose a date and time.",

@@ -12,12 +12,20 @@ events or reminders.
 
 ## Behavior
 
-- The bundled composer includes a timestamp picker with a date/time field and
-  IANA timezone field.
+- The bundled composer includes a timestamp picker with a date field, hour and
+  minute selects, and an IANA timezone field. The hour labels use the viewer's
+  12-hour or 24-hour clock setting, like rendered message times.
 - Each time the picker opens, it shows the current browser time in the user's
   preferred timezone, or the browser timezone if no preference is set.
 - Inserting a timestamp writes a stable text token into the message body:
   `<t:UNIX_SECONDS:F>`.
+- Both composers show valid timestamp tokens as the same pill that rendered
+  messages show, in the viewer's time settings. They use the link pill rules of
+  [FDR-032](FDR-032-message-formatting.md): the caret moves over the pill as
+  one unit, clicking the pill reveals the token for editing, Backspace after the pill or
+  Delete before it removes the whole token, and the message keeps the token.
+  Tokens in code, links, and quotes stay visible as source, because messages do
+  not render them there.
 - Rendered messages replace valid timestamp tokens with localized date-time
   text using the viewer's display preferences.
 - In plain-text Web Push previews, the server formats valid timestamps in the
@@ -56,6 +64,19 @@ localized date and time.
 announcements. Exact date-time rendering avoids ambiguity in old threads.
 **Tradeoff:** Compact and relative timestamp styles can be added later, but are
 not part of the first supported syntax.
+
+### 3. The picker selects the time with selects
+
+**Decision:** The picker uses a native date input, and an hour select and a
+minute select for the time. It does not use a native `time` or
+`datetime-local` input.
+**Why:** Native time inputs always use the browser or operating-system clock.
+A page cannot set them to 12-hour or 24-hour time
+([whatwg/html#6698](https://github.com/whatwg/html/issues/6698)). Selects with
+labels from the same formatter as message times follow the viewer's setting
+with no custom control.
+**Tradeoff:** The minute select has 60 options, and the time cannot be typed
+as one value.
 
 ## Permissions
 

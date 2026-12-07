@@ -68,7 +68,9 @@
     "timestamp": {
       "title": "Zeitstempel einfügen",
       "insert_label": "Zeitstempel einfügen",
-      "date_time": "Datum und Uhrzeit",
+      "date": "Datum",
+      "hour": "Stunde",
+      "minute": "Minute",
       "timezone": "Zeitzone",
       "insert": "Einfügen",
       "error_required": "Wähle ein Datum und eine Uhrzeit.",
