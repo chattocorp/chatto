@@ -167,7 +167,6 @@ thread IDs can change while the pane stays mounted.
     serverUi(stores).draftReplies.select(draftKey(roomId, threadRootEventId ?? undefined), roomId)
   );
   const { editState, jumpState, quoteInsertionState } = composerContext;
-  const replyState = $derived(composerContext.replyState);
 
   // On a page, the composer is after the last post. Each reply request, for
   // example from the Reply action of a post, brings it into view. A reply
