@@ -9,7 +9,7 @@
   import DirectMessageName from '$lib/components/users/DirectMessageName.svelte';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import { serverUi } from '$lib/state/server/serverUi';
-  import { untrack } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import { MediaQuery } from 'svelte/reactivity';
   import { beforeNavigate, goto, pushState, replaceState } from '$app/navigation';
@@ -237,6 +237,13 @@
       forumAvailable: serverInfo.supportsForumRooms,
       viewParam: hasRoomMessageTarget ? 'chat' : page.url.searchParams.get('view')
     })
+  );
+  // In a Forum room, every view other than the topic list leads back to it
+  // from the header: a topic, the new-topic page, and the chat timeline.
+  const topicsBackHref = $derived(
+    forumRoom && (formatView === 'chat' || !!threadId || newTopic)
+      ? conversationPath(activeServerId, roomId, { store: stores })
+      : undefined
   );
   /**
    * An open thread covers the room as an overlay. A Forum topic page is the
@@ -662,8 +669,9 @@
   {/if}
 {/key}
 
-<!-- Room header that the format view renders above its content. -->
-{#snippet roomHeader()}
+<!-- Room header that the format view renders above its content. A format view
+can add its own actions before the room actions. -->
+{#snippet roomHeader(viewActions?: Snippet)}
   {#snippet roomPanelActions(panels: RoomSidebarPanel[])}
     <RoomSidebarToggle
       mode="mobile"
@@ -707,9 +715,12 @@
     subtitle={presentation.description}
     collapseActions="wide"
     hideOnKeyboard
+    backHref={topicsBackHref}
+    backLabel={topicsBackHref ? m('room.forum.back_to_topics') : undefined}
     actionsLabel={m('room_list.room_actions', { room: room.roomData?.room.name ?? '' })}
   >
     {#snippet actions()}
+      {@render viewActions?.()}
       {@render roomPanelActions(roomSidebarTogglePanels)}
       {#if room.isDM && directMessageProfileUserId}
         <HeaderIconButton
@@ -764,7 +775,7 @@
 <!-- The chat timeline of a Forum room: its messages from before the Forum format. -->
 {#snippet forumChatHeader()}
   {@render roomHeader()}
-  <ForumChatNotice onShowTopics={showTopics} />
+  <ForumChatNotice />
 {/snippet}
 
 {#if room.roomData !== null}

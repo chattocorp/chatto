@@ -9,7 +9,6 @@ on the first visit and at the first unread reply later (FDR-070).
 -->
 <script lang="ts">
   import { HeaderIconButton } from '$lib/ui';
-  import { Button } from '$lib/ui/form';
   import type { Snippet } from 'svelte';
   import { untrack } from 'svelte';
   import { createThreadAPI } from '@chatto/client/api/threads';
@@ -53,8 +52,8 @@ on the first visit and at the first unread reply later (FDR-070).
     navigation: RoomNavigationState;
     /** The mobile room sidebar covers the page. */
     hasMobileRoomSidebar: boolean;
-    /** Room header from the shell. */
-    header: Snippet;
+    /** Room header from the shell. It takes the topic actions. */
+    header: Snippet<[Snippet?]>;
     onShowTopics: () => void;
     onOpenProfile: (userId: string) => void;
   } = $props();
@@ -135,6 +134,16 @@ on the first visit and at the first unread reply later (FDR-070).
   });
 </script>
 
+<!-- The topic's actions sit in the room header, before the room actions. -->
+{#snippet topicActions()}
+  <HeaderIconButton
+    icon={threadFollow.following ? 'icon-[uil--bell]' : 'icon-[uil--bell-slash]'}
+    label={threadFollow.following ? m('room.thread.unfollow') : m('room.thread.follow')}
+    onclick={() => void threadFollow.toggle()}
+    disabled={threadFollow.pending}
+  />
+{/snippet}
+
 {#snippet topicHeading()}
   <ForumTopicTitle {title} canEdit={canEditTitle} onSave={saveTitle} />
 {/snippet}
@@ -189,20 +198,7 @@ on the first visit and at the first unread reply later (FDR-070).
     {onOpenProfile}
   >
     {#snippet header()}
-      {@render roomHeader()}
-      <!-- The actions line up with the reading column. -->
-      <div class="mx-auto flex w-full max-w-180 items-center justify-between gap-2 px-4 py-2">
-        <Button size="sm" variant="ghost" onclick={onShowTopics}>
-          <span class="iconify icon-[uil--arrow-left] rtl:-scale-x-100" aria-hidden="true"></span>
-          {m('room.forum.back_to_topics')}
-        </Button>
-        <HeaderIconButton
-          icon={threadFollow.following ? 'icon-[uil--bell]' : 'icon-[uil--bell-slash]'}
-          label={threadFollow.following ? m('room.thread.unfollow') : m('room.thread.follow')}
-          onclick={() => void threadFollow.toggle()}
-          disabled={threadFollow.pending}
-        />
-      </div>
+      {@render roomHeader(topicActions)}
     {/snippet}
   </ConversationPane>
 {/key}

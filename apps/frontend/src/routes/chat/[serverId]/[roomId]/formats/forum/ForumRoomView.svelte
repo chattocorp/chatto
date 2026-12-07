@@ -44,7 +44,7 @@ at the thread URL, or the new-topic page at `[roomId]/new`.
     /** The mobile room sidebar covers the view. */
     hasMobileRoomSidebar: boolean;
     /** Room header from the shell. */
-    header: Snippet;
+    header: Snippet<[Snippet?]>;
     onOpenTopic: (topicId: string) => void;
     onShowTopics: () => void;
     onOpenProfile: (userId: string) => void;

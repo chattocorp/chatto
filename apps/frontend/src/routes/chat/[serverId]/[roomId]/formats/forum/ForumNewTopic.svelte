@@ -6,7 +6,7 @@ and the body stay as a draft for this browser session when the viewer leaves
 the page (FDR-070).
 -->
 <script lang="ts">
-  import { Button, TextInput } from '$lib/ui/form';
+  import { TextInput } from '$lib/ui/form';
   import type { Snippet } from 'svelte';
   import MessageComposer from '$lib/components/composer/MessageComposer.svelte';
   import { newTopicDraftKey } from '$lib/components/composer/draft.svelte';
@@ -31,7 +31,7 @@ the page (FDR-070).
     canPost: boolean;
     canAttach: boolean;
     /** Room header from the shell. */
-    header: Snippet;
+    header: Snippet<[Snippet?]>;
     /** Open the new topic. */
     onPosted: (topicId: string) => void;
     onShowTopics: () => void;
@@ -86,13 +86,6 @@ the page (FDR-070).
 
 <div class="flex min-h-0 min-w-0 flex-1 flex-col" data-testid="forum-new-topic">
   {@render header()}
-
-  <div class="flex items-center px-4 py-2">
-    <Button size="sm" variant="ghost" onclick={onShowTopics}>
-      <span class="iconify icon-[uil--arrow-left] rtl:-scale-x-100" aria-hidden="true"></span>
-      {m('room.forum.back_to_topics')}
-    </Button>
-  </div>
 
   {#if canPost}
     <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pt-2">

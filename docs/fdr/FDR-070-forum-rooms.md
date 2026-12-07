@@ -76,8 +76,13 @@ The bundled frontend shows the forum view when the server advertises
   starts the thread with its title, and the topic page opens. The title and
   the body stay as a draft for the browser session when the viewer leaves the
   page.
-- **Topic page.** A topic opens at the thread URL with a "Back to topics"
-  action. The page reads from the top like a document, in a centred column of
+- **Back to topics.** On a topic page, the new-topic page, and the chat
+  timeline of a Forum room, the room header shows a back arrow, "Back to
+  topics", before the room name. It shows at all widths, because it is
+  navigation inside the room, not the back link of a detail page with
+  sidebar navigation. The topic list has no back arrow.
+- **Topic page.** A topic opens at the thread URL. Its follow action is in the
+  room header, before the other room actions. The page reads from the top like a document, in a centred column of
   about 720 px. Narrow screens use the full width with the normal gutter. The
   title, the posts, the topic summary, and the composer share the column.
 - **Posts.** Each message shows as a flat post. The avatar is in a gutter at
@@ -116,7 +121,7 @@ The bundled frontend shows the forum view when the server advertises
   below the field.
 - **Earlier messages.** A link or search result for a message outside a
   topic opens the chat timeline of the room (`?view=chat`), with a notice and
-  "Back to topics". The room has no other path to that timeline. The chat
+  the back arrow to the topics. The room has no other path to that timeline. The chat
   timeline does not accept new posts.
 - **Settings.** A room manager can select Forum when they create a room or in
   the room settings. A confirmation dialog shows before an existing room

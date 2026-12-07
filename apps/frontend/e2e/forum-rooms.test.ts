@@ -79,8 +79,11 @@ test.describe('Forum rooms', () => {
     await page.goto(routes.room(roomId));
     const list = page.getByTestId('forum-topic-list');
     await expect(list.getByText('No topics yet')).toBeVisible();
+    // The topic list is the top of the room: its header has no back action.
+    await expect(page.getByRole('link', { name: 'Back to topics' })).toHaveCount(0);
     await list.getByRole('button', { name: 'New topic' }).first().click();
     await expect(page).toHaveURL(new RegExp(`/${roomId}/new$`));
+    await expect(page.getByRole('link', { name: 'Back to topics' })).toHaveCount(1);
 
     // The composer does not send a topic without a title.
     const body = `Opening post ${Date.now()}`;
@@ -101,9 +104,21 @@ test.describe('Forum rooms', () => {
     await expect(topicPage.getByTestId('forum-topic-title')).toHaveText(title);
     await expect(topicPage.getByText(body)).toBeVisible();
     const topicURL = page.url();
+    // The header shows the room name and the topic's follow action beside the back action.
+    await expect(
+      topicPage.getByRole('heading', { level: 1 }).filter({ hasText: 'forum-' })
+    ).toBeVisible();
+    // The room actions, with the topic's follow action, fold into a menu in a narrow pane.
+    const followTopic = topicPage.getByRole('button', { name: /^(Follow|Unfollow) thread$/ });
+    if (!(await followTopic.isVisible())) {
+      await topicPage.getByRole('button', { name: /^Actions for #/ }).click();
+    }
+    await expect(followTopic).toBeVisible();
+    await screenshot(page, 'page-topic-header');
+    await page.keyboard.press('Escape');
 
     // The author goes back to the list and waits there for replies.
-    await topicPage.getByRole('button', { name: 'Back to topics' }).click();
+    await topicPage.getByRole('link', { name: 'Back to topics' }).click();
     const authorRow = list.getByTestId('forum-topic-row').filter({ hasText: title });
     await expect(authorRow).toHaveAttribute('data-topic-state', 'read');
 
@@ -168,7 +183,7 @@ test.describe('Forum rooms', () => {
       await expect(topicPage.getByTestId('forum-topic-title')).toHaveText(renamed);
       await expect(memberTopic.getByTestId('forum-topic-title')).toHaveText(renamed);
 
-      await memberTopic.getByRole('button', { name: 'Back to topics' }).click();
+      await memberTopic.getByRole('link', { name: 'Back to topics' }).click();
       const renamedRow = member.getByTestId('forum-topic-row').filter({ hasText: renamed });
       await expect(renamedRow.getByTestId('forum-topic-replies')).toContainText('2');
 
@@ -180,7 +195,7 @@ test.describe('Forum rooms', () => {
     });
 
     // Back in the list, the topic the author read is no longer unread.
-    await topicPage.getByRole('button', { name: 'Back to topics' }).click();
+    await topicPage.getByRole('link', { name: 'Back to topics' }).click();
     await expect(list.getByTestId('forum-topic-row').filter({ hasText: renamed })).toHaveAttribute(
       'data-topic-state',
       'read'
@@ -202,10 +217,7 @@ test.describe('Forum rooms', () => {
     await expect(page.getByText(body)).toBeVisible();
     await screenshot(page, 'page-chat-notice');
 
-    await page
-      .getByTestId('forum-chat-notice')
-      .getByRole('button', { name: 'Back to topics' })
-      .click();
+    await page.getByRole('link', { name: 'Back to topics' }).click();
     await expect(page.getByTestId('forum-topic-list')).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`/${roomId}$`));
   });
@@ -245,7 +257,7 @@ test.describe('Forum rooms', () => {
       await screenshot(member, 'page-long-first-visit');
 
       // Leaving without scrolling keeps the unseen replies unread.
-      await topicPage.getByRole('button', { name: 'Back to topics' }).click();
+      await topicPage.getByRole('link', { name: 'Back to topics' }).click();
       await expect(topicPage).toHaveCount(0);
       await row.click();
       await expect(topicPage.getByText('Earlier reply 30', { exact: true })).not.toBeInViewport();
@@ -257,7 +269,7 @@ test.describe('Forum rooms', () => {
       await scrollToComposer(member);
       await expect(topicPage.getByText('Earlier reply 30', { exact: true })).toBeVisible();
       await screenshot(member, 'page-long-end');
-      await topicPage.getByRole('button', { name: 'Back to topics' }).click();
+      await topicPage.getByRole('link', { name: 'Back to topics' }).click();
       await expect(row).toHaveAttribute('data-topic-state', 'read');
       await expect(topicPage).toHaveCount(0);
 
@@ -303,6 +315,11 @@ test.describe('Forum rooms', () => {
       await member.setViewportSize({ width: 390, height: 844 });
       await expect(topicPage.getByTestId('forum-topic-title')).toBeInViewport();
       await screenshot(member, 'page-long-narrow');
+      // The header keeps the back action and the room name at every width.
+      await expect(topicPage.getByRole('link', { name: 'Back to topics' })).toBeVisible();
+      await expect(
+        topicPage.getByRole('heading', { level: 1 }).filter({ hasText: 'forum-long-' })
+      ).toBeVisible();
 
       // Reply on the opening post brings the composer into view each time,
       // also again for the same post.

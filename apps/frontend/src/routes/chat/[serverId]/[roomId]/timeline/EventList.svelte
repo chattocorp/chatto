@@ -1076,7 +1076,7 @@
     <div
       class={pageLayout
         ? // A page reads in a centred column of about 720 px.
-          'mx-auto w-full max-w-180 px-4'
+          'mx-auto w-full max-w-180 px-4 pt-4'
         : 'mt-auto mobile-presentation:px-1'}
       {@attach restoreViewport(recoveryTarget)}
       {@attach landOnUnreadEntry(unreadEntryLanding)}
