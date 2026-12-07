@@ -1,7 +1,7 @@
 <!--
 @component
 The topic page of a Forum room at the thread URL: the topic's posts as flat
-forum posts in a centred reading column, oldest first, read from the top like
+forum posts in a reading column at the start of the pane, oldest first, read from the top like
 a document. The reply composer follows the last post.
 The topic title is the title of the room header, with its edit action when
 the viewer may change it. The topic summary follows the opening post. The page opens at the opening post

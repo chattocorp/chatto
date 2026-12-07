@@ -178,9 +178,12 @@ thread IDs can change while the pane stays mounted.
       const previous = seenReplyRequest;
       seenReplyRequest = { state, requests };
       if (!previous || previous.state !== state || requests === previous.requests) return;
-      // The viewer now chooses the position. An open-position jump that still
-      // waits for its target would scroll back and keep the page unsettled.
+      // The viewer now chooses the position. An open position that is not
+      // applied yet, or a jump that still loads or waits for its target,
+      // would scroll back and keep the page unsettled.
       if (!openPositionSettled) {
+        openPositionApplied = true;
+        messageStore.cancelPendingHistoricalJump();
         jumpState.scrollToEventId = null;
         openPositionSettled = true;
       }

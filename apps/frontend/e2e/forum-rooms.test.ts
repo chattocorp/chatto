@@ -233,7 +233,7 @@ test.describe('Forum rooms', () => {
     await page.goto(routes.thread(roomId, topicId));
 
     const header = page.getByTestId('forum-topic-page').getByTestId('forum-topic-title');
-    for (const width of [1280, 390]) {
+    for (const width of [1920, 1280, 390]) {
       await page.setViewportSize({ width, height: 800 });
       await expect(header).toHaveText(title);
       await expect(header).toHaveAttribute('title', title);
@@ -241,6 +241,56 @@ test.describe('Forum rooms', () => {
       await expect(page.getByRole('link', { name: 'Back to topics' })).toBeVisible();
       await screenshot(page, `page-long-title-${width}`);
     }
+  });
+
+  test('Reply during a slow entry read keeps the composer in view', async ({
+    page,
+    browser,
+    serverURL
+  }) => {
+    await loginAsAdminAndUsePrimaryServer(page);
+    const roomId = await createRoom(page, `forum-slow-${Date.now()}`, 'ROOM_FORMAT_FORUM');
+    const title = `Slow topic ${Date.now()}`;
+    const topicId = await createTopic(page, roomId, title, 'Opening post of a slow topic');
+    for (let i = 1; i <= 20; i++) {
+      await postThreadReplyViaConnect(page, roomId, `Slow reply ${i}`, topicId);
+    }
+
+    await withServerUser(browser, serverURL, async ({ page: member }) => {
+      await joinRoomViaConnect(member, roomId);
+      await member.goto(routes.thread(roomId, topicId));
+      const topicPage = member.getByTestId('forum-topic-page');
+      await expect(topicPage.getByText('Opening post of a slow topic')).toBeInViewport();
+      await topicPage.getByRole('link', { name: 'Back to topics' }).click();
+      await expect(topicPage).toHaveCount(0);
+      // Unread replies make the next visit jump to the first of them.
+      for (let i = 1; i <= 3; i++) {
+        await postThreadReplyViaConnect(page, roomId, `Slow new reply ${i}`, topicId);
+      }
+
+      // Hold the entry read until the viewer has chosen Reply.
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      await member.route('**/MarkThreadAsRead', async (route) => {
+        await held;
+        await route.continue();
+      });
+      await member.getByTestId('forum-topic-row').filter({ hasText: title }).click();
+      const firstReply = topicPage.getByTestId('forum-post-reply').first();
+      await firstReply.click();
+      const replyInput = member.getByTestId('thread-reply-input');
+      await expect(replyInput).toBeInViewport();
+
+      const read = member.waitForResponse('**/MarkThreadAsRead');
+      release();
+      await read;
+      // The late read does not move the page away from the composer.
+      for (let frame = 0; frame < 30; frame++) {
+        await member.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+        await expect(replyInput).toBeInViewport({ timeout: 100 });
+      }
+      await member.unroute('**/MarkThreadAsRead');
+    });
   });
 
   test('topic pages read from the top and keep the reader in place', async ({

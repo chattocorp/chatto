@@ -88,8 +88,8 @@ The bundled frontend shows the forum view when the server advertises
   the header shows the room name. A thread without a title shows the first
   line of its opening post, or "Untitled topic". The topic list uses the same
   fallback. The follow action is in the room header, before the other room
-  actions. The page reads from the top like a document, in a centred column of
-  about 720 px. Narrow screens use the full width with the normal gutter. The
+  actions. The page reads from the top like a document, in a column of about
+  720 px at the start side of the pane. Narrow screens use the full width with the normal gutter. The
   posts, the topic summary, and the composer share the column. The page has
   no second title.
 - **Posts.** Each message shows as a flat post. The avatar is in a gutter at
@@ -208,7 +208,7 @@ stay reachable only through links and search.
 ### 7. Topic pages read like documents
 
 **Decision:** The topic page lays out the thread timeline from the top, in a
-centred reading column, with the composer after the last post, and keeps the
+reading column at the start of the pane, with the composer after the last post, and keeps the
 viewport still when replies arrive. Messages show as flat posts with an
 action row that is always visible. The composer uses its post variant on
 forum pages.
