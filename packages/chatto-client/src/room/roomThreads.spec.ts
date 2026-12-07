@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { ThreadOrder, type RoomThreadsPage } from '../api/threads.js';
+import { ThreadOrder, type createThreadAPI, type RoomThreadsPage } from '../api/threads.js';
 import type { ServerConnection } from '../server/serverConnection.js';
 import type { TimelineEventView } from '../timeline/timelineEvents.js';
 import { RoomThreadsStore } from './roomThreads.js';
@@ -42,7 +42,9 @@ function page(roots: TimelineEventView[], hasMore = false): RoomThreadsPage {
   return { roots, totalCount: roots.length, hasMore };
 }
 
-function makeStore(listRoomThreads: ReturnType<typeof vi.fn>) {
+type ListRoomThreads = ReturnType<typeof createThreadAPI>['listRoomThreads'];
+
+function makeStore(listRoomThreads: ListRoomThreads) {
   return new RoomThreadsStore({} as ServerConnection, 'R1', { listRoomThreads });
 }
 
@@ -116,7 +118,7 @@ describe('RoomThreadsStore', () => {
   });
 
   it('removes deleted and retracted roots', async () => {
-    const list = vi.fn().mockResolvedValue(page([root('T1'), root('T2'), root('T3')]));
+    const list = vi.fn<ListRoomThreads>().mockResolvedValue(page([root('T1'), root('T2'), root('T3')]));
     const store = makeStore(list);
     store.retain();
     await vi.waitFor(() => expect(store.items).toHaveLength(3));
@@ -187,7 +189,7 @@ describe('RoomThreadsStore', () => {
   });
 
   it('clears and stops at an access boundary until access returns', async () => {
-    const list = vi.fn().mockResolvedValue(page([root('T1')]));
+    const list = vi.fn<ListRoomThreads>().mockResolvedValue(page([root('T1')]));
     const store = makeStore(list);
     store.retain();
     await vi.waitFor(() => expect(store.items).toHaveLength(1));
@@ -201,7 +203,7 @@ describe('RoomThreadsStore', () => {
   });
 
   it('reads again after a projection reset only while retained', async () => {
-    const list = vi.fn().mockResolvedValue(page([root('T1')]));
+    const list = vi.fn<ListRoomThreads>().mockResolvedValue(page([root('T1')]));
     const store = makeStore(list);
     const release = store.retain();
     await vi.waitFor(() => expect(store.items).toHaveLength(1));

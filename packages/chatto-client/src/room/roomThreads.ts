@@ -183,6 +183,7 @@ export class RoomThreadsStore {
       return;
     }
     const previous = this.items[index];
+    if (!previous) return;
     const next = [...this.items];
     next[index] = root;
     batch(() => {
