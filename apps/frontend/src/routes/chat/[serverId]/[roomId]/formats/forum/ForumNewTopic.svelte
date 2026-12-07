@@ -13,7 +13,7 @@ the page (FDR-070).
   import type { RoomData } from '$lib/hooks/useRoomData.svelte';
   import { m } from '$lib/i18n/messages';
   import { createComposerContext } from '$lib/state/room';
-  import { EmptyState } from '$lib/ui';
+  import { EmptyState, FormSection } from '$lib/ui';
   import { normalizeTopicTitle, topicTitleError } from './topicTitle';
 
   let {
@@ -90,16 +90,17 @@ the page (FDR-070).
   {#if canPost}
     <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pt-2">
       <div class="px-4">
-        <h2 class="mb-3 text-lg font-semibold text-text-top">{m('room.forum.new_topic_title')}</h2>
-        <TextInput
-          label={m('room.forum.title_label')}
-          placeholder={m('room.forum.title_placeholder')}
-          bind:value={() => title, updateTitle}
-          error={titleError}
-          maxlength={400}
-          autofocus
-          testid="forum-new-topic-title"
-        />
+        <FormSection title={m('room.forum.new_topic_title')}>
+          <TextInput
+            label={m('room.forum.title_label')}
+            placeholder={m('room.forum.title_placeholder')}
+            bind:value={() => title, updateTitle}
+            error={titleError}
+            maxlength={400}
+            autofocus
+            testid="forum-new-topic-title"
+          />
+        </FormSection>
       </div>
       <MessageComposer
         {roomId}

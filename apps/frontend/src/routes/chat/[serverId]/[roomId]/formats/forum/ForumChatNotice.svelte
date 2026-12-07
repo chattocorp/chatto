@@ -6,8 +6,9 @@ results open it. The back action of the room header returns to the topic list.
 -->
 <script lang="ts">
   import { m } from '$lib/i18n/messages';
+  import { Hint } from '$lib/ui';
 </script>
 
-<div class="bg-surface px-4 py-2 text-sm text-muted" role="note" data-testid="forum-chat-notice">
-  {m('room.forum.chat_notice')}
+<div class="px-4 pt-2" role="note" data-testid="forum-chat-notice">
+  <Hint>{m('room.forum.chat_notice')}</Hint>
 </div>

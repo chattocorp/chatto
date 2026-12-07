@@ -72,7 +72,7 @@ the participants. The whole row is a link to the topic page.
       data-testid="forum-topic-title"
       >{topic.event.threadTitle ?? topicFallbackTitle(topic.event.body ?? '')}</bdi
     >
-    <span class="flex min-w-0 items-baseline gap-1 text-xs text-muted">
+    <span class="flex min-w-0 items-baseline gap-1 text-muted">
       <bdi class="min-w-0 truncate">{authorName}</bdi>
       <span aria-hidden="true">·</span>
       <time
@@ -83,18 +83,18 @@ the participants. The whole row is a link to the topic page.
       >
     </span>
   </span>
-  <span class="flex shrink-0 items-center gap-3 text-xs text-muted">
+  <span class="flex shrink-0 items-center gap-3 text-muted">
     <span
       class="flex items-center gap-1"
       title={m('room.forum.replies_count', { count: topic.event.replyCount })}
     >
-      <span class="iconify icon-[uil--comment] text-sm" aria-hidden="true"></span>
+      <span class="iconify icon-[uil--comment]" aria-hidden="true"></span>
       <span class="sr-only">{m('room.forum.replies_count', { count: topic.event.replyCount })}</span
       >
       <span aria-hidden="true" data-testid="forum-topic-replies">{topic.event.replyCount}</span>
     </span>
     <time
-      class="hidden w-16 text-end @md:inline"
+      class="hidden w-20 text-end @md:inline"
       datetime={lastActivity}
       title={m('room.forum.last_activity', {
         time: formatDateTime(lastActivity, timeSettings, locale)

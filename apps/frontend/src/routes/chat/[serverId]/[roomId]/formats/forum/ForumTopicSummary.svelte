@@ -7,6 +7,7 @@ thread summary of the root message (FDR-070).
 <script lang="ts">
   import type { UserAvatarUserView } from '@chatto/client/timeline/users';
   import { m } from '$lib/i18n/messages';
+  import { InfoRow } from '$lib/ui';
   import {
     formatDate,
     formatDateTime,
@@ -40,42 +41,41 @@ thread summary of the root message (FDR-070).
   const participants = $derived(topicParticipants(author, threadParticipants, PARTICIPANT_LIMIT));
 </script>
 
+<!-- InfoRows on the pane, as in a profile: a muted label and a base-size value. -->
 <section
-  class="mt-2 flex flex-wrap gap-x-6 gap-y-2 rounded-md bg-surface px-3 py-2 text-xs"
+  class="@container mt-1 info-row-list"
   aria-label={m('room.forum.summary_label')}
   data-testid="forum-topic-summary"
 >
-  <div class="flex flex-col">
-    <span class="text-muted">{m('room.forum.summary_created')}</span>
-    <time
-      class="text-text"
-      datetime={createdAt}
-      title={formatDateTime(createdAt, timeSettings, locale)}
-      >{formatDate(createdAt, timeSettings, locale)}</time
-    >
-  </div>
-  {#if lastReplyAt}
-    <div class="flex flex-col">
-      <span class="text-muted">{m('room.forum.summary_last_reply')}</span>
-      <time
-        class="text-text"
-        datetime={lastReplyAt}
-        title={formatDateTime(lastReplyAt, timeSettings, locale)}
-        >{formatRelativeTime(lastReplyAt, timeSettings, locale)}</time
+  <div class="flex flex-col @md:grid @md:grid-cols-2">
+    <InfoRow icon="icon-[uil--calendar-alt]">
+      <span class="text-muted">{m('room.forum.summary_created')}</span>
+      <time datetime={createdAt} title={formatDateTime(createdAt, timeSettings, locale)}
+        >{formatDate(createdAt, timeSettings, locale)}</time
       >
-    </div>
-  {/if}
-  <div class="flex flex-col">
-    <span class="text-muted">{m('room.forum.summary_replies')}</span>
-    <span class="text-text" data-testid="forum-topic-summary-replies">{replyCount}</span>
+    </InfoRow>
+    {#if lastReplyAt}
+      <InfoRow icon="icon-[uil--clock-three]">
+        <span class="text-muted">{m('room.forum.summary_last_reply')}</span>
+        <time datetime={lastReplyAt} title={formatDateTime(lastReplyAt, timeSettings, locale)}
+          >{formatRelativeTime(lastReplyAt, timeSettings, locale)}</time
+        >
+      </InfoRow>
+    {/if}
+    <InfoRow icon="icon-[uil--comment]">
+      <span class="text-muted">{m('room.forum.summary_replies')}</span>
+      <span data-testid="forum-topic-summary-replies">{replyCount}</span>
+    </InfoRow>
+    {#if participants.length > 0}
+      <InfoRow icon="icon-[uil--users-alt]">
+        <span class="flex items-center gap-2">
+          <span class="text-muted">{m('room.forum.summary_participants')}</span>
+          <ParticipantStack users={participants} />
+          <span class="sr-only">
+            {participants.map((user) => user.displayName || user.login).join(', ')}
+          </span>
+        </span>
+      </InfoRow>
+    {/if}
   </div>
-  {#if participants.length > 0}
-    <div class="flex flex-col gap-0.5">
-      <span class="text-muted">{m('room.forum.summary_participants')}</span>
-      <ParticipantStack users={participants} />
-      <span class="sr-only">
-        {participants.map((user) => user.displayName || user.login).join(', ')}
-      </span>
-    </div>
-  {/if}
 </section>
