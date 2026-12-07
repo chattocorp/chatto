@@ -45,6 +45,7 @@ evt.room.{roomId}.thread_closed         // ThreadClosedEvent
 evt.room.{roomId}.thread_reopened       // ThreadReopenedEvent
 evt.room.{roomId}.thread_label_added    // ThreadLabelAddedEvent
 evt.room.{roomId}.thread_label_removed  // ThreadLabelRemovedEvent
+evt.room.{roomId}.thread_title_changed  // ThreadTitleChangedEvent
 ```
 
 Those payloads carry `room_id` and `thread_root_event_id`. The thread root

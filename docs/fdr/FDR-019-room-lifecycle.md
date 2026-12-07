@@ -1,7 +1,7 @@
 # FDR-019: Room Lifecycle
 
 **Status:** Active
-**Last reviewed:** 2026-12-04
+**Last reviewed:** 2026-12-07
 
 ## Overview
 
@@ -11,12 +11,13 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
 
 - **Create** — server admins (or anyone with `room.create` in the target group) can start room creation from that group in the sidebar. They give the channel a visible 1–30-code-point Unicode name, an optional description, a room group, and the desired Threading Mode, with Enabled as the default. They may also enable Universal. Names are unique across the server after Unicode compatibility normalization and full case folding.
 - **Edit** — `room.manage` holders can change the name, description, group, Universal setting, Threading Mode, and explicit member set of an existing channel room.
-- **Room Format** — the creator or a room manager selects Chat or Call for a
-  channel room. Chat opens the timeline. Call opens the wide call pane and
-  keeps the timeline available. Existing rooms use Chat. Changing the
+- **Room Format** — the creator or a room manager selects Chat, Call, or
+  Forum for a channel room. Chat opens the timeline. Call opens the wide call
+  pane and keeps the timeline available. Forum lists titled topics and always
+  uses Threading Mode Required. Existing rooms use Chat. Changing the
   format preserves room access, messages, and threads. Private and
-  Universal rooms can use either format.
-  See [FDR-016](FDR-016-voice-calls.md).
+  Universal rooms can use each format.
+  See [FDR-016](FDR-016-voice-calls.md) and [FDR-070](FDR-070-forum-rooms.md).
 - **Settings update** — one room-settings request commits its supplied name,
   description, Universal, Slow Mode, Room Format, and Threading Mode together. A rejected
   commit leaves all requested fields unchanged. Omitted fields retain their
@@ -162,6 +163,7 @@ current room state after a snapshot fallback.
 **Decision:** Every channel exposes one of Required, Encouraged, Enabled, or Disabled as ordinary room metadata. New and historically unspecified channels resolve to Enabled. DMs use fixed Enabled behavior and do not store a configurable mode. `room.manage` changes append a dedicated room event and update every room-directory and realtime representation.
 **Why:** Conversation shape is a durable property of a room, not a side effect of permissions or a client-local preference. Keeping it beside Universal and Slow Mode makes creation, administration, API use, replay, and live updates converge on one setting.
 **Tradeoff:** Threading Mode and posting permissions are separate controls. Administrators must still grant the location permissions needed by the chosen mode; Required only waives `message.post-in-thread` for the automatic creation of a root's empty thread.
+**Forum:** A Forum room always uses Required. The server appends Required in the same batch as a change to Forum and rejects other modes while the room is Forum (FDR-070).
 
 ### 14. A settings patch is one atomic command
 

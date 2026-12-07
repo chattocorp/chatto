@@ -1,6 +1,6 @@
 {
   "overview": {
-    "reviewed": "2026-12-02",
+    "reviewed": "2026-12-07",
     "records": {
       "ADR-002": "375bcc5aad7a",
       "ADR-007": "5d2f52eb794e",
@@ -27,7 +27,7 @@
       "ADR-098": "25f201f5300a",
       "ADR-110": "679773a26a72",
       "ADR-115": "574a52d763f5",
-      "ADR-123": "b1cb0fc0a970",
+      "ADR-123": "68d1af438e7a",
       "FDR-045": "ea743d525aad"
     }
   },
@@ -85,7 +85,7 @@
     }
   },
   "permissions": {
-    "reviewed": "2026-12-05",
+    "reviewed": "2026-12-07",
     "records": {
       "ADR-031": "6537bff11192",
       "ADR-040": "47495860e72f",
@@ -97,7 +97,7 @@
       "ADR-105": "c035d911f442",
       "ADR-115": "574a52d763f5",
       "FDR-001": "942f0348b28d",
-      "FDR-019": "61b1843301b7",
+      "FDR-019": "547d320f03d9",
       "FDR-039": "f664ddc17ffc",
       "FDR-051": "a64d317fbbed"
     }
@@ -113,13 +113,13 @@
     }
   },
   "background-work": {
-    "reviewed": "2026-12-04",
+    "reviewed": "2026-12-07",
     "records": {
       "ADR-066": "6e1506dd42c5",
       "ADR-069": "5e4e11d12d19",
       "ADR-076": "e3497f64c297",
       "ADR-097": "a201821c265f",
-      "ADR-123": "b1cb0fc0a970",
+      "ADR-123": "68d1af438e7a",
       "FDR-008": "f8bd8bd86363",
       "FDR-009": "f9fd3c612e04",
       "FDR-013": "a42831b3021d",
@@ -143,7 +143,7 @@
     }
   },
   "more-than-one-process": {
-    "reviewed": "2026-12-02",
+    "reviewed": "2026-12-07",
     "records": {
       "ADR-033": "19fea2d157b5",
       "ADR-036": "dbca6283dc86",
@@ -153,12 +153,12 @@
       "ADR-114": "c98771abb771",
       "ADR-115": "574a52d763f5",
       "ADR-117": "7d5d03e21b20",
-      "ADR-123": "b1cb0fc0a970",
+      "ADR-123": "68d1af438e7a",
       "ADR-127": "a637edbc0e7d"
     }
   },
   "how-chatto-scales": {
-    "reviewed": "2026-12-02",
+    "reviewed": "2026-12-07",
     "records": {
       "ADR-021": "e055289af3bb",
       "ADR-034": "51ade708fbc5",
@@ -170,7 +170,7 @@
       "ADR-090": "41116f3c536d",
       "ADR-110": "679773a26a72",
       "ADR-115": "574a52d763f5",
-      "ADR-123": "b1cb0fc0a970"
+      "ADR-123": "68d1af438e7a"
     }
   },
   "the-public-api": {

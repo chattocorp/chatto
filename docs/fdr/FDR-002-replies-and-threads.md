@@ -1,7 +1,7 @@
 # FDR-002: Replies & Threads
 
 **Status:** Active
-**Last reviewed:** 2026-11-09
+**Last reviewed:** 2026-12-07
 
 ## Overview
 
@@ -109,6 +109,12 @@ can configure their Threading Mode. DMs always use Enabled behavior.
   After a successful read, the client refreshes the thread state even if no
   live read update arrives. A hidden pane does not read new replies.
 - Within the room's Threading Mode, a user can post a plain message into a room, a reply into the room timeline, a plain message into a thread, or a reply inside a thread. Location permissions still gate the allowed operations independently.
+- **Thread titles** — a thread can have a title. A root post that starts a
+  thread can set it. `ThreadService.UpdateThread` changes or removes it under
+  the edit rights of the root message. A thread in a Forum room must have a
+  title. See [FDR-070](FDR-070-forum-rooms.md).
+- **Room thread list** — `ThreadService.ListRoomThreads` lists the threads of
+  one room under the same read rules as other thread reads.
 
 ## Design Decisions
 
@@ -193,4 +199,4 @@ thread projection data require explicit client opt-ins.
 ## Related
 
 - **ADRs:** ADR-011 (message body/event split), ADR-026 (event identity via NanoID), ADR-038 (room-owned thread state), ADR-050 (ephemeral encrypted projection snapshots), ADR-076 (deterministic notification occurrences), ADR-077 (persistent notification list), ADR-080 (explicit message-read permissions), ADR-082 (derived thread interactions)
-- **FDRs:** FDR-003 (Thread Reply Echo), FDR-012 (Notifications), FDR-039 (Message Access & Interactions), FDR-044 (My Threads)
+- **FDRs:** FDR-003 (Thread Reply Echo), FDR-012 (Notifications), FDR-039 (Message Access & Interactions), FDR-044 (My Threads), FDR-070 (Forum Rooms)
