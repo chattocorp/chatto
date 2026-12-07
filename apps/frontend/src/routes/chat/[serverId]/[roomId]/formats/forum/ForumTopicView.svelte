@@ -74,12 +74,14 @@ first unread reply later (FDR-070).
   const root = $derived(store.threadEvents.find((entry) => entry.id === topicId));
   const rootMessage = $derived(isMessagePostedEvent(root?.event) ? root.event : null);
 
-  // Show a saved title until the realtime read of the root confirms it.
-  let savedTitle = $state<{ topicId: string; title: string } | null>(null);
+  // Show a saved title until the realtime read of the root changes the title.
+  // Any later read is authoritative, also when another member set it.
+  let savedTitle = $state<{ topicId: string; title: string; before: string | null } | null>(null);
+  const readTitle = $derived(rootMessage?.threadTitle ?? null);
   const title = $derived(
-    savedTitle?.topicId === topicId && savedTitle.title !== rootMessage?.threadTitle
+    savedTitle?.topicId === topicId && savedTitle.before === readTitle
       ? savedTitle.title
-      : (rootMessage?.threadTitle ?? null)
+      : readTitle
   );
   // The title follows the edit rights of the opening post.
   const canEditTitle = $derived(
@@ -97,10 +99,14 @@ first unread reply later (FDR-070).
 
   async function saveTitle(next: string): Promise<void> {
     const target = topicId;
+    const before = readTitle;
     const result = await scope.connection
       .getAPI(createThreadAPI)
       .updateThreadTitle({ roomId, threadRootEventId: target, title: next });
-    if (target === topicId && result.title) savedTitle = { topicId: target, title: result.title };
+    // The realtime read can arrive first. Then the read title is current.
+    if (target === topicId && result.title && readTitle === before) {
+      savedTitle = { topicId: target, title: result.title, before };
+    }
   }
 
   providePostCards(() => ({ rootEventId: topicId, heading: topicHeading }));

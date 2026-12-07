@@ -89,6 +89,11 @@ export class RoomThreadsStore {
   #loading: Promise<void> | null = null;
   /** A realtime change arrived while a first-page read was in flight. */
   #changedDuringLoad = false;
+  /**
+   * Roots that left the list while a next page was loading. The page can be
+   * older than the removal, so these roots do not come back from it.
+   */
+  #removedDuringLoadMore = new Set<string>();
   #accessBlocked = false;
   #disposed = false;
 
@@ -124,6 +129,7 @@ export class RoomThreadsStore {
     if (!this.#loaded || this.#loading || this.isLoadingMore || !this.hasMore) return;
     if (this.#accessBlocked) return;
     const epoch = this.#epoch;
+    this.#removedDuringLoadMore = new Set();
     batch(() => {
       this.#isLoadingMoreSignal.set(true);
       this.#loadMoreErrorSignal.set(null);
@@ -138,7 +144,10 @@ export class RoomThreadsStore {
       if (epoch !== this.#epoch) return;
       // Activity can reorder threads between offset reads. Keep each topic once.
       const known = new Set(this.items.map((item) => item.id));
-      const added = threadRoots(page.roots, this.roomId).filter((root) => !known.has(root.id));
+      const removed = this.#removedDuringLoadMore;
+      const added = threadRoots(page.roots, this.roomId).filter(
+        (root) => !known.has(root.id) && !removed.has(root.id)
+      );
       batch(() => {
         this.#itemsSignal.set([...this.items, ...added]);
         this.#hasMoreSignal.set(page.hasMore);
@@ -173,13 +182,13 @@ export class RoomThreadsStore {
     if (this.#loading) this.#changedDuringLoad = true;
     const index = this.items.findIndex((item) => item.id === id);
     const root = timeline && isThreadRoot(timeline, this.roomId) ? timeline : null;
-    if (index < 0) {
-      // A new titled root of this room is a new topic.
-      if (root && this.#loaded) this.#markPending(id);
-      return;
-    }
     if (!root) {
       this.#remove(id);
+      return;
+    }
+    if (index < 0) {
+      // A new titled root of this room is a new topic.
+      if (this.#loaded) this.#markPending(id);
       return;
     }
     const previous = this.items[index];
@@ -292,6 +301,7 @@ export class RoomThreadsStore {
   }
 
   #remove(id: string): void {
+    if (this.isLoadingMore) this.#removedDuringLoadMore.add(id);
     const next = this.items.filter((item) => item.id !== id);
     batch(() => {
       if (next.length !== this.items.length) this.#itemsSignal.set(next);

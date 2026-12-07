@@ -84,6 +84,25 @@ describe('RoomThreadsStore', () => {
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 2 }));
   });
 
+  it('does not restore a root from a next page that it left while the page loaded', async () => {
+    let finishPage!: (value: RoomThreadsPage) => void;
+    const list = vi
+      .fn<ListRoomThreads>()
+      .mockResolvedValueOnce(page([root('T1')], true))
+      .mockReturnValueOnce(new Promise((resolve) => (finishPage = resolve)));
+    const store = makeStore(list);
+    store.retain();
+    await vi.waitFor(() => expect(store.items).toHaveLength(1));
+
+    const loading = store.loadMore();
+    store.applyMessageRetraction('T2');
+    store.applyMessageUpdate('T3', null);
+    finishPage(page([root('T2'), root('T3'), root('T4')]));
+    await loading;
+
+    expect(store.items.map((item) => item.id)).toEqual(['T1', 'T4']);
+  });
+
   it('updates rows in place and counts moved and new topics as pending', async () => {
     const list = vi
       .fn()
@@ -118,7 +137,9 @@ describe('RoomThreadsStore', () => {
   });
 
   it('removes deleted and retracted roots', async () => {
-    const list = vi.fn<ListRoomThreads>().mockResolvedValue(page([root('T1'), root('T2'), root('T3')]));
+    const list = vi
+      .fn<ListRoomThreads>()
+      .mockResolvedValue(page([root('T1'), root('T2'), root('T3')]));
     const store = makeStore(list);
     store.retain();
     await vi.waitFor(() => expect(store.items).toHaveLength(3));
