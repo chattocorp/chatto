@@ -133,8 +133,9 @@
      */
     layout?: 'chat' | 'page';
     /**
-     * Page layout: content after the newest message, such as the reply
-     * composer. It shows when the window reaches the newest message.
+     * Page layout: content after the loaded messages, such as the reply
+     * composer. It stays mounted: when the window does not reach the newest
+     * message, newer pages load above it as the reader scrolls down.
      */
     footer?: Snippet;
   } = $props();
@@ -1159,9 +1160,7 @@
           {/snippet}
         </Virtualizer>
       {/if}
-      {#if footer && !isLoading && (!isJumpedMode || hasReachedEnd)}
-        {@render footer()}
-      {/if}
+      {@render footer?.()}
     </div>
   </ScrollFader>
 

@@ -141,6 +141,12 @@ thread IDs can change while the pane stays mounted.
     ) ?? false
   );
   const isThread = untrack(() => threadRootEventId !== null);
+  const pageLayout = untrack(() => layout === 'page');
+  /**
+   * The timeline shows its open position. Until then, a page reads only
+   * through the root, so rows it shows before the jump stay unread.
+   */
+  let openPositionSettled = $state(untrack(() => !pageLayout || openPosition === 'latest'));
   const hasDeactivatedPartner = $derived(
     room.dmData?.participants.length === 2 &&
       room.dmData.participants.some(
@@ -249,6 +255,12 @@ thread IDs can change while the pane stays mounted.
   function lifecycleUpToEventId(): string | undefined | null {
     if (highlightPending) return null;
     const position = currentReadPosition;
+    // A page reads only what the viewer saw. Until it shows its open
+    // position, it reads through the root: that returns the earlier read
+    // without moving it past unseen replies.
+    if (pageLayout && threadRootEventId && (!openPositionSettled || !position)) {
+      return threadRootEventId;
+    }
     return position && !position.latest ? position.eventId : undefined;
   }
 
@@ -265,7 +277,10 @@ thread IDs can change while the pane stays mounted.
     readPosition = { key: targetKey, position };
     if (!position.latest) attemptedThreadReactions.clear();
     readThreadReactions();
-    if (appState.isPresent && !highlightPending) currentReadThrough().observe(position);
+    // Before a page shows its open position, it shows rows the viewer did not choose.
+    if (appState.isPresent && !highlightPending && openPositionSettled) {
+      currentReadThrough().observe(position);
+    }
   }
 
   async function markThreadAsRead(
@@ -294,7 +309,6 @@ thread IDs can change while the pane stays mounted.
   }
 
   // The first read of this thread tells whether the viewer visited it before.
-  const pageLayout = untrack(() => layout === 'page');
   // A first visit has no earlier read.
   let entryRead = $state<{ previousLastReadAt: string | null } | null>(null);
   let openPositionApplied = untrack(() => openPosition === 'latest' || !isThread);
@@ -304,6 +318,7 @@ thread IDs can change while the pane stays mounted.
     if (openPositionApplied || !entryRead || messageStore.isInitialLoading) return;
     if (highlight || highlightPending) {
       openPositionApplied = true;
+      openPositionSettled = true;
       return;
     }
     const previous = entryRead.previousLastReadAt;
@@ -323,7 +338,30 @@ thread IDs can change while the pane stays mounted.
     // Without unread replies, a chat stays at the latest and a page opens at the top.
     const target = firstVisit || (!unreadTarget && pageLayout) ? threadRootEventId : unreadTarget;
     openPositionApplied = true;
-    if (target) untrack(() => void jumpState.jumpToMessage(target, { quiet: true }));
+    if (!target) {
+      openPositionSettled = true;
+      return;
+    }
+    // The scroll completion settles a jump that starts.
+    untrack(() =>
+      jumpState.jumpToMessage(target, { quiet: true }).then(
+        (started) => {
+          if (!started) openPositionSettled = true;
+        },
+        () => (openPositionSettled = true)
+      )
+    );
+  });
+
+  // Read what the page shows once it shows its open position.
+  $effect(() => {
+    if (!pageLayout || !openPositionSettled) return;
+    untrack(() => {
+      const position = currentReadPosition;
+      if (position && appState.isPresent && !highlightPending) {
+        currentReadThrough().observe(position);
+      }
+    });
   });
 
   const unread = isThread
@@ -506,6 +544,7 @@ thread IDs can change while the pane stays mounted.
         // on the same message must not be cleared by this callback.
         if (jumpState.scrollToEventId !== eventId || highlight !== request) return;
         jumpState.scrollToEventId = null;
+        openPositionSettled = true;
         if (request) {
           if (landed && request.notificationId) {
             void stores.notifications.markOccurrenceRead(request.notificationId).catch((error) => {

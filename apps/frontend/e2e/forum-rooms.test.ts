@@ -220,6 +220,15 @@ test.describe('Forum rooms', () => {
       await expect(topicPage.getByRole('heading', { name: 'Today', exact: true })).toHaveCount(0);
       await screenshot(member, 'page-long-first-visit');
 
+      // Leaving without scrolling keeps the unseen replies unread.
+      await topicPage.getByRole('button', { name: 'Back to topics' }).click();
+      await expect(topicPage).toHaveCount(0);
+      await row.click();
+      await expect(topicPage.getByText('Earlier reply 30', { exact: true })).not.toBeInViewport();
+      // The page opens at the first unseen reply, just below the separator.
+      await expect(topicPage.getByTestId('unread-separator')).toBeAttached();
+      await expect(topicPage.getByTestId('forum-topic-title')).not.toBeInViewport();
+
       // The reader reads to the end, where the composer follows the last post.
       await scrollToComposer(member);
       await expect(topicPage.getByText('Earlier reply 30', { exact: true })).toBeVisible();
