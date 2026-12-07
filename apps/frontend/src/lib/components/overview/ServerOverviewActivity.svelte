@@ -19,9 +19,9 @@ action, so this component does not depend on app-shell state.
 </script>
 
 <script lang="ts">
+  import { hasFormatIcon } from '$lib/render/roomIcon';
   import { resolve } from '$app/paths';
   import CallParticipantAvatars from '$lib/components/voice/CallParticipantAvatars.svelte';
-  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import { m } from '$lib/i18n/messages';
   import type { CatchUpRoom } from '$lib/serverOverview';
@@ -99,7 +99,7 @@ action, so this component does not depend on app-shell state.
                 class="flex min-w-0 flex-1 items-center gap-2 py-1.5 ps-4"
                 href={roomHref(room.id)}
               >
-                {#if room.format === RoomFormat.CALL}
+                {#if hasFormatIcon(room.format)}
                   <span class="min-w-0 flex-1 font-medium">
                     <RoomName name={room.name} format={room.format} truncate />
                   </span>

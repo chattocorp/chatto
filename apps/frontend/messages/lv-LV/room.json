@@ -4,6 +4,7 @@
       "label": "Telpas formāts",
       "chat": "Tērzēšana",
       "call": "Zvans",
+      "forum": "Forums",
       "description": "Izvēlies, kā telpa ir organizēta."
     },
     "notice": {
@@ -392,6 +393,45 @@
       "decline_title": "Noraidīt uzaicinājumu?",
       "decline_join_later": "Šai istabai vari pievienoties vēlāk.",
       "decline_need_invite": "Lai pievienotos šai istabai, būs vajadzīgs jauns uzaicinājums."
+    },
+    "forum": {
+      "topics_label": "Tēmas",
+      "unread_topic": "Nelasīts",
+      "replies_count": {
+        "zero": "{count} atbilžu",
+        "one": "{count} atbilde",
+        "other": "{count} atbildes"
+      },
+      "last_activity": "Pēdējā darbība {time}",
+      "sort_label": "Kārtot tēmas",
+      "sort_activity": "Jaunākā darbība",
+      "sort_created": "Jaunākās tēmas",
+      "new_topic": "Jauna tēma",
+      "updated_topics_count": {
+        "zero": "{count} atjauninātu tēmu",
+        "one": "{count} atjaunināta tēma",
+        "other": "{count} atjauninātas tēmas"
+      },
+      "load_failed": "Neizdevās ielādēt tēmas.",
+      "empty_title": "Tēmu vēl nav",
+      "empty_body": "Sāciet pirmo tēmu šajā forumā.",
+      "empty_body_read_only": "Jūs nevarat sākt tēmas šajā forumā.",
+      "chat_notice": "Jūs lasāt šī foruma agrākos ziņojumus.",
+      "back_to_topics": "Atpakaļ uz tēmām",
+      "title_label": "Virsraksts",
+      "title_placeholder": "Par ko ir šī tēma?",
+      "edit_title": "Rediģēt virsrakstu",
+      "save_title": "Saglabāt virsrakstu",
+      "update_title_failed": "Neizdevās mainīt virsrakstu.",
+      "title_required": "Ievadiet virsrakstu.",
+      "title_too_long": "Virsraksts var būt ne garāks par {max} rakstzīmēm.",
+      "reply_placeholder": "Rakstīt atbildi",
+      "new_topic_title": "Jauna tēma",
+      "body_placeholder": "Uzrakstiet pirmo ierakstu",
+      "convert_title": "Vai mainīt šo telpu uz forumu?",
+      "convert_body": "Dalībnieki tērzēšanas laika joslas vietā redzēs tēmu sarakstu. Katrs jauns ieraksts sāk tēmu ar virsrakstu. Pavedienu režīms mainās uz Obligāts. Agrākie ziņojumi paliek pieejami, izmantojot saites un meklēšanu.",
+      "convert_action": "Mainīt uz forumu",
+      "threading_locked": "Foruma telpa vienmēr izmanto pavedienu režīmu Obligāts. Lai izvēlētos citu režīmu, mainiet telpas formātu."
     }
   }
 }

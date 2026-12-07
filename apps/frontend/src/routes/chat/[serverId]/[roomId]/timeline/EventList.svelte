@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { usePostCards } from '../messages/postCards';
   import { userPreferences } from '$lib/state/userPreferences.svelte';
   import { timelineShiftsFromEnd } from '$lib/state/room/timelineShift';
   import { onDestroy, tick, untrack } from 'svelte';
@@ -159,6 +160,8 @@
   const isLoadingNewer = $derived(jumpState.isLoadingNewer);
   const hasReachedEnd = $derived(jumpState.hasReachedEnd);
   const scrollToEventId = $derived(jumpState.scrollToEventId);
+  // Post cards (Forum topic pages) do not group messages.
+  const postCards = usePostCards();
   const serverScope = useServerScope();
   const stores = serverScope.store;
   const currentUser = $derived(stores.currentUser);
@@ -419,6 +422,8 @@
     return (element) => {
       if (!command) return;
       const { eventId: targetId, request } = command;
+      // A reading position, such as the open position of a topic, does not flash.
+      const quiet = untrack(() => jumpState.scrollQuiet) && request === null;
       let cancelled = false;
 
       void tick().then(async () => {
@@ -435,7 +440,8 @@
           const targetIndex = virtualItems.findIndex(
             (item) => item.type === 'event' && item.event.id === targetId
           );
-          if (targetIndex !== -1) safeScrollToIndex(targetIndex, { align: 'center' });
+          if (targetIndex !== -1)
+            safeScrollToIndex(targetIndex, { align: quiet ? 'start' : 'center' });
 
           // Scope lookup to this EventList so the thread pane cannot highlight
           // the matching event in the main room timeline.
@@ -446,17 +452,19 @@
           // measured offset settles. Do not acknowledge it until it is visible.
           if (!eventIsVisible(target)) continue;
 
-          target.classList.remove('highlight-flash');
-          // Restart the animation when another click selects the same mounted row.
-          void target.offsetWidth;
-          target.classList.add('highlight-flash');
-          target.addEventListener(
-            'animationend',
-            () => target.classList.remove('highlight-flash'),
-            {
-              once: true
-            }
-          );
+          if (!quiet) {
+            target.classList.remove('highlight-flash');
+            // Restart the animation when another click selects the same mounted row.
+            void target.offsetWidth;
+            target.classList.add('highlight-flash');
+            target.addEventListener(
+              'animationend',
+              () => target.classList.remove('highlight-flash'),
+              {
+                once: true
+              }
+            );
+          }
 
           await new Promise((resolve) => setTimeout(resolve, 200));
           if (cancelled) return;
@@ -1108,7 +1116,7 @@
               {#if eventData}
                 <RoomEvent
                   event={eventData}
-                  compact={!item.isFirstInGroup}
+                  compact={!item.isFirstInGroup && !postCards()}
                   {roomId}
                   {permalinkThreadRootEventId}
                   {messageStore}

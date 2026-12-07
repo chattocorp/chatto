@@ -10,15 +10,25 @@ export type RoomIconInput = {
   format?: RoomFormat;
 };
 
-/** Choose the room icon. Call format takes priority over membership settings. */
+/** Choose the room icon. Call and Forum formats take priority over membership settings. */
 export function roomIcon(room: RoomIconInput): {
   className: string;
   text: string;
-  labelKey?: 'room.format.call' | 'room.create.private_label' | 'room.directory.universal';
+  labelKey?:
+    | 'room.format.call'
+    | 'room.format.forum'
+    | 'room.create.private_label'
+    | 'room.directory.universal';
 } {
   if (room.type === RoomKind.DM) return { className: 'iconify icon-[uil--comments]', text: '' };
   if (room.format === RoomFormat.CALL)
     return { className: 'iconify icon-[uil--phone]', text: '', labelKey: 'room.format.call' };
+  if (room.format === RoomFormat.FORUM)
+    return {
+      className: 'iconify icon-[uil--comments-alt]',
+      text: '',
+      labelKey: 'room.format.forum'
+    };
   if (room.isPrivate)
     return {
       className: 'iconify icon-[uil--lock]',
@@ -32,4 +42,9 @@ export function roomIcon(room: RoomIconInput): {
       labelKey: 'room.directory.universal'
     };
   return { className: '', text: '#' };
+}
+
+/** True when a room format has its own icon in place of the `#` sign: Call and Forum. */
+export function hasFormatIcon(format: RoomFormat | undefined): boolean {
+  return format === RoomFormat.CALL || format === RoomFormat.FORUM;
 }

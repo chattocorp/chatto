@@ -47,13 +47,27 @@ export class JumpToMessageState {
     this.#isLoadingNewerSignal.set(value);
   }
 
+  readonly #scrollQuietSignal = signal(false);
+  /**
+   * The current scroll target is a reading position, not a highlight: the
+   * timeline aligns it to the top and does not flash it.
+   */
+  get scrollQuiet(): boolean {
+    return this.#scrollQuietSignal.get();
+  }
+
   private _jumpFn: ((eventId: string) => Promise<boolean>) | null = null;
 
   setJumpHandler(fn: (eventId: string) => Promise<boolean>) {
     this._jumpFn = fn;
   }
 
-  async jumpToMessage(eventId: string): Promise<boolean> {
+  /**
+   * Show a message. With `quiet`, show it as a reading position: at the top
+   * of the viewport, without a highlight.
+   */
+  async jumpToMessage(eventId: string, options: { quiet?: boolean } = {}): Promise<boolean> {
+    this.#scrollQuietSignal.set(options.quiet ?? false);
     if (this._jumpFn) {
       return this._jumpFn(eventId);
     }
@@ -123,6 +137,7 @@ export class JumpToMessageState {
       this.hasReachedEnd = false;
       this.hasOlderMessages = false;
       this.isLoadingNewer = false;
+      this.#scrollQuietSignal.set(false);
     });
   }
 }

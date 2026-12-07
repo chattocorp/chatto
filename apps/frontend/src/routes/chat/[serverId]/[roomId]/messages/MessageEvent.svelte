@@ -35,6 +35,8 @@
   import type { OpenThreadHandler } from '../thread/threadOpenOptions';
   import { m } from '$lib/i18n/messages';
   import MessageReplyAttribution from './MessageReplyAttribution.svelte';
+  import Pill from '$lib/ui/Pill.svelte';
+  import { postCardRole, usePostCards } from './postCards';
   import type {
     MessageActionOverlay,
     MessageActionOverlayState
@@ -92,6 +94,15 @@
     getMentionRoles()
       .filter((role) => role.pingable && role.name !== 'everyone')
       .map((role) => role.name)
+  );
+
+  // Topic pages of Forum rooms show messages as post cards.
+  const postCards = usePostCards();
+  const postCard = $derived(postCards());
+  const authorRole = $derived(
+    postCard && event.actorId
+      ? postCardRole(stores.projection.users.get(event.actorId)?.roles, getMentionRoles())
+      : null
   );
 
   const target = new MessageActionTarget(() => ({
@@ -462,6 +473,14 @@
   {/if}
 {/snippet}
 
+{#snippet roleBadge()}
+  {#if authorRole}
+    <Pill tone="neutral" compact class="max-w-40 truncate font-normal" title={authorRole}
+      ><bdi>{authorRole}</bdi></Pill
+    >
+  {/if}
+{/snippet}
+
 {#if msg}
   <MessageView
     timelineClock
@@ -475,14 +494,27 @@
     body={messageBody}
     deleted={isDeleted}
     viewerLogin={currentUser.user?.login}
-    {compact}
+    compact={compact && !postCard}
+    card={!!postCard}
+    heading={postCard?.rootEventId === event.id ? postCard.heading : undefined}
+    authorBadge={postCard ? roleBadge : undefined}
     avatarOffset={!!attributionPreview}
     hasFooter={hasMessageFooter}
-    class={[
-      compact ? (hasVisualEmbed ? 'mt-1.5' : '') : 'mt-4',
-      isCurrentUserMentioned ? 'bg-warning/10' : ''
-    ]}
-    rowClass={longPress.active || actionMenuOpen ? 'bg-surface' : ''}
+    class={postCard
+      ? 'mt-3'
+      : [
+          compact ? (hasVisualEmbed ? 'mt-1.5' : '') : 'mt-4',
+          isCurrentUserMentioned ? 'bg-warning/10' : ''
+        ]}
+    rowClass={postCard
+      ? isCurrentUserMentioned
+        ? 'bg-warning/10'
+        : longPress.active || actionMenuOpen
+          ? 'bg-surface-emphasized'
+          : ''
+      : longPress.active || actionMenuOpen
+        ? 'bg-surface'
+        : ''}
     {members}
     roleHandles={mentionRoleHandles}
     timestampSettings={userSettings}

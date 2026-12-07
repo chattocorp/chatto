@@ -4,6 +4,7 @@
       "label": "Format pokoju",
       "chat": "Czat",
       "call": "Rozmowa",
+      "forum": "Forum",
       "description": "Wybierz sposób organizacji pokoju."
     },
     "notice": {
@@ -399,6 +400,47 @@
       "decline_title": "Odrzucić zaproszenie?",
       "decline_join_later": "Możesz dołączyć do tego pokoju później.",
       "decline_need_invite": "Aby dołączyć do tego pokoju, będziesz potrzebować nowego zaproszenia."
+    },
+    "forum": {
+      "topics_label": "Tematy",
+      "unread_topic": "Nieprzeczytane",
+      "replies_count": {
+        "one": "{count} odpowiedź",
+        "few": "{count} odpowiedzi",
+        "many": "{count} odpowiedzi",
+        "other": "{count} odpowiedzi"
+      },
+      "last_activity": "Ostatnia aktywność {time}",
+      "sort_label": "Sortuj tematy",
+      "sort_activity": "Ostatnia aktywność",
+      "sort_created": "Najnowsze tematy",
+      "new_topic": "Nowy temat",
+      "updated_topics_count": {
+        "one": "{count} zaktualizowany temat",
+        "few": "{count} zaktualizowane tematy",
+        "many": "{count} zaktualizowanych tematów",
+        "other": "{count} zaktualizowanego tematu"
+      },
+      "load_failed": "Nie udało się wczytać tematów.",
+      "empty_title": "Brak tematów",
+      "empty_body": "Zacznij pierwszy temat na tym forum.",
+      "empty_body_read_only": "Nie możesz zaczynać tematów na tym forum.",
+      "chat_notice": "Czytasz wcześniejsze wiadomości z tego forum.",
+      "back_to_topics": "Wróć do tematów",
+      "title_label": "Tytuł",
+      "title_placeholder": "O czym jest ten temat?",
+      "edit_title": "Edytuj tytuł",
+      "save_title": "Zapisz tytuł",
+      "update_title_failed": "Nie udało się zmienić tytułu.",
+      "title_required": "Wpisz tytuł.",
+      "title_too_long": "Tytuł może mieć najwyżej {max} znaków.",
+      "reply_placeholder": "Napisz odpowiedź",
+      "new_topic_title": "Nowy temat",
+      "body_placeholder": "Napisz pierwszy post",
+      "convert_title": "Zmienić ten pokój w forum?",
+      "convert_body": "Członkowie zobaczą listę tematów zamiast osi czasu czatu. Każdy nowy post zaczyna temat z tytułem. Tryb wątków zmieni się na Wymagany. Wcześniejsze wiadomości pozostaną dostępne przez linki i wyszukiwanie.",
+      "convert_action": "Zmień w forum",
+      "threading_locked": "Pokój typu forum zawsze używa trybu wątków Wymagany. Zmień format pokoju, aby wybrać inny tryb."
     }
   }
 }

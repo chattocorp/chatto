@@ -4,6 +4,7 @@
       "label": "房間形式",
       "chat": "聊天",
       "call": "通話",
+      "forum": "論壇",
       "description": "選擇房間的組織方式。"
     },
     "notice": {
@@ -392,6 +393,41 @@
       "decline_title": "拒絕邀請？",
       "decline_join_later": "你可以稍後加入此房間。",
       "decline_need_invite": "你需要新的邀請才能加入此房間。"
+    },
+    "forum": {
+      "topics_label": "主題",
+      "unread_topic": "未讀",
+      "replies_count": {
+        "other": "{count} 則回覆"
+      },
+      "last_activity": "最近活動 {time}",
+      "sort_label": "排序主題",
+      "sort_activity": "最新活動",
+      "sort_created": "最新主題",
+      "new_topic": "新主題",
+      "updated_topics_count": {
+        "other": "{count} 個已更新的主題"
+      },
+      "load_failed": "無法載入主題。",
+      "empty_title": "尚無主題",
+      "empty_body": "在此論壇中發起第一個主題。",
+      "empty_body_read_only": "你無法在此論壇中發起主題。",
+      "chat_notice": "你正在閱讀此論壇的早期訊息。",
+      "back_to_topics": "返回主題",
+      "title_label": "標題",
+      "title_placeholder": "這個主題是關於什麼的？",
+      "edit_title": "編輯標題",
+      "save_title": "儲存標題",
+      "update_title_failed": "無法變更標題。",
+      "title_required": "請輸入標題。",
+      "title_too_long": "標題最多可有 {max} 個字元。",
+      "reply_placeholder": "撰寫回覆",
+      "new_topic_title": "新主題",
+      "body_placeholder": "撰寫第一篇貼文",
+      "convert_title": "將此房間改為論壇？",
+      "convert_body": "成員將看到主題列表，而不是聊天時間軸。每篇新貼文都會開啟一個有標題的主題。討論串模式將變為必須。早期訊息仍可透過連結和搜尋存取。",
+      "convert_action": "改為論壇",
+      "threading_locked": "論壇房間一律使用「必須」討論串模式。若要選擇其他模式，請變更房間形式。"
     }
   }
 }

@@ -4,6 +4,7 @@
       "label": "Romformat",
       "chat": "Chat",
       "call": "Samtale",
+      "forum": "Forum",
       "description": "Velg hvordan rommet er organisert."
     },
     "notice": {
@@ -392,6 +393,43 @@
       "decline_title": "Avslå invitasjonen?",
       "decline_join_later": "Du kan bli med i dette rommet senere.",
       "decline_need_invite": "Du trenger en ny invitasjon for å bli med i dette rommet."
+    },
+    "forum": {
+      "topics_label": "Emner",
+      "unread_topic": "Ulest",
+      "replies_count": {
+        "one": "{count} svar",
+        "other": "{count} svar"
+      },
+      "last_activity": "Siste aktivitet {time}",
+      "sort_label": "Sorter emner",
+      "sort_activity": "Siste aktivitet",
+      "sort_created": "Nyeste emner",
+      "new_topic": "Nytt emne",
+      "updated_topics_count": {
+        "one": "{count} oppdatert emne",
+        "other": "{count} oppdaterte emner"
+      },
+      "load_failed": "Kunne ikke laste emnene.",
+      "empty_title": "Ingen emner ennå",
+      "empty_body": "Start det første emnet i dette forumet.",
+      "empty_body_read_only": "Du kan ikke starte emner i dette forumet.",
+      "chat_notice": "Du leser de tidligere meldingene i dette forumet.",
+      "back_to_topics": "Tilbake til emner",
+      "title_label": "Tittel",
+      "title_placeholder": "Hva handler dette emnet om?",
+      "edit_title": "Rediger tittel",
+      "save_title": "Lagre tittel",
+      "update_title_failed": "Kunne ikke endre tittelen.",
+      "title_required": "Skriv inn en tittel.",
+      "title_too_long": "En tittel kan ha høyst {max} tegn.",
+      "reply_placeholder": "Skriv et svar",
+      "new_topic_title": "Nytt emne",
+      "body_placeholder": "Skriv det første innlegget",
+      "convert_title": "Endre dette rommet til et forum?",
+      "convert_body": "Medlemmer ser en liste over emner i stedet for chattens tidslinje. Hvert nye innlegg starter et emne med en tittel. Trådmodus endres til Påkrevd. Tidligere meldinger forblir tilgjengelige via lenker og søk.",
+      "convert_action": "Endre til forum",
+      "threading_locked": "Et forumrom bruker alltid trådmodusen Påkrevd. Endre romformatet for å velge en annen modus."
     }
   }
 }

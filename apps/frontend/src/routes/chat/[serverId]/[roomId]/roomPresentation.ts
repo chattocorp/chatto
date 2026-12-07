@@ -32,7 +32,7 @@ export function buildRoomPresentation({
 
   if (!isDM) {
     const { name, isPrivate, format } = roomData.room;
-    const showHash = !isPrivate && format !== RoomFormat.CALL;
+    const showHash = !isPrivate && format !== RoomFormat.CALL && format !== RoomFormat.FORUM;
     const title = showHash ? `# ${name}` : name;
     const description = roomData.room.description?.trim() || undefined;
     const pageTitle = showHash ? `#${name}` : name;

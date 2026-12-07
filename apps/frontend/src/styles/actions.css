@@ -11,6 +11,12 @@
   box-shadow: calc(-4px * var(--inline-direction)) 0 12px rgb(0 0 0 / 0.15);
 }
 
+/* Forum post card: a filled surface with the header row above a full-width
+   body. Topic pages use it instead of message rows (FDR-070). */
+@utility post-card {
+  @apply relative flex flex-col gap-2 rounded-lg bg-surface px-4 py-3 select-none;
+}
+
 @utility message-row-footer {
   @apply pb-0.5;
 }

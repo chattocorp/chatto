@@ -4,6 +4,7 @@
       "label": "Formato da sala",
       "chat": "Conversa",
       "call": "Chamada",
+      "forum": "Fórum",
       "description": "Escolhe como a sala é organizada."
     },
     "notice": {
@@ -392,6 +393,43 @@
       "decline_title": "Recusar convite?",
       "decline_join_later": "Podes entrar nesta sala mais tarde.",
       "decline_need_invite": "Vais precisar de um novo convite para entrar nesta sala."
+    },
+    "forum": {
+      "topics_label": "Assuntos",
+      "unread_topic": "Não lido",
+      "replies_count": {
+        "one": "{count} resposta",
+        "other": "{count} respostas"
+      },
+      "last_activity": "Última atividade {time}",
+      "sort_label": "Ordenar assuntos",
+      "sort_activity": "Atividade mais recente",
+      "sort_created": "Assuntos mais recentes",
+      "new_topic": "Novo assunto",
+      "updated_topics_count": {
+        "one": "{count} assunto atualizado",
+        "other": "{count} assuntos atualizados"
+      },
+      "load_failed": "Não foi possível carregar os assuntos.",
+      "empty_title": "Ainda não há assuntos",
+      "empty_body": "Inicie o primeiro assunto neste fórum.",
+      "empty_body_read_only": "Não pode iniciar assuntos neste fórum.",
+      "chat_notice": "Está a ler as mensagens anteriores deste fórum.",
+      "back_to_topics": "Voltar aos assuntos",
+      "title_label": "Título",
+      "title_placeholder": "Sobre o que é este assunto?",
+      "edit_title": "Editar título",
+      "save_title": "Guardar título",
+      "update_title_failed": "Não foi possível alterar o título.",
+      "title_required": "Introduza um título.",
+      "title_too_long": "Um título pode ter no máximo {max} caracteres.",
+      "reply_placeholder": "Escrever uma resposta",
+      "new_topic_title": "Novo assunto",
+      "body_placeholder": "Escreva a primeira publicação",
+      "convert_title": "Alterar esta sala para um fórum?",
+      "convert_body": "Os membros vão ver uma lista de assuntos em vez da cronologia da conversa. Cada nova publicação inicia um assunto com um título. O modo de tópicos muda para Obrigatório. As mensagens anteriores continuam disponíveis através de ligações e da pesquisa.",
+      "convert_action": "Alterar para fórum",
+      "threading_locked": "Uma sala de fórum usa sempre o modo de tópicos Obrigatório. Altere o formato da sala para escolher outro modo."
     }
   }
 }

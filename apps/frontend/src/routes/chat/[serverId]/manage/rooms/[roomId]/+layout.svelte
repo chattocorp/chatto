@@ -7,6 +7,7 @@ tabs, and provides the room to the General, Members, and Permissions pages
 through `roomManagementContext`.
 -->
 <script lang="ts">
+  import { hasFormatIcon } from '$lib/render/roomIcon';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { createSessionGuard } from '$lib/state/server/sessionGuard.svelte';
   import { onDestroy, type Snippet } from 'svelte';
@@ -35,7 +36,6 @@ through `roomManagementContext`.
   } from '$lib/query/adminInvalidation';
   import { invalidateRoomMemberQueries } from '$lib/query/roomMembers';
   import RoomName from '$lib/components/chat/RoomName.svelte';
-  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { m } from '$lib/i18n/messages';
   import { provideRoomManagement, type RoomMutationScope } from './roomManagementContext';
 
@@ -189,8 +189,8 @@ through `roomManagementContext`.
     return items;
   });
 
-  const isCallRoom = $derived(room?.format === RoomFormat.CALL);
-  const roomTitle = $derived(room ? `${isCallRoom ? '' : '#'}${room.name}` : null);
+  const showsFormatIcon = $derived(hasFormatIcon(room?.format));
+  const roomTitle = $derived(room ? `${showsFormatIcon ? '' : '#'}${room.name}` : null);
   const pageTitle = $derived(
     roomTitle ? `${roomTitle} · ${m('room_list.room_settings')}` : m('room_list.room_settings')
   );
@@ -220,7 +220,7 @@ through `roomManagementContext`.
     {/snippet}
     <PaneHeader
       title={roomTitle ?? m('room_list.room_settings')}
-      titleContent={isCallRoom ? roomTitleContent : undefined}
+      titleContent={showsFormatIcon ? roomTitleContent : undefined}
       subtitle={m('room_list.room_settings')}
       {backHref}
     >

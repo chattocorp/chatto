@@ -4,6 +4,7 @@
       "label": "Formát místnosti",
       "chat": "Chat",
       "call": "Hovor",
+      "forum": "Fórum",
       "description": "Zvolte, jak bude místnost uspořádaná."
     },
     "notice": {
@@ -392,6 +393,47 @@
       "decline_title": "Odmítnout pozvánku?",
       "decline_join_later": "K této místnosti se můžete připojit později.",
       "decline_need_invite": "Pro připojení k této místnosti budete potřebovat novou pozvánku."
+    },
+    "forum": {
+      "topics_label": "Témata",
+      "unread_topic": "Nepřečteno",
+      "replies_count": {
+        "one": "{count} odpověď",
+        "few": "{count} odpovědi",
+        "many": "{count} odpovědi",
+        "other": "{count} odpovědí"
+      },
+      "last_activity": "Poslední aktivita {time}",
+      "sort_label": "Seřadit témata",
+      "sort_activity": "Nejnovější aktivita",
+      "sort_created": "Nejnovější témata",
+      "new_topic": "Nové téma",
+      "updated_topics_count": {
+        "one": "{count} aktualizované téma",
+        "few": "{count} aktualizovaná témata",
+        "many": "{count} aktualizovaného tématu",
+        "other": "{count} aktualizovaných témat"
+      },
+      "load_failed": "Témata se nepodařilo načíst.",
+      "empty_title": "Zatím žádná témata",
+      "empty_body": "Založte první téma v tomto fóru.",
+      "empty_body_read_only": "V tomto fóru nemůžete zakládat témata.",
+      "chat_notice": "Čtete starší zprávy tohoto fóra.",
+      "back_to_topics": "Zpět na témata",
+      "title_label": "Název",
+      "title_placeholder": "O čem je toto téma?",
+      "edit_title": "Upravit název",
+      "save_title": "Uložit název",
+      "update_title_failed": "Název se nepodařilo změnit.",
+      "title_required": "Zadejte název.",
+      "title_too_long": "Název může mít nejvýše {max} znaků.",
+      "reply_placeholder": "Napsat odpověď",
+      "new_topic_title": "Nové téma",
+      "body_placeholder": "Napište první příspěvek",
+      "convert_title": "Změnit tuto místnost na fórum?",
+      "convert_body": "Členové uvidí místo časové osy chatu seznam témat. Každý nový příspěvek založí téma s názvem. Režim vláken se změní na Povinný. Starší zprávy zůstanou dostupné přes odkazy a vyhledávání.",
+      "convert_action": "Změnit na fórum",
+      "threading_locked": "Místnost typu fórum vždy používá režim vláken Povinný. Chcete-li zvolit jiný režim, změňte formát místnosti."
     }
   }
 }

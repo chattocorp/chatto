@@ -4,6 +4,7 @@
       "label": "Ruumi vorming",
       "chat": "Vestlus",
       "call": "Kõne",
+      "forum": "Foorum",
       "description": "Vali, kuidas ruum on korraldatud."
     },
     "notice": {
@@ -392,6 +393,43 @@
       "decline_title": "Kas lükata kutse tagasi?",
       "decline_join_later": "Saad selle ruumiga hiljem liituda.",
       "decline_need_invite": "Selle ruumiga liitumiseks vajad uut kutset."
+    },
+    "forum": {
+      "topics_label": "Teemad",
+      "unread_topic": "Lugemata",
+      "replies_count": {
+        "one": "{count} vastus",
+        "other": "{count} vastust"
+      },
+      "last_activity": "Viimane tegevus {time}",
+      "sort_label": "Sorteeri teemad",
+      "sort_activity": "Viimane tegevus",
+      "sort_created": "Uusimad teemad",
+      "new_topic": "Uus teema",
+      "updated_topics_count": {
+        "one": "{count} uuendatud teema",
+        "other": "{count} uuendatud teemat"
+      },
+      "load_failed": "Teemade laadimine ebaõnnestus.",
+      "empty_title": "Teemasid veel pole",
+      "empty_body": "Alustage selles foorumis esimest teemat.",
+      "empty_body_read_only": "Te ei saa selles foorumis teemasid alustada.",
+      "chat_notice": "Te loete selle foorumi varasemaid sõnumeid.",
+      "back_to_topics": "Tagasi teemade juurde",
+      "title_label": "Pealkiri",
+      "title_placeholder": "Millest see teema räägib?",
+      "edit_title": "Muuda pealkirja",
+      "save_title": "Salvesta pealkiri",
+      "update_title_failed": "Pealkirja muutmine ebaõnnestus.",
+      "title_required": "Sisestage pealkiri.",
+      "title_too_long": "Pealkiri võib olla kuni {max} tähemärki pikk.",
+      "reply_placeholder": "Kirjutage vastus",
+      "new_topic_title": "Uus teema",
+      "body_placeholder": "Kirjutage esimene postitus",
+      "convert_title": "Kas muuta see ruum foorumiks?",
+      "convert_body": "Liikmed näevad vestluse ajajoone asemel teemade loendit. Iga uus postitus alustab pealkirjaga teemat. Lõimerežiimiks saab Kohustuslik. Varasemad sõnumid jäävad kättesaadavaks linkide ja otsingu kaudu.",
+      "convert_action": "Muuda foorumiks",
+      "threading_locked": "Foorumiruum kasutab alati lõimerežiimi Kohustuslik. Muutke ruumi vormingut, et valida muu režiim."
     }
   }
 }

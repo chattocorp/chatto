@@ -86,6 +86,7 @@ thread IDs can change while the pane stays mounted.
     onOpenCall,
     onOpenProfile,
     header,
+    openPosition = 'latest',
     class: className,
     ...rest
   }: Omit<HTMLAttributes<HTMLDivElement>, 'class'> & {
@@ -112,6 +113,13 @@ thread IDs can change while the pane stays mounted.
     onOpenProfile?: (userId: string) => void;
     /** Rendered above the timeline, inside the file drop area. */
     header?: Snippet;
+    /**
+     * Thread only: where the thread opens. `latest` shows the newest replies.
+     * `firstUnread` shows the root on the viewer's first visit and the first
+     * unread reply on later visits, as Forum topic pages do (FDR-070). A
+     * highlight takes precedence. Fixed for the pane's lifetime.
+     */
+    openPosition?: 'latest' | 'firstUnread';
     class?: ClassValue;
   } = $props();
 
@@ -269,11 +277,35 @@ thread IDs can change while the pane stays mounted.
         { signal }
       );
     if (!signal.aborted && dataGeneration === connection.dataGeneration) {
+      if (entryRead === null && targetThreadRootEventId === threadRootEventId) {
+        entryRead = {
+          firstVisit: result.previousLastReadAt === null,
+          hadUnread: result.previousLastReadAt !== result.lastReadAt
+        };
+      }
       readStores.reconcileThreadRead(readRoomId, targetThreadRootEventId);
       queryCaches.followedThreads?.refresh(readStores.serverId);
     }
     return result;
   }
+
+  // The first read of this thread tells whether the viewer visited it before.
+  let entryRead = $state<{ firstVisit: boolean; hadUnread: boolean } | null>(null);
+  let openPositionApplied = untrack(() => openPosition === 'latest' || !isThread);
+
+  // Show the open position once, when the first read and the thread are ready.
+  $effect(() => {
+    if (openPositionApplied || !entryRead || messageStore.isInitialLoading) return;
+    if (highlight || highlightPending) {
+      openPositionApplied = true;
+      return;
+    }
+    const target = entryRead.firstVisit ? threadRootEventId : unread.unreadMarkerEventId;
+    // The separator resolves after the read. Without unread replies, stay at the latest.
+    if (!target && !entryRead.firstVisit && entryRead.hadUnread) return;
+    openPositionApplied = true;
+    if (target) untrack(() => void jumpState.jumpToMessage(target, { quiet: true }));
+  });
 
   const unread = isThread
     ? useUnreadMarker(() => threadRootEventId!, {

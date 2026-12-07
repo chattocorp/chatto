@@ -5,6 +5,7 @@ Renders the room list in the server sidebar. When a room layout is configured,
 rooms are organized into collapsible sections. Otherwise, rooms display alphabetically.
 -->
 <script lang="ts">
+  import { hasFormatIcon } from '$lib/render/roomIcon';
   import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
   import Interval from '$lib/lifecycle/Interval.svelte';
   import { conversationPath, userConversationRoomId } from '$lib/navigation/conversationPath';
@@ -997,7 +998,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
             ]}
             role={iconLabel ? 'img' : undefined}
             aria-label={iconLabel}
-            title={room.isUniversal && !isCallRoom
+            title={room.isUniversal && !hasFormatIcon(room.format)
               ? m('room.directory.universal_title')
               : iconLabel}>{icon.text}</span
           >

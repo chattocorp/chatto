@@ -4,6 +4,7 @@
       "label": "Format du salon",
       "chat": "Clavardage",
       "call": "Appel",
+      "forum": "Forum",
       "description": "Choisissez comment le salon est organisé."
     },
     "notice": {
@@ -392,6 +393,43 @@
       "decline_title": "Refuser l’invitation ?",
       "decline_join_later": "Vous pourrez rejoindre ce salon plus tard.",
       "decline_need_invite": "Vous aurez besoin d’une nouvelle invitation pour rejoindre ce salon."
+    },
+    "forum": {
+      "topics_label": "Sujets",
+      "unread_topic": "Non lu",
+      "replies_count": {
+        "one": "{count} réponse",
+        "other": "{count} réponses"
+      },
+      "last_activity": "Dernière activité {time}",
+      "sort_label": "Trier les sujets",
+      "sort_activity": "Activité la plus récente",
+      "sort_created": "Sujets les plus récents",
+      "new_topic": "Nouveau sujet",
+      "updated_topics_count": {
+        "one": "{count} sujet mis à jour",
+        "other": "{count} sujets mis à jour"
+      },
+      "load_failed": "Impossible de charger les sujets.",
+      "empty_title": "Aucun sujet pour le moment",
+      "empty_body": "Lancez le premier sujet de ce forum.",
+      "empty_body_read_only": "Vous ne pouvez pas lancer de sujets dans ce forum.",
+      "chat_notice": "Vous lisez les messages précédents de ce forum.",
+      "back_to_topics": "Retour aux sujets",
+      "title_label": "Titre",
+      "title_placeholder": "De quoi parle ce sujet ?",
+      "edit_title": "Modifier le titre",
+      "save_title": "Enregistrer le titre",
+      "update_title_failed": "Impossible de modifier le titre.",
+      "title_required": "Saisissez un titre.",
+      "title_too_long": "Un titre peut contenir au maximum {max} caractères.",
+      "reply_placeholder": "Écrire une réponse",
+      "new_topic_title": "Nouveau sujet",
+      "body_placeholder": "Rédigez le premier message",
+      "convert_title": "Transformer ce salon en forum ?",
+      "convert_body": "Les membres verront une liste de sujets au lieu de la chronologie du chat. Chaque nouveau message lance un sujet avec un titre. Le mode des fils passe à Obligatoire. Les messages précédents restent accessibles par des liens et la recherche.",
+      "convert_action": "Transformer en forum",
+      "threading_locked": "Un salon forum utilise toujours le mode des fils Obligatoire. Modifiez le format du salon pour choisir un autre mode."
     }
   }
 }

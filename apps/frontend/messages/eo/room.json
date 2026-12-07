@@ -4,6 +4,7 @@
       "label": "Ĉambra formato",
       "chat": "Babilejo",
       "call": "Voko",
+      "forum": "Forumo",
       "description": "Elektu kiel organizi la ĉambron."
     },
     "notice": {
@@ -392,6 +393,43 @@
       "decline_title": "Malakcepti inviton?",
       "decline_join_later": "Vi povas aliĝi al ĉi tiu ĉambro poste.",
       "decline_need_invite": "Vi bezonos novan inviton por aliĝi al ĉi tiu ĉambro."
+    },
+    "forum": {
+      "topics_label": "Temoj",
+      "unread_topic": "Nelegita",
+      "replies_count": {
+        "one": "{count} respondo",
+        "other": "{count} respondoj"
+      },
+      "last_activity": "Lasta agado {time}",
+      "sort_label": "Ordigi temojn",
+      "sort_activity": "Plej freŝa agado",
+      "sort_created": "Plej novaj temoj",
+      "new_topic": "Nova temo",
+      "updated_topics_count": {
+        "one": "{count} ĝisdatigita temo",
+        "other": "{count} ĝisdatigitaj temoj"
+      },
+      "load_failed": "Ne eblis ŝargi la temojn.",
+      "empty_title": "Ankoraŭ neniuj temoj",
+      "empty_body": "Komencu la unuan temon en ĉi tiu forumo.",
+      "empty_body_read_only": "Vi ne povas komenci temojn en ĉi tiu forumo.",
+      "chat_notice": "Vi legas la pli fruajn mesaĝojn de ĉi tiu forumo.",
+      "back_to_topics": "Reen al la temoj",
+      "title_label": "Titolo",
+      "title_placeholder": "Pri kio temas ĉi tiu temo?",
+      "edit_title": "Redakti titolon",
+      "save_title": "Konservi titolon",
+      "update_title_failed": "Ne eblis ŝanĝi la titolon.",
+      "title_required": "Enigu titolon.",
+      "title_too_long": "Titolo povas havi maksimume {max} signojn.",
+      "reply_placeholder": "Skribu respondon",
+      "new_topic_title": "Nova temo",
+      "body_placeholder": "Skribu la unuan afiŝon",
+      "convert_title": "Ĉu ŝanĝi ĉi tiun ĉambron al forumo?",
+      "convert_body": "Membroj vidos liston de temoj anstataŭ la babilan templinion. Ĉiu nova afiŝo komencas temon kun titolo. La fadena reĝimo ŝanĝiĝas al Deviga. Pli fruaj mesaĝoj restas disponeblaj per ligiloj kaj serĉo.",
+      "convert_action": "Ŝanĝi al forumo",
+      "threading_locked": "Forum-ĉambro ĉiam uzas la fadenan reĝimon Deviga. Ŝanĝu la ĉambran formaton por elekti alian reĝimon."
     }
   }
 }

@@ -4,6 +4,7 @@
       "label": "Formato della stanza",
       "chat": "Chat",
       "call": "Chiamata",
+      "forum": "Forum",
       "description": "Scegli come è organizzata la stanza."
     },
     "notice": {
@@ -392,6 +393,43 @@
       "decline_title": "Rifiutare l’invito?",
       "decline_join_later": "Puoi entrare in questa stanza più tardi.",
       "decline_need_invite": "Avrai bisogno di un nuovo invito per entrare in questa stanza."
+    },
+    "forum": {
+      "topics_label": "Argomenti",
+      "unread_topic": "Non letto",
+      "replies_count": {
+        "one": "{count} risposta",
+        "other": "{count} risposte"
+      },
+      "last_activity": "Ultima attività {time}",
+      "sort_label": "Ordina gli argomenti",
+      "sort_activity": "Attività più recente",
+      "sort_created": "Argomenti più recenti",
+      "new_topic": "Nuovo argomento",
+      "updated_topics_count": {
+        "one": "{count} argomento aggiornato",
+        "other": "{count} argomenti aggiornati"
+      },
+      "load_failed": "Impossibile caricare gli argomenti.",
+      "empty_title": "Ancora nessun argomento",
+      "empty_body": "Avvia il primo argomento in questo forum.",
+      "empty_body_read_only": "Non puoi avviare argomenti in questo forum.",
+      "chat_notice": "Stai leggendo i messaggi precedenti di questo forum.",
+      "back_to_topics": "Torna agli argomenti",
+      "title_label": "Titolo",
+      "title_placeholder": "Di cosa parla questo argomento?",
+      "edit_title": "Modifica titolo",
+      "save_title": "Salva titolo",
+      "update_title_failed": "Impossibile modificare il titolo.",
+      "title_required": "Inserisci un titolo.",
+      "title_too_long": "Un titolo può contenere al massimo {max} caratteri.",
+      "reply_placeholder": "Scrivi una risposta",
+      "new_topic_title": "Nuovo argomento",
+      "body_placeholder": "Scrivi il primo post",
+      "convert_title": "Trasformare questa stanza in un forum?",
+      "convert_body": "I membri vedranno un elenco di argomenti invece della cronologia della chat. Ogni nuovo post avvia un argomento con un titolo. La modalità thread passa a Obbligatoria. I messaggi precedenti restano disponibili tramite link e ricerca.",
+      "convert_action": "Trasforma in forum",
+      "threading_locked": "Una stanza forum usa sempre la modalità thread Obbligatoria. Cambia il formato della stanza per scegliere un'altra modalità."
     }
   }
 }

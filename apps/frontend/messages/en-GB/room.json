@@ -4,6 +4,7 @@
       "label": "Room format",
       "chat": "Chat",
       "call": "Call",
+      "forum": "Forum",
       "description": "Choose how the room is organised."
     },
     "notice": {
@@ -392,6 +393,43 @@
       "decline_title": "Decline invitation?",
       "decline_join_later": "You can join this room later.",
       "decline_need_invite": "You will need a new invitation to join this room."
+    },
+    "forum": {
+      "topics_label": "Topics",
+      "unread_topic": "Unread",
+      "replies_count": {
+        "one": "{count} reply",
+        "other": "{count} replies"
+      },
+      "last_activity": "Last activity {time}",
+      "sort_label": "Sort topics",
+      "sort_activity": "Latest activity",
+      "sort_created": "Newest topics",
+      "new_topic": "New topic",
+      "updated_topics_count": {
+        "one": "{count} updated topic",
+        "other": "{count} updated topics"
+      },
+      "load_failed": "Could not load the topics.",
+      "empty_title": "No topics yet",
+      "empty_body": "Start the first topic in this forum.",
+      "empty_body_read_only": "You cannot start topics in this forum.",
+      "chat_notice": "You are reading the earlier messages of this forum.",
+      "back_to_topics": "Back to topics",
+      "title_label": "Title",
+      "title_placeholder": "What is this topic about?",
+      "edit_title": "Edit title",
+      "save_title": "Save title",
+      "update_title_failed": "Could not change the title.",
+      "title_required": "Enter a title.",
+      "title_too_long": "A title can have at most {max} characters.",
+      "reply_placeholder": "Write a reply",
+      "new_topic_title": "New topic",
+      "body_placeholder": "Write the first post",
+      "convert_title": "Change this room to a forum?",
+      "convert_body": "Members will see a list of topics instead of the chat timeline. Each new post starts a topic with a title. Threading Mode changes to Required. Earlier messages stay available through links and search.",
+      "convert_action": "Change to forum",
+      "threading_locked": "A forum room always uses Required threading. Change the room format to select a different mode."
     }
   }
 }

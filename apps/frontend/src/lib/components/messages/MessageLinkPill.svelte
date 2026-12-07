@@ -1,5 +1,6 @@
 <!-- @component Compact message identity with an author when known and a room or server fallback. -->
 <script lang="ts">
+  import { hasFormatIcon } from '$lib/render/roomIcon';
   import type { UserAvatarUserView } from '@chatto/client/timeline/users';
   import { handleRenderedLinkClick, renderedLinkTarget } from '$lib/navigation/renderedLink';
   import UserAvatar from '../UserAvatar.svelte';
@@ -24,7 +25,7 @@
 </script>
 
 {#snippet location()}
-  {#if roomFormat === RoomFormat.CALL}
+  {#if hasFormatIcon(roomFormat)}
     <RoomName name={context} format={roomFormat} truncate />
   {:else}
     <bdi class="truncate">{context}</bdi>

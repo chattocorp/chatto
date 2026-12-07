@@ -4,6 +4,7 @@
       "label": "房间形式",
       "chat": "聊天",
       "call": "通话",
+      "forum": "论坛",
       "description": "选择房间的组织方式。"
     },
     "notice": {
@@ -392,6 +393,41 @@
       "decline_title": "拒绝邀请？",
       "decline_join_later": "你可以稍后加入此房间。",
       "decline_need_invite": "你需要新的邀请才能加入此房间。"
+    },
+    "forum": {
+      "topics_label": "主题",
+      "unread_topic": "未读",
+      "replies_count": {
+        "other": "{count} 条回复"
+      },
+      "last_activity": "最近活动 {time}",
+      "sort_label": "排序主题",
+      "sort_activity": "最新活动",
+      "sort_created": "最新主题",
+      "new_topic": "新主题",
+      "updated_topics_count": {
+        "other": "{count} 个已更新的主题"
+      },
+      "load_failed": "无法加载主题。",
+      "empty_title": "还没有主题",
+      "empty_body": "在此论坛中发起第一个主题。",
+      "empty_body_read_only": "你无法在此论坛中发起主题。",
+      "chat_notice": "你正在阅读此论坛的早期消息。",
+      "back_to_topics": "返回主题",
+      "title_label": "标题",
+      "title_placeholder": "这个主题是关于什么的？",
+      "edit_title": "编辑标题",
+      "save_title": "保存标题",
+      "update_title_failed": "无法更改标题。",
+      "title_required": "请输入标题。",
+      "title_too_long": "标题最多可有 {max} 个字符。",
+      "reply_placeholder": "撰写回复",
+      "new_topic_title": "新主题",
+      "body_placeholder": "撰写第一篇帖子",
+      "convert_title": "将此房间改为论坛？",
+      "convert_body": "成员将看到主题列表，而不是聊天时间线。每篇新帖子都会开启一个带标题的主题。话题模式将变为必需。早期消息仍可通过链接和搜索访问。",
+      "convert_action": "改为论坛",
+      "threading_locked": "论坛房间始终使用“必需”话题模式。若要选择其他模式，请更改房间形式。"
     }
   }
 }

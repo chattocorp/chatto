@@ -30,7 +30,10 @@ export function applyRoomSettingsResponse(
       threadSlowModeSeconds: updated.threadSlowModeSeconds
     }),
     ...('format' in patch && { format: updated.format }),
-    ...('threadingMode' in patch && { threadingMode: updated.threadingMode }),
+    // A change to Forum also selects Required threading (FDR-070).
+    ...(('threadingMode' in patch || 'format' in patch) && {
+      threadingMode: updated.threadingMode
+    }),
     ...('showMembershipEvents' in patch && {
       showMembershipEvents: updated.showMembershipEvents
     })
