@@ -1,14 +1,17 @@
 <!--
 @component
 Headless reader of a Forum room's topic list. Mount it while the top of the
-list is visible. It registers the room as a visible reading surface and, while
-the window is focused, marks the room read up to the newest topic. This is the
-"present at latest" rule of the chat timeline (FDR-070). Replies stay unread
-in their topics until the viewer opens them.
+list is visible and the viewer is signed in. It registers the room as a
+visible reading surface and, while the window is focused, marks the room read
+up to the newest topic. This is the "present at latest" rule of the chat
+timeline (FDR-070). Replies stay unread in their topics until the viewer
+opens them.
 -->
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { onMount } from 'svelte';
   import { createReadStateAPI } from '@chatto/client/api/readState';
+  import { useProjectionEvent } from '$lib/hooks';
+  import { useUnreadMarker } from '$lib/hooks/useUnreadMarker.svelte';
   import { appState } from '$lib/state/globals.svelte';
   import { serverUi } from '$lib/state/server/serverUi';
   import { useServerScope } from '$lib/state/server/scope.svelte';
@@ -24,38 +27,43 @@ in their topics until the viewer opens them.
 
   const scope = useServerScope();
   const ui = serverUi(scope.store);
-  let inFlight = false;
-  // A failed read does not repeat for the same topic until it changes.
-  let failedTopicId: string | null = null;
 
-  $effect(() => {
-    if (!scope.store.currentUser.user) return;
-    return ui.readViews.register({ roomId });
+  // The registration lives as long as the visible top of the list.
+  onMount(() => ui.readViews.register({ roomId }));
+
+  // The shared hook reads on entry and when the window comes back to the
+  // foreground. Such a read waits until the window is focused and the room
+  // is unread and has a topic.
+  const unread = useUnreadMarker(() => roomId, {
+    markAsRead: async (targetRoomId, upToEventId, signal) => {
+      const optimistic = ui.roomUnread.beginOptimisticRead(targetRoomId);
+      try {
+        const result = await scope.connection
+          .getAPI(createReadStateAPI)
+          .markRoomAsRead({ roomId: targetRoomId, upToEventId }, { signal });
+        optimistic.commit();
+        return result;
+      } catch (error) {
+        optimistic.rollback();
+        throw error;
+      }
+    },
+    // The topic list shows no unread separator.
+    markerWindowFromReadResult: () => null,
+    getMarkerEvents: () => [],
+    canMarkAsRead: () => scope.store.isAuthenticated,
+    onMarkAsReadError: (error) => console.error('Failed to mark the forum room as read:', error),
+    getLifecycleUpToEventId: () =>
+      (appState.isPresent && ui.roomUnread.roomIsUnread(roomId) && newestTopicId) || null
   });
 
-  $effect(() => {
-    const unread = ui.roomUnread.roomIsUnread(roomId);
-    const topicId = newestTopicId;
-    if (!unread || !appState.isPresent || !topicId) return;
-    untrack(() => void markRead(roomId, topicId));
+  // A new topic that arrives while the viewer is present is the newest topic.
+  // As in the chat timeline, the viewer's own topics use this path too.
+  useProjectionEvent((projectionEvent) => {
+    const event = projectionEvent.event;
+    const posted = event?.event;
+    if (posted?.case !== 'messagePosted' || posted.value.roomId !== roomId) return;
+    if (posted.value.threadRootEventId || !event?.id || !appState.isPresent) return;
+    void unread.markAsRead(roomId, event.id);
   });
-
-  async function markRead(targetRoomId: string, topicId: string): Promise<void> {
-    if (inFlight || failedTopicId === topicId || !scope.store.isAuthenticated) return;
-    inFlight = true;
-    const optimistic = ui.roomUnread.beginOptimisticRead(targetRoomId);
-    try {
-      await scope.connection
-        .getAPI(createReadStateAPI)
-        .markRoomAsRead({ roomId: targetRoomId, upToEventId: topicId });
-      optimistic.commit();
-      failedTopicId = null;
-    } catch (error) {
-      failedTopicId = topicId;
-      optimistic.rollback();
-      console.error('Failed to mark the forum room as read:', error);
-    } finally {
-      inFlight = false;
-    }
-  }
 </script>

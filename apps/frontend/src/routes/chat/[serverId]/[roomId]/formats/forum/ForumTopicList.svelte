@@ -67,20 +67,26 @@ shows them at once while its top is visible. See FDR-070.
 
   let atTop = $state(true);
   let scrollEl = $state<HTMLDivElement>();
-  /** Track whether the top of the list is in view. */
+  /**
+   * Track whether the top of the list is in view, and tell the list's store.
+   * At the top, a change cannot move rows away from the reader, so the store
+   * shows it at once. The observer follows the store of the current room.
+   */
   const observeTop: Attachment<HTMLElement> = (node) => {
-    if (typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(([entry]) => (atTop = entry.isIntersecting), {
-      root: node.closest('[data-forum-topic-scroll]')
-    });
+    const store = topics;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        atTop = entry.isIntersecting;
+        store.setTopVisible(entry.isIntersecting);
+      },
+      { root: node.closest('[data-forum-topic-scroll]') }
+    );
     observer.observe(node);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      store.setTopVisible(false);
+    };
   };
-
-  // At the top, a change cannot move rows away from the reader. Show it at once.
-  $effect(() => {
-    if (atTop && topics.pendingCount > 0) untrack(() => void topics.applyPending());
-  });
 
   function showPending(): void {
     void topics.applyPending();
@@ -205,7 +211,7 @@ shows them at once while its top is visible. See FDR-070.
   </div>
 </div>
 
-{#if atTop && !topics.isInitialLoading}
+{#if atTop && !topics.isInitialLoading && stores.currentUser.user}
   {#key roomId}
     <ForumRoomRead {roomId} {newestTopicId} />
   {/key}

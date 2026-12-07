@@ -1,4 +1,4 @@
-import { createContext } from 'svelte';
+import { createContext, untrack } from 'svelte';
 import type { AccountNameIdentity } from '@chatto/client/timeline/accountName';
 
 // ---------------------------------------------------------------------------
@@ -43,12 +43,6 @@ export class ReplyState {
   /** Identity of the reply target, used only for presentation. */
   actorIdentity = $state<AccountNameIdentity | undefined>();
   excerpt = $state('');
-  /**
-   * Counts the calls of `startReply`, so a view can react to each reply
-   * request, also a repeated one for the same message. A restored draft does
-   * not count.
-   */
-  requests = $state(0);
 
   startReply(
     messageEventId: string,
@@ -60,7 +54,6 @@ export class ReplyState {
     this.actorDisplayName = actorDisplayName;
     this.actorIdentity = actorIdentity;
     this.excerpt = excerpt;
-    this.requests++;
   }
 
   cancelReply() {
@@ -172,6 +165,22 @@ export class ComposerContext {
   /** The current room or thread draft's reply target. */
   get replyState(): ReplyState {
     return this.getReplyState?.() ?? this.#localReply;
+  }
+
+  /**
+   * Called after each reply request from {@link startReply}, also a repeated
+   * one for the same message. The pane that shows the composer sets it.
+   */
+  onReplyStart?: () => void;
+
+  /**
+   * Reply to a message in the current draft because the viewer asked for it.
+   * A restored draft sets its reply target without this call.
+   */
+  startReply(...args: Parameters<ReplyState['startReply']>): void {
+    this.replyState.startReply(...args);
+    // A caller can run in an effect. The callback's reads belong to the pane.
+    untrack(() => this.onReplyStart?.());
   }
 }
 

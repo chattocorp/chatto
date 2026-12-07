@@ -162,6 +162,8 @@ vi.mock('$lib/state/room', () => ({
     },
     editState: roomStateMock.reactiveEditState ?? roomStateMock.editState,
     replyState: roomStateMock.replyState,
+    startReply: (...args: Parameters<ReplyState['startReply']>) =>
+      roomStateMock.replyState?.startReply(...args),
     quoteInsertionState: roomStateMock.quoteInsertionState,
     lastEditableMessage: roomStateMock.lastEditableMessage,
     scrollState: roomStateMock.scrollState

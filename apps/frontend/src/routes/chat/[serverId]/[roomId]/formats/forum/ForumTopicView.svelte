@@ -11,6 +11,7 @@ on the first visit and at the first unread reply later (FDR-070).
   import { HeaderIconButton } from '$lib/ui';
   import type { Snippet } from 'svelte';
   import { untrack } from 'svelte';
+  import type { Attachment } from 'svelte/attachments';
   import { createThreadAPI } from '@chatto/client/api/threads';
   import { isMessagePostedEvent } from '@chatto/client/timeline/timelineEvents';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
@@ -28,7 +29,7 @@ on the first visit and at the first unread reply later (FDR-070).
   import type { RoomNavigationState } from '../../roomNavigationState.svelte';
   import ForumTopicSummary from './ForumTopicSummary.svelte';
   import ForumTopicTitleEdit from './ForumTopicTitleEdit.svelte';
-  import { useRoomHeaderViews } from '../../roomHeaderView.svelte';
+  import { useRoomHeaderView } from '../../roomHeaderView.svelte';
   import { topicFallbackTitle } from './topicTitle';
 
   let {
@@ -64,17 +65,21 @@ on the first visit and at the first unread reply later (FDR-070).
   const stores = scope.store;
   const store = $derived(stores.rooms.thread(roomId, topicId));
 
-  $effect(() => {
+  // The topic page is a visible reading surface while it shows and the
+  // viewer is signed in.
+  const registerReadView: Attachment = () => {
     if (!stores.currentUser.user) return;
     return serverUi(stores).readViews.register({ roomId, threadRootId: topicId });
-  });
+  };
 
   // Restore on entry. Departure cancels late jumps for a hidden topic.
-  $effect(() => {
+  const restoreTopicWindow: Attachment = () => {
     const mountedStore = store;
+    // The restore is a command. The store state that it reads must not run
+    // the attachment again: that would cancel the jump to the open position.
     untrack(() => void mountedStore.restoreLatestWindow());
     return () => mountedStore.cancelPendingHistoricalJump();
-  });
+  };
 
   const root = $derived(store.threadEvents.find((entry) => entry.id === topicId));
   const rootMessage = $derived(isMessagePostedEvent(root?.event) ? root.event : null);
@@ -124,16 +129,13 @@ on the first visit and at the first unread reply later (FDR-070).
   const headerTitle = $derived(
     title ?? (rootMessage ? topicFallbackTitle(rootMessage.body ?? '') : roomData.room.name)
   );
-  const headerViews = useRoomHeaderViews();
-  $effect(() =>
-    headerViews.register(() => ({
-      threadId: topicId,
-      title: headerTitle,
-      titleContent: topicHeaderTitle,
-      afterTitle: canEditTitle && title !== null ? topicTitleEdit : undefined,
-      actions: topicActions
-    }))
-  );
+  useRoomHeaderView(() => ({
+    threadId: topicId,
+    title: headerTitle,
+    titleContent: topicHeaderTitle,
+    afterTitle: canEditTitle && title !== null ? topicTitleEdit : undefined,
+    actions: topicActions
+  }));
 
   const canPost = $derived(
     rootMessage?.canReplyInThread ?? (roomData.canPostInThread && permissions.canPostInThread)
@@ -195,6 +197,8 @@ on the first visit and at the first unread reply later (FDR-070).
     inert={hasMobileRoomSidebar ? true : undefined}
     data-testid="forum-topic-page"
     data-navigation-content
+    {@attach registerReadView}
+    {@attach restoreTopicWindow}
     {roomId}
     threadRootEventId={topicId}
     messageStore={store}

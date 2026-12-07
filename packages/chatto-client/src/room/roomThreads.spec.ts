@@ -176,6 +176,37 @@ describe('RoomThreadsStore', () => {
     expect(store.pendingCount).toBe(0);
   });
 
+  it('shows pending topics at once while the top of the list is visible', async () => {
+    const list = vi
+      .fn()
+      .mockResolvedValueOnce(page([root('T1')]))
+      .mockResolvedValueOnce(page([root('T2'), root('T1')]))
+      .mockResolvedValueOnce(page([root('T3'), root('T2'), root('T1')]));
+    const store = makeStore(list);
+    store.retain();
+    await vi.waitFor(() => expect(store.items).toHaveLength(1));
+
+    // Out of view, a new topic waits.
+    store.applyMessageUpdate('T2', root('T2'));
+    expect(store.pendingCount).toBe(1);
+
+    // The top comes into view: the store shows the waiting topic.
+    store.setTopVisible(true);
+    await vi.waitFor(() => expect(store.items.map((item) => item.id)).toEqual(['T2', 'T1']));
+    expect(store.pendingCount).toBe(0);
+
+    // While the top is visible, the next topic shows at once.
+    store.applyMessageUpdate('T3', root('T3'));
+    await vi.waitFor(() => expect(store.items).toHaveLength(3));
+    expect(store.pendingCount).toBe(0);
+
+    // Out of view again, changes wait.
+    store.setTopVisible(false);
+    store.applyMessageUpdate('T1', root('T1', { lastReplyAt: '2026-12-02T10:00:00.000Z' }));
+    expect(store.pendingCount).toBe(1);
+    expect(list).toHaveBeenCalledTimes(3);
+  });
+
   it('removes deleted and retracted roots', async () => {
     const list = vi
       .fn<ListRoomThreads>()

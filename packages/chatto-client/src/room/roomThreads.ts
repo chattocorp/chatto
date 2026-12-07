@@ -26,7 +26,9 @@ export type RoomThreadRoot = TimelineEventView & { event: MessagePostedPayload }
  * in place, so a row does not move under the reader. A new topic and a row
  * whose sort position can change are counted in {@link pendingCount} until
  * the host calls {@link applyPending}, which reads the list again in server
- * order. A deleted or retracted root leaves the list at once.
+ * order. While the host shows the top of the list ({@link setTopVisible}),
+ * the store applies them at once. A deleted or retracted root leaves the
+ * list at once.
  */
 export class RoomThreadsStore {
   readonly roomId: string;
@@ -83,6 +85,8 @@ export class RoomThreadsStore {
   }
 
   #retainCount = 0;
+  /** The host shows the top of the list, so a change cannot move rows away from the reader. */
+  #topVisible = false;
   /** Incremented by each change that makes older reads stale. */
   #epoch = 0;
   #loaded = false;
@@ -173,6 +177,16 @@ export class RoomThreadsStore {
   applyPending(): Promise<void> {
     if (this.pendingCount === 0) return Promise.resolve();
     return this.#reload(Math.max(this.items.length, ROOM_THREADS_PAGE_SIZE));
+  }
+
+  /**
+   * Tell the store whether the host shows the top of the list. While it does,
+   * a change cannot move rows away from the reader, so the store shows
+   * pending topics at once.
+   */
+  setTopVisible(visible: boolean): void {
+    this.#topVisible = visible;
+    if (visible) void this.applyPending();
   }
 
   /** Read the list again after a failure. */
@@ -306,6 +320,7 @@ export class RoomThreadsStore {
     const pending = this.#pendingIdsSignal.get();
     if (pending.has(id)) return;
     this.#pendingIdsSignal.set(new Set([...pending, id]));
+    if (this.#topVisible) void this.applyPending();
   }
 
   #remove(id: string): void {

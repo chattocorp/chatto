@@ -1,4 +1,4 @@
-import { createContext, untrack, type Snippet } from 'svelte';
+import { createContext, onMount, type Snippet } from 'svelte';
 
 /**
  * What a format view shows in the room header in place of the room, for
@@ -6,9 +6,9 @@ import { createContext, untrack, type Snippet } from 'svelte';
  */
 export type RoomHeaderView = {
   /**
-   * The thread route that the view belongs to. A view unregisters in an
-   * effect cleanup, one update after its route ends, and its snippets are
-   * gone by then. The shell shows the view only while its route is current.
+   * The thread route that the view belongs to. A view unregisters when its
+   * component is destroyed, one update after its route ends, and its snippets
+   * are gone by then. The shell shows the view only while its route is current.
    */
   threadId: string;
   /** Plain-text title. It is also the accessible name of the header title. */
@@ -35,12 +35,15 @@ export class RoomHeaderViews {
     return view?.threadId === threadId ? view : null;
   }
 
-  /** Show a view until the returned function removes it. */
+  /**
+   * Show a view until the returned function removes it. The shell reads the
+   * view getter, so the view follows the state that the getter reads.
+   */
   register(view: () => RoomHeaderView): () => void {
-    // Callers register from an effect. Reading the list untracked keeps that
-    // effect from depending on the registrations of other views.
-    untrack(() => (this.#views = [...this.#views, view]));
-    return () => untrack(() => (this.#views = this.#views.filter((entry) => entry !== view)));
+    this.#views = [...this.#views, view];
+    return () => {
+      this.#views = this.#views.filter((entry) => entry !== view);
+    };
   }
 }
 
@@ -51,7 +54,11 @@ export function provideRoomHeaderViews(views: RoomHeaderViews): void {
   setRoomHeaderViews(views);
 }
 
-/** The header views of the surrounding room shell. Call during component initialization. */
-export function useRoomHeaderViews(): RoomHeaderViews {
-  return getRoomHeaderViews();
+/**
+ * Show a header view in the surrounding room shell while the calling
+ * component is mounted. Call during component initialization.
+ */
+export function useRoomHeaderView(view: () => RoomHeaderView): void {
+  const views = getRoomHeaderViews();
+  onMount(() => views.register(view));
 }
