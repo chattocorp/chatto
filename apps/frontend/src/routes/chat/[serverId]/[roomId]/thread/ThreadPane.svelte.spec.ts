@@ -262,7 +262,8 @@ vi.mock('$lib/state/room', () => ({
 }));
 
 vi.mock('../timeline/EventList.svelte', async () => {
-  const { default: EventListContractMock } = await import('../timeline/EventListContractMock.svelte');
+  const { default: EventListContractMock } =
+    await import('../timeline/EventListContractMock.svelte');
   return { default: EventListContractMock };
 });
 

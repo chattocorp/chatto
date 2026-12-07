@@ -254,7 +254,8 @@ vi.mock('$lib/components/composer/MessageComposer.svelte', async () => {
 });
 
 vi.mock('./timeline/EventList.svelte', async () => {
-  const { default: EventListContractMock } = await import('./timeline/EventListContractMock.svelte');
+  const { default: EventListContractMock } =
+    await import('./timeline/EventListContractMock.svelte');
   return { default: EventListContractMock };
 });
 
@@ -265,7 +266,8 @@ vi.mock('./thread/ThreadPane.svelte', async () => {
 
 vi.mock('./sidebar/RoomSidebar.svelte', async () => {
   mocks.roomSidebarModuleLoaded();
-  const { default: RoomSidebarMock } = await import('./sidebar/RoomLocalEchoRoomSidebarMock.svelte');
+  const { default: RoomSidebarMock } =
+    await import('./sidebar/RoomLocalEchoRoomSidebarMock.svelte');
   return { default: RoomSidebarMock };
 });
 
