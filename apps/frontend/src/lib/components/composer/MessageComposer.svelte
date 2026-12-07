@@ -461,7 +461,7 @@
           isEditing={composer.isEditing}
           canSubmit={composer.canSubmit}
           fileInputElement={composer.fileInputElement}
-          effectiveTimezone={userSettings.effectiveTimezone}
+          timeSettings={userSettings}
           showCreateThread={showCreateThread && !composer.isEditing && !inThread}
           createThread={createThreadRequired || composer.createThread}
           {createThreadRequired}

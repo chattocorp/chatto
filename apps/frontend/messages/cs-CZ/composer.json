@@ -68,7 +68,9 @@
     "timestamp": {
       "title": "Vložte časové razítko",
       "insert_label": "Vložte časové razítko",
-      "date_time": "Datum a čas",
+      "date": "Datum",
+      "hour": "Hodina",
+      "minute": "Minuta",
       "timezone": "Časové pásmo",
       "insert": "Vložit",
       "error_required": "Vyberte datum a čas.",

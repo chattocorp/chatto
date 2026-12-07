@@ -1,31 +1,52 @@
 <script lang="ts">
   import { CompactActionButton, ContextMenu } from '$lib/ui';
   import { tick } from 'svelte';
-  import { Button, FormField, TextInput } from '$lib/ui/form';
+  import { Button, FormField, Select, TextInput } from '$lib/ui/form';
   import { m } from '$lib/i18n/messages';
   import { createMessageTimestampToken } from '@chatto/client/messaging/timestampTokens';
   import { dateToDatetimeLocalValue, localDatetimeToEpochSeconds } from '$lib/messageTimestamps';
+  import { formatHourOfDay, type TimeFormatSettings } from '$lib/utils/formatTime';
   import type { ComposerEditorApi } from './editorTypes';
 
   let {
     disabled,
     editorApi,
-    effectiveTimezone
+    timeSettings
   }: {
     disabled: boolean;
     editorApi: ComposerEditorApi | null;
-    effectiveTimezone?: string;
+    /** The viewer's time zone and clock. Unset values use the browser defaults. */
+    timeSettings?: TimeFormatSettings;
   } = $props();
 
   const timezoneListId = `timestamp-timezones-${Math.random().toString(36).slice(2)}`;
-  const dateTimeInputId = $props.id();
-  const timezoneInputId = `${dateTimeInputId}-timezone`;
+  const dateInputId = $props.id();
+  const hourSelectId = `${dateInputId}-hour`;
+  const minuteSelectId = `${dateInputId}-minute`;
+  const timezoneInputId = `${dateInputId}-timezone`;
   const timezoneOptions = Intl.supportedValuesOf?.('timeZone') ?? [];
+  const twoDigits = (value: number) => String(value).padStart(2, '0');
+  // Native time inputs always use the browser's clock (whatwg/html#6698), so the
+  // time is chosen with selects. Their labels follow the viewer's 12/24-hour setting.
+  const hourOptions = $derived(
+    Array.from({ length: 24 }, (_, hour) => ({
+      value: twoDigits(hour),
+      label: formatHourOfDay(hour, { effectiveHour12: timeSettings?.effectiveHour12 })
+    }))
+  );
+  const minuteOptions = Array.from({ length: 60 }, (_, minute) => ({
+    value: twoDigits(minute),
+    label: twoDigits(minute)
+  }));
   let triggerElement = $state<HTMLButtonElement>();
-  let dateTimeInput = $state<HTMLInputElement>();
+  let dateInput = $state<HTMLInputElement>();
   let pickerOpen = $state(false);
   let pickerAnchor = $state<{ top: number; bottom: number; left: number } | null>(null);
-  let localValue = $state('');
+  let dateValue = $state('');
+  let hourValue = $state('00');
+  let minuteValue = $state('00');
+  // The `YYYY-MM-DDTHH:mm` wall time that the timezone conversion reads.
+  const localValue = $derived(dateValue ? `${dateValue}T${hourValue}:${minuteValue}` : '');
   let timezoneSearch = $state('');
   const timezoneSuggestions = $derived(
     timezoneOptions
@@ -59,7 +80,7 @@
   }
 
   function preferredTimeZone(): string {
-    const timezone = effectiveTimezone ?? browserTimeZone();
+    const timezone = timeSettings?.effectiveTimezone ?? browserTimeZone();
     return isValidTimeZone(timezone) ? timezone : 'UTC';
   }
 
@@ -70,13 +91,13 @@
     const timezone = preferredTimeZone();
     triggerElement = button;
     timezoneSearch = timezone;
-    localValue = dateToDatetimeLocalValue(new Date(), timezone);
+    const now = dateToDatetimeLocalValue(new Date(), timezone);
+    [dateValue, hourValue, minuteValue] = now.split(/[T:]/);
     pickerAnchor = { top: rect.top, bottom: rect.bottom, left: rect.left };
     pickerOpen = true;
     tick().then(() => {
       if (!pickerOpen) return;
-      dateTimeInput?.focus();
-      dateTimeInput?.select();
+      dateInput?.focus();
     });
   }
 
@@ -127,14 +148,33 @@
 
       <section class="flex flex-col gap-3 menu-section px-3 py-2">
         <TextInput
-          id={dateTimeInputId}
-          type="datetime-local"
-          name="timestamp-date-time"
-          label={m('composer.timestamp.date_time')}
-          bind:element={dateTimeInput}
-          bind:value={localValue}
+          id={dateInputId}
+          type="date"
+          name="timestamp-date"
+          label={m('composer.timestamp.date')}
+          bind:element={dateInput}
+          bind:value={dateValue}
           required
         />
+
+        <div class="grid grid-cols-2 gap-2">
+          <Select
+            id={hourSelectId}
+            name="timestamp-hour"
+            label={m('composer.timestamp.hour')}
+            options={hourOptions}
+            bind:value={hourValue}
+            required
+          />
+          <Select
+            id={minuteSelectId}
+            name="timestamp-minute"
+            label={m('composer.timestamp.minute')}
+            options={minuteOptions}
+            bind:value={minuteValue}
+            required
+          />
+        </div>
 
         <!-- A native datalist keeps the time zone suggestions inside this popover.
              Combobox would open a second floating layer above the context menu. -->

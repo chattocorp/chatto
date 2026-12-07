@@ -68,7 +68,9 @@
     "timestamp": {
       "title": "Wstaw znacznik czasu",
       "insert_label": "Wstaw znacznik czasu",
-      "date_time": "Data i godzina",
+      "date": "Data",
+      "hour": "Godzina",
+      "minute": "Minuta",
       "timezone": "Strefa czasowa",
       "insert": "Wstaw",
       "error_required": "Wybierz datę i godzinę.",

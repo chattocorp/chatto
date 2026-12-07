@@ -10,6 +10,7 @@ Formatting commands live in `ComposerFormattingToolbar`.
   import { m } from '$lib/i18n/messages';
   import ComposerTimestampPicker from './ComposerTimestampPicker.svelte';
   import ComposerEmojiPicker from './ComposerEmojiPicker.svelte';
+  import type { TimeFormatSettings } from '$lib/utils/formatTime';
   import type { ComposerEditorApi } from './editorTypes';
 
   let {
@@ -20,7 +21,7 @@ Formatting commands live in `ComposerFormattingToolbar`.
     isEditing,
     canSubmit,
     fileInputElement,
-    effectiveTimezone,
+    timeSettings,
     showCreateThread = false,
     createThread = false,
     createThreadRequired = false,
@@ -39,7 +40,8 @@ Formatting commands live in `ComposerFormattingToolbar`.
     isEditing: boolean;
     canSubmit: boolean;
     fileInputElement?: HTMLInputElement;
-    effectiveTimezone?: string;
+    /** The viewer's time zone and clock, for the timestamp picker. */
+    timeSettings?: TimeFormatSettings;
     showCreateThread?: boolean;
     createThread?: boolean;
     createThreadRequired?: boolean;
@@ -73,7 +75,7 @@ Formatting commands live in `ComposerFormattingToolbar`.
     {/if}
 
     <ComposerEmojiPicker {serverId} disabled={inputDisabled} {editorApi} />
-    <ComposerTimestampPicker disabled={inputDisabled} {editorApi} {effectiveTimezone} />
+    <ComposerTimestampPicker disabled={inputDisabled} {editorApi} {timeSettings} />
   </div>
 
   <div

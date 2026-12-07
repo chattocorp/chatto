@@ -3449,17 +3449,17 @@ describe('MessageComposer', () => {
 
       await typeInEditor(editor, 'Call');
       await userEvent.click(q(container, 'button[aria-label="Insert timestamp"]')!);
-      const dateTimeInput = document.querySelector(
-        'input[type="datetime-local"]'
-      ) as HTMLInputElement;
+      const dateInput = document.querySelector('input[type="date"]') as HTMLInputElement;
       const timezoneInput = document.querySelector(
         `input[list^="timestamp-timezones-"]`
       ) as HTMLInputElement;
-      expect(dateTimeInput).toBeTruthy();
+      expect(dateInput).toBeTruthy();
       expect(timezoneInput).toBeTruthy();
-      await vi.waitFor(() => expect(document.activeElement).toBe(dateTimeInput));
+      await vi.waitFor(() => expect(document.activeElement).toBe(dateInput));
 
-      await changeInputValue(dateTimeInput, '2025-04-27T14:30');
+      await changeInputValue(dateInput, '2025-04-27');
+      await page.getByRole('combobox', { name: 'Hour' }).selectOptions('14');
+      await page.getByRole('combobox', { name: 'Minute' }).selectOptions('30');
       await changeInputValue(timezoneInput, 'UTC');
       await userEvent.click(document.querySelector('button[type="submit"]')!);
 
@@ -3980,7 +3980,7 @@ describe('MessageComposer', () => {
       pasteText(editor, url);
 
       await vi.waitFor(() => {
-        expect(editor.querySelector('.composer-entity-preview')).toBeNull();
+        expect(editor.querySelector('.composer-pill-preview')).toBeNull();
         expect(editor.querySelector('a:not(.url-link)')?.textContent).toBe(url);
         expect(editor.querySelector('strong')?.textContent).toBe(url);
       });

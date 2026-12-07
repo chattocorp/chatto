@@ -27,7 +27,7 @@ the same API as the visual editor while keeping the stored Markdown visible.
   import { sourceAutolinks } from './sourceAutolinks';
   import { sourceEmphasisHighlighting, sourceEmphasisSyntax } from './sourceEmphasisHighlighting';
   import { sourceLinkHighlighting, sourceLinkSyntax } from './sourceLinkHighlighting';
-  import { sourceEntityLinkPreview } from './sourceEntityLinkPreview';
+  import { sourceInlinePills } from './sourceInlinePills';
   import { m } from '$lib/i18n/messages';
   import { codeFenceHighlighting } from './codeFenceHighlighting';
   import type {
@@ -197,7 +197,7 @@ the same API as the visual editor while keeping the stored Markdown visible.
           }),
           syntaxHighlighting(markdownHighlightStyle),
           sourceLinkHighlighting,
-          sourceEntityLinkPreview(context),
+          sourceInlinePills(context),
           sourceEmphasisHighlighting,
           codeFenceHighlighting,
           markdownTheme,
