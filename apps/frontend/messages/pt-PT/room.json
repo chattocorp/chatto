@@ -429,7 +429,9 @@
       "convert_title": "Alterar esta sala para um fórum?",
       "convert_body": "Os membros vão ver uma lista de assuntos em vez da cronologia da conversa. Cada nova publicação inicia um assunto com um título. O modo de tópicos muda para Obrigatório. As mensagens anteriores continuam disponíveis através de ligações e da pesquisa.",
       "convert_action": "Alterar para fórum",
-      "threading_locked": "Uma sala de fórum usa sempre o modo de tópicos Obrigatório. Altere o formato da sala para escolher outro modo."
+      "threading_locked": "Uma sala de fórum usa sempre o modo de tópicos Obrigatório. Altere o formato da sala para escolher outro modo.",
+      "post_reply": "Publicar resposta",
+      "create_topic": "Criar tópico"
     }
   }
 }

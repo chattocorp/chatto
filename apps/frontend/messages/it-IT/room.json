@@ -429,7 +429,9 @@
       "convert_title": "Trasformare questa stanza in un forum?",
       "convert_body": "I membri vedranno un elenco di argomenti invece della cronologia della chat. Ogni nuovo post avvia un argomento con un titolo. La modalità thread passa a Obbligatoria. I messaggi precedenti restano disponibili tramite link e ricerca.",
       "convert_action": "Trasforma in forum",
-      "threading_locked": "Una stanza forum usa sempre la modalità thread Obbligatoria. Cambia il formato della stanza per scegliere un'altra modalità."
+      "threading_locked": "Una stanza forum usa sempre la modalità thread Obbligatoria. Cambia il formato della stanza per scegliere un'altra modalità.",
+      "post_reply": "Pubblica risposta",
+      "create_topic": "Crea argomento"
     }
   }
 }

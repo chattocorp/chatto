@@ -92,7 +92,8 @@ the same API as the visual editor while keeping the stored Markdown visible.
   const markdownTheme = EditorView.theme({
     '&': {
       minHeight: '2rem',
-      maxHeight: '12.5rem',
+      // Hosts can let the editor grow with its content (`none`).
+      maxHeight: 'var(--composer-max-height, 12.5rem)',
       backgroundColor: 'transparent',
       color: 'var(--color-text)',
       fontSize: '16px'

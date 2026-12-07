@@ -4912,6 +4912,31 @@ describe('MessageComposer', () => {
       await vi.waitFor(() => expect(onMessageSent).toHaveBeenCalledOnce());
     });
 
+    it('writes a post: Enter adds a line, Ctrl+Enter or the labeled button sends', async () => {
+      userPreferences.composerSendMode = 'enter';
+      const rendered = renderMessageComposer({
+        roomId: 'room_456',
+        variant: 'post',
+        submitLabel: 'Post reply'
+      });
+      const editor = await findEditor(rendered.container);
+      // The formatting toolbar stays visible without the Aa toggle.
+      await expect.element(rendered.getByTestId('composer-formatting-toolbar')).toBeVisible();
+      expect(q(rendered.container, 'button[aria-label="Formatting options"]')).toBeNull();
+      expect(q(rendered.container, 'button[aria-label="Send: Send message"]')).toBeNull();
+
+      await typeInEditor(editor, 'first');
+      await pressEditorKey(editor, 'Enter');
+      expect(mutationMock).not.toHaveBeenCalled();
+      await pressEditorKey(editor, 'Enter', { ctrlKey: true });
+      await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
+
+      await typeInEditor(editor, 'second');
+      await rendered.getByRole('button', { name: 'Post reply' }).click();
+      await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledTimes(2));
+      expect(mutationMock.mock.calls[1][1].input).toMatchObject({ body: 'second' });
+    });
+
     it('clears hidden thread creation state when navigating to another room', async () => {
       const rendered = renderMessageComposer(
         { roomId: 'channel-room', showCreateThread: true },

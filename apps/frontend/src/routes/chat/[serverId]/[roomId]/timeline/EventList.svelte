@@ -2,7 +2,7 @@
   import { usePostCards } from '../messages/postCards';
   import { userPreferences } from '$lib/state/userPreferences.svelte';
   import { timelineShiftsFromEnd } from '$lib/state/room/timelineShift';
-  import { onDestroy, tick, untrack } from 'svelte';
+  import { onDestroy, tick, untrack, type Snippet } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import {
     clearTimelineViewport,
@@ -82,7 +82,9 @@
     onReadPosition,
     pendingHighlightId = null,
     highlightRequest = null,
-    threadingMode = RoomThreadingMode.ENABLED
+    threadingMode = RoomThreadingMode.ENABLED,
+    layout = 'chat',
+    footer
   }: {
     roomId: string;
     permalinkThreadRootEventId?: string | null;
@@ -122,7 +124,22 @@
     /** Stable identity, including repeated notification clicks on the same message. */
     highlightRequest?: PendingHighlight | null;
     threadingMode?: RoomThreadingMode;
+    /**
+     * `chat` keeps the newest message at the bottom and follows new messages.
+     * `page` reads like a document from the top, as a Forum topic does: no
+     * bottom anchoring or following, no jump-to-present button, and no day
+     * separators. New messages appear below the last one without moving the
+     * viewport.
+     */
+    layout?: 'chat' | 'page';
+    /**
+     * Page layout: content after the newest message, such as the reply
+     * composer. It shows when the window reaches the newest message.
+     */
+    footer?: Snippet;
   } = $props();
+  // The layout belongs to the mounted timeline.
+  const pageLayout = untrack(() => layout === 'page');
 
   const viewport = new TimelineViewportController();
   let destroyed = false;
@@ -253,7 +270,11 @@
   );
 
   // Apply message grouping and day separators
-  let eventsWithMeta = $derived(computeEventMetadata(filteredEvents, userSettings, activeLocale));
+  // A page shows the date on each post instead of day separators.
+  let eventsWithMeta = $derived.by(() => {
+    const meta = computeEventMetadata(filteredEvents, userSettings, activeLocale);
+    return pageLayout ? meta.map((entry) => ({ ...entry, showDaySeparator: false })) : meta;
+  });
 
   // If the marker points at a hidden tombstone, move it to the next visible
   // event instead of silently dropping the unread boundary.
@@ -332,13 +353,16 @@
    */
   function currentReadPosition(): TimelineReadPosition | null {
     if (virtualItems.length === 0) return null;
-    const latest = !isJumpedMode && viewport.shouldScrollToBottom;
+    // A page does not follow new messages. It is at the latest message only
+    // while the viewer can see it.
+    let latest = !pageLayout && !isJumpedMode && viewport.shouldScrollToBottom;
     let index = virtualItems.length - 1;
     if (!latest) {
       if (!virtualizerHandle) return null;
       const bottomEdge =
         virtualizerHandle.getScrollOffset() + virtualizerHandle.getViewportSize() - 1;
       index = Math.min(virtualizerHandle.findItemIndex(bottomEdge), index);
+      if (pageLayout) latest = !isJumpedMode && index === virtualItems.length - 1;
     }
     for (let i = index; i >= 0; i--) {
       const item = virtualItems[i];
@@ -636,6 +660,8 @@
   }
 
   function requestBottomScroll(): Promise<boolean> | undefined {
+    // A page never scrolls to the bottom by itself.
+    if (pageLayout) return undefined;
     if (stores.realtimeSync.isRecoveringSnapshot || recoveryViewport(messageStore))
       return undefined;
     if (!scrollContainer || !virtualizerHandle || virtualItems.length === 0) return undefined;
@@ -1044,16 +1070,16 @@
     onwheel={markUserScrollIntent}
     ontouchmove={markUserScrollIntent}
     onpointerdown={markUserScrollIntent}
-    {@attach anchorTimelineBottom}
+    {@attach !pageLayout && anchorTimelineBottom}
   >
     <div
-      class="mt-auto mobile-presentation:px-1"
+      class={['mobile-presentation:px-1', !pageLayout && 'mt-auto']}
       {@attach restoreViewport(recoveryTarget)}
       {@attach landOnUnreadEntry(unreadEntryLanding)}
       {@attach scrollToMessage(scrollTarget)}
     >
       {#if isLoading}
-        <!-- Sits at the bottom, where the newest messages will appear. -->
+        <!-- In a chat, this sits at the bottom, where the newest messages will appear. -->
         <LoadingDots class="py-4" label={m('room.timeline.loading')} />
       {:else if showLoadRetry}
         <!-- A failed read left no window; see retryLoad. -->
@@ -1133,10 +1159,13 @@
           {/snippet}
         </Virtualizer>
       {/if}
+      {#if footer && !isLoading && (!isJumpedMode || hasReachedEnd)}
+        {@render footer()}
+      {/if}
     </div>
   </ScrollFader>
 
-  {#if !viewport.shouldScrollToBottom}
+  {#if !pageLayout && !viewport.shouldScrollToBottom}
     <button
       transition:fade={{ duration: userPreferences.reducedMotion ? 0 : 150 }}
       onclick={handleJumpToPresentClick}

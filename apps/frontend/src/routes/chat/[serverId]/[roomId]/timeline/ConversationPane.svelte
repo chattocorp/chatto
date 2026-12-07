@@ -87,6 +87,7 @@ thread IDs can change while the pane stays mounted.
     onOpenProfile,
     header,
     openPosition = 'latest',
+    layout = 'chat',
     class: className,
     ...rest
   }: Omit<HTMLAttributes<HTMLDivElement>, 'class'> & {
@@ -120,6 +121,12 @@ thread IDs can change while the pane stays mounted.
      * highlight takes precedence. Fixed for the pane's lifetime.
      */
     openPosition?: 'latest' | 'firstUnread';
+    /**
+     * `chat` pins the composer below a bottom-anchored timeline. `page` reads
+     * from the top and puts the composer after the newest message, as Forum
+     * topic pages do (FDR-070). Fixed for the pane's lifetime.
+     */
+    layout?: 'chat' | 'page';
     class?: ClassValue;
   } = $props();
 
@@ -278,10 +285,7 @@ thread IDs can change while the pane stays mounted.
       );
     if (!signal.aborted && dataGeneration === connection.dataGeneration) {
       if (entryRead === null && targetThreadRootEventId === threadRootEventId) {
-        entryRead = {
-          firstVisit: result.previousLastReadAt === null,
-          hadUnread: result.previousLastReadAt !== result.lastReadAt
-        };
+        entryRead = { previousLastReadAt: result.previousLastReadAt };
       }
       readStores.reconcileThreadRead(readRoomId, targetThreadRootEventId);
       queryCaches.followedThreads?.refresh(readStores.serverId);
@@ -290,7 +294,9 @@ thread IDs can change while the pane stays mounted.
   }
 
   // The first read of this thread tells whether the viewer visited it before.
-  let entryRead = $state<{ firstVisit: boolean; hadUnread: boolean } | null>(null);
+  const pageLayout = untrack(() => layout === 'page');
+  // A first visit has no earlier read.
+  let entryRead = $state<{ previousLastReadAt: string | null } | null>(null);
   let openPositionApplied = untrack(() => openPosition === 'latest' || !isThread);
 
   // Show the open position once, when the first read and the thread are ready.
@@ -300,9 +306,22 @@ thread IDs can change while the pane stays mounted.
       openPositionApplied = true;
       return;
     }
-    const target = entryRead.firstVisit ? threadRootEventId : unread.unreadMarkerEventId;
-    // The separator resolves after the read. Without unread replies, stay at the latest.
-    if (!target && !entryRead.firstVisit && entryRead.hadUnread) return;
+    const previous = entryRead.previousLastReadAt;
+    const firstVisit = previous === null;
+    // The loaded latest window holds any replies from others after the earlier
+    // read. A page reads only what it shows, so the read result cannot tell.
+    const hadUnread =
+      !firstVisit &&
+      markerEvents.some(
+        (event) =>
+          event.actorId !== stores.viewerId && Date.parse(event.createdAt) > Date.parse(previous)
+      );
+    // A marker from an earlier visit does not count when nothing is unread now.
+    const unreadTarget = hadUnread ? unread.unreadMarkerEventId : null;
+    // The separator resolves after the read.
+    if (hadUnread && !unreadTarget) return;
+    // Without unread replies, a chat stays at the latest and a page opens at the top.
+    const target = firstVisit || (!unreadTarget && pageLayout) ? threadRootEventId : unreadTarget;
     openPositionApplied = true;
     if (target) untrack(() => void jumpState.jumpToMessage(target, { quiet: true }));
   });
@@ -498,6 +517,8 @@ thread IDs can change while the pane stays mounted.
         if (!landed) toast.error(m('room.jump_failed'));
       }}
       {threadingMode}
+      {layout}
+      footer={pageLayout ? pageComposer : undefined}
     />
   {:else}
     <EmptyState icon="icon-[uil--eye-slash]">
@@ -505,6 +526,17 @@ thread IDs can change while the pane stays mounted.
     </EmptyState>
   {/if}
 
+  {#if !pageLayout || !canReadMessages}
+    {@render composerView()}
+  {/if}
+</div>
+
+<!-- On a page, the composer lines up with the post cards. -->
+{#snippet pageComposer()}
+  <div class="pt-1 desktop-presentation:px-2">{@render composerView()}</div>
+{/snippet}
+
+{#snippet composerView()}
   <MessageComposer
     {...composer}
     {roomId}
@@ -532,7 +564,7 @@ thread IDs can change while the pane stays mounted.
         }
       : undefined}
   />
-</div>
+{/snippet}
 
 {#snippet typingStatus()}
   <TypingIndicator

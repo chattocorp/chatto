@@ -105,7 +105,9 @@
       "today": "اليوم",
       "yesterday": "أمس",
       "this_week": "هذا الأسبوع",
-      "this_month": "هذا الشهر"
+      "this_month": "هذا الشهر",
+      "today_at": "اليوم {time}",
+      "yesterday_at": "أمس {time}"
     }
   }
 }

@@ -67,6 +67,8 @@
     createThreadRequired = false,
     createThreadDefault = false,
     newTopic,
+    variant = 'chat',
+    submitLabel,
     getLatestThreadRootCandidate = () => null,
     onOpenLatestThread,
     threadsEncouraged = false,
@@ -101,6 +103,12 @@
   const slowModeBlocked = $derived(slowModeRemainingSeconds > 0);
   let slowModeBadge: { highlight: () => void } | undefined = $state();
   const editorModule = $derived(loadEditor(userPreferences.composerEditor));
+  // A post sends with Cmd/Ctrl+Enter, so Enter can add lines.
+  const post = $derived(variant === 'post');
+  const sendMode = $derived(post ? 'modifier-enter' : userPreferences.composerSendMode);
+  const formattingToolbarVisible = $derived(
+    post || userPreferences.composerFormattingToolbarVisible
+  );
   const composerId = $props.id();
   const formattingToolbarId = `${composerId}-formatting-toolbar`;
   let descriptionAttachmentIndex = $state<number | null>(null);
@@ -155,7 +163,7 @@
     getCreateThreadDefault: () => createThreadDefault,
     getNewTopic: () => newTopic,
     getAutoFocus: () => autoFocus,
-    getComposerSendMode: () => userPreferences.composerSendMode,
+    getComposerSendMode: () => sendMode,
     getPlaceholder: () => placeholder,
     getOnReady: () => onReady,
     getCallbacks: () => ({
@@ -227,7 +235,9 @@
     await goto(resolve('/share'), { replaceState: true, state: { incomingShare: id } });
   }
 
-  let expandedDraft = $state(false);
+  let expandedDraftObserved = $state(false);
+  // A post always shows the editor above its actions.
+  const expandedDraft = $derived(post || expandedDraftObserved);
   const emptyDraft = $derived(composer.message.length === 0);
 
   /** Keep an expanded draft stable when the extra text width removes a wrap. */
@@ -237,7 +247,7 @@
     void inThread;
     void composer.isEditing;
     const empty = emptyDraft;
-    expandedDraft = false;
+    expandedDraftObserved = false;
     let frame = 0;
     const observer = new ResizeObserver(() => {
       const editor = node.querySelector<HTMLElement>('[contenteditable]');
@@ -250,7 +260,7 @@
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(() => {
           observer.disconnect();
-          expandedDraft = true;
+          expandedDraftObserved = true;
         });
       }
     });
@@ -266,7 +276,11 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   data-testid="message-composer"
-  class="@container/composer flex min-w-0 flex-col gap-1 p-2"
+  class={[
+    '@container/composer flex min-w-0 flex-col gap-1 p-2',
+    // Five lines to start with; the post grows with its content.
+    post && '[--composer-max-height:none] [--composer-min-height:7.5rem] [&_.ProseMirror]:min-h-30'
+  ]}
   onpointerdown={(event) => {
     const target = event.target;
     // Keep this on pointerdown: a release-time click after selecting into the
@@ -282,7 +296,7 @@
     }
   }}
 >
-  <ComposerShortcutHints disabled={composer.inputDisabled} />
+  <ComposerShortcutHints disabled={composer.inputDisabled} {sendMode} />
   <ComposerLinkPreview state={composer.linkPreviews} />
   <ComposerAttachmentPreviews
     attachments={composer.attachments}
@@ -302,7 +316,7 @@
     />
   {/if}
 
-  {#if userPreferences.composerFormattingToolbarVisible}
+  {#if formattingToolbarVisible}
     <ComposerFormattingToolbar
       id={formattingToolbarId}
       formattingState={composer.formattingState}
@@ -346,7 +360,9 @@
       />
       <div
         class={[
-          'grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-1',
+          post
+            ? 'flex min-w-0 flex-col gap-1'
+            : 'grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-1',
           !expandedDraft &&
             '@min-[400px]/composer:flex @min-[400px]/composer:items-end @min-[400px]/composer:comfortable-density:items-center'
         ]}
@@ -383,28 +399,30 @@
           />
         {/if}
 
-        <CompactActionButton
-          touchFriendly
-          wrapperClass={expandedDraft ? undefined : '@min-[400px]/composer:compact-density:mb-1'}
-          label={m('composer.formatting_options')}
-          type="button"
-          onpointerdown={(event) => event.preventDefault()}
-          onclick={() =>
-            (userPreferences.composerFormattingToolbarVisible =
-              !userPreferences.composerFormattingToolbarVisible)}
-          aria-controls={formattingToolbarId}
-          aria-expanded={userPreferences.composerFormattingToolbarVisible}
-          aria-pressed={userPreferences.composerFormattingToolbarVisible}
-          title={m('composer.formatting_options')}
-          class={[
-            'text-sm font-semibold',
-            userPreferences.composerFormattingToolbarVisible
-              ? 'bg-surface-emphasized text-text'
-              : 'text-muted hover:bg-surface-emphasized hover:text-text'
-          ]}
-        >
-          <span aria-hidden="true">Aa</span>
-        </CompactActionButton>
+        {#if !post}
+          <CompactActionButton
+            touchFriendly
+            wrapperClass={expandedDraft ? undefined : '@min-[400px]/composer:compact-density:mb-1'}
+            label={m('composer.formatting_options')}
+            type="button"
+            onpointerdown={(event) => event.preventDefault()}
+            onclick={() =>
+              (userPreferences.composerFormattingToolbarVisible =
+                !userPreferences.composerFormattingToolbarVisible)}
+            aria-controls={formattingToolbarId}
+            aria-expanded={userPreferences.composerFormattingToolbarVisible}
+            aria-pressed={userPreferences.composerFormattingToolbarVisible}
+            title={m('composer.formatting_options')}
+            class={[
+              'text-sm font-semibold',
+              userPreferences.composerFormattingToolbarVisible
+                ? 'bg-surface-emphasized text-text'
+                : 'text-muted hover:bg-surface-emphasized hover:text-text'
+            ]}
+          >
+            <span aria-hidden="true">Aa</span>
+          </CompactActionButton>
+        {/if}
 
         <div
           {@attach observeEditorHeight}
@@ -454,6 +472,7 @@
           alsoSendToChannel={composer.alsoSendToChannel}
           onToggleAlsoSendToChannel={() =>
             (composer.alsoSendToChannel = !composer.alsoSendToChannel)}
+          submitLabel={post ? submitLabel : undefined}
           onsubmit={() => composer.submit()}
         />
       </div>

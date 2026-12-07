@@ -93,6 +93,15 @@ export type MessageComposerProps = {
    * The draft has its own key, apart from the room draft.
    */
   newTopic?: NewTopicComposer;
+  /**
+   * `post` writes a longer post, such as a Forum reply: Enter adds a line,
+   * Cmd/Ctrl+Enter sends, the formatting toolbar stays visible, the editor
+   * starts five lines high and grows, and a labeled button sends.
+   * `chat` follows the viewer's composer preferences.
+   */
+  variant?: 'chat' | 'post';
+  /** Label of the send button in the `post` variant. */
+  submitLabel?: string;
   createThreadDefault?: boolean;
   threadsEncouraged?: boolean;
   /** Users that rank first in @mention autocomplete, such as thread participants. */

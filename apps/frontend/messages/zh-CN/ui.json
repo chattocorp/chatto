@@ -101,7 +101,9 @@
       "today": "今天",
       "yesterday": "昨天",
       "this_week": "本周",
-      "this_month": "本月"
+      "this_month": "本月",
+      "today_at": "今天 {time}",
+      "yesterday_at": "昨天 {time}"
     }
   }
 }

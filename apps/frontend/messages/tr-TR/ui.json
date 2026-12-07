@@ -101,7 +101,9 @@
       "today": "Bugün",
       "yesterday": "Dün",
       "this_week": "Bu hafta",
-      "this_month": "Bu ay"
+      "this_month": "Bu ay",
+      "today_at": "Bugün {time}",
+      "yesterday_at": "Dün {time}"
     }
   }
 }

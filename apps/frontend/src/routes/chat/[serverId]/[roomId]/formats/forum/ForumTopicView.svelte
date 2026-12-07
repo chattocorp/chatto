@@ -1,7 +1,8 @@
 <!--
 @component
 The topic page of a Forum room at the thread URL: the topic's posts as
-classic post cards, oldest first, with the thread composer at the bottom.
+classic post cards, oldest first, read from the top like a document. The
+reply composer follows the last post.
 The opening post shows the large title, which the viewer can change when
 allowed. The page opens at the opening post on the first visit and at the
 first unread reply later (FDR-070).
@@ -146,8 +147,11 @@ first unread reply later (FDR-070).
     {canPost}
     canAttach={composerCanAttach && roomData.canAttach}
     openPosition="firstUnread"
+    layout="page"
     composer={{
       echoToConversation: false,
+      variant: 'post',
+      submitLabel: m('room.forum.post_reply'),
       placeholder: m('room.forum.reply_placeholder'),
       slowModeSeconds: roomData.room.threadSlowModeSeconds ?? roomData.room.slowModeSeconds,
       slowModeNextPostAt:

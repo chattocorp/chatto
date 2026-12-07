@@ -429,7 +429,9 @@
       "convert_title": "¿Cambiar esta sala a un foro?",
       "convert_body": "Los miembros verán una lista de temas en lugar del historial del chat. Cada publicación nueva inicia un tema con un título. El modo de hilos cambia a Obligatorio. Los mensajes anteriores siguen disponibles mediante enlaces y búsqueda.",
       "convert_action": "Cambiar a foro",
-      "threading_locked": "Una sala de foro siempre usa el modo de hilos Obligatorio. Cambia el formato de la sala para elegir otro modo."
+      "threading_locked": "Una sala de foro siempre usa el modo de hilos Obligatorio. Cambia el formato de la sala para elegir otro modo.",
+      "post_reply": "Publicar respuesta",
+      "create_topic": "Crear tema"
     }
   }
 }

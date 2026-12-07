@@ -440,7 +440,9 @@
       "convert_title": "Zmienić ten pokój w forum?",
       "convert_body": "Członkowie zobaczą listę tematów zamiast osi czasu czatu. Każdy nowy post zaczyna temat z tytułem. Tryb wątków zmieni się na Wymagany. Wcześniejsze wiadomości pozostaną dostępne przez linki i wyszukiwanie.",
       "convert_action": "Zmień w forum",
-      "threading_locked": "Pokój typu forum zawsze używa trybu wątków Wymagany. Zmień format pokoju, aby wybrać inny tryb."
+      "threading_locked": "Pokój typu forum zawsze używa trybu wątków Wymagany. Zmień format pokoju, aby wybrać inny tryb.",
+      "post_reply": "Opublikuj odpowiedź",
+      "create_topic": "Utwórz temat"
     }
   }
 }

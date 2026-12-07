@@ -429,7 +429,9 @@
       "convert_title": "Transformer ce salon en forum ?",
       "convert_body": "Les membres verront une liste de sujets au lieu de la chronologie du chat. Chaque nouveau message lance un sujet avec un titre. Le mode des fils passe à Obligatoire. Les messages précédents restent accessibles par des liens et la recherche.",
       "convert_action": "Transformer en forum",
-      "threading_locked": "Un salon forum utilise toujours le mode des fils Obligatoire. Modifiez le format du salon pour choisir un autre mode."
+      "threading_locked": "Un salon forum utilise toujours le mode des fils Obligatoire. Modifiez le format du salon pour choisir un autre mode.",
+      "post_reply": "Publier la réponse",
+      "create_topic": "Créer le sujet"
     }
   }
 }

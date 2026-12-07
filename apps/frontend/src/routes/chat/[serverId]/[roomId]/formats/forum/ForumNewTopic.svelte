@@ -112,6 +112,8 @@ the page (FDR-070).
         {roomId}
         {newTopic}
         {canAttach}
+        variant="post"
+        submitLabel={m('room.forum.create_topic')}
         autoFocus={false}
         placeholder={m('room.forum.body_placeholder')}
         slowModeSeconds={roomData.room.slowModeSeconds}

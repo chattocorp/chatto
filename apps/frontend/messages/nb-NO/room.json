@@ -429,7 +429,9 @@
       "convert_title": "Endre dette rommet til et forum?",
       "convert_body": "Medlemmer ser en liste over emner i stedet for chattens tidslinje. Hvert nye innlegg starter et emne med en tittel. Trådmodus endres til Påkrevd. Tidligere meldinger forblir tilgjengelige via lenker og søk.",
       "convert_action": "Endre til forum",
-      "threading_locked": "Et forumrom bruker alltid trådmodusen Påkrevd. Endre romformatet for å velge en annen modus."
+      "threading_locked": "Et forumrom bruker alltid trådmodusen Påkrevd. Endre romformatet for å velge en annen modus.",
+      "post_reply": "Publiser svar",
+      "create_topic": "Opprett emne"
     }
   }
 }

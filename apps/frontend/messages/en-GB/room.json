@@ -429,7 +429,9 @@
       "convert_title": "Change this room to a forum?",
       "convert_body": "Members will see a list of topics instead of the chat timeline. Each new post starts a topic with a title. Threading Mode changes to Required. Earlier messages stay available through links and search.",
       "convert_action": "Change to forum",
-      "threading_locked": "A forum room always uses Required threading. Change the room format to select a different mode."
+      "threading_locked": "A forum room always uses Required threading. Change the room format to select a different mode.",
+      "post_reply": "Post reply",
+      "create_topic": "Create topic"
     }
   }
 }

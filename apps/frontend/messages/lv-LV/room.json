@@ -431,7 +431,9 @@
       "convert_title": "Vai mainīt šo telpu uz forumu?",
       "convert_body": "Dalībnieki tērzēšanas laika joslas vietā redzēs tēmu sarakstu. Katrs jauns ieraksts sāk tēmu ar virsrakstu. Pavedienu režīms mainās uz Obligāts. Agrākie ziņojumi paliek pieejami, izmantojot saites un meklēšanu.",
       "convert_action": "Mainīt uz forumu",
-      "threading_locked": "Foruma telpa vienmēr izmanto pavedienu režīmu Obligāts. Lai izvēlētos citu režīmu, mainiet telpas formātu."
+      "threading_locked": "Foruma telpa vienmēr izmanto pavedienu režīmu Obligāts. Lai izvēlētos citu režīmu, mainiet telpas formātu.",
+      "post_reply": "Publicēt atbildi",
+      "create_topic": "Izveidot tēmu"
     }
   }
 }

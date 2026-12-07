@@ -429,7 +429,9 @@
       "convert_title": "Ändra det här rummet till ett forum?",
       "convert_body": "Medlemmar ser en lista med ämnen i stället för chattens tidslinje. Varje nytt inlägg startar ett ämne med en titel. Trådläget ändras till Krävs. Tidigare meddelanden finns kvar via länkar och sökning.",
       "convert_action": "Ändra till forum",
-      "threading_locked": "Ett forumrum använder alltid trådläget Krävs. Ändra rummets format för att välja ett annat läge."
+      "threading_locked": "Ett forumrum använder alltid trådläget Krävs. Ändra rummets format för att välja ett annat läge.",
+      "post_reply": "Publicera svar",
+      "create_topic": "Skapa ämne"
     }
   }
 }

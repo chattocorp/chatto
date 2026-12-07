@@ -45,9 +45,15 @@
     onReadPosition,
     onReachedBottom,
     onClearAnchor,
-    onLoadMore
+    onLoadMore,
+    layout = 'chat',
+    footerText
   }: {
     eventIds: string[];
+    /** The EventList layout. */
+    layout?: 'chat' | 'page';
+    /** Page layout: render a footer with this text after the newest message. */
+    footerText?: string;
     roomId?: string;
     permalinkThreadRootEventId?: string | null;
     eventKind?: 'message' | 'join' | 'leave';
@@ -242,4 +248,10 @@
   onJumpToPresent={onPresentRequested}
   {onReadPosition}
   {onReachedBottom}
+  {layout}
+  footer={footerText ? footer : undefined}
 />
+
+{#snippet footer()}
+  <div data-testid="event-list-footer">{footerText}</div>
+{/snippet}

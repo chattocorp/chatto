@@ -429,7 +429,9 @@
       "convert_title": "Deze kamer omzetten naar een forum?",
       "convert_body": "Leden zien een lijst met onderwerpen in plaats van de chattijdlijn. Elke nieuwe post start een onderwerp met een titel. De threadmodus wordt Verplicht. Eerdere berichten blijven beschikbaar via links en zoeken.",
       "convert_action": "Omzetten naar forum",
-      "threading_locked": "Een forumkamer gebruikt altijd de threadmodus Verplicht. Wijzig het kamerformaat om een andere modus te kiezen."
+      "threading_locked": "Een forumkamer gebruikt altijd de threadmodus Verplicht. Wijzig het kamerformaat om een andere modus te kiezen.",
+      "post_reply": "Antwoord plaatsen",
+      "create_topic": "Onderwerp maken"
     }
   }
 }

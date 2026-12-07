@@ -101,7 +101,9 @@
       "today": "Vandaag",
       "yesterday": "Gisteren",
       "this_week": "Deze week",
-      "this_month": "Deze maand"
+      "this_month": "Deze maand",
+      "today_at": "Vandaag {time}",
+      "yesterday_at": "Gisteren {time}"
     }
   }
 }

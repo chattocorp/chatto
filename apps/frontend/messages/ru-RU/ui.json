@@ -101,7 +101,9 @@
       "today": "Сегодня",
       "yesterday": "Вчера",
       "this_week": "На этой неделе",
-      "this_month": "В этом месяце"
+      "this_month": "В этом месяце",
+      "today_at": "Сегодня {time}",
+      "yesterday_at": "Вчера {time}"
     }
   }
 }

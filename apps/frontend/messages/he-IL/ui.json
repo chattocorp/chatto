@@ -102,7 +102,9 @@
       "today": "היום",
       "yesterday": "אתמול",
       "this_week": "השבוע",
-      "this_month": "החודש"
+      "this_month": "החודש",
+      "today_at": "היום {time}",
+      "yesterday_at": "אתמול {time}"
     }
   }
 }

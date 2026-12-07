@@ -101,7 +101,9 @@
       "today": "Šodien",
       "yesterday": "vakar",
       "this_week": "Šonedēļ",
-      "this_month": "Šomēnes"
+      "this_month": "Šomēnes",
+      "today_at": "Šodien {time}",
+      "yesterday_at": "Vakar {time}"
     }
   }
 }

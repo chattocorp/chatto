@@ -27,7 +27,11 @@
   import MessageAttachments from './MessageAttachments.svelte';
   import MessageMetaBar from './MessageMetaBar.svelte';
   import { prefersTouchActions, supportsHoverActions } from '$lib/utils/inputCapabilities';
-  import { formatMessageTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
+  import {
+    formatMessageTime,
+    formatPostDateTime,
+    timeFormatSettingsFor
+  } from '$lib/utils/formatTime';
   import { getLocale } from '$lib/i18n/runtime';
   import { copyMessageLinkToClipboard } from '$lib/copyChatLink';
   import LazyMessagePreviewCard from '$lib/components/LazyMessagePreviewCard.svelte';
@@ -272,8 +276,15 @@
   const msg = $derived(target.messageEvent);
   provideLinkPreview((href) => (msg?.linkPreview?.url === href ? msg.linkPreview : undefined));
 
+  // A post card has no day separator above it, so it shows its date too.
   const timestamp = $derived(
-    event ? formatMessageTime(event.createdAt, userSettings, activeLocale) : ''
+    event
+      ? (postCard ? formatPostDateTime : formatMessageTime)(
+          event.createdAt,
+          userSettings,
+          activeLocale
+        )
+      : ''
   );
 
   // Message links referenced in this message's body — rendered inline as previews.

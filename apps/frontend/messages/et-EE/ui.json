@@ -101,7 +101,9 @@
       "today": "Täna",
       "yesterday": "eile",
       "this_week": "Sel nädalal",
-      "this_month": "Sel kuul"
+      "this_month": "Sel kuul",
+      "today_at": "Täna {time}",
+      "yesterday_at": "Eile {time}"
     }
   }
 }

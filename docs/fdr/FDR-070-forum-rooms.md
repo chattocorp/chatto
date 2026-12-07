@@ -72,18 +72,30 @@ The bundled frontend shows the forum view when the server advertises
   stay unread in their topics until the reader opens them.
 - **New topic.** "New topic" shows only when the viewer may post root
   messages. The empty list has the same action. The new-topic page at
-  `[roomId]/new` has a title field and the full message composer. The post
+  `[roomId]/new` has a title field and the post composer. "Create topic"
   starts the thread with its title, and the topic page opens. The title and
   the body stay as a draft for the browser session when the viewer leaves the
   page.
 - **Topic page.** A topic opens at the thread URL, at full width, with a
-  "Back to topics" action. Each message shows as a post card: a filled
-  surface with the avatar, name, most senior role, and time in a header row,
-  and the body below. The opening post shows the large title. Replies show
-  oldest first, with the thread composer below them. The composer has no
-  channel echo. The first visit opens at the opening post. A later visit
-  opens at the first unread reply. A message link or highlight opens at its
-  message.
+  "Back to topics" action. The page reads from the top like a document. Each
+  message shows as a post card: a filled surface with the avatar, name, most
+  senior role, and date and time in a header row, and the body below. The
+  card shows the date as "Today 12:46", "Yesterday 12:46", or
+  "3 Dec 2026, 12:46" in the viewer's time settings. The page has no day
+  separators. The opening post shows the large title. Replies follow oldest
+  first. The post composer follows the last reply and scrolls with the page.
+  It has no channel echo. The page does not follow new replies and has no
+  jump-to-present action. A new reply shows below the last reply, and the
+  viewport does not move.
+- **Open position.** The first visit opens at the opening post. A later visit
+  with unread replies from other members opens at the first unread reply. A
+  later visit without them opens at the opening post. A message link or
+  highlight opens at its message.
+- **Post composer.** The new-topic page and the topic page use the post
+  variant of the message composer. Enter adds a line. Cmd/Ctrl+Enter or the
+  labeled button ("Create topic" or "Post reply") sends. The editor starts
+  five lines high and grows with its content. The formatting toolbar is
+  always visible. The send preference of the chat composer does not apply.
 - **Title change.** The title has an edit action when the viewer may change
   it: the root author within the edit window, or a member with
   `message.manage`. Enter saves, Escape cancels, and a validation error shows
@@ -166,7 +178,19 @@ point at threads. They open the topic page without changes.
 **Tradeoff:** Messages from before the change to Forum have no topic. They
 stay reachable only through links and search.
 
-### 7. Out of scope
+### 7. Topic pages read like documents
+
+**Decision:** The topic page lays out the thread timeline from the top, with
+the composer after the last post, and keeps the viewport still when replies
+arrive. The composer uses its post variant on forum pages.
+**Why:** A forum reader reads a topic from its start and writes longer,
+formatted replies. A bottom-anchored chat timeline and a chat composer that
+sends on Enter work against both.
+**Tradeoff:** A reader at the end of a long topic scrolls to see a new reply.
+The chat timeline and the chat composer stay as they are. The post variant
+ignores the viewer's send preference.
+
+### 8. Out of scope
 
 - Title controls in Chat and Call rooms.
 - Search for titles, titles in notifications and push, and the export and

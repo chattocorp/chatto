@@ -101,7 +101,9 @@
       "today": "Heute",
       "yesterday": "Gestern",
       "this_week": "Diese Woche",
-      "this_month": "Dieser Monat"
+      "this_month": "Dieser Monat",
+      "today_at": "Heute {time}",
+      "yesterday_at": "Gestern {time}"
     }
   }
 }

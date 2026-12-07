@@ -429,7 +429,9 @@
       "convert_title": "Kas muuta see ruum foorumiks?",
       "convert_body": "Liikmed näevad vestluse ajajoone asemel teemade loendit. Iga uus postitus alustab pealkirjaga teemat. Lõimerežiimiks saab Kohustuslik. Varasemad sõnumid jäävad kättesaadavaks linkide ja otsingu kaudu.",
       "convert_action": "Muuda foorumiks",
-      "threading_locked": "Foorumiruum kasutab alati lõimerežiimi Kohustuslik. Muutke ruumi vormingut, et valida muu režiim."
+      "threading_locked": "Foorumiruum kasutab alati lõimerežiimi Kohustuslik. Muutke ruumi vormingut, et valida muu režiim.",
+      "post_reply": "Postita vastus",
+      "create_topic": "Loo teema"
     }
   }
 }

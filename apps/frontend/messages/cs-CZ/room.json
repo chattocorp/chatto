@@ -433,7 +433,9 @@
       "convert_title": "Změnit tuto místnost na fórum?",
       "convert_body": "Členové uvidí místo časové osy chatu seznam témat. Každý nový příspěvek založí téma s názvem. Režim vláken se změní na Povinný. Starší zprávy zůstanou dostupné přes odkazy a vyhledávání.",
       "convert_action": "Změnit na fórum",
-      "threading_locked": "Místnost typu fórum vždy používá režim vláken Povinný. Chcete-li zvolit jiný režim, změňte formát místnosti."
+      "threading_locked": "Místnost typu fórum vždy používá režim vláken Povinný. Chcete-li zvolit jiný režim, změňte formát místnosti.",
+      "post_reply": "Odeslat odpověď",
+      "create_topic": "Vytvořit téma"
     }
   }
 }

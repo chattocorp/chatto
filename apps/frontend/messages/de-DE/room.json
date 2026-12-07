@@ -429,7 +429,9 @@
       "convert_title": "Diesen Raum in ein Forum umwandeln?",
       "convert_body": "Mitglieder sehen eine Themenliste statt des Chat-Verlaufs. Jeder neue Beitrag startet ein Thema mit einem Titel. Der Thread-Modus wechselt zu Erforderlich. Frühere Nachrichten bleiben über Links und die Suche verfügbar.",
       "convert_action": "In Forum umwandeln",
-      "threading_locked": "Ein Forum-Raum nutzt immer den Thread-Modus „Erforderlich“. Ändere das Raumformat, um einen anderen Modus zu wählen."
+      "threading_locked": "Ein Forum-Raum nutzt immer den Thread-Modus „Erforderlich“. Ändere das Raumformat, um einen anderen Modus zu wählen.",
+      "post_reply": "Antwort senden",
+      "create_topic": "Thema erstellen"
     }
   }
 }

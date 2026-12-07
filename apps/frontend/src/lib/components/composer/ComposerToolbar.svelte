@@ -6,6 +6,7 @@ Formatting commands live in `ComposerFormattingToolbar`.
 -->
 <script lang="ts">
   import { CompactActionButton } from '$lib/ui';
+  import { Button } from '$lib/ui/form';
   import { m } from '$lib/i18n/messages';
   import ComposerTimestampPicker from './ComposerTimestampPicker.svelte';
   import ComposerEmojiPicker from './ComposerEmojiPicker.svelte';
@@ -28,6 +29,7 @@ Formatting commands live in `ComposerFormattingToolbar`.
     echoToConversation = false,
     alsoSendToChannel = false,
     onToggleAlsoSendToChannel = () => {},
+    submitLabel,
     onsubmit
   }: {
     serverId: string;
@@ -46,6 +48,8 @@ Formatting commands live in `ComposerFormattingToolbar`.
     echoToConversation?: boolean;
     alsoSendToChannel?: boolean;
     onToggleAlsoSendToChannel?: () => void;
+    /** Show a labeled primary send button, such as "Post reply", in place of the icon. */
+    submitLabel?: string;
     onsubmit: () => void;
   } = $props();
 </script>
@@ -123,18 +127,22 @@ Formatting commands live in `ComposerFormattingToolbar`.
         <span class="hidden @min-[560px]/composer:inline">{m('composer.echo_label')}</span>
       </CompactActionButton>
     {/if}
-    <CompactActionButton
-      touchFriendly
-      label={`${m('composer.send_label')}: ${m('composer.send')}`}
-      type="button"
-      onpointerdown={(event) => event.preventDefault()}
-      onclick={onsubmit}
-      disabled={!canSubmit}
-      class="@min-[560px]/composer:gap-1"
-      title={m('composer.send')}
-    >
-      <span aria-hidden="true" class="iconify icon-[uil--telegram-alt] text-[15px]"></span>
-      <span class="hidden @min-[560px]/composer:inline">{m('composer.send_label')}</span>
-    </CompactActionButton>
+    {#if submitLabel}
+      <Button size="sm" onclick={onsubmit} disabled={!canSubmit}>{submitLabel}</Button>
+    {:else}
+      <CompactActionButton
+        touchFriendly
+        label={`${m('composer.send_label')}: ${m('composer.send')}`}
+        type="button"
+        onpointerdown={(event) => event.preventDefault()}
+        onclick={onsubmit}
+        disabled={!canSubmit}
+        class="@min-[560px]/composer:gap-1"
+        title={m('composer.send')}
+      >
+        <span aria-hidden="true" class="iconify icon-[uil--telegram-alt] text-[15px]"></span>
+        <span class="hidden @min-[560px]/composer:inline">{m('composer.send_label')}</span>
+      </CompactActionButton>
+    {/if}
   </div>
 </div>

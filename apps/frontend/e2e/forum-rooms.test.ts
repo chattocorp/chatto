@@ -3,7 +3,8 @@ import {
   connectPost,
   getDefaultRoomGroupIdViaConnect,
   joinRoomViaConnect,
-  postMessageViaConnect
+  postMessageViaConnect,
+  postThreadReplyViaConnect
 } from './fixtures/connectHelpers';
 import { loginAsAdminAndUsePrimaryServer } from './fixtures/testUser';
 import { withServerUser } from './fixtures/serverUser';
@@ -40,6 +41,36 @@ async function createRoom(
   return roomId;
 }
 
+async function createTopic(
+  page: Page,
+  roomId: string,
+  threadTitle: string,
+  body: string
+): Promise<string> {
+  const data = await connectPost<{ message?: { id?: string } }>(
+    page,
+    'chatto.api.v1.MessageService/CreateMessage',
+    { roomId, body, createThread: true, threadTitle }
+  );
+  const topicId = data.message?.id;
+  if (!topicId) throw new Error('CreateMessage did not return a topic id');
+  return topicId;
+}
+
+/** Scroll the topic page with the mouse wheel until the reply composer shows. */
+async function scrollToComposer(page: Page): Promise<void> {
+  const box = await page
+    .getByTestId('forum-topic-page')
+    .getByTestId('messages-container')
+    .boundingBox();
+  if (!box) throw new Error('The topic page has no timeline');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(async () => {
+    await page.mouse.wheel(0, 2000);
+    await expect(page.getByTestId('thread-reply-input')).toBeInViewport({ timeout: 500 });
+  }).toPass({ timeout: 15_000 });
+}
+
 test.describe('Forum rooms', () => {
   test('members start, read, answer, and rename topics', async ({ page, browser, serverURL }) => {
     await loginAsAdminAndUsePrimaryServer(page);
@@ -61,8 +92,8 @@ test.describe('Forum rooms', () => {
 
     const title = `Topic ${Date.now()}`;
     await page.getByTestId('forum-new-topic-title').fill(title);
-    await screenshot(page, 'new-topic');
-    await composer.press('Control+Enter');
+    await screenshot(page, 'page-new-topic');
+    await page.getByRole('button', { name: 'Create topic' }).click();
 
     const topicPage = page.getByTestId('forum-topic-page');
     await expect(topicPage).toBeVisible();
@@ -83,7 +114,7 @@ test.describe('Forum rooms', () => {
       await member.goto(routes.room(roomId));
       const row = member.getByTestId('forum-topic-row').filter({ hasText: title });
       await expect(row).toBeVisible();
-      await screenshot(member, 'topic-list-before-reply');
+      await screenshot(member, 'page-topic-list-before-reply');
 
       await row.click();
       await expect(member).toHaveURL(topicURL);
@@ -95,14 +126,19 @@ test.describe('Forum rooms', () => {
       const replyInput = member.getByTestId('thread-reply-input');
       await expect(replyInput).toHaveAttribute('contenteditable', 'true');
       await replyInput.fill(reply);
-      await replyInput.press('Control+Enter');
-      await expect(memberTopic.getByText(reply)).toBeVisible();
-      await screenshot(member, 'topic-page');
+      // Enter adds a line in a post. The button sends.
+      await replyInput.press('Enter');
+      await expect(memberTopic.getByText(reply)).toHaveCount(1);
+      await memberTopic.getByRole('button', { name: 'Post reply' }).click();
+      await expect(
+        memberTopic.locator('[data-presentation="card"]').getByText(reply)
+      ).toBeVisible();
+      await screenshot(member, 'page-short-topic');
 
       // The author's list shows the reply as unread activity.
       await expect(authorRow).toHaveAttribute('data-topic-state', 'unread');
       await expect(authorRow.getByTestId('forum-topic-replies')).toContainText('1');
-      await screenshot(page, 'topic-list');
+      await screenshot(page, 'page-topic-list');
 
       // The author opens the topic, reads the reply, and renames the topic.
       await authorRow.click();
@@ -119,10 +155,10 @@ test.describe('Forum rooms', () => {
       await expect(renamedRow.getByTestId('forum-topic-replies')).toContainText('1');
 
       await member.setViewportSize({ width: 390, height: 844 });
-      await screenshot(member, 'topic-list-narrow');
+      await screenshot(member, 'page-topic-list-narrow');
       await renamedRow.click();
       await expect(memberTopic.getByText(reply)).toBeVisible();
-      await screenshot(member, 'topic-page-narrow');
+      await screenshot(member, 'page-short-topic-narrow');
     });
 
     // Back in the list, the topic the author read is no longer unread.
@@ -146,7 +182,7 @@ test.describe('Forum rooms', () => {
     await page.goto(routes.messageLink(roomId, messageId));
     await expect(page.getByTestId('forum-chat-notice')).toBeVisible();
     await expect(page.getByText(body)).toBeVisible();
-    await screenshot(page, 'chat-notice');
+    await screenshot(page, 'page-chat-notice');
 
     await page
       .getByTestId('forum-chat-notice')
@@ -154,5 +190,86 @@ test.describe('Forum rooms', () => {
       .click();
     await expect(page.getByTestId('forum-topic-list')).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`/${roomId}$`));
+  });
+
+  test('topic pages read from the top and keep the reader in place', async ({
+    page,
+    browser,
+    serverURL
+  }) => {
+    await loginAsAdminAndUsePrimaryServer(page);
+    const roomId = await createRoom(page, `forum-long-${Date.now()}`, 'ROOM_FORMAT_FORUM');
+    const title = `Long topic ${Date.now()}`;
+    const topicId = await createTopic(page, roomId, title, 'Opening post of a long topic');
+    for (let i = 1; i <= 30; i++) {
+      await postThreadReplyViaConnect(page, roomId, `Earlier reply ${i}`, topicId);
+    }
+
+    await withServerUser(browser, serverURL, async ({ page: member }) => {
+      await joinRoomViaConnect(member, roomId);
+      await member.goto(routes.room(roomId));
+      const list = member.getByTestId('forum-topic-list');
+      const row = list.getByTestId('forum-topic-row').filter({ hasText: title });
+      await row.click();
+
+      // The first visit opens at the opening post, like a document.
+      const topicPage = member.getByTestId('forum-topic-page');
+      await expect(topicPage.getByTestId('forum-topic-title')).toBeInViewport();
+      await expect(topicPage.getByText('Opening post of a long topic')).toBeInViewport();
+      await expect(member.getByTestId('thread-reply-input')).not.toBeInViewport();
+      await expect(topicPage.getByRole('heading', { name: 'Today', exact: true })).toHaveCount(0);
+      await screenshot(member, 'page-long-first-visit');
+
+      // The reader reads to the end, where the composer follows the last post.
+      await scrollToComposer(member);
+      await expect(topicPage.getByText('Earlier reply 30', { exact: true })).toBeVisible();
+      await screenshot(member, 'page-long-end');
+      await topicPage.getByRole('button', { name: 'Back to topics' }).click();
+      await expect(row).toHaveAttribute('data-topic-state', 'read');
+      await expect(topicPage).toHaveCount(0);
+
+      // A later visit opens at the first unread reply.
+      for (let i = 1; i <= 3; i++) {
+        await postThreadReplyViaConnect(page, roomId, `New reply ${i}`, topicId);
+      }
+      // The member does not follow the topic, so the row stays quiet.
+      await expect(row.getByTestId('forum-topic-replies')).toContainText('33');
+      await row.click();
+      await expect(topicPage.getByText('New reply 1', { exact: true })).toBeInViewport();
+      await expect(topicPage.getByTestId('forum-topic-title')).not.toBeInViewport();
+      await screenshot(member, 'page-long-unread');
+
+      // A live reply appears below the last post. The viewport does not move.
+      await scrollToComposer(member);
+      const anchor = topicPage.getByText('New reply 3', { exact: true });
+      // Wait until the virtualizer has measured the rows after the scroll.
+      let before = await anchor.boundingBox();
+      await expect(async () => {
+        const settled = before;
+        await member.evaluate(
+          () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 100)))
+        );
+        before = await anchor.boundingBox();
+        expect(before?.y).toBe(settled?.y);
+      }).toPass();
+      await postThreadReplyViaConnect(page, roomId, 'Live reply', topicId);
+      await expect(topicPage.getByText('Live reply', { exact: true })).toBeAttached();
+      expect((await anchor.boundingBox())?.y).toBeCloseTo(before?.y ?? Number.NaN, 0);
+      await screenshot(member, 'page-live-reply');
+
+      // History and reload keep the page.
+      await member.goBack();
+      await expect(list).toBeVisible();
+      await expect(topicPage).toHaveCount(0);
+      await member.goForward();
+      await expect(topicPage.getByTestId('forum-topic-title')).toHaveText(title);
+      await member.reload();
+      await expect(topicPage.getByTestId('forum-topic-title')).toHaveText(title);
+      await expect(topicPage.getByTestId('forum-topic-title')).toBeInViewport();
+
+      await member.setViewportSize({ width: 390, height: 844 });
+      await expect(topicPage.getByTestId('forum-topic-title')).toBeInViewport();
+      await screenshot(member, 'page-long-narrow');
+    });
   });
 });

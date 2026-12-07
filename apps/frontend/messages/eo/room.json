@@ -429,7 +429,9 @@
       "convert_title": "Ĉu ŝanĝi ĉi tiun ĉambron al forumo?",
       "convert_body": "Membroj vidos liston de temoj anstataŭ la babilan templinion. Ĉiu nova afiŝo komencas temon kun titolo. La fadena reĝimo ŝanĝiĝas al Deviga. Pli fruaj mesaĝoj restas disponeblaj per ligiloj kaj serĉo.",
       "convert_action": "Ŝanĝi al forumo",
-      "threading_locked": "Forum-ĉambro ĉiam uzas la fadenan reĝimon Deviga. Ŝanĝu la ĉambran formaton por elekti alian reĝimon."
+      "threading_locked": "Forum-ĉambro ĉiam uzas la fadenan reĝimon Deviga. Ŝanĝu la ĉambran formaton por elekti alian reĝimon.",
+      "post_reply": "Afiŝi respondon",
+      "create_topic": "Krei temon"
     }
   }
 }

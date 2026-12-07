@@ -101,7 +101,9 @@
       "today": "dnes",
       "yesterday": "včera",
       "this_week": "Tento týden",
-      "this_month": "Tento měsíc"
+      "this_month": "Tento měsíc",
+      "today_at": "Dnes {time}",
+      "yesterday_at": "Včera {time}"
     }
   }
 }
