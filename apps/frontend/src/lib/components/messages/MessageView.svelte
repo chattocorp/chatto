@@ -9,6 +9,7 @@ identity, body rendering, and row geometry consistent.
   import { experimentalFeatures } from '$lib/state/experimentalFeatures.svelte';
   import ExperimentalMessageHeader from './ExperimentalMessageHeader.svelte';
   import AccountName from '$lib/components/users/AccountName.svelte';
+  import Divider from '$lib/ui/Divider.svelte';
   import UserCustomStatusBadge from '$lib/components/UserCustomStatusBadge.svelte';
   import { getLiveCustomStatus } from '$lib/state/userProfiles.svelte';
   import type { Snippet } from 'svelte';
@@ -272,7 +273,7 @@ identity, body rendering, and row geometry consistent.
       </div>
       {@render actions?.()}
     </div>
-    <div class="h-px bg-border" role="separator"></div>
+    <Divider spacing="none" />
   </div>
 {:else}
   <div class={['group relative hover:z-10', className]} role="article" data-event-id={eventId}>

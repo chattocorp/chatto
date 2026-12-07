@@ -24,3 +24,13 @@
     <p>Below</p>
   </div>
 </Story>
+
+<Story name="No spacing" asChild>
+  <div class="max-w-prose">
+    <p class="py-3">First post</p>
+    <Divider spacing="none" />
+    <p class="py-3">Second post</p>
+    <Divider spacing="none" />
+    <p class="py-3">Third post</p>
+  </div>
+</Story>
