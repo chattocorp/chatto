@@ -69,6 +69,16 @@ func TestForumRoomForcesRequiredThreading(t *testing.T) {
 	updated, err = c.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{ActorID: manager.Id, RoomID: chat.Id, ThreadingMode: &mode})
 	require.NoError(t, err)
 	require.Equal(t, encouragedMod, updated.GetThreadingMode())
+
+	_, err = c.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{ActorID: manager.Id, RoomID: chat.Id, Format: &forum})
+	require.NoError(t, err)
+	enabled := enabledMode
+	updated, err = c.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{
+		ActorID: manager.Id, RoomID: chat.Id, Format: &back, ThreadingMode: &enabled,
+	})
+	require.NoError(t, err, "one settings request can leave Forum and select another mode")
+	require.Equal(t, chatFormat, updated.Format)
+	require.Equal(t, enabledMode, updated.GetThreadingMode())
 }
 
 func TestForumRoomPostRules(t *testing.T) {

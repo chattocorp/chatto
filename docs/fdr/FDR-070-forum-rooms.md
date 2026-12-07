@@ -25,7 +25,7 @@ can also have a title. A Forum room requires it.
   When a room becomes Forum, the server appends the Required mode in the same
   atomic batch as the format change. The server rejects every other mode while
   the room is Forum. When a Forum room becomes Chat or Call, it keeps
-  Required. The manager can then select another mode.
+  Required, unless the same settings request selects another mode.
 - **Topics.** Each root message in a Forum room starts a thread with a title.
   The server rejects a root message without a title. Replies go into the
   thread. Channel echoes ("also send to channel") are rejected, because a
@@ -64,8 +64,10 @@ and batch as the format change.
 Required threading already gives every root its own thread. One enforced rule
 keeps older clients, bots, and replicas consistent.
 **Tradeoff:** A change from Forum back to Chat keeps Required. A manager who
-wants a different mode changes it in a second step. This change is
-prospective: earlier messages keep their threads.
+wants a different mode selects it in the same settings request or in a later
+one. The server checks the mode against the new format, because one settings
+request is one atomic command (FDR-019). This change is prospective: earlier
+messages keep their threads.
 
 ### 2. Thread titles are encrypted room facts
 
