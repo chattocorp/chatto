@@ -9,7 +9,7 @@ identity, body rendering, and row geometry consistent.
   import { experimentalFeatures } from '$lib/state/experimentalFeatures.svelte';
   import ExperimentalMessageHeader from './ExperimentalMessageHeader.svelte';
   import AccountName from '$lib/components/users/AccountName.svelte';
-  import Divider from '$lib/ui/Divider.svelte';
+  import { Divider } from '$lib/ui';
   import UserCustomStatusBadge from '$lib/components/UserCustomStatusBadge.svelte';
   import { getLiveCustomStatus } from '$lib/state/userProfiles.svelte';
   import type { Snippet } from 'svelte';
