@@ -962,9 +962,9 @@ it.each([
       new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData })
     );
     await vi.waitFor(() =>
-      expect(
-        container.querySelector(`.composer-pill-preview ${selector}`)?.textContent
-      ).toContain(label)
+      expect(container.querySelector(`.composer-pill-preview ${selector}`)?.textContent).toContain(
+        label
+      )
     );
     expect(getComputedStyle(container.querySelector('.composer-pill-source')!).display).toBe(
       'none'
@@ -1033,9 +1033,7 @@ it.each([
       new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData })
     );
     api!.focus(position);
-    await vi.waitFor(() =>
-      expect(container.querySelector('.composer-pill-source')).not.toBeNull()
-    );
+    await vi.waitFor(() => expect(container.querySelector('.composer-pill-source')).not.toBeNull());
 
     await userEvent.keyboard(key);
     await vi.waitFor(() => expect(container.querySelector('.composer-pill-preview')).toBeNull());
@@ -1068,9 +1066,7 @@ it.each([
   await vi.waitFor(() =>
     expect(document.activeElement).toBe(container.querySelector('.ProseMirror'))
   );
-  await vi.waitFor(() =>
-    expect(container.querySelector('.composer-pill-preview')).not.toBeNull()
-  );
+  await vi.waitFor(() => expect(container.querySelector('.composer-pill-preview')).not.toBeNull());
   await userEvent.keyboard('{Backspace}');
   await vi.waitFor(() => expect(api!.getText()).toBe(prefix));
   expect(container.querySelector('.composer-pill-preview')).toBeNull();
