@@ -68,8 +68,6 @@ export const rule = {
     const allowed = baseline[file] ?? {};
     const { sourceCode } = context;
 
-    /** Local names of `untrack` imported from `svelte`. */
-    const untrackNames = new Set();
     /** @type {{ effect: { node: import('estree').Node, name: string }[], untrack: { node: import('estree').Node, name: string }[] }} */
     const uses = { effect: [], untrack: [] };
 
@@ -93,20 +91,54 @@ export const rule = {
         : null;
     }
 
-    return {
-      ImportDeclaration(node) {
-        if (node.source.value !== 'svelte') return;
-        for (const specifier of node.specifiers) {
-          if (
-            specifier.type === 'ImportSpecifier' &&
-            specifier.imported.type === 'Identifier' &&
-            specifier.imported.name === 'untrack'
-          ) {
-            untrackNames.add(specifier.local.name);
-          }
+    /**
+     * Returns the `svelte` import that the identifier resolves to in its scope,
+     * or null. Scope resolution handles shadowing and calls before the import.
+     * @param {import('estree').Identifier} identifier
+     */
+    function svelteImport(identifier) {
+      /** @type {import('eslint').Scope.Scope | null} */
+      let scope = sourceCode.getScope(identifier);
+      while (scope) {
+        const variable = scope.set.get(identifier.name);
+        if (variable) {
+          const def = variable.defs[0];
+          return def?.type === 'ImportBinding' && def.parent.source.value === 'svelte'
+            ? /** @type {import('estree').ImportSpecifier | import('estree').ImportNamespaceSpecifier} */ (
+                def.node
+              )
+            : null;
         }
-      },
+        scope = scope.upper;
+      }
+      return null;
+    }
 
+    /**
+     * Tells if the callee is `untrack` from `svelte`, imported by name or
+     * through a namespace import.
+     * @param {import('estree').Node} callee
+     */
+    function isSvelteUntrack(callee) {
+      if (callee.type === 'Identifier') {
+        const specifier = svelteImport(callee);
+        return (
+          specifier?.type === 'ImportSpecifier' &&
+          specifier.imported.type === 'Identifier' &&
+          specifier.imported.name === 'untrack'
+        );
+      }
+      return (
+        callee.type === 'MemberExpression' &&
+        callee.object.type === 'Identifier' &&
+        !callee.computed &&
+        callee.property.type === 'Identifier' &&
+        callee.property.name === 'untrack' &&
+        svelteImport(callee.object)?.type === 'ImportNamespaceSpecifier'
+      );
+    }
+
+    return {
       CallExpression(node) {
         const { callee } = node;
         /** @type {'effect' | 'untrack' | null} */
@@ -124,8 +156,7 @@ export const rule = {
         ) {
           kind = 'effect';
           name = `$effect.${callee.property.name}`;
-        } else if (callee.type === 'Identifier' && untrackNames.has(callee.name)) {
-          // Imports come before use in valid modules, so the name is known here.
+        } else if (isSvelteUntrack(callee)) {
           kind = 'untrack';
           name = 'untrack';
         }

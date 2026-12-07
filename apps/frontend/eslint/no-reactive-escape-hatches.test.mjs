@@ -45,6 +45,12 @@ const first = untrack(() => 1);`
 untrack(() => 1);`
     },
     {
+      name: 'a parameter that shadows the svelte untrack is not flagged',
+      filename: moduleFile,
+      code: `import { untrack } from 'svelte';
+function run(untrack) { return untrack(() => 1); }`
+    },
+    {
       name: '$effect.tracking is not flagged',
       filename: moduleFile,
       code: `const tracking = $effect.tracking();`
@@ -94,6 +100,18 @@ peek(() => 2);`,
       errors: [
         { messageId: 'effect', line: 3 },
         { messageId: 'untrack', line: 5 }
+      ]
+    },
+    {
+      name: 'a namespace untrack and a call before the import fail',
+      filename: moduleFile,
+      code: `untrack(() => 1);
+import { untrack } from 'svelte';
+import * as Svelte from 'svelte';
+Svelte.untrack(() => 2);`,
+      errors: [
+        { messageId: 'untrack', line: 1 },
+        { messageId: 'untrack', line: 4 }
       ]
     },
     {
