@@ -32,8 +32,8 @@ opens them.
   onMount(() => ui.readViews.register({ roomId }));
 
   // The shared hook reads on entry and when the window comes back to the
-  // foreground. Such a read waits until the window is focused and the room
-  // is unread and has a topic.
+  // foreground. It reads, and retries, only while the window is focused.
+  // Such a read waits until the room is unread and has a topic.
   const unread = useUnreadMarker(() => roomId, {
     markAsRead: async (targetRoomId, upToEventId, signal) => {
       const optimistic = ui.roomUnread.beginOptimisticRead(targetRoomId);
@@ -51,19 +51,19 @@ opens them.
     // The topic list shows no unread separator.
     markerWindowFromReadResult: () => null,
     getMarkerEvents: () => [],
-    canMarkAsRead: () => scope.store.isAuthenticated,
+    canMarkAsRead: () => scope.store.isAuthenticated && appState.isPresent,
     onMarkAsReadError: (error) => console.error('Failed to mark the forum room as read:', error),
-    getLifecycleUpToEventId: () =>
-      (appState.isPresent && ui.roomUnread.roomIsUnread(roomId) && newestTopicId) || null
+    getLifecycleUpToEventId: () => (ui.roomUnread.roomIsUnread(roomId) && newestTopicId) || null
   });
 
-  // A new topic that arrives while the viewer is present is the newest topic.
-  // As in the chat timeline, the viewer's own topics use this path too.
+  // A new topic from another member that arrives while the viewer is present
+  // is the newest topic. The viewer's own topics do not make the room unread.
   useProjectionEvent((projectionEvent) => {
     const event = projectionEvent.event;
     const posted = event?.event;
     if (posted?.case !== 'messagePosted' || posted.value.roomId !== roomId) return;
-    if (posted.value.threadRootEventId || !event?.id || !appState.isPresent) return;
+    if (posted.value.threadRootEventId || !event?.id) return;
+    if (event.actorId === scope.store.viewerId) return;
     void unread.markAsRead(roomId, event.id);
   });
 </script>

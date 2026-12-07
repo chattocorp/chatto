@@ -72,7 +72,11 @@ on the first visit and at the first unread reply later (FDR-070).
     return serverUi(stores).readViews.register({ roomId, threadRootId: topicId });
   };
 
-  // Restore on entry. Departure cancels late jumps for a hidden topic.
+  // The topic page element is the lifetime of the topic's window: entry
+  // restores the latest window of a retained store that a jump left on older
+  // events, and departure cancels late jumps for a hidden topic. URL entry,
+  // links, and history all show the page, so no single handler owns entry.
+  // The room window has the same lifetime (RoomWindowLifecycle).
   const restoreTopicWindow: Attachment = () => {
     const mountedStore = store;
     // The restore is a command. The store state that it reads must not run
