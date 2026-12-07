@@ -2,8 +2,8 @@
 <script lang="ts">
   import type { TimelineEventView } from '@chatto/client/timeline/timelineEvents';
   import { createComposerContext } from '$lib/state/room/composerContext.svelte';
-  import MessageActionOverlays from '../../../routes/chat/[serverId]/[roomId]/MessageActionOverlays.svelte';
-  import { MessageActionOverlayState } from '../../../routes/chat/[serverId]/[roomId]/messageActionOverlayState.svelte';
+  import MessageActionOverlays from '../../../routes/chat/[serverId]/[roomId]/messages/MessageActionOverlays.svelte';
+  import { MessageActionOverlayState } from '../../../routes/chat/[serverId]/[roomId]/messages/messageActionOverlayState.svelte';
   import MessageComposer from './MessageComposer.svelte';
 
   let {

@@ -36,25 +36,24 @@
   import type { RoomSidebarPanel } from '$lib/storage/roomSidebarPanel';
   import { PageTitle, PaneHeader, HeaderIconButton } from '$lib/ui';
   import { tick } from 'svelte';
-  import ConversationPane from './ConversationPane.svelte';
-  import ThreadPane from './ThreadPane.svelte';
+  import ChatRoomView from './formats/chat/ChatRoomView.svelte';
+  import { roomFormatView } from './formats/roomFormatView';
+  import { callRoomConversationView, callRoomRoute } from './formats/call/callRoomRoute';
   import RoomWindowLifecycle from './RoomWindowLifecycle.svelte';
   import RoomRouteHighlight from './RoomRouteHighlight.svelte';
-  import RoomSidebarPane from './RoomSidebarPane.svelte';
-  import RoomSidebarToggle from './RoomSidebarToggle.svelte';
+  import RoomSidebarPane from './sidebar/RoomSidebarPane.svelte';
+  import RoomSidebarToggle from './sidebar/RoomSidebarToggle.svelte';
   import { joinActiveRoomCall } from '$lib/navigation/joinRoomCall';
   import {
     canBanMembersFromRoomSidebar,
     roomSidebarPanelForRoom,
     roomSidebarPanelsForRoom,
     visibleRoomSidebarPanel
-  } from './roomSidebarBehavior';
+  } from './sidebar/roomSidebarBehavior';
   import { RoomNavigationState } from './roomNavigationState.svelte';
   import { buildRoomPresentation } from './roomPresentation';
-  import type { ThreadOpenOptions } from './threadOpenOptions';
+  import type { ThreadOpenOptions } from './thread/threadOpenOptions';
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
-  import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
-  import { latestThreadRootCandidate } from './latestThreadRoot';
 
   let {
     roomId,
@@ -117,18 +116,17 @@
       conversationPath(activeServerId, roomId, {
         threadId: threadRootEventId,
         store: stores,
-        view: callRoomChatView
+        view: callRoom.chatView
       })
     );
   }
 
   function closeThread() {
-    goto(conversationPath(activeServerId, roomId, { store: stores, view: callRoomChatView }));
+    goto(conversationPath(activeServerId, roomId, { store: stores, view: callRoom.chatView }));
   }
 
   // Create context-based state (must be synchronous, before children render)
   createMentionRoles(() => stores.mentionRoles.roles);
-  const roomMessageStore = $derived(stores.rooms.messages(roomId));
 
   const room = useRoomData(() => ({ roomId }));
   let inviteMembersOpen = $state(false);
@@ -182,30 +180,6 @@
       Boolean(room.roomData?.canPinMessages)
   });
   let composerCanAttach = $derived(room.roomData === undefined ? true : permissions.canAttach);
-  let threadingMode = $derived(room.roomData?.room.threadingMode ?? RoomThreadingMode.ENABLED);
-  let composerCanCreateThread = $derived(
-    permissions.canPostMessage &&
-      (threadingMode === RoomThreadingMode.REQUIRED ||
-        (permissions.canPostInThread &&
-          (threadingMode === RoomThreadingMode.ENABLED ||
-            threadingMode === RoomThreadingMode.ENCOURAGED)))
-  );
-  let composerRequiresThread = $derived(
-    permissions.canPostMessage && threadingMode === RoomThreadingMode.REQUIRED
-  );
-
-  function getLatestThreadRootCandidate() {
-    if (
-      !roomMessageStore.isCurrent ||
-      !permissions.canPostInThread ||
-      threadingMode === RoomThreadingMode.DISABLED
-    ) {
-      return null;
-    }
-    const candidate = latestThreadRootCandidate(roomMessageStore.rootEvents, roomId);
-    // The open thread already has its own composer.
-    return candidate?.threadRootEventId === threadId ? null : candidate;
-  }
 
   createRoomPermissions(() => permissions);
 
@@ -241,23 +215,22 @@
   });
 
   const highlightParam = $derived(page.url.searchParams.get('highlight'));
-  const isCallRoom = $derived(
-    room.roomData?.room.format === RoomFormat.CALL &&
-      !!serverInfo.livekitUrl &&
-      stores.projection.rooms.get(roomId)?.viewerState?.isMember === true
+  const formatView = $derived(roomFormatView(room.roomData?.room.format));
+  const callRoom = $derived(
+    callRoomRoute({
+      format: room.roomData?.room.format,
+      callsAvailable: !!serverInfo.livekitUrl,
+      isMember: stores.projection.rooms.get(roomId)?.viewerState?.isMember === true,
+      viewParam: page.url.searchParams.get('view'),
+      hasRouteTarget:
+        !!threadId ||
+        !!routeMessageId ||
+        !!highlightParam ||
+        !!navigation.highlightFor(roomId, null),
+      hasOpenProfile: !!appUi.activeRoomSidebarProfileUserId
+    })
   );
-  const callRoomChatView: 'chat' | undefined = $derived(
-    isCallRoom && page.url.searchParams.get('view') === 'chat' ? 'chat' : undefined
-  );
-  const defaultToWideCall = $derived(
-    isCallRoom &&
-      !callRoomChatView &&
-      !threadId &&
-      !routeMessageId &&
-      !highlightParam &&
-      !navigation.highlightFor(roomId, null) &&
-      !appUi.activeRoomSidebarProfileUserId
-  );
+  const defaultToWideCall = $derived(callRoom.defaultToWideCall);
   const routeHighlightKey = $derived(
     JSON.stringify([roomId, threadId ?? null, routeMessageId ?? null, highlightParam])
   );
@@ -285,7 +258,7 @@
     const path = conversationPath(activeServerId, targetRoomId, {
       threadId: targetThreadId,
       store: stores,
-      view: isCallRoom && !targetThreadId ? 'chat' : callRoomChatView
+      view: callRoomConversationView(callRoom, targetThreadId)
     });
     try {
       replaceState(path, page.state);
@@ -652,6 +625,105 @@
   {/if}
 {/key}
 
+<!-- Room header that the format view renders above its content. -->
+{#snippet roomHeader()}
+  {#snippet roomPanelActions(panels: RoomSidebarPanel[])}
+    <RoomSidebarToggle
+      mode="mobile"
+      activePanel={activeMobileRoomSidebarProfileUserId ? null : mobileRoomSidebarPanel}
+      {panels}
+      hasActiveCall={hasActiveRoomCall}
+      hasUnseenPins={roomPinsStore?.hasUnseen ?? false}
+      onToggle={toggleMobileRoomSidebarPanel}
+    />
+    <RoomSidebarToggle
+      mode="desktop"
+      activePanel={activeRoomSidebarPanel}
+      {panels}
+      hasActiveCall={hasActiveRoomCall}
+      hasUnseenPins={roomPinsStore?.hasUnseen ?? false}
+      onToggle={toggleDesktopRoomSidebarPanel}
+    />
+  {/snippet}
+
+  {#snippet directMessageTitle()}
+    {#if room.dmData}<DirectMessageName
+        participants={room.dmData.participants}
+        currentUserId={room.dmData.currentUserId}
+        getDisplayName={getLiveDisplayName}
+      />{/if}
+  {/snippet}
+  {#snippet channelRoomTitle()}
+    {#if room.roomData}
+      <RoomName {...room.roomData.room} truncate />
+    {/if}
+  {/snippet}
+  <PaneHeader
+    title={presentation.title}
+    titleContent={room.isDM
+      ? room.dmData?.participants.length
+        ? directMessageTitle
+        : undefined
+      : room.roomData?.room.isPrivate || room.roomData?.room.format === RoomFormat.CALL
+        ? channelRoomTitle
+        : undefined}
+    subtitle={presentation.description}
+    collapseActions="wide"
+    hideOnKeyboard
+    actionsLabel={m('room_list.room_actions', { room: room.roomData?.room.name ?? '' })}
+  >
+    {#snippet actions()}
+      {@render roomPanelActions(roomSidebarTogglePanels)}
+      {#if room.isDM && directMessageProfileUserId}
+        <HeaderIconButton
+          icon="icon-[uil--info-circle]"
+          label={m('chat.profile.title')}
+          tone={activeRoomSidebarProfileUserId ? 'active' : 'default'}
+          onclick={() => openDirectMessageProfile(directMessageProfileUserId)}
+        />
+      {/if}
+      {#if showLeaveRoom}
+        <HeaderIconButton
+          icon="icon-[uil--sign-out-alt] rtl:-scale-x-100"
+          label={m('room.leave.title')}
+          disabled={leavingRoom}
+          onclick={() =>
+            pushState('', {
+              modal: {
+                type: 'leaveRoom',
+                serverId: activeServerId,
+                roomId,
+                roomName: room.roomData!.room.name
+              }
+            })}
+        />
+      {/if}
+    {/snippet}
+    {#snippet collapsedActions()}
+      {#if hasActiveRoomCall && roomSidebarTogglePanels.includes('call')}
+        {@render roomPanelActions(['call'])}
+      {/if}
+    {/snippet}
+  </PaneHeader>
+  {#if hasActiveRoomCall && serverInfo.livekitUrl}
+    {#key roomId}
+      <RoomCallHeader {roomId} livekitUrl={serverInfo.livekitUrl} onOpen={openRoomCall} />
+    {/key}
+  {/if}
+  {#if roomNoticeStore && stores.viewerId}
+    <div class="flex min-h-0 flex-col" {@attach retainNotice}>
+      <RoomNoticeBanner
+        store={roomNoticeStore}
+        serverId={activeServerId}
+        viewerId={stores.viewerId}
+        canManage={room.roomData?.canManageNotice ?? false}
+        mentions={noticeMentions}
+        timeSettings={timeFormatSettingsFor(stores.currentUser.user?.settings)}
+      />
+    </div>
+  {/if}
+{/snippet}
+
 {#if room.roomData !== null}
   <div
     class="flex min-h-0 min-w-0 flex-1"
@@ -669,174 +741,26 @@
       data-thread-dismiss-surface
       {@attach observeThreadLayout}
     >
-      <ConversationPane
-        class={[
-          'transition-opacity duration-200',
-          threadId && canReadMessages && !splitThreadLayout ? 'opacity-30' : '',
-          hasMobileRoomSidebar ? 'max-lg:opacity-30' : ''
-        ]}
-        data-testid="room-main-pane"
-        data-navigation-content
-        inert={(threadId && canReadMessages && !splitThreadLayout) || hasMobileRoomSidebar
-          ? true
-          : undefined}
-        {roomId}
-        messageStore={roomMessageStore}
-        {threadingMode}
-        {canReadMessages}
-        hasLimitedMessageAccess={room.roomData?.hasLimitedMessageAccess ?? false}
-        canPost={permissions.canPostMessage}
-        canAttach={composerCanAttach}
-        composer={{
-          echoToConversation: room.isDM,
-          slowModeSeconds: room.roomData?.room.slowModeSeconds ?? 0,
-          slowModeNextPostAt: room.roomData?.slowModeNextPostAt ?? null,
-          slowModeBypassed: permissions.canManageRoom || permissions.canManageOthersMessage,
-          showCreateThread: composerCanCreateThread,
-          createThreadRequired: composerRequiresThread,
-          createThreadDefault: threadingMode === RoomThreadingMode.ENCOURAGED,
-          threadsEncouraged: threadingMode === RoomThreadingMode.ENCOURAGED,
-          getLatestThreadRootCandidate,
-          onOpenLatestThread: openThread,
-          autoFocus: !threadId && !hasMobileRoomSidebar && !isCallMaximized,
-          onThreadMessageSent: (threadRootEventId, event) =>
-            openThread(threadRootEventId, { highlightEventId: event?.id })
-        }}
-        highlight={room.roomData?.room.id === roomId ? navigation.highlightFor(roomId, null) : null}
-        onHighlightComplete={(highlight) => navigation.clearHighlight(highlight)}
-        onOpenThread={openThread}
-        onOpenCall={openRoomCall}
-        onOpenProfile={(userId) => appUi.openMemberProfile(userId)}
-      >
-        {#snippet header()}
-          {#snippet roomPanelActions(panels: RoomSidebarPanel[])}
-            <RoomSidebarToggle
-              mode="mobile"
-              activePanel={activeMobileRoomSidebarProfileUserId ? null : mobileRoomSidebarPanel}
-              {panels}
-              hasActiveCall={hasActiveRoomCall}
-              hasUnseenPins={roomPinsStore?.hasUnseen ?? false}
-              onToggle={toggleMobileRoomSidebarPanel}
-            />
-            <RoomSidebarToggle
-              mode="desktop"
-              activePanel={activeRoomSidebarPanel}
-              {panels}
-              hasActiveCall={hasActiveRoomCall}
-              hasUnseenPins={roomPinsStore?.hasUnseen ?? false}
-              onToggle={toggleDesktopRoomSidebarPanel}
-            />
-          {/snippet}
-
-          {#snippet directMessageTitle()}
-            {#if room.dmData}<DirectMessageName
-                participants={room.dmData.participants}
-                currentUserId={room.dmData.currentUserId}
-                getDisplayName={getLiveDisplayName}
-              />{/if}
-          {/snippet}
-          {#snippet channelRoomTitle()}
-            {#if room.roomData}
-              <RoomName {...room.roomData.room} truncate />
-            {/if}
-          {/snippet}
-          <PaneHeader
-            title={presentation.title}
-            titleContent={room.isDM
-              ? room.dmData?.participants.length
-                ? directMessageTitle
-                : undefined
-              : room.roomData?.room.isPrivate || room.roomData?.room.format === RoomFormat.CALL
-                ? channelRoomTitle
-                : undefined}
-            subtitle={presentation.description}
-            collapseActions="wide"
-            hideOnKeyboard
-            actionsLabel={m('room_list.room_actions', { room: room.roomData?.room.name ?? '' })}
-          >
-            {#snippet actions()}
-              {@render roomPanelActions(roomSidebarTogglePanels)}
-              {#if room.isDM && directMessageProfileUserId}
-                <HeaderIconButton
-                  icon="icon-[uil--info-circle]"
-                  label={m('chat.profile.title')}
-                  tone={activeRoomSidebarProfileUserId ? 'active' : 'default'}
-                  onclick={() => openDirectMessageProfile(directMessageProfileUserId)}
-                />
-              {/if}
-              {#if showLeaveRoom}
-                <HeaderIconButton
-                  icon="icon-[uil--sign-out-alt] rtl:-scale-x-100"
-                  label={m('room.leave.title')}
-                  disabled={leavingRoom}
-                  onclick={() =>
-                    pushState('', {
-                      modal: {
-                        type: 'leaveRoom',
-                        serverId: activeServerId,
-                        roomId,
-                        roomName: room.roomData!.room.name
-                      }
-                    })}
-                />
-              {/if}
-            {/snippet}
-            {#snippet collapsedActions()}
-              {#if hasActiveRoomCall && roomSidebarTogglePanels.includes('call')}
-                {@render roomPanelActions(['call'])}
-              {/if}
-            {/snippet}
-          </PaneHeader>
-          {#if hasActiveRoomCall && serverInfo.livekitUrl}
-            {#key roomId}
-              <RoomCallHeader {roomId} livekitUrl={serverInfo.livekitUrl} onOpen={openRoomCall} />
-            {/key}
-          {/if}
-          {#if roomNoticeStore && stores.viewerId}
-            <div class="flex min-h-0 flex-col" {@attach retainNotice}>
-              <RoomNoticeBanner
-                store={roomNoticeStore}
-                serverId={activeServerId}
-                viewerId={stores.viewerId}
-                canManage={room.roomData?.canManageNotice ?? false}
-                mentions={noticeMentions}
-                timeSettings={timeFormatSettingsFor(stores.currentUser.user?.settings)}
-              />
-            </div>
-          {/if}
-        {/snippet}
-      </ConversationPane>
-
-      {#if threadId && (room.roomData || stores.realtimeSync.isRecoveringSnapshot) && canReadMessages}
-        <ThreadPane
+      {#if formatView === 'chat'}
+        <ChatRoomView
           {roomId}
-          roomName={room.isDM ? presentation.title : (room.roomData?.room.name ?? '')}
-          roomFormat={room.roomData?.room.format}
+          {threadId}
+          roomData={room.roomData}
           isDirectMessage={room.isDM}
-          threadRootEventId={threadId}
-          onClose={closeThread}
-          canPostInThread={!!room.roomData?.canPostInThread &&
-            threadingMode !== RoomThreadingMode.DISABLED}
-          canAttach={!!room.roomData?.canAttach && threadingMode !== RoomThreadingMode.DISABLED}
-          canEchoMessage={!!room.roomData?.canEchoMessage &&
-            !!room.roomData?.canPostMessage &&
-            threadingMode !== RoomThreadingMode.DISABLED}
-          slowModeSeconds={room.roomData?.room.threadSlowModeSeconds ??
-            room.roomData?.room.slowModeSeconds ??
-            0}
-          independentSlowMode={room.roomData?.room.threadSlowModeSeconds !== undefined}
-          slowModeNextPostAt={room.roomData?.slowModeNextPostAt ?? null}
-          slowModeBypassed={!!room.roomData?.canManageRoom ||
-            !!room.roomData?.canManageOthersMessage}
-          highlight={room.roomData?.room.id === roomId
-            ? navigation.highlightFor(roomId, threadId)
-            : null}
-          composerInput={navigation.composerInputFor(roomId, threadId)}
-          presentation={threadPanePresentation}
-          {threadingMode}
+          roomTitle={room.isDM ? presentation.title : (room.roomData?.room.name ?? '')}
+          {permissions}
+          {canReadMessages}
+          {composerCanAttach}
+          {navigation}
+          {splitThreadLayout}
+          {threadPanePresentation}
+          {hasMobileRoomSidebar}
+          autoFocusComposer={!hasMobileRoomSidebar && !isCallMaximized}
+          header={roomHeader}
+          onOpenThread={openThread}
+          onCloseThread={closeThread}
+          onOpenCall={openRoomCall}
           onOpenProfile={(userId) => appUi.openMemberProfile(userId)}
-          onHighlightComplete={(highlight) => navigation.clearHighlight(highlight)}
-          onComposerInputConsumed={(input) => navigation.clearComposerInput(input)}
         />
       {/if}
 

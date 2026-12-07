@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { signal } from '@chatto/client/reactivity';
-import { messageEvent } from '../../routes/chat/[serverId]/[roomId]/messageEventFixture';
+import { messageEvent } from '../../routes/chat/[serverId]/[roomId]/messages/messageEventFixture';
 import { messageArtifactOwner } from './messageArtifacts';
 
 it('keeps owners for unchanged bodies and drops them at timeline privacy boundaries', () => {

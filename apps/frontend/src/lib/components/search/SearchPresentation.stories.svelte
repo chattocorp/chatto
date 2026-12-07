@@ -13,7 +13,7 @@
   import { RoomKind } from '@chatto/client/api/roomDirectory';
   import { Panel } from '$lib/ui';
   import { Button } from '$lib/ui/form';
-  import ClampedMessagePreview from '../../../routes/chat/[serverId]/[roomId]/ClampedMessagePreview.svelte';
+  import ClampedMessagePreview from '../../../routes/chat/[serverId]/[roomId]/messages/ClampedMessagePreview.svelte';
   import SearchAvailability from './SearchAvailability.svelte';
   import SearchResult from './SearchResult.svelte';
   import SearchResults from './SearchResults.svelte';

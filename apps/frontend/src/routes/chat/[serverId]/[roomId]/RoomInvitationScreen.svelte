@@ -11,7 +11,7 @@
   import { serverSessionQueryRoot } from '$lib/query/keys';
   import { PageTitle, ConfirmDialog, Dialog } from '$lib/ui';
   import { startDMWith } from '$lib/dm/startDM';
-  import RoomSidebarProfile from './RoomSidebarProfile.svelte';
+  import RoomSidebarProfile from './sidebar/RoomSidebarProfile.svelte';
   import UserIdentity from '$lib/components/users/UserIdentity.svelte';
   import { Button, FormError } from '$lib/ui/form';
   import { m } from '$lib/i18n/messages';

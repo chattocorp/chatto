@@ -2,7 +2,7 @@
   import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
   import ComposerStatusRow from './ComposerStatusRow.svelte';
   import SlowModeBadge from './SlowModeBadge.svelte';
-  import TypingIndicator from '../../../routes/chat/[serverId]/[roomId]/TypingIndicator.svelte';
+  import TypingIndicator from '../../../routes/chat/[serverId]/[roomId]/timeline/TypingIndicator.svelte';
   let {
     seconds = 30,
     remaining = 0,

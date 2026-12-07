@@ -25,7 +25,7 @@ import { createTestServerScope, type TestServerScope } from '$lib/test-utils/ser
 import { PendingHighlightStore } from '$lib/state/server/pendingHighlight';
 import { signal } from '@chatto/client/reactivity';
 import { Timestamp } from '@bufbuild/protobuf';
-import { ReadThroughTracker } from './readThroughTracker';
+import { ReadThroughTracker } from './timeline/readThroughTracker';
 
 const mocks = vi.hoisted(() => ({
   goto: vi.fn(),
@@ -249,27 +249,27 @@ vi.mock('$lib/dom/dropZone.svelte', () => ({
 
 vi.mock('$lib/components/composer/MessageComposer.svelte', async () => {
   const { default: MessageComposerMock } =
-    await import('./RoomLocalEchoMessageComposerMock.svelte');
+    await import('./timeline/RoomLocalEchoMessageComposerMock.svelte');
   return { default: MessageComposerMock };
 });
 
-vi.mock('./EventList.svelte', async () => {
-  const { default: EventListContractMock } = await import('./EventListContractMock.svelte');
+vi.mock('./timeline/EventList.svelte', async () => {
+  const { default: EventListContractMock } = await import('./timeline/EventListContractMock.svelte');
   return { default: EventListContractMock };
 });
 
-vi.mock('./ThreadPane.svelte', async () => {
-  const { default: ThreadPaneMock } = await import('./RoomThreadPaneMock.svelte');
+vi.mock('./thread/ThreadPane.svelte', async () => {
+  const { default: ThreadPaneMock } = await import('./thread/RoomThreadPaneMock.svelte');
   return { default: ThreadPaneMock };
 });
 
-vi.mock('./RoomSidebar.svelte', async () => {
+vi.mock('./sidebar/RoomSidebar.svelte', async () => {
   mocks.roomSidebarModuleLoaded();
-  const { default: RoomSidebarMock } = await import('./RoomLocalEchoRoomSidebarMock.svelte');
+  const { default: RoomSidebarMock } = await import('./sidebar/RoomLocalEchoRoomSidebarMock.svelte');
   return { default: RoomSidebarMock };
 });
 
-vi.mock('./RoomSidebarToggle.svelte', async () => {
+vi.mock('./sidebar/RoomSidebarToggle.svelte', async () => {
   const { default: EmptyMock } = await import('./RoomLocalEchoEmptyMock.svelte');
   return { default: EmptyMock };
 });
