@@ -11,6 +11,8 @@ enum RoomFormat {
   ROOM_FORMAT_UNSPECIFIED = 0;
   ROOM_FORMAT_CHAT = 1;
   ROOM_FORMAT_CALL = 2;
+  // Every root starts a titled thread. Threading Mode is REQUIRED.
+  ROOM_FORMAT_FORUM = 3;
 }
 
 // RoomKind discriminates between channel rooms and direct-message rooms.

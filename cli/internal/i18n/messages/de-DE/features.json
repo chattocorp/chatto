@@ -39,6 +39,10 @@
     "privateRoomHistory": {
       "name": "Verlauf privater Räume",
       "description": "Neue Mitglieder können Unterhaltungen lesen, die nach ihrem Beitritt beginnen."
+    },
+    "forumRooms": {
+      "name": "Forenräume",
+      "description": "Kanalräume als Foren mit betitelten Themen organisieren."
     }
   }
 }

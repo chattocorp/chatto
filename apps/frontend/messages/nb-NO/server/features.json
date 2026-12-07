@@ -39,6 +39,10 @@
     "privateRoomHistory": {
       "name": "Historikk i private rom",
       "description": "Nye medlemmer kan lese samtaler som starter etter at de har blitt med."
+    },
+    "forumRooms": {
+      "name": "Forumrom",
+      "description": "Organiser kanalrom som forum med emner med titler."
     }
   }
 }

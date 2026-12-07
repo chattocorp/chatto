@@ -39,6 +39,10 @@
     "privateRoomHistory": {
       "name": "私密房间历史",
       "description": "新成员可以阅读加入后开始的对话。"
+    },
+    "forumRooms": {
+      "name": "论坛房间",
+      "description": "将频道房间组织为带有标题话题的论坛。"
     }
   }
 }

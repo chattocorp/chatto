@@ -144,6 +144,17 @@ export class CreateMessageRequest extends Message<CreateMessageRequest> {
    */
   idempotencyKey?: string;
 
+  /**
+   * Title of the thread that this post establishes. Use it only when the post
+   * starts its thread: with create_thread, or for a root in a room whose
+   * Threading Mode is REQUIRED. Required for every root in a FORUM room.
+   * 1–200 visible code points. The server trims and stores it in NFC form.
+   * Control characters and Unicode line or paragraph separators are rejected.
+   *
+   * @generated from field: optional string thread_title = 14;
+   */
+  threadTitle?: string;
+
   constructor(data?: PartialMessage<CreateMessageRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -162,6 +173,7 @@ export class CreateMessageRequest extends Message<CreateMessageRequest> {
     { no: 11, name: "create_thread", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 12, name: "attachment_descriptions", kind: "message", T: MessageAttachmentDescriptionInput, repeated: true },
     { no: 13, name: "idempotency_key", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 14, name: "thread_title", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateMessageRequest {

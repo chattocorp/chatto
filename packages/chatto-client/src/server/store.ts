@@ -2223,6 +2223,8 @@ export class ServerStateStore {
         if (this.roomAttentionMayChange(payload.value.roomId)) this.refreshRealtimeRooms(roomId);
         return;
       case 'threadCreated':
+      case 'threadTitleChanged':
+        // Reading the root again refreshes its thread summary, including the title.
         this.#timelines.reconcile(roomId, payload.value.threadRootEventId);
         return;
       case 'threadViewerStateChanged': {

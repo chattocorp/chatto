@@ -18,6 +18,9 @@ export function roomFormatView(format: RoomFormat | undefined): RoomFormatView {
   switch (format) {
     case RoomFormat.CALL:
     case RoomFormat.CHAT:
+    // The forum view is not available yet; a Forum room shows its threads in
+    // the chat view.
+    case RoomFormat.FORUM:
     case RoomFormat.UNSPECIFIED:
     case undefined:
       return 'chat';

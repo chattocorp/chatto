@@ -708,6 +708,7 @@ func TestThreadProjection_SubjectFilter(t *testing.T) {
 		evtstream.RoomEventTypeFilter(evtstream.EventThreadCreated):             true,
 		evtstream.RoomEventTypeFilter(evtstream.EventThreadFollowed):            true,
 		evtstream.RoomEventTypeFilter(evtstream.EventThreadUnfollowed):          true,
+		evtstream.RoomEventTypeFilter(evtstream.EventThreadTitleChanged):        true,
 		evtstream.RoomEventTypeFilter(evtstream.EventUserJoinedRoom):            true,
 		evtstream.RoomEventTypeFilter(evtstream.EventUserLeftRoom):              true,
 		evtstream.RoomEventTypeFilter(evtstream.EventRoomMemberBanned):          true,

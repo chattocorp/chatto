@@ -1866,6 +1866,64 @@ export class ThreadCreatedEvent extends Message<ThreadCreatedEvent> {
 }
 
 /**
+ * ThreadTitleChangedEvent reports a new or removed thread title. Only viewers
+ * who can read the thread receive it.
+ *
+ * @generated from message chatto.realtime.v1.ThreadTitleChangedEvent
+ */
+export class ThreadTitleChangedEvent extends Message<ThreadTitleChangedEvent> {
+  /**
+   * ID of the affected room.
+   *
+   * @generated from field: string room_id = 1;
+   */
+  roomId = "";
+
+  /**
+   * Root message ID of the affected thread.
+   *
+   * @generated from field: string thread_root_event_id = 2;
+   */
+  threadRootEventId = "";
+
+  /**
+   * New title. Absent when the title was removed or is not available.
+   *
+   * @generated from field: optional string title = 3;
+   */
+  title?: string;
+
+  constructor(data?: PartialMessage<ThreadTitleChangedEvent>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.realtime.v1.ThreadTitleChangedEvent";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "thread_root_event_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "title", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ThreadTitleChangedEvent {
+    return new ThreadTitleChangedEvent().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ThreadTitleChangedEvent {
+    return new ThreadTitleChangedEvent().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ThreadTitleChangedEvent {
+    return new ThreadTitleChangedEvent().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ThreadTitleChangedEvent | PlainMessage<ThreadTitleChangedEvent> | undefined, b: ThreadTitleChangedEvent | PlainMessage<ThreadTitleChangedEvent> | undefined): boolean {
+    return proto3.util.equals(ThreadTitleChangedEvent, a, b);
+  }
+}
+
+/**
  * AssetProcessingStartedEvent reports that message-asset processing started.
  * IDs identify the affected resources; this is not their current state.
  * Read the message resource for current content and interactions.

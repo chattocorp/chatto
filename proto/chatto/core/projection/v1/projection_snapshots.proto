@@ -93,6 +93,14 @@ message ThreadProjectionSnapshot {
 message ThreadSnapshot {
   string root_event_id = 1;
   repeated ThreadTimelineEntrySnapshot entries = 2;
+  // Root author whose DEK encrypts the title. Empty without title events.
+  string title_key_owner_id = 3;
+  // EVT sequences of all retained title events, in stream order.
+  repeated uint64 title_sequences = 4;
+  // EVT sequence of the current title. Zero when the title is cleared.
+  uint64 current_title_sequence = 5;
+  // Room that owns the thread.
+  string room_id = 6;
 }
 
 message ThreadTimelineEntrySnapshot {

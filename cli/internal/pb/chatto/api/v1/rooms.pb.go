@@ -87,6 +87,9 @@ const (
 	RoomFormat_ROOM_FORMAT_CHAT RoomFormat = 1
 	// Opens the call view by default.
 	RoomFormat_ROOM_FORMAT_CALL RoomFormat = 2
+	// Lists titled topics. Every root message starts a titled thread, and the
+	// Threading Mode is always REQUIRED.
+	RoomFormat_ROOM_FORMAT_FORUM RoomFormat = 3
 )
 
 // Enum value maps for RoomFormat.
@@ -95,11 +98,13 @@ var (
 		0: "ROOM_FORMAT_UNSPECIFIED",
 		1: "ROOM_FORMAT_CHAT",
 		2: "ROOM_FORMAT_CALL",
+		3: "ROOM_FORMAT_FORUM",
 	}
 	RoomFormat_value = map[string]int32{
 		"ROOM_FORMAT_UNSPECIFIED": 0,
 		"ROOM_FORMAT_CHAT":        1,
 		"ROOM_FORMAT_CALL":        2,
+		"ROOM_FORMAT_FORUM":       3,
 	}
 )
 
@@ -3102,12 +3107,13 @@ const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	"\bRoomKind\x12\x19\n" +
 	"\x15ROOM_KIND_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11ROOM_KIND_CHANNEL\x10\x01\x12\x10\n" +
-	"\fROOM_KIND_DM\x10\x02*U\n" +
+	"\fROOM_KIND_DM\x10\x02*l\n" +
 	"\n" +
 	"RoomFormat\x12\x1b\n" +
 	"\x17ROOM_FORMAT_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10ROOM_FORMAT_CHAT\x10\x01\x12\x14\n" +
-	"\x10ROOM_FORMAT_CALL\x10\x022\xa0\x15\n" +
+	"\x10ROOM_FORMAT_CALL\x10\x02\x12\x15\n" +
+	"\x11ROOM_FORMAT_FORUM\x10\x032\xa0\x15\n" +
 	"\vRoomService\x12N\n" +
 	"\tGetNotice\x12\x1f.chatto.api.v1.GetNoticeRequest\x1a .chatto.api.v1.GetNoticeResponse\x12Z\n" +
 	"\rPublishNotice\x12#.chatto.api.v1.PublishNoticeRequest\x1a$.chatto.api.v1.PublishNoticeResponse\x12T\n" +

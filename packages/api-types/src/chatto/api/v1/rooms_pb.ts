@@ -71,12 +71,21 @@ export enum RoomFormat {
    * @generated from enum value: ROOM_FORMAT_CALL = 2;
    */
   CALL = 2,
+
+  /**
+   * Lists titled topics. Every root message starts a titled thread, and the
+   * Threading Mode is always REQUIRED.
+   *
+   * @generated from enum value: ROOM_FORMAT_FORUM = 3;
+   */
+  FORUM = 3,
 }
 // Retrieve enum metadata with: proto3.getEnumType(RoomFormat)
 proto3.util.setEnumType(RoomFormat, "chatto.api.v1.RoomFormat", [
   { no: 0, name: "ROOM_FORMAT_UNSPECIFIED" },
   { no: 1, name: "ROOM_FORMAT_CHAT" },
   { no: 2, name: "ROOM_FORMAT_CALL" },
+  { no: 3, name: "ROOM_FORMAT_FORUM" },
 ]);
 
 /**

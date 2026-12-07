@@ -118,6 +118,7 @@ describe('createThreadAPI', () => {
           isDirectMessage: false,
           directMessageParticipants: [],
           threadRootEventId: 'root-1',
+          title: null,
           rootMessage: null,
           latestReply: null,
           replyCount: 2,
@@ -326,6 +327,64 @@ describe('createThreadAPI', () => {
     expect(result).toEqual({
       state: { roomId: 'room-1', threadRootEventId: 'root-1', following: false }
     });
+  });
+
+  it('lists room threads with their titles', async () => {
+    threads.listRoomThreads.mockReturnValue({
+      rootMessages: [
+        new Message({
+          id: 'root-1',
+          roomId: 'room-1',
+          actorId: 'u1',
+          createdAt: Timestamp.fromDate(new Date('2026-06-01T12:00:00Z')),
+          body: 'Topic body',
+          thread: new ThreadSummary({ threadRootEventId: 'root-1', title: 'Topic' })
+        })
+      ],
+      includes: { users: { u1: new User({ id: 'u1', login: 'alice', displayName: 'Alice' }) } },
+      page: { totalCount: 4n, hasMore: true }
+    });
+
+    const page = await threadAPI().listRoomThreads({
+      roomId: 'room-1',
+      limit: 1,
+      offset: 2,
+      order: ThreadOrder.CREATED
+    });
+
+    expect(receivedRequest(threads.listRoomThreads)).toMatchObject({
+      roomId: 'room-1',
+      order: ThreadOrder.CREATED,
+      page: { limit: 1, offset: 2 }
+    });
+    expect(page.totalCount).toBe(4);
+    expect(page.hasMore).toBe(true);
+    expect(page.roots).toHaveLength(1);
+    expect(page.roots[0]).toMatchObject({
+      id: 'root-1',
+      actor: { id: 'u1', displayName: 'Alice' },
+      event: { kind: 'messagePosted', body: 'Topic body', threadTitle: 'Topic' }
+    });
+  });
+
+  it('sets and clears a thread title with an explicit update mask', async () => {
+    threads.updateThread.mockReturnValue({ thread: { title: 'New title' } });
+    const api = threadAPI();
+    await expect(
+      api.updateThreadTitle({ roomId: 'room-1', threadRootEventId: 'root-1', title: 'New title' })
+    ).resolves.toEqual({ title: 'New title' });
+    expect(receivedRequest(threads.updateThread)).toMatchObject({
+      roomId: 'room-1',
+      threadRootEventId: 'root-1',
+      title: 'New title',
+      updateMask: { paths: ['title'] }
+    });
+
+    threads.updateThread.mockReturnValue({ thread: {} });
+    await expect(
+      api.updateThreadTitle({ roomId: 'room-1', threadRootEventId: 'root-1', title: '' })
+    ).resolves.toEqual({ title: null });
+    expect(receivedRequest(threads.updateThread)).toMatchObject({ updateMask: { paths: ['title'] } });
   });
 
   it('propagates Connect errors', async () => {

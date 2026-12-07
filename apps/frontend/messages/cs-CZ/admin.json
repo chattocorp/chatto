@@ -635,6 +635,7 @@
       "link_preview_media": "Převod GIF v náhledech odkazů",
       "neighborhood_refresh": "Aktualizace sousedství",
       "message_body_erasure": "Výmaz obsahu zpráv",
+      "thread_title_erasure": "Výmaz názvů vláken",
       "branding_cleanup": "Úklid log a bannerů serveru",
       "asset_cleanup": "Čištění souborů",
       "call_key_cleanup": "Mazání klíčů hovorů",

@@ -39,6 +39,10 @@
     "privateRoomHistory": {
       "name": "非公開ルームの履歴",
       "description": "新しいメンバーは、参加後に始まった会話を読めます。"
+    },
+    "forumRooms": {
+      "name": "フォーラムルーム",
+      "description": "チャンネルルームをタイトル付きトピックのフォーラムとして整理します。"
     }
   }
 }

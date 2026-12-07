@@ -359,6 +359,17 @@ message ThreadCreatedEvent {
   string thread_root_event_id = 2;
 }
 
+// ThreadTitleChangedEvent reports a new or removed thread title. Only viewers
+// who can read the thread receive it.
+message ThreadTitleChangedEvent {
+  // ID of the affected room.
+  string room_id = 1;
+  // Root message ID of the affected thread.
+  string thread_root_event_id = 2;
+  // New title. Absent when the title was removed or is not available.
+  optional string title = 3;
+}
+
 // AssetProcessingStartedEvent reports that message-asset processing started.
 // IDs identify the affected resources; this is not their current state.
 // Read the message resource for current content and interactions.
