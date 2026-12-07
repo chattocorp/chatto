@@ -68,7 +68,9 @@
     "timestamp": {
       "title": "הכנס חותמת זמן",
       "insert_label": "הכנס חותמת זמן",
-      "date_time": "תאריך ושעה",
+      "date": "תאריך",
+      "hour": "שעה",
+      "minute": "דקה",
       "timezone": "אזור זמן",
       "insert": "הוספה",
       "error_required": "בחר תאריך ושעה.",

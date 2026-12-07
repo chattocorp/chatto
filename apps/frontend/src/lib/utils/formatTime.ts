@@ -196,6 +196,22 @@ export function formatMessageTime(
 }
 
 /**
+ * Format one hour of the day (0–23) as message times show it (e.g., "14" or "02 PM").
+ * Use it to label hour choices so that they follow the viewer's 12/24-hour setting.
+ */
+export function formatHourOfDay(
+  hour: number,
+  settings: Pick<TimeFormatSettings, 'effectiveHour12'>,
+  locale: string = activeLocale()
+): string {
+  return formatVisibleDateTime(new Date(Date.UTC(2000, 0, 1, hour)), locale, {
+    hour: '2-digit',
+    hour12: settings.effectiveHour12,
+    timeZone: 'UTC'
+  });
+}
+
+/**
  * Format a date for display (e.g., "Jan 15, 2025").
  */
 export function formatDate(

@@ -33,7 +33,7 @@
     /** Form field name, for native form submission and form-level lookups. */
     name?: string;
     testid?: string;
-    type?: 'text' | 'email' | 'password' | 'url' | 'tel' | 'datetime-local';
+    type?: 'text' | 'email' | 'password' | 'url' | 'tel' | 'date' | 'datetime-local';
     /** The rendered input element, for callers that manage focus or selection. */
     element?: HTMLInputElement;
     value?: string;
