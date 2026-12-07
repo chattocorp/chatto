@@ -196,7 +196,14 @@ thread IDs can change while the pane stays mounted.
   const highlightPending = $derived(
     highlight !== null || serverUi(stores).pendingHighlights.has(roomId, threadRootEventId)
   );
-  const atLatest = $derived(!highlightPending && (currentReadPosition?.latest ?? true));
+  // A page is at its latest message only once it shows its open position and
+  // the viewer can see that message.
+  const atLatest = $derived(
+    !highlightPending &&
+      (pageLayout
+        ? openPositionSettled && (currentReadPosition?.latest ?? false)
+        : (currentReadPosition?.latest ?? true))
+  );
 
   // Reactions can arrive after the last message read, without a new message
   // to advance the cursor. Read those occurrences in the open thread,
