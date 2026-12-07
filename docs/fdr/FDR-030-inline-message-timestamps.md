@@ -19,6 +19,13 @@ events or reminders.
   preferred timezone, or the browser timezone if no preference is set.
 - Inserting a timestamp writes a stable text token into the message body:
   `<t:UNIX_SECONDS:F>`.
+- Both composers show valid timestamp tokens as the same pill that rendered
+  messages show, in the viewer's time settings. They use the link pill rules of
+  [FDR-032](FDR-032-message-formatting.md): the caret moves over the pill as
+  one unit, clicking the pill reveals the token for editing, Backspace after the pill or
+  Delete before it removes the whole token, and the message keeps the token.
+  Tokens in code, links, and quotes stay visible as source, because messages do
+  not render them there.
 - Rendered messages replace valid timestamp tokens with localized date-time
   text using the viewer's display preferences.
 - In plain-text Web Push previews, the server formats valid timestamps in the
