@@ -1,0 +1,290 @@
+{
+  "src/lib/ServerSettings.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/lib/attachments/useExpiringAssetUrlRefresh.svelte.ts": {
+    "effect": 1,
+    "untrack": 1
+  },
+  "src/lib/components/DesktopNotificationSync.svelte": {
+    "effect": 2,
+    "untrack": 0
+  },
+  "src/lib/components/InputModalityTracker.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/lib/components/MessageContent.svelte": {
+    "effect": 0,
+    "untrack": 1
+  },
+  "src/lib/components/NotificationSync.svelte": {
+    "effect": 4,
+    "untrack": 0
+  },
+  "src/lib/components/PushNotificationSync.svelte": {
+    "effect": 2,
+    "untrack": 1
+  },
+  "src/lib/components/PushSubscriptionRefresh.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/lib/components/QuickSwitcher.svelte": {
+    "effect": 2,
+    "untrack": 1
+  },
+  "src/lib/components/SimulatedChattoWordmark.svelte": {
+    "effect": 0,
+    "untrack": 2
+  },
+  "src/lib/components/TouchPressFeedback.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/lib/components/UpdateNotifier.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/lib/components/UserAvatar.svelte": {
+    "effect": 0,
+    "untrack": 1
+  },
+  "src/lib/components/bots/BotProfileSection.svelte": {
+    "effect": 0,
+    "untrack": 1
+  },
+  "src/lib/components/chat/Chrome.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/lib/components/chat/OwnerWelcomeDialog.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/lib/components/chat/VirtualGroupedList.svelte": {
+    "effect": 2,
+    "untrack": 1
+  },
+  "src/lib/components/composer/MarkdownEditor.svelte": {
+    "effect": 3,
+    "untrack": 1
+  },
+  "src/lib/components/composer/MarkdownEditorField.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/lib/components/composer/MessageComposer.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/lib/components/composer/TipTapEditor.svelte": {
+    "effect": 3,
+    "untrack": 2
+  },
+  "src/lib/components/composer/messageComposerState.svelte.ts": {
+    "effect": 7,
+    "untrack": 4
+  },
+  "src/lib/components/quickSwitcherModel.svelte.ts": {
+    "effect": 0,
+    "untrack": 2
+  },
+  "src/lib/components/settings/DraftField.svelte.ts": {
+    "effect": 1,
+    "untrack": 2
+  },
+  "src/lib/components/users/ProfileRoles.svelte": {
+    "effect": 1,
+    "untrack": 1
+  },
+  "src/lib/components/voice/AppCallControls.svelte": {
+    "effect": 2,
+    "untrack": 0
+  },
+  "src/lib/components/voice/CallCard.svelte": {
+    "effect": 0,
+    "untrack": 2
+  },
+  "src/lib/components/voice/IncomingCallAlert.svelte": {
+    "effect": 1,
+    "untrack": 1
+  },
+  "src/lib/components/voice/VoiceCallPanel.svelte": {
+    "effect": 1,
+    "untrack": 1
+  },
+  "src/lib/hooks/UseRoomUnreadHarness.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/lib/hooks/UseUnreadMarkerHarness.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/lib/hooks/useEvent.svelte.ts": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/lib/hooks/usePinchZoomPrevention.svelte.ts": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/lib/hooks/useUnreadMarker.svelte.ts": {
+    "effect": 2,
+    "untrack": 1
+  },
+  "src/lib/hooks/useVisualViewport.svelte.ts": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/lib/lifecycle/Deadline.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/lib/lifecycle/Interval.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/lib/serverGutterDrag.svelte.ts": {
+    "effect": 2,
+    "untrack": 1
+  },
+  "src/lib/state/server/ServerRuntimeCoordinator.svelte": {
+    "effect": 2,
+    "untrack": 2
+  },
+  "src/lib/state/server/ServerScopeProvider.svelte": {
+    "effect": 0,
+    "untrack": 1
+  },
+  "src/lib/state/server/sessionGuard.svelte.ts": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/lib/state/serverGutterOrder.svelte.ts": {
+    "effect": 0,
+    "untrack": 1
+  },
+  "src/lib/ui/ResponsiveActions.svelte.ts": {
+    "effect": 0,
+    "untrack": 1
+  },
+  "src/lib/ui/ResponsiveActionsStoryHarness.svelte": {
+    "effect": 0,
+    "untrack": 1
+  },
+  "src/lib/ui/toast/ToastContainer.stories.svelte": {
+    "effect": 0,
+    "untrack": 2
+  },
+  "src/routes/+layout.svelte": {
+    "effect": 3,
+    "untrack": 0
+  },
+  "src/routes/chat/ChatRoot.svelte": {
+    "effect": 5,
+    "untrack": 1
+  },
+  "src/routes/chat/[serverId]/[roomId]/+layout.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/routes/chat/[serverId]/[roomId]/Room.svelte": {
+    "effect": 3,
+    "untrack": 4
+  },
+  "src/routes/chat/[serverId]/[roomId]/messages/MessageActionOverlays.svelte": {
+    "effect": 1,
+    "untrack": 1
+  },
+  "src/routes/chat/[serverId]/[roomId]/messages/MessageEvent.svelte": {
+    "effect": 3,
+    "untrack": 2
+  },
+  "src/routes/chat/[serverId]/[roomId]/messages/MessageEventTestHarness.svelte": {
+    "effect": 1,
+    "untrack": 2
+  },
+  "src/routes/chat/[serverId]/[roomId]/messages/MessageReactionDetails.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/routes/chat/[serverId]/[roomId]/sidebar/RoomSidebar.svelte": {
+    "effect": 1,
+    "untrack": 1
+  },
+  "src/routes/chat/[serverId]/[roomId]/sidebar/RoomSidebarTestHarness.svelte": {
+    "effect": 0,
+    "untrack": 2
+  },
+  "src/routes/chat/[serverId]/[roomId]/thread/ThreadPane.svelte": {
+    "effect": 2,
+    "untrack": 1
+  },
+  "src/routes/chat/[serverId]/[roomId]/thread/threadFollowState.svelte.ts": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/routes/chat/[serverId]/[roomId]/timeline/ConversationPane.svelte": {
+    "effect": 3,
+    "untrack": 3
+  },
+  "src/routes/chat/[serverId]/[roomId]/timeline/EventList.svelte": {
+    "effect": 8,
+    "untrack": 6
+  },
+  "src/routes/chat/[serverId]/[roomId]/timeline/EventListTestHarness.svelte": {
+    "effect": 3,
+    "untrack": 1
+  },
+  "src/routes/chat/[serverId]/manage/room-groups/[groupId]/+page.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/routes/chat/[serverId]/manage/rooms/+page.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/routes/chat/[serverId]/manage/rooms/[roomId]/+page.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/routes/chat/[serverId]/manage/server/event-log/+page.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/routes/chat/[serverId]/manage/server/members/[userId]/MemberIdentitySettings.svelte": {
+    "effect": 0,
+    "untrack": 1
+  },
+  "src/routes/chat/[serverId]/manage/server/roles/[name]/RoleMetadataPanel.svelte": {
+    "effect": 0,
+    "untrack": 3
+  },
+  "src/routes/chat/[serverId]/threads/+page.svelte": {
+    "effect": 1,
+    "untrack": 0
+  },
+  "src/routes/chat/modals/AttachmentViewerModal.svelte": {
+    "effect": 0,
+    "untrack": 2
+  },
+  "src/routes/chat/modals/EditAttachmentDescriptionModal.svelte": {
+    "effect": 0,
+    "untrack": 1
+  },
+  "src/routes/chat/modals/HtmlViewerModal.svelte": {
+    "effect": 0,
+    "untrack": 1
+  },
+  "src/routes/chat/notifications/NotificationsPage.svelte": {
+    "effect": 2,
+    "untrack": 0
+  },
+  "src/routes/chat/preferences/+layout.svelte": {
+    "effect": 1,
+    "untrack": 0
+  }
+}
