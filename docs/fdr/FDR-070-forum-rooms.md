@@ -81,10 +81,17 @@ The bundled frontend shows the forum view when the server advertises
   topics", before the room name. It shows at all widths, because it is
   navigation inside the room, not the back link of a detail page with
   sidebar navigation. The topic list has no back arrow.
-- **Topic page.** A topic opens at the thread URL. Its follow action is in the
-  room header, before the other room actions. The page reads from the top like a document, in a centred column of
+- **Topic page.** A topic opens at the thread URL. The topic title is the
+  title of the room header, and the room, with its icon, is the subtitle. A
+  long title truncates; its full text is the tooltip and the heading text.
+  The browser title is "Topic title · Room". While the opening post loads,
+  the header shows the room name. A thread without a title shows the first
+  line of its opening post, or "Untitled topic". The topic list uses the same
+  fallback. The follow action is in the room header, before the other room
+  actions. The page reads from the top like a document, in a centred column of
   about 720 px. Narrow screens use the full width with the normal gutter. The
-  title, the posts, the topic summary, and the composer share the column.
+  posts, the topic summary, and the composer share the column. The page has
+  no second title.
 - **Posts.** Each message shows as a flat post. The avatar is in a gutter at
   the start. The header row shows the name, the most senior role, and the
   date and time: "Today 12:46", "Yesterday 12:46", or "3 Dec 2026, 12:46" in
@@ -101,8 +108,7 @@ The bundled frontend shows the forum view when the server advertises
 - **Topic summary.** Below the opening post, a summary shows the creation
   date, the time of the last reply, the reply count, and up to six
   participant avatars. It uses only the thread summary of the root message.
-- **Replies.** The opening post shows the large title. Replies follow oldest
-  first. The post composer follows the last reply and scrolls with the page.
+- **Replies.** Replies follow oldest first. The post composer follows the last reply and scrolls with the page.
   It has no channel echo. The page does not follow new replies and has no
   jump-to-present action. A new reply shows below the last reply, and the
   viewport does not move.
@@ -115,10 +121,12 @@ The bundled frontend shows the forum view when the server advertises
   labeled button ("Create topic" or "Post reply") sends. The editor starts
   five lines high and grows with its content. The formatting toolbar is
   always visible. The send preference of the chat composer does not apply.
-- **Title change.** The title has an edit action when the viewer may change
-  it: the root author within the edit window, or a member with
-  `message.manage`. Enter saves, Escape cancels, and a validation error shows
-  below the field.
+- **Title change.** The header title has an edit action when the viewer may
+  change it: the root author within the edit window, or a member with
+  `message.manage`. It opens a dialog with the title field, because the
+  header has no room for a field and its errors at narrow widths. Enter
+  saves, Escape or Cancel closes the dialog, and a validation or save error
+  shows below the field.
 - **Earlier messages.** A link or search result for a message outside a
   topic opens the chat timeline of the room (`?view=chat`), with a notice and
   the back arrow to the topics. The room has no other path to that timeline. The chat

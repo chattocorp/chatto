@@ -436,7 +436,8 @@
       "summary_created": "Gemaakt",
       "summary_last_reply": "Laatste reactie",
       "summary_replies": "Reacties",
-      "summary_participants": "Deelnemers"
+      "summary_participants": "Deelnemers",
+      "untitled_topic": "Onderwerp zonder titel"
     }
   }
 }

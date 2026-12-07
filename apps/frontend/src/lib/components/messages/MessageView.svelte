@@ -66,7 +66,6 @@ identity, body rendering, and row geometry consistent.
     afterBody,
     actions,
     post = false,
-    heading,
     authorBadge,
     postFooter
   }: {
@@ -122,8 +121,6 @@ identity, body rendering, and row geometry consistent.
      * `compact` does not apply.
      */
     post?: boolean;
-    /** Post only: content above the post, such as a topic title. */
-    heading?: Snippet;
     /** Post only: a badge after the author name, such as the author's role. */
     authorBadge?: Snippet;
     /** Post only: content after the body, such as the post's action row. */
@@ -244,7 +241,6 @@ identity, body rendering, and row geometry consistent.
     data-event-id={eventId}
     data-presentation="post"
   >
-    {@render heading?.()}
     <!-- Touch and context-menu gestures mirror the action row and menu, which are keyboard-reachable buttons. -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div

@@ -12,6 +12,7 @@ the participants. The whole row is a link to the topic page.
   import { getLiveDisplayName } from '$lib/state/userProfiles.svelte';
   import ParticipantStack from './ParticipantStack.svelte';
   import { topicParticipants } from './topicParticipants';
+  import { topicFallbackTitle } from './topicTitle';
   import {
     formatCompactDateTime,
     formatDateTime,
@@ -68,7 +69,8 @@ the participants. The whole row is a link to the topic page.
     <bdi
       dir="auto"
       class={['truncate', unread ? 'font-semibold text-text-top' : 'text-text']}
-      data-testid="forum-topic-title">{topic.event.threadTitle ?? ''}</bdi
+      data-testid="forum-topic-title"
+      >{topic.event.threadTitle ?? topicFallbackTitle(topic.event.body ?? '')}</bdi
     >
     <span class="flex min-w-0 items-baseline gap-1 text-xs text-muted">
       <bdi class="min-w-0 truncate">{authorName}</bdi>

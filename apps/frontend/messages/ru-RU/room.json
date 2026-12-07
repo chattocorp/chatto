@@ -441,7 +441,8 @@
       "summary_created": "Создана",
       "summary_last_reply": "Последний ответ",
       "summary_replies": "Ответы",
-      "summary_participants": "Участники"
+      "summary_participants": "Участники",
+      "untitled_topic": "Тема без названия"
     }
   }
 }

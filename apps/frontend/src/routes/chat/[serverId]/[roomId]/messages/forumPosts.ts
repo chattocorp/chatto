@@ -9,10 +9,8 @@ import type { MentionRole } from '@chatto/client/room/mentionRoles';
  * Messages are not grouped.
  */
 export type ForumPostPresentation = {
-  /** The opening post. It shows `heading` above itself and `summary` below. */
+  /** The opening post. It shows `summary` below itself. */
   rootEventId: string;
-  /** The large topic title, with its controls. */
-  heading?: Snippet;
   /** The topic summary below the opening post. */
   summary?: Snippet;
 };

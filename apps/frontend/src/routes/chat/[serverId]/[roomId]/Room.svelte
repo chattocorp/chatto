@@ -9,7 +9,7 @@
   import DirectMessageName from '$lib/components/users/DirectMessageName.svelte';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import { serverUi } from '$lib/state/server/serverUi';
-  import { untrack, type Snippet } from 'svelte';
+  import { untrack } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import { MediaQuery } from 'svelte/reactivity';
   import { beforeNavigate, goto, pushState, replaceState } from '$app/navigation';
@@ -41,6 +41,7 @@
   import ForumRoomView from './formats/forum/ForumRoomView.svelte';
   import ForumChatNotice from './formats/forum/ForumChatNotice.svelte';
   import { isForumRoom, roomFormatView } from './formats/roomFormatView';
+  import { provideRoomHeaderViews, RoomHeaderViews } from './roomHeaderView.svelte';
   import { callRoomConversationView, callRoomRoute } from './formats/call/callRoomRoute';
   import RoomWindowLifecycle from './RoomWindowLifecycle.svelte';
   import RoomRouteHighlight from './RoomRouteHighlight.svelte';
@@ -202,6 +203,10 @@
       goto(resolve('/chat/[serverId]', { serverId: serverSegment }), { replaceState: true });
     }
   });
+
+  const headerViews = new RoomHeaderViews();
+  provideRoomHeaderViews(headerViews);
+  const headerView = $derived(headerViews.viewFor(threadId));
 
   const presentation = $derived(
     buildRoomPresentation({
@@ -642,7 +647,9 @@
   rendering in that case to avoid a flash of the previous room's UI under
   the new (empty) data.
 -->
-<PageTitle title={presentation.pageTitle} />
+<PageTitle
+  title={headerView ? `${headerView.title} · ${presentation.pageTitle}` : presentation.pageTitle}
+/>
 
 {#if room.roomData?.room.id === roomId}
   {#key routeHighlightKey}
@@ -669,9 +676,10 @@
   {/if}
 {/key}
 
-<!-- Room header that the format view renders above its content. A format view
-can add its own actions before the room actions. -->
-{#snippet roomHeader(viewActions?: Snippet)}
+<!-- Room header that the format view renders above its content. A registered
+header view, such as a Forum topic, takes the title and moves the room to the
+subtitle. -->
+{#snippet roomHeader()}
   {#snippet roomPanelActions(panels: RoomSidebarPanel[])}
     <RoomSidebarToggle
       mode="mobile"
@@ -704,15 +712,19 @@ can add its own actions before the room actions. -->
     {/if}
   {/snippet}
   <PaneHeader
-    title={presentation.title}
-    titleContent={room.isDM
-      ? room.dmData?.participants.length
-        ? directMessageTitle
-        : undefined
-      : room.roomData?.room.isPrivate || hasFormatIcon(room.roomData?.room.format)
-        ? channelRoomTitle
-        : undefined}
-    subtitle={presentation.description}
+    title={headerView?.title ?? presentation.title}
+    titleContent={headerView
+      ? headerView.titleContent
+      : room.isDM
+        ? room.dmData?.participants.length
+          ? directMessageTitle
+          : undefined
+        : room.roomData?.room.isPrivate || hasFormatIcon(room.roomData?.room.format)
+          ? channelRoomTitle
+          : undefined}
+    afterTitle={headerView?.afterTitle}
+    subtitle={headerView ? presentation.title : presentation.description}
+    subtitleContent={headerView ? channelRoomTitle : undefined}
     collapseActions="wide"
     hideOnKeyboard
     backHref={topicsBackHref}
@@ -720,7 +732,7 @@ can add its own actions before the room actions. -->
     actionsLabel={m('room_list.room_actions', { room: room.roomData?.room.name ?? '' })}
   >
     {#snippet actions()}
-      {@render viewActions?.()}
+      {@render headerView?.actions?.()}
       {@render roomPanelActions(roomSidebarTogglePanels)}
       {#if room.isDM && directMessageProfileUserId}
         <HeaderIconButton

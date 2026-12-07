@@ -112,13 +112,11 @@ it('truncates the username first and keeps the timestamp on the header line', as
 });
 
 it('lays out a forum post with the body in line with the name and a separator below', async () => {
-  const heading = createRawSnippet(() => ({ render: () => '<h1>Topic title</h1>' }));
   const postFooter = createRawSnippet(() => ({ render: () => '<div>Post actions</div>' }));
-  const view = render(MessageViewTestHarness, { ...props, post: true, heading, postFooter });
+  const view = render(MessageViewTestHarness, { ...props, post: true, postFooter });
 
   const article = view.getByRole('article');
   await expect.element(article).toHaveAttribute('data-presentation', 'post');
-  await expect.element(view.getByRole('heading', { name: 'Topic title' })).toBeVisible();
   await expect.element(view.getByText('Post actions')).toBeVisible();
   await expect.element(view.getByRole('separator')).toBeInTheDocument();
 

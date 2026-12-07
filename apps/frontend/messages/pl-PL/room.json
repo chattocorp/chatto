@@ -447,7 +447,8 @@
       "summary_created": "Utworzono",
       "summary_last_reply": "Ostatnia odpowiedź",
       "summary_replies": "Odpowiedzi",
-      "summary_participants": "Uczestnicy"
+      "summary_participants": "Uczestnicy",
+      "untitled_topic": "Temat bez tytułu"
     }
   }
 }

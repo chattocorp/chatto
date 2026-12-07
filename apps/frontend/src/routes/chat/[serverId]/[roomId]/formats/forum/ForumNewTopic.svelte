@@ -31,7 +31,7 @@ the page (FDR-070).
     canPost: boolean;
     canAttach: boolean;
     /** Room header from the shell. */
-    header: Snippet<[Snippet?]>;
+    header: Snippet;
     /** Open the new topic. */
     onPosted: (topicId: string) => void;
     onShowTopics: () => void;

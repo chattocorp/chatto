@@ -442,7 +442,8 @@
       "summary_created": "נוצר",
       "summary_last_reply": "תגובה אחרונה",
       "summary_replies": "תגובות",
-      "summary_participants": "משתתפים"
+      "summary_participants": "משתתפים",
+      "untitled_topic": "נושא ללא כותרת"
     }
   }
 }

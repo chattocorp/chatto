@@ -434,7 +434,8 @@
       "summary_created": "作成",
       "summary_last_reply": "最後の返信",
       "summary_replies": "返信",
-      "summary_participants": "参加者"
+      "summary_participants": "参加者",
+      "untitled_topic": "無題のトピック"
     }
   }
 }

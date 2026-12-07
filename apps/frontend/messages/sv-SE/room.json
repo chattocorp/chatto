@@ -436,7 +436,8 @@
       "summary_created": "Skapat",
       "summary_last_reply": "Senaste svar",
       "summary_replies": "Svar",
-      "summary_participants": "Deltagare"
+      "summary_participants": "Deltagare",
+      "untitled_topic": "Ämne utan titel"
     }
   }
 }

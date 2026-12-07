@@ -436,7 +436,8 @@
       "summary_created": "Créé",
       "summary_last_reply": "Dernière réponse",
       "summary_replies": "Réponses",
-      "summary_participants": "Participants"
+      "summary_participants": "Participants",
+      "untitled_topic": "Sujet sans titre"
     }
   }
 }

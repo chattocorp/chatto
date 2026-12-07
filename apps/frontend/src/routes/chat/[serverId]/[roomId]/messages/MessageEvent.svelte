@@ -588,7 +588,6 @@
     viewerLogin={currentUser.user?.login}
     compact={compact && !forumPost}
     post={!!forumPost}
-    heading={forumPost?.rootEventId === event.id ? forumPost.heading : undefined}
     authorBadge={forumPost ? roleBadge : undefined}
     postFooter={forumPost ? postFooter : undefined}
     avatarOffset={!!attributionPreview}

@@ -3,8 +3,8 @@
 The topic page of a Forum room at the thread URL: the topic's posts as flat
 forum posts in a centred reading column, oldest first, read from the top like
 a document. The reply composer follows the last post.
-The opening post shows the large title, which the viewer can change when
-allowed, and the topic summary below it. The page opens at the opening post
+The topic title is the title of the room header, with its edit action when
+the viewer may change it. The topic summary follows the opening post. The page opens at the opening post
 on the first visit and at the first unread reply later (FDR-070).
 -->
 <script lang="ts">
@@ -27,7 +27,9 @@ on the first visit and at the first unread reply later (FDR-070).
   import { provideForumPosts } from '../../messages/forumPosts';
   import type { RoomNavigationState } from '../../roomNavigationState.svelte';
   import ForumTopicSummary from './ForumTopicSummary.svelte';
-  import ForumTopicTitle from './ForumTopicTitle.svelte';
+  import ForumTopicTitleEdit from './ForumTopicTitleEdit.svelte';
+  import { useRoomHeaderViews } from '../../roomHeaderView.svelte';
+  import { topicFallbackTitle } from './topicTitle';
 
   let {
     roomId,
@@ -52,8 +54,8 @@ on the first visit and at the first unread reply later (FDR-070).
     navigation: RoomNavigationState;
     /** The mobile room sidebar covers the page. */
     hasMobileRoomSidebar: boolean;
-    /** Room header from the shell. It takes the topic actions. */
-    header: Snippet<[Snippet?]>;
+    /** Room header from the shell. */
+    header: Snippet;
     onShowTopics: () => void;
     onOpenProfile: (userId: string) => void;
   } = $props();
@@ -115,7 +117,23 @@ on the first visit and at the first unread reply later (FDR-070).
   const timeSettings = $derived(timeFormatSettingsFor(stores.currentUser.user?.settings));
   const locale = $derived(getLocale());
 
-  provideForumPosts(() => ({ rootEventId: topicId, heading: topicHeading, summary: topicSummary }));
+  provideForumPosts(() => ({ rootEventId: topicId, summary: topicSummary }));
+
+  // The header shows the room name while the opening post loads, and a short
+  // preview of its body for a thread without a title.
+  const headerTitle = $derived(
+    title ?? (rootMessage ? topicFallbackTitle(rootMessage.body ?? '') : roomData.room.name)
+  );
+  const headerViews = useRoomHeaderViews();
+  $effect(() =>
+    headerViews.register(() => ({
+      threadId: topicId,
+      title: headerTitle,
+      titleContent: topicHeaderTitle,
+      afterTitle: canEditTitle && title !== null ? topicTitleEdit : undefined,
+      actions: topicActions
+    }))
+  );
 
   const canPost = $derived(
     rootMessage?.canReplyInThread ?? (roomData.canPostInThread && permissions.canPostInThread)
@@ -144,8 +162,17 @@ on the first visit and at the first unread reply later (FDR-070).
   />
 {/snippet}
 
-{#snippet topicHeading()}
-  <ForumTopicTitle {title} canEdit={canEditTitle} onSave={saveTitle} />
+<!-- A long title truncates in the header. Its full text stays in the tooltip and the heading. -->
+{#snippet topicHeaderTitle()}
+  <bdi dir="auto" class="block truncate" title={headerTitle} data-testid="forum-topic-title"
+    >{headerTitle}</bdi
+  >
+{/snippet}
+
+{#snippet topicTitleEdit()}
+  {#if title !== null}
+    <ForumTopicTitleEdit {title} onSave={saveTitle} />
+  {/if}
 {/snippet}
 
 {#snippet topicSummary()}
@@ -198,7 +225,7 @@ on the first visit and at the first unread reply later (FDR-070).
     {onOpenProfile}
   >
     {#snippet header()}
-      {@render roomHeader(topicActions)}
+      {@render roomHeader()}
     {/snippet}
   </ConversationPane>
 {/key}

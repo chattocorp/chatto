@@ -460,7 +460,8 @@
       "summary_created": "أُنشئ",
       "summary_last_reply": "آخر رد",
       "summary_replies": "الردود",
-      "summary_participants": "المشاركون"
+      "summary_participants": "المشاركون",
+      "untitled_topic": "موضوع بلا عنوان"
     }
   }
 }

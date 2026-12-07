@@ -438,7 +438,8 @@
       "summary_created": "Izveidota",
       "summary_last_reply": "Pēdējā atbilde",
       "summary_replies": "Atbildes",
-      "summary_participants": "Dalībnieki"
+      "summary_participants": "Dalībnieki",
+      "untitled_topic": "Tēma bez nosaukuma"
     }
   }
 }

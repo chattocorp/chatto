@@ -434,7 +434,8 @@
       "summary_created": "创建于",
       "summary_last_reply": "最后回复",
       "summary_replies": "回复",
-      "summary_participants": "参与者"
+      "summary_participants": "参与者",
+      "untitled_topic": "无标题主题"
     }
   }
 }

@@ -74,7 +74,8 @@ async function scrollToComposer(page: Page): Promise<void> {
 test.describe('Forum rooms', () => {
   test('members start, read, answer, and rename topics', async ({ page, browser, serverURL }) => {
     await loginAsAdminAndUsePrimaryServer(page);
-    const roomId = await createRoom(page, `forum-${Date.now()}`, 'ROOM_FORMAT_FORUM');
+    const roomName = `forum-${Date.now()}`;
+    const roomId = await createRoom(page, roomName, 'ROOM_FORMAT_FORUM');
 
     await page.goto(routes.room(roomId));
     const list = page.getByTestId('forum-topic-list');
@@ -101,13 +102,14 @@ test.describe('Forum rooms', () => {
     const topicPage = page.getByTestId('forum-topic-page');
     await expect(topicPage).toBeVisible();
     await expect(page).not.toHaveURL(/\/new$/);
+    // The topic title is the header title. The room is its subtitle, and the
+    // page has no second title.
+    await expect(topicPage.getByRole('heading', { level: 1 })).toHaveText(title);
     await expect(topicPage.getByTestId('forum-topic-title')).toHaveText(title);
+    await expect(topicPage.getByText(roomName, { exact: true })).toBeVisible();
+    await expect(page).toHaveTitle(new RegExp(`^${title} · ${roomName}`));
     await expect(topicPage.getByText(body)).toBeVisible();
     const topicURL = page.url();
-    // The header shows the room name and the topic's follow action beside the back action.
-    await expect(
-      topicPage.getByRole('heading', { level: 1 }).filter({ hasText: 'forum-' })
-    ).toBeVisible();
     // The room actions, with the topic's follow action, fold into a menu in a narrow pane.
     const followTopic = topicPage.getByRole('button', { name: /^(Follow|Unfollow) thread$/ });
     if (!(await followTopic.isVisible())) {
@@ -177,9 +179,10 @@ test.describe('Forum rooms', () => {
 
       // The author renames the topic.
       await topicPage.getByTestId('forum-topic-title-edit').click();
-      const titleInput = topicPage.getByTestId('forum-topic-title-input');
+      const titleInput = page.getByTestId('forum-topic-title-input');
       await titleInput.fill(renamed);
       await titleInput.press('Enter');
+      await expect(titleInput).toHaveCount(0);
       await expect(topicPage.getByTestId('forum-topic-title')).toHaveText(renamed);
       await expect(memberTopic.getByTestId('forum-topic-title')).toHaveText(renamed);
 
@@ -222,6 +225,24 @@ test.describe('Forum rooms', () => {
     await expect(page).toHaveURL(new RegExp(`/${roomId}$`));
   });
 
+  test('a long topic title truncates in the header and keeps its full text', async ({ page }) => {
+    await loginAsAdminAndUsePrimaryServer(page);
+    const roomId = await createRoom(page, `forum-title-${Date.now()}`, 'ROOM_FORMAT_FORUM');
+    const title = `A long topic title about the release plans ${'and more details '.repeat(8)}${Date.now()}`;
+    const topicId = await createTopic(page, roomId, title, 'Opening post');
+    await page.goto(routes.thread(roomId, topicId));
+
+    const header = page.getByTestId('forum-topic-page').getByTestId('forum-topic-title');
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(header).toHaveText(title);
+      await expect(header).toHaveAttribute('title', title);
+      expect(await header.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+      await expect(page.getByRole('link', { name: 'Back to topics' })).toBeVisible();
+      await screenshot(page, `page-long-title-${width}`);
+    }
+  });
+
   test('topic pages read from the top and keep the reader in place', async ({
     page,
     browser,
@@ -244,7 +265,6 @@ test.describe('Forum rooms', () => {
 
       // The first visit opens at the opening post, like a document.
       const topicPage = member.getByTestId('forum-topic-page');
-      await expect(topicPage.getByTestId('forum-topic-title')).toBeInViewport();
       await expect(topicPage.getByText('Opening post of a long topic')).toBeInViewport();
       await expect(member.getByTestId('thread-reply-input')).not.toBeInViewport();
       await expect(topicPage.getByRole('heading', { name: 'Today', exact: true })).toHaveCount(0);
@@ -263,7 +283,7 @@ test.describe('Forum rooms', () => {
       await expect(topicPage.getByText('Earlier reply 30', { exact: true })).not.toBeInViewport();
       // The page opens at the first unseen reply, just below the separator.
       await expect(topicPage.getByTestId('unread-separator')).toBeAttached();
-      await expect(topicPage.getByTestId('forum-topic-title')).not.toBeInViewport();
+      await expect(topicPage.getByText('Opening post of a long topic')).not.toBeInViewport();
 
       // The reader reads to the end, where the composer follows the last post.
       await scrollToComposer(member);
@@ -281,7 +301,7 @@ test.describe('Forum rooms', () => {
       await expect(row.getByTestId('forum-topic-replies')).toContainText('33');
       await row.click();
       await expect(topicPage.getByText('New reply 1', { exact: true })).toBeInViewport();
-      await expect(topicPage.getByTestId('forum-topic-title')).not.toBeInViewport();
+      await expect(topicPage.getByText('Opening post of a long topic')).not.toBeInViewport();
       await screenshot(member, 'page-long-unread');
 
       // A live reply appears below the last post. The viewport does not move.
@@ -310,16 +330,14 @@ test.describe('Forum rooms', () => {
       await expect(topicPage.getByTestId('forum-topic-title')).toHaveText(title);
       await member.reload();
       await expect(topicPage.getByTestId('forum-topic-title')).toHaveText(title);
-      await expect(topicPage.getByTestId('forum-topic-title')).toBeInViewport();
+      await expect(topicPage.getByText('Opening post of a long topic')).toBeInViewport();
 
       await member.setViewportSize({ width: 390, height: 844 });
-      await expect(topicPage.getByTestId('forum-topic-title')).toBeInViewport();
+      await expect(topicPage.getByText('Opening post of a long topic')).toBeInViewport();
       await screenshot(member, 'page-long-narrow');
-      // The header keeps the back action and the room name at every width.
+      // The header keeps the back action and the topic title at every width.
       await expect(topicPage.getByRole('link', { name: 'Back to topics' })).toBeVisible();
-      await expect(
-        topicPage.getByRole('heading', { level: 1 }).filter({ hasText: 'forum-long-' })
-      ).toBeVisible();
+      await expect(topicPage.getByRole('heading', { level: 1 })).toHaveText(title);
 
       // Reply on the opening post brings the composer into view each time,
       // also again for the same post.

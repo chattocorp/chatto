@@ -447,7 +447,8 @@
       "summary_created": "Створено",
       "summary_last_reply": "Остання відповідь",
       "summary_replies": "Відповіді",
-      "summary_participants": "Учасники"
+      "summary_participants": "Учасники",
+      "untitled_topic": "Тема без назви"
     }
   }
 }

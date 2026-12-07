@@ -34,7 +34,7 @@ shows them at once while its top is visible. See FDR-070.
     /** The viewer may start topics: normal root posting rights. */
     canPost: boolean;
     /** Room header from the shell. */
-    header: Snippet<[Snippet?]>;
+    header: Snippet;
     onNewTopic: () => void;
   } = $props();
 
