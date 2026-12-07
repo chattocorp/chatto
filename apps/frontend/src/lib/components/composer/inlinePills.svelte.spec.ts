@@ -90,4 +90,46 @@ describe.each([
     expect(api.getText()).toBe(`Call ${token} later`);
     expect(timestampPill(container)).not.toBeNull();
   });
+
+  const mac = navigator.platform.startsWith('Mac');
+  const wordKey = mac ? 'Alt' : 'Control';
+  const line = `Call ${token} later`;
+  // The other line ends below the pill, so vertical moves cross its hidden source.
+  const other = 'A second line';
+  it.each([
+    ['word left', `{${wordKey}>}{ArrowLeft}{ArrowLeft}{/${wordKey}}`, line, 'end'],
+    ['word right', `{${wordKey}>}{ArrowRight}{ArrowRight}{/${wordKey}}`, line, 'start'],
+    ['Home', mac ? '{Meta>}{ArrowLeft}{/Meta}' : '{Home}', line, 'end'],
+    ['End', mac ? '{Meta>}{ArrowRight}{/Meta}' : '{End}', line, 'start'],
+    ['Up', '{ArrowUp}', `${line}\n\n${other}`, 'end'],
+    ['Down', `${'{ArrowRight}'.repeat(other.length)}{ArrowDown}`, `${other}\n\n${line}`, 'start']
+  ] as const)('never stops the caret inside the pill on %s', async (_, keys, source, position) => {
+    const { api, container } = await renderEditor(Editor);
+    api.setContent(source);
+    api.focus(position);
+    await vi.waitFor(() => expect(timestampPill(container)).not.toBeNull());
+    const before = api.getText();
+
+    await userEvent.keyboard(keys);
+    expect(timestampPill(container)).not.toBeNull();
+    await userEvent.keyboard('X');
+    expect(api.getText()).toContain(token);
+    expect(api.getText().replace('X', '')).toBe(before);
+  });
+});
+
+it('moves a browser caret out of the hidden pill source in the Visual editor', async () => {
+  const { api, container } = await renderEditor(TipTapEditor);
+  api.setContent(`Call ${token} later`);
+  api.focus('end');
+  await vi.waitFor(() => expect(timestampPill(container)).not.toBeNull());
+
+  // A browser could place the caret in the hidden source; the editor must not reveal it.
+  const source = container.querySelector('.composer-pill-source')!.firstChild!;
+  window.getSelection()!.collapse(source, 3);
+  await vi.waitFor(() => expect(timestampPill(container)).not.toBeNull());
+  await userEvent.keyboard('X');
+
+  expect(api.getText()).toContain(token);
+  expect(timestampPill(container)).not.toBeNull();
 });

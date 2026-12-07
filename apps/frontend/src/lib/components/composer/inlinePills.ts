@@ -56,12 +56,40 @@ function deleteAdjacentPill(view: EditorView, direction: -1 | 1): boolean {
   return true;
 }
 
+/**
+ * Move a selection end out of a collapsed pill, to the edge in the direction of
+ * motion. Native caret motion (word, line, and vertical moves) does not
+ * reach the hidden source in Chromium, but this keeps the rule independent of
+ * the browser.
+ */
+function snapOutOfPill(pill: InlinePill, position: number, previous: number): number {
+  if (position <= pill.from || position >= pill.to) return position;
+  if (position < previous) return pill.from;
+  if (position > previous) return pill.to;
+  return position - pill.from < pill.to - position ? pill.from : pill.to;
+}
+
 /** Widgets own their Svelte previews; ProseMirror owns source text, selection, and clipboard data. */
 export function inlinePills(context: Map<unknown, unknown>): Plugin {
   const key = new PluginKey('inlinePills');
   let focused = false;
   return new Plugin({
     key,
+    appendTransaction(transactions, oldState, newState) {
+      // Edits and a click on a pill keep their selection.
+      if (transactions.some((tr) => tr.docChanged || tr.getMeta(key) === 'reveal')) return null;
+      const { selection } = newState;
+      if (!(selection instanceof TextSelection)) return null;
+      let { anchor, head } = selection;
+      for (const pill of findPills(newState.doc)) {
+        // Inside revealed source, the caret moves normally.
+        if (revealsPillSource(pill, oldState.selection.from, oldState.selection.to)) continue;
+        anchor = snapOutOfPill(pill, anchor, oldState.selection.anchor);
+        head = snapOutOfPill(pill, head, oldState.selection.head);
+      }
+      if (anchor === selection.anchor && head === selection.head) return null;
+      return newState.tr.setSelection(TextSelection.create(newState.doc, anchor, head));
+    },
     props: {
       handleKeyDown(view, event) {
         if (event.altKey || event.ctrlKey || event.metaKey) return false;
@@ -157,7 +185,9 @@ export function inlinePills(context: Map<unknown, unknown>): Plugin {
                     if (position === undefined) return;
                     focused = true;
                     view.dispatch(
-                      view.state.tr.setSelection(TextSelection.create(view.state.doc, position + 1))
+                      view.state.tr
+                        .setSelection(TextSelection.create(view.state.doc, position + 1))
+                        .setMeta(key, 'reveal')
                     );
                     view.focus();
                   },
