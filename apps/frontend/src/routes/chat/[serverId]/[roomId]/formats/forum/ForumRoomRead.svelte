@@ -8,11 +8,11 @@ timeline (FDR-070). Replies stay unread in their topics until the viewer
 opens them.
 -->
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { createReadStateAPI } from '@chatto/client/api/readState';
   import { useProjectionEvent } from '$lib/hooks';
   import { useUnreadMarker } from '$lib/hooks/useUnreadMarker.svelte';
   import { appState } from '$lib/state/globals.svelte';
+  import ReadViewRegistration from '$lib/state/server/ReadViewRegistration.svelte';
   import { serverUi } from '$lib/state/server/serverUi';
   import { useServerScope } from '$lib/state/server/scope.svelte';
 
@@ -27,9 +27,6 @@ opens them.
 
   const scope = useServerScope();
   const ui = serverUi(scope.store);
-
-  // The registration lives as long as the visible top of the list.
-  onMount(() => ui.readViews.register({ roomId }));
 
   // The shared hook reads on entry and when the window comes back to the
   // foreground. It reads, and retries, only while the window is focused.
@@ -67,3 +64,6 @@ opens them.
     void unread.markAsRead(roomId, event.id);
   });
 </script>
+
+<!-- The visible top of the list is a reading surface of the room. -->
+<ReadViewRegistration {roomId} />

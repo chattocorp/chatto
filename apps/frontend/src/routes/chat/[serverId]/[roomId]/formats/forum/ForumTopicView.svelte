@@ -10,8 +10,7 @@ on the first visit and at the first unread reply later (FDR-070).
 <script lang="ts">
   import { HeaderIconButton } from '$lib/ui';
   import type { Snippet } from 'svelte';
-  import { untrack } from 'svelte';
-  import type { Attachment } from 'svelte/attachments';
+  import { onMount } from 'svelte';
   import { createThreadAPI } from '@chatto/client/api/threads';
   import { isMessagePostedEvent } from '@chatto/client/timeline/timelineEvents';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
@@ -20,7 +19,7 @@ on the first visit and at the first unread reply later (FDR-070).
   import { getLocale } from '$lib/i18n/runtime';
   import { timeFormatSettingsFor } from '$lib/utils/formatTime';
   import type { RoomPermissions } from '$lib/state/room';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import ReadViewRegistration from '$lib/state/server/ReadViewRegistration.svelte';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import ConversationPane from '../../timeline/ConversationPane.svelte';
   import { ThreadFollowState } from '../../thread/threadFollowState.svelte';
@@ -65,38 +64,23 @@ on the first visit and at the first unread reply later (FDR-070).
   const stores = scope.store;
   const store = $derived(stores.rooms.thread(roomId, topicId));
 
-  // The topic page is a visible reading surface while it shows and the
-  // viewer is signed in.
-  const registerReadView: Attachment = () => {
-    if (!stores.currentUser.user) return;
-    return serverUi(stores).readViews.register({ roomId, threadRootId: topicId });
-  };
-
-  // The topic page element is the lifetime of the topic's window: entry
-  // restores the latest window of a retained store that a jump left on older
-  // events, and departure cancels late jumps for a hidden topic. URL entry,
-  // links, and history all show the page, so no single handler owns entry.
-  // The room window has the same lifetime (RoomWindowLifecycle).
-  const restoreTopicWindow: Attachment = () => {
-    const mountedStore = store;
-    // The restore is a command. The store state that it reads must not run
-    // the attachment again: that would cancel the jump to the open position.
-    untrack(() => void mountedStore.restoreLatestWindow());
-    return () => mountedStore.cancelPendingHistoricalJump();
-  };
+  // The page is the lifetime of the topic's window. The parent mounts one
+  // page for each topic. Entry restores the latest window of a retained
+  // store that a jump left on older events. Departure cancels late jumps for
+  // a hidden topic.
+  onMount(() => {
+    void store.restoreLatestWindow();
+    return () => store.cancelPendingHistoricalJump();
+  });
 
   const root = $derived(store.threadEvents.find((entry) => entry.id === topicId));
   const rootMessage = $derived(isMessagePostedEvent(root?.event) ? root.event : null);
 
   // Show a saved title until the realtime read of the root changes the title.
   // Any later read is authoritative, also when another member set it.
-  let savedTitle = $state<{ topicId: string; title: string; before: string | null } | null>(null);
+  let savedTitle = $state<{ title: string; before: string | null } | null>(null);
   const readTitle = $derived(rootMessage?.threadTitle ?? null);
-  const title = $derived(
-    savedTitle?.topicId === topicId && savedTitle.before === readTitle
-      ? savedTitle.title
-      : readTitle
-  );
+  const title = $derived(savedTitle?.before === readTitle ? savedTitle.title : readTitle);
   // The title follows the edit rights of the opening post.
   const canEditTitle = $derived(
     !!root &&
@@ -112,14 +96,13 @@ on the first visit and at the first unread reply later (FDR-070).
   );
 
   async function saveTitle(next: string): Promise<void> {
-    const target = topicId;
     const before = readTitle;
     const result = await scope.connection
       .getAPI(createThreadAPI)
-      .updateThreadTitle({ roomId, threadRootEventId: target, title: next });
+      .updateThreadTitle({ roomId, threadRootEventId: topicId, title: next });
     // The realtime read can arrive first. Then the read title is current.
-    if (target === topicId && result.title && readTitle === before) {
-      savedTitle = { topicId: target, title: result.title, before };
+    if (result.title && readTitle === before) {
+      savedTitle = { title: result.title, before };
     }
   }
 
@@ -195,45 +178,46 @@ on the first visit and at the first unread reply later (FDR-070).
   {/if}
 {/snippet}
 
-{#key topicId}
-  <ConversationPane
-    class={['transition-opacity duration-200', hasMobileRoomSidebar ? 'max-lg:opacity-30' : '']}
-    inert={hasMobileRoomSidebar ? true : undefined}
-    data-testid="forum-topic-page"
-    data-navigation-content
-    {@attach registerReadView}
-    {@attach restoreTopicWindow}
-    {roomId}
-    threadRootEventId={topicId}
-    messageStore={store}
-    threadingMode={RoomThreadingMode.REQUIRED}
-    {canReadMessages}
-    {canPost}
-    canAttach={composerCanAttach && roomData.canAttach}
-    openPosition="firstUnread"
-    layout="page"
-    composer={{
-      echoToConversation: false,
-      variant: 'post',
-      submitLabel: m('room.forum.post_reply'),
-      placeholder: m('room.forum.reply_placeholder'),
-      slowModeSeconds: roomData.room.threadSlowModeSeconds ?? roomData.room.slowModeSeconds,
-      slowModeNextPostAt:
-        roomData.room.threadSlowModeSeconds !== undefined
-          ? (store.threadSlowModeNextPostAt ?? null)
-          : roomData.slowModeNextPostAt,
-      slowModeBypassed: roomData.canManageRoom || roomData.canManageOthersMessage,
-      showAlsoSendToChannel: false,
-      onEscape: onShowTopics
-    }}
-    highlight={navigation.highlightFor(roomId, topicId)}
-    onHighlightComplete={(highlight) => navigation.clearHighlight(highlight)}
-    composerInput={navigation.composerInputFor(roomId, topicId)}
-    onComposerInputConsumed={(input) => navigation.clearComposerInput(input)}
-    {onOpenProfile}
-  >
-    {#snippet header()}
-      {@render roomHeader()}
-    {/snippet}
-  </ConversationPane>
-{/key}
+<!-- The topic page is a visible reading surface while the viewer is signed in. -->
+{#if stores.currentUser.user}
+  <ReadViewRegistration {roomId} threadRootId={topicId} />
+{/if}
+
+<ConversationPane
+  class={['transition-opacity duration-200', hasMobileRoomSidebar ? 'max-lg:opacity-30' : '']}
+  inert={hasMobileRoomSidebar ? true : undefined}
+  data-testid="forum-topic-page"
+  data-navigation-content
+  {roomId}
+  threadRootEventId={topicId}
+  messageStore={store}
+  threadingMode={RoomThreadingMode.REQUIRED}
+  {canReadMessages}
+  {canPost}
+  canAttach={composerCanAttach && roomData.canAttach}
+  openPosition="firstUnread"
+  layout="page"
+  composer={{
+    echoToConversation: false,
+    variant: 'post',
+    submitLabel: m('room.forum.post_reply'),
+    placeholder: m('room.forum.reply_placeholder'),
+    slowModeSeconds: roomData.room.threadSlowModeSeconds ?? roomData.room.slowModeSeconds,
+    slowModeNextPostAt:
+      roomData.room.threadSlowModeSeconds !== undefined
+        ? (store.threadSlowModeNextPostAt ?? null)
+        : roomData.slowModeNextPostAt,
+    slowModeBypassed: roomData.canManageRoom || roomData.canManageOthersMessage,
+    showAlsoSendToChannel: false,
+    onEscape: onShowTopics
+  }}
+  highlight={navigation.highlightFor(roomId, topicId)}
+  onHighlightComplete={(highlight) => navigation.clearHighlight(highlight)}
+  composerInput={navigation.composerInputFor(roomId, topicId)}
+  onComposerInputConsumed={(input) => navigation.clearComposerInput(input)}
+  {onOpenProfile}
+>
+  {#snippet header()}
+    {@render roomHeader()}
+  {/snippet}
+</ConversationPane>

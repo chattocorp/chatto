@@ -1,4 +1,4 @@
-import { createContext, untrack } from 'svelte';
+import { createContext } from 'svelte';
 import type { AccountNameIdentity } from '@chatto/client/timeline/accountName';
 
 // ---------------------------------------------------------------------------
@@ -169,7 +169,9 @@ export class ComposerContext {
 
   /**
    * Called after each reply request from {@link startReply}, also a repeated
-   * one for the same message. The pane that shows the composer sets it.
+   * one for the same message. The pane that shows the composer sets it. A
+   * caller can run in an effect, so the callback must not read reactive state
+   * synchronously.
    */
   onReplyStart?: () => void;
 
@@ -179,8 +181,7 @@ export class ComposerContext {
    */
   startReply(...args: Parameters<ReplyState['startReply']>): void {
     this.replyState.startReply(...args);
-    // A caller can run in an effect. The callback's reads belong to the pane.
-    untrack(() => this.onReplyStart?.());
+    this.onReplyStart?.();
   }
 }
 

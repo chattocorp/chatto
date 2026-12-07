@@ -75,19 +75,24 @@ at the thread URL, or the new-topic page at `[roomId]/new`.
     {onShowTopics}
   />
 {:else if threadId}
-  <ForumTopicView
-    {roomId}
-    topicId={threadId}
-    {roomData}
-    {permissions}
-    {canReadMessages}
-    {composerCanAttach}
-    {navigation}
-    {hasMobileRoomSidebar}
-    {header}
-    {onShowTopics}
-    {onOpenProfile}
-  />
+  <!-- Each topic and each room's list mounts its own view, so a view owns one topic or list. -->
+  {#key threadId}
+    <ForumTopicView
+      {roomId}
+      topicId={threadId}
+      {roomData}
+      {permissions}
+      {canReadMessages}
+      {composerCanAttach}
+      {navigation}
+      {hasMobileRoomSidebar}
+      {header}
+      {onShowTopics}
+      {onOpenProfile}
+    />
+  {/key}
 {:else}
-  <ForumTopicList {roomId} {canPost} {header} onNewTopic={openNewTopic} />
+  {#key roomId}
+    <ForumTopicList {roomId} {canPost} {header} onNewTopic={openNewTopic} />
+  {/key}
 {/if}

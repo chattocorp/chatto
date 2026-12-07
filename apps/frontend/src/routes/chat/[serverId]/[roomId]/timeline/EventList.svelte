@@ -140,7 +140,7 @@
     footer?: Snippet;
   } = $props();
   // The layout belongs to the mounted timeline.
-  const pageLayout = untrack(() => layout === 'page');
+  const pageLayout = $derived(layout === 'page');
 
   const viewport = new TimelineViewportController();
   let destroyed = false;
@@ -437,18 +437,17 @@
     ) {
       return null;
     }
-    return { eventId: targetId, request };
+    // A reading position, such as the open position of a topic, does not flash.
+    return { eventId: targetId, request, quiet: request === null && jumpState.scrollQuiet };
   });
 
   /** Scroll and highlight within this list; detachment cancels an unfinished command. */
   function scrollToMessage(
-    command: { eventId: string; request: PendingHighlight | null } | null
+    command: { eventId: string; request: PendingHighlight | null; quiet: boolean } | null
   ): Attachment<HTMLDivElement> {
     return (element) => {
       if (!command) return;
-      const { eventId: targetId, request } = command;
-      // A reading position, such as the open position of a topic, does not flash.
-      const quiet = untrack(() => jumpState.scrollQuiet) && request === null;
+      const { eventId: targetId, request, quiet } = command;
       let cancelled = false;
 
       void tick().then(async () => {

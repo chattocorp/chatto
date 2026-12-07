@@ -141,12 +141,16 @@ thread IDs can change while the pane stays mounted.
     ) ?? false
   );
   const isThread = untrack(() => threadRootEventId !== null);
-  const pageLayout = untrack(() => layout === 'page');
+  const pageLayout = $derived(layout === 'page');
+  /** A page with an open position other than the latest has shown it. */
+  let openPositionShown = $state(false);
   /**
    * The timeline shows its open position. Until then, a page reads only
    * through the root, so rows it shows before the jump stay unread.
    */
-  let openPositionSettled = $state(untrack(() => !pageLayout || openPosition === 'latest'));
+  const openPositionSettled = $derived(
+    openPositionShown || !pageLayout || openPosition === 'latest'
+  );
   const hasDeactivatedPartner = $derived(
     room.dmData?.participants.length === 2 &&
       room.dmData.participants.some(
@@ -169,8 +173,11 @@ thread IDs can change while the pane stays mounted.
   // example from the Reply action of a post, brings it into view. A reply
   // target that a restored draft brings along does not scroll the page.
   let pageComposerElement = $state<HTMLElement>();
-  if (pageLayout) {
-    composerContext.onReplyStart = () => {
+  composerContext.onReplyStart = () => {
+    // Act after the update that shows the reply target. A caller can run in
+    // an effect, and the reads below belong to the pane, not to that effect.
+    void tick().then(() => {
+      if (!pageLayout) return;
       // The viewer now chooses the position. An open position that is not
       // applied yet, or a jump that still loads or waits for its target,
       // would scroll back and keep the page unsettled.
@@ -180,10 +187,9 @@ thread IDs can change while the pane stays mounted.
         jumpState.scrollToEventId = null;
         settleOpenPosition();
       }
-      // Scroll after the composer shows the reply target.
-      void tick().then(() => pageComposerElement?.scrollIntoView({ block: 'nearest' }));
-    };
-  }
+      pageComposerElement?.scrollIntoView({ block: 'nearest' });
+    });
+  };
 
   const events = $derived(isThread ? messageStore.threadEvents : messageStore.rootEvents);
   // The unread separator marks the first message from another user after the
@@ -341,7 +347,8 @@ thread IDs can change while the pane stays mounted.
   // The first read of this thread tells whether the viewer visited it before.
   // A first visit has no earlier read.
   let entryRead: { previousLastReadAt: string | null } | null = null;
-  let openPositionApplied = untrack(() => openPosition === 'latest' || !isThread);
+  /** The open position was applied, or the viewer chose a position first. */
+  let openPositionApplied = false;
 
   /**
    * Show the open position once, when the first read and the thread are
@@ -349,7 +356,8 @@ thread IDs can change while the pane stays mounted.
    * call it, so the later of the two applies it.
    */
   function applyOpenPosition(): void {
-    if (openPositionApplied || !entryRead || messageStore.isInitialLoading) return;
+    if (openPositionApplied || openPosition === 'latest' || !isThread) return;
+    if (!entryRead || messageStore.isInitialLoading) return;
     // A highlight takes precedence, also one that the page already shows.
     if (highlight || highlightPending || openPositionSettled) {
       openPositionApplied = true;
@@ -386,7 +394,7 @@ thread IDs can change while the pane stays mounted.
   /** The page shows its open position: read what it shows from now on. */
   function settleOpenPosition(): void {
     if (openPositionSettled) return;
-    openPositionSettled = true;
+    openPositionShown = true;
     const position = currentReadPosition;
     if (pageLayout && position && appState.isPresent && !highlightPending) {
       currentReadThrough().observe(position);

@@ -50,11 +50,14 @@ export class JumpToMessageState {
   readonly #scrollQuietSignal = signal(false);
   /**
    * The current scroll target is a reading position, not a highlight: the
-   * timeline aligns it to the top and does not flash it.
+   * timeline aligns it to the top and does not flash it. It changes together
+   * with {@link scrollToEventId}.
    */
   get scrollQuiet(): boolean {
     return this.#scrollQuietSignal.get();
   }
+  /** The `quiet` option of the latest {@link jumpToMessage} call, for {@link show}. */
+  #requestedQuiet = false;
 
   private _jumpFn: ((eventId: string) => Promise<boolean>) | null = null;
 
@@ -67,7 +70,7 @@ export class JumpToMessageState {
    * of the viewport, without a highlight.
    */
   async jumpToMessage(eventId: string, options: { quiet?: boolean } = {}): Promise<boolean> {
-    this.#scrollQuietSignal.set(options.quiet ?? false);
+    this.#requestedQuiet = options.quiet ?? false;
     if (this._jumpFn) {
       return this._jumpFn(eventId);
     }
@@ -80,12 +83,17 @@ export class JumpToMessageState {
    * the message cannot be shown.
    */
   async show(store: MessagesStore, eventId: string): Promise<boolean> {
+    const quiet = this.#requestedQuiet;
+    this.#requestedQuiet = false;
     // A replaced window cannot release a newer-page flag of the old one.
     if (!store.getEventById(eventId)) this.isLoadingNewer = false;
     const result = await store.jumpToMessage(eventId);
     switch (result.status) {
       case 'shown':
-        this.scrollToEventId = eventId;
+        batch(() => {
+          this.#scrollQuietSignal.set(quiet);
+          this.scrollToEventId = eventId;
+        });
         return true;
       case 'loaded':
         batch(() => {
@@ -93,6 +101,7 @@ export class JumpToMessageState {
           this.isJumpedMode = result.hasNewer;
           this.hasReachedEnd = !result.hasNewer;
           this.hasOlderMessages = result.hasOlder;
+          this.#scrollQuietSignal.set(quiet);
           this.scrollToEventId = eventId;
         });
         return true;

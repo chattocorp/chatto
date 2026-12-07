@@ -8,7 +8,7 @@ shows them at once while its top is visible. See FDR-070.
 <script lang="ts">
   import { Button } from '$lib/ui/form';
   import type { Snippet } from 'svelte';
-  import { untrack } from 'svelte';
+  import { onMount } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import { fade } from 'svelte/transition';
   import { ThreadOrder } from '@chatto/client/api/threads';
@@ -50,41 +50,41 @@ shows them at once while its top is visible. See FDR-070.
     { value: 'created' as const, label: m('room.forum.sort_created') }
   ]);
 
+  const threadOrder = (value: ForumTopicOrder) =>
+    value === 'created' ? ThreadOrder.CREATED : ThreadOrder.ACTIVITY;
+
   function setOrder(value: ForumTopicOrder): void {
     order = value;
     forumTopicOrderSlot.set(value);
+    topics.setOrder(threadOrder(value));
   }
 
-  // Load the list of the current room in the selected order while it shows.
-  const retainTopics: Attachment = () => {
-    const store = topics;
-    const selected = order === 'created' ? ThreadOrder.CREATED : ThreadOrder.ACTIVITY;
-    return untrack(() => {
-      store.setOrder(selected);
-      return store.retain();
-    });
-  };
+  // Load the list in the selected order while it shows. The parent mounts one
+  // list for each room.
+  onMount(() => {
+    topics.setOrder(threadOrder(order));
+    return topics.retain();
+  });
 
   let atTop = $state(true);
   let scrollEl = $state<HTMLDivElement>();
   /**
    * Track whether the top of the list is in view, and tell the list's store.
    * At the top, a change cannot move rows away from the reader, so the store
-   * shows it at once. The observer follows the store of the current room.
+   * shows it at once.
    */
   const observeTop: Attachment<HTMLElement> = (node) => {
-    const store = topics;
     const observer = new IntersectionObserver(
       ([entry]) => {
         atTop = entry.isIntersecting;
-        store.setTopVisible(entry.isIntersecting);
+        topics.setTopVisible(entry.isIntersecting);
       },
       { root: node.closest('[data-forum-topic-scroll]') }
     );
     observer.observe(node);
     return () => {
       observer.disconnect();
-      store.setTopVisible(false);
+      topics.setTopVisible(false);
     };
   };
 
@@ -108,11 +108,7 @@ shows them at once while its top is visible. See FDR-070.
   });
 </script>
 
-<div
-  class="flex min-h-0 min-w-0 flex-1 flex-col"
-  data-testid="forum-topic-list"
-  {@attach retainTopics}
->
+<div class="flex min-h-0 min-w-0 flex-1 flex-col" data-testid="forum-topic-list">
   {@render header()}
 
   <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
@@ -212,7 +208,5 @@ shows them at once while its top is visible. See FDR-070.
 </div>
 
 {#if atTop && !topics.isInitialLoading && stores.currentUser.user}
-  {#key roomId}
-    <ForumRoomRead {roomId} {newestTopicId} />
-  {/key}
+  <ForumRoomRead {roomId} {newestTopicId} />
 {/if}
