@@ -84,7 +84,10 @@ make every correctness concern part of this review.
 For each finding, give the file and line, the rule, the concrete consequence,
 and the simpler existing integration point when one exists. Review each new or
 changed `$effect`, `untrack`, and lifecycle hook explicitly; report unjustified
-uses as findings. Do not demand changes to unrelated existing uses.
+uses as findings. ESLint rejects new `$effect` and `untrack` calls unless a
+`// reactive-escape-hatch: <reason>` comment is directly before them. Check
+that each such reason meets rules 1–6. Report an `eslint-disable` of this rule
+or an increase in `eslint/reactive-escape-hatches.json` as a finding. Do not demand changes to unrelated existing uses.
 
 Check findings against the user's requirements and accepted design decisions.
 Separate defects from optional simplifications. If you notice a broader
