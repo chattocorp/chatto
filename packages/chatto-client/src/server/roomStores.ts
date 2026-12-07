@@ -4,6 +4,7 @@ import { RoomFilesStore } from '../room/files.js';
 import { RoomMembersStore } from '../room/members.js';
 import { RoomPinsStore } from '../room/pins.js';
 import { RoomNoticeStore } from '../room/notice.js';
+import { RoomThreadsStore } from '../room/roomThreads.js';
 import { clearRoomPinsSeenMarker } from '../room/pins.js';
 import type { ServerPresence } from './presence.js';
 import type { ServerConnection } from './serverConnection.js';
@@ -15,11 +16,13 @@ export type LoadedRoomStores = {
   readonly pins?: RoomPinsStore;
   readonly notice?: RoomNoticeStore;
   readonly members?: RoomMembersStore;
+  /** The list of the room's threads, for example the topics of a Forum room. */
+  readonly roomThreads?: RoomThreadsStore;
   /** Thread timelines by thread root event ID. */
   readonly threads: Readonly<Record<string, MessagesStore>>;
 };
 
-type StoreKind = 'messages' | 'files' | 'pins' | 'members' | 'notice';
+type StoreKind = 'messages' | 'files' | 'pins' | 'members' | 'notice' | 'roomThreads';
 
 /**
  * The number of most recently used rooms whose stores a registry keeps. The
@@ -65,7 +68,7 @@ type ThreadLocation = { roomId: string; threadRootEventId: string };
 /** The part of {@link RoomStores} that components use: the store accessors. */
 export type RoomStoreAccess = Pick<
   RoomStores,
-  'messages' | 'thread' | 'files' | 'pins' | 'members' | 'notice'
+  'messages' | 'thread' | 'files' | 'pins' | 'members' | 'notice' | 'roomThreads'
 >;
 
 /** What {@link RoomStores} needs from its server. */
@@ -212,6 +215,7 @@ export class RoomStores {
       !entry.pins &&
       !entry.notice &&
       !entry.members &&
+      !entry.roomThreads &&
       !Object.keys(entry.threads).length
     );
   }
@@ -230,6 +234,8 @@ export class RoomStores {
     entry.members = undefined;
     entry.notice?.dispose();
     entry.notice = undefined;
+    entry.roomThreads?.dispose();
+    entry.roomThreads = undefined;
     if (this.#isEmpty(entry)) delete this.#rooms[roomId];
   }
 
@@ -244,6 +250,14 @@ export class RoomStores {
       this.#options.connection,
       this.#options.serverId,
       this.#options.viewerId(),
+      roomId
+    ));
+  }
+
+  /** The thread list of one room. It loads while a consumer retains it. */
+  roomThreads(roomId: string): RoomThreadsStore {
+    return (this.#usedRoom(roomId).roomThreads ??= new RoomThreadsStore(
+      this.#options.connection,
       roomId
     ));
   }
@@ -280,11 +294,14 @@ export class RoomStores {
     entry.messages?.clearForAccessRevocation();
     entry.files?.reset();
     entry.pins?.reset({ accessRevoked: true });
+    entry.roomThreads?.reset({ accessRevoked: true });
     for (const thread of Object.values(entry.threads)) thread.clearForAccessRevocation();
     if (!forget) return;
     this.#disposeTimelines(entry);
     entry.files?.dispose();
     entry.files = undefined;
+    entry.roomThreads?.dispose();
+    entry.roomThreads = undefined;
   }
 
   /** Load again the stores of one room that {@link clearMessageAccess} cleared. */
@@ -294,6 +311,7 @@ export class RoomStores {
     entry.messages?.restoreAfterAccessGrant();
     entry.files?.restoreAfterAccessGrant();
     entry.pins?.restoreAfterAccessGrant();
+    entry.roomThreads?.restoreAfterAccessGrant();
     for (const thread of Object.values(entry.threads)) thread.restoreAfterAccessGrant();
   }
 
@@ -319,7 +337,8 @@ export class RoomStores {
       ...this.all('notice').map((store) => () => store.reset()),
       ...this.timelines().map((store) => () => store.resetProjectionState()),
       ...this.all('files').map((store) => () => store.reset({ rehydrateRetained: true })),
-      ...this.all('pins').map((store) => () => store.reset({ rehydrateRetained: true }))
+      ...this.all('pins').map((store) => () => store.reset({ rehydrateRetained: true })),
+      ...this.all('roomThreads').map((store) => () => store.reset({ rehydrateRetained: true }))
     ];
   }
 
@@ -332,6 +351,7 @@ export class RoomStores {
       this.#disposeTimelines(entry);
       entry.files?.dispose();
       entry.notice?.dispose();
+      entry.roomThreads?.dispose();
     }
     this.#rooms = Object.create(null);
     this.#recentRooms.clear();
