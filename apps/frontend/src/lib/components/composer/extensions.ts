@@ -24,7 +24,7 @@ import Bold, {
 } from '@tiptap/extension-bold';
 import Underline from '@tiptap/extension-underline';
 import Link from '@tiptap/extension-link';
-import { entityLinkPreview } from './entityLinkPreview';
+import { inlinePills } from './inlinePills';
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import { Markdown } from '@tiptap/markdown';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -601,7 +601,7 @@ export function createComposerExtensions(placeholder: string, context?: Map<unkn
   const link = context
     ? ComposerLink.extend({
         addProseMirrorPlugins() {
-          return [...(this.parent?.() ?? []), entityLinkPreview(context)];
+          return [...(this.parent?.() ?? []), inlinePills(context)];
         }
       })
     : ComposerLink;

@@ -145,11 +145,12 @@ body[data-resizing-sidebar] {
 :root[data-motion='reduced'] {
   transition: none;
 }
-/* Keep the editable URL in ProseMirror; hide its anchor too so it is not an empty
-   accessible link. The separate boundary widget preserves caret placement. */
-.composer-entity-preview:has(.entity-link, .url-link) + * .composer-entity-source,
-.composer-entity-preview:has(.entity-link, .url-link) + a:has(.composer-entity-source),
-.composer-entity-preview:has(.entity-link, .url-link) + .composer-entity-source {
+/* Keep the editable source in ProseMirror; hide a link anchor too so it is not an
+   empty accessible link. The separate boundary widget preserves caret placement. */
+.composer-pill-preview:has(.entity-link, .url-link, .message-timestamp) + * .composer-pill-source,
+.composer-pill-preview:has(.entity-link, .url-link, .message-timestamp)
+  + a:has(.composer-pill-source),
+.composer-pill-preview:has(.entity-link, .url-link, .message-timestamp) + .composer-pill-source {
   display: none;
 }
 

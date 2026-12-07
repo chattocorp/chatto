@@ -1,7 +1,7 @@
-/** Show local Chatto link pills while CodeMirror retains the complete Markdown source. */
+/** Show Chatto link and timestamp pills while CodeMirror retains the complete Markdown source. */
 import { syntaxTree } from '@codemirror/language';
 import { isolateHistory } from '@codemirror/commands';
-import { EditorSelection, Prec, type Range } from '@codemirror/state';
+import { EditorSelection, Prec, type EditorState, type Range } from '@codemirror/state';
 import {
   Decoration,
   EditorView,
@@ -10,35 +10,28 @@ import {
   keymap,
   type ViewUpdate
 } from '@codemirror/view';
-import { mount, unmount } from 'svelte';
-import EntityLink from '../messages/EntityLink.svelte';
-import { hasEntityLinkData, parseEntityLink, parseMessageLink } from '$lib/chatLinks';
+import { entityLinkPill, timestampPills, type InlinePill } from './pillSources';
 
 // CodeMirror can reuse DOM with a new WidgetType instance. Keep cleanup with the DOM.
 const previewDisposers = new WeakMap<HTMLElement, () => void>();
 
-/** Each rendered widget owns a Svelte component until CodeMirror removes its DOM. */
-class EntityPreview extends WidgetType {
+/** Each rendered widget owns a Svelte preview until CodeMirror removes its DOM. */
+class PillPreview extends WidgetType {
   constructor(
-    readonly href: string,
+    readonly pill: InlinePill,
     readonly context: Map<unknown, unknown>
   ) {
     super();
   }
 
-  eq(other: EntityPreview) {
-    return this.href === other.href;
+  eq(other: PillPreview) {
+    return this.pill.key === other.pill.key;
   }
 
   toDOM(view: EditorView) {
     const preview = document.createElement('span');
-    preview.className = 'composer-entity-preview';
-    const component = mount(EntityLink, {
-      target: preview,
-      context: this.context,
-      props: { href: this.href }
-    });
-    previewDisposers.set(preview, () => void unmount(component));
+    preview.className = 'composer-pill-preview';
+    previewDisposers.set(preview, this.pill.render(preview, this.context));
     preview.addEventListener(
       'click',
       (event) => {
@@ -59,34 +52,46 @@ class EntityPreview extends WidgetType {
   }
 }
 
-/** Preview automatic links only. Explicit labels, images, and code stay visible. */
-function previewLinks(view: EditorView) {
-  const links: { from: number; to: number; href: string }[] = [];
-  syntaxTree(view.state).iterate({
-    from: view.viewport.from,
-    to: view.viewport.to,
+/** Syntax that keeps its source visible. Explicit labels, images, and code are not pills. */
+const LINK_EXCLUDED = [
+  'Link',
+  'LinkReference',
+  'Image',
+  'InlineCode',
+  'FencedCode',
+  'CodeBlock',
+  'HTMLBlock'
+];
+/** Message rendering also shows timestamps outside links, autolinks, and quotes only. */
+const TIMESTAMP_EXCLUDED = new Set([...LINK_EXCLUDED, 'Autolink', 'URL', 'HTMLTag', 'Blockquote']);
+
+function showsTimestamp(state: EditorState, position: number): boolean {
+  const start = syntaxTree(state).resolveInner(position, 1);
+  for (let node: typeof start | null = start; node; node = node.parent)
+    if (TIMESTAMP_EXCLUDED.has(node.name)) return false;
+  return true;
+}
+
+/** Pills in the viewport, in document order. */
+function findPills(view: EditorView): InlinePill[] {
+  const { state } = view;
+  const { from, to } = view.viewport;
+  const pills: InlinePill[] = [];
+  syntaxTree(state).iterate({
+    from,
+    to,
     enter(node) {
-      if (
-        [
-          'Link',
-          'LinkReference',
-          'Image',
-          'InlineCode',
-          'FencedCode',
-          'CodeBlock',
-          'HTMLBlock'
-        ].includes(node.name)
-      )
-        return false;
+      if (LINK_EXCLUDED.includes(node.name)) return false;
       if (node.name !== 'URL') return;
-      const href = view.state.doc.sliceString(node.from, node.to);
-      const target = parseEntityLink(href);
-      if (!(target ? hasEntityLinkData(target) : parseMessageLink(href)?.serverId)) return;
+      const href = state.doc.sliceString(node.from, node.to);
       const range = node.node.parent?.name === 'Autolink' ? node.node.parent : node;
-      links.push({ from: range.from, to: range.to, href });
+      const pill = entityLinkPill(href, range.from, range.to);
+      if (pill) pills.push(pill);
     }
   });
-  return links;
+  for (const pill of timestampPills(state.doc.sliceString(from, to), from))
+    if (showsTimestamp(state, pill.from)) pills.push(pill);
+  return pills.sort((a, b) => a.from - b.from);
 }
 
 /** Remove one adjacent pill without joining its deletion to surrounding text edits. */
@@ -94,13 +99,13 @@ function deleteAdjacentPreview(view: EditorView, direction: -1 | 1): boolean {
   if (view.state.readOnly) return false;
   const selection = view.state.selection.main;
   if (!selection.empty) return false;
-  const link = previewLinks(view).find(
-    (link) => selection.head === (direction < 0 ? link.to : link.from)
+  const pill = findPills(view).find(
+    (pill) => selection.head === (direction < 0 ? pill.to : pill.from)
   );
-  if (!link) return false;
+  if (!pill) return false;
   view.dispatch({
-    changes: { from: link.from, to: link.to },
-    selection: EditorSelection.cursor(link.from),
+    changes: { from: pill.from, to: pill.to },
+    selection: EditorSelection.cursor(pill.from),
     annotations: isolateHistory.of('full'),
     userEvent: 'delete',
     scrollIntoView: true
@@ -109,16 +114,17 @@ function deleteAdjacentPreview(view: EditorView, direction: -1 | 1): boolean {
 }
 
 /** Reveal source on click or caret entry; replacements never change clipboard or message text. */
-export function sourceEntityLinkPreview(context: Map<unknown, unknown>) {
+export function sourceInlinePills(context: Map<unknown, unknown>) {
   function decorations(view: EditorView) {
     const ranges: Range<Decoration>[] = [];
-    for (const { from, to, href } of previewLinks(view)) {
+    for (const pill of findPills(view)) {
+      const { from, to } = pill;
       if (
         view.hasFocus &&
         view.state.selection.ranges.some((range) => range.from < to && range.to > from)
       )
         continue;
-      ranges.push(Decoration.replace({ widget: new EntityPreview(href, context) }).range(from, to));
+      ranges.push(Decoration.replace({ widget: new PillPreview(pill, context) }).range(from, to));
     }
     return Decoration.set(ranges, true);
   }
@@ -165,10 +171,10 @@ export function sourceEntityLinkPreview(context: Map<unknown, unknown>) {
           run(view: EditorView) {
             const selection = view.state.selection.main;
             if (!selection.empty) return false;
-            const link = previewLinks(view).find(
-              (link) => selection.head === (direction < 0 ? link.to : link.from)
+            const pill = findPills(view).find(
+              (pill) => selection.head === (direction < 0 ? pill.to : pill.from)
             );
-            if (!link) return false;
+            if (!pill) return false;
             view.dispatch({ selection: EditorSelection.cursor(selection.head + direction) });
             return true;
           }

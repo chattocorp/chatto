@@ -157,6 +157,42 @@ export function formatRelativeMessageTimestamp(
   return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(value, unit);
 }
 
+/**
+ * Build the pill that shows a timestamp token in the viewer's time settings.
+ * Messages render it as a `button` that opens the timestamp details. Composer
+ * previews use a `span`, because a click there reveals the token source.
+ */
+export function createMessageTimestampPill(
+  doc: Document,
+  epochSeconds: number,
+  settings: TimeFormatSettings,
+  locale: string,
+  tag: 'button' | 'span' = 'button'
+): HTMLElement {
+  const date = new Date(epochSeconds * 1000);
+  const iso = date.toISOString();
+  const pill = doc.createElement(tag);
+  if (tag === 'button') pill.setAttribute('type', 'button');
+  pill.className = 'message-timestamp inline-pill';
+  pill.setAttribute('data-timestamp-epoch', String(epochSeconds));
+
+  const label = doc.createElement('span');
+  label.className = 'inline-pill-main';
+
+  const icon = doc.createElement('span');
+  icon.className = 'inline-pill-icon message-timestamp-icon iconify icon-[uil--clock]';
+  icon.setAttribute('aria-hidden', 'true');
+
+  const time = doc.createElement('time');
+  time.setAttribute('datetime', iso);
+  time.setAttribute('title', iso);
+  time.textContent = formatDateTime(date, settings, locale);
+
+  label.append(icon, time);
+  pill.appendChild(label);
+  return pill;
+}
+
 export function wrapMessageTimestamps(
   html: string,
   settings: TimeFormatSettings,
@@ -185,29 +221,8 @@ export function wrapMessageTimestamps(
 
       if (match.index > lastIndex) fragments.push(text.slice(lastIndex, match.index));
 
-      const date = new Date(token.epochSeconds * 1000);
-      const iso = date.toISOString();
-      const rendered = formatDateTime(date, settings, locale);
-      const button = doc.createElement('button');
-      button.type = 'button';
-      button.className = 'message-timestamp inline-pill';
-      button.setAttribute('data-timestamp-epoch', String(token.epochSeconds));
+      const button = createMessageTimestampPill(doc, token.epochSeconds, settings, locale);
       button.setAttribute('aria-haspopup', 'dialog');
-
-      const label = doc.createElement('span');
-      label.className = 'inline-pill-main';
-
-      const icon = doc.createElement('span');
-      icon.className = 'inline-pill-icon message-timestamp-icon iconify icon-[uil--clock]';
-      icon.setAttribute('aria-hidden', 'true');
-
-      const time = doc.createElement('time');
-      time.setAttribute('datetime', iso);
-      time.setAttribute('title', iso);
-      time.textContent = rendered;
-
-      label.append(icon, time);
-      button.appendChild(label);
       fragments.push(button);
       lastIndex = match.index + match[0].length;
     }

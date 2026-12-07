@@ -711,10 +711,10 @@ it.each([TipTapEditor, MarkdownEditor])(
     api!.focus('end');
     api!.insertText('!');
     expect(markdown).toBe(source + '!');
-    const preview = container.querySelector<HTMLElement>('.composer-entity-preview')!;
+    const preview = container.querySelector<HTMLElement>('.composer-pill-preview')!;
     expect(preview.isConnected).toBe(true);
     preview.querySelector<HTMLAnchorElement>('a')!.click();
-    await vi.waitFor(() => expect(container.querySelector('.composer-entity-preview')).toBeNull());
+    await vi.waitFor(() => expect(container.querySelector('.composer-pill-preview')).toBeNull());
     expect(mocks.goto).not.toHaveBeenCalled();
     api!.insertText('edited');
     expect(api!.getText()).toContain('edited');
@@ -776,7 +776,7 @@ describe('Markdown composer link previews', () => {
       );
       await userEvent.keyboard('{Backspace}');
       expect(api!.getText()).toBe('Before ');
-      expect(container.querySelector('.composer-entity-preview')).toBeNull();
+      expect(container.querySelector('.composer-pill-preview')).toBeNull();
       await userEvent.keyboard(
         navigator.platform.startsWith('Mac') ? '{Meta>}z{/Meta}' : '{Control>}z{/Control}'
       );
@@ -833,7 +833,7 @@ describe('Markdown composer link previews', () => {
     await vi.waitFor(() => expect(markdown).toBe(`${source} after`));
     api!.focus('start');
     await userEvent.keyboard('{ArrowRight}');
-    await vi.waitFor(() => expect(container.querySelector('.composer-entity-preview')).toBeNull());
+    await vi.waitFor(() => expect(container.querySelector('.composer-pill-preview')).toBeNull());
     await userEvent.keyboard('X');
     expect(api!.getText()).toBe(`${source.slice(0, 1)}X${source.slice(1)} after`);
     await userEvent.keyboard('{Backspace}{ArrowLeft}');
@@ -849,7 +849,7 @@ describe('Markdown composer link previews', () => {
     api!.setContent(origin);
     api!.focus('end');
     await userEvent.keyboard('{Shift>}{Home}{/Shift}');
-    await vi.waitFor(() => expect(container.querySelector('.composer-entity-preview')).toBeNull());
+    await vi.waitFor(() => expect(container.querySelector('.composer-pill-preview')).toBeNull());
     const clipboardData = new DataTransfer();
     container.querySelector('.cm-content')!.dispatchEvent(
       new ClipboardEvent('copy', {
@@ -881,7 +881,7 @@ describe('Markdown composer link previews', () => {
     const { container } = render(MarkdownEditor, { onReady: (ready) => (api = ready) });
     await vi.waitFor(() => expect(api).toBeDefined());
     api!.setContent(source);
-    expect(container.querySelector('.composer-entity-preview')).toBeNull();
+    expect(container.querySelector('.composer-pill-preview')).toBeNull();
     expect(api!.getText()).toBe(source);
   });
 });
@@ -963,10 +963,10 @@ it.each([
     );
     await vi.waitFor(() =>
       expect(
-        container.querySelector(`.composer-entity-preview ${selector}`)?.textContent
+        container.querySelector(`.composer-pill-preview ${selector}`)?.textContent
       ).toContain(label)
     );
-    expect(getComputedStyle(container.querySelector('.composer-entity-source')!).display).toBe(
+    expect(getComputedStyle(container.querySelector('.composer-pill-source')!).display).toBe(
       'none'
     );
     expect(markdown).toBe(href);
@@ -997,10 +997,10 @@ it.each([
     const editor = container.querySelector<HTMLElement>('.ProseMirror')!;
     await vi.waitFor(() => expect(document.activeElement).toBe(editor));
     await userEvent.keyboard('{ArrowRight}');
-    await vi.waitFor(() => expect(container.querySelector('.composer-entity-preview')).toBeNull());
+    await vi.waitFor(() => expect(container.querySelector('.composer-pill-preview')).toBeNull());
     await userEvent.keyboard('{ArrowLeft}');
     await vi.waitFor(() =>
-      expect(container.querySelector('.composer-entity-preview')).not.toBeNull()
+      expect(container.querySelector('.composer-pill-preview')).not.toBeNull()
     );
     await userEvent.keyboard('before ');
     expect(api!.getText()).toBe(`before ${href}${suffix}`);
@@ -1034,11 +1034,11 @@ it.each([
     );
     api!.focus(position);
     await vi.waitFor(() =>
-      expect(container.querySelector('.composer-entity-source')).not.toBeNull()
+      expect(container.querySelector('.composer-pill-source')).not.toBeNull()
     );
 
     await userEvent.keyboard(key);
-    await vi.waitFor(() => expect(container.querySelector('.composer-entity-preview')).toBeNull());
+    await vi.waitFor(() => expect(container.querySelector('.composer-pill-preview')).toBeNull());
     expect(editor.textContent).toBe(href);
     const selection = window.getSelection()!;
     expect(selection.anchorNode?.parentElement?.closest('.ProseMirror')).toBe(editor);
@@ -1069,11 +1069,11 @@ it.each([
     expect(document.activeElement).toBe(container.querySelector('.ProseMirror'))
   );
   await vi.waitFor(() =>
-    expect(container.querySelector('.composer-entity-preview')).not.toBeNull()
+    expect(container.querySelector('.composer-pill-preview')).not.toBeNull()
   );
   await userEvent.keyboard('{Backspace}');
   await vi.waitFor(() => expect(api!.getText()).toBe(prefix));
-  expect(container.querySelector('.composer-entity-preview')).toBeNull();
+  expect(container.querySelector('.composer-pill-preview')).toBeNull();
   await userEvent.keyboard('after');
   expect(api!.getText()).toBe(`${prefix}after`);
 });
@@ -1136,7 +1136,7 @@ it('keeps normal character deletion when the visual composer reveals URL source'
     expect(document.activeElement).toBe(container.querySelector('.ProseMirror'))
   );
   await userEvent.keyboard('{ArrowLeft}');
-  expect(container.querySelector('.composer-entity-preview')).toBeNull();
+  expect(container.querySelector('.composer-pill-preview')).toBeNull();
   await userEvent.keyboard('{Backspace}');
   expect(api!.getText()).toBe(origin.slice(0, -2) + origin.slice(-1));
 });
@@ -1158,8 +1158,8 @@ it.each([
   api!.setContent(href);
   const editor = container.querySelector<HTMLElement>('.ProseMirror')!;
   await vi.waitFor(() => expect(editor.querySelector('a')?.textContent).toBe(href));
-  expect(editor.querySelector('.composer-entity-preview')).toBeNull();
-  expect(editor.querySelector('.composer-entity-source')).toBeNull();
+  expect(editor.querySelector('.composer-pill-preview')).toBeNull();
+  expect(editor.querySelector('.composer-pill-source')).toBeNull();
   expect(editor.querySelector('.entity-link')).toBeNull();
   api!.focus('end');
   await vi.waitFor(() => expect(document.activeElement).toBe(editor));
