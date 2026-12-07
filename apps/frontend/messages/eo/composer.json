@@ -68,7 +68,9 @@
     "timestamp": {
       "title": "Enmeti tempomarkon",
       "insert_label": "Enmeti tempomarkon",
-      "date_time": "Dato kaj horo",
+      "date": "Dato",
+      "hour": "Horo",
+      "minute": "Minuto",
       "timezone": "Horzono",
       "insert": "Enmeti",
       "error_required": "Elektu daton kaj horon.",

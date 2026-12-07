@@ -68,7 +68,9 @@
     "timestamp": {
       "title": "Infoga tidsstämpel",
       "insert_label": "Infoga tidsstämpel",
-      "date_time": "Datum och tid",
+      "date": "Datum",
+      "hour": "Timme",
+      "minute": "Minut",
       "timezone": "Tidszon",
       "insert": "Infoga",
       "error_required": "Välj datum och tid.",

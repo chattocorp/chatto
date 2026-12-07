@@ -68,7 +68,9 @@
     "timestamp": {
       "title": "Sisestage ajatempel",
       "insert_label": "Sisestage ajatempel",
-      "date_time": "Kuupäev ja kellaaeg",
+      "date": "Kuupäev",
+      "hour": "Tund",
+      "minute": "Minut",
       "timezone": "Ajavöönd",
       "insert": "Sisesta",
       "error_required": "Valige kuupäev ja kellaaeg.",
