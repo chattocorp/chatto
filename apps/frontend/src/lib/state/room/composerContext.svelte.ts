@@ -43,6 +43,12 @@ export class ReplyState {
   /** Identity of the reply target, used only for presentation. */
   actorIdentity = $state<AccountNameIdentity | undefined>();
   excerpt = $state('');
+  /**
+   * Counts the calls of `startReply`, so a view can react to each reply
+   * request, also a repeated one for the same message. A restored draft does
+   * not count.
+   */
+  requests = $state(0);
 
   startReply(
     messageEventId: string,
@@ -54,6 +60,7 @@ export class ReplyState {
     this.actorDisplayName = actorDisplayName;
     this.actorIdentity = actorIdentity;
     this.excerpt = excerpt;
+    this.requests++;
   }
 
   cancelReply() {

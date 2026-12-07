@@ -165,19 +165,19 @@ thread IDs can change while the pane stays mounted.
   const { editState, jumpState, quoteInsertionState } = composerContext;
   const replyState = $derived(composerContext.replyState);
 
-  // On a page, the composer is after the last post. A new reply target, for
-  // example from the Reply action of a post, brings it into view. A target
-  // that a restored draft brings along does not scroll the page.
+  // On a page, the composer is after the last post. Each reply request, for
+  // example from the Reply action of a post, brings it into view. A reply
+  // target that a restored draft brings along does not scroll the page.
   let pageComposerElement = $state<HTMLElement>();
-  let seenReply: { state: typeof replyState; id: string | null } | null = null;
+  let seenReplyRequest: { state: typeof replyState; requests: number } | null = null;
   $effect(() => {
     if (!pageLayout) return;
     const state = replyState;
-    const id = state.messageEventId;
+    const requests = state.requests;
     untrack(() => {
-      const previous = seenReply;
-      seenReply = { state, id };
-      if (!previous || previous.state !== state || !id || id === previous.id) return;
+      const previous = seenReplyRequest;
+      seenReplyRequest = { state, requests };
+      if (!previous || previous.state !== state || requests === previous.requests) return;
       pageComposerElement?.scrollIntoView({ block: 'nearest' });
     });
   });

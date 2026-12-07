@@ -303,6 +303,24 @@ test.describe('Forum rooms', () => {
       await member.setViewportSize({ width: 390, height: 844 });
       await expect(topicPage.getByTestId('forum-topic-title')).toBeInViewport();
       await screenshot(member, 'page-long-narrow');
+
+      // Reply on the opening post brings the composer into view each time,
+      // also again for the same post.
+      const replyInput = member.getByTestId('thread-reply-input');
+      const openingReply = topicPage
+        .locator('[data-presentation="post"]')
+        .filter({ hasText: 'Opening post of a long topic' })
+        .getByTestId('forum-post-reply');
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await openingReply.click();
+        await expect(replyInput).toBeInViewport();
+        await expect(replyInput).toBeFocused();
+        await expect(async () => {
+          await member.mouse.wheel(0, -2000);
+          await expect(openingReply).toBeInViewport({ timeout: 500 });
+        }).toPass({ timeout: 15_000 });
+        await expect(replyInput).not.toBeInViewport();
+      }
     });
   });
 });
