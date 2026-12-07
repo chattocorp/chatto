@@ -6,6 +6,7 @@ and the body stay as a draft for this browser session when the viewer leaves
 the page (FDR-070).
 -->
 <script lang="ts">
+  import { Button, TextInput } from '$lib/ui/form';
   import type { Snippet } from 'svelte';
   import MessageComposer from '$lib/components/composer/MessageComposer.svelte';
   import { newTopicDraftKey } from '$lib/components/composer/draft.svelte';
@@ -13,8 +14,6 @@ the page (FDR-070).
   import { m } from '$lib/i18n/messages';
   import { createComposerContext } from '$lib/state/room';
   import { EmptyState } from '$lib/ui';
-  import Button from '$lib/ui/form/Button.svelte';
-  import TextInput from '$lib/ui/form/TextInput.svelte';
   import { normalizeTopicTitle, topicTitleError } from './topicTitle';
 
   let {

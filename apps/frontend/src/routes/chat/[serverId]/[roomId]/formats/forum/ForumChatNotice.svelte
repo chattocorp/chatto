@@ -5,8 +5,8 @@ messages from before the room became a Forum room. Message links and search
 results open it; "Back to topics" returns to the topic list.
 -->
 <script lang="ts">
+  import { Button } from '$lib/ui/form';
   import { m } from '$lib/i18n/messages';
-  import Button from '$lib/ui/form/Button.svelte';
 
   let { onShowTopics }: { onShowTopics: () => void } = $props();
 </script>

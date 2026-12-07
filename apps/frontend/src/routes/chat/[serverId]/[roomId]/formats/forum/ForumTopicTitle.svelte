@@ -5,8 +5,8 @@ viewer may change it, an edit button opens an inline editor: Enter saves,
 Escape cancels, and a validation error shows below the field.
 -->
 <script lang="ts">
+  import { TextInput } from '$lib/ui/form';
   import { m } from '$lib/i18n/messages';
-  import TextInput from '$lib/ui/form/TextInput.svelte';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { topicTitleError, normalizeTopicTitle } from './topicTitle';
 

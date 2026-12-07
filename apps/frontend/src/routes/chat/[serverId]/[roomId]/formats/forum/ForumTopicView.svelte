@@ -7,6 +7,8 @@ allowed. The page opens at the opening post on the first visit and at the
 first unread reply later (FDR-070).
 -->
 <script lang="ts">
+  import { HeaderIconButton } from '$lib/ui';
+  import { Button } from '$lib/ui/form';
   import type { Snippet } from 'svelte';
   import { untrack } from 'svelte';
   import { createThreadAPI } from '@chatto/client/api/threads';
@@ -17,8 +19,6 @@ first unread reply later (FDR-070).
   import type { RoomPermissions } from '$lib/state/room';
   import { serverUi } from '$lib/state/server/serverUi';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import Button from '$lib/ui/form/Button.svelte';
-  import HeaderIconButton from '$lib/ui/HeaderIconButton.svelte';
   import ConversationPane from '../../timeline/ConversationPane.svelte';
   import { ThreadFollowState } from '../../thread/threadFollowState.svelte';
   import { canEditMessage } from '../../messages/messageEventModel';

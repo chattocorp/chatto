@@ -6,6 +6,7 @@ not move rows under the reader: a pill offers to show them, and the list
 shows them at once while its top is visible. See FDR-070.
 -->
 <script lang="ts">
+  import { Button } from '$lib/ui/form';
   import type { Snippet } from 'svelte';
   import { untrack } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
@@ -18,7 +19,6 @@ shows them at once while its top is visible. See FDR-070.
   import { userPreferences } from '$lib/state/userPreferences.svelte';
   import { forumTopicOrderSlot, type ForumTopicOrder } from '$lib/storage/forumTopicOrder';
   import { EmptyState, LoadingDots, LoadRetry, ScrollFader, SegmentedControl } from '$lib/ui';
-  import Button from '$lib/ui/form/Button.svelte';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { timeFormatSettingsFor } from '$lib/utils/formatTime';
   import ForumRoomRead from './ForumRoomRead.svelte';

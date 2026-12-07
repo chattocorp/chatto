@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Pill } from '$lib/ui';
   import { provideLinkPreview } from '$lib/components/messages/linkPreviewContext';
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { untrack } from 'svelte';
@@ -35,7 +36,6 @@
   import type { OpenThreadHandler } from '../thread/threadOpenOptions';
   import { m } from '$lib/i18n/messages';
   import MessageReplyAttribution from './MessageReplyAttribution.svelte';
-  import Pill from '$lib/ui/Pill.svelte';
   import { postCardRole, usePostCards } from './postCards';
   import type {
     MessageActionOverlay,
