@@ -1,5 +1,5 @@
 import type { QuoteInsertionContent } from '$lib/state/room';
-import type { PendingThreadReply, ThreadOpenOptions } from './threadOpenOptions';
+import type { PendingThreadReply, ThreadOpenOptions } from './thread/threadOpenOptions';
 import { PendingHighlightStore, type PendingHighlight } from '$lib/state/server/pendingHighlight';
 
 export type { PendingHighlight } from '$lib/state/server/pendingHighlight';

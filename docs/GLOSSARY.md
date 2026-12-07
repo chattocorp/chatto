@@ -34,7 +34,7 @@ Names for visible surfaces and component groupings. When a name here disagrees w
 
 **Message Meta Bar** — Compact row beneath a message showing state and secondary actions such as thread status, reactions, and pin status.
 
-**Room Sidebar** — Right-hand pane scoped to the current room. Hosts room-specific extras such as the member list today and future surfaces like files or calls. Implemented in `apps/frontend/src/routes/chat/[serverId]/[roomId]/RoomSidebar.svelte`.
+**Room Sidebar** — Right-hand pane scoped to the current room. Hosts room-specific extras such as the member list today and future surfaces like files or calls. Implemented in `apps/frontend/src/routes/chat/[serverId]/[roomId]/sidebar/RoomSidebar.svelte`.
 
 **Member List** — Room Sidebar panel that lists and searches the members of the current room.
 

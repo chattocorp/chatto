@@ -70,7 +70,8 @@
   let Panel = $state<Component<VoiceCallPanelProps> | null>(null);
   let panelVisible = $state(true);
   let Sidebar = $state<
-    typeof import('../../../routes/chat/[serverId]/[roomId]/RoomSidebar.svelte').default | null
+    | typeof import('../../../routes/chat/[serverId]/[roomId]/sidebar/RoomSidebar.svelte').default
+    | null
   >(null);
   let membersStore = $state<RoomMembersStore | null>(null);
   let maximized = $state(false);
@@ -305,8 +306,9 @@
         roomId,
         serverConnectionManager.getClient(getScopedServerId())
       );
-      Sidebar = (await import('../../../routes/chat/[serverId]/[roomId]/RoomSidebar.svelte'))
-        .default;
+      Sidebar = (
+        await import('../../../routes/chat/[serverId]/[roomId]/sidebar/RoomSidebar.svelte')
+      ).default;
     } else {
       Panel = (await import('./VoiceCallPanel.svelte')).default as Component<VoiceCallPanelProps>;
     }

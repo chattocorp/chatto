@@ -6,7 +6,7 @@
   import PaneSection from '$lib/components/chat/PaneSection.svelte';
   import { serverStorageKey } from '@chatto/client/storage/serverStorage';
   import { FadeScale, HeaderIconButton } from '$lib/ui';
-  import RoomNoticePanel from './RoomNoticePanel.svelte';
+  import RoomNoticePanel from './sidebar/RoomNoticePanel.svelte';
   import { m } from '$lib/i18n/messages';
   import { getReactiveLocale } from '$lib/i18n/state.svelte';
   import {

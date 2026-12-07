@@ -84,6 +84,14 @@ Use [chatto-experiments](../../.agents/skills/chatto-experiments/SKILL.md) when 
   instead.
 - Use Svelte `createContext` for context APIs, and prefer context over mutable
   singletons for URL-derived state.
+- The room route `src/routes/chat/[serverId]/[roomId]/` has this layout.
+  `Room.svelte` is the shell: room data, header, room sidebar, and navigation.
+  `formats/` contains one directory for each Room Format.
+  `formats/roomFormatView.ts` selects the main view for a format. Formats can
+  share a view: Chat and Call rooms both use `formats/chat/ChatRoomView.svelte`,
+  and `formats/call/` contains only the call-pane rules. Shared parts are in
+  `timeline/`, `thread/`, `messages/`, and `sidebar/`. Put behavior that
+  applies to only one format into that format's directory, not into the shell.
 - Reusable leaf render components, especially timeline rows, must not acquire
   app-shell UI context solely to navigate or open sidebars. Accept callback
   props from the owning route or room component so app-shell responsibilities

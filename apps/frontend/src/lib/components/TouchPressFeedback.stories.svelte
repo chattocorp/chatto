@@ -5,7 +5,7 @@
   import { Button } from '$lib/ui/form';
   import TouchPressFeedback from './TouchPressFeedback.svelte';
   import ServerProfileCard from './ServerProfileCard.svelte';
-  import MessageReplyAttribution from '../../routes/chat/[serverId]/[roomId]/MessageReplyAttribution.svelte';
+  import MessageReplyAttribution from '../../routes/chat/[serverId]/[roomId]/messages/MessageReplyAttribution.svelte';
 
   const { Story } = defineMeta({
     title: 'UI/Press feedback',
