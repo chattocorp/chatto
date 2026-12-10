@@ -90,14 +90,14 @@ export type MessageComposerProps = {
   createThreadRequired?: boolean;
   /**
    * Post a new Forum topic: every send starts a thread with the owner's title.
-   * The draft has its own key, apart from the room draft. In the `post`
-   * variant, the editor of a first post starts about eleven lines high.
+   * The draft has its own key, apart from the room draft.
    */
   newTopic?: NewTopicComposer;
   /**
-   * `post` writes a longer post, such as a Forum reply: Enter adds a line,
-   * Cmd/Ctrl+Enter sends, the formatting toolbar stays visible, the editor
-   * starts five lines high and grows, and a labeled button sends.
+   * `post` writes a longer post, such as the first post of a Forum topic:
+   * Enter adds a line, Cmd/Ctrl+Enter sends, the formatting toolbar stays
+   * visible, the editor starts about eleven lines high and grows, and a
+   * labeled button sends.
    * `chat` follows the viewer's composer preferences.
    */
   variant?: 'chat' | 'post';

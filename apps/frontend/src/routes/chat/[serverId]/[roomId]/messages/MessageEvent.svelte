@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { CompactActionButton, Pill } from '$lib/ui';
   import { provideLinkPreview } from '$lib/components/messages/linkPreviewContext';
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { untrack } from 'svelte';
@@ -27,11 +26,7 @@
   import MessageAttachments from './MessageAttachments.svelte';
   import MessageMetaBar from './MessageMetaBar.svelte';
   import { prefersTouchActions, supportsHoverActions } from '$lib/utils/inputCapabilities';
-  import {
-    formatMessageTime,
-    formatPostDateTime,
-    timeFormatSettingsFor
-  } from '$lib/utils/formatTime';
+  import { formatMessageTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
   import { getLocale } from '$lib/i18n/runtime';
   import { copyMessageLinkToClipboard } from '$lib/copyChatLink';
   import LazyMessagePreviewCard from '$lib/components/LazyMessagePreviewCard.svelte';
@@ -40,7 +35,6 @@
   import type { OpenThreadHandler } from '../thread/threadOpenOptions';
   import { m } from '$lib/i18n/messages';
   import MessageReplyAttribution from './MessageReplyAttribution.svelte';
-  import { forumPostRole, useForumPosts } from './forumPosts';
   import type {
     MessageActionOverlay,
     MessageActionOverlayState
@@ -98,15 +92,6 @@
     getMentionRoles()
       .filter((role) => role.pingable && role.name !== 'everyone')
       .map((role) => role.name)
-  );
-
-  // Topic pages of Forum rooms show messages as flat forum posts.
-  const forumPosts = useForumPosts();
-  const forumPost = $derived(forumPosts());
-  const authorRole = $derived(
-    forumPost && event.actorId
-      ? forumPostRole(stores.projection.users.get(event.actorId)?.roles, getMentionRoles())
-      : null
   );
 
   const target = new MessageActionTarget(() => ({
@@ -276,15 +261,8 @@
   const msg = $derived(target.messageEvent);
   provideLinkPreview((href) => (msg?.linkPreview?.url === href ? msg.linkPreview : undefined));
 
-  // A forum post has no day separator above it, so it shows its date too.
   const timestamp = $derived(
-    event
-      ? (forumPost ? formatPostDateTime : formatMessageTime)(
-          event.createdAt,
-          userSettings,
-          activeLocale
-        )
-      : ''
+    event ? formatMessageTime(event.createdAt, userSettings, activeLocale) : ''
   );
 
   // Message links referenced in this message's body — rendered inline as previews.
@@ -484,95 +462,6 @@
   {/if}
 {/snippet}
 
-{#snippet metaBar()}
-  <MessageMetaBar
-    {roomId}
-    serverId={activeServerId}
-    threadRootEventId={target.threadRootEventId}
-    reactions={msg?.reactions ?? []}
-    edited={isEdited && !isDeleted}
-    channelEchoEventId={target.isEchoedToChannel && !isDeleted ? msg?.channelEchoEventId : null}
-    action={target.action}
-    replyCount={msg?.replyCount}
-    threadExists={msg?.threadExists}
-    threadParticipants={msg?.threadParticipants}
-    {hasThreadNotification}
-    {hasThreadUnread}
-    isFollowingThread={threadFollow.following}
-    isThreadFollowPending={threadFollow.pending}
-    onToggleThreadFollow={target.hasThread ? toggleThreadFollow : undefined}
-    onOpenThread={onOpenThread ? () => target.openThread() : undefined}
-    onOpenEmojiPicker={target.permissions.canReact
-      ? (event) => openEmojiPickerAt({ x: event.clientX, y: event.clientY })
-      : undefined}
-    isEchoEvent={target.isEcho}
-  />
-{/snippet}
-
-<!-- A forum post shows its reactions and actions in a row that is always visible. -->
-{#snippet postFooter()}
-  <div
-    class="flex min-w-0 flex-wrap items-center justify-between gap-2 pt-1"
-    data-testid="forum-post-actions"
-  >
-    <div class="min-w-0">
-      {#if hasMessageFooter}
-        {@render metaBar()}
-      {/if}
-    </div>
-    {#if !isDeleted}
-      <div
-        class="ms-auto flex shrink-0 items-center gap-0.5"
-        role="toolbar"
-        aria-label={m('room.message.actions.toolbar')}
-      >
-        {#if target.permissions.canReact}
-          <CompactActionButton
-            label={m('room.message.actions.more_reactions')}
-            onclick={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              openEmojiPickerAt({ x: rect.left, y: rect.bottom + 4 });
-            }}
-          >
-            <span aria-hidden="true" class="iconify icon-[uil--smile] text-base"></span>
-          </CompactActionButton>
-        {/if}
-        <CompactActionButton label={m('room.message.actions.copy_link')} onclick={copyMessageLink}>
-          <span aria-hidden="true" class="iconify icon-[uil--link] text-base"></span>
-        </CompactActionButton>
-        <CompactActionButton label={m('room.message.actions.more')} onclick={openMenuFromToolbar}>
-          <span aria-hidden="true" class="iconify icon-[uil--ellipsis-h] text-base"></span>
-        </CompactActionButton>
-        {#if target.action.replyInRoom}
-          <CompactActionButton
-            label={m('room.message.actions.reply')}
-            class="gap-1"
-            onclick={target.action.replyInRoom}
-            data-testid="forum-post-reply"
-          >
-            <span
-              aria-hidden="true"
-              class="iconify icon-[uil--corner-up-left] text-base rtl:-scale-x-100"
-            ></span>
-            <span>{m('room.message.actions.reply')}</span>
-          </CompactActionButton>
-        {/if}
-      </div>
-    {/if}
-  </div>
-  {#if forumPost?.rootEventId === event.id}
-    {@render forumPost.summary?.()}
-  {/if}
-{/snippet}
-
-{#snippet roleBadge()}
-  {#if authorRole}
-    <Pill tone="neutral" compact class="max-w-40 truncate font-normal" title={authorRole}
-      ><bdi>{authorRole}</bdi></Pill
-    >
-  {/if}
-{/snippet}
-
 {#if msg}
   <MessageView
     timelineClock
@@ -586,27 +475,14 @@
     body={messageBody}
     deleted={isDeleted}
     viewerLogin={currentUser.user?.login}
-    compact={compact && !forumPost}
-    post={!!forumPost}
-    authorBadge={forumPost ? roleBadge : undefined}
-    postFooter={forumPost ? postFooter : undefined}
+    {compact}
     avatarOffset={!!attributionPreview}
     hasFooter={hasMessageFooter}
-    class={forumPost
-      ? ''
-      : [
-          compact ? (hasVisualEmbed ? 'mt-1.5' : '') : 'mt-4',
-          isCurrentUserMentioned ? 'bg-warning/10' : ''
-        ]}
-    rowClass={forumPost
-      ? isCurrentUserMentioned
-        ? 'bg-warning/10'
-        : longPress.active || actionMenuOpen
-          ? 'bg-surface'
-          : ''
-      : longPress.active || actionMenuOpen
-        ? 'bg-surface'
-        : ''}
+    class={[
+      compact ? (hasVisualEmbed ? 'mt-1.5' : '') : 'mt-4',
+      isCurrentUserMentioned ? 'bg-warning/10' : ''
+    ]}
+    rowClass={longPress.active || actionMenuOpen ? 'bg-surface' : ''}
     {members}
     roleHandles={mentionRoleHandles}
     timestampSettings={userSettings}
@@ -702,14 +578,36 @@
         </div>
       {/each}
 
-      {#if hasMessageFooter && !forumPost}
-        {@render metaBar()}
+      {#if hasMessageFooter}
+        <MessageMetaBar
+          {roomId}
+          serverId={activeServerId}
+          threadRootEventId={target.threadRootEventId}
+          reactions={msg?.reactions ?? []}
+          edited={isEdited && !isDeleted}
+          channelEchoEventId={target.isEchoedToChannel && !isDeleted
+            ? msg?.channelEchoEventId
+            : null}
+          action={target.action}
+          replyCount={msg?.replyCount}
+          threadExists={msg?.threadExists}
+          threadParticipants={msg?.threadParticipants}
+          {hasThreadNotification}
+          {hasThreadUnread}
+          isFollowingThread={threadFollow.following}
+          isThreadFollowPending={threadFollow.pending}
+          onToggleThreadFollow={target.hasThread ? toggleThreadFollow : undefined}
+          onOpenThread={onOpenThread ? () => target.openThread() : undefined}
+          onOpenEmojiPicker={target.permissions.canReact
+            ? (event) => openEmojiPickerAt({ x: event.clientX, y: event.clientY })
+            : undefined}
+          isEchoEvent={target.isEcho}
+        />
       {/if}
     {/snippet}
 
     {#snippet actions()}
-      <!-- A forum post has its action row instead. -->
-      {#if !isDeleted && canUseHoverActions && !forumPost}
+      {#if !isDeleted && canUseHoverActions}
         <MessageHoverBar
           action={target.action}
           forceVisible={actionOverlayKind === 'menu' || actionOverlayKind === 'emoji'}

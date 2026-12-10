@@ -269,34 +269,6 @@ export function formatCompactDateTime(
 }
 
 /**
- * Format the date and time of a post on a page without day separators, such
- * as a Forum topic: "Today 12:46", "Yesterday 12:46", or "3 Dec 2026, 12:46".
- * Pair it with {@link formatDateTime} as the accessible full value.
- */
-export function formatPostDateTime(
-  date: Date | string,
-  settings: TimeFormatSettings,
-  locale: string = activeLocale(),
-  now: Date = new Date()
-): string {
-  const d = toDate(date);
-  const time = formatMessageTime(d, settings, locale);
-  if (isSameDay(d, now, settings)) return m('ui.dates.today_at', { time });
-  const yesterday = new Date(now);
-  yesterday.setDate(yesterday.getDate() - 1);
-  if (isSameDay(d, yesterday, settings)) return m('ui.dates.yesterday_at', { time });
-  return formatVisibleDateTime(d, locale, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: settings.effectiveHour12,
-    timeZone: settings.effectiveTimezone
-  });
-}
-
-/**
  * Check if two dates fall on the same calendar day in the user's timezone.
  */
 export function isSameDay(date1: Date, date2: Date, settings: TimeFormatSettings): boolean {

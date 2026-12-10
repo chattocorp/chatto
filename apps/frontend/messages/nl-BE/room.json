@@ -423,20 +423,13 @@
       "update_title_failed": "De titel kon niet worden gewijzigd.",
       "title_required": "Voer een titel in.",
       "title_too_long": "Een titel mag maximaal {max} tekens bevatten.",
-      "reply_placeholder": "Schrijf een reactie",
       "new_topic_title": "Nieuw onderwerp",
       "body_placeholder": "Schrijf de eerste post",
       "convert_title": "Deze kamer omzetten naar een forum?",
       "convert_body": "Leden zien een lijst met onderwerpen in plaats van de chattijdlijn. Elke nieuwe post start een onderwerp met een titel. De threadmodus wordt Verplicht. Eerdere berichten blijven beschikbaar via links en zoeken.",
       "convert_action": "Omzetten naar forum",
       "threading_locked": "Een forumkamer gebruikt altijd de threadmodus Verplicht. Wijzig het kamerformaat om een andere modus te kiezen.",
-      "post_reply": "Antwoord plaatsen",
       "create_topic": "Onderwerp maken",
-      "summary_label": "Samenvatting van het onderwerp",
-      "summary_created": "Gemaakt",
-      "summary_last_reply": "Laatste reactie",
-      "summary_replies": "Reacties",
-      "summary_participants": "Deelnemers",
       "untitled_topic": "Onderwerp zonder titel"
     }
   }

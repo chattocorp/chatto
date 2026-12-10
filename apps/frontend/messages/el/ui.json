@@ -101,9 +101,7 @@
       "today": "Σήμερα",
       "yesterday": "Χθες",
       "this_week": "Αυτή την εβδομάδα",
-      "this_month": "Αυτόν τον μήνα",
-      "today_at": "Σήμερα {time}",
-      "yesterday_at": "Χθες {time}"
+      "this_month": "Αυτόν τον μήνα"
     }
   }
 }

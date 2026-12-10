@@ -111,25 +111,6 @@ it('truncates the username first and keeps the timestamp on the header line', as
   }
 });
 
-it('lays out a forum post with the body in line with the name and a separator below', async () => {
-  const postFooter = createRawSnippet(() => ({ render: () => '<div>Post actions</div>' }));
-  const view = render(MessageViewTestHarness, { ...props, post: true, postFooter });
-
-  const article = view.getByRole('article');
-  await expect.element(article).toHaveAttribute('data-presentation', 'post');
-  await expect.element(view.getByText('Post actions')).toBeVisible();
-  await expect.element(view.getByRole('separator')).toBeInTheDocument();
-
-  const name = view.getByText(props.displayName, { exact: true }).element();
-  const body = view.getByText('Hello', { exact: true }).element();
-  const avatar = article.element().querySelector('.forum-post > :first-child')!;
-  // The body starts at the name, not under the avatar.
-  expect(body.getBoundingClientRect().left).toBeCloseTo(name.getBoundingClientRect().left, 0);
-  expect(body.getBoundingClientRect().left).toBeGreaterThanOrEqual(
-    avatar.getBoundingClientRect().right
-  );
-});
-
 describe('message author custom status', () => {
   it.each([false, true])(
     'shows an emoji with accessible hover text (clickable: %s)',

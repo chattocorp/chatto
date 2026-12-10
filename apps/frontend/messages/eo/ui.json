@@ -101,9 +101,7 @@
       "today": "Hodiaŭ",
       "yesterday": "Hieraŭ",
       "this_week": "Ĉi-semajne",
-      "this_month": "Ĉi-monate",
-      "today_at": "Hodiaŭ {time}",
-      "yesterday_at": "Hieraŭ {time}"
+      "this_month": "Ĉi-monate"
     }
   }
 }

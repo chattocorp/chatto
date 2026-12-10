@@ -423,20 +423,13 @@
       "update_title_failed": "Impossibile modificare il titolo.",
       "title_required": "Inserisci un titolo.",
       "title_too_long": "Un titolo può contenere al massimo {max} caratteri.",
-      "reply_placeholder": "Scrivi una risposta",
       "new_topic_title": "Nuovo argomento",
       "body_placeholder": "Scrivi il primo post",
       "convert_title": "Trasformare questa stanza in un forum?",
       "convert_body": "I membri vedranno un elenco di argomenti invece della cronologia della chat. Ogni nuovo post avvia un argomento con un titolo. La modalità thread passa a Obbligatoria. I messaggi precedenti restano disponibili tramite link e ricerca.",
       "convert_action": "Trasforma in forum",
       "threading_locked": "Una stanza forum usa sempre la modalità thread Obbligatoria. Cambia il formato della stanza per scegliere un'altra modalità.",
-      "post_reply": "Pubblica risposta",
       "create_topic": "Crea argomento",
-      "summary_label": "Riepilogo dell'argomento",
-      "summary_created": "Creato",
-      "summary_last_reply": "Ultima risposta",
-      "summary_replies": "Risposte",
-      "summary_participants": "Partecipanti",
       "untitled_topic": "Argomento senza titolo"
     }
   }

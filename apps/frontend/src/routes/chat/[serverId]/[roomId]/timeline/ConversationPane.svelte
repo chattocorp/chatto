@@ -34,7 +34,7 @@ thread IDs can change while the pane stays mounted.
 </script>
 
 <script lang="ts">
-  import { onDestroy, tick, untrack, type Snippet } from 'svelte';
+  import { onDestroy, untrack, type Snippet } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import type { ClassValue, HTMLAttributes } from 'svelte/elements';
   import { createReadStateAPI, type MarkThreadAsReadResult } from '@chatto/client/api/readState';
@@ -86,8 +86,6 @@ thread IDs can change while the pane stays mounted.
     onOpenCall,
     onOpenProfile,
     header,
-    openPosition = 'latest',
-    layout = 'chat',
     class: className,
     ...rest
   }: Omit<HTMLAttributes<HTMLDivElement>, 'class'> & {
@@ -114,19 +112,6 @@ thread IDs can change while the pane stays mounted.
     onOpenProfile?: (userId: string) => void;
     /** Rendered above the timeline, inside the file drop area. */
     header?: Snippet;
-    /**
-     * Thread only: where the thread opens. `latest` shows the newest replies.
-     * `firstUnread` shows the root on the viewer's first visit and the first
-     * unread reply on later visits, as Forum topic pages do (FDR-070). A
-     * highlight takes precedence. Fixed for the pane's lifetime.
-     */
-    openPosition?: 'latest' | 'firstUnread';
-    /**
-     * `chat` pins the composer below a bottom-anchored timeline. `page` reads
-     * from the top and puts the composer after the newest message, as Forum
-     * topic pages do (FDR-070). Fixed for the pane's lifetime.
-     */
-    layout?: 'chat' | 'page';
     class?: ClassValue;
   } = $props();
 
@@ -141,16 +126,6 @@ thread IDs can change while the pane stays mounted.
     ) ?? false
   );
   const isThread = untrack(() => threadRootEventId !== null);
-  const pageLayout = $derived(layout === 'page');
-  /** A page with an open position other than the latest has shown it. */
-  let openPositionShown = $state(false);
-  /**
-   * The timeline shows its open position. Until then, a page reads only
-   * through the root, so rows it shows before the jump stay unread.
-   */
-  const openPositionSettled = $derived(
-    openPositionShown || !pageLayout || openPosition === 'latest'
-  );
   const hasDeactivatedPartner = $derived(
     room.dmData?.participants.length === 2 &&
       room.dmData.participants.some(
@@ -167,28 +142,7 @@ thread IDs can change while the pane stays mounted.
     serverUi(stores).draftReplies.select(draftKey(roomId, threadRootEventId ?? undefined), roomId)
   );
   const { editState, jumpState, quoteInsertionState } = composerContext;
-
-  // On a page, the composer is after the last post. Each reply request, for
-  // example from the Reply action of a post, brings it into view. A reply
-  // target that a restored draft brings along does not scroll the page.
-  let eventList = $state<ReturnType<typeof EventList>>();
-  composerContext.onReplyStart = () => {
-    // Act after the update that shows the reply target. A caller can run in
-    // an effect, and the reads below belong to the pane, not to that effect.
-    void tick().then(() => {
-      if (!pageLayout) return;
-      // The viewer now chooses the position. An open position that is not
-      // applied yet, or a jump that still loads or waits for its target,
-      // would scroll back and keep the page unsettled.
-      if (!openPositionSettled) {
-        openPositionApplied = true;
-        messageStore.cancelPendingHistoricalJump();
-        jumpState.scrollToEventId = null;
-        settleOpenPosition();
-      }
-      eventList?.revealFooter();
-    });
-  };
+  const replyState = $derived(composerContext.replyState);
 
   const events = $derived(isThread ? messageStore.threadEvents : messageStore.rootEvents);
   // The unread separator marks the first message from another user after the
@@ -221,14 +175,7 @@ thread IDs can change while the pane stays mounted.
   const highlightPending = $derived(
     highlight !== null || serverUi(stores).pendingHighlights.has(roomId, threadRootEventId)
   );
-  // A page is at its latest message only once it shows its open position and
-  // the viewer can see that message.
-  const atLatest = $derived(
-    !highlightPending &&
-      (pageLayout
-        ? openPositionSettled && (currentReadPosition?.latest ?? false)
-        : (currentReadPosition?.latest ?? true))
-  );
+  const atLatest = $derived(!highlightPending && (currentReadPosition?.latest ?? true));
 
   // Reactions can arrive after the last message read, without a new message
   // to advance the cursor. Read those occurrences in the open thread,
@@ -287,12 +234,6 @@ thread IDs can change while the pane stays mounted.
   function lifecycleUpToEventId(): string | undefined | null {
     if (highlightPending) return null;
     const position = currentReadPosition;
-    // A page reads only what the viewer saw. Until it shows its open
-    // position, it reads through the root: that returns the earlier read
-    // without moving it past unseen replies.
-    if (pageLayout && threadRootEventId && (!openPositionSettled || !position)) {
-      return threadRootEventId;
-    }
     return position && !position.latest ? position.eventId : undefined;
   }
 
@@ -309,12 +250,7 @@ thread IDs can change while the pane stays mounted.
     readPosition = { key: targetKey, position };
     if (!position.latest) attemptedThreadReactions.clear();
     readThreadReactions();
-    // Before a page shows its open position, it shows rows the viewer did not choose.
-    if (appState.isPresent && !highlightPending && openPositionSettled) {
-      currentReadThrough().observe(position);
-    }
-    // The timeline reports a position once it shows the loaded thread.
-    applyOpenPosition();
+    if (appState.isPresent && !highlightPending) currentReadThrough().observe(position);
   }
 
   async function markThreadAsRead(
@@ -333,71 +269,10 @@ thread IDs can change while the pane stays mounted.
         { signal }
       );
     if (!signal.aborted && dataGeneration === connection.dataGeneration) {
-      if (entryRead === null && targetThreadRootEventId === threadRootEventId) {
-        entryRead = { previousLastReadAt: result.previousLastReadAt };
-        applyOpenPosition();
-      }
       readStores.reconcileThreadRead(readRoomId, targetThreadRootEventId);
       queryCaches.followedThreads?.refresh(readStores.serverId);
     }
     return result;
-  }
-
-  // The first read of this thread tells whether the viewer visited it before.
-  // A first visit has no earlier read.
-  let entryRead: { previousLastReadAt: string | null } | null = null;
-  /** The open position was applied, or the viewer chose a position first. */
-  let openPositionApplied = false;
-
-  /**
-   * Show the open position once, when the first read and the thread are
-   * ready. The first read and each read position that the timeline reports
-   * call it, so the later of the two applies it.
-   */
-  function applyOpenPosition(): void {
-    if (openPositionApplied || openPosition === 'latest' || !isThread) return;
-    if (!entryRead || messageStore.isInitialLoading) return;
-    // A highlight takes precedence, also one that the page already shows.
-    if (highlight || highlightPending || openPositionSettled) {
-      openPositionApplied = true;
-      settleOpenPosition();
-      return;
-    }
-    const previous = entryRead.previousLastReadAt;
-    const firstVisit = previous === null;
-    // The loaded latest window holds any replies from others after the earlier
-    // read. A page reads only what it shows, so the read result cannot tell.
-    // The first of them is also where the unread separator shows.
-    const unreadTarget = firstVisit
-      ? null
-      : (markerEvents.find(
-          (event) =>
-            event.actorId !== stores.viewerId && Date.parse(event.createdAt) > Date.parse(previous)
-        )?.id ?? null);
-    // Without unread replies, a chat stays at the latest and a page opens at the top.
-    const target = firstVisit || (!unreadTarget && pageLayout) ? threadRootEventId : unreadTarget;
-    openPositionApplied = true;
-    if (!target) {
-      settleOpenPosition();
-      return;
-    }
-    // The scroll completion settles a jump that starts.
-    jumpState.jumpToMessage(target, { quiet: true }).then(
-      (started) => {
-        if (!started) settleOpenPosition();
-      },
-      () => settleOpenPosition()
-    );
-  }
-
-  /** The page shows its open position: read what it shows from now on. */
-  function settleOpenPosition(): void {
-    if (openPositionSettled) return;
-    openPositionShown = true;
-    const position = currentReadPosition;
-    if (pageLayout && position && appState.isPresent && !highlightPending) {
-      currentReadThrough().observe(position);
-    }
   }
 
   const unread = isThread
@@ -467,7 +342,7 @@ thread IDs can change while the pane stays mounted.
     if (input.quote) quoteInsertionState.requestInsertQuote(input.quote);
     if (input.reply) {
       const reply = input.reply;
-      composerContext.startReply(
+      replyState.startReply(
         reply.eventId,
         reply.actorDisplayName,
         reply.excerpt,
@@ -550,7 +425,6 @@ thread IDs can change while the pane stays mounted.
 
   {#if canReadMessages}
     <EventList
-      bind:this={eventList}
       showTombstones={hasDeletedPartner}
       {roomId}
       permalinkThreadRootEventId={threadRootEventId}
@@ -581,7 +455,6 @@ thread IDs can change while the pane stays mounted.
         // on the same message must not be cleared by this callback.
         if (jumpState.scrollToEventId !== eventId || highlight !== request) return;
         jumpState.scrollToEventId = null;
-        settleOpenPosition();
         if (request) {
           if (landed && request.notificationId) {
             void stores.notifications.markOccurrenceRead(request.notificationId).catch((error) => {
@@ -593,8 +466,6 @@ thread IDs can change while the pane stays mounted.
         if (!landed) toast.error(m('room.jump_failed'));
       }}
       {threadingMode}
-      {layout}
-      footer={pageLayout ? pageComposer : undefined}
     />
   {:else}
     <EmptyState icon="icon-[uil--eye-slash]">
@@ -602,17 +473,6 @@ thread IDs can change while the pane stays mounted.
     </EmptyState>
   {/if}
 
-  {#if !pageLayout || !canReadMessages}
-    {@render composerView()}
-  {/if}
-</div>
-
-<!-- On a page, the composer lines up with the posts in the reading column. -->
-{#snippet pageComposer()}
-  <div class="pt-4 pb-2">{@render composerView()}</div>
-{/snippet}
-
-{#snippet composerView()}
   <MessageComposer
     {...composer}
     {roomId}
@@ -640,7 +500,7 @@ thread IDs can change while the pane stays mounted.
         }
       : undefined}
   />
-{/snippet}
+</div>
 
 {#snippet typingStatus()}
   <TypingIndicator

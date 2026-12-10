@@ -101,9 +101,7 @@
       "today": "Idag",
       "yesterday": "Igår",
       "this_week": "Den här veckan",
-      "this_month": "Den här månaden",
-      "today_at": "Idag {time}",
-      "yesterday_at": "Igår {time}"
+      "this_month": "Den här månaden"
     }
   }
 }

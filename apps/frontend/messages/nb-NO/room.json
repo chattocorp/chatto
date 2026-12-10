@@ -423,20 +423,13 @@
       "update_title_failed": "Kunne ikke endre tittelen.",
       "title_required": "Skriv inn en tittel.",
       "title_too_long": "En tittel kan ha høyst {max} tegn.",
-      "reply_placeholder": "Skriv et svar",
       "new_topic_title": "Nytt emne",
       "body_placeholder": "Skriv det første innlegget",
       "convert_title": "Endre dette rommet til et forum?",
       "convert_body": "Medlemmer ser en liste over emner i stedet for chattens tidslinje. Hvert nye innlegg starter et emne med en tittel. Trådmodus endres til Påkrevd. Tidligere meldinger forblir tilgjengelige via lenker og søk.",
       "convert_action": "Endre til forum",
       "threading_locked": "Et forumrom bruker alltid trådmodusen Påkrevd. Endre romformatet for å velge en annen modus.",
-      "post_reply": "Publiser svar",
       "create_topic": "Opprett emne",
-      "summary_label": "Sammendrag av emnet",
-      "summary_created": "Opprettet",
-      "summary_last_reply": "Siste svar",
-      "summary_replies": "Svar",
-      "summary_participants": "Deltakere",
       "untitled_topic": "Emne uten tittel"
     }
   }

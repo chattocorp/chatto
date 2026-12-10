@@ -423,20 +423,13 @@
       "update_title_failed": "Ne eblis ŝanĝi la titolon.",
       "title_required": "Enigu titolon.",
       "title_too_long": "Titolo povas havi maksimume {max} signojn.",
-      "reply_placeholder": "Skribu respondon",
       "new_topic_title": "Nova temo",
       "body_placeholder": "Skribu la unuan afiŝon",
       "convert_title": "Ĉu ŝanĝi ĉi tiun ĉambron al forumo?",
       "convert_body": "Membroj vidos liston de temoj anstataŭ la babilan templinion. Ĉiu nova afiŝo komencas temon kun titolo. La fadena reĝimo ŝanĝiĝas al Deviga. Pli fruaj mesaĝoj restas disponeblaj per ligiloj kaj serĉo.",
       "convert_action": "Ŝanĝi al forumo",
       "threading_locked": "Forum-ĉambro ĉiam uzas la fadenan reĝimon Deviga. Ŝanĝu la ĉambran formaton por elekti alian reĝimon.",
-      "post_reply": "Afiŝi respondon",
       "create_topic": "Krei temon",
-      "summary_label": "Resumo de la temo",
-      "summary_created": "Kreita",
-      "summary_last_reply": "Lasta respondo",
-      "summary_replies": "Respondoj",
-      "summary_participants": "Partoprenantoj",
       "untitled_topic": "Temo sen titolo"
     }
   }

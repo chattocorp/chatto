@@ -423,20 +423,13 @@
       "update_title_failed": "Der Titel konnte nicht geändert werden.",
       "title_required": "Gib einen Titel ein.",
       "title_too_long": "Ein Titel darf höchstens {max} Zeichen lang sein.",
-      "reply_placeholder": "Antwort schreiben",
       "new_topic_title": "Neues Thema",
       "body_placeholder": "Schreibe den ersten Beitrag",
       "convert_title": "Diesen Raum in ein Forum umwandeln?",
       "convert_body": "Mitglieder sehen eine Themenliste statt des Chat-Verlaufs. Jeder neue Beitrag startet ein Thema mit einem Titel. Der Thread-Modus wechselt zu Erforderlich. Frühere Nachrichten bleiben über Links und die Suche verfügbar.",
       "convert_action": "In Forum umwandeln",
       "threading_locked": "Ein Forum-Raum nutzt immer den Thread-Modus „Erforderlich“. Ändere das Raumformat, um einen anderen Modus zu wählen.",
-      "post_reply": "Antwort senden",
       "create_topic": "Thema erstellen",
-      "summary_label": "Themenübersicht",
-      "summary_created": "Erstellt",
-      "summary_last_reply": "Letzte Antwort",
-      "summary_replies": "Antworten",
-      "summary_participants": "Beteiligte",
       "untitled_topic": "Thema ohne Titel"
     }
   }

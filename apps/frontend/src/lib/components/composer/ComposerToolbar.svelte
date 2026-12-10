@@ -53,7 +53,7 @@ Formatting commands live in `ComposerFormattingToolbar`.
     alsoSendToChannel?: boolean;
     onToggleAlsoSendToChannel?: () => void;
     /**
-     * Show a labeled primary send button, such as "Post reply", in place of
+     * Show a labeled primary send button, such as "Create topic", in place of
      * the icon, with the Cmd/Ctrl+Enter send shortcut as a hint before it.
      */
     submitLabel?: string;

@@ -79,28 +79,4 @@ describe('EventList date headers', () => {
     await view.rerender({ eventKinds: { hidden: kind } });
     await expect.element(view.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
   });
-
-  it('shows no day headers or jump button in the page layout and keeps the footer', async () => {
-    const view = render(EventListTestHarness, {
-      props: {
-        eventIds: ['yesterday', 'today'],
-        eventDates: { yesterday: '2026-06-16T12:00:00Z', today: '2026-06-17T10:00:00Z' },
-        scrollToEventId: null,
-        hasReachedStart: true,
-        layout: 'page',
-        footerText: 'Reply composer'
-      }
-    });
-    view.container.style.cssText = 'display: flex; flex-direction: column; height: 600px;';
-    await expect.element(view.getByText('today', { exact: true })).toBeVisible();
-    await expect.element(view.getByTestId('event-list-footer')).toBeVisible();
-    await expect
-      .element(view.getByRole('heading', { name: 'Yesterday', exact: true }))
-      .not.toBeInTheDocument();
-    await expect.element(view.getByTestId('jump-to-present')).not.toBeInTheDocument();
-
-    // The footer stays mounted in a window that does not reach the newest message.
-    await view.rerender({ isJumpedMode: true });
-    await expect.element(view.getByTestId('event-list-footer')).toBeVisible();
-  });
 });

@@ -421,20 +421,13 @@
       "update_title_failed": "タイトルを変更できませんでした。",
       "title_required": "タイトルを入力してください。",
       "title_too_long": "タイトルは {max} 文字以内にしてください。",
-      "reply_placeholder": "返信を書く",
       "new_topic_title": "新規トピック",
       "body_placeholder": "最初の投稿を書く",
       "convert_title": "このルームをフォーラムに変更しますか？",
       "convert_body": "メンバーにはチャットのタイムラインの代わりにトピックの一覧が表示されます。新しい投稿はそれぞれタイトル付きのトピックになります。スレッドモードは「必須」に変わります。過去のメッセージは、リンクと検索から引き続き利用できます。",
       "convert_action": "フォーラムに変更",
       "threading_locked": "フォーラムルームでは、スレッドモードは常に「必須」です。別のモードを選ぶには、ルーム形式を変更してください。",
-      "post_reply": "返信を投稿",
       "create_topic": "トピックを作成",
-      "summary_label": "トピックの概要",
-      "summary_created": "作成",
-      "summary_last_reply": "最後の返信",
-      "summary_replies": "返信",
-      "summary_participants": "参加者",
       "untitled_topic": "無題のトピック"
     }
   }

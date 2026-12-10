@@ -434,20 +434,13 @@
       "update_title_failed": "Nie udało się zmienić tytułu.",
       "title_required": "Wpisz tytuł.",
       "title_too_long": "Tytuł może mieć najwyżej {max} znaków.",
-      "reply_placeholder": "Napisz odpowiedź",
       "new_topic_title": "Nowy temat",
       "body_placeholder": "Napisz pierwszy post",
       "convert_title": "Zmienić ten pokój w forum?",
       "convert_body": "Członkowie zobaczą listę tematów zamiast osi czasu czatu. Każdy nowy post zaczyna temat z tytułem. Tryb wątków zmieni się na Wymagany. Wcześniejsze wiadomości pozostaną dostępne przez linki i wyszukiwanie.",
       "convert_action": "Zmień w forum",
       "threading_locked": "Pokój typu forum zawsze używa trybu wątków Wymagany. Zmień format pokoju, aby wybrać inny tryb.",
-      "post_reply": "Opublikuj odpowiedź",
       "create_topic": "Utwórz temat",
-      "summary_label": "Podsumowanie tematu",
-      "summary_created": "Utworzono",
-      "summary_last_reply": "Ostatnia odpowiedź",
-      "summary_replies": "Odpowiedzi",
-      "summary_participants": "Uczestnicy",
       "untitled_topic": "Temat bez tytułu"
     }
   }

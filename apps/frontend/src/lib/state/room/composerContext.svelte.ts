@@ -166,23 +166,6 @@ export class ComposerContext {
   get replyState(): ReplyState {
     return this.getReplyState?.() ?? this.#localReply;
   }
-
-  /**
-   * Called after each reply request from {@link startReply}, also a repeated
-   * one for the same message. The pane that shows the composer sets it. A
-   * caller can run in an effect, so the callback must not read reactive state
-   * synchronously.
-   */
-  onReplyStart?: () => void;
-
-  /**
-   * Reply to a message in the current draft because the viewer asked for it.
-   * A restored draft sets its reply target without this call.
-   */
-  startReply(...args: Parameters<ReplyState['startReply']>): void {
-    this.replyState.startReply(...args);
-    this.onReplyStart?.();
-  }
 }
 
 export const [getComposerContext, setComposerContext] = createContext<ComposerContext>();

@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { useForumPosts } from '../messages/forumPosts';
   import { userPreferences } from '$lib/state/userPreferences.svelte';
   import { timelineShiftsFromEnd } from '$lib/state/room/timelineShift';
-  import { onDestroy, tick, untrack, type Snippet } from 'svelte';
+  import { onDestroy, tick, untrack } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import {
     clearTimelineViewport,
@@ -82,9 +81,7 @@
     onReadPosition,
     pendingHighlightId = null,
     highlightRequest = null,
-    threadingMode = RoomThreadingMode.ENABLED,
-    layout = 'chat',
-    footer
+    threadingMode = RoomThreadingMode.ENABLED
   }: {
     roomId: string;
     permalinkThreadRootEventId?: string | null;
@@ -124,23 +121,7 @@
     /** Stable identity, including repeated notification clicks on the same message. */
     highlightRequest?: PendingHighlight | null;
     threadingMode?: RoomThreadingMode;
-    /**
-     * `chat` keeps the newest message at the bottom and follows new messages.
-     * `page` reads like a document from the top, as a Forum topic does: no
-     * bottom anchoring or following, no jump-to-present button, and no day
-     * separators. New messages appear below the last one without moving the
-     * viewport.
-     */
-    layout?: 'chat' | 'page';
-    /**
-     * Page layout: content after the loaded messages, such as the reply
-     * composer. It stays mounted: when the window does not reach the newest
-     * message, newer pages load above it as the reader scrolls down.
-     */
-    footer?: Snippet;
   } = $props();
-  // The layout belongs to the mounted timeline.
-  const pageLayout = $derived(layout === 'page');
 
   const viewport = new TimelineViewportController();
   let destroyed = false;
@@ -178,8 +159,6 @@
   const isLoadingNewer = $derived(jumpState.isLoadingNewer);
   const hasReachedEnd = $derived(jumpState.hasReachedEnd);
   const scrollToEventId = $derived(jumpState.scrollToEventId);
-  // Post cards (Forum topic pages) do not group messages.
-  const forumPosts = useForumPosts();
   const serverScope = useServerScope();
   const stores = serverScope.store;
   const currentUser = $derived(stores.currentUser);
@@ -271,11 +250,7 @@
   );
 
   // Apply message grouping and day separators
-  // A page shows the date on each post instead of day separators.
-  let eventsWithMeta = $derived.by(() => {
-    const meta = computeEventMetadata(filteredEvents, userSettings, activeLocale);
-    return pageLayout ? meta.map((entry) => ({ ...entry, showDaySeparator: false })) : meta;
-  });
+  let eventsWithMeta = $derived(computeEventMetadata(filteredEvents, userSettings, activeLocale));
 
   // If the marker points at a hidden tombstone, move it to the next visible
   // event instead of silently dropping the unread boundary.
@@ -354,16 +329,13 @@
    */
   function currentReadPosition(): TimelineReadPosition | null {
     if (virtualItems.length === 0) return null;
-    // A page does not follow new messages. It is at the latest message only
-    // while the viewer can see it.
-    let latest = !pageLayout && !isJumpedMode && viewport.shouldScrollToBottom;
+    const latest = !isJumpedMode && viewport.shouldScrollToBottom;
     let index = virtualItems.length - 1;
     if (!latest) {
       if (!virtualizerHandle) return null;
       const bottomEdge =
         virtualizerHandle.getScrollOffset() + virtualizerHandle.getViewportSize() - 1;
       index = Math.min(virtualizerHandle.findItemIndex(bottomEdge), index);
-      if (pageLayout) latest = !isJumpedMode && index === virtualItems.length - 1;
     }
     for (let i = index; i >= 0; i--) {
       const item = virtualItems[i];
@@ -437,17 +409,16 @@
     ) {
       return null;
     }
-    // A reading position, such as the open position of a topic, does not flash.
-    return { eventId: targetId, request, quiet: request === null && jumpState.scrollQuiet };
+    return { eventId: targetId, request };
   });
 
   /** Scroll and highlight within this list; detachment cancels an unfinished command. */
   function scrollToMessage(
-    command: { eventId: string; request: PendingHighlight | null; quiet: boolean } | null
+    command: { eventId: string; request: PendingHighlight | null } | null
   ): Attachment<HTMLDivElement> {
     return (element) => {
       if (!command) return;
-      const { eventId: targetId, request, quiet } = command;
+      const { eventId: targetId, request } = command;
       let cancelled = false;
 
       void tick().then(async () => {
@@ -464,8 +435,7 @@
           const targetIndex = virtualItems.findIndex(
             (item) => item.type === 'event' && item.event.id === targetId
           );
-          if (targetIndex !== -1)
-            safeScrollToIndex(targetIndex, { align: quiet ? 'start' : 'center' });
+          if (targetIndex !== -1) safeScrollToIndex(targetIndex, { align: 'center' });
 
           // Scope lookup to this EventList so the thread pane cannot highlight
           // the matching event in the main room timeline.
@@ -476,19 +446,17 @@
           // measured offset settles. Do not acknowledge it until it is visible.
           if (!eventIsVisible(target)) continue;
 
-          if (!quiet) {
-            target.classList.remove('highlight-flash');
-            // Restart the animation when another click selects the same mounted row.
-            void target.offsetWidth;
-            target.classList.add('highlight-flash');
-            target.addEventListener(
-              'animationend',
-              () => target.classList.remove('highlight-flash'),
-              {
-                once: true
-              }
-            );
-          }
+          target.classList.remove('highlight-flash');
+          // Restart the animation when another click selects the same mounted row.
+          void target.offsetWidth;
+          target.classList.add('highlight-flash');
+          target.addEventListener(
+            'animationend',
+            () => target.classList.remove('highlight-flash'),
+            {
+              once: true
+            }
+          );
 
           await new Promise((resolve) => setTimeout(resolve, 200));
           if (cancelled) return;
@@ -659,29 +627,7 @@
     }
   }
 
-  let footerElement = $state<HTMLElement>();
-
-  /**
-   * Page layout: bring the footer, such as the reply composer, into view. A
-   * jump's scrollToIndex keeps its target while rows measure, so a plain DOM
-   * scroll can lose to it. This scroll replaces it in the virtualizer and
-   * follows the measured rows.
-   */
-  export function revealFooter(): void {
-    if (!footerElement) return;
-    if (!virtualizerHandle || virtualItems.length === 0) {
-      footerElement.scrollIntoView({ block: 'nearest' });
-      return;
-    }
-    safeScrollToIndex(virtualItems.length - 1, {
-      align: 'end',
-      offset: footerElement.offsetHeight
-    });
-  }
-
   function requestBottomScroll(): Promise<boolean> | undefined {
-    // A page never scrolls to the bottom by itself.
-    if (pageLayout) return undefined;
     if (stores.realtimeSync.isRecoveringSnapshot || recoveryViewport(messageStore))
       return undefined;
     if (!scrollContainer || !virtualizerHandle || virtualItems.length === 0) return undefined;
@@ -1090,19 +1036,16 @@
     onwheel={markUserScrollIntent}
     ontouchmove={markUserScrollIntent}
     onpointerdown={markUserScrollIntent}
-    {@attach !pageLayout && anchorTimelineBottom}
+    {@attach anchorTimelineBottom}
   >
     <div
-      class={pageLayout
-        ? // A page reads in a column of about 720 px at the start of the pane.
-          'ms-0 w-full max-w-180 px-4 pt-4'
-        : 'mt-auto mobile-presentation:px-1'}
+      class="mt-auto mobile-presentation:px-1"
       {@attach restoreViewport(recoveryTarget)}
       {@attach landOnUnreadEntry(unreadEntryLanding)}
       {@attach scrollToMessage(scrollTarget)}
     >
       {#if isLoading}
-        <!-- In a chat, this sits at the bottom, where the newest messages will appear. -->
+        <!-- Sits at the bottom, where the newest messages will appear. -->
         <LoadingDots class="py-4" label={m('room.timeline.loading')} />
       {:else if showLoadRetry}
         <!-- A failed read left no window; see retryLoad. -->
@@ -1165,7 +1108,7 @@
               {#if eventData}
                 <RoomEvent
                   event={eventData}
-                  compact={!item.isFirstInGroup && !forumPosts()}
+                  compact={!item.isFirstInGroup}
                   {roomId}
                   {permalinkThreadRootEventId}
                   {messageStore}
@@ -1182,13 +1125,10 @@
           {/snippet}
         </Virtualizer>
       {/if}
-      {#if footer}
-        <div bind:this={footerElement}>{@render footer()}</div>
-      {/if}
     </div>
   </ScrollFader>
 
-  {#if !pageLayout && !viewport.shouldScrollToBottom}
+  {#if !viewport.shouldScrollToBottom}
     <button
       transition:fade={{ duration: userPreferences.reducedMotion ? 0 : 150 }}
       onclick={handleJumpToPresentClick}

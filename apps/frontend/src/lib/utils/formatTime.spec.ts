@@ -11,7 +11,6 @@ import {
   formatHourDifference,
   timeZoneDifferenceMinutes,
   formatCompactDateTime,
-  formatPostDateTime,
   groupByActivityDate,
   groupByActivityDay,
   isSameDay,
@@ -200,23 +199,6 @@ describe('formatCompactDateTime', () => {
   it('uses the viewer timezone for the day boundary', () => {
     const berlin = settings('Europe/Berlin', false);
     expect(formatCompactDateTime('2025-04-26T22:30:00Z', berlin, 'en-GB', now)).toBe('00:30');
-  });
-});
-
-describe('formatPostDateTime', () => {
-  const now = new Date('2026-12-07T12:00:00Z');
-
-  it('names today and yesterday with the time', () => {
-    expect(formatPostDateTime('2026-12-07T08:05:00Z', utc12, 'en-GB', now)).toBe('Today 08:05');
-    expect(formatPostDateTime('2026-12-06T21:40:00Z', utc12h, 'en-GB', now)).toBe(
-      'Yesterday 09:40 pm'
-    );
-  });
-
-  it('shows the full date with the time for earlier days', () => {
-    expect(formatPostDateTime('2026-12-03T12:46:00Z', utc12, 'en-GB', now)).toBe(
-      '3 Dec 2026, 12:46'
-    );
   });
 });
 

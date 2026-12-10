@@ -162,8 +162,6 @@ vi.mock('$lib/state/room', () => ({
     },
     editState: roomStateMock.reactiveEditState ?? roomStateMock.editState,
     replyState: roomStateMock.replyState,
-    startReply: (...args: Parameters<ReplyState['startReply']>) =>
-      roomStateMock.replyState?.startReply(...args),
     quoteInsertionState: roomStateMock.quoteInsertionState,
     lastEditableMessage: roomStateMock.lastEditableMessage,
     scrollState: roomStateMock.scrollState
@@ -4919,7 +4917,7 @@ describe('MessageComposer', () => {
       const rendered = renderMessageComposer({
         roomId: 'room_456',
         variant: 'post',
-        submitLabel: 'Post reply'
+        submitLabel: 'Create topic'
       });
       const editor = await findEditor(rendered.container);
       // The formatting toolbar stays visible without the Aa toggle.
@@ -4934,7 +4932,7 @@ describe('MessageComposer', () => {
       await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
 
       await typeInEditor(editor, 'second');
-      await rendered.getByRole('button', { name: 'Post reply' }).click();
+      await rendered.getByRole('button', { name: 'Create topic' }).click();
       await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledTimes(2));
       expect(mutationMock.mock.calls[1][1].input).toMatchObject({ body: 'second' });
     });

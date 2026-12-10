@@ -47,30 +47,13 @@ export class JumpToMessageState {
     this.#isLoadingNewerSignal.set(value);
   }
 
-  readonly #scrollQuietSignal = signal(false);
-  /**
-   * The current scroll target is a reading position, not a highlight: the
-   * timeline aligns it to the top and does not flash it. It changes together
-   * with {@link scrollToEventId}.
-   */
-  get scrollQuiet(): boolean {
-    return this.#scrollQuietSignal.get();
-  }
-  /** The `quiet` option of the latest {@link jumpToMessage} call, for {@link show}. */
-  #requestedQuiet = false;
-
   private _jumpFn: ((eventId: string) => Promise<boolean>) | null = null;
 
   setJumpHandler(fn: (eventId: string) => Promise<boolean>) {
     this._jumpFn = fn;
   }
 
-  /**
-   * Show a message. With `quiet`, show it as a reading position: at the top
-   * of the viewport, without a highlight.
-   */
-  async jumpToMessage(eventId: string, options: { quiet?: boolean } = {}): Promise<boolean> {
-    this.#requestedQuiet = options.quiet ?? false;
+  async jumpToMessage(eventId: string): Promise<boolean> {
     if (this._jumpFn) {
       return this._jumpFn(eventId);
     }
@@ -83,17 +66,12 @@ export class JumpToMessageState {
    * the message cannot be shown.
    */
   async show(store: MessagesStore, eventId: string): Promise<boolean> {
-    const quiet = this.#requestedQuiet;
-    this.#requestedQuiet = false;
     // A replaced window cannot release a newer-page flag of the old one.
     if (!store.getEventById(eventId)) this.isLoadingNewer = false;
     const result = await store.jumpToMessage(eventId);
     switch (result.status) {
       case 'shown':
-        batch(() => {
-          this.#scrollQuietSignal.set(quiet);
-          this.scrollToEventId = eventId;
-        });
+        this.scrollToEventId = eventId;
         return true;
       case 'loaded':
         batch(() => {
@@ -101,7 +79,6 @@ export class JumpToMessageState {
           this.isJumpedMode = result.hasNewer;
           this.hasReachedEnd = !result.hasNewer;
           this.hasOlderMessages = result.hasOlder;
-          this.#scrollQuietSignal.set(quiet);
           this.scrollToEventId = eventId;
         });
         return true;
@@ -146,7 +123,6 @@ export class JumpToMessageState {
       this.hasReachedEnd = false;
       this.hasOlderMessages = false;
       this.isLoadingNewer = false;
-      this.#scrollQuietSignal.set(false);
     });
   }
 }

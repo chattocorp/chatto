@@ -423,20 +423,13 @@
       "update_title_failed": "Pealkirja muutmine ebaõnnestus.",
       "title_required": "Sisestage pealkiri.",
       "title_too_long": "Pealkiri võib olla kuni {max} tähemärki pikk.",
-      "reply_placeholder": "Kirjutage vastus",
       "new_topic_title": "Uus teema",
       "body_placeholder": "Kirjutage esimene postitus",
       "convert_title": "Kas muuta see ruum foorumiks?",
       "convert_body": "Liikmed näevad vestluse ajajoone asemel teemade loendit. Iga uus postitus alustab pealkirjaga teemat. Lõimerežiimiks saab Kohustuslik. Varasemad sõnumid jäävad kättesaadavaks linkide ja otsingu kaudu.",
       "convert_action": "Muuda foorumiks",
       "threading_locked": "Foorumiruum kasutab alati lõimerežiimi Kohustuslik. Muutke ruumi vormingut, et valida muu režiim.",
-      "post_reply": "Postita vastus",
       "create_topic": "Loo teema",
-      "summary_label": "Teema kokkuvõte",
-      "summary_created": "Loodud",
-      "summary_last_reply": "Viimane vastus",
-      "summary_replies": "Vastused",
-      "summary_participants": "Osalejad",
       "untitled_topic": "Pealkirjata teema"
     }
   }

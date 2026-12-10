@@ -101,9 +101,7 @@
       "today": "今日",
       "yesterday": "昨日",
       "this_week": "今週",
-      "this_month": "今月",
-      "today_at": "今日 {time}",
-      "yesterday_at": "昨日 {time}"
+      "this_month": "今月"
     }
   }
 }

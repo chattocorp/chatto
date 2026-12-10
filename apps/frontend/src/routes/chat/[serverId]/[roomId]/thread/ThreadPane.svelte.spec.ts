@@ -210,7 +210,6 @@ vi.mock('$lib/state/room', () => ({
       startReply: mocks.startReply,
       cancelReply: mocks.cancelReply
     },
-    startReply: mocks.startReply,
     quoteInsertionState: {
       requestInsertQuote: mocks.requestInsertQuote
     },

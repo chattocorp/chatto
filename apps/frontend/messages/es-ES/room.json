@@ -423,20 +423,13 @@
       "update_title_failed": "No se pudo cambiar el título.",
       "title_required": "Escribe un título.",
       "title_too_long": "Un título puede tener como máximo {max} caracteres.",
-      "reply_placeholder": "Escribe una respuesta",
       "new_topic_title": "Nuevo tema",
       "body_placeholder": "Escribe la primera publicación",
       "convert_title": "¿Cambiar esta sala a un foro?",
       "convert_body": "Los miembros verán una lista de temas en lugar del historial del chat. Cada publicación nueva inicia un tema con un título. El modo de hilos cambia a Obligatorio. Los mensajes anteriores siguen disponibles mediante enlaces y búsqueda.",
       "convert_action": "Cambiar a foro",
       "threading_locked": "Una sala de foro siempre usa el modo de hilos Obligatorio. Cambia el formato de la sala para elegir otro modo.",
-      "post_reply": "Publicar respuesta",
       "create_topic": "Crear tema",
-      "summary_label": "Resumen del tema",
-      "summary_created": "Creado",
-      "summary_last_reply": "Última respuesta",
-      "summary_replies": "Respuestas",
-      "summary_participants": "Participantes",
       "untitled_topic": "Tema sin título"
     }
   }

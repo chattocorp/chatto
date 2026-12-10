@@ -101,9 +101,7 @@
       "today": "Сьогодні",
       "yesterday": "Учора",
       "this_week": "Цього тижня",
-      "this_month": "Цього місяця",
-      "today_at": "Сьогодні {time}",
-      "yesterday_at": "Учора {time}"
+      "this_month": "Цього місяця"
     }
   }
 }

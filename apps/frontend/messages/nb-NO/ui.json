@@ -101,9 +101,7 @@
       "today": "I dag",
       "yesterday": "I går",
       "this_week": "Denne uken",
-      "this_month": "Denne måneden",
-      "today_at": "I dag {time}",
-      "yesterday_at": "I går {time}"
+      "this_month": "Denne måneden"
     }
   }
 }

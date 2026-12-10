@@ -423,20 +423,13 @@
       "update_title_failed": "Could not change the title.",
       "title_required": "Enter a title.",
       "title_too_long": "A title can have at most {max} characters.",
-      "reply_placeholder": "Write a reply",
       "new_topic_title": "New topic",
       "body_placeholder": "Write the first post",
       "convert_title": "Change this room to a forum?",
       "convert_body": "Members will see a list of topics instead of the chat timeline. Each new post starts a topic with a title. Threading Mode changes to Required. Earlier messages stay available through links and search.",
       "convert_action": "Change to forum",
       "threading_locked": "A forum room always uses Required threading. Change the room format to select a different mode.",
-      "post_reply": "Post reply",
       "create_topic": "Create topic",
-      "summary_label": "Topic summary",
-      "summary_created": "Created",
-      "summary_last_reply": "Last reply",
-      "summary_replies": "Replies",
-      "summary_participants": "Participants",
       "untitled_topic": "Untitled topic"
     }
   }

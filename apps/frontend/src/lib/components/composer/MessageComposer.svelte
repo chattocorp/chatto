@@ -281,13 +281,8 @@
   class={[
     '@container/composer flex min-w-0 flex-col gap-1',
     flush ? 'py-2' : 'p-2',
-    // A post grows with its content. A reply starts five lines high, and the
-    // first post of a new topic about eleven.
-    post && '[--composer-max-height:none]',
-    post &&
-      (newTopic
-        ? '[--composer-min-height:16rem] [&_.ProseMirror]:min-h-64'
-        : '[--composer-min-height:7.5rem] [&_.ProseMirror]:min-h-30')
+    // A post starts about eleven lines high and grows with its content.
+    post && '[--composer-max-height:none] [--composer-min-height:16rem] [&_.ProseMirror]:min-h-64'
   ]}
   onpointerdown={(event) => {
     const target = event.target;

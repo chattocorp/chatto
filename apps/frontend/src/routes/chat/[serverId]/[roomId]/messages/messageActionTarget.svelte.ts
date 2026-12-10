@@ -285,7 +285,7 @@ export class MessageActionTarget {
   }
 
   #startReplyInCurrentComposer(quote: QuoteInsertionContent | null): void {
-    this.#composer.startReply(
+    this.#composer.replyState.startReply(
       roomReplyTargetEventId(this.event),
       this.displayName,
       this.messageEvent?.body ?? '',

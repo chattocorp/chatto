@@ -425,20 +425,13 @@
       "update_title_failed": "Neizdevās mainīt virsrakstu.",
       "title_required": "Ievadiet virsrakstu.",
       "title_too_long": "Virsraksts var būt ne garāks par {max} rakstzīmēm.",
-      "reply_placeholder": "Rakstīt atbildi",
       "new_topic_title": "Jauna tēma",
       "body_placeholder": "Uzrakstiet pirmo ierakstu",
       "convert_title": "Vai mainīt šo telpu uz forumu?",
       "convert_body": "Dalībnieki tērzēšanas laika joslas vietā redzēs tēmu sarakstu. Katrs jauns ieraksts sāk tēmu ar virsrakstu. Pavedienu režīms mainās uz Obligāts. Agrākie ziņojumi paliek pieejami, izmantojot saites un meklēšanu.",
       "convert_action": "Mainīt uz forumu",
       "threading_locked": "Foruma telpa vienmēr izmanto pavedienu režīmu Obligāts. Lai izvēlētos citu režīmu, mainiet telpas formātu.",
-      "post_reply": "Publicēt atbildi",
       "create_topic": "Izveidot tēmu",
-      "summary_label": "Tēmas kopsavilkums",
-      "summary_created": "Izveidota",
-      "summary_last_reply": "Pēdējā atbilde",
-      "summary_replies": "Atbildes",
-      "summary_participants": "Dalībnieki",
       "untitled_topic": "Tēma bez nosaukuma"
     }
   }

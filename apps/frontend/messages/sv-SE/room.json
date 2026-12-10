@@ -423,20 +423,13 @@
       "update_title_failed": "Det gick inte att ändra titeln.",
       "title_required": "Ange en titel.",
       "title_too_long": "En titel får vara högst {max} tecken.",
-      "reply_placeholder": "Skriv ett svar",
       "new_topic_title": "Nytt ämne",
       "body_placeholder": "Skriv det första inlägget",
       "convert_title": "Ändra det här rummet till ett forum?",
       "convert_body": "Medlemmar ser en lista med ämnen i stället för chattens tidslinje. Varje nytt inlägg startar ett ämne med en titel. Trådläget ändras till Krävs. Tidigare meddelanden finns kvar via länkar och sökning.",
       "convert_action": "Ändra till forum",
       "threading_locked": "Ett forumrum använder alltid trådläget Krävs. Ändra rummets format för att välja ett annat läge.",
-      "post_reply": "Publicera svar",
       "create_topic": "Skapa ämne",
-      "summary_label": "Sammanfattning av ämnet",
-      "summary_created": "Skapat",
-      "summary_last_reply": "Senaste svar",
-      "summary_replies": "Svar",
-      "summary_participants": "Deltagare",
       "untitled_topic": "Ämne utan titel"
     }
   }
