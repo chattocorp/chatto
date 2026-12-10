@@ -78,11 +78,12 @@ test.describe('Forum rooms', () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await loginAsAdminAndUsePrimaryServer(page);
-    await useSplitThreads(page);
     const roomName = `forum-${Date.now()}`;
     const roomId = await createRoom(page, roomName, 'ROOM_FORMAT_FORUM');
 
     await page.goto(routes.room(roomId));
+    await useSplitThreads(page);
+    await page.reload();
     const list = page.getByTestId('forum-topic-list');
     await expect(list.getByText('No topics yet')).toBeVisible();
     // The topic list is the top of the room: its header has no back action.
@@ -157,11 +158,11 @@ test.describe('Forum rooms', () => {
       const replyInput = member.getByTestId('thread-reply-input');
       await expect(replyInput).toHaveAttribute('contenteditable', 'true');
       await replyInput.fill(reply);
-      await replyInput.press('Enter');
-      await expect(memberPane.getByText(reply)).toBeVisible();
+      await replyInput.press('Control+Enter');
+      await expect(memberPane.getByRole('article').filter({ hasText: reply })).toBeVisible();
 
       // The author sees the reply in the open pane and in the list.
-      await expect(pane.getByText(reply)).toBeVisible();
+      await expect(pane.getByRole('article').filter({ hasText: reply })).toBeVisible();
       await expect(authorRow.getByTestId('forum-topic-replies')).toContainText('1');
 
       // The author renames the topic from the pane header.
