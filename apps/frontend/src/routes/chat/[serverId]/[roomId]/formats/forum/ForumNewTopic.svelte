@@ -1,9 +1,9 @@
 <!--
 @component
 The new-topic page of a Forum room: a title field and the full message
-composer as one form, in the reading column of the topic page. "New topic" is
-the title of the room header. Posting starts a titled thread and opens the new
-topic. The title and the body stay as a draft for this browser session when
+composer as one form, in a reading column at the start of the pane. The room
+shell titles the header "New topic". Posting starts a titled thread and opens
+the new topic in the thread pane. The title and the body stay as a draft for this browser session when
 the viewer leaves the page, also through Cancel (FDR-070).
 -->
 <script lang="ts">
@@ -15,7 +15,6 @@ the viewer leaves the page, also through Cancel (FDR-070).
   import { m } from '$lib/i18n/messages';
   import { createComposerContext } from '$lib/state/room';
   import { EmptyState } from '$lib/ui';
-  import { NEW_TOPIC_HEADER_ROUTE, useRoomHeaderView } from '../../roomHeaderView.svelte';
   import { normalizeTopicTitle, topicTitleError } from './topicTitle';
 
   let {
@@ -40,13 +39,6 @@ the viewer leaves the page, also through Cancel (FDR-070).
   } = $props();
 
   createComposerContext();
-
-  // The header shows "New topic" with the room as its subtitle, as a topic
-  // page shows its title.
-  useRoomHeaderView(() => ({
-    route: NEW_TOPIC_HEADER_ROUTE,
-    title: m('room.forum.new_topic_title')
-  }));
 
   const titleKey = $derived(`${newTopicDraftKey(roomId)}:title`);
 
@@ -98,7 +90,7 @@ the viewer leaves the page, also through Cancel (FDR-070).
 
   {#if canPost}
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <!-- The reading column of a topic page; see the page layout of EventList. -->
+      <!-- A reading column of about 720 px at the start of the pane. -->
       <div class="ms-0 w-full max-w-180 px-4 pt-4">
         <TextInput
           label={m('room.forum.title_label')}

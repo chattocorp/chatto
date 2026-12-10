@@ -2,7 +2,8 @@
 @component
 One topic in the topic list of a Forum room: the title, the author and
 creation date, and on the end side the reply count, the last activity, and
-the participants. The whole row is a link to the topic page.
+the participants. The whole row is a link that opens the topic in the thread
+pane. The row of the open topic shows as current.
 -->
 <script lang="ts">
   import type { RoomThreadRoot } from '@chatto/client/room/roomThreads';
@@ -25,6 +26,7 @@ the participants. The whole row is a link to the topic page.
     roomId,
     store,
     topic,
+    selected = false,
     timeSettings,
     locale
   }: {
@@ -32,6 +34,8 @@ the participants. The whole row is a link to the topic page.
     roomId: string;
     store: ConversationStore;
     topic: RoomThreadRoot;
+    /** The thread pane shows this topic. */
+    selected?: boolean;
     timeSettings: TimeFormatSettings;
     locale: string;
   } = $props();
@@ -56,6 +60,7 @@ the participants. The whole row is a link to the topic page.
 <a
   href={conversationPath(serverId, roomId, { threadId: topic.id, store })}
   class="flex min-w-0 cursor-pointer items-center gap-3 selectable-list-item px-3 py-2"
+  aria-current={selected ? 'page' : undefined}
   data-testid="forum-topic-row"
   data-topic-state={unread ? 'unread' : 'read'}
 >

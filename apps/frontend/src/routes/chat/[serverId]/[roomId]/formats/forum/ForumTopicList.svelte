@@ -10,6 +10,7 @@ shows them at once while its top is visible. See FDR-070.
   import type { Snippet } from 'svelte';
   import { onMount } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
+  import type { ClassValue } from 'svelte/elements';
   import { fade } from 'svelte/transition';
   import { ThreadOrder } from '@chatto/client/api/threads';
   import { m } from '$lib/i18n/messages';
@@ -27,15 +28,23 @@ shows them at once while its top is visible. See FDR-070.
   let {
     roomId,
     canPost,
+    selectedTopicId,
     header,
-    onNewTopic
+    onNewTopic,
+    inert = false,
+    class: className
   }: {
     roomId: string;
     /** The viewer may start topics: normal root posting rights. */
     canPost: boolean;
+    /** The topic that the thread pane shows. Its row shows as current. */
+    selectedTopicId?: string;
     /** Room header from the shell. */
     header: Snippet;
     onNewTopic: () => void;
+    /** An open topic or the mobile room sidebar covers the list. */
+    inert?: boolean;
+    class?: ClassValue;
   } = $props();
 
   const scope = useServerScope();
@@ -108,7 +117,12 @@ shows them at once while its top is visible. See FDR-070.
   });
 </script>
 
-<div class="flex min-h-0 min-w-0 flex-1 flex-col" data-testid="forum-topic-list">
+<div
+  class={['flex min-h-0 min-w-0 flex-1 flex-col', className]}
+  data-testid="forum-topic-list"
+  data-navigation-content
+  inert={inert || undefined}
+>
   {@render header()}
 
   <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
@@ -182,6 +196,7 @@ shows them at once while its top is visible. See FDR-070.
                   {roomId}
                   store={stores}
                   {topic}
+                  selected={topic.id === selectedTopicId}
                   {timeSettings}
                   {locale}
                 />

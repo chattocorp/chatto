@@ -3,8 +3,7 @@ import {
   connectPost,
   getDefaultRoomGroupIdViaConnect,
   joinRoomViaConnect,
-  postMessageViaConnect,
-  postThreadReplyViaConnect
+  postMessageViaConnect
 } from './fixtures/connectHelpers';
 import { loginAsAdminAndUsePrimaryServer } from './fixtures/testUser';
 import { withServerUser } from './fixtures/serverUser';
@@ -57,23 +56,29 @@ async function createTopic(
   return topicId;
 }
 
-/** Scroll the topic page with the mouse wheel until the reply composer shows. */
-async function scrollToComposer(page: Page): Promise<void> {
-  const box = await page
-    .getByTestId('forum-topic-page')
-    .getByTestId('messages-container')
-    .boundingBox();
-  if (!box) throw new Error('The topic page has no timeline');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await expect(async () => {
-    await page.mouse.wheel(0, 2000);
-    await expect(page.getByTestId('thread-reply-input')).toBeInViewport({ timeout: 500 });
-  }).toPass({ timeout: 15_000 });
+/** Show threads beside the room when the room is wide enough (FDR-002). */
+async function useSplitThreads(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const stored = JSON.parse(localStorage.getItem('chatto:preferences') ?? '{}');
+    stored.threadPanePresentation = 'split';
+    localStorage.setItem('chatto:preferences', JSON.stringify(stored));
+  });
+}
+
+/** True when an element sits inside an inert subtree. */
+async function isInert(page: Page, testId: string): Promise<boolean> {
+  return page.getByTestId(testId).evaluate((element) => element.closest('[inert]') !== null);
 }
 
 test.describe('Forum rooms', () => {
-  test('members start, read, answer, and rename topics', async ({ page, browser, serverURL }) => {
+  test('topics open in the thread pane beside the topic list', async ({
+    page,
+    browser,
+    serverURL
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await loginAsAdminAndUsePrimaryServer(page);
+    await useSplitThreads(page);
     const roomName = `forum-${Date.now()}`;
     const roomId = await createRoom(page, roomName, 'ROOM_FORMAT_FORUM');
 
@@ -94,7 +99,7 @@ test.describe('Forum rooms', () => {
     await composer.press('Control+Enter');
     await expect(page.getByText('Enter a title.')).toBeVisible();
 
-    // "New topic" is the header title. The room is its subtitle, as on a topic page.
+    // "New topic" is the header title, and the room is its subtitle.
     const newTopicPage = page.getByTestId('forum-new-topic');
     await expect(newTopicPage.getByRole('heading', { level: 1 })).toHaveText('New topic');
     await expect(newTopicPage.getByText(roomName, { exact: true })).toBeVisible();
@@ -108,112 +113,109 @@ test.describe('Forum rooms', () => {
 
     const title = `Topic ${Date.now()}`;
     await page.getByTestId('forum-new-topic-title').fill(title);
-    await screenshot(page, 'page-new-topic');
+    await screenshot(page, 'panel-new-topic');
     await page.getByRole('button', { name: 'Create topic' }).click();
 
-    const topicPage = page.getByTestId('forum-topic-page');
-    await expect(topicPage).toBeVisible();
+    // The new topic opens in the thread pane, with the list beside it.
+    const pane = page.getByTestId('thread-pane');
+    await expect(pane.getByTestId('forum-topic-title')).toHaveText(title);
+    await expect(pane.getByText(body)).toBeVisible();
     await expect(page).not.toHaveURL(/\/new$/);
-    // The topic title is the header title. The room is its subtitle, and the
-    // page has no second title.
-    await expect(topicPage.getByRole('heading', { level: 1 })).toHaveText(title);
-    await expect(topicPage.getByTestId('forum-topic-title')).toHaveText(title);
-    await expect(topicPage.getByText(roomName, { exact: true })).toBeVisible();
-    await expect(page).toHaveTitle(new RegExp(`^${title} · ${roomName}`));
-    await expect(topicPage.getByText(body)).toBeVisible();
     const topicURL = page.url();
-    // The room actions, with the topic's follow action, fold into a menu in a narrow pane.
-    const followTopic = topicPage.getByRole('button', { name: /^(Follow|Unfollow) thread$/ });
-    if (!(await followTopic.isVisible())) {
-      await topicPage.getByRole('button', { name: /^Actions for #/ }).click();
-    }
-    await expect(followTopic).toBeVisible();
-    await screenshot(page, 'page-topic-header');
-    await page.keyboard.press('Escape');
-
-    // The author goes back to the list and waits there for replies.
-    await topicPage.getByRole('link', { name: 'Back to topics' }).click();
     const authorRow = list.getByTestId('forum-topic-row').filter({ hasText: title });
-    await expect(authorRow).toHaveAttribute('data-topic-state', 'read');
+    await expect(authorRow).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByTestId('room-view-region')).toHaveAttribute(
+      'data-thread-presentation',
+      'split'
+    );
+    expect(await isInert(page, 'forum-topic-list')).toBe(false);
+    const listBox = await list.boundingBox();
+    const paneBox = await pane.boundingBox();
+    expect((listBox?.x ?? 0) + (listBox?.width ?? 0)).toBeLessThanOrEqual((paneBox?.x ?? 0) + 1);
+    // The main pane keeps the normal room header.
+    await expect(page.getByRole('link', { name: 'Back to topics' })).toHaveCount(0);
+    await screenshot(page, 'panel-topic-open');
 
     const reply = `Reply ${Date.now()}`;
     const renamed = `${title} (renamed)`;
     await withServerUser(browser, serverURL, async ({ page: member }) => {
+      await member.setViewportSize({ width: 1440, height: 900 });
       await joinRoomViaConnect(member, roomId);
       await member.goto(routes.room(roomId));
-      const row = member.getByTestId('forum-topic-row').filter({ hasText: title });
-      await expect(row).toBeVisible();
-      await screenshot(member, 'page-topic-list-before-reply');
-
+      const memberList = member.getByTestId('forum-topic-list');
+      const row = memberList.getByTestId('forum-topic-row').filter({ hasText: title });
       await row.click();
       await expect(member).toHaveURL(topicURL);
-      const memberTopic = member.getByTestId('forum-topic-page');
-      await expect(memberTopic.getByText(body)).toBeVisible();
+      const memberPane = member.getByTestId('thread-pane');
+      await expect(memberPane.getByText(body)).toBeVisible();
+      await expect(row).toHaveAttribute('aria-current', 'page');
       // Only the author or a message manager can change the title.
-      await expect(memberTopic.getByTestId('forum-topic-title-edit')).toHaveCount(0);
+      await expect(memberPane.getByTestId('forum-topic-title')).toHaveText(title);
+      await expect(memberPane.getByTestId('forum-topic-title-edit')).toHaveCount(0);
 
+      // The thread composer sends as in a chat thread.
       const replyInput = member.getByTestId('thread-reply-input');
       await expect(replyInput).toHaveAttribute('contenteditable', 'true');
       await replyInput.fill(reply);
-      // Enter adds a line in a post. The button sends.
       await replyInput.press('Enter');
-      await expect(memberTopic.getByText(reply)).toHaveCount(1);
-      await memberTopic.getByRole('button', { name: 'Post reply' }).click();
-      await expect(
-        memberTopic.locator('[data-presentation="post"]').getByText(reply)
-      ).toBeVisible();
-      // The summary under the opening post counts the reply.
-      await expect(memberTopic.getByTestId('forum-topic-summary-replies')).toHaveText('1');
-      await screenshot(member, 'page-short-topic');
+      await expect(memberPane.getByText(reply)).toBeVisible();
 
-      // The author's list shows the reply as unread activity.
-      await expect(authorRow).toHaveAttribute('data-topic-state', 'unread');
+      // The author sees the reply in the open pane and in the list.
+      await expect(pane.getByText(reply)).toBeVisible();
       await expect(authorRow.getByTestId('forum-topic-replies')).toContainText('1');
-      await screenshot(page, 'page-topic-list');
 
-      // The author opens the topic and answers the reply from its action row.
-      await authorRow.click();
-      await expect(topicPage.getByText(reply)).toBeVisible();
-      const replyPost = topicPage.locator('[data-presentation="post"]').filter({ hasText: reply });
-      await replyPost.getByTestId('forum-post-reply').click();
-      const authorInput = page.getByTestId('thread-reply-input');
-      await expect(page.getByTestId('reply-indicator')).toBeVisible();
-      await expect(authorInput).toBeInViewport();
-      await expect(authorInput).toBeFocused();
-      const answer = `Answer ${Date.now()}`;
-      await authorInput.pressSequentially(answer);
-      await topicPage.getByRole('button', { name: 'Post reply' }).click();
-      const answerPost = topicPage
-        .locator('[data-presentation="post"]')
-        .filter({ hasText: answer });
-      await expect(answerPost.getByTestId('reply-attribution')).toBeVisible();
-      await screenshot(page, 'page-post-reply-attribution');
-
-      // The author renames the topic.
-      await topicPage.getByTestId('forum-topic-title-edit').click();
+      // The author renames the topic from the pane header.
+      await pane.getByTestId('forum-topic-title-edit').click();
       const titleInput = page.getByTestId('forum-topic-title-input');
       await titleInput.fill(renamed);
       await titleInput.press('Enter');
       await expect(titleInput).toHaveCount(0);
-      await expect(topicPage.getByTestId('forum-topic-title')).toHaveText(renamed);
-      await expect(memberTopic.getByTestId('forum-topic-title')).toHaveText(renamed);
+      await expect(pane.getByTestId('forum-topic-title')).toHaveText(renamed);
+      await expect(list.getByTestId('forum-topic-row').filter({ hasText: renamed })).toBeVisible();
+      await expect(memberPane.getByTestId('forum-topic-title')).toHaveText(renamed);
+      await expect(
+        memberList.getByTestId('forum-topic-row').filter({ hasText: renamed })
+      ).toBeVisible();
+      await screenshot(page, 'panel-renamed');
 
-      await memberTopic.getByRole('link', { name: 'Back to topics' }).click();
-      const renamedRow = member.getByTestId('forum-topic-row').filter({ hasText: renamed });
-      await expect(renamedRow.getByTestId('forum-topic-replies')).toContainText('2');
-
+      // In a narrow window, the topic covers the list as an overlay.
       await member.setViewportSize({ width: 390, height: 844 });
-      await screenshot(member, 'page-topic-list-narrow');
-      await renamedRow.click();
-      await expect(memberTopic.getByText(answer)).toBeVisible();
-      await screenshot(member, 'page-short-topic-narrow');
+      await expect(member.getByTestId('room-view-region')).toHaveAttribute(
+        'data-thread-presentation',
+        'overlay'
+      );
+      await expect(memberPane).toBeVisible();
+      await expect.poll(() => isInert(member, 'forum-topic-list')).toBe(true);
+      await screenshot(member, 'panel-narrow-overlay');
+      await memberPane.getByRole('button', { name: 'Back to room' }).click();
+      await expect(memberPane).toHaveCount(0);
+      await expect(member).toHaveURL(new RegExp(`/${roomId}$`));
+      await expect.poll(() => isInert(member, 'forum-topic-list')).toBe(false);
+      await expect(row).not.toHaveAttribute('aria-current', 'page');
+
+      // History brings the topic back, and Back closes it again.
+      await member.goBack();
+      await expect(memberPane.getByTestId('forum-topic-title')).toHaveText(renamed);
+      await member.goBack();
+      await expect(memberPane).toHaveCount(0);
+      await expect(memberList).toBeVisible();
     });
 
-    // Back in the list, the topic the author read is no longer unread.
-    await topicPage.getByRole('link', { name: 'Back to topics' }).click();
+    // Close returns the author to the list URL.
+    await pane.getByRole('button', { name: 'Close thread' }).click();
+    await expect(pane).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`/${roomId}$`));
     await expect(list.getByTestId('forum-topic-row').filter({ hasText: renamed })).toHaveAttribute(
       'data-topic-state',
       'read'
+    );
+
+    // Direct entry and reload show the list with the open topic.
+    await page.goto(topicURL);
+    await expect(pane.getByTestId('forum-topic-title')).toHaveText(renamed);
+    await expect(list.getByTestId('forum-topic-row').filter({ hasText: renamed })).toHaveAttribute(
+      'aria-current',
+      'page'
     );
   });
 
@@ -228,196 +230,32 @@ test.describe('Forum rooms', () => {
     });
 
     await page.goto(routes.messageLink(roomId, messageId));
+    await expect(page).toHaveURL(/view=chat/);
     await expect(page.getByTestId('forum-chat-notice')).toBeVisible();
     await expect(page.getByText(body)).toBeVisible();
-    await screenshot(page, 'page-chat-notice');
+    await screenshot(page, 'panel-chat-notice');
 
     await page.getByRole('link', { name: 'Back to topics' }).click();
     await expect(page.getByTestId('forum-topic-list')).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`/${roomId}$`));
   });
 
-  test('a long topic title truncates in the header and keeps its full text', async ({ page }) => {
+  test('a long topic title truncates in the pane header and keeps its full text', async ({
+    page
+  }) => {
     await loginAsAdminAndUsePrimaryServer(page);
     const roomId = await createRoom(page, `forum-title-${Date.now()}`, 'ROOM_FORMAT_FORUM');
     const title = `A long topic title about the release plans ${'and more details '.repeat(8)}${Date.now()}`;
     const topicId = await createTopic(page, roomId, title, 'Opening post');
     await page.goto(routes.thread(roomId, topicId));
 
-    const header = page.getByTestId('forum-topic-page').getByTestId('forum-topic-title');
+    const header = page.getByTestId('thread-pane').getByTestId('forum-topic-title');
     for (const width of [1920, 1280, 390]) {
       await page.setViewportSize({ width, height: 800 });
       await expect(header).toHaveText(title);
       await expect(header).toHaveAttribute('title', title);
       expect(await header.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
-      await expect(page.getByRole('link', { name: 'Back to topics' })).toBeVisible();
-      await screenshot(page, `page-long-title-${width}`);
+      await screenshot(page, `panel-long-title-${width}`);
     }
-  });
-
-  test('Reply during a slow entry read keeps the composer in view', async ({
-    page,
-    browser,
-    serverURL
-  }) => {
-    await loginAsAdminAndUsePrimaryServer(page);
-    const roomId = await createRoom(page, `forum-slow-${Date.now()}`, 'ROOM_FORMAT_FORUM');
-    const title = `Slow topic ${Date.now()}`;
-    const topicId = await createTopic(page, roomId, title, 'Opening post of a slow topic');
-    for (let i = 1; i <= 20; i++) {
-      await postThreadReplyViaConnect(page, roomId, `Slow reply ${i}`, topicId);
-    }
-
-    await withServerUser(browser, serverURL, async ({ page: member }) => {
-      await joinRoomViaConnect(member, roomId);
-      await member.goto(routes.thread(roomId, topicId));
-      const topicPage = member.getByTestId('forum-topic-page');
-      await expect(topicPage.getByText('Opening post of a slow topic')).toBeInViewport();
-      await topicPage.getByRole('link', { name: 'Back to topics' }).click();
-      await expect(topicPage).toHaveCount(0);
-      // Unread replies make the next visit jump to the first of them.
-      for (let i = 1; i <= 3; i++) {
-        await postThreadReplyViaConnect(page, roomId, `Slow new reply ${i}`, topicId);
-      }
-
-      // Hold the entry read until the viewer has chosen Reply.
-      let release!: () => void;
-      const held = new Promise<void>((resolve) => (release = resolve));
-      await member.route('**/MarkThreadAsRead', async (route) => {
-        await held;
-        await route.continue();
-      });
-      await member.getByTestId('forum-topic-row').filter({ hasText: title }).click();
-      const firstReply = topicPage.getByTestId('forum-post-reply').first();
-      await firstReply.click();
-      const replyInput = member.getByTestId('thread-reply-input');
-      await expect(replyInput).toBeInViewport();
-
-      const read = member.waitForResponse('**/MarkThreadAsRead');
-      release();
-      await read;
-      // The late read does not move the page away from the composer.
-      for (let frame = 0; frame < 30; frame++) {
-        await member.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
-        await expect(replyInput).toBeInViewport({ timeout: 100 });
-      }
-      await member.unroute('**/MarkThreadAsRead');
-    });
-  });
-
-  test('topic pages read from the top and keep the reader in place', async ({
-    page,
-    browser,
-    serverURL
-  }) => {
-    await loginAsAdminAndUsePrimaryServer(page);
-    const roomId = await createRoom(page, `forum-long-${Date.now()}`, 'ROOM_FORMAT_FORUM');
-    const title = `Long topic ${Date.now()}`;
-    const topicId = await createTopic(page, roomId, title, 'Opening post of a long topic');
-    for (let i = 1; i <= 30; i++) {
-      await postThreadReplyViaConnect(page, roomId, `Earlier reply ${i}`, topicId);
-    }
-
-    await withServerUser(browser, serverURL, async ({ page: member }) => {
-      await joinRoomViaConnect(member, roomId);
-      await member.goto(routes.room(roomId));
-      const list = member.getByTestId('forum-topic-list');
-      const row = list.getByTestId('forum-topic-row').filter({ hasText: title });
-      await row.click();
-
-      // The first visit opens at the opening post, like a document.
-      const topicPage = member.getByTestId('forum-topic-page');
-      await expect(topicPage.getByText('Opening post of a long topic')).toBeInViewport();
-      await expect(member.getByTestId('thread-reply-input')).not.toBeInViewport();
-      await expect(topicPage.getByRole('heading', { name: 'Today', exact: true })).toHaveCount(0);
-      // Posts have an action row instead of a hover bar, so nothing sits above the title.
-      const opening = topicPage.locator('[data-presentation="post"]').first();
-      await opening.hover();
-      await expect(opening.getByRole('toolbar')).toHaveCount(1);
-      await expect(opening.getByTestId('forum-post-actions').getByRole('toolbar')).toBeVisible();
-      await expect(topicPage.getByTestId('forum-topic-summary')).toContainText('30');
-      await screenshot(member, 'page-long-first-visit');
-
-      // Leaving without scrolling keeps the unseen replies unread.
-      await topicPage.getByRole('link', { name: 'Back to topics' }).click();
-      await expect(topicPage).toHaveCount(0);
-      await row.click();
-      await expect(topicPage.getByText('Earlier reply 30', { exact: true })).not.toBeInViewport();
-      // The page opens at the first unseen reply, just below the separator.
-      await expect(topicPage.getByTestId('unread-separator')).toBeAttached();
-      await expect(topicPage.getByText('Opening post of a long topic')).not.toBeInViewport();
-
-      // The reader reads to the end, where the composer follows the last post.
-      await scrollToComposer(member);
-      await expect(topicPage.getByText('Earlier reply 30', { exact: true })).toBeVisible();
-      await screenshot(member, 'page-long-end');
-      await topicPage.getByRole('link', { name: 'Back to topics' }).click();
-      await expect(row).toHaveAttribute('data-topic-state', 'read');
-      await expect(topicPage).toHaveCount(0);
-
-      // A later visit opens at the first unread reply.
-      for (let i = 1; i <= 3; i++) {
-        await postThreadReplyViaConnect(page, roomId, `New reply ${i}`, topicId);
-      }
-      // The member does not follow the topic, so the row stays quiet.
-      await expect(row.getByTestId('forum-topic-replies')).toContainText('33');
-      await row.click();
-      await expect(topicPage.getByText('New reply 1', { exact: true })).toBeInViewport();
-      await expect(topicPage.getByText('Opening post of a long topic')).not.toBeInViewport();
-      await screenshot(member, 'page-long-unread');
-
-      // A live reply appears below the last post. The viewport does not move.
-      await scrollToComposer(member);
-      const anchor = topicPage.getByText('New reply 3', { exact: true });
-      // Wait until the virtualizer has measured the rows after the scroll.
-      let before = await anchor.boundingBox();
-      await expect(async () => {
-        const settled = before;
-        await member.evaluate(
-          () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 100)))
-        );
-        before = await anchor.boundingBox();
-        expect(before?.y).toBe(settled?.y);
-      }).toPass();
-      await postThreadReplyViaConnect(page, roomId, 'Live reply', topicId);
-      await expect(topicPage.getByText('Live reply', { exact: true })).toBeAttached();
-      expect((await anchor.boundingBox())?.y).toBeCloseTo(before?.y ?? Number.NaN, 0);
-      await screenshot(member, 'page-live-reply');
-
-      // History and reload keep the page.
-      await member.goBack();
-      await expect(list).toBeVisible();
-      await expect(topicPage).toHaveCount(0);
-      await member.goForward();
-      await expect(topicPage.getByTestId('forum-topic-title')).toHaveText(title);
-      await member.reload();
-      await expect(topicPage.getByTestId('forum-topic-title')).toHaveText(title);
-      await expect(topicPage.getByText('Opening post of a long topic')).toBeInViewport();
-
-      await member.setViewportSize({ width: 390, height: 844 });
-      await expect(topicPage.getByText('Opening post of a long topic')).toBeInViewport();
-      await screenshot(member, 'page-long-narrow');
-      // The header keeps the back action and the topic title at every width.
-      await expect(topicPage.getByRole('link', { name: 'Back to topics' })).toBeVisible();
-      await expect(topicPage.getByRole('heading', { level: 1 })).toHaveText(title);
-
-      // Reply on the opening post brings the composer into view each time,
-      // also again for the same post.
-      const replyInput = member.getByTestId('thread-reply-input');
-      const openingReply = topicPage
-        .locator('[data-presentation="post"]')
-        .filter({ hasText: 'Opening post of a long topic' })
-        .getByTestId('forum-post-reply');
-      for (let attempt = 0; attempt < 2; attempt++) {
-        await openingReply.click();
-        await expect(replyInput).toBeInViewport();
-        await expect(replyInput).toBeFocused();
-        await expect(async () => {
-          await member.mouse.wheel(0, -2000);
-          await expect(openingReply).toBeInViewport({ timeout: 500 });
-        }).toPass({ timeout: 15_000 });
-        await expect(replyInput).not.toBeInViewport();
-      }
-    });
   });
 });

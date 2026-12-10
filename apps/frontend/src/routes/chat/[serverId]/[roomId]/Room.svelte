@@ -41,11 +41,6 @@
   import ForumRoomView from './formats/forum/ForumRoomView.svelte';
   import ForumChatNotice from './formats/forum/ForumChatNotice.svelte';
   import { isForumRoom, roomFormatView } from './formats/roomFormatView';
-  import {
-    provideRoomHeaderViews,
-    roomHeaderRoute,
-    RoomHeaderViews
-  } from './roomHeaderView.svelte';
   import { callRoomConversationView, callRoomRoute } from './formats/call/callRoomRoute';
   import RoomWindowLifecycle from './RoomWindowLifecycle.svelte';
   import RoomRouteHighlight from './RoomRouteHighlight.svelte';
@@ -208,10 +203,6 @@
     }
   });
 
-  const headerViews = new RoomHeaderViews();
-  provideRoomHeaderViews(headerViews);
-  const headerView = $derived(headerViews.viewFor(roomHeaderRoute(threadId, newTopic)));
-
   const presentation = $derived(
     buildRoomPresentation({
       roomData: room.roomData,
@@ -247,18 +238,17 @@
       viewParam: hasRoomMessageTarget ? 'chat' : page.url.searchParams.get('view')
     })
   );
-  // In a Forum room, every view other than the topic list leads back to it
-  // from the header: a topic, the new-topic page, and the chat timeline.
+  /** The new-topic page of a Forum room titles the header; the room is the subtitle. */
+  const newTopicTitle = $derived(
+    newTopic && formatView === 'forum' ? m('room.forum.new_topic_title') : null
+  );
+  // In a Forum room, the new-topic page and the chat timeline lead back to
+  // the topic list from the header. An open topic closes like a thread.
   const topicsBackHref = $derived(
-    forumRoom && (formatView === 'chat' || !!threadId || newTopic)
+    forumRoom && (formatView === 'chat' || newTopicTitle !== null)
       ? conversationPath(activeServerId, roomId, { store: stores })
       : undefined
   );
-  /**
-   * An open thread covers the room as an overlay. A Forum topic page is the
-   * main view instead, so the overlay dismiss rules do not apply to it.
-   */
-  const threadOverlayOpen = $derived(!!threadId && !splitThreadLayout && formatView !== 'forum');
   const callRoom = $derived(
     callRoomRoute({
       format: room.roomData?.room.format,
@@ -609,7 +599,7 @@
       return;
     }
 
-    if (e.key === 'Escape' && threadOverlayOpen && !e.defaultPrevented) {
+    if (e.key === 'Escape' && threadId && !splitThreadLayout && !e.defaultPrevented) {
       e.preventDefault();
       closeThread();
     }
@@ -632,7 +622,7 @@
       return;
     }
 
-    if (!threadOverlayOpen || e.button !== 0) return;
+    if (!threadId || splitThreadLayout || e.button !== 0) return;
     const target = e.target as HTMLElement;
     if (target.closest('[data-testid="thread-pane"], dialog')) return;
     // The dimmed room, left sidebar, and server gutter dismiss the overlay.
@@ -652,7 +642,7 @@
   the new (empty) data.
 -->
 <PageTitle
-  title={headerView ? `${headerView.title} · ${presentation.pageTitle}` : presentation.pageTitle}
+  title={newTopicTitle ? `${newTopicTitle} · ${presentation.pageTitle}` : presentation.pageTitle}
 />
 
 {#if room.roomData?.room.id === roomId}
@@ -680,9 +670,9 @@
   {/if}
 {/key}
 
-<!-- Room header that the format view renders above its content. A registered
-header view, such as a Forum topic, takes the title and moves the room to the
-subtitle. -->
+<!-- Room header that the format view renders above its content. On the
+new-topic page of a Forum room, "New topic" is the title and the room moves to
+the subtitle. -->
 {#snippet roomHeader()}
   {#snippet roomPanelActions(panels: RoomSidebarPanel[])}
     <RoomSidebarToggle
@@ -716,9 +706,9 @@ subtitle. -->
     {/if}
   {/snippet}
   <PaneHeader
-    title={headerView?.title ?? presentation.title}
-    titleContent={headerView
-      ? headerView.titleContent
+    title={newTopicTitle ?? presentation.title}
+    titleContent={newTopicTitle
+      ? undefined
       : room.isDM
         ? room.dmData?.participants.length
           ? directMessageTitle
@@ -726,9 +716,8 @@ subtitle. -->
         : room.roomData?.room.isPrivate || hasFormatIcon(room.roomData?.room.format)
           ? channelRoomTitle
           : undefined}
-    afterTitle={headerView?.afterTitle}
-    subtitle={headerView ? presentation.title : presentation.description}
-    subtitleContent={headerView ? channelRoomTitle : undefined}
+    subtitle={newTopicTitle ? presentation.title : presentation.description}
+    subtitleContent={newTopicTitle ? channelRoomTitle : undefined}
     collapseActions="wide"
     hideOnKeyboard
     backHref={topicsBackHref}
@@ -736,7 +725,6 @@ subtitle. -->
     actionsLabel={m('room_list.room_actions', { room: room.roomData?.room.name ?? '' })}
   >
     {#snippet actions()}
-      {@render headerView?.actions?.()}
       {@render roomPanelActions(roomSidebarTogglePanels)}
       {#if room.isDM && directMessageProfileUserId}
         <HeaderIconButton
@@ -821,6 +809,8 @@ subtitle. -->
           {canReadMessages}
           {composerCanAttach}
           {navigation}
+          {splitThreadLayout}
+          {threadPanePresentation}
           {hasMobileRoomSidebar}
           header={roomHeader}
           onOpenTopic={openThread}
