@@ -102,7 +102,7 @@ beforeEach(() => {
 });
 
 describe('ForumTopicList', () => {
-  it('shows topics with their unread state and links to the topic pages', async () => {
+  it('shows topics with their unread state and links to the topics', async () => {
     list.mockResolvedValue(threadsPage([topic('T1', { unread: true, replies: 2 }), topic('T2')]));
     render(ForumTopicList, { roomId: 'R1', canPost: true, header, onNewTopic: vi.fn() });
 
@@ -114,6 +114,23 @@ describe('ForumTopicList', () => {
     expect(list).toHaveBeenCalledWith(
       expect.objectContaining({ roomId: 'R1', order: ThreadOrder.ACTIVITY, offset: 0 })
     );
+  });
+
+  it('marks the topic that the thread pane shows as current', async () => {
+    list.mockResolvedValue(threadsPage([topic('T1'), topic('T2')]));
+    const view = render(ForumTopicList, {
+      roomId: 'R1',
+      canPost: true,
+      selectedTopicId: 'T2',
+      header,
+      onNewTopic: vi.fn()
+    });
+
+    const rows = page.getByTestId('forum-topic-row');
+    await expect.element(rows.nth(1)).toHaveAttribute('aria-current', 'page');
+    await expect.element(rows.first()).not.toHaveAttribute('aria-current');
+    await view.rerender({ selectedTopicId: undefined });
+    await expect.element(rows.nth(1)).not.toHaveAttribute('aria-current');
   });
 
   it('reads again in the selected order and keeps the choice on the device', async () => {

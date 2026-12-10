@@ -2,7 +2,7 @@ import type { DMData } from '$lib/hooks/useRoomData.svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
-import { tick } from 'svelte';
+import { createRawSnippet, tick } from 'svelte';
 import { q } from '$lib/test-utils';
 import { TimelineEventKind, type TimelineEventView } from '@chatto/client/timeline/timelineEvents';
 import { threadPaneWidth } from '$lib/state/threadPaneWidth.svelte';
@@ -670,6 +670,37 @@ describe('ThreadPane', () => {
       expect(handle.getAttribute('aria-valuenow')).toBe(String(THREAD_PANE_MAX_WIDTH));
     });
     expect(localStorage.getItem('chatto:threadPaneWidth')).toBe(String(THREAD_PANE_MAX_WIDTH));
+  });
+
+  it('replaces the header title, as a Forum topic title does', () => {
+    const { container } = render(ThreadPane, {
+      props: {
+        roomId: 'room-1',
+        roomName: 'General',
+        threadRootEventId: 'thread-root',
+        onClose: mocks.onClose,
+        presentation: 'split',
+        headerTitle: {
+          text: 'Release plans',
+          content: createRawSnippet(() => ({ render: () => '<bdi>Release plans</bdi>' })),
+          afterTitle: createRawSnippet(() => ({
+            render: () => '<button type="button">Edit title</button>'
+          }))
+        }
+      }
+    });
+
+    const heading = q(container, 'h1') as HTMLElement;
+    expect(heading.textContent).toContain('Release plans');
+    expect(heading.textContent).not.toContain('General');
+    expect(
+      [...container.querySelectorAll('button')].some(
+        (button) => button.textContent === 'Edit title'
+      )
+    ).toBe(true);
+    expect(
+      q(container, '[role="separator"][aria-label^="Resize:"]')?.getAttribute('aria-label')
+    ).toContain('Release plans');
   });
 
   it('uses the overlay by default and hides the resize handle', () => {
