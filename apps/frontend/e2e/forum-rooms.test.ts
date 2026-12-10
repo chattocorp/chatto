@@ -94,6 +94,18 @@ test.describe('Forum rooms', () => {
     await composer.press('Control+Enter');
     await expect(page.getByText('Enter a title.')).toBeVisible();
 
+    // "New topic" is the header title. The room is its subtitle, as on a topic page.
+    const newTopicPage = page.getByTestId('forum-new-topic');
+    await expect(newTopicPage.getByRole('heading', { level: 1 })).toHaveText('New topic');
+    await expect(newTopicPage.getByText(roomName, { exact: true })).toBeVisible();
+    await expect(page).toHaveTitle(new RegExp(`^New topic · ${roomName}`));
+
+    // Cancel goes back to the list and keeps the draft.
+    await newTopicPage.getByRole('button', { name: 'Cancel' }).click();
+    await expect(list).toBeVisible();
+    await list.getByRole('button', { name: 'New topic' }).first().click();
+    await expect(composer).toContainText(body);
+
     const title = `Topic ${Date.now()}`;
     await page.getByTestId('forum-new-topic-title').fill(title);
     await screenshot(page, 'page-new-topic');

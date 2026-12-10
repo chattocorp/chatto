@@ -72,10 +72,12 @@ The bundled frontend shows the forum view when the server advertises
   stay unread in their topics until the reader opens them.
 - **New topic.** "New topic" shows only when the viewer may post root
   messages. The empty list has the same action. The new-topic page at
-  `[roomId]/new` has a title field and the post composer. "Create topic"
-  starts the thread with its title, and the topic page opens. The title and
-  the body stay as a draft for the browser session when the viewer leaves the
-  page.
+  `[roomId]/new` has a title field and the post composer as one form, in the
+  reading column of the topic page. "New topic" is the title of the room
+  header, and the room is the subtitle, as on a topic page. "Create topic"
+  starts the thread with its title, and the topic page opens. Cancel goes back
+  to the topic list. The title and the body stay as a draft for the browser
+  session when the viewer leaves the page, also through Cancel.
 - **Back to topics.** On a topic page, the new-topic page, and the chat
   timeline of a Forum room, the room header shows a back arrow, "Back to
   topics", before the room name. It shows at all widths, because it is
@@ -118,9 +120,13 @@ The bundled frontend shows the forum view when the server advertises
   highlight opens at its message.
 - **Post composer.** The new-topic page and the topic page use the post
   variant of the message composer. Enter adds a line. Cmd/Ctrl+Enter or the
-  labeled button ("Create topic" or "Post reply") sends. The editor starts
-  five lines high and grows with its content. The formatting toolbar is
-  always visible. The send preference of the chat composer does not apply.
+  labeled button ("Create topic" or "Post reply") sends. A hint before the
+  button shows the shortcut (⌘+Enter on Apple platforms, Ctrl+Enter
+  elsewhere) when the composer is wide enough. The editor of a reply starts
+  five lines high, the editor of a first post about eleven, and both grow with
+  their content. The composer lines up with the posts of the reading column.
+  The formatting toolbar is always visible. The send preference of the chat
+  composer does not apply.
 - **Title change.** The header title has an edit action when the viewer may
   change it: the root author within the edit window, or a member with
   `message.manage`. It opens a dialog with the title field, because the

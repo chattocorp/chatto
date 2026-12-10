@@ -41,7 +41,11 @@
   import ForumRoomView from './formats/forum/ForumRoomView.svelte';
   import ForumChatNotice from './formats/forum/ForumChatNotice.svelte';
   import { isForumRoom, roomFormatView } from './formats/roomFormatView';
-  import { provideRoomHeaderViews, RoomHeaderViews } from './roomHeaderView.svelte';
+  import {
+    provideRoomHeaderViews,
+    roomHeaderRoute,
+    RoomHeaderViews
+  } from './roomHeaderView.svelte';
   import { callRoomConversationView, callRoomRoute } from './formats/call/callRoomRoute';
   import RoomWindowLifecycle from './RoomWindowLifecycle.svelte';
   import RoomRouteHighlight from './RoomRouteHighlight.svelte';
@@ -206,7 +210,7 @@
 
   const headerViews = new RoomHeaderViews();
   provideRoomHeaderViews(headerViews);
-  const headerView = $derived(headerViews.viewFor(threadId));
+  const headerView = $derived(headerViews.viewFor(roomHeaderRoute(threadId, newTopic)));
 
   const presentation = $derived(
     buildRoomPresentation({

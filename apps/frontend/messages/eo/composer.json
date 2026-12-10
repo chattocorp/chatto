@@ -5,6 +5,7 @@
     "formatting_options": "Formataj opcioj",
     "send": "Sendu mesaĝon",
     "send_label": "Sendu",
+    "send_shortcut_hint": "{shortcut} por sendi",
     "also_send_to_channel": "Ankaŭ sendu al kanalo",
     "also_send_to_conversation": "Ankaŭ sendu al konversacio",
     "post_as_thread": "Afiŝi kiel fadenon",

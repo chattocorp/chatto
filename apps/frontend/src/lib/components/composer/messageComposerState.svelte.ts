@@ -90,7 +90,8 @@ export type MessageComposerProps = {
   createThreadRequired?: boolean;
   /**
    * Post a new Forum topic: every send starts a thread with the owner's title.
-   * The draft has its own key, apart from the room draft.
+   * The draft has its own key, apart from the room draft. In the `post`
+   * variant, the editor of a first post starts about eleven lines high.
    */
   newTopic?: NewTopicComposer;
   /**
@@ -102,6 +103,16 @@ export type MessageComposerProps = {
   variant?: 'chat' | 'post';
   /** Label of the send button in the `post` variant. */
   submitLabel?: string;
+  /**
+   * Show a Cancel button before the send button in the `post` variant. The
+   * draft stays; the owner decides where Cancel leads.
+   */
+  onCancel?: () => void;
+  /**
+   * Drop the composer's outer padding, so that its edges line up with other
+   * fields of the column it sits in, such as a new topic's title.
+   */
+  flush?: boolean;
   createThreadDefault?: boolean;
   threadsEncouraged?: boolean;
   /** Users that rank first in @mention autocomplete, such as thread participants. */

@@ -5,6 +5,7 @@
     "formatting_options": "Formatēšanas opcijas",
     "send": "Nosūtīt ziņu",
     "send_label": "Sūtīt",
+    "send_shortcut_hint": "{shortcut}, lai nosūtītu",
     "also_send_to_channel": "Sūtīt arī uz kanālu",
     "also_send_to_conversation": "Sūtīt arī uz sarunu",
     "post_as_thread": "Publicēt kā pavedienu",

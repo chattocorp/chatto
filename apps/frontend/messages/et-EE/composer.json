@@ -5,6 +5,7 @@
     "formatting_options": "Vormindusvalikud",
     "send": "Saada sõnum",
     "send_label": "Saada",
+    "send_shortcut_hint": "{shortcut} saatmiseks",
     "also_send_to_channel": "Saada ka kanalile",
     "also_send_to_conversation": "Saada ka vestlusesse",
     "post_as_thread": "Postita lõimena",

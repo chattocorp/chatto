@@ -5,6 +5,7 @@
     "formatting_options": "خيارات التنسيق",
     "send": "أرسل الرسالة",
     "send_label": "إرسال",
+    "send_shortcut_hint": "{shortcut} للإرسال",
     "also_send_to_channel": "أرسل أيضًا إلى القناة",
     "also_send_to_conversation": "أرسل أيضًا إلى المحادثة",
     "post_as_thread": "نشر كموضوع",

@@ -35,6 +35,13 @@
   @apply min-h-12 shell-surface;
 }
 
+/* A text field that sits with the composer in one form, such as a new topic's
+ * title. Its fill, height, and text inset match the composer input surface. */
+@utility chat-input-field {
+  @apply chat-input-surface w-full px-3 py-1.5 text-text select-text placeholder:text-muted/70;
+  @apply focus:outline-none disabled:cursor-not-allowed disabled:opacity-60;
+}
+
 /* Server Gutter item — icon buttons in the leftmost sidebar (the Server Gutter). */
 @utility server-gutter-item {
   @apply shimmer-hover relative flex h-12 w-12 shrink-0 items-center justify-center text-3xl transition-[background-color,color] feedback-quick;

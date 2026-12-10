@@ -1,9 +1,10 @@
 <!--
 @component
 The new-topic page of a Forum room: a title field and the full message
-composer. Posting starts a titled thread and opens the new topic. The title
-and the body stay as a draft for this browser session when the viewer leaves
-the page (FDR-070).
+composer as one form, in the reading column of the topic page. "New topic" is
+the title of the room header. Posting starts a titled thread and opens the new
+topic. The title and the body stay as a draft for this browser session when
+the viewer leaves the page, also through Cancel (FDR-070).
 -->
 <script lang="ts">
   import { TextInput } from '$lib/ui/form';
@@ -13,7 +14,8 @@ the page (FDR-070).
   import type { RoomData } from '$lib/hooks/useRoomData.svelte';
   import { m } from '$lib/i18n/messages';
   import { createComposerContext } from '$lib/state/room';
-  import { EmptyState, FormSection } from '$lib/ui';
+  import { EmptyState } from '$lib/ui';
+  import { NEW_TOPIC_HEADER_ROUTE, useRoomHeaderView } from '../../roomHeaderView.svelte';
   import { normalizeTopicTitle, topicTitleError } from './topicTitle';
 
   let {
@@ -38,6 +40,13 @@ the page (FDR-070).
   } = $props();
 
   createComposerContext();
+
+  // The header shows "New topic" with the room as its subtitle, as a topic
+  // page shows its title.
+  useRoomHeaderView(() => ({
+    route: NEW_TOPIC_HEADER_ROUTE,
+    title: m('room.forum.new_topic_title')
+  }));
 
   const titleKey = $derived(`${newTopicDraftKey(roomId)}:title`);
 
@@ -88,34 +97,37 @@ the page (FDR-070).
   {@render header()}
 
   {#if canPost}
-    <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pt-2">
-      <div class="px-4">
-        <FormSection title={m('room.forum.new_topic_title')}>
-          <TextInput
-            label={m('room.forum.title_label')}
-            placeholder={m('room.forum.title_placeholder')}
-            bind:value={() => title, updateTitle}
-            error={titleError}
-            maxlength={400}
-            autofocus
-            testid="forum-new-topic-title"
-          />
-        </FormSection>
+    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <!-- The reading column of a topic page; see the page layout of EventList. -->
+      <div class="ms-0 w-full max-w-180 px-4 pt-4">
+        <TextInput
+          label={m('room.forum.title_label')}
+          labelHidden
+          surface="composer"
+          placeholder={m('room.forum.title_placeholder')}
+          bind:value={() => title, updateTitle}
+          error={titleError}
+          maxlength={400}
+          autofocus
+          testid="forum-new-topic-title"
+        />
+        <MessageComposer
+          {roomId}
+          {newTopic}
+          {canAttach}
+          variant="post"
+          flush
+          submitLabel={m('room.forum.create_topic')}
+          autoFocus={false}
+          placeholder={m('room.forum.body_placeholder')}
+          slowModeSeconds={roomData.room.slowModeSeconds}
+          slowModeNextPostAt={roomData.slowModeNextPostAt}
+          slowModeBypassed={roomData.canManageRoom || roomData.canManageOthersMessage}
+          onMessageSent={(event) => posted(event?.id)}
+          onCancel={onShowTopics}
+          onEscape={onShowTopics}
+        />
       </div>
-      <MessageComposer
-        {roomId}
-        {newTopic}
-        {canAttach}
-        variant="post"
-        submitLabel={m('room.forum.create_topic')}
-        autoFocus={false}
-        placeholder={m('room.forum.body_placeholder')}
-        slowModeSeconds={roomData.room.slowModeSeconds}
-        slowModeNextPostAt={roomData.slowModeNextPostAt}
-        slowModeBypassed={roomData.canManageRoom || roomData.canManageOthersMessage}
-        onMessageSent={(event) => posted(event?.id)}
-        onEscape={onShowTopics}
-      />
     </div>
   {:else}
     <EmptyState icon="icon-[uil--lock]" title={m('room.forum.new_topic_title')}>

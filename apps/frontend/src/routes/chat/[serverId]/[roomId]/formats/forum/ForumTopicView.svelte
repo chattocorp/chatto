@@ -117,7 +117,7 @@ on the first visit and at the first unread reply later (FDR-070).
     title ?? (rootMessage ? topicFallbackTitle(rootMessage.body ?? '') : roomData.room.name)
   );
   useRoomHeaderView(() => ({
-    threadId: topicId,
+    route: topicId,
     title: headerTitle,
     titleContent: topicHeaderTitle,
     afterTitle: canEditTitle && title !== null ? topicTitleEdit : undefined,
@@ -200,6 +200,8 @@ on the first visit and at the first unread reply later (FDR-070).
   composer={{
     echoToConversation: false,
     variant: 'post',
+    // The composer lines up with the posts in the reading column.
+    flush: true,
     submitLabel: m('room.forum.post_reply'),
     placeholder: m('room.forum.reply_placeholder'),
     slowModeSeconds: roomData.room.threadSlowModeSeconds ?? roomData.room.slowModeSeconds,

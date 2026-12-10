@@ -12,6 +12,7 @@ Formatting commands live in `ComposerFormattingToolbar`.
   import ComposerEmojiPicker from './ComposerEmojiPicker.svelte';
   import type { TimeFormatSettings } from '$lib/utils/formatTime';
   import type { ComposerEditorApi } from './editorTypes';
+  import { usesAppleShortcutModifier } from '$lib/utils/platformShortcuts';
 
   let {
     serverId,
@@ -31,6 +32,7 @@ Formatting commands live in `ComposerFormattingToolbar`.
     alsoSendToChannel = false,
     onToggleAlsoSendToChannel = () => {},
     submitLabel,
+    onCancel,
     onsubmit
   }: {
     serverId: string;
@@ -50,10 +52,19 @@ Formatting commands live in `ComposerFormattingToolbar`.
     echoToConversation?: boolean;
     alsoSendToChannel?: boolean;
     onToggleAlsoSendToChannel?: () => void;
-    /** Show a labeled primary send button, such as "Post reply", in place of the icon. */
+    /**
+     * Show a labeled primary send button, such as "Post reply", in place of
+     * the icon, with the Cmd/Ctrl+Enter send shortcut as a hint before it.
+     */
     submitLabel?: string;
+    /** Show a Cancel button before the labeled send button. */
+    onCancel?: () => void;
     onsubmit: () => void;
   } = $props();
+
+  // A labeled send button belongs to a post, which sends with Cmd/Ctrl+Enter.
+  // Key names stay unlocalized, as in the keyboard shortcut help.
+  const sendShortcut = `${usesAppleShortcutModifier() ? '⌘' : 'Ctrl'}+Enter`;
 </script>
 
 <div
@@ -130,7 +141,16 @@ Formatting commands live in `ComposerFormattingToolbar`.
       </CompactActionButton>
     {/if}
     {#if submitLabel}
-      <Button size="sm" onclick={onsubmit} disabled={!canSubmit}>{submitLabel}</Button>
+      <!-- One base text size for the hint and both buttons in this row. -->
+      <span
+        class="hidden px-2 text-muted @min-[560px]/composer:inline"
+        data-testid="composer-send-shortcut-hint"
+        >{m('composer.send_shortcut_hint', { shortcut: sendShortcut })}</span
+      >
+      {#if onCancel}
+        <Button variant="secondary" onclick={onCancel}>{m('common.cancel')}</Button>
+      {/if}
+      <Button onclick={onsubmit} disabled={!canSubmit}>{submitLabel}</Button>
     {:else}
       <CompactActionButton
         touchFriendly

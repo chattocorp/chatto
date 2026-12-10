@@ -4939,6 +4939,22 @@ describe('MessageComposer', () => {
       expect(mutationMock.mock.calls[1][1].input).toMatchObject({ body: 'second' });
     });
 
+    it('offers Cancel in a post and keeps the draft', async () => {
+      const onCancel = vi.fn();
+      const rendered = renderMessageComposer({
+        roomId: 'room_456',
+        variant: 'post',
+        submitLabel: 'Create topic',
+        onCancel
+      });
+      const editor = await findEditor(rendered.container);
+      await typeInEditor(editor, 'kept draft');
+      await rendered.getByRole('button', { name: 'Cancel' }).click();
+      expect(onCancel).toHaveBeenCalledOnce();
+      expect(mutationMock).not.toHaveBeenCalled();
+      expect(sessionStorage.getItem(`chatto:draft:${rendered.roomId}`)).toBe('kept draft');
+    });
+
     it('clears hidden thread creation state when navigating to another room', async () => {
       const rendered = renderMessageComposer(
         { roomId: 'channel-room', showCreateThread: true },

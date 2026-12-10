@@ -1,16 +1,32 @@
 import { createContext, onMount, type Snippet } from 'svelte';
 
+/** The header route key of the new-topic page of a Forum room (`[roomId]/new`). */
+export const NEW_TOPIC_HEADER_ROUTE = 'new-topic';
+
+/**
+ * The header route key of a room route: the thread ID on a thread route,
+ * `NEW_TOPIC_HEADER_ROUTE` on the new-topic page, or null for the room itself.
+ */
+export function roomHeaderRoute(
+  threadId: string | null | undefined,
+  newTopic: boolean
+): string | null {
+  return threadId || (newTopic ? NEW_TOPIC_HEADER_ROUTE : null);
+}
+
 /**
  * What a format view shows in the room header in place of the room, for
- * example a Forum topic page (FDR-070). The room moves to the subtitle.
+ * example a Forum topic page or the new-topic page (FDR-070). The room moves
+ * to the subtitle.
  */
 export type RoomHeaderView = {
   /**
-   * The thread route that the view belongs to. A view unregisters when its
-   * component is destroyed, one update after its route ends, and its snippets
-   * are gone by then. The shell shows the view only while its route is current.
+   * The route that the view belongs to, as `roomHeaderRoute` gives it. A view
+   * unregisters when its component is destroyed, one update after its route
+   * ends, and its snippets are gone by then. The shell shows the view only
+   * while its route is current.
    */
-  threadId: string;
+  route: string;
   /** Plain-text title. It is also the accessible name of the header title. */
   title: string;
   /** Rich title. Without it, the header shows `title`. */
@@ -28,11 +44,11 @@ export type RoomHeaderView = {
 export class RoomHeaderViews {
   #views = $state.raw<(() => RoomHeaderView)[]>([]);
 
-  /** The view to show on a thread route, or null for the room header. */
-  viewFor(threadId: string | null | undefined): RoomHeaderView | null {
-    if (!threadId) return null;
+  /** The view to show on a route from `roomHeaderRoute`, or null for the room header. */
+  viewFor(route: string | null): RoomHeaderView | null {
+    if (!route) return null;
     const view = this.#views.at(-1)?.();
-    return view?.threadId === threadId ? view : null;
+    return view?.route === route ? view : null;
   }
 
   /**
