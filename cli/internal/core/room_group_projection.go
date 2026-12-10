@@ -17,13 +17,14 @@ import (
 // design discussion accompanying the room-metadata + room-group
 // migration PR.
 //
-// A channel room has zero or one room-group assignment. RoomAddedToGroup
-// replaces any earlier assignment, so the room leaves its previous group in
-// this read model even when no matching RoomRemovedFromGroup follows.
+// Each room has at most one assignment in this read model (ADR-132).
+// RoomAddedToGroup replaces any earlier assignment, so the room leaves its
+// previous group even when no matching RoomRemovedFromGroup follows.
 // RoomRemovedFromGroup clears the assignment only while that group is still
 // the room's assigned group, so a stale removal cannot undo a later move.
 // Reorder facts change order only: they cannot add a room whose assignment
-// is in a different group. A room without an assignment is valid state.
+// is in a different group. ADR-031 still requires each channel room to have
+// a group; the boot hook repairs a room without one.
 //
 // Writers still append a paired removal and addition for each move, matching
 // the per-aggregate cascade rule from ADR-034 Approach A, so older readers

@@ -251,9 +251,10 @@ func runServer(configPath string) {
 	})
 
 	// Block until core.Run has finished its boot phase (projectors
-	// started and boot hooks done). SeedDefaultRooms reads the room
-	// and room-group projections — without this wait, they can still be
-	// empty, and a second seed group or duplicate rooms could result.
+	// started + ensureChannelRoomsAreInAGroup done). SeedDefaultRooms
+	// issues CreateRoom calls whose default-group lookup hits the
+	// RoomGroups projection — without this wait, the projection is
+	// still empty and the seeded rooms land without a group.
 	if err := chattoCore.WaitForBoot(ctx); err != nil {
 		if ctx.Err() != nil {
 			return

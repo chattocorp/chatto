@@ -1184,102 +1184,6 @@ func (x *MoveRoomToGroupResponse) GetRoom() *v1.Room {
 	return nil
 }
 
-// Request to remove a channel room from its room group. The room keeps its
-// members, messages, and room permissions. Without a group, permission and
-// notification settings come from the server. The caller needs room.manage in
-// the current group and at server scope. Requires Chatto 0.7.0-beta.0 or
-// later.
-type RemoveRoomFromGroupRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Required channel room ID.
-	RoomId        string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RemoveRoomFromGroupRequest) Reset() {
-	*x = RemoveRoomFromGroupRequest{}
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[21]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RemoveRoomFromGroupRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RemoveRoomFromGroupRequest) ProtoMessage() {}
-
-func (x *RemoveRoomFromGroupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[21]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RemoveRoomFromGroupRequest.ProtoReflect.Descriptor instead.
-func (*RemoveRoomFromGroupRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{21}
-}
-
-func (x *RemoveRoomFromGroupRequest) GetRoomId() string {
-	if x != nil {
-		return x.RoomId
-	}
-	return ""
-}
-
-// Result of removing a channel room from its room group.
-type RemoveRoomFromGroupResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Room after the operation. Its group_id is empty.
-	Room          *v1.Room `protobuf:"bytes,1,opt,name=room,proto3" json:"room,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RemoveRoomFromGroupResponse) Reset() {
-	*x = RemoveRoomFromGroupResponse{}
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[22]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RemoveRoomFromGroupResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RemoveRoomFromGroupResponse) ProtoMessage() {}
-
-func (x *RemoveRoomFromGroupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[22]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RemoveRoomFromGroupResponse.ProtoReflect.Descriptor instead.
-func (*RemoveRoomFromGroupResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{22}
-}
-
-func (x *RemoveRoomFromGroupResponse) GetRoom() *v1.Room {
-	if x != nil {
-		return x.Room
-	}
-	return nil
-}
-
 // Request to replace the mixed sidebar item order in one group.
 type ReorderSidebarItemsInGroupRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1293,7 +1197,7 @@ type ReorderSidebarItemsInGroupRequest struct {
 
 func (x *ReorderSidebarItemsInGroupRequest) Reset() {
 	*x = ReorderSidebarItemsInGroupRequest{}
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[23]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1305,7 +1209,7 @@ func (x *ReorderSidebarItemsInGroupRequest) String() string {
 func (*ReorderSidebarItemsInGroupRequest) ProtoMessage() {}
 
 func (x *ReorderSidebarItemsInGroupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[23]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1318,7 +1222,7 @@ func (x *ReorderSidebarItemsInGroupRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use ReorderSidebarItemsInGroupRequest.ProtoReflect.Descriptor instead.
 func (*ReorderSidebarItemsInGroupRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{23}
+	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ReorderSidebarItemsInGroupRequest) GetGroupId() string {
@@ -1346,7 +1250,7 @@ type ReorderSidebarItemsInGroupResponse struct {
 
 func (x *ReorderSidebarItemsInGroupResponse) Reset() {
 	*x = ReorderSidebarItemsInGroupResponse{}
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[24]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1358,7 +1262,7 @@ func (x *ReorderSidebarItemsInGroupResponse) String() string {
 func (*ReorderSidebarItemsInGroupResponse) ProtoMessage() {}
 
 func (x *ReorderSidebarItemsInGroupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[24]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1371,7 +1275,7 @@ func (x *ReorderSidebarItemsInGroupResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use ReorderSidebarItemsInGroupResponse.ProtoReflect.Descriptor instead.
 func (*ReorderSidebarItemsInGroupResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{24}
+	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ReorderSidebarItemsInGroupResponse) GetGroup() *AdminRoomLayoutGroup {
@@ -1398,7 +1302,7 @@ type MoveSidebarItemRequest struct {
 
 func (x *MoveSidebarItemRequest) Reset() {
 	*x = MoveSidebarItemRequest{}
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[25]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1410,7 +1314,7 @@ func (x *MoveSidebarItemRequest) String() string {
 func (*MoveSidebarItemRequest) ProtoMessage() {}
 
 func (x *MoveSidebarItemRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[25]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1423,7 +1327,7 @@ func (x *MoveSidebarItemRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveSidebarItemRequest.ProtoReflect.Descriptor instead.
 func (*MoveSidebarItemRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{25}
+	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *MoveSidebarItemRequest) GetItem() *AdminRoomLayoutItemInput {
@@ -1458,7 +1362,7 @@ type MoveSidebarItemResponse struct {
 
 func (x *MoveSidebarItemResponse) Reset() {
 	*x = MoveSidebarItemResponse{}
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[26]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1470,7 +1374,7 @@ func (x *MoveSidebarItemResponse) String() string {
 func (*MoveSidebarItemResponse) ProtoMessage() {}
 
 func (x *MoveSidebarItemResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[26]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1483,7 +1387,7 @@ func (x *MoveSidebarItemResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveSidebarItemResponse.ProtoReflect.Descriptor instead.
 func (*MoveSidebarItemResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{26}
+	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *MoveSidebarItemResponse) GetGroup() *AdminRoomLayoutGroup {
@@ -1508,7 +1412,7 @@ type CreateSidebarLinkRequest struct {
 
 func (x *CreateSidebarLinkRequest) Reset() {
 	*x = CreateSidebarLinkRequest{}
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[27]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1520,7 +1424,7 @@ func (x *CreateSidebarLinkRequest) String() string {
 func (*CreateSidebarLinkRequest) ProtoMessage() {}
 
 func (x *CreateSidebarLinkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[27]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1533,7 +1437,7 @@ func (x *CreateSidebarLinkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSidebarLinkRequest.ProtoReflect.Descriptor instead.
 func (*CreateSidebarLinkRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{27}
+	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *CreateSidebarLinkRequest) GetGroupId() string {
@@ -1568,7 +1472,7 @@ type CreateSidebarLinkResponse struct {
 
 func (x *CreateSidebarLinkResponse) Reset() {
 	*x = CreateSidebarLinkResponse{}
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[28]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1580,7 +1484,7 @@ func (x *CreateSidebarLinkResponse) String() string {
 func (*CreateSidebarLinkResponse) ProtoMessage() {}
 
 func (x *CreateSidebarLinkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[28]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1593,7 +1497,7 @@ func (x *CreateSidebarLinkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSidebarLinkResponse.ProtoReflect.Descriptor instead.
 func (*CreateSidebarLinkResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{28}
+	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *CreateSidebarLinkResponse) GetSidebarLink() *v1.SidebarLink {
@@ -1623,7 +1527,7 @@ type UpdateSidebarLinkRequest struct {
 
 func (x *UpdateSidebarLinkRequest) Reset() {
 	*x = UpdateSidebarLinkRequest{}
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[29]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1635,7 +1539,7 @@ func (x *UpdateSidebarLinkRequest) String() string {
 func (*UpdateSidebarLinkRequest) ProtoMessage() {}
 
 func (x *UpdateSidebarLinkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[29]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1648,7 +1552,7 @@ func (x *UpdateSidebarLinkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSidebarLinkRequest.ProtoReflect.Descriptor instead.
 func (*UpdateSidebarLinkRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{29}
+	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *UpdateSidebarLinkRequest) GetLinkId() string {
@@ -1690,7 +1594,7 @@ type UpdateSidebarLinkResponse struct {
 
 func (x *UpdateSidebarLinkResponse) Reset() {
 	*x = UpdateSidebarLinkResponse{}
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[30]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1702,7 +1606,7 @@ func (x *UpdateSidebarLinkResponse) String() string {
 func (*UpdateSidebarLinkResponse) ProtoMessage() {}
 
 func (x *UpdateSidebarLinkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[30]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1715,7 +1619,7 @@ func (x *UpdateSidebarLinkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSidebarLinkResponse.ProtoReflect.Descriptor instead.
 func (*UpdateSidebarLinkResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{30}
+	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *UpdateSidebarLinkResponse) GetSidebarLink() *v1.SidebarLink {
@@ -1736,7 +1640,7 @@ type DeleteSidebarLinkRequest struct {
 
 func (x *DeleteSidebarLinkRequest) Reset() {
 	*x = DeleteSidebarLinkRequest{}
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[31]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1748,7 +1652,7 @@ func (x *DeleteSidebarLinkRequest) String() string {
 func (*DeleteSidebarLinkRequest) ProtoMessage() {}
 
 func (x *DeleteSidebarLinkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[31]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1761,7 +1665,7 @@ func (x *DeleteSidebarLinkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSidebarLinkRequest.ProtoReflect.Descriptor instead.
 func (*DeleteSidebarLinkRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{31}
+	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *DeleteSidebarLinkRequest) GetLinkId() string {
@@ -1780,7 +1684,7 @@ type DeleteSidebarLinkResponse struct {
 
 func (x *DeleteSidebarLinkResponse) Reset() {
 	*x = DeleteSidebarLinkResponse{}
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[32]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1792,7 +1696,7 @@ func (x *DeleteSidebarLinkResponse) String() string {
 func (*DeleteSidebarLinkResponse) ProtoMessage() {}
 
 func (x *DeleteSidebarLinkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[32]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1805,7 +1709,7 @@ func (x *DeleteSidebarLinkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSidebarLinkResponse.ProtoReflect.Descriptor instead.
 func (*DeleteSidebarLinkResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{32}
+	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{30}
 }
 
 // Request to move a sidebar link to another room group.
@@ -1821,7 +1725,7 @@ type MoveSidebarLinkToGroupRequest struct {
 
 func (x *MoveSidebarLinkToGroupRequest) Reset() {
 	*x = MoveSidebarLinkToGroupRequest{}
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[33]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1833,7 +1737,7 @@ func (x *MoveSidebarLinkToGroupRequest) String() string {
 func (*MoveSidebarLinkToGroupRequest) ProtoMessage() {}
 
 func (x *MoveSidebarLinkToGroupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[33]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1846,7 +1750,7 @@ func (x *MoveSidebarLinkToGroupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveSidebarLinkToGroupRequest.ProtoReflect.Descriptor instead.
 func (*MoveSidebarLinkToGroupRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{33}
+	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *MoveSidebarLinkToGroupRequest) GetLinkId() string {
@@ -1874,7 +1778,7 @@ type MoveSidebarLinkToGroupResponse struct {
 
 func (x *MoveSidebarLinkToGroupResponse) Reset() {
 	*x = MoveSidebarLinkToGroupResponse{}
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[34]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1886,7 +1790,7 @@ func (x *MoveSidebarLinkToGroupResponse) String() string {
 func (*MoveSidebarLinkToGroupResponse) ProtoMessage() {}
 
 func (x *MoveSidebarLinkToGroupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[34]
+	mi := &file_chatto_admin_v1_room_layout_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1899,7 +1803,7 @@ func (x *MoveSidebarLinkToGroupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveSidebarLinkToGroupResponse.ProtoReflect.Descriptor instead.
 func (*MoveSidebarLinkToGroupResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{34}
+	return file_chatto_admin_v1_room_layout_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *MoveSidebarLinkToGroupResponse) GetSidebarLink() *v1.SidebarLink {
@@ -1975,10 +1879,6 @@ const file_chatto_admin_v1_room_layout_proto_rawDesc = "" +
 	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\x12\"\n" +
 	"\bgroup_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\agroupId\"B\n" +
 	"\x17MoveRoomToGroupResponse\x12'\n" +
-	"\x04room\x18\x01 \x01(\v2\x13.chatto.api.v1.RoomR\x04room\">\n" +
-	"\x1aRemoveRoomFromGroupRequest\x12 \n" +
-	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\"F\n" +
-	"\x1bRemoveRoomFromGroupResponse\x12'\n" +
 	"\x04room\x18\x01 \x01(\v2\x13.chatto.api.v1.RoomR\x04room\"\x93\x01\n" +
 	"!ReorderSidebarItemsInGroupRequest\x12\"\n" +
 	"\bgroup_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\agroupId\x12J\n" +
@@ -2016,7 +1916,7 @@ const file_chatto_admin_v1_room_layout_proto_rawDesc = "" +
 	"\alink_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06linkId\x12\"\n" +
 	"\bgroup_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\agroupId\"_\n" +
 	"\x1eMoveSidebarLinkToGroupResponse\x12=\n" +
-	"\fsidebar_link\x18\x01 \x01(\v2\x1a.chatto.api.v1.SidebarLinkR\vsidebarLink2\xa9\r\n" +
+	"\fsidebar_link\x18\x01 \x01(\v2\x1a.chatto.api.v1.SidebarLinkR\vsidebarLink2\xb7\f\n" +
 	"\x16AdminRoomLayoutService\x12L\n" +
 	"\aGetRoom\x12\x1f.chatto.admin.v1.GetRoomRequest\x1a .chatto.admin.v1.GetRoomResponse\x12[\n" +
 	"\fGetRoomGroup\x12$.chatto.admin.v1.GetRoomGroupRequest\x1a%.chatto.admin.v1.GetRoomGroupResponse\x12a\n" +
@@ -2026,8 +1926,7 @@ const file_chatto_admin_v1_room_layout_proto_rawDesc = "" +
 	"\x0fDeleteRoomGroup\x12'.chatto.admin.v1.DeleteRoomGroupRequest\x1a(.chatto.admin.v1.DeleteRoomGroupResponse\x12j\n" +
 	"\x11ReorderRoomGroups\x12).chatto.admin.v1.ReorderRoomGroupsRequest\x1a*.chatto.admin.v1.ReorderRoomGroupsResponse\x12^\n" +
 	"\rMoveRoomGroup\x12%.chatto.admin.v1.MoveRoomGroupRequest\x1a&.chatto.admin.v1.MoveRoomGroupResponse\x12d\n" +
-	"\x0fMoveRoomToGroup\x12'.chatto.admin.v1.MoveRoomToGroupRequest\x1a(.chatto.admin.v1.MoveRoomToGroupResponse\x12p\n" +
-	"\x13RemoveRoomFromGroup\x12+.chatto.admin.v1.RemoveRoomFromGroupRequest\x1a,.chatto.admin.v1.RemoveRoomFromGroupResponse\x12\x85\x01\n" +
+	"\x0fMoveRoomToGroup\x12'.chatto.admin.v1.MoveRoomToGroupRequest\x1a(.chatto.admin.v1.MoveRoomToGroupResponse\x12\x85\x01\n" +
 	"\x1aReorderSidebarItemsInGroup\x122.chatto.admin.v1.ReorderSidebarItemsInGroupRequest\x1a3.chatto.admin.v1.ReorderSidebarItemsInGroupResponse\x12d\n" +
 	"\x0fMoveSidebarItem\x12'.chatto.admin.v1.MoveSidebarItemRequest\x1a(.chatto.admin.v1.MoveSidebarItemResponse\x12j\n" +
 	"\x11CreateSidebarLink\x12).chatto.admin.v1.CreateSidebarLinkRequest\x1a*.chatto.admin.v1.CreateSidebarLinkResponse\x12j\n" +
@@ -2048,7 +1947,7 @@ func file_chatto_admin_v1_room_layout_proto_rawDescGZIP() []byte {
 	return file_chatto_admin_v1_room_layout_proto_rawDescData
 }
 
-var file_chatto_admin_v1_room_layout_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_chatto_admin_v1_room_layout_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
 var file_chatto_admin_v1_room_layout_proto_goTypes = []any{
 	(*AdminRoomLayoutItem)(nil),                // 0: chatto.admin.v1.AdminRoomLayoutItem
 	(*AdminRoomLayoutGroup)(nil),               // 1: chatto.admin.v1.AdminRoomLayoutGroup
@@ -2071,84 +1970,79 @@ var file_chatto_admin_v1_room_layout_proto_goTypes = []any{
 	(*MoveRoomGroupResponse)(nil),              // 18: chatto.admin.v1.MoveRoomGroupResponse
 	(*MoveRoomToGroupRequest)(nil),             // 19: chatto.admin.v1.MoveRoomToGroupRequest
 	(*MoveRoomToGroupResponse)(nil),            // 20: chatto.admin.v1.MoveRoomToGroupResponse
-	(*RemoveRoomFromGroupRequest)(nil),         // 21: chatto.admin.v1.RemoveRoomFromGroupRequest
-	(*RemoveRoomFromGroupResponse)(nil),        // 22: chatto.admin.v1.RemoveRoomFromGroupResponse
-	(*ReorderSidebarItemsInGroupRequest)(nil),  // 23: chatto.admin.v1.ReorderSidebarItemsInGroupRequest
-	(*ReorderSidebarItemsInGroupResponse)(nil), // 24: chatto.admin.v1.ReorderSidebarItemsInGroupResponse
-	(*MoveSidebarItemRequest)(nil),             // 25: chatto.admin.v1.MoveSidebarItemRequest
-	(*MoveSidebarItemResponse)(nil),            // 26: chatto.admin.v1.MoveSidebarItemResponse
-	(*CreateSidebarLinkRequest)(nil),           // 27: chatto.admin.v1.CreateSidebarLinkRequest
-	(*CreateSidebarLinkResponse)(nil),          // 28: chatto.admin.v1.CreateSidebarLinkResponse
-	(*UpdateSidebarLinkRequest)(nil),           // 29: chatto.admin.v1.UpdateSidebarLinkRequest
-	(*UpdateSidebarLinkResponse)(nil),          // 30: chatto.admin.v1.UpdateSidebarLinkResponse
-	(*DeleteSidebarLinkRequest)(nil),           // 31: chatto.admin.v1.DeleteSidebarLinkRequest
-	(*DeleteSidebarLinkResponse)(nil),          // 32: chatto.admin.v1.DeleteSidebarLinkResponse
-	(*MoveSidebarLinkToGroupRequest)(nil),      // 33: chatto.admin.v1.MoveSidebarLinkToGroupRequest
-	(*MoveSidebarLinkToGroupResponse)(nil),     // 34: chatto.admin.v1.MoveSidebarLinkToGroupResponse
-	(*v1.Room)(nil),                            // 35: chatto.api.v1.Room
-	(*v1.SidebarLink)(nil),                     // 36: chatto.api.v1.SidebarLink
-	(*fieldmaskpb.FieldMask)(nil),              // 37: google.protobuf.FieldMask
+	(*ReorderSidebarItemsInGroupRequest)(nil),  // 21: chatto.admin.v1.ReorderSidebarItemsInGroupRequest
+	(*ReorderSidebarItemsInGroupResponse)(nil), // 22: chatto.admin.v1.ReorderSidebarItemsInGroupResponse
+	(*MoveSidebarItemRequest)(nil),             // 23: chatto.admin.v1.MoveSidebarItemRequest
+	(*MoveSidebarItemResponse)(nil),            // 24: chatto.admin.v1.MoveSidebarItemResponse
+	(*CreateSidebarLinkRequest)(nil),           // 25: chatto.admin.v1.CreateSidebarLinkRequest
+	(*CreateSidebarLinkResponse)(nil),          // 26: chatto.admin.v1.CreateSidebarLinkResponse
+	(*UpdateSidebarLinkRequest)(nil),           // 27: chatto.admin.v1.UpdateSidebarLinkRequest
+	(*UpdateSidebarLinkResponse)(nil),          // 28: chatto.admin.v1.UpdateSidebarLinkResponse
+	(*DeleteSidebarLinkRequest)(nil),           // 29: chatto.admin.v1.DeleteSidebarLinkRequest
+	(*DeleteSidebarLinkResponse)(nil),          // 30: chatto.admin.v1.DeleteSidebarLinkResponse
+	(*MoveSidebarLinkToGroupRequest)(nil),      // 31: chatto.admin.v1.MoveSidebarLinkToGroupRequest
+	(*MoveSidebarLinkToGroupResponse)(nil),     // 32: chatto.admin.v1.MoveSidebarLinkToGroupResponse
+	(*v1.Room)(nil),                            // 33: chatto.api.v1.Room
+	(*v1.SidebarLink)(nil),                     // 34: chatto.api.v1.SidebarLink
+	(*fieldmaskpb.FieldMask)(nil),              // 35: google.protobuf.FieldMask
 }
 var file_chatto_admin_v1_room_layout_proto_depIdxs = []int32{
-	35, // 0: chatto.admin.v1.AdminRoomLayoutItem.room:type_name -> chatto.api.v1.Room
-	36, // 1: chatto.admin.v1.AdminRoomLayoutItem.sidebar_link:type_name -> chatto.api.v1.SidebarLink
+	33, // 0: chatto.admin.v1.AdminRoomLayoutItem.room:type_name -> chatto.api.v1.Room
+	34, // 1: chatto.admin.v1.AdminRoomLayoutItem.sidebar_link:type_name -> chatto.api.v1.SidebarLink
 	0,  // 2: chatto.admin.v1.AdminRoomLayoutGroup.items:type_name -> chatto.admin.v1.AdminRoomLayoutItem
-	35, // 3: chatto.admin.v1.GetRoomResponse.room:type_name -> chatto.api.v1.Room
+	33, // 3: chatto.admin.v1.GetRoomResponse.room:type_name -> chatto.api.v1.Room
 	1,  // 4: chatto.admin.v1.GetRoomGroupResponse.group:type_name -> chatto.admin.v1.AdminRoomLayoutGroup
 	1,  // 5: chatto.admin.v1.ListRoomGroupsResponse.groups:type_name -> chatto.admin.v1.AdminRoomLayoutGroup
 	1,  // 6: chatto.admin.v1.CreateRoomGroupResponse.group:type_name -> chatto.admin.v1.AdminRoomLayoutGroup
-	37, // 7: chatto.admin.v1.UpdateRoomGroupRequest.update_mask:type_name -> google.protobuf.FieldMask
+	35, // 7: chatto.admin.v1.UpdateRoomGroupRequest.update_mask:type_name -> google.protobuf.FieldMask
 	1,  // 8: chatto.admin.v1.UpdateRoomGroupResponse.group:type_name -> chatto.admin.v1.AdminRoomLayoutGroup
 	1,  // 9: chatto.admin.v1.ReorderRoomGroupsResponse.groups:type_name -> chatto.admin.v1.AdminRoomLayoutGroup
 	1,  // 10: chatto.admin.v1.MoveRoomGroupResponse.groups:type_name -> chatto.admin.v1.AdminRoomLayoutGroup
-	35, // 11: chatto.admin.v1.MoveRoomToGroupResponse.room:type_name -> chatto.api.v1.Room
-	35, // 12: chatto.admin.v1.RemoveRoomFromGroupResponse.room:type_name -> chatto.api.v1.Room
-	8,  // 13: chatto.admin.v1.ReorderSidebarItemsInGroupRequest.items:type_name -> chatto.admin.v1.AdminRoomLayoutItemInput
-	1,  // 14: chatto.admin.v1.ReorderSidebarItemsInGroupResponse.group:type_name -> chatto.admin.v1.AdminRoomLayoutGroup
-	8,  // 15: chatto.admin.v1.MoveSidebarItemRequest.item:type_name -> chatto.admin.v1.AdminRoomLayoutItemInput
-	8,  // 16: chatto.admin.v1.MoveSidebarItemRequest.before:type_name -> chatto.admin.v1.AdminRoomLayoutItemInput
-	1,  // 17: chatto.admin.v1.MoveSidebarItemResponse.group:type_name -> chatto.admin.v1.AdminRoomLayoutGroup
-	36, // 18: chatto.admin.v1.CreateSidebarLinkResponse.sidebar_link:type_name -> chatto.api.v1.SidebarLink
-	37, // 19: chatto.admin.v1.UpdateSidebarLinkRequest.update_mask:type_name -> google.protobuf.FieldMask
-	36, // 20: chatto.admin.v1.UpdateSidebarLinkResponse.sidebar_link:type_name -> chatto.api.v1.SidebarLink
-	36, // 21: chatto.admin.v1.MoveSidebarLinkToGroupResponse.sidebar_link:type_name -> chatto.api.v1.SidebarLink
-	2,  // 22: chatto.admin.v1.AdminRoomLayoutService.GetRoom:input_type -> chatto.admin.v1.GetRoomRequest
-	4,  // 23: chatto.admin.v1.AdminRoomLayoutService.GetRoomGroup:input_type -> chatto.admin.v1.GetRoomGroupRequest
-	6,  // 24: chatto.admin.v1.AdminRoomLayoutService.ListRoomGroups:input_type -> chatto.admin.v1.ListRoomGroupsRequest
-	9,  // 25: chatto.admin.v1.AdminRoomLayoutService.CreateRoomGroup:input_type -> chatto.admin.v1.CreateRoomGroupRequest
-	11, // 26: chatto.admin.v1.AdminRoomLayoutService.UpdateRoomGroup:input_type -> chatto.admin.v1.UpdateRoomGroupRequest
-	13, // 27: chatto.admin.v1.AdminRoomLayoutService.DeleteRoomGroup:input_type -> chatto.admin.v1.DeleteRoomGroupRequest
-	15, // 28: chatto.admin.v1.AdminRoomLayoutService.ReorderRoomGroups:input_type -> chatto.admin.v1.ReorderRoomGroupsRequest
-	17, // 29: chatto.admin.v1.AdminRoomLayoutService.MoveRoomGroup:input_type -> chatto.admin.v1.MoveRoomGroupRequest
-	19, // 30: chatto.admin.v1.AdminRoomLayoutService.MoveRoomToGroup:input_type -> chatto.admin.v1.MoveRoomToGroupRequest
-	21, // 31: chatto.admin.v1.AdminRoomLayoutService.RemoveRoomFromGroup:input_type -> chatto.admin.v1.RemoveRoomFromGroupRequest
-	23, // 32: chatto.admin.v1.AdminRoomLayoutService.ReorderSidebarItemsInGroup:input_type -> chatto.admin.v1.ReorderSidebarItemsInGroupRequest
-	25, // 33: chatto.admin.v1.AdminRoomLayoutService.MoveSidebarItem:input_type -> chatto.admin.v1.MoveSidebarItemRequest
-	27, // 34: chatto.admin.v1.AdminRoomLayoutService.CreateSidebarLink:input_type -> chatto.admin.v1.CreateSidebarLinkRequest
-	29, // 35: chatto.admin.v1.AdminRoomLayoutService.UpdateSidebarLink:input_type -> chatto.admin.v1.UpdateSidebarLinkRequest
-	31, // 36: chatto.admin.v1.AdminRoomLayoutService.DeleteSidebarLink:input_type -> chatto.admin.v1.DeleteSidebarLinkRequest
-	33, // 37: chatto.admin.v1.AdminRoomLayoutService.MoveSidebarLinkToGroup:input_type -> chatto.admin.v1.MoveSidebarLinkToGroupRequest
-	3,  // 38: chatto.admin.v1.AdminRoomLayoutService.GetRoom:output_type -> chatto.admin.v1.GetRoomResponse
-	5,  // 39: chatto.admin.v1.AdminRoomLayoutService.GetRoomGroup:output_type -> chatto.admin.v1.GetRoomGroupResponse
-	7,  // 40: chatto.admin.v1.AdminRoomLayoutService.ListRoomGroups:output_type -> chatto.admin.v1.ListRoomGroupsResponse
-	10, // 41: chatto.admin.v1.AdminRoomLayoutService.CreateRoomGroup:output_type -> chatto.admin.v1.CreateRoomGroupResponse
-	12, // 42: chatto.admin.v1.AdminRoomLayoutService.UpdateRoomGroup:output_type -> chatto.admin.v1.UpdateRoomGroupResponse
-	14, // 43: chatto.admin.v1.AdminRoomLayoutService.DeleteRoomGroup:output_type -> chatto.admin.v1.DeleteRoomGroupResponse
-	16, // 44: chatto.admin.v1.AdminRoomLayoutService.ReorderRoomGroups:output_type -> chatto.admin.v1.ReorderRoomGroupsResponse
-	18, // 45: chatto.admin.v1.AdminRoomLayoutService.MoveRoomGroup:output_type -> chatto.admin.v1.MoveRoomGroupResponse
-	20, // 46: chatto.admin.v1.AdminRoomLayoutService.MoveRoomToGroup:output_type -> chatto.admin.v1.MoveRoomToGroupResponse
-	22, // 47: chatto.admin.v1.AdminRoomLayoutService.RemoveRoomFromGroup:output_type -> chatto.admin.v1.RemoveRoomFromGroupResponse
-	24, // 48: chatto.admin.v1.AdminRoomLayoutService.ReorderSidebarItemsInGroup:output_type -> chatto.admin.v1.ReorderSidebarItemsInGroupResponse
-	26, // 49: chatto.admin.v1.AdminRoomLayoutService.MoveSidebarItem:output_type -> chatto.admin.v1.MoveSidebarItemResponse
-	28, // 50: chatto.admin.v1.AdminRoomLayoutService.CreateSidebarLink:output_type -> chatto.admin.v1.CreateSidebarLinkResponse
-	30, // 51: chatto.admin.v1.AdminRoomLayoutService.UpdateSidebarLink:output_type -> chatto.admin.v1.UpdateSidebarLinkResponse
-	32, // 52: chatto.admin.v1.AdminRoomLayoutService.DeleteSidebarLink:output_type -> chatto.admin.v1.DeleteSidebarLinkResponse
-	34, // 53: chatto.admin.v1.AdminRoomLayoutService.MoveSidebarLinkToGroup:output_type -> chatto.admin.v1.MoveSidebarLinkToGroupResponse
-	38, // [38:54] is the sub-list for method output_type
-	22, // [22:38] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	33, // 11: chatto.admin.v1.MoveRoomToGroupResponse.room:type_name -> chatto.api.v1.Room
+	8,  // 12: chatto.admin.v1.ReorderSidebarItemsInGroupRequest.items:type_name -> chatto.admin.v1.AdminRoomLayoutItemInput
+	1,  // 13: chatto.admin.v1.ReorderSidebarItemsInGroupResponse.group:type_name -> chatto.admin.v1.AdminRoomLayoutGroup
+	8,  // 14: chatto.admin.v1.MoveSidebarItemRequest.item:type_name -> chatto.admin.v1.AdminRoomLayoutItemInput
+	8,  // 15: chatto.admin.v1.MoveSidebarItemRequest.before:type_name -> chatto.admin.v1.AdminRoomLayoutItemInput
+	1,  // 16: chatto.admin.v1.MoveSidebarItemResponse.group:type_name -> chatto.admin.v1.AdminRoomLayoutGroup
+	34, // 17: chatto.admin.v1.CreateSidebarLinkResponse.sidebar_link:type_name -> chatto.api.v1.SidebarLink
+	35, // 18: chatto.admin.v1.UpdateSidebarLinkRequest.update_mask:type_name -> google.protobuf.FieldMask
+	34, // 19: chatto.admin.v1.UpdateSidebarLinkResponse.sidebar_link:type_name -> chatto.api.v1.SidebarLink
+	34, // 20: chatto.admin.v1.MoveSidebarLinkToGroupResponse.sidebar_link:type_name -> chatto.api.v1.SidebarLink
+	2,  // 21: chatto.admin.v1.AdminRoomLayoutService.GetRoom:input_type -> chatto.admin.v1.GetRoomRequest
+	4,  // 22: chatto.admin.v1.AdminRoomLayoutService.GetRoomGroup:input_type -> chatto.admin.v1.GetRoomGroupRequest
+	6,  // 23: chatto.admin.v1.AdminRoomLayoutService.ListRoomGroups:input_type -> chatto.admin.v1.ListRoomGroupsRequest
+	9,  // 24: chatto.admin.v1.AdminRoomLayoutService.CreateRoomGroup:input_type -> chatto.admin.v1.CreateRoomGroupRequest
+	11, // 25: chatto.admin.v1.AdminRoomLayoutService.UpdateRoomGroup:input_type -> chatto.admin.v1.UpdateRoomGroupRequest
+	13, // 26: chatto.admin.v1.AdminRoomLayoutService.DeleteRoomGroup:input_type -> chatto.admin.v1.DeleteRoomGroupRequest
+	15, // 27: chatto.admin.v1.AdminRoomLayoutService.ReorderRoomGroups:input_type -> chatto.admin.v1.ReorderRoomGroupsRequest
+	17, // 28: chatto.admin.v1.AdminRoomLayoutService.MoveRoomGroup:input_type -> chatto.admin.v1.MoveRoomGroupRequest
+	19, // 29: chatto.admin.v1.AdminRoomLayoutService.MoveRoomToGroup:input_type -> chatto.admin.v1.MoveRoomToGroupRequest
+	21, // 30: chatto.admin.v1.AdminRoomLayoutService.ReorderSidebarItemsInGroup:input_type -> chatto.admin.v1.ReorderSidebarItemsInGroupRequest
+	23, // 31: chatto.admin.v1.AdminRoomLayoutService.MoveSidebarItem:input_type -> chatto.admin.v1.MoveSidebarItemRequest
+	25, // 32: chatto.admin.v1.AdminRoomLayoutService.CreateSidebarLink:input_type -> chatto.admin.v1.CreateSidebarLinkRequest
+	27, // 33: chatto.admin.v1.AdminRoomLayoutService.UpdateSidebarLink:input_type -> chatto.admin.v1.UpdateSidebarLinkRequest
+	29, // 34: chatto.admin.v1.AdminRoomLayoutService.DeleteSidebarLink:input_type -> chatto.admin.v1.DeleteSidebarLinkRequest
+	31, // 35: chatto.admin.v1.AdminRoomLayoutService.MoveSidebarLinkToGroup:input_type -> chatto.admin.v1.MoveSidebarLinkToGroupRequest
+	3,  // 36: chatto.admin.v1.AdminRoomLayoutService.GetRoom:output_type -> chatto.admin.v1.GetRoomResponse
+	5,  // 37: chatto.admin.v1.AdminRoomLayoutService.GetRoomGroup:output_type -> chatto.admin.v1.GetRoomGroupResponse
+	7,  // 38: chatto.admin.v1.AdminRoomLayoutService.ListRoomGroups:output_type -> chatto.admin.v1.ListRoomGroupsResponse
+	10, // 39: chatto.admin.v1.AdminRoomLayoutService.CreateRoomGroup:output_type -> chatto.admin.v1.CreateRoomGroupResponse
+	12, // 40: chatto.admin.v1.AdminRoomLayoutService.UpdateRoomGroup:output_type -> chatto.admin.v1.UpdateRoomGroupResponse
+	14, // 41: chatto.admin.v1.AdminRoomLayoutService.DeleteRoomGroup:output_type -> chatto.admin.v1.DeleteRoomGroupResponse
+	16, // 42: chatto.admin.v1.AdminRoomLayoutService.ReorderRoomGroups:output_type -> chatto.admin.v1.ReorderRoomGroupsResponse
+	18, // 43: chatto.admin.v1.AdminRoomLayoutService.MoveRoomGroup:output_type -> chatto.admin.v1.MoveRoomGroupResponse
+	20, // 44: chatto.admin.v1.AdminRoomLayoutService.MoveRoomToGroup:output_type -> chatto.admin.v1.MoveRoomToGroupResponse
+	22, // 45: chatto.admin.v1.AdminRoomLayoutService.ReorderSidebarItemsInGroup:output_type -> chatto.admin.v1.ReorderSidebarItemsInGroupResponse
+	24, // 46: chatto.admin.v1.AdminRoomLayoutService.MoveSidebarItem:output_type -> chatto.admin.v1.MoveSidebarItemResponse
+	26, // 47: chatto.admin.v1.AdminRoomLayoutService.CreateSidebarLink:output_type -> chatto.admin.v1.CreateSidebarLinkResponse
+	28, // 48: chatto.admin.v1.AdminRoomLayoutService.UpdateSidebarLink:output_type -> chatto.admin.v1.UpdateSidebarLinkResponse
+	30, // 49: chatto.admin.v1.AdminRoomLayoutService.DeleteSidebarLink:output_type -> chatto.admin.v1.DeleteSidebarLinkResponse
+	32, // 50: chatto.admin.v1.AdminRoomLayoutService.MoveSidebarLinkToGroup:output_type -> chatto.admin.v1.MoveSidebarLinkToGroupResponse
+	36, // [36:51] is the sub-list for method output_type
+	21, // [21:36] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_chatto_admin_v1_room_layout_proto_init() }
@@ -2166,14 +2060,14 @@ func file_chatto_admin_v1_room_layout_proto_init() {
 	}
 	file_chatto_admin_v1_room_layout_proto_msgTypes[11].OneofWrappers = []any{}
 	file_chatto_admin_v1_room_layout_proto_msgTypes[17].OneofWrappers = []any{}
-	file_chatto_admin_v1_room_layout_proto_msgTypes[29].OneofWrappers = []any{}
+	file_chatto_admin_v1_room_layout_proto_msgTypes[27].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_admin_v1_room_layout_proto_rawDesc), len(file_chatto_admin_v1_room_layout_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   35,
+			NumMessages:   33,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

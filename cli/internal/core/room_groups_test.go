@@ -1019,19 +1019,50 @@ func TestReorderRoomGroups_RejectsIncompleteList(t *testing.T) {
 	}
 }
 
-func TestEnsureSeedRoomGroupDoesNotAssignRooms(t *testing.T) {
+func TestSeedSetIncludesPreExistingRooms(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	room := mustCreateRoom(t, ctx, core, "actor", KindChannel, "", "general", "", WithoutRoomGroup())
-	before := eventStreamMsgCount(t, core)
-	if err := core.ensureSeedRoomGroup(ctx); err != nil {
-		t.Fatalf("ensureSeedRoomGroup failed: %v", err)
+	// Rooms created at boot or via the test helpers (e.g. before #454)
+	// land in the seed "Lobby" group so the layout invariant ("every channel
+	// room belongs to exactly one set") is preserved.
+	room, err := core.CreateRoom(ctx, "actor", KindChannel, "", "general", "")
+	if err != nil {
+		t.Fatalf("CreateRoom failed: %v", err)
 	}
-	if after := eventStreamMsgCount(t, core); after != before {
-		t.Fatalf("ensureSeedRoomGroup appended events: %d -> %d", before, after)
+
+	// The boot-time hook already ran in setupTestCore; CreateRoom with
+	// groupID="" also lands the room in the seed set if there is one.
+	// Re-run the migration hook to verify idempotence + that an
+	// orphaned room would get adopted.
+	if err := core.ensureChannelRoomsAreInAGroup(ctx); err != nil {
+		t.Fatalf("ensureChannelRoomsAreInAGroup failed: %v", err)
 	}
-	requireRoomWithoutGroup(t, ctx, core, room.Id)
+
+	groups, _ := core.ListRoomGroupsOrdered(ctx, KindChannel)
+	if len(groups) == 0 {
+		t.Fatal("Expected seed group to exist")
+	}
+
+	// The room should be in exactly one group, with its proto GroupId stamped.
+	count := 0
+	var assignedGroupID string
+	for _, g := range groups {
+		for _, rid := range g.RoomIds {
+			if rid == room.Id {
+				count++
+				assignedGroupID = g.Id
+			}
+		}
+	}
+	if count != 1 {
+		t.Errorf("Room appears in %d groups, want exactly 1", count)
+	}
+
+	refreshed, _ := core.GetRoom(ctx, KindChannel, room.Id)
+	if refreshed.GroupId != assignedGroupID {
+		t.Errorf("Room.GroupId = %q, want %q (the group it appears in)", refreshed.GroupId, assignedGroupID)
+	}
 }
 
 func TestReorderRoomGroups_RejectsUnknownID(t *testing.T) {

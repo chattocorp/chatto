@@ -94,21 +94,12 @@ type createRoomOptions struct {
 	threadingMode              evtv1.RoomThreadingMode
 	format                     evtv1.RoomFormat
 	applyAnnouncementsDefaults bool
-	ungrouped                  bool
 	importContext              *evtv1.ImportContext
 	importReceipt              func(string) evtstream.BatchEntry
 }
 
 // CreateRoomOption customizes room creation for trusted/internal callers.
 type CreateRoomOption func(*createRoomOptions)
-
-// WithoutRoomGroup creates a channel room without a group assignment. Without
-// it, an empty groupID selects the first group in the layout.
-func WithoutRoomGroup() CreateRoomOption {
-	return func(options *createRoomOptions) {
-		options.ungrouped = true
-	}
-}
 
 // WithUniversalRoom sets the initial universal membership flag for a channel
 // room. DM rooms reject universal membership at CreateRoom validation time.
@@ -210,9 +201,9 @@ func collectCreateRoomOptions(opts []CreateRoomOption) createRoomOptions {
 // Authorization: Caller must verify CanCreateRoom before calling.
 //
 // groupID identifies the RoomGroup the room belongs to. DM rooms pass
-// empty. For channel rooms an empty groupID selects the first group in the
-// layout, or no group when the layout is empty. WithoutRoomGroup always
-// creates the channel without a group.
+// empty. For channel rooms an empty groupID auto-routes to the first
+// group in the layout (seed "Lobby" group on fresh deployments) — see
+// ADR-031.
 //
 // ADR-035 phase 6: event-only. Name uniqueness is enforced via
 // JetStream wildcard OCC against `evt.room.>` — the room service

@@ -1,11 +1,11 @@
 # FDR-017: Room Groups & Sidebar Layout
 
 **Status:** Active
-**Last reviewed:** 2026-12-10
+**Last reviewed:** 2026-11-01
 
 ## Overview
 
-Channel rooms are organized into **room groups** — named, ordered containers that act as both a UI grouping concept (collapsible sections in the sidebar) and the primary permission scope for room-level permissions. A channel room belongs to zero or one group (ADR-132); DMs sit outside the group system entirely. Groups can also contain sidebar links: operator-managed links rendered in the same ordered sidebar section as rooms.
+Channel rooms are organized into **room groups** — named, ordered containers that act as both a UI grouping concept (collapsible sections in the sidebar) and the primary permission scope for room-level permissions. Every channel room belongs to exactly one group; DMs sit outside the group system entirely. Groups can also contain sidebar links: operator-managed links rendered in the same ordered sidebar section as rooms.
 
 ## Behavior
 
@@ -56,9 +56,7 @@ Channel rooms are organized into **room groups** — named, ordered containers t
   Leaving General with unsaved changes requires confirmation, including when
   switching tabs. Cancelling navigation keeps the draft.
 - Group names are limited to 80 bytes; group descriptions are limited to 500 bytes.
-- A channel room belongs to zero or one group. A room without a group does not appear in any group's sidebar section. Its permissions and notification settings resolve from room scope to server scope.
-- **Remove from group** (`RoomLayoutService.RemoveRoomFromGroup`) takes a room out of its group. It needs `room.manage` in the group and at server scope. Members, messages, and room-scope permission decisions stay. A room without a group can move into a group again with the normal move rules.
-- Boot does not assign rooms to groups. Only a fresh server, with no group and no channel room, gets the seed group.
+- Every channel room belongs to exactly one group. There's no "uncategorized" branch — room creation requires a group.
 - Sidebar links belong to exactly one group, carry a label and either an absolute `http`/`https` URL or a server-local path starting with `/`, and are visible to authenticated users who can see the server sidebar. The create and edit forms add `https://` when an operator enters a host name without a scheme.
 - Sidebar links and links in rendered Markdown use the same navigation rule.
   Links under `/chat/<server>` on registered server hostnames are rewritten to local
@@ -70,9 +68,9 @@ Channel rooms are organized into **room groups** — named, ordered containers t
   use the current server catalogue, including middle-clicks. Message previews
   still require a valid message URL; general navigation also accepts overview,
   search, settings, and other Chatto routes.
-- A freshly bootstrapped server has one group named "Lobby" containing the auto-created `announcements` and `general` rooms. A server with rooms but no group keeps that state at boot. Operators can rename it, reorder it, or replace it like any other group.
+- A freshly bootstrapped server has one group named "Lobby" containing the auto-created `announcements` and `general` rooms. Operators can rename it, reorder it, or replace it like any other group.
 - Deleting a group is rejected while rooms or sidebar links still live in it. Operators move or delete its contents first.
-- Moving a room between groups requires `room.manage` in both the source and the target group (the room's effective ACL changes overnight). For a room without a group, server scope stands in for the missing group.
+- Moving a room between groups requires `room.manage` in both the source and the target group (the room's effective ACL changes overnight).
 - Creating, editing, moving, deleting, or reordering sidebar links requires `room.manage` for the affected group. Moving a sidebar link between groups requires `room.manage` in both the source and target groups, matching room moves.
 - Room-scope permissions (`message.post`, `room.join`, `message.react`, etc.) can be configured per group, with per-room overrides on top.
 - Management-authorized group metadata reads are distinct from the user-facing room directory: `room.manage` and `role.manage` holders can load the selected group's settings even when they do not otherwise have room visibility. This read omits the group's ordered room/link entries so role permission managers do not gain private-room visibility through the settings page.
@@ -170,5 +168,5 @@ ADR-086 and ADR-087.
 
 ## Related
 
-- **ADRs:** ADR-031 (room-group-centric ACL), ADR-132 (zero-or-one room-group assignment), ADR-037 (DM access via membership), ADR-040 (permission-only RBAC with owner override), ADR-052 (subject-specific RBAC with an everyone baseline), ADR-086 (atomic room-layout structural mutations), ADR-087 (request-time authorization with aggregate OCC), [ADR-115](../adr/ADR-115-in-process-domain-services.md) (in-process domain services)
+- **ADRs:** ADR-031 (room-group-centric ACL), ADR-132 (room-group assignments as replacements), ADR-037 (DM access via membership), ADR-040 (permission-only RBAC with owner override), ADR-052 (subject-specific RBAC with an everyone baseline), ADR-086 (atomic room-layout structural mutations), ADR-087 (request-time authorization with aggregate OCC), [ADR-115](../adr/ADR-115-in-process-domain-services.md) (in-process domain services)
 - **FDRs:** FDR-001 (Roles & Permissions), FDR-007 (Direct Messages), FDR-019 (Room Lifecycle)

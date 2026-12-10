@@ -129,7 +129,7 @@ another address does not change the selection. See
 
 **Room suspension** — A block on rejoining a channel room after a moderator removes the user. It ends at a set time or when a moderator lifts it; an indefinite suspension has no set end time. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 
-**Room Group** — Named collection of rooms within a server, with its own per-group permission overrides. A channel room belongs to zero or one room group. See [ADR-031](adr/ADR-031-room-group-centric-acl.md), [ADR-132](adr/ADR-132-zero-or-one-room-group-assignment.md), and [FDR-017](fdr/FDR-017-room-groups-and-sidebar-layout.md).
+**Room Group** — Named collection of rooms within a server, with its own per-group permission overrides. See [ADR-031](adr/ADR-031-room-group-centric-acl.md) and [FDR-017](fdr/FDR-017-room-groups-and-sidebar-layout.md).
 
 **Sidebar Link** — Operator-managed link shown in the Server Sidebar inside a Room Group, ordered alongside rooms and stored as a durable group aggregate fact. See [FDR-017](fdr/FDR-017-room-groups-and-sidebar-layout.md).
 
@@ -202,8 +202,7 @@ Chatto's RBAC model. Read top-to-bottom — terms build on each other.
 **Everyone** — Implicit virtual role (position 0) held by every authenticated user. Its nearest decision is the scoped permission baseline. A direct-user or named-role allow overrides an `everyone` deny only at the same or a nearer scope; a named/direct deny always wins.
 
 **Scope** — Tier at which a permission is configured: Server, Direct messages,
-Room group, or Room. A channel check uses Room, Room group, then Server. A
-channel without a room group uses Room, then Server. A DM
+Room group, or Room. A channel check uses Room, Room group, then Server. A DM
 check uses Direct messages, then Server. Each direct user or named role
 contributes only its nearest explicit decision. See
 [ADR-095](adr/ADR-095-direct-message-permission-scope-and-threads.md).

@@ -8,8 +8,9 @@ func TestChattoCore_ListRoomGroupsOrdered_AfterSeed(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// A fresh server boots with a seed "Lobby" group
-	// (ensureSeedRoomGroup).
+	// Every server boots with a seed "Lobby" group
+	// (ensureChannelRoomsAreInAGroup), so a freshly-set-up core has
+	// at least one group via the reconciler.
 	groups, err := core.ListRoomGroupsOrdered(ctx, KindChannel)
 	if err != nil {
 		t.Fatalf("ListRoomGroupsOrdered failed: %v", err)

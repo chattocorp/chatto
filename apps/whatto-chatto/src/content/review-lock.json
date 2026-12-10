@@ -85,9 +85,9 @@
     }
   },
   "permissions": {
-    "reviewed": "2026-12-10",
+    "reviewed": "2026-12-05",
     "records": {
-      "ADR-031": "cdfeacee8155",
+      "ADR-031": "6537bff11192",
       "ADR-040": "47495860e72f",
       "ADR-052": "f926d833b17d",
       "ADR-080": "49fb94953fd3",
@@ -96,9 +96,8 @@
       "ADR-096": "4def42baf5d6",
       "ADR-105": "c035d911f442",
       "ADR-115": "574a52d763f5",
-      "ADR-132": "d0dced2cc026",
       "FDR-001": "942f0348b28d",
-      "FDR-019": "e7c44ff60b9c",
+      "FDR-019": "61b1843301b7",
       "FDR-039": "f664ddc17ffc",
       "FDR-051": "a64d317fbbed"
     }

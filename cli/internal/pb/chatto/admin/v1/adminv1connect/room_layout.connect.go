@@ -60,9 +60,6 @@ const (
 	// AdminRoomLayoutServiceMoveRoomToGroupProcedure is the fully-qualified name of the
 	// AdminRoomLayoutService's MoveRoomToGroup RPC.
 	AdminRoomLayoutServiceMoveRoomToGroupProcedure = "/chatto.admin.v1.AdminRoomLayoutService/MoveRoomToGroup"
-	// AdminRoomLayoutServiceRemoveRoomFromGroupProcedure is the fully-qualified name of the
-	// AdminRoomLayoutService's RemoveRoomFromGroup RPC.
-	AdminRoomLayoutServiceRemoveRoomFromGroupProcedure = "/chatto.admin.v1.AdminRoomLayoutService/RemoveRoomFromGroup"
 	// AdminRoomLayoutServiceReorderSidebarItemsInGroupProcedure is the fully-qualified name of the
 	// AdminRoomLayoutService's ReorderSidebarItemsInGroup RPC.
 	AdminRoomLayoutServiceReorderSidebarItemsInGroupProcedure = "/chatto.admin.v1.AdminRoomLayoutService/ReorderSidebarItemsInGroup"
@@ -108,9 +105,6 @@ type AdminRoomLayoutServiceClient interface {
 	// Moves a channel room to another room group. Requires room.manage in both
 	// source and destination groups.
 	MoveRoomToGroup(context.Context, *connect.Request[v1.MoveRoomToGroupRequest]) (*connect.Response[v1.MoveRoomToGroupResponse], error)
-	// Removes a channel room from its room group. A room without a group is a
-	// successful no-op.
-	RemoveRoomFromGroup(context.Context, *connect.Request[v1.RemoveRoomFromGroupRequest]) (*connect.Response[v1.RemoveRoomFromGroupResponse], error)
 	// Replaces the mixed room/link sidebar order in one group. Requires
 	// room.manage in that group.
 	ReorderSidebarItemsInGroup(context.Context, *connect.Request[v1.ReorderSidebarItemsInGroupRequest]) (*connect.Response[v1.ReorderSidebarItemsInGroupResponse], error)
@@ -193,12 +187,6 @@ func NewAdminRoomLayoutServiceClient(httpClient connect.HTTPClient, baseURL stri
 			connect.WithSchema(adminRoomLayoutServiceMethods.ByName("MoveRoomToGroup")),
 			connect.WithClientOptions(opts...),
 		),
-		removeRoomFromGroup: connect.NewClient[v1.RemoveRoomFromGroupRequest, v1.RemoveRoomFromGroupResponse](
-			httpClient,
-			baseURL+AdminRoomLayoutServiceRemoveRoomFromGroupProcedure,
-			connect.WithSchema(adminRoomLayoutServiceMethods.ByName("RemoveRoomFromGroup")),
-			connect.WithClientOptions(opts...),
-		),
 		reorderSidebarItemsInGroup: connect.NewClient[v1.ReorderSidebarItemsInGroupRequest, v1.ReorderSidebarItemsInGroupResponse](
 			httpClient,
 			baseURL+AdminRoomLayoutServiceReorderSidebarItemsInGroupProcedure,
@@ -249,7 +237,6 @@ type adminRoomLayoutServiceClient struct {
 	reorderRoomGroups          *connect.Client[v1.ReorderRoomGroupsRequest, v1.ReorderRoomGroupsResponse]
 	moveRoomGroup              *connect.Client[v1.MoveRoomGroupRequest, v1.MoveRoomGroupResponse]
 	moveRoomToGroup            *connect.Client[v1.MoveRoomToGroupRequest, v1.MoveRoomToGroupResponse]
-	removeRoomFromGroup        *connect.Client[v1.RemoveRoomFromGroupRequest, v1.RemoveRoomFromGroupResponse]
 	reorderSidebarItemsInGroup *connect.Client[v1.ReorderSidebarItemsInGroupRequest, v1.ReorderSidebarItemsInGroupResponse]
 	moveSidebarItem            *connect.Client[v1.MoveSidebarItemRequest, v1.MoveSidebarItemResponse]
 	createSidebarLink          *connect.Client[v1.CreateSidebarLinkRequest, v1.CreateSidebarLinkResponse]
@@ -301,11 +288,6 @@ func (c *adminRoomLayoutServiceClient) MoveRoomGroup(ctx context.Context, req *c
 // MoveRoomToGroup calls chatto.admin.v1.AdminRoomLayoutService.MoveRoomToGroup.
 func (c *adminRoomLayoutServiceClient) MoveRoomToGroup(ctx context.Context, req *connect.Request[v1.MoveRoomToGroupRequest]) (*connect.Response[v1.MoveRoomToGroupResponse], error) {
 	return c.moveRoomToGroup.CallUnary(ctx, req)
-}
-
-// RemoveRoomFromGroup calls chatto.admin.v1.AdminRoomLayoutService.RemoveRoomFromGroup.
-func (c *adminRoomLayoutServiceClient) RemoveRoomFromGroup(ctx context.Context, req *connect.Request[v1.RemoveRoomFromGroupRequest]) (*connect.Response[v1.RemoveRoomFromGroupResponse], error) {
-	return c.removeRoomFromGroup.CallUnary(ctx, req)
 }
 
 // ReorderSidebarItemsInGroup calls
@@ -365,9 +347,6 @@ type AdminRoomLayoutServiceHandler interface {
 	// Moves a channel room to another room group. Requires room.manage in both
 	// source and destination groups.
 	MoveRoomToGroup(context.Context, *connect.Request[v1.MoveRoomToGroupRequest]) (*connect.Response[v1.MoveRoomToGroupResponse], error)
-	// Removes a channel room from its room group. A room without a group is a
-	// successful no-op.
-	RemoveRoomFromGroup(context.Context, *connect.Request[v1.RemoveRoomFromGroupRequest]) (*connect.Response[v1.RemoveRoomFromGroupResponse], error)
 	// Replaces the mixed room/link sidebar order in one group. Requires
 	// room.manage in that group.
 	ReorderSidebarItemsInGroup(context.Context, *connect.Request[v1.ReorderSidebarItemsInGroupRequest]) (*connect.Response[v1.ReorderSidebarItemsInGroupResponse], error)
@@ -446,12 +425,6 @@ func NewAdminRoomLayoutServiceHandler(svc AdminRoomLayoutServiceHandler, opts ..
 		connect.WithSchema(adminRoomLayoutServiceMethods.ByName("MoveRoomToGroup")),
 		connect.WithHandlerOptions(opts...),
 	)
-	adminRoomLayoutServiceRemoveRoomFromGroupHandler := connect.NewUnaryHandler(
-		AdminRoomLayoutServiceRemoveRoomFromGroupProcedure,
-		svc.RemoveRoomFromGroup,
-		connect.WithSchema(adminRoomLayoutServiceMethods.ByName("RemoveRoomFromGroup")),
-		connect.WithHandlerOptions(opts...),
-	)
 	adminRoomLayoutServiceReorderSidebarItemsInGroupHandler := connect.NewUnaryHandler(
 		AdminRoomLayoutServiceReorderSidebarItemsInGroupProcedure,
 		svc.ReorderSidebarItemsInGroup,
@@ -508,8 +481,6 @@ func NewAdminRoomLayoutServiceHandler(svc AdminRoomLayoutServiceHandler, opts ..
 			adminRoomLayoutServiceMoveRoomGroupHandler.ServeHTTP(w, r)
 		case AdminRoomLayoutServiceMoveRoomToGroupProcedure:
 			adminRoomLayoutServiceMoveRoomToGroupHandler.ServeHTTP(w, r)
-		case AdminRoomLayoutServiceRemoveRoomFromGroupProcedure:
-			adminRoomLayoutServiceRemoveRoomFromGroupHandler.ServeHTTP(w, r)
 		case AdminRoomLayoutServiceReorderSidebarItemsInGroupProcedure:
 			adminRoomLayoutServiceReorderSidebarItemsInGroupHandler.ServeHTTP(w, r)
 		case AdminRoomLayoutServiceMoveSidebarItemProcedure:
@@ -565,10 +536,6 @@ func (UnimplementedAdminRoomLayoutServiceHandler) MoveRoomGroup(context.Context,
 
 func (UnimplementedAdminRoomLayoutServiceHandler) MoveRoomToGroup(context.Context, *connect.Request[v1.MoveRoomToGroupRequest]) (*connect.Response[v1.MoveRoomToGroupResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.admin.v1.AdminRoomLayoutService.MoveRoomToGroup is not implemented"))
-}
-
-func (UnimplementedAdminRoomLayoutServiceHandler) RemoveRoomFromGroup(context.Context, *connect.Request[v1.RemoveRoomFromGroupRequest]) (*connect.Response[v1.RemoveRoomFromGroupResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.admin.v1.AdminRoomLayoutService.RemoveRoomFromGroup is not implemented"))
 }
 
 func (UnimplementedAdminRoomLayoutServiceHandler) ReorderSidebarItemsInGroup(context.Context, *connect.Request[v1.ReorderSidebarItemsInGroupRequest]) (*connect.Response[v1.ReorderSidebarItemsInGroupResponse], error) {

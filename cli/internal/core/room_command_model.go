@@ -63,9 +63,7 @@ func newRoomCommandModel(
 }
 
 type RoomCreateInput struct {
-	ActorID string
-	// GroupID is the room group of the new channel. Empty creates a room
-	// without a group; room.create then resolves at server scope.
+	ActorID     string
 	GroupID     string
 	Name        string
 	Description string
@@ -151,11 +149,8 @@ func (s *RoomCommandModel) CreateRoom(ctx context.Context, input RoomCreateInput
 	if input.ThreadingMode != evtv1.RoomThreadingMode_ROOM_THREADING_MODE_UNSPECIFIED && !IsValidRoomThreadingMode(input.ThreadingMode) {
 		return nil, invalidArgument("invalid room threading mode")
 	}
-	// An empty GroupID creates a room without a group. CanCreateRoom then
-	// resolves room.create at server scope.
 	return s.createRoom(ctx, input.ActorID, KindChannel, input.GroupID, input.Name, input.Description,
 		WithUniversalRoom(input.Universal), WithRoomThreadingMode(input.ThreadingMode), WithRoomFormat(input.Format),
-		WithoutRoomGroup(),
 		func(options *createRoomOptions) { options.private = input.Private })
 }
 
