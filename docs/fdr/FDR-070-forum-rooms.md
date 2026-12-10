@@ -1,7 +1,7 @@
 # FDR-070: Forum Rooms
 
 **Status:** Active
-**Last reviewed:** 2026-12-07
+**Last reviewed:** 2026-12-10
 
 ## Overview
 
@@ -70,69 +70,47 @@ The bundled frontend shows the forum view when the server advertises
 - **Room read state.** While the top of the list is visible in a focused
   window, the frontend marks the room read up to the newest topic. Replies
   stay unread in their topics until the reader opens them.
+- **Selected topic.** The row of the topic that the thread pane shows has
+  the current-row fill.
 - **New topic.** "New topic" shows only when the viewer may post root
   messages. The empty list has the same action. The new-topic page at
-  `[roomId]/new` has a title field and the post composer as one form, in the
-  reading column of the topic page. "New topic" is the title of the room
-  header, and the room is the subtitle, as on a topic page. "Create topic"
-  starts the thread with its title, and the topic page opens. Cancel goes back
+  `[roomId]/new` has a title field and the post composer as one form, in a
+  reading column of about 720 px at the start side of the main pane. "New
+  topic" is the title of the room header, and the room is the subtitle.
+  "Create topic" starts the thread with its title. Then the main pane shows
+  the topic list, and the new topic opens in the thread pane. Cancel goes back
   to the topic list. The title and the body stay as a draft for the browser
   session when the viewer leaves the page, also through Cancel.
-- **Back to topics.** On a topic page, the new-topic page, and the chat
-  timeline of a Forum room, the room header shows a back arrow, "Back to
-  topics", before the room name. It shows at all widths, because it is
-  navigation inside the room, not the back link of a detail page with
-  sidebar navigation. The topic list has no back arrow.
-- **Topic page.** A topic opens at the thread URL. The topic title is the
-  title of the room header, and the room, with its icon, is the subtitle. A
-  long title truncates; its full text is the tooltip and the heading text.
-  The browser title is "Topic title · Room". While the opening post loads,
-  the header shows the room name. A thread without a title shows the first
-  line of its opening post, or "Untitled topic". The topic list uses the same
-  fallback. The follow action is in the room header, before the other room
-  actions. The page reads from the top like a document, in a column of about
-  720 px at the start side of the pane. Narrow screens use the full width with the normal gutter. The
-  posts, the topic summary, and the composer share the column. The page has
-  no second title.
-- **Posts.** Each message shows as a flat post. The avatar is in a gutter at
-  the start. The header row shows the name, the most senior role, and the
-  date and time: "Today 12:46", "Yesterday 12:46", or "3 Dec 2026, 12:46" in
-  the viewer's time settings. The body is below the header, in line with the
-  name. A thin line separates the posts. The page has no day separators.
-  Posts keep all message features: attachments, previews, reactions, edits,
-  deletion, reply attribution, and pins.
-- **Post actions.** Each post has an action row at its end that is always
-  visible: the reactions, "Add reaction", "Copy link", "More actions", and
-  "Reply". "More actions" opens the full message menu. Posts have no hover
-  action bar. "Reply" brings the composer into view, focuses it, and sets
-  the post as the reply target. The "Post reply" button alone sends an
-  ordinary reply to the topic.
-- **Topic summary.** Below the opening post, a summary shows the creation
-  date, the time of the last reply, the reply count, and up to six
-  participant avatars. It uses only the thread summary of the root message.
-- **Replies.** Replies follow oldest first. The post composer follows the last reply and scrolls with the page.
-  It has no channel echo. The page does not follow new replies and has no
-  jump-to-present action. A new reply shows below the last reply, and the
-  viewport does not move.
-- **Open position.** The first visit opens at the opening post. A later visit
-  with unread replies from other members opens at the first unread reply. A
-  later visit without them opens at the opening post. A message link or
-  highlight opens at its message.
-- **Post composer.** The new-topic page and the topic page use the post
-  variant of the message composer. Enter adds a line. Cmd/Ctrl+Enter or the
-  labeled button ("Create topic" or "Post reply") sends. A hint before the
-  button shows the shortcut (⌘+Enter on Apple platforms, Ctrl+Enter
-  elsewhere) when the composer is wide enough. The editor of a reply starts
-  five lines high, the editor of a first post about eleven, and both grow with
-  their content. The composer lines up with the posts of the reading column.
-  The formatting toolbar is always visible. The send preference of the chat
+- **New-topic composer.** The new-topic page uses the post variant of the
+  message composer. Enter adds a line. Cmd/Ctrl+Enter or the "Create topic"
+  button sends. A hint before the button shows the shortcut (⌘+Enter on Apple
+  platforms, Ctrl+Enter elsewhere) when the composer is wide enough. The
+  editor starts about eleven lines high and grows with its content. The
+  formatting toolbar is always visible. The send preference of the chat
   composer does not apply.
-- **Title change.** The header title has an edit action when the viewer may
-  change it: the root author within the edit window, or a member with
-  `message.manage`. It opens a dialog with the title field, because the
-  header has no room for a field and its errors at narrow widths. Enter
-  saves, Escape or Cancel closes the dialog, and a validation or save error
-  shows below the field.
+- **Back to topics.** On the new-topic page and the chat timeline of a Forum
+  room, the room header shows a back arrow, "Back to topics", before the room
+  name. It shows at all widths, because it is navigation inside the room, not
+  the back link of a detail page with sidebar navigation. The topic list has
+  no back arrow, also while a topic is open.
+- **Open topic.** A topic opens at the thread URL in the thread pane of
+  FDR-002, and the main pane continues to show the topic list. The pane is a
+  side panel or an overlay, by the same preference and width rules as a chat
+  thread. Close, Escape, a click on the dimmed list, and the swipe gesture go
+  back to the list URL. Messages, the thread composer, the follow action, the
+  participants, and the read and unread rules are those of a chat thread. The
+  composer has no channel echo.
+- **Topic title.** The topic title replaces the "Thread in room" title of the
+  pane header. A long title truncates; its full text is the tooltip. While the
+  opening post loads, the header shows the room name. A thread without a title
+  shows the first line of its opening post, or "Untitled topic". The topic
+  list uses the same fallback.
+- **Title change.** The pane header has an edit action after the title when
+  the viewer may change it: the root author within the edit window, or a
+  member with `message.manage`. It opens a dialog with the title field,
+  because the header has no room for a field and its errors at narrow widths.
+  Enter saves, Escape or Cancel closes the dialog, and a validation or save
+  error shows below the field.
 - **Earlier messages.** A link or search result for a message outside a
   topic opens the chat timeline of the room (`?view=chat`), with a notice and
   the back arrow to the topics. The room has no other path to that timeline. The chat
@@ -204,29 +182,30 @@ order until the reader shows the changes.
 
 ### 6. Topics are threads at the thread URL
 
-**Decision:** The topic page uses the thread URL and the thread timeline. The
+**Decision:** An open topic uses the thread URL and the thread timeline. The
 frontend does not add a topic resource.
 **Why:** Message links, notifications, My Threads, and unread state already
-point at threads. They open the topic page without changes.
+point at threads. They open the topic without changes.
 **Tradeoff:** Messages from before the change to Forum have no topic. They
 stay reachable only through links and search.
 
-### 7. Topic pages read like documents
+### 7. Open topics use the thread pane
 
-**Decision:** The topic page lays out the thread timeline from the top, in a
-reading column at the start of the pane, with the composer after the last post, and keeps the
-viewport still when replies arrive. Messages show as flat posts with an
-action row that is always visible. The composer uses its post variant on
-forum pages.
-**Why:** A forum reader reads a topic from its start and writes longer,
-formatted replies. A bottom-anchored chat timeline and a chat composer that
-sends on Enter work against both. A narrow column keeps long posts readable.
-Visible actions make Reply easy to find, and a hover bar above the opening
-post would cover the title.
-**Tradeoff:** A reader at the end of a long topic scrolls to see a new reply.
-Each post is taller than a chat message because of its action row. The chat
-timeline and the chat composer stay as they are. The post variant ignores the
-viewer's send preference.
+**Decision:** An open topic shows in the standard thread pane beside or over
+the topic list. The pane differs from a chat thread only in its header title,
+the title edit action, and the absent channel echo.
+**Why:** A topic is a thread, so members already know how to read and reply
+in it. The list stays visible, and readers move between topics without a
+page change. One thread pane for all room formats keeps less code.
+**Tradeoff:** Long posts read in the width of the pane, and replies show
+newest at the bottom, as in a chat thread. The thread composer sends with
+the chat send preference.
+**History:** An earlier design of this branch showed a topic as a page in the
+main pane, with flat posts read from the top, an action row on each post, a
+topic summary, and a post composer after the last reply. It was replaced
+before release, because it behaved differently from chat threads and needed
+a second timeline layout, a second message presentation, and separate open
+and read rules.
 
 ### 8. Out of scope
 
