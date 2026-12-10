@@ -193,6 +193,22 @@ message MoveRoomToGroupResponse {
   chatto.api.v1.Room room = 1;
 }
 
+// Request to remove a channel room from its room group. The room keeps its
+// members, messages, and room permissions. Without a group, permission and
+// notification settings come from the server. The caller needs room.manage in
+// the current group and at server scope. Requires Chatto 0.7.0-beta.0 or
+// later.
+message RemoveRoomFromGroupRequest {
+  // Required channel room ID.
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+// Result of removing a channel room from its room group.
+message RemoveRoomFromGroupResponse {
+  // Room after the operation. Its group_id is empty.
+  chatto.api.v1.Room room = 1;
+}
+
 // Request to replace the mixed sidebar item order in one group.
 message ReorderSidebarItemsInGroupRequest {
   // Required room group ID.
@@ -325,6 +341,9 @@ service AdminRoomLayoutService {
   // Moves a channel room to another room group. Requires room.manage in both
   // source and destination groups.
   rpc MoveRoomToGroup(MoveRoomToGroupRequest) returns (MoveRoomToGroupResponse);
+  // Removes a channel room from its room group. A room without a group is a
+  // successful no-op.
+  rpc RemoveRoomFromGroup(RemoveRoomFromGroupRequest) returns (RemoveRoomFromGroupResponse);
   // Replaces the mixed room/link sidebar order in one group. Requires
   // room.manage in that group.
   rpc ReorderSidebarItemsInGroup(ReorderSidebarItemsInGroupRequest) returns (ReorderSidebarItemsInGroupResponse);

@@ -20,9 +20,9 @@ An action on another user needs a concrete permission, not a higher rank. For ex
 
 ## Scopes, and how one check resolves
 
-A decision is set at one of these scopes: Server, Room group, or Room. A room group is a set of channel rooms that share permissions. Each channel room belongs to exactly one group (ADR-031).
+A decision is set at one of these scopes: Server, Room group, or Room. A room group is a set of channel rooms that share permissions (ADR-031). A channel room belongs to zero or one group (ADR-132).
 
-For each role, Chatto uses the nearest decision: Room first, then Room group, then Server. A room decision replaces the group and server decisions of the same role for that room. It does not change the decisions of a different role.
+For each role, Chatto uses the nearest decision: Room first, then Room group, then Server. A room without a group goes from Room directly to Server. A room decision replaces the group and server decisions of the same role for that room. It does not change the decisions of a different role.
 
 A new server gives the usual member permissions to `everyone` at server scope, so ordinary rooms work immediately (ADR-040). Decisions for a group or a room are local exceptions.
 

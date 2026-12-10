@@ -8,6 +8,11 @@
 static DM permission deny list with the global Direct messages scope. DMs
 remain outside room groups.
 
+**Group assignment amendment:** ADR-132 replaces "every channel room belongs
+to exactly one group" with zero or one group. Without a group, a room
+resolves from room scope to server scope. The room-group permission-container
+decision remains current.
+
 **Storage evolution:** ADR-033, ADR-034, and ADR-035 replaced the original KV
 and `RoomLayout` storage model with event-sourced group and layout aggregates.
 The room-group permission-container decision remains current.
@@ -56,10 +61,10 @@ compose the current read model. The earlier `RoomLayout` API and
 
 ### Membership and structural invariants
 
-- **Every channel room belongs to exactly one group.** No nullable `groupID`, no "uncategorized" branch in the resolver. (DM rooms do not belong to a group.)
+- **Every channel room belongs to exactly one group.** No nullable `groupID`, no "uncategorized" branch in the resolver. (DM rooms do not belong to a group.) _Superseded by ADR-132: a channel room has zero or one group._
 - **Room groups are operator-managed, not system-protected.** On first boot, one group named "Lobby" is seeded; the auto-created `announcements` and `general` channels go into it. The operator can rename, reorder, or delete this group like any other.
 - **Room group deletion is rejected while rooms exist.** Operators must move all rooms out first. No "delete and reassign" cascade — the rejection is deliberate to avoid surprise.
-- **Room creation requires a group.** When no room group is implied by UI context, the public room-creation API requires one explicitly. Lower-level bootstrap/import paths may still use the seed "Lobby" group while constructing first-boot state.
+- **Room creation requires a group.** When no room group is implied by UI context, the public room-creation API requires one explicitly. _Superseded by ADR-132: an empty group creates a room without a group, with server-scope `room.create`._ Lower-level bootstrap/import paths may still use the seed "Lobby" group while constructing first-boot state.
 - **Room group membership is part of the group's durable event history** and
   appears in the composed room-group projection.
 - **Moving a room between groups requires `room.manage` in BOTH the source and target group.** The action changes the room's effective ACL overnight, so the caller must be authorized in both ends of the move.

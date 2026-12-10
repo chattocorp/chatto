@@ -316,6 +316,43 @@ Result of moving a channel room.
 | `room` | [`chatto.api.v1.Room`](/reference/connectrpc-api/types/#chatto-api-v1-Room) | Moved room after the operation. |
 
 
+<a id="chatto-admin-v1-AdminRoomLayoutService-RemoveRoomFromGroup"></a>
+
+### RemoveRoomFromGroup
+
+Removes a channel room from its room group. A room without a group is a
+successful no-op.
+
+```http
+POST /api/connect/chatto.admin.v1.AdminRoomLayoutService/RemoveRoomFromGroup
+```
+
+<a id="chatto-admin-v1-RemoveRoomFromGroupRequest"></a>
+
+#### Input: RemoveRoomFromGroupRequest
+
+Request to remove a channel room from its room group. The room keeps its
+members, messages, and room permissions. Without a group, permission and
+notification settings come from the server. The caller needs room.manage in
+the current group and at server scope. Requires Chatto 0.7.0-beta.0 or
+later.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | Required channel room ID. |
+
+
+<a id="chatto-admin-v1-RemoveRoomFromGroupResponse"></a>
+
+#### Result: RemoveRoomFromGroupResponse
+
+Result of removing a channel room from its room group.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room` | [`chatto.api.v1.Room`](/reference/connectrpc-api/types/#chatto-api-v1-Room) | Room after the operation. Its group_id is empty. |
+
+
 <a id="chatto-admin-v1-AdminRoomLayoutService-ReorderSidebarItemsInGroup"></a>
 
 ### ReorderSidebarItemsInGroup

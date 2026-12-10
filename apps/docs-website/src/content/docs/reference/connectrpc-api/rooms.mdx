@@ -218,7 +218,7 @@ Request to create a channel room.
 | --- | --- | --- |
 | `name` | `string` | Required. Visible 1–30-code-point Unicode name of the new channel room. The server trims and stores it in NFC form. Control characters and Unicode line or paragraph separators are rejected. |
 | `description` | `string` | Optional room description. |
-| `group_id` | `string` | Required. Room group that should contain the new channel. |
+| `group_id` | `string` | Room group that should contain the new channel. Empty creates a channel without a room group; the caller then needs room.create at server scope. Requires Chatto 0.7.0-beta.0 or later for an empty value. Older servers reject it. |
 | `universal` | `bool` | Whether the new channel should grant effective membership to eligible server members. |
 | `threading_mode` | [`RoomThreadingMode`](/reference/connectrpc-api/types/#chatto-api-v1-RoomThreadingMode) | Threading policy for the new channel. UNSPECIFIED selects ENABLED. |
 | `private` | `bool` | Create a private channel and add the caller as its first member. Requires Chatto 0.7.0-beta.0 or later. A private room stays private for its lifetime and cannot be universal. |

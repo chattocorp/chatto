@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CreateRoomGroupRequest, CreateRoomGroupResponse, CreateSidebarLinkRequest, CreateSidebarLinkResponse, DeleteRoomGroupRequest, DeleteRoomGroupResponse, DeleteSidebarLinkRequest, DeleteSidebarLinkResponse, GetRoomGroupRequest, GetRoomGroupResponse, GetRoomRequest, GetRoomResponse, ListRoomGroupsRequest, ListRoomGroupsResponse, MoveRoomGroupRequest, MoveRoomGroupResponse, MoveRoomToGroupRequest, MoveRoomToGroupResponse, MoveSidebarItemRequest, MoveSidebarItemResponse, MoveSidebarLinkToGroupRequest, MoveSidebarLinkToGroupResponse, ReorderRoomGroupsRequest, ReorderRoomGroupsResponse, ReorderSidebarItemsInGroupRequest, ReorderSidebarItemsInGroupResponse, UpdateRoomGroupRequest, UpdateRoomGroupResponse, UpdateSidebarLinkRequest, UpdateSidebarLinkResponse } from "./room_layout_pb.js";
+import { CreateRoomGroupRequest, CreateRoomGroupResponse, CreateSidebarLinkRequest, CreateSidebarLinkResponse, DeleteRoomGroupRequest, DeleteRoomGroupResponse, DeleteSidebarLinkRequest, DeleteSidebarLinkResponse, GetRoomGroupRequest, GetRoomGroupResponse, GetRoomRequest, GetRoomResponse, ListRoomGroupsRequest, ListRoomGroupsResponse, MoveRoomGroupRequest, MoveRoomGroupResponse, MoveRoomToGroupRequest, MoveRoomToGroupResponse, MoveSidebarItemRequest, MoveSidebarItemResponse, MoveSidebarLinkToGroupRequest, MoveSidebarLinkToGroupResponse, RemoveRoomFromGroupRequest, RemoveRoomFromGroupResponse, ReorderRoomGroupsRequest, ReorderRoomGroupsResponse, ReorderSidebarItemsInGroupRequest, ReorderSidebarItemsInGroupResponse, UpdateRoomGroupRequest, UpdateRoomGroupResponse, UpdateSidebarLinkRequest, UpdateSidebarLinkResponse } from "./room_layout_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -116,6 +116,18 @@ export const AdminRoomLayoutService = {
       name: "MoveRoomToGroup",
       I: MoveRoomToGroupRequest,
       O: MoveRoomToGroupResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Removes a channel room from its room group. A room without a group is a
+     * successful no-op.
+     *
+     * @generated from rpc chatto.admin.v1.AdminRoomLayoutService.RemoveRoomFromGroup
+     */
+    removeRoomFromGroup: {
+      name: "RemoveRoomFromGroup",
+      I: RemoveRoomFromGroupRequest,
+      O: RemoveRoomFromGroupResponse,
       kind: MethodKind.Unary,
     },
     /**

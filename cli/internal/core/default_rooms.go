@@ -31,9 +31,9 @@ var DefaultGlobalRooms = []DefaultGlobalRoom{
 // operator can delete the defaults without seeing them reappear on the
 // next boot (as long as at least one channel room remains).
 //
-// Relies on `ensureChannelRoomsAreInAGroup` having run first so the
-// seed "Lobby" group is already in the layout; `CreateRoom` with an
-// empty groupID then auto-routes each new room into it.
+// Relies on `ensureSeedRoomGroup` having run first so the seed "Lobby"
+// group is already in the layout on a fresh server; `CreateRoom` with an
+// empty groupID then selects the first group of the layout.
 func (c *ChattoCore) SeedDefaultRooms(ctx context.Context) error {
 	existing, err := c.ListRooms(ctx, KindChannel)
 	if err != nil {

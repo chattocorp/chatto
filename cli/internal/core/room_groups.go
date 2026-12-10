@@ -469,12 +469,10 @@ func (m *RoomLayoutModel) deleteRoomGroup(ctx context.Context, actorID, groupID 
 	return err
 }
 
-// MoveRoomToGroup moves a room into the target group, removing it
-// from any other group it was previously in (ADR-031's "every room
-// belongs to exactly one group" invariant). Two events per ADR-034
-// Approach A: RoomRemovedFromGroup on source, RoomAddedToGroup on
-// target — projection sees them in stream order and the invariant
-// holds at every intermediate sequence.
+// MoveRoomToGroup assigns a room to the target group and replaces any
+// earlier assignment. A channel room has zero or one group assignment. An
+// empty targetGroupID removes the room's assignment. See moveRoomBatch for
+// the written facts.
 //
 // Authorization for the source and target groups must be checked by
 // the caller — see ADR-031's two-group rule.
@@ -543,60 +541,26 @@ func (m *RoomLayoutModel) moveRoomToGroup(ctx context.Context, actorID, roomID, 
 			return err
 		}
 
-		// Build the move as an atomic batch (ADR-034 Approach A): the
-		// RoomRemovedFromGroup on the source and the RoomAddedToGroup on
-		// the target land adjacently in stream order. The first entry
-		// carries wildcard OCC over evt.group.>, so a concurrent move that
-		// changes any group membership forces a retry and a fresh source
-		// lookup before we publish.
-		added := newEvent(actorID, &evtv1.Event{
-			Event: &evtv1.Event_RoomAddedToGroup{
-				RoomAddedToGroup: &evtv1.RoomAddedToGroupEvent{
-					GroupId: targetGroupID,
-					RoomId:  roomID,
-				},
-			},
-		})
-
 		var entries []evtstream.BatchEntry
-		if sourceGroupID != "" {
+		if targetGroupID == "" {
+			// Unassignment: one removal fact. The group-filter guard also
+			// covers a concurrent room deletion, because deletion appends its
+			// own RoomRemovedFromGroup on evt.group.>.
 			removed := newEvent(actorID, &evtv1.Event{
 				Event: &evtv1.Event_RoomRemovedFromGroup{
-					RoomRemovedFromGroup: &evtv1.RoomRemovedFromGroupEvent{
-						GroupId: sourceGroupID,
-						RoomId:  roomID,
-					},
+					RoomRemovedFromGroup: &evtv1.RoomRemovedFromGroupEvent{GroupId: sourceGroupID, RoomId: roomID},
 				},
 			})
-			sourceAgg := evtstream.GroupAggregate(sourceGroupID)
 			entries = append(entries, evtstream.BatchEntry{
-				Subject: sourceAgg.SubjectFor(removed),
+				Subject: evtstream.GroupAggregate(sourceGroupID).SubjectFor(removed),
 				Event:   removed,
 				Expect:  events.ExpectFilterSeq(occFilter, snapshot.Seq),
 			})
-		}
-		targetAgg := evtstream.GroupAggregate(targetGroupID)
-		entries = append(entries, evtstream.BatchEntry{
-			Subject: targetAgg.SubjectFor(added),
-			Event:   added,
-			Expect:  events.ExpectFilterSeq(roomDeletedSubject, roomDeletedPosition.Seq),
-		})
-		if sourceGroupID == "" {
-			// A legacy unassigned room has no removal event that can carry the
-			// group OCC guard. Guard the full stream on the only group event so
-			// both room deletion and group placement stay stable until commit.
-			streamSeq, err := m.publisher.LastStreamSeq(ctx)
+		} else {
+			entries, err = m.moveRoomBatch(ctx, actorID, roomID, sourceGroupID, targetGroupID, snapshot.Seq, roomDeletedSubject, roomDeletedPosition.Seq)
 			if err != nil {
-				return fmt.Errorf("read stream OCC tail for unassigned room move: %w", err)
+				return err
 			}
-			currentDeletedPosition, err := m.publisher.LastSubjectPosition(ctx, roomDeletedSubject)
-			if err != nil {
-				return fmt.Errorf("re-read room deletion boundary for unassigned room move: %w", err)
-			}
-			if !currentDeletedPosition.IsZero() {
-				return fmt.Errorf("room %s: %w", roomID, ErrNotFound)
-			}
-			entries[0].Expect = events.ExpectFilterSeq(occFilter, snapshot.Seq).AndStreamSeq(streamSeq)
 		}
 
 		seqs, err := m.publisher.AppendBatch(ctx, entries)
@@ -628,6 +592,67 @@ func (m *RoomLayoutModel) moveRoomToGroup(ctx context.Context, actorID, roomID, 
 		}
 	}
 	return fmt.Errorf("move-room OCC retry exhausted after %d attempts: %w", maxMoveRoomToGroupRetries, events.ErrConflict)
+}
+
+// moveRoomBatch builds the atomic batch for a move into targetGroupID
+// (ADR-034 Approach A): RoomRemovedFromGroup on the source and
+// RoomAddedToGroup on the target land adjacently in stream order. Current
+// readers apply RoomAddedToGroup as a replacement, so the removal is
+// redundant for them; it keeps older readers correct during a rolling
+// upgrade or rollback. The first entry carries wildcard OCC over
+// evt.group.>, so a concurrent change to any group membership forces a retry
+// and a fresh source lookup.
+func (m *RoomLayoutModel) moveRoomBatch(ctx context.Context, actorID, roomID, sourceGroupID, targetGroupID string, groupSeq uint64, roomDeletedSubject string, roomDeletedSeq uint64) ([]evtstream.BatchEntry, error) {
+	added := newEvent(actorID, &evtv1.Event{
+		Event: &evtv1.Event_RoomAddedToGroup{
+			RoomAddedToGroup: &evtv1.RoomAddedToGroupEvent{
+				GroupId: targetGroupID,
+				RoomId:  roomID,
+			},
+		},
+	})
+
+	var entries []evtstream.BatchEntry
+	if sourceGroupID != "" {
+		removed := newEvent(actorID, &evtv1.Event{
+			Event: &evtv1.Event_RoomRemovedFromGroup{
+				RoomRemovedFromGroup: &evtv1.RoomRemovedFromGroupEvent{
+					GroupId: sourceGroupID,
+					RoomId:  roomID,
+				},
+			},
+		})
+		sourceAgg := evtstream.GroupAggregate(sourceGroupID)
+		entries = append(entries, evtstream.BatchEntry{
+			Subject: sourceAgg.SubjectFor(removed),
+			Event:   removed,
+			Expect:  events.ExpectFilterSeq(evtstream.GroupSubjectFilter(), groupSeq),
+		})
+	}
+	targetAgg := evtstream.GroupAggregate(targetGroupID)
+	entries = append(entries, evtstream.BatchEntry{
+		Subject: targetAgg.SubjectFor(added),
+		Event:   added,
+		Expect:  events.ExpectFilterSeq(roomDeletedSubject, roomDeletedSeq),
+	})
+	if sourceGroupID == "" {
+		// An ungrouped room has no removal event that can carry the group
+		// OCC guard. Guard the full stream on the only group event so both
+		// room deletion and group placement stay stable until commit.
+		streamSeq, err := m.publisher.LastStreamSeq(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("read stream OCC tail for unassigned room move: %w", err)
+		}
+		currentDeletedPosition, err := m.publisher.LastSubjectPosition(ctx, roomDeletedSubject)
+		if err != nil {
+			return nil, fmt.Errorf("re-read room deletion boundary for unassigned room move: %w", err)
+		}
+		if !currentDeletedPosition.IsZero() {
+			return nil, fmt.Errorf("room %s: %w", roomID, ErrNotFound)
+		}
+		entries[0].Expect = events.ExpectFilterSeq(evtstream.GroupSubjectFilter(), groupSeq).AndStreamSeq(streamSeq)
+	}
+	return entries, nil
 }
 
 // ReorderRoomGroups publishes a RoomGroupsReorderedEvent with the
@@ -1286,65 +1311,39 @@ func (m *RoomLayoutModel) publishLayoutOrdering(ctx context.Context, actorID str
 // Seed flow (boot-time)
 // ----------------------------------------------------------------------
 
-// SeedDefaultRoomGroupName is the operator-facing name given to the
-// auto-created seed room group on first boot. Not system-protected —
-// operators can rename, reorder, or delete it like any other.
-const SeedDefaultRoomGroupName = "Lobby"
-
-// ensureChannelRoomsAreInAGroup is the boot-time hook that satisfies
-// ADR-031's "every channel room belongs to exactly one group"
-// invariant. Idempotent — safe to call on every boot.
+// ensureSeedRoomGroup is the boot-time hook that creates the seed "Lobby"
+// group on a fresh server: a server with no room group and no channel room.
+// SeedDefaultRooms then places the default rooms in it. Idempotent — safe to
+// call on every boot.
 //
-//   - Creates the seed "Lobby" group if no groups exist.
-//   - Every channel room not currently in any group is moved into the
-//     first group in the layout via MoveRoomToGroup (which emits the
-//     appropriate group events).
+// It never assigns existing rooms. A channel room without a group is valid
+// state, so a server that has rooms but no group keeps its layout (#2830).
 //
-// Authorization: internal-only — runs as SystemActorID for mutations.
-func (m *RoomLayoutModel) ensureChannelRoomsAreInAGroup(ctx context.Context) error {
-	rooms, err := m.rooms.ListRooms(ctx, KindChannel)
-	if err != nil {
-		return fmt.Errorf("list channel rooms: %w", err)
-	}
+// Authorization: internal-only — runs as SystemActorID.
+func (m *RoomLayoutModel) ensureSeedRoomGroup(ctx context.Context) error {
 	groups, err := m.ListRoomGroupsOrdered(ctx, KindChannel)
 	if err != nil {
 		return fmt.Errorf("list room groups: %w", err)
 	}
-
-	roomToGroup := make(map[string]string, len(rooms))
-	for _, g := range groups {
-		for _, rid := range g.RoomIds {
-			roomToGroup[rid] = g.Id
-		}
-	}
-
-	var unassigned []string
-	for _, r := range rooms {
-		if _, ok := roomToGroup[r.Id]; !ok {
-			unassigned = append(unassigned, r.Id)
-		}
-	}
-
-	if len(unassigned) == 0 && len(groups) > 0 {
+	if len(groups) > 0 {
 		return nil
 	}
-
-	var targetGroupID string
-	if len(groups) > 0 {
-		targetGroupID = groups[0].Id
-	} else {
-		seed, err := m.CreateRoomGroup(ctx, SystemActorID, SeedDefaultRoomGroupName, "")
-		if err != nil {
-			return fmt.Errorf("seed default room group: %w", err)
-		}
-		targetGroupID = seed.Id
-		m.logger.Info("Seeded default room group", "group_id", seed.Id, "name", SeedDefaultRoomGroupName)
+	rooms, err := m.rooms.ListRooms(ctx, KindChannel)
+	if err != nil {
+		return fmt.Errorf("list channel rooms: %w", err)
 	}
-
-	for _, rid := range unassigned {
-		if err := m.MoveRoomToGroup(ctx, SystemActorID, rid, targetGroupID); err != nil {
-			return fmt.Errorf("move room %s to default group: %w", rid, err)
-		}
+	if len(rooms) > 0 {
+		return nil
 	}
+	seed, err := m.CreateRoomGroup(ctx, SystemActorID, SeedDefaultRoomGroupName, "")
+	if err != nil {
+		return fmt.Errorf("seed default room group: %w", err)
+	}
+	m.logger.Info("Seeded default room group", "group_id", seed.Id, "name", SeedDefaultRoomGroupName)
 	return nil
 }
+
+// SeedDefaultRoomGroupName is the operator-facing name given to the
+// auto-created seed room group on first boot. Not system-protected —
+// operators can rename, reorder, or delete it like any other.
+const SeedDefaultRoomGroupName = "Lobby"

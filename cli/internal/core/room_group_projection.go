@@ -17,12 +17,24 @@ import (
 // design discussion accompanying the room-metadata + room-group
 // migration PR.
 //
-// Move-room operations land as two events (one per affected group),
-// matching the per-aggregate cascade rule from ADR-034 Approach A.
+// A channel room has zero or one room-group assignment. RoomAddedToGroup
+// replaces any earlier assignment, so the room leaves its previous group in
+// this read model even when no matching RoomRemovedFromGroup follows.
+// RoomRemovedFromGroup clears the assignment only while that group is still
+// the room's assigned group, so a stale removal cannot undo a later move.
+// Reorder facts change order only: they cannot add a room whose assignment
+// is in a different group. A room without an assignment is valid state.
+//
+// Writers still append a paired removal and addition for each move, matching
+// the per-aggregate cascade rule from ADR-034 Approach A, so older readers
+// also see a valid move.
 type RoomGroupProjection struct {
 	events.MemoryProjection
 	groups map[string]*roomGroupEntry
-	seq    uint64
+	// assignments maps each assigned room ID to its one group ID. Rooms
+	// without an assignment have no key.
+	assignments map[string]string
+	seq         uint64
 }
 
 type roomGroupEntry struct {
@@ -65,7 +77,8 @@ type SidebarItemPlacementSnapshot struct {
 // NewRoomGroupProjection returns an empty projection.
 func NewRoomGroupProjection() *RoomGroupProjection {
 	return &RoomGroupProjection{
-		groups: make(map[string]*roomGroupEntry),
+		groups:      make(map[string]*roomGroupEntry),
+		assignments: make(map[string]string),
 	}
 }
 
@@ -112,34 +125,50 @@ func (p *RoomGroupProjection) Apply(event *evtv1.Event, seq uint64) error {
 		}
 
 	case *evtv1.Event_RoomGroupDeleted:
-		delete(p.groups, e.RoomGroupDeleted.GetGroupId())
+		groupID := e.RoomGroupDeleted.GetGroupId()
+		delete(p.groups, groupID)
+		for roomID, assigned := range p.assignments {
+			if assigned == groupID {
+				delete(p.assignments, roomID)
+			}
+		}
 
 	case *evtv1.Event_RoomAddedToGroup:
 		a := e.RoomAddedToGroup
-		if entry := p.groups[a.GetGroupId()]; entry != nil {
-			if !slices.Contains(entry.roomIDs, a.GetRoomId()) {
-				entry.roomIDs = append(entry.roomIDs, a.GetRoomId())
-			}
-			entry.addEntry(&evtv1.SidebarGroupEntry{
-				Kind: evtv1.SidebarGroupEntry_ROOM,
-				Id:   a.GetRoomId(),
-			})
+		entry := p.groups[a.GetGroupId()]
+		if entry == nil {
+			break
 		}
+		roomID := a.GetRoomId()
+		if previous, ok := p.assignments[roomID]; ok && previous != a.GetGroupId() {
+			if old := p.groups[previous]; old != nil {
+				old.removeRoom(roomID)
+			}
+		}
+		p.assignments[roomID] = a.GetGroupId()
+		if !slices.Contains(entry.roomIDs, roomID) {
+			entry.roomIDs = append(entry.roomIDs, roomID)
+		}
+		entry.addEntry(&evtv1.SidebarGroupEntry{
+			Kind: evtv1.SidebarGroupEntry_ROOM,
+			Id:   roomID,
+		})
 
 	case *evtv1.Event_RoomRemovedFromGroup:
 		r := e.RoomRemovedFromGroup
 		if entry := p.groups[r.GetGroupId()]; entry != nil {
-			entry.roomIDs = slices.DeleteFunc(entry.roomIDs, func(id string) bool {
-				return id == r.GetRoomId()
-			})
-			entry.removeEntry(evtv1.SidebarGroupEntry_ROOM, r.GetRoomId())
+			entry.removeRoom(r.GetRoomId())
+		}
+		if p.assignments[r.GetRoomId()] == r.GetGroupId() {
+			delete(p.assignments, r.GetRoomId())
 		}
 
 	case *evtv1.Event_RoomsInGroupReordered:
 		r := e.RoomsInGroupReordered
 		if entry := p.groups[r.GetGroupId()]; entry != nil {
-			entry.roomIDs = slices.Clone(r.GetRoomIds())
-			entry.reorderRoomEntries(r.GetRoomIds())
+			roomIDs := p.roomsAssignedTo(r.GetGroupId(), r.GetRoomIds())
+			entry.roomIDs = roomIDs
+			entry.reorderRoomEntries(roomIDs)
 		}
 
 	case *evtv1.Event_SidebarLinkAddedToGroup:
@@ -181,11 +210,28 @@ func (p *RoomGroupProjection) Apply(event *evtv1.Event, seq uint64) error {
 	case *evtv1.Event_SidebarGroupEntriesReordered:
 		r := e.SidebarGroupEntriesReordered
 		if entry := p.groups[r.GetGroupId()]; entry != nil {
-			entry.entries = cloneSidebarEntries(r.GetEntries())
+			entries := cloneSidebarEntries(r.GetEntries())
+			entries = slices.DeleteFunc(entries, func(item *evtv1.SidebarGroupEntry) bool {
+				return item.GetKind() == evtv1.SidebarGroupEntry_ROOM && p.assignments[item.GetId()] != r.GetGroupId()
+			})
+			entry.entries = entries
 			entry.roomIDs = roomIDsFromEntries(entry.entries)
 		}
 	}
 	return nil
+}
+
+// roomsAssignedTo returns the subset of roomIDs, in order, whose current
+// assignment is groupID. A reorder fact cannot restore a room that a later
+// assignment moved to another group.
+func (p *RoomGroupProjection) roomsAssignedTo(groupID string, roomIDs []string) []string {
+	out := make([]string, 0, len(roomIDs))
+	for _, roomID := range roomIDs {
+		if p.assignments[roomID] == groupID {
+			out = append(out, roomID)
+		}
+	}
+	return out
 }
 
 func (p *RoomGroupProjection) noteSeq(seq uint64) {
@@ -269,9 +315,8 @@ func (p *RoomGroupProjection) All() []*readmodel.RoomGroup {
 	return out
 }
 
-// GroupForRoom returns the group ID that currently contains the
-// given room, or "" if the room isn't in any group. Linear scan;
-// fine for the small group counts we expect on a server.
+// GroupForRoom returns the room's assigned group ID, or "" when the room
+// has no group assignment.
 func (p *RoomGroupProjection) GroupForRoom(roomID string) string {
 	return p.MoveSnapshot(roomID, "").SourceGroupID
 }
@@ -317,12 +362,7 @@ func (p *RoomGroupProjection) MoveSnapshot(roomID, targetGroupID string) RoomGro
 	if targetGroupID != "" {
 		_, snapshot.TargetExists = p.groups[targetGroupID]
 	}
-	for groupID, entry := range p.groups {
-		if slices.Contains(entry.roomIDs, roomID) {
-			snapshot.SourceGroupID = groupID
-			return snapshot
-		}
-	}
+	snapshot.SourceGroupID = p.assignments[roomID]
 	return snapshot
 }
 
@@ -359,6 +399,11 @@ func (e *roomGroupEntry) addEntry(entry *evtv1.SidebarGroupEntry) {
 	}
 	e.removeEntry(entry.GetKind(), entry.GetId())
 	e.entries = append(e.entries, cloneSidebarEntry(entry))
+}
+
+func (e *roomGroupEntry) removeRoom(roomID string) {
+	e.roomIDs = slices.DeleteFunc(e.roomIDs, func(id string) bool { return id == roomID })
+	e.removeEntry(evtv1.SidebarGroupEntry_ROOM, roomID)
 }
 
 func (e *roomGroupEntry) removeEntry(kind evtv1.SidebarGroupEntry_Kind, id string) {

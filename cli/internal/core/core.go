@@ -147,8 +147,7 @@ type ChattoCore struct {
 	projectionEstimates sync.Map
 
 	// bootDone is closed by Run once all projection startup hooks and
-	// boot-time mutations (ensureChannelRoomsAreInAGroup) have
-	// completed. Callers that need to issue projection-backed reads
+	// boot-time mutations have completed. Callers that need to issue projection-backed reads
 	// during startup — most notably SeedDefaultRooms in cmd/run.go —
 	// block on this via WaitForBoot.
 	bootDone chan struct{}
@@ -185,10 +184,8 @@ func (c *ChattoCore) Run(ctx context.Context) error {
 	}
 
 	// Block until every projector has entered Run before issuing
-	// projection-backed mutations during boot. Without this,
-	// ensureChannelRoomsAreInAGroup's reads against an empty
-	// projection would silently skip the WaitFor path and leave
-	// orphan rooms (rooms created without a group assignment).
+	// projection-backed mutations during boot. Reads against a projection
+	// that has not started would silently skip the WaitFor path.
 	g.Go(func() error {
 		if err := c.waitForProjectorsStarted(gctx, 5*time.Second); err != nil {
 			return fmt.Errorf("wait for projectors: %w", err)
@@ -223,13 +220,11 @@ func (c *ChattoCore) Run(ctx context.Context) error {
 		if err := c.applyConfigOwners(gctx); err != nil {
 			return fmt.Errorf("apply config owners: %w", err)
 		}
-		// Seed the default room group and ensure every existing
-		// channel room belongs to a set (ADR-031). Idempotent —
-		// runs on every boot. Has to happen AFTER projectors are
-		// running and caught up because it reads RoomModel's group-layout
-		// state and depends on WaitFor actually waiting.
-		if err := c.ensureChannelRoomsAreInAGroup(gctx); err != nil {
-			return fmt.Errorf("ensure channel rooms in a group: %w", err)
+		// Create the seed room group on a fresh server. Has to happen
+		// AFTER projectors are running and caught up because it reads the
+		// group layout and room catalog. Idempotent — runs on every boot.
+		if err := c.ensureSeedRoomGroup(gctx); err != nil {
+			return fmt.Errorf("ensure seed room group: %w", err)
 		}
 		if c.nc.IsConnected() {
 			c.natsRecoveredReconnects.Store(c.nc.Stats().Reconnects)
@@ -257,12 +252,10 @@ func (c *ChattoCore) AllProjectorsStarted() bool {
 }
 
 // WaitForBoot blocks until Run has finished boot-time setup
-// (projection startup hooks and ensureChannelRoomsAreInAGroup done) or ctx
-// is cancelled. Callers that issue projection-backed mutations during
-// startup — e.g. SeedDefaultRooms in cmd/run.go — must wait here
-// first; mutating before boot completes leaves orphan rooms because
-// CreateRoom's default-group lookup reads the (still-empty)
-// projection.
+// (projection startup hooks done) or ctx is cancelled. Callers that issue
+// projection-backed mutations during startup — e.g. SeedDefaultRooms in
+// cmd/run.go — must wait here first; before boot completes, reads such as
+// CreateRoom's default-group lookup see a projection that is not current.
 func (c *ChattoCore) WaitForBoot(ctx context.Context) error {
 	select {
 	case <-c.bootDone:
@@ -387,11 +380,6 @@ func NewChattoCore(ctx context.Context, nc *nats.Conn, cfg config.CoreConfig) (*
 		return nil, fmt.Errorf("initialize server setup: %w", err)
 	}
 
-	// ensureChannelRoomsAreInAGroup is deferred to core.Run() — it
-	// needs the projectors to be live so its CreateRoomGroup /
-	// MoveRoomToGroup calls can actually WaitFor. Doing it here
-	// (when projectors haven't been started yet) would leave orphan
-	// rooms in any subsequent SeedDefaultRooms call.
 	if err := initializeCoreServices(ctx, core, infra, projections, cfg, logger); err != nil {
 		return nil, err
 	}

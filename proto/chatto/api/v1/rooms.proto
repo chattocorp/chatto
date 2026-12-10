@@ -46,7 +46,8 @@ message Room {
   string description = 4;
   // True when the room is archived and hidden from active room lists.
   bool archived = 5;
-  // Room group ID for channel rooms. Empty for direct-message rooms.
+  // Room group ID. Empty for direct-message rooms and for channel rooms
+  // without a room group.
   string group_id = 6;
   // True when a channel grants effective membership to eligible server members.
   bool universal = 7;
@@ -138,8 +139,11 @@ message CreateRoomRequest {
   }];
   // Optional room description.
   string description = 2 [(buf.validate.field).string.max_len = 500];
-  // Required. Room group that should contain the new channel.
-  string group_id = 3 [(buf.validate.field).string.min_len = 1];
+  // Room group that should contain the new channel. Empty creates a channel
+  // without a room group; the caller then needs room.create at server scope.
+  // Requires Chatto 0.7.0-beta.0 or later for an empty value. Older servers
+  // reject it.
+  string group_id = 3;
   // Whether the new channel should grant effective membership to eligible
   // server members.
   bool universal = 4;

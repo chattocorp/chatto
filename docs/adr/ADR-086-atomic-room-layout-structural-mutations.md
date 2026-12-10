@@ -3,6 +3,10 @@
 **Status:** Accepted
 **Date:** 2026-08-30
 
+**Amendment:** ADR-132 allows a channel room without a group. Creation
+without a group commits no `RoomAddedToGroupEvent`. The atomic batches of this
+ADR still apply to every room that has a group.
+
 ## Context
 
 Room groups, room membership in groups, and sidebar ordering are durable EVT

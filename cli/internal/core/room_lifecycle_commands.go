@@ -46,7 +46,7 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 		if _, err := s.rooms.GetRoomGroup(ctx, groupID); err != nil {
 			return nil, err
 		}
-	} else if kind == KindChannel {
+	} else if kind == KindChannel && !options.ungrouped {
 		groups, err := s.rooms.ListRoomGroupsOrdered(ctx, KindChannel)
 		if err != nil {
 			return nil, fmt.Errorf("lookup default group: %w", err)

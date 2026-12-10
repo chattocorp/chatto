@@ -182,6 +182,19 @@ func (s *adminRoomLayoutService) MoveRoomToGroup(ctx context.Context, req *conne
 	return connect.NewResponse(&adminv1.MoveRoomToGroupResponse{Room: apiRoom(moved)}), nil
 }
 
+func (s *adminRoomLayoutService) RemoveRoomFromGroup(ctx context.Context, req *connect.Request[adminv1.RemoveRoomFromGroupRequest]) (*connect.Response[adminv1.RemoveRoomFromGroupResponse], error) {
+	caller, err := requireCaller(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	room, err := s.api.core.RoomLayout().AdminRemoveRoomFromGroup(ctx, caller.UserID, req.Msg.GetRoomId())
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&adminv1.RemoveRoomFromGroupResponse{Room: apiRoom(room)}), nil
+}
+
 func (s *adminRoomLayoutService) ReorderSidebarItemsInGroup(ctx context.Context, req *connect.Request[adminv1.ReorderSidebarItemsInGroupRequest]) (*connect.Response[adminv1.ReorderSidebarItemsInGroupResponse], error) {
 	caller, err := requireCaller(ctx)
 	if err != nil {

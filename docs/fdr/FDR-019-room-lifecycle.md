@@ -1,7 +1,7 @@
 # FDR-019: Room Lifecycle
 
 **Status:** Active
-**Last reviewed:** 2026-12-04
+**Last reviewed:** 2026-12-10
 
 ## Overview
 
@@ -9,7 +9,7 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
 
 ## Behavior
 
-- **Create** — server admins (or anyone with `room.create` in the target group) can start room creation from that group in the sidebar. They give the channel a visible 1–30-code-point Unicode name, an optional description, a room group, and the desired Threading Mode, with Enabled as the default. They may also enable Universal. Names are unique across the server after Unicode compatibility normalization and full case folding.
+- **Create** — server admins (or anyone with `room.create` in the target group) can start room creation from that group in the sidebar. They give the channel a visible 1–30-code-point Unicode name, an optional description, a room group, and the desired Threading Mode, with Enabled as the default. They may also enable Universal. Names are unique across the server after Unicode compatibility normalization and full case folding. API clients can omit the group: the room then has no group, and the caller needs `room.create` at server scope. The bundled client does not offer this yet.
 - **Edit** — `room.manage` holders can change the name, description, group, Universal setting, Threading Mode, and explicit member set of an existing channel room.
 - **Room Format** — the creator or a room manager selects Chat or Call for a
   channel room. Chat opens the timeline. Call opens the wide call pane and
@@ -72,11 +72,20 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
 **Why:** Race-tolerant name claiming is the only way to safely handle two operators creating the same-named room at the same moment. EVT OCC lets the event log remain the source of truth without maintaining a legacy KV name mirror.
 **Tradeoff:** Renames must coordinate through the event log and projection readiness instead of a single KV claim. The snapshot carries the matching `evt.room.>` sequence so stale projections conflict and retry instead of committing a duplicate claim. The payoff is no dual-write divergence.
 
-### 2. Every channel room belongs to exactly one group
+### 2. A channel room has zero or one group
 
-**Decision:** `groupID` is non-nullable on channel rooms. The public create-room API requires an explicit `groupId`; lower-level bootstrap/import paths may still pass an empty group ID to fall back to the seed room group while constructing first-boot state. Room creation commits the room fact and initial group-membership fact in one atomic EVT batch.
-**Why:** Optional grouping means an "unsorted" branch in the permission resolver and sidebar layout — extra cases that nobody actually wants. Requiring a group simplifies the resolver and gives operators a consistent unit of permission scope. See ADR-031 and FDR-017.
-**Tradeoff:** Bulk room creation tools need to know which group to drop rooms into. The API surfaces a clear error if `groupID` is missing.
+**Decision:** A channel room has zero or one room-group assignment (ADR-132).
+`RoomService.CreateRoom` with an empty `group_id` creates a room without a
+group; the caller needs `room.create` at server scope. Internal, bootstrap,
+operator, and import paths keep "empty group ID selects the first group of the
+layout". With a group, room creation commits the room fact and the
+group-assignment fact in one atomic EVT batch.
+**Why:** Rooms 2.0 needs rooms outside the operator-managed sidebar, such as
+group conversations. Server scope is already the fallback of the permission
+and notification resolvers, so a room without a group needs no new branch.
+**Tradeoff:** Group-scope permission defaults do not apply to a room without
+a group. An older replica that boots during a rolling upgrade or rollback
+moves rooms without a group into the first group (ADR-132).
 
 ### 3. Archive is a flag, not a state machine
 
@@ -219,7 +228,7 @@ the cutoff after you admit a restricted member.
 
 ## Related
 
-- **ADRs:** ADR-031 (room-group-centric ACL), ADR-033 (event-sourced state with projections), ADR-035 (per-aggregate phased migration), ADR-076 (notification occurrences), ADR-077 (persistent notification list), ADR-086 (atomic room-layout structural mutations), ADR-091 (semantic realtime events), ADR-095 (DM permission scope and threads), [ADR-115](../adr/ADR-115-in-process-domain-services.md) (in-process domain services)
+- **ADRs:** ADR-031 (room-group-centric ACL), ADR-033 (event-sourced state with projections), ADR-035 (per-aggregate phased migration), ADR-076 (notification occurrences), ADR-077 (persistent notification list), ADR-086 (atomic room-layout structural mutations), ADR-091 (semantic realtime events), ADR-095 (DM permission scope and threads), ADR-132 (zero-or-one room-group assignment), [ADR-115](../adr/ADR-115-in-process-domain-services.md) (in-process domain services)
 - **FDRs:** FDR-001 (Roles & Permissions), FDR-002 (Replies & Threads), FDR-007 (Direct Messages), FDR-012 (Notifications), FDR-017 (Room Groups & Sidebar Layout), FDR-045 (Realtime Event Stream)
 
 ## Room invitations

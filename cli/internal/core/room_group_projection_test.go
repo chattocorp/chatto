@@ -1,11 +1,14 @@
 package core
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	projectionv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
 )
 
 func groupCreatedEvent(groupID, name, description string) *evtv1.Event {
@@ -242,4 +245,194 @@ func TestRoomGroupProjection_MoveSnapshotTracksGroupSeq(t *testing.T) {
 	require.False(t, snapshot.TargetExists)
 	require.Equal(t, "G2", snapshot.SourceGroupID)
 	require.Equal(t, uint64(14), snapshot.Seq)
+}
+
+func sidebarEntriesReorderedTestEvent(groupID string, entries ...*evtv1.SidebarGroupEntry) *evtv1.Event {
+	return &evtv1.Event{
+		Event: &evtv1.Event_SidebarGroupEntriesReordered{
+			SidebarGroupEntriesReordered: &evtv1.SidebarGroupEntriesReorderedEvent{GroupId: groupID, Entries: entries},
+		},
+	}
+}
+
+func roomEntry(roomID string) *evtv1.SidebarGroupEntry {
+	return &evtv1.SidebarGroupEntry{Kind: evtv1.SidebarGroupEntry_ROOM, Id: roomID}
+}
+
+// requireSingleAssignment checks that roomID occurs in exactly the group
+// wantGroupID, or in no group when wantGroupID is empty.
+func requireSingleAssignment(t *testing.T, p *RoomGroupProjection, roomID, wantGroupID string) {
+	t.Helper()
+	require.Equal(t, wantGroupID, p.GroupForRoom(roomID))
+	for _, group := range p.All() {
+		inGroup := slices.Contains(group.GetRoomIds(), roomID)
+		inEntries := slices.ContainsFunc(group.GetEntries(), func(entry *evtv1.SidebarGroupEntry) bool {
+			return entry.GetKind() == evtv1.SidebarGroupEntry_ROOM && entry.GetId() == roomID
+		})
+		want := group.GetId() == wantGroupID
+		require.Equal(t, want, inGroup, "room IDs of group %s", group.GetId())
+		require.Equal(t, want, inEntries, "entries of group %s", group.GetId())
+	}
+}
+
+func TestRoomGroupProjection_ZeroOrOneAssignment(t *testing.T) {
+	tests := []struct {
+		name      string
+		events    []*evtv1.Event
+		wantGroup string
+	}{
+		{
+			name: "historical add-then-remove move",
+			events: []*evtv1.Event{
+				roomAddedToGroupEvent("G1", "R1"),
+				roomAddedToGroupEvent("G2", "R1"),
+				roomRemovedFromGroupEvent("G1", "R1"),
+			},
+			wantGroup: "G2",
+		},
+		{
+			name: "historical remove-then-add move",
+			events: []*evtv1.Event{
+				roomAddedToGroupEvent("G1", "R1"),
+				roomRemovedFromGroupEvent("G1", "R1"),
+				roomAddedToGroupEvent("G2", "R1"),
+			},
+			wantGroup: "G2",
+		},
+		{
+			name: "add-only move replaces the earlier group",
+			events: []*evtv1.Event{
+				roomAddedToGroupEvent("G1", "R1"),
+				roomAddedToGroupEvent("G2", "R1"),
+			},
+			wantGroup: "G2",
+		},
+		{
+			name: "stale removal cannot clear a newer assignment",
+			events: []*evtv1.Event{
+				roomAddedToGroupEvent("G1", "R1"),
+				roomAddedToGroupEvent("G2", "R1"),
+				roomRemovedFromGroupEvent("G1", "R1"),
+				roomRemovedFromGroupEvent("G1", "R1"),
+			},
+			wantGroup: "G2",
+		},
+		{
+			name: "removal from the assigned group leaves the room without a group",
+			events: []*evtv1.Event{
+				roomAddedToGroupEvent("G1", "R1"),
+				roomRemovedFromGroupEvent("G1", "R1"),
+			},
+		},
+		{
+			name: "room reorder cannot restore a replaced room",
+			events: []*evtv1.Event{
+				roomAddedToGroupEvent("G1", "R1"),
+				roomAddedToGroupEvent("G2", "R1"),
+				roomsReorderedEvent("G1", []string{"R1"}),
+			},
+			wantGroup: "G2",
+		},
+		{
+			name: "sidebar reorder cannot restore a replaced room",
+			events: []*evtv1.Event{
+				roomAddedToGroupEvent("G1", "R1"),
+				roomAddedToGroupEvent("G2", "R1"),
+				sidebarEntriesReorderedTestEvent("G1", roomEntry("R1")),
+			},
+			wantGroup: "G2",
+		},
+		{
+			name: "reorder cannot assign a room without a group",
+			events: []*evtv1.Event{
+				roomsReorderedEvent("G1", []string{"R1"}),
+				sidebarEntriesReorderedTestEvent("G2", roomEntry("R1")),
+			},
+		},
+		{
+			name: "group deletion clears its assignments",
+			events: []*evtv1.Event{
+				roomAddedToGroupEvent("G1", "R1"),
+				groupDeletedEvent("G1"),
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := NewRoomGroupProjection()
+			require.NoError(t, p.Apply(groupCreatedEvent("G1", "One", ""), 1))
+			require.NoError(t, p.Apply(groupCreatedEvent("G2", "Two", ""), 2))
+			for i, event := range tt.events {
+				require.NoError(t, p.Apply(event, uint64(i+3)))
+			}
+			requireSingleAssignment(t, p, "R1", tt.wantGroup)
+		})
+	}
+}
+
+func TestRoomGroupProjection_ReorderKeepsAssignedRooms(t *testing.T) {
+	p := NewRoomGroupProjection()
+	require.NoError(t, p.Apply(groupCreatedEvent("G1", "One", ""), 1))
+	require.NoError(t, p.Apply(groupCreatedEvent("G2", "Two", ""), 2))
+	require.NoError(t, p.Apply(roomAddedToGroupEvent("G1", "R1"), 3))
+	require.NoError(t, p.Apply(roomAddedToGroupEvent("G1", "R2"), 4))
+	require.NoError(t, p.Apply(roomAddedToGroupEvent("G2", "R2"), 5))
+
+	require.NoError(t, p.Apply(roomsReorderedEvent("G1", []string{"R2", "R1"}), 6))
+	got, ok := p.Get("G1")
+	require.True(t, ok)
+	require.Equal(t, []string{"R1"}, got.GetRoomIds())
+	requireSingleAssignment(t, p, "R2", "G2")
+}
+
+func TestRoomGroupLayoutSnapshotRestoresAssignments(t *testing.T) {
+	original := NewRoomGroupLayoutProjection()
+	events := []*evtv1.Event{
+		groupCreatedEvent("G1", "One", ""),
+		groupCreatedEvent("G2", "Two", ""),
+		roomAddedToGroupEvent("G1", "R1"),
+		roomAddedToGroupEvent("G1", "R2"),
+		roomAddedToGroupEvent("G2", "R2"),
+		roomRemovedFromGroupEvent("G1", "R1"),
+	}
+	for i, event := range events {
+		require.NoError(t, original.Apply(event, uint64(i+1)))
+	}
+	payload, err := original.Snapshot()
+	require.NoError(t, err)
+
+	restored := NewRoomGroupLayoutProjection()
+	require.NoError(t, restored.Restore(payload))
+	// A later stale removal and reorder behave the same after restore as
+	// after replay.
+	tail := []*evtv1.Event{
+		roomRemovedFromGroupEvent("G1", "R2"),
+		roomsReorderedEvent("G1", []string{"R2"}),
+	}
+	for i, event := range tail {
+		require.NoError(t, original.Apply(event, uint64(len(events)+i+1)))
+		require.NoError(t, restored.Apply(event, uint64(len(events)+i+1)))
+	}
+	for _, roomID := range []string{"R1", "R2"} {
+		require.Equal(t, original.Groups.GroupForRoom(roomID), restored.Groups.GroupForRoom(roomID))
+	}
+	requireSingleAssignment(t, restored.Groups, "R1", "")
+	requireSingleAssignment(t, restored.Groups, "R2", "G2")
+	replayed, err := original.Snapshot()
+	require.NoError(t, err)
+	fromRestore, err := restored.Snapshot()
+	require.NoError(t, err)
+	require.Equal(t, replayed, fromRestore)
+}
+
+func TestRoomGroupLayoutSnapshotRejectsDoubleAssignment(t *testing.T) {
+	snapshot := &projectionv1.RoomGroupLayoutProjectionSnapshot{
+		Groups: []*projectionv1.RoomGroupStateSnapshot{
+			{Group: &projectionv1.RoomGroupSnapshot{Id: "G1", RoomIds: []string{"R1"}}},
+			{Group: &projectionv1.RoomGroupSnapshot{Id: "G2", RoomIds: []string{"R1"}}},
+		},
+	}
+	payload, err := proto.Marshal(snapshot)
+	require.NoError(t, err)
+	require.ErrorContains(t, NewRoomGroupLayoutProjection().Restore(payload), "assigns room")
 }

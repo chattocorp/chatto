@@ -122,7 +122,8 @@ export class Room extends Message<Room> {
   archived = false;
 
   /**
-   * Room group ID for channel rooms. Empty for direct-message rooms.
+   * Room group ID. Empty for direct-message rooms and for channel rooms
+   * without a room group.
    *
    * @generated from field: string group_id = 6;
    */
@@ -634,7 +635,10 @@ export class CreateRoomRequest extends Message<CreateRoomRequest> {
   description = "";
 
   /**
-   * Required. Room group that should contain the new channel.
+   * Room group that should contain the new channel. Empty creates a channel
+   * without a room group; the caller then needs room.create at server scope.
+   * Requires Chatto 0.7.0-beta.0 or later for an empty value. Older servers
+   * reject it.
    *
    * @generated from field: string group_id = 3;
    */

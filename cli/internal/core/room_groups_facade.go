@@ -16,7 +16,7 @@ func (c *ChattoCore) ListRoomGroupsOrdered(ctx context.Context, kind RoomKind) (
 	return c.roomLayout.ListRoomGroupsOrdered(ctx, kind)
 }
 
-// ensureChannelRoomsAreInAGroup delegates to the owning RoomLayoutModel.
-func (c *ChattoCore) ensureChannelRoomsAreInAGroup(ctx context.Context) error {
-	return c.roomLayout.ensureChannelRoomsAreInAGroup(ctx)
+// ensureSeedRoomGroup delegates to the owning RoomLayoutModel.
+func (c *ChattoCore) ensureSeedRoomGroup(ctx context.Context) error {
+	return c.roomLayout.ensureSeedRoomGroup(ctx)
 }

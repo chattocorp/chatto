@@ -145,6 +145,16 @@ func (m *RoomLayoutModel) AdminMoveRoomToGroup(ctx context.Context, actorID, roo
 	return nil, fmt.Errorf("move room source authorization retry exhausted: %w", ErrRoomMoveSourceChanged)
 }
 
+// AdminRemoveRoomFromGroup removes a channel room's group assignment. The
+// room keeps its members, messages, and room-scope permission decisions.
+// Without a group, permission and notification resolution go from room scope
+// to server scope. The two-group rule applies: the caller needs room.manage
+// in the source group and at server scope, which stands in for "no group".
+// A room that has no group is an idempotent no-op.
+func (m *RoomLayoutModel) AdminRemoveRoomFromGroup(ctx context.Context, actorID, roomID string) (*readmodel.Room, error) {
+	return m.AdminMoveRoomToGroup(ctx, actorID, roomID, "")
+}
+
 func (m *RoomLayoutModel) AdminReorderSidebarItemsInGroup(ctx context.Context, actorID, groupID string, orderedEntries []*evtv1.SidebarGroupEntry) (*readmodel.RoomGroup, error) {
 	if err := m.policy.requireCanManageRoomGroup(ctx, actorID, groupID); err != nil {
 		return nil, err

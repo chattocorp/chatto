@@ -10,7 +10,9 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-var roomGroupLayoutSnapshotContractID = snapshotContractID("v1", &projectionv1.RoomGroupLayoutProjectionSnapshot{})
+// v2: RoomAddedToGroup replaces an earlier assignment, and reorder facts
+// cannot restore a replaced room (#2830).
+var roomGroupLayoutSnapshotContractID = snapshotContractID("v2", &projectionv1.RoomGroupLayoutProjectionSnapshot{})
 
 func (*RoomGroupLayoutProjection) SnapshotContractID() string {
 	return roomGroupLayoutSnapshotContractID
@@ -43,6 +45,7 @@ func (p *RoomGroupLayoutProjection) Restore(data []byte) error {
 		}
 	}
 	groups := make(map[string]*roomGroupEntry, len(snapshot.GetGroups()))
+	assignments := make(map[string]string)
 	for _, state := range snapshot.GetGroups() {
 		group := state.GetGroup()
 		if group.GetId() == "" {
@@ -62,6 +65,12 @@ func (p *RoomGroupLayoutProjection) Restore(data []byte) error {
 			}
 			entry.links[link.GetId()] = restoreSidebarLink(link)
 		}
+		for _, roomID := range entry.roomIDs {
+			if other, assigned := assignments[roomID]; assigned {
+				return fmt.Errorf("room group layout snapshot assigns room %q to groups %q and %q", roomID, other, group.GetId())
+			}
+			assignments[roomID] = group.GetId()
+		}
 		groups[group.GetId()] = entry
 	}
 	seenLayout := make(map[string]struct{}, len(snapshot.GetGroupIds()))
@@ -76,7 +85,7 @@ func (p *RoomGroupLayoutProjection) Restore(data []byte) error {
 	}
 	p.Groups.Lock()
 	p.Layout.Lock()
-	p.Groups.groups, p.Groups.seq = groups, snapshot.GetSequence()
+	p.Groups.groups, p.Groups.assignments, p.Groups.seq = groups, assignments, snapshot.GetSequence()
 	p.Layout.groupIDs = slices.Clone(snapshot.GetGroupIds())
 	p.Layout.Unlock()
 	p.Groups.Unlock()

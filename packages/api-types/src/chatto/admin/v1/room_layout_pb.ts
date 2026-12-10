@@ -1004,6 +1004,92 @@ export class MoveRoomToGroupResponse extends Message<MoveRoomToGroupResponse> {
 }
 
 /**
+ * Request to remove a channel room from its room group. The room keeps its
+ * members, messages, and room permissions. Without a group, permission and
+ * notification settings come from the server. The caller needs room.manage in
+ * the current group and at server scope. Requires Chatto 0.7.0-beta.0 or
+ * later.
+ *
+ * @generated from message chatto.admin.v1.RemoveRoomFromGroupRequest
+ */
+export class RemoveRoomFromGroupRequest extends Message<RemoveRoomFromGroupRequest> {
+  /**
+   * Required channel room ID.
+   *
+   * @generated from field: string room_id = 1;
+   */
+  roomId = "";
+
+  constructor(data?: PartialMessage<RemoveRoomFromGroupRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.admin.v1.RemoveRoomFromGroupRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RemoveRoomFromGroupRequest {
+    return new RemoveRoomFromGroupRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RemoveRoomFromGroupRequest {
+    return new RemoveRoomFromGroupRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RemoveRoomFromGroupRequest {
+    return new RemoveRoomFromGroupRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RemoveRoomFromGroupRequest | PlainMessage<RemoveRoomFromGroupRequest> | undefined, b: RemoveRoomFromGroupRequest | PlainMessage<RemoveRoomFromGroupRequest> | undefined): boolean {
+    return proto3.util.equals(RemoveRoomFromGroupRequest, a, b);
+  }
+}
+
+/**
+ * Result of removing a channel room from its room group.
+ *
+ * @generated from message chatto.admin.v1.RemoveRoomFromGroupResponse
+ */
+export class RemoveRoomFromGroupResponse extends Message<RemoveRoomFromGroupResponse> {
+  /**
+   * Room after the operation. Its group_id is empty.
+   *
+   * @generated from field: chatto.api.v1.Room room = 1;
+   */
+  room?: Room;
+
+  constructor(data?: PartialMessage<RemoveRoomFromGroupResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.admin.v1.RemoveRoomFromGroupResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "room", kind: "message", T: Room },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RemoveRoomFromGroupResponse {
+    return new RemoveRoomFromGroupResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RemoveRoomFromGroupResponse {
+    return new RemoveRoomFromGroupResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RemoveRoomFromGroupResponse {
+    return new RemoveRoomFromGroupResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RemoveRoomFromGroupResponse | PlainMessage<RemoveRoomFromGroupResponse> | undefined, b: RemoveRoomFromGroupResponse | PlainMessage<RemoveRoomFromGroupResponse> | undefined): boolean {
+    return proto3.util.equals(RemoveRoomFromGroupResponse, a, b);
+  }
+}
+
+/**
  * Request to replace the mixed sidebar item order in one group.
  *
  * @generated from message chatto.admin.v1.ReorderSidebarItemsInGroupRequest

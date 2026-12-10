@@ -778,7 +778,7 @@ Public room metadata returned by room commands.
 | `name` | `string` | Room name. Direct-message rooms may have an empty name because clients derive their display label from participants. |
 | `description` | `string` | Optional room description. |
 | `archived` | `bool` | True when the room is archived and hidden from active room lists. |
-| `group_id` | `string` | Room group ID for channel rooms. Empty for direct-message rooms. |
+| `group_id` | `string` | Room group ID. Empty for direct-message rooms and for channel rooms without a room group. |
 | `universal` | `bool` | True when a channel grants effective membership to eligible server members. |
 | `slow_mode_seconds` | `uint32` | Minimum number of seconds a non-exempt member must wait between root message posts. Channel rooms only; zero means slow mode is disabled. |
 | `threading_mode` | [`RoomThreadingMode`](#chatto-api-v1-RoomThreadingMode) | Effective threading policy for this room. Direct-message rooms always report ENABLED. |
