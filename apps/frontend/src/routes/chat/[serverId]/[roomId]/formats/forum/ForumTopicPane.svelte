@@ -98,9 +98,12 @@ title (FDR-070).
   >
 {/snippet}
 
+<!-- One editor for each topic: an open dialog and its draft end when the pane switches topics. -->
 {#snippet topicTitleEdit()}
   {#if title !== null}
-    <ForumTopicTitleEdit {title} onSave={saveTitle} />
+    {#key topicId}
+      <ForumTopicTitleEdit {title} onSave={saveTitle} />
+    {/key}
   {/if}
 {/snippet}
 

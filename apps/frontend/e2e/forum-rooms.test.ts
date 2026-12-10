@@ -259,4 +259,31 @@ test.describe('Forum rooms', () => {
       await screenshot(page, `panel-long-title-${width}`);
     }
   });
+
+  test('a title edit ends when the pane switches topics', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await loginAsAdminAndUsePrimaryServer(page);
+    const roomId = await createRoom(page, `forum-edit-${Date.now()}`, 'ROOM_FORMAT_FORUM');
+    const first = `First topic ${Date.now()}`;
+    const second = `Second topic ${Date.now()}`;
+    const firstId = await createTopic(page, roomId, first, 'First post');
+    await createTopic(page, roomId, second, 'Second post');
+
+    // The list stays interactive beside the open topic.
+    await page.goto(routes.thread(roomId, firstId));
+    await useSplitThreads(page);
+    await page.reload();
+    const pane = page.getByTestId('thread-pane');
+    await expect(pane.getByTestId('forum-topic-title')).toHaveText(first);
+    await page.getByTestId('forum-topic-row').filter({ hasText: second }).click();
+    await expect(pane.getByTestId('forum-topic-title')).toHaveText(second);
+
+    // Start to rename the second topic, then go back to the first one.
+    await pane.getByTestId('forum-topic-title-edit').click();
+    const titleInput = page.getByTestId('forum-topic-title-input');
+    await titleInput.fill('Draft for the second topic');
+    await page.goBack();
+    await expect(pane.getByTestId('forum-topic-title')).toHaveText(first);
+    await expect(titleInput).toHaveCount(0);
+  });
 });
