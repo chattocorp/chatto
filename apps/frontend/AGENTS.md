@@ -123,6 +123,13 @@ Use [chatto-experiments](../../.agents/skills/chatto-experiments/SKILL.md) when 
   debounce timers, request timeouts, animation scheduling, and timers owned by
   stores or protocol lifecycles with those owners; the headless components are
   specifically for behavior whose lifetime follows conditional markup.
+- The ESLint rule `chatto/no-reactive-escape-hatches` rejects new `$effect`,
+  `$effect.pre`, `$effect.root`, and `untrack` calls. Existing uses are in the
+  baseline `eslint/reactive-escape-hatches.json`. When a new use is necessary,
+  put `// reactive-escape-hatch: <reason>` directly before it. Do not use
+  `eslint-disable` for this rule, and do not add new uses to the baseline.
+  `pnpm lint` fails when the baseline does not match the real count; after you
+  remove uses, run `pnpm lint:ratchet --update` and commit the baseline.
 - Do not mirror SvelteKit `load` data into stores from component `$effect`; set
   the store in the owner that already has the data.
 - Wrap async/context getters in `$derived` when their result must update.
