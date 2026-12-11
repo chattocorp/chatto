@@ -3,6 +3,7 @@
     "code_source": "Código",
     "code_render": "Vista",
     "code_render_failed": "Vista previa no disponible. El código sigue disponible.",
+    "code_shader": "Sombreador GLSL",
     "keyboard_shortcuts": {
       "description": "Elige teclas para las acciones habituales",
       "system": "Atajos del sistema",
