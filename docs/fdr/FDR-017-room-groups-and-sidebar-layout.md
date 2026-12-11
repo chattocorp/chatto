@@ -123,7 +123,7 @@ Channel rooms are organized into **room groups** — named, ordered containers t
 
 **Decision:** Channel-room sidebar entries are based on `room.list` visibility and room-group layout, while membership controls which rooms appear before the viewer selects "+ N more". A group becomes a section only when the viewer has a joined room, an invitation, the current room, or a sidebar link in it, or manages the group.
 **Why:** Operators configure the sidebar through room groups. The count keeps rooms discoverable before users join them and keeps the default sidebar short. A group such as "Conversations", where every member can create rooms, would otherwise show every member all public rooms in it. Membership-based sections need no group setting; per-member sidebar customization can later replace this default.
-**Tradeoff:** The sidebar can show rooms the viewer cannot enter yet. Those rows need clear affordances so discovery does not look like broken navigation. Rooms in a group where the viewer has joined no room are not discoverable from the sidebar; a room browser closes this gap.
+**Tradeoff:** The sidebar can show rooms the viewer cannot enter yet. Those rows need clear affordances so discovery does not look like broken navigation. Rooms in a group where the viewer has joined no room are not in the sidebar. The viewer finds them in the room directory on the server Overview page, and the sidebar empty state links to it.
 
 ### 9. Room directory reads are available over ConnectRPC
 
@@ -164,7 +164,7 @@ ADR-086 and ADR-087.
 
 ## Open Questions
 
-- Members cannot discover rooms in groups where they have joined no room, and cannot create a room in such a group from the sidebar. Follow-up work adds a room browser and a separate entry point to start a conversation.
+- Members cannot create a room from the sidebar in a group where they have joined no room. Follow-up work adds a separate entry point to start a conversation.
 
 - Touch-only devices have no sidebar drag handles. A viewer with group `room.manage` but not server-wide `room.manage` cannot open **Server Admin → Rooms**. This viewer cannot reorder the layout on a touch-only device. Move commands in the row and group context menus can close this gap.
 

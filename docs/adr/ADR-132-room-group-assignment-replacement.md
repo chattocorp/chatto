@@ -44,5 +44,11 @@ move. The ADR-031 rule that each channel room has a group does not change.
   their semantic tokens. Existing snapshots are ignored, and those projections
   replay EVT once. Restore rejects a snapshot that assigns a room to two
   groups.
+- During a rolling upgrade or a rollback, older replicas keep their own
+  reading. For a room whose history has an addition without the matching
+  removal, an older replica can still select the earlier group. If the two
+  groups have different permissions, access to that room can depend on the
+  replica that serves the request until all replicas run this version.
+  Keep the mixed-version period short.
 - Writers can stop the paired removal when no supported version needs it
   ([#4023](https://github.com/chattocorp/chatto/issues/4023)).

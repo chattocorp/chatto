@@ -111,7 +111,10 @@ Temporary user-targeted restrictions ("mute", "timeout", "suspend") build on the
 - Fresh servers also create the `Conversations` group after `Lobby`. It
   stores a group-scope `room.create` allow for `everyone`. Both groups, their
   layout order, and the grant commit in one atomic EVT batch that requires an
-  empty room-group history, so concurrent replicas seed once. Upgraded
+  empty room-group history, so concurrent replicas of this version seed
+  once. An older replica that starts on an empty server at the same time can
+  still append its own `Lobby`, so start one upgraded replica first on a new
+  server. Upgraded
   servers do not get this group or grant: they already have a group, and room
   creation for members is a new capability that the operator enables
   (ADR-113). When an operator deletes all groups, startup creates only
