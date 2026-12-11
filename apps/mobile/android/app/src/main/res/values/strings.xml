@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">Chatto</string>
     <string name="title_activity_main">Chatto</string>
+    <string name="webview_update_required">Chatto needs a newer version of Android System WebView. Update it in Google Play, then open Chatto again.</string>
 </resources>

@@ -3,9 +3,13 @@ package eu.chattocorp.chatto.mobile;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Gravity;
 import android.webkit.WebView;
+import android.widget.TextView;
+import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.splashscreen.SplashScreen;
+import androidx.webkit.WebViewFeature;
 import com.getcapacitor.BridgeActivity;
 
 /** Hosts the bundled frontend and registers Chatto's native capabilities. */
@@ -25,7 +29,31 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ChattoAuthorizationPlugin.class);
         registerPlugin(ChattoShellPlugin.class);
         super.onCreate(savedInstanceState);
+        // Android 15 and later draw behind the system bars by default. Do the
+        // same on earlier versions, so the inset handling and the bar colours
+        // that ChattoShellPlugin sets work the same on all versions.
+        EdgeToEdge.enable(this);
         getOnBackPressedDispatcher().addCallback(this, new WebHistoryBack());
+    }
+
+    /**
+     * Load the frontend only when the WebView can limit native plugin calls to
+     * the bundle origin. Without a web message listener, Capacitor exposes its
+     * bridge to all frames, including third-party embeds.
+     */
+    @Override
+    protected void load() {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            super.load();
+            return;
+        }
+        TextView message = new TextView(this);
+        message.setText(R.string.webview_update_required);
+        message.setGravity(Gravity.CENTER);
+        int padding = Math.round(24 * getResources().getDisplayMetrics().density);
+        message.setPadding(padding, padding, padding, padding);
+        setContentView(message);
+        revealWebContent();
     }
 
     /**
