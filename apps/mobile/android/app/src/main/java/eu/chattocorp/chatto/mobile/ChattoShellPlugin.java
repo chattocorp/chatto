@@ -17,8 +17,9 @@ import org.json.JSONArray;
 
 /**
  * Keeps the native window in step with the bundled frontend: it releases the
- * launch screen after the first paint, and it matches the window background
- * and the system bar icons to the page background, also after a theme change.
+ * launch screen after the first paint, it reserves the bottom safe-area inset
+ * in the page, and it matches the window background and the system bar icons
+ * to the page background, also after a theme change.
  *
  * This plugin has no JavaScript methods. The page reports its background
  * through an origin-restricted web message listener.
@@ -45,6 +46,16 @@ public class ChattoShellPlugin extends Plugin {
             chattoShell.postMessage(JSON.stringify(Array.from(context.getImageData(0, 0, 1, 1).data)));
           }
           function start() {
+            // WebView 140 and later give the system bar insets to the page.
+            // The shared layout owns the top inset. Reserve the bottom inset
+            // here, as the iOS shell does, so that the navigation bar does
+            // not cover the composer or the drawers.
+            const safeArea = document.createElement('style');
+            safeArea.textContent = `
+              :root { --mobile-sidebar-safe-bottom: env(safe-area-inset-bottom, 0px); }
+              body { padding-bottom: env(safe-area-inset-bottom, 0px); }
+            `;
+            document.head.appendChild(safeArea);
             requestAnimationFrame(() => requestAnimationFrame(report));
             new MutationObserver(report).observe(document.documentElement, {
               attributes: true, attributeFilter: ['data-theme', 'style']
@@ -58,7 +69,8 @@ public class ChattoShellPlugin extends Plugin {
     @Override
     public void load() {
         // Without these features, keep the theme colours and the timed
-        // launch-screen fallback.
+        // launch-screen fallback. MainActivity does not load the bridge
+        // without web message listeners.
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return;
         Set<String> origins = Set.of(BUNDLE_ORIGIN);
