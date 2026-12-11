@@ -10,7 +10,7 @@ import (
 )
 
 func TestEVTStatsProjection(t *testing.T) {
-	stats := newEVTStats()
+	stats := newEVTStats(90 * 24 * time.Hour)
 
 	stats.apply(&evtv1.Event{
 		Event: &evtv1.Event_UserAccountCreated{

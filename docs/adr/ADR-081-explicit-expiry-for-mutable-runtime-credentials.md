@@ -88,9 +88,13 @@ written by 0.4. No authentication path reads `runtime_credential_id` from
 `chatto_session`. Cookie-session records without an explicit `ExpiresAt` fail
 closed. A browser that still has only the retired cookie must sign in again.
 
-In the final quarter of the current window, the explicit browser renewal route
-advances `ExpiresAt` on the same record and publishes the revision with the
-remaining TTL. The route requires JSON, the browser-auth mode header, an exact
+When the latest renewal is at least one day old, the explicit browser renewal
+route advances `ExpiresAt` on the same record to one TTL after the renewal and
+publishes the revision with the remaining TTL. For a TTL of less than about 32
+hours, the boundary is the final quarter of the window. Thus `ExpiresAt` minus
+the TTL is the latest renewal of an in-use session, to within one day. The
+exporter uses this time as the latest use of the session. The cost is one
+write for each in-use session each day. The route requires JSON, the browser-auth mode header, an exact
 same-origin request, and CSRF proof. It returns the same opaque handle in a new
 browser cookie slot with the new lifetime and supplies the next renewal time.
 The expected KV revision serializes concurrent renewal across replicas. Logout

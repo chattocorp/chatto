@@ -336,6 +336,8 @@ Deleted accounts do not count. Deactivated accounts count.
 
 An account is active when, in the last 30 days, it did one of these:
 
+- Used a session: a browser or an app was open and signed in to the account.
+  An account that only reads is active.
 - Signed in, signed out, or got a new session token.
 - Changed something: for example, posted, edited, or reacted to a message, joined a call, changed a room, or changed its profile or settings.
 - For a bot: used an API key or an incoming webhook.
@@ -344,9 +346,11 @@ The window is the rolling last 30 days, not calendar days. It moves with
 time: 30 days after its latest activity, an account moves to
 `active="false"`, also when Chatto writes no new data.
 
-Chatto does not record when a person only reads. A person who keeps a
-signed-in session and only reads messages is `active="false"`. Imported history and
-actions of the server itself do not count. An action that an administrator
+Chatto records the latest use of a browser session to within one day. A
+session that ended, for example after sign-out, no longer counts, but its
+sign-in still counts for 30 days. The exporter reads session use with the
+same `CHATTO_AUTH_TOKEN_TTL` as the server. Give the exporter the same value.
+Imported history and actions of the server itself do not count. An action that an administrator
 does for an account counts for the administrator, not for the account.
 
 After a start, the values are incomplete until `chatto_exporter_ready` is

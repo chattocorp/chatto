@@ -1,6 +1,7 @@
 package exporter
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -72,6 +73,43 @@ func TestActiveAccounts(t *testing.T) {
 		{Event: &evtv1.Event_UserAccountCreated{UserAccountCreated: &evtv1.UserAccountCreatedEvent{UserId: "UN"}}},
 	}
 
+	const sessionTTL = 90 * 24 * time.Hour
+	type session struct {
+		key     string
+		value   []byte
+		removed bool
+	}
+	mustJSON := func(v any) []byte {
+		value, err := json.Marshal(v)
+		require.NoError(t, err)
+		return value
+	}
+	// cookie is a browser session that was created at created and last
+	// renewed at renewed.
+	cookie := func(key, userID string, created, renewed time.Time) session {
+		return session{key: core.AuthTokenRuntimeStatePrefix + key, value: mustJSON(core.AuthTokenData{
+			UserID: userID, Kind: core.AuthTokenKindFirstPartySession, Presentation: core.AuthTokenPresentationCookie,
+			CreatedAt: created, ExpiresAt: renewed.Add(sessionTTL),
+		})}
+	}
+	accessRecord := func(key, userID string, created time.Time) session {
+		return session{key: core.AuthTokenRuntimeStatePrefix + key, value: mustJSON(core.AuthTokenData{
+			UserID: userID, Kind: core.AuthTokenKindFirstPartySession, Presentation: core.AuthTokenPresentationBearer,
+			CreatedAt: created, ExpiresAt: created.Add(15 * time.Minute),
+		})}
+	}
+	// app is a bearer session that was created at created and last refreshed
+	// at rotated.
+	app := func(key, userID string, created, rotated time.Time) session {
+		return session{key: core.RenewableSessionRuntimeStatePrefix + key, value: mustJSON(core.RenewableSession{
+			UserID: userID, Kind: core.AuthTokenKindFirstPartySession,
+			CreatedAt: created, ExpiresAt: created.Add(sessionTTL), LastRotatedAt: rotated,
+		})}
+	}
+	removed := func(s session) session {
+		s.value, s.removed = nil, true
+		return s
+	}
 	type usage struct {
 		botID   string
 		lastUse time.Time
@@ -82,6 +120,7 @@ func TestActiveAccounts(t *testing.T) {
 		name        string
 		events      []*evtv1.Event
 		usages      []usage
+		sessions    []session
 		at          time.Time
 		human, bots int
 	}{
@@ -116,11 +155,26 @@ func TestActiveAccounts(t *testing.T) {
 		{name: "old bot credential use", usages: []usage{{botID: "B1", lastUse: ago(31 * 24 * time.Hour)}}},
 		{name: "bot credential use removed", usages: []usage{{botID: "B1", lastUse: ago(time.Hour)}, {botID: "B1", removed: true}}},
 		{name: "unreadable credential use", usages: []usage{{botID: "B1", lastUse: ago(time.Hour)}, {botID: "B1", invalid: true}}},
+		{name: "browser session in use", sessions: []session{cookie("S1", "U1", ago(60*24*time.Hour), ago(time.Hour))}, human: 1},
+		{name: "new browser session", sessions: []session{cookie("S1", "U1", ago(time.Hour), ago(time.Hour))}, human: 1},
+		{name: "browser session unused for 31 days", sessions: []session{cookie("S1", "U1", ago(40*24*time.Hour), ago(31*24*time.Hour))}},
+		{name: "latest of several sessions", sessions: []session{
+			cookie("S1", "U1", ago(60*24*time.Hour), ago(40*24*time.Hour)),
+			cookie("S2", "U1", ago(60*24*time.Hour), ago(time.Hour)),
+		}, human: 1},
+		{name: "browser session ended", sessions: []session{cookie("S1", "U1", ago(time.Hour), ago(time.Hour)), removed(cookie("S1", "U1", ago(time.Hour), ago(time.Hour)))}},
+		{name: "bearer access record", sessions: []session{accessRecord("S1", "U1", ago(time.Hour))}},
+		{name: "unreadable session", sessions: []session{{key: core.AuthTokenRuntimeStatePrefix + "S1", value: []byte("not json")}}},
+		{name: "app session refreshed", sessions: []session{app("R1", "U1", ago(60*24*time.Hour), ago(time.Hour))}, human: 1},
+		{name: "new app session", sessions: []session{app("R1", "U1", ago(time.Hour), time.Time{})}, human: 1},
+		{name: "app session unused for 31 days", sessions: []session{app("R1", "U1", ago(60*24*time.Hour), ago(31*24*time.Hour))}},
+		{name: "app session ended", sessions: []session{app("R1", "U1", ago(time.Hour), ago(time.Hour)), removed(app("R1", "U1", ago(time.Hour), ago(time.Hour)))}},
+		{name: "session of an unverified human", sessions: []session{cookie("S1", "UN", ago(time.Hour), ago(time.Hour))}},
 		{name: "deleted bot used a credential", events: []*evtv1.Event{deleted("B1")}, usages: []usage{{botID: "B1", lastUse: ago(time.Hour)}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			stats := newEVTStats()
+			stats := newEVTStats(sessionTTL)
 			for i, event := range append(append([]*evtv1.Event{}, accounts...), tt.events...) {
 				stats.apply(event, uint64(i+1))
 			}
@@ -132,7 +186,10 @@ func TestActiveAccounts(t *testing.T) {
 					value, err = proto.Marshal(&runtimestatev1.CredentialUsageState{LastUsedUnixMillis: map[string]int64{"api_key:K1": u.lastUse.UnixMilli()}})
 					require.NoError(t, err)
 				}
-				stats.applyCredentialUsage(key, value, u.removed)
+				stats.applyRuntimeState(key, value, u.removed)
+			}
+			for _, session := range tt.sessions {
+				stats.applyRuntimeState(session.key, session.value, session.removed)
 			}
 			when := now
 			if !tt.at.IsZero() {

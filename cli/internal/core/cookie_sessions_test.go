@@ -506,3 +506,63 @@ func TestChattoCore_LegacyCookieSessionRecordIsIgnored(t *testing.T) {
 		t.Fatalf("legacy record should remain untouched until its TTL expires: %v", err)
 	}
 }
+
+// TestChattoCore_CookieSessionRenewsDaily checks that an in-use cookie
+// session is rewritten at most once a day. The exporter reads the latest use
+// of a session from that rewrite.
+func TestChattoCore_CookieSessionRenewsDaily(t *testing.T) {
+	core, _ := setupTestCore(t)
+	const ttl = 90 * 24 * time.Hour
+	core.config.AuthTokenTTL = ttl
+	ctx := testContext(t)
+
+	user, err := core.CreateUser(ctx, SystemActorID, "cookie-daily-renew-user", "Cookie Daily Renew User", "password123")
+	if err != nil {
+		t.Fatalf("CreateUser: %v", err)
+	}
+	sessionID, created, err := core.CreateCookieSession(ctx, user.GetId(), "password_login")
+	if err != nil {
+		t.Fatalf("CreateCookieSession: %v", err)
+	}
+	createdAt := created.GetCreatedAt().AsTime()
+	if got, want := CookieSessionRenewAfter(created.GetExpiresAt().AsTime(), ttl), createdAt.Add(cookieSessionRenewalInterval); !got.Equal(want) {
+		t.Fatalf("renew after = %v, want %v", got, want)
+	}
+
+	for _, step := range []struct {
+		name  string
+		at    time.Time
+		renew bool
+	}{
+		{name: "less than a day after creation", at: createdAt.Add(cookieSessionRenewalInterval - time.Minute)},
+		{name: "a day after creation", at: createdAt.Add(cookieSessionRenewalInterval), renew: true},
+		{name: "less than a day after the renewal", at: createdAt.Add(2*cookieSessionRenewalInterval - time.Minute)},
+		{name: "a day after the renewal", at: createdAt.Add(2 * cookieSessionRenewalInterval), renew: true},
+	} {
+		renewed, didRenew, err := core.RenewCookieSession(ctx, sessionID, step.at)
+		if err != nil {
+			t.Fatalf("%s: RenewCookieSession: %v", step.name, err)
+		}
+		if didRenew != step.renew {
+			t.Fatalf("%s: renewed = %t, want %t", step.name, didRenew, step.renew)
+		}
+		if step.renew && !renewed.GetExpiresAt().AsTime().Equal(step.at.Add(ttl)) {
+			t.Fatalf("%s: expiry = %v, want %v", step.name, renewed.GetExpiresAt().AsTime(), step.at.Add(ttl))
+		}
+	}
+	assertRuntimeKVHasTTL(t, core, core.authTokenKey(sessionID))
+}
+
+func TestCookieSessionRenewalWindow(t *testing.T) {
+	for _, tt := range []struct {
+		ttl, want time.Duration
+	}{
+		{ttl: 90 * 24 * time.Hour, want: 89 * 24 * time.Hour},
+		{ttl: 4 * time.Hour, want: time.Hour},
+		{ttl: 32 * time.Hour, want: 8 * time.Hour},
+	} {
+		if got := cookieSessionRenewalWindow(tt.ttl); got != tt.want {
+			t.Errorf("cookieSessionRenewalWindow(%v) = %v, want %v", tt.ttl, got, tt.want)
+		}
+	}
+}

@@ -21,6 +21,8 @@ func (Unit) Run(ctx context.Context, env runtimeunit.Env) error {
 		JS:      env.JS,
 		Version: env.Version,
 		Logger:  env.Logger,
+		// The same session lifetime that the server uses.
+		SessionTTL: env.Config.Auth.TokenTTLOrDefault(),
 	})
 	if err != nil {
 		return err

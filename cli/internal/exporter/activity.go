@@ -16,27 +16,54 @@ import (
 // the gauge drops without new data.
 const activeAccountWindow = 30 * 24 * time.Hour
 
+// runtimeStateWatchFilters are the RUNTIME_STATE key families that the
+// exporter reads for account activity. Each one gets its own watcher, because
+// a RUNTIME_STATE watcher must have exactly one key filter.
+var runtimeStateWatchFilters = []string{
+	core.CredentialUsageRuntimeStatePrefix + ">",
+	core.AuthTokenRuntimeStatePrefix + ">",
+	core.RenewableSessionRuntimeStatePrefix + ">",
+}
+
 // accountActivity derives the latest activity of each account from data that
-// Chatto already stores. It stores nothing itself. Two sources count:
+// Chatto already stores. It stores nothing itself. These sources count:
 //
 //   - EVT: the created_at of the user-initiated events in
-//     userInitiatedEvent, credited to the event's actor.
+//     userInitiatedEvent, credited to the event's actor. This also covers
+//     sessions that ended since.
+//   - RUNTIME_STATE `session.{hmac}`: the latest renewal of a browser cookie
+//     session. The browser renews an in-use session once a day.
+//   - RUNTIME_STATE `renewable_session.{hmac}`: the latest refresh of a
+//     bearer session. A client in use refreshes about every 15 minutes.
 //   - RUNTIME_STATE `credential_usage.bot.{botId}`: the latest use of a bot
 //     API key or incoming webhook.
 //
-// Read-only use without new messages to mark as read leaves no trace, so it
-// does not count.
+// Because the sessions count, an account that only reads is active while its
+// client is open.
 type accountActivity struct {
+	// sessionTTL is the server's auth.token_ttl. The latest renewal of a
+	// cookie session is its expiry minus this TTL.
+	sessionTTL time.Duration
 	// events holds the latest user-initiated EVT event of each actor.
 	events map[string]time.Time
 	// credentials holds the latest credential use of each bot.
 	credentials map[string]time.Time
+	// sessions holds the latest use of each live human session, by its
+	// RUNTIME_STATE key. A removed session leaves the map.
+	sessions map[string]sessionUse
 }
 
-func newAccountActivity() accountActivity {
+type sessionUse struct {
+	userID string
+	at     time.Time
+}
+
+func newAccountActivity(sessionTTL time.Duration) accountActivity {
 	return accountActivity{
+		sessionTTL:  sessionTTL,
 		events:      make(map[string]time.Time),
 		credentials: make(map[string]time.Time),
+		sessions:    make(map[string]sessionUse),
 	}
 }
 
@@ -83,10 +110,54 @@ func (a *accountActivity) applyCredentialUsage(key string, value []byte, removed
 	}
 }
 
+// applyRuntimeState applies one entry of a family in
+// runtimeStateWatchFilters. A removed entry is a delete, a purge, or an
+// expiry.
+func (a *accountActivity) applyRuntimeState(key string, value []byte, removed bool) {
+	switch {
+	case strings.HasPrefix(key, core.CredentialUsageRuntimeStatePrefix):
+		a.applyCredentialUsage(key, value, removed)
+	case strings.HasPrefix(key, core.AuthTokenRuntimeStatePrefix):
+		a.applySession(key, removed, func() (string, time.Time, bool) {
+			return core.CookieSessionLastUse(value, a.sessionTTL)
+		})
+	case strings.HasPrefix(key, core.RenewableSessionRuntimeStatePrefix):
+		a.applySession(key, removed, func() (string, time.Time, bool) {
+			return core.RenewableSessionLastUse(value)
+		})
+	}
+}
+
+// applySession replaces the latest use of one session. A removed entry, a
+// bearer access record, or an unreadable entry removes the key.
+func (a *accountActivity) applySession(key string, removed bool, lastUse func() (string, time.Time, bool)) {
+	delete(a.sessions, key)
+	if removed {
+		return
+	}
+	if userID, at, ok := lastUse(); ok {
+		a.sessions[key] = sessionUse{userID: userID, at: at}
+	}
+}
+
+// latestSessionUse returns the latest use of the live sessions of each
+// account.
+func (a *accountActivity) latestSessionUse() map[string]time.Time {
+	latest := make(map[string]time.Time)
+	for _, use := range a.sessions {
+		if use.at.After(latest[use.userID]) {
+			latest[use.userID] = use.at
+		}
+	}
+	return latest
+}
+
 // activeSince reports whether the account's latest activity is at or after
-// since.
-func (a *accountActivity) activeSince(userID string, since time.Time) bool {
-	return !a.events[userID].Before(since) || !a.credentials[userID].Before(since)
+// since. sessions is the result of latestSessionUse.
+func (a *accountActivity) activeSince(userID string, since time.Time, sessions map[string]time.Time) bool {
+	return !a.events[userID].Before(since) ||
+		!a.credentials[userID].Before(since) ||
+		!sessions[userID].Before(since)
 }
 
 // userInitiatedEvent reports whether the actor of event did something on this

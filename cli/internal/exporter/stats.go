@@ -20,9 +20,9 @@ type evtStats struct {
 	accounts accountStats
 	activity accountActivity
 
-	// credentialUsageSynced is true after the initial load of the bot
-	// credential usage keys.
-	credentialUsageSynced bool
+	// runtimeStateSynced counts the runtimeStateWatchFilters whose initial
+	// load is done.
+	runtimeStateSynced int
 
 	lastSeq        uint64
 	replayComplete bool
@@ -50,25 +50,27 @@ type statsSnapshot struct {
 	Users          map[string]int
 	Accounts       map[string]int
 	ActiveAccounts map[string]int
-	// CredentialUsageSynced is true after the initial load of the bot
-	// credential usage keys.
-	CredentialUsageSynced bool
-	Presence              map[string]int
-	Rooms                 map[string]int
-	Messages              map[string]int
-	Assets                map[string]int
-	LastSeq               uint64
-	ReplayComplete        bool
+	// RuntimeStateSynced is true after the initial load of all
+	// runtimeStateWatchFilters.
+	RuntimeStateSynced bool
+	Presence           map[string]int
+	Rooms              map[string]int
+	Messages           map[string]int
+	Assets             map[string]int
+	LastSeq            uint64
+	ReplayComplete     bool
 }
 
-func newEVTStats() *evtStats {
+// newEVTStats returns empty stats. sessionTTL is the server's
+// auth.token_ttl; see accountActivity.
+func newEVTStats(sessionTTL time.Duration) *evtStats {
 	return &evtStats{
 		users:    make(map[string]userState),
 		rooms:    make(map[string]evtv1.RoomKind),
 		messages: make(map[string]messageKind),
 		assets:   make(map[string]assetState),
 		accounts: newAccountStats(),
-		activity: newAccountActivity(),
+		activity: newAccountActivity(sessionTTL),
 	}
 }
 
@@ -152,16 +154,18 @@ func (s *evtStats) markReplayComplete() {
 	s.mu.Unlock()
 }
 
-// applyCredentialUsage applies one `credential_usage.bot.{botId}` entry.
-func (s *evtStats) applyCredentialUsage(key string, value []byte, removed bool) {
+// applyRuntimeState applies one entry of a family in
+// runtimeStateWatchFilters.
+func (s *evtStats) applyRuntimeState(key string, value []byte, removed bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.activity.applyCredentialUsage(key, value, removed)
+	s.activity.applyRuntimeState(key, value, removed)
 }
 
-func (s *evtStats) markCredentialUsageSynced() {
+// markRuntimeStateSynced records the end of the initial load of one family.
+func (s *evtStats) markRuntimeStateSynced() {
 	s.mu.Lock()
-	s.credentialUsageSynced = true
+	s.runtimeStateSynced++
 	s.mu.Unlock()
 }
 
@@ -216,24 +220,25 @@ func (s *evtStats) snapshot(presence map[string]int, now time.Time) statsSnapsho
 	accounts := map[string]int{"human": 0, "bot": 0}
 	activeAccounts := map[string]int{"human": 0, "bot": 0}
 	since := now.Add(-activeAccountWindow)
+	sessions := s.activity.latestSessionUse()
 	for userID, kind := range s.accounts.kinds() {
 		accounts[kind]++
-		if s.activity.activeSince(userID, since) {
+		if s.activity.activeSince(userID, since, sessions) {
 			activeAccounts[kind]++
 		}
 	}
 
 	return statsSnapshot{
-		Users:                 users,
-		Accounts:              accounts,
-		ActiveAccounts:        activeAccounts,
-		CredentialUsageSynced: s.credentialUsageSynced,
-		Presence:              presenceCopy,
-		Rooms:                 rooms,
-		Messages:              messages,
-		Assets:                assets,
-		LastSeq:               s.lastSeq,
-		ReplayComplete:        s.replayComplete,
+		Users:              users,
+		Accounts:           accounts,
+		ActiveAccounts:     activeAccounts,
+		RuntimeStateSynced: s.runtimeStateSynced >= len(runtimeStateWatchFilters),
+		Presence:           presenceCopy,
+		Rooms:              rooms,
+		Messages:           messages,
+		Assets:             assets,
+		LastSeq:            s.lastSeq,
+		ReplayComplete:     s.replayComplete,
 	}
 }
 

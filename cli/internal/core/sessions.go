@@ -224,8 +224,30 @@ func (c *ChattoCore) ValidateCookieCredential(ctx context.Context, sessionID str
 	return c.cookieSessionRecordFromValidatedCredential(credential), nil
 }
 
+// cookieSessionRenewalInterval is the longest time that an in-use cookie
+// session goes without a renewal. A renewal sets ExpiresAt to one TTL after
+// the renewal, so ExpiresAt minus the TTL is the latest renewal. The exporter
+// uses that time as the latest use of the session. This interval is therefore
+// the precision of that use. Each in-use session costs one RUNTIME_STATE
+// write per interval.
+const cookieSessionRenewalInterval = 24 * time.Hour
+
+// cookieSessionRenewalWindow is the remaining lifetime at or below which a
+// renewal advances the session: a full day after the latest renewal, or the
+// final quarter of a TTL of less than about 32 hours.
+func cookieSessionRenewalWindow(ttl time.Duration) time.Duration {
+	return max(ttl/4, ttl-cookieSessionRenewalInterval)
+}
+
+// CookieSessionRenewAfter returns the time after which a renewal advances a
+// cookie session that expires at expiresAt. The browser renewal route gives
+// it to the client as the next renewal time.
+func CookieSessionRenewAfter(expiresAt time.Time, ttl time.Duration) time.Time {
+	return expiresAt.Add(-cookieSessionRenewalWindow(ttl))
+}
+
 // RenewCookieSession advances one cookie session's expiry in place when its
-// current window is in the final quarter. The expected KV revision serializes
+// latest renewal is at least cookieSessionRenewalInterval old. The expected KV revision serializes
 // renewal with other replicas and makes an unrevisioned logout delete fence a
 // concurrent renewal without changing the browser's opaque handle.
 func (c *ChattoCore) RenewCookieSession(ctx context.Context, sessionID string, now time.Time) (*runtimestatev1.CookieSession, bool, error) {
@@ -270,7 +292,7 @@ func (c *ChattoCore) RenewCookieSession(ctx context.Context, sessionID string, n
 			return nil, false, err
 		}
 
-		if tokenData.ExpiresAt.Sub(now) > ttl/4 {
+		if tokenData.ExpiresAt.Sub(now) > cookieSessionRenewalWindow(ttl) {
 			return c.cookieSessionRecordFromAuthTokenData(tokenData), false, nil
 		}
 

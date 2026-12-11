@@ -55,9 +55,9 @@ Credentials and sessions (auth-generation validation in
 in [`sessions.go`](../../cli/internal/core/sessions.go), [FDR-023](../fdr/FDR-023-authentication-and-sessions.md)):
 
 - `session.{hmac}`: JSON, explicit expiry. First-party cookie session or
-  bearer access credential (ADR-079, ADR-081).
+  bearer access credential (ADR-079, ADR-081). The exporter reads it.
 - `renewable_session.{hmac}`: JSON, explicit expiry. Renewable bearer session
-  authority (ADR-079).
+  authority (ADR-079). The exporter reads it.
 - `oauth_authorize.{hmac}`: JSON, 15 minutes. Pending OAuth authorization
   request.
 - `grant.{hmac}`: JSON, 5 minutes. OAuth authorization code.

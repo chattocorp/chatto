@@ -340,7 +340,7 @@ func (s *HTTPServer) setupAuthRoutes() {
 			"success":    true,
 			"renewed":    renewed,
 			"expiresAt":  record.GetExpiresAt().AsTime().UTC().Format(time.RFC3339),
-			"renewAfter": record.GetExpiresAt().AsTime().Add(-s.config.Auth.TokenTTLOrDefault() / 4).UTC().Format(time.RFC3339),
+			"renewAfter": core.CookieSessionRenewAfter(record.GetExpiresAt().AsTime(), s.config.Auth.TokenTTLOrDefault()).UTC().Format(time.RFC3339),
 		})
 	})
 

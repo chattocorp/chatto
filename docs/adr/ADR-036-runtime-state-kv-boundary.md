@@ -70,8 +70,9 @@ Current occupants include:
   ADR-076.
 - Web Push subscriptions: `push_subscription.{userId}.{endpointHash}`.
 - Runtime credential verifiers: `session.{hmac}`. Cookie-presentation records
-  carry a fixed explicit `auth.token_ttl` expiry and rotate in the final
-  quarter of that lifetime. Human bearer access records use fixed
+  carry a fixed explicit `auth.token_ttl` expiry. The browser renews an
+  in-use session once a day, which sets the expiry to one TTL after the
+  renewal. Human bearer access records use fixed
   `auth.access_token_ttl` expiry and point to a stable
   `renewable_session.{hmac}` authority with an explicit `auth.token_ttl`
   renewal window. Values include credential kind

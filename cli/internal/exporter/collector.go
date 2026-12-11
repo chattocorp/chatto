@@ -43,7 +43,7 @@ func newCollector(server *Server) *collector {
 		),
 		ready: prometheus.NewDesc(
 			"chatto_exporter_ready",
-			"Whether the Chatto exporter has completed initial EVT replay and bot credential usage load, and can collect deployment-wide metrics.",
+			"Whether the Chatto exporter has completed initial EVT replay and the initial load of sessions and bot credential usage, and can collect deployment-wide metrics.",
 			nil,
 			nil,
 		),
@@ -67,7 +67,7 @@ func newCollector(server *Server) *collector {
 		),
 		accounts: prometheus.NewDesc(
 			"chatto_accounts",
-			"Current number of accounts that count toward the user limit, by kind. active is true for accounts that signed in, changed something, or used a bot credential in the last 30 days.",
+			"Current number of accounts that count toward the user limit, by kind. active is true for accounts that used a session, signed in, changed something, or used a bot credential in the last 30 days.",
 			[]string{"kind", "active"},
 			nil,
 		),
@@ -164,7 +164,7 @@ func (c *collector) Collect(ch chan<- prometheus.Metric) {
 	}
 
 	snapshot := c.server.stats.snapshot(presence, c.server.now())
-	ready := snapshot.ReplayComplete && snapshot.CredentialUsageSynced && !c.server.replayFailed.Load()
+	ready := snapshot.ReplayComplete && snapshot.RuntimeStateSynced && !c.server.replayFailed.Load()
 	ch <- prometheus.MustNewConstMetric(c.ready, prometheus.GaugeValue, boolMetric(ready))
 	ch <- prometheus.MustNewConstMetric(c.replayComplete, prometheus.GaugeValue, boolMetric(snapshot.ReplayComplete))
 

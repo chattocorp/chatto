@@ -2,6 +2,7 @@ package exporter
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -92,7 +93,7 @@ func TestAccounts(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			stats := newEVTStats()
+			stats := newEVTStats(90 * 24 * time.Hour)
 			for i, event := range tt.events {
 				stats.apply(event, uint64(i+1))
 			}
@@ -111,7 +112,8 @@ func TestAccountMetricsMatchUserLimit(t *testing.T) {
 	_, nc := chattotest.StartNATS(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	t.Cleanup(cancel)
-	coreCfg := config.CoreConfig{SecretKey: "test-core-secret", Assets: config.AssetsConfig{SigningSecret: "test-signing-secret"}}
+	const sessionTTL = 90 * 24 * time.Hour
+	coreCfg := config.CoreConfig{SecretKey: "test-core-secret", Assets: config.AssetsConfig{SigningSecret: "test-signing-secret"}, AuthTokenTTL: sessionTTL}
 	chatto, err := core.NewChattoCore(ctx, nc, coreCfg)
 	require.NoError(t, err)
 	chattotest.StartService(t, "ChattoCore", chatto.Run, chatto.WaitForBoot)
@@ -140,6 +142,28 @@ func TestAccountMetricsMatchUserLimit(t *testing.T) {
 	require.NoError(t, chatto.DisconnectExternalIdentityAs(ctx, unlinked, unlinked,
 		core.ExternalIdentityHash("https://issuer.example", "unlinked-subject"),
 		core.ExternalIdentitySignInPolicy{PasswordLoginEnabled: true}))
+	// Active: the account only reads in a browser. Its cookie session is the
+	// only trace.
+	reader := createUser("reader")
+	link(core.SystemActorID, reader, "reader-subject")
+	_, _, err = chatto.CreateCookieSession(ctx, reader, "password_login")
+	require.NoError(t, err)
+	// Active: the account only reads in an app with a bearer session.
+	app := createUser("app")
+	link(core.SystemActorID, app, "app-subject")
+	_, err = chatto.CreateBearerSessionWithSource(ctx, app, "password_login")
+	require.NoError(t, err)
+	// Inactive: the cookie session was last used 31 days ago.
+	stale := createUser("stale")
+	link(core.SystemActorID, stale, "stale-subject")
+	staleSession, err := chatto.NewCookieSessionData(ctx, stale, "password_login")
+	require.NoError(t, err)
+	staleSession.CreatedAt = staleSession.CreatedAt.Add(-31 * 24 * time.Hour)
+	staleSession.ExpiresAt = staleSession.ExpiresAt.Add(-31 * 24 * time.Hour)
+	staleValue, err := json.Marshal(staleSession)
+	require.NoError(t, err)
+	staleSessionID := core.NewAuthToken()
+	require.NoError(t, chatto.CreateCookieSessionValue(ctx, staleSessionID, staleValue, time.Now()))
 	gone := createUser("gone")
 	require.NoError(t, chatto.AddVerifiedEmailDirect(ctx, gone, "gone@example.com"))
 	require.NoError(t, chatto.DeleteUser(ctx, core.SystemActorID, gone))
@@ -167,7 +191,7 @@ func TestAccountMetricsMatchUserLimit(t *testing.T) {
 
 	limitCount, err := chatto.CountUserLimitAccounts(ctx)
 	require.NoError(t, err)
-	require.Equal(t, 4, limitCount)
+	require.Equal(t, 7, limitCount)
 
 	// A use of the bot API key: the core stores it as credential usage.
 	_, _, err = chatto.ValidateBotAPIKeyCredential(ctx, usedBot.APIKey)
@@ -190,7 +214,7 @@ func TestAccountMetricsMatchUserLimit(t *testing.T) {
 		}
 	}
 
-	server, err := New(Options{NC: nc, Core: coreCfg})
+	server, err := New(Options{NC: nc, Core: coreCfg, SessionTTL: sessionTTL})
 	require.NoError(t, err)
 	server.js = js
 	require.NoError(t, server.initResources(ctx))
@@ -207,27 +231,37 @@ func TestAccountMetricsMatchUserLimit(t *testing.T) {
 		}
 	}
 	chattotest.StartService(t, "EVT replay", server.runEVTReplay, waitFor(func(s statsSnapshot) bool { return s.ReplayComplete }))
-	chattotest.StartService(t, "credential usage", server.runCredentialUsageWatch, waitFor(func(s statsSnapshot) bool { return s.CredentialUsageSynced }))
+	for _, filter := range runtimeStateWatchFilters {
+		chattotest.StartService(t, filter, func(ctx context.Context) error { return server.runRuntimeStateWatch(ctx, filter) }, func(context.Context) error { return nil })
+	}
+	require.NoError(t, waitFor(func(s statsSnapshot) bool { return s.RuntimeStateSynced })(ctx))
 
 	require.NoError(t, testutil.CollectAndCompare(newCollector(server), strings.NewReader(`
-# HELP chatto_accounts Current number of accounts that count toward the user limit, by kind. active is true for accounts that signed in, changed something, or used a bot credential in the last 30 days.
+# HELP chatto_accounts Current number of accounts that count toward the user limit, by kind. active is true for accounts that used a session, signed in, changed something, or used a bot credential in the last 30 days.
 # TYPE chatto_accounts gauge
 chatto_accounts{active="false",kind="bot"} 1
-chatto_accounts{active="false",kind="human"} 1
+chatto_accounts{active="false",kind="human"} 2
 chatto_accounts{active="true",kind="bot"} 1
-chatto_accounts{active="true",kind="human"} 1
-# HELP chatto_exporter_ready Whether the Chatto exporter has completed initial EVT replay and bot credential usage load, and can collect deployment-wide metrics.
+chatto_accounts{active="true",kind="human"} 3
+# HELP chatto_exporter_ready Whether the Chatto exporter has completed initial EVT replay and the initial load of sessions and bot credential usage, and can collect deployment-wide metrics.
 # TYPE chatto_exporter_ready gauge
 chatto_exporter_ready 1
 `), "chatto_accounts", "chatto_exporter_ready"))
 
+	// The browser opens the stale session again. Its latest renewal is more
+	// than a day old, so the renewal rewrites it, and the watch sees the use.
+	_, renewed, err := chatto.RenewCookieSession(ctx, staleSessionID, time.Now())
+	require.NoError(t, err)
+	require.True(t, renewed)
+	require.NoError(t, waitFor(func(s statsSnapshot) bool { return s.ActiveAccounts["human"] == 4 })(ctx))
+
 	// Without new data, the activity leaves the window.
 	server.now = func() time.Time { return time.Now().Add(activeAccountWindow + time.Hour) }
 	require.NoError(t, testutil.CollectAndCompare(newCollector(server), strings.NewReader(`
-# HELP chatto_accounts Current number of accounts that count toward the user limit, by kind. active is true for accounts that signed in, changed something, or used a bot credential in the last 30 days.
+# HELP chatto_accounts Current number of accounts that count toward the user limit, by kind. active is true for accounts that used a session, signed in, changed something, or used a bot credential in the last 30 days.
 # TYPE chatto_accounts gauge
 chatto_accounts{active="false",kind="bot"} 2
-chatto_accounts{active="false",kind="human"} 2
+chatto_accounts{active="false",kind="human"} 5
 chatto_accounts{active="true",kind="bot"} 0
 chatto_accounts{active="true",kind="human"} 0
 `), "chatto_accounts"))

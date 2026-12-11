@@ -18,7 +18,6 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
-	"github.com/chattocorp/chatto/cli/internal/core"
 	"github.com/chattocorp/chatto/cli/internal/natsresources"
 	cachestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/cache_state/v1"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -34,6 +33,9 @@ type Options struct {
 	JS      jetstream.JetStream
 	Version string
 	Logger  *log.Logger
+	// SessionTTL is the server's auth.token_ttl. The exporter uses it to get
+	// the latest use of a cookie session from its expiry.
+	SessionTTL time.Duration
 }
 
 type Server struct {
@@ -46,8 +48,8 @@ type Server struct {
 	js       jetstream.JetStream
 	evt      jetstream.Stream
 	memoryKV *jetstreamutil.KeyValue
-	// runtimeKV is RUNTIME_STATE. The exporter only reads its bot credential
-	// usage keys.
+	// runtimeKV is RUNTIME_STATE. The exporter only reads the key families
+	// in runtimeStateWatchFilters.
 	runtimeKV jetstream.KeyValue
 	stats     *evtStats
 	s3        *s3Scanner
@@ -81,7 +83,7 @@ func New(opts Options) (*Server, error) {
 		js:      opts.JS,
 		version: version,
 		logger:  logger,
-		stats:   newEVTStats(),
+		stats:   newEVTStats(opts.SessionTTL),
 		now:     time.Now,
 		s3:      s3,
 	}, nil
@@ -107,9 +109,11 @@ func (s *Server) Run(ctx context.Context) error {
 	g.Go(func() error {
 		return s.runEVTReplay(gctx)
 	})
-	g.Go(func() error {
-		return s.runCredentialUsageWatch(gctx)
-	})
+	for _, filter := range runtimeStateWatchFilters {
+		g.Go(func() error {
+			return s.runRuntimeStateWatch(gctx, filter)
+		})
+	}
 	if s.s3 != nil {
 		g.Go(func() error {
 			s.s3.run(gctx, s.cfg.S3RefreshIntervalOrDefault())
@@ -217,14 +221,16 @@ func (s *Server) runEVTReplay(ctx context.Context) error {
 	}
 }
 
-// runCredentialUsageWatch keeps the bot credential usage current. It only
-// reads. It uses one key filter, as RUNTIME_STATE watchers must; the initial
-// values are one key for each bot that used a credential.
-func (s *Server) runCredentialUsageWatch(ctx context.Context) error {
-	watcher, err := s.runtimeKV.Watch(ctx, core.CredentialUsageRuntimeStatePrefix+">")
+// runRuntimeStateWatch keeps one key family of runtimeStateWatchFilters
+// current. It only reads. It uses one key filter, as RUNTIME_STATE watchers
+// must. The initial values are the live keys of the family: one for each
+// bot that used a credential, and one for each live session or bearer access
+// record.
+func (s *Server) runRuntimeStateWatch(ctx context.Context, filter string) error {
+	watcher, err := s.runtimeKV.Watch(ctx, filter)
 	if err != nil {
 		s.replayFailed.Store(true)
-		return fmt.Errorf("watch bot credential usage: %w", err)
+		return fmt.Errorf("watch %s: %w", filter, err)
 	}
 	defer func() { _ = watcher.Stop() }()
 	for {
@@ -237,13 +243,13 @@ func (s *Server) runCredentialUsageWatch(ctx context.Context) error {
 					return nil
 				}
 				s.replayFailed.Store(true)
-				return fmt.Errorf("bot credential usage watch ended")
+				return fmt.Errorf("watch %s ended", filter)
 			}
 			if entry == nil {
-				s.stats.markCredentialUsageSynced()
+				s.stats.markRuntimeStateSynced()
 				continue
 			}
-			s.stats.applyCredentialUsage(entry.Key(), entry.Value(), entry.Operation() != jetstream.KeyValuePut)
+			s.stats.applyRuntimeState(entry.Key(), entry.Value(), entry.Operation() != jetstream.KeyValuePut)
 		}
 	}
 }
