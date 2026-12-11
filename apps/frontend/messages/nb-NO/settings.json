@@ -521,6 +521,7 @@
       "sso": {
         "username_unavailable": "Brukernavnet fra innloggingsleverandøren kan ikke tildeles. Kontakt serveroperatøren.",
         "username_managed": "Brukernavnet ditt administreres av innloggingsleverandøren og kan ikke endres her.",
+        "display_name_managed": "Det viste navnet ditt administreres av innloggingsleverandøren og kan ikke endres her.",
         "unlink_disabled": "Serveroperatøren tillater ikke at denne leverandøren kobles fra.",
         "popup_blocked": "Tillat sprettoppvinduer for dette nettstedet, og prøv å koble til igjen.",
         "account_mismatch": "Logg inn på riktig konto på denne serveren, og start koblingen på nytt fra det opprinnelige vinduet.",

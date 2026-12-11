@@ -5,14 +5,21 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode/utf8"
+
+	"github.com/rivo/uniseg"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 )
 
 // ErrUsernameManaged reports that a linked provider controls username editing.
 var ErrUsernameManaged = errors.New("username is managed by a sign-in provider")
+
+// ErrDisplayNameManaged reports that a linked provider controls display-name editing.
+var ErrDisplayNameManaged = errors.New("display name is managed by a sign-in provider")
 
 // ErrProviderUsernameUnavailable identifies a provider configuration or naming
 // conflict that prevents managed account creation.
@@ -38,10 +45,13 @@ func providerMatchesIdentity(provider config.AuthProviderConfig, identity Extern
 	return issuer == identity.Issuer
 }
 
-func (c *ChattoCore) usernameManaged(userID string) bool {
+// providerManaged reports whether a provider that a linked identity of userID
+// matches has the policy that managed selects. It reads the current projection;
+// callers wait for it or run inside the user OCC guard.
+func (c *ChattoCore) providerManaged(userID string, managed func(config.AuthProviderConfig) bool) bool {
 	for _, identity := range c.userModel.externalIdentities(userID) {
 		for _, provider := range c.config.AuthProviders {
-			if provider.ManageUsernames && providerMatchesIdentity(provider, identity) {
+			if managed(provider) && providerMatchesIdentity(provider, identity) {
 				return true
 			}
 		}
@@ -49,10 +59,33 @@ func (c *ChattoCore) usernameManaged(userID string) bool {
 	return false
 }
 
+func manageUsernames(provider config.AuthProviderConfig) bool { return provider.ManageUsernames }
+
+func manageDisplayNames(provider config.AuthProviderConfig) bool { return provider.ManageDisplayNames }
+
+func (c *ChattoCore) usernameManaged(userID string) bool {
+	return c.providerManaged(userID, manageUsernames)
+}
+
+func (c *ChattoCore) displayNameManaged(userID string) bool {
+	return c.providerManaged(userID, manageDisplayNames)
+}
+
 // UsernameManaged returns the effective local-edit restriction after catching
 // up account links. Mutations must recheck it under the user OCC guard.
 func (c *ChattoCore) UsernameManaged(ctx context.Context, userID string) (bool, error) {
-	if err := c.userModel.waitForUsersCurrent(ctx, "username policy", evtstream.UserSubjectFilter()); err != nil {
+	return c.providerManagedCurrent(ctx, userID, "username policy", manageUsernames)
+}
+
+// DisplayNameManaged returns the effective local display-name edit restriction
+// after catching up account links. Mutations must recheck it under the user OCC
+// guard. Operators can still change a managed display name.
+func (c *ChattoCore) DisplayNameManaged(ctx context.Context, userID string) (bool, error) {
+	return c.providerManagedCurrent(ctx, userID, "display name policy", manageDisplayNames)
+}
+
+func (c *ChattoCore) providerManagedCurrent(ctx context.Context, userID, purpose string, managed func(config.AuthProviderConfig) bool) (bool, error) {
+	if err := c.userModel.waitForUsersCurrent(ctx, purpose, evtstream.UserSubjectFilter()); err != nil {
 		return false, err
 	}
 	user, err := c.GetUser(ctx, userID)
@@ -65,10 +98,10 @@ func (c *ChattoCore) UsernameManaged(ctx context.Context, userID string) (bool, 
 	}
 	// The read proved that userID is the ID of a projected user, so it can go
 	// into a subject now.
-	if err := c.userModel.waitForUserAuthSubjectsCurrent(ctx, "username policy", userExternalIdentityAuthSubjects(userID)...); err != nil {
+	if err := c.userModel.waitForUserAuthSubjectsCurrent(ctx, purpose, userExternalIdentityAuthSubjects(userID)...); err != nil {
 		return false, err
 	}
-	return c.usernameManaged(userID), nil
+	return c.providerManaged(userID, managed), nil
 }
 
 // IdentityUnlinkDisabled reports the configured self-service restriction. It
@@ -97,6 +130,116 @@ func (c *ChattoCore) ProviderUsernameManaged(providerID string) bool {
 	}
 	return false
 }
+
+// ProviderDisplayNameManaged returns the current creation policy for a provider.
+func (c *ChattoCore) ProviderDisplayNameManaged(providerID string) bool {
+	for _, provider := range c.config.AuthProviders {
+		if provider.ID == providerID {
+			return provider.ManageDisplayNames
+		}
+	}
+	return false
+}
+
+// ProviderDisplayName returns the first candidate that is a valid display name
+// after normalization. A candidate longer than MaxDisplayNameLength is cut at
+// a grapheme-cluster boundary, so that a long provider name stays usable.
+// It returns "" when no candidate is valid. Callers pass the provider's display
+// name before its username or handle, and never pass an email address.
+func ProviderDisplayName(candidates ...string) string {
+	for _, candidate := range candidates {
+		name := truncateGraphemes(NormalizeDisplayName(candidate), MaxDisplayNameLength)
+		name = NormalizeDisplayName(name)
+		if name != "" && ValidateDisplayName(name) == nil {
+			return name
+		}
+	}
+	return ""
+}
+
+// truncateGraphemes returns the longest prefix of s that has at most limit
+// code points and ends at a grapheme-cluster boundary.
+func truncateGraphemes(s string, limit int) string {
+	if utf8.RuneCountInString(s) <= limit {
+		return s
+	}
+	end, runes := 0, 0
+	state := -1
+	rest := s
+	for len(rest) > 0 {
+		var cluster string
+		cluster, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
+		runes += utf8.RuneCountInString(cluster)
+		if runes > limit {
+			break
+		}
+		end += len(cluster)
+	}
+	return s[:end]
+}
+
+// SyncProviderDisplayName applies a verified provider display name at sign-in
+// when manage_display_names and update_display_names are enabled. An empty or
+// invalid name leaves the current name unchanged. Callers must authenticate
+// the provider subject and select the name with ProviderDisplayName.
+func (c *ChattoCore) SyncProviderDisplayName(ctx context.Context, userID, providerID, name string) error {
+	var source config.AuthProviderConfig
+	enabled := false
+	for _, provider := range c.config.AuthProviders {
+		if provider.ID == providerID {
+			enabled = provider.ManageDisplayNames && provider.UpdateDisplayNames
+			source = provider
+		}
+	}
+	name = ProviderDisplayName(name)
+	if !enabled || name == "" {
+		return nil
+	}
+	if _, err := c.ExternalIdentitiesForUser(ctx, userID); err != nil {
+		return err
+	}
+	user, err := c.GetUser(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if user.GetDisplayName() == name {
+		return nil
+	}
+	event := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_UserDisplayNameChanged{
+		UserDisplayNameChanged: &evtv1.UserDisplayNameChangedEvent{UserId: userID},
+	}})
+	encrypted, err := c.encryptUserPIIString(ctx, event.GetId(), userID, evtstream.EventUserDisplayNameChanged, "display_name", name)
+	if err != nil {
+		return fmt.Errorf("encrypt display name: %w", err)
+	}
+	event.GetUserDisplayNameChanged().EncryptedDisplayName = encrypted
+	// Recheck the link under the user guard, so a concurrent unlink cannot
+	// let the provider write the name after it stopped managing it.
+	_, err = c.appendUserEvent(ctx, userID, event, "", func() error {
+		found := false
+		for _, identity := range c.userModel.externalIdentities(userID) {
+			found = found || providerMatchesIdentity(source, identity)
+		}
+		if !found {
+			return ErrExternalIdentityNotFound
+		}
+		current, err := c.GetUser(ctx, userID)
+		if err != nil {
+			return fmt.Errorf("user not found: %w", err)
+		}
+		if current.GetDisplayName() == name {
+			return errDisplayNameUnchanged
+		}
+		return nil
+	})
+	if errors.Is(err, errDisplayNameUnchanged) {
+		return nil
+	}
+	return err
+}
+
+// errDisplayNameUnchanged stops a provider sync whose name is already current.
+var errDisplayNameUnchanged = errors.New("display name unchanged")
 
 const maxProviderUsernameCandidates = 1000
 
@@ -201,6 +344,10 @@ func (c *ChattoCore) SyncProviderUsername(ctx context.Context, userID, providerI
 
 func (c *ChattoCore) createProviderUser(ctx context.Context, login, displayName string, flow *PendingExternalIdentityFlow) (*readmodel.User, error) {
 	managed := c.ProviderUsernameManaged(flow.ProviderID)
+	// A managed display name ignores client input. Without a valid provider
+	// name, the account falls back to its username, as for an empty choice.
+	displayNameManaged := c.ProviderDisplayNameManaged(flow.ProviderID)
+	providerName := ProviderDisplayName(flow.ProviderDisplayName)
 	base := NormalizeProviderUsername(flow.ProviderUsername)
 	if managed {
 		if err := c.validateProviderUsername(base); err != nil {
@@ -215,6 +362,9 @@ func (c *ChattoCore) createProviderUser(ctx context.Context, login, displayName 
 			}
 		}
 		name := displayName
+		if displayNameManaged {
+			name = providerName
+		}
 		if name == "" {
 			name = LoginDisplayName(login)
 		}

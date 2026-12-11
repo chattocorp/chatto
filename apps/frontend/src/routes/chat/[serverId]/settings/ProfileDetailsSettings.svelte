@@ -1,11 +1,16 @@
 <script lang="ts">
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import {
+    DisplayNameChangeAvailability,
     UsernameChangeState,
     canChangeUsername,
+    displayNameChangeAvailabilityWithFallback,
     legacyUsernameChangeAvailability
   } from '@chatto/client/api/actionAvailability';
-  import { usernameChangeUnavailableMessage } from '$lib/actionAvailability';
+  import {
+    displayNameChangeUnavailableMessage,
+    usernameChangeUnavailableMessage
+  } from '$lib/actionAvailability';
   import Interval from '$lib/lifecycle/Interval.svelte';
   import { Code, ConnectError } from '@connectrpc/connect';
   import type { UpdateUserProfileInput, UserAPI } from '@chatto/client/api/users';
@@ -63,6 +68,12 @@
       legacyUsernameChangeAvailability(lastLoginChange?.toISOString(), canBypassLoginCooldown)
   );
   const canChangeLogin = $derived(canChangeUsername(usernameAvailability, now));
+  const displayNameAvailability = $derived(
+    displayNameChangeAvailabilityWithFallback(currentUser.user?.actions?.changeDisplayName)
+  );
+  const canChangeDisplayName = $derived(
+    displayNameAvailability === DisplayNameChangeAvailability.ALLOWED
+  );
   const waitingForUsername = $derived(
     usernameAvailability.state === UsernameChangeState.ALLOWED &&
       usernameAvailability.availableAt !== undefined &&
@@ -79,6 +90,10 @@
 
     const input: UpdateUserProfileInput = {};
     if (displayNameModified) {
+      if (!canChangeDisplayName) {
+        error = displayNameChangeUnavailableMessage(displayNameAvailability);
+        return;
+      }
       const validation = validateAndNormalizeDisplayName(displayName);
       if (!validation.valid) {
         error = validation.error ?? m('settings.profile.display_name.invalid');
@@ -186,9 +201,14 @@
       label={m('settings.profile.display_name.label')}
       bind:value={displayName}
       placeholder={m('settings.profile.display_name.placeholder')}
-      disabled={isSaving}
+      disabled={isSaving || !canChangeDisplayName}
+      testid="settings-display-name"
       oninput={clearMessages}
     />
+
+    {#if !canChangeDisplayName}
+      <Hint>{displayNameChangeUnavailableMessage(displayNameAvailability)}</Hint>
+    {/if}
 
     <TextInput
       label={m('settings.profile.username.label')}

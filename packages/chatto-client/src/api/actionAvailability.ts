@@ -3,6 +3,7 @@ import {
   UsernameChangeAvailability_State as UsernameChangeState,
   PasswordChangeAvailability,
   AccountDeletionAvailability,
+  DisplayNameChangeAvailability,
   type UsernameChangeAvailability as APIUsernameChangeAvailability
 } from '@chatto/api-types/api/v1/account_actions_pb';
 import { DisconnectEligibility } from '@chatto/api-types/api/v1/external_identities_pb';
@@ -11,9 +12,13 @@ export {
   UsernameChangeState,
   DisconnectEligibility,
   PasswordChangeAvailability,
-  AccountDeletionAvailability
+  AccountDeletionAvailability,
+  DisplayNameChangeAvailability
 };
-export { UsernameChoiceAvailability } from '@chatto/api-types/chatto/auth/v1/external_identity_auth_pb';
+export {
+  UsernameChoiceAvailability,
+  DisplayNameChoiceAvailability
+} from '@chatto/api-types/chatto/auth/v1/external_identity_auth_pb';
 
 /** Username policy and an independent earliest attempt time. */
 export type UsernameChangeAvailability = {
@@ -70,6 +75,15 @@ export function disconnectEligibilityWithFallback(
   return passwordUsable || identityCount > 1
     ? DisconnectEligibility.ALLOWED
     : DisconnectEligibility.LAST_ENABLED_SIGN_IN_METHOD;
+}
+
+/** Servers that omit the display-name decision do not manage display names.
+ * Explicit UNSPECIFIED and unknown future states remain unchanged.
+ */
+export function displayNameChangeAvailabilityWithFallback(
+  availability: DisplayNameChangeAvailability | undefined
+): DisplayNameChangeAvailability {
+  return availability ?? DisplayNameChangeAvailability.ALLOWED;
 }
 
 /** Use direct-login policy only when the server omits the password decision.

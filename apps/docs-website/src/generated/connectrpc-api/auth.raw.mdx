@@ -76,7 +76,7 @@ Request to create a new passwordless account from a pending provider identity.
 | --- | --- | --- |
 | `token` | `string` | Raw pending create token from the provider callback redirect. |
 | `login` | `string` | Desired username. Ignored when choose_username is externally managed; the server assigns a name from the verified provider claim in that case. Otherwise, it must meet the server requirements for username length and format. |
-| `display_name` | `string` | Desired display name. When omitted, the server uses a valid provider hint and otherwise uses the first 32 characters of the assigned username. |
+| `display_name` | `string` | Desired display name. Ignored when choose_display_name is externally managed. When omitted, the server uses a valid provider hint and otherwise uses the first 32 characters of the assigned username. |
 | `invitation_code` | `string` | Required on invite-only servers when the flow has no valid invitation. A supplied code replaces the flow's invitation for this attempt; an invalid code fails without fallback. Consumed only when account creation succeeds. |
 
 
@@ -262,11 +262,26 @@ exposed; clients only need user-facing provider/profile hints.
 | `choose_username` | optional [`UsernameChoiceAvailability`](#chatto-auth-v1-UsernameChoiceAvailability) | Whether the user can choose a username. When externally managed, the server assigns it and ignores client input. The login hint is not a reservation. |
 | `invitation_required` | `bool` | A create flow must first supply an invitation code. Existing-account sign-in is unaffected. |
 | `avatar_url` | `string` | Same-origin URL of a preview of the provider avatar, when the provider supplied one. The server fetches and re-encodes the image, so the browser does not contact the provider. Account creation imports the avatar. |
+| `choose_display_name` | optional [`DisplayNameChoiceAvailability`](#chatto-auth-v1-DisplayNameChoiceAvailability) | Whether the user can choose a display name. When externally managed, the server assigns it and ignores client input. Absent on older servers, which allow the choice. |
 
 
 
 
 ## Enums
+
+<a id="chatto-auth-v1-DisplayNameChoiceAvailability"></a>
+
+### DisplayNameChoiceAvailability
+
+State of choosing a display name during account creation. Only ALLOWED
+enables choice. Unknown states remain disabled.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `DISPLAY_NAME_CHOICE_AVAILABILITY_UNSPECIFIED` | `0` | No decision is supplied. This does not grant permission. |
+| `DISPLAY_NAME_CHOICE_AVAILABILITY_ALLOWED` | `1` | The user can choose a display name, subject to validation. |
+| `DISPLAY_NAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED` | `2` | The provider supplies the display name. display_name_hint holds the name that the server assigns. |
+
 
 <a id="chatto-auth-v1-ExternalIdentityFlowKind"></a>
 

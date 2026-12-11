@@ -521,6 +521,7 @@
       "sso": {
         "username_unavailable": "Uživatelské jméno od poskytovatele přihlášení nelze přiřadit. Kontaktujte provozovatele serveru.",
         "username_managed": "Vaše uživatelské jméno spravuje poskytovatel přihlášení a nelze je zde změnit.",
+        "display_name_managed": "Váš zobrazovaný název spravuje poskytovatel přihlášení a nelze jej zde změnit.",
         "unlink_disabled": "Provozovatel serveru nepovoluje odpojení tohoto poskytovatele.",
         "popup_blocked": "Povol vyskakovací okna pro tento web a zkus propojení znovu.",
         "account_mismatch": "Přihlas se ke správnému účtu na tomto serveru a pak spusť propojení znovu z původního okna.",

@@ -77,6 +77,42 @@ proto3.util.setEnumType(UsernameChoiceAvailability, "chatto.auth.v1.UsernameChoi
 ]);
 
 /**
+ * State of choosing a display name during account creation. Only ALLOWED
+ * enables choice. Unknown states remain disabled.
+ *
+ * @generated from enum chatto.auth.v1.DisplayNameChoiceAvailability
+ */
+export enum DisplayNameChoiceAvailability {
+  /**
+   * No decision is supplied. This does not grant permission.
+   *
+   * @generated from enum value: DISPLAY_NAME_CHOICE_AVAILABILITY_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * The user can choose a display name, subject to validation.
+   *
+   * @generated from enum value: DISPLAY_NAME_CHOICE_AVAILABILITY_ALLOWED = 1;
+   */
+  ALLOWED = 1,
+
+  /**
+   * The provider supplies the display name. display_name_hint holds the name
+   * that the server assigns.
+   *
+   * @generated from enum value: DISPLAY_NAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED = 2;
+   */
+  PROVIDER_MANAGED = 2,
+}
+// Retrieve enum metadata with: proto3.getEnumType(DisplayNameChoiceAvailability)
+proto3.util.setEnumType(DisplayNameChoiceAvailability, "chatto.auth.v1.DisplayNameChoiceAvailability", [
+  { no: 0, name: "DISPLAY_NAME_CHOICE_AVAILABILITY_UNSPECIFIED" },
+  { no: 1, name: "DISPLAY_NAME_CHOICE_AVAILABILITY_ALLOWED" },
+  { no: 2, name: "DISPLAY_NAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED" },
+]);
+
+/**
  * Metadata about a pending external identity flow. The provider subject is not
  * exposed; clients only need user-facing provider/profile hints.
  *
@@ -170,6 +206,15 @@ export class PendingExternalIdentity extends Message<PendingExternalIdentity> {
    */
   avatarUrl = "";
 
+  /**
+   * Whether the user can choose a display name. When externally managed, the
+   * server assigns it and ignores client input. Absent on older servers, which
+   * allow the choice.
+   *
+   * @generated from field: optional chatto.auth.v1.DisplayNameChoiceAvailability choose_display_name = 13;
+   */
+  chooseDisplayName?: DisplayNameChoiceAvailability;
+
   constructor(data?: PartialMessage<PendingExternalIdentity>) {
     super();
     proto3.util.initPartial(data, this);
@@ -190,6 +235,7 @@ export class PendingExternalIdentity extends Message<PendingExternalIdentity> {
     { no: 10, name: "choose_username", kind: "enum", T: proto3.getEnumType(UsernameChoiceAvailability), opt: true },
     { no: 11, name: "invitation_required", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 12, name: "avatar_url", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "choose_display_name", kind: "enum", T: proto3.getEnumType(DisplayNameChoiceAvailability), opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PendingExternalIdentity {
@@ -314,8 +360,9 @@ export class CreateExternalIdentityAccountRequest extends Message<CreateExternal
   login = "";
 
   /**
-   * Desired display name. When omitted, the server uses a valid provider hint
-   * and otherwise uses the first 32 characters of the assigned username.
+   * Desired display name. Ignored when choose_display_name is externally
+   * managed. When omitted, the server uses a valid provider hint and otherwise
+   * uses the first 32 characters of the assigned username.
    *
    * @generated from field: string display_name = 3;
    */

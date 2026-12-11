@@ -75,7 +75,7 @@ describe('existing-account provider confirmation', () => {
 });
 
 describe('new-account provider confirmation', () => {
-  const createData = (chooseUsername: number) => ({
+  const createData = (chooseUsername: number, chooseDisplayName?: number) => ({
     ...data,
     existingAccount: false,
     user: null,
@@ -85,7 +85,8 @@ describe('new-account provider confirmation', () => {
       providerLabel: 'Internet Handle',
       loginHint: 'alice.example.social',
       avatarUrl: '/assets/remote/avatar/signature?url=https%3A%2F%2Fcdn.example.test%2Falice.png',
-      chooseUsername
+      chooseUsername,
+      chooseDisplayName
     }
   });
 
@@ -125,6 +126,33 @@ describe('new-account provider confirmation', () => {
     expect(mocks.createAccount).toHaveBeenCalledWith({
       token: 'create-token',
       login: '',
+      displayName: ''
+    });
+  });
+
+  it('shows a provider-managed display name as a disabled field and never sends it', async () => {
+    mocks.createAccount.mockResolvedValue({ userId: 'new', login: 'alice' });
+    const { UsernameChoiceAvailability, DisplayNameChoiceAvailability } =
+      await import('@chatto/client/api/actionAvailability');
+    const managed = createData(
+      UsernameChoiceAvailability.ALLOWED,
+      DisplayNameChoiceAvailability.PROVIDER_MANAGED
+    );
+    managed.pending.displayNameHint = 'Alice from Bluesky';
+    const screen = render(ConfirmPage, { props: { data: managed as never } });
+
+    const displayName = screen.getByLabelText('Display Name');
+    await expect.element(displayName).toBeDisabled();
+    await expect.element(displayName).toHaveValue('Alice from Bluesky');
+    await expect
+      .element(screen.getByText('Your sign-in provider sets this display name.', { exact: true }))
+      .toBeVisible();
+    await expect.element(screen.getByRole('textbox', { name: 'Username' })).toBeEnabled();
+
+    await screen.getByRole('button', { name: 'Create account' }).click();
+    expect(mocks.createAccount).toHaveBeenCalledWith({
+      token: 'create-token',
+      login: 'alice.example.social',
       displayName: ''
     });
   });

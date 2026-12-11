@@ -52,6 +52,16 @@ func (c *ChattoCore) updateUserDisplayNameAs(ctx context.Context, actorID, userI
 		return nil, err
 	}
 
+	if actorID == userID {
+		managed, err := c.DisplayNameManaged(ctx, userID)
+		if err != nil {
+			return nil, err
+		}
+		if managed {
+			return nil, ErrDisplayNameManaged
+		}
+	}
+
 	// Get current user
 	user, err := c.GetUser(ctx, userID)
 	if err != nil {
@@ -69,6 +79,9 @@ func (c *ChattoCore) updateUserDisplayNameAs(ctx context.Context, actorID, userI
 	}
 	event.GetUserDisplayNameChanged().EncryptedDisplayName = encryptedDisplayName
 	if _, err := c.appendUserEvent(ctx, userID, event, "", func() error {
+		if actorID == userID && c.displayNameManaged(userID) {
+			return ErrDisplayNameManaged
+		}
 		if _, err := c.GetUser(ctx, userID); err != nil {
 			return fmt.Errorf("user not found: %w", err)
 		}
@@ -203,6 +216,17 @@ func (c *ChattoCore) updateUserProfileWithCooldown(ctx context.Context, actorID,
 			return nil, err
 		}
 		displayNameChanged = user.GetDisplayName() != nextDisplayName
+		// Like usernames, an unchanged display name in a full-profile
+		// submission is not an edit of a managed name.
+		if actorID == userID && displayNameChanged {
+			managed, err := c.DisplayNameManaged(ctx, userID)
+			if err != nil {
+				return nil, err
+			}
+			if managed {
+				return nil, ErrDisplayNameManaged
+			}
+		}
 	}
 
 	var nextBio string
@@ -267,6 +291,9 @@ func (c *ChattoCore) updateUserProfileWithCooldown(ctx context.Context, actorID,
 	checkUserExists := func() error {
 		if actorID == userID && loginChanged && c.usernameManaged(userID) {
 			return ErrUsernameManaged
+		}
+		if actorID == userID && displayNameChanged && c.displayNameManaged(userID) {
+			return ErrDisplayNameManaged
 		}
 		if err := checkCooldown(); err != nil {
 			return err

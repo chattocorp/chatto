@@ -50,6 +50,41 @@ proto3.util.setEnumType(PasswordChangeAvailability, "chatto.api.v1.PasswordChang
 ]);
 
 /**
+ * State of changing the display name. Only ALLOWED enables the action;
+ * commands still validate the name. Operators can still change a managed name.
+ *
+ * @generated from enum chatto.api.v1.DisplayNameChangeAvailability
+ */
+export enum DisplayNameChangeAvailability {
+  /**
+   * No decision is supplied. This does not grant permission.
+   *
+   * @generated from enum value: DISPLAY_NAME_CHANGE_AVAILABILITY_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * The user can change the display name.
+   *
+   * @generated from enum value: DISPLAY_NAME_CHANGE_AVAILABILITY_ALLOWED = 1;
+   */
+  ALLOWED = 1,
+
+  /**
+   * A linked provider manages the display name.
+   *
+   * @generated from enum value: DISPLAY_NAME_CHANGE_AVAILABILITY_PROVIDER_MANAGED = 2;
+   */
+  PROVIDER_MANAGED = 2,
+}
+// Retrieve enum metadata with: proto3.getEnumType(DisplayNameChangeAvailability)
+proto3.util.setEnumType(DisplayNameChangeAvailability, "chatto.api.v1.DisplayNameChangeAvailability", [
+  { no: 0, name: "DISPLAY_NAME_CHANGE_AVAILABILITY_UNSPECIFIED" },
+  { no: 1, name: "DISPLAY_NAME_CHANGE_AVAILABILITY_ALLOWED" },
+  { no: 2, name: "DISPLAY_NAME_CHANGE_AVAILABILITY_PROVIDER_MANAGED" },
+]);
+
+/**
  * State of self-service account deletion. Only ALLOWED enables the action;
  * commands still check authority and authentication.
  *
@@ -207,6 +242,13 @@ export class AccountActions extends Message<AccountActions> {
    */
   deleteAccount?: AccountDeletionAvailability;
 
+  /**
+   * Changing the display name. Absent on older servers, which allow it.
+   *
+   * @generated from field: optional chatto.api.v1.DisplayNameChangeAvailability change_display_name = 4;
+   */
+  changeDisplayName?: DisplayNameChangeAvailability;
+
   constructor(data?: PartialMessage<AccountActions>) {
     super();
     proto3.util.initPartial(data, this);
@@ -218,6 +260,7 @@ export class AccountActions extends Message<AccountActions> {
     { no: 1, name: "change_username", kind: "message", T: UsernameChangeAvailability },
     { no: 2, name: "change_password", kind: "enum", T: proto3.getEnumType(PasswordChangeAvailability), opt: true },
     { no: 3, name: "delete_account", kind: "enum", T: proto3.getEnumType(AccountDeletionAvailability), opt: true },
+    { no: 4, name: "change_display_name", kind: "enum", T: proto3.getEnumType(DisplayNameChangeAvailability), opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AccountActions {

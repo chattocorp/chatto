@@ -178,6 +178,10 @@ auto_provision = true
   `core.accounts.max_login_length` to a value from 2 to 254 to change it.
 - New accounts get the display name and avatar of the person's public profile
   record (`app.bsky.actor.profile`), when they have one.
+- With `manage_display_names = true`, the profile display name, or the handle
+  when it is empty, becomes the display name and users cannot edit it. Add
+  `update_display_names = true` to apply profile changes at each sign-in. See
+  [Manage display names](#manage-display-names).
 
 During sign-in, the Chatto server contacts the handle's domain, the PLC
 directory (`plc.directory`) for most accounts, and the user's AT Protocol
@@ -296,7 +300,8 @@ If synchronization fails, the existing name stays and sign-in continues. The
 server logs a synchronization warning without the username.
 
 Users cannot edit their username while any linked provider manages usernames.
-Display names remain editable. If multiple providers synchronize usernames,
+Display names remain editable, unless you also enable
+[managed display names](#manage-display-names). If multiple providers synchronize usernames,
 the provider used at sign-in determines the name. Configure those providers
 consistently to avoid repeated renames.
 
@@ -308,6 +313,45 @@ configuration or disabling `manage_usernames` also removes its edit restriction.
 
 For old OIDC links that contain only an identity hash, Chatto applies configured
 OIDC restrictions until the next verified OIDC sign-in identifies the provider.
+
+## Manage display names
+
+To let a provider set the display names of its users, for example on a server
+where members sign in only with their Bluesky identity:
+
+```toml
+[[auth.providers]]
+# ...
+manage_display_names = true
+update_display_names = true
+```
+
+`manage_display_names` defaults to `false`. When enabled, Chatto sets the
+display name at account creation from the provider, and users cannot edit it
+while the provider is linked. Operators can still change it. Chatto never uses
+an email address as a display name. The source depends on the provider:
+
+| Provider | Display name source |
+| --- | --- |
+| OIDC | `name` claim, else `preferred_username` |
+| GitHub | Profile name, else account login |
+| GitLab | Profile name, else account username |
+| Discord | Global display name, else account username |
+| Google | Profile name |
+| AT Protocol | Profile display name, else handle |
+
+Chatto removes surrounding spaces and shortens a name longer than 32
+characters. If the provider supplies no valid name, a new account uses its
+username as the display name.
+
+Existing display names stay unchanged by default. Set
+`update_display_names = true` to update them at each sign-in. This requires
+`manage_display_names = true`. If the provider supplies no valid name, the
+current name stays.
+
+The display-name and username options are independent. Unlinking the provider,
+removing it from the configuration, or disabling `manage_display_names` restores
+local display-name editing.
 
 ## Restrict who can sign in
 

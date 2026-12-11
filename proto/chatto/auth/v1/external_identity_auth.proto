@@ -26,6 +26,18 @@ enum UsernameChoiceAvailability {
   USERNAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED = 2;
 }
 
+// State of choosing a display name during account creation. Only ALLOWED
+// enables choice. Unknown states remain disabled.
+enum DisplayNameChoiceAvailability {
+  // No decision is supplied. This does not grant permission.
+  DISPLAY_NAME_CHOICE_AVAILABILITY_UNSPECIFIED = 0;
+  // The user can choose a display name, subject to validation.
+  DISPLAY_NAME_CHOICE_AVAILABILITY_ALLOWED = 1;
+  // The provider supplies the display name. display_name_hint holds the name
+  // that the server assigns.
+  DISPLAY_NAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED = 2;
+}
+
 // Metadata about a pending external identity flow. The provider subject is not
 // exposed; clients only need user-facing provider/profile hints.
 message PendingExternalIdentity {
@@ -56,6 +68,10 @@ message PendingExternalIdentity {
   // supplied one. The server fetches and re-encodes the image, so the browser
   // does not contact the provider. Account creation imports the avatar.
   string avatar_url = 12;
+  // Whether the user can choose a display name. When externally managed, the
+  // server assigns it and ignores client input. Absent on older servers, which
+  // allow the choice.
+  optional DisplayNameChoiceAvailability choose_display_name = 13;
 }
 
 // Request to inspect a pending external identity flow.
@@ -78,8 +94,9 @@ message CreateExternalIdentityAccountRequest {
   // the server assigns a name from the verified provider claim in that case.
   // Otherwise, it must meet the server requirements for username length and format.
   string login = 2;
-  // Desired display name. When omitted, the server uses a valid provider hint
-  // and otherwise uses the first 32 characters of the assigned username.
+  // Desired display name. Ignored when choose_display_name is externally
+  // managed. When omitted, the server uses a valid provider hint and otherwise
+  // uses the first 32 characters of the assigned username.
   string display_name = 3 [(buf.validate.field).string.max_len = 32];
   // Required on invite-only servers when the flow has no valid invitation.
   // A supplied code replaces the flow's invitation for this attempt; an invalid

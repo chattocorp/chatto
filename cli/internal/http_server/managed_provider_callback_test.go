@@ -39,15 +39,15 @@ func managedProviderBrowser(t *testing.T, s *HTTPServer) (*httptest.Server, *htt
 
 func TestManagedOAuthCallbackCreatesAccount(t *testing.T) {
 	for _, tc := range []struct {
-		providerType, profile, wantBase string
+		providerType, profile, wantBase, wantDisplayName string
 	}{
-		{"google", `{"id":"google-subject","name":"DisplayName","email":"Google.User@example.com","verified_email":true}`, "google.user"},
-		{"discord", `{"id":"discord-subject","username":"discord-user","global_name":"Display Name"}`, "discord-user"},
+		{"google", `{"id":"google-subject","name":"DisplayName","email":"Google.User@example.com","verified_email":true}`, "google.user", "DisplayName"},
+		{"discord", `{"id":"discord-subject","username":"discord-user","global_name":"Display Name"}`, "discord-user", "Display Name"},
 	} {
 		t.Run(tc.providerType, func(t *testing.T) {
 			provider := config.AuthProviderConfig{
 				ID: "company", Type: tc.providerType, ClientID: "client-id", ClientSecret: "client-secret",
-				ManageUsernames: true, AutoProvision: new(true), RequestEmail: new(true),
+				ManageUsernames: true, ManageDisplayNames: true, AutoProvision: new(true), RequestEmail: new(true),
 			}
 			s := setupOAuthServerWithAuth(t, config.AuthConfig{Providers: []config.AuthProviderConfig{provider}})
 			runtime, err := newAuthProviderRuntime(provider, "http://chat.example/auth/providers/company/callback")
@@ -98,13 +98,55 @@ func TestManagedOAuthCallbackCreatesAccount(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, authv1.UsernameChoiceAvailability_USERNAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED, pending.Msg.Pending.GetChooseUsername())
 			require.Equal(t, tc.wantBase+"-2", pending.Msg.Pending.LoginHint)
-			created, err := api.CreateExternalIdentityAccount(t.Context(), connect.NewRequest(&authv1.CreateExternalIdentityAccountRequest{Token: token}))
+			require.Equal(t, authv1.DisplayNameChoiceAvailability_DISPLAY_NAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED, pending.Msg.Pending.GetChooseDisplayName())
+			require.Equal(t, tc.wantDisplayName, pending.Msg.Pending.DisplayNameHint)
+			created, err := api.CreateExternalIdentityAccount(t.Context(), connect.NewRequest(&authv1.CreateExternalIdentityAccountRequest{Token: token, DisplayName: "Forged"}))
 			require.NoError(t, err)
 			require.Equal(t, tc.wantBase+"-2", created.Msg.Login)
 			linked, err := s.core.GetUserByExternalIdentity(t.Context(), flow.Issuer, flow.Subject)
 			require.NoError(t, err)
 			require.Equal(t, created.Msg.UserId, linked.Id)
 			require.Equal(t, created.Msg.Login, linked.Login)
+			require.Equal(t, tc.wantDisplayName, linked.DisplayName)
+		})
+	}
+}
+
+func TestManagedOIDCCallbackDisplayNameSync(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		claims map[string]any
+		update bool
+		want   string
+	}{
+		{"stable by default", map[string]any{"name": "New Name", "preferred_username": "person"}, false, "Old Name"},
+		{"update enabled", map[string]any{"name": "New Name", "preferred_username": "person"}, true, "New Name"},
+		{"username fallback", map[string]any{"preferred_username": "person"}, true, "person"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			issuer := newNoEmailOIDCIssuer(t, "client-id")
+			defer issuer.Close()
+			issuer.SetSubject("existing-subject")
+			issuer.tokenClaims = tc.claims
+			// Without a name claim, Chatto asks UserInfo; let it supply none.
+			issuer.failUserInfo = true
+			provider := config.AuthProviderConfig{
+				ID: "company", Type: config.AuthProviderTypeOpenIDConnect, IssuerURL: issuer.URL(),
+				ClientID: "client-id", ClientSecret: "client-secret", ManageDisplayNames: true, UpdateDisplayNames: tc.update,
+			}
+			s := setupOAuthServerWithAuth(t, config.AuthConfig{Providers: []config.AuthProviderConfig{provider}})
+			s.setupOIDCRoutes()
+			ts, client := managedProviderBrowser(t, s)
+			user, err := s.core.CreateUser(t.Context(), core.SystemActorID, "existing-name", "Old Name", "")
+			require.NoError(t, err)
+			require.NoError(t, s.core.LinkExternalIdentity(t.Context(), provider.ID, provider.Type, issuer.URL(), "existing-subject", user.Id))
+			require.Equal(t, "/chat", completeNoEmailOIDCLogin(t, client, ts.URL, provider.ID, "/chat"))
+			viewerAPI := apiv1connect.NewViewerServiceClient(client, ts.URL+connectapi.Prefix)
+			viewer, err := viewerAPI.GetViewer(t.Context(), connect.NewRequest(&apiv1.GetViewerRequest{}))
+			require.NoError(t, err)
+			require.Equal(t, tc.want, viewer.Msg.User.Profile.DisplayName)
+			require.Equal(t, apiv1.DisplayNameChangeAvailability_DISPLAY_NAME_CHANGE_AVAILABILITY_PROVIDER_MANAGED, viewer.Msg.User.Actions.GetChangeDisplayName())
+			require.Equal(t, apiv1.UsernameChangeAvailability_STATE_ALLOWED, viewer.Msg.User.Actions.GetChangeUsername().GetState())
 		})
 	}
 }

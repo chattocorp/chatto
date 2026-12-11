@@ -130,6 +130,61 @@ func (UsernameChoiceAvailability) EnumDescriptor() ([]byte, []int) {
 	return file_chatto_auth_v1_external_identity_auth_proto_rawDescGZIP(), []int{1}
 }
 
+// State of choosing a display name during account creation. Only ALLOWED
+// enables choice. Unknown states remain disabled.
+type DisplayNameChoiceAvailability int32
+
+const (
+	// No decision is supplied. This does not grant permission.
+	DisplayNameChoiceAvailability_DISPLAY_NAME_CHOICE_AVAILABILITY_UNSPECIFIED DisplayNameChoiceAvailability = 0
+	// The user can choose a display name, subject to validation.
+	DisplayNameChoiceAvailability_DISPLAY_NAME_CHOICE_AVAILABILITY_ALLOWED DisplayNameChoiceAvailability = 1
+	// The provider supplies the display name. display_name_hint holds the name
+	// that the server assigns.
+	DisplayNameChoiceAvailability_DISPLAY_NAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED DisplayNameChoiceAvailability = 2
+)
+
+// Enum value maps for DisplayNameChoiceAvailability.
+var (
+	DisplayNameChoiceAvailability_name = map[int32]string{
+		0: "DISPLAY_NAME_CHOICE_AVAILABILITY_UNSPECIFIED",
+		1: "DISPLAY_NAME_CHOICE_AVAILABILITY_ALLOWED",
+		2: "DISPLAY_NAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED",
+	}
+	DisplayNameChoiceAvailability_value = map[string]int32{
+		"DISPLAY_NAME_CHOICE_AVAILABILITY_UNSPECIFIED":      0,
+		"DISPLAY_NAME_CHOICE_AVAILABILITY_ALLOWED":          1,
+		"DISPLAY_NAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED": 2,
+	}
+)
+
+func (x DisplayNameChoiceAvailability) Enum() *DisplayNameChoiceAvailability {
+	p := new(DisplayNameChoiceAvailability)
+	*p = x
+	return p
+}
+
+func (x DisplayNameChoiceAvailability) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (DisplayNameChoiceAvailability) Descriptor() protoreflect.EnumDescriptor {
+	return file_chatto_auth_v1_external_identity_auth_proto_enumTypes[2].Descriptor()
+}
+
+func (DisplayNameChoiceAvailability) Type() protoreflect.EnumType {
+	return &file_chatto_auth_v1_external_identity_auth_proto_enumTypes[2]
+}
+
+func (x DisplayNameChoiceAvailability) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use DisplayNameChoiceAvailability.Descriptor instead.
+func (DisplayNameChoiceAvailability) EnumDescriptor() ([]byte, []int) {
+	return file_chatto_auth_v1_external_identity_auth_proto_rawDescGZIP(), []int{2}
+}
+
 // Metadata about a pending external identity flow. The provider subject is not
 // exposed; clients only need user-facing provider/profile hints.
 type PendingExternalIdentity struct {
@@ -160,9 +215,13 @@ type PendingExternalIdentity struct {
 	// Same-origin URL of a preview of the provider avatar, when the provider
 	// supplied one. The server fetches and re-encodes the image, so the browser
 	// does not contact the provider. Account creation imports the avatar.
-	AvatarUrl     string `protobuf:"bytes,12,opt,name=avatar_url,json=avatarUrl,proto3" json:"avatar_url,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	AvatarUrl string `protobuf:"bytes,12,opt,name=avatar_url,json=avatarUrl,proto3" json:"avatar_url,omitempty"`
+	// Whether the user can choose a display name. When externally managed, the
+	// server assigns it and ignores client input. Absent on older servers, which
+	// allow the choice.
+	ChooseDisplayName *DisplayNameChoiceAvailability `protobuf:"varint,13,opt,name=choose_display_name,json=chooseDisplayName,proto3,enum=chatto.auth.v1.DisplayNameChoiceAvailability,oneof" json:"choose_display_name,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *PendingExternalIdentity) Reset() {
@@ -279,6 +338,13 @@ func (x *PendingExternalIdentity) GetAvatarUrl() string {
 	return ""
 }
 
+func (x *PendingExternalIdentity) GetChooseDisplayName() DisplayNameChoiceAvailability {
+	if x != nil && x.ChooseDisplayName != nil {
+		return *x.ChooseDisplayName
+	}
+	return DisplayNameChoiceAvailability_DISPLAY_NAME_CHOICE_AVAILABILITY_UNSPECIFIED
+}
+
 // Request to inspect a pending external identity flow.
 type GetPendingExternalIdentityRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -380,8 +446,9 @@ type CreateExternalIdentityAccountRequest struct {
 	// the server assigns a name from the verified provider claim in that case.
 	// Otherwise, it must meet the server requirements for username length and format.
 	Login string `protobuf:"bytes,2,opt,name=login,proto3" json:"login,omitempty"`
-	// Desired display name. When omitted, the server uses a valid provider hint
-	// and otherwise uses the first 32 characters of the assigned username.
+	// Desired display name. Ignored when choose_display_name is externally
+	// managed. When omitted, the server uses a valid provider hint and otherwise
+	// uses the first 32 characters of the assigned username.
 	DisplayName string `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	// Required on invite-only servers when the flow has no valid invitation.
 	// A supplied code replaces the flow's invitation for this attempt; an invalid
@@ -720,7 +787,7 @@ var File_chatto_auth_v1_external_identity_auth_proto protoreflect.FileDescriptor
 
 const file_chatto_auth_v1_external_identity_auth_proto_rawDesc = "" +
 	"\n" +
-	"+chatto/auth/v1/external_identity_auth.proto\x12\x0echatto.auth.v1\x1a\x1bbuf/validate/validate.proto\x1a'chatto/api/v1/external_identities.proto\"\xbd\x04\n" +
+	"+chatto/auth/v1/external_identity_auth.proto\x12\x0echatto.auth.v1\x1a\x1bbuf/validate/validate.proto\x1a'chatto/api/v1/external_identities.proto\"\xb9\x05\n" +
 	"\x17PendingExternalIdentity\x12<\n" +
 	"\x04kind\x18\x01 \x01(\x0e2(.chatto.auth.v1.ExternalIdentityFlowKindR\x04kind\x12\x1f\n" +
 	"\vprovider_id\x18\x02 \x01(\tR\n" +
@@ -737,8 +804,10 @@ const file_chatto_auth_v1_external_identity_auth_proto_rawDesc = "" +
 	" \x01(\x0e2*.chatto.auth.v1.UsernameChoiceAvailabilityH\x00R\x0echooseUsername\x88\x01\x01\x12/\n" +
 	"\x13invitation_required\x18\v \x01(\bR\x12invitationRequired\x12\x1d\n" +
 	"\n" +
-	"avatar_url\x18\f \x01(\tR\tavatarUrlB\x12\n" +
-	"\x10_choose_username\"B\n" +
+	"avatar_url\x18\f \x01(\tR\tavatarUrl\x12b\n" +
+	"\x13choose_display_name\x18\r \x01(\x0e2-.chatto.auth.v1.DisplayNameChoiceAvailabilityH\x01R\x11chooseDisplayName\x88\x01\x01B\x12\n" +
+	"\x10_choose_usernameB\x16\n" +
+	"\x14_choose_display_name\"B\n" +
 	"!GetPendingExternalIdentityRequest\x12\x1d\n" +
 	"\x05token\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x05token\"g\n" +
 	"\"GetPendingExternalIdentityResponse\x12A\n" +
@@ -770,7 +839,11 @@ const file_chatto_auth_v1_external_identity_auth_proto_rawDesc = "" +
 	"\x1aUsernameChoiceAvailability\x12,\n" +
 	"(USERNAME_CHOICE_AVAILABILITY_UNSPECIFIED\x10\x00\x12(\n" +
 	"$USERNAME_CHOICE_AVAILABILITY_ALLOWED\x10\x01\x121\n" +
-	"-USERNAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED\x10\x022\xc1\x04\n" +
+	"-USERNAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED\x10\x02*\xb6\x01\n" +
+	"\x1dDisplayNameChoiceAvailability\x120\n" +
+	",DISPLAY_NAME_CHOICE_AVAILABILITY_UNSPECIFIED\x10\x00\x12,\n" +
+	"(DISPLAY_NAME_CHOICE_AVAILABILITY_ALLOWED\x10\x01\x125\n" +
+	"1DISPLAY_NAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED\x10\x022\xc1\x04\n" +
 	"\x1bExternalIdentityAuthService\x12\x83\x01\n" +
 	"\x1aGetPendingExternalIdentity\x121.chatto.auth.v1.GetPendingExternalIdentityRequest\x1a2.chatto.auth.v1.GetPendingExternalIdentityResponse\x12\x8c\x01\n" +
 	"\x1dCreateExternalIdentityAccount\x124.chatto.auth.v1.CreateExternalIdentityAccountRequest\x1a5.chatto.auth.v1.CreateExternalIdentityAccountResponse\x12\x86\x01\n" +
@@ -790,40 +863,42 @@ func file_chatto_auth_v1_external_identity_auth_proto_rawDescGZIP() []byte {
 	return file_chatto_auth_v1_external_identity_auth_proto_rawDescData
 }
 
-var file_chatto_auth_v1_external_identity_auth_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_chatto_auth_v1_external_identity_auth_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
 var file_chatto_auth_v1_external_identity_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_chatto_auth_v1_external_identity_auth_proto_goTypes = []any{
 	(ExternalIdentityFlowKind)(0),                 // 0: chatto.auth.v1.ExternalIdentityFlowKind
 	(UsernameChoiceAvailability)(0),               // 1: chatto.auth.v1.UsernameChoiceAvailability
-	(*PendingExternalIdentity)(nil),               // 2: chatto.auth.v1.PendingExternalIdentity
-	(*GetPendingExternalIdentityRequest)(nil),     // 3: chatto.auth.v1.GetPendingExternalIdentityRequest
-	(*GetPendingExternalIdentityResponse)(nil),    // 4: chatto.auth.v1.GetPendingExternalIdentityResponse
-	(*CreateExternalIdentityAccountRequest)(nil),  // 5: chatto.auth.v1.CreateExternalIdentityAccountRequest
-	(*CreateExternalIdentityAccountResponse)(nil), // 6: chatto.auth.v1.CreateExternalIdentityAccountResponse
-	(*CancelExternalIdentityFlowRequest)(nil),     // 7: chatto.auth.v1.CancelExternalIdentityFlowRequest
-	(*CancelExternalIdentityFlowResponse)(nil),    // 8: chatto.auth.v1.CancelExternalIdentityFlowResponse
-	(*ConfirmExternalIdentityLinkRequest)(nil),    // 9: chatto.auth.v1.ConfirmExternalIdentityLinkRequest
-	(*ConfirmExternalIdentityLinkResponse)(nil),   // 10: chatto.auth.v1.ConfirmExternalIdentityLinkResponse
-	(*v1.LinkedExternalIdentity)(nil),             // 11: chatto.api.v1.LinkedExternalIdentity
+	(DisplayNameChoiceAvailability)(0),            // 2: chatto.auth.v1.DisplayNameChoiceAvailability
+	(*PendingExternalIdentity)(nil),               // 3: chatto.auth.v1.PendingExternalIdentity
+	(*GetPendingExternalIdentityRequest)(nil),     // 4: chatto.auth.v1.GetPendingExternalIdentityRequest
+	(*GetPendingExternalIdentityResponse)(nil),    // 5: chatto.auth.v1.GetPendingExternalIdentityResponse
+	(*CreateExternalIdentityAccountRequest)(nil),  // 6: chatto.auth.v1.CreateExternalIdentityAccountRequest
+	(*CreateExternalIdentityAccountResponse)(nil), // 7: chatto.auth.v1.CreateExternalIdentityAccountResponse
+	(*CancelExternalIdentityFlowRequest)(nil),     // 8: chatto.auth.v1.CancelExternalIdentityFlowRequest
+	(*CancelExternalIdentityFlowResponse)(nil),    // 9: chatto.auth.v1.CancelExternalIdentityFlowResponse
+	(*ConfirmExternalIdentityLinkRequest)(nil),    // 10: chatto.auth.v1.ConfirmExternalIdentityLinkRequest
+	(*ConfirmExternalIdentityLinkResponse)(nil),   // 11: chatto.auth.v1.ConfirmExternalIdentityLinkResponse
+	(*v1.LinkedExternalIdentity)(nil),             // 12: chatto.api.v1.LinkedExternalIdentity
 }
 var file_chatto_auth_v1_external_identity_auth_proto_depIdxs = []int32{
 	0,  // 0: chatto.auth.v1.PendingExternalIdentity.kind:type_name -> chatto.auth.v1.ExternalIdentityFlowKind
 	1,  // 1: chatto.auth.v1.PendingExternalIdentity.choose_username:type_name -> chatto.auth.v1.UsernameChoiceAvailability
-	2,  // 2: chatto.auth.v1.GetPendingExternalIdentityResponse.pending:type_name -> chatto.auth.v1.PendingExternalIdentity
-	11, // 3: chatto.auth.v1.ConfirmExternalIdentityLinkResponse.linked_identity:type_name -> chatto.api.v1.LinkedExternalIdentity
-	3,  // 4: chatto.auth.v1.ExternalIdentityAuthService.GetPendingExternalIdentity:input_type -> chatto.auth.v1.GetPendingExternalIdentityRequest
-	5,  // 5: chatto.auth.v1.ExternalIdentityAuthService.CreateExternalIdentityAccount:input_type -> chatto.auth.v1.CreateExternalIdentityAccountRequest
-	9,  // 6: chatto.auth.v1.ExternalIdentityAuthService.ConfirmExternalIdentityLink:input_type -> chatto.auth.v1.ConfirmExternalIdentityLinkRequest
-	7,  // 7: chatto.auth.v1.ExternalIdentityAuthService.CancelExternalIdentityFlow:input_type -> chatto.auth.v1.CancelExternalIdentityFlowRequest
-	4,  // 8: chatto.auth.v1.ExternalIdentityAuthService.GetPendingExternalIdentity:output_type -> chatto.auth.v1.GetPendingExternalIdentityResponse
-	6,  // 9: chatto.auth.v1.ExternalIdentityAuthService.CreateExternalIdentityAccount:output_type -> chatto.auth.v1.CreateExternalIdentityAccountResponse
-	10, // 10: chatto.auth.v1.ExternalIdentityAuthService.ConfirmExternalIdentityLink:output_type -> chatto.auth.v1.ConfirmExternalIdentityLinkResponse
-	8,  // 11: chatto.auth.v1.ExternalIdentityAuthService.CancelExternalIdentityFlow:output_type -> chatto.auth.v1.CancelExternalIdentityFlowResponse
-	8,  // [8:12] is the sub-list for method output_type
-	4,  // [4:8] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	2,  // 2: chatto.auth.v1.PendingExternalIdentity.choose_display_name:type_name -> chatto.auth.v1.DisplayNameChoiceAvailability
+	3,  // 3: chatto.auth.v1.GetPendingExternalIdentityResponse.pending:type_name -> chatto.auth.v1.PendingExternalIdentity
+	12, // 4: chatto.auth.v1.ConfirmExternalIdentityLinkResponse.linked_identity:type_name -> chatto.api.v1.LinkedExternalIdentity
+	4,  // 5: chatto.auth.v1.ExternalIdentityAuthService.GetPendingExternalIdentity:input_type -> chatto.auth.v1.GetPendingExternalIdentityRequest
+	6,  // 6: chatto.auth.v1.ExternalIdentityAuthService.CreateExternalIdentityAccount:input_type -> chatto.auth.v1.CreateExternalIdentityAccountRequest
+	10, // 7: chatto.auth.v1.ExternalIdentityAuthService.ConfirmExternalIdentityLink:input_type -> chatto.auth.v1.ConfirmExternalIdentityLinkRequest
+	8,  // 8: chatto.auth.v1.ExternalIdentityAuthService.CancelExternalIdentityFlow:input_type -> chatto.auth.v1.CancelExternalIdentityFlowRequest
+	5,  // 9: chatto.auth.v1.ExternalIdentityAuthService.GetPendingExternalIdentity:output_type -> chatto.auth.v1.GetPendingExternalIdentityResponse
+	7,  // 10: chatto.auth.v1.ExternalIdentityAuthService.CreateExternalIdentityAccount:output_type -> chatto.auth.v1.CreateExternalIdentityAccountResponse
+	11, // 11: chatto.auth.v1.ExternalIdentityAuthService.ConfirmExternalIdentityLink:output_type -> chatto.auth.v1.ConfirmExternalIdentityLinkResponse
+	9,  // 12: chatto.auth.v1.ExternalIdentityAuthService.CancelExternalIdentityFlow:output_type -> chatto.auth.v1.CancelExternalIdentityFlowResponse
+	9,  // [9:13] is the sub-list for method output_type
+	5,  // [5:9] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_chatto_auth_v1_external_identity_auth_proto_init() }
@@ -837,7 +912,7 @@ func file_chatto_auth_v1_external_identity_auth_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_auth_v1_external_identity_auth_proto_rawDesc), len(file_chatto_auth_v1_external_identity_auth_proto_rawDesc)),
-			NumEnums:      2,
+			NumEnums:      3,
 			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
