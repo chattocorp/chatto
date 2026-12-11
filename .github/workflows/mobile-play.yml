@@ -57,12 +57,13 @@ jobs:
             exit 1
           fi
           # Play requires a larger version code for each upload. A retry gets
-          # a new code. Play accepts codes up to 2100000000.
-          if (( GITHUB_RUN_ATTEMPT > 99 )); then
-            echo '::error::Start a new run instead of another retry.'
+          # a new code. The upload step rejects a code that is not above the
+          # codes in Play, such as from a retry of an older run.
+          version_code="$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))"
+          if (( GITHUB_RUN_ATTEMPT > 99 || version_code > 2100000000 )); then
+            echo '::error::The version code scheme needs a new range, or start a new run.'
             exit 1
           fi
-          version_code="$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))"
           {
             echo "CHATTO_BUILD_VERSION=${version}+$(git rev-parse --short=12 HEAD)"
             echo "ANDROID_VERSION_NAME=${version}"
@@ -77,11 +78,17 @@ jobs:
       - name: Build and sync bundled frontend
         run: mise mobile-android-sync
 
-      - name: Sign and upload
+      # Gradle gets the upload key only. The service account key goes to the
+      # upload step, which runs no build code.
+      - name: Sign bundle
         env:
           ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
           ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: mise mobile-android-bundle
+
+      - name: Upload to internal testing
+        env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-        run: mise mobile-android-publish
+        run: bash apps/mobile/scripts/publish-play.sh upload
