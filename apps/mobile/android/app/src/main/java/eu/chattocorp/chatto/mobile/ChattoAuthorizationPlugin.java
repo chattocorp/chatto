@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import androidx.browser.customtabs.CustomTabsIntent;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -33,12 +34,19 @@ public class ChattoAuthorizationPlugin extends Plugin {
     private static final long TIMEOUT_MILLIS = 5 * 60 * 1000;
     /** The frontend treats this code as a deliberate close, not as a failure. */
     private static final String CANCELLED = "CANCELLED";
+    private static final String TIMED_OUT = "The sign-in attempt timed out.";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private PluginCall pending;
     /** True after the activity paused for the Custom Tab of the pending attempt. */
     private boolean leftApp;
     private Runnable timeout;
+    /**
+     * The end of the pending attempt on the elapsed-realtime clock. The timer
+     * uses uptime, which stops during deep sleep, so callbacks and resumes
+     * also check this deadline.
+     */
+    private long deadline;
 
     @PluginMethod
     public void authorize(PluginCall call) {
@@ -57,6 +65,7 @@ public class ChattoAuthorizationPlugin extends Plugin {
         }
         pending = call;
         leftApp = false;
+        deadline = SystemClock.elapsedRealtime() + TIMEOUT_MILLIS;
         try {
             new CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(getActivity(), url);
         } catch (RuntimeException e) {
@@ -66,7 +75,7 @@ public class ChattoAuthorizationPlugin extends Plugin {
         }
         PluginCall attempt = call;
         timeout = () -> {
-            if (pending == attempt) finish(null, "The sign-in attempt timed out.", null);
+            if (pending == attempt) finish(null, TIMED_OUT, null);
         };
         handler.postDelayed(timeout, TIMEOUT_MILLIS);
     }
@@ -99,7 +108,8 @@ public class ChattoAuthorizationPlugin extends Plugin {
     protected void handleOnNewIntent(Intent intent) {
         Uri data = intent.getData();
         if (pending == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || !isCallback(data)) return;
-        finish(data.toString(), null, null);
+        if (expired()) finish(null, TIMED_OUT, null);
+        else finish(data.toString(), null, null);
     }
 
     @Override
@@ -111,7 +121,13 @@ public class ChattoAuthorizationPlugin extends Plugin {
     protected void handleOnResume() {
         // A callback intent arrives before onResume. A resume without one means
         // that the person closed the Custom Tab or switched back to the app.
-        if (pending != null && leftApp) finish(null, "Sign-in was cancelled.", CANCELLED);
+        if (pending == null || !leftApp) return;
+        if (expired()) finish(null, TIMED_OUT, null);
+        else finish(null, "Sign-in was cancelled.", CANCELLED);
+    }
+
+    private boolean expired() {
+        return SystemClock.elapsedRealtime() >= deadline;
     }
 
     @Override
