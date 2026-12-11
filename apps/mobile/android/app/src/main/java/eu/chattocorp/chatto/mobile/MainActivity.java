@@ -45,6 +45,10 @@ public class MainActivity extends BridgeActivity {
     protected void load() {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             super.load();
+            // Capacitor's cookie plugin always exposes a cookie setter to all
+            // frames. Chatto does not use it, so remove it before the first
+            // page commits.
+            getBridge().getWebView().removeJavascriptInterface("CapacitorCookiesAndroidInterface");
             return;
         }
         TextView message = new TextView(this);
