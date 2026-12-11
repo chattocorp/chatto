@@ -145,4 +145,4 @@ rollout decision whose implementation and cleanup are finished.
 | [ADR-129](ADR-129-server-texts-use-the-frontend-catalogs.md)             | Server Texts Use the Frontend Translation Catalogs               | Accepted             | 2026-11-27 |
 | [ADR-130](ADR-130-sync-the-user-directory-by-changes.md)                 | Sync the User Directory by Changes and Keep a Device Copy        | Accepted             | 2026-12-01 |
 | [ADR-131](ADR-131-shared-rate-limiter.md)                                | One Rate Limiter With Named Buckets                              | Accepted             | 2026-12-02 |
-| [ADR-132](ADR-132-room-group-assignment-replacement.md)                 | Apply Room-Group Assignments as Replacements                     | Accepted             | 2026-12-10 |
+| [ADR-132](ADR-132-room-group-assignment-replacement.md)                  | Apply Room-Group Assignments as Replacements                     | Accepted             | 2026-12-10 |
