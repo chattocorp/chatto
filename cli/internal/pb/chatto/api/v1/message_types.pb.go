@@ -670,7 +670,10 @@ type ThreadSummary struct {
 	// Total number of distinct current reply authors, excluding erased users.
 	ParticipantCount int32 `protobuf:"varint,5,opt,name=participant_count,json=participantCount,proto3" json:"participant_count,omitempty"`
 	// State resolved for the current user.
-	ViewerState   *ThreadViewerState `protobuf:"bytes,6,opt,name=viewer_state,json=viewerState,proto3" json:"viewer_state,omitempty"`
+	ViewerState *ThreadViewerState `protobuf:"bytes,6,opt,name=viewer_state,json=viewerState,proto3" json:"viewer_state,omitempty"`
+	// Title of the thread. Absent when the thread has no title, or when its
+	// root message was deleted or its root author was erased.
+	Title         *string `protobuf:"bytes,7,opt,name=title,proto3,oneof" json:"title,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -745,6 +748,13 @@ func (x *ThreadSummary) GetViewerState() *ThreadViewerState {
 		return x.ViewerState
 	}
 	return nil
+}
+
+func (x *ThreadSummary) GetTitle() string {
+	if x != nil && x.Title != nil {
+		return *x.Title
+	}
+	return ""
 }
 
 // Viewer-specific capabilities for one message, independent of whether its
@@ -1067,7 +1077,7 @@ const file_chatto_api_v1_message_types_proto_rawDesc = "" +
 	"\x12has_unread_replies\x18\x02 \x01(\bH\x01R\x10hasUnreadReplies\x88\x01\x01\x12N\n" +
 	"\x16slow_mode_next_post_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x12slowModeNextPostAtB\x0f\n" +
 	"\r_is_followingB\x15\n" +
-	"\x13_has_unread_repliesJ\x04\b\x03\x10\x04R\x0fattention_level\"\xd4\x02\n" +
+	"\x13_has_unread_repliesJ\x04\b\x03\x10\x04R\x0fattention_level\"\xf9\x02\n" +
 	"\rThreadSummary\x12/\n" +
 	"\x14thread_root_event_id\x18\x01 \x01(\tR\x11threadRootEventId\x12\x1f\n" +
 	"\vreply_count\x18\x02 \x01(\x05R\n" +
@@ -1075,7 +1085,9 @@ const file_chatto_api_v1_message_types_proto_rawDesc = "" +
 	"\rlast_reply_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vlastReplyAt\x12?\n" +
 	"\x1cparticipant_preview_user_ids\x18\x04 \x03(\tR\x19participantPreviewUserIds\x12+\n" +
 	"\x11participant_count\x18\x05 \x01(\x05R\x10participantCount\x12C\n" +
-	"\fviewer_state\x18\x06 \x01(\v2 .chatto.api.v1.ThreadViewerStateR\vviewerState\"\xbd\x01\n" +
+	"\fviewer_state\x18\x06 \x01(\v2 .chatto.api.v1.ThreadViewerStateR\vviewerState\x12\x19\n" +
+	"\x05title\x18\a \x01(\tH\x00R\x05title\x88\x01\x01B\b\n" +
+	"\x06_title\"\xbd\x01\n" +
 	"\x12MessageViewerState\x122\n" +
 	"\x13can_reply_in_thread\x18\x01 \x01(\bH\x00R\x10canReplyInThread\x88\x01\x01\x12[\n" +
 	"\x1dthread_slow_mode_next_post_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x18threadSlowModeNextPostAtB\x16\n" +
@@ -1178,6 +1190,7 @@ func file_chatto_api_v1_message_types_proto_init() {
 	file_chatto_api_v1_link_previews_proto_init()
 	file_chatto_api_v1_message_types_proto_msgTypes[4].OneofWrappers = []any{}
 	file_chatto_api_v1_message_types_proto_msgTypes[6].OneofWrappers = []any{}
+	file_chatto_api_v1_message_types_proto_msgTypes[7].OneofWrappers = []any{}
 	file_chatto_api_v1_message_types_proto_msgTypes[8].OneofWrappers = []any{}
 	file_chatto_api_v1_message_types_proto_msgTypes[9].OneofWrappers = []any{}
 	type x struct{}

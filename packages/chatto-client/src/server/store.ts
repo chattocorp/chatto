@@ -1304,7 +1304,8 @@ export class ServerStateStore {
 
   /** Reconcile a successful thread read even when its realtime hint is absent or a no-op. */
   reconcileThreadRead(roomId: string, threadRootEventId: string): void {
-    if (this.#rooms.loaded(roomId)?.messages) {
+    const room = this.#rooms.loaded(roomId);
+    if (room?.messages || room?.roomThreads) {
       this.#timelines.reconcile(roomId, threadRootEventId);
     }
     if (
@@ -1831,9 +1832,11 @@ export class ServerStateStore {
     this.notifications.scrubUser(userId);
     // Each timeline makes the account's messages tombstones at once.
     for (const store of this.#rooms.timelines()) store.scrubUserReferences(userId);
-    // File and pin lists have no author IDs. Clear them; an open panel loads again.
+    // File, pin, and thread lists keep no per-author index. Clear them; an open
+    // list loads again.
     for (const store of this.#rooms.all('files')) store.reset({ rehydrateRetained: true });
     for (const store of this.#rooms.all('pins')) store.reset({ rehydrateRetained: true });
+    for (const store of this.#rooms.all('roomThreads')) store.reset({ rehydrateRetained: true });
     // Read the loaded timelines again for the server's state: it omits a
     // deleted message that has no replies and keeps others as tombstones.
     this.#timelines.refreshWindows('', null);
@@ -2223,6 +2226,8 @@ export class ServerStateStore {
         if (this.roomAttentionMayChange(payload.value.roomId)) this.refreshRealtimeRooms(roomId);
         return;
       case 'threadCreated':
+      case 'threadTitleChanged':
+        // Reading the root again refreshes its thread summary, including the title.
         this.#timelines.reconcile(roomId, payload.value.threadRootEventId);
         return;
       case 'threadViewerStateChanged': {

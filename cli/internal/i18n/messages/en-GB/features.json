@@ -39,6 +39,10 @@
     "privateRoomHistory": {
       "name": "Private room history",
       "description": "Choose whether new private-room members can read earlier conversations."
+    },
+    "forumRooms": {
+      "name": "Forum rooms",
+      "description": "Organize channel rooms as forums with titled topics."
     }
   }
 }

@@ -130,6 +130,7 @@ Request to create a message in a room or thread.
 | `create_thread` | `bool` | True to establish the new root message as a thread immediately. Requires message.post (which includes thread posting). Cannot be combined with thread_root_event_id. |
 | `attachment_descriptions` | repeated [`MessageAttachmentDescriptionInput`](/reference/connectrpc-api/types/#chatto-api-v1-MessageAttachmentDescriptionInput) | Optional descriptions for assets in attachment_asset_ids. Asset IDs must be unique in this list. At most one description can target each asset. |
 | `idempotency_key` | `optional string` | Optional caller-generated UUID for this send. Reuse it with the same room and request when a response is lost. For 30 minutes after first acceptance, an exact retry returns the same message ID; changed arguments are rejected. Retries do not extend this period. After expiry, the key can be used again. Omit the key for ordinary posting without duplicate protection. |
+| `thread_title` | `optional string` | Title of the thread that this post establishes. Use it only when the post starts its thread: with create_thread, or for a root in a room whose Threading Mode is REQUIRED. Required for every root in a FORUM room. 1–200 visible code points. The server trims and stores it in NFC form. Control characters and Unicode line or paragraph separators are rejected. |
 
 
 <a id="chatto-api-v1-CreateMessageResponse"></a>

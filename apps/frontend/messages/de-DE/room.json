@@ -4,6 +4,7 @@
       "label": "Raumformat",
       "chat": "Chat",
       "call": "Anruf",
+      "forum": "Forum",
       "description": "Wähle, wie der Raum aufgebaut ist."
     },
     "notice": {
@@ -392,6 +393,44 @@
       "decline_title": "Einladung ablehnen?",
       "decline_join_later": "Du kannst diesem Raum später beitreten.",
       "decline_need_invite": "Du brauchst eine neue Einladung, um diesem Raum beizutreten."
+    },
+    "forum": {
+      "topics_label": "Themen",
+      "unread_topic": "Ungelesen",
+      "replies_count": {
+        "one": "{count} Antwort",
+        "other": "{count} Antworten"
+      },
+      "last_activity": "Letzte Aktivität {time}",
+      "sort_label": "Themen sortieren",
+      "sort_activity": "Letzte Aktivität",
+      "sort_created": "Neueste Themen",
+      "new_topic": "Neues Thema",
+      "updated_topics_count": {
+        "one": "{count} aktualisiertes Thema",
+        "other": "{count} aktualisierte Themen"
+      },
+      "load_failed": "Die Themen konnten nicht geladen werden.",
+      "empty_title": "Noch keine Themen",
+      "empty_body": "Starte das erste Thema in diesem Forum.",
+      "empty_body_read_only": "Du kannst in diesem Forum keine Themen starten.",
+      "chat_notice": "Du liest die früheren Nachrichten dieses Forums.",
+      "back_to_topics": "Zurück zu den Themen",
+      "title_label": "Titel",
+      "title_placeholder": "Worum geht es in diesem Thema?",
+      "edit_title": "Titel bearbeiten",
+      "save_title": "Titel speichern",
+      "update_title_failed": "Der Titel konnte nicht geändert werden.",
+      "title_required": "Gib einen Titel ein.",
+      "title_too_long": "Ein Titel darf höchstens {max} Zeichen lang sein.",
+      "new_topic_title": "Neues Thema",
+      "body_placeholder": "Schreibe den ersten Beitrag",
+      "convert_title": "Diesen Raum in ein Forum umwandeln?",
+      "convert_body": "Mitglieder sehen eine Themenliste statt des Chat-Verlaufs. Jeder neue Beitrag startet ein Thema mit einem Titel. Der Thread-Modus wechselt zu Erforderlich. Frühere Nachrichten bleiben über Links und die Suche verfügbar.",
+      "convert_action": "In Forum umwandeln",
+      "threading_locked": "Ein Forum-Raum nutzt immer den Thread-Modus „Erforderlich“. Ändere das Raumformat, um einen anderen Modus zu wählen.",
+      "create_topic": "Thema erstellen",
+      "untitled_topic": "Thema ohne Titel"
     }
   }
 }

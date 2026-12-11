@@ -3558,6 +3558,89 @@ Result of marking a message thread as read.
 | `last_read_at` | `google.protobuf.Timestamp` | Resulting thread read timestamp. A stale request retains the newer marker. Absent when no marker exists. |
 
 
+<a id="chatto-api-v1-ThreadService-UpdateThread"></a>
+
+### UpdateThread
+
+Changes thread metadata. The thread must exist and its root message must
+be readable and not deleted. The root author can change the title while
+they can edit the root message; message.manage permits a change by other
+members and after the edit window. Returns NOT_FOUND for a missing thread
+or deleted root, and PERMISSION_DENIED without the required authority.
+
+```http
+POST /api/connect/chatto.api.v1.ThreadService/UpdateThread
+```
+
+<a id="chatto-api-v1-UpdateThreadRequest"></a>
+
+#### Input: UpdateThreadRequest
+
+Request to change thread metadata. update_mask selects fields to apply or
+reset. Fields outside the mask stay unchanged.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | Required. Room containing the thread. |
+| `thread_root_event_id` | `string` | Required. Event ID of the root message for the thread. |
+| `title` | `optional string` | New title: 1–200 visible code points, trimmed and stored in NFC form. An empty or reset title removes it. A thread in a FORUM room must keep a title. |
+| `update_mask` | `google.protobuf.FieldMask` | Editable fields to apply or reset: title. Omit to infer populated fields; * selects all editable fields. An explicit empty mask is invalid. Unselected values are ignored. Selected absent values reset the field to its default, subject to field validation. |
+
+
+<a id="chatto-api-v1-UpdateThreadResponse"></a>
+
+#### Result: UpdateThreadResponse
+
+Result of changing thread metadata.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `thread` | [`ThreadSummary`](#chatto-api-v1-ThreadSummary) | Thread state after the change. |
+
+
+<a id="chatto-api-v1-ThreadService-ListRoomThreads"></a>
+
+### ListRoomThreads
+
+Lists the established threads of one room with their root messages. Each
+root message includes its thread summary. Requires room membership and
+message.read, or an active relationship with message.read-interactions
+for each returned thread. The result omits threads that the viewer cannot
+read, threads with a deleted root, and threads before the history boundary
+of a private-room membership. Activity can reorder the result between
+offset pages. After a thread activity update, clients must restart paging
+at offset zero.
+
+```http
+POST /api/connect/chatto.api.v1.ThreadService/ListRoomThreads
+```
+
+<a id="chatto-api-v1-ListRoomThreadsRequest"></a>
+
+#### Input: ListRoomThreadsRequest
+
+Request for a page of the threads in one room.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | Required. Room whose threads to list. |
+| `order` | [`ThreadOrder`](#chatto-api-v1-ThreadOrder) | Sort before pagination. Defaults to newest activity first. |
+| `page` | [`PageRequest`](#chatto-api-v1-PageRequest) | Defaults to 20 results when absent or limit is zero. Maximum: 100. |
+
+
+<a id="chatto-api-v1-ListRoomThreadsResponse"></a>
+
+#### Result: ListRoomThreadsResponse
+
+Response containing one page of room threads.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `root_messages` | repeated [`Message`](#chatto-api-v1-Message) | Root messages in the requested order. Each includes its thread summary. |
+| `includes` | [`RoomTimelineIncludes`](#chatto-api-v1-RoomTimelineIncludes) | Users referenced by this page. |
+| `page` | [`PageInfo`](#chatto-api-v1-PageInfo) | Page metadata. |
+
+
 <a id="chatto-api-v1-MessageSearchService"></a>
 
 ## MessageSearchService
@@ -3766,6 +3849,7 @@ Request to create a message in a room or thread.
 | `create_thread` | `bool` | True to establish the new root message as a thread immediately. Requires message.post (which includes thread posting). Cannot be combined with thread_root_event_id. |
 | `attachment_descriptions` | repeated [`MessageAttachmentDescriptionInput`](#chatto-api-v1-MessageAttachmentDescriptionInput) | Optional descriptions for assets in attachment_asset_ids. Asset IDs must be unique in this list. At most one description can target each asset. |
 | `idempotency_key` | `optional string` | Optional caller-generated UUID for this send. Reuse it with the same room and request when a response is lost. For 30 minutes after first acceptance, an exact retry returns the same message ID; changed arguments are rejected. Retries do not extend this period. After expiry, the key can be used again. Omit the key for ordinary posting without duplicate protection. |
+| `thread_title` | `optional string` | Title of the thread that this post establishes. Use it only when the post starts its thread: with create_thread, or for a root in a room whose Threading Mode is REQUIRED. Required for every root in a FORUM room. 1–200 visible code points. The server trims and stores it in NFC form. Control characters and Unicode line or paragraph separators are rejected. |
 
 
 <a id="chatto-api-v1-CreateMessageResponse"></a>
@@ -5851,6 +5935,7 @@ Aggregated state for one message thread.
 | `participant_preview_user_ids` | `repeated string` | Preview of up to twelve distinct current reply authors, excluding erased users. The root author appears first only if they have a current reply. |
 | `participant_count` | `int32` | Total number of distinct current reply authors, excluding erased users. |
 | `viewer_state` | [`ThreadViewerState`](#chatto-api-v1-ThreadViewerState) | State resolved for the current user. |
+| `title` | `optional string` | Title of the thread. Absent when the thread has no title, or when its root message was deleted or its root author was erased. |
 
 
 
@@ -7129,6 +7214,7 @@ How a channel room presents its conversation and calls.
 | `ROOM_FORMAT_UNSPECIFIED` | `0` | A direct-message room or a server that does not report room formats. |
 | `ROOM_FORMAT_CHAT` | `1` | Opens the conversation by default. |
 | `ROOM_FORMAT_CALL` | `2` | Opens the call view by default. |
+| `ROOM_FORMAT_FORUM` | `3` | Lists titled topics. Every root message starts a titled thread, and the Threading Mode is always REQUIRED. |
 
 
 <a id="chatto-api-v1-RoomKind"></a>

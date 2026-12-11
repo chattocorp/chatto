@@ -4,6 +4,7 @@
       "label": "Formato de sala",
       "chat": "Chat",
       "call": "Llamada",
+      "forum": "Foro",
       "description": "Elige cómo se organiza la sala."
     },
     "notice": {
@@ -392,6 +393,44 @@
       "decline_title": "¿Rechazar invitación?",
       "decline_join_later": "Puedes unirte a esta sala más tarde.",
       "decline_need_invite": "Necesitarás una nueva invitación para unirte a esta sala."
+    },
+    "forum": {
+      "topics_label": "Temas",
+      "unread_topic": "No leído",
+      "replies_count": {
+        "one": "{count} respuesta",
+        "other": "{count} respuestas"
+      },
+      "last_activity": "Última actividad {time}",
+      "sort_label": "Ordenar temas",
+      "sort_activity": "Actividad más reciente",
+      "sort_created": "Temas más nuevos",
+      "new_topic": "Nuevo tema",
+      "updated_topics_count": {
+        "one": "{count} tema actualizado",
+        "other": "{count} temas actualizados"
+      },
+      "load_failed": "No se pudieron cargar los temas.",
+      "empty_title": "Aún no hay temas",
+      "empty_body": "Inicia el primer tema de este foro.",
+      "empty_body_read_only": "No puedes iniciar temas en este foro.",
+      "chat_notice": "Estás leyendo los mensajes anteriores de este foro.",
+      "back_to_topics": "Volver a los temas",
+      "title_label": "Título",
+      "title_placeholder": "¿De qué trata este tema?",
+      "edit_title": "Editar título",
+      "save_title": "Guardar título",
+      "update_title_failed": "No se pudo cambiar el título.",
+      "title_required": "Escribe un título.",
+      "title_too_long": "Un título puede tener como máximo {max} caracteres.",
+      "new_topic_title": "Nuevo tema",
+      "body_placeholder": "Escribe la primera publicación",
+      "convert_title": "¿Cambiar esta sala a un foro?",
+      "convert_body": "Los miembros verán una lista de temas en lugar del historial del chat. Cada publicación nueva inicia un tema con un título. El modo de hilos cambia a Obligatorio. Los mensajes anteriores siguen disponibles mediante enlaces y búsqueda.",
+      "convert_action": "Cambiar a foro",
+      "threading_locked": "Una sala de foro siempre usa el modo de hilos Obligatorio. Cambia el formato de la sala para elegir otro modo.",
+      "create_topic": "Crear tema",
+      "untitled_topic": "Tema sin título"
     }
   }
 }

@@ -21,7 +21,7 @@ change the settings goes to the Members section instead.
   import { createMutation, queryClient } from '$lib/query/client';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { toast } from '$lib/ui/toast';
-  import { Panel } from '$lib/ui';
+  import { ConfirmDialog, Panel } from '$lib/ui';
   import { Select } from '$lib/ui/form';
   import UnsavedChangesGuard from '$lib/components/UnsavedChangesGuard.svelte';
   import { applyRoomSettingsResponse, type RoomSettingsPatch } from './roomSettings';
@@ -36,10 +36,46 @@ change the settings goes to the Members section instead.
   const detail = useRoomManagement();
   /** Each section exposes its current draft state directly to the navigation guard. */
   type SettingsSection = { hasChanges(): boolean };
+  const formatValues = { chat: RoomFormat.CHAT, call: RoomFormat.CALL, forum: RoomFormat.FORUM };
+  type FormatValue = keyof typeof formatValues;
+  const currentFormat = $derived<FormatValue | null>(
+    detail.room.format === RoomFormat.CHAT
+      ? 'chat'
+      : detail.room.format === RoomFormat.CALL
+        ? 'call'
+        : detail.room.format === RoomFormat.FORUM
+          ? 'forum'
+          : null
+  );
   const formatOptions = $derived([
     { value: 'chat', label: m('room.format.chat') },
-    { value: 'call', label: m('room.format.call') }
+    { value: 'call', label: m('room.format.call') },
+    ...(serverScope.store.serverInfo.supportsForumRooms || currentFormat === 'forum'
+      ? [{ value: 'forum', label: m('room.format.forum') }]
+      : [])
   ]);
+  /** Forum changes how the room shows its messages, so it needs a confirmation. */
+  let confirmForum = $state(false);
+  let savingFormat = $state(false);
+
+  async function saveFormat(value: FormatValue): Promise<void> {
+    savingFormat = true;
+    try {
+      await saveSettings({ format: formatValues[value] });
+    } finally {
+      savingFormat = false;
+      confirmForum = false;
+    }
+  }
+
+  function selectFormat(value: string): void {
+    if (value === currentFormat || !(value in formatValues)) return;
+    if (value === 'forum') {
+      confirmForum = true;
+      return;
+    }
+    void saveFormat(value as FormatValue);
+  }
   let nameSection = $state<SettingsSection>();
   let visibilitySection = $state<SettingsSection>();
   let slowModeSection = $state<SettingsSection>();
@@ -124,7 +160,7 @@ change the settings goes to the Members section instead.
 {#if detail.canManageRoom}
   {#key detail.room.id}
     <RoomNameSettingsPanel bind:this={nameSection} room={detail.room} onSave={saveSettings} />
-    {#if detail.room.format === RoomFormat.CHAT || detail.room.format === RoomFormat.CALL}
+    {#if currentFormat}
       <Panel title={m('room.format.label')} icon="iconify icon-[uil--setting]">
         <Select
           id="room-format"
@@ -132,10 +168,9 @@ change the settings goes to the Members section instead.
           labelHidden
           description={m('room.format.description')}
           options={formatOptions}
-          value={detail.room.format === RoomFormat.CALL ? 'call' : 'chat'}
-          onValueChange={async (value) => {
-            await saveSettings({ format: value === 'call' ? RoomFormat.CALL : RoomFormat.CHAT });
-          }}
+          value={currentFormat}
+          disabled={savingFormat}
+          onValueChange={selectFormat}
         />
       </Panel>
     {/if}
@@ -160,6 +195,7 @@ change the settings goes to the Members section instead.
     <RoomThreadingModeSettingsPanel
       bind:this={threadingSection}
       room={detail.room}
+      forum={currentFormat === 'forum'}
       onSave={saveSettings}
     />
     <RoomMembershipEventsSettingsPanel
@@ -169,3 +205,14 @@ change the settings goes to the Members section instead.
     />
   {/key}
 {/if}
+
+<ConfirmDialog
+  visible={confirmForum}
+  title={m('room.forum.convert_title')}
+  actionLabel={m('room.forum.convert_action')}
+  loading={savingFormat}
+  onconfirm={() => void saveFormat('forum')}
+  onclose={() => (confirmForum = false)}
+>
+  <p>{m('room.forum.convert_body')}</p>
+</ConfirmDialog>

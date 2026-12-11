@@ -5,6 +5,7 @@
     "formatting_options": "Možnosti formátování",
     "send": "Odeslat zprávu",
     "send_label": "Odeslat",
+    "send_shortcut_hint": "{shortcut} pro odeslání",
     "also_send_to_channel": "Také odeslat na kanál",
     "also_send_to_conversation": "Také odeslat do konverzace",
     "post_as_thread": "Publikovat jako vlákno",

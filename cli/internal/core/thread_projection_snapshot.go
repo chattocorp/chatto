@@ -3,6 +3,7 @@ package core
 import (
 	"fmt"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
+	"slices"
 	"sort"
 
 	"google.golang.org/protobuf/proto"
@@ -27,8 +28,19 @@ func (p *ThreadProjection) Snapshot() ([]byte, error) {
 		})
 	}
 
+	threadRooms := make(map[eventHandle]string)
+	for room, roots := range p.roomThreads {
+		for root := range roots {
+			threadRooms[root] = p.principalIDs.Resolve(room)
+		}
+	}
 	for _, root := range sortedHandleKeys(p.eventIDs, p.byThread) {
-		thread := &projectionv1.ThreadSnapshot{RootEventId: p.eventIDs.Resolve(root)}
+		thread := &projectionv1.ThreadSnapshot{RootEventId: p.eventIDs.Resolve(root), RoomId: threadRooms[root]}
+		if title := p.titles[root]; title != nil {
+			thread.TitleKeyOwnerId = p.principalIDs.Resolve(title.keyOwner)
+			thread.TitleSequences = slices.Clone(title.seqs)
+			thread.CurrentTitleSequence = title.current
+		}
 		for _, entry := range p.byThread[root] {
 			thread.Entries = append(thread.Entries, &projectionv1.ThreadTimelineEntrySnapshot{
 				EventId:        p.eventIDs.Resolve(entry.event),
@@ -204,6 +216,18 @@ func (p *ThreadProjection) loadSnapshot(snapshot *projectionv1.ThreadProjectionS
 			entries = append(entries, threadEntry{event: p.eventIDs.Intern(entry.GetEventId()), streamSeq: entry.GetStreamSequence()})
 		}
 		p.byThread[root] = entries
+		p.addRoomThreadLocked(thread.GetRoomId(), root)
+		if len(thread.GetTitleSequences()) > 0 {
+			current := thread.GetCurrentTitleSequence()
+			if thread.GetTitleKeyOwnerId() == "" || (current != 0 && !slices.Contains(thread.GetTitleSequences(), current)) {
+				return fmt.Errorf("Thread projection snapshot has invalid title in thread %q", rootID)
+			}
+			p.titles[root] = &threadTitleState{
+				keyOwner: p.principalIDs.Intern(thread.GetTitleKeyOwnerId()),
+				seqs:     slices.Clone(thread.GetTitleSequences()),
+				current:  current,
+			}
+		}
 	}
 
 	// Each timeline entry needs exactly one reply row with the same root. The

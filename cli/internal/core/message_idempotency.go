@@ -184,8 +184,9 @@ func (s *MessageModel) postFingerprint(input MessagePostInput) ([]byte, error) {
 		Descriptions                                        map[string]string `json:",omitempty"`
 		AlsoSendToChannel, CreateThread                     bool
 		Preview                                             []byte `json:",omitempty"`
+		ThreadTitle                                         string `json:",omitempty"`
 	}{input.RoomID, input.Body, input.ThreadRootEventID, input.InReplyTo, input.LinkPreviewToken,
-		assetIDs, processingIDs, descriptions, input.AlsoSendToChannel, input.CreateThread, preview}
+		assetIDs, processingIDs, descriptions, input.AlsoSendToChannel, input.CreateThread, preview, input.ThreadTitle}
 	data, err := json.Marshal(intent)
 	if err != nil {
 		return nil, fmt.Errorf("encode message send intent: %w", err)

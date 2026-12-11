@@ -684,7 +684,7 @@ and exposes a typed API for text manipulation (mentions, emoji, drafts).
     maskSize="1rem"
     keyboardFocusable={false}
     bind:scrollEl={editorViewport}
-    scrollClass="composer-scroll-viewport max-h-50 min-h-8 py-1"
+    scrollClass="composer-scroll-viewport max-h-[var(--composer-max-height,12.5rem)] min-h-8 py-1"
     onscroll={() => editor && updateActiveControls(editor)}
   >
     <div

@@ -1,5 +1,6 @@
 <!-- @component Presents an invitation without loading protected room content. -->
 <script lang="ts">
+  import { hasFormatIcon } from '$lib/render/roomIcon';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { createMemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
@@ -17,12 +18,11 @@
   import { m } from '$lib/i18n/messages';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
-  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import RoomName from '$lib/components/chat/RoomName.svelte';
 
   let { room, serverSegment }: { room: RoomsListItem; serverSegment: string } = $props();
-  const isCallRoom = $derived(room.format === RoomFormat.CALL);
-  const title = $derived(isCallRoom ? room.name : `#${room.name}`);
+  const showsFormatIcon = $derived(hasFormatIcon(room.format));
+  const title = $derived(showsFormatIcon ? room.name : `#${room.name}`);
   const scope = useServerScope();
   const session = createSessionGuard(scope);
   const invitation = $derived(room.viewerInvitation);
@@ -83,7 +83,7 @@
     <span class="iconify mb-4 icon-[uil--envelope-alt] text-3xl text-action" aria-hidden="true"
     ></span>
     <h1 class="text-2xl font-semibold text-text-top">
-      {#if room.isPrivate || isCallRoom}
+      {#if room.isPrivate || showsFormatIcon}
         <RoomName {...room} />
       {:else}
         <bdi>{title}</bdi>

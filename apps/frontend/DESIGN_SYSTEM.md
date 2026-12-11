@@ -60,6 +60,9 @@ message search results:
   Notification and thread rows use neutral backgrounds for all attention levels. Hover and keyboard
   focus rise exactly one level to `surface`; do not introduce ruled
   separators or a stronger surface jump.
+- Set `aria-current="page"` on the record that another pane shows, such as
+  the topic in the thread pane. The row then uses the flat action fill of a
+  current sidebar item.
 - Each row owns its rounded shape. The collection owns only the standard
   `p-1` inset and `gap-1`, so selections never merge into a single slab.
 

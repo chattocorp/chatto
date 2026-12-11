@@ -546,6 +546,7 @@ Aggregated state for one message thread.
 | `participant_preview_user_ids` | `repeated string` | Preview of up to twelve distinct current reply authors, excluding erased users. The root author appears first only if they have a current reply. |
 | `participant_count` | `int32` | Total number of distinct current reply authors, excluding erased users. |
 | `viewer_state` | [`ThreadViewerState`](#chatto-api-v1-ThreadViewerState) | State resolved for the current user. |
+| `title` | `optional string` | Title of the thread. Absent when the thread has no title, or when its root message was deleted or its root author was erased. |
 
 <a id="chatto-api-v1-ThreadViewerState"></a>
 
@@ -1845,7 +1846,7 @@ are never returned. Requires effective server.manage.
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | `string` | Stable opaque job ID, preserved across manual retries. |
-| `type` | `string` | Registered work type: webhook, media, link_preview_media, asset_cleanup, branding_cleanup, call_key_cleanup, message_body_erasure, neighborhood_refresh, push_subscription_cleanup, runtime_credential_cleanup, user_key_shredding, notification_alert, or email. Clients can encounter future types. |
+| `type` | `string` | Registered work type: webhook, media, link_preview_media, asset_cleanup, branding_cleanup, call_key_cleanup, message_body_erasure, thread_title_erasure, neighborhood_refresh, push_subscription_cleanup, runtime_credential_cleanup, user_key_shredding, notification_alert, or email. Clients can encounter future types. |
 | `status` | [`JobStatus`](#chatto-admin-v1-JobStatus) | Current execution state. |
 | `attempts` | `uint32` | Attempts since the job was accepted or last retried, including interrupted attempts. It can exceed max_attempts after interrupted attempts. |
 | `max_attempts` | `optional uint32` | Maximum automatic attempts in each generation. Absent when the job retries until it succeeds or fails permanently. |
@@ -2294,6 +2295,7 @@ How a channel room presents its conversation and calls.
 | `ROOM_FORMAT_UNSPECIFIED` | `0` | A direct-message room or a server that does not report room formats. |
 | `ROOM_FORMAT_CHAT` | `1` | Opens the conversation by default. |
 | `ROOM_FORMAT_CALL` | `2` | Opens the call view by default. |
+| `ROOM_FORMAT_FORUM` | `3` | Lists titled topics. Every root message starts a titled thread, and the Threading Mode is always REQUIRED. |
 
 <a id="chatto-api-v1-RoomKind"></a>
 

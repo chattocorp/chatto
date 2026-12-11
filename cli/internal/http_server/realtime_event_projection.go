@@ -144,6 +144,10 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 			return nil
 		}
 		target.Event = &realtimev1.RealtimeEvent_ThreadCreated{ThreadCreated: &realtimev1.ThreadCreatedEvent{RoomId: v.GetRoomId(), ThreadRootEventId: v.GetThreadRootEventId()}}
+	case *evtv1.Event_ThreadTitleChanged:
+		// The viewer path adds the current decrypted title.
+		v := e.ThreadTitleChanged
+		target.Event = &realtimev1.RealtimeEvent_ThreadTitleChanged{ThreadTitleChanged: &realtimev1.ThreadTitleChangedEvent{RoomId: v.GetRoomId(), ThreadRootEventId: v.GetThreadRootEventId()}}
 	case *evtv1.Event_AssetProcessingStarted:
 		v := e.AssetProcessingStarted
 		target.Event = &realtimev1.RealtimeEvent_AssetProcessingStarted{AssetProcessingStarted: &realtimev1.AssetProcessingStartedEvent{AssetId: v.GetAssetId(), MessageEventId: v.GetMessageEventId()}}

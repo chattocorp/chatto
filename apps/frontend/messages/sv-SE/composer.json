@@ -5,6 +5,7 @@
     "formatting_options": "Formateringsalternativ",
     "send": "Skicka meddelande",
     "send_label": "Skicka",
+    "send_shortcut_hint": "{shortcut} för att skicka",
     "also_send_to_channel": "Skicka även till kanal",
     "also_send_to_conversation": "Skicka även till konversationen",
     "post_as_thread": "Publicera som tråd",

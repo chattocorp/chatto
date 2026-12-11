@@ -4,6 +4,7 @@
       "label": "Kamerindeling",
       "chat": "Chat",
       "call": "Gesprek",
+      "forum": "Forum",
       "description": "Kies hoe de kamer is ingedeeld."
     },
     "notice": {
@@ -392,6 +393,44 @@
       "decline_title": "Uitnodiging afwijzen?",
       "decline_join_later": "Je kunt later aan deze kamer deelnemen.",
       "decline_need_invite": "Je hebt een nieuwe uitnodiging nodig om aan deze kamer deel te nemen."
+    },
+    "forum": {
+      "topics_label": "Onderwerpen",
+      "unread_topic": "Ongelezen",
+      "replies_count": {
+        "one": "{count} reactie",
+        "other": "{count} reacties"
+      },
+      "last_activity": "Laatste activiteit {time}",
+      "sort_label": "Onderwerpen sorteren",
+      "sort_activity": "Laatste activiteit",
+      "sort_created": "Nieuwste onderwerpen",
+      "new_topic": "Nieuw onderwerp",
+      "updated_topics_count": {
+        "one": "{count} bijgewerkt onderwerp",
+        "other": "{count} bijgewerkte onderwerpen"
+      },
+      "load_failed": "De onderwerpen konden niet worden geladen.",
+      "empty_title": "Nog geen onderwerpen",
+      "empty_body": "Start het eerste onderwerp in dit forum.",
+      "empty_body_read_only": "Je kunt in dit forum geen onderwerpen starten.",
+      "chat_notice": "Je leest de eerdere berichten van dit forum.",
+      "back_to_topics": "Terug naar onderwerpen",
+      "title_label": "Titel",
+      "title_placeholder": "Waar gaat dit onderwerp over?",
+      "edit_title": "Titel bewerken",
+      "save_title": "Titel opslaan",
+      "update_title_failed": "De titel kon niet worden gewijzigd.",
+      "title_required": "Voer een titel in.",
+      "title_too_long": "Een titel mag maximaal {max} tekens bevatten.",
+      "new_topic_title": "Nieuw onderwerp",
+      "body_placeholder": "Schrijf de eerste post",
+      "convert_title": "Deze kamer omzetten naar een forum?",
+      "convert_body": "Leden zien een lijst met onderwerpen in plaats van de chattijdlijn. Elke nieuwe post start een onderwerp met een titel. De threadmodus wordt Verplicht. Eerdere berichten blijven beschikbaar via links en zoeken.",
+      "convert_action": "Omzetten naar forum",
+      "threading_locked": "Een forumkamer gebruikt altijd de threadmodus Verplicht. Wijzig het kamerformaat om een andere modus te kiezen.",
+      "create_topic": "Onderwerp maken",
+      "untitled_topic": "Onderwerp zonder titel"
     }
   }
 }

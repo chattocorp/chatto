@@ -611,6 +611,7 @@
       "link_preview_media": "Bağlantı önizlemesi GIF dönüştürme",
       "neighborhood_refresh": "Mahalle yenileme",
       "message_body_erasure": "Mesaj içeriğini silme",
+      "thread_title_erasure": "Konu başlıklarını silme",
       "branding_cleanup": "Sunucu logolarını ve bannerlarını temizleme",
       "asset_cleanup": "Dosya temizliği",
       "call_key_cleanup": "Arama anahtarı silme",

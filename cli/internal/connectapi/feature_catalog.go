@@ -86,6 +86,7 @@ func serverFeatureCatalog(locale string) []*discoveryv1.ServerFeature {
 		{Id: "roomFormats", IntroducedVersion: "0.7.0-beta.0"},
 		{Id: "privateRooms", IntroducedVersion: "0.7.0-beta.0"},
 		{Id: "privateRoomHistory", IntroducedVersion: "0.7.0-beta.0"},
+		{Id: "forumRooms", IntroducedVersion: "0.7.0-beta.0"},
 	}
 	catalog := i18n.Default()
 	locales := featureCatalogLocales(locale)

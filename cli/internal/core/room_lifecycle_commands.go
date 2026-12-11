@@ -39,7 +39,11 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 	if options.format != evtv1.RoomFormat_ROOM_FORMAT_UNSPECIFIED && (kind != KindChannel || !isValidRoomFormat(options.format)) {
 		return nil, invalidArgument("invalid room format")
 	}
-	threadingMode := normalizedRoomThreadingMode(ProtoKindForRoomKind(kind), options.threadingMode)
+	threadingMode, err := forumThreadingMode(options.format, options.threadingMode)
+	if err != nil {
+		return nil, err
+	}
+	threadingMode = normalizedRoomThreadingMode(ProtoKindForRoomKind(kind), threadingMode)
 	format := effectiveRoomFormat(ProtoKindForRoomKind(kind), options.format)
 
 	if groupID != "" {

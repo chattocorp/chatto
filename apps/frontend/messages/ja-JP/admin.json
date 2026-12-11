@@ -599,6 +599,7 @@
       "link_preview_media": "リンクプレビューの GIF 変換",
       "neighborhood_refresh": "ネイバーフッドの更新",
       "message_body_erasure": "メッセージ本文の消去",
+      "thread_title_erasure": "スレッドタイトルの消去",
       "branding_cleanup": "サーバーのロゴとバナーのクリーンアップ",
       "asset_cleanup": "ファイルのクリーンアップ",
       "call_key_cleanup": "通話キーの削除",

@@ -126,7 +126,33 @@ func WithRoomFormat(format evtv1.RoomFormat) CreateRoomOption {
 
 // isValidRoomFormat reports whether the format is a supported channel setting.
 func isValidRoomFormat(format evtv1.RoomFormat) bool {
-	return format == evtv1.RoomFormat_ROOM_FORMAT_CHAT || format == evtv1.RoomFormat_ROOM_FORMAT_CALL
+	switch format {
+	case evtv1.RoomFormat_ROOM_FORMAT_CHAT, evtv1.RoomFormat_ROOM_FORMAT_CALL, evtv1.RoomFormat_ROOM_FORMAT_FORUM:
+		return true
+	default:
+		return false
+	}
+}
+
+// forumThreadingMode returns the Threading Mode that a room with format must
+// store. A Forum room always uses Required threading, so that every root has
+// a titled thread (FDR-070). UNSPECIFIED selects Required for a Forum room;
+// any other explicit mode is invalid. Other formats keep mode unchanged.
+func forumThreadingMode(format evtv1.RoomFormat, mode evtv1.RoomThreadingMode) (evtv1.RoomThreadingMode, error) {
+	if format != evtv1.RoomFormat_ROOM_FORMAT_FORUM {
+		return mode, nil
+	}
+	switch mode {
+	case evtv1.RoomThreadingMode_ROOM_THREADING_MODE_UNSPECIFIED, evtv1.RoomThreadingMode_ROOM_THREADING_MODE_REQUIRED:
+		return evtv1.RoomThreadingMode_ROOM_THREADING_MODE_REQUIRED, nil
+	default:
+		return mode, invalidArgument("forum rooms require threading mode REQUIRED")
+	}
+}
+
+// IsForumRoom reports whether room is a channel room with the Forum format.
+func IsForumRoom(room *readmodel.Room) bool {
+	return room != nil && room.GetKind() == evtv1.RoomKind_ROOM_KIND_CHANNEL && room.Format == evtv1.RoomFormat_ROOM_FORMAT_FORUM
 }
 
 // effectiveRoomFormat supplies the Chat default for historical channel rooms.

@@ -5,6 +5,7 @@
     "formatting_options": "Opciones de formato",
     "send": "Enviar mensaje",
     "send_label": "Enviar",
+    "send_shortcut_hint": "{shortcut} para enviar",
     "also_send_to_channel": "También enviar al canal",
     "also_send_to_conversation": "También enviar a la conversación",
     "post_as_thread": "Publicar como hilo",

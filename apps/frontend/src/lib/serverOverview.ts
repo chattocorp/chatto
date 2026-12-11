@@ -1,3 +1,4 @@
+import { hasFormatIcon } from '$lib/render/roomIcon';
 /**
  * View logic for the server Overview page: the setup reminder for
  * administrators and the rooms that the "Catch up" card lists.
@@ -57,7 +58,7 @@ export function catchUpRooms(
     .map((room) => ({
       id: room.id,
       name: room.name,
-      ...(room.format === RoomFormat.CALL && { format: room.format }),
+      ...(hasFormatIcon(room.format) && { format: room.format }),
       importantCount: room.viewerImportantNotificationCount,
       otherCount: Math.max(0, room.viewerNotificationCount - room.viewerImportantNotificationCount)
     }))

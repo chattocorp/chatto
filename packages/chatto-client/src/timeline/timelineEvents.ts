@@ -46,6 +46,8 @@ export type MessagePostedPayload = {
   threadSlowModeNextPostAt?: string | null;
   replyCount: number;
   lastReplyAt?: string | null;
+  /** Title of this message's thread. Null when the thread has no title. */
+  threadTitle?: string | null;
   /** Number of distinct current reply authors, excluding erased users. */
   threadParticipantCount?: number;
   /** Reply-author preview; the root author is first only if they replied. */

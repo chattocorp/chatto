@@ -84,3 +84,19 @@
     />
   </div>
 </Story>
+
+<Story name="Post with cancel" asChild>
+  <div class="@container/composer flex chat-input-surface w-[640px] justify-end p-2">
+    <ComposerToolbar
+      serverId="storybook"
+      editorApi={null}
+      inputDisabled={false}
+      canAttach
+      isEditing={false}
+      canSubmit
+      submitLabel="Create topic"
+      onCancel={() => {}}
+      onsubmit={() => {}}
+    />
+  </div>
+</Story>

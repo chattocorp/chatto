@@ -4,6 +4,7 @@
       "label": "Oda biçimi",
       "chat": "Sohbet",
       "call": "Arama",
+      "forum": "Forum",
       "description": "Odanın nasıl düzenleneceğini seç."
     },
     "notice": {
@@ -392,6 +393,44 @@
       "decline_title": "Davet reddedilsin mi?",
       "decline_join_later": "Bu odaya daha sonra katılabilirsiniz.",
       "decline_need_invite": "Bu odaya katılmak için yeni bir davete ihtiyacınız olacak."
+    },
+    "forum": {
+      "topics_label": "Konular",
+      "unread_topic": "Okunmadı",
+      "replies_count": {
+        "one": "{count} yanıt",
+        "other": "{count} yanıt"
+      },
+      "last_activity": "Son etkinlik {time}",
+      "sort_label": "Konuları sırala",
+      "sort_activity": "Son etkinlik",
+      "sort_created": "En yeni konular",
+      "new_topic": "Yeni konu",
+      "updated_topics_count": {
+        "one": "{count} güncellenmiş konu",
+        "other": "{count} güncellenmiş konu"
+      },
+      "load_failed": "Konular yüklenemedi.",
+      "empty_title": "Henüz konu yok",
+      "empty_body": "Bu forumda ilk konuyu başlatın.",
+      "empty_body_read_only": "Bu forumda konu başlatamazsınız.",
+      "chat_notice": "Bu forumun önceki iletilerini okuyorsunuz.",
+      "back_to_topics": "Konulara dön",
+      "title_label": "Başlık",
+      "title_placeholder": "Bu konu ne hakkında?",
+      "edit_title": "Başlığı düzenle",
+      "save_title": "Başlığı kaydet",
+      "update_title_failed": "Başlık değiştirilemedi.",
+      "title_required": "Bir başlık girin.",
+      "title_too_long": "Bir başlık en fazla {max} karakter olabilir.",
+      "new_topic_title": "Yeni konu",
+      "body_placeholder": "İlk gönderiyi yazın",
+      "convert_title": "Bu oda foruma dönüştürülsün mü?",
+      "convert_body": "Üyeler sohbet akışı yerine konu listesini görür. Her yeni gönderi başlıklı bir konu başlatır. İleti dizisi modu Zorunlu olarak değişir. Önceki iletiler bağlantılar ve arama yoluyla erişilebilir kalır.",
+      "convert_action": "Foruma dönüştür",
+      "threading_locked": "Forum odası her zaman Zorunlu ileti dizisi modunu kullanır. Başka bir mod seçmek için oda biçimini değiştirin.",
+      "create_topic": "Konu oluştur",
+      "untitled_topic": "Başlıksız konu"
     }
   }
 }

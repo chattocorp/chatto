@@ -1,3 +1,4 @@
+import { hasFormatIcon } from '$lib/render/roomIcon';
 import { toastError } from '$lib/utils/errorMessage';
 import { serverUi } from '$lib/state/server/serverUi';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
@@ -538,7 +539,6 @@ export class QuickSwitcherModel {
           });
         return page.results.map((message) => {
           const roomFormat = store.projection.rooms.get(message.roomId)?.room?.format;
-          const isCallRoom = roomFormat === RoomFormat.CALL;
           return {
             kind: 'message',
             roomFormat,
@@ -546,7 +546,7 @@ export class QuickSwitcherModel {
             label: message.body,
             detail: [
               message.actor ? accountNameToken(0) : undefined,
-              message.roomName && !isCallRoom ? `#${message.roomName}` : null,
+              message.roomName && !hasFormatIcon(roomFormat) ? `#${message.roomName}` : null,
               serverName
             ]
               .filter(Boolean)

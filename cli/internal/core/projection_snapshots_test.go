@@ -374,8 +374,10 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 				postedEvent(postedOpts{envelopeID: "ROOT", roomID: "R1", actorID: "U1", at: 1}),
 				postedEvent(postedOpts{envelopeID: "REPLY", roomID: "R1", actorID: "U2", inThread: "ROOT", at: 2}),
 				threadFollowSnapshotTestEvent("FOLLOW", "R1", "ROOT", "U2", true),
+				{Id: "TITLE1", Event: &evtv1.Event_ThreadTitleChanged{ThreadTitleChanged: &evtv1.ThreadTitleChangedEvent{RoomId: "R1", ThreadRootEventId: "ROOT", KeyOwnerId: "U1", Title: &evtv1.EncryptedThreadTitle{EncryptionVersion: 2, ContentKeyEpoch: 1, EncryptedTitle: []byte("ciphertext")}}}},
+				{Id: "TITLE2", Event: &evtv1.Event_ThreadTitleChanged{ThreadTitleChanged: &evtv1.ThreadTitleChangedEvent{RoomId: "R1", ThreadRootEventId: "ROOT", KeyOwnerId: "U1", Title: &evtv1.EncryptedThreadTitle{EncryptionVersion: 2, ContentKeyEpoch: 1, EncryptedTitle: []byte("ciphertext2")}}}},
 			} {
-				if err := p.Apply(event, uint64(38+i)); err != nil {
+				if err := p.Apply(event, uint64(36+i)); err != nil {
 					t.Fatal(err)
 				}
 			}

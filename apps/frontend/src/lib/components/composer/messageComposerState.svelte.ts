@@ -22,7 +22,7 @@ import { m } from '$lib/i18n/messages';
 import { MAX_MESSAGE_ATTACHMENTS } from '@chatto/client/util/attachmentUpload';
 import { AttachmentsState } from './attachments.svelte';
 import { AutocompleteState, type MentionRole } from './autocomplete.svelte';
-import { DraftState, draftKey } from './draft.svelte';
+import { DraftState, draftKey, newTopicDraftKey } from './draft.svelte';
 import {
   emptyComposerIndentState,
   type ComposerEditorApi,
@@ -59,6 +59,16 @@ export type LatestThreadRootCandidate = {
   expiresAt: number;
 };
 
+/** A composer that starts a titled topic in a Forum room (FDR-070). */
+export type NewTopicComposer = {
+  /**
+   * The normalized title to send, or null when the title is not valid. When
+   * it returns null, the owner shows the validation error and the composer
+   * does not send.
+   */
+  validateTitle: () => string | null;
+};
+
 export type MessageComposerProps = {
   roomId: string;
   inThread?: string;
@@ -78,6 +88,31 @@ export type MessageComposerProps = {
   echoToConversation?: boolean;
   showCreateThread?: boolean;
   createThreadRequired?: boolean;
+  /**
+   * Post a new Forum topic: every send starts a thread with the owner's title.
+   * The draft has its own key, apart from the room draft.
+   */
+  newTopic?: NewTopicComposer;
+  /**
+   * `post` writes a longer post, such as the first post of a Forum topic:
+   * Enter adds a line, Cmd/Ctrl+Enter sends, the formatting toolbar stays
+   * visible, the editor starts about eleven lines high and grows, and a
+   * labeled button sends.
+   * `chat` follows the viewer's composer preferences.
+   */
+  variant?: 'chat' | 'post';
+  /** Label of the send button in the `post` variant. */
+  submitLabel?: string;
+  /**
+   * Show a Cancel button before the send button in the `post` variant. The
+   * draft stays; the owner decides where Cancel leads.
+   */
+  onCancel?: () => void;
+  /**
+   * Drop the composer's outer padding, so that its edges line up with other
+   * fields of the column it sits in, such as a new topic's title.
+   */
+  flush?: boolean;
   createThreadDefault?: boolean;
   threadsEncouraged?: boolean;
   /** Users that rank first in @mention autocomplete, such as thread participants. */
@@ -111,6 +146,7 @@ type MessageComposerDependencies = {
   getCanCreateThread: () => boolean;
   getCreateThreadRequired: () => boolean;
   getCreateThreadDefault: () => boolean;
+  getNewTopic?: () => NewTopicComposer | undefined;
   getAutoFocus: () => boolean;
   getComposerSendMode: () => ComposerSendMode;
   getPlaceholder: () => string | undefined;
@@ -234,6 +270,7 @@ export class MessageComposerState {
   }
 
   get draftKey(): string {
+    if (this.#dependencies.getNewTopic?.()) return newTopicDraftKey(this.#dependencies.getRoomId());
     return draftKey(this.#dependencies.getRoomId(), this.#dependencies.getThreadRootEventId());
   }
 
@@ -645,6 +682,9 @@ export class MessageComposerState {
     const bodyToSend = bodyForSend(this.message);
     const filesToSend = this.hasSendableAttachments ? [...this.attachments.selectedFiles] : null;
     if (!hasVisibleContent(bodyToSend) && !filesToSend) return;
+    const newTopic = this.#dependencies.getNewTopic?.();
+    const threadTitle = newTopic ? newTopic.validateTitle() : null;
+    if (newTopic && threadTitle === null) return;
 
     const post: PreparedPost = {
       draftKey: this.draftKey,
@@ -657,10 +697,12 @@ export class MessageComposerState {
       linkPreviewToken: this.linkPreviews.buildToken(),
       alsoSendToChannel: this.alsoSendToChannel,
       createThread:
+        !!newTopic ||
         this.#dependencies.getCreateThreadRequired() ||
         (this.#dependencies.getCanCreateThread() &&
           !this.#dependencies.getThreadRootEventId() &&
-          this.createThread)
+          this.createThread),
+      ...(threadTitle !== null ? { threadTitle } : {})
     };
     await this.submission.requestPost(post);
   }

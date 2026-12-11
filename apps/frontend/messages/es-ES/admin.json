@@ -611,6 +611,7 @@
       "link_preview_media": "Conversión de GIF de vistas previas de enlaces",
       "neighborhood_refresh": "Actualización del vecindario",
       "message_body_erasure": "Borrado del contenido de mensajes",
+      "thread_title_erasure": "Borrado de títulos de hilos",
       "branding_cleanup": "Limpieza de logotipos y banners del servidor",
       "asset_cleanup": "Limpieza de archivos",
       "call_key_cleanup": "Eliminación de claves de llamada",

@@ -39,6 +39,10 @@
     "privateRoomHistory": {
       "name": "Privāto istabu vēsture",
       "description": "Jaunie dalībnieki var lasīt sarunas, kas sāktas pēc viņu pievienošanās."
+    },
+    "forumRooms": {
+      "name": "Foruma telpas",
+      "description": "Kārtojiet kanālu telpas kā forumus ar nosauktām tēmām."
     }
   }
 }

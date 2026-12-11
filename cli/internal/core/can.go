@@ -452,6 +452,28 @@ func (a *AuthorizationModel) canReadMessageWithAccess(access roomMessageReadAcce
 	return ok && a.canReadThreadWithAccess(access, userID, roomID, rootID)
 }
 
+// ReadableThreadRoots returns the roots in rootIDs whose threads the account
+// can read in one room, with one permission evaluation. It applies the same
+// read modes and private-room history boundary as CanReadThreadMessages.
+// Callers must enforce current room membership separately.
+func (a *AuthorizationModel) ReadableThreadRoots(ctx context.Context, userID string, kind RoomKind, roomID string, rootIDs []string) ([]string, error) {
+	var readable []string
+	_, err := a.readContentDecision(ctx, func(readCtx context.Context) (bool, error) {
+		access, err := a.roomMessageReadAccess(readCtx, userID, kind, roomID)
+		if err != nil {
+			return false, err
+		}
+		readable = readable[:0]
+		for _, rootID := range rootIDs {
+			if a.canReadThreadWithAccess(access, userID, roomID, rootID) {
+				readable = append(readable, rootID)
+			}
+		}
+		return true, nil
+	})
+	return readable, err
+}
+
 func (a *AuthorizationModel) canReadThreadWithAccess(access roomMessageReadAccess, userID, roomID, rootID string) bool {
 	if access.historyCutoff != 0 && !a.rooms.threadStartedAfter(roomID, rootID, access.historyCutoff) {
 		return false
