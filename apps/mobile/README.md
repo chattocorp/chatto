@@ -198,26 +198,34 @@ Before the first run:
 1. In Play Console, create the app with the package name
    `eu.chattocorp.chatto.mobile` and turn on Play App Signing. Google keeps the
    app signing key. The workflow has only the upload key.
-2. Create an upload key and keep a copy outside GitHub:
+2. Create an upload key outside the repository checkout, and keep a backup
+   copy outside GitHub:
 
    ```sh
-   keytool -genkeypair -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
+   mkdir -m 700 ~/chatto-play
+   mise x java@temurin-21.0.13.1+2.0.LTS -- keytool -genkeypair -keystore ~/chatto-play/upload.jks \
+     -alias upload -keyalg RSA -keysize 4096 -validity 10000
    ```
 
 3. Upload the first bundle manually in Play Console to the internal testing
    track. Google Play does not accept the first bundle of a new app through the
    API. Build it with the same upload key:
 
-   The prompts keep the passwords out of the shell history:
+   Run these commands from the repository root in Bash or zsh. The prompts
+   keep the passwords out of the shell history. The signing task uses the same
+   JDK and SDK settings as CI:
 
    ```sh
    mise mobile-android-sync
-   read -rsp 'Keystore password: ' ANDROID_UPLOAD_KEYSTORE_PASSWORD; echo
-   read -rsp 'Key password: ' ANDROID_UPLOAD_KEY_PASSWORD; echo
+   printf 'Keystore password: '; stty -echo; IFS= read -r ANDROID_UPLOAD_KEYSTORE_PASSWORD; stty echo; echo
+   printf 'Key password: '; stty -echo; IFS= read -r ANDROID_UPLOAD_KEY_PASSWORD; stty echo; echo
    export ANDROID_UPLOAD_KEYSTORE_PASSWORD ANDROID_UPLOAD_KEY_PASSWORD
-   export ANDROID_UPLOAD_KEYSTORE=/path/to/upload.jks ANDROID_UPLOAD_KEY_ALIAS=upload
-   (cd apps/mobile/android && ./gradlew bundleRelease -PchattoVersionCode=1 -PchattoVersionName=0.0.0)
+   export ANDROID_UPLOAD_KEYSTORE_BASE64="$(base64 < ~/chatto-play/upload.jks)"
+   export ANDROID_UPLOAD_KEY_ALIAS=upload ANDROID_VERSION_CODE=1 ANDROID_VERSION_NAME=0.0.0
+   RUNNER_TEMP="$(mktemp -d)" mise mobile-android-bundle
    ```
+
+   Upload `apps/mobile/android/app/build/outputs/bundle/release/app-release.aab`.
 
 4. In Google Cloud, enable the Google Play Android Developer API in a project.
    Create a service account in that project and a JSON key for it. In Play
@@ -256,7 +264,12 @@ also fails after 99 attempts of one run. Codes from a manual upload must stay
 below the automated range.
 
 The upload does not cancel changes that Google is reviewing. If a review is in
-progress, the upload fails; start a new run after the review.
+progress, the upload fails; start a new run after the review. When no review is
+in progress, the upload also sends all other Play Console changes that are
+ready for review, such as a store listing or a production release. While
+maintainers prepare such changes in Play Console, add required reviewers to
+the `mobile-play` environment. Before an approver allows an upload, they check
+the Publishing overview in Play Console.
 
 The release goes to internal testers after Google Play processes it. Add
 testers to the internal testing track in Play Console. This workflow does not
