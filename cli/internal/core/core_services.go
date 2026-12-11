@@ -133,11 +133,6 @@ func initializeCoreServices(
 		logger.WithPrefix("core.CredentialUsage"),
 		core.credentialUsageIsActive,
 	)
-	core.lastSeen = newLastSeenRecorder(
-		infra.storage.runtimeStateKV,
-		logger.WithPrefix("core.LastSeen"),
-		core.accountExists,
-	)
 	// The resolver is constructed before room models capture it. It performs no
 	// reads until the fully assembled core starts serving operations.
 	core.permissionResolver = NewPermissionResolver(core.roomModel, core.userModel, core.rbacModel, core.contentView)

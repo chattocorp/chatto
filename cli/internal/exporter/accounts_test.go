@@ -2,7 +2,7 @@ package exporter
 
 import (
 	"context"
-	"errors"
+	"maps"
 	"strings"
 	"testing"
 	"time"
@@ -10,14 +10,10 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/prometheus/client_golang/prometheus/testutil"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
-	"github.com/chattocorp/chatto/cli/internal/natsresources"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
-	runtimestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
 	chattotest "github.com/chattocorp/chatto/cli/internal/testutil"
 )
 
@@ -60,9 +56,9 @@ func TestAccounts(t *testing.T) {
 	shredded := func(id string) *evtv1.Event {
 		return &evtv1.Event{Event: &evtv1.Event_UserKeyShredded{UserKeyShredded: &evtv1.UserKeyShreddedEvent{UserId: id}}}
 	}
-	deactivated := func(id string) *evtv1.Event {
+	deactivation := func(id string, deactivated bool) *evtv1.Event {
 		return &evtv1.Event{Event: &evtv1.Event_UserAccountDeactivationChanged{UserAccountDeactivationChanged: &evtv1.UserAccountDeactivationChangedEvent{
-			UserId: id, Deactivated: true,
+			UserId: id, Deactivated: deactivated,
 		}}}
 	}
 
@@ -91,7 +87,11 @@ func TestAccounts(t *testing.T) {
 		{name: "link after deletion keeps the holder", events: []*evtv1.Event{link("E1", "U1", "H1"), deleted("U2"), link("E2", "U2", "H1")}, human: 1},
 		{name: "key shredding requested", events: []*evtv1.Event{email("U1"), bot("B1"), shredRequested("U1"), shredRequested("B1")}},
 		{name: "key shredded", events: []*evtv1.Event{link("E1", "U1", "H1"), bot("B1"), shredded("U1"), shredded("B1")}},
-		{name: "deactivated accounts still count", events: []*evtv1.Event{email("U1"), bot("B1"), deactivated("U1"), deactivated("B1")}, human: 1, bots: 1},
+		{name: "deactivated accounts do not count", events: []*evtv1.Event{email("U1"), bot("B1"), deactivation("U1", true), deactivation("B1", true)}},
+		{name: "reactivated accounts count again", events: []*evtv1.Event{email("U1"), bot("B1"), deactivation("U1", true), deactivation("B1", true), deactivation("U1", false), deactivation("B1", false)}, human: 1, bots: 1},
+		{name: "deactivated before verification", events: []*evtv1.Event{created("U1"), deactivation("U1", true), email("U1")}},
+		{name: "reactivated unverified human", events: []*evtv1.Event{created("U1"), deactivation("U1", true), deactivation("U1", false)}},
+		{name: "reactivation after deletion", events: []*evtv1.Event{email("U1"), deactivation("U1", true), deleted("U1"), deactivation("U1", false)}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -99,17 +99,15 @@ func TestAccounts(t *testing.T) {
 			for i, event := range tt.events {
 				stats.apply(event, uint64(i+1))
 			}
-			require.Equal(t, map[string]int{"human": tt.human, "bot": tt.bots}, stats.snapshot(nil, time.Now()).Accounts)
+			require.Equal(t, map[string]int{"human": tt.human, "bot": tt.bots}, stats.snapshot(nil).Accounts)
 		})
 	}
 }
 
 // TestAccountMetricsMatchUserLimit runs a real core, then replays its EVT
-// stream and reads its `last_seen.{userId}` records like a started exporter.
-// The sum of chatto_accounts over active must equal the count of the user
-// limit. active="true" must count only accounts that used Chatto in the
-// window, and the accounts must move to active="false" when the window moves
-// past their last day.
+// stream like a started exporter. The seats must equal the count of the user
+// limit without the deactivated accounts. Deactivation, reactivation and
+// deletion must change the gauge while the exporter follows EVT.
 func TestAccountMetricsMatchUserLimit(t *testing.T) {
 	_, nc := chattotest.StartNATS(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -120,104 +118,49 @@ func TestAccountMetricsMatchUserLimit(t *testing.T) {
 	chattotest.StartService(t, "ChattoCore", chatto.Run, chatto.WaitForBoot)
 	js, err := jetstream.New(nc)
 	require.NoError(t, err)
-	runtimeKV, err := js.KeyValue(ctx, natsresources.RuntimeState)
-	require.NoError(t, err)
 
-	// Each human counts toward the user limit through an identity that the
-	// system linked. Thus only the use under test makes an account active.
-	createUser := func(login string) string {
+	createUser := func(login string, verified bool) string {
 		user, err := chatto.CreateUser(ctx, core.SystemActorID, login, login, "password-123")
 		require.NoError(t, err)
-		_, err = chatto.LinkExternalIdentityAs(ctx, core.SystemActorID, "oidc", "oidc", "https://issuer.example", login+"-subject", user.GetId())
-		require.NoError(t, err)
+		if verified {
+			_, err = chatto.LinkExternalIdentityAs(ctx, core.SystemActorID, "oidc", "oidc", "https://issuer.example", login+"-subject", user.GetId())
+			require.NoError(t, err)
+		}
 		return user.GetId()
 	}
-	waitForLastSeen := func(userID string, want bool) {
-		t.Helper()
-		for {
-			// A removed account keeps a removal marker without a day.
-			entry, err := runtimeKV.Get(ctx, core.LastSeenRuntimeStatePrefix+userID)
-			if err != nil && !errors.Is(err, jetstream.ErrKeyNotFound) {
-				require.NoError(t, err)
-			}
-			present := false
-			if err == nil {
-				_, present = core.LastSeenDayFromValue(entry.Value())
-			}
-			if present == want {
-				return
-			}
-			select {
-			case <-ctx.Done():
-				t.Fatalf("last seen present = %t, want %t", present, want)
-			case <-time.After(10 * time.Millisecond):
-			}
-		}
-	}
-	useBrowser := func(userID string) {
-		sessionID, _, err := chatto.CreateCookieSession(ctx, userID, "password_login")
-		require.NoError(t, err)
-		_, err = chatto.ValidateCookieCredential(ctx, sessionID)
-		require.NoError(t, err)
-	}
-	useOAuth := func(userID, resource string, scopes []string, presentation core.AuthTokenPresentation) {
-		generation, err := chatto.CurrentAuthGeneration(ctx, userID)
-		require.NoError(t, err)
-		credentials, err := chatto.CreateOAuthBearerSessionForClientGrant(ctx, userID, "https://client.example.test", resource, scopes, generation)
-		require.NoError(t, err)
-		_, err = chatto.ValidatePresentedRuntimeCredential(ctx, credentials.AccessToken, presentation)
-		require.NoError(t, err)
-	}
-
-	// Inactive: an MCP integration with a resource-bound, scoped token.
-	integration := createUser("integration")
-	useOAuth(integration, "https://server.example.test/mcp", []string{"chatto:rooms:read"}, core.AuthTokenPresentationResourceBearer)
-	// Active: only reads in a browser. The session is the only use.
-	reader := createUser("reader")
-	useBrowser(reader)
-	// Active: chats through a full OAuth client.
-	client := createUser("client")
-	useOAuth(client, "", nil, core.AuthTokenPresentationBearer)
-	// Inactive: last seen 31 days ago.
-	stale := createUser("stale")
-	staleValue, err := proto.Marshal(&runtimestatev1.LastSeenState{Day: timestamppb.New(core.LastSeenDay(time.Now()).AddDate(0, 0, -31))})
-	require.NoError(t, err)
-	_, err = runtimeKV.Put(ctx, core.LastSeenRuntimeStatePrefix+stale, staleValue)
-	require.NoError(t, err)
-	// Removed: used Chatto, then the account was deleted.
-	gone := createUser("gone")
-	useBrowser(gone)
-
-	owner := createUser("botowner")
+	owner := createUser("botowner", true)
 	require.NoError(t, chatto.AssignConfiguredOwnerRole(ctx, owner))
-	usedBot, err := chatto.CreateBot(ctx, owner, "usedbot", "Used Bot")
+	createUser("alice", true)
+	paused := createUser("paused", true)
+	gone := createUser("gone", true)
+	createUser("unverified", false)
+	_, err = chatto.CreateBot(ctx, owner, "activebot", "Active Bot")
 	require.NoError(t, err)
-	_, err = chatto.CreateBot(ctx, owner, "idlebot", "Idle Bot")
+	pausedBot, err := chatto.CreateBot(ctx, owner, "pausedbot", "Paused Bot")
 	require.NoError(t, err)
-	_, _, err = chatto.ValidateBotAPIKeyCredential(ctx, usedBot.APIKey)
-	require.NoError(t, err)
+	require.NoError(t, chatto.SetUserDeactivated(ctx, owner, paused, true))
+	require.NoError(t, chatto.SetUserDeactivated(ctx, owner, pausedBot.User.GetId(), true))
 
-	// One writer stores the records in order, so the later records show that
-	// the earlier uses were processed.
-	waitForLastSeen(reader, true)
-	waitForLastSeen(client, true)
-	waitForLastSeen(gone, true)
-	waitForLastSeen(usedBot.User.GetId(), true)
-	waitForLastSeen(integration, false)
-	require.NoError(t, chatto.DeleteUser(ctx, core.SystemActorID, gone))
-	waitForLastSeen(gone, false)
-
+	// The user limit also counts the two deactivated accounts: four verified
+	// humans and two bots.
 	limitCount, err := chatto.CountUserLimitAccounts(ctx)
 	require.NoError(t, err)
-	require.Equal(t, 7, limitCount)
+	require.Equal(t, 6, limitCount)
 
 	server, err := New(Options{NC: nc, Core: coreCfg})
 	require.NoError(t, err)
 	server.js = js
 	require.NoError(t, server.initResources(ctx))
+	collector := newCollector(server)
+	require.NoError(t, testutil.CollectAndCompare(collector, strings.NewReader(`
+# HELP chatto_exporter_ready Whether the Chatto exporter has completed initial EVT replay and can collect deployment-wide metrics.
+# TYPE chatto_exporter_ready gauge
+chatto_exporter_ready 0
+`), "chatto_exporter_ready"), "the exporter is not ready before the replay")
+
 	waitFor := func(done func(statsSnapshot) bool) func(context.Context) error {
 		return func(ctx context.Context) error {
-			for !done(server.stats.snapshot(nil, time.Now())) {
+			for !done(server.stats.snapshot(nil)) {
 				select {
 				case <-ctx.Done():
 					return ctx.Err()
@@ -228,30 +171,34 @@ func TestAccountMetricsMatchUserLimit(t *testing.T) {
 		}
 	}
 	chattotest.StartService(t, "EVT replay", server.runEVTReplay, waitFor(func(s statsSnapshot) bool { return s.ReplayComplete }))
-	chattotest.StartService(t, "last seen", server.runLastSeenWatch, waitFor(func(s statsSnapshot) bool { return s.LastSeenSynced }))
 
-	// Humans: reader and client are active; integration, stale and owner are
-	// not. Bots: usedbot is active; idlebot is not.
-	require.NoError(t, testutil.CollectAndCompare(newCollector(server), strings.NewReader(`
-# HELP chatto_accounts Current number of accounts that count toward the user limit, by kind. active is true for accounts that used Chatto on one of the last 30 UTC days, today included.
+	// Humans: botowner, alice and gone. Bots: activebot.
+	require.NoError(t, testutil.CollectAndCompare(collector, strings.NewReader(`
+# HELP chatto_accounts Current number of accounts by kind that exist and are not deactivated. Humans count only with a verified email address or a linked external identity.
 # TYPE chatto_accounts gauge
-chatto_accounts{active="false",kind="bot"} 1
-chatto_accounts{active="false",kind="human"} 3
-chatto_accounts{active="true",kind="bot"} 1
-chatto_accounts{active="true",kind="human"} 2
-# HELP chatto_exporter_ready Whether the Chatto exporter has completed initial EVT replay and the initial load of account last-seen days, and can collect deployment-wide metrics.
+chatto_accounts{kind="bot"} 1
+chatto_accounts{kind="human"} 3
+# HELP chatto_exporter_ready Whether the Chatto exporter has completed initial EVT replay and can collect deployment-wide metrics.
 # TYPE chatto_exporter_ready gauge
 chatto_exporter_ready 1
 `), "chatto_accounts", "chatto_exporter_ready"))
 
-	// Without new data, the accounts leave the window.
-	server.now = func() time.Time { return time.Now().AddDate(0, 0, activeAccountDays) }
-	require.NoError(t, testutil.CollectAndCompare(newCollector(server), strings.NewReader(`
-# HELP chatto_accounts Current number of accounts that count toward the user limit, by kind. active is true for accounts that used Chatto on one of the last 30 UTC days, today included.
-# TYPE chatto_accounts gauge
-chatto_accounts{active="false",kind="bot"} 2
-chatto_accounts{active="false",kind="human"} 5
-chatto_accounts{active="true",kind="bot"} 0
-chatto_accounts{active="true",kind="human"} 0
-`), "chatto_accounts"))
+	waitForSeats := func(human, bots int) {
+		t.Helper()
+		want := map[string]int{"human": human, "bot": bots}
+		require.NoError(t, waitFor(func(s statsSnapshot) bool {
+			return maps.Equal(s.Accounts, want)
+		})(ctx), "want seats %v", want)
+	}
+	require.NoError(t, chatto.SetUserDeactivated(ctx, owner, paused, false))
+	require.NoError(t, chatto.SetUserDeactivated(ctx, owner, pausedBot.User.GetId(), false))
+	waitForSeats(4, 2)
+	limitCount, err = chatto.CountUserLimitAccounts(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 6, limitCount, "without deactivated accounts, the seats equal the user limit count")
+
+	require.NoError(t, chatto.SetUserDeactivated(ctx, owner, paused, true))
+	waitForSeats(3, 2)
+	require.NoError(t, chatto.DeleteUser(ctx, core.SystemActorID, gone))
+	waitForSeats(2, 2)
 }

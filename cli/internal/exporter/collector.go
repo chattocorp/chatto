@@ -43,7 +43,7 @@ func newCollector(server *Server) *collector {
 		),
 		ready: prometheus.NewDesc(
 			"chatto_exporter_ready",
-			"Whether the Chatto exporter has completed initial EVT replay and the initial load of account last-seen days, and can collect deployment-wide metrics.",
+			"Whether the Chatto exporter has completed initial EVT replay and can collect deployment-wide metrics.",
 			nil,
 			nil,
 		),
@@ -67,8 +67,8 @@ func newCollector(server *Server) *collector {
 		),
 		accounts: prometheus.NewDesc(
 			"chatto_accounts",
-			"Current number of accounts that count toward the user limit, by kind. active is true for accounts that used Chatto on one of the last 30 UTC days, today included.",
-			[]string{"kind", "active"},
+			"Current number of accounts by kind that exist and are not deactivated. Humans count only with a verified email address or a linked external identity.",
+			[]string{"kind"},
 			nil,
 		),
 		presence: prometheus.NewDesc(
@@ -163,8 +163,8 @@ func (c *collector) Collect(ch chan<- prometheus.Metric) {
 		ch <- prometheus.MustNewConstMetric(c.scrapeError, prometheus.GaugeValue, 0, "presence")
 	}
 
-	snapshot := c.server.stats.snapshot(presence, c.server.now())
-	ready := snapshot.ReplayComplete && snapshot.LastSeenSynced && !c.server.replayFailed.Load()
+	snapshot := c.server.stats.snapshot(presence)
+	ready := snapshot.ReplayComplete && !c.server.replayFailed.Load()
 	ch <- prometheus.MustNewConstMetric(c.ready, prometheus.GaugeValue, boolMetric(ready))
 	ch <- prometheus.MustNewConstMetric(c.replayComplete, prometheus.GaugeValue, boolMetric(snapshot.ReplayComplete))
 
@@ -172,9 +172,7 @@ func (c *collector) Collect(ch chan<- prometheus.Metric) {
 		ch <- prometheus.MustNewConstMetric(c.users, prometheus.GaugeValue, float64(snapshot.Users[emailStatus]), emailStatus)
 	}
 	for _, kind := range sortedKeys(snapshot.Accounts) {
-		active := snapshot.ActiveAccounts[kind]
-		ch <- prometheus.MustNewConstMetric(c.accounts, prometheus.GaugeValue, float64(active), kind, "true")
-		ch <- prometheus.MustNewConstMetric(c.accounts, prometheus.GaugeValue, float64(snapshot.Accounts[kind]-active), kind, "false")
+		ch <- prometheus.MustNewConstMetric(c.accounts, prometheus.GaugeValue, float64(snapshot.Accounts[kind]), kind)
 	}
 	for _, status := range sortedKeys(snapshot.Presence) {
 		ch <- prometheus.MustNewConstMetric(c.presence, prometheus.GaugeValue, float64(snapshot.Presence[status]), status)

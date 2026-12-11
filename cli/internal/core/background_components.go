@@ -76,7 +76,6 @@ func (c *ChattoCore) backgroundComponents(natsStatus <-chan nats.Status) []backg
 		backgroundComponent{name: "asset upload cleanup", run: c.assetUploadModel.RunCleanup},
 		backgroundComponent{name: "key cache expiry", run: c.dekResolver.RunCacheExpiry},
 		backgroundComponent{name: "credential usage", run: c.credentialUsage.Run},
-		backgroundComponent{name: "last seen", run: c.lastSeen.Run},
 	)
 	list = append(list,
 		backgroundComponent{name: "effect handoff", run: c.runEffectHandoff},

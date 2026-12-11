@@ -4,7 +4,6 @@ import (
 	"maps"
 	"sort"
 	"sync"
-	"time"
 
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
@@ -18,11 +17,6 @@ type evtStats struct {
 	messages map[string]messageKind
 	assets   map[string]assetState
 	accounts accountStats
-	activity accountActivity
-
-	// lastSeenSynced is true after the initial load of the
-	// `last_seen.{userId}` keys.
-	lastSeenSynced bool
 
 	lastSeq        uint64
 	replayComplete bool
@@ -47,12 +41,9 @@ type assetState struct {
 }
 
 type statsSnapshot struct {
-	Users          map[string]int
+	Users map[string]int
+	// Accounts counts the seats of each kind, "human" and "bot".
 	Accounts       map[string]int
-	ActiveAccounts map[string]int
-	// LastSeenSynced is true after the initial load of the
-	// `last_seen.{userId}` keys.
-	LastSeenSynced bool
 	Presence       map[string]int
 	Rooms          map[string]int
 	Messages       map[string]int
@@ -68,7 +59,6 @@ func newEVTStats() *evtStats {
 		messages: make(map[string]messageKind),
 		assets:   make(map[string]assetState),
 		accounts: newAccountStats(),
-		activity: newAccountActivity(),
 	}
 }
 
@@ -151,21 +141,7 @@ func (s *evtStats) markReplayComplete() {
 	s.mu.Unlock()
 }
 
-// applyLastSeen applies one `last_seen.{userId}` entry.
-func (s *evtStats) applyLastSeen(key string, value []byte, removed bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.activity.applyLastSeen(key, value, removed)
-}
-
-func (s *evtStats) markLastSeenSynced() {
-	s.mu.Lock()
-	s.lastSeenSynced = true
-	s.mu.Unlock()
-}
-
-// snapshot counts the state at now. now moves the activity window.
-func (s *evtStats) snapshot(presence map[string]int, now time.Time) statsSnapshot {
+func (s *evtStats) snapshot(presence map[string]int) statsSnapshot {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
@@ -213,20 +189,13 @@ func (s *evtStats) snapshot(presence map[string]int, now time.Time) statsSnapsho
 	maps.Copy(presenceCopy, presence)
 
 	accounts := map[string]int{"human": 0, "bot": 0}
-	activeAccounts := map[string]int{"human": 0, "bot": 0}
-	firstDay := firstActiveDay(now)
-	for userID, kind := range s.accounts.kinds() {
+	for _, kind := range s.accounts.kinds() {
 		accounts[kind]++
-		if s.activity.activeSince(userID, firstDay) {
-			activeAccounts[kind]++
-		}
 	}
 
 	return statsSnapshot{
 		Users:          users,
 		Accounts:       accounts,
-		ActiveAccounts: activeAccounts,
-		LastSeenSynced: s.lastSeenSynced,
 		Presence:       presenceCopy,
 		Rooms:          rooms,
 		Messages:       messages,

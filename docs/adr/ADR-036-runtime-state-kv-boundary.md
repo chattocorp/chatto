@@ -98,12 +98,6 @@ Current occupants include:
   TTLs appropriate to each workflow.
 - Link-preview cache entries: `link_preview.{urlHash}`, with per-key 24-hour
   TTL for successful previews and 1-hour TTL for failed fetches.
-- Account last-seen days: `last_seen.{userId}`, one protobuf `LastSeenState`
-  with the latest UTC day on which the account used Chatto. Each process
-  writes it at most once a day for each account. These records have no TTL.
-  The `user_key_shredding` job, which account deletion also requests,
-  replaces a record with a removal marker that expires after one day
-  (FDR-023).
 - App-owned wrapped DEK records: `dek.{contentKeyRef}`, one protobuf
   `UserDataEncryptionKey` per purpose-scoped user DEK epoch. These records have
   no TTL and are shredded on account deletion.

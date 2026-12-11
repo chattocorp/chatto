@@ -1,6 +1,6 @@
 {
   "overview": {
-    "reviewed": "2026-12-11",
+    "reviewed": "2026-12-02",
     "records": {
       "ADR-002": "375bcc5aad7a",
       "ADR-007": "5d2f52eb794e",
@@ -10,7 +10,7 @@
       "ADR-021": "e055289af3bb",
       "ADR-033": "19fea2d157b5",
       "ADR-034": "51ade708fbc5",
-      "ADR-036": "bc1b5fdfdd8f",
+      "ADR-036": "dbca6283dc86",
       "ADR-041": "bdb8afff87fd",
       "ADR-042": "705ba8ae978e",
       "ADR-044": "d0439d4ece9d",
@@ -43,13 +43,13 @@
     }
   },
   "the-log-of-facts": {
-    "reviewed": "2026-12-11",
+    "reviewed": "2026-12-01",
     "records": {
       "ADR-008": "d92294479305",
       "ADR-026": "a64b4186a3ef",
       "ADR-033": "19fea2d157b5",
       "ADR-034": "51ade708fbc5",
-      "ADR-036": "bc1b5fdfdd8f",
+      "ADR-036": "dbca6283dc86",
       "ADR-068": "cd8b5c3a6a0e",
       "ADR-073": "21f6e15a646c",
       "ADR-084": "a76b923e17eb",
@@ -143,10 +143,10 @@
     }
   },
   "more-than-one-process": {
-    "reviewed": "2026-12-11",
+    "reviewed": "2026-12-02",
     "records": {
       "ADR-033": "19fea2d157b5",
-      "ADR-036": "bc1b5fdfdd8f",
+      "ADR-036": "dbca6283dc86",
       "ADR-049": "295f1551c994",
       "ADR-069": "5e4e11d12d19",
       "ADR-073": "21f6e15a646c",

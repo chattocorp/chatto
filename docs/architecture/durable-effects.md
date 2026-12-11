@@ -32,8 +32,7 @@ lists every durable consumer for the owner-only diagnostics.
 - Server branding replacement cleanup: logo and banner facts;
   `chatto-effect-handoff-v2`; `branding_cleanup` job.
 - User content-key and KEK shredding: `UserKeyShreddingRequestedEvent`;
-  `chatto-effect-handoff-v2`; `user_key_shredding` job. Also writes the
-  `last_seen.{userId}` removal marker.
+  `chatto-effect-handoff-v2`; `user_key_shredding` job.
 - Runtime credential cleanup: `UserAccountDeletedEvent`;
   `chatto-effect-handoff-v2`; `runtime_credential_cleanup` job.
 - Push credential cleanup: `UserAccountDeletedEvent`;

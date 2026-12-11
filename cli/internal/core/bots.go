@@ -318,7 +318,6 @@ func (c *ChattoCore) ValidateBotIncomingWebhookCredential(ctx context.Context, t
 	if err != nil || owner.GetIsBot() || owner.GetDeactivated() {
 		return nil, ErrAuthTokenNotFound
 	}
-	c.lastSeen.Record(botID, time.Now())
 	c.credentialUsage.recordIfActive(botID, incomingWebhookUsageKey(webhookID), time.Now(), func() bool {
 		current, exists := c.userModel.botIncomingWebhookCredential(botID, webhookID)
 		return exists && subtle.ConstantTimeCompare(presentedVerifier, current.Verifier) == 1
@@ -383,7 +382,6 @@ func (c *ChattoCore) ValidateBotAPIKeyCredential(ctx context.Context, token stri
 			return nil, nil, err
 		}
 	}
-	c.lastSeen.Record(botID, time.Now())
 	c.credentialUsage.recordIfActive(botID, botAPIKeyUsageKey(credential.ID), time.Now(), func() bool {
 		current, exists := c.userModel.matchBotAPIKeyCredential(botID, presentedVerifier)
 		return exists && current.ID == credential.ID

@@ -163,8 +163,6 @@ pools:
   elected snapshot publication and S3 expiry.
 - [Credential usage recorder](../../cli/internal/core/credential_usage.go):
   best-effort credential last-use timestamps.
-- [Last-seen recorder](../../cli/internal/core/last_seen.go):
-  best-effort daily `last_seen.{userId}` writes.
 - [Link previews](../../cli/internal/core/link_previews.go) and
   [image transforms](../../cli/internal/http_server/assets.go): work on a cache
   miss, not a worker.

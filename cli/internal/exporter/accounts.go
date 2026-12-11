@@ -5,9 +5,10 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
-// accountStats mirrors core.ChattoCore.CountUserLimitAccounts from EVT facts.
-// Chatto Cloud bills from this count, so a change to what the user limit counts
-// must change this type too. TestAccountMetricsMatchUserLimit compares both.
+// accountStats counts the seats of chatto_accounts from EVT facts. Chatto
+// Cloud bills from this count. It is core.ChattoCore.CountUserLimitAccounts
+// without deactivated accounts, so a change to what the user limit counts must
+// change this type too. TestAccountMetricsMatchUserLimit compares both.
 //
 // The one input that the exporter cannot read is the encrypted email address.
 // Thus it cannot see an address that moves to a different account, which the
@@ -21,6 +22,9 @@ type accountStats struct {
 	// ignore a repeated event ID, so a repeat must not restore an unlinked
 	// identity.
 	linkEvents map[string]struct{}
+	// deactivated holds accounts that are deactivated now. Reactivation
+	// removes them.
+	deactivated map[string]struct{}
 	// removed holds deleted and key-shredded accounts. They never count again.
 	removed map[string]struct{}
 }
@@ -31,6 +35,7 @@ func newAccountStats() accountStats {
 		verifiedEmail: make(map[string]struct{}),
 		identities:    make(map[string]string),
 		linkEvents:    make(map[string]struct{}),
+		deactivated:   make(map[string]struct{}),
 		removed:       make(map[string]struct{}),
 	}
 }
@@ -57,6 +62,16 @@ func (a *accountStats) apply(event *evtv1.Event) {
 		unlinked := e.UserExternalIdentityUnlinked
 		if a.identities[unlinked.GetSubjectHash()] == unlinked.GetUserId() {
 			delete(a.identities, unlinked.GetSubjectHash())
+		}
+	case *evtv1.Event_UserAccountDeactivationChanged:
+		changed := e.UserAccountDeactivationChanged
+		if changed.GetUserId() == "" {
+			break
+		}
+		if changed.GetDeactivated() {
+			a.deactivated[changed.GetUserId()] = struct{}{}
+		} else {
+			delete(a.deactivated, changed.GetUserId())
 		}
 	case *evtv1.Event_UserAccountDeleted:
 		a.remove(e.UserAccountDeleted.GetUserId())
@@ -93,8 +108,9 @@ func (a *accountStats) remove(userID string) {
 	}
 }
 
-// kinds returns the kind, "human" or "bot", of each account that counts
-// toward the user limit. A bot with a verified factor is a bot.
+// kinds returns the kind, "human" or "bot", of each seat: an account that
+// counts toward the user limit and is not deactivated. A bot with a verified
+// factor is a bot.
 func (a *accountStats) kinds() map[string]string {
 	active := make(map[string]string)
 	for userID := range a.verifiedEmail {
@@ -107,6 +123,9 @@ func (a *accountStats) kinds() map[string]string {
 		active[userID] = "bot"
 	}
 	for userID := range a.removed {
+		delete(active, userID)
+	}
+	for userID := range a.deactivated {
 		delete(active, userID)
 	}
 	return active

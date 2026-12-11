@@ -315,45 +315,20 @@ NATS or the TCP listener of embedded NATS.
 
 ### Accounts
 
-`chatto_accounts` gives the number of accounts that count toward the
-[user limit](/reference/environment-variables/#core). It has two labels:
-
-| Label | Values |
-| --- | --- |
-| `kind` | `human` or `bot`. |
-| `active` | `true` for accounts that used Chatto on one of the last 30 UTC days, today included. `false` for the other accounts. |
-
-The exporter always gives all four series, also when the value is `0`. To get
-all accounts of a kind, add the two `active` values:
-`sum by (kind) (chatto_accounts)`.
+`chatto_accounts` gives the number of accounts that are not deactivated, with
+the label `kind` (`human` or `bot`). The exporter always gives both series,
+also when the value is `0`.
 
 The accounts that count are:
 
 - People with a verified email address or a linked external identity.
 - All bots.
 
-Deleted accounts do not count. Deactivated accounts count.
-
-An account uses Chatto when one of these makes a request:
-
-- A browser or app that is signed in to the account, also when the person
-  only reads. This includes all OAuth clients with full account access.
-- For a bot: an API key or an incoming webhook.
-
-Integrations that use an OAuth credential with a limited resource or scopes,
-such as MCP clients, do not count as use.
-
-Chatto stores the latest day of use of each account in the `RUNTIME_STATE`
-key `last_seen.{userId}`. It writes the key at most once a day for each
-account and each Chatto process. The key has no time limit. Chatto deletes it
-when it deletes the account. The window moves with time: 30 days after the
-last day of use, an account moves to `active="false"`, also when Chatto
-writes no new data.
-
-After an upgrade to a version with this metric, all accounts start as
-`active="false"`. Chatto does not fill in earlier use. An account moves to
-`active="true"` at its first use after the upgrade, so the values are complete
-when every active account has used Chatto once, typically within a day.
+Deleted and deactivated accounts do not count. When you deactivate or
+reactivate an account, the value changes at the next scrape. The
+[user limit](/reference/environment-variables/#core) also counts deactivated
+accounts, so `sum(chatto_accounts)` can be lower than the number that the user
+limit uses.
 
 After a start, the values are incomplete until `chatto_exporter_ready` is
 `1`. Do not use them before then.
