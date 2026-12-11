@@ -1,0 +1,87 @@
+name: Publish Android to Play internal testing
+
+# publish-releases.yml starts this on each Chatto `v*` tag that Sweet creates,
+# as a manual run on the tag. A separate run keeps this workflow's run number
+# for the version code. Run it manually from `main` to upload between releases.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Do not interrupt an upload when another release starts.
+concurrency:
+  group: mobile-play
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: mobile-play
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify trusted release source
+        shell: bash
+        run: |
+          set -euo pipefail
+          trusted=false
+          while IFS= read -r ref; do
+            if git merge-base --is-ancestor HEAD "$ref"; then
+              trusted=true
+              break
+            fi
+          done < <(git for-each-ref --format='%(refname)' refs/remotes/origin/main 'refs/remotes/origin/release-*')
+          if [[ "$trusted" != true ]]; then
+            echo '::error::Play builds must come from main or a release-* branch.'
+            exit 1
+          fi
+
+      - name: Setup environment
+        uses: ./.github/actions/setup
+        with:
+          install-cli-deps: 'false'
+          turbo-remote-cache: 'false'
+
+      - name: Resolve version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(jq -r .version apps/frontend/package.json)"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo '::error::Expected a release or prerelease version.'
+            exit 1
+          fi
+          # Play requires a larger version code for each upload. A retry gets
+          # a new code. Play accepts codes up to 2100000000.
+          if (( GITHUB_RUN_ATTEMPT > 99 )); then
+            echo '::error::Start a new run instead of another retry.'
+            exit 1
+          fi
+          version_code="$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))"
+          {
+            echo "CHATTO_BUILD_VERSION=${version}+$(git rev-parse --short=12 HEAD)"
+            echo "ANDROID_VERSION_NAME=${version}"
+            echo "ANDROID_VERSION_CODE=${version_code}"
+          } >> "$GITHUB_ENV"
+          {
+            echo '### Play internal testing build'
+            echo "- Commit: $(git rev-parse HEAD)"
+            echo "- Version: ${version} (${version_code})"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build and sync bundled frontend
+        run: mise mobile-android-sync
+
+      - name: Sign and upload
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: mise mobile-android-publish

@@ -382,6 +382,12 @@ tools = { java = "temurin-21.0.13.1+2.0.LTS" }
 env = { ANDROID_HOME = "{{ env.ANDROID_HOME | default(value=env.HOME ~ '/Library/Android/sdk') }}" }
 run = "pnpm build:android"
 
+[tasks.mobile-android-publish]
+description = "CI only: sign the synced Android app and release it to Play internal testing"
+tools = { java = "temurin-21.0.13.1+2.0.LTS" }
+env = { ANDROID_HOME = "{{ env.ANDROID_HOME | default(value=env.HOME ~ '/Library/Android/sdk') }}" }
+run = "bash apps/mobile/scripts/publish-play.sh"
+
 [tasks.test-runling-bot]
 description = "Test the Runling webhook bot example"
 depends = ["setup-frontend"]
