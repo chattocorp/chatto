@@ -138,11 +138,11 @@ CI starts the `Publish iOS to TestFlight` workflow on each Chatto `v*` tag that
 it creates, including prereleases, as a manual run on the tag. It rebuilds the shared frontend, signs an iOS device archive, and
 uploads it to App Store Connect. To upload between releases, run the workflow
 manually from `main` in GitHub Actions. The selected commit must be reachable
-from `main` or a `release-*` branch. This workflow is independent of server and
+from `main` or a `release-[0-9]*` branch. This workflow is independent of server and
 desktop publication; check its result separately.
 
 Before the first run, create the `mobile-testflight` GitHub environment. Limit
-its deployment branches and tags to `main`, `release-*`, and `v*`. Add required
+its deployment branches and tags to `main`, `release-[0-9]*`, and `v*`. Add required
 reviewers if uploads need approval. Store these environment secrets:
 
 | Secret                     | Value                                                                                                                |
@@ -189,7 +189,7 @@ Chatto `v*` tag that it creates, including prereleases, as a manual run on the
 tag. It rebuilds the shared frontend, builds an Android App Bundle, signs it
 with the upload key, and releases it to the internal testing track. To upload
 between releases, run the workflow manually from `main` in GitHub Actions. The
-selected commit must be reachable from `main` or a `release-*` branch. This
+selected commit must be reachable from `main` or a `release-[0-9]*` branch. This
 workflow is independent of the server, desktop, and TestFlight publication;
 check its result separately.
 
@@ -220,7 +220,7 @@ Before the first run:
    Console, open Users and permissions, invite the service account email, and
    give it the "Release apps to testing tracks" permission for this app only.
 5. Create the `mobile-play` GitHub environment. Limit its deployment branches
-   and tags to `main`, `release-*`, and `v*`. Add required reviewers if uploads
+   and tags to `main`, `release-[0-9]*`, and `v*`. Add required reviewers if uploads
    need approval. Store these environment secrets:
 
 | Secret                             | Value                                          |
