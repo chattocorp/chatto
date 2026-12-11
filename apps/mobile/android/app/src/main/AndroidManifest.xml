@@ -9,6 +9,13 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
+    <!-- Find the browser that opens the sign-in Custom Tab. -->
+    <queries>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+    </queries>
+
     <!-- Webview storage holds server sessions. Keep it out of cloud and device-transfer backups. -->
     <application
         android:allowBackup="false"

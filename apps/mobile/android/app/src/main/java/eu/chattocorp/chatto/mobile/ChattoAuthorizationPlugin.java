@@ -5,6 +5,7 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import androidx.browser.customtabs.CustomTabsClient;
 import androidx.browser.customtabs.CustomTabsIntent;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -67,7 +68,13 @@ public class ChattoAuthorizationPlugin extends Plugin {
         leftApp = false;
         deadline = SystemClock.elapsedRealtime() + TIMEOUT_MILLIS;
         try {
-            new CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(getActivity(), url);
+            CustomTabsIntent tab = new CustomTabsIntent.Builder().setShowTitle(true).build();
+            // Open the page in the browser, not in an app that claims the
+            // server domain through App Links: that app cannot return the
+            // callback to Chatto.
+            String browser = CustomTabsClient.getPackageName(getContext(), null);
+            if (browser != null) tab.intent.setPackage(browser);
+            tab.launchUrl(getActivity(), url);
         } catch (RuntimeException e) {
             // No browser can open the page. Do not expose the native error.
             finish(null, "The sign-in session could not be started.", null);
