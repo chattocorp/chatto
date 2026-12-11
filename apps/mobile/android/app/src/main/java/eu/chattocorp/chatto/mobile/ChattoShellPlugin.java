@@ -60,6 +60,11 @@ public class ChattoShellPlugin extends Plugin {
             `;
             document.head.appendChild(safeArea);
             requestAnimationFrame(() => requestAnimationFrame(report));
+            // A theme change animates the surface colour. Report the final
+            // colour when the root transition ends.
+            document.documentElement.addEventListener('transitionend', (event) => {
+              if (event.target === document.documentElement) report();
+            });
             new MutationObserver(report).observe(document.documentElement, {
               attributes: true, attributeFilter: ['data-theme', 'data-light-tone', 'data-dark-tone', 'style']
             });
