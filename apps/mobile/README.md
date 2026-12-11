@@ -215,17 +215,27 @@ Before the first run:
    keep the passwords out of the shell history. The signing task uses the same
    JDK and SDK settings as CI:
 
+   The parentheses run the commands in a subshell, so the key and passwords
+   are not kept in your shell after signing:
+
    ```sh
    mise mobile-android-sync
-   printf 'Keystore password: '; stty -echo; IFS= read -r ANDROID_UPLOAD_KEYSTORE_PASSWORD; stty echo; echo
-   printf 'Key password: '; stty -echo; IFS= read -r ANDROID_UPLOAD_KEY_PASSWORD; stty echo; echo
-   export ANDROID_UPLOAD_KEYSTORE_PASSWORD ANDROID_UPLOAD_KEY_PASSWORD
-   export ANDROID_UPLOAD_KEYSTORE_BASE64="$(base64 < ~/chatto-play/upload.jks)"
-   export ANDROID_UPLOAD_KEY_ALIAS=upload ANDROID_VERSION_CODE=1 ANDROID_VERSION_NAME=0.0.0
-   RUNNER_TEMP="$(mktemp -d)" mise mobile-android-bundle
+   (
+     printf 'Keystore password: '; stty -echo; IFS= read -r ANDROID_UPLOAD_KEYSTORE_PASSWORD; stty echo; echo
+     printf 'Key password: '; stty -echo; IFS= read -r ANDROID_UPLOAD_KEY_PASSWORD; stty echo; echo
+     export ANDROID_UPLOAD_KEYSTORE_PASSWORD ANDROID_UPLOAD_KEY_PASSWORD
+     export ANDROID_UPLOAD_KEYSTORE_BASE64="$(base64 < ~/chatto-play/upload.jks)"
+     export ANDROID_UPLOAD_KEY_ALIAS=upload ANDROID_VERSION_CODE=1 ANDROID_VERSION_NAME=0.0.0
+     RUNNER_TEMP="$(mktemp -d)" mise mobile-android-bundle
+   )
    ```
 
-   Upload `apps/mobile/android/app/build/outputs/bundle/release/app-release.aab`.
+   Upload `apps/mobile/android/app/build/outputs/bundle/release/app-release.aab`
+   to the internal testing track and roll out the release. Complete the app
+   setup tasks that Play Console shows on the Dashboard until the app is no
+   longer a draft, and make sure that the release is available to internal
+   testers. While the app is a draft, Google Play accepts only draft releases,
+   and the workflow fails.
 
 4. In Google Cloud, enable the Google Play Android Developer API in a project.
    Create a service account in that project and a JSON key for it. In Play
