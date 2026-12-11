@@ -233,8 +233,8 @@
 
         // Restore motion, accent, depth, and contrast before CSS loads.
         // Keep this allowlist aligned with lib/state/userPreferences.svelte.ts.
-        // The iOS shell serves its bundled page through this native-only scheme.
-        const defaultDepth = location.protocol === 'capacitor:' ? 0 : 50;
+        // The native mobile shells inject their bridge before this script runs.
+        const defaultDepth = window.Capacitor?.isNativePlatform?.() ? 0 : 50;
         let stored = {};
         try {
           stored = JSON.parse(localStorage.getItem('chatto:preferences') ?? '{}') ?? {};

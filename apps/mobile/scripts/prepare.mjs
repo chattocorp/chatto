@@ -32,12 +32,47 @@ async function generateIOSIcon() {
 }
 
 /**
+ * Derive the shape of a themed (monochrome) Android icon from the artwork:
+ * the whole cube, with the cat's ears, eyes, and mouth cut out. The launcher
+ * tints the shape and uses only its alpha channel.
+ */
+async function monochromeArtwork() {
+  const { data, info } = await sharp(iconSource)
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const [bgR, bgG, bgB] = [0xc9, 0xa7, 0xd8];
+  const alpha = Buffer.alloc(info.width * info.height);
+  for (let i = 0; i < alpha.length; i++) {
+    const [r, g, b] = [data[i * 3], data[i * 3 + 1], data[i * 3 + 2]];
+    const x = (i % info.width) / info.width;
+    const y = Math.floor(i / info.width) / info.height;
+    const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const bluish = b - r > 40;
+    // The cube is blue or near white; the background and its shadow are purple.
+    const cube = Math.hypot(r - bgR, g - bgG, b - bgB) > 40 && (bluish || luminance > 200);
+    // The facial features are darker blue strokes on the front of the cube.
+    // Skip the edge between the front and the side above the right ear.
+    const onFace = x < 0.56 && y > 0.385 && !(x > 0.5 && y < 0.45);
+    const feature = onFace && bluish && luminance < 185;
+    alpha[i] = cube && !feature ? 255 : 0;
+  }
+  const white = Buffer.alloc(info.width * info.height * 3, 255);
+  return sharp(white, { raw: { width: info.width, height: info.height, channels: 3 } })
+    .joinChannel(alpha, { raw: { width: info.width, height: info.height, channels: 1 } })
+    .median(3)
+    .png()
+    .toBuffer();
+}
+
+/**
  * Android launchers mask an adaptive icon to a shape that shows about the
  * central 66% of its 108dp layers. Scale the artwork down so the whole cube
  * stays visible, and fill the margin with the artwork's background colour.
  * Android 7 uses the square and round legacy icons.
  */
 async function generateAndroidIcons() {
+  const monochrome = await monochromeArtwork();
   const densities = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
   for (const [density, scale] of Object.entries(densities)) {
     const directory = new URL(`../android/app/src/main/res/mipmap-${density}/`, import.meta.url);
@@ -53,6 +88,19 @@ async function generateAndroidIcons() {
       ])
       .png()
       .toFile(fileURLToPath(new URL('ic_launcher_foreground.png', directory)));
+    await sharp({
+      create: {
+        width: layer,
+        height: layer,
+        channels: 4,
+        background: { r: 0, g: 0, b: 0, alpha: 0 }
+      }
+    })
+      .composite([
+        { input: await sharp(monochrome).resize(artwork, artwork).toBuffer(), gravity: 'center' }
+      ])
+      .png()
+      .toFile(fileURLToPath(new URL('ic_launcher_monochrome.png', directory)));
 
     const legacy = Math.round(48 * scale);
     const square = await sharp(iconSource)

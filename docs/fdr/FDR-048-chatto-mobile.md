@@ -13,8 +13,8 @@ or item names one platform.
 ## Behavior
 
 - The app presents the shared multi-server interface and preferences.
-- Native iOS defaults to Flat surface depth. A saved depth choice takes
-  precedence. Browser and PWA defaults are unchanged.
+- The native apps default to Flat surface depth. A saved depth choice takes
+  precedence. Browser, PWA, and desktop defaults are unchanged.
 - The web page paints the top iOS safe area with the client frame colour and
   the bottom safe area with the inner background colour. Native content
   insets are disabled; the shared layout reserves the top inset and
@@ -34,7 +34,9 @@ or item names one platform.
   the smaller viewport so the composer remains visible.
 - Native iOS resizing keeps the app and room headers visible. The native
   window follows the web background colour, including behind the keyboard's
-  rounded corners. The Safari keyboard workaround does not run in the iOS app.
+  rounded corners. The Safari keyboard workaround does not run in the native
+  apps, so Android also keeps the app and room headers visible while the
+  keyboard is open.
 - On iOS, server sign-in opens the system authentication session. The
   selected server owns sign-in and consent. Cancellation leaves the client in
   place.
@@ -47,8 +49,7 @@ or item names one platform.
   through the shared retry loop. Returning to the foreground triggers an
   immediate retry. Network failure does not start a new sign-in flow.
 - Android draws the web page edge to edge. The shared layout reserves the
-  system bar and keyboard insets. Native iOS defaults to Flat surface depth;
-  Android keeps the browser default.
+  system bar and keyboard insets.
 - The Android launch screen shows the app icon on the system light or dark
   launch colour. The shell keeps it visible until the bundled HTML has had a
   rendering opportunity, or for at most three seconds.
@@ -59,6 +60,9 @@ or item names one platform.
   selected server owns sign-in and consent. When the person closes the tab or
   returns to the app without completing sign-in, the attempt ends and the
   client stays in place. An attempt ends after five minutes.
+- On both platforms, a cancelled sign-in shows no error. A failed or timed-out
+  attempt shows an error.
+- The Android icon has a monochrome layer for themed icons.
 - Android excludes app data, including server sessions, from cloud backup and
   device transfer. After a restore or on a new device, the person signs in
   again.
@@ -78,7 +82,7 @@ or item names one platform.
 **Decision:** Bundle the existing frontend with Capacitor for iOS and
 Android. Use native system authentication as the first host capability. On
 Android, this is a Custom Tab with a callback intent filter.
-Keep the iOS Flat surface default separate from native capability detection;
+Keep the native Flat surface default separate from native capability detection;
 it changes presentation and does not grant access to a native operation.
 **Why:** This retains the shared interface and session behaviour while allowing
 later native media support. See ADR-072 and ADR-099.
@@ -103,6 +107,3 @@ ownership, a native offline store, and public App Store distribution.
 - Credential storage and recovery after OS process termination.
 - Native push delivery for independent servers and its privacy boundary.
 - Public App Store and Google Play distribution.
-- Whether Android should also default to Flat surface depth. The early theme
-  script in `app.html` identifies native iOS by its `capacitor:` origin; the
-  Android origin is `https://localhost`.

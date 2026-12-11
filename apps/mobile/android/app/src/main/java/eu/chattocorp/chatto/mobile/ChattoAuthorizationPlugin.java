@@ -31,6 +31,8 @@ public class ChattoAuthorizationPlugin extends Plugin {
     static final String CLIENT_ID = "eu.chattocorp.chatto.mobile";
     static final String CALLBACK = CALLBACK_SCHEME + ":" + CALLBACK_PATH;
     private static final long TIMEOUT_MILLIS = 5 * 60 * 1000;
+    /** The frontend treats this code as a deliberate close, not as a failure. */
+    private static final String CANCELLED = "CANCELLED";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private PluginCall pending;
@@ -59,12 +61,12 @@ public class ChattoAuthorizationPlugin extends Plugin {
             new CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(getActivity(), url);
         } catch (RuntimeException e) {
             // No browser can open the page. Do not expose the native error.
-            finish(null, "The sign-in session could not be started.");
+            finish(null, "The sign-in session could not be started.", null);
             return;
         }
         PluginCall attempt = call;
         timeout = () -> {
-            if (pending == attempt) finish(null, "The sign-in attempt timed out.");
+            if (pending == attempt) finish(null, "The sign-in attempt timed out.", null);
         };
         handler.postDelayed(timeout, TIMEOUT_MILLIS);
     }
@@ -97,7 +99,7 @@ public class ChattoAuthorizationPlugin extends Plugin {
     protected void handleOnNewIntent(Intent intent) {
         Uri data = intent.getData();
         if (pending == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || !isCallback(data)) return;
-        finish(data.toString(), null);
+        finish(data.toString(), null, null);
     }
 
     @Override
@@ -109,7 +111,7 @@ public class ChattoAuthorizationPlugin extends Plugin {
     protected void handleOnResume() {
         // A callback intent arrives before onResume. A resume without one means
         // that the person closed the Custom Tab or switched back to the app.
-        if (pending != null && leftApp) finish(null, "Sign-in was cancelled or could not be completed.");
+        if (pending != null && leftApp) finish(null, "Sign-in was cancelled.", CANCELLED);
     }
 
     @Override
@@ -117,7 +119,7 @@ public class ChattoAuthorizationPlugin extends Plugin {
         if (timeout != null) handler.removeCallbacks(timeout);
     }
 
-    private void finish(String callback, String error) {
+    private void finish(String callback, String error, String code) {
         PluginCall call = pending;
         pending = null;
         leftApp = false;
@@ -126,7 +128,7 @@ public class ChattoAuthorizationPlugin extends Plugin {
         if (call == null) return;
         if (callback == null) {
             // Do not expose provider URLs or native errors to logs.
-            call.reject(error);
+            call.reject(error, code);
             return;
         }
         JSObject result = new JSObject();
