@@ -34,8 +34,8 @@ func TestSeedDefaultRooms(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListRoomGroupsOrdered failed: %v", err)
 		}
-		if len(groups) != 1 || groups[0].Name != SeedDefaultRoomGroupName {
-			t.Fatalf("expected single seed Lobby group, got %+v", groups)
+		if len(groups) != 2 || groups[0].Name != SeedDefaultRoomGroupName {
+			t.Fatalf("expected seed Lobby group first, got %+v", groups)
 		}
 		lobbyID := groups[0].Id
 		for name, gid := range names {

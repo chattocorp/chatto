@@ -163,7 +163,8 @@ export class ChatPage {
     await loginAsAdmin(this.page);
     await this.page.goto(routes.serverAdminRooms);
     await expect(this.page).toHaveURL(/\/manage\/rooms/);
-    await this.page.getByRole('button', { name: 'Create room' }).click();
+    // Fresh servers have more than one seed group; use the first group's button.
+    await this.page.getByRole('button', { name: 'Create room' }).first().click();
     await expect(this.roomNameInput).toBeVisible();
   }
 
