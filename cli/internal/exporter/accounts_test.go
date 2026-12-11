@@ -103,9 +103,10 @@ func TestAccounts(t *testing.T) {
 
 // TestAccountMetricsMatchUserLimit runs a real core, then replays its EVT
 // stream and reads its bot credential usage like a started exporter.
-// chatto_accounts must equal the count of the user limit. chatto_active_accounts
-// must count only accounts that used Chatto in the window, and drop when the
-// window moves past their activity.
+// The sum of chatto_accounts over active must equal the count of the user
+// limit. active="true" must count only accounts that used Chatto in the
+// window, and the accounts must move to active="false" when the window moves
+// past their activity.
 func TestAccountMetricsMatchUserLimit(t *testing.T) {
 	_, nc := chattotest.StartNATS(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -195,25 +196,25 @@ func TestAccountMetricsMatchUserLimit(t *testing.T) {
 	chattotest.StartService(t, "credential usage", server.runCredentialUsageWatch, waitFor(func(s statsSnapshot) bool { return s.CredentialUsageSynced }))
 
 	require.NoError(t, testutil.CollectAndCompare(newCollector(server), strings.NewReader(`
-# HELP chatto_accounts Current number of accounts that count toward the user limit, by kind.
+# HELP chatto_accounts Current number of accounts that count toward the user limit, by kind. active is true for accounts that signed in, changed something, or used a bot credential in the last 30 days.
 # TYPE chatto_accounts gauge
-chatto_accounts{kind="bot"} 2
-chatto_accounts{kind="human"} 2
-# HELP chatto_active_accounts Accounts from chatto_accounts that signed in, changed something, or used a bot credential in the last 30 days, by kind.
-# TYPE chatto_active_accounts gauge
-chatto_active_accounts{kind="bot"} 1
-chatto_active_accounts{kind="human"} 1
+chatto_accounts{active="false",kind="bot"} 1
+chatto_accounts{active="false",kind="human"} 1
+chatto_accounts{active="true",kind="bot"} 1
+chatto_accounts{active="true",kind="human"} 1
 # HELP chatto_exporter_ready Whether the Chatto exporter has completed initial EVT replay and bot credential usage load, and can collect deployment-wide metrics.
 # TYPE chatto_exporter_ready gauge
 chatto_exporter_ready 1
-`), "chatto_accounts", "chatto_active_accounts", "chatto_exporter_ready"))
+`), "chatto_accounts", "chatto_exporter_ready"))
 
 	// Without new data, the activity leaves the window.
 	server.now = func() time.Time { return time.Now().Add(activeAccountWindow + time.Hour) }
 	require.NoError(t, testutil.CollectAndCompare(newCollector(server), strings.NewReader(`
-# HELP chatto_active_accounts Accounts from chatto_accounts that signed in, changed something, or used a bot credential in the last 30 days, by kind.
-# TYPE chatto_active_accounts gauge
-chatto_active_accounts{kind="bot"} 0
-chatto_active_accounts{kind="human"} 0
-`), "chatto_active_accounts"))
+# HELP chatto_accounts Current number of accounts that count toward the user limit, by kind. active is true for accounts that signed in, changed something, or used a bot credential in the last 30 days.
+# TYPE chatto_accounts gauge
+chatto_accounts{active="false",kind="bot"} 2
+chatto_accounts{active="false",kind="human"} 2
+chatto_accounts{active="true",kind="bot"} 0
+chatto_accounts{active="true",kind="human"} 0
+`), "chatto_accounts"))
 }

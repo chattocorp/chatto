@@ -12,7 +12,7 @@ import (
 )
 
 // activeAccountWindow is how far back an account's latest activity can be
-// for chatto_active_accounts to count it. The window moves with the clock, so
+// for chatto_accounts to count it as active. The window moves with the clock, so
 // the gauge drops without new data.
 const activeAccountWindow = 30 * 24 * time.Hour
 

@@ -15,7 +15,6 @@ type collector struct {
 	scrapeError              *prometheus.Desc
 	users                    *prometheus.Desc
 	accounts                 *prometheus.Desc
-	activeAccounts           *prometheus.Desc
 	presence                 *prometheus.Desc
 	rooms                    *prometheus.Desc
 	messages                 *prometheus.Desc
@@ -68,14 +67,8 @@ func newCollector(server *Server) *collector {
 		),
 		accounts: prometheus.NewDesc(
 			"chatto_accounts",
-			"Current number of accounts that count toward the user limit, by kind.",
-			[]string{"kind"},
-			nil,
-		),
-		activeAccounts: prometheus.NewDesc(
-			"chatto_active_accounts",
-			"Accounts from chatto_accounts that signed in, changed something, or used a bot credential in the last 30 days, by kind.",
-			[]string{"kind"},
+			"Current number of accounts that count toward the user limit, by kind. active is true for accounts that signed in, changed something, or used a bot credential in the last 30 days.",
+			[]string{"kind", "active"},
 			nil,
 		),
 		presence: prometheus.NewDesc(
@@ -142,7 +135,6 @@ func (c *collector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.scrapeError
 	ch <- c.users
 	ch <- c.accounts
-	ch <- c.activeAccounts
 	ch <- c.presence
 	ch <- c.rooms
 	ch <- c.messages
@@ -180,10 +172,9 @@ func (c *collector) Collect(ch chan<- prometheus.Metric) {
 		ch <- prometheus.MustNewConstMetric(c.users, prometheus.GaugeValue, float64(snapshot.Users[emailStatus]), emailStatus)
 	}
 	for _, kind := range sortedKeys(snapshot.Accounts) {
-		ch <- prometheus.MustNewConstMetric(c.accounts, prometheus.GaugeValue, float64(snapshot.Accounts[kind]), kind)
-	}
-	for _, kind := range sortedKeys(snapshot.ActiveAccounts) {
-		ch <- prometheus.MustNewConstMetric(c.activeAccounts, prometheus.GaugeValue, float64(snapshot.ActiveAccounts[kind]), kind)
+		active := snapshot.ActiveAccounts[kind]
+		ch <- prometheus.MustNewConstMetric(c.accounts, prometheus.GaugeValue, float64(active), kind, "true")
+		ch <- prometheus.MustNewConstMetric(c.accounts, prometheus.GaugeValue, float64(snapshot.Accounts[kind]-active), kind, "false")
 	}
 	for _, status := range sortedKeys(snapshot.Presence) {
 		ch <- prometheus.MustNewConstMetric(c.presence, prometheus.GaugeValue, float64(snapshot.Presence[status]), status)
