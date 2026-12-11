@@ -75,7 +75,8 @@ upload_bundle() {
   fi
   authorize
   local edit highest release
-  edit="$(play -X POST "$api/edits" | jq -r .id)"
+  # Google rejects a POST without a body length.
+  edit="$(play -X POST -H 'Content-Type: application/json' --data '{}' "$api/edits" | jq -r .id)"
   # A retry of an older run must not go below a code that testers can have.
   highest="$(play "$api/edits/$edit/tracks" |
     jq '[.tracks[]?.releases[]?.versionCodes[]? | tonumber] | max // 0')"
@@ -91,7 +92,7 @@ upload_bundle() {
   play -X PUT -H 'Content-Type: application/json' --data "$release" \
     "$api/edits/$edit/tracks/internal" > /dev/null
   # Do not cancel changes that Google is reviewing. Retry after the review.
-  play -X POST "$api/edits/$edit:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW" > /dev/null
+  play -X POST --data '' "$api/edits/$edit:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW" > /dev/null
   printf '%s\n' '- Release committed to the internal testing track. Check Play Console for its processing status.' >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 }
 
