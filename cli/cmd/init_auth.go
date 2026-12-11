@@ -2,18 +2,17 @@ package cmd
 
 import (
 	"errors"
-	"net/url"
 	"strings"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 )
 
 func validateInitIssuer(value string) error {
-	u, err := url.Parse(value)
-	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
+	u, ok := parseInitHTTPURL(value)
+	if !ok {
 		return errors.New("enter the HTTP or HTTPS issuer URL without credentials, a query, or a fragment")
 	}
-	return nil
+	return validateInitURLPort(u)
 }
 
 func validateInitAuth(opts initOptions) error {

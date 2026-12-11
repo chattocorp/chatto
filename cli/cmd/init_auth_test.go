@@ -78,7 +78,7 @@ func TestInitAuthValidation(t *testing.T) {
 	if validateInitAuth(opts) == nil {
 		t.Fatal("SSO requires an issuer and client ID")
 	}
-	opts.SSO.IssuerURL = "https://id.example.com/realm"
+	opts.SSO.IssuerURL = "https://id.example.com:8443/realm"
 	opts.SSO.ClientID = "client"
 	if err := validateInitAuth(opts); err != nil {
 		t.Fatal(err)
@@ -90,9 +90,18 @@ func TestInitAuthValidation(t *testing.T) {
 	if got := initSSOCallback(opts, "4510"); got != "http://localhost:4510/auth/providers/sso/callback" {
 		t.Fatalf("callback = %s", got)
 	}
-	for _, issuer := range []string{"", "https://user:secret@id.example.com", "https://id.example.com?token=secret", "ftp://id.example.com"} {
+	for _, issuer := range []string{
+		"",
+		"https://user@id.example.com",
+		"https://id.example.com?x",
+		"ftp://id.example.com",
+		"https://id.example.com/realm#",
+		"https://id.example.com:65536/realm",
+		"https://id.example.com:0",
+		"https://id.example.com:",
+	} {
 		if validateInitIssuer(issuer) == nil {
-			t.Fatal("accepted invalid issuer")
+			t.Errorf("accepted invalid issuer %q", issuer)
 		}
 	}
 }
