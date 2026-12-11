@@ -14,6 +14,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	runtimestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
+	"github.com/chattocorp/chatto/cli/internal/testutil"
 )
 
 // drainLastSeen writes the queued records as Run does and returns the number
@@ -38,7 +39,7 @@ func TestLastSeenRecorderWritesOnceADay(t *testing.T) {
 	kv := newRuntimeStateTestKV(t)
 	ctx := testContext(t)
 	deleted := map[string]bool{"GONE": true}
-	recorder := newLastSeenRecorder(kv, nil, func(_ context.Context, userID string, _ bool) (bool, error) {
+	recorder := newLastSeenRecorder(kv, nil, func(_ context.Context, userID string) (bool, error) {
 		return !deleted[userID], nil
 	})
 	day := time.Date(2026, 12, 11, 0, 0, 0, 0, time.UTC)
@@ -50,6 +51,9 @@ func TestLastSeenRecorderWritesOnceADay(t *testing.T) {
 		}
 		if err != nil {
 			t.Fatalf("get last seen: %v", err)
+		}
+		if isLastSeenRemovalMarker(entry.Value()) {
+			return time.Time{}, entry.Revision()
 		}
 		seen, ok := LastSeenDayFromValue(entry.Value())
 		if !ok {
@@ -102,23 +106,48 @@ func TestLastSeenRecorderWritesOnceADay(t *testing.T) {
 		t.Fatalf("writes for non-accounts = %d, want 0", writes)
 	}
 
-	// Forget deletes the record, and the next use writes it again.
-	if err := recorder.Forget(ctx, "U1"); err != nil {
-		t.Fatalf("Forget: %v", err)
+	// Forget replaces the record with the removal marker, twice is fine, and
+	// a later use stores nothing.
+	for range 2 {
+		if err := recorder.Forget(ctx, "U1"); err != nil {
+			t.Fatalf("Forget: %v", err)
+		}
 	}
-	if seen, _ := stored("U1"); !seen.IsZero() {
-		t.Fatalf("forgotten account has last seen %v", seen)
+	seen, revision = stored("U1")
+	if !seen.IsZero() || revision == 0 {
+		t.Fatalf("forgotten account: day %v, revision %d, want a removal marker", seen, revision)
 	}
-	recorder.Record("U1", next.Add(2*time.Hour))
-	if writes := drainLastSeen(t, recorder); writes != 1 {
-		t.Fatalf("writes after Forget = %d, want 1", writes)
+	recorder.Record("U1", next.AddDate(0, 0, 1))
+	drainLastSeen(t, recorder)
+	if seen, again := stored("U1"); !seen.IsZero() || again != revision {
+		t.Fatalf("write after Forget stored day %v at revision %d, want the marker at %d", seen, again, revision)
 	}
+}
+
+// TestLastSeenRecorderSkipsStoredDay checks that a replica writes nothing
+// when another replica stored the day already.
+func TestLastSeenRecorderSkipsStoredDay(t *testing.T) {
+	kv := newRuntimeStateTestKV(t)
+	exists := func(context.Context, string) (bool, error) { return true, nil }
+	now := time.Date(2026, 12, 11, 9, 0, 0, 0, time.UTC)
+	first := newLastSeenRecorder(kv, nil, exists)
+	first.Record("U1", now)
+	drainLastSeen(t, first)
+	entry, err := kv.Get(testContext(t), lastSeenRuntimeStateKey("U1"))
+	require.NoError(t, err)
+
+	second := newLastSeenRecorder(kv, nil, exists)
+	second.Record("U1", now.Add(time.Hour))
+	drainLastSeen(t, second)
+	again, err := kv.Get(testContext(t), lastSeenRuntimeStateKey("U1"))
+	require.NoError(t, err)
+	require.Equal(t, entry.Revision(), again.Revision())
 }
 
 func TestLastSeenRecorderRetriesAfterFailure(t *testing.T) {
 	kv := newRuntimeStateTestKV(t)
 	failures := 1
-	recorder := newLastSeenRecorder(kv, nil, func(context.Context, string, bool) (bool, error) {
+	recorder := newLastSeenRecorder(kv, nil, func(context.Context, string) (bool, error) {
 		if failures > 0 {
 			failures--
 			return false, errors.New("projection unavailable")
@@ -170,45 +199,96 @@ func TestCredentialCountsAsUse(t *testing.T) {
 	}
 }
 
-// TestLastSeenRecorderDeletionDuringWrite covers a deletion that removes the
-// key between the writer's first check and its Put. The check after the Put
-// sees the deletion and removes the record again.
-func TestLastSeenRecorderDeletionDuringWrite(t *testing.T) {
-	kv := newRuntimeStateTestKV(t)
-	recorder := newLastSeenRecorder(kv, nil, func(_ context.Context, _ string, current bool) (bool, error) {
-		// The deletion fact is in EVT, but this process applies it only
-		// when it waits for the account's events.
-		return !current, nil
-	})
-	recorder.Record("U1", time.Date(2026, 12, 11, 9, 0, 0, 0, time.UTC))
-	drainLastSeen(t, recorder)
-	if _, err := kv.Get(testContext(t), lastSeenRuntimeStateKey("U1")); !errors.Is(err, jetstream.ErrKeyNotFound) {
-		t.Fatalf("record of a deleted account: %v, want not found", err)
+// forgetBeforeWrite runs forget once before the first Create or Update of a
+// last-seen key, as a removal between the writer's read and its write.
+type forgetBeforeWrite struct {
+	jetstream.KeyValue
+	forget func()
+	once   atomic.Bool
+}
+
+func (kv *forgetBeforeWrite) Create(ctx context.Context, key string, value []byte, opts ...jetstream.KVCreateOpt) (uint64, error) {
+	if kv.once.CompareAndSwap(false, true) {
+		kv.forget()
+	}
+	return kv.KeyValue.Create(ctx, key, value, opts...)
+}
+
+func (kv *forgetBeforeWrite) Update(ctx context.Context, key string, value []byte, revision uint64) (uint64, error) {
+	if kv.once.CompareAndSwap(false, true) {
+		kv.forget()
+	}
+	return kv.KeyValue.Update(ctx, key, value, revision)
+}
+
+// TestLastSeenRecorderRemovalDuringWrite covers an account removal between the
+// writer's read and its write, for a new key and for an existing one. The
+// removal marker makes the write fail with a revision conflict, and the
+// writer then finds the marker and stores nothing.
+func TestLastSeenRecorderRemovalDuringWrite(t *testing.T) {
+	for _, existing := range []bool{false, true} {
+		_, nc := testutil.StartNATS(t)
+		js, err := jetstream.New(nc)
+		require.NoError(t, err)
+		ctx := testContext(t)
+		kv, err := createKeyValue(ctx, js, runtimeStateConfig(testCoreConfig()))
+		require.NoError(t, err)
+		exists := func(context.Context, string) (bool, error) { return true, nil }
+		remover := newLastSeenRecorder(kv, nil, exists)
+		now := time.Date(2026, 12, 11, 9, 0, 0, 0, time.UTC)
+		if existing {
+			remover.Record("U1", now.AddDate(0, 0, -1))
+			drainLastSeen(t, remover)
+		}
+		hook := &forgetBeforeWrite{KeyValue: kv.KeyValue, forget: func() {
+			require.NoError(t, remover.Forget(ctx, "U1"))
+		}}
+		writer := newLastSeenRecorder(bindTestKeyValue(t, js, hook), nil, exists)
+		writer.Record("U1", now)
+		drainLastSeen(t, writer)
+		require.True(t, hook.once.Load(), "the writer must reach its write")
+		entry, err := kv.Get(ctx, lastSeenRuntimeStateKey("U1"))
+		require.NoError(t, err)
+		require.True(t, isLastSeenRemovalMarker(entry.Value()), "existing record %t: the removal marker must stay", existing)
 	}
 }
 
-// failingLastSeenDelete fails deletes of last-seen keys while fail is set.
-type failingLastSeenDelete struct {
+// failingLastSeenCreate fails creates of last-seen keys while fail is set.
+// Forget creates the removal marker when the account has no record, so this
+// fails its removal. The bound handle reads and updates through raw stream
+// requests, which a wrapper cannot intercept.
+type failingLastSeenCreate struct {
 	jetstream.KeyValue
 	fail atomic.Bool
 }
 
-func (kv *failingLastSeenDelete) Delete(ctx context.Context, key string, opts ...jetstream.KVDeleteOpt) error {
+func (kv *failingLastSeenCreate) Create(ctx context.Context, key string, value []byte, opts ...jetstream.KVCreateOpt) (uint64, error) {
 	if kv.fail.Load() && strings.HasPrefix(key, LastSeenRuntimeStatePrefix) {
-		return errors.New("injected last-seen delete failure")
+		return 0, errors.New("injected last-seen create failure")
 	}
-	return kv.KeyValue.Delete(ctx, key, opts...)
+	return kv.KeyValue.Create(ctx, key, value, opts...)
+}
+
+// lastSeenIsRemovalMarker reports whether the key holds the removal marker.
+func lastSeenIsRemovalMarker(t *testing.T, c *ChattoCore, key string) bool {
+	t.Helper()
+	entry, err := c.storage.runtimeStateKV.Get(testContext(t), key)
+	if errors.Is(err, jetstream.ErrKeyNotFound) {
+		return false
+	}
+	require.NoError(t, err)
+	return isLastSeenRemovalMarker(entry.Value())
 }
 
 // TestDeletedAccountLastSeenCleanupIsDurable checks that the
-// user_key_shredding job, which account deletion requests, deletes the record
-// when its first attempt fails. The record has no TTL, so nothing else would
-// remove it.
+// user_key_shredding job, which account deletion requests, writes the removal
+// marker when its first attempt fails. Without the marker, a write that is
+// still in progress could store a record without a TTL for a deleted account.
 func TestDeletedAccountLastSeenCleanupIsDurable(t *testing.T) {
 	c, _ := newTestCore(t)
-	faults := &failingLastSeenDelete{KeyValue: c.storage.runtimeStateKV}
+	faults := &failingLastSeenCreate{KeyValue: c.storage.runtimeStateKV.KeyValue}
 	faults.fail.Store(true)
-	c.lastSeen.kv = faults
+	c.lastSeen.kv = bindTestKeyValue(t, c.js, faults)
 	startCoreServices(t, c)
 	ctx := testContext(t)
 
@@ -217,27 +297,20 @@ func TestDeletedAccountLastSeenCleanupIsDurable(t *testing.T) {
 	user, err := c.CreateUser(ctx, SystemActorID, "last-seen-cleanup", "Last Seen Cleanup", "password123")
 	require.NoError(t, err)
 	key := lastSeenRuntimeStateKey(user.GetId())
-	value, err := proto.Marshal(&runtimestatev1.LastSeenState{Day: timestamppb.New(LastSeenDay(time.Now()))})
-	require.NoError(t, err)
-	_, err = c.storage.runtimeStateKV.Put(ctx, key, value)
-	require.NoError(t, err)
 
 	require.NoError(t, c.DeleteUser(ctx, SystemActorID, user.GetId()))
 	_, err = c.storage.runtimeStateKV.Get(ctx, key)
-	require.NoError(t, err, "the failed first attempt must leave the record for the job")
+	require.ErrorIs(t, err, jetstream.ErrKeyNotFound, "the failed first attempt must leave the marker to the job")
 
 	faults.fail.Store(false)
 	_, err = c.storage.jobsStream.ResumeConsumer(ctx, cleanupJobsConsumerName)
 	require.NoError(t, err)
-	require.Eventually(t, func() bool {
-		_, err := c.storage.runtimeStateKV.Get(ctx, key)
-		return errors.Is(err, jetstream.ErrKeyNotFound)
-	}, 5*time.Second, 10*time.Millisecond)
+	require.Eventually(t, func() bool { return lastSeenIsRemovalMarker(t, c, key) }, 5*time.Second, 10*time.Millisecond)
 }
 
-// TestKeyShreddingDeletesLastSeen checks that key shredding deletes the record
-// and that the writer treats a shredded account as removed, so a later write
-// does not keep a record.
+// TestKeyShreddingDeletesLastSeen checks that key shredding replaces the record
+// with the removal marker, and that the writer treats a shredded account as
+// removed.
 func TestKeyShreddingDeletesLastSeen(t *testing.T) {
 	c := setupTestCoreWithEncryption(t)
 	ctx := testContext(t)
@@ -249,9 +322,8 @@ func TestKeyShreddingDeletesLastSeen(t *testing.T) {
 	_, err = c.storage.runtimeStateKV.Put(ctx, key, value)
 	require.NoError(t, err)
 	require.NoError(t, c.DeleteUserEncryptionKeyAs(ctx, user.GetId(), user.GetId()))
-	_, err = c.storage.runtimeStateKV.Get(ctx, key)
-	require.ErrorIs(t, err, jetstream.ErrKeyNotFound)
-	exists, err := c.accountExists(ctx, user.GetId(), true)
+	require.True(t, lastSeenIsRemovalMarker(t, c, key))
+	exists, err := c.accountExists(ctx, user.GetId())
 	require.NoError(t, err)
 	require.False(t, exists, "a shredded account must not get a new record")
 }

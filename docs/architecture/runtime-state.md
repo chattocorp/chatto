@@ -63,7 +63,8 @@ in [`sessions.go`](../../cli/internal/core/sessions.go), [FDR-023](../fdr/FDR-02
 - `grant.{hmac}`: JSON, 5 minutes. OAuth authorization code.
 - `credential_usage.bot.{botId}`: protobuf `CredentialUsageState`, no TTL.
   Approximate last use of each bot credential.
-- `last_seen.{userId}`: protobuf `LastSeenState`, no TTL. Latest UTC day on
+- `last_seen.{userId}`: protobuf `LastSeenState`, no TTL; a removal marker
+  without a day has a 1-day TTL. Latest UTC day on
   which the account used Chatto ([`last_seen.go`](../../cli/internal/core/last_seen.go),
   FDR-023). The exporter reads it.
 

@@ -12,16 +12,25 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	runtimestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
+	"github.com/chattocorp/chatto/pkg/jetstreamutil"
 )
 
 const (
 	// LastSeenRuntimeStatePrefix starts the RUNTIME_STATE keys
 	// `last_seen.{userId}`. Each value is a LastSeenState: the latest UTC day
-	// on which the account used Chatto. The keys have no TTL. The exporter
-	// reads them for chatto_accounts.
+	// on which the account used Chatto. The keys have no TTL. A removed
+	// account has a removal marker, a LastSeenState without a day, for
+	// lastSeenRemovalMarkerTTL. The exporter reads the keys for
+	// chatto_accounts.
 	LastSeenRuntimeStatePrefix = "last_seen."
+	// lastSeenRemovalMarkerTTL is how long the removal marker of a deleted or
+	// shredded account stays. It must be longer than any write that started
+	// before the removal: a write that finds the marker stores nothing. A
+	// removed account cannot authenticate, so no new writes start for it.
+	lastSeenRemovalMarkerTTL = 24 * time.Hour
+	// lastSeenConflictRetries bounds the retries after a revision conflict.
+	lastSeenConflictRetries = 8
 	// lastSeenQueueSize bounds the writes that wait for the writer. When the
 	// queue is full, a use is not recorded, and the next use tries again.
 	lastSeenQueueSize = 1024
@@ -50,16 +59,16 @@ func credentialCountsAsUse(credential ValidatedRuntimeCredential) bool {
 }
 
 // lastSeenRecorder writes `last_seen.{userId}` at most once a day for each
-// account in this process. Other replicas write their own once a day too;
-// they write the same day. It never waits for NATS on the request path and
-// never fails a request. A failed write is logged and retried on the next use.
+// account in this process. A replica that finds the day already stored
+// writes nothing. It never waits for NATS on the request path and never
+// fails a request. A failed write is logged and retried on the next use.
 type lastSeenRecorder struct {
-	kv     jetstream.KeyValue
+	kv     *jetstreamutil.KeyValue
 	logger *log.Logger
-	// exists reports whether an account still exists. With current, it
-	// first waits until this process has applied all events of the account.
-	// See write.
-	exists func(ctx context.Context, userID string, current bool) (bool, error)
+	// exists reports whether an account still exists in this process's
+	// projection. It only saves writes for removed accounts; the removal
+	// marker is the fence. See write.
+	exists func(ctx context.Context, userID string) (bool, error)
 	queue  chan lastSeenWrite
 
 	mu sync.Mutex
@@ -74,7 +83,7 @@ type lastSeenWrite struct {
 	day    time.Time
 }
 
-func newLastSeenRecorder(kv jetstream.KeyValue, logger *log.Logger, exists func(ctx context.Context, userID string, current bool) (bool, error)) *lastSeenRecorder {
+func newLastSeenRecorder(kv *jetstreamutil.KeyValue, logger *log.Logger, exists func(ctx context.Context, userID string) (bool, error)) *lastSeenRecorder {
 	return &lastSeenRecorder{
 		kv:      kv,
 		logger:  logger,
@@ -122,7 +131,8 @@ func (r *lastSeenRecorder) unmark(userID string, day time.Time) {
 	r.mu.Unlock()
 }
 
-// Forget deletes the record of a deleted or shredded account. It is
+// Forget replaces the record of a deleted or shredded account with a
+// removal marker that expires after lastSeenRemovalMarkerTTL. It is
 // idempotent. The user_key_shredding job calls it until it succeeds; account
 // deletion always requests key shredding.
 func (r *lastSeenRecorder) Forget(ctx context.Context, userID string) error {
@@ -132,10 +142,32 @@ func (r *lastSeenRecorder) Forget(ctx context.Context, userID string) error {
 	r.mu.Lock()
 	delete(r.written, userID)
 	r.mu.Unlock()
-	if err := r.kv.Delete(ctx, lastSeenRuntimeStateKey(userID)); err != nil && !errors.Is(err, jetstream.ErrKeyNotFound) {
-		return fmt.Errorf("delete last seen: %w", err)
+	marker, err := proto.Marshal(&runtimestatev1.LastSeenState{})
+	if err != nil {
+		return err
 	}
-	return nil
+	key := lastSeenRuntimeStateKey(userID)
+	ttl := runtimeStateRetention(lastSeenRemovalMarkerTTL)
+	for range lastSeenConflictRetries {
+		entry, err := r.kv.Get(ctx, key)
+		switch {
+		case errors.Is(err, jetstream.ErrKeyNotFound):
+			_, err = r.kv.Create(ctx, key, marker, jetstream.KeyTTL(ttl))
+		case err != nil:
+			return fmt.Errorf("read last seen: %w", err)
+		case isLastSeenRemovalMarker(entry.Value()):
+			return nil
+		default:
+			_, err = r.kv.UpdateWithTTL(ctx, key, marker, entry.Revision(), ttl)
+		}
+		if err == nil {
+			return nil
+		}
+		if !jetstreamutil.IsSequenceConflict(err) {
+			return fmt.Errorf("mark last seen removed: %w", err)
+		}
+	}
+	return fmt.Errorf("mark last seen removed: too much contention")
 }
 
 // Run writes the queued records until ctx is cancelled.
@@ -160,16 +192,15 @@ func (r *lastSeenRecorder) Run(ctx context.Context) error {
 }
 
 // write stores one record. The record has no TTL, so a write must not store
-// it again for a removed account. Key shredding, which account deletion
-// always requests, commits its request fact and then deletes the key. A Put
-// before that delete is removed by it. A Put after it is removed here: after
-// the Put, the writer waits until this process has applied all events of the
-// account, which include the request fact, and deletes the key of an
-// account that no longer exists.
+// it again for a removed account. Forget replaces the record with a removal
+// marker. write reads the key first, stores nothing when it finds the
+// marker, and writes with the revision that it read. A marker written
+// between the read and the write makes the write fail with a revision
+// conflict, and the next read finds the marker. This needs no read of EVT.
 func (r *lastSeenRecorder) write(ctx context.Context, write lastSeenWrite) error {
 	ctx, cancel := context.WithTimeout(ctx, lastSeenWriteTimeout)
 	defer cancel()
-	exists, err := r.exists(ctx, write.userID, false)
+	exists, err := r.exists(ctx, write.userID)
 	if err != nil || !exists {
 		return err
 	}
@@ -178,23 +209,38 @@ func (r *lastSeenRecorder) write(ctx context.Context, write lastSeenWrite) error
 		return err
 	}
 	key := lastSeenRuntimeStateKey(write.userID)
-	if _, err := r.kv.Put(ctx, key, value); err != nil {
-		return err
-	}
-	exists, err = r.exists(ctx, write.userID, true)
-	if err != nil {
-		return err
-	}
-	if !exists {
-		if err := r.kv.Delete(ctx, key); err != nil && !errors.Is(err, jetstream.ErrKeyNotFound) {
+	for range lastSeenConflictRetries {
+		entry, err := r.kv.Get(ctx, key)
+		switch {
+		case errors.Is(err, jetstream.ErrKeyNotFound):
+			_, err = r.kv.Create(ctx, key, value)
+		case err != nil:
+			return err
+		case isLastSeenRemovalMarker(entry.Value()):
+			return nil
+		default:
+			if stored, ok := LastSeenDayFromValue(entry.Value()); ok && !stored.Before(write.day) {
+				// Another replica stored this day already.
+				return nil
+			}
+			_, err = r.kv.Update(ctx, key, value, entry.Revision())
+		}
+		if err == nil || !jetstreamutil.IsSequenceConflict(err) {
 			return err
 		}
 	}
-	return nil
+	return fmt.Errorf("record last seen: too much contention")
+}
+
+// isLastSeenRemovalMarker reports whether a value is the removal marker that
+// Forget writes: a valid LastSeenState without a day.
+func isLastSeenRemovalMarker(value []byte) bool {
+	var state runtimestatev1.LastSeenState
+	return proto.Unmarshal(value, &state) == nil && state.GetDay() == nil
 }
 
 // LastSeenDayFromValue decodes a `last_seen.{userId}` value. ok is false for
-// a value that is not a valid LastSeenState.
+// a removal marker and for a value that is not a valid LastSeenState.
 func LastSeenDayFromValue(value []byte) (day time.Time, ok bool) {
 	var state runtimestatev1.LastSeenState
 	if err := proto.Unmarshal(value, &state); err != nil || !state.GetDay().IsValid() {
@@ -203,17 +249,9 @@ func LastSeenDayFromValue(value []byte) (day time.Time, ok bool) {
 	return state.GetDay().AsTime(), true
 }
 
-// accountExists reports whether the account exists and is neither deleted
-// nor key-shredded. With current, it first waits until the user projection
-// has applied all events of the account. That costs one read through the
-// stream leader.
-func (c *ChattoCore) accountExists(ctx context.Context, userID string, current bool) (bool, error) {
-	if current {
-		if err := c.userModel.waitForUsersCurrent(ctx, "account last seen",
-			evtstream.UserAggregate(userID).AllEventsFilter()); err != nil {
-			return false, err
-		}
-	}
+// accountExists reports whether the account exists in this process's user
+// projection and is neither deleted nor key-shredded.
+func (c *ChattoCore) accountExists(ctx context.Context, userID string) (bool, error) {
 	if c.userModel.users.Projection().KeyShreddingRequested(userID) {
 		return false, nil
 	}

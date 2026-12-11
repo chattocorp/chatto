@@ -214,10 +214,11 @@ func (m *UserKeyShreddingModel) complete(ctx context.Context, requestEvent *evtv
 		return err
 	}
 	// The last-seen record has no TTL. Account deletion always requests key
-	// shredding, so this job deletes the record of deleted and of shredded
-	// accounts. Delete it on each delivery, also after the keys are gone;
-	// the delete is idempotent. lastSeenRecorder.write covers a write that
-	// lands after this delete.
+	// shredding, so this job removes the record of deleted and of shredded
+	// accounts. Forget replaces it with a removal marker on each delivery,
+	// also after the keys are gone; this is idempotent. A concurrent
+	// last-seen write fails its revision check against the marker and then
+	// stores nothing.
 	if err := m.core.lastSeen.Forget(ctx, request.GetUserId()); err != nil {
 		return err
 	}

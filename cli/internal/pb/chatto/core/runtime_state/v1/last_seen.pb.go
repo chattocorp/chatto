@@ -24,11 +24,12 @@ const (
 
 // LastSeenState is the RUNTIME_STATE value of `last_seen.{userId}`: the latest
 // UTC day on which the account used Chatto. A process writes it at most once
-// a day for each account. The record has no TTL; account deletion and key
-// shredding delete it.
+// a day for each account. The record has no TTL. When the account is deleted
+// or key-shredded, a removal marker without a day replaces it and expires
+// after one day; a writer that finds the marker stores nothing.
 type LastSeenState struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Midnight UTC at the start of the day.
+	// Midnight UTC at the start of the day. Unset in a removal marker.
 	Day           *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

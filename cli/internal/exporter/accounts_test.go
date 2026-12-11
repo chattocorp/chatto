@@ -135,16 +135,21 @@ func TestAccountMetricsMatchUserLimit(t *testing.T) {
 	waitForLastSeen := func(userID string, want bool) {
 		t.Helper()
 		for {
-			_, err := runtimeKV.Get(ctx, core.LastSeenRuntimeStatePrefix+userID)
+			// A removed account keeps a removal marker without a day.
+			entry, err := runtimeKV.Get(ctx, core.LastSeenRuntimeStatePrefix+userID)
 			if err != nil && !errors.Is(err, jetstream.ErrKeyNotFound) {
 				require.NoError(t, err)
 			}
-			if (err == nil) == want {
+			present := false
+			if err == nil {
+				_, present = core.LastSeenDayFromValue(entry.Value())
+			}
+			if present == want {
 				return
 			}
 			select {
 			case <-ctx.Done():
-				t.Fatalf("last seen present = %t, want %t", err == nil, want)
+				t.Fatalf("last seen present = %t, want %t", present, want)
 			case <-time.After(10 * time.Millisecond):
 			}
 		}
