@@ -232,7 +232,7 @@ func (p *UserAuthProjection) applyOIDCSubjectLinked(e *evtv1.UserOIDCSubjectLink
 	}
 	hash := e.GetSubjectHash()
 	if hash == "" && e.GetIssuer() != "" && e.GetSubject() != "" {
-		hash = externalIdentityHash(e.GetIssuer(), e.GetSubject())
+		hash = ExternalIdentityHash(e.GetIssuer(), e.GetSubject())
 	}
 	if hash == "" {
 		return
@@ -251,7 +251,7 @@ func (p *UserAuthProjection) applyExternalIdentityLinked(e *evtv1.UserExternalId
 	}
 	hash := e.GetSubjectHash()
 	if hash == "" && e.GetIssuer() != "" && e.GetSubject() != "" {
-		hash = externalIdentityHash(e.GetIssuer(), e.GetSubject())
+		hash = ExternalIdentityHash(e.GetIssuer(), e.GetSubject())
 	}
 	if hash == "" {
 		return
@@ -699,7 +699,7 @@ func (p *UserAuthProjection) deleteIdentityIndexLocked(userID string) {
 func (p *UserAuthProjection) ExternalIdentityOwnerID(issuer, subject string) (string, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	userID := p.identityIndex[externalIdentityHash(issuer, subject)]
+	userID := p.identityIndex[ExternalIdentityHash(issuer, subject)]
 	return userID, userID != ""
 }
 
@@ -710,7 +710,7 @@ func (p *UserAuthProjection) ExternalIdentityOwnerID(issuer, subject string) (st
 func (p *UserAuthProjection) ExternalIdentityAuthentication(issuer, subject string) (string, uint64, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	userID := p.identityIndex[externalIdentityHash(issuer, subject)]
+	userID := p.identityIndex[ExternalIdentityHash(issuer, subject)]
 	user := p.users[userID]
 	if userID == "" || user == nil || user.deleted {
 		return "", 0, false

@@ -313,6 +313,22 @@ With more than one replica, enable the embedded exporter on one replica only.
 Alternatively, run `chatto exporter` as a separate process against external
 NATS or the TCP listener of embedded NATS.
 
+### Active accounts
+
+`chatto_active_accounts` gives the number of accounts that count toward the
+[user limit](/reference/environment-variables/#core). The `kind` label is `human` or
+`bot`.
+
+| `kind` | Accounts |
+| --- | --- |
+| `human` | People with a verified email address or a linked external identity. |
+| `bot` | All bots. |
+
+Deleted accounts do not count. Deactivated accounts count.
+
+After a start, the value is incomplete until `chatto_exporter_ready` is `1`.
+Do not use it before then.
+
 ### Snapshot storage totals
 
 For S3 storage, the exporter reports

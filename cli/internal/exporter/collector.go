@@ -14,6 +14,7 @@ type collector struct {
 	replayComplete           *prometheus.Desc
 	scrapeError              *prometheus.Desc
 	users                    *prometheus.Desc
+	activeAccounts           *prometheus.Desc
 	presence                 *prometheus.Desc
 	rooms                    *prometheus.Desc
 	messages                 *prometheus.Desc
@@ -62,6 +63,12 @@ func newCollector(server *Server) *collector {
 			"chatto_users_total",
 			"Current number of registered, non-deleted users by verified-email status.",
 			[]string{"email_status"},
+			nil,
+		),
+		activeAccounts: prometheus.NewDesc(
+			"chatto_active_accounts",
+			"Current number of accounts that count toward the user limit, by kind.",
+			[]string{"kind"},
 			nil,
 		),
 		presence: prometheus.NewDesc(
@@ -127,6 +134,7 @@ func (c *collector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.replayComplete
 	ch <- c.scrapeError
 	ch <- c.users
+	ch <- c.activeAccounts
 	ch <- c.presence
 	ch <- c.rooms
 	ch <- c.messages
@@ -162,6 +170,9 @@ func (c *collector) Collect(ch chan<- prometheus.Metric) {
 
 	for _, emailStatus := range sortedKeys(snapshot.Users) {
 		ch <- prometheus.MustNewConstMetric(c.users, prometheus.GaugeValue, float64(snapshot.Users[emailStatus]), emailStatus)
+	}
+	for _, kind := range sortedKeys(snapshot.ActiveAccounts) {
+		ch <- prometheus.MustNewConstMetric(c.activeAccounts, prometheus.GaugeValue, float64(snapshot.ActiveAccounts[kind]), kind)
 	}
 	for _, status := range sortedKeys(snapshot.Presence) {
 		ch <- prometheus.MustNewConstMetric(c.presence, prometheus.GaugeValue, float64(snapshot.Presence[status]), status)
