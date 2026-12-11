@@ -28,7 +28,9 @@ Readers apply group assignments as replacements:
   cannot undo a later move.
 - `RoomsInGroupReorderedEvent` and `SidebarGroupEntriesReorderedEvent`
   change order only. They cannot assign a room or restore a room that a later
-  assignment moved.
+  assignment moved. They also cannot remove an assigned room. A reader keeps
+  each assigned room that a stale reorder omits, after the rooms that the
+  reorder lists.
 
 The event types, field numbers, and subjects do not change. Writers continue
 to append the paired removal and addition, so older readers also see a valid

@@ -168,6 +168,7 @@ func (p *RoomGroupProjection) Apply(event *evtv1.Event, seq uint64) error {
 		r := e.RoomsInGroupReordered
 		if entry := p.groups[r.GetGroupId()]; entry != nil {
 			roomIDs := p.roomsAssignedTo(r.GetGroupId(), r.GetRoomIds())
+			roomIDs = appendOmittedRooms(roomIDs, entry.roomIDs)
 			entry.roomIDs = roomIDs
 			entry.reorderRoomEntries(roomIDs)
 		}
@@ -215,6 +216,14 @@ func (p *RoomGroupProjection) Apply(event *evtv1.Event, seq uint64) error {
 			entries = slices.DeleteFunc(entries, func(item *evtv1.SidebarGroupEntry) bool {
 				return item.GetKind() == evtv1.SidebarGroupEntry_ROOM && p.assignments[item.GetId()] != r.GetGroupId()
 			})
+			// An assigned room that the fact omits stays in the group, after
+			// the ordered entries, so that roomIDs and assignments agree.
+			listed := roomIDsFromEntries(entries)
+			for _, roomID := range entry.roomIDs {
+				if !slices.Contains(listed, roomID) {
+					entries = append(entries, &evtv1.SidebarGroupEntry{Kind: evtv1.SidebarGroupEntry_ROOM, Id: roomID})
+				}
+			}
 			entry.entries = entries
 			entry.roomIDs = roomIDsFromEntries(entry.entries)
 		}
@@ -233,6 +242,20 @@ func (p *RoomGroupProjection) roomsAssignedTo(groupID string, roomIDs []string) 
 		}
 	}
 	return out
+}
+
+// appendOmittedRooms returns ordered followed by each room of current that
+// ordered does not contain, in current order. current holds only rooms that
+// are assigned to the group, so a reorder fact that omits an assigned room
+// cannot remove it. Removal is RoomRemovedFromGroupEvent's job; replay and
+// snapshot restore must agree on the room's group.
+func appendOmittedRooms(ordered, current []string) []string {
+	for _, roomID := range current {
+		if !slices.Contains(ordered, roomID) {
+			ordered = append(ordered, roomID)
+		}
+	}
+	return ordered
 }
 
 func (p *RoomGroupProjection) noteSeq(seq uint64) {

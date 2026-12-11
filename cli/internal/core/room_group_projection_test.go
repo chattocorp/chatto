@@ -385,6 +385,45 @@ func TestRoomGroupProjection_ReorderKeepsAssignedRooms(t *testing.T) {
 	requireSingleAssignment(t, p, "R2", "G2")
 }
 
+// A reorder fact that omits an assigned room cannot remove it. Replay and
+// snapshot restore then agree on the room's group.
+func TestRoomGroupProjection_ReorderKeepsOmittedAssignedRooms(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		reorder *evtv1.Event
+	}{
+		{name: "room reorder", reorder: roomsReorderedEvent("G1", []string{"R2"})},
+		{name: "sidebar reorder", reorder: sidebarEntriesReorderedTestEvent("G1", roomEntry("R2"))},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			original := NewRoomGroupLayoutProjection()
+			for i, event := range []*evtv1.Event{
+				groupCreatedEvent("G1", "One", ""),
+				roomAddedToGroupEvent("G1", "R1"),
+				roomAddedToGroupEvent("G1", "R2"),
+				roomAddedToGroupEvent("G1", "R3"),
+				tt.reorder,
+			} {
+				require.NoError(t, original.Apply(event, uint64(i+1)))
+			}
+			got, ok := original.Groups.Get("G1")
+			require.True(t, ok)
+			require.Equal(t, []string{"R2", "R1", "R3"}, got.GetRoomIds())
+			require.Equal(t, []*evtv1.SidebarGroupEntry{roomEntry("R2"), roomEntry("R1"), roomEntry("R3")}, got.GetEntries())
+			requireSingleAssignment(t, original.Groups, "R1", "G1")
+
+			payload, err := original.Snapshot()
+			require.NoError(t, err)
+			restored := NewRoomGroupLayoutProjection()
+			require.NoError(t, restored.Restore(payload))
+			restoredGroup, ok := restored.Groups.Get("G1")
+			require.True(t, ok)
+			require.Equal(t, got.GetRoomIds(), restoredGroup.GetRoomIds())
+			requireSingleAssignment(t, restored.Groups, "R1", "G1")
+		})
+	}
+}
+
 func TestRoomGroupLayoutSnapshotRestoresAssignments(t *testing.T) {
 	original := NewRoomGroupLayoutProjection()
 	events := []*evtv1.Event{
