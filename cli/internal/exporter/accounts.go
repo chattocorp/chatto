@@ -7,7 +7,7 @@ import (
 
 // accountStats mirrors core.ChattoCore.CountUserLimitAccounts from EVT facts.
 // Chatto Cloud bills from this count, so a change to what the user limit counts
-// must change this type too. TestActiveAccountsMatchUserLimit compares both.
+// must change this type too. TestAccountMetricsMatchUserLimit compares both.
 //
 // The one input that the exporter cannot read is the encrypted email address.
 // Thus it cannot see an address that moves to a different account, which the

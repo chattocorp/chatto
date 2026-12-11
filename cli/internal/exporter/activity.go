@@ -95,10 +95,13 @@ func (a *accountActivity) activeSince(userID string, since time.Time) bool {
 // added here.
 //
 // It leaves out events that the server writes with an account as actor that
-// did not act: user_joined_room (a new DM joins its recipient), codes and
-// links that the server issued, failed sign-ins, and background processing.
+// did not act: user_joined_room (a new DM joins its recipient), automatic
+// thread follows of mentioned users and root authors, codes and links that
+// the server issued, failed sign-ins, and background processing.
 func userInitiatedEvent(event *evtv1.Event) bool {
-	switch event.GetEvent().(type) {
+	switch e := event.GetEvent().(type) {
+	case *evtv1.Event_ThreadFollowed:
+		return userInitiatedThreadFollow(e.ThreadFollowed.GetSource())
 	case
 		// Signing in and session use.
 		*evtv1.Event_LoginSucceeded,
@@ -121,7 +124,7 @@ func userInitiatedEvent(event *evtv1.Event) bool {
 		*evtv1.Event_ReactionAdded,
 		*evtv1.Event_ReactionRemoved,
 		*evtv1.Event_ThreadCreated,
-		*evtv1.Event_ThreadFollowed,
+		// Only a user unfollows a thread.
 		*evtv1.Event_ThreadUnfollowed,
 		// Rooms and membership done by the actor.
 		*evtv1.Event_RoomCreated,
@@ -158,6 +161,19 @@ func userInitiatedEvent(event *evtv1.Event) bool {
 		*evtv1.Event_UserRoomNotificationLevelCleared,
 		*evtv1.Event_UserNotificationPolicyChanged,
 		*evtv1.Event_UserRoomGroupNotificationPolicyChanged:
+		return true
+	}
+	return false
+}
+
+// userInitiatedThreadFollow reports whether a follow comes from an action of
+// its actor. The server follows a thread for a mentioned user and for the
+// root author on the first reply; those users did not act.
+func userInitiatedThreadFollow(source evtv1.ThreadFollowSource) bool {
+	switch source {
+	case evtv1.ThreadFollowSource_THREAD_FOLLOW_SOURCE_MANUAL,
+		evtv1.ThreadFollowSource_THREAD_FOLLOW_SOURCE_POSTED_REPLY,
+		evtv1.ThreadFollowSource_THREAD_FOLLOW_SOURCE_ROOT_AUTHOR_CREATED:
 		return true
 	}
 	return false

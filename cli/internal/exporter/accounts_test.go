@@ -131,8 +131,10 @@ func TestAccountMetricsMatchUserLimit(t *testing.T) {
 	verified := createUser("verified")
 	require.NoError(t, chatto.AddVerifiedEmailDirect(ctx, verified, "verified@example.com"))
 	link(verified, verified, "verified-subject")
-	// Inactive: only the system acted on the account.
-	link(core.SystemActorID, createUser("external"), "external-subject")
+	// Inactive: only the system acted on the account, and another account
+	// mentioned it, which makes the server follow the thread for it.
+	external := createUser("external")
+	link(core.SystemActorID, external, "external-subject")
 	unlinked := createUser("unlinked")
 	link(unlinked, unlinked, "unlinked-subject")
 	require.NoError(t, chatto.DisconnectExternalIdentityAs(ctx, unlinked, unlinked,
@@ -150,6 +152,18 @@ func TestAccountMetricsMatchUserLimit(t *testing.T) {
 	goneBot, err := chatto.CreateBot(ctx, verified, "gonebot", "Gone Bot")
 	require.NoError(t, err)
 	require.NoError(t, chatto.DeleteUser(ctx, core.SystemActorID, goneBot.User.GetId()))
+
+	room, err := chatto.CreateRoom(ctx, core.SystemActorID, core.KindChannel, "", "General", "")
+	require.NoError(t, err)
+	_, err = chatto.JoinRoom(ctx, verified, core.KindChannel, verified, room.Id)
+	require.NoError(t, err)
+	_, err = chatto.JoinRoom(ctx, external, core.KindChannel, external, room.Id)
+	require.NoError(t, err)
+	mention, err := chatto.PostMessage(ctx, core.KindChannel, room.Id, verified, "Hello @external", nil, "", "", nil, false)
+	require.NoError(t, err)
+	following, err := chatto.IsFollowingThread(ctx, core.KindChannel, external, room.Id, mention.Id)
+	require.NoError(t, err)
+	require.True(t, following, "the mention must follow the thread for the mentioned account")
 
 	limitCount, err := chatto.CountUserLimitAccounts(ctx)
 	require.NoError(t, err)

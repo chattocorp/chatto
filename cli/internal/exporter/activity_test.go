@@ -40,6 +40,9 @@ func TestActiveAccounts(t *testing.T) {
 	acceptedInvitation := func(actorID string, when time.Time) *evtv1.Event {
 		return at(actorID, when, &evtv1.Event{Event: &evtv1.Event_RoomInvitationAccepted{RoomInvitationAccepted: &evtv1.RoomInvitationAcceptedEvent{RecipientId: actorID}}})
 	}
+	followed := func(actorID string, source evtv1.ThreadFollowSource, when time.Time) *evtv1.Event {
+		return at(actorID, when, &evtv1.Event{Event: &evtv1.Event_ThreadFollowed{ThreadFollowed: &evtv1.ThreadFollowedEvent{UserId: actorID, Source: source}}})
+	}
 	joinedRoom := func(actorID string, when time.Time) *evtv1.Event {
 		return at(actorID, when, &evtv1.Event{Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: "R1"}}})
 	}
@@ -90,6 +93,12 @@ func TestActiveAccounts(t *testing.T) {
 		{name: "changed the profile", events: []*evtv1.Event{renamed("U1", ago(time.Hour))}, human: 1},
 		{name: "accepted an invitation", events: []*evtv1.Event{acceptedInvitation("U1", ago(time.Hour))}, human: 1},
 		{name: "two active humans", events: []*evtv1.Event{login("U1", ago(time.Hour)), posted("U2", ago(time.Hour))}, human: 2},
+		{name: "followed a thread", events: []*evtv1.Event{followed("U1", evtv1.ThreadFollowSource_THREAD_FOLLOW_SOURCE_MANUAL, ago(time.Hour))}, human: 1},
+		{name: "followed by a reply", events: []*evtv1.Event{followed("U1", evtv1.ThreadFollowSource_THREAD_FOLLOW_SOURCE_POSTED_REPLY, ago(time.Hour))}, human: 1},
+		{name: "followed by creating a thread", events: []*evtv1.Event{followed("U1", evtv1.ThreadFollowSource_THREAD_FOLLOW_SOURCE_ROOT_AUTHOR_CREATED, ago(time.Hour))}, human: 1},
+		{name: "followed because mentioned", events: []*evtv1.Event{followed("U1", evtv1.ThreadFollowSource_THREAD_FOLLOW_SOURCE_DIRECT_MENTION, ago(time.Hour))}},
+		{name: "followed as root author of a reply", events: []*evtv1.Event{followed("U1", evtv1.ThreadFollowSource_THREAD_FOLLOW_SOURCE_ROOT_AUTHOR, ago(time.Hour))}},
+		{name: "followed without a source", events: []*evtv1.Event{followed("U1", evtv1.ThreadFollowSource_THREAD_FOLLOW_SOURCE_UNSPECIFIED, ago(time.Hour))}},
 		{name: "system actor", events: []*evtv1.Event{renamed(core.SystemActorID, ago(time.Hour))}},
 		{name: "imported history", events: []*evtv1.Event{imported(posted("U1", ago(time.Hour)))}},
 		{name: "server-written room join", events: []*evtv1.Event{joinedRoom("U1", ago(time.Hour))}},
