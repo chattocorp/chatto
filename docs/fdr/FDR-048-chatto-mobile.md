@@ -63,6 +63,10 @@ or item names one platform.
 - On both platforms, a cancelled sign-in shows no error. A failed or timed-out
   attempt shows an error.
 - The Android icon has a monochrome layer for themed icons.
+- Android system Back follows the page history: it closes a modal or returns
+  to the previous screen. At the first page, Back leaves the app.
+- Android asks for microphone or camera permission when a call or a device
+  test first uses that device.
 - Android excludes app data, including server sessions, from cloud backup and
   device transfer. After a restore or on a new device, the person signs in
   again.
