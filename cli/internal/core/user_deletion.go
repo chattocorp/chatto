@@ -200,6 +200,7 @@ func (c *ChattoCore) DeleteUser(ctx context.Context, actorID, userID string) err
 	if user.GetIsBot() {
 		c.credentialUsage.ForgetAll(ctx, userID)
 	}
+	c.lastSeen.Forget(ctx, userID)
 
 	// Remove the room memberships of each kind after the user projection
 	// marks the account deleted. The step is idempotent.

@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package chatto.core.runtime_state.v1;
+
+option go_package = "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1;runtimestatev1";
+
+import "google/protobuf/timestamp.proto";
+
+// LastSeenState is the RUNTIME_STATE value of `last_seen.{userId}`: the latest
+// UTC day on which the account used Chatto. A process writes it at most once
+// a day for each account. The record has no TTL; account deletion and key
+// shredding delete it.
+message LastSeenState {
+  // Midnight UTC at the start of the day.
+  google.protobuf.Timestamp day = 1;
+}

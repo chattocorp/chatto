@@ -20,9 +20,9 @@ type evtStats struct {
 	accounts accountStats
 	activity accountActivity
 
-	// runtimeStateSynced counts the runtimeStateWatchFilters whose initial
-	// load is done.
-	runtimeStateSynced int
+	// lastSeenSynced is true after the initial load of the
+	// `last_seen.{userId}` keys.
+	lastSeenSynced bool
 
 	lastSeq        uint64
 	replayComplete bool
@@ -50,27 +50,25 @@ type statsSnapshot struct {
 	Users          map[string]int
 	Accounts       map[string]int
 	ActiveAccounts map[string]int
-	// RuntimeStateSynced is true after the initial load of all
-	// runtimeStateWatchFilters.
-	RuntimeStateSynced bool
-	Presence           map[string]int
-	Rooms              map[string]int
-	Messages           map[string]int
-	Assets             map[string]int
-	LastSeq            uint64
-	ReplayComplete     bool
+	// LastSeenSynced is true after the initial load of the
+	// `last_seen.{userId}` keys.
+	LastSeenSynced bool
+	Presence       map[string]int
+	Rooms          map[string]int
+	Messages       map[string]int
+	Assets         map[string]int
+	LastSeq        uint64
+	ReplayComplete bool
 }
 
-// newEVTStats returns empty stats. sessionTTL is the server's
-// auth.token_ttl; see accountActivity.
-func newEVTStats(sessionTTL time.Duration) *evtStats {
+func newEVTStats() *evtStats {
 	return &evtStats{
 		users:    make(map[string]userState),
 		rooms:    make(map[string]evtv1.RoomKind),
 		messages: make(map[string]messageKind),
 		assets:   make(map[string]assetState),
 		accounts: newAccountStats(),
-		activity: newAccountActivity(sessionTTL),
+		activity: newAccountActivity(),
 	}
 }
 
@@ -85,7 +83,6 @@ func (s *evtStats) apply(event *evtv1.Event, seq uint64) {
 	}
 
 	s.accounts.apply(event)
-	s.activity.applyEvent(event)
 
 	switch e := event.GetEvent().(type) {
 	case *evtv1.Event_UserAccountCreated:
@@ -154,18 +151,16 @@ func (s *evtStats) markReplayComplete() {
 	s.mu.Unlock()
 }
 
-// applyRuntimeState applies one entry of a family in
-// runtimeStateWatchFilters.
-func (s *evtStats) applyRuntimeState(key string, value []byte, removed bool) {
+// applyLastSeen applies one `last_seen.{userId}` entry.
+func (s *evtStats) applyLastSeen(key string, value []byte, removed bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.activity.applyRuntimeState(key, value, removed)
+	s.activity.applyLastSeen(key, value, removed)
 }
 
-// markRuntimeStateSynced records the end of the initial load of one family.
-func (s *evtStats) markRuntimeStateSynced() {
+func (s *evtStats) markLastSeenSynced() {
 	s.mu.Lock()
-	s.runtimeStateSynced++
+	s.lastSeenSynced = true
 	s.mu.Unlock()
 }
 
@@ -219,26 +214,25 @@ func (s *evtStats) snapshot(presence map[string]int, now time.Time) statsSnapsho
 
 	accounts := map[string]int{"human": 0, "bot": 0}
 	activeAccounts := map[string]int{"human": 0, "bot": 0}
-	since := now.Add(-activeAccountWindow)
-	sessions := s.activity.latestSessionUse()
+	firstDay := firstActiveDay(now)
 	for userID, kind := range s.accounts.kinds() {
 		accounts[kind]++
-		if s.activity.activeSince(userID, since, sessions) {
+		if s.activity.activeSince(userID, firstDay) {
 			activeAccounts[kind]++
 		}
 	}
 
 	return statsSnapshot{
-		Users:              users,
-		Accounts:           accounts,
-		ActiveAccounts:     activeAccounts,
-		RuntimeStateSynced: s.runtimeStateSynced >= len(runtimeStateWatchFilters),
-		Presence:           presenceCopy,
-		Rooms:              rooms,
-		Messages:           messages,
-		Assets:             assets,
-		LastSeq:            s.lastSeq,
-		ReplayComplete:     s.replayComplete,
+		Users:          users,
+		Accounts:       accounts,
+		ActiveAccounts: activeAccounts,
+		LastSeenSynced: s.lastSeenSynced,
+		Presence:       presenceCopy,
+		Rooms:          rooms,
+		Messages:       messages,
+		Assets:         assets,
+		LastSeq:        s.lastSeq,
+		ReplayComplete: s.replayComplete,
 	}
 }
 

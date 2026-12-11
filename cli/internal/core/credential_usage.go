@@ -17,10 +17,7 @@ import (
 )
 
 const (
-	// CredentialUsageRuntimeStatePrefix starts the RUNTIME_STATE keys
-	// `credential_usage.bot.{botId}`. The exporter reads them to find bots
-	// that used their credentials.
-	CredentialUsageRuntimeStatePrefix = "credential_usage.bot."
+	credentialUsageRuntimeStatePrefix = "credential_usage.bot."
 	credentialUsageFlushInterval      = time.Minute
 	credentialUsageRetryInterval      = 5 * time.Second
 	credentialUsageSweepInterval      = time.Minute
@@ -64,7 +61,7 @@ func newCredentialUsageRecorder(kv jetstream.KeyValue, logger *log.Logger, isAct
 }
 
 func credentialUsageRuntimeStateKey(botID string) string {
-	return CredentialUsageRuntimeStatePrefix + botID
+	return credentialUsageRuntimeStatePrefix + botID
 }
 
 func incomingWebhookUsageKey(webhookID string) string {

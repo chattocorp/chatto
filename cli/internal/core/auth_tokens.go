@@ -196,12 +196,18 @@ func (c *ChattoCore) authTokenKey(token string) string {
 // For the same reason, the first pass can use the fast auth generation check
 // inside the auth generation check window (ADR-127). The second pass, and
 // every caller that reads through the stream leader, uses the strict check.
+//
+// A valid credential that credentialCountsAsUse accepts records the use of
+// Chatto in `last_seen.{userId}`.
 func (c *ChattoCore) ValidatePresentedRuntimeCredential(ctx context.Context, handle string, presentation AuthTokenPresentation) (ValidatedRuntimeCredential, error) {
 	credential, err := c.validateRuntimeCredential(ctx, handle, presentation, fastCredentialRead)
-	if !errors.Is(err, ErrAuthTokenNotFound) || handle == "" {
-		return credential, err
+	if errors.Is(err, ErrAuthTokenNotFound) && handle != "" {
+		credential, err = c.validateRuntimeCredential(ctx, handle, presentation, authoritativeCredentialRead)
 	}
-	return c.validateRuntimeCredential(ctx, handle, presentation, authoritativeCredentialRead)
+	if err == nil && credentialCountsAsUse(credential) {
+		c.lastSeen.Record(credential.UserID, time.Now())
+	}
+	return credential, err
 }
 
 // credentialRead selects how credential validation reads RUNTIME_STATE.

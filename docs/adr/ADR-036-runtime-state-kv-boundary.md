@@ -70,9 +70,8 @@ Current occupants include:
   ADR-076.
 - Web Push subscriptions: `push_subscription.{userId}.{endpointHash}`.
 - Runtime credential verifiers: `session.{hmac}`. Cookie-presentation records
-  carry a fixed explicit `auth.token_ttl` expiry. The browser renews an
-  in-use session once a day, which sets the expiry to one TTL after the
-  renewal. Human bearer access records use fixed
+  carry a fixed explicit `auth.token_ttl` expiry and rotate in the final
+  quarter of that lifetime. Human bearer access records use fixed
   `auth.access_token_ttl` expiry and point to a stable
   `renewable_session.{hmac}` authority with an explicit `auth.token_ttl`
   renewal window. Values include credential kind
@@ -99,6 +98,10 @@ Current occupants include:
   TTLs appropriate to each workflow.
 - Link-preview cache entries: `link_preview.{urlHash}`, with per-key 24-hour
   TTL for successful previews and 1-hour TTL for failed fetches.
+- Account last-seen days: `last_seen.{userId}`, one protobuf `LastSeenState`
+  with the latest UTC day on which the account used Chatto. Each process
+  writes it at most once a day for each account. These records have no TTL
+  and are deleted on account deletion and key shredding (FDR-023).
 - App-owned wrapped DEK records: `dek.{contentKeyRef}`, one protobuf
   `UserDataEncryptionKey` per purpose-scoped user DEK epoch. These records have
   no TTL and are shredded on account deletion.

@@ -321,7 +321,7 @@ NATS or the TCP listener of embedded NATS.
 | Label | Values |
 | --- | --- |
 | `kind` | `human` or `bot`. |
-| `active` | `true` for accounts that were active in the rolling last 30 days, `false` for the other accounts. |
+| `active` | `true` for accounts that used Chatto on one of the last 30 UTC days, today included. `false` for the other accounts. |
 
 The exporter always gives all four series, also when the value is `0`. To get
 all accounts of a kind, add the two `active` values:
@@ -334,24 +334,26 @@ The accounts that count are:
 
 Deleted accounts do not count. Deactivated accounts count.
 
-An account is active when, in the last 30 days, it did one of these:
+An account uses Chatto when one of these makes a request:
 
-- Used a session: a browser or an app was open and signed in to the account.
-  An account that only reads is active.
-- Signed in, signed out, or got a new session token.
-- Changed something: for example, posted, edited, or reacted to a message, joined a call, changed a room, or changed its profile or settings.
-- For a bot: used an API key or an incoming webhook.
+- A browser or app that is signed in to the account, also when the person
+  only reads. This includes all OAuth clients with full account access.
+- For a bot: an API key or an incoming webhook.
 
-The window is the rolling last 30 days, not calendar days. It moves with
-time: 30 days after its latest activity, an account moves to
-`active="false"`, also when Chatto writes no new data.
+Integrations that use an OAuth credential with a limited resource or scopes,
+such as MCP clients, do not count as use.
 
-Chatto records the latest use of a browser session to within one day. A
-session that ended, for example after sign-out, no longer counts, but its
-sign-in still counts for 30 days. The exporter reads session use with the
-same `CHATTO_AUTH_TOKEN_TTL` as the server. Give the exporter the same value.
-Imported history and actions of the server itself do not count. An action that an administrator
-does for an account counts for the administrator, not for the account.
+Chatto stores the latest day of use of each account in the `RUNTIME_STATE`
+key `last_seen.{userId}`. It writes the key at most once a day for each
+account and each Chatto process. The key has no time limit. Chatto deletes it
+when it deletes the account. The window moves with time: 30 days after the
+last day of use, an account moves to `active="false"`, also when Chatto
+writes no new data.
+
+After an upgrade to a version with this metric, all accounts start as
+`active="false"`. Chatto does not fill in earlier use. An account moves to
+`active="true"` at its first use after the upgrade, so the values are complete
+when every active account has used Chatto once, typically within a day.
 
 After a start, the values are incomplete until `chatto_exporter_ready` is
 `1`. Do not use them before then.

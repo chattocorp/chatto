@@ -85,7 +85,8 @@ Each server state store has permission and viewer-capability state loaded from C
 Human bearer sessions use short fixed-lifetime access tokens and rotating
 refresh credentials. The frontend serializes rotation, refreshes before access
 expiry, and advances the renewable-session window without user action. Origin
-cookie sessions renew one stable handle once a day while they are in use. ADR-079 and ADR-081 own the detailed renewal, recovery,
+cookie sessions renew one stable handle in the final quarter of the current
+credential window. ADR-079 and ADR-081 own the detailed renewal, recovery,
 revocation, and expiry contract.
 
 ## Consequences

@@ -55,14 +55,17 @@ Credentials and sessions (auth-generation validation in
 in [`sessions.go`](../../cli/internal/core/sessions.go), [FDR-023](../fdr/FDR-023-authentication-and-sessions.md)):
 
 - `session.{hmac}`: JSON, explicit expiry. First-party cookie session or
-  bearer access credential (ADR-079, ADR-081). The exporter reads it.
+  bearer access credential (ADR-079, ADR-081).
 - `renewable_session.{hmac}`: JSON, explicit expiry. Renewable bearer session
-  authority (ADR-079). The exporter reads it.
+  authority (ADR-079).
 - `oauth_authorize.{hmac}`: JSON, 15 minutes. Pending OAuth authorization
   request.
 - `grant.{hmac}`: JSON, 5 minutes. OAuth authorization code.
 - `credential_usage.bot.{botId}`: protobuf `CredentialUsageState`, no TTL.
-  Approximate last use of each bot credential. The exporter reads it.
+  Approximate last use of each bot credential.
+- `last_seen.{userId}`: protobuf `LastSeenState`, no TTL. Latest UTC day on
+  which the account used Chatto ([`last_seen.go`](../../cli/internal/core/last_seen.go),
+  FDR-023). The exporter reads it.
 
 Account workflows:
 

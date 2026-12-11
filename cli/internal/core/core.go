@@ -102,6 +102,7 @@ type ChattoCore struct {
 	projectionSnapshotWorker  *projectionSnapshotWorker
 	neighborhoodDiscovery     *neighborhoodDiscovery
 	credentialUsage           *credentialUsageRecorder
+	lastSeen                  *lastSeenRecorder
 	serverOrigins             map[string]struct{}
 	natsRecoveryState         atomic.Int32
 	natsRecoveryStartedAt     atomic.Int64

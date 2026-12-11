@@ -18,6 +18,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
+	"github.com/chattocorp/chatto/cli/internal/core"
 	"github.com/chattocorp/chatto/cli/internal/natsresources"
 	cachestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/cache_state/v1"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -33,9 +34,6 @@ type Options struct {
 	JS      jetstream.JetStream
 	Version string
 	Logger  *log.Logger
-	// SessionTTL is the server's auth.token_ttl. The exporter uses it to get
-	// the latest use of a cookie session from its expiry.
-	SessionTTL time.Duration
 }
 
 type Server struct {
@@ -48,9 +46,9 @@ type Server struct {
 	js       jetstream.JetStream
 	evt      jetstream.Stream
 	memoryKV *jetstreamutil.KeyValue
-	// runtimeKV is RUNTIME_STATE. The exporter only reads the key families
-	// in runtimeStateWatchFilters.
-	runtimeKV jetstream.KeyValue
+	// runtimeKV is RUNTIME_STATE. The exporter only reads its
+	// `last_seen.{userId}` keys.
+	runtimeKV *jetstreamutil.KeyValue
 	stats     *evtStats
 	s3        *s3Scanner
 
@@ -83,7 +81,7 @@ func New(opts Options) (*Server, error) {
 		js:      opts.JS,
 		version: version,
 		logger:  logger,
-		stats:   newEVTStats(opts.SessionTTL),
+		stats:   newEVTStats(),
 		now:     time.Now,
 		s3:      s3,
 	}, nil
@@ -109,11 +107,9 @@ func (s *Server) Run(ctx context.Context) error {
 	g.Go(func() error {
 		return s.runEVTReplay(gctx)
 	})
-	for _, filter := range runtimeStateWatchFilters {
-		g.Go(func() error {
-			return s.runRuntimeStateWatch(gctx, filter)
-		})
-	}
+	g.Go(func() error {
+		return s.runLastSeenWatch(gctx)
+	})
 	if s.s3 != nil {
 		g.Go(func() error {
 			s.s3.run(gctx, s.cfg.S3RefreshIntervalOrDefault())
@@ -169,9 +165,13 @@ func (s *Server) initResources(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("read EVT stream info: %w", err)
 	}
-	runtimeKV, err := js.KeyValue(ctx, natsresources.RuntimeState)
+	runtimeBucket, err := js.KeyValue(ctx, natsresources.RuntimeState)
 	if err != nil {
 		return fmt.Errorf("open RUNTIME_STATE KV bucket: %w", err)
+	}
+	runtimeKV, err := jetstreamutil.NewKeyValue(js, runtimeBucket)
+	if err != nil {
+		return err
 	}
 	s.js = js
 	s.evt = evt
@@ -221,16 +221,14 @@ func (s *Server) runEVTReplay(ctx context.Context) error {
 	}
 }
 
-// runRuntimeStateWatch keeps one key family of runtimeStateWatchFilters
-// current. It only reads. It uses one key filter, as RUNTIME_STATE watchers
-// must. The initial values are the live keys of the family: one for each
-// bot that used a credential, and one for each live session or bearer access
-// record.
-func (s *Server) runRuntimeStateWatch(ctx context.Context, filter string) error {
-	watcher, err := s.runtimeKV.Watch(ctx, filter)
+// runLastSeenWatch keeps the last-seen days of the accounts current. It only
+// reads. It uses one key filter, as RUNTIME_STATE watchers must; the initial
+// values are one key for each account that used Chatto since the rollout.
+func (s *Server) runLastSeenWatch(ctx context.Context) error {
+	watcher, err := s.runtimeKV.Watch(ctx, core.LastSeenRuntimeStatePrefix+">")
 	if err != nil {
 		s.replayFailed.Store(true)
-		return fmt.Errorf("watch %s: %w", filter, err)
+		return fmt.Errorf("watch account last seen: %w", err)
 	}
 	defer func() { _ = watcher.Stop() }()
 	for {
@@ -243,13 +241,13 @@ func (s *Server) runRuntimeStateWatch(ctx context.Context, filter string) error 
 					return nil
 				}
 				s.replayFailed.Store(true)
-				return fmt.Errorf("watch %s ended", filter)
+				return fmt.Errorf("account last seen watch ended")
 			}
 			if entry == nil {
-				s.stats.markRuntimeStateSynced()
+				s.stats.markLastSeenSynced()
 				continue
 			}
-			s.stats.applyRuntimeState(entry.Key(), entry.Value(), entry.Operation() != jetstream.KeyValuePut)
+			s.stats.applyLastSeen(entry.Key(), entry.Value(), entry.Operation() != jetstream.KeyValuePut)
 		}
 	}
 }
