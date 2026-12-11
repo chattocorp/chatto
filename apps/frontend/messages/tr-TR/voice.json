@@ -26,7 +26,7 @@
     "share_source": "Paylaşım kaynağı",
     "main_display": "Ana ekran",
     "display_number": "Ekran {number}",
-    "video_only": "Yalnızca video",
+    "without_chatto": "Chatto hariç",
     "share_sources_failed": "Paylaşılabilir kaynaklar yüklenemedi.",
     "no_share_windows": "Paylaşılabilir uygulama penceresi bulunamadı.",
     "no_share_displays": "Ekran bulunamadı.",

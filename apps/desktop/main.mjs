@@ -55,8 +55,10 @@ import { unavailableDesktopUpdates } from './updates.mjs';
 import { configureBackgroundWindow } from './background.mjs';
 import { configureDesktopNotifications } from './notifications.mjs';
 import { configureScreenSharing } from './screen_sharing.mjs';
+import { enableHardwareVideoEncoding } from './video_encoding.mjs';
 
 const buildProfile = desktopBuildProfile(packageJson.chattoBuildVariant);
+enableHardwareVideoEncoding(app.commandLine);
 app.setName(buildProfile.productName);
 // Match the Linux launcher on Wayland and X11, including direct tarball launches.
 if (process.platform === 'linux') app.setDesktopName(packageJson.desktopName);

@@ -100,6 +100,7 @@ const EXPECTED_SCREEN_PUBLISH = {
   dtx: false,
   red: false
 };
+let hardwareH264Encoder = false;
 let screenShareVideoSettings: MediaTrackSettings = { displaySurface: 'browser' };
 let screenShareAudioSettings: (MediaTrackSettings & { restrictOwnAudio?: boolean }) | null = {};
 let switchActiveDeviceFailure: Error | null = null;
@@ -433,6 +434,12 @@ describe('VoiceCallState', () => {
     screenShareVideoSettings = { displaySurface: 'browser' };
     screenShareAudioSettings = {};
     vi.spyOn(navigator.mediaDevices, 'getSupportedConstraints').mockReturnValue({});
+    hardwareH264Encoder = false;
+    vi.spyOn(navigator.mediaCapabilities, 'encodingInfo').mockImplementation(async () => ({
+      supported: true,
+      smooth: true,
+      powerEfficient: hardwareH264Encoder
+    }));
     switchActiveDeviceFailure = null;
     activeMicrophone = undefined;
     roomEventHandlers = new Map();
@@ -2117,6 +2124,27 @@ describe('VoiceCallState', () => {
       systemAudio: 'include'
     });
     expect(calls).toContain('publishTrack:screen_share_audio');
+  });
+
+  it('publishes 1080p60 H.264 screen shares with a hardware encoder', async () => {
+    hardwareH264Encoder = true;
+    const state = createPermittedCallState(createVoiceCallClient());
+    await state.join('wss://livekit.example.test', 'R1');
+
+    await state.toggleScreenShare();
+
+    expect(lastRoom?.localParticipant.createScreenTracks).toHaveBeenCalledWith({
+      ...EXPECTED_SCREEN_CAPTURE,
+      resolution: { width: 1920, height: 1080, frameRate: 60 }
+    });
+    expect(lastRoom?.localParticipant.publishTrack).toHaveBeenCalledWith(
+      expect.objectContaining({ source: 'screen_share' }),
+      {
+        ...EXPECTED_SCREEN_PUBLISH,
+        videoCodec: 'h264',
+        screenShareEncoding: { maxBitrate: 8_000_000, maxFramerate: 60 }
+      }
+    );
   });
 
   it('drops screen audio that can contain call playback before publication', async () => {

@@ -26,7 +26,7 @@
     "share_source": "Fonte do compartilhamento",
     "main_display": "Tela principal",
     "display_number": "Tela {number}",
-    "video_only": "Somente vídeo",
+    "without_chatto": "Sem o Chatto",
     "share_sources_failed": "Não foi possível carregar as fontes compartilháveis.",
     "no_share_windows": "Nenhuma janela de aplicativo compartilhável encontrada.",
     "no_share_displays": "Nenhuma tela encontrada.",

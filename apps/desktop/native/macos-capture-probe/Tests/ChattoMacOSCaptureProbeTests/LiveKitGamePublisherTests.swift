@@ -167,8 +167,28 @@ func nativeSourceMediaPolicyAvoidsDisplayAudioFeedback() {
     )
   )
   #expect(!LiveKitGamePublisher.showsCursor(for: .window(42)))
-  #expect(!LiveKitGamePublisher.capturesAudio(for: .display(7)))
+  #expect(LiveKitGamePublisher.capturesAudio(for: .display(7)))
   #expect(LiveKitGamePublisher.showsCursor(for: .display(7)))
+}
+
+@Test
+func chattoHelpersAreExcludedFromDisplayCapture() {
+  // Electron plays call audio from a helper process, not from the main app.
+  #expect(isChattoDesktopApplication("run.chatto.desktop.helper"))
+  #expect(isChattoDesktopApplication("run.chatto.desktop.dev.helper.Renderer"))
+  #expect(isChattoDesktopApplication("run.chatto.desktop.capture-helper"))
+  #expect(!isChattoDesktopApplication("run.chatto.desktopish"))
+  #expect(!isChattoDesktopApplication(nil))
+}
+
+@Test
+func displayCaptureSizeFitsWithoutUpscaling() {
+  let retina = DisplayCapture.captureSize(pixelWidth: 3024, pixelHeight: 1964, maximumWidth: 1920, maximumHeight: 1080)
+  #expect(retina.width == 1662 && retina.height == 1080)
+  let small = DisplayCapture.captureSize(pixelWidth: 1280, pixelHeight: 801, maximumWidth: 1920, maximumHeight: 1080)
+  #expect(small.width == 1280 && small.height == 800)
+  let wide = DisplayCapture.captureSize(pixelWidth: 5120, pixelHeight: 1440, maximumWidth: 1920, maximumHeight: 1080)
+  #expect(wide.width == 1920 && wide.height == 540)
 }
 
 @Test
