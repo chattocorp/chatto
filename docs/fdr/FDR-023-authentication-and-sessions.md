@@ -314,7 +314,7 @@ forward the well-known path to Chatto.
 
 **Decision:** Chatto keeps the latest day on which each account used Chatto as one `last_seen.{userId}` record in `RUNTIME_STATE`. Each process writes it at most once a day for each account. The record has no TTL, so the date stays available for as long as the account exists. Only general credentials count: one check, `credentialCountsAsUse` in `cli/internal/core/last_seen.go`, leaves out credentials that are bound to a resource or to scopes.
 **Why:** Use of an account is operational state, not a domain fact, so it must not grow `EVT`. One record for each account is simpler and more correct than an estimate from session records and events, and it also includes people who only read. A person who chats through any full client uses Chatto. Background integrations with scoped credentials do not show use by a person.
-**Tradeoff:** The day is the precision. Each replica can write the same day once, so one account can cause one write for each replica each day. The records start at the rollout, without a backfill. A write that is in progress when the account is deleted can be lost or, in a rare case, store a record again; the writer checks that the account exists before each write.
+**Tradeoff:** The day is the precision. Each replica can write the same day once, so one account can cause one write for each replica each day. The records start at the rollout, without a backfill. Because the record has no TTL, a write must not store it again after a deletion. The deletion commits its EVT fact before it deletes the key. After each write, the writer waits until it has applied the account's events and deletes the key of a deleted account. This costs one read through the stream leader for each write.
 
 ## Permissions
 

@@ -11,6 +11,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	runtimestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
 )
 
@@ -54,10 +55,10 @@ func credentialCountsAsUse(credential ValidatedRuntimeCredential) bool {
 type lastSeenRecorder struct {
 	kv     jetstream.KeyValue
 	logger *log.Logger
-	// exists reports whether an account still exists. The writer checks it
-	// before each write, so a use just before a deletion does not write the
-	// key again after the deletion removed it.
-	exists func(ctx context.Context, userID string) (bool, error)
+	// exists reports whether an account still exists. With current, it
+	// first waits until this process has applied all events of the account.
+	// See write.
+	exists func(ctx context.Context, userID string, current bool) (bool, error)
 	queue  chan lastSeenWrite
 
 	mu sync.Mutex
@@ -72,7 +73,7 @@ type lastSeenWrite struct {
 	day    time.Time
 }
 
-func newLastSeenRecorder(kv jetstream.KeyValue, logger *log.Logger, exists func(ctx context.Context, userID string) (bool, error)) *lastSeenRecorder {
+func newLastSeenRecorder(kv jetstream.KeyValue, logger *log.Logger, exists func(ctx context.Context, userID string, current bool) (bool, error)) *lastSeenRecorder {
 	return &lastSeenRecorder{
 		kv:      kv,
 		logger:  logger,
@@ -155,10 +156,16 @@ func (r *lastSeenRecorder) Run(ctx context.Context) error {
 	}
 }
 
+// write stores one record. The record has no TTL, so a write must not store
+// it again for a deleted account. Account deletion commits its EVT fact and
+// then deletes the key. A Put before that delete is removed by it. A Put
+// after it is removed here: after the Put, the writer waits until this
+// process has applied all events of the account, which include the deletion
+// fact, and deletes the key of an account that no longer exists.
 func (r *lastSeenRecorder) write(ctx context.Context, write lastSeenWrite) error {
 	ctx, cancel := context.WithTimeout(ctx, lastSeenWriteTimeout)
 	defer cancel()
-	exists, err := r.exists(ctx, write.userID)
+	exists, err := r.exists(ctx, write.userID, false)
 	if err != nil || !exists {
 		return err
 	}
@@ -166,8 +173,20 @@ func (r *lastSeenRecorder) write(ctx context.Context, write lastSeenWrite) error
 	if err != nil {
 		return err
 	}
-	_, err = r.kv.Put(ctx, lastSeenRuntimeStateKey(write.userID), value)
-	return err
+	key := lastSeenRuntimeStateKey(write.userID)
+	if _, err := r.kv.Put(ctx, key, value); err != nil {
+		return err
+	}
+	exists, err = r.exists(ctx, write.userID, true)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		if err := r.kv.Delete(ctx, key); err != nil && !errors.Is(err, jetstream.ErrKeyNotFound) {
+			return err
+		}
+	}
+	return nil
 }
 
 // LastSeenDayFromValue decodes a `last_seen.{userId}` value. ok is false for
@@ -180,8 +199,16 @@ func LastSeenDayFromValue(value []byte) (day time.Time, ok bool) {
 	return state.GetDay().AsTime(), true
 }
 
-// accountExists reports whether the account exists and is not deleted.
-func (c *ChattoCore) accountExists(ctx context.Context, userID string) (bool, error) {
+// accountExists reports whether the account exists and is not deleted. With
+// current, it first waits until the user projection has applied all events of
+// the account. That costs one read through the stream leader.
+func (c *ChattoCore) accountExists(ctx context.Context, userID string, current bool) (bool, error) {
+	if current {
+		if err := c.userModel.waitForUsersCurrent(ctx, "account last seen",
+			evtstream.UserAggregate(userID).AllEventsFilter()); err != nil {
+			return false, err
+		}
+	}
 	if _, err := c.GetUser(ctx, userID); err != nil {
 		if errors.Is(err, ErrNotFound) {
 			return false, nil

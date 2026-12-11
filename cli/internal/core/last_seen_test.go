@@ -31,7 +31,7 @@ func TestLastSeenRecorderWritesOnceADay(t *testing.T) {
 	kv := newRuntimeStateTestKV(t)
 	ctx := testContext(t)
 	deleted := map[string]bool{"GONE": true}
-	recorder := newLastSeenRecorder(kv, nil, func(_ context.Context, userID string) (bool, error) {
+	recorder := newLastSeenRecorder(kv, nil, func(_ context.Context, userID string, _ bool) (bool, error) {
 		return !deleted[userID], nil
 	})
 	day := time.Date(2026, 12, 11, 0, 0, 0, 0, time.UTC)
@@ -109,7 +109,7 @@ func TestLastSeenRecorderWritesOnceADay(t *testing.T) {
 func TestLastSeenRecorderRetriesAfterFailure(t *testing.T) {
 	kv := newRuntimeStateTestKV(t)
 	failures := 1
-	recorder := newLastSeenRecorder(kv, nil, func(context.Context, string) (bool, error) {
+	recorder := newLastSeenRecorder(kv, nil, func(context.Context, string, bool) (bool, error) {
 		if failures > 0 {
 			failures--
 			return false, errors.New("projection unavailable")
@@ -158,5 +158,22 @@ func TestCredentialCountsAsUse(t *testing.T) {
 		if got := credentialCountsAsUse(tt.credential); got != tt.want {
 			t.Errorf("%s: credentialCountsAsUse = %t, want %t", tt.name, got, tt.want)
 		}
+	}
+}
+
+// TestLastSeenRecorderDeletionDuringWrite covers a deletion that removes the
+// key between the writer's first check and its Put. The check after the Put
+// sees the deletion and removes the record again.
+func TestLastSeenRecorderDeletionDuringWrite(t *testing.T) {
+	kv := newRuntimeStateTestKV(t)
+	recorder := newLastSeenRecorder(kv, nil, func(_ context.Context, _ string, current bool) (bool, error) {
+		// The deletion fact is in EVT, but this process applies it only
+		// when it waits for the account's events.
+		return !current, nil
+	})
+	recorder.Record("U1", time.Date(2026, 12, 11, 9, 0, 0, 0, time.UTC))
+	drainLastSeen(t, recorder)
+	if _, err := kv.Get(testContext(t), lastSeenRuntimeStateKey("U1")); !errors.Is(err, jetstream.ErrKeyNotFound) {
+		t.Fatalf("record of a deleted account: %v, want not found", err)
 	}
 }
