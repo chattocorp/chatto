@@ -208,20 +208,28 @@ Before the first run:
    track. Google Play does not accept the first bundle of a new app through the
    API. Build it with the same upload key:
 
+   The prompts keep the passwords out of the shell history:
+
    ```sh
    mise mobile-android-sync
-   cd apps/mobile/android
-   ANDROID_UPLOAD_KEYSTORE=/path/to/upload.jks ANDROID_UPLOAD_KEYSTORE_PASSWORD=<password> \
-     ANDROID_UPLOAD_KEY_ALIAS=upload ANDROID_UPLOAD_KEY_PASSWORD=<password> \
-     ./gradlew bundleRelease -PchattoVersionCode=1 -PchattoVersionName=0.0.0
+   read -rsp 'Keystore password: ' ANDROID_UPLOAD_KEYSTORE_PASSWORD; echo
+   read -rsp 'Key password: ' ANDROID_UPLOAD_KEY_PASSWORD; echo
+   export ANDROID_UPLOAD_KEYSTORE_PASSWORD ANDROID_UPLOAD_KEY_PASSWORD
+   export ANDROID_UPLOAD_KEYSTORE=/path/to/upload.jks ANDROID_UPLOAD_KEY_ALIAS=upload
+   (cd apps/mobile/android && ./gradlew bundleRelease -PchattoVersionCode=1 -PchattoVersionName=0.0.0)
    ```
 
-4. In Google Cloud, create a service account and a JSON key for it. In Play
+4. In Google Cloud, enable the Google Play Android Developer API in a project.
+   Create a service account in that project and a JSON key for it. In Play
    Console, open Users and permissions, invite the service account email, and
    give it the "Release apps to testing tracks" permission for this app only.
 5. Create the `mobile-play` GitHub environment. Limit its deployment branches
-   and tags to `main`, `release-[0-9]*`, and `v*`. Add required reviewers if uploads
-   need approval. Store these environment secrets:
+   and tags to `main`, `release-[0-9]*`, and `v*`. A run on an admitted ref uses
+   the workflow of that ref, so only maintainers may create or change these
+   refs: protect the branches, and add a tag ruleset that restricts creation,
+   update, and deletion of `v*` tags. The same applies to the
+   `mobile-testflight` environment. Add required reviewers if uploads need
+   approval. Store these environment secrets:
 
 | Secret                             | Value                                          |
 | ---------------------------------- | ---------------------------------------------- |
@@ -233,15 +241,22 @@ Before the first run:
 
 If the upload key is lost or exposed, ask Google Play support to reset it, then
 replace the secrets. The app signing key and the installed apps stay the same.
-The workflow decodes the keystore and the service account key into a
-temporary directory and removes them after use. It calls the Google Play
-Developer API with `curl`; no third-party action receives the secrets.
+The workflow signs the bundle and uploads it in separate steps. Only the
+signing step, which runs Gradle, gets the upload key. Only the upload step gets
+the service account key. Each step decodes its key into a temporary directory
+and removes it after use. The upload step calls the Google Play Developer API
+with `curl`; no third-party action receives the secrets.
 
 The version name is the full version from `apps/frontend/package.json`,
 including a prerelease suffix. The version code is
 `workflow run number × 100 + run attempt`, so each retry gets a larger code.
-The workflow fails after 99 attempts of one run; start a new run instead.
-Codes from a manual upload must stay below the automated range.
+The upload fails if Google Play already has the same or a larger code, for
+example after a retry of an older run. Start a new run instead. The workflow
+also fails after 99 attempts of one run. Codes from a manual upload must stay
+below the automated range.
+
+The upload does not cancel changes that Google is reviewing. If a review is in
+progress, the upload fails; start a new run after the review.
 
 The release goes to internal testers after Google Play processes it. Add
 testers to the internal testing track in Play Console. This workflow does not
