@@ -24,8 +24,8 @@ on:
         required: false
         default: ''
         type: string
-      testflight:
-        description: 'Start a TestFlight upload for a Chatto tag.'
+      mobile:
+        description: 'Start the TestFlight and Play internal testing uploads for a Chatto tag.'
         required: false
         default: true
         type: boolean
@@ -61,7 +61,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: jdx/mise-action@v4
+      - uses: jdx/mise-action@v5
         with:
           install: false
       - name: Describe the release tag
@@ -92,7 +92,7 @@ jobs:
     with:
       tags: ${{ needs.tag.outputs.tags || needs.describe-tag.outputs.tags }}
       packages: ${{ needs.tag.outputs.packages || needs.describe-tag.outputs.packages }}
-      testflight: ${{ inputs.testflight }}
+      mobile: ${{ inputs.mobile }}
     # Environment secrets, such as the desktop signing keys, are empty in a
     # called workflow unless every caller in the chain uses `secrets: inherit`
     # (actions/runner#4453). Named secrets here would drop them.

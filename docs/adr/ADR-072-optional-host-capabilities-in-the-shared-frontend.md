@@ -58,10 +58,11 @@ independent of server protocol support, server configuration, and viewer
 permission; those remain separate checks.
 
 This rule governs access to native operations. Host-specific presentation
-defaults are a separate concern. The iOS shell defaults to Flat surface depth;
-a saved user choice takes precedence. Its first-paint script identifies the
-bundled `capacitor:` page, and the preference store uses the Capacitor platform
-value. These checks select a visual default only. They must not establish
+defaults are a separate concern. The native mobile shells default to Flat
+surface depth; a saved user choice takes precedence. The first-paint script
+and the preference store identify a native shell through Capacitor's
+`isNativePlatform()`. The native bridge injects it before the page scripts run.
+These checks select a visual default only. They must not establish
 capability availability, server support, or permission. Native authentication
 still uses capability detection as specified in
 [ADR-099](ADR-099-capacitor-mobile-client.md).

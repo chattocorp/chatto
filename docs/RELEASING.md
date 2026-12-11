@@ -72,7 +72,7 @@ change it:
 
 | Release unit          | Publication                                                 |
 | --------------------- | ----------------------------------------------------------- |
-| `.` (Chatto)          | `release.yml`, and the TestFlight upload                    |
+| `.` (Chatto)          | `release.yml`, and the TestFlight and Play uploads          |
 | `authling`            | `build-authling-image.yml`, and a GitHub release with notes |
 | `packages/runling`    | `npm.yml`, and a GitHub release with notes                  |
 | `packages/translatto` | `npm.yml`, and a GitHub release with notes                  |
@@ -162,6 +162,18 @@ its `mobile-testflight` environment and Apple credentials as described in the
 A successful server or desktop release does not confirm a TestFlight upload.
 The workflow can also run manually from `main`.
 
+## Android Play internal testing
+
+For each Chatto `v*` tag, CI also starts the independent `Publish Android to
+Play internal testing` workflow as a manual run on the tag. That workflow keeps
+its own run number for the Android version code. It rebuilds the bundled
+frontend and releases a bundle signed with the upload key to the internal
+testing track. Configure its `mobile-play` environment and Google credentials
+as described in the
+[mobile release guide](../apps/mobile/README.md#automated-play-internal-testing-updates).
+A successful server or desktop release does not confirm a Play upload. The
+workflow can also run manually from `main`.
+
 ## Maintenance branches
 
 Release preparation runs on `main` only. CI also tags and publishes pushes to
@@ -236,8 +248,8 @@ Rerunning the old run uses the old workflows, so start a new run:
 2. Select the `main` branch. For a maintenance tag, you can also select its
    `release-[0-9]*` branch. Runs from other refs stop before they publish.
 3. Enter the existing tag, for example `v0.6.0-beta.4`.
-4. Select **testflight** only to upload a TestFlight build for a Chatto tag.
-   Each TestFlight run uploads a new build.
+4. Select **mobile** only to upload TestFlight and Play internal testing builds
+   for a Chatto tag. Each run uploads new builds.
 5. Approve the environments, as for a release from a push.
 
 The run does no CI checks: the tagged commit passed them before CI made the

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The flat background of the shared icon artwork. -->
+    <color name="ic_launcher_background">#C9A7D8</color>
+    <!-- Matches the iOS LaunchBackground colour set. -->
+    <color name="launch_background">#F3F4F6</color>
+</resources>

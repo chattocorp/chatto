@@ -62,7 +62,7 @@ function runThemeScript({
   storedLocale,
   legacyStoredLocale,
   browserLanguages,
-  protocol = 'https:',
+  nativeShell = false,
   storage: extraStorage = {}
 }: {
   preferences?: unknown;
@@ -72,7 +72,8 @@ function runThemeScript({
   storedLocale?: string;
   legacyStoredLocale?: string;
   browserLanguages?: string[];
-  protocol?: string;
+  /** Whether a native mobile shell injected its Capacitor bridge. */
+  nativeShell?: boolean;
   storage?: Record<string, string>;
 }) {
   if (!themeScript) throw new Error('theme script not found');
@@ -121,7 +122,6 @@ function runThemeScript({
   };
 
   runInNewContext(themeScript, {
-    location: { protocol },
     document: {
       documentElement: root,
       querySelector: (selector: string) =>
@@ -136,6 +136,7 @@ function runThemeScript({
       ? { navigator: { languages: browserLanguages, language: browserLanguages[0] } }
       : {}),
     window: {
+      ...(nativeShell ? { Capacitor: { isNativePlatform: () => true } } : {}),
       matchMedia: (query: string) => ({
         get matches() {
           return query === '(prefers-reduced-motion: reduce)' ? systemReducedMotion : dark;
@@ -193,9 +194,9 @@ function firstPaintDirection(locale: string): string {
 
 describe('app.html native surface depth', () => {
   it.each([undefined, {}, { surfaceDepth: 'invalid' }])(
-    'defaults to Flat in the iOS shell with preferences %j',
+    'defaults to Flat in a native mobile shell with preferences %j',
     (preferences) => {
-      const { root } = runThemeScript({ preferences, systemDark: false, protocol: 'capacitor:' });
+      const { root } = runThemeScript({ preferences, systemDark: false, nativeShell: true });
       expect(root.style.getPropertyValue('--depth-level')).toBe('0');
     }
   );
@@ -205,13 +206,18 @@ describe('app.html native surface depth', () => {
     ['3d', '50'],
     ['very-3d', '100'],
     [30, '30']
-  ])('preserves the saved %s depth in the iOS shell', (surfaceDepth, level) => {
+  ])('preserves the saved %s depth in a native mobile shell', (surfaceDepth, level) => {
     const { root } = runThemeScript({
       preferences: { surfaceDepth },
       systemDark: false,
-      protocol: 'capacitor:'
+      nativeShell: true
     });
     expect(root.style.getPropertyValue('--depth-level')).toBe(level);
+  });
+
+  it('keeps the Kinda 3D default in a browser', () => {
+    const { root } = runThemeScript({ systemDark: false });
+    expect(root.style.getPropertyValue('--depth-level')).toBe('50');
   });
 });
 

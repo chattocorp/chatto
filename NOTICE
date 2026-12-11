@@ -200,6 +200,11 @@ Mobile Components:
   capacitor-keyboard-license.txt.
 - Capacitor's bundled Cordova compatibility code - Apache License 2.0;
   Copyright The Apache Software Foundation.
+- AndroidX libraries (https://developer.android.com/jetpack/androidx),
+  including Browser, WebKit, Core Splash Screen, and AppCompat - Apache License
+  2.0; Copyright The Android Open Source Project. The Android app includes them.
+- Gradle Wrapper (https://gradle.org/) - Apache License 2.0; Copyright Gradle,
+  Inc. Used to build the Android app; not shipped in it.
 
 Desktop Components:
 
