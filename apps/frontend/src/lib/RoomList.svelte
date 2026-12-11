@@ -649,14 +649,17 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     return items.filter((item) => item.type === 'link' || channelMap.has(item.roomId));
   }
 
-  // Keep actionable groups discoverable even when none of their rooms are
-  // visible to the viewer.
-  let visibleSets = $derived.by(() => {
-    const sets = navigation.roomGroups;
-    return sets.filter(
-      (s) => s.viewerCanManageGroup || s.viewerCanCreateRoom || getSetItems(s).length > 0
-    );
-  });
+  // A group is a sidebar section when the viewer manages it, or when it holds
+  // something of the viewer's: a room they joined, are invited to, or are
+  // viewing, or a sidebar link. A group where the viewer can only create rooms
+  // stays out of the sidebar until they join one of its rooms (FDR-017).
+  let visibleSets = $derived(
+    navigation.roomGroups.filter(
+      (s) =>
+        s.viewerCanManageGroup ||
+        getSetItems(s).some((item) => item.type === 'link' || !isHiddenUnjoinedRoom(item))
+    )
+  );
 
   let itemDragAttachments = $derived(
     new Map(

@@ -1717,18 +1717,25 @@ describe('RoomList', () => {
   });
 
   it('expands groups independently and omits the control for joined-only groups', async () => {
+    const rooms = mocks.store.navigation.rooms as unknown as Record<string, unknown>[];
+    const [joined] = rooms;
+    mocks.store.navigation.rooms = [
+      ...rooms,
+      { ...joined, id: 'projects-joined', name: 'projects' },
+      { ...joined, id: 'gaming-joined', name: 'gaming' }
+    ] as never;
     mocks.store.navigation.roomGroups = [
       {
         id: 'discovery-first',
         name: 'Projects',
         viewerCanManageGroup: false,
-        roomIds: ['joinable-channel']
+        roomIds: ['projects-joined', 'joinable-channel']
       },
       {
         id: 'discovery-second',
         name: 'Gaming',
         viewerCanManageGroup: false,
-        roomIds: ['restricted-channel']
+        roomIds: ['gaming-joined', 'restricted-channel']
       },
       {
         id: 'discovery-joined',
@@ -2765,25 +2772,38 @@ describe('RoomList', () => {
     expect(container.textContent).toContain('Operations');
   });
 
-  it('keeps an empty group visible when the viewer can create rooms in it', async () => {
-    mocks.store.navigation.rooms = [];
+  it('shows a group only when the viewer joined one of its rooms or manages it', async () => {
     mocks.store.navigation.roomGroups = [
       {
-        id: 'projects',
-        name: 'Projects',
+        id: 'conversations',
+        name: 'Conversations',
         viewerCanManageGroup: false,
         viewerCanCreateRoom: true,
-        roomIds: [],
-        items: []
+        roomIds: ['joinable-channel', 'restricted-channel']
+      },
+      {
+        id: 'managed',
+        name: 'Managed',
+        viewerCanManageGroup: true,
+        roomIds: []
+      },
+      {
+        id: 'joined',
+        name: 'Joined',
+        viewerCanManageGroup: false,
+        roomIds: ['channel-1']
       }
     ];
 
     const { container } = render(RoomList);
 
-    await expect.element(q(container, '[data-testid="pane-section"]')).toBeInTheDocument();
-    await expect
-      .element(q(container, '[data-testid="room-group-create-button"]'))
-      .toBeInTheDocument();
+    const shows = (name: string) =>
+      [...container.querySelectorAll('[data-testid="pane-section"]')].some((section) =>
+        section.textContent?.includes(name)
+      );
+    await vi.waitFor(() => expect(shows('Joined')).toBe(true));
+    expect(shows('Managed')).toBe(true);
+    expect(shows('Conversations')).toBe(false);
   });
 
   it('omits drag handles and zones on touch-only devices so touches reach the rows', async () => {
