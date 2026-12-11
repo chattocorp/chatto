@@ -113,6 +113,11 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ fromJSON(inputs.packages)['.'].tag }}
         run: |
+          # Tags from before the Play workflow cannot start it.
+          if ! gh api "repos/${GH_REPO}/contents/.github/workflows/mobile-play.yml?ref=${TAG}" --silent 2>/dev/null; then
+            echo "\`${TAG}\` has no Play workflow; skipped the Play upload." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           gh workflow run mobile-play.yml --ref "$TAG"
           echo "Started \`Publish Android to Play internal testing\` on \`${TAG}\`; check its run separately." >> "$GITHUB_STEP_SUMMARY"
 
