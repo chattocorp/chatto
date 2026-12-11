@@ -1308,6 +1308,13 @@ const SeedConversationsRoomGroupName = "Conversations"
 //
 // Authorization: internal-only — runs as SystemActorID for mutations.
 func (m *RoomLayoutModel) ensureChannelRoomsAreInAGroup(ctx context.Context) error {
+	// A different replica can commit the seed while this replica boots. Wait
+	// until the projection holds the authoritative group and layout state, so
+	// this replica never reads the seed groups without their layout order and
+	// moves rooms into the wrong group.
+	if _, _, err := m.currentGroupLayoutPositions(ctx); err != nil {
+		return fmt.Errorf("wait for room-group layout before boot repair: %w", err)
+	}
 	rooms, err := m.rooms.ListRooms(ctx, KindChannel)
 	if err != nil {
 		return fmt.Errorf("list channel rooms: %w", err)
