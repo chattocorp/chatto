@@ -366,6 +366,13 @@ Room sidebar panel for voice/video calls.
   const callTileMediaButtonClass =
     'flex w-full flex-1 cursor-pointer flex-col overflow-hidden rounded-sm text-start text-text outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-action';
 
+  const mirrorLocalCamera = $derived.by(() => {
+    // A device switch can replace the media stream track inside the same LiveKit track.
+    void voiceCallState.selectedVideoDeviceId;
+    const camera = participants.find((participant) => participant.isLocal)?.videoTrack;
+    return camera?.mediaStreamTrack?.getSettings().facingMode !== 'environment';
+  });
+
   function hasVideo(participant: DisplayParticipant) {
     return participant.isCameraEnabled && participant.videoTrack;
   }
@@ -607,6 +614,7 @@ Room sidebar panel for voice/video calls.
         >
           <VideoThumbnail
             track={participant.videoTrack!}
+            mirrored={participant.isLocal && mirrorLocalCamera}
             videoAttachment={controls.media.observeVideo}
             name={participant.displayName}
             user={participant.avatarUser}
@@ -678,6 +686,7 @@ Room sidebar panel for voice/video calls.
   {:else if tile.kind === 'video'}
     <VideoThumbnail
       track={participant.videoTrack!}
+      mirrored={participant.isLocal && mirrorLocalCamera}
       videoAttachment={controls?.media.observeVideo}
       name={participant.displayName}
       user={participant.avatarUser}
