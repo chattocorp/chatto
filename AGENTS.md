@@ -123,6 +123,7 @@ third-party bots and frontends use it. See ADR-111.
 - [apps/frontend/AGENTS.md](apps/frontend/AGENTS.md) — SvelteKit frontend, Tailwind, i18n, browser verification, frontend tests, e2e, and Storybook.
 - [proto/AGENTS.md](proto/AGENTS.md) — protobuf and generated public API reference guidance.
 - [apps/desktop/AGENTS.md](apps/desktop/AGENTS.md) — desktop integration and native-helper testing guidance.
+- [apps/mobile/AGENTS.md](apps/mobile/AGENTS.md) — native mobile shell review checklist: bridge exposure, origins, browser handoff, insets, and platform versions.
 - [apps/docs-website/AGENTS.md](apps/docs-website/AGENTS.md) — public docs website guidance.
 - [apps/whatto-chatto/AGENTS.md](apps/whatto-chatto/AGENTS.md) — Whatto Chatto, the public website that explains how Chatto works and shows the ADRs, FDRs, and glossary.
 - `.agents/skills/*` — workflow skills. Skills with the `chatto-` prefix apply

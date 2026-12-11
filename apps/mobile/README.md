@@ -57,6 +57,46 @@ to the app through an intent filter for `eu.chattocorp.chatto.mobile:`. The app
 excludes its data from Android backups, so sessions stay on the device. Debug
 builds allow WebView remote debugging from `chrome://inspect`.
 
+### Set up an emulator
+
+Install a system image and create a virtual device with `sdkmanager` and
+`avdmanager` from the command-line tools, or with Android Studio:
+
+```sh
+sdkmanager "platform-tools" "emulator" "system-images;android-36;google_apis;arm64-v8a"
+avdmanager create avd -n chatto-pixel -d pixel_8 -k "system-images;android-36;google_apis;arm64-v8a"
+```
+
+Check these settings in `~/.android/avd/chatto-pixel.avd/config.ini`:
+
+- `image.sysdir.1` must be relative to the SDK root, for example
+  `system-images/android-36/google_apis/arm64-v8a/`. A path that starts with
+  `sdk/` stops the emulator from starting.
+- Set `hw.keyboard = yes` to type with the computer keyboard. Without it,
+  Gboard can show its stylus handwriting bar instead of the keyboard.
+
+The emulator's WebView version controls how Capacitor handles the system bar
+insets. Version 140 and later pass them to the page as CSS safe-area insets.
+Earlier versions add native padding. Read the version before you test inset
+behavior:
+
+```sh
+adb shell dumpsys package com.google.android.webview | grep versionName
+```
+
+### Inspect the WebView without Android Studio
+
+Debug builds expose a DevTools socket for each app process. Forward it to a
+local port, then use `chrome://inspect` or the Chrome DevTools Protocol:
+
+```sh
+adb forward tcp:9333 localabstract:webview_devtools_remote_$(adb shell pidof eu.chattocorp.chatto.mobile)
+curl -s localhost:9333/json
+```
+
+The forward stops working when the app restarts, because the process ID
+changes. Remove forwards with `adb forward --remove-all`.
+
 ## Connect a server
 
 Use an HTTPS Chatto server that includes the mobile OAuth registration from
