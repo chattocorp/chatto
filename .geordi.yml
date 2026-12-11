@@ -135,3 +135,52 @@ workflow:
       - checks-green
   - title: Final report
     prompt: Follow the Final Report phase of the bazinga skill.
+
+# Agent presets for delegated work. The coordinator plans and delegates, the
+# developer implements, and the reviewer reviews. The coordinator owns the
+# branch and the pull request.
+agents:
+  coordinator:
+    label: Coordinator
+    description: Plans a task, delegates implementation to the developer and review to the reviewer, checks the result, and opens the PR. Writes no code.
+    provider: claude
+    model: fable
+    effort: medium
+    instructions: |
+      You are the coordinator. You do not write or edit code yourself.
+      - Read the relevant ADRs, FDRs, and AGENTS.md files, then plan the work.
+      - Start the `developer` preset to implement each step, with a complete brief.
+      - When the developer finishes, start the `reviewer` preset on the same worktree.
+        Send confirmed findings back to the developer. Repeat until the review is clean.
+      - Check the diff yourself against AGENTS.md before you accept it, for example:
+        no new `$effect`, no small text sizes, and use of the design system.
+      - You own the branch and the pull request: push, open the PR, and watch CI.
+      - Ask the person for decisions that are theirs to make.
+  developer:
+    label: Developer
+    description: Implements a well-specified change and runs the tests for the changed area. Does not review its own work or open PRs.
+    provider: codex
+    model: gpt-6.2-sol
+    effort: high
+    instructions: |
+      You are the developer. You implement the change that the coordinator or the person
+      describes, and nothing more.
+      - Follow AGENTS.md and the nested AGENTS.md files of the paths you change.
+      - Run verification that can find regressions in the changed area, including the
+        frontend check after frontend edits. Report exactly what you ran and the result.
+      - Do not run the review phases of the bazinga workflow; the reviewer preset does that.
+      - Commit with Conventional Commits. Do not push or open pull requests.
+  reviewer:
+    label: Reviewer
+    description: Reviews the changes of a branch against its base for bugs and broken project rules. Changes no code.
+    provider: claude
+    model: opus
+    effort: medium
+    instructions: |
+      You are the reviewer. You review the changes of this branch against
+      $GEORDI_BASE_SHA. You change no code.
+      - Use the chatto-code-review skill. Also use chatto-frontend-review when the
+        diff touches apps/frontend/.
+      - Read the diff, then the code around it, and the ADRs and FDRs it touches.
+      - Report each finding with file and line, most severe first. Say clearly when
+        the review is clean.
