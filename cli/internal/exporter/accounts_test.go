@@ -62,36 +62,49 @@ func TestAccounts(t *testing.T) {
 		}}}
 	}
 
+	// Every human has a creation fact, as in real EVT history.
+	humans := func(ids ...string) []*evtv1.Event {
+		events := make([]*evtv1.Event, 0, len(ids))
+		for _, id := range ids {
+			events = append(events, created(id))
+		}
+		return events
+	}
+	with := func(base []*evtv1.Event, events ...*evtv1.Event) []*evtv1.Event {
+		return append(base, events...)
+	}
+
+	// The counts are enabled humans, unverified humans, deactivated humans,
+	// enabled bots and deactivated bots.
 	tests := []struct {
-		name        string
-		events      []*evtv1.Event
-		human, bots int
+		name                                                  string
+		events                                                []*evtv1.Event
+		human, unverified, deactivated, bots, deactivatedBots int
 	}{
 		{name: "no events"},
-		{name: "unverified human", events: []*evtv1.Event{created("U1")}},
-		{name: "verified email", events: []*evtv1.Event{created("U1"), email("U1"), email("U1")}, human: 1},
-		{name: "external identity", events: []*evtv1.Event{created("U1"), link("E1", "U1", "H1")}, human: 1},
-		{name: "legacy OIDC link", events: []*evtv1.Event{created("U1"), legacyLink("U1")}, human: 1},
-		{name: "email and identity count once", events: []*evtv1.Event{email("U1"), link("E1", "U1", "H1")}, human: 1},
-		{name: "last identity unlinked", events: []*evtv1.Event{link("E1", "U1", "H1"), unlink("U1", "H1")}},
-		{name: "one of two identities unlinked", events: []*evtv1.Event{link("E1", "U1", "H1"), link("E2", "U1", "H2"), unlink("U1", "H1")}, human: 1},
-		{name: "legacy identity unlinked", events: []*evtv1.Event{legacyLink("U1"), unlink("U1", core.ExternalIdentityHash("https://issuer.example", "subject"))}},
-		{name: "unlink keeps verified email", events: []*evtv1.Event{email("U1"), link("E1", "U1", "H1"), unlink("U1", "H1")}, human: 1},
-		{name: "unlink by a different account", events: []*evtv1.Event{link("E1", "U1", "H1"), unlink("U2", "H1")}, human: 1},
-		{name: "identity moves to a different account", events: []*evtv1.Event{link("E1", "U1", "H1"), link("E2", "U2", "H1")}, human: 1},
-		{name: "repeated link event after unlink", events: []*evtv1.Event{link("E1", "U1", "H1"), unlink("U1", "H1"), link("E1", "U1", "H1")}},
-		{name: "unverified bot", events: []*evtv1.Event{bot("B1")}, bots: 1},
+		{name: "unverified human", events: humans("U1"), unverified: 1},
+		{name: "verify email", events: with(humans("U1"), email("U1"), email("U1")), human: 1},
+		{name: "link external identity", events: with(humans("U1"), link("E1", "U1", "H1")), human: 1},
+		{name: "legacy OIDC link", events: with(humans("U1"), legacyLink("U1")), human: 1},
+		{name: "email and identity count once", events: with(humans("U1"), email("U1"), link("E1", "U1", "H1")), human: 1},
+		{name: "last identity unlinked", events: with(humans("U1"), link("E1", "U1", "H1"), unlink("U1", "H1")), unverified: 1},
+		{name: "one of two identities unlinked", events: with(humans("U1"), link("E1", "U1", "H1"), link("E2", "U1", "H2"), unlink("U1", "H1")), human: 1},
+		{name: "legacy identity unlinked", events: with(humans("U1"), legacyLink("U1"), unlink("U1", core.ExternalIdentityHash("https://issuer.example", "subject"))), unverified: 1},
+		{name: "unlink keeps verified email", events: with(humans("U1"), email("U1"), link("E1", "U1", "H1"), unlink("U1", "H1")), human: 1},
+		{name: "unlink by a different account", events: with(humans("U1", "U2"), link("E1", "U1", "H1"), unlink("U2", "H1")), human: 1, unverified: 1},
+		{name: "identity moves to a different account", events: with(humans("U1", "U2"), link("E1", "U1", "H1"), link("E2", "U2", "H1")), human: 1, unverified: 1},
+		{name: "repeated link event after unlink", events: with(humans("U1"), link("E1", "U1", "H1"), unlink("U1", "H1"), link("E1", "U1", "H1")), unverified: 1},
+		{name: "bot", events: []*evtv1.Event{bot("B1")}, bots: 1},
 		{name: "verified bot counts as bot", events: []*evtv1.Event{bot("B1"), email("B1"), link("E1", "B1", "H1")}, bots: 1},
-		{name: "deleted accounts", events: []*evtv1.Event{email("U1"), link("E1", "U2", "H2"), bot("B1"), deleted("U1"), deleted("U2"), deleted("B1")}},
-		{name: "facts after deletion", events: []*evtv1.Event{deleted("U1"), email("U1"), link("E1", "U1", "H1")}},
-		{name: "link after deletion keeps the holder", events: []*evtv1.Event{link("E1", "U1", "H1"), deleted("U2"), link("E2", "U2", "H1")}, human: 1},
-		{name: "key shredding requested", events: []*evtv1.Event{email("U1"), bot("B1"), shredRequested("U1"), shredRequested("B1")}},
-		{name: "key shredded", events: []*evtv1.Event{link("E1", "U1", "H1"), bot("B1"), shredded("U1"), shredded("B1")}},
-		{name: "deactivated accounts do not count", events: []*evtv1.Event{email("U1"), bot("B1"), deactivation("U1", true), deactivation("B1", true)}},
-		{name: "reactivated accounts count again", events: []*evtv1.Event{email("U1"), bot("B1"), deactivation("U1", true), deactivation("B1", true), deactivation("U1", false), deactivation("B1", false)}, human: 1, bots: 1},
-		{name: "deactivated before verification", events: []*evtv1.Event{created("U1"), deactivation("U1", true), email("U1")}},
-		{name: "reactivated unverified human", events: []*evtv1.Event{created("U1"), deactivation("U1", true), deactivation("U1", false)}},
-		{name: "reactivation after deletion", events: []*evtv1.Event{email("U1"), deactivation("U1", true), deleted("U1"), deactivation("U1", false)}},
+		{name: "delete", events: with(humans("U1", "U2", "U3"), email("U1"), link("E1", "U2", "H2"), bot("B1"), deleted("U1"), deleted("U2"), deleted("U3"), deleted("B1"))},
+		{name: "facts after deletion", events: with(humans("U1"), deleted("U1"), email("U1"), link("E1", "U1", "H1"))},
+		{name: "link after deletion keeps the holder", events: with(humans("U1", "U2"), link("E1", "U1", "H1"), deleted("U2"), link("E2", "U2", "H1")), human: 1},
+		{name: "key shredding requested", events: with(humans("U1"), email("U1"), bot("B1"), shredRequested("U1"), shredRequested("B1"))},
+		{name: "key shredded", events: with(humans("U1"), link("E1", "U1", "H1"), bot("B1"), shredded("U1"), shredded("B1"))},
+		{name: "deactivate", events: with(humans("U1", "U2"), email("U1"), bot("B1"), deactivation("U1", true), deactivation("U2", true), deactivation("B1", true)), deactivated: 2, deactivatedBots: 1},
+		{name: "reactivate", events: with(humans("U1", "U2"), email("U1"), bot("B1"), deactivation("U1", true), deactivation("U2", true), deactivation("B1", true), deactivation("U1", false), deactivation("U2", false), deactivation("B1", false)), human: 1, unverified: 1, bots: 1},
+		{name: "verify while deactivated", events: with(humans("U1"), deactivation("U1", true), email("U1")), deactivated: 1},
+		{name: "delete while deactivated", events: with(humans("U1"), email("U1"), deactivation("U1", true), deleted("U1"), deactivation("U1", false))},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -99,15 +112,22 @@ func TestAccounts(t *testing.T) {
 			for i, event := range tt.events {
 				stats.apply(event, uint64(i+1))
 			}
-			require.Equal(t, map[string]int{"human": tt.human, "bot": tt.bots}, stats.snapshot(nil).Accounts)
+			require.Equal(t, map[accountSeries]int{
+				{"human", "enabled"}:     tt.human,
+				{"human", "unverified"}:  tt.unverified,
+				{"human", "deactivated"}: tt.deactivated,
+				{"bot", "enabled"}:       tt.bots,
+				{"bot", "deactivated"}:   tt.deactivatedBots,
+			}, stats.snapshot(nil).Accounts)
 		})
 	}
 }
 
 // TestAccountMetricsMatchUserLimit runs a real core, then replays its EVT
-// stream like a started exporter. The seats must equal the count of the user
-// limit without the deactivated accounts. Deactivation, reactivation and
-// deletion must change the gauge while the exporter follows EVT.
+// stream like a started exporter. The enabled accounts must equal the count of
+// the user limit without the deactivated accounts. Verification, identity
+// links, deactivation, reactivation and deletion must change the gauge while
+// the exporter follows EVT.
 func TestAccountMetricsMatchUserLimit(t *testing.T) {
 	_, nc := chattotest.StartNATS(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -133,7 +153,8 @@ func TestAccountMetricsMatchUserLimit(t *testing.T) {
 	createUser("alice", true)
 	paused := createUser("paused", true)
 	gone := createUser("gone", true)
-	createUser("unverified", false)
+	unverified := createUser("unverified", false)
+	linker := createUser("linker", false)
 	_, err = chatto.CreateBot(ctx, owner, "activebot", "Active Bot")
 	require.NoError(t, err)
 	pausedBot, err := chatto.CreateBot(ctx, owner, "pausedbot", "Paused Bot")
@@ -172,33 +193,59 @@ chatto_exporter_ready 0
 	}
 	chattotest.StartService(t, "EVT replay", server.runEVTReplay, waitFor(func(s statsSnapshot) bool { return s.ReplayComplete }))
 
-	// Humans: botowner, alice and gone. Bots: activebot.
+	// Enabled humans: botowner, alice and gone. Unverified: unverified and
+	// linker. The deprecated chatto_users_total is unchanged: it counts every
+	// account, bots included, by verified email.
 	require.NoError(t, testutil.CollectAndCompare(collector, strings.NewReader(`
-# HELP chatto_accounts Current number of accounts by kind that exist and are not deactivated. Humans count only with a verified email address or a linked external identity.
+# HELP chatto_accounts Current number of non-deleted accounts by kind and status. enabled: not deactivated and, for humans, with a verified email address or a linked external identity. deactivated: deactivated, whatever the verification. unverified: humans without either that are not deactivated. Bots are never unverified.
 # TYPE chatto_accounts gauge
-chatto_accounts{kind="bot"} 1
-chatto_accounts{kind="human"} 3
+chatto_accounts{kind="bot",status="deactivated"} 1
+chatto_accounts{kind="bot",status="enabled"} 1
+chatto_accounts{kind="human",status="deactivated"} 1
+chatto_accounts{kind="human",status="enabled"} 3
+chatto_accounts{kind="human",status="unverified"} 2
 # HELP chatto_exporter_ready Whether the Chatto exporter has completed initial EVT replay and can collect deployment-wide metrics.
 # TYPE chatto_exporter_ready gauge
 chatto_exporter_ready 1
-`), "chatto_accounts", "chatto_exporter_ready"))
+# HELP chatto_users_total Deprecated: use chatto_accounts. Current number of registered, non-deleted users by verified-email status.
+# TYPE chatto_users_total gauge
+chatto_users_total{email_status="unverified"} 8
+chatto_users_total{email_status="verified"} 0
+`), "chatto_accounts", "chatto_exporter_ready", "chatto_users_total"))
 
-	waitForSeats := func(human, bots int) {
+	// waitForAccounts waits until the exporter shows the counts: enabled,
+	// unverified and deactivated humans, then enabled and deactivated bots.
+	waitForAccounts := func(human, unverifiedHumans, deactivatedHumans, bots, deactivatedBots int) {
 		t.Helper()
-		want := map[string]int{"human": human, "bot": bots}
+		want := map[accountSeries]int{
+			{"human", "enabled"}:     human,
+			{"human", "unverified"}:  unverifiedHumans,
+			{"human", "deactivated"}: deactivatedHumans,
+			{"bot", "enabled"}:       bots,
+			{"bot", "deactivated"}:   deactivatedBots,
+		}
 		require.NoError(t, waitFor(func(s statsSnapshot) bool {
 			return maps.Equal(s.Accounts, want)
-		})(ctx), "want seats %v", want)
+		})(ctx), "want accounts %v", want)
 	}
+	// Verify an email address, then link an external identity.
+	require.NoError(t, chatto.AddVerifiedEmailDirect(ctx, unverified, "unverified@example.com"))
+	waitForAccounts(4, 1, 1, 1, 1)
+	_, err = chatto.LinkExternalIdentityAs(ctx, core.SystemActorID, "oidc", "oidc", "https://issuer.example", "linker-subject", linker)
+	require.NoError(t, err)
+	waitForAccounts(5, 0, 1, 1, 1)
+
+	// Reactivate.
 	require.NoError(t, chatto.SetUserDeactivated(ctx, owner, paused, false))
 	require.NoError(t, chatto.SetUserDeactivated(ctx, owner, pausedBot.User.GetId(), false))
-	waitForSeats(4, 2)
+	waitForAccounts(6, 0, 0, 2, 0)
 	limitCount, err = chatto.CountUserLimitAccounts(ctx)
 	require.NoError(t, err)
-	require.Equal(t, 6, limitCount, "without deactivated accounts, the seats equal the user limit count")
+	require.Equal(t, 8, limitCount, "without deactivated accounts, the enabled accounts equal the user limit count")
 
+	// Deactivate, then delete.
 	require.NoError(t, chatto.SetUserDeactivated(ctx, owner, paused, true))
-	waitForSeats(3, 2)
+	waitForAccounts(5, 0, 1, 2, 0)
 	require.NoError(t, chatto.DeleteUser(ctx, core.SystemActorID, gone))
-	waitForSeats(2, 2)
+	waitForAccounts(4, 0, 1, 2, 0)
 }

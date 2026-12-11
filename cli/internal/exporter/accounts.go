@@ -5,15 +5,29 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
-// accountStats counts the seats of chatto_accounts from EVT facts. Chatto
-// Cloud bills from this count. It is core.ChattoCore.CountUserLimitAccounts
-// without deactivated accounts, so a change to what the user limit counts must
-// change this type too. TestAccountMetricsMatchUserLimit compares both.
-//
-// The one input that the exporter cannot read is the encrypted email address.
-// Thus it cannot see an address that moves to a different account, which the
-// uniqueness check on verified emails prevents.
+// accountSeries is one label set of chatto_accounts.
+type accountSeries struct {
+	Kind   string
+	Status string
+}
+
+// accountSeriesList holds every label set that can occur, in output order.
+// Bots are never unverified.
+var accountSeriesList = []accountSeries{
+	{"bot", "deactivated"},
+	{"bot", "enabled"},
+	{"human", "deactivated"},
+	{"human", "enabled"},
+	{"human", "unverified"},
+}
+
+// accountStats counts chatto_accounts from EVT facts. Chatto Cloud bills from
+// the enabled humans. Enabled accounts are those that
+// core.ChattoCore.CountUserLimitAccounts counts, without deactivated accounts,
+// so a change to what the user limit counts must change this type too.
+// TestAccountMetricsMatchUserLimit compares both.
 type accountStats struct {
+	humans        map[string]struct{}
 	bots          map[string]struct{}
 	verifiedEmail map[string]struct{}
 	// identities maps an external identity hash to the account that holds it.
@@ -31,6 +45,7 @@ type accountStats struct {
 
 func newAccountStats() accountStats {
 	return accountStats{
+		humans:        make(map[string]struct{}),
 		bots:          make(map[string]struct{}),
 		verifiedEmail: make(map[string]struct{}),
 		identities:    make(map[string]string),
@@ -44,7 +59,11 @@ func (a *accountStats) apply(event *evtv1.Event) {
 	switch e := event.GetEvent().(type) {
 	case *evtv1.Event_UserAccountCreated:
 		created := e.UserAccountCreated
-		if created.GetIsBot() && created.GetUserId() != "" && created.GetEncryptedLogin() != nil && created.GetEncryptedDisplayName() != nil {
+		switch {
+		case created.GetUserId() == "":
+		case !created.GetIsBot():
+			a.humans[created.GetUserId()] = struct{}{}
+		case created.GetEncryptedLogin() != nil && created.GetEncryptedDisplayName() != nil:
 			a.bots[created.GetUserId()] = struct{}{}
 		}
 	case *evtv1.Event_UserVerifiedEmailAdded:
@@ -108,25 +127,42 @@ func (a *accountStats) remove(userID string) {
 	}
 }
 
-// kinds returns the kind, "human" or "bot", of each seat: an account that
-// counts toward the user limit and is not deactivated. A bot with a verified
-// factor is a bot.
-func (a *accountStats) kinds() map[string]string {
-	active := make(map[string]string)
+// counts returns the number of accounts for each series of
+// accountSeriesList, zeros included. A bot with a verified factor is a bot.
+// Deleted and key-shredded accounts do not count.
+func (a *accountStats) counts() map[accountSeries]int {
+	verified := make(map[string]struct{}, len(a.verifiedEmail)+len(a.identities))
 	for userID := range a.verifiedEmail {
-		active[userID] = "human"
+		verified[userID] = struct{}{}
 	}
 	for _, userID := range a.identities {
-		active[userID] = "human"
+		verified[userID] = struct{}{}
 	}
-	for userID := range a.bots {
-		active[userID] = "bot"
+	accounts := make(map[string]struct{}, len(a.humans)+len(a.bots)+len(verified))
+	for _, set := range []map[string]struct{}{a.humans, a.bots, verified} {
+		for userID := range set {
+			accounts[userID] = struct{}{}
+		}
 	}
-	for userID := range a.removed {
-		delete(active, userID)
+
+	counts := make(map[accountSeries]int, len(accountSeriesList))
+	for _, series := range accountSeriesList {
+		counts[series] = 0
 	}
-	for userID := range a.deactivated {
-		delete(active, userID)
+	for userID := range accounts {
+		if _, ok := a.removed[userID]; ok {
+			continue
+		}
+		series := accountSeries{Kind: "human", Status: "enabled"}
+		if _, ok := a.bots[userID]; ok {
+			series.Kind = "bot"
+		}
+		if _, ok := a.deactivated[userID]; ok {
+			series.Status = "deactivated"
+		} else if _, ok := verified[userID]; !ok && series.Kind == "human" {
+			series.Status = "unverified"
+		}
+		counts[series]++
 	}
-	return active
+	return counts
 }

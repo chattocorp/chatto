@@ -61,14 +61,14 @@ func newCollector(server *Server) *collector {
 		),
 		users: prometheus.NewDesc(
 			"chatto_users_total",
-			"Current number of registered, non-deleted users by verified-email status.",
+			"Deprecated: use chatto_accounts. Current number of registered, non-deleted users by verified-email status.",
 			[]string{"email_status"},
 			nil,
 		),
 		accounts: prometheus.NewDesc(
 			"chatto_accounts",
-			"Current number of accounts by kind that exist and are not deactivated. Humans count only with a verified email address or a linked external identity.",
-			[]string{"kind"},
+			"Current number of non-deleted accounts by kind and status. enabled: not deactivated and, for humans, with a verified email address or a linked external identity. deactivated: deactivated, whatever the verification. unverified: humans without either that are not deactivated. Bots are never unverified.",
+			[]string{"kind", "status"},
 			nil,
 		),
 		presence: prometheus.NewDesc(
@@ -171,8 +171,8 @@ func (c *collector) Collect(ch chan<- prometheus.Metric) {
 	for _, emailStatus := range sortedKeys(snapshot.Users) {
 		ch <- prometheus.MustNewConstMetric(c.users, prometheus.GaugeValue, float64(snapshot.Users[emailStatus]), emailStatus)
 	}
-	for _, kind := range sortedKeys(snapshot.Accounts) {
-		ch <- prometheus.MustNewConstMetric(c.accounts, prometheus.GaugeValue, float64(snapshot.Accounts[kind]), kind)
+	for _, series := range accountSeriesList {
+		ch <- prometheus.MustNewConstMetric(c.accounts, prometheus.GaugeValue, float64(snapshot.Accounts[series]), series.Kind, series.Status)
 	}
 	for _, status := range sortedKeys(snapshot.Presence) {
 		ch <- prometheus.MustNewConstMetric(c.presence, prometheus.GaugeValue, float64(snapshot.Presence[status]), status)

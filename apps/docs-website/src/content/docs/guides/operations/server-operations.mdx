@@ -315,23 +315,32 @@ NATS or the TCP listener of embedded NATS.
 
 ### Accounts
 
-`chatto_accounts` gives the number of accounts that are not deactivated, with
-the label `kind` (`human` or `bot`). The exporter always gives both series,
-also when the value is `0`.
+`chatto_accounts` gives the number of accounts that are not deleted. It has
+two labels:
 
-The accounts that count are:
+| Label | Values |
+| --- | --- |
+| `kind` | `human` or `bot`. |
+| `status` | `enabled`, `deactivated` or `unverified`. |
 
-- People with a verified email address or a linked external identity.
-- All bots.
+| Status | Accounts |
+| --- | --- |
+| `enabled` | Not deactivated. For people: with a verified email address or a linked external identity. |
+| `deactivated` | Deactivated, also when they are not verified. |
+| `unverified` | People without a verified email address and without a linked external identity that are not deactivated. Bots are never unverified. |
 
-Deleted and deactivated accounts do not count. When you deactivate or
-reactivate an account, the value changes at the next scrape. The
-[user limit](/reference/environment-variables/#core) also counts deactivated
-accounts, so `sum(chatto_accounts)` can be lower than the number that the user
-limit uses.
+The exporter always gives all five series, also when the value is `0`. When
+you verify, link, deactivate, reactivate or delete an account, the value
+changes at the next scrape.
+
+The [user limit](/reference/environment-variables/#core) counts the enabled
+and the deactivated accounts, except unverified people who are deactivated.
 
 After a start, the values are incomplete until `chatto_exporter_ready` is
 `1`. Do not use them before then.
+
+`chatto_users_total{email_status}` is deprecated and will be removed in the
+next release. Use `chatto_accounts`.
 
 ### Snapshot storage totals
 

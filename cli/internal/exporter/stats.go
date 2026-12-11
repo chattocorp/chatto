@@ -42,8 +42,8 @@ type assetState struct {
 
 type statsSnapshot struct {
 	Users map[string]int
-	// Accounts counts the seats of each kind, "human" and "bot".
-	Accounts       map[string]int
+	// Accounts counts the accounts of each series in accountSeriesList.
+	Accounts       map[accountSeries]int
 	Presence       map[string]int
 	Rooms          map[string]int
 	Messages       map[string]int
@@ -188,14 +188,9 @@ func (s *evtStats) snapshot(presence map[string]int) statsSnapshot {
 	presenceCopy := make(map[string]int, len(presence))
 	maps.Copy(presenceCopy, presence)
 
-	accounts := map[string]int{"human": 0, "bot": 0}
-	for _, kind := range s.accounts.kinds() {
-		accounts[kind]++
-	}
-
 	return statsSnapshot{
 		Users:          users,
-		Accounts:       accounts,
+		Accounts:       s.accounts.counts(),
 		Presence:       presenceCopy,
 		Rooms:          rooms,
 		Messages:       messages,
