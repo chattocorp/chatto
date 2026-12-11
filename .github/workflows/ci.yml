@@ -22,8 +22,8 @@ on:
         description: 'Existing release tag to publish again, such as v0.6.0-beta.4'
         required: true
         type: string
-      testflight:
-        description: 'Also upload a TestFlight build for a Chatto tag (each run uploads a new build)'
+      mobile:
+        description: 'Also upload TestFlight and Play internal testing builds for a Chatto tag (each run uploads new builds)'
         required: false
         default: false
         type: boolean
@@ -209,7 +209,7 @@ jobs:
               # configuration and the workflows that do not run product jobs.
               - '!.sweet.yml'
               - '!.sweet.config.yml'
-              - '!.github/workflows/{release,release-gate,npm,bump-releases,mobile-testflight,experimental-go}.yml'
+              - '!.github/workflows/{release,release-gate,npm,bump-releases,mobile-testflight,mobile-play,experimental-go}.yml'
               - '!.github/workflows/{publish-*,build-*-image}.yml'
               - '!tools/release/**'
             # A change that has no file here is a release-only change. Keep
@@ -1544,8 +1544,8 @@ jobs:
       # Empty for a push. The gate gives it to its script only through the
       # environment.
       tag: ${{ inputs.tag }}
-      # Each TestFlight run uploads a new build, so a manual run asks for it.
-      testflight: ${{ github.event_name != 'workflow_dispatch' || inputs.testflight }}
+      # Each mobile store run uploads a new build, so a manual run asks for it.
+      mobile: ${{ github.event_name != 'workflow_dispatch' || inputs.mobile }}
     # Environment secrets, such as the desktop signing keys, are empty in a
     # called workflow unless every caller in the chain uses `secrets: inherit`
     # (actions/runner#4453). Named secrets here would drop them.

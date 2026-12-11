@@ -19,8 +19,8 @@ on:
         description: 'Sweet tag.yml output `packages`: package path to its newest entry, or null.'
         required: true
         type: string
-      testflight:
-        description: 'Start a TestFlight upload for a Chatto tag.'
+      mobile:
+        description: 'Start the TestFlight and Play internal testing uploads for a Chatto tag.'
         required: false
         default: true
         type: boolean
@@ -81,11 +81,11 @@ jobs:
       release_tag: ${{ fromJSON(inputs.packages)['authling'].tag }}
       highest: ${{ fromJSON(inputs.packages)['authling'].highest }}
 
-  # TestFlight build numbers come from that workflow's own run number, so it
-  # runs separately, as a manual run on the tag. GITHUB_TOKEN can start manual
-  # runs. A rerun of this job uploads another build.
+  # Mobile build numbers come from each store workflow's own run number, so
+  # each runs separately, as a manual run on the tag. GITHUB_TOKEN can start
+  # manual runs. A rerun of one of these jobs uploads another build.
   testflight:
-    if: inputs.testflight && fromJSON(inputs.packages)['.'] != null
+    if: inputs.mobile && fromJSON(inputs.packages)['.'] != null
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -99,6 +99,22 @@ jobs:
         run: |
           gh workflow run mobile-testflight.yml --ref "$TAG"
           echo "Started \`Publish iOS to TestFlight\` on \`${TAG}\`; check its run separately." >> "$GITHUB_STEP_SUMMARY"
+
+  play:
+    if: inputs.mobile && fromJSON(inputs.packages)['.'] != null
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the Play upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ fromJSON(inputs.packages)['.'].tag }}
+        run: |
+          gh workflow run mobile-play.yml --ref "$TAG"
+          echo "Started \`Publish Android to Play internal testing\` on \`${TAG}\`; check its run separately." >> "$GITHUB_STEP_SUMMARY"
 
   # Component releases carry change notes only. Sweet never makes a release of
   # a non-root package the repository's Latest release. A published release is
