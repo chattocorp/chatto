@@ -48,8 +48,12 @@ or item names one platform.
 - Registered servers recover from failed startup discovery or session loading
   through the shared retry loop. Returning to the foreground triggers an
   immediate retry. Network failure does not start a new sign-in flow.
-- Android draws the web page edge to edge. The shared layout reserves the
-  system bar and keyboard insets.
+- Android draws the web page edge to edge on all supported versions. The
+  shared layout reserves the top inset. The shell reserves the bottom inset
+  and the keyboard.
+- Android needs a version of Android System WebView that can limit native
+  calls to the bundled page. With an older WebView, the app does not load the
+  page. It tells the user to update Android System WebView.
 - The Android launch screen shows the app icon on the system light or dark
   launch colour. The shell keeps it visible until the bundled HTML has had a
   rendering opportunity, or for at most three seconds.
