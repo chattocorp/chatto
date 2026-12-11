@@ -16,6 +16,7 @@ type evtStats struct {
 
 	messages map[string]messageKind
 	assets   map[string]assetState
+	accounts accountStats
 
 	lastSeq        uint64
 	replayComplete bool
@@ -40,7 +41,9 @@ type assetState struct {
 }
 
 type statsSnapshot struct {
-	Users          map[string]int
+	Users map[string]int
+	// Accounts counts the accounts of each series in accountSeriesList.
+	Accounts       map[accountSeries]int
 	Presence       map[string]int
 	Rooms          map[string]int
 	Messages       map[string]int
@@ -55,6 +58,7 @@ func newEVTStats() *evtStats {
 		rooms:    make(map[string]evtv1.RoomKind),
 		messages: make(map[string]messageKind),
 		assets:   make(map[string]assetState),
+		accounts: newAccountStats(),
 	}
 }
 
@@ -67,6 +71,8 @@ func (s *evtStats) apply(event *evtv1.Event, seq uint64) {
 	if seq > s.lastSeq {
 		s.lastSeq = seq
 	}
+
+	s.accounts.apply(event)
 
 	switch e := event.GetEvent().(type) {
 	case *evtv1.Event_UserAccountCreated:
@@ -184,6 +190,7 @@ func (s *evtStats) snapshot(presence map[string]int) statsSnapshot {
 
 	return statsSnapshot{
 		Users:          users,
+		Accounts:       s.accounts.counts(),
 		Presence:       presenceCopy,
 		Rooms:          rooms,
 		Messages:       messages,

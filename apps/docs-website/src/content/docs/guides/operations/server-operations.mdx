@@ -313,6 +313,35 @@ With more than one replica, enable the embedded exporter on one replica only.
 Alternatively, run `chatto exporter` as a separate process against external
 NATS or the TCP listener of embedded NATS.
 
+### Accounts
+
+`chatto_accounts` gives the number of accounts that are not deleted. It has
+two labels:
+
+| Label | Values |
+| --- | --- |
+| `kind` | `human` or `bot`. |
+| `status` | `enabled`, `deactivated` or `unverified`. |
+
+| Status | Accounts |
+| --- | --- |
+| `enabled` | Not deactivated. For people: with a verified email address or a linked external identity. |
+| `deactivated` | Deactivated, also when they are not verified. |
+| `unverified` | People without a verified email address and without a linked external identity that are not deactivated. Bots are never unverified. |
+
+The exporter always gives all five series, also when the value is `0`. When
+you verify, link, deactivate, reactivate or delete an account, the value
+changes at the next scrape.
+
+The [user limit](/reference/environment-variables/#core) counts the enabled
+and the deactivated accounts, except unverified people who are deactivated.
+
+After a start, the values are incomplete until `chatto_exporter_ready` is
+`1`. Do not use them before then.
+
+`chatto_users_total{email_status}` is deprecated and will be removed in the
+next release. Use `chatto_accounts`.
+
 ### Snapshot storage totals
 
 For S3 storage, the exporter reports

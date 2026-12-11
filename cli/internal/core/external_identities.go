@@ -168,7 +168,7 @@ func (c *ChattoCore) storePendingExternalIdentityFlow(ctx context.Context, token
 	flow.Issuer = strings.TrimSpace(flow.Issuer)
 	flow.Subject = strings.TrimSpace(flow.Subject)
 	if flow.SubjectHash == "" && flow.Issuer != "" && flow.Subject != "" {
-		flow.SubjectHash = externalIdentityHash(flow.Issuer, flow.Subject)
+		flow.SubjectHash = ExternalIdentityHash(flow.Issuer, flow.Subject)
 	}
 	if flow.ProviderID == "" || flow.ProviderType == "" || flow.Issuer == "" || flow.Subject == "" || flow.SubjectHash == "" {
 		return fmt.Errorf("external identity flow requires provider and identity fields")
