@@ -981,26 +981,27 @@ func TestReorderRoomGroups(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// The boot seed creates one "Lobby" group; capture it so we can include
-	// it in the reorder list (ReorderRoomGroups requires a permutation of
-	// every existing group).
-	seedGroups, _ := core.ListRoomGroupsOrdered(ctx, KindChannel)
-	seedID := seedGroups[0].Id
+	// The boot seed creates the "Lobby" and "Conversations" groups; capture
+	// them so we can include them in the reorder list (ReorderRoomGroups
+	// requires a permutation of every existing group).
+	lobbyID, conversationsID := seedGroups(t, core)
 
 	a := mustCreateRoomGroup(t, ctx, core, "actor", "A", "")
 	b := mustCreateRoomGroup(t, ctx, core, "actor", "B", "")
 	c := mustCreateRoomGroup(t, ctx, core, "actor", "C", "")
 
-	if err := core.roomLayout.ReorderRoomGroups(ctx, "actor", []string{c.Id, a.Id, b.Id, seedID}); err != nil {
+	want := []string{c.Id, conversationsID, a.Id, b.Id, lobbyID}
+	if err := core.roomLayout.ReorderRoomGroups(ctx, "actor", want); err != nil {
 		t.Fatalf("ReorderRoomGroups failed: %v", err)
 	}
 
 	gs, _ := core.ListRoomGroupsOrdered(ctx, KindChannel)
-	got := []string{gs[0].Id, gs[1].Id, gs[2].Id, gs[3].Id}
-	want := []string{c.Id, a.Id, b.Id, seedID}
-	for i := range got {
-		if got[i] != want[i] {
-			t.Errorf("position %d: got %q, want %q", i, got[i], want[i])
+	if len(gs) != len(want) {
+		t.Fatalf("got %d groups, want %d", len(gs), len(want))
+	}
+	for i := range want {
+		if gs[i].Id != want[i] {
+			t.Errorf("position %d: got %q, want %q", i, gs[i].Id, want[i])
 		}
 	}
 }
