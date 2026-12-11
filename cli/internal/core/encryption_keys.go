@@ -31,9 +31,5 @@ func (c *ChattoCore) DeleteUserEncryptionKeyAs(ctx context.Context, actorID, use
 	if c.encryption.keyWrapper == nil {
 		return nil // Encryption not configured
 	}
-	if err := c.keyShredding.Request(ctx, actorID, userID); err != nil {
-		return err
-	}
-	c.lastSeen.Forget(ctx, userID)
-	return nil
+	return c.keyShredding.Request(ctx, actorID, userID)
 }

@@ -3,10 +3,17 @@ package core
 import (
 	"context"
 	"errors"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	runtimestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
 )
 
 // drainLastSeen writes the queued records as Run does and returns the number
@@ -96,7 +103,9 @@ func TestLastSeenRecorderWritesOnceADay(t *testing.T) {
 	}
 
 	// Forget deletes the record, and the next use writes it again.
-	recorder.Forget(ctx, "U1")
+	if err := recorder.Forget(ctx, "U1"); err != nil {
+		t.Fatalf("Forget: %v", err)
+	}
 	if seen, _ := stored("U1"); !seen.IsZero() {
 		t.Fatalf("forgotten account has last seen %v", seen)
 	}
@@ -176,4 +185,73 @@ func TestLastSeenRecorderDeletionDuringWrite(t *testing.T) {
 	if _, err := kv.Get(testContext(t), lastSeenRuntimeStateKey("U1")); !errors.Is(err, jetstream.ErrKeyNotFound) {
 		t.Fatalf("record of a deleted account: %v, want not found", err)
 	}
+}
+
+// failingLastSeenDelete fails deletes of last-seen keys while fail is set.
+type failingLastSeenDelete struct {
+	jetstream.KeyValue
+	fail atomic.Bool
+}
+
+func (kv *failingLastSeenDelete) Delete(ctx context.Context, key string, opts ...jetstream.KVDeleteOpt) error {
+	if kv.fail.Load() && strings.HasPrefix(key, LastSeenRuntimeStatePrefix) {
+		return errors.New("injected last-seen delete failure")
+	}
+	return kv.KeyValue.Delete(ctx, key, opts...)
+}
+
+// TestDeletedAccountLastSeenCleanupIsDurable checks that the
+// user_key_shredding job, which account deletion requests, deletes the record
+// when its first attempt fails. The record has no TTL, so nothing else would
+// remove it.
+func TestDeletedAccountLastSeenCleanupIsDurable(t *testing.T) {
+	c, _ := newTestCore(t)
+	faults := &failingLastSeenDelete{KeyValue: c.storage.runtimeStateKV}
+	faults.fail.Store(true)
+	c.lastSeen.kv = faults
+	startCoreServices(t, c)
+	ctx := testContext(t)
+
+	_, err := c.storage.jobsStream.PauseConsumer(ctx, cleanupJobsConsumerName, time.Now().Add(time.Minute))
+	require.NoError(t, err)
+	user, err := c.CreateUser(ctx, SystemActorID, "last-seen-cleanup", "Last Seen Cleanup", "password123")
+	require.NoError(t, err)
+	key := lastSeenRuntimeStateKey(user.GetId())
+	value, err := proto.Marshal(&runtimestatev1.LastSeenState{Day: timestamppb.New(LastSeenDay(time.Now()))})
+	require.NoError(t, err)
+	_, err = c.storage.runtimeStateKV.Put(ctx, key, value)
+	require.NoError(t, err)
+
+	require.NoError(t, c.DeleteUser(ctx, SystemActorID, user.GetId()))
+	_, err = c.storage.runtimeStateKV.Get(ctx, key)
+	require.NoError(t, err, "the failed first attempt must leave the record for the job")
+
+	faults.fail.Store(false)
+	_, err = c.storage.jobsStream.ResumeConsumer(ctx, cleanupJobsConsumerName)
+	require.NoError(t, err)
+	require.Eventually(t, func() bool {
+		_, err := c.storage.runtimeStateKV.Get(ctx, key)
+		return errors.Is(err, jetstream.ErrKeyNotFound)
+	}, 5*time.Second, 10*time.Millisecond)
+}
+
+// TestKeyShreddingDeletesLastSeen checks that key shredding deletes the record
+// and that the writer treats a shredded account as removed, so a later write
+// does not keep a record.
+func TestKeyShreddingDeletesLastSeen(t *testing.T) {
+	c := setupTestCoreWithEncryption(t)
+	ctx := testContext(t)
+	user, err := c.CreateUser(ctx, SystemActorID, "last-seen-shred", "Last Seen Shred", "password123")
+	require.NoError(t, err)
+	key := lastSeenRuntimeStateKey(user.GetId())
+	value, err := proto.Marshal(&runtimestatev1.LastSeenState{Day: timestamppb.New(LastSeenDay(time.Now()))})
+	require.NoError(t, err)
+	_, err = c.storage.runtimeStateKV.Put(ctx, key, value)
+	require.NoError(t, err)
+	require.NoError(t, c.DeleteUserEncryptionKeyAs(ctx, user.GetId(), user.GetId()))
+	_, err = c.storage.runtimeStateKV.Get(ctx, key)
+	require.ErrorIs(t, err, jetstream.ErrKeyNotFound)
+	exists, err := c.accountExists(ctx, user.GetId(), true)
+	require.NoError(t, err)
+	require.False(t, exists, "a shredded account must not get a new record")
 }

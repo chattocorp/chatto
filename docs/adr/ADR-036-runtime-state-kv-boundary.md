@@ -101,7 +101,8 @@ Current occupants include:
 - Account last-seen days: `last_seen.{userId}`, one protobuf `LastSeenState`
   with the latest UTC day on which the account used Chatto. Each process
   writes it at most once a day for each account. These records have no TTL
-  and are deleted on account deletion and key shredding (FDR-023).
+  and are deleted by the `user_key_shredding` job, which account deletion
+  also requests (FDR-023).
 - App-owned wrapped DEK records: `dek.{contentKeyRef}`, one protobuf
   `UserDataEncryptionKey` per purpose-scoped user DEK epoch. These records have
   no TTL and are shredded on account deletion.

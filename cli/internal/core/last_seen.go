@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"time"
 
@@ -121,18 +122,20 @@ func (r *lastSeenRecorder) unmark(userID string, day time.Time) {
 	r.mu.Unlock()
 }
 
-// Forget deletes the record of a deleted or shredded account. The deletion
-// stays complete if this cleanup fails.
-func (r *lastSeenRecorder) Forget(ctx context.Context, userID string) {
+// Forget deletes the record of a deleted or shredded account. It is
+// idempotent. The user_key_shredding job calls it until it succeeds; account
+// deletion always requests key shredding.
+func (r *lastSeenRecorder) Forget(ctx context.Context, userID string) error {
 	if r == nil || userID == "" {
-		return
+		return nil
 	}
 	r.mu.Lock()
 	delete(r.written, userID)
 	r.mu.Unlock()
-	if err := r.kv.Delete(ctx, lastSeenRuntimeStateKey(userID)); err != nil && !errors.Is(err, jetstream.ErrKeyNotFound) && r.logger != nil {
-		r.logger.Warn("Failed to delete the last-seen record of a removed account", "error", err)
+	if err := r.kv.Delete(ctx, lastSeenRuntimeStateKey(userID)); err != nil && !errors.Is(err, jetstream.ErrKeyNotFound) {
+		return fmt.Errorf("delete last seen: %w", err)
 	}
+	return nil
 }
 
 // Run writes the queued records until ctx is cancelled.
@@ -157,11 +160,12 @@ func (r *lastSeenRecorder) Run(ctx context.Context) error {
 }
 
 // write stores one record. The record has no TTL, so a write must not store
-// it again for a deleted account. Account deletion commits its EVT fact and
-// then deletes the key. A Put before that delete is removed by it. A Put
-// after it is removed here: after the Put, the writer waits until this
-// process has applied all events of the account, which include the deletion
-// fact, and deletes the key of an account that no longer exists.
+// it again for a removed account. Key shredding, which account deletion
+// always requests, commits its request fact and then deletes the key. A Put
+// before that delete is removed by it. A Put after it is removed here: after
+// the Put, the writer waits until this process has applied all events of the
+// account, which include the request fact, and deletes the key of an
+// account that no longer exists.
 func (r *lastSeenRecorder) write(ctx context.Context, write lastSeenWrite) error {
 	ctx, cancel := context.WithTimeout(ctx, lastSeenWriteTimeout)
 	defer cancel()
@@ -199,15 +203,19 @@ func LastSeenDayFromValue(value []byte) (day time.Time, ok bool) {
 	return state.GetDay().AsTime(), true
 }
 
-// accountExists reports whether the account exists and is not deleted. With
-// current, it first waits until the user projection has applied all events of
-// the account. That costs one read through the stream leader.
+// accountExists reports whether the account exists and is neither deleted
+// nor key-shredded. With current, it first waits until the user projection
+// has applied all events of the account. That costs one read through the
+// stream leader.
 func (c *ChattoCore) accountExists(ctx context.Context, userID string, current bool) (bool, error) {
 	if current {
 		if err := c.userModel.waitForUsersCurrent(ctx, "account last seen",
 			evtstream.UserAggregate(userID).AllEventsFilter()); err != nil {
 			return false, err
 		}
+	}
+	if c.userModel.users.Projection().KeyShreddingRequested(userID) {
+		return false, nil
 	}
 	if _, err := c.GetUser(ctx, userID); err != nil {
 		if errors.Is(err, ErrNotFound) {

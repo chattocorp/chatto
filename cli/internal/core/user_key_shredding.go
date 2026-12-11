@@ -213,6 +213,14 @@ func (m *UserKeyShreddingModel) complete(ctx context.Context, requestEvent *evtv
 	if err := m.waitForPrivacyBoundary(ctx, events.SubjectPosition(subject, seq)); err != nil {
 		return err
 	}
+	// The last-seen record has no TTL. Account deletion always requests key
+	// shredding, so this job deletes the record of deleted and of shredded
+	// accounts. Delete it on each delivery, also after the keys are gone;
+	// the delete is idempotent. lastSeenRecorder.write covers a write that
+	// lands after this delete.
+	if err := m.core.lastSeen.Forget(ctx, request.GetUserId()); err != nil {
+		return err
+	}
 	completionSubject := evtstream.UserAggregate(request.GetUserId()).Subject(evtstream.EventUserKeyShredded)
 	completedSeq, err := m.core.EventPublisher.LastSubjectSeq(ctx, completionSubject)
 	if err != nil {
