@@ -13,9 +13,10 @@ is locked. This first implementation focuses on the client shell and sign-in.
 
 ## Decision
 
-Use Capacitor for an experimental iOS shell under `apps/mobile/`. Bundle the
-shared static frontend at `capacitor://localhost`. Keep Android as a later
-target. Do not embed a Chatto server or load remote application code.
+Use Capacitor for experimental iOS and Android shells under `apps/mobile/`.
+Bundle the shared static frontend. iOS serves it at `capacitor://localhost`;
+Android serves it at `https://localhost`. Do not embed a Chatto server or load
+remote application code.
 
 Extend ADR-072's capability pattern to native system authentication. A focused
 frontend adapter detects the `ChattoAuthorization` plugin. The iOS plugin owns
@@ -23,24 +24,42 @@ one five-minute `ASWebAuthenticationSession`; the frontend owns PKCE, callback
 state validation, token exchange, and the existing per-server session records.
 The verifier remains in memory. App termination requires a new sign-in attempt.
 
+Android has no system authentication session that works with every browser.
+The Android plugin opens the authorization page in a Custom Tab. An intent
+filter on the main activity receives the callback scheme. The plugin accepts
+only the exact callback while an attempt is active. A return to the app
+without a callback cancels the attempt. The five-minute limit is the same.
+PKCE protects the code if a different app registers the same scheme.
+
+Both platforms use the same client identity and callback. The server does not
+need a change for Android, because its token and API endpoints accept
+cross-origin requests from any origin.
+
 Register `eu.chattocorp.chatto.mobile` as a built-in public OAuth client with the exact
 callback `eu.chattocorp.chatto.mobile:/oauth/callback`. Keep server consent, client policy,
 and PKCE checks. This is an additive registration; older servers do not know it.
 
 Use the persistent webview store for prototype credentials. A native credential
-store requires a separate lifecycle design before production hardening. Do not
+store requires a separate lifecycle design before production hardening.
+Android excludes all app data from cloud backup and device transfer, so
+renewable sessions do not leave the device. Do not
 add background modes until native code implements their intended behaviour.
 Native call ownership and push delivery remain separate follow-up decisions.
 
 ## Consequences
 
 Browser, desktop, and mobile reuse the same application UI and server session
-logic. iOS uses system WebKit, so webview limitations remain. Native media can
+logic. iOS uses system WebKit and Android uses the system WebView, so webview
+limitations remain. Android WebView updates come through the Play Store,
+independently of the app. Native media can
 be added without replacing the shared UI. The mobile runtime has no backend,
 NATS resources, or new persisted domain protocol.
 
 Mobile sign-in requires an updated server and HTTPS. Browser and desktop sign-in
-remain unchanged. Xcode and a Simulator runtime are needed for local verification;
-physical-device installation also needs development signing. TestFlight uploads
+remain unchanged. Xcode and a Simulator runtime are needed for local iOS
+verification; physical-device installation also needs development signing.
+Android builds need a JDK, which mise installs for the Android tasks only, and
+the Android SDK. Android builds are local debug builds; distribution is a later
+decision. TestFlight uploads
 use signed Xcode archives. FDR-048 describes the automated upload workflow added
 after the prototype. Public App Store distribution remains deferred.

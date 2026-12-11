@@ -358,6 +358,30 @@ depends = ["mobile-ios-sync"]
 dir = "apps/mobile"
 run = "pnpm build:ios"
 
+# Only the Android tasks need a JDK; keep it out of the global toolset.
+# Gradle finds the SDK through ANDROID_HOME (Android Studio's macOS default).
+[tasks.mobile-android-sync]
+description = "Bundle the shared frontend into the experimental Android app"
+depends = ["build-frontend"]
+dir = "apps/mobile"
+tools = { java = "temurin-21.0.13.1+2.0.LTS" }
+env = { ANDROID_HOME = "{{ env.ANDROID_HOME | default(value=env.HOME ~ '/Library/Android/sdk') }}" }
+run = "pnpm sync:android"
+
+[tasks.mobile-android-open]
+description = "Open the current Android app in Android Studio"
+depends = ["mobile-android-sync"]
+dir = "apps/mobile"
+run = "pnpm open:android"
+
+[tasks.mobile-android-build]
+description = "Build the experimental Android app as a debug APK"
+depends = ["mobile-android-sync"]
+dir = "apps/mobile"
+tools = { java = "temurin-21.0.13.1+2.0.LTS" }
+env = { ANDROID_HOME = "{{ env.ANDROID_HOME | default(value=env.HOME ~ '/Library/Android/sdk') }}" }
+run = "pnpm build:android"
+
 [tasks.test-runling-bot]
 description = "Test the Runling webhook bot example"
 depends = ["setup-frontend"]
@@ -1128,6 +1152,7 @@ run = [
     "rm -rf apps/desktop/dist",
     "rm -rf apps/mobile/www apps/mobile/ios/App/App/public",
     "rm -f apps/mobile/ios/App/App/capacitor.config.json apps/mobile/ios/App/App/config.xml",
+    "rm -rf apps/mobile/android/app/build apps/mobile/android/app/src/main/assets/public",
     "rm -rf packages/chatto-client/dist packages/translatto/dist packages/runling/dist packages/runling/.svelte-kit",
     "rm -rf .context/build-frontend",
 ]

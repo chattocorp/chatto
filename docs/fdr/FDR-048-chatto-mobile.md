@@ -1,12 +1,14 @@
 # FDR-048: Chatto Mobile
 
 **Status:** Experimental
-**Last reviewed:** 2026-11-10
+**Last reviewed:** 2026-12-11
 
 ## Overview
 
-Chatto Mobile is an experimental iOS application that bundles the shared Chatto
-client. It connects to independent servers without running a local backend.
+Chatto Mobile is an experimental iOS and Android application that bundles the
+shared Chatto client. It connects to independent servers without running a
+local backend. The behavior below applies to both platforms unless a heading
+or item names one platform.
 
 ## Behavior
 
@@ -33,8 +35,9 @@ client. It connects to independent servers without running a local backend.
 - Native iOS resizing keeps the app and room headers visible. The native
   window follows the web background colour, including behind the keyboard's
   rounded corners. The Safari keyboard workaround does not run in the iOS app.
-- Server sign-in opens the system authentication session. The selected server
-  owns sign-in and consent. Cancellation leaves the client in place.
+- On iOS, server sign-in opens the system authentication session. The
+  selected server owns sign-in and consent. Cancellation leaves the client in
+  place.
 - Server registrations and sessions use persistent application webview storage.
 - The shared client keeps no chat data in webview storage. It loads chat data
   from the server after it verifies the session. It does not provide offline
@@ -43,9 +46,26 @@ client. It connects to independent servers without running a local backend.
 - Registered servers recover from failed startup discovery or session loading
   through the shared retry loop. Returning to the foreground triggers an
   immediate retry. Network failure does not start a new sign-in flow.
+- Android draws the web page edge to edge. The shared layout reserves the
+  system bar and keyboard insets. Native iOS defaults to Flat surface depth;
+  Android keeps the browser default.
+- The Android launch screen shows the app icon on the system light or dark
+  launch colour. The shell keeps it visible until the bundled HTML has had a
+  rendering opportunity, or for at most three seconds.
+- On Android, the window background and the system bar icons follow the page
+  background, also after a theme change. The status bar icons stay readable
+  when the app theme differs from the system theme.
+- On Android, server sign-in opens a Custom Tab of the default browser. The
+  selected server owns sign-in and consent. When the person closes the tab or
+  returns to the app without completing sign-in, the attempt ends and the
+  client stays in place. An attempt ends after five minutes.
+- Android excludes app data, including server sessions, from cloud backup and
+  device transfer. After a restore or on a new device, the person signs in
+  again.
 - This first build has no native push or background-call support. Continuing
   calls with the phone locked remains a requirement for a later stage.
-- Distribution is through local Xcode builds and TestFlight. Chatto release
+- Android distribution is through local debug builds only.
+- iOS distribution is through local Xcode builds and TestFlight. Chatto release
   tags trigger an automated signed upload; maintainers can also start one
   manually. Environment approval, when configured, is required before upload.
   Apple processing and tester-group settings control availability to testers.
@@ -55,8 +75,9 @@ client. It connects to independent servers without running a local backend.
 
 ### 1. Share the frontend and add narrow native capabilities
 
-**Decision:** Bundle the existing frontend with Capacitor, starting with iOS.
-Use native system authentication as the first host capability.
+**Decision:** Bundle the existing frontend with Capacitor for iOS and
+Android. Use native system authentication as the first host capability. On
+Android, this is a Custom Tab with a callback intent filter.
 Keep the iOS Flat surface default separate from native capability detection;
 it changes presentation and does not grant access to a native operation.
 **Why:** This retains the shared interface and session behaviour while allowing
@@ -81,4 +102,7 @@ ownership, a native offline store, and public App Store distribution.
 - Native media ownership for locked-phone calls, audio routing, and interruptions.
 - Credential storage and recovery after OS process termination.
 - Native push delivery for independent servers and its privacy boundary.
-- Android packaging and public App Store distribution.
+- Public App Store and Google Play distribution.
+- Whether Android should also default to Flat surface depth. The early theme
+  script in `app.html` identifies native iOS by its `capacitor:` origin; the
+  Android origin is `https://localhost`.

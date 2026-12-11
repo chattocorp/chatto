@@ -1,9 +1,9 @@
 # Chatto Mobile
 
-Experimental iOS client. Capacitor embeds the shared static frontend without
-a Chatto backend. Android packaging, native push, and native calls are deferred.
+Experimental iOS and Android client. Capacitor embeds the shared static
+frontend without a Chatto backend. Native push and native calls are deferred.
 
-## Build and run
+## Build and run on iOS
 
 Install Xcode with an iOS Simulator runtime. From the repository root:
 
@@ -22,11 +22,39 @@ contributors must select a team they can access. Signing secrets are not stored
 in this repository.
 
 Run `mise mobile-ios-sync` after frontend changes. Platform commands use the
-`mobile-ios-*` namespace; future Android commands will use `mobile-android-*`.
-The app serves bundled assets at
-the stable `capacitor://localhost` origin. Its persistent webview storage owns
+`mobile-ios-*` and `mobile-android-*` namespaces. The iOS app serves bundled
+assets at the stable `capacitor://localhost` origin. Its persistent webview storage owns
 server registrations, preferences, and renewable sessions. This prototype does
 not add a separate Keychain credential store.
+
+## Build and run on Android
+
+Install the Android SDK, for example with Android Studio or the command-line
+tools. Gradle finds it through `ANDROID_HOME`; the tasks use
+`~/Library/Android/sdk` when this variable is not set. The Android tasks
+install their own JDK through mise. From the repository root:
+
+```sh
+mise mobile-android-build
+```
+
+`mobile-android-build` builds the frontend, copies it into the Android project,
+and builds a debug APK at
+`apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`. Install it on
+a running emulator or a connected device:
+
+```sh
+adb install -r apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+`mise mobile-android-open` refreshes the bundle and opens Android Studio.
+Run `mise mobile-android-sync` after frontend changes.
+
+The Android app serves bundled assets at the stable `https://localhost`
+origin. Sign-in opens a Custom Tab of the default browser. The callback returns
+to the app through an intent filter for `eu.chattocorp.chatto.mobile:`. The app
+excludes its data from Android backups, so sessions stay on the device. Debug
+builds allow WebView remote debugging from `chrome://inspect`.
 
 ## Connect a server
 
@@ -34,8 +62,8 @@ Use an HTTPS Chatto server that includes the mobile OAuth registration from
 [PR #2456](https://github.com/chattocorp/chatto/pull/2456).
 Existing releases without that registration cannot complete
 mobile sign-in. The client identity is `eu.chattocorp.chatto.mobile`; its only callback is
-`eu.chattocorp.chatto.mobile:/oauth/callback`. The native system authentication session
-owns sign-in presentation. PKCE, state validation, token exchange, and session
+`eu.chattocorp.chatto.mobile:/oauth/callback`. The iOS system authentication
+session or the Android Custom Tab owns sign-in presentation. PKCE, state validation, token exchange, and session
 registration remain in the shared frontend. Cancellation does not add a server.
 The app does not bypass certificate validation or enable insecure HTTP access.
 
@@ -51,6 +79,11 @@ The Simulator must trust the certificate authority that issued the local
 server certificate. A physical iPhone also needs a server address that it can
 reach from its network; `localhost` on the phone refers to the phone itself.
 Keep certificate validation enabled on both.
+
+On Android, install that certificate authority as a user certificate on the
+emulator or device. Debug builds trust user certificates; release builds do
+not. The emulator reaches the host computer at `10.0.2.2`, so the server
+certificate must be valid for the address that you enter.
 
 The client contacts only the servers selected by the user and the services
 needed by those servers, such as identity providers, asset hosts, and LiveKit.
