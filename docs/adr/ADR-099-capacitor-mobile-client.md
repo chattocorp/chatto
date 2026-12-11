@@ -59,7 +59,7 @@ Mobile sign-in requires an updated server and HTTPS. Browser and desktop sign-in
 remain unchanged. Xcode and a Simulator runtime are needed for local iOS
 verification; physical-device installation also needs development signing.
 Android builds need a JDK, which mise installs for the Android tasks only, and
-the Android SDK. Android builds are local debug builds; distribution is a later
-decision. TestFlight uploads
-use signed Xcode archives. FDR-048 describes the automated upload workflow added
-after the prototype. Public App Store distribution remains deferred.
+the Android SDK. TestFlight uploads use signed Xcode archives. Google Play
+internal testing uploads use app bundles signed with an upload key; Play App
+Signing holds the app signing key. FDR-048 describes both automated upload
+workflows. Public App Store and Google Play distribution remain deferred.

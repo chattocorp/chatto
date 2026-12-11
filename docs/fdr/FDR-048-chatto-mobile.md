@@ -76,7 +76,12 @@ or item names one platform.
   again.
 - This first build has no native push or background-call support. Continuing
   calls with the phone locked remains a requirement for a later stage.
-- Android distribution is through local debug builds only.
+- Android distribution is through local debug builds and Google Play internal
+  testing. Chatto release tags trigger an automated upload of a bundle signed
+  with the upload key; maintainers can also start one manually. Environment
+  approval, when configured, is required before upload. Google Play signs the
+  installed app and controls availability to the internal testers. Public
+  Google Play distribution is deferred.
 - iOS distribution is through local Xcode builds and TestFlight. Chatto release
   tags trigger an automated signed upload; maintainers can also start one
   manually. Environment approval, when configured, is required before upload.

@@ -182,6 +182,72 @@ public App Store or wait for processing and tester distribution. GitHub sends
 the signed app and symbols to Apple; it sends no Chatto server credentials or
 member data.
 
+## Automated Play internal testing updates
+
+CI starts the `Publish Android to Play internal testing` workflow on each
+Chatto `v*` tag that it creates, including prereleases, as a manual run on the
+tag. It rebuilds the shared frontend, builds an Android App Bundle, signs it
+with the upload key, and releases it to the internal testing track. To upload
+between releases, run the workflow manually from `main` in GitHub Actions. The
+selected commit must be reachable from `main` or a `release-*` branch. This
+workflow is independent of the server, desktop, and TestFlight publication;
+check its result separately.
+
+Before the first run:
+
+1. In Play Console, create the app with the package name
+   `eu.chattocorp.chatto.mobile` and turn on Play App Signing. Google keeps the
+   app signing key. The workflow has only the upload key.
+2. Create an upload key and keep a copy outside GitHub:
+
+   ```sh
+   keytool -genkeypair -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
+   ```
+
+3. Upload the first bundle manually in Play Console to the internal testing
+   track. Google Play does not accept the first bundle of a new app through the
+   API. Build it with the same upload key:
+
+   ```sh
+   mise mobile-android-sync
+   cd apps/mobile/android
+   ANDROID_UPLOAD_KEYSTORE=/path/to/upload.jks ANDROID_UPLOAD_KEYSTORE_PASSWORD=<password> \
+     ANDROID_UPLOAD_KEY_ALIAS=upload ANDROID_UPLOAD_KEY_PASSWORD=<password> \
+     ./gradlew bundleRelease -PchattoVersionCode=1 -PchattoVersionName=0.0.0
+   ```
+
+4. In Google Cloud, create a service account and a JSON key for it. In Play
+   Console, open Users and permissions, invite the service account email, and
+   give it the "Release apps to testing tracks" permission for this app only.
+5. Create the `mobile-play` GitHub environment. Limit its deployment branches
+   and tags to `main`, `release-*`, and `v*`. Add required reviewers if uploads
+   need approval. Store these environment secrets:
+
+| Secret                             | Value                                          |
+| ---------------------------------- | ---------------------------------------------- |
+| `ANDROID_UPLOAD_KEYSTORE_BASE64`   | Base64-encoded upload keystore (`upload.jks`). |
+| `ANDROID_UPLOAD_KEYSTORE_PASSWORD` | Password of the keystore.                      |
+| `ANDROID_UPLOAD_KEY_ALIAS`         | Alias of the upload key, such as `upload`.     |
+| `ANDROID_UPLOAD_KEY_PASSWORD`      | Password of the upload key.                    |
+| `PLAY_SERVICE_ACCOUNT_JSON`        | JSON key of the service account.               |
+
+If the upload key is lost or exposed, ask Google Play support to reset it, then
+replace the secrets. The app signing key and the installed apps stay the same.
+The workflow decodes the keystore and the service account key into a
+temporary directory and removes them after use. It calls the Google Play
+Developer API with `curl`; no third-party action receives the secrets.
+
+The version name is the full version from `apps/frontend/package.json`,
+including a prerelease suffix. The version code is
+`workflow run number × 100 + run attempt`, so each retry gets a larger code.
+The workflow fails after 99 attempts of one run; start a new run instead.
+Codes from a manual upload must stay below the automated range.
+
+The release goes to internal testers after Google Play processes it. Add
+testers to the internal testing track in Play Console. This workflow does not
+publish to closed, open, or production tracks. GitHub sends the signed bundle
+to Google; it sends no Chatto server credentials or member data.
+
 ## Manual TestFlight updates
 
 1. Check out the code to distribute and run `mise mobile-ios-open`. This rebuilds
@@ -208,7 +274,7 @@ See [Apple's TestFlight guide](https://developer.apple.com/testflight/).
 - Calls still use the shared web client. Continuing a call with the phone
   locked is a required follow-up, not a supported property of this build.
 - No offline message store or in-app updater.
-  TestFlight manages beta updates.
+  TestFlight and Google Play manage beta updates.
 - Simulator build and launch do not verify physical-device media, authentication
   with real providers, session restoration after an OS eviction, or networking
   across Wi-Fi and mobile data.
