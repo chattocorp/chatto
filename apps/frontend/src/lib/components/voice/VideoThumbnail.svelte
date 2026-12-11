@@ -19,6 +19,7 @@ resolution to request for sidebar-width tiles.
 - `showIdentityOverlay` - Whether to show the avatar overlay
 - `fit` - How the video track should fit the tile. Camera thumbnails default to `cover`; screen shares should use `contain` to avoid cropping shared content.
 - `fill` - Whether the video should fill its parent's height instead of using thumbnail aspect-ratio sizing.
+- `mirrored` - Flips the video horizontally in the tile. The avatar and picture-in-picture video keep their original orientation.
 -->
 <script lang="ts">
   import { formatAccountName } from '@chatto/client/timeline/accountName';
@@ -35,6 +36,7 @@ resolution to request for sidebar-width tiles.
     showIdentityOverlay = true,
     fit = 'cover',
     fill = false,
+    mirrored = false,
     videoAttachment
   }: {
     track: Track;
@@ -51,6 +53,8 @@ resolution to request for sidebar-width tiles.
     showIdentityOverlay?: boolean;
     fit?: 'cover' | 'contain';
     fill?: boolean;
+    /** Flip the video horizontally in the tile. Defaults to false. */
+    mirrored?: boolean;
     /** Observe this track's exact video element without depending on parent mount order. */
     videoAttachment?: Attachment<HTMLVideoElement>;
   } = $props();
@@ -84,7 +88,11 @@ resolution to request for sidebar-width tiles.
       {@attach videoAttachment}
       width="640"
       height="360"
-      class={['h-full w-full', fit === 'contain' ? 'object-contain' : 'object-cover']}
+      class={[
+        'h-full w-full',
+        fit === 'contain' ? 'object-contain' : 'object-cover',
+        mirrored && '-scale-x-100'
+      ]}
       title={formatAccountName(name, user)}
       autoplay
       playsinline
