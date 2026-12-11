@@ -106,6 +106,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: write
+      contents: read
     steps:
       - name: Start the Play upload
         env:
@@ -113,8 +114,13 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ fromJSON(inputs.packages)['.'].tag }}
         run: |
-          # Tags from before the Play workflow cannot start it.
-          if ! gh api "repos/${GH_REPO}/contents/.github/workflows/mobile-play.yml?ref=${TAG}" --silent 2>/dev/null; then
+          # Tags from before the Play workflow cannot start it. Skip only when
+          # GitHub confirms that the file is missing; fail on other errors.
+          if ! lookup="$(gh api "repos/${GH_REPO}/contents/.github/workflows/mobile-play.yml?ref=${TAG}" --silent 2>&1)"; then
+            if [[ "$lookup" != *'HTTP 404'* ]]; then
+              echo "$lookup"
+              exit 1
+            fi
             echo "\`${TAG}\` has no Play workflow; skipped the Play upload." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
