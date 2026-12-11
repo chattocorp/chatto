@@ -597,6 +597,9 @@ func (s *HTTPServer) handleProviderCallback(c *gin.Context, providerRuntime *aut
 	if err := s.core.SyncProviderUsername(ctx, user.Id, providerRuntime.config.ID, identity.providerUsername); err != nil {
 		log.Warn("Provider username sync failed", "provider_id", providerRuntime.config.ID, "user_id", user.Id, "error", err)
 	}
+	if err := s.core.SyncProviderDisplayName(ctx, user.Id, providerRuntime.config.ID, identity.providerDisplayName); err != nil {
+		log.Warn("Provider display name sync failed", "provider_id", providerRuntime.config.ID, "user_id", user.Id, "error", err)
+	}
 
 	// Sync before the session exists, so a failed revocation cannot leave a
 	// signed-in user with a role that the provider removed.
@@ -644,6 +647,10 @@ type resolvedProviderIdentity struct {
 	loginHint        string
 	providerUsername string
 	displayNameHint  string
+	// providerDisplayName is the provider's display name for
+	// manage_display_names: its profile name, else its username or handle.
+	// It is never derived from an email address. See core.ProviderDisplayName.
+	providerDisplayName string
 	// groups holds the OIDC groups claim when allowed_groups or group_roles
 	// needs it.
 	groups core.ProviderGroups
@@ -902,8 +909,10 @@ func (r *authProviderRuntime) resolveOIDCIdentity(c *gin.Context, session sessio
 		loginHint:        loginHintFromParts(claims.PreferredUser, verifiedEmail, claims.Name),
 		providerUsername: providerUsername,
 		displayNameHint:  displayNameHintFromParts(claims.Name, claims.PreferredUser, verifiedEmail),
-		groups:           groups,
-		authTime:         authTime,
+		// The OIDC standard claims: name, then preferred_username.
+		providerDisplayName: core.ProviderDisplayName(claims.Name, claims.PreferredUser),
+		groups:              groups,
+		authTime:            authTime,
 	}, nil
 }
 
@@ -1066,14 +1075,33 @@ func (r *authProviderRuntime) resolveGothIdentity(c *gin.Context, session sessio
 	}
 	verifiedEmail := r.verifiedEmailFromGothUser(c.Request.Context(), gothUser)
 	return resolvedProviderIdentity{
-		issuer:           r.config.ID,
-		subject:          gothUser.UserID,
-		verifiedEmail:    verifiedEmail,
-		avatarURL:        gothUser.AvatarURL,
-		loginHint:        loginHintFromParts(gothUser.NickName, gothUser.Email, gothUser.Name),
-		providerUsername: r.managedUsernameFromGothUser(gothUser, verifiedEmail),
-		displayNameHint:  displayNameHintFromParts(gothUser.Name, gothUser.NickName, gothUser.Email),
+		issuer:              r.config.ID,
+		subject:             gothUser.UserID,
+		verifiedEmail:       verifiedEmail,
+		avatarURL:           gothUser.AvatarURL,
+		loginHint:           loginHintFromParts(gothUser.NickName, gothUser.Email, gothUser.Name),
+		providerUsername:    r.managedUsernameFromGothUser(gothUser, verifiedEmail),
+		displayNameHint:     displayNameHintFromParts(gothUser.Name, gothUser.NickName, gothUser.Email),
+		providerDisplayName: r.providerDisplayNameFromGothUser(gothUser),
 	}, nil
+}
+
+// providerDisplayNameFromGothUser selects the provider's profile name and
+// falls back to its account name. It never uses the email address.
+func (r *authProviderRuntime) providerDisplayNameFromGothUser(user goth.User) string {
+	switch r.config.Type {
+	case config.AuthProviderTypeDiscord:
+		// Goth maps Discord's username to Name. The global display name is
+		// only in the raw response and is null when the user did not set one.
+		globalName, _ := user.RawData["global_name"].(string)
+		return core.ProviderDisplayName(globalName, user.Name)
+	case config.AuthProviderTypeGoogle:
+		// Google has no username, and Goth's NickName repeats Name.
+		return core.ProviderDisplayName(user.Name)
+	default:
+		// GitHub and GitLab: profile name, then login.
+		return core.ProviderDisplayName(user.Name, user.NickName)
+	}
 }
 
 // managedUsernameFromGothUser selects the provider's account identifier, never
@@ -1213,20 +1241,21 @@ func (s *HTTPServer) redirectPendingExternalIdentity(c *gin.Context, session ses
 	}
 
 	flow := core.PendingExternalIdentityFlow{
-		ProviderID:       providerConfig.ID,
-		ProviderType:     providerConfig.Type,
-		ProviderLabel:    providerConfig.LabelOrDefault(),
-		Issuer:           identity.issuer,
-		Subject:          identity.subject,
-		VerifiedEmail:    identity.verifiedEmail,
-		AvatarURL:        identity.avatarURL,
-		LoginHint:        identity.loginHint,
-		ProviderUsername: identity.providerUsername,
-		DisplayNameHint:  identity.displayNameHint,
-		Groups:           mappedGroups(providerConfig.GroupRoleMappings(), identity.groups.Groups),
-		GroupsKnown:      identity.groups.Known,
-		RedirectPath:     returnPath,
-		InvitationID:     invitationID,
+		ProviderID:          providerConfig.ID,
+		ProviderType:        providerConfig.Type,
+		ProviderLabel:       providerConfig.LabelOrDefault(),
+		Issuer:              identity.issuer,
+		Subject:             identity.subject,
+		VerifiedEmail:       identity.verifiedEmail,
+		AvatarURL:           identity.avatarURL,
+		LoginHint:           identity.loginHint,
+		ProviderUsername:    identity.providerUsername,
+		DisplayNameHint:     identity.displayNameHint,
+		ProviderDisplayName: identity.providerDisplayName,
+		Groups:              mappedGroups(providerConfig.GroupRoleMappings(), identity.groups.Groups),
+		GroupsKnown:         identity.groups.Known,
+		RedirectPath:        returnPath,
+		InvitationID:        invitationID,
 	}
 	token, err := s.core.CreatePendingExternalIdentityCreateFlow(ctx, flow)
 	if err != nil {

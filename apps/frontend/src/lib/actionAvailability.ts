@@ -2,6 +2,8 @@
 import {
   UsernameChangeState,
   UsernameChoiceAvailability,
+  DisplayNameChangeAvailability,
+  DisplayNameChoiceAvailability,
   PasswordChangeAvailability,
   DisconnectEligibility,
   type UsernameChangeAvailability,
@@ -36,6 +38,22 @@ export function usernameChoiceHint(action: UsernameChoiceAvailability): string {
   if (action === UsernameChoiceAvailability.ALLOWED) return m('auth.sso.username_help');
   return action === UsernameChoiceAvailability.PROVIDER_MANAGED
     ? m('auth.sso.username_assigned')
+    : m('common.action_unavailable');
+}
+
+/** Explain why an existing account's display name cannot change. */
+export function displayNameChangeUnavailableMessage(action: DisplayNameChangeAvailability): string {
+  if (action === DisplayNameChangeAvailability.ALLOWED) return '';
+  return action === DisplayNameChangeAvailability.PROVIDER_MANAGED
+    ? m('settings.account.sso.display_name_managed')
+    : m('common.action_unavailable');
+}
+
+/** Hint below the display-name field during provider account creation. */
+export function displayNameChoiceHint(action: DisplayNameChoiceAvailability): string {
+  if (action === DisplayNameChoiceAvailability.ALLOWED) return m('auth.sso.display_help');
+  return action === DisplayNameChoiceAvailability.PROVIDER_MANAGED
+    ? m('auth.sso.display_name_assigned')
     : m('common.action_unavailable');
 }
 

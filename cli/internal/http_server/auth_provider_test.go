@@ -176,6 +176,41 @@ func TestManagedOAuthUsernameFields(t *testing.T) {
 	}
 }
 
+func TestManagedOAuthDisplayNameFields(t *testing.T) {
+	for _, tc := range []struct {
+		name, providerType, profile, want string
+	}{
+		{"github name", "github", `{"id":1,"login":"github-user","name":"GitHub Name","email":"other@example.com"}`, "GitHub Name"},
+		{"github login fallback", "github", `{"id":1,"login":"github-user","email":"other@example.com"}`, "github-user"},
+		{"gitlab name", "gitlab", `{"id":1,"username":"gitlab-user","name":"GitLab Name"}`, "GitLab Name"},
+		{"gitlab username fallback", "gitlab", `{"id":1,"username":"gitlab-user"}`, "gitlab-user"},
+		{"discord global name", "discord", `{"id":"1","username":"discord-user","global_name":"Discord Name"}`, "Discord Name"},
+		{"discord null global name", "discord", `{"id":"1","username":"discord-user","global_name":null}`, "discord-user"},
+		{"google name", "google", `{"id":"1","name":"Google Name","email":"account@example.com","verified_email":true}`, "Google Name"},
+		{"google never uses email", "google", `{"id":"1","email":"account@example.com","verified_email":true}`, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			runtime, err := newAuthProviderRuntime(config.AuthProviderConfig{
+				ID: tc.providerType, Type: tc.providerType, ClientID: "id", ClientSecret: "secret", ManageDisplayNames: true,
+			}, "http://chat.example/callback")
+			require.NoError(t, err)
+			runtime.httpClient.Transport = handlerRoundTripper{handler: http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				if strings.HasSuffix(req.URL.Path, "/emails") {
+					_, _ = w.Write([]byte(`[]`))
+					return
+				}
+				_, _ = w.Write([]byte(tc.profile))
+			})}
+			session, err := runtime.goth.UnmarshalSession(`{"AccessToken":"test-access-token"}`)
+			require.NoError(t, err)
+			user, err := runtime.goth.FetchUser(session)
+			require.NoError(t, err)
+			require.Equal(t, tc.want, runtime.providerDisplayNameFromGothUser(user))
+		})
+	}
+}
+
 func TestFetchGitHubVerifiedPrimaryEmail(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer token-1" {

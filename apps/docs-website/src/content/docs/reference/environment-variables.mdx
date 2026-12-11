@@ -497,11 +497,15 @@ Provider account settings also support counted environment variables:
 | --- | --- | --- |
 | `manage_usernames` | `MANAGE_USERNAMES` | `false` |
 | `update_usernames` | `UPDATE_USERNAMES` | `false`; requires `manage_usernames` |
+| `manage_display_names` | `MANAGE_DISPLAY_NAMES` | `false` |
+| `update_display_names` | `UPDATE_DISPLAY_NAMES` | `false`; requires `manage_display_names` |
 | `username_claim` | `USERNAME_CLAIM` | `preferred_username`; OIDC only |
 | `allow_unlinking` | `ALLOW_UNLINKING` | `true` |
 
 See [managed usernames and account links](/guides/integrations/external-login-providers/#manage-usernames-and-account-links)
-for collision handling, existing accounts, and operator controls.
+for collision handling, existing accounts, and operator controls. See
+[managed display names](/guides/integrations/external-login-providers/#manage-display-names)
+for display-name sources.
 
 See [External Login Providers](/guides/integrations/external-login-providers/) for callback URLs, provider-specific examples, and discovery behavior.
 

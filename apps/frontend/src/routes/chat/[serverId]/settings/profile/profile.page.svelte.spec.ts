@@ -5,7 +5,10 @@ import ProfilePage from './+page.svelte';
 import { q } from '$lib/test-utils';
 import { createTestServerScope, type TestServerScope } from '$lib/test-utils/serverScope.svelte';
 import { userPreferences } from '$lib/state/userPreferences.svelte';
-import { UsernameChangeState } from '@chatto/client/api/actionAvailability';
+import {
+  DisplayNameChangeAvailability,
+  UsernameChangeState
+} from '@chatto/client/api/actionAvailability';
 
 const avatarDataUrl = 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=';
 
@@ -374,6 +377,28 @@ describe('Profile settings page', () => {
         'Your username is managed by your sign-in provider and cannot be edited here.'
       );
     expect(mocks.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it('disables a provider-managed display name', async () => {
+    server.currentUser.user!.actions = {
+      changeDisplayName: DisplayNameChangeAvailability.PROVIDER_MANAGED
+    };
+    const { container } = render(ProfilePage);
+    await settle();
+    await expect.element(q(container, '[data-testid="settings-display-name"]')).toBeDisabled();
+    await expect.element(q(container, '[data-testid="settings-username"]')).toBeEnabled();
+    await expect
+      .element(q(container, 'form'))
+      .toHaveTextContent(
+        'Your display name is managed by your sign-in provider and cannot be edited here.'
+      );
+  });
+
+  it('allows display-name edits when an older server omits the decision', async () => {
+    server.currentUser.user!.actions = {};
+    const { container } = render(ProfilePage);
+    await settle();
+    await expect.element(q(container, '[data-testid="settings-display-name"]')).toBeEnabled();
   });
 
   it('lets an account manager bypass their own username cooldown', async () => {

@@ -6347,6 +6347,7 @@ Self-service decisions for the current viewer. Each action owns its states.
 | `change_username` | [`UsernameChangeAvailability`](#chatto-api-v1-UsernameChangeAvailability) | Changing the username, excluding input-specific exceptions such as case-only edits. |
 | `change_password` | optional [`PasswordChangeAvailability`](#chatto-api-v1-PasswordChangeAvailability) | Setting an initial password or changing an existing password. Absent on older servers. |
 | `delete_account` | optional [`AccountDeletionAvailability`](#chatto-api-v1-AccountDeletionAvailability) | Starting self-service account deletion. Absent on older servers. |
+| `change_display_name` | optional [`DisplayNameChangeAvailability`](#chatto-api-v1-DisplayNameChangeAvailability) | Changing the display name. Absent on older servers, which allow it. |
 
 
 
@@ -7215,6 +7216,20 @@ commands still check authority and authentication.
 | `ACCOUNT_DELETION_AVAILABILITY_ALLOWED` | `1` | The user can attempt to start account deletion. |
 | `ACCOUNT_DELETION_AVAILABILITY_PERMISSION_DENIED` | `2` | The viewer lacks permission to delete this account. |
 | `ACCOUNT_DELETION_AVAILABILITY_UNSUPPORTED_ACCOUNT` | `3` | This account type does not support self-service deletion. |
+
+
+<a id="chatto-api-v1-DisplayNameChangeAvailability"></a>
+
+### DisplayNameChangeAvailability
+
+State of changing the display name. Only ALLOWED enables the action;
+commands still validate the name. Operators can still change a managed name.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `DISPLAY_NAME_CHANGE_AVAILABILITY_UNSPECIFIED` | `0` | No decision is supplied. This does not grant permission. |
+| `DISPLAY_NAME_CHANGE_AVAILABILITY_ALLOWED` | `1` | The user can change the display name. |
+| `DISPLAY_NAME_CHANGE_AVAILABILITY_PROVIDER_MANAGED` | `2` | A linked provider manages the display name. |
 
 
 <a id="chatto-api-v1-PasswordChangeAvailability"></a>

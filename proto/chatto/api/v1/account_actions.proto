@@ -39,6 +39,17 @@ enum PasswordChangeAvailability {
   PASSWORD_CHANGE_AVAILABILITY_UNSUPPORTED_ACCOUNT = 3;
 }
 
+// State of changing the display name. Only ALLOWED enables the action;
+// commands still validate the name. Operators can still change a managed name.
+enum DisplayNameChangeAvailability {
+  // No decision is supplied. This does not grant permission.
+  DISPLAY_NAME_CHANGE_AVAILABILITY_UNSPECIFIED = 0;
+  // The user can change the display name.
+  DISPLAY_NAME_CHANGE_AVAILABILITY_ALLOWED = 1;
+  // A linked provider manages the display name.
+  DISPLAY_NAME_CHANGE_AVAILABILITY_PROVIDER_MANAGED = 2;
+}
+
 // State of self-service account deletion. Only ALLOWED enables the action;
 // commands still check authority and authentication.
 enum AccountDeletionAvailability {
@@ -60,4 +71,6 @@ message AccountActions {
   optional PasswordChangeAvailability change_password = 2;
   // Starting self-service account deletion. Absent on older servers.
   optional AccountDeletionAvailability delete_account = 3;
+  // Changing the display name. Absent on older servers, which allow it.
+  optional DisplayNameChangeAvailability change_display_name = 4;
 }

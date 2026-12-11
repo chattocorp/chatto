@@ -141,7 +141,7 @@ func applyAuthProviderEnvField(provider *AuthProviderConfig, name, field, value 
 		provider.GroupsClaim = value
 	case "USERNAME_CLAIM":
 		provider.UsernameClaim = value
-	case "MANAGE_USERNAMES", "UPDATE_USERNAMES", "ALLOW_UNLINKING":
+	case "MANAGE_USERNAMES", "UPDATE_USERNAMES", "MANAGE_DISPLAY_NAMES", "UPDATE_DISPLAY_NAMES", "ALLOW_UNLINKING":
 		flag, err := strconv.ParseBool(value)
 		if err != nil {
 			return fmt.Errorf("%s must be a boolean: %w", name, err)
@@ -151,6 +151,10 @@ func applyAuthProviderEnvField(provider *AuthProviderConfig, name, field, value 
 			provider.ManageUsernames = flag
 		case "UPDATE_USERNAMES":
 			provider.UpdateUsernames = flag
+		case "MANAGE_DISPLAY_NAMES":
+			provider.ManageDisplayNames = flag
+		case "UPDATE_DISPLAY_NAMES":
+			provider.UpdateDisplayNames = flag
 		case "ALLOW_UNLINKING":
 			provider.AllowUnlinking = &flag
 		}

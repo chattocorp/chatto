@@ -13,6 +13,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/chattocorp/chatto/cli/internal/core"
+
 	"github.com/bluesky-social/indigo/atproto/atcrypto"
 	"github.com/bluesky-social/indigo/atproto/auth/oauth"
 	"github.com/bluesky-social/indigo/atproto/identity"
@@ -373,6 +375,8 @@ func (r *authProviderRuntime) resolveATProtoIdentity(c *gin.Context, session ses
 		avatarURL:       account.AvatarURL,
 		loginHint:       loginHintFromParts(account.Handle),
 		displayNameHint: displayNameHintFromParts(account.DisplayName, account.Handle),
+		// The profile's display name, else the handle.
+		providerDisplayName: core.ProviderDisplayName(account.DisplayName, account.Handle),
 	}
 	if r.config.ManageUsernames {
 		identity.providerUsername = account.Handle
