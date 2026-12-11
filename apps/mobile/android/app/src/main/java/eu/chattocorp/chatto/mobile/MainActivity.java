@@ -3,6 +3,8 @@ package eu.chattocorp.chatto.mobile;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.webkit.WebView;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
 
@@ -23,6 +25,30 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ChattoAuthorizationPlugin.class);
         registerPlugin(ChattoShellPlugin.class);
         super.onCreate(savedInstanceState);
+        getOnBackPressedDispatcher().addCallback(this, new WebHistoryBack());
+    }
+
+    /**
+     * System Back follows the page history, as in a browser: it closes modals
+     * and returns to the previous screen. At the first page, it leaves the app.
+     */
+    private final class WebHistoryBack extends OnBackPressedCallback {
+
+        WebHistoryBack() {
+            super(true);
+        }
+
+        @Override
+        public void handleOnBackPressed() {
+            WebView webView = getBridge() == null ? null : getBridge().getWebView();
+            if (webView != null && webView.canGoBack()) {
+                webView.goBack();
+                return;
+            }
+            setEnabled(false);
+            getOnBackPressedDispatcher().onBackPressed();
+            setEnabled(true);
+        }
     }
 
     /** The static HTML includes the loading UI; server data is not needed here. */
