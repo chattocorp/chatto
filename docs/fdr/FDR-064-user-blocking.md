@@ -1,7 +1,7 @@
 # FDR-064: User Blocking
 
 **Status:** Proposed
-**Last reviewed:** 2026-12-02
+**Last reviewed:** 2026-12-03
 
 ## Overview
 
@@ -9,7 +9,7 @@ A member can block another user. The member then never sees that user again, and
 
 ## Current Behavior
 
-- No per-member filter by author exists. User muting (FDR-063) proposes the first one.
+- No per-member filter by author exists. The personal filter of FDR-062, which user muting (FDR-063) uses, proposes the first one.
 - **Realtime visibility (ADR-105).** The realtime hub already keeps visibility state for each user and decides for each event and session what to deliver.
 - **Calls (FDR-016)** are shared voice and video sessions in a room. A client cannot hide one participant's audio from the shared call without leaving it.
 
@@ -29,23 +29,23 @@ A member can block another user. The member then never sees that user again, and
 
 ### 1. Build it, and when
 
-**Recommendation:** Yes, after 0.7.0. The server must filter every read and every realtime path for the member: timelines, threads, search, members, presence, typing, DMs, notifications, and push. Build it on the list of user muting (FDR-063) when muting has shipped.
+**Recommendation:** Yes, after 0.7.0. The server must filter every read and every realtime path for the member: timelines, threads, search, members, presence, typing, DMs, notifications, and push. Build it on the personal filter of FDR-062 when muting has shipped.
 
 ### 2. One list with muting
 
 - **A: one per-user list with a level for each user:** Muted or Blocked.
 - **B: two independent lists.**
 
-**Recommendation:** Option A. Block is a stronger mute. The member sees one control with two levels and one settings list. Storage and privacy follow FDR-063, decision 3.
+**Recommendation:** Option A. Block is a stronger mute. The member sees one control with two levels and one settings list. Events, storage, and privacy follow the personal filter of FDR-062.
 
 ### 3. Where the block is checked
 
 - **A: in the client.** The server sends all content, and `@chatto/client` removes it. A client that does not use `@chatto/client`, or an old client, shows the blocked user's content.
 - **B: on the server.** Each read API and each realtime delivery to the member removes the blocked user's content. Notification decisions skip activity of the blocked user. Interactions of the blocked user that target the member, such as a DM, a mention, or a reaction on the member's message, are stored as usual but not delivered to the member.
 
-**Recommendation:** Option B. A block is a safety promise, and it must hold for every client. The realtime hub already decides delivery for each user (ADR-105), so the block set fits there. Shared projections stay shared: the filter runs on the result for the member, not inside the projection. User muting (FDR-063) stays a client fold, because the member must be able to **Show** muted content.
+**Recommendation:** Option B. A block is a safety promise, and it must hold for every client. The realtime hub already decides delivery for each user (ADR-105), so the block set fits there. Shared projections stay shared: the filter runs on the result for the member, not inside the projection. User muting (FDR-063) changes the member's view less or not at all, so it needs no server filter.
 
-The server needs the block set of each member in memory. The list entries are encrypted with the member's user-PII key (FDR-063, decision 3). The projection decrypts them when it applies the facts and keeps only opaque user IDs in memory, as it does for login lookups (ADR-007).
+The server needs the block set of each member in memory. The events encrypt their targets with the member's user-PII key (FDR-062). The personal-filter projection decrypts each target when it applies the event and keeps only a keyed lookup digest in memory, as the user projection does for login lookups (ADR-007).
 
 ### 4. Silent DMs
 
