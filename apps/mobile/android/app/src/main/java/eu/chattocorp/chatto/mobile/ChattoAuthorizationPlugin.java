@@ -1,17 +1,20 @@
 package eu.chattocorp.chatto.mobile;
 
 import android.content.Intent;
+import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import androidx.browser.customtabs.CustomTabsClient;
 import androidx.browser.customtabs.CustomTabsIntent;
+import androidx.browser.customtabs.CustomTabsService;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -70,7 +73,7 @@ public class ChattoAuthorizationPlugin extends Plugin {
         try {
             // Open the page in a browser, not in an app that claims the server
             // domain through App Links: that app cannot return the callback.
-            String browser = CustomTabsClient.getPackageName(getContext(), null);
+            String browser = CustomTabsClient.getPackageName(getContext(), customTabsBrowsers());
             if (browser == null) {
                 finish(null, "Sign-in needs a browser that supports Custom Tabs.", null);
                 return;
@@ -88,6 +91,19 @@ public class ChattoAuthorizationPlugin extends Plugin {
             if (pending == attempt) finish(null, TIMED_OUT, null);
         };
         handler.postDelayed(timeout, TIMEOUT_MILLIS);
+    }
+
+    /**
+     * The installed browsers that support Custom Tabs. The default browser
+     * comes first when it supports them; otherwise sign-in uses the first one.
+     */
+    private List<String> customTabsBrowsers() {
+        List<String> packages = new ArrayList<>();
+        Intent service = new Intent(CustomTabsService.ACTION_CUSTOM_TABS_CONNECTION);
+        for (ResolveInfo info : getContext().getPackageManager().queryIntentServices(service, 0)) {
+            packages.add(info.serviceInfo.packageName);
+        }
+        return packages;
     }
 
     /** Accept only an HTTPS authorization URL for the official mobile client. */
