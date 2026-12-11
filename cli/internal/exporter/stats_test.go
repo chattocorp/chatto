@@ -2,6 +2,7 @@ package exporter
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -120,7 +121,7 @@ func TestEVTStatsProjection(t *testing.T) {
 	}, 16)
 	stats.markReplayComplete()
 
-	snapshot := stats.snapshot(map[string]int{"online": 3})
+	snapshot := stats.snapshot(map[string]int{"online": 3}, time.Now())
 	require.Equal(t, map[string]int{"verified": 1, "unverified": 1}, snapshot.Users)
 	require.Equal(t, map[string]int{"channel": 1, "dm": 1}, snapshot.Rooms)
 	require.Equal(t, map[string]int{"root": 1, "thread": 1, "echo": 1}, snapshot.Messages)

@@ -62,7 +62,7 @@ in [`sessions.go`](../../cli/internal/core/sessions.go), [FDR-023](../fdr/FDR-02
   request.
 - `grant.{hmac}`: JSON, 5 minutes. OAuth authorization code.
 - `credential_usage.bot.{botId}`: protobuf `CredentialUsageState`, no TTL.
-  Approximate last use of each bot credential.
+  Approximate last use of each bot credential. The exporter reads it.
 
 Account workflows:
 

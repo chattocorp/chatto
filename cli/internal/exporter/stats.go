@@ -4,6 +4,7 @@ import (
 	"maps"
 	"sort"
 	"sync"
+	"time"
 
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
@@ -17,6 +18,11 @@ type evtStats struct {
 	messages map[string]messageKind
 	assets   map[string]assetState
 	accounts accountStats
+	activity accountActivity
+
+	// credentialUsageSynced is true after the initial load of the bot
+	// credential usage keys.
+	credentialUsageSynced bool
 
 	lastSeq        uint64
 	replayComplete bool
@@ -42,13 +48,17 @@ type assetState struct {
 
 type statsSnapshot struct {
 	Users          map[string]int
+	Accounts       map[string]int
 	ActiveAccounts map[string]int
-	Presence       map[string]int
-	Rooms          map[string]int
-	Messages       map[string]int
-	Assets         map[string]int
-	LastSeq        uint64
-	ReplayComplete bool
+	// CredentialUsageSynced is true after the initial load of the bot
+	// credential usage keys.
+	CredentialUsageSynced bool
+	Presence              map[string]int
+	Rooms                 map[string]int
+	Messages              map[string]int
+	Assets                map[string]int
+	LastSeq               uint64
+	ReplayComplete        bool
 }
 
 func newEVTStats() *evtStats {
@@ -58,6 +68,7 @@ func newEVTStats() *evtStats {
 		messages: make(map[string]messageKind),
 		assets:   make(map[string]assetState),
 		accounts: newAccountStats(),
+		activity: newAccountActivity(),
 	}
 }
 
@@ -72,6 +83,7 @@ func (s *evtStats) apply(event *evtv1.Event, seq uint64) {
 	}
 
 	s.accounts.apply(event)
+	s.activity.applyEvent(event)
 
 	switch e := event.GetEvent().(type) {
 	case *evtv1.Event_UserAccountCreated:
@@ -140,7 +152,21 @@ func (s *evtStats) markReplayComplete() {
 	s.mu.Unlock()
 }
 
-func (s *evtStats) snapshot(presence map[string]int) statsSnapshot {
+// applyCredentialUsage applies one `credential_usage.bot.{botId}` entry.
+func (s *evtStats) applyCredentialUsage(key string, value []byte, removed bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.activity.applyCredentialUsage(key, value, removed)
+}
+
+func (s *evtStats) markCredentialUsageSynced() {
+	s.mu.Lock()
+	s.credentialUsageSynced = true
+	s.mu.Unlock()
+}
+
+// snapshot counts the state at now. now moves the activity window.
+func (s *evtStats) snapshot(presence map[string]int, now time.Time) statsSnapshot {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
@@ -187,15 +213,27 @@ func (s *evtStats) snapshot(presence map[string]int) statsSnapshot {
 	presenceCopy := make(map[string]int, len(presence))
 	maps.Copy(presenceCopy, presence)
 
+	accounts := map[string]int{"human": 0, "bot": 0}
+	activeAccounts := map[string]int{"human": 0, "bot": 0}
+	since := now.Add(-activeAccountWindow)
+	for userID, kind := range s.accounts.kinds() {
+		accounts[kind]++
+		if s.activity.activeSince(userID, since) {
+			activeAccounts[kind]++
+		}
+	}
+
 	return statsSnapshot{
-		Users:          users,
-		ActiveAccounts: s.accounts.counts(),
-		Presence:       presenceCopy,
-		Rooms:          rooms,
-		Messages:       messages,
-		Assets:         assets,
-		LastSeq:        s.lastSeq,
-		ReplayComplete: s.replayComplete,
+		Users:                 users,
+		Accounts:              accounts,
+		ActiveAccounts:        activeAccounts,
+		CredentialUsageSynced: s.credentialUsageSynced,
+		Presence:              presenceCopy,
+		Rooms:                 rooms,
+		Messages:              messages,
+		Assets:                assets,
+		LastSeq:               s.lastSeq,
+		ReplayComplete:        s.replayComplete,
 	}
 }
 

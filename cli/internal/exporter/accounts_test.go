@@ -2,6 +2,7 @@ package exporter
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -12,11 +13,12 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
+	"github.com/chattocorp/chatto/cli/internal/natsresources"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	chattotest "github.com/chattocorp/chatto/cli/internal/testutil"
 )
 
-func TestActiveAccounts(t *testing.T) {
+func TestAccounts(t *testing.T) {
 	created := func(id string) *evtv1.Event {
 		return &evtv1.Event{Event: &evtv1.Event_UserAccountCreated{UserAccountCreated: &evtv1.UserAccountCreatedEvent{UserId: id}}}
 	}
@@ -94,14 +96,17 @@ func TestActiveAccounts(t *testing.T) {
 			for i, event := range tt.events {
 				stats.apply(event, uint64(i+1))
 			}
-			require.Equal(t, map[string]int{"human": tt.human, "bot": tt.bots}, stats.snapshot(nil).ActiveAccounts)
+			require.Equal(t, map[string]int{"human": tt.human, "bot": tt.bots}, stats.snapshot(nil, time.Now()).Accounts)
 		})
 	}
 }
 
-// TestActiveAccountsMatchUserLimit replays the EVT stream that a real core
-// wrote and compares the exporter's metric with the count of the user limit.
-func TestActiveAccountsMatchUserLimit(t *testing.T) {
+// TestAccountMetricsMatchUserLimit runs a real core, then replays its EVT
+// stream and reads its bot credential usage like a started exporter.
+// chatto_accounts must equal the count of the user limit. chatto_active_accounts
+// must count only accounts that used Chatto in the window, and drop when the
+// window moves past their activity.
+func TestAccountMetricsMatchUserLimit(t *testing.T) {
 	_, nc := chattotest.StartNATS(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	t.Cleanup(cancel)
@@ -115,17 +120,20 @@ func TestActiveAccountsMatchUserLimit(t *testing.T) {
 		require.NoError(t, err)
 		return user.GetId()
 	}
-	link := func(userID, subject string) {
-		require.NoError(t, chatto.LinkExternalIdentity(ctx, "oidc", "oidc", "https://issuer.example", subject, userID))
+	link := func(actorID, userID, subject string) {
+		_, err := chatto.LinkExternalIdentityAs(ctx, actorID, "oidc", "oidc", "https://issuer.example", subject, userID)
+		require.NoError(t, err)
 	}
 
 	createUser("unverified")
+	// Active: the account itself verified its email and linked an identity.
 	verified := createUser("verified")
 	require.NoError(t, chatto.AddVerifiedEmailDirect(ctx, verified, "verified@example.com"))
-	link(verified, "verified-subject")
-	link(createUser("external"), "external-subject")
+	link(verified, verified, "verified-subject")
+	// Inactive: only the system acted on the account.
+	link(core.SystemActorID, createUser("external"), "external-subject")
 	unlinked := createUser("unlinked")
-	link(unlinked, "unlinked-subject")
+	link(unlinked, unlinked, "unlinked-subject")
 	require.NoError(t, chatto.DisconnectExternalIdentityAs(ctx, unlinked, unlinked,
 		core.ExternalIdentityHash("https://issuer.example", "unlinked-subject"),
 		core.ExternalIdentitySignInPolicy{PasswordLoginEnabled: true}))
@@ -134,7 +142,9 @@ func TestActiveAccountsMatchUserLimit(t *testing.T) {
 	require.NoError(t, chatto.DeleteUser(ctx, core.SystemActorID, gone))
 
 	require.NoError(t, chatto.AssignConfiguredOwnerRole(ctx, verified))
-	_, err = chatto.CreateBot(ctx, verified, "keptbot", "Kept Bot")
+	usedBot, err := chatto.CreateBot(ctx, verified, "usedbot", "Used Bot")
+	require.NoError(t, err)
+	_, err = chatto.CreateBot(ctx, verified, "idlebot", "Idle Bot")
 	require.NoError(t, err)
 	goneBot, err := chatto.CreateBot(ctx, verified, "gonebot", "Gone Bot")
 	require.NoError(t, err)
@@ -142,28 +152,68 @@ func TestActiveAccountsMatchUserLimit(t *testing.T) {
 
 	limitCount, err := chatto.CountUserLimitAccounts(ctx)
 	require.NoError(t, err)
-	require.Equal(t, 3, limitCount)
+	require.Equal(t, 4, limitCount)
+
+	// A use of the bot API key: the core stores it as credential usage.
+	_, _, err = chatto.ValidateBotAPIKeyCredential(ctx, usedBot.APIKey)
+	require.NoError(t, err)
+	js, err := jetstream.New(nc)
+	require.NoError(t, err)
+	runtimeKV, err := js.KeyValue(ctx, natsresources.RuntimeState)
+	require.NoError(t, err)
+	usageKey := core.CredentialUsageRuntimeStatePrefix + usedBot.User.GetId()
+	for {
+		if _, err := runtimeKV.Get(ctx, usageKey); err == nil {
+			break
+		} else if !errors.Is(err, jetstream.ErrKeyNotFound) {
+			require.NoError(t, err)
+		}
+		select {
+		case <-ctx.Done():
+			t.Fatal("bot credential usage was not stored")
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
 
 	server, err := New(Options{NC: nc, Core: coreCfg})
 	require.NoError(t, err)
-	server.js, err = jetstream.New(nc)
-	require.NoError(t, err)
+	server.js = js
 	require.NoError(t, server.initResources(ctx))
-	chattotest.StartService(t, "EVT replay", server.runEVTReplay, func(ctx context.Context) error {
-		for !server.stats.snapshot(nil).ReplayComplete {
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-time.After(10 * time.Millisecond):
+	waitFor := func(done func(statsSnapshot) bool) func(context.Context) error {
+		return func(ctx context.Context) error {
+			for !done(server.stats.snapshot(nil, time.Now())) {
+				select {
+				case <-ctx.Done():
+					return ctx.Err()
+				case <-time.After(10 * time.Millisecond):
+				}
 			}
+			return nil
 		}
-		return nil
-	})
+	}
+	chattotest.StartService(t, "EVT replay", server.runEVTReplay, waitFor(func(s statsSnapshot) bool { return s.ReplayComplete }))
+	chattotest.StartService(t, "credential usage", server.runCredentialUsageWatch, waitFor(func(s statsSnapshot) bool { return s.CredentialUsageSynced }))
 
 	require.NoError(t, testutil.CollectAndCompare(newCollector(server), strings.NewReader(`
-# HELP chatto_active_accounts Current number of accounts that count toward the user limit, by kind.
+# HELP chatto_accounts Current number of accounts that count toward the user limit, by kind.
+# TYPE chatto_accounts gauge
+chatto_accounts{kind="bot"} 2
+chatto_accounts{kind="human"} 2
+# HELP chatto_active_accounts Accounts from chatto_accounts that signed in, changed something, or used a bot credential in the last 30 days, by kind.
 # TYPE chatto_active_accounts gauge
 chatto_active_accounts{kind="bot"} 1
-chatto_active_accounts{kind="human"} 2
+chatto_active_accounts{kind="human"} 1
+# HELP chatto_exporter_ready Whether the Chatto exporter has completed initial EVT replay and bot credential usage load, and can collect deployment-wide metrics.
+# TYPE chatto_exporter_ready gauge
+chatto_exporter_ready 1
+`), "chatto_accounts", "chatto_active_accounts", "chatto_exporter_ready"))
+
+	// Without new data, the activity leaves the window.
+	server.now = func() time.Time { return time.Now().Add(activeAccountWindow + time.Hour) }
+	require.NoError(t, testutil.CollectAndCompare(newCollector(server), strings.NewReader(`
+# HELP chatto_active_accounts Accounts from chatto_accounts that signed in, changed something, or used a bot credential in the last 30 days, by kind.
+# TYPE chatto_active_accounts gauge
+chatto_active_accounts{kind="bot"} 0
+chatto_active_accounts{kind="human"} 0
 `), "chatto_active_accounts"))
 }

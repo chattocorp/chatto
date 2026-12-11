@@ -14,6 +14,7 @@ type collector struct {
 	replayComplete           *prometheus.Desc
 	scrapeError              *prometheus.Desc
 	users                    *prometheus.Desc
+	accounts                 *prometheus.Desc
 	activeAccounts           *prometheus.Desc
 	presence                 *prometheus.Desc
 	rooms                    *prometheus.Desc
@@ -43,7 +44,7 @@ func newCollector(server *Server) *collector {
 		),
 		ready: prometheus.NewDesc(
 			"chatto_exporter_ready",
-			"Whether the Chatto exporter has completed initial EVT replay and can collect deployment-wide metrics.",
+			"Whether the Chatto exporter has completed initial EVT replay and bot credential usage load, and can collect deployment-wide metrics.",
 			nil,
 			nil,
 		),
@@ -65,9 +66,15 @@ func newCollector(server *Server) *collector {
 			[]string{"email_status"},
 			nil,
 		),
+		accounts: prometheus.NewDesc(
+			"chatto_accounts",
+			"Current number of accounts that count toward the user limit, by kind.",
+			[]string{"kind"},
+			nil,
+		),
 		activeAccounts: prometheus.NewDesc(
 			"chatto_active_accounts",
-			"Current number of accounts that count toward the user limit, by kind.",
+			"Accounts from chatto_accounts that signed in, changed something, or used a bot credential in the last 30 days, by kind.",
 			[]string{"kind"},
 			nil,
 		),
@@ -134,6 +141,7 @@ func (c *collector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.replayComplete
 	ch <- c.scrapeError
 	ch <- c.users
+	ch <- c.accounts
 	ch <- c.activeAccounts
 	ch <- c.presence
 	ch <- c.rooms
@@ -163,13 +171,16 @@ func (c *collector) Collect(ch chan<- prometheus.Metric) {
 		ch <- prometheus.MustNewConstMetric(c.scrapeError, prometheus.GaugeValue, 0, "presence")
 	}
 
-	snapshot := c.server.stats.snapshot(presence)
-	ready := snapshot.ReplayComplete && !c.server.replayFailed.Load()
+	snapshot := c.server.stats.snapshot(presence, c.server.now())
+	ready := snapshot.ReplayComplete && snapshot.CredentialUsageSynced && !c.server.replayFailed.Load()
 	ch <- prometheus.MustNewConstMetric(c.ready, prometheus.GaugeValue, boolMetric(ready))
 	ch <- prometheus.MustNewConstMetric(c.replayComplete, prometheus.GaugeValue, boolMetric(snapshot.ReplayComplete))
 
 	for _, emailStatus := range sortedKeys(snapshot.Users) {
 		ch <- prometheus.MustNewConstMetric(c.users, prometheus.GaugeValue, float64(snapshot.Users[emailStatus]), emailStatus)
+	}
+	for _, kind := range sortedKeys(snapshot.Accounts) {
+		ch <- prometheus.MustNewConstMetric(c.accounts, prometheus.GaugeValue, float64(snapshot.Accounts[kind]), kind)
 	}
 	for _, kind := range sortedKeys(snapshot.ActiveAccounts) {
 		ch <- prometheus.MustNewConstMetric(c.activeAccounts, prometheus.GaugeValue, float64(snapshot.ActiveAccounts[kind]), kind)

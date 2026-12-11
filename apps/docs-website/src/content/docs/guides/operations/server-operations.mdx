@@ -313,21 +313,38 @@ With more than one replica, enable the embedded exporter on one replica only.
 Alternatively, run `chatto exporter` as a separate process against external
 NATS or the TCP listener of embedded NATS.
 
-### Active accounts
+### Accounts
 
-`chatto_active_accounts` gives the number of accounts that count toward the
-[user limit](/reference/environment-variables/#core). The `kind` label is `human` or
-`bot`.
+Two gauges count accounts. Both have a `kind` label: `human` or `bot`.
 
-| `kind` | Accounts |
+| Metric | Accounts |
 | --- | --- |
-| `human` | People with a verified email address or a linked external identity. |
-| `bot` | All bots. |
+| `chatto_accounts` | Accounts that count toward the [user limit](/reference/environment-variables/#core). |
+| `chatto_active_accounts` | Accounts from `chatto_accounts` that were active in the last 30 days. |
+
+`chatto_accounts` counts:
+
+- People with a verified email address or a linked external identity.
+- All bots.
 
 Deleted accounts do not count. Deactivated accounts count.
 
-After a start, the value is incomplete until `chatto_exporter_ready` is `1`.
-Do not use it before then.
+An account is active when, in the last 30 days, it did one of these:
+
+- Signed in, signed out, or got a new session token.
+- Changed something: for example, posted, edited, or reacted to a message, joined a call, changed a room, or changed its profile or settings.
+- For a bot: used an API key or an incoming webhook.
+
+The window moves with time. An account leaves the count 30 days after its
+latest activity, also when Chatto writes no new data.
+
+Chatto does not record when a person only reads. A person who keeps a
+signed-in session and only reads messages is not active. Imported history and
+actions of the server itself do not count. An action that an administrator
+does for an account counts for the administrator, not for the account.
+
+After a start, both values are incomplete until `chatto_exporter_ready` is
+`1`. Do not use them before then.
 
 ### Snapshot storage totals
 

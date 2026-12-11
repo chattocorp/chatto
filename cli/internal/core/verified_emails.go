@@ -362,7 +362,7 @@ func (c *ChattoCore) CountVerifiedAccounts(ctx context.Context) (int, error) {
 
 // CountUserLimitAccounts returns every account consuming the instance user
 // limit: humans with a verified sign-in factor plus all active bot accounts.
-// The exporter mirrors this rule from EVT for chatto_active_accounts, which
+// The exporter mirrors this rule from EVT for chatto_accounts, which
 // Chatto Cloud bills from. Change both together.
 func (c *ChattoCore) CountUserLimitAccounts(ctx context.Context) (int, error) {
 	ids := make(map[string]struct{})

@@ -93,9 +93,9 @@ func (a *accountStats) remove(userID string) {
 	}
 }
 
-// counts returns the active accounts by kind. An account counts once, and a
-// bot counts as a bot.
-func (a *accountStats) counts() map[string]int {
+// kinds returns the kind, "human" or "bot", of each account that counts
+// toward the user limit. A bot with a verified factor is a bot.
+func (a *accountStats) kinds() map[string]string {
 	active := make(map[string]string)
 	for userID := range a.verifiedEmail {
 		active[userID] = "human"
@@ -106,11 +106,8 @@ func (a *accountStats) counts() map[string]int {
 	for userID := range a.bots {
 		active[userID] = "bot"
 	}
-	counts := map[string]int{"human": 0, "bot": 0}
-	for userID, kind := range active {
-		if _, ok := a.removed[userID]; !ok {
-			counts[kind]++
-		}
+	for userID := range a.removed {
+		delete(active, userID)
 	}
-	return counts
+	return active
 }
