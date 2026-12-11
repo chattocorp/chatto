@@ -1,6 +1,7 @@
 package eu.chattocorp.chatto.mobile;
 
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Handler;
@@ -94,14 +95,19 @@ public class ChattoAuthorizationPlugin extends Plugin {
     }
 
     /**
-     * The installed browsers that support Custom Tabs. The default browser
-     * comes first when it supports them; otherwise sign-in uses the first one.
+     * The installed browsers that support Custom Tabs. AndroidX prefers the
+     * default browser when it is in this list. Any app can declare a Custom
+     * Tabs service, so keep only apps that also open generic web links.
      */
     private List<String> customTabsBrowsers() {
+        PackageManager manager = getContext().getPackageManager();
+        Intent web = new Intent(Intent.ACTION_VIEW, Uri.parse("https://"))
+            .addCategory(Intent.CATEGORY_BROWSABLE);
         List<String> packages = new ArrayList<>();
-        Intent service = new Intent(CustomTabsService.ACTION_CUSTOM_TABS_CONNECTION);
-        for (ResolveInfo info : getContext().getPackageManager().queryIntentServices(service, 0)) {
-            packages.add(info.serviceInfo.packageName);
+        for (ResolveInfo info : manager.queryIntentActivities(web, PackageManager.MATCH_ALL)) {
+            Intent service = new Intent(CustomTabsService.ACTION_CUSTOM_TABS_CONNECTION)
+                .setPackage(info.activityInfo.packageName);
+            if (manager.resolveService(service, 0) != null) packages.add(info.activityInfo.packageName);
         }
         return packages;
     }
