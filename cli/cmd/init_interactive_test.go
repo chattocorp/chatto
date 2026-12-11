@@ -94,7 +94,7 @@ func TestInteractiveInitRequiresTerminalWithoutWriting(t *testing.T) {
 }
 
 func TestInitInputValidation(t *testing.T) {
-	for _, value := range []string{"", "0", "65536", "-1", "hello"} {
+	for _, value := range []string{"", "0", "65536", "+4000", "-1", "hello"} {
 		if validateInitPort(value) == nil {
 			t.Errorf("accepted invalid port %q", value)
 		}
@@ -104,7 +104,17 @@ func TestInitInputValidation(t *testing.T) {
 			t.Errorf("rejected valid port %q: %v", value, err)
 		}
 	}
-	for _, value := range []string{"localhost", "ftp://example.com", "https://example.com/path", "https://user:password@example.com", "https://example.com?token=x", "https://example.com#fragment", "http://localhost:65536"} {
+	for _, value := range []string{
+		"localhost",
+		"ftp://example.com",
+		"https://example.com/path",
+		"https://user:password@example.com",
+		"https://example.com?token=x",
+		"https://example.com#fragment",
+		"https://example.com#",
+		"https://example.com:",
+		"http://localhost:65536",
+	} {
 		if validateInitURL(value) == nil {
 			t.Errorf("accepted invalid URL %q", value)
 		}

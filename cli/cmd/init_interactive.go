@@ -358,8 +358,8 @@ func initRequired(value string) error {
 }
 
 func validateInitPort(value string) error {
-	port, err := strconv.Atoi(value)
-	if err != nil || port < 1 || port > 65535 {
+	port, err := strconv.ParseUint(value, 10, 16)
+	if err != nil || port == 0 {
 		return errors.New("choose a port between 1 and 65535")
 	}
 	return nil
@@ -369,11 +369,26 @@ func validateInitURL(value string) error {
 	if value == "" {
 		return nil
 	}
-	u, err := url.Parse(value)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
+	u, ok := parseInitHTTPURL(value)
+	if !ok || (u.Path != "" && u.Path != "/") {
 		return errors.New("use an HTTP or HTTPS origin without credentials, a path, a query, or a fragment")
 	}
-	if u.Port() != "" {
+	return validateInitURLPort(u)
+}
+
+// parseInitHTTPURL checks the parts shared by the public origin and the SSO issuer.
+// Check the raw delimiter because url.Parse drops an empty fragment.
+func parseInitHTTPURL(value string) (*url.URL, bool) {
+	u, err := url.Parse(value)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" ||
+		u.User != nil || u.RawQuery != "" || u.ForceQuery || strings.Contains(value, "#") {
+		return nil, false
+	}
+	return u, true
+}
+
+func validateInitURLPort(u *url.URL) error {
+	if u.Port() != "" || strings.HasSuffix(u.Host, ":") {
 		return validateInitPort(u.Port())
 	}
 	return nil
