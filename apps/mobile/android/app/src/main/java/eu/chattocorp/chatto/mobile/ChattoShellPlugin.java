@@ -47,18 +47,21 @@ public class ChattoShellPlugin extends Plugin {
           }
           function start() {
             // WebView 140 and later give the system bar insets to the page.
-            // The shared layout owns the top inset. Reserve the bottom inset
-            // here, as the iOS shell does, so that the navigation bar does
-            // not cover the composer or the drawers.
+            // The shared layout owns the top inset. Reserve the other insets
+            // here, so that the navigation bar does not cover the composer or
+            // the drawers, also in landscape.
             const safeArea = document.createElement('style');
             safeArea.textContent = `
               :root { --mobile-sidebar-safe-bottom: env(safe-area-inset-bottom, 0px); }
-              body { padding-bottom: env(safe-area-inset-bottom, 0px); }
+              body {
+                padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+                  env(safe-area-inset-left, 0px);
+              }
             `;
             document.head.appendChild(safeArea);
             requestAnimationFrame(() => requestAnimationFrame(report));
             new MutationObserver(report).observe(document.documentElement, {
-              attributes: true, attributeFilter: ['data-theme', 'style']
+              attributes: true, attributeFilter: ['data-theme', 'data-light-tone', 'data-dark-tone', 'style']
             });
           }
           if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
