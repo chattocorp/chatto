@@ -11,6 +11,8 @@
     <!-- The system launch screen shows the app icon on the light or dark launch colour. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/launch_background</item>
+        <!-- Android 11 and earlier otherwise show the generic app icon. -->
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>
