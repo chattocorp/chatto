@@ -68,12 +68,15 @@ public class ChattoAuthorizationPlugin extends Plugin {
         leftApp = false;
         deadline = SystemClock.elapsedRealtime() + TIMEOUT_MILLIS;
         try {
-            CustomTabsIntent tab = new CustomTabsIntent.Builder().setShowTitle(true).build();
-            // Open the page in the browser, not in an app that claims the
-            // server domain through App Links: that app cannot return the
-            // callback to Chatto.
+            // Open the page in a browser, not in an app that claims the server
+            // domain through App Links: that app cannot return the callback.
             String browser = CustomTabsClient.getPackageName(getContext(), null);
-            if (browser != null) tab.intent.setPackage(browser);
+            if (browser == null) {
+                finish(null, "Sign-in needs a browser that supports Custom Tabs.", null);
+                return;
+            }
+            CustomTabsIntent tab = new CustomTabsIntent.Builder().setShowTitle(true).build();
+            tab.intent.setPackage(browser);
             tab.launchUrl(getActivity(), url);
         } catch (RuntimeException e) {
             // No browser can open the page. Do not expose the native error.
