@@ -1246,7 +1246,8 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 
 <Interval milliseconds={60000} ontick={() => (activityNow = Date.now())} />
 
-{#if channels.length === 0 && dmRooms.length === 0 && visibleSets.length === 0 && !navigation.isInitialLoading}
+<!-- Listable rooms in hidden groups do not count: the viewer finds them in the Overview directory. -->
+{#if navigationSections.length === 0 && !navigation.isInitialLoading}
   <EmptyState icon="icon-[uil--comments]" title={m('room_list.empty_title')}>
     {m('room_list.empty_prefix')}
     <a href={resolve('/chat/[serverId]/overview', { serverId: serverSegment })} class="link"

@@ -2772,6 +2772,26 @@ describe('RoomList', () => {
     expect(container.textContent).toContain('Operations');
   });
 
+  it('shows the empty state when every group is hidden from the viewer', async () => {
+    mocks.store.navigation.rooms = (
+      mocks.store.navigation.rooms as unknown as { id: string }[]
+    ).filter((room) => room.id === 'joinable-channel') as never;
+    mocks.store.navigation.roomGroups = [
+      {
+        id: 'conversations',
+        name: 'Conversations',
+        viewerCanManageGroup: false,
+        viewerCanCreateRoom: true,
+        roomIds: ['joinable-channel']
+      }
+    ];
+
+    const { container } = render(RoomList);
+
+    await expect.element(q(container, 'a[href$="/overview"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-testid="pane-section"]')).toBeNull();
+  });
+
   it('shows a group only when the viewer joined one of its rooms or manages it', async () => {
     mocks.store.navigation.roomGroups = [
       {
