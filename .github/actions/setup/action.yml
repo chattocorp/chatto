@@ -65,6 +65,26 @@ runs:
           go-build-v2-${{ inputs.go-build-cache-scope || github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'authling/mise.toml', 'cli/go.sum', 'authling/go.sum', 'pkg/appconfig/go.sum', 'pkg/datacrypto/go.sum', 'pkg/events/go.sum', 'pkg/jetstreamutil/go.sum', 'pkg/jobs/go.sum', 'pkg/natsruntime/go.sum', 'go.work.sum') }}-
           go-build-v2-${{ inputs.go-build-cache-scope || github.job }}-${{ runner.os }}-${{ runner.arch }}-
 
+    # Temporary workaround: some Windows runner images do not put unzip on
+    # PATH, but mise-action needs it to extract mise on a cache miss. See
+    # https://github.com/actions/runner-images/issues/15504. Remove this step
+    # when that issue is fixed.
+    - name: Make unzip available (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        if (Get-Command unzip -ErrorAction SilentlyContinue) { exit 0 }
+        $gitUsrBin = Join-Path $env:ProgramFiles 'Git\usr\bin'
+        if (Test-Path (Join-Path $gitUsrBin 'unzip.exe')) {
+          # Append, not prepend: Git's usr\bin has tools such as link.exe and
+          # find.exe that must not shadow the Windows ones.
+          Add-Content -Path $env:GITHUB_ENV -Value "PATH=$env:PATH;$gitUsrBin"
+          exit 0
+        }
+        choco install unzip -y --no-progress
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $env:ChocolateyInstall 'bin')
+
     # mise-action installs mise and the tools defined in mise.toml (Go, Node)
     # with automatic caching of the tool installations
     - name: Setup mise
