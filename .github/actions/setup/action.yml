@@ -66,9 +66,10 @@ runs:
           go-build-v2-${{ inputs.go-build-cache-scope || github.job }}-${{ runner.os }}-${{ runner.arch }}-
 
     # mise-action installs mise and the tools defined in mise.toml (Go, Node)
-    # with automatic caching of the tool installations
+    # with automatic caching of the tool installations. v5 unpacks mise with
+    # PowerShell on Windows; the Windows runner image has no unzip.
     - name: Setup mise
-      uses: jdx/mise-action@v4
+      uses: jdx/mise-action@v5
       with:
         experimental: true
 
