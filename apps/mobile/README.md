@@ -48,7 +48,8 @@ adb install -r apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 `mise mobile-android-open` refreshes the bundle and opens Android Studio.
-Run `mise mobile-android-sync` after frontend changes.
+Run `mise mobile-android-sync` after frontend changes. Do not run an iOS and
+an Android sync at the same time: both replace `apps/mobile/www`.
 
 The Android app serves bundled assets at the stable `https://localhost`
 origin. Sign-in opens a Custom Tab of the default browser. The callback returns
