@@ -26,7 +26,7 @@
     "share_source": "Fonte da partilha",
     "main_display": "Ecrã principal",
     "display_number": "Ecrã {number}",
-    "video_only": "Apenas vídeo",
+    "without_chatto": "Sem o Chatto",
     "share_sources_failed": "Não foi possível carregar as fontes partilháveis.",
     "no_share_windows": "Não foram encontradas janelas de aplicações partilháveis.",
     "no_share_displays": "Não foram encontrados ecrãs.",

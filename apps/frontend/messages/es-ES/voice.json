@@ -26,7 +26,7 @@
     "share_source": "Fuente para compartir",
     "main_display": "Pantalla principal",
     "display_number": "Pantalla {number}",
-    "video_only": "Solo vídeo",
+    "without_chatto": "Sin Chatto",
     "share_sources_failed": "No se pudieron cargar las fuentes disponibles.",
     "no_share_windows": "No se encontraron ventanas de aplicaciones para compartir.",
     "no_share_displays": "No se encontraron pantallas.",

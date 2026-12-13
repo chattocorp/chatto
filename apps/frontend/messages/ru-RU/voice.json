@@ -26,7 +26,7 @@
     "share_source": "Источник демонстрации",
     "main_display": "Основной экран",
     "display_number": "Экран {number}",
-    "video_only": "Только видео",
+    "without_chatto": "Без Chatto",
     "share_sources_failed": "Не удалось загрузить доступные источники.",
     "no_share_windows": "Окна приложений для демонстрации не найдены.",
     "no_share_displays": "Экраны не найдены.",

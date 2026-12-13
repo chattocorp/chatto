@@ -26,7 +26,7 @@
     "share_source": "Jagamise allikas",
     "main_display": "Põhiekraan",
     "display_number": "Ekraan {number}",
-    "video_only": "Ainult video",
+    "without_chatto": "Ilma Chattota",
     "share_sources_failed": "Jagatavate allikate laadimine ebaõnnestus.",
     "no_share_windows": "Jagatavaid rakenduseaknaid ei leitud.",
     "no_share_displays": "Ekraane ei leitud.",

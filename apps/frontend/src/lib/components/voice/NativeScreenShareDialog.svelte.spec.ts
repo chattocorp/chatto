@@ -82,7 +82,7 @@ describe('NativeScreenShareDialog', () => {
     expect(ondismiss).not.toHaveBeenCalled();
   });
 
-  it('switches to full displays and marks them as video-only', async () => {
+  it('switches to full displays and marks that they leave out Chatto', async () => {
     const { getByRole, getByText } = render(NativeScreenShareDialog, {
       props: {
         visible: true,
@@ -97,7 +97,7 @@ describe('NativeScreenShareDialog', () => {
     await userEvent.click(getByRole('radio', { name: 'Entire screen' }));
 
     await expect.element(getByText('Main display')).toBeInTheDocument();
-    await expect.element(getByText('Video only')).toBeInTheDocument();
+    await expect.element(getByText('Without Chatto')).toBeInTheDocument();
     await expect.element(getByText('2560×1440')).toBeInTheDocument();
     await expect.element(getByText('Example Game')).not.toBeInTheDocument();
   });

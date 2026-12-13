@@ -26,7 +26,7 @@
     "share_source": "Delningskälla",
     "main_display": "Huvudskärm",
     "display_number": "Skärm {number}",
-    "video_only": "Endast video",
+    "without_chatto": "Utan Chatto",
     "share_sources_failed": "Det gick inte att läsa in delningsbara källor.",
     "no_share_windows": "Inga delningsbara programfönster hittades.",
     "no_share_displays": "Inga skärmar hittades.",

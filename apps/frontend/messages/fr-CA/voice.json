@@ -26,7 +26,7 @@
     "share_source": "Source du partage",
     "main_display": "Écran principal",
     "display_number": "Écran {number}",
-    "video_only": "Vidéo seulement",
+    "without_chatto": "Sans Chatto",
     "share_sources_failed": "Impossible de charger les sources partageables.",
     "no_share_windows": "Aucune fenêtre d’application partageable trouvée.",
     "no_share_displays": "Aucun écran trouvé.",

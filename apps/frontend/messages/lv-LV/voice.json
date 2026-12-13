@@ -26,7 +26,7 @@
     "share_source": "Kopīgošanas avots",
     "main_display": "Galvenais ekrāns",
     "display_number": "Ekrāns {number}",
-    "video_only": "Tikai video",
+    "without_chatto": "Bez Chatto",
     "share_sources_failed": "Neizdevās ielādēt kopīgojamos avotus.",
     "no_share_windows": "Nav atrasts neviens kopīgojams lietotnes logs.",
     "no_share_displays": "Nav atrasts neviens ekrāns.",

@@ -26,7 +26,7 @@
     "share_source": "分享來源",
     "main_display": "主要顯示器",
     "display_number": "顯示器 {number}",
-    "video_only": "僅視訊",
+    "without_chatto": "不含 Chatto",
     "share_sources_failed": "無法載入可分享的來源。",
     "no_share_windows": "找不到可分享的應用程式視窗。",
     "no_share_displays": "找不到顯示器。",

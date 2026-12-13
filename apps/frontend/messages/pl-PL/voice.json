@@ -26,7 +26,7 @@
     "share_source": "Źródło udostępniania",
     "main_display": "Ekran główny",
     "display_number": "Ekran {number}",
-    "video_only": "Tylko obraz",
+    "without_chatto": "Bez Chatto",
     "share_sources_failed": "Nie udało się wczytać źródeł do udostępnienia.",
     "no_share_windows": "Nie znaleziono okien aplikacji do udostępnienia.",
     "no_share_displays": "Nie znaleziono ekranów.",

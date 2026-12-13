@@ -26,7 +26,7 @@
     "share_source": "Πηγή κοινοποίησης",
     "main_display": "Κύρια οθόνη",
     "display_number": "Οθόνη {number}",
-    "video_only": "Μόνο βίντεο",
+    "without_chatto": "Χωρίς το Chatto",
     "share_sources_failed": "Δεν ήταν δυνατή η φόρτωση πηγών για κοινοποίηση.",
     "no_share_windows": "Δεν βρέθηκαν παράθυρα εφαρμογών για κοινοποίηση.",
     "no_share_displays": "Δεν βρέθηκαν οθόνες.",
