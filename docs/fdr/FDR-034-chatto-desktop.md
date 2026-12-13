@@ -1,7 +1,7 @@
 # FDR-034: Chatto Desktop
 
 **Status:** Experimental
-**Last reviewed:** 2026-11-12
+**Last reviewed:** 2026-12-12
 
 ## Overview
 
@@ -16,6 +16,11 @@ system-browser authentication, and clean-machine media behavior are hardened.
 - Images have a native context menu with **Copy image** and **Save image as…**.
   File links offer **Save link as…**. Copy uses the displayed image without
   another download. These actions do not copy temporary access URLs as text.
+- If the main window's renderer stops unexpectedly, Desktop reloads the
+  window. A hidden window stays hidden. If the renderer stops again within
+  one minute, Desktop asks the user to reload the window or quit.
+  Desktop saves the time, reason, and exit code of the last unexpected exit
+  in `last-renderer-exit.json` in the local Desktop profile.
 - Users can resize the main window to a minimum width of 480 pixels and a
   minimum height of 600 pixels. Narrow windows use the frontend's existing
   compact layout.

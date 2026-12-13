@@ -27,5 +27,5 @@ export function configureBackgroundWindow({
   });
   app.on('activate', open);
   app.on('second-instance', open);
-  return { open };
+  return { open, isQuitting: () => quitting };
 }
