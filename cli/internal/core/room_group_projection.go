@@ -127,12 +127,14 @@ func (p *RoomGroupProjection) Apply(event *evtv1.Event, seq uint64) error {
 
 	case *evtv1.Event_RoomGroupDeleted:
 		groupID := e.RoomGroupDeleted.GetGroupId()
-		delete(p.groups, groupID)
-		for roomID, assigned := range p.assignments {
-			if assigned == groupID {
-				delete(p.assignments, roomID)
+		if entry := p.groups[groupID]; entry != nil {
+			for _, roomID := range entry.roomIDs {
+				if p.assignments[roomID] == groupID {
+					delete(p.assignments, roomID)
+				}
 			}
 		}
+		delete(p.groups, groupID)
 
 	case *evtv1.Event_RoomAddedToGroup:
 		a := e.RoomAddedToGroup
@@ -219,13 +221,12 @@ func (p *RoomGroupProjection) Apply(event *evtv1.Event, seq uint64) error {
 			// An assigned room that the fact omits stays in the group, after
 			// the ordered entries, so that roomIDs and assignments agree.
 			listed := roomIDsFromEntries(entries)
-			for _, roomID := range entry.roomIDs {
-				if !slices.Contains(listed, roomID) {
-					entries = append(entries, &evtv1.SidebarGroupEntry{Kind: evtv1.SidebarGroupEntry_ROOM, Id: roomID})
-				}
+			roomIDs := appendOmittedRooms(listed, entry.roomIDs)
+			for _, roomID := range roomIDs[len(listed):] {
+				entries = append(entries, &evtv1.SidebarGroupEntry{Kind: evtv1.SidebarGroupEntry_ROOM, Id: roomID})
 			}
 			entry.entries = entries
-			entry.roomIDs = roomIDsFromEntries(entry.entries)
+			entry.roomIDs = roomIDs
 		}
 	}
 	return nil

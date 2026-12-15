@@ -1391,55 +1391,57 @@ func (m *RoomLayoutModel) seedRoomGroups(ctx context.Context) (string, error) {
 			return groups[0].Id, nil
 		}
 
+		groupCreated := func(groupID, name string) evtstream.BatchEntry {
+			event := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_RoomGroupCreated{
+				RoomGroupCreated: &evtv1.RoomGroupCreatedEvent{GroupId: groupID, Name: name},
+			}})
+			return evtstream.BatchEntry{Subject: evtstream.GroupAggregate(groupID).SubjectFor(event), Event: event}
+		}
+
+		// Entry order: Lobby, then on a fresh server Conversations and its
+		// grant, then the layout. The layout entry is always last.
 		fresh := groupPosition.IsZero()
 		lobbyID := NewRoomGroupID()
-		lobbyEvent := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_RoomGroupCreated{
-			RoomGroupCreated: &evtv1.RoomGroupCreatedEvent{GroupId: lobbyID, Name: SeedDefaultRoomGroupName},
-		}})
-		entries := []evtstream.BatchEntry{{
-			Subject: evtstream.GroupAggregate(lobbyID).SubjectFor(lobbyEvent),
-			Event:   lobbyEvent,
-			Expect:  events.ExpectFilterSeq(evtstream.GroupSubjectFilter(), groupPosition.Seq),
-		}}
+		lobby := groupCreated(lobbyID, SeedDefaultRoomGroupName)
+		lobby.Expect = events.ExpectFilterSeq(evtstream.GroupSubjectFilter(), groupPosition.Seq)
+		entries := []evtstream.BatchEntry{lobby}
 		order := []string{lobbyID}
 		var conversationsID string
-		var grantEvent *evtv1.Event
+		const grantIndex = 2
 		if fresh {
 			conversationsID = NewRoomGroupID()
 			order = append(order, conversationsID)
-			conversationsEvent := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_RoomGroupCreated{
-				RoomGroupCreated: &evtv1.RoomGroupCreatedEvent{GroupId: conversationsID, Name: SeedConversationsRoomGroupName},
+			grant := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionGranted{
+				RbacPermissionGranted: rbacRolePermissionGrantedEvent(ScopeGroup, conversationsID, RoleEveryone, PermRoomCreate),
 			}})
-			entries = append(entries, evtstream.BatchEntry{Subject: evtstream.GroupAggregate(conversationsID).SubjectFor(conversationsEvent), Event: conversationsEvent})
+			// The group ID is new, so no RBAC decision can exist for it. The
+			// empty-history guard on the Lobby entry covers the grant.
+			entries = append(entries,
+				groupCreated(conversationsID, SeedConversationsRoomGroupName),
+				evtstream.BatchEntry{Subject: rbacSubjectForEvent(grant), Event: grant},
+			)
 		}
 		layoutEvent := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_RoomGroupsReordered{
 			RoomGroupsReordered: &evtv1.RoomGroupsReorderedEvent{GroupIds: order},
 		}})
-		layoutIndex := len(entries)
 		entries = append(entries, evtstream.BatchEntry{
 			Subject: evtstream.LayoutAggregate().SubjectFor(layoutEvent),
 			Event:   layoutEvent,
 			Expect:  events.ExpectFilterSeq(evtstream.LayoutSubjectFilter(), layoutPosition.Seq),
 		})
-		if fresh {
-			grantEvent = newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionGranted{
-				RbacPermissionGranted: rbacRolePermissionGrantedEvent(ScopeGroup, conversationsID, RoleEveryone, PermRoomCreate),
-			}})
-			// The group ID is new, so no RBAC decision can exist for it. The
-			// empty-history guard of the batch covers this entry.
-			entries = append(entries, evtstream.BatchEntry{Subject: rbacSubjectForEvent(grantEvent), Event: grantEvent})
-		}
 
 		seqs, err := m.publisher.AppendBatch(ctx, entries)
 		if err != nil {
 			return "", fmt.Errorf("publish room-group seed: %w", err)
 		}
-		if err := m.rooms.waitForGroupLayout(ctx, events.SubjectPosition(entries[layoutIndex].Subject, seqs[layoutIndex])); err != nil {
+		position := func(i int) events.StreamPosition {
+			return events.SubjectPosition(entries[i].Subject, seqs[i])
+		}
+		if err := m.rooms.waitForGroupLayout(ctx, position(len(entries)-1)); err != nil {
 			return "", fmt.Errorf("wait for seeded room groups: %w", err)
 		}
-		if grantEvent != nil {
-			last := len(entries) - 1
-			if err := m.policy.rbac.waitFor(ctx, events.SubjectPosition(entries[last].Subject, seqs[last])); err != nil {
+		if fresh {
+			if err := m.policy.rbac.waitFor(ctx, position(grantIndex)); err != nil {
 				return "", fmt.Errorf("wait for RBAC projection after seeding room groups: %w", err)
 			}
 		}
