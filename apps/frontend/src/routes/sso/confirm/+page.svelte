@@ -1,8 +1,11 @@
 <script lang="ts">
   import { MAX_LOGIN_LENGTH } from '$lib/validation/login';
   import { errorMessage } from '$lib/utils/errorMessage';
-  import { UsernameChoiceAvailability } from '@chatto/client/api/actionAvailability';
-  import { usernameChoiceHint } from '$lib/actionAvailability';
+  import {
+    DisplayNameChoiceAvailability,
+    UsernameChoiceAvailability
+  } from '@chatto/client/api/actionAvailability';
+  import { displayNameChoiceHint, usernameChoiceHint } from '$lib/actionAvailability';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { completeOriginAuthentication } from '$lib/auth/originAuthentication';
@@ -31,16 +34,26 @@
   let login = $derived(pending?.loginHint ?? '');
   const usernameChoice = $derived(pending?.chooseUsername ?? UsernameChoiceAvailability.ALLOWED);
   const usernameManaged = $derived(usernameChoice === UsernameChoiceAvailability.PROVIDER_MANAGED);
+  const displayNameChoice = $derived(
+    pending?.chooseDisplayName ?? DisplayNameChoiceAvailability.ALLOWED
+  );
+  // The server assigns a managed display name and sends it as the hint. An
+  // empty hint means the username, which the placeholder and preview follow.
+  const displayNameManaged = $derived(
+    displayNameChoice === DisplayNameChoiceAvailability.PROVIDER_MANAGED
+  );
   let displayName = $derived(
     pending?.displayNameHint ||
-      (usernameManaged ? '' : pending?.loginHint.slice(0, MAX_DISPLAY_NAME_LENGTH)) ||
+      (usernameManaged || displayNameManaged
+        ? ''
+        : pending?.loginHint.slice(0, MAX_DISPLAY_NAME_LENGTH)) ||
       ''
   );
 
-  // The preview shows the profile as other members will see it: an empty
-  // display name falls back to the username, as on the server.
+  // Only the display-name fallback is shortened. Valid usernames are ASCII.
   const previewLogin = $derived(login.trim());
-  const previewName = $derived(displayName.trim() || previewLogin);
+  const fallbackName = $derived(previewLogin.slice(0, MAX_DISPLAY_NAME_LENGTH));
+  const previewName = $derived(displayName.trim() || fallbackName);
 
   const loginSchema = z
     .string()
@@ -77,7 +90,7 @@
       !submitting &&
       ((isCreate &&
         (usernameManaged || login.trim()) &&
-        (usernameManaged || displayName.trim()) &&
+        (usernameManaged || displayNameManaged || displayName.trim()) &&
         !loginError &&
         !displayNameError) ||
         isLink)
@@ -96,7 +109,7 @@
       await flowAPI.createAccount({
         token: data.token,
         login: usernameManaged ? '' : login,
-        displayName
+        displayName: displayNameManaged ? '' : displayName
       });
       const resumedReturnNavigation = await completeOriginAuthentication();
       if (!resumedReturnNavigation) {
@@ -259,16 +272,20 @@
         error={loginError}
       />
 
-      <!-- An optional display name falls back to the username, which the placeholder shows. -->
+      <!-- An optional display name falls back to the username, which the placeholder shows.
+           A provider-managed display name shows as a disabled field with the provider icon. -->
       <TextInput
         id="sso-display-name"
         label={m('settings.profile.display_name.label')}
-        description={m('auth.sso.display_help')}
+        description={displayNameChoiceHint(displayNameChoice)}
+        leadingIcon={displayNameManaged ? providerIcon(pending.providerType) : undefined}
         bind:value={displayName}
-        placeholder={usernameManaged ? login : m('settings.profile.display_name.placeholder')}
-        disabled={submitting}
-        required={!usernameManaged}
-        maxlength={32}
+        placeholder={usernameManaged || displayNameManaged
+          ? fallbackName
+          : m('settings.profile.display_name.placeholder')}
+        disabled={submitting || displayNameChoice !== DisplayNameChoiceAvailability.ALLOWED}
+        required={!usernameManaged && !displayNameManaged}
+        maxlength={MAX_DISPLAY_NAME_LENGTH}
         autocomplete="name"
         error={displayNameError}
       />

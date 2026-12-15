@@ -120,6 +120,7 @@ var connectErrorCodes = []struct {
 		core.ErrExternalIdentityLastMethod,
 		core.ErrExternalIdentityUnlinkDisabled,
 		core.ErrUsernameManaged,
+		core.ErrDisplayNameManaged,
 		core.ErrProviderUsernameUnavailable,
 		core.ErrCannotDeleteSystemRole,
 		core.ErrRoomGroupHasRooms,
