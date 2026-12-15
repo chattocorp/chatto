@@ -180,7 +180,8 @@ func TestSeedDataCreatesReadableReproducibleState(t *testing.T) {
 	require.EqualValues(t, 6, count)
 }
 
-func TestSeedDataConcurrentRunsAllocateDistinctNames(t *testing.T) {
+// Room names are not unique, so concurrent runs only need distinct logins.
+func TestSeedDataConcurrentRunsAllocateDistinctLogins(t *testing.T) {
 	c, _ := setupTestCore(t)
 	ctx := testContext(t)
 	options := SeedOptions{Users: 2, Rooms: 1, Messages: 2}
@@ -204,7 +205,7 @@ func TestSeedDataConcurrentRunsAllocateDistinctNames(t *testing.T) {
 	rooms, err := c.ListRooms(ctx, KindChannel)
 	require.NoError(t, err)
 	require.Len(t, rooms, 2)
-	require.NotEqual(t, rooms[0].Name, rooms[1].Name)
+	require.NotEqual(t, rooms[0].Id, rooms[1].Id)
 }
 
 func TestSeedDataRejectsInvalidOptionsBeforeWriting(t *testing.T) {
