@@ -31,8 +31,10 @@ Independent verification by the viewer requires an issuer (ADR-124).
 - With `manage_display_names`, the profile display name, else the handle, is
   the account's display name, and the user cannot edit it. With
   `update_display_names` too, each sign-in applies the current profile display
-  name. Together with `manage_usernames` and `update_usernames`, the Bluesky
-  identity controls both names.
+  name. If the profile request fails, sign-in continues and the existing
+  display name stays. If the repository confirms that the profile does not
+  exist, Chatto uses the handle. Together with `manage_usernames` and
+  `update_usernames`, the Bluesky identity controls both names.
 - A handle that cannot be resolved returns to the handle page with an
   explanation. Other failures show the general provider error.
 - After a successful sign-in, the device remembers the handle. The handle

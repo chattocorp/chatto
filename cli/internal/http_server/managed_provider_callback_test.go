@@ -114,17 +114,19 @@ func TestManagedOAuthCallbackCreatesAccount(t *testing.T) {
 
 func TestManagedOIDCCallbackDisplayNameSync(t *testing.T) {
 	for _, tc := range []struct {
-		name   string
-		claims map[string]any
-		update bool
-		want   string
+		name                 string
+		claims               map[string]any
+		update, failUserInfo bool
+		want                 string
 	}{
-		{"stable by default", map[string]any{"name": "New Name", "preferred_username": "person"}, false, "Old Name"},
-		{"update enabled", map[string]any{"name": "New Name", "preferred_username": "person"}, true, "New Name"},
-		{"username fallback", map[string]any{"preferred_username": "person"}, true, "person"},
-		{"email name skipped", map[string]any{"name": "person@example.com", "preferred_username": "person"}, true, "person"},
-		{"email suffix removed", map[string]any{"name": "Foo Bar <foo@bar.com>", "preferred_username": "person"}, true, "Foo Bar"},
-		{"only email keeps name", map[string]any{"name": "person@example.com", "preferred_username": "person@example.com"}, true, "Old Name"},
+		{"stable by default", map[string]any{"name": "New Name", "preferred_username": "person"}, false, false, "Old Name"},
+		{"update enabled", map[string]any{"name": "New Name", "preferred_username": "person"}, true, false, "New Name"},
+		{"failed lookup keeps name", map[string]any{"preferred_username": "person"}, true, true, "Old Name"},
+		{"token name survives failed lookup", map[string]any{"name": "Token Name"}, true, true, "Token Name"},
+		{"username fallback", map[string]any{"preferred_username": "person"}, true, false, "person"},
+		{"email name skipped", map[string]any{"name": "person@example.com", "preferred_username": "person"}, true, false, "person"},
+		{"email suffix removed", map[string]any{"name": "Foo Bar <foo@bar.com>", "preferred_username": "person"}, true, false, "Foo Bar"},
+		{"only email keeps name", map[string]any{"name": "person@example.com", "preferred_username": "person@example.com"}, true, false, "Old Name"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			issuer := newNoEmailOIDCIssuer(t, "client-id")
@@ -132,7 +134,8 @@ func TestManagedOIDCCallbackDisplayNameSync(t *testing.T) {
 			issuer.SetSubject("existing-subject")
 			issuer.tokenClaims = tc.claims
 			// Without a name claim, Chatto asks UserInfo; let it supply none.
-			issuer.failUserInfo = true
+			issuer.userInfoClaims = map[string]any{"sub": "existing-subject"}
+			issuer.failUserInfo = tc.failUserInfo
 			provider := config.AuthProviderConfig{
 				ID: "company", Type: config.AuthProviderTypeOpenIDConnect, IssuerURL: issuer.URL(),
 				ClientID: "client-id", ClientSecret: "client-secret", ManageDisplayNames: true, UpdateDisplayNames: tc.update,
@@ -150,6 +153,50 @@ func TestManagedOIDCCallbackDisplayNameSync(t *testing.T) {
 			require.Equal(t, tc.want, viewer.Msg.User.Profile.DisplayName)
 			require.Equal(t, apiv1.DisplayNameChangeAvailability_DISPLAY_NAME_CHANGE_AVAILABILITY_PROVIDER_MANAGED, viewer.Msg.User.Actions.GetChangeDisplayName())
 			require.Equal(t, apiv1.UsernameChangeAvailability_STATE_ALLOWED, viewer.Msg.User.Actions.GetChangeUsername().GetState())
+		})
+	}
+}
+
+func TestManagedATProtoCallbackDisplayNameSync(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		status     int
+		body, want string
+	}{
+		{"unavailable", http.StatusServiceUnavailable, "", "Old Name"},
+		{"missing endpoint", http.StatusNotFound, "Not Found", "Old Name"},
+		{"malformed profile", http.StatusOK, `{}`, "Old Name"},
+		{"no profile", http.StatusBadRequest, `{"error":"RecordNotFound"}`, "alice.test"},
+		{"empty profile", http.StatusOK, `{"value":{}}`, "alice.test"},
+		{"profile name", http.StatusOK, `{"value":{"displayName":"New Name"}}`, "New Name"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fake := newFakeATProtoAuthServer(t)
+			fake.profileStatus, fake.profileBody = tc.status, tc.body
+			provider := config.AuthProviderConfig{ID: "bsky", Type: config.AuthProviderTypeATProto, ManageDisplayNames: true, UpdateDisplayNames: true}
+			s := setupOAuthServerWithAuth(t, config.AuthConfig{Providers: []config.AuthProviderConfig{provider}})
+			runtime := &authProviderRuntime{config: provider, atproto: newTestATProtoProvider(t, "https://chat.example/auth/providers/bsky/callback")}
+			useFakeATProtoNetwork(t, runtime.atproto, fake)
+			s.router.GET("/auth/providers/bsky", func(c *gin.Context) { s.handleProviderStart(c, runtime, providerStartIntent(c)) })
+			s.router.GET("/auth/providers/bsky/callback", func(c *gin.Context) { s.handleProviderCallback(c, runtime) })
+			ts, client := managedProviderBrowser(t, s)
+			user, err := s.core.CreateUser(t.Context(), core.SystemActorID, "existing-name", "Old Name", "")
+			require.NoError(t, err)
+			require.NoError(t, s.core.LinkExternalIdentity(t.Context(), provider.ID, provider.Type, provider.ID, testATProtoDID, user.Id))
+			start, err := client.Get(ts.URL + "/auth/providers/bsky?login_hint=alice.test&redirect=/chat")
+			require.NoError(t, err)
+			start.Body.Close()
+			require.Equal(t, http.StatusTemporaryRedirect, start.StatusCode)
+			require.NotEmpty(t, fake.parState)
+			query := url.Values{"state": {fake.parState}, "iss": {"https://pds.test"}, "code": {"code-1"}}
+			callback, err := client.Get(ts.URL + "/auth/providers/bsky/callback?" + query.Encode())
+			require.NoError(t, err)
+			callback.Body.Close()
+			require.Equal(t, "/chat", callback.Header.Get("Location"))
+			viewerAPI := apiv1connect.NewViewerServiceClient(client, ts.URL+connectapi.Prefix)
+			viewer, err := viewerAPI.GetViewer(t.Context(), connect.NewRequest(&apiv1.GetViewerRequest{}))
+			require.NoError(t, err)
+			require.Equal(t, tc.want, viewer.Msg.User.Profile.DisplayName)
 		})
 	}
 }

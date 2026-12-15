@@ -597,7 +597,11 @@ func (s *HTTPServer) handleProviderCallback(c *gin.Context, providerRuntime *aut
 	if err := s.core.SyncProviderUsername(ctx, user.Id, providerRuntime.config.ID, identity.providerUsername); err != nil {
 		log.Warn("Provider username sync failed", "provider_id", providerRuntime.config.ID, "user_id", user.Id, "error", err)
 	}
-	if err := s.core.SyncProviderDisplayName(ctx, user.Id, providerRuntime.config.ID, identity.issuer, identity.subject, identity.providerDisplayName); err != nil {
+	if identity.displayNameLookupFailed {
+		if providerRuntime.config.UpdateDisplayNames {
+			log.Warn("Provider display name sync skipped after profile lookup failed", "provider_id", providerRuntime.config.ID)
+		}
+	} else if err := s.core.SyncProviderDisplayName(ctx, user.Id, providerRuntime.config.ID, identity.issuer, identity.subject, identity.providerDisplayName); err != nil {
 		log.Warn("Provider display name sync failed", "provider_id", providerRuntime.config.ID, "user_id", user.Id, "error", err)
 	}
 
@@ -651,6 +655,9 @@ type resolvedProviderIdentity struct {
 	// manage_display_names: its profile name, else its username or handle.
 	// It is never derived from an email address. See core.ProviderDisplayName.
 	providerDisplayName string
+	// A fallback is safe for signup, but a failed lookup must not replace an
+	// existing account's name with a username or handle.
+	displayNameLookupFailed bool
 	// groups holds the OIDC groups claim when allowed_groups or group_roles
 	// needs it.
 	groups core.ProviderGroups
@@ -862,9 +869,12 @@ func (r *authProviderRuntime) resolveOIDCIdentity(c *gin.Context, session sessio
 	if r.config.ManageUsernames {
 		providerUsername = providerUsernameClaim(idToken.Claims, usernameClaim)
 	}
-	if claims.PreferredUser == "" || claims.Name == "" || (claims.Email == "" && slices.Contains(discovery.oauth2Config.Scopes, "email")) || (needGroups && !groups.Known) || (r.config.ManageUsernames && providerUsername == "") {
+	needUserInfo := claims.PreferredUser == "" || claims.Name == "" || (claims.Email == "" && slices.Contains(discovery.oauth2Config.Scopes, "email")) || (needGroups && !groups.Known) || (r.config.ManageUsernames && providerUsername == "")
+	displayNameLookupFailed := false
+	if needUserInfo && discovery.provider.UserInfoEndpoint() != "" {
 		userInfo, err := discovery.provider.UserInfo(ctx, oauth2.StaticTokenSource(token))
 		if err != nil {
+			displayNameLookupFailed = claims.Name == ""
 			log.Warn("OIDC userinfo fallback failed", "provider_id", r.config.ID)
 		} else {
 			if userInfo.Subject != idToken.Subject {
@@ -878,6 +888,7 @@ func (r *authProviderRuntime) resolveOIDCIdentity(c *gin.Context, session sessio
 			}
 			var supplemental profileClaims
 			if err := userInfo.Claims(&supplemental); err != nil {
+				displayNameLookupFailed = claims.Name == ""
 				log.Warn("OIDC userinfo claims ignored", "provider_id", r.config.ID)
 			} else {
 				if claims.PreferredUser == "" {
@@ -910,9 +921,10 @@ func (r *authProviderRuntime) resolveOIDCIdentity(c *gin.Context, session sessio
 		providerUsername: providerUsername,
 		displayNameHint:  displayNameHintFromParts(claims.Name, claims.PreferredUser, verifiedEmail),
 		// The OIDC standard claims: name, then preferred_username.
-		providerDisplayName: core.ProviderDisplayName(claims.Name, claims.PreferredUser),
-		groups:              groups,
-		authTime:            authTime,
+		providerDisplayName:     core.ProviderDisplayName(claims.Name, claims.PreferredUser),
+		displayNameLookupFailed: displayNameLookupFailed,
+		groups:                  groups,
+		authTime:                authTime,
 	}, nil
 }
 

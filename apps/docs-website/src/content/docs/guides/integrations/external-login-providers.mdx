@@ -349,7 +349,9 @@ username as the display name.
 Existing display names stay unchanged by default. Set
 `update_display_names = true` to update them at each sign-in. This requires
 `manage_display_names = true`. If the provider supplies no valid name, the
-current name stays.
+current name stays. If Chatto cannot read the AT Protocol profile, it keeps
+the current name. The same applies if the OIDC ID token has no `name` and
+the UserInfo request fails.
 
 The display-name and username options are independent. Unlinking the provider,
 removing it from the configuration, or disabling `manage_display_names` restores

@@ -88,8 +88,10 @@ providers, and a bootstrap path for first-boot operator setup.
 - UserInfo fills missing names or requested email only after its subject matches
   the verified ID token. Populated ID-token claims win, and email verification
   stays paired with its address. An unavailable or malformed UserInfo response
-  does not discard valid ID-token hints. Suggestions keep their existing order
-  and normalization; linked accounts retain their existing names.
+  does not discard valid ID-token hints. If the ID token has no `name` and
+  UserInfo fails, Chatto keeps the existing display name. If UserInfo returns
+  no name or the provider has no UserInfo endpoint, Chatto can use
+  `preferred_username` for the display name.
 - OIDC key sets can contain key types or curves that Chatto does not support.
   Chatto ignores these keys and verifies signatures with supported keys. A set
   without a usable signing key still fails verification. The official suite
