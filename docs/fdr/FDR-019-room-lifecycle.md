@@ -70,7 +70,7 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
 
 **Decision:** Rooms can have the same name, also after Unicode normalization and case folding. Create and rename commands do not compare a name with other rooms. Only the target room's events guard a rename. Bootstrap configuration and development seeds skip a configured name that a channel already has, so a repeated run does not add rooms. The first default room on a new server uses an OCC check on the complete room history, so only one replica seeds it.
 **Why:** The room ID identifies a room in links, protocols, permissions, and storage. Unicode makes names that look the same easy to create, so a uniqueness rule did not prevent confusion. The rule also needed a server-wide concurrency guard for each create and rename, and it blocked group conversations, where many rooms can have the same name or no name.
-**Tradeoff:** Two rooms with the same name can look the same in lists. Clients show the room group and other context to tell them apart. Name-based `in:` search selectors and operator imports must handle more than one match. A server with this change cannot go back to a version that enforces unique names without renaming rooms.
+**Tradeoff:** Two rooms with the same name can look the same in lists. Clients show the room group and other context to tell them apart. Name-based `in:` search selectors and operator imports must handle more than one match. An earlier version still starts with rooms that have the same name, but it rejects a new name that another room has.
 
 ### 2. Every channel room belongs to exactly one group
 
