@@ -280,7 +280,7 @@ enables choice. Unknown states remain disabled.
 | --- | --- | --- |
 | `DISPLAY_NAME_CHOICE_AVAILABILITY_UNSPECIFIED` | `0` | No decision is supplied. This does not grant permission. |
 | `DISPLAY_NAME_CHOICE_AVAILABILITY_ALLOWED` | `1` | The user can choose a display name, subject to validation. |
-| `DISPLAY_NAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED` | `2` | The provider supplies the display name. display_name_hint holds the name that the server assigns. |
+| `DISPLAY_NAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED` | `2` | The provider supplies the display name. display_name_hint holds the name that the server assigns. An empty hint means that the server uses the username, as for an empty choice. |
 
 
 <a id="chatto-auth-v1-ExternalIdentityFlowKind"></a>

@@ -140,7 +140,8 @@ const (
 	// The user can choose a display name, subject to validation.
 	DisplayNameChoiceAvailability_DISPLAY_NAME_CHOICE_AVAILABILITY_ALLOWED DisplayNameChoiceAvailability = 1
 	// The provider supplies the display name. display_name_hint holds the name
-	// that the server assigns.
+	// that the server assigns. An empty hint means that the server uses the
+	// username, as for an empty choice.
 	DisplayNameChoiceAvailability_DISPLAY_NAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED DisplayNameChoiceAvailability = 2
 )
 

@@ -597,7 +597,7 @@ func (s *HTTPServer) handleProviderCallback(c *gin.Context, providerRuntime *aut
 	if err := s.core.SyncProviderUsername(ctx, user.Id, providerRuntime.config.ID, identity.providerUsername); err != nil {
 		log.Warn("Provider username sync failed", "provider_id", providerRuntime.config.ID, "user_id", user.Id, "error", err)
 	}
-	if err := s.core.SyncProviderDisplayName(ctx, user.Id, providerRuntime.config.ID, identity.providerDisplayName); err != nil {
+	if err := s.core.SyncProviderDisplayName(ctx, user.Id, providerRuntime.config.ID, identity.issuer, identity.subject, identity.providerDisplayName); err != nil {
 		log.Warn("Provider display name sync failed", "provider_id", providerRuntime.config.ID, "user_id", user.Id, "error", err)
 	}
 

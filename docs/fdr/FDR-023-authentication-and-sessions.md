@@ -50,13 +50,15 @@ providers, and a bootstrap path for first-boot operator setup.
   `name`, then `preferred_username`; GitHub and GitLab use the profile name,
   then the account username; Discord uses the global display name, then the
   username; Google uses the profile name; AT Protocol uses the profile display
-  name, then the handle. Email addresses are never used. Chatto trims spaces
+  name, then the handle. Email addresses are never used: Chatto skips a name
+  claim that looks like an email address. Chatto trims spaces
   and cuts a name longer than 32 characters at a grapheme boundary. If no
   source gives a valid name, creation uses the username, as for an empty
   choice. This option is independent of `manage_usernames`.
 - Existing display names remain stable unless the provider enables
   `update_display_names`, which requires `manage_display_names`. Synchronization
-  occurs at sign-in. An empty or invalid provider name keeps the current name.
+  occurs at sign-in and requires that the identity used to sign in is still
+  linked. An empty or invalid provider name keeps the current name.
   Failed synchronization permits sign-in and logs a warning without PII.
 - Any linked provider with `manage_display_names` blocks local display-name
   edits, with the same rules as managed usernames: an unchanged name in a full

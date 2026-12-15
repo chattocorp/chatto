@@ -99,7 +99,8 @@ export enum DisplayNameChoiceAvailability {
 
   /**
    * The provider supplies the display name. display_name_hint holds the name
-   * that the server assigns.
+   * that the server assigns. An empty hint means that the server uses the
+   * username, as for an empty choice.
    *
    * @generated from enum value: DISPLAY_NAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED = 2;
    */

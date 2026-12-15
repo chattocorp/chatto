@@ -51,11 +51,9 @@ func (s *externalIdentityAuthService) GetPendingExternalIdentity(ctx context.Con
 	pending.ChooseDisplayName = authv1.DisplayNameChoiceAvailability_DISPLAY_NAME_CHOICE_AVAILABILITY_ALLOWED.Enum()
 	if s.api.core.ProviderDisplayNameManaged(flow.ProviderID) {
 		pending.ChooseDisplayName = authv1.DisplayNameChoiceAvailability_DISPLAY_NAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED.Enum()
-		// Show the name that creation assigns, including its fallback.
+		// The name that creation assigns. Empty means that creation uses the
+		// username, which the user can still change when it is not managed.
 		pending.DisplayNameHint = core.ProviderDisplayName(flow.ProviderDisplayName)
-		if pending.DisplayNameHint == "" {
-			pending.DisplayNameHint = core.LoginDisplayName(flow.LoginHint)
-		}
 	}
 	if err := s.api.core.WaitForRegistrationPolicy(ctx); err != nil {
 		return nil, err

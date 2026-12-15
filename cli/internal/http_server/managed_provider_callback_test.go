@@ -122,6 +122,8 @@ func TestManagedOIDCCallbackDisplayNameSync(t *testing.T) {
 		{"stable by default", map[string]any{"name": "New Name", "preferred_username": "person"}, false, "Old Name"},
 		{"update enabled", map[string]any{"name": "New Name", "preferred_username": "person"}, true, "New Name"},
 		{"username fallback", map[string]any{"preferred_username": "person"}, true, "person"},
+		{"email name skipped", map[string]any{"name": "person@example.com", "preferred_username": "person"}, true, "person"},
+		{"only email keeps name", map[string]any{"name": "person@example.com", "preferred_username": "person@example.com"}, true, "Old Name"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			issuer := newNoEmailOIDCIssuer(t, "client-id")

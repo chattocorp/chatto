@@ -394,6 +394,39 @@ describe('Profile settings page', () => {
       );
   });
 
+  it('drops a display-name draft when the provider starts to manage the name', async () => {
+    const { ConnectError, Code } = await import('@connectrpc/connect');
+    mocks.updateProfile.mockRejectedValueOnce(
+      new ConnectError('display name is managed by a sign-in provider', Code.FailedPrecondition)
+    );
+    vi.spyOn(server.currentUser, 'load').mockImplementation(async () => {
+      server.currentUser.update('user-1', () => ({
+        displayName: 'Provider Name',
+        actions: { changeDisplayName: DisplayNameChangeAvailability.PROVIDER_MANAGED }
+      }));
+    });
+    const { container } = render(ProfilePage);
+    await settle();
+
+    const displayNameInput = q(
+      container,
+      '[data-testid="settings-display-name"]'
+    ) as HTMLInputElement;
+    setInputValue(displayNameInput, 'My draft');
+    (q(container, 'button[type="submit"]') as HTMLButtonElement).click();
+
+    await expect.element(displayNameInput).toBeDisabled();
+    await expect.element(displayNameInput).toHaveValue('Provider Name');
+
+    // Other fields still save, without the rejected display name.
+    const usernameInput = q(container, '[data-testid="settings-username"]') as HTMLInputElement;
+    setInputValue(usernameInput, 'alice2');
+    (q(container, 'button[type="submit"]') as HTMLButtonElement).click();
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain('Are you sure you want to change your username');
+    });
+  });
+
   it('allows display-name edits when an older server omits the decision', async () => {
     server.currentUser.user!.actions = {};
     const { container } = render(ProfilePage);

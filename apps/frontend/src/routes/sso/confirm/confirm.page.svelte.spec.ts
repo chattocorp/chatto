@@ -157,6 +157,34 @@ describe('new-account provider confirmation', () => {
     });
   });
 
+  it('previews the chosen username when a managed provider gives no display name', async () => {
+    mocks.createAccount.mockResolvedValue({ userId: 'new', login: 'renamed' });
+    const { UsernameChoiceAvailability, DisplayNameChoiceAvailability } =
+      await import('@chatto/client/api/actionAvailability');
+    const managed = createData(
+      UsernameChoiceAvailability.ALLOWED,
+      DisplayNameChoiceAvailability.PROVIDER_MANAGED
+    );
+    managed.pending.displayNameHint = '';
+    const screen = render(ConfirmPage, { props: { data: managed as never } });
+
+    const username = screen.getByRole('textbox', { name: 'Username' });
+    await username.fill('renamed');
+    const displayName = screen.getByLabelText('Display Name');
+    await expect.element(displayName).toBeDisabled();
+    await expect.element(displayName).toHaveValue('');
+    await expect.element(displayName).toHaveAttribute('placeholder', 'renamed');
+    const preview = screen.getByRole('region', { name: 'Profile preview' });
+    await expect.element(preview.getByText('@renamed', { exact: true })).toBeVisible();
+
+    await screen.getByRole('button', { name: 'Create account' }).click();
+    expect(mocks.createAccount).toHaveBeenCalledWith({
+      token: 'create-token',
+      login: 'renamed',
+      displayName: ''
+    });
+  });
+
   it('asks for a username when the user chooses it', async () => {
     const { UsernameChoiceAvailability } = await import('@chatto/client/api/actionAvailability');
     const screen = render(ConfirmPage, {

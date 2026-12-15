@@ -37,13 +37,16 @@
   const displayNameChoice = $derived(
     pending?.chooseDisplayName ?? DisplayNameChoiceAvailability.ALLOWED
   );
-  // The server assigns a managed display name and sends it as the hint.
+  // The server assigns a managed display name and sends it as the hint. An
+  // empty hint means the username, which the placeholder and preview follow.
   const displayNameManaged = $derived(
     displayNameChoice === DisplayNameChoiceAvailability.PROVIDER_MANAGED
   );
   let displayName = $derived(
     pending?.displayNameHint ||
-      (usernameManaged ? '' : pending?.loginHint.slice(0, MAX_DISPLAY_NAME_LENGTH)) ||
+      (usernameManaged || displayNameManaged
+        ? ''
+        : pending?.loginHint.slice(0, MAX_DISPLAY_NAME_LENGTH)) ||
       ''
   );
 
@@ -277,7 +280,9 @@
         description={displayNameChoiceHint(displayNameChoice)}
         leadingIcon={displayNameManaged ? providerIcon(pending.providerType) : undefined}
         bind:value={displayName}
-        placeholder={usernameManaged ? login : m('settings.profile.display_name.placeholder')}
+        placeholder={usernameManaged || displayNameManaged
+          ? login
+          : m('settings.profile.display_name.placeholder')}
         disabled={submitting || displayNameChoice !== DisplayNameChoiceAvailability.ALLOWED}
         required={!usernameManaged && !displayNameManaged}
         maxlength={32}

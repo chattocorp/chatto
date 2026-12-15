@@ -34,7 +34,8 @@ enum DisplayNameChoiceAvailability {
   // The user can choose a display name, subject to validation.
   DISPLAY_NAME_CHOICE_AVAILABILITY_ALLOWED = 1;
   // The provider supplies the display name. display_name_hint holds the name
-  // that the server assigns.
+  // that the server assigns. An empty hint means that the server uses the
+  // username, as for an empty choice.
   DISPLAY_NAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED = 2;
 }
 

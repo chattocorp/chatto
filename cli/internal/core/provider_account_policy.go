@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/rivo/uniseg"
@@ -144,10 +145,15 @@ func (c *ChattoCore) ProviderDisplayNameManaged(providerID string) bool {
 // ProviderDisplayName returns the first candidate that is a valid display name
 // after normalization. A candidate longer than MaxDisplayNameLength is cut at
 // a grapheme-cluster boundary, so that a long provider name stays usable.
+// It skips a candidate that looks like an email address, because a provider
+// can put one into a name claim and a display name is public.
 // It returns "" when no candidate is valid. Callers pass the provider's display
-// name before its username or handle, and never pass an email address.
+// name before its username or handle.
 func ProviderDisplayName(candidates ...string) string {
 	for _, candidate := range candidates {
+		if looksLikeEmail(NormalizeDisplayName(candidate)) {
+			continue
+		}
 		name := truncateGraphemes(NormalizeDisplayName(candidate), MaxDisplayNameLength)
 		name = NormalizeDisplayName(name)
 		if name != "" && ValidateDisplayName(name) == nil {
@@ -155,6 +161,16 @@ func ProviderDisplayName(candidates ...string) string {
 		}
 	}
 	return ""
+}
+
+// looksLikeEmail reports a single token with a local part, an "@", and a
+// dotted domain. Names such as "Alice @ Work" or "@alice" do not match.
+func looksLikeEmail(s string) bool {
+	if strings.ContainsFunc(s, unicode.IsSpace) {
+		return false
+	}
+	local, domain, ok := strings.Cut(s, "@")
+	return ok && local != "" && strings.Contains(domain, ".")
 }
 
 // truncateGraphemes returns the longest prefix of s that has at most limit
@@ -181,16 +197,16 @@ func truncateGraphemes(s string, limit int) string {
 // SyncProviderDisplayName applies a verified provider display name at sign-in
 // when manage_display_names and update_display_names are enabled. An empty or
 // invalid name leaves the current name unchanged. Callers must authenticate
-// the provider subject and select the name with ProviderDisplayName.
-func (c *ChattoCore) SyncProviderDisplayName(ctx context.Context, userID, providerID, name string) error {
-	var source config.AuthProviderConfig
+// the provider subject (issuer and subject) and select the name with
+// ProviderDisplayName.
+func (c *ChattoCore) SyncProviderDisplayName(ctx context.Context, userID, providerID, issuer, subject, name string) error {
 	enabled := false
 	for _, provider := range c.config.AuthProviders {
 		if provider.ID == providerID {
 			enabled = provider.ManageDisplayNames && provider.UpdateDisplayNames
-			source = provider
 		}
 	}
+	subjectHash := externalIdentityHash(issuer, subject)
 	name = ProviderDisplayName(name)
 	if !enabled || name == "" {
 		return nil
@@ -213,12 +229,13 @@ func (c *ChattoCore) SyncProviderDisplayName(ctx context.Context, userID, provid
 		return fmt.Errorf("encrypt display name: %w", err)
 	}
 	event.GetUserDisplayNameChanged().EncryptedDisplayName = encrypted
-	// Recheck the link under the user guard, so a concurrent unlink cannot
-	// let the provider write the name after it stopped managing it.
+	// Recheck the exact authenticated identity under the user guard, so a
+	// concurrent unlink cannot let it write the name. Another linked identity
+	// of the same provider does not count.
 	_, err = c.appendUserEvent(ctx, userID, event, "", func() error {
 		found := false
 		for _, identity := range c.userModel.externalIdentities(userID) {
-			found = found || providerMatchesIdentity(source, identity)
+			found = found || identity.SubjectHash == subjectHash
 		}
 		if !found {
 			return ErrExternalIdentityNotFound
