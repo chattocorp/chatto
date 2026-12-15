@@ -1,6 +1,7 @@
 package config
 
 import (
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -119,6 +120,14 @@ client_secret = "toml-secret"
 	if err := os.WriteFile(filepath.Join(tmpDir, "chatto.toml"), []byte(configContent), 0644); err != nil {
 		t.Fatalf("failed to write config file: %v", err)
 	}
+	t.Setenv("CHATTO_AUTH_PROVIDERS_7_FUTURE", "ignored")
+	fromFile, err := ReadConfig("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(fromFile.Auth.Providers) != 1 || fromFile.Auth.Providers[0].ID != "toml-github" {
+		t.Fatal("unknown field replaced the file provider")
+	}
 	t.Setenv("CHATTO_AUTH_PROVIDERS_0_ID", "env-discord")
 	t.Setenv("CHATTO_AUTH_PROVIDERS_0_TYPE", "discord")
 	t.Setenv("CHATTO_AUTH_PROVIDERS_0_CLIENT_ID", "env-id")
@@ -136,28 +145,70 @@ client_secret = "toml-secret"
 	}
 }
 
-func TestReadConfig_InvalidAuthProvidersEnvField(t *testing.T) {
-	tmpDir := t.TempDir()
-	originalDir, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("failed to get working directory: %v", err)
-	}
-	if err := os.Chdir(tmpDir); err != nil {
-		t.Fatalf("failed to change to temp directory: %v", err)
-	}
-	t.Cleanup(func() { os.Chdir(originalDir) })
+func TestReadConfig_UnknownIndexedEnvFields(t *testing.T) {
+	t.Chdir(t.TempDir())
+	validCheckEnvironment(t)
+	var warnings strings.Builder
+	previous := log.Writer()
+	log.SetOutput(&warnings)
+	t.Cleanup(func() { log.SetOutput(previous) })
 
-	t.Setenv("CHATTO_WEBSERVER_URL", "https://chat.example")
-	t.Setenv("CHATTO_WEBSERVER_PORT", "4000")
-	t.Setenv("CHATTO_WEBSERVER_COOKIE_SIGNING_SECRET", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
-	t.Setenv("CHATTO_CORE_SECRET_KEY", "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789")
-	t.Setenv("CHATTO_CORE_ASSETS_SIGNING_SECRET", "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff")
+	names := []string{
+		"CHATTO_AUTH_PROVIDERS_0_FUTURE_SECRET",
+		"CHATTO_AUTH_PROVIDERS_0_MANAGE_DISPLAY_NAMES",
+		"CHATTO_AUTH_PROVIDERS_0_UPDATE_DISPLAY_NAMES",
+		"CHATTO_AUTH_PROVIDERS_42_NEW_OPTION",
+		"CHATTO_BOOTSTRAP_USERS_1_NEW_OPTION",
+		"CHATTO_BOOTSTRAP_BOTS_9_NEW_OPTION",
+	}
+	for _, name := range names {
+		t.Setenv(name, "private-sentinel=hidden")
+	}
 	t.Setenv("CHATTO_AUTH_PROVIDERS_0_ID", "github")
-	t.Setenv("CHATTO_AUTH_PROVIDERS_0_UNKNOWN", "value")
+	t.Setenv("CHATTO_AUTH_PROVIDERS_0_TYPE", "github")
+	t.Setenv("CHATTO_AUTH_PROVIDERS_0_CLIENT_ID", "client")
+	t.Setenv("CHATTO_AUTH_PROVIDERS_0_CLIENT_SECRET", "private-sentinel")
 
-	_, err = ReadConfig("")
-	if err == nil || !strings.Contains(err.Error(), "unknown auth provider field") {
-		t.Fatalf("ReadConfig() error = %v, want unknown auth provider field error", err)
+	cfg, err := ReadServerConfig("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.Auth.Providers) != 1 || cfg.Auth.Providers[0].ID != "github" {
+		t.Fatal("expected only the configured GitHub provider")
+	}
+	if len(cfg.Bootstrap.Users) != 0 || len(cfg.Bootstrap.Bots) != 0 {
+		t.Fatal("unknown fields created bootstrap entries")
+	}
+	if strings.Contains(warnings.String(), "private-sentinel") || strings.Contains(warnings.String(), "hidden") {
+		t.Fatal("warning exposed a configuration value")
+	}
+	for _, name := range names {
+		if strings.Count(warnings.String(), name) != 1 {
+			t.Errorf("want one warning for %s", name)
+		}
+	}
+}
+
+func TestAuthProviderEnvRejectsInvalidInput(t *testing.T) {
+	cleanCheckEnvironment(t)
+	t.Setenv("CHATTO_AUTH_PROVIDERS_0_FUTURE", "ignored")
+	for _, tc := range []struct{ suffix, want string }{
+		{"0", "must use"},
+		{"0_", "must use"},
+		{"0_BAD-NAME", "must use"},
+		{"-1_FUTURE", "invalid provider index"},
+		{"+1_FUTURE", "invalid provider index"},
+		{"abc_FUTURE", "invalid provider index"},
+		{"999999999999999999999_FUTURE", "invalid provider index"},
+		{"0_MANAGE_USERNAMES", "must be a boolean"},
+	} {
+		t.Run(tc.suffix, func(t *testing.T) {
+			t.Setenv("CHATTO_AUTH_PROVIDERS_"+tc.suffix, "private-sentinel")
+			err := applyAuthProviderEnv(&ChattoConfig{})
+			if err == nil || !strings.Contains(err.Error(), tc.want) || strings.Contains(err.Error(), "private-sentinel") {
+				t.Fatalf("want %q without the value", tc.want)
+			}
+		})
 	}
 }
 
@@ -193,6 +244,7 @@ func TestReadConfig_InvalidAuthProvidersEnvIndexGap(t *testing.T) {
 	t.Setenv("CHATTO_WEBSERVER_COOKIE_SIGNING_SECRET", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
 	t.Setenv("CHATTO_CORE_SECRET_KEY", "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789")
 	t.Setenv("CHATTO_CORE_ASSETS_SIGNING_SECRET", "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff")
+	t.Setenv("CHATTO_AUTH_PROVIDERS_0_FUTURE", "ignored")
 	t.Setenv("CHATTO_AUTH_PROVIDERS_1_ID", "github")
 
 	_, err = ReadConfig("")
@@ -217,6 +269,7 @@ func TestReadConfig_LegacyOIDCEnv(t *testing.T) {
 	t.Setenv("CHATTO_WEBSERVER_COOKIE_SIGNING_SECRET", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
 	t.Setenv("CHATTO_CORE_SECRET_KEY", "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789")
 	t.Setenv("CHATTO_CORE_ASSETS_SIGNING_SECRET", "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff")
+	t.Setenv("CHATTO_AUTH_PROVIDERS_0_FUTURE", "ignored")
 	t.Setenv("CHATTO_AUTH_OIDC_ENABLED", "true")
 	t.Setenv("CHATTO_AUTH_OIDC_ISSUER_URL", "https://id.example")
 	t.Setenv("CHATTO_AUTH_OIDC_CLIENT_ID", "chatto")
