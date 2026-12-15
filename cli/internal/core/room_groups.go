@@ -1291,17 +1291,30 @@ func (m *RoomLayoutModel) publishLayoutOrdering(ctx context.Context, actorID str
 // operators can rename, reorder, or delete it like any other.
 const SeedDefaultRoomGroupName = "Lobby"
 
+// SeedConversationsRoomGroupName is the name of the room group that a fresh
+// server gets after the seed "Lobby" group. Its group-scope `room.create`
+// grant for `everyone` lets members create rooms there. Like "Lobby",
+// operators can change or delete it.
+const SeedConversationsRoomGroupName = "Conversations"
+
 // ensureChannelRoomsAreInAGroup is the boot-time hook that satisfies
 // ADR-031's "every channel room belongs to exactly one group"
 // invariant. Idempotent — safe to call on every boot.
 //
-//   - Creates the seed "Lobby" group if no groups exist.
+//   - Creates the seed groups if no groups exist (see seedRoomGroups).
 //   - Every channel room not currently in any group is moved into the
 //     first group in the layout via MoveRoomToGroup (which emits the
 //     appropriate group events).
 //
 // Authorization: internal-only — runs as SystemActorID for mutations.
 func (m *RoomLayoutModel) ensureChannelRoomsAreInAGroup(ctx context.Context) error {
+	// A different replica can commit the seed while this replica boots. Wait
+	// until the projection holds the authoritative group and layout state, so
+	// this replica never reads the seed groups without their layout order and
+	// moves rooms into the wrong group.
+	if _, _, err := m.currentGroupLayoutPositions(ctx); err != nil {
+		return fmt.Errorf("wait for room-group layout before boot repair: %w", err)
+	}
 	rooms, err := m.rooms.ListRooms(ctx, KindChannel)
 	if err != nil {
 		return fmt.Errorf("list channel rooms: %w", err)
@@ -1333,12 +1346,10 @@ func (m *RoomLayoutModel) ensureChannelRoomsAreInAGroup(ctx context.Context) err
 	if len(groups) > 0 {
 		targetGroupID = groups[0].Id
 	} else {
-		seed, err := m.CreateRoomGroup(ctx, SystemActorID, SeedDefaultRoomGroupName, "")
+		targetGroupID, err = m.seedRoomGroups(ctx)
 		if err != nil {
-			return fmt.Errorf("seed default room group: %w", err)
+			return err
 		}
-		targetGroupID = seed.Id
-		m.logger.Info("Seeded default room group", "group_id", seed.Id, "name", SeedDefaultRoomGroupName)
 	}
 
 	for _, rid := range unassigned {
@@ -1347,4 +1358,94 @@ func (m *RoomLayoutModel) ensureChannelRoomsAreInAGroup(ctx context.Context) err
 		}
 	}
 	return nil
+}
+
+// seedRoomGroups creates the groups of a server that has none and returns
+// the ID of the first group, which receives rooms without a group.
+//
+// On a fresh server, with no group facts in EVT, one atomic batch creates the
+// "Lobby" group, the "Conversations" group after it, their layout order, and a
+// group-scope `room.create` allow for `everyone` on "Conversations"
+// (FDR-017). A crash cannot commit only part of it.
+//
+// A server with group history but no current group, because an operator
+// deleted every group, gets only "Lobby". It does not get "Conversations" or
+// the grant: room creation for members is the operator's decision (ADR-113).
+//
+// Each attempt waits for the projection to reach the authoritative group and
+// layout positions, decides from the groups at those positions, and guards
+// its batch with both positions. A replica that loses the race to a
+// different replica's seed sees that seed on its next attempt and uses it, so
+// concurrent replicas seed once.
+func (m *RoomLayoutModel) seedRoomGroups(ctx context.Context) (string, error) {
+	return retryOnConflict(ctx, "seed room groups", m.waitForGroupLayoutPositionsAfterConflict, func(int) (string, error) {
+		groupPosition, layoutPosition, err := m.currentGroupLayoutPositions(ctx)
+		if err != nil {
+			return "", fmt.Errorf("prepare room-group seed: %w", err)
+		}
+		groups, err := m.ListRoomGroupsOrdered(ctx, KindChannel)
+		if err != nil {
+			return "", fmt.Errorf("list room groups before seed: %w", err)
+		}
+		if len(groups) > 0 {
+			return groups[0].Id, nil
+		}
+
+		groupCreated := func(groupID, name string) evtstream.BatchEntry {
+			event := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_RoomGroupCreated{
+				RoomGroupCreated: &evtv1.RoomGroupCreatedEvent{GroupId: groupID, Name: name},
+			}})
+			return evtstream.BatchEntry{Subject: evtstream.GroupAggregate(groupID).SubjectFor(event), Event: event}
+		}
+
+		// Entry order: Lobby, then on a fresh server Conversations and its
+		// grant, then the layout. The layout entry is always last.
+		fresh := groupPosition.IsZero()
+		lobbyID := NewRoomGroupID()
+		lobby := groupCreated(lobbyID, SeedDefaultRoomGroupName)
+		lobby.Expect = events.ExpectFilterSeq(evtstream.GroupSubjectFilter(), groupPosition.Seq)
+		entries := []evtstream.BatchEntry{lobby}
+		order := []string{lobbyID}
+		var conversationsID string
+		const grantIndex = 2
+		if fresh {
+			conversationsID = NewRoomGroupID()
+			order = append(order, conversationsID)
+			grant := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionGranted{
+				RbacPermissionGranted: rbacRolePermissionGrantedEvent(ScopeGroup, conversationsID, RoleEveryone, PermRoomCreate),
+			}})
+			// The group ID is new, so no RBAC decision can exist for it. The
+			// empty-history guard on the Lobby entry covers the grant.
+			entries = append(entries,
+				groupCreated(conversationsID, SeedConversationsRoomGroupName),
+				evtstream.BatchEntry{Subject: rbacSubjectForEvent(grant), Event: grant},
+			)
+		}
+		layoutEvent := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_RoomGroupsReordered{
+			RoomGroupsReordered: &evtv1.RoomGroupsReorderedEvent{GroupIds: order},
+		}})
+		entries = append(entries, evtstream.BatchEntry{
+			Subject: evtstream.LayoutAggregate().SubjectFor(layoutEvent),
+			Event:   layoutEvent,
+			Expect:  events.ExpectFilterSeq(evtstream.LayoutSubjectFilter(), layoutPosition.Seq),
+		})
+
+		seqs, err := m.publisher.AppendBatch(ctx, entries)
+		if err != nil {
+			return "", fmt.Errorf("publish room-group seed: %w", err)
+		}
+		position := func(i int) events.StreamPosition {
+			return events.SubjectPosition(entries[i].Subject, seqs[i])
+		}
+		if err := m.rooms.waitForGroupLayout(ctx, position(len(entries)-1)); err != nil {
+			return "", fmt.Errorf("wait for seeded room groups: %w", err)
+		}
+		if fresh {
+			if err := m.policy.rbac.waitFor(ctx, position(grantIndex)); err != nil {
+				return "", fmt.Errorf("wait for RBAC projection after seeding room groups: %w", err)
+			}
+		}
+		m.logger.Info("Seeded room groups", "lobby_group_id", lobbyID, "conversations_group_id", conversationsID)
+		return lobbyID, nil
+	})
 }

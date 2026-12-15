@@ -24,7 +24,7 @@ A decision is set at one of these scopes: Server, Room group, or Room. A room gr
 
 For each role, Chatto uses the nearest decision: Room first, then Room group, then Server. A room decision replaces the group and server decisions of the same role for that room. It does not change the decisions of a different role.
 
-A new server gives the usual member permissions to `everyone` at server scope, so ordinary rooms work immediately (ADR-040). Decisions for a group or a room are local exceptions.
+A new server gives the usual member permissions to `everyone` at server scope, so ordinary rooms work immediately (ADR-040). Decisions for a group or a room are local exceptions. A new server also has the room group Conversations. A group decision there allows `room.create` to `everyone`, so members can create rooms in that group only (ADR-031).
 
 The server resolves each permission in this order (ADR-052):
 

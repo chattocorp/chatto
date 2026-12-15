@@ -8,18 +8,20 @@ func TestChattoCore_ListRoomGroupsOrdered_AfterSeed(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Every server boots with a seed "Lobby" group
-	// (ensureChannelRoomsAreInAGroup), so a freshly-set-up core has
-	// at least one group via the reconciler.
+	// A fresh server boots with the seed "Lobby" group and the
+	// "Conversations" group after it (ensureChannelRoomsAreInAGroup).
 	groups, err := core.ListRoomGroupsOrdered(ctx, KindChannel)
 	if err != nil {
 		t.Fatalf("ListRoomGroupsOrdered failed: %v", err)
 	}
-	if len(groups) != 1 {
-		t.Fatalf("Expected exactly the seed group, got %d", len(groups))
+	if len(groups) != 2 {
+		t.Fatalf("Expected exactly the two seed groups, got %d", len(groups))
 	}
 	if groups[0].Name != SeedDefaultRoomGroupName {
-		t.Errorf("Seed group name = %q, want %q", groups[0].Name, SeedDefaultRoomGroupName)
+		t.Errorf("first seed group = %q, want %q", groups[0].Name, SeedDefaultRoomGroupName)
+	}
+	if groups[1].Name != SeedConversationsRoomGroupName {
+		t.Errorf("second seed group = %q, want %q", groups[1].Name, SeedConversationsRoomGroupName)
 	}
 }
 

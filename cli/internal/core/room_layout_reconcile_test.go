@@ -28,15 +28,8 @@ func TestReconcile_OrderMatchesLayoutWhenConsistent(t *testing.T) {
 	c := mustCreateRoomGroup(t, ctx, core, "actor", "C", "")
 
 	// Explicit reorder via the validated path.
-	seed, _ := core.ListRoomGroupsOrdered(ctx, KindChannel)
-	var seedID string
-	for _, g := range seed {
-		if g.Id != a.Id && g.Id != b.Id && g.Id != c.Id {
-			seedID = g.Id
-			break
-		}
-	}
-	want := []string{c.Id, a.Id, seedID, b.Id}
+	lobbyID, conversationsID := seedGroups(t, core)
+	want := []string{c.Id, a.Id, lobbyID, b.Id, conversationsID}
 	if err := core.roomLayout.ReorderRoomGroups(ctx, "actor", want); err != nil {
 		t.Fatalf("ReorderRoomGroups: %v", err)
 	}

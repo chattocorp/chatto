@@ -57,7 +57,7 @@ compose the current read model. The earlier `RoomLayout` API and
 ### Membership and structural invariants
 
 - **Every channel room belongs to exactly one group.** No nullable `groupID`, no "uncategorized" branch in the resolver. (DM rooms do not belong to a group.)
-- **Room groups are operator-managed, not system-protected.** On first boot, one group named "Lobby" is seeded; the auto-created `announcements` and `general` channels go into it. The operator can rename, reorder, or delete this group like any other.
+- **Room groups are operator-managed, not system-protected.** On first boot, a group named "Lobby" is seeded; the auto-created `announcements` and `general` channels go into it. A "Conversations" group follows it (see creation-time defaults). The operator can rename, reorder, or delete these groups like any other.
 - **Room group deletion is rejected while rooms exist.** Operators must move all rooms out first. No "delete and reassign" cascade — the rejection is deliberate to avoid surprise.
 - **Room creation requires a group.** When no room group is implied by UI context, the public room-creation API requires one explicitly. Lower-level bootstrap/import paths may still use the seed "Lobby" group while constructing first-boot state.
 - **Room group membership is part of the group's durable event history** and
@@ -108,6 +108,17 @@ Temporary user-targeted restrictions ("mute", "timeout", "suspend") build on the
 
 - Fresh servers create a seed `Lobby` group. New groups store no permission
   decisions and inherit the server tier until an operator adds an override.
+- Fresh servers also create the `Conversations` group after `Lobby`. It
+  stores a group-scope `room.create` allow for `everyone`. Both groups, their
+  layout order, and the grant commit in one atomic EVT batch that requires an
+  empty room-group history, so concurrent replicas of this version seed
+  once. An older replica that starts on an empty server at the same time can
+  still append its own `Lobby`, so start one upgraded replica first on a new
+  server. Upgraded
+  servers do not get this group or grant: they already have a group, and room
+  creation for members is a new capability that the operator enables
+  (ADR-113). When an operator deletes all groups, startup creates only
+  `Lobby` again.
 - Fresh server-role defaults are written only when the RBAC event history is
   empty. Startup never backfills a cleared or missing decision.
 - Channel-room creation commits the room, its initial group membership, and its

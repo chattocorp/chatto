@@ -1038,8 +1038,8 @@ test.describe('Server Permission Enforcement', () => {
       // Navigate to admin rooms page
       await page.goto(routes.serverAdminRooms);
 
-      // Should see the "Create room" button
-      const newRoomButton = page.getByRole('button', { name: 'Create room' });
+      // Should see the "Create room" button of the first group
+      const newRoomButton = page.getByRole('button', { name: 'Create room' }).first();
       await expect(newRoomButton).toBeVisible();
 
       // Click to create room - modal should appear
