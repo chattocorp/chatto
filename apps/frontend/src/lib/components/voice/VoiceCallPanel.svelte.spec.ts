@@ -6,6 +6,7 @@ import { serverRegistry } from '$lib/client';
 import { idleState } from '$lib/state/idle.svelte';
 import { serverUi } from '$lib/state/server/serverUi';
 import { RoomWithViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
+import type { Track } from 'livekit-client';
 import { renderCallPanelHarness } from './renderCallPanelHarness';
 import { serverIdToSegment } from '$lib/navigation';
 
@@ -669,6 +670,47 @@ it('features remote camera feeds before the viewer camera', async () => {
   });
   await expect.element(screen.getByTestId('call-featured-stage-card')).toHaveTextContent('Bob');
 });
+
+it.each(['sidebar', 'stage'] as const)(
+  'mirrors only the viewer’s front or desktop camera in the %s layout',
+  async (layout) => {
+    const screen = renderCallPanelHarness({ layout, scenario: 'screen' });
+    await expect.element(screen.getByTestId('call-participant-panel')).toBeInTheDocument();
+    const call = serverUi(serverRegistry.getStore(serverRegistry.originServer!.id)).voiceCall;
+    const viewer = call.participants.find((p) => p.isLocal)!;
+    const share = call.participants.find((p) => p.identity === 'dana')!.screenShareTrack;
+    let facingMode: string | undefined;
+    const videoTrack = {
+      ...viewer.videoTrack,
+      mediaStreamTrack: { getSettings: () => ({ facingMode }) }
+    } as Track;
+    flushSync(() => {
+      call.participants = call.participants.map((p) =>
+        p.isLocal ? { ...p, videoTrack, isScreenShareEnabled: true, screenShareTrack: share } : p
+      );
+    });
+    const video = (key: string) =>
+      screen.container.querySelector(`[data-stage-tile-key="${key}"] video`);
+
+    expect(video('viewer:person')).toHaveClass('-scale-x-100');
+    expect(video('bob:person')).not.toHaveClass('-scale-x-100');
+    expect(video('viewer:screen')).not.toHaveClass('-scale-x-100');
+
+    const preview = video('viewer:person');
+    flushSync(() => {
+      facingMode = 'environment';
+      call.selectedVideoDeviceId = 'rear-camera';
+    });
+    expect(video('viewer:person')).toBe(preview);
+    expect(preview).not.toHaveClass('-scale-x-100');
+
+    flushSync(() => {
+      facingMode = 'user';
+      call.selectedVideoDeviceId = 'front-camera';
+    });
+    expect(preview).toHaveClass('-scale-x-100');
+  }
+);
 
 it.each([
   { width: 1600, height: 560, placement: 'side' },

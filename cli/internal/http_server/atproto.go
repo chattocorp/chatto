@@ -13,6 +13,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/chattocorp/chatto/cli/internal/core"
+
 	"github.com/bluesky-social/indigo/atproto/atcrypto"
 	"github.com/bluesky-social/indigo/atproto/auth/oauth"
 	"github.com/bluesky-social/indigo/atproto/identity"
@@ -177,9 +179,12 @@ type atprotoAccount struct {
 	// Handle is empty when it does not resolve back to the DID.
 	Handle string
 	// DisplayName and AvatarURL come from the public Bluesky profile record,
-	// when the repository has one. They are hints for a new account only.
+	// when the repository has one.
 	DisplayName string
 	AvatarURL   string
+	// ProfileKnown includes a confirmed missing record, so a handle can
+	// replace a display name only when the profile lookup was conclusive.
+	ProfileKnown bool
 }
 
 // atprotoProfileRecordLimit bounds the profile record that sign-in reads.
@@ -218,34 +223,41 @@ func (p *atprotoProvider) callback(ctx context.Context, session sessions.Session
 		if !ident.Handle.IsInvalidHandle() {
 			account.Handle = ident.Handle.String()
 		}
-		account.DisplayName, account.AvatarURL = p.profile(ctx, ident.PDSEndpoint(), data.AccountDID)
+		account.DisplayName, account.AvatarURL, account.ProfileKnown = p.profile(ctx, ident.PDSEndpoint(), data.AccountDID)
 	}
 	return account, nil
 }
 
 // profile reads the public app.bsky.actor.profile record of did from its PDS.
-// The record is optional: AT Protocol accounts outside Bluesky can lack it,
-// and any failure returns empty values.
-func (p *atprotoProvider) profile(ctx context.Context, pds string, did syntax.DID) (displayName, avatarURL string) {
+// A missing record is normal for accounts outside Bluesky. A failed request
+// or malformed response leaves the profile unknown.
+func (p *atprotoProvider) profile(ctx context.Context, pds string, did syntax.DID) (displayName, avatarURL string, known bool) {
 	if !strings.HasPrefix(pds, "https://") {
-		return "", ""
+		return "", "", false
 	}
 	base := strings.TrimRight(pds, "/")
 	query := url.Values{"repo": {did.String()}, "collection": {"app.bsky.actor.profile"}, "rkey": {"self"}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/xrpc/com.atproto.repo.getRecord?"+query.Encode(), nil)
 	if err != nil {
-		return "", ""
+		return "", "", false
 	}
 	resp, err := p.app.Client.Do(req)
 	if err != nil {
-		return "", ""
+		return "", "", false
 	}
 	defer resp.Body.Close()
+	decoder := json.NewDecoder(io.LimitReader(resp.Body, atprotoProfileRecordLimit))
+	if resp.StatusCode == http.StatusBadRequest || resp.StatusCode == http.StatusNotFound {
+		var failure struct {
+			Error string `json:"error"`
+		}
+		return "", "", decoder.Decode(&failure) == nil && failure.Error == "RecordNotFound"
+	}
 	if resp.StatusCode != http.StatusOK {
-		return "", ""
+		return "", "", false
 	}
 	var record struct {
-		Value struct {
+		Value *struct {
 			DisplayName string `json:"displayName"`
 			Avatar      *struct {
 				Ref struct {
@@ -254,15 +266,15 @@ func (p *atprotoProvider) profile(ctx context.Context, pds string, did syntax.DI
 			} `json:"avatar"`
 		} `json:"value"`
 	}
-	if err := json.NewDecoder(io.LimitReader(resp.Body, atprotoProfileRecordLimit)).Decode(&record); err != nil {
-		return "", ""
+	if err := decoder.Decode(&record); err != nil || record.Value == nil {
+		return "", "", false
 	}
 	displayName = strings.TrimSpace(record.Value.DisplayName)
 	if avatar := record.Value.Avatar; avatar != nil && avatar.Ref.Link != "" {
 		blob := url.Values{"did": {did.String()}, "cid": {avatar.Ref.Link}}
 		avatarURL = base + "/xrpc/com.atproto.sync.getBlob?" + blob.Encode()
 	}
-	return displayName, avatarURL
+	return displayName, avatarURL, true
 }
 
 const atprotoMetadataTTL = 5 * time.Minute
@@ -373,6 +385,9 @@ func (r *authProviderRuntime) resolveATProtoIdentity(c *gin.Context, session ses
 		avatarURL:       account.AvatarURL,
 		loginHint:       loginHintFromParts(account.Handle),
 		displayNameHint: displayNameHintFromParts(account.DisplayName, account.Handle),
+		// The profile's display name, else the handle.
+		providerDisplayName:     core.ProviderDisplayName(account.DisplayName, account.Handle),
+		displayNameLookupFailed: !account.ProfileKnown,
 	}
 	if r.config.ManageUsernames {
 		identity.providerUsername = account.Handle

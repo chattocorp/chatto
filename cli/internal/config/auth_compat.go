@@ -3,7 +3,6 @@ package config
 import (
 	"fmt"
 	"os"
-	"sort"
 	"strconv"
 	"strings"
 )
@@ -13,13 +12,13 @@ import (
 // this compatibility translation at the load boundary so the rest of the
 // package only sees the canonical AuthConfig.Providers representation.
 func applyAuthProviderEnv(cfg *ChattoConfig) error {
-	providers, providersSet, err := authProvidersFromEnv()
+	providers, err := indexedEnv("CHATTO_AUTH_PROVIDERS_", "provider", applyAuthProviderEnvField)
 	if err != nil {
 		return err
 	}
 	legacyOIDCEnabled := strings.TrimSpace(os.Getenv("CHATTO_AUTH_OIDC_ENABLED"))
 
-	if providersSet {
+	if providers != nil {
 		if legacyOIDCEnabled != "" {
 			return fmt.Errorf("CHATTO_AUTH_PROVIDERS_* cannot be combined with legacy CHATTO_AUTH_OIDC_ENABLED")
 		}
@@ -32,7 +31,7 @@ func applyAuthProviderEnv(cfg *ChattoConfig) error {
 	}
 	enabled, err := strconv.ParseBool(legacyOIDCEnabled)
 	if err != nil {
-		return fmt.Errorf("CHATTO_AUTH_OIDC_ENABLED must be a boolean: %w", err)
+		return fmt.Errorf("CHATTO_AUTH_OIDC_ENABLED must be a boolean")
 	}
 	if !enabled {
 		cfg.Auth.Providers = nil
@@ -53,59 +52,7 @@ func applyAuthProviderEnv(cfg *ChattoConfig) error {
 	return nil
 }
 
-func authProvidersFromEnv() ([]AuthProviderConfig, bool, error) {
-	const prefix = "CHATTO_AUTH_PROVIDERS_"
-	providersByIndex := make(map[int]*AuthProviderConfig)
-
-	for _, entry := range os.Environ() {
-		name, value, ok := strings.Cut(entry, "=")
-		if !ok || !strings.HasPrefix(name, prefix) {
-			continue
-		}
-
-		rest := strings.TrimPrefix(name, prefix)
-		indexPart, field, ok := strings.Cut(rest, "_")
-		if !ok {
-			return nil, false, fmt.Errorf("%s must use CHATTO_AUTH_PROVIDERS_<index>_<field>", name)
-		}
-		index, err := strconv.Atoi(indexPart)
-		if err != nil || index < 0 {
-			return nil, false, fmt.Errorf("%s uses invalid provider index %q", name, indexPart)
-		}
-
-		provider := providersByIndex[index]
-		if provider == nil {
-			provider = &AuthProviderConfig{}
-			providersByIndex[index] = provider
-		}
-		if err := applyAuthProviderEnvField(provider, name, field, value); err != nil {
-			return nil, false, err
-		}
-	}
-
-	if len(providersByIndex) == 0 {
-		return nil, false, nil
-	}
-
-	indices := make([]int, 0, len(providersByIndex))
-	for index := range providersByIndex {
-		indices = append(indices, index)
-	}
-	sort.Ints(indices)
-	for expected, index := range indices {
-		if index != expected {
-			return nil, false, fmt.Errorf("CHATTO_AUTH_PROVIDERS_* indexes must be contiguous starting at 0; missing index %d", expected)
-		}
-	}
-
-	providers := make([]AuthProviderConfig, 0, len(indices))
-	for _, index := range indices {
-		providers = append(providers, *providersByIndex[index])
-	}
-	return providers, true, nil
-}
-
-func applyAuthProviderEnvField(provider *AuthProviderConfig, name, field, value string) error {
+func applyAuthProviderEnvField(provider *AuthProviderConfig, name, field, value string) (bool, error) {
 	switch field {
 	case "ID":
 		provider.ID = value
@@ -126,7 +73,7 @@ func applyAuthProviderEnvField(provider *AuthProviderConfig, name, field, value 
 	case "REQUEST_EMAIL":
 		requestEmail, err := strconv.ParseBool(value)
 		if err != nil {
-			return fmt.Errorf("%s must be a boolean: %w", name, err)
+			return true, fmt.Errorf("%s must be a boolean", name)
 		}
 		provider.RequestEmail = &requestEmail
 	case "ALLOWED_GROUPS":
@@ -134,23 +81,27 @@ func applyAuthProviderEnvField(provider *AuthProviderConfig, name, field, value 
 		// would remove the restriction and allow every provider user.
 		groups := splitCommaSeparatedEnv(value)
 		if len(groups) == 0 {
-			return fmt.Errorf("%s must list at least one value", name)
+			return true, fmt.Errorf("%s must list at least one value", name)
 		}
 		provider.AllowedGroups = groups
 	case "GROUPS_CLAIM":
 		provider.GroupsClaim = value
 	case "USERNAME_CLAIM":
 		provider.UsernameClaim = value
-	case "MANAGE_USERNAMES", "UPDATE_USERNAMES", "ALLOW_UNLINKING":
+	case "MANAGE_USERNAMES", "UPDATE_USERNAMES", "MANAGE_DISPLAY_NAMES", "UPDATE_DISPLAY_NAMES", "ALLOW_UNLINKING":
 		flag, err := strconv.ParseBool(value)
 		if err != nil {
-			return fmt.Errorf("%s must be a boolean: %w", name, err)
+			return true, fmt.Errorf("%s must be a boolean", name)
 		}
 		switch field {
 		case "MANAGE_USERNAMES":
 			provider.ManageUsernames = flag
 		case "UPDATE_USERNAMES":
 			provider.UpdateUsernames = flag
+		case "MANAGE_DISPLAY_NAMES":
+			provider.ManageDisplayNames = flag
+		case "UPDATE_DISPLAY_NAMES":
+			provider.UpdateDisplayNames = flag
 		case "ALLOW_UNLINKING":
 			provider.AllowUnlinking = &flag
 		}
@@ -159,13 +110,13 @@ func applyAuthProviderEnvField(provider *AuthProviderConfig, name, field, value 
 	case "AUTO_PROVISION":
 		autoProvision, err := strconv.ParseBool(value)
 		if err != nil {
-			return fmt.Errorf("%s must be a boolean: %w", name, err)
+			return true, fmt.Errorf("%s must be a boolean", name)
 		}
 		provider.AutoProvision = &autoProvision
 	default:
-		return fmt.Errorf("%s uses unknown auth provider field %q", name, field)
+		return false, nil
 	}
-	return nil
+	return true, nil
 }
 
 func splitCommaSeparatedEnv(value string) []string {

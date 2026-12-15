@@ -10,6 +10,17 @@ names listed here; not every name follows the same section pattern. Check for
 unknown or deprecated names with `chatto config check --config chatto.toml`.
 See [Check configuration](/guides/operations/server-operations/#check-configuration).
 
+At startup, Chatto ignores unknown fields in `CHATTO_AUTH_PROVIDERS_<index>_<field>`,
+`CHATTO_BOOTSTRAP_USERS_<index>_<field>`, and `CHATTO_BOOTSTRAP_BOTS_<index>_<field>`.
+It writes a warning to standard error with only the variable name. Only known
+fields count toward the index sequence or replace entries from `chatto.toml`.
+Use decimal indexes from `0` without gaps and uppercase field names.
+Malformed names and invalid values for known fields still stop startup.
+
+If you use a newer operator or roll back the server, check the warnings.
+The server cannot enforce a restriction that it does not recognize.
+`chatto config check` rejects unknown names.
+
 Defaults below apply when a setting is omitted. `chatto init` also writes setup
 choices: port `4000`, URL `http://localhost:4000`, embedded NATS enabled with data
 directory `./data`, the asset worker enabled, SMTP port `587`, and random secrets.
@@ -459,7 +470,7 @@ External login providers are configured as repeated `[[auth.providers]]` tables 
 Supported provider types are `oidc`, `github`, `gitlab`, `google`, and `discord`.
 
 <EnvVar name="CHATTO_AUTH_PROVIDERS_<index>_<field>" toml="auth.providers">
-  Counted environment-variable equivalent of repeated `[[auth.providers]]` tables. Indexes start at `0` and must not have gaps. Supported fields are `ID`, `TYPE`, `LABEL`, `CLIENT_ID`, `CLIENT_SECRET`, `TOKEN_ENDPOINT_AUTH_METHOD`, `ISSUER_URL`, `SCOPES`, `REQUEST_EMAIL`, `AUTO_PROVISION`, `ALLOWED_GROUPS`, `GROUPS_CLAIM`, and `GROUP_ROLES`. `GROUP_ROLES` takes space-separated `group:role` pairs, the same as the TOML value. `SCOPES` and `ALLOWED_GROUPS` take comma-separated lists. An empty `ALLOWED_GROUPS` value is an error. Use `chatto.toml` for group names that contain commas. `CLIENT_SECRET` is optional only for public OIDC clients; OAuth provider types still require it.
+  Counted environment-variable equivalent of repeated `[[auth.providers]]` tables. Indexes start at `0` and must not have gaps. Supported fields are `ID`, `TYPE`, `LABEL`, `CLIENT_ID`, `CLIENT_SECRET`, `TOKEN_ENDPOINT_AUTH_METHOD`, `ISSUER_URL`, `SCOPES`, `REQUEST_EMAIL`, `AUTO_PROVISION`, `USERNAME_CLAIM`, `MANAGE_USERNAMES`, `UPDATE_USERNAMES`, `MANAGE_DISPLAY_NAMES`, `UPDATE_DISPLAY_NAMES`, `ALLOW_UNLINKING`, `ALLOWED_GROUPS`, `GROUPS_CLAIM`, and `GROUP_ROLES`. `GROUP_ROLES` takes space-separated `group:role` pairs, the same as the TOML value. `SCOPES` and `ALLOWED_GROUPS` take comma-separated lists. An empty `ALLOWED_GROUPS` value is an error. Use `chatto.toml` for group names that contain commas. `CLIENT_SECRET` is optional only for public OIDC clients; OAuth provider types still require it.
 </EnvVar>
 
 For compatibility with older single-provider OIDC deployments, Chatto also accepts `CHATTO_AUTH_OIDC_ENABLED`, `CHATTO_AUTH_OIDC_ISSUER_URL`, `CHATTO_AUTH_OIDC_CLIENT_ID`, `CHATTO_AUTH_OIDC_CLIENT_SECRET`, and optional `CHATTO_AUTH_OIDC_LABEL`. These create one `oidc` provider with `id = "oidc"`. Do not combine them with counted `CHATTO_AUTH_PROVIDERS_<index>_*` variables.
@@ -497,11 +508,15 @@ Provider account settings also support counted environment variables:
 | --- | --- | --- |
 | `manage_usernames` | `MANAGE_USERNAMES` | `false` |
 | `update_usernames` | `UPDATE_USERNAMES` | `false`; requires `manage_usernames` |
+| `manage_display_names` | `MANAGE_DISPLAY_NAMES` | `false` |
+| `update_display_names` | `UPDATE_DISPLAY_NAMES` | `false`; requires `manage_display_names` |
 | `username_claim` | `USERNAME_CLAIM` | `preferred_username`; OIDC only |
 | `allow_unlinking` | `ALLOW_UNLINKING` | `true` |
 
 See [managed usernames and account links](/guides/integrations/external-login-providers/#manage-usernames-and-account-links)
-for collision handling, existing accounts, and operator controls.
+for collision handling, existing accounts, and operator controls. See
+[managed display names](/guides/integrations/external-login-providers/#manage-display-names)
+for display-name sources.
 
 See [External Login Providers](/guides/integrations/external-login-providers/) for callback URLs, provider-specific examples, and discovery behavior.
 

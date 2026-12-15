@@ -80,6 +80,60 @@ func (PasswordChangeAvailability) EnumDescriptor() ([]byte, []int) {
 	return file_chatto_api_v1_account_actions_proto_rawDescGZIP(), []int{0}
 }
 
+// State of changing the display name. Only ALLOWED enables the action;
+// commands still validate the name. Operators can still change a managed name.
+type DisplayNameChangeAvailability int32
+
+const (
+	// No decision is supplied. This does not grant permission.
+	DisplayNameChangeAvailability_DISPLAY_NAME_CHANGE_AVAILABILITY_UNSPECIFIED DisplayNameChangeAvailability = 0
+	// The user can change the display name.
+	DisplayNameChangeAvailability_DISPLAY_NAME_CHANGE_AVAILABILITY_ALLOWED DisplayNameChangeAvailability = 1
+	// A linked provider manages the display name.
+	DisplayNameChangeAvailability_DISPLAY_NAME_CHANGE_AVAILABILITY_PROVIDER_MANAGED DisplayNameChangeAvailability = 2
+)
+
+// Enum value maps for DisplayNameChangeAvailability.
+var (
+	DisplayNameChangeAvailability_name = map[int32]string{
+		0: "DISPLAY_NAME_CHANGE_AVAILABILITY_UNSPECIFIED",
+		1: "DISPLAY_NAME_CHANGE_AVAILABILITY_ALLOWED",
+		2: "DISPLAY_NAME_CHANGE_AVAILABILITY_PROVIDER_MANAGED",
+	}
+	DisplayNameChangeAvailability_value = map[string]int32{
+		"DISPLAY_NAME_CHANGE_AVAILABILITY_UNSPECIFIED":      0,
+		"DISPLAY_NAME_CHANGE_AVAILABILITY_ALLOWED":          1,
+		"DISPLAY_NAME_CHANGE_AVAILABILITY_PROVIDER_MANAGED": 2,
+	}
+)
+
+func (x DisplayNameChangeAvailability) Enum() *DisplayNameChangeAvailability {
+	p := new(DisplayNameChangeAvailability)
+	*p = x
+	return p
+}
+
+func (x DisplayNameChangeAvailability) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (DisplayNameChangeAvailability) Descriptor() protoreflect.EnumDescriptor {
+	return file_chatto_api_v1_account_actions_proto_enumTypes[1].Descriptor()
+}
+
+func (DisplayNameChangeAvailability) Type() protoreflect.EnumType {
+	return &file_chatto_api_v1_account_actions_proto_enumTypes[1]
+}
+
+func (x DisplayNameChangeAvailability) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use DisplayNameChangeAvailability.Descriptor instead.
+func (DisplayNameChangeAvailability) EnumDescriptor() ([]byte, []int) {
+	return file_chatto_api_v1_account_actions_proto_rawDescGZIP(), []int{1}
+}
+
 // State of self-service account deletion. Only ALLOWED enables the action;
 // commands still check authority and authentication.
 type AccountDeletionAvailability int32
@@ -122,11 +176,11 @@ func (x AccountDeletionAvailability) String() string {
 }
 
 func (AccountDeletionAvailability) Descriptor() protoreflect.EnumDescriptor {
-	return file_chatto_api_v1_account_actions_proto_enumTypes[1].Descriptor()
+	return file_chatto_api_v1_account_actions_proto_enumTypes[2].Descriptor()
 }
 
 func (AccountDeletionAvailability) Type() protoreflect.EnumType {
-	return &file_chatto_api_v1_account_actions_proto_enumTypes[1]
+	return &file_chatto_api_v1_account_actions_proto_enumTypes[2]
 }
 
 func (x AccountDeletionAvailability) Number() protoreflect.EnumNumber {
@@ -135,7 +189,7 @@ func (x AccountDeletionAvailability) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use AccountDeletionAvailability.Descriptor instead.
 func (AccountDeletionAvailability) EnumDescriptor() ([]byte, []int) {
-	return file_chatto_api_v1_account_actions_proto_rawDescGZIP(), []int{1}
+	return file_chatto_api_v1_account_actions_proto_rawDescGZIP(), []int{2}
 }
 
 // State of username self-service, including its primary blocking condition.
@@ -175,11 +229,11 @@ func (x UsernameChangeAvailability_State) String() string {
 }
 
 func (UsernameChangeAvailability_State) Descriptor() protoreflect.EnumDescriptor {
-	return file_chatto_api_v1_account_actions_proto_enumTypes[2].Descriptor()
+	return file_chatto_api_v1_account_actions_proto_enumTypes[3].Descriptor()
 }
 
 func (UsernameChangeAvailability_State) Type() protoreflect.EnumType {
-	return &file_chatto_api_v1_account_actions_proto_enumTypes[2]
+	return &file_chatto_api_v1_account_actions_proto_enumTypes[3]
 }
 
 func (x UsernameChangeAvailability_State) Number() protoreflect.EnumNumber {
@@ -260,8 +314,10 @@ type AccountActions struct {
 	ChangePassword *PasswordChangeAvailability `protobuf:"varint,2,opt,name=change_password,json=changePassword,proto3,enum=chatto.api.v1.PasswordChangeAvailability,oneof" json:"change_password,omitempty"`
 	// Starting self-service account deletion. Absent on older servers.
 	DeleteAccount *AccountDeletionAvailability `protobuf:"varint,3,opt,name=delete_account,json=deleteAccount,proto3,enum=chatto.api.v1.AccountDeletionAvailability,oneof" json:"delete_account,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Changing the display name. Absent on older servers, which allow it.
+	ChangeDisplayName *DisplayNameChangeAvailability `protobuf:"varint,4,opt,name=change_display_name,json=changeDisplayName,proto3,enum=chatto.api.v1.DisplayNameChangeAvailability,oneof" json:"change_display_name,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *AccountActions) Reset() {
@@ -315,6 +371,13 @@ func (x *AccountActions) GetDeleteAccount() AccountDeletionAvailability {
 	return AccountDeletionAvailability_ACCOUNT_DELETION_AVAILABILITY_UNSPECIFIED
 }
 
+func (x *AccountActions) GetChangeDisplayName() DisplayNameChangeAvailability {
+	if x != nil && x.ChangeDisplayName != nil {
+		return *x.ChangeDisplayName
+	}
+	return DisplayNameChangeAvailability_DISPLAY_NAME_CHANGE_AVAILABILITY_UNSPECIFIED
+}
+
 var File_chatto_api_v1_account_actions_proto protoreflect.FileDescriptor
 
 const file_chatto_api_v1_account_actions_proto_rawDesc = "" +
@@ -326,18 +389,24 @@ const file_chatto_api_v1_account_actions_proto_rawDesc = "" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rSTATE_ALLOWED\x10\x01\x12\x1a\n" +
-	"\x16STATE_PROVIDER_MANAGED\x10\x02\"\xbc\x02\n" +
+	"\x16STATE_PROVIDER_MANAGED\x10\x02\"\xb7\x03\n" +
 	"\x0eAccountActions\x12R\n" +
 	"\x0fchange_username\x18\x01 \x01(\v2).chatto.api.v1.UsernameChangeAvailabilityR\x0echangeUsername\x12W\n" +
 	"\x0fchange_password\x18\x02 \x01(\x0e2).chatto.api.v1.PasswordChangeAvailabilityH\x00R\x0echangePassword\x88\x01\x01\x12V\n" +
-	"\x0edelete_account\x18\x03 \x01(\x0e2*.chatto.api.v1.AccountDeletionAvailabilityH\x01R\rdeleteAccount\x88\x01\x01B\x12\n" +
+	"\x0edelete_account\x18\x03 \x01(\x0e2*.chatto.api.v1.AccountDeletionAvailabilityH\x01R\rdeleteAccount\x88\x01\x01\x12a\n" +
+	"\x13change_display_name\x18\x04 \x01(\x0e2,.chatto.api.v1.DisplayNameChangeAvailabilityH\x02R\x11changeDisplayName\x88\x01\x01B\x12\n" +
 	"\x10_change_passwordB\x11\n" +
-	"\x0f_delete_account*\xe2\x01\n" +
+	"\x0f_delete_accountB\x16\n" +
+	"\x14_change_display_name*\xe2\x01\n" +
 	"\x1aPasswordChangeAvailability\x12,\n" +
 	"(PASSWORD_CHANGE_AVAILABILITY_UNSPECIFIED\x10\x00\x12(\n" +
 	"$PASSWORD_CHANGE_AVAILABILITY_ALLOWED\x10\x01\x126\n" +
 	"2PASSWORD_CHANGE_AVAILABILITY_DIRECT_LOGIN_DISABLED\x10\x02\x124\n" +
-	"0PASSWORD_CHANGE_AVAILABILITY_UNSUPPORTED_ACCOUNT\x10\x03*\xe3\x01\n" +
+	"0PASSWORD_CHANGE_AVAILABILITY_UNSUPPORTED_ACCOUNT\x10\x03*\xb6\x01\n" +
+	"\x1dDisplayNameChangeAvailability\x120\n" +
+	",DISPLAY_NAME_CHANGE_AVAILABILITY_UNSPECIFIED\x10\x00\x12,\n" +
+	"(DISPLAY_NAME_CHANGE_AVAILABILITY_ALLOWED\x10\x01\x125\n" +
+	"1DISPLAY_NAME_CHANGE_AVAILABILITY_PROVIDER_MANAGED\x10\x02*\xe3\x01\n" +
 	"\x1bAccountDeletionAvailability\x12-\n" +
 	")ACCOUNT_DELETION_AVAILABILITY_UNSPECIFIED\x10\x00\x12)\n" +
 	"%ACCOUNT_DELETION_AVAILABILITY_ALLOWED\x10\x01\x123\n" +
@@ -357,27 +426,29 @@ func file_chatto_api_v1_account_actions_proto_rawDescGZIP() []byte {
 	return file_chatto_api_v1_account_actions_proto_rawDescData
 }
 
-var file_chatto_api_v1_account_actions_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_chatto_api_v1_account_actions_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
 var file_chatto_api_v1_account_actions_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_chatto_api_v1_account_actions_proto_goTypes = []any{
 	(PasswordChangeAvailability)(0),       // 0: chatto.api.v1.PasswordChangeAvailability
-	(AccountDeletionAvailability)(0),      // 1: chatto.api.v1.AccountDeletionAvailability
-	(UsernameChangeAvailability_State)(0), // 2: chatto.api.v1.UsernameChangeAvailability.State
-	(*UsernameChangeAvailability)(nil),    // 3: chatto.api.v1.UsernameChangeAvailability
-	(*AccountActions)(nil),                // 4: chatto.api.v1.AccountActions
-	(*timestamppb.Timestamp)(nil),         // 5: google.protobuf.Timestamp
+	(DisplayNameChangeAvailability)(0),    // 1: chatto.api.v1.DisplayNameChangeAvailability
+	(AccountDeletionAvailability)(0),      // 2: chatto.api.v1.AccountDeletionAvailability
+	(UsernameChangeAvailability_State)(0), // 3: chatto.api.v1.UsernameChangeAvailability.State
+	(*UsernameChangeAvailability)(nil),    // 4: chatto.api.v1.UsernameChangeAvailability
+	(*AccountActions)(nil),                // 5: chatto.api.v1.AccountActions
+	(*timestamppb.Timestamp)(nil),         // 6: google.protobuf.Timestamp
 }
 var file_chatto_api_v1_account_actions_proto_depIdxs = []int32{
-	2, // 0: chatto.api.v1.UsernameChangeAvailability.state:type_name -> chatto.api.v1.UsernameChangeAvailability.State
-	5, // 1: chatto.api.v1.UsernameChangeAvailability.available_at:type_name -> google.protobuf.Timestamp
-	3, // 2: chatto.api.v1.AccountActions.change_username:type_name -> chatto.api.v1.UsernameChangeAvailability
+	3, // 0: chatto.api.v1.UsernameChangeAvailability.state:type_name -> chatto.api.v1.UsernameChangeAvailability.State
+	6, // 1: chatto.api.v1.UsernameChangeAvailability.available_at:type_name -> google.protobuf.Timestamp
+	4, // 2: chatto.api.v1.AccountActions.change_username:type_name -> chatto.api.v1.UsernameChangeAvailability
 	0, // 3: chatto.api.v1.AccountActions.change_password:type_name -> chatto.api.v1.PasswordChangeAvailability
-	1, // 4: chatto.api.v1.AccountActions.delete_account:type_name -> chatto.api.v1.AccountDeletionAvailability
-	5, // [5:5] is the sub-list for method output_type
-	5, // [5:5] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	2, // 4: chatto.api.v1.AccountActions.delete_account:type_name -> chatto.api.v1.AccountDeletionAvailability
+	1, // 5: chatto.api.v1.AccountActions.change_display_name:type_name -> chatto.api.v1.DisplayNameChangeAvailability
+	6, // [6:6] is the sub-list for method output_type
+	6, // [6:6] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_chatto_api_v1_account_actions_proto_init() }
@@ -391,7 +462,7 @@ func file_chatto_api_v1_account_actions_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_api_v1_account_actions_proto_rawDesc), len(file_chatto_api_v1_account_actions_proto_rawDesc)),
-			NumEnums:      3,
+			NumEnums:      4,
 			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,

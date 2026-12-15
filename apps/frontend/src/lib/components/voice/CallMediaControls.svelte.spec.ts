@@ -441,6 +441,41 @@ it('omits video actions from voice-only participant menus', async () => {
   expect(document.querySelector('[data-testid="call-menu-pip-button"]')).toBeNull();
 });
 
+it('flips the video element when the thumbnail is mirrored', async () => {
+  const track = new LocalVideoTrack(
+    document.createElement('canvas').captureStream().getVideoTracks()[0]
+  );
+  const screen = render(VideoThumbnail, {
+    props: {
+      track,
+      name: 'Participant',
+      showIdentityOverlay: false,
+      user: {
+        id: 'participant',
+        login: 'participant',
+        displayName: 'Participant',
+        avatarUrl: null,
+        presenceStatus: PresenceStatus.OFFLINE
+      }
+    }
+  });
+
+  try {
+    const video = screen.container.querySelector('video')!;
+    expect(video).not.toHaveClass('-scale-x-100');
+
+    await screen.rerender({ mirrored: true });
+    expect([...screen.container.querySelectorAll('.-scale-x-100')]).toEqual([video]);
+    expect(getComputedStyle(video).scale).toBe('-1 1');
+
+    await screen.rerender({ mirrored: false });
+    expect(video).not.toHaveClass('-scale-x-100');
+  } finally {
+    await screen.unmount();
+    track.stop();
+  }
+});
+
 it('retains the original PiP stream when a tile is reused for another track', async () => {
   const original = new LocalVideoTrack(
     document.createElement('canvas').captureStream().getVideoTracks()[0]

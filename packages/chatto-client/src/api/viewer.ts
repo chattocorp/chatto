@@ -19,7 +19,8 @@ import {
   usernameChangeAvailabilityFromAPI,
   type UsernameChangeAvailability,
   type PasswordChangeAvailability,
-  type AccountDeletionAvailability
+  type AccountDeletionAvailability,
+  type DisplayNameChangeAvailability
 } from './actionAvailability.js';
 
 export type CurrentUser = {
@@ -42,6 +43,7 @@ export type CurrentUser = {
     changeUsername?: UsernameChangeAvailability;
     changePassword?: PasswordChangeAvailability;
     deleteAccount?: AccountDeletionAvailability;
+    changeDisplayName?: DisplayNameChangeAvailability;
   };
   /** Legacy fallback for servers without actions.deleteAccount. */
   viewerCanDeleteAccount: boolean;
@@ -200,7 +202,8 @@ export function viewerResponseToState(response: GetViewerResponse): ViewerState 
         ? {
             changeUsername: usernameChangeAvailabilityFromAPI(response.user.actions.changeUsername),
             changePassword: response.user.actions.changePassword,
-            deleteAccount: response.user.actions.deleteAccount
+            deleteAccount: response.user.actions.deleteAccount,
+            changeDisplayName: response.user.actions.changeDisplayName
           }
         : undefined,
       viewerCanDeleteAccount: response.user.viewerCanDeleteAccount ?? false,

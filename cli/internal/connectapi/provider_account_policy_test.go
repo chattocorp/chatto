@@ -68,6 +68,44 @@ func TestManagedProviderAccountAPI(t *testing.T) {
 	}
 }
 
+func TestManagedProviderDisplayNameAPI(t *testing.T) {
+	env := newConnectAPITestEnvWithAuth(t, 30*time.Second, config.AuthConfig{Providers: []config.AuthProviderConfig{{
+		ID: "bsky", Type: config.AuthProviderTypeATProto, AutoProvision: new(true), ManageDisplayNames: true,
+	}}})
+	token, err := env.core.CreatePendingExternalIdentityCreateFlow(env.ctx, core.PendingExternalIdentityFlow{
+		ProviderID: "bsky", ProviderType: config.AuthProviderTypeATProto, Issuer: "bsky", Subject: "did:plc:alice",
+		LoginHint: "alice", DisplayNameHint: "Alice", ProviderDisplayName: "Alice from Bluesky",
+	})
+	require.NoError(t, err)
+	pending, err := env.externalAuth.GetPendingExternalIdentity(env.ctx, connect.NewRequest(&authv1.GetPendingExternalIdentityRequest{Token: token}))
+	require.NoError(t, err)
+	require.Equal(t, authv1.DisplayNameChoiceAvailability_DISPLAY_NAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED, pending.Msg.Pending.GetChooseDisplayName())
+	require.Equal(t, authv1.UsernameChoiceAvailability_USERNAME_CHOICE_AVAILABILITY_ALLOWED, pending.Msg.Pending.GetChooseUsername())
+	require.Equal(t, "Alice from Bluesky", pending.Msg.Pending.DisplayNameHint)
+	created, err := env.externalAuth.CreateExternalIdentityAccount(env.ctx, connect.NewRequest(&authv1.CreateExternalIdentityAccountRequest{
+		Token: token, Login: "alice", DisplayName: "Forged",
+	}))
+	require.NoError(t, err)
+	user, err := env.core.GetUser(env.ctx, created.Msg.UserId)
+	require.NoError(t, err)
+	require.Equal(t, "Alice from Bluesky", user.DisplayName)
+
+	ctx := withBearerCredential(env.ctx, user, created.Msg.Token)
+	viewer, err := env.viewerService.GetViewer(ctx, connect.NewRequest(&apiv1.GetViewerRequest{}))
+	require.NoError(t, err)
+	require.Equal(t, apiv1.DisplayNameChangeAvailability_DISPLAY_NAME_CHANGE_AVAILABILITY_PROVIDER_MANAGED, viewer.Msg.User.Actions.GetChangeDisplayName())
+	_, err = env.users.UpdateUserProfile(ctx, connect.NewRequest(&apiv1.UpdateUserProfileRequest{
+		UserId: user.Id, DisplayName: new("Edited"),
+	}))
+	require.ErrorIs(t, err, core.ErrDisplayNameManaged)
+	// A full profile with the unchanged display name still saves other fields.
+	profile, err := env.users.UpdateUserProfile(ctx, connect.NewRequest(&apiv1.UpdateUserProfileRequest{
+		UserId: user.Id, DisplayName: new(user.DisplayName), Bio: new("New bio"),
+	}))
+	require.NoError(t, err)
+	require.Equal(t, "New bio", profile.Msg.User.GetBio())
+}
+
 func TestExternalIdentityAccountLoginValidation(t *testing.T) {
 	for _, managed := range []bool{false, true} {
 		// "impostor" is a valid, free username: a managed provider must still

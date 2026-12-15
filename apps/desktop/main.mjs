@@ -29,6 +29,7 @@ import { configurePushToTalk } from './push_to_talk.mjs';
 import { configureMuteShortcut, protectReloadShortcuts } from './keyboard_shortcuts.mjs';
 import { configureNativeNavigation } from './native_navigation.mjs';
 import { configureMediaContextMenu } from './media_context_menu.mjs';
+import { loadMainRenderer } from './renderer_recovery.mjs';
 import { configureLastServer } from './last_server.mjs';
 import {
   gameCaptureCancelListSourcesChannel,
@@ -227,7 +228,20 @@ async function start() {
       notifications.clear();
     }
   });
-  mainWindow.webContents.on('render-process-gone', () => notifications.clear());
+  mainWindow.webContents.on('render-process-gone', () => {
+    notifications.clear();
+    cancelActiveGameCaptureSourceList();
+    stopActiveGameCaptureSession();
+  });
+  const profile = app.getPath('userData');
+  loadMainRenderer({
+    window: mainWindow,
+    initialURL: configureLastServer(mainWindow.webContents, path.join(profile, 'last-server.json')),
+    isQuitting: background.isQuitting,
+    app,
+    dialog,
+    logFile: path.join(profile, 'last-renderer-exit.json')
+  });
   app.on('before-quit', () => notifications.clear());
   configureDiagnosticsMenu();
   // Update setup errors must not prevent local startup or expose request URLs.
@@ -582,9 +596,6 @@ function createMainWindow() {
       mainWindow = undefined;
     }
   });
-  window.loadURL(
-    configureLastServer(window.webContents, path.join(app.getPath('userData'), 'last-server.json'))
-  );
   return window;
 }
 

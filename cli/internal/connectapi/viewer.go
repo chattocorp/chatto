@@ -267,7 +267,7 @@ func viewerUser(ctx context.Context, api *API, user *readmodel.User) (*apiv1.Vie
 		canDeleteAccount bool
 		lastLoginChange  time.Time
 		hasPassword      bool
-		usernameManaged  bool
+		managed          providerManagement
 	)
 	group, groupCtx := errgroup.WithContext(ctx)
 	group.Go(func() error {
@@ -275,7 +275,15 @@ func viewerUser(ctx context.Context, api *API, user *readmodel.User) (*apiv1.Vie
 			return nil
 		}
 		var err error
-		usernameManaged, err = api.core.UsernameManaged(groupCtx, user.GetId())
+		managed.username, err = api.core.UsernameManaged(groupCtx, user.GetId())
+		return err
+	})
+	group.Go(func() error {
+		if user.GetIsBot() {
+			return nil
+		}
+		var err error
+		managed.displayName, err = api.core.DisplayNameManaged(groupCtx, user.GetId())
 		return err
 	})
 	group.Go(func() error {
@@ -312,7 +320,7 @@ func viewerUser(ctx context.Context, api *API, user *readmodel.User) (*apiv1.Vie
 		return nil, err
 	}
 
-	actions, err := accountActions(ctx, api, user, usernameManaged, canDeleteAccount, lastLoginChange)
+	actions, err := accountActions(ctx, api, user, managed, canDeleteAccount, lastLoginChange)
 	if err != nil {
 		return nil, err
 	}

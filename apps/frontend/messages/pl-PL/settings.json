@@ -521,6 +521,7 @@
       "sso": {
         "username_unavailable": "Nie można przypisać nazwy użytkownika od dostawcy logowania. Skontaktuj się z operatorem serwera.",
         "username_managed": "Twoją nazwą użytkownika zarządza dostawca logowania i nie można jej tutaj zmienić.",
+        "display_name_managed": "Twoją nazwą wyświetlaną zarządza dostawca logowania i nie można jej tutaj zmienić.",
         "unlink_disabled": "Operator serwera nie zezwala na odłączenie tego dostawcy.",
         "popup_blocked": "Zezwól na wyskakujące okna w tej witrynie i spróbuj ponownie połączyć konto.",
         "account_mismatch": "Zaloguj się na właściwe konto na tym serwerze, a następnie rozpocznij łączenie ponownie w pierwotnym oknie.",

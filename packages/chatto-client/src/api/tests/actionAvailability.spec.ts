@@ -13,7 +13,9 @@ import {
   canChangeUsername,
   disconnectEligibilityWithFallback,
   passwordChangeAvailabilityWithFallback,
-  accountDeletionAvailabilityWithFallback
+  accountDeletionAvailabilityWithFallback,
+  DisplayNameChangeAvailability,
+  displayNameChangeAvailabilityWithFallback
 } from '../actionAvailability.js';
 
 describe('action availability', () => {
@@ -145,6 +147,19 @@ describe('action availability', () => {
       99 as DisconnectEligibility
     ]) {
       expect(disconnectEligibilityWithFallback(state, true, 2)).toBe(state);
+    }
+  });
+
+  it('allows display-name changes only when an older server omits the decision', () => {
+    expect(displayNameChangeAvailabilityWithFallback(undefined)).toBe(
+      DisplayNameChangeAvailability.ALLOWED
+    );
+    for (const state of [
+      DisplayNameChangeAvailability.UNSPECIFIED,
+      DisplayNameChangeAvailability.PROVIDER_MANAGED,
+      99 as DisplayNameChangeAvailability
+    ]) {
+      expect(displayNameChangeAvailabilityWithFallback(state)).toBe(state);
     }
   });
 });

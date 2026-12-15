@@ -1,11 +1,16 @@
 <script lang="ts">
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import {
+    DisplayNameChangeAvailability,
     UsernameChangeState,
     canChangeUsername,
+    displayNameChangeAvailabilityWithFallback,
     legacyUsernameChangeAvailability
   } from '@chatto/client/api/actionAvailability';
-  import { usernameChangeUnavailableMessage } from '$lib/actionAvailability';
+  import {
+    displayNameChangeUnavailableMessage,
+    usernameChangeUnavailableMessage
+  } from '$lib/actionAvailability';
   import Interval from '$lib/lifecycle/Interval.svelte';
   import { Code, ConnectError } from '@connectrpc/connect';
   import type { UpdateUserProfileInput, UserAPI } from '@chatto/client/api/users';
@@ -53,16 +58,26 @@
     currentUser.user?.lastLoginChange ? new Date(currentUser.user.lastLoginChange) : null
   );
   const lastLoginChange = $derived(localLastLoginChange ?? viewerLastLoginChange);
-  const displayNameModified = $derived(displayName !== baseline.displayName);
-  const loginModified = $derived(login !== baseline.login);
-  const bioModified = $derived(bio !== baseline.bio);
-  const isModified = $derived(displayNameModified || loginModified || bioModified);
   const canBypassLoginCooldown = $derived(serverScope.store.permissions.canAdminManageAccounts);
   const usernameAvailability = $derived(
     currentUser.user?.actions?.changeUsername ??
       legacyUsernameChangeAvailability(lastLoginChange?.toISOString(), canBypassLoginCooldown)
   );
   const canChangeLogin = $derived(canChangeUsername(usernameAvailability, now));
+  const displayNameAvailability = $derived(
+    displayNameChangeAvailabilityWithFallback(currentUser.user?.actions?.changeDisplayName)
+  );
+  const canChangeDisplayName = $derived(
+    displayNameAvailability === DisplayNameChangeAvailability.ALLOWED
+  );
+  // A draft of a managed display name is not saved, so it must not block the
+  // other fields.
+  const displayNameModified = $derived(
+    canChangeDisplayName && displayName !== baseline.displayName
+  );
+  const loginModified = $derived(login !== baseline.login);
+  const bioModified = $derived(bio !== baseline.bio);
+  const isModified = $derived(displayNameModified || loginModified || bioModified);
   const waitingForUsername = $derived(
     usernameAvailability.state === UsernameChangeState.ALLOWED &&
       usernameAvailability.availableAt !== undefined &&
@@ -168,6 +183,13 @@
         (saveError.code === Code.FailedPrecondition || saveError.code === Code.PermissionDenied)
       ) {
         await currentUser.load();
+        // A provider can start to manage the name while the user edits it.
+        // Show the server's name in the disabled field instead of the draft.
+        if (!canChangeDisplayName) {
+          const current = currentUser.user?.displayName ?? baseline.displayName;
+          baseline = { ...baseline, displayName: current };
+          displayName = current;
+        }
       }
       error = profileSaveErrorMessage(saveError, m('settings.profile.save_failed'));
     } finally {
@@ -186,9 +208,14 @@
       label={m('settings.profile.display_name.label')}
       bind:value={displayName}
       placeholder={m('settings.profile.display_name.placeholder')}
-      disabled={isSaving}
+      disabled={isSaving || !canChangeDisplayName}
+      testid="settings-display-name"
       oninput={clearMessages}
     />
+
+    {#if !canChangeDisplayName}
+      <Hint>{displayNameChangeUnavailableMessage(displayNameAvailability)}</Hint>
+    {/if}
 
     <TextInput
       label={m('settings.profile.username.label')}

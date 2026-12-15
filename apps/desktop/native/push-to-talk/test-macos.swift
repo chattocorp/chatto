@@ -17,7 +17,15 @@ func launch(trigger: String = "F8") throws -> (Process, Pipe, Pipe) {
     return (child, input, output)
 }
 
+// Give each blocking check its own deadline. Slow launches on Intel runners
+// must not consume the time available for later checks.
+func beginCheck(_ description: String) {
+    FileHandle.standardError.write(Data("Push-to-talk: \(description)\n".utf8))
+    alarm(15)
+}
+
 func checkRegistration(trigger: String = "F8", checkConflict: Bool) throws {
+    beginCheck("register \(trigger)")
     let (listener, input, output) = try launch(trigger: trigger)
     defer { if listener.isRunning { listener.terminate() } }
     // A pipe read may return only part of a line.
@@ -41,20 +49,22 @@ func checkRegistration(trigger: String = "F8", checkConflict: Bool) throws {
         precondition(result == OSStatus(eventHotKeyExistsErr))
     }
     if checkConflict {
+        beginCheck("reject duplicate \(trigger)")
         let (duplicate, duplicateInput, _) = try launch()
         withExtendedLifetime(duplicateInput) { duplicate.waitUntilExit() }
         precondition(duplicate.terminationStatus != 0)
     }
+    beginCheck("release \(trigger)")
     try input.fileHandleForWriting.close()
     listener.waitUntilExit()
     precondition(listener.terminationStatus == 0)
 }
 
-alarm(15)
 try checkRegistration(checkConflict: true)
 try checkRegistration(checkConflict: false)
 try checkRegistration(trigger: "@,", checkConflict: false)
 
+beginCheck("check installed keyboard layouts")
 // Use installed layout data without switching the user's active keyboard.
 func checkLayout(_ layoutID: String, _ mask: Int32, _ trigger: String, _ expected: Int) {
     let filter = [kTISPropertyInputSourceID as String: "com.apple.keylayout." + layoutID] as CFDictionary

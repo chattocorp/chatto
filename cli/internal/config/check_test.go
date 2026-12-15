@@ -166,3 +166,15 @@ func TestCheckEnvNamesCoverage(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestCheckEnvNamesOnlyCountsKnownFields(t *testing.T) {
+	names := []string{"CHATTO_AUTH_PROVIDERS_42_FUTURE=ignored"}
+	diagnostics := checkEnvNames(names)
+	if len(diagnostics) != 1 || !strings.Contains(diagnostics[0], "unknown ENV name") {
+		t.Fatalf("diagnostics = %v", diagnostics)
+	}
+	names = []string{"CHATTO_AUTH_PROVIDERS_0_FUTURE=ignored", "CHATTO_AUTH_PROVIDERS_1_ID=github"}
+	if !strings.Contains(strings.Join(checkEnvNames(names), "\n"), "missing index 0") {
+		t.Fatal("unknown field masked an index gap")
+	}
+}

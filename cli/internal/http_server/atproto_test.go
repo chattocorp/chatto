@@ -51,6 +51,9 @@ type fakeATProtoAuthServer struct {
 	parClientID                  string
 	parScope                     string
 	parLoginHint                 string
+	parState                     string
+	profileStatus                int
+	profileBody                  string
 	tokenCode                    string
 	subject                      string
 }
@@ -105,12 +108,18 @@ func newFakeATProtoAuthServer(t *testing.T) *fakeATProtoAuthServer {
 		fake.parAssertion = r.PostForm.Get("client_assertion")
 		fake.parScope = r.PostForm.Get("scope")
 		fake.parLoginHint = r.PostForm.Get("login_hint")
+		fake.parState = r.PostForm.Get("state")
 		w.WriteHeader(http.StatusCreated)
 		_ = json.NewEncoder(w).Encode(map[string]any{"request_uri": "urn:request:1", "expires_in": 60})
 	})
 	mux.HandleFunc("GET /xrpc/com.atproto.repo.getRecord", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("collection") != "app.bsky.actor.profile" || r.URL.Query().Get("rkey") != "self" {
 			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if fake.profileStatus != 0 {
+			w.WriteHeader(fake.profileStatus)
+			_, _ = w.Write([]byte(fake.profileBody))
 			return
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{

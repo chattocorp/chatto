@@ -59,9 +59,13 @@ Without `--config`, the command uses `chatto.toml` in the current directory.
 If that file is absent, it checks ENV-only configuration. An explicitly selected
 file must exist.
 
-Normal startup keeps its upgrade-compatible loading policy. It still ignores
-unknown TOML keys and ordinary unknown ENV names. Supported aliases still work,
-but the explicit check rejects them so you can migrate before deployment:
+At startup, Chatto ignores unknown TOML keys and unknown ENV names. For an
+unknown field in an indexed provider or bootstrap variable, Chatto writes the
+variable name to standard error. Check these warnings after a rollback.
+Malformed indexed names still stop startup.
+
+Startup accepts supported aliases. The explicit check rejects them so you
+can migrate before deployment.
 
 | Old setting | Action |
 | --- | --- |

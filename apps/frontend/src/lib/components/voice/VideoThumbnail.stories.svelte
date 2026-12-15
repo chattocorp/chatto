@@ -71,6 +71,12 @@
   </div>
 </Story>
 
+<Story name="Mirrored camera preview" asChild>
+  <div class="w-96 rounded-md border border-border bg-surface p-1.5">
+    <VideoThumbnail track={cameraTrack} name="Alice" {user} showIdentityOverlay={false} mirrored />
+  </div>
+</Story>
+
 <Story name="Screen share contain" asChild>
   <div class="w-[720px] rounded-md border border-border bg-surface p-1.5">
     <VideoThumbnail

@@ -1,28 +1,22 @@
 package config
 
-import (
-	"fmt"
-	"os"
-	"sort"
-	"strconv"
-	"strings"
-)
+import "os"
 
 // applyBootstrapEnv owns the indexed environment format for development-only
 // bootstrap data that cannot be represented by fixed struct tags.
 func applyBootstrapEnv(cfg *ChattoConfig) error {
-	users, usersSet, err := bootstrapUsersFromEnv()
+	users, err := indexedEnv("CHATTO_BOOTSTRAP_USERS_", "bootstrap user", applyBootstrapUserEnvField)
 	if err != nil {
 		return err
 	}
-	if usersSet {
+	if users != nil {
 		cfg.Bootstrap.Users = users
 	}
-	bots, botsSet, err := bootstrapBotsFromEnv()
+	bots, err := indexedEnv("CHATTO_BOOTSTRAP_BOTS_", "bootstrap bot", applyBootstrapBotEnvField)
 	if err != nil {
 		return err
 	}
-	if botsSet {
+	if bots != nil {
 		cfg.Bootstrap.Bots = bots
 	}
 
@@ -37,128 +31,46 @@ func applyBootstrapEnv(cfg *ChattoConfig) error {
 	return nil
 }
 
-func bootstrapBotsFromEnv() ([]BootstrapBot, bool, error) {
-	const prefix = "CHATTO_BOOTSTRAP_BOTS_"
-	botsByIndex := make(map[int]*BootstrapBot)
-
-	for _, entry := range os.Environ() {
-		name, value, ok := strings.Cut(entry, "=")
-		if !ok || !strings.HasPrefix(name, prefix) {
-			continue
-		}
-
-		rest := strings.TrimPrefix(name, prefix)
-		indexPart, field, ok := strings.Cut(rest, "_")
-		if !ok {
-			return nil, false, fmt.Errorf("%s must use CHATTO_BOOTSTRAP_BOTS_<index>_<field>", name)
-		}
-		index, err := strconv.Atoi(indexPart)
-		if err != nil || index < 0 {
-			return nil, false, fmt.Errorf("%s uses invalid bootstrap bot index %q", name, indexPart)
-		}
-
-		bot := botsByIndex[index]
-		if bot == nil {
-			bot = &BootstrapBot{}
-			botsByIndex[index] = bot
-		}
-		switch field {
-		case "LOGIN":
-			bot.Login = value
-		case "DISPLAY_NAME":
-			bot.DisplayName = value
-		case "BIO":
-			bot.Bio = value
-		case "OWNER_LOGIN":
-			bot.OwnerLogin = value
-		case "API_KEY_NAME":
-			bot.APIKeyName = value
-		case "CREDENTIAL_FILE":
-			bot.CredentialFile = value
-		case "OUTBOUND_WEBHOOK_URL":
-			bot.OutboundWebhookURL = value
-		case "PERMISSIONS":
-			bot.Permissions = splitCommaSeparatedEnv(value)
-		case "ROOMS":
-			bot.Rooms = splitCommaSeparatedEnv(value)
-		default:
-			return nil, false, fmt.Errorf("%s uses unknown bootstrap bot field %q", name, field)
-		}
+func applyBootstrapBotEnvField(bot *BootstrapBot, _ string, field, value string) (bool, error) {
+	switch field {
+	case "LOGIN":
+		bot.Login = value
+	case "DISPLAY_NAME":
+		bot.DisplayName = value
+	case "BIO":
+		bot.Bio = value
+	case "OWNER_LOGIN":
+		bot.OwnerLogin = value
+	case "API_KEY_NAME":
+		bot.APIKeyName = value
+	case "CREDENTIAL_FILE":
+		bot.CredentialFile = value
+	case "OUTBOUND_WEBHOOK_URL":
+		bot.OutboundWebhookURL = value
+	case "PERMISSIONS":
+		bot.Permissions = splitCommaSeparatedEnv(value)
+	case "ROOMS":
+		bot.Rooms = splitCommaSeparatedEnv(value)
+	default:
+		return false, nil
 	}
-
-	if len(botsByIndex) == 0 {
-		return nil, false, nil
-	}
-	indices := make([]int, 0, len(botsByIndex))
-	for index := range botsByIndex {
-		indices = append(indices, index)
-	}
-	sort.Ints(indices)
-	bots := make([]BootstrapBot, 0, len(indices))
-	for expected, index := range indices {
-		if index != expected {
-			return nil, false, fmt.Errorf("CHATTO_BOOTSTRAP_BOTS_* indexes must be contiguous starting at 0; missing index %d", expected)
-		}
-		bots = append(bots, *botsByIndex[index])
-	}
-	return bots, true, nil
+	return true, nil
 }
 
-func bootstrapUsersFromEnv() ([]BootstrapUser, bool, error) {
-	const prefix = "CHATTO_BOOTSTRAP_USERS_"
-	usersByIndex := make(map[int]*BootstrapUser)
-
-	for _, entry := range os.Environ() {
-		name, value, ok := strings.Cut(entry, "=")
-		if !ok || !strings.HasPrefix(name, prefix) {
-			continue
-		}
-
-		rest := strings.TrimPrefix(name, prefix)
-		indexPart, field, ok := strings.Cut(rest, "_")
-		if !ok {
-			return nil, false, fmt.Errorf("%s must use CHATTO_BOOTSTRAP_USERS_<index>_<field>", name)
-		}
-		index, err := strconv.Atoi(indexPart)
-		if err != nil || index < 0 {
-			return nil, false, fmt.Errorf("%s uses invalid bootstrap user index %q", name, indexPart)
-		}
-
-		user := usersByIndex[index]
-		if user == nil {
-			user = &BootstrapUser{}
-			usersByIndex[index] = user
-		}
-		switch field {
-		case "LOGIN":
-			user.Login = value
-		case "DISPLAY_NAME":
-			user.DisplayName = value
-		case "EMAIL":
-			user.Email = value
-		case "PASSWORD":
-			user.Password = value
-		case "SERVER_ROLE":
-			user.ServerRole = value
-		default:
-			return nil, false, fmt.Errorf("%s uses unknown bootstrap user field %q", name, field)
-		}
+func applyBootstrapUserEnvField(user *BootstrapUser, _ string, field, value string) (bool, error) {
+	switch field {
+	case "LOGIN":
+		user.Login = value
+	case "DISPLAY_NAME":
+		user.DisplayName = value
+	case "EMAIL":
+		user.Email = value
+	case "PASSWORD":
+		user.Password = value
+	case "SERVER_ROLE":
+		user.ServerRole = value
+	default:
+		return false, nil
 	}
-
-	if len(usersByIndex) == 0 {
-		return nil, false, nil
-	}
-	indices := make([]int, 0, len(usersByIndex))
-	for index := range usersByIndex {
-		indices = append(indices, index)
-	}
-	sort.Ints(indices)
-	users := make([]BootstrapUser, 0, len(indices))
-	for expected, index := range indices {
-		if index != expected {
-			return nil, false, fmt.Errorf("CHATTO_BOOTSTRAP_USERS_* indexes must be contiguous starting at 0; missing index %d", expected)
-		}
-		users = append(users, *usersByIndex[index])
-	}
-	return users, true, nil
+	return true, nil
 }

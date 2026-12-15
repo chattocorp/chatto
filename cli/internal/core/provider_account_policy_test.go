@@ -262,3 +262,147 @@ func TestManagedProviderLegacyOIDCRestrictions(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, managed)
 }
+
+func TestManagedProviderDisplayNamePolicy(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	c.config.AuthProviders = []config.AuthProviderConfig{{ID: "bsky", Type: config.AuthProviderTypeATProto, ManageDisplayNames: true}}
+	flow := &PendingExternalIdentityFlow{
+		Kind: ExternalIdentityFlowKindCreate, ProviderID: "bsky", ProviderType: config.AuthProviderTypeATProto,
+		Issuer: "bsky", Subject: "did:plc:alice", ProviderDisplayName: " Alice in Bluesky ",
+	}
+	user, err := c.CreateUserForExternalIdentity(ctx, "alice", "Forged name", flow)
+	require.NoError(t, err)
+	require.Equal(t, "Alice in Bluesky", user.DisplayName, "client input must not replace a managed name")
+
+	managed, err := c.DisplayNameManaged(ctx, user.Id)
+	require.NoError(t, err)
+	require.True(t, managed)
+	usernameManaged, err := c.UsernameManaged(ctx, user.Id)
+	require.NoError(t, err)
+	require.False(t, usernameManaged, "display-name management must not manage the username")
+
+	_, err = c.UpdateUserDisplayName(ctx, user.Id, "Edited")
+	require.ErrorIs(t, err, ErrDisplayNameManaged)
+	_, err = c.UpdateOwnUserProfile(ctx, user.Id, nil, new("Edited"), nil)
+	require.ErrorIs(t, err, ErrDisplayNameManaged)
+	// A full-profile submission with the unchanged name only edits other fields.
+	updated, err := c.UpdateOwnUserProfile(ctx, user.Id, new("alice-renamed"), new("Alice in Bluesky"), new("bio"))
+	require.NoError(t, err)
+	require.Equal(t, "alice-renamed", updated.Login)
+	require.Equal(t, "bio", updated.Bio)
+
+	// Without update_display_names, sign-in leaves the name unchanged.
+	require.NoError(t, c.SyncProviderDisplayName(ctx, user.Id, "bsky", "bsky", "did:plc:alice", "Renamed upstream"))
+	stored, err := c.GetUser(ctx, user.Id)
+	require.NoError(t, err)
+	require.Equal(t, "Alice in Bluesky", stored.DisplayName)
+
+	c.config.AuthProviders[0].UpdateDisplayNames = true
+	require.NoError(t, c.SyncProviderDisplayName(ctx, user.Id, "bsky", "bsky", "did:plc:alice", "Renamed upstream"))
+	stored, err = c.GetUser(ctx, user.Id)
+	require.NoError(t, err)
+	require.Equal(t, "Renamed upstream", stored.DisplayName)
+	// An empty or invalid provider name keeps the current name.
+	require.NoError(t, c.SyncProviderDisplayName(ctx, user.Id, "bsky", "bsky", "did:plc:alice", ""))
+	require.NoError(t, c.SyncProviderDisplayName(ctx, user.Id, "bsky", "bsky", "did:plc:alice", "\u200b"))
+	stored, err = c.GetUser(ctx, user.Id)
+	require.NoError(t, err)
+	require.Equal(t, "Renamed upstream", stored.DisplayName)
+
+	// Operators can still change a managed name.
+	_, err = c.AdminUpdateUserProfile(ctx, user.Id, nil, new("Operator name"), nil)
+	require.NoError(t, err)
+
+	// After unlinking, the provider neither manages nor updates the name.
+	require.NoError(t, c.LinkExternalIdentity(ctx, "backup", "github", "backup", "backup-subject", user.Id))
+	links, err := c.ExternalIdentitiesForUser(ctx, user.Id)
+	require.NoError(t, err)
+	policy := ExternalIdentitySignInPolicy{Issuers: []string{"bsky", "backup"}}
+	for _, link := range links {
+		if link.ProviderID == "bsky" {
+			require.NoError(t, c.DisconnectExternalIdentityAs(ctx, user.Id, user.Id, link.SubjectHash, policy))
+		}
+	}
+	managed, err = c.DisplayNameManaged(ctx, user.Id)
+	require.NoError(t, err)
+	require.False(t, managed)
+	require.ErrorIs(t, c.SyncProviderDisplayName(ctx, user.Id, "bsky", "bsky", "did:plc:alice", "Upstream again"), ErrExternalIdentityNotFound)
+	_, err = c.UpdateUserDisplayName(ctx, user.Id, "Local name")
+	require.NoError(t, err)
+}
+
+func TestManagedProviderDisplayNameFallsBackToUsername(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	c.config.AuthProviders = []config.AuthProviderConfig{{ID: "company", Type: "github", ManageDisplayNames: true}}
+	user, err := c.CreateUserForExternalIdentity(ctx, "octocat", "Forged name", &PendingExternalIdentityFlow{
+		Kind: ExternalIdentityFlowKindCreate, ProviderID: "company", ProviderType: "github",
+		Issuer: "company", Subject: "no-name-subject",
+	})
+	require.NoError(t, err)
+	require.Equal(t, "octocat", user.DisplayName, "a flow without a provider name falls back to the username")
+
+	emailUser, err := c.CreateUserForExternalIdentity(ctx, "mona", "Forged name", &PendingExternalIdentityFlow{
+		Kind: ExternalIdentityFlowKindCreate, ProviderID: "company", ProviderType: "github",
+		Issuer: "company", Subject: "email-name-subject", ProviderDisplayName: "mona@example.com",
+	})
+	require.NoError(t, err)
+	require.Equal(t, "mona", emailUser.DisplayName, "an email-shaped provider name must not become public")
+}
+
+func TestProviderDisplayName(t *testing.T) {
+	long := strings.Repeat("a", MaxDisplayNameLength-1) + "👍🏽"
+	tests := []struct {
+		name       string
+		candidates []string
+		want       string
+	}{
+		{"first valid", []string{" Alice ", "alice.bsky.social"}, "Alice"},
+		{"empty falls back", []string{"", "alice.bsky.social"}, "alice.bsky.social"},
+		{"invalid falls back", []string{"\u200b", "handle"}, "handle"},
+		{"email skipped", []string{"alice@example.com", "alice"}, "alice"},
+		{"only email", []string{"Alice.Person@example.com"}, ""},
+		{"angle suffix", []string{" Foo Bar <foo@bar.com> "}, "Foo Bar"},
+		{"parenthesis suffix", []string{"Foo Bar (foo@bar.com)"}, "Foo Bar"},
+		{"suffix before truncation", []string{"Foo Bar <very.long.address@example.com>"}, "Foo Bar"},
+		{"suffix only", []string{"<foo@bar.com>", "handle"}, "handle"},
+		{"embedded email", []string{"Foo foo@bar.com Bar", "handle"}, "handle"},
+		{"email remains", []string{"foo@bar.com <other@bar.com>", "handle"}, "handle"},
+		{"ordinary suffix", []string{"Foo Bar (Team)"}, "Foo Bar (Team)"},
+		{"at sign in a name", []string{"Alice @ Work"}, "Alice @ Work"},
+		{"at-prefixed handle", []string{"@alice"}, "@alice"},
+		{"none", []string{"", "  "}, ""},
+		{"long cut at grapheme", []string{strings.Repeat("b", 40)}, strings.Repeat("b", MaxDisplayNameLength)},
+		{"emoji not split", []string{long}, strings.Repeat("a", MaxDisplayNameLength-1)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require.Equal(t, tt.want, ProviderDisplayName(tt.candidates...))
+		})
+	}
+}
+
+// Another linked identity of the same provider must not let an unlinked
+// identity update the name.
+func TestSyncProviderDisplayNameRequiresExactIdentity(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	c.config.AuthProviders = []config.AuthProviderConfig{{ID: "company", Type: "github", ManageDisplayNames: true, UpdateDisplayNames: true}}
+	user := mustCreateUser(t, ctx, c, SystemActorID, "person", "Original", "password123")
+	require.NoError(t, c.LinkExternalIdentity(ctx, "company", "github", "company", "first", user.Id))
+	require.NoError(t, c.LinkExternalIdentity(ctx, "company", "github", "company", "second", user.Id))
+	links, err := c.ExternalIdentitiesForUser(ctx, user.Id)
+	require.NoError(t, err)
+	policy := ExternalIdentitySignInPolicy{Issuers: []string{"company"}}
+	for _, link := range links {
+		if link.Subject == "first" {
+			require.NoError(t, c.DisconnectExternalIdentityAs(ctx, SystemActorID, user.Id, link.SubjectHash, policy))
+		}
+	}
+	require.ErrorIs(t, c.SyncProviderDisplayName(ctx, user.Id, "company", "company", "first", "From first"), ErrExternalIdentityNotFound)
+	require.NoError(t, c.SyncProviderDisplayName(ctx, user.Id, "company", "company", "second", "From second"))
+	stored, err := c.GetUser(ctx, user.Id)
+	require.NoError(t, err)
+	require.Equal(t, "From second", stored.DisplayName)
+}

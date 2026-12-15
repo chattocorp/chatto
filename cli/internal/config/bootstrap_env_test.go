@@ -6,11 +6,13 @@ import (
 )
 
 func TestApplyBootstrapEnvironment(t *testing.T) {
+	t.Setenv("CHATTO_BOOTSTRAP_USERS_0_NEW_OPTION", "ignored")
 	t.Setenv("CHATTO_BOOTSTRAP_USERS_0_LOGIN", "owner")
 	t.Setenv("CHATTO_BOOTSTRAP_USERS_0_DISPLAY_NAME", "Compose Owner")
 	t.Setenv("CHATTO_BOOTSTRAP_USERS_0_EMAIL", "owner@example.com")
 	t.Setenv("CHATTO_BOOTSTRAP_USERS_0_PASSWORD", "development-password")
 	t.Setenv("CHATTO_BOOTSTRAP_USERS_0_SERVER_ROLE", "owner")
+	t.Setenv("CHATTO_BOOTSTRAP_BOTS_0_NEW_OPTION", "ignored")
 	t.Setenv("CHATTO_BOOTSTRAP_BOTS_0_LOGIN", "test_bot")
 	t.Setenv("CHATTO_BOOTSTRAP_BOTS_0_DISPLAY_NAME", "TestBot")
 	t.Setenv("CHATTO_BOOTSTRAP_BOTS_0_BIO", "A **development** assistant.")
@@ -61,16 +63,6 @@ func TestBootstrapEnvironmentRequiresContiguousBotIndexes(t *testing.T) {
 	}
 }
 
-func TestBootstrapEnvironmentRejectsUnknownBotFields(t *testing.T) {
-	t.Setenv("CHATTO_BOOTSTRAP_BOTS_0_UNKNOWN", "value")
-
-	var cfg ChattoConfig
-	err := applyBootstrapEnv(&cfg)
-	if err == nil || !strings.Contains(err.Error(), "unknown bootstrap bot field") {
-		t.Fatalf("error = %v, want unknown-field error", err)
-	}
-}
-
 func TestBootstrapEnvironmentRequiresContiguousUserIndexes(t *testing.T) {
 	t.Setenv("CHATTO_BOOTSTRAP_USERS_1_LOGIN", "owner")
 
@@ -78,15 +70,5 @@ func TestBootstrapEnvironmentRequiresContiguousUserIndexes(t *testing.T) {
 	err := applyBootstrapEnv(&cfg)
 	if err == nil || !strings.Contains(err.Error(), "missing index 0") {
 		t.Fatalf("error = %v, want missing-index error", err)
-	}
-}
-
-func TestBootstrapEnvironmentRejectsUnknownUserFields(t *testing.T) {
-	t.Setenv("CHATTO_BOOTSTRAP_USERS_0_UNKNOWN", "value")
-
-	var cfg ChattoConfig
-	err := applyBootstrapEnv(&cfg)
-	if err == nil || !strings.Contains(err.Error(), "unknown bootstrap user field") {
-		t.Fatalf("error = %v, want unknown-field error", err)
 	}
 }

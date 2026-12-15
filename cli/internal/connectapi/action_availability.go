@@ -10,12 +10,22 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
+// providerManagement holds the profile fields that a linked provider manages.
+type providerManagement struct {
+	username    bool
+	displayName bool
+}
+
 // accountActions assembles input-independent UI guidance from the same domain
 // queries used by account commands. It never replaces their guarded checks.
-func accountActions(ctx context.Context, api *API, user *readmodel.User, managed, canDelete bool, lastChange time.Time) (*apiv1.AccountActions, error) {
+func accountActions(ctx context.Context, api *API, user *readmodel.User, managed providerManagement, canDelete bool, lastChange time.Time) (*apiv1.AccountActions, error) {
 	username := &apiv1.UsernameChangeAvailability{State: apiv1.UsernameChangeAvailability_STATE_ALLOWED}
-	if managed {
+	if managed.username {
 		username.State = apiv1.UsernameChangeAvailability_STATE_PROVIDER_MANAGED
+	}
+	displayName := apiv1.DisplayNameChangeAvailability_DISPLAY_NAME_CHANGE_AVAILABILITY_ALLOWED
+	if managed.displayName {
+		displayName = apiv1.DisplayNameChangeAvailability_DISPLAY_NAME_CHANGE_AVAILABILITY_PROVIDER_MANAGED
 	}
 	if !lastChange.IsZero() && time.Now().Before(lastChange.Add(core.LoginChangeCooldown)) {
 		bypass, err := api.core.CanManageUserAccounts(ctx, user.Id)
@@ -38,7 +48,7 @@ func accountActions(ctx context.Context, api *API, user *readmodel.User, managed
 		password = apiv1.PasswordChangeAvailability_PASSWORD_CHANGE_AVAILABILITY_UNSUPPORTED_ACCOUNT
 		deletion = apiv1.AccountDeletionAvailability_ACCOUNT_DELETION_AVAILABILITY_UNSUPPORTED_ACCOUNT
 	}
-	return &apiv1.AccountActions{ChangeUsername: username, ChangePassword: password.Enum(), DeleteAccount: deletion.Enum()}, nil
+	return &apiv1.AccountActions{ChangeUsername: username, ChangePassword: password.Enum(), DeleteAccount: deletion.Enum(), ChangeDisplayName: displayName.Enum()}, nil
 }
 
 // disconnectAvailability gives configured restrictions precedence over the

@@ -48,6 +48,13 @@ func (s *externalIdentityAuthService) GetPendingExternalIdentity(ctx context.Con
 	if s.api.core.ProviderUsernameManaged(flow.ProviderID) {
 		pending.ChooseUsername = authv1.UsernameChoiceAvailability_USERNAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED.Enum()
 	}
+	pending.ChooseDisplayName = authv1.DisplayNameChoiceAvailability_DISPLAY_NAME_CHOICE_AVAILABILITY_ALLOWED.Enum()
+	if s.api.core.ProviderDisplayNameManaged(flow.ProviderID) {
+		pending.ChooseDisplayName = authv1.DisplayNameChoiceAvailability_DISPLAY_NAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED.Enum()
+		// The name that creation assigns. Empty means that creation uses the
+		// username, which the user can still change when it is not managed.
+		pending.DisplayNameHint = core.ProviderDisplayName(flow.ProviderDisplayName)
+	}
 	if err := s.api.core.WaitForRegistrationPolicy(ctx); err != nil {
 		return nil, err
 	}
@@ -117,6 +124,7 @@ func (s *externalIdentityAuthService) CreateExternalIdentityAccount(ctx context.
 	if s.api.core.ProviderUsernameManaged(flow.ProviderID) {
 		requestedLogin = ""
 	}
+	// Core assigns a provider-managed display name and ignores this one.
 	displayName := externalIdentityCreateDisplayName(requestedLogin, req.Msg.GetDisplayName(), flow.DisplayNameHint)
 	user, err := s.api.core.CreateUserForExternalIdentity(ctx, requestedLogin, displayName, flow)
 	if err != nil {

@@ -7,7 +7,7 @@
 // syntax error in a partial edit, on stderr and exits successfully.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -28,8 +28,9 @@ const patchFilePattern = /^\*\*\* (?:Add File|Update File|Move to): (.+)$/gm;
  * relative to the session working directory.
  */
 function editedFiles(payload) {
-  const input = payload.tool_input ?? {};
-  const cwd = payload.cwd ?? process.cwd();
+  const input = payload?.tool_input ?? {};
+  const cwd = payload?.cwd ?? process.cwd();
+  if (typeof cwd !== 'string') return [];
 
   if (typeof input.file_path === 'string') {
     return [path.resolve(cwd, input.file_path)];
@@ -49,10 +50,29 @@ function run(command, args) {
   }
 }
 
-const payload = JSON.parse(readFileSync(0, 'utf8') || '{}');
-const files = [...new Set(editedFiles(payload))].filter(
-  (file) => existsSync(file) && !path.relative(repoRoot, file).startsWith('..')
-);
+// A parse error can include private text from the edit. Report only the cause.
+function readPayload() {
+  const input = readFileSync(0, 'utf8');
+  try {
+    return JSON.parse(input || '{}');
+  } catch {
+    console.error('Skipping formatting because the hook received invalid JSON.');
+    return {};
+  }
+}
+
+// Prettier expands directories. Skip them and paths that cross a symlink.
+function isEditableFile(file) {
+  if (!file.startsWith(repoRoot + path.sep)) return false;
+  try {
+    return lstatSync(file).isFile() && realpathSync(file) === file;
+  } catch {
+    // A move can leave the old path in the patch.
+    return false;
+  }
+}
+
+const files = [...new Set(editedFiles(readPayload()))].filter(isEditableFile);
 
 const goFiles = files.filter(
   (file) => file.endsWith('.go') && !generatedGoPattern.test(readFileSync(file, 'utf8'))
