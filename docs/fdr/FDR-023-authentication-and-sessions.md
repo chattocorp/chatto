@@ -50,8 +50,9 @@ providers, and a bootstrap path for first-boot operator setup.
   `name`, then `preferred_username`; GitHub and GitLab use the profile name,
   then the account username; Discord uses the global display name, then the
   username; Google uses the profile name; AT Protocol uses the profile display
-  name, then the handle. Email addresses are never used: Chatto skips a name
-  claim that looks like an email address. Chatto trims spaces
+  name, then the handle. Chatto removes a trailing email address in angle
+  brackets or parentheses. It skips a name that still contains an email
+  address. Chatto trims spaces
   and cuts a name longer than 32 characters at a grapheme boundary. If no
   source gives a valid name, creation uses the username, as for an empty
   choice. This option is independent of `manage_usernames`.

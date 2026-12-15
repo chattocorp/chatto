@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/rivo/uniseg"
@@ -145,13 +145,15 @@ func (c *ChattoCore) ProviderDisplayNameManaged(providerID string) bool {
 // ProviderDisplayName returns the first candidate that is a valid display name
 // after normalization. A candidate longer than MaxDisplayNameLength is cut at
 // a grapheme-cluster boundary, so that a long provider name stays usable.
-// It skips a candidate that looks like an email address, because a provider
-// can put one into a name claim and a display name is public.
+// It removes a trailing address in angle brackets or parentheses and skips
+// candidates that still contain an address. Check before truncation to avoid
+// publishing a partial address.
 // It returns "" when no candidate is valid. Callers pass the provider's display
 // name before its username or handle.
 func ProviderDisplayName(candidates ...string) string {
 	for _, candidate := range candidates {
-		if looksLikeEmail(NormalizeDisplayName(candidate)) {
+		candidate = providerEmailSuffix.ReplaceAllString(NormalizeDisplayName(candidate), "")
+		if providerEmail.MatchString(candidate) {
 			continue
 		}
 		name := truncateGraphemes(NormalizeDisplayName(candidate), MaxDisplayNameLength)
@@ -163,15 +165,14 @@ func ProviderDisplayName(candidates ...string) string {
 	return ""
 }
 
-// looksLikeEmail reports a single token with a local part, an "@", and a
-// dotted domain. Names such as "Alice @ Work" or "@alice" do not match.
-func looksLikeEmail(s string) bool {
-	if strings.ContainsFunc(s, unicode.IsSpace) {
-		return false
-	}
-	local, domain, ok := strings.Cut(s, "@")
-	return ok && local != "" && strings.Contains(domain, ".")
-}
+// Require text on both sides of @ to preserve "@alice" and "Alice @ Work".
+// Include private provider domains without a dot.
+const providerEmailPattern = `[^\s\p{Z}<>@()]+@[^\s\p{Z}<>@()]+`
+
+var (
+	providerEmail       = regexp.MustCompile(providerEmailPattern)
+	providerEmailSuffix = regexp.MustCompile(`(<` + providerEmailPattern + `>|\(` + providerEmailPattern + `\))$`)
+)
 
 // truncateGraphemes returns the longest prefix of s that has at most limit
 // code points and ends at a grapheme-cluster boundary.

@@ -123,6 +123,7 @@ func TestManagedOIDCCallbackDisplayNameSync(t *testing.T) {
 		{"update enabled", map[string]any{"name": "New Name", "preferred_username": "person"}, true, "New Name"},
 		{"username fallback", map[string]any{"preferred_username": "person"}, true, "person"},
 		{"email name skipped", map[string]any{"name": "person@example.com", "preferred_username": "person"}, true, "person"},
+		{"email suffix removed", map[string]any{"name": "Foo Bar <foo@bar.com>", "preferred_username": "person"}, true, "Foo Bar"},
 		{"only email keeps name", map[string]any{"name": "person@example.com", "preferred_username": "person@example.com"}, true, "Old Name"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

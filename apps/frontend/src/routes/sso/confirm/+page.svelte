@@ -50,10 +50,10 @@
       ''
   );
 
-  // The preview shows the profile as other members will see it: an empty
-  // display name falls back to the username, as on the server.
+  // Only the display-name fallback is shortened. Valid usernames are ASCII.
   const previewLogin = $derived(login.trim());
-  const previewName = $derived(displayName.trim() || previewLogin);
+  const fallbackName = $derived(previewLogin.slice(0, MAX_DISPLAY_NAME_LENGTH));
+  const previewName = $derived(displayName.trim() || fallbackName);
 
   const loginSchema = z
     .string()
@@ -281,11 +281,11 @@
         leadingIcon={displayNameManaged ? providerIcon(pending.providerType) : undefined}
         bind:value={displayName}
         placeholder={usernameManaged || displayNameManaged
-          ? login
+          ? fallbackName
           : m('settings.profile.display_name.placeholder')}
         disabled={submitting || displayNameChoice !== DisplayNameChoiceAvailability.ALLOWED}
         required={!usernameManaged && !displayNameManaged}
-        maxlength={32}
+        maxlength={MAX_DISPLAY_NAME_LENGTH}
         autocomplete="name"
         error={displayNameError}
       />

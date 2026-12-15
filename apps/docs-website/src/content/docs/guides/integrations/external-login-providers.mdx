@@ -328,9 +328,10 @@ update_display_names = true
 
 `manage_display_names` defaults to `false`. When enabled, Chatto sets the
 display name at account creation from the provider, and users cannot edit it
-while the provider is linked. Operators can still change it. Chatto never uses
-an email address as a display name, also when a provider puts one into a name
-claim. The source depends on the provider:
+while the provider is linked. Operators can still change it. Chatto removes
+a trailing email address in angle brackets or parentheses. For example,
+`Foo Bar <foo@bar.com>` becomes `Foo Bar`. If an email address remains,
+Chatto tries the next source. The source depends on the provider.
 
 | Provider | Display name source |
 | --- | --- |

@@ -158,7 +158,9 @@ describe('new-account provider confirmation', () => {
   });
 
   it('previews the chosen username when a managed provider gives no display name', async () => {
-    mocks.createAccount.mockResolvedValue({ userId: 'new', login: 'renamed' });
+    const fallback = 'a'.repeat(32);
+    const longLogin = fallback + '-extra';
+    mocks.createAccount.mockResolvedValue({ userId: 'new', login: longLogin });
     const { UsernameChoiceAvailability, DisplayNameChoiceAvailability } =
       await import('@chatto/client/api/actionAvailability');
     const managed = createData(
@@ -177,10 +179,15 @@ describe('new-account provider confirmation', () => {
     const preview = screen.getByRole('region', { name: 'Profile preview' });
     await expect.element(preview.getByText('@renamed', { exact: true })).toBeVisible();
 
+    await username.fill(longLogin);
+    await expect.element(displayName).toHaveAttribute('placeholder', fallback);
+    await expect.element(preview.getByText(fallback, { exact: true })).toBeVisible();
+    await expect.element(preview.getByText(`@${longLogin}`, { exact: true })).toBeVisible();
+
     await screen.getByRole('button', { name: 'Create account' }).click();
     expect(mocks.createAccount).toHaveBeenCalledWith({
       token: 'create-token',
-      login: 'renamed',
+      login: longLogin,
       displayName: ''
     });
   });
