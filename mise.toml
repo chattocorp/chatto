@@ -14,6 +14,7 @@ frontend_build_environment = "{{ env.CHATTO_BUILD_VERSION | default(value='') | 
 
 [tools]
 "github:chattocorp/sweet-release" = "sweet@0.5.0"
+"github:hmans/means" = "0.6.0"
 actionlint = "1.7.12"
 "aqua:koalaman/shellcheck" = "0.11.0"
 "aqua:axllent/mailpit" = "1.30.6"
@@ -79,6 +80,10 @@ CHATTO_DEV_AUTHLING_URL = "http://authling.{{env.CHATTO_DEV_WORKSPACE}}.localhos
 CHATTO_DEV_DATA_ROOT = "{% if env.CHATTO_DEV_DATA_ROOT | default(value='') == '' %}{{config_root}}/cli/data{% else %}{{env.CHATTO_DEV_DATA_ROOT}}{% endif %}"
 CHATTO_DEV_AUTHLING_CLIENT_ID = "chatto-dev"
 CHATTO_DEV_AUTHLING_CLIENT_SECRET = "development-only-chatto-authling-client-secret"
+
+[tasks.memory]
+description = "Use the Chatto Means collection"
+run = 'means --path memory'
 
 # =============================================================================
 # Setup

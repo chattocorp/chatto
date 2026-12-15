@@ -1,3 +1,7 @@
+[memories]
+generate_memories = false
+use_memories = false
+
 [mcp_servers.chrome-devtools]
 command = "npx"
 args = [
