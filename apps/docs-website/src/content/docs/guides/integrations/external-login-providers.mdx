@@ -111,12 +111,14 @@ CHATTO_AUTH_PROVIDERS_1_CLIENT_ID=...
 CHATTO_AUTH_PROVIDERS_1_CLIENT_SECRET=<generate-me>
 ```
 
-Indexes start at `0` and must not have gaps. Fields are `ID`, `TYPE`, `LABEL`,
-`CLIENT_ID`, `CLIENT_SECRET`, `TOKEN_ENDPOINT_AUTH_METHOD`, `ISSUER_URL`,
-`SCOPES` (comma-separated), `REQUEST_EMAIL`, and `AUTO_PROVISION`.
+Indexes start at `0` and must have no gaps. See the
+[supported provider fields](/reference/environment-variables/#authentication).
 
-If you set any `CHATTO_AUTH_PROVIDERS_<index>_*` variable, Chatto ignores the
-providers in `chatto.toml`. Chatto also accepts the older
+If you set a known provider field in the environment, Chatto replaces the
+provider list in `chatto.toml`. Chatto warns about unknown fields and ignores
+them. An index with only unknown fields does not count.
+
+Chatto also accepts the older
 `CHATTO_AUTH_OIDC_ENABLED`, `_ISSUER_URL`, `_CLIENT_ID`, `_CLIENT_SECRET`, and
 `_LABEL` variables. They create one `oidc` provider with `id = "oidc"`. Do not
 use them together with counted variables.

@@ -6,7 +6,6 @@ import (
 	"os"
 	"reflect"
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
@@ -165,19 +164,21 @@ func checkEnvNames(environ []string) []string {
 				continue
 			}
 			index, field, ok := strings.Cut(strings.TrimPrefix(name, prefix), "_")
-			n, err := strconv.Atoi(index)
-			if !ok || err != nil || n < 0 {
+			n, err := parseEnvIndex(index)
+			if !ok || err != nil {
 				break
 			}
-			if indices[prefix] == nil {
-				indices[prefix] = map[int]bool{}
-			}
-			indices[prefix][n] = true
 			// These fields are supported by the manual indexed loaders, not env tags.
 			_, known = configFields(typ)[strings.ToLower(field)]
 			known = known && field == strings.ToUpper(field)
 			if prefix == "CHATTO_BOOTSTRAP_USERS_" && field == "INSTANCE_ROLE" {
 				known = false
+			}
+			if known {
+				if indices[prefix] == nil {
+					indices[prefix] = map[int]bool{}
+				}
+				indices[prefix][n] = true
 			}
 			if prefix == "CHATTO_AUTH_PROVIDERS_" && field == "PROVIDER_OPTIONS" {
 				diagnostics = append(diagnostics, fmt.Sprintf("ENV %q is deprecated: remove this unused setting; use documented provider fields", name))
