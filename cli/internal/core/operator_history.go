@@ -59,8 +59,11 @@ func (c *ChattoCore) ImportHistoricalRoomEvent(ctx context.Context, in Historica
 }
 
 func (c *ChattoCore) importHistoricalRoomChange(ctx context.Context, in HistoricalRoomChange, id *string) error {
+	// Room names are not unique, so a change guards only the target room.
+	// Activity in other rooms does not cause a conflict.
+	filter := evtstream.RoomAggregate(in.RoomID).AllEventsFilter()
 	wait := func() error {
-		pos, err := c.EventPublisher.LastSubjectPosition(ctx, evtstream.RoomSubjectFilter())
+		pos, err := c.EventPublisher.LastSubjectPosition(ctx, filter)
 		if err != nil {
 			return err
 		}
@@ -80,7 +83,7 @@ func (c *ChattoCore) importHistoricalRoomChange(ctx context.Context, in Historic
 			}
 			return wait()
 		}
-		pos, err := c.EventPublisher.LastSubjectPosition(ctx, evtstream.RoomSubjectFilter())
+		pos, err := c.EventPublisher.LastSubjectPosition(ctx, filter)
 		if err != nil {
 			return err
 		}
@@ -141,7 +144,7 @@ func (c *ChattoCore) importHistoricalRoomChange(ctx context.Context, in Historic
 		default:
 			return invalidArgument("unsupported historical room change")
 		}
-		entries := []evtstream.BatchEntry{{Subject: evtstream.RoomAggregate(in.RoomID).SubjectFor(e), Event: e, Expect: events.ExpectFilterSeq(evtstream.RoomSubjectFilter(), pos.Seq)}, o.receipt(e.Id)}
+		entries := []evtstream.BatchEntry{{Subject: evtstream.RoomAggregate(in.RoomID).SubjectFor(e), Event: e, Expect: events.ExpectFilterSeq(filter, pos.Seq)}, o.receipt(e.Id)}
 		_, err = c.EventPublisher.AppendBatch(ctx, entries)
 		if err == nil {
 			*id = e.Id

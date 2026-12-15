@@ -76,7 +76,7 @@ The Operator API gives server operators local, root-equivalent user administrati
   Seeding without either avatar option has no image-provider requests.
 - A pinned data generator supplies natural names, room topics, and text. Visible
   resources contain no dataset labels or message markers. Tests use IDs and
-  content from the manifest. Existing name collisions receive numeric suffixes.
+  content from the manifest. Existing login collisions receive numeric suffixes. Room names can repeat.
 - Seeding retains existing data and adds a dataset on each call. A failed
   run can leave partial data and must not be retried automatically. Release
   builds do not provide seeding. Tests can call a test-only HTTP wrapper and
@@ -134,7 +134,7 @@ fixture remains separate so its workload stays comparable.
 
 **Decision:** Channel creation accepts room fields and returns the created room ID. Import scripts keep their own mapping from source IDs to Chatto IDs and use channel lookup to recover from an uncertain response.
 **Why:** Source identity and retry policy belong to each import script. The Operator API provides room creation and lookup without storing external source keys.
-**Tradeoff:** A script must resolve name matches when recovering an ID after a lost response. A repeated create request with the same name returns a conflict.
+**Tradeoff:** Room names are not unique (FDR-019), so a repeated create request without an operation key makes another room. A script that recovers an ID after a lost response sends the same operation key, or resolves name matches, which can include more than one room.
 
 ### 9. Operator channel membership
 

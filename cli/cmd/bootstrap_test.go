@@ -352,6 +352,39 @@ func TestApplyBootstrap_IsIdempotent(t *testing.T) {
 	}
 }
 
+// TestApplyBootstrap_SkipsExistingRoomNames verifies that configured rooms
+// whose names a channel already has are not created again. Room names are not
+// unique, so bootstrap checks the names itself.
+func TestApplyBootstrap_SkipsExistingRoomNames(t *testing.T) {
+	c := setupCore(t)
+	ctx := context.Background()
+	if err := c.SeedDefaultRooms(ctx); err != nil {
+		t.Fatalf("seed default rooms: %v", err)
+	}
+
+	applyBootstrap(ctx, c, config.BootstrapConfig{
+		Users: []config.BootstrapUser{
+			{Login: "alice", Email: "alice@example.com", Password: "devpassword", ServerRole: "owner"},
+		},
+		Server: &config.BootstrapServer{Name: "Rooms", Rooms: []string{"general", "GENERAL", "team"}},
+	})
+
+	rooms, err := c.ListRooms(ctx, core.KindChannel)
+	if err != nil {
+		t.Fatalf("list rooms: %v", err)
+	}
+	names := map[string]int{}
+	for _, r := range rooms {
+		names[strings.ToLower(r.Name)]++
+	}
+	if names["general"] != 1 || names["team"] != 1 {
+		t.Fatalf("room names = %v, want one general and one team", names)
+	}
+	if len(rooms) != len(core.DefaultGlobalRooms)+1 {
+		t.Fatalf("got %d rooms, want %d", len(rooms), len(core.DefaultGlobalRooms)+1)
+	}
+}
+
 func TestApplyBootstrap_SkipsWhenServerHasData(t *testing.T) {
 	c := setupCore(t)
 	ctx := context.Background()

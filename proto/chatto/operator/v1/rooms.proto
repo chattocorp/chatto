@@ -67,8 +67,8 @@ service OperatorRoomService {
   // offsets. The service is available only on the Operator Unix socket.
   rpc ListRooms(ListRoomsRequest) returns (ListRoomsResponse);
   // Creates a channel room as Chatto's system actor. Room names are not
-  // unique: a repeated request creates another room. To make an import safe
-  // to repeat, find existing rooms with ListRooms first.
+  // unique: a repeated request without an operation key creates another room.
+  // A repeated request with the same operation key returns the original room.
   // The service is available only on the Operator Unix socket.
   rpc CreateRoom(CreateRoomRequest) returns (CreateRoomResponse);
   // Adds an explicit channel member as Chatto's system actor. An existing

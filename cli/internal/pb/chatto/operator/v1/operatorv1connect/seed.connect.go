@@ -41,7 +41,8 @@ const (
 // OperatorSeedServiceClient is a client for the chatto.operator.v1.OperatorSeedService service.
 type OperatorSeedServiceClient interface {
 	// Adds synthetic data without clearing existing data. Socket access is required.
-	// Each call adds a new dataset. Name collisions receive numeric suffixes.
+	// Each call adds a new dataset. Login collisions receive numeric suffixes.
+	// Room names can repeat.
 	// Cancellation or failure can leave partial data. Automatic retries are unsafe.
 	SeedData(context.Context, *connect.Request[v1.SeedDataRequest]) (*connect.Response[v1.SeedDataResponse], error)
 }
@@ -80,7 +81,8 @@ func (c *operatorSeedServiceClient) SeedData(ctx context.Context, req *connect.R
 // service.
 type OperatorSeedServiceHandler interface {
 	// Adds synthetic data without clearing existing data. Socket access is required.
-	// Each call adds a new dataset. Name collisions receive numeric suffixes.
+	// Each call adds a new dataset. Login collisions receive numeric suffixes.
+	// Room names can repeat.
 	// Cancellation or failure can leave partial data. Automatic retries are unsafe.
 	SeedData(context.Context, *connect.Request[v1.SeedDataRequest]) (*connect.Response[v1.SeedDataResponse], error)
 }

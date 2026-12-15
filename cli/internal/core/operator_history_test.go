@@ -311,3 +311,21 @@ func TestHistoricalReactionImportEchoAndInteractiveLimit(t *testing.T) {
 	_, err = c.reactionModel.AddReaction(ctx, ReactionMutationInput{ActorID: user.Id, RoomID: room.Id, MessageEventID: reply.Id, Emoji: "joy"})
 	require.ErrorIs(t, err, ErrReactionLimitExceeded)
 }
+
+// TestHistoricalRoomRenameAllowsSharedName verifies that a historical rename
+// can use the name of a different room.
+func TestHistoricalRoomRenameAllowsSharedName(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	target, err := c.CreateRoom(ctx, SystemActorID, KindChannel, "", "rename-target", "")
+	require.NoError(t, err)
+	_, err = c.CreateRoom(ctx, SystemActorID, KindChannel, "", "taken", "")
+	require.NoError(t, err)
+
+	require.NoError(t, c.ImportHistoricalRoomChange(ctx, HistoricalRoomChange{
+		RoomID: target.Id, OperationKey: uuid.NewString(), Kind: "name", Value: "taken",
+	}))
+	renamed, err := c.GetRoom(ctx, KindChannel, target.Id)
+	require.NoError(t, err)
+	require.Equal(t, "taken", renamed.Name)
+}

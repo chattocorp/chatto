@@ -356,6 +356,9 @@ func (c *ChattoCore) applySeedFixtureProfile(ctx context.Context, userID string,
 	return nil
 }
 
+// applySeedFixtureRoom creates a new room for each fixture room, also when a
+// room with the name exists. The fixture runs once, so this adds no duplicates
+// on later runs.
 func (c *ChattoCore) applySeedFixtureRoom(ctx context.Context, r SeedFixtureRoom, resolve func(string) (string, error), now time.Time) error {
 	room, err := c.createSeedRoom(ctx, r.Name, r.Description)
 	if err != nil {

@@ -83,7 +83,8 @@ message SeedDataResponse {
 // on the operator Unix socket. Production builds do not mount this service.
 service OperatorSeedService {
   // Adds synthetic data without clearing existing data. Socket access is required.
-  // Each call adds a new dataset. Name collisions receive numeric suffixes.
+  // Each call adds a new dataset. Login collisions receive numeric suffixes.
+  // Room names can repeat.
   // Cancellation or failure can leave partial data. Automatic retries are unsafe.
   rpc SeedData(SeedDataRequest) returns (SeedDataResponse);
 }

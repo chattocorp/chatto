@@ -128,8 +128,8 @@ func (o SeedOptions) Validate() error {
 // SeedData creates synthetic accounts, channels, and messages through normal
 // domain services. It is available only in development and test builds. All
 // serving projections are current on success. Existing data is never cleared.
-// Logins and room names are made unique through their normal OCC-protected
-// creation operations. Failed runs are not resumable; another call adds another
+// Logins are made unique through their normal OCC-protected creation
+// operations. Room names can repeat. Failed runs are not resumable; another call adds another
 // dataset. Only the returned manifest associates resources with a seeding run.
 func (c *ChattoCore) SeedData(ctx context.Context, o SeedOptions) (*SeedResult, error) {
 	if err := o.Validate(); err != nil {
