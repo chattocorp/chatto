@@ -154,14 +154,8 @@ func TestRoomServiceLifecycleCommands(t *testing.T) {
 	if _, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{
 		Name:    "STRASSE",
 		GroupId: groupID,
-	})); errorCode(err) != connect.CodeAlreadyExists {
-		t.Fatalf("compatibility-equivalent CreateRoom code = %v, want already exists", errorCode(err))
-	}
-	if _, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{
-		RoomId: room.GetId(),
-		Name:   new("ＳＴＲＡＳＳＥ"),
-	})); errorCode(err) != connect.CodeAlreadyExists {
-		t.Fatalf("compatibility-equivalent UpdateRoom code = %v, want already exists", errorCode(err))
+	})); err != nil {
+		t.Fatalf("rooms can share a name: CreateRoom: %v", err)
 	}
 	slowModeSeconds := uint32(30)
 	slowModeResp, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{

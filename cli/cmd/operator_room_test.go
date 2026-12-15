@@ -123,8 +123,8 @@ func TestOperatorRoomCreate(t *testing.T) {
 	if err := protojson.Unmarshal([]byte(listed), &list); err != nil || len(list.GetRooms()) != 1 || list.GetRooms()[0].GetId() != room.GetId() {
 		t.Fatalf("list created room = %+v, error = %v", &list, err)
 	}
-	if _, err := env.execute(t, "operator", "room", "create", "--name", "Imported"); connect.CodeOf(err) != connect.CodeAlreadyExists {
-		t.Fatalf("duplicate name error = %v, want already exists", err)
+	if _, err := env.execute(t, "operator", "room", "create", "--name", "Imported"); err != nil {
+		t.Fatalf("duplicate name error = %v, want a second room", err)
 	}
 	if _, err := env.execute(t, "operator", "room", "create", "--name", "bad\nname"); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("invalid name error = %v, want invalid argument", err)

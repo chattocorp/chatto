@@ -160,9 +160,8 @@ func (s *RoomCommandModel) UpdateRoom(ctx context.Context, input RoomUpdateInput
 	return s.updateRoom(ctx, input, nil)
 }
 
-// updateRoom rebuilds the complete sparse patch after each OCC conflict. A
-// name patch guards the room catalog for uniqueness; other patches guard only
-// the target room. attemptPrepared is a test seam immediately before commit.
+// updateRoom rebuilds the complete sparse patch after each OCC conflict. The
+// patch guards only the target room. attemptPrepared is a test seam immediately before commit.
 func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput, attemptPrepared func(context.Context) error) (*readmodel.Room, error) {
 	kind, err := s.authorizeRoomManage(ctx, input.ActorID, input.RoomID)
 	if err != nil {
@@ -185,10 +184,7 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 	}
 	agg := evtstream.RoomAggregate(input.RoomID)
 	filter := agg.AllEventsFilter()
-	if input.Name != nil {
-		filter = evtstream.RoomSubjectFilter()
-	}
-	for range maxRoomNameClaimRetries {
+	for range maxMutationAttempts {
 		position, err := s.publisher.LastSubjectPosition(ctx, filter)
 		if err != nil {
 			return nil, err
@@ -218,9 +214,6 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 		}
 		if err := validateRoomNameAndDescription(name, description); err != nil {
 			return nil, err
-		}
-		if input.Name != nil && s.rooms.nameClaimSnapshot(name, input.RoomID).ConflictingRoomID != "" {
-			return nil, ErrRoomNameExists
 		}
 		var entries []evtstream.BatchEntry
 		add := func(event *evtv1.Event) {

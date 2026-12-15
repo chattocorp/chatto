@@ -533,7 +533,7 @@ type ImportRoomEventRequest_LeftUserId struct {
 }
 
 type ImportRoomEventRequest_Name struct {
-	// Historical channel name; normal name uniqueness applies.
+	// Historical channel name. Room names are not unique.
 	Name string `protobuf:"bytes,12,opt,name=name,proto3,oneof"`
 }
 

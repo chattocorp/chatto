@@ -216,12 +216,17 @@ func (c *ChattoCore) ApplySeedFixture(ctx context.Context, f *SeedFixture, image
 		return false, err
 	}
 	if r := f.CallRoom; r != nil {
-		// The usual name claim also prevents duplicates when two replicas start
-		// together. An existing room with this name keeps its settings.
-		_, err := c.CreateRoom(ctx, SystemActorID, KindChannel, "", r.Name, r.Description,
-			WithRoomFormat(evtv1.RoomFormat_ROOM_FORMAT_CALL))
-		if err != nil && !errors.Is(err, ErrRoomNameExists) {
-			return false, fmt.Errorf("seed call room %q: %w", r.Name, err)
+		// An existing room with this name keeps its settings. Development
+		// servers run one replica, so this check needs no OCC guard.
+		exists, err := c.ChannelRoomNamed(ctx, r.Name)
+		if err != nil {
+			return false, err
+		}
+		if !exists {
+			if _, err := c.CreateRoom(ctx, SystemActorID, KindChannel, "", r.Name, r.Description,
+				WithRoomFormat(evtv1.RoomFormat_ROOM_FORMAT_CALL)); err != nil {
+				return false, fmt.Errorf("seed call room %q: %w", r.Name, err)
+			}
 		}
 	}
 	if _, err := c.GetUserByLogin(ctx, f.Users[0].Login); err == nil {

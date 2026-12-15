@@ -66,8 +66,9 @@ service OperatorRoomService {
   // room membership. Pages are live reads; changes between requests can shift
   // offsets. The service is available only on the Operator Unix socket.
   rpc ListRooms(ListRoomsRequest) returns (ListRoomsResponse);
-  // Creates a channel room as Chatto's system actor. A repeated request for
-  // an existing name returns ALREADY_EXISTS.
+  // Creates a channel room as Chatto's system actor. Room names are not
+  // unique: a repeated request creates another room. To make an import safe
+  // to repeat, find existing rooms with ListRooms first.
   // The service is available only on the Operator Unix socket.
   rpc CreateRoom(CreateRoomRequest) returns (CreateRoomResponse);
   // Adds an explicit channel member as Chatto's system actor. An existing
@@ -96,7 +97,7 @@ message ImportRoomEventRequest {
     string joined_user_id = 10;
     // Mapped member to remove.
     string left_user_id = 11;
-    // Historical channel name; normal name uniqueness applies.
+    // Historical channel name. Room names are not unique.
     string name = 12;
     // Historical displayed description.
     string topic = 13;

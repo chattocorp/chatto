@@ -46,7 +46,6 @@ var connectErrorCodes = []struct {
 	}},
 	{connect.CodeAlreadyExists, []error{
 		core.ErrMessageIdempotencyConflict,
-		core.ErrRoomNameExists,
 		core.ErrLoginAlreadyTaken,
 		core.ErrEmailAlreadyVerified,
 		core.ErrExternalIdentityAlreadyClaimed,

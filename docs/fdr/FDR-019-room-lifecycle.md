@@ -9,7 +9,7 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
 
 ## Behavior
 
-- **Create** — server admins (or anyone with `room.create` in the target group) can start room creation from that group in the sidebar. They give the channel a visible 1–30-code-point Unicode name, an optional description, a room group, and the desired Threading Mode, with Enabled as the default. They may also enable Universal. Names are unique across the server after Unicode compatibility normalization and full case folding.
+- **Create** — server admins (or anyone with `room.create` in the target group) can start room creation from that group in the sidebar. They give the channel a visible 1–30-code-point Unicode name, an optional description, a room group, and the desired Threading Mode, with Enabled as the default. They may also enable Universal. Rooms can have the same name. The room ID identifies a room.
 - **Edit** — `room.manage` holders can change the name, description, group, Universal setting, Threading Mode, and explicit member set of an existing channel room.
 - **Room Format** — the creator or a room manager selects Chat or Call for a
   channel room. Chat opens the timeline. Call opens the wide call pane and
@@ -66,11 +66,11 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
 
 ## Design Decisions
 
-### 1. Room name uniqueness via EVT projection and OCC
+### 1. Room names are not unique
 
-**Decision:** Room names are unique server-wide under the canonical comparison described in Decision 12. Uniqueness is enforced by checking every matching room in a catalog projection snapshot and appending name-changing room events with wildcard OCC against the room aggregate event set. Rename checks exclude only the room being renamed. Pre-existing newly-equivalent names do not prevent startup, but no further equivalent name may be created or claimed until operators rename the colliding rooms apart.
-**Why:** Race-tolerant name claiming is the only way to safely handle two operators creating the same-named room at the same moment. EVT OCC lets the event log remain the source of truth without maintaining a legacy KV name mirror.
-**Tradeoff:** Renames must coordinate through the event log and projection readiness instead of a single KV claim. The snapshot carries the matching `evt.room.>` sequence so stale projections conflict and retry instead of committing a duplicate claim. The payoff is no dual-write divergence.
+**Decision:** Rooms can have the same name, also after Unicode normalization and case folding. Create and rename commands do not compare a name with other rooms. Only the target room's events guard a rename. Bootstrap configuration and development seeds skip a configured name that a channel already has, so a repeated run does not add rooms. The first default room on a new server uses an OCC check on the complete room history, so only one replica seeds it.
+**Why:** The room ID identifies a room in links, protocols, permissions, and storage. Unicode makes names that look the same easy to create, so a uniqueness rule did not prevent confusion. The rule also needed a server-wide concurrency guard for each create and rename, and it blocked group conversations, where many rooms can have the same name or no name.
+**Tradeoff:** Two rooms with the same name can look the same in lists. Clients show the room group and other context to tell them apart. Name-based `in:` search selectors and operator imports must handle more than one match. A server with this change cannot go back to a version that enforces unique names without renaming rooms.
 
 ### 2. Every channel room belongs to exactly one group
 
@@ -153,7 +153,7 @@ current room state after a snapshot fallback.
 
 ### 12. Room names are Unicode presentation metadata
 
-**Decision:** Channel room names accept visible Unicode text, including spaces, punctuation, symbols, emoji, combining scripts, and embedded format characters needed by legitimate scripts and emoji sequences. Input is trimmed and stored in NFC form. Names must contain 1–30 Unicode code points and at least one visible character; control characters and Unicode line or paragraph separators are rejected. For server-wide uniqueness and name-based `in:` search selectors, names are compared using NFKC compatibility normalization, full Unicode case folding, then NFKC again. The immutable room ID, not the mutable name, identifies the room in links, protocols, permissions, and storage.
+**Decision:** Channel room names accept visible Unicode text, including spaces, punctuation, symbols, emoji, combining scripts, and embedded format characters needed by legitimate scripts and emoji sequences. Input is trimmed and stored in NFC form. Names must contain 1–30 Unicode code points and at least one visible character; control characters and Unicode line or paragraph separators are rejected. For name-based `in:` search selectors, names are compared using NFKC compatibility normalization, full Unicode case folding, then NFKC again. The immutable room ID, not the mutable name, identifies the room in links, protocols, permissions, and storage.
 **Why:** A room name is human-facing presentation metadata. Communities should be able to write natural names such as `Team chat 💬`, Traditional Chinese, or combining scripts without introducing a second display-name concept. Compatibility normalization and full case folding prevent confusing width, styled-letter, ligature, and case variants such as `Straße` and `STRASSE` from claiming separate names.
 **Tradeoff:** NFKC intentionally loses compatibility distinctions for comparison while preserving the NFC display spelling in storage. It does not apply stricter cross-script homoglyph matching, so visually similar Latin `a` and Cyrillic `а` remain distinct. The public protobuf fields and limits do not change: invalid or invisible names continue to produce `INVALID_ARGUMENT`, equivalent names produce `ALREADY_EXISTS`, and an older server may reject a newer client's expanded name without affecting other operations.
 
@@ -166,13 +166,13 @@ current room state after a snapshot fallback.
 ### 14. A settings patch is one atomic command
 
 **Decision:** All changed fields in a room-settings request commit together.
-A conflict repeats authorization, validation, name uniqueness, and change
-detection against current state before the command can commit.
+A conflict repeats authorization, validation, and change detection against
+current state before the command can commit.
 **Why:** A manager must not receive an error after only part of a settings
 request has been stored. Retrying a sparse patch must preserve concurrent
 changes to fields the manager did not supply.
-**Tradeoff:** A supplied name requires a server-wide room-name concurrency
-guard. Other settings need only the target room's guard. Concurrent edits to
+**Tradeoff:** All settings, including the name, need only the target room's
+guard. Concurrent edits to
 the same supplied field can still replace each other because the request does
 not contain a client revision.
 

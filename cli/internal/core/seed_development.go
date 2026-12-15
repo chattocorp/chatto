@@ -268,13 +268,6 @@ func seedName(value string) string {
 	return name
 }
 
-func seedNameCandidate(base string, attempt int) string {
-	if attempt == 0 {
-		return base
-	}
-	return fmt.Sprintf("%s-%d", base, attempt+1)
-}
-
 func (c *ChattoCore) createSeedUser(ctx context.Context, base, displayName string) (*readmodel.User, error) {
 	for attempt := range 10000 {
 		if err := ctx.Err(); err != nil {
@@ -293,14 +286,5 @@ func (c *ChattoCore) createSeedUser(ctx context.Context, base, displayName strin
 }
 
 func (c *ChattoCore) createSeedRoom(ctx context.Context, base, description string) (*readmodel.Room, error) {
-	for attempt := range 10000 {
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-		room, err := c.CreateRoom(ctx, SystemActorID, KindChannel, "", seedNameCandidate(base, attempt), description)
-		if !errors.Is(err, ErrRoomNameExists) {
-			return room, err
-		}
-	}
-	return nil, fmt.Errorf("could not allocate a unique synthetic channel name")
+	return c.CreateRoom(ctx, SystemActorID, KindChannel, "", base, description)
 }

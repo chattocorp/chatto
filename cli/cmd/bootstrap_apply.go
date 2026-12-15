@@ -379,11 +379,18 @@ func applyBootstrapServer(ctx context.Context, logger *log.Logger, c *core.Chatt
 	// startup — bootstrap no longer duplicates that. Owner auto-joins
 	// every existing channel room so dev/e2e users land ready to use the
 	// server.
+	// Room names are not unique, so skip each name that a room already has.
 	for _, name := range inst.Rooms {
+		exists, err := c.ChannelRoomNamed(ctx, name)
+		if err != nil {
+			logger.Warn("Failed to check [bootstrap] room", "room", name, "error", err)
+			continue
+		}
+		if exists {
+			continue
+		}
 		if _, err := c.CreateRoom(ctx, ownerID, core.KindChannel, "", name, ""); err != nil {
-			if !errors.Is(err, core.ErrRoomNameExists) {
-				logger.Warn("Failed to create [bootstrap] room", "room", name, "error", err)
-			}
+			logger.Warn("Failed to create [bootstrap] room", "room", name, "error", err)
 		}
 	}
 

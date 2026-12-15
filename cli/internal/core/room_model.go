@@ -130,14 +130,6 @@ func (m *RoomModel) roomsByKind(kind evtv1.RoomKind) []*readmodel.Room {
 	return m.directory.Projection().Catalog.AllByKind(kind)
 }
 
-func (m *RoomModel) roomIDByName(name string) string {
-	return m.directory.Projection().Catalog.FindByName(name)
-}
-
-func (m *RoomModel) nameClaimSnapshot(name, excludeRoomID string) RoomNameClaimSnapshot {
-	return m.directory.Projection().Catalog.NameClaimSnapshot(name, excludeRoomID)
-}
-
 func (m *RoomModel) hasExplicitRoomMembership(roomID, userID string) bool {
 	return m.directory.Projection().Membership.IsMember(roomID, userID)
 }

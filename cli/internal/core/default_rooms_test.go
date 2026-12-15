@@ -3,6 +3,9 @@ package core
 import (
 	"errors"
 	"testing"
+
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	"github.com/chattocorp/chatto/cli/internal/testutil"
 )
 
 func TestSeedDefaultRooms(t *testing.T) {
@@ -139,4 +142,44 @@ func TestSeedDefaultRooms(t *testing.T) {
 			t.Errorf("expected %d rooms after double-seed, got %d", len(DefaultGlobalRooms), len(rooms))
 		}
 	})
+}
+
+// TestSeedDefaultRoomsOnceAcrossReplicas verifies that replicas that boot
+// together seed the default rooms only once. Room names are not unique, so
+// the room history position guards the seed.
+func TestSeedDefaultRoomsOnceAcrossReplicas(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	first := startReplica(t, ns, testCoreConfig())
+	second := startReplica(t, ns, first.config)
+	ctx := testContext(t)
+
+	errs := make(chan error, 2)
+	start := make(chan struct{})
+	for _, replica := range []*ChattoCore{first, second} {
+		go func() {
+			<-start
+			errs <- replica.SeedDefaultRooms(ctx)
+		}()
+	}
+	close(start)
+	for range 2 {
+		if err := <-errs; err != nil {
+			t.Fatalf("SeedDefaultRooms: %v", err)
+		}
+	}
+
+	position, err := first.EventPublisher.LastSubjectPosition(ctx, evtstream.RoomSubjectFilter())
+	if err != nil {
+		t.Fatalf("room history position: %v", err)
+	}
+	if err := first.roomModel.waitForDirectory(ctx, position); err != nil {
+		t.Fatalf("wait for room directory: %v", err)
+	}
+	rooms, err := first.ListRooms(ctx, KindChannel)
+	if err != nil {
+		t.Fatalf("ListRooms: %v", err)
+	}
+	if len(rooms) != len(DefaultGlobalRooms) {
+		t.Fatalf("got %d channel rooms, want %d", len(rooms), len(DefaultGlobalRooms))
+	}
 }

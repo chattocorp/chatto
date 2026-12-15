@@ -3,14 +3,12 @@ package core
 import (
 	"errors"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
-	"github.com/chattocorp/chatto/cli/internal/readmodel"
-
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/stretchr/testify/require"
 )
 
 func TestChattoCore_CreateRoom(t *testing.T) {
@@ -474,115 +472,30 @@ func TestChattoCore_GetRoom_NotFound(t *testing.T) {
 	}
 }
 
-func TestChattoCore_CreateRoom_DuplicateName(t *testing.T) {
+// TestChattoCore_RoomNamesAreNotUnique verifies that rooms can share a name
+// at creation and after a rename. The room ID identifies a room.
+func TestChattoCore_RoomNamesAreNotUnique(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Create a space
+	first := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "General", "")
+	second := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "general", "")
+	require.NotEqual(t, first.Id, second.Id)
 
-	// Create first room
-	_, err := core.CreateRoom(ctx, "test-user", KindChannel, "", "General", "General discussion")
-	if err != nil {
-		t.Fatalf("Failed to create first room: %v", err)
-	}
+	other := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "Random", "")
+	managerID := newRoomManagerForTest(t, ctx, core, "rename-manager", other.Id)
+	renamed, err := core.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{
+		ActorID: managerID, RoomID: other.Id, Name: new("General"),
+	})
+	require.NoError(t, err)
+	require.Equal(t, "General", renamed.Name)
 
-	// Try to create another room with the same name
-	_, err = core.CreateRoom(ctx, "test-user", KindChannel, "", "General", "Another general room")
-	if !errors.Is(err, ErrRoomNameExists) {
-		t.Errorf("Expected ErrRoomNameExists, got: %v", err)
-	}
-}
-
-func TestChattoCore_CreateRoom_ConcurrentDuplicateName(t *testing.T) {
-	core, _ := setupTestCore(t)
-	ctx := testContext(t)
-
-	start := make(chan struct{})
-	var wg sync.WaitGroup
-	errs := make(chan error, 8)
-	successes := make(chan *readmodel.Room, 8)
-
-	for range 8 {
-		wg.Go(func() {
-			<-start
-			room, err := core.CreateRoom(ctx, "test-user", KindChannel, "", "concurrent-name", "")
-			if err != nil {
-				errs <- err
-				return
-			}
-			successes <- room
-		})
-	}
-	close(start)
-	wg.Wait()
-	close(errs)
-	close(successes)
-
-	if got := len(successes); got != 1 {
-		t.Fatalf("concurrent CreateRoom successes = %d, want 1", got)
-	}
-	for err := range errs {
-		if !errors.Is(err, ErrRoomNameExists) {
-			t.Fatalf("concurrent CreateRoom error = %v, want ErrRoomNameExists", err)
-		}
-	}
-}
-
-func TestChattoCore_CreateRoom_DuplicateName_WithWhitespace(t *testing.T) {
-	core, _ := setupTestCore(t)
-	ctx := testContext(t)
-
-	// Create a room
-	_, err := core.CreateRoom(ctx, "test-user", KindChannel, "", "General", "General discussion")
-	if err != nil {
-		t.Fatalf("Failed to create first room: %v", err)
-	}
-
-	// Try to create with whitespace around the name - should be trimmed and detected as duplicate
-	_, err = core.CreateRoom(ctx, "test-user", KindChannel, "", "  General  ", "With whitespace")
-	if err == nil {
-		t.Error("Expected error for duplicate name with whitespace")
-	}
-}
-
-func TestChattoCore_CreateRoom_DuplicateName_CaseInsensitive(t *testing.T) {
-	core, _ := setupTestCore(t)
-	ctx := testContext(t)
-
-	// Create a room with lowercase
-	_, err := core.CreateRoom(ctx, "test-user", KindChannel, "", "general", "General discussion")
-	if err != nil {
-		t.Fatalf("Failed to create first room: %v", err)
-	}
-
-	// Create room with different case - should fail (case-insensitive)
-	_, err = core.CreateRoom(ctx, "test-user", KindChannel, "", "General", "General discussion uppercase")
-	if !errors.Is(err, ErrRoomNameExists) {
-		t.Errorf("Expected ErrRoomNameExists for different case, got: %v", err)
-	}
-
-	// Create room with all caps - should also fail
-	_, err = core.CreateRoom(ctx, "test-user", KindChannel, "", "GENERAL", "General discussion allcaps")
-	if !errors.Is(err, ErrRoomNameExists) {
-		t.Errorf("Expected ErrRoomNameExists for all caps, got: %v", err)
-	}
-}
-
-func TestChattoCore_CreateRoom_DuplicateUnicodeName(t *testing.T) {
-	core, _ := setupTestCore(t)
-	ctx := testContext(t)
-
-	_, err := core.CreateRoom(ctx, "test-user", KindChannel, "", "Küche", "")
-	if err != nil {
-		t.Fatalf("CreateRoom: %v", err)
-	}
-
-	for _, duplicate := range []string{"KÜCHE", "Ku\u0308che"} {
-		_, err = core.CreateRoom(ctx, "test-user", KindChannel, "", duplicate, "")
-		if !errors.Is(err, ErrRoomNameExists) {
-			t.Errorf("CreateRoom(%q) error = %v, want ErrRoomNameExists", duplicate, err)
-		}
-	}
+	named, err := core.ChannelRoomNamed(ctx, "GENERAL")
+	require.NoError(t, err)
+	require.True(t, named)
+	named, err = core.ChannelRoomNamed(ctx, "Missing")
+	require.NoError(t, err)
+	require.False(t, named)
 }
 
 func TestCanonicalRoomNameUsesCompatibilityNormalizationAndCaseFolding(t *testing.T) {
@@ -611,121 +524,6 @@ func TestCanonicalRoomNameUsesCompatibilityNormalizationAndCaseFolding(t *testin
 			t.Fatal("Latin a and Cyrillic a must remain distinct")
 		}
 	})
-}
-
-func TestChattoCore_CreateRoom_DuplicateCompatibilityName(t *testing.T) {
-	for _, tt := range []struct {
-		name      string
-		first     string
-		duplicate string
-	}{
-		{name: "case fold expansion", first: "Straße", duplicate: "STRASSE"},
-		{name: "fullwidth", first: "general", duplicate: "ｇｅｎｅｒａｌ"},
-		{name: "styled letters", first: "general", duplicate: "ℊℯ𝓃ℯ𝓇𝒶𝓁"},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			core, _ := setupTestCore(t)
-			ctx := testContext(t)
-			if _, err := core.CreateRoom(ctx, "test-user", KindChannel, "", tt.first, ""); err != nil {
-				t.Fatalf("CreateRoom(%q): %v", tt.first, err)
-			}
-			if _, err := core.CreateRoom(ctx, "test-user", KindChannel, "", tt.duplicate, ""); !errors.Is(err, ErrRoomNameExists) {
-				t.Fatalf("CreateRoom(%q) error = %v, want ErrRoomNameExists", tt.duplicate, err)
-			}
-		})
-	}
-}
-
-func TestChattoCore_RoomNameExists(t *testing.T) {
-	core, _ := setupTestCore(t)
-	ctx := testContext(t)
-
-	// Create a space
-
-	// Check non-existent room name
-	exists, err := core.RoomNameExists(ctx, KindChannel, "General")
-	if err != nil {
-		t.Fatalf("Failed to check room name existence: %v", err)
-	}
-	if exists {
-		t.Error("Room name should not exist yet")
-	}
-
-	// Create a room
-	_, err = core.CreateRoom(ctx, "test-user", KindChannel, "", "General", "General discussion")
-	if err != nil {
-		t.Fatalf("Failed to create room: %v", err)
-	}
-
-	// Check existing room name
-	exists, err = core.RoomNameExists(ctx, KindChannel, "General")
-	if err != nil {
-		t.Fatalf("Failed to check room name existence after creation: %v", err)
-	}
-	if !exists {
-		t.Error("Room name should exist after creation")
-	}
-
-	// Check case-insensitive match (lowercase query for uppercase room)
-	exists, err = core.RoomNameExists(ctx, KindChannel, "general")
-	if err != nil {
-		t.Fatalf("Failed to check lowercase room name: %v", err)
-	}
-	if !exists {
-		t.Error("Room name 'general' should match existing 'General' (case-insensitive)")
-	}
-
-	// Check case-insensitive match (uppercase query)
-	exists, err = core.RoomNameExists(ctx, KindChannel, "GENERAL")
-	if err != nil {
-		t.Fatalf("Failed to check uppercase room name: %v", err)
-	}
-	if !exists {
-		t.Error("Room name 'GENERAL' should match existing 'General' (case-insensitive)")
-	}
-
-	// Check non-existent room name
-	exists, err = core.RoomNameExists(ctx, KindChannel, "Random")
-	if err != nil {
-		t.Fatalf("Failed to check non-existent room name: %v", err)
-	}
-	if exists {
-		t.Error("Non-existent room name should not exist")
-	}
-}
-
-func TestChattoCore_UpdateRoom_DuplicateName(t *testing.T) {
-	core, _ := setupTestCore(t)
-	ctx := testContext(t)
-
-	// Create two rooms
-	_, err := core.CreateRoom(ctx, "test-user", KindChannel, "", "Room-A", "First room")
-	if err != nil {
-		t.Fatalf("Failed to create first room: %v", err)
-	}
-	roomB, err := core.CreateRoom(ctx, "test-user", KindChannel, "", "Room-B", "Second room")
-	if err != nil {
-		t.Fatalf("Failed to create second room: %v", err)
-	}
-	managerID := newRoomManagerForTest(t, ctx, core, "duplicate-name-manager", roomB.Id)
-	rename := func(name string) error {
-		_, err := core.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{
-			ActorID: managerID, RoomID: roomB.Id, Name: new(name), Description: new("Updated description"),
-		})
-		return err
-	}
-
-	// Try to rename Room-B to Room-A - should fail
-	err = rename("Room-A")
-	if !errors.Is(err, ErrRoomNameExists) {
-		t.Errorf("Expected ErrRoomNameExists when renaming to existing name, got: %v", err)
-	}
-
-	// Try to rename Room-B to "room-a" (case-insensitive match) - should fail
-	err = rename("room-a")
-	if !errors.Is(err, ErrRoomNameExists) {
-		t.Errorf("Expected ErrRoomNameExists for case-insensitive match, got: %v", err)
-	}
 }
 
 func TestChattoCore_UpdateRoom_SameName_DifferentCase(t *testing.T) {
@@ -785,42 +583,6 @@ func TestChattoCore_UpdateRoom_PreservesArchived(t *testing.T) {
 	}
 }
 
-func TestChattoCore_RoomNameExistsExcluding(t *testing.T) {
-	core, _ := setupTestCore(t)
-	ctx := testContext(t)
-
-	// Create rooms
-	roomA := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "Room-A", "First room")
-	roomB := mustCreateRoom(t, ctx, core, "test-user", KindChannel, "", "Room-B", "Second room")
-
-	// Check if "Room-A" exists excluding roomA - should return false
-	exists, err := core.RoomNameExistsExcluding(ctx, KindChannel, "Room-A", roomA.Id)
-	if err != nil {
-		t.Fatalf("Failed to check: %v", err)
-	}
-	if exists {
-		t.Error("Should not find Room-A when excluding roomA")
-	}
-
-	// Check if "Room-A" exists excluding roomB - should return true
-	exists, err = core.RoomNameExistsExcluding(ctx, KindChannel, "Room-A", roomB.Id)
-	if err != nil {
-		t.Fatalf("Failed to check: %v", err)
-	}
-	if !exists {
-		t.Error("Should find Room-A when excluding roomB")
-	}
-
-	// Check case-insensitive match with exclusion
-	exists, err = core.RoomNameExistsExcluding(ctx, KindChannel, "room-a", roomA.Id)
-	if err != nil {
-		t.Fatalf("Failed to check: %v", err)
-	}
-	if exists {
-		t.Error("Should not find 'room-a' when excluding roomA (case-insensitive)")
-	}
-}
-
 func TestChattoCore_DeleteRoom(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
@@ -864,61 +626,6 @@ func TestChattoCore_DeleteRoom(t *testing.T) {
 		t.Fatalf("room deletion sequences = deleted %d, removed %d; want one contiguous batch", deletedSeq, removedSeq)
 	}
 }
-
-// TestChattoCore_RoomName_ReuseAfterDelete verifies that deleting a room frees its name
-// for reuse. Without index cleanup in DeleteRoom this would leak the name forever.
-func TestChattoCore_RoomName_ReuseAfterDelete(t *testing.T) {
-	core, _ := setupTestCore(t)
-	ctx := testContext(t)
-
-	room, err := core.CreateRoom(ctx, "test-user", KindChannel, "", "general", "")
-	if err != nil {
-		t.Fatalf("CreateRoom: %v", err)
-	}
-
-	if err := core.roomCommands.DeleteRoom(ctx, "test-user", KindChannel, room.Id); err != nil {
-		t.Fatalf("DeleteRoom: %v", err)
-	}
-
-	// Same name (and case-variant) must be available again.
-	if _, err := core.CreateRoom(ctx, "test-user", KindChannel, "", "General", ""); err != nil {
-		t.Fatalf("re-create after delete should succeed, got: %v", err)
-	}
-}
-
-// TestChattoCore_RoomName_ReuseAfterRename verifies that renaming a room frees its old
-// name so another room can claim it.
-func TestChattoCore_RoomName_ReuseAfterRename(t *testing.T) {
-	core, _ := setupTestCore(t)
-	ctx := testContext(t)
-
-	room, err := core.CreateRoom(ctx, "test-user", KindChannel, "", "old-name", "")
-	if err != nil {
-		t.Fatalf("CreateRoom: %v", err)
-	}
-
-	managerID := newRoomManagerForTest(t, ctx, core, "rename-room-manager", room.Id)
-	if _, err := core.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{
-		ActorID: managerID, RoomID: room.Id, Name: new("new-name"),
-	}); err != nil {
-		t.Fatalf("UpdateRoom rename: %v", err)
-	}
-
-	// The old name should now be free for a different room.
-	if _, err := core.CreateRoom(ctx, "test-user", KindChannel, "", "old-name", ""); err != nil {
-		t.Fatalf("create with freed name should succeed, got: %v", err)
-	}
-
-	// And the new name should still be taken by the renamed room.
-	if _, err := core.CreateRoom(ctx, "test-user", KindChannel, "", "new-name", ""); !errors.Is(err, ErrRoomNameExists) {
-		t.Errorf("expected ErrRoomNameExists for taken new name, got: %v", err)
-	}
-}
-
-// (TestChattoCore_RoomName_BackfillFromBareRoom removed in ADR-035
-// phase 6 — the KV name index has been retired in favor of the
-// RoomCatalog projection's FindByName; there's no backfill path left
-// to exercise.)
 
 func TestChattoCore_ListRoomsByKind(t *testing.T) {
 	core, _ := setupTestCore(t)

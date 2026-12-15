@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
 )
 
 // DefaultGlobalRoom describes a channel that ships with a fresh
@@ -31,10 +33,22 @@ var DefaultGlobalRooms = []DefaultGlobalRoom{
 // operator can delete the defaults without seeing them reappear on the
 // next boot (as long as at least one channel room remains).
 //
+// The first room is guarded by the room history position that the decision
+// read. When replicas boot together, only one of them seeds.
+//
 // Relies on `ensureChannelRoomsAreInAGroup` having run first so the
 // seed "Lobby" group is already in the layout; `CreateRoom` with an
 // empty groupID then auto-routes each new room into it.
 func (c *ChattoCore) SeedDefaultRooms(ctx context.Context) error {
+	position, err := c.EventPublisher.LastSubjectPosition(ctx, evtstream.RoomSubjectFilter())
+	if err != nil {
+		return fmt.Errorf("read room history position: %w", err)
+	}
+	if !position.IsZero() {
+		if err := c.roomModel.waitForDirectory(ctx, position); err != nil {
+			return fmt.Errorf("wait for room directory: %w", err)
+		}
+	}
 	existing, err := c.ListRooms(ctx, KindChannel)
 	if err != nil {
 		return fmt.Errorf("list channel rooms: %w", err)
@@ -43,14 +57,18 @@ func (c *ChattoCore) SeedDefaultRooms(ctx context.Context) error {
 		return nil
 	}
 
-	for _, r := range DefaultGlobalRooms {
+	for i, r := range DefaultGlobalRooms {
 		options := []CreateRoomOption{WithUniversalRoom(r.Universal)}
 		if r.Name == AnnouncementsRoomName {
 			options = append(options, WithAnnouncementsRoomDefaults())
 		}
+		if i == 0 {
+			options = append(options, withRoomHistorySeq(position.Seq))
+		}
 		if _, err := c.CreateRoom(ctx, SystemActorID, KindChannel, "", r.Name, r.Description, options...); err != nil {
-			if errors.Is(err, ErrRoomNameExists) {
-				continue
+			if i == 0 && errors.Is(err, errRoomHistoryChanged) {
+				// A different replica seeds the default rooms.
+				return nil
 			}
 			return fmt.Errorf("create default room %q: %w", r.Name, err)
 		}

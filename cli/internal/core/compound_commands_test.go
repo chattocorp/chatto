@@ -69,7 +69,7 @@ func TestCompoundRoomUpdateRejectsEveryPartialBatch(t *testing.T) {
 }
 
 func TestCompoundRoomUpdateRetriesAcrossReplicas(t *testing.T) {
-	for _, scenario := range []string{"omitted-name", "name-collision", "permission-revoked"} {
+	for _, scenario := range []string{"omitted-name", "permission-revoked"} {
 		t.Run(scenario, func(t *testing.T) {
 			ns, _ := testutil.StartNATS(t)
 			first := startReplica(t, ns, testCoreConfig())
@@ -85,18 +85,11 @@ func TestCompoundRoomUpdateRetriesAcrossReplicas(t *testing.T) {
 				Universal: new(true), SlowModeSeconds: proto.Uint32(30),
 				ShowMembershipEvents: new(false),
 				ThreadingMode:        evtv1.RoomThreadingMode_ROOM_THREADING_MODE_REQUIRED.Enum()}
-			if scenario == "name-collision" {
-				input.Name = new("claimed")
-			}
 			attempts := 0
 			updated, updateErr := first.RoomCommands().updateRoom(ctx, input, func(ctx context.Context) error {
 				attempts++
 				if attempts != 1 {
 					return nil
-				}
-				if scenario == "name-collision" {
-					_, err := second.CreateRoom(ctx, SystemActorID, KindChannel, "", "claimed", "")
-					return err
 				}
 				if scenario == "permission-revoked" {
 					if err := second.DenyUserRoomPermission(ctx, SystemActorID, room.Id, actor.Id, PermRoomManage); err != nil {
@@ -133,11 +126,7 @@ func TestCompoundRoomUpdateRetriesAcrossReplicas(t *testing.T) {
 				require.Equal(t, previous, seq, "an unchanged patch must not append facts")
 				return
 			}
-			if scenario == "name-collision" {
-				require.ErrorIs(t, updateErr, ErrRoomNameExists)
-			} else {
-				require.ErrorIs(t, updateErr, ErrPermissionDenied)
-			}
+			require.ErrorIs(t, updateErr, ErrPermissionDenied)
 			unchanged, err := first.GetRoom(ctx, KindChannel, room.Id)
 			require.NoError(t, err)
 			require.Equal(t, "before", unchanged.Description)
