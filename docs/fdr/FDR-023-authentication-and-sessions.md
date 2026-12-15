@@ -42,9 +42,31 @@ providers, and a bootstrap path for first-boot operator setup.
   preserves the current name, permits sign-in, and logs a warning without PII.
   No provider owns an account's username. Operators must configure multiple
   synchronizing providers consistently; the provider used at sign-in wins.
-- Any linked managed provider blocks local username edits. Display names remain
-  editable. Operator edits remain available. Removing the final managed link,
+- Any linked managed provider blocks local username edits. Operator edits
+  remain available. Removing the final managed link,
   removing its configuration, or disabling management restores local editing.
+- Providers can opt into `manage_display_names`. New accounts receive the
+  provider's display name and ignore the name that the client sends. OIDC uses
+  `name`, then `preferred_username`; GitHub and GitLab use the profile name,
+  then the account username; Discord uses the global display name, then the
+  username; Google uses the profile name; AT Protocol uses the profile display
+  name, then the handle. Chatto removes a trailing email address in angle
+  brackets or parentheses. It skips a name that still contains an email
+  address. Chatto trims spaces
+  and cuts a name longer than 32 characters at a grapheme boundary. If no
+  source gives a valid name, creation uses the username, as for an empty
+  choice. This option is independent of `manage_usernames`.
+- Existing display names remain stable unless the provider enables
+  `update_display_names`, which requires `manage_display_names`. Synchronization
+  occurs at sign-in and requires that the identity used to sign in is still
+  linked. An empty or invalid provider name keeps the current name.
+  Failed synchronization permits sign-in and logs a warning without PII.
+- Any linked provider with `manage_display_names` blocks local display-name
+  edits, with the same rules as managed usernames: an unchanged name in a full
+  profile submission is not an edit, operators can still change the name, and
+  removing the link, its configuration, or the option restores local editing.
+  The viewer's account actions report the state as
+  `change_display_name`; older servers omit it and allow edits.
 - `allow_unlinking` defaults to true. A provider can disable user unlinking;
   settings show a disabled control and a notice. The operator API retains
   unlink access, subject to the existing last-enabled-method rule.
@@ -66,8 +88,10 @@ providers, and a bootstrap path for first-boot operator setup.
 - UserInfo fills missing names or requested email only after its subject matches
   the verified ID token. Populated ID-token claims win, and email verification
   stays paired with its address. An unavailable or malformed UserInfo response
-  does not discard valid ID-token hints. Suggestions keep their existing order
-  and normalization; linked accounts retain their existing names.
+  does not discard valid ID-token hints. If the ID token has no `name` and
+  UserInfo fails, Chatto keeps the existing display name. If UserInfo returns
+  no name or the provider has no UserInfo endpoint, Chatto can use
+  `preferred_username` for the display name.
 - OIDC key sets can contain key types or curves that Chatto does not support.
   Chatto ignores these keys and verifies signatures with supported keys. A set
   without a usable signing key still fails verification. The official suite
