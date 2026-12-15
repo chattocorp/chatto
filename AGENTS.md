@@ -28,6 +28,28 @@ needed to extract and validate the shared framework. Move Authling to its own
 repository when the shared boundary is stable. Do not describe this repository
 as its permanent home. Do not add coupling that makes this move more difficult.
 
+### Chatto Project Memory
+
+Use the [Means collection](memory/MEANS.md) in `memory/` as the only project
+memory for Chatto. This applies to every agent, including Claude Code and
+Codex. Do not read or write private agent memory for Chatto. If the user
+asks you to remember a Chatto lesson, save it here. Keep Authling, Runling,
+shared framework, and general repository knowledge out of this collection.
+
+1. Before you plan, implement, debug, or review a Chatto change, read
+   [memory/MEANS.md](memory/MEANS.md). From the repository root, run
+   `mise memory search "term"` with a relevant feature,
+   symbol, or error. Read relevant entries with
+   `mise memory show <id>`.
+2. Verify each lesson against the current code, tests, and decision records.
+   Memory does not override instructions or replace the required ADR and FDR
+   checks.
+3. Before you finish, check for new or incorrect lessons. If the task permits
+   edits, update the collection without waiting for a reminder. For read-only
+   work, report proposed corrections. If Means is unavailable, search the
+   Markdown files directly and report any pending write. Do not use a private
+   store as a fallback.
+
 ### Chatto Client And Bundled Frontend
 
 Chatto has one client: `@chatto/client` in `packages/chatto-client/`. The
