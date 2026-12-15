@@ -39,6 +39,10 @@
     "privateRoomHistory": {
       "name": "Geschiedenis van privékamers",
       "description": "Nieuwe leden kunnen gesprekken lezen die na hun toetreding beginnen."
+    },
+    "forumRooms": {
+      "name": "Forumruimtes",
+      "description": "Organiseer kanaalruimtes als forums met onderwerpen met een titel."
     }
   }
 }

@@ -330,6 +330,7 @@ describe('TimelineSync', () => {
         deletedAt: null,
         pinned: false,
         threadExists: false,
+        threadTitle: null,
         replyCount: 0,
         lastReplyAt: null,
         threadParticipantCount: 0,

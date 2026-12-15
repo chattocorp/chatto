@@ -39,6 +39,10 @@
     "privateRoomHistory": {
       "name": "Cronologia delle stanze private",
       "description": "I nuovi membri possono leggere le conversazioni iniziate dopo il loro ingresso."
+    },
+    "forumRooms": {
+      "name": "Stanze forum",
+      "description": "Organizza le stanze dei canali come forum con argomenti titolati."
     }
   }
 }

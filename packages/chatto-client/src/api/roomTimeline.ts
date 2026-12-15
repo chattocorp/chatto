@@ -407,6 +407,7 @@ export function messagePostedPayload(
       : undefined,
     replyCount: thread?.replyCount ?? 0,
     lastReplyAt: timestampToISOOrNull(thread?.lastReplyAt),
+    threadTitle: thread?.title ?? null,
     threadParticipantCount: thread?.participantCount ?? 0,
     threadParticipants: (thread?.participantPreviewUserIds ?? [])
       .map((id) => userView(id, users))

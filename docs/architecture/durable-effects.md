@@ -29,6 +29,8 @@ lists every durable consumer for the owner-only diagnostics.
 - Obsolete or retracted message-body erasure: room edit and retraction facts;
   `chatto-effect-handoff-v2`; `message_body_erasure` job. A retraction
   also erases the bodies of linked echoes. The boot sweep covers older history.
+- Replaced or retracted thread-title erasure: room title and retraction facts;
+  `chatto-effect-handoff-v2`; `thread_title_erasure` job.
 - Server branding replacement cleanup: logo and banner facts;
   `chatto-effect-handoff-v2`; `branding_cleanup` job.
 - User content-key and KEK shredding: `UserKeyShreddingRequestedEvent`;

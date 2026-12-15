@@ -149,7 +149,8 @@
 
 /* Selectable non-table collections use the same inset and rounded-row treatment.
  * Records rest on their owner's background plane; hover or keyboard focus rises
- * exactly one level.
+ * exactly one level. A current record, such as the topic that the thread pane
+ * shows, uses the flat action fill of a current sidebar item.
  */
 @utility selectable-list {
   @apply flex flex-col gap-1 p-1;
@@ -157,6 +158,10 @@
 
 @utility selectable-list-item {
   @apply rounded-md transition-colors feedback-quick hover:bg-surface focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-action;
+
+  &[aria-current='page'] {
+    @apply bg-action/10 hover:bg-action/15 focus-visible:bg-action/10 active:bg-action/20;
+  }
 }
 
 /* Compact framed surface for inline rows inside forms, dialogs, and settings. */

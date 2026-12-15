@@ -5,7 +5,7 @@
 
 import { BatchGetThreadReadStatesRequest, BatchGetThreadReadStatesResponse, GetThreadReadStateRequest, GetThreadReadStateResponse, MarkThreadAsReadRequest, MarkThreadAsReadResponse } from "./read_state_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
-import { FollowThreadRequest, FollowThreadResponse, ListFollowedThreadsRequest, ListFollowedThreadsResponse, ListThreadParticipantsRequest, ListThreadParticipantsResponse, UnfollowThreadRequest, UnfollowThreadResponse } from "./threads_pb.js";
+import { FollowThreadRequest, FollowThreadResponse, ListFollowedThreadsRequest, ListFollowedThreadsResponse, ListRoomThreadsRequest, ListRoomThreadsResponse, ListThreadParticipantsRequest, ListThreadParticipantsResponse, UnfollowThreadRequest, UnfollowThreadResponse, UpdateThreadRequest, UpdateThreadResponse } from "./threads_pb.js";
 import { GetThreadEventsAroundRequest, GetThreadEventsAroundResponse, GetThreadEventsRequest, GetThreadEventsResponse } from "./room_timeline_pb.js";
 
 /**
@@ -141,6 +141,39 @@ export const ThreadService = {
       name: "MarkThreadAsRead",
       I: MarkThreadAsReadRequest,
       O: MarkThreadAsReadResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Changes thread metadata. The thread must exist and its root message must
+     * be readable and not deleted. The root author can change the title while
+     * they can edit the root message; message.manage permits a change by other
+     * members and after the edit window. Returns NOT_FOUND for a missing thread
+     * or deleted root, and PERMISSION_DENIED without the required authority.
+     *
+     * @generated from rpc chatto.api.v1.ThreadService.UpdateThread
+     */
+    updateThread: {
+      name: "UpdateThread",
+      I: UpdateThreadRequest,
+      O: UpdateThreadResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Lists the established threads of one room with their root messages. Each
+     * root message includes its thread summary. Requires room membership and
+     * message.read, or an active relationship with message.read-interactions
+     * for each returned thread. The result omits threads that the viewer cannot
+     * read, threads with a deleted root, and threads before the history boundary
+     * of a private-room membership. Activity can reorder the result between
+     * offset pages. After a thread activity update, clients must restart paging
+     * at offset zero.
+     *
+     * @generated from rpc chatto.api.v1.ThreadService.ListRoomThreads
+     */
+    listRoomThreads: {
+      name: "ListRoomThreads",
+      I: ListRoomThreadsRequest,
+      O: ListRoomThreadsResponse,
       kind: MethodKind.Unary,
     },
   }

@@ -117,7 +117,9 @@ another address does not change the selection. See
 
 **Room** — A channel or DM. Where messages live. Identified by `(serverId, roomId)`.
 
-**Room Format** — The channel setting that determines how Chatto presents the room. Chat opens the timeline. Call opens the wide call pane and keeps the timeline available. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
+**Room Format** — The channel setting that determines how Chatto presents the room. Chat opens the timeline. Call opens the wide call pane and keeps the timeline available. Forum lists titled topics. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
+
+**Forum** — The Room Format in which each root message starts a titled thread, called a topic. A Forum room always uses Threading Mode Required and has no channel echoes. See [FDR-070](fdr/FDR-070-forum-rooms.md).
 
 **Room notice** — One current Markdown notice for a channel room's members. A correction preserves device-local dismissals; explicit republishing makes the notice appear again. See [FDR-054](fdr/FDR-054-room-notices.md).
 
@@ -140,6 +142,8 @@ another address does not change the selection. See
 **Slow Mode** — Per-channel pacing rule that limits each non-exempt member to one new message per configured interval across roots and threads. `room.manage` and `message.manage` bypass it; edits and other message interactions do not affect its timer. See [FDR-035](fdr/FDR-035-slow-mode.md).
 
 **Thread** — Reply chain rooted at a message. See [FDR-002](fdr/FDR-002-replies-and-threads.md).
+
+**Thread Title** — An optional name of a thread, encrypted with the content key of the root author. A thread in a Forum room must have one. See [FDR-070](fdr/FDR-070-forum-rooms.md).
 
 **Threading Mode** — Per-channel policy for creating threads and placing replies: Required, Encouraged, Enabled, or Disabled. It governs new writes without hiding or rewriting historical threads. See [FDR-002](fdr/FDR-002-replies-and-threads.md).
 

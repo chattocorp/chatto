@@ -4878,6 +4878,81 @@ describe('MessageComposer', () => {
       expect(threadToggle.disabled).toBe(false);
     });
 
+    it('posts a new topic with its title and keeps its draft apart from the room draft', async () => {
+      let title: string | null = null;
+      const validateTitle = vi.fn(() => title);
+      const onMessageSent = vi.fn();
+      const rendered = renderMessageComposer({
+        roomId: 'room_456',
+        newTopic: { validateTitle },
+        onMessageSent
+      });
+      const editor = await findEditor(rendered.container);
+      await typeInEditor(editor, 'first post');
+      expect(sessionStorage.getItem(`chatto:draft:${rendered.roomId}:new-topic`)).toBe(
+        'first post'
+      );
+      expect(sessionStorage.getItem(`chatto:draft:${rendered.roomId}`)).toBeNull();
+
+      // Without a valid title, the composer does not send.
+      const send = q(rendered.container, 'button[aria-label="Send: Send message"]');
+      (send as HTMLButtonElement).click();
+      await vi.waitFor(() => expect(validateTitle).toHaveBeenCalledOnce());
+      expect(mutationMock).not.toHaveBeenCalled();
+
+      title = 'Release plans';
+      (send as HTMLButtonElement).click();
+      await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
+      expect(mutationMock.mock.calls[0][1].input).toMatchObject({
+        roomId: rendered.roomId,
+        body: 'first post',
+        createThread: true,
+        threadTitle: 'Release plans'
+      });
+      await vi.waitFor(() => expect(onMessageSent).toHaveBeenCalledOnce());
+    });
+
+    it('writes a post: Enter adds a line, Ctrl+Enter or the labeled button sends', async () => {
+      userPreferences.composerSendMode = 'enter';
+      const rendered = renderMessageComposer({
+        roomId: 'room_456',
+        variant: 'post',
+        submitLabel: 'Create topic'
+      });
+      const editor = await findEditor(rendered.container);
+      // The formatting toolbar stays visible without the Aa toggle.
+      await expect.element(rendered.getByTestId('composer-formatting-toolbar')).toBeVisible();
+      expect(q(rendered.container, 'button[aria-label="Formatting options"]')).toBeNull();
+      expect(q(rendered.container, 'button[aria-label="Send: Send message"]')).toBeNull();
+
+      await typeInEditor(editor, 'first');
+      await pressEditorKey(editor, 'Enter');
+      expect(mutationMock).not.toHaveBeenCalled();
+      await pressEditorKey(editor, 'Enter', { ctrlKey: true });
+      await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
+
+      await typeInEditor(editor, 'second');
+      await rendered.getByRole('button', { name: 'Create topic' }).click();
+      await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledTimes(2));
+      expect(mutationMock.mock.calls[1][1].input).toMatchObject({ body: 'second' });
+    });
+
+    it('offers Cancel in a post and keeps the draft', async () => {
+      const onCancel = vi.fn();
+      const rendered = renderMessageComposer({
+        roomId: 'room_456',
+        variant: 'post',
+        submitLabel: 'Create topic',
+        onCancel
+      });
+      const editor = await findEditor(rendered.container);
+      await typeInEditor(editor, 'kept draft');
+      await rendered.getByRole('button', { name: 'Cancel' }).click();
+      expect(onCancel).toHaveBeenCalledOnce();
+      expect(mutationMock).not.toHaveBeenCalled();
+      expect(sessionStorage.getItem(`chatto:draft:${rendered.roomId}`)).toBe('kept draft');
+    });
+
     it('clears hidden thread creation state when navigating to another room', async () => {
       const rendered = renderMessageComposer(
         { roomId: 'channel-room', showCreateThread: true },

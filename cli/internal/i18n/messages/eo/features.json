@@ -39,6 +39,10 @@
     "privateRoomHistory": {
       "name": "Historio de privataj ĉambroj",
       "description": "Novaj membroj povas legi konversaciojn komencitajn post sia aliĝo."
+    },
+    "forumRooms": {
+      "name": "Forumaj ĉambroj",
+      "description": "Organizu kanalajn ĉambrojn kiel forumojn kun titolitaj temoj."
     }
   }
 }

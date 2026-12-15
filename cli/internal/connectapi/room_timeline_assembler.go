@@ -363,6 +363,9 @@ func (h *timelineHydrator) messagePosted(ctx context.Context, event *core.RoomEv
 			}
 			thread.ParticipantPreviewUserIds = firstN(metadata.ParticipantIDs, threadParticipantPreviewLimit)
 			thread.ParticipantCount = int32(metadata.ParticipantCount)
+			if thread.Title, err = apiThreadTitle(ctx, h.api, event.Id); err != nil {
+				return nil, err
+			}
 			h.addUserIDs(thread.ParticipantPreviewUserIds)
 			following, err := h.api.core.IsFollowingThread(ctx, h.kind, h.viewerID, payload.GetRoomId(), event.Id)
 			if err != nil {

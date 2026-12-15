@@ -178,6 +178,7 @@ message RealtimeEvent {
     UserAccountDeactivationChangedEvent user_account_deactivation_changed = 73;
     RoomMembershipEventsVisibilityChangedEvent room_membership_events_visibility_changed = 74;
     RoomFormatChangedEvent room_format_changed = 75;
+    ThreadTitleChangedEvent thread_title_changed = 76;
   }
 }
 

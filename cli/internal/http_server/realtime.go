@@ -1160,6 +1160,21 @@ func (s *HTTPServer) projectViewerRealtimeEvent(ctx context.Context, viewerID st
 			return nil, nil
 		}
 		return projectRealtimeEvent(viewerID, event), nil
+	case *evtv1.Event_ThreadTitleChanged:
+		projected := projectRealtimeEvent(viewerID, event)
+		if projected == nil {
+			return nil, nil
+		}
+		// Deliver the current title, not the title of this fact: a replayed
+		// fact can be obsolete, and its payload can already be erased.
+		title, ok, err := s.core.ThreadTitle(ctx, payload.ThreadTitleChanged.GetThreadRootEventId())
+		if err != nil && !errors.Is(err, core.ErrMessageBodyCorrupt) {
+			return nil, fmt.Errorf("resolve realtime thread title: %w", err)
+		}
+		if ok {
+			projected.GetThreadTitleChanged().Title = &title
+		}
+		return projected, nil
 	default:
 		return projectRealtimeEvent(viewerID, event), nil
 	}

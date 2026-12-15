@@ -5,7 +5,7 @@ Server-local message search. Query text and hydrated results remain transient
 in the active server store so browser Back can restore the current search.
 -->
 <script lang="ts">
-  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
+  import { hasFormatIcon } from '$lib/render/roomIcon';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { useServerScope } from '$lib/state/server/scope.svelte';
@@ -141,7 +141,7 @@ in the active server store so browser Back can restore the current search.
                     >
                       {#if result.roomKind === RoomKind.DM}
                         {m('room.title.direct_message')}
-                      {:else if roomFormat === RoomFormat.CALL}
+                      {:else if hasFormatIcon(roomFormat)}
                         <RoomName
                           name={result.roomName ?? m('search.scope.room')}
                           format={roomFormat}

@@ -6,11 +6,13 @@ Formatting commands live in `ComposerFormattingToolbar`.
 -->
 <script lang="ts">
   import { CompactActionButton } from '$lib/ui';
+  import { Button } from '$lib/ui/form';
   import { m } from '$lib/i18n/messages';
   import ComposerTimestampPicker from './ComposerTimestampPicker.svelte';
   import ComposerEmojiPicker from './ComposerEmojiPicker.svelte';
   import type { TimeFormatSettings } from '$lib/utils/formatTime';
   import type { ComposerEditorApi } from './editorTypes';
+  import { usesAppleShortcutModifier } from '$lib/utils/platformShortcuts';
 
   let {
     serverId,
@@ -29,6 +31,8 @@ Formatting commands live in `ComposerFormattingToolbar`.
     echoToConversation = false,
     alsoSendToChannel = false,
     onToggleAlsoSendToChannel = () => {},
+    submitLabel,
+    onCancel,
     onsubmit
   }: {
     serverId: string;
@@ -48,8 +52,19 @@ Formatting commands live in `ComposerFormattingToolbar`.
     echoToConversation?: boolean;
     alsoSendToChannel?: boolean;
     onToggleAlsoSendToChannel?: () => void;
+    /**
+     * Show a labeled primary send button, such as "Create topic", in place of
+     * the icon, with the Cmd/Ctrl+Enter send shortcut as a hint before it.
+     */
+    submitLabel?: string;
+    /** Show a Cancel button before the labeled send button. */
+    onCancel?: () => void;
     onsubmit: () => void;
   } = $props();
+
+  // A labeled send button belongs to a post, which sends with Cmd/Ctrl+Enter.
+  // Key names stay unlocalized, as in the keyboard shortcut help.
+  const sendShortcut = `${usesAppleShortcutModifier() ? '⌘' : 'Ctrl'}+Enter`;
 </script>
 
 <div
@@ -125,18 +140,31 @@ Formatting commands live in `ComposerFormattingToolbar`.
         <span class="hidden @min-[560px]/composer:inline">{m('composer.echo_label')}</span>
       </CompactActionButton>
     {/if}
-    <CompactActionButton
-      touchFriendly
-      label={`${m('composer.send_label')}: ${m('composer.send')}`}
-      type="button"
-      onpointerdown={(event) => event.preventDefault()}
-      onclick={onsubmit}
-      disabled={!canSubmit}
-      class="@min-[560px]/composer:gap-1"
-      title={m('composer.send')}
-    >
-      <span aria-hidden="true" class="iconify icon-[uil--telegram-alt] text-[15px]"></span>
-      <span class="hidden @min-[560px]/composer:inline">{m('composer.send_label')}</span>
-    </CompactActionButton>
+    {#if submitLabel}
+      <!-- One base text size for the hint and both buttons in this row. -->
+      <span
+        class="hidden px-2 text-muted @min-[560px]/composer:inline"
+        data-testid="composer-send-shortcut-hint"
+        >{m('composer.send_shortcut_hint', { shortcut: sendShortcut })}</span
+      >
+      {#if onCancel}
+        <Button variant="secondary" onclick={onCancel}>{m('common.cancel')}</Button>
+      {/if}
+      <Button onclick={onsubmit} disabled={!canSubmit}>{submitLabel}</Button>
+    {:else}
+      <CompactActionButton
+        touchFriendly
+        label={`${m('composer.send_label')}: ${m('composer.send')}`}
+        type="button"
+        onpointerdown={(event) => event.preventDefault()}
+        onclick={onsubmit}
+        disabled={!canSubmit}
+        class="@min-[560px]/composer:gap-1"
+        title={m('composer.send')}
+      >
+        <span aria-hidden="true" class="iconify icon-[uil--telegram-alt] text-[15px]"></span>
+        <span class="hidden @min-[560px]/composer:inline">{m('composer.send_label')}</span>
+      </CompactActionButton>
+    {/if}
   </div>
 </div>

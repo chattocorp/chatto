@@ -30,6 +30,7 @@
   let port = $state('8080');
   let status = $state('In focus mode');
   let expiresAt = $state('2026-10-01T17:30');
+  let topicTitle = $state('');
 </script>
 
 <Story
@@ -263,5 +264,30 @@
       bind:value={pw}
       autocomplete="current-password"
     />
+  </div>
+</Story>
+
+<Story
+  name="Composer surface"
+  asChild
+  parameters={{
+    docs: {
+      description: {
+        story:
+          'The `composer` surface matches the message composer, so a title field and a composer read as one form.'
+      }
+    }
+  }}
+>
+  <div class="flex max-w-md flex-col gap-2">
+    <TextInput
+      id="topic-title"
+      label="Title"
+      labelHidden
+      surface="composer"
+      bind:value={topicTitle}
+      placeholder="What is this topic about?"
+    />
+    <div class="chat-input-surface px-3 py-3 text-muted">Write the first post</div>
   </div>
 </Story>

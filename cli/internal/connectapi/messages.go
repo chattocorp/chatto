@@ -39,6 +39,7 @@ func (s *messageService) CreateMessage(ctx context.Context, req *connect.Request
 		InReplyTo:              req.Msg.InReplyTo,
 		AlsoSendToChannel:      req.Msg.AlsoSendToChannel,
 		CreateThread:           req.Msg.CreateThread,
+		ThreadTitle:            req.Msg.GetThreadTitle(),
 		LinkPreviewToken:       req.Msg.GetLinkPreviewToken(),
 		IdempotencyKey:         req.Msg.GetIdempotencyKey(),
 	})

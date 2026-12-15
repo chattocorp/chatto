@@ -39,6 +39,10 @@
     "privateRoomHistory": {
       "name": "Historia prywatnych pokoi",
       "description": "Nowi członkowie mogą czytać rozmowy rozpoczęte po dołączeniu do pokoju."
+    },
+    "forumRooms": {
+      "name": "Pokoje forum",
+      "description": "Organizuj pokoje kanałów jako fora z tematami z tytułami."
     }
   }
 }

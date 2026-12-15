@@ -25,9 +25,11 @@ type postMessageOptions struct {
 	videoProcessingAssetIDs map[string]struct{}
 	attachmentDescriptions  map[string]string
 	createThread            bool
-	commitAuthorize         func(context.Context, string) error
-	messageAttemptPrepared  func(context.Context) error
-	claim                   *messagePostClaim
+	// threadTitle is the normalized title of a thread that the post creates.
+	threadTitle            string
+	commitAuthorize        func(context.Context, string) error
+	messageAttemptPrepared func(context.Context) error
+	claim                  *messagePostClaim
 }
 
 func withAttachmentDescriptions(descriptions map[string]string) PostMessageOption {
@@ -333,7 +335,7 @@ func (c *ChattoCore) prepareMessageRetractionAttempt(
 	return roomFilter, roomSeq, nil
 }
 
-func (c *ChattoCore) appendRootMessageWithThread(ctx context.Context, agg evtstream.Aggregate, bodyEvent, messageEvent, threadCreatedEvent, threadFollowedEvent *evtv1.Event, assetAttachedEvents, processingEvents []*evtv1.Event, authorize func(context.Context) error, prepareMessageAttempt func(context.Context) error, claim *messagePostClaim) (uint64, error) {
+func (c *ChattoCore) appendRootMessageWithThread(ctx context.Context, agg evtstream.Aggregate, bodyEvent, messageEvent, threadCreatedEvent, threadFollowedEvent, threadTitleEvent *evtv1.Event, assetAttachedEvents, processingEvents []*evtv1.Event, authorize func(context.Context) error, prepareMessageAttempt func(context.Context) error, claim *messagePostClaim) (uint64, error) {
 	messageSubject := agg.SubjectFor(messageEvent)
 	bodySubject := agg.SubjectFor(bodyEvent)
 
@@ -368,6 +370,12 @@ func (c *ChattoCore) appendRootMessageWithThread(ctx context.Context, agg evtstr
 		}
 		threadIndex := len(entries)
 		entries = append(entries, evtstream.BatchEntry{Subject: agg.SubjectFor(threadCreatedEvent), Event: threadCreatedEvent})
+		// The title follows the creation fact, so projections know the thread.
+		titleIndex := -1
+		if threadTitleEvent != nil {
+			titleIndex = len(entries)
+			entries = append(entries, evtstream.BatchEntry{Subject: agg.SubjectFor(threadTitleEvent), Event: threadTitleEvent})
+		}
 		baseEntries := len(entries)
 		entries, err = c.prepareMessageAssetBatchEntries(ctx, entries, assetAttachedEvents, processingEvents)
 		if err != nil {
@@ -382,6 +390,9 @@ func (c *ChattoCore) appendRootMessageWithThread(ctx context.Context, agg evtstr
 		position := events.SubjectPosition(agg.SubjectFor(threadCreatedEvent), seqs[threadIndex])
 		if err := c.roomModel.waitForTimeline(ctx, position); err != nil {
 			return messageSeq, err
+		}
+		if titleIndex >= 0 {
+			position = events.SubjectPosition(entries[titleIndex].Subject, seqs[titleIndex])
 		}
 		if err := c.roomModel.waitForThreads(ctx, position); err != nil {
 			return messageSeq, err
@@ -849,9 +860,17 @@ func (c *ChattoCore) PostMessage(ctx context.Context, kind RoomKind, room_id, us
 			}))
 		}
 	}
+	var threadTitleEvent *evtv1.Event
+	if options.createThread && options.threadTitle != "" {
+		// The root author owns the title key, so the poster's DEK encrypts it.
+		threadTitleEvent, err = c.newThreadTitleChangedEvent(ctx, user_id, room_id, eventID, user_id, options.threadTitle, now)
+		if err != nil {
+			return nil, err
+		}
+	}
 	var sequenceID uint64
 	if options.createThread {
-		sequenceID, err = c.appendRootMessageWithThread(ctx, agg, bodyEventEvent, event, threadCreatedEvent, rootThreadFollowedEvent, assetAttachedEvents, processingEvents, commitAuthorize, prepareMessageAttempt, options.claim)
+		sequenceID, err = c.appendRootMessageWithThread(ctx, agg, bodyEventEvent, event, threadCreatedEvent, rootThreadFollowedEvent, threadTitleEvent, assetAttachedEvents, processingEvents, commitAuthorize, prepareMessageAttempt, options.claim)
 	} else {
 		sequenceID, err = c.appendMessageWithOptionalThreadCreated(ctx, agg, bodyEventEvent, event, threadCreatedEvent, inThread, inThread != "" && alsoSendToChannel, assetAttachedEvents, processingEvents, commitAuthorize, prepareMessageAttempt, options.claim)
 	}

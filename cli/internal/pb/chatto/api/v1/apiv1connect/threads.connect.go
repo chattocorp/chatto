@@ -60,6 +60,12 @@ const (
 	// ThreadServiceMarkThreadAsReadProcedure is the fully-qualified name of the ThreadService's
 	// MarkThreadAsRead RPC.
 	ThreadServiceMarkThreadAsReadProcedure = "/chatto.api.v1.ThreadService/MarkThreadAsRead"
+	// ThreadServiceUpdateThreadProcedure is the fully-qualified name of the ThreadService's
+	// UpdateThread RPC.
+	ThreadServiceUpdateThreadProcedure = "/chatto.api.v1.ThreadService/UpdateThread"
+	// ThreadServiceListRoomThreadsProcedure is the fully-qualified name of the ThreadService's
+	// ListRoomThreads RPC.
+	ThreadServiceListRoomThreadsProcedure = "/chatto.api.v1.ThreadService/ListRoomThreads"
 )
 
 // ThreadServiceClient is a client for the chatto.api.v1.ThreadService service.
@@ -110,6 +116,21 @@ type ThreadServiceClient interface {
 	// the room-level read marker. Room membership plus message.read or an active
 	// relationship with message.read-interactions are required.
 	MarkThreadAsRead(context.Context, *connect.Request[v1.MarkThreadAsReadRequest]) (*connect.Response[v1.MarkThreadAsReadResponse], error)
+	// Changes thread metadata. The thread must exist and its root message must
+	// be readable and not deleted. The root author can change the title while
+	// they can edit the root message; message.manage permits a change by other
+	// members and after the edit window. Returns NOT_FOUND for a missing thread
+	// or deleted root, and PERMISSION_DENIED without the required authority.
+	UpdateThread(context.Context, *connect.Request[v1.UpdateThreadRequest]) (*connect.Response[v1.UpdateThreadResponse], error)
+	// Lists the established threads of one room with their root messages. Each
+	// root message includes its thread summary. Requires room membership and
+	// message.read, or an active relationship with message.read-interactions
+	// for each returned thread. The result omits threads that the viewer cannot
+	// read, threads with a deleted root, and threads before the history boundary
+	// of a private-room membership. Activity can reorder the result between
+	// offset pages. After a thread activity update, clients must restart paging
+	// at offset zero.
+	ListRoomThreads(context.Context, *connect.Request[v1.ListRoomThreadsRequest]) (*connect.Response[v1.ListRoomThreadsResponse], error)
 }
 
 // NewThreadServiceClient constructs a client for the chatto.api.v1.ThreadService service. By
@@ -177,6 +198,18 @@ func NewThreadServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(threadServiceMethods.ByName("MarkThreadAsRead")),
 			connect.WithClientOptions(opts...),
 		),
+		updateThread: connect.NewClient[v1.UpdateThreadRequest, v1.UpdateThreadResponse](
+			httpClient,
+			baseURL+ThreadServiceUpdateThreadProcedure,
+			connect.WithSchema(threadServiceMethods.ByName("UpdateThread")),
+			connect.WithClientOptions(opts...),
+		),
+		listRoomThreads: connect.NewClient[v1.ListRoomThreadsRequest, v1.ListRoomThreadsResponse](
+			httpClient,
+			baseURL+ThreadServiceListRoomThreadsProcedure,
+			connect.WithSchema(threadServiceMethods.ByName("ListRoomThreads")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -191,6 +224,8 @@ type threadServiceClient struct {
 	getThreadEvents          *connect.Client[v1.GetThreadEventsRequest, v1.GetThreadEventsResponse]
 	getThreadEventsAround    *connect.Client[v1.GetThreadEventsAroundRequest, v1.GetThreadEventsAroundResponse]
 	markThreadAsRead         *connect.Client[v1.MarkThreadAsReadRequest, v1.MarkThreadAsReadResponse]
+	updateThread             *connect.Client[v1.UpdateThreadRequest, v1.UpdateThreadResponse]
+	listRoomThreads          *connect.Client[v1.ListRoomThreadsRequest, v1.ListRoomThreadsResponse]
 }
 
 // GetThreadReadState calls chatto.api.v1.ThreadService.GetThreadReadState.
@@ -236,6 +271,16 @@ func (c *threadServiceClient) GetThreadEventsAround(ctx context.Context, req *co
 // MarkThreadAsRead calls chatto.api.v1.ThreadService.MarkThreadAsRead.
 func (c *threadServiceClient) MarkThreadAsRead(ctx context.Context, req *connect.Request[v1.MarkThreadAsReadRequest]) (*connect.Response[v1.MarkThreadAsReadResponse], error) {
 	return c.markThreadAsRead.CallUnary(ctx, req)
+}
+
+// UpdateThread calls chatto.api.v1.ThreadService.UpdateThread.
+func (c *threadServiceClient) UpdateThread(ctx context.Context, req *connect.Request[v1.UpdateThreadRequest]) (*connect.Response[v1.UpdateThreadResponse], error) {
+	return c.updateThread.CallUnary(ctx, req)
+}
+
+// ListRoomThreads calls chatto.api.v1.ThreadService.ListRoomThreads.
+func (c *threadServiceClient) ListRoomThreads(ctx context.Context, req *connect.Request[v1.ListRoomThreadsRequest]) (*connect.Response[v1.ListRoomThreadsResponse], error) {
+	return c.listRoomThreads.CallUnary(ctx, req)
 }
 
 // ThreadServiceHandler is an implementation of the chatto.api.v1.ThreadService service.
@@ -286,6 +331,21 @@ type ThreadServiceHandler interface {
 	// the room-level read marker. Room membership plus message.read or an active
 	// relationship with message.read-interactions are required.
 	MarkThreadAsRead(context.Context, *connect.Request[v1.MarkThreadAsReadRequest]) (*connect.Response[v1.MarkThreadAsReadResponse], error)
+	// Changes thread metadata. The thread must exist and its root message must
+	// be readable and not deleted. The root author can change the title while
+	// they can edit the root message; message.manage permits a change by other
+	// members and after the edit window. Returns NOT_FOUND for a missing thread
+	// or deleted root, and PERMISSION_DENIED without the required authority.
+	UpdateThread(context.Context, *connect.Request[v1.UpdateThreadRequest]) (*connect.Response[v1.UpdateThreadResponse], error)
+	// Lists the established threads of one room with their root messages. Each
+	// root message includes its thread summary. Requires room membership and
+	// message.read, or an active relationship with message.read-interactions
+	// for each returned thread. The result omits threads that the viewer cannot
+	// read, threads with a deleted root, and threads before the history boundary
+	// of a private-room membership. Activity can reorder the result between
+	// offset pages. After a thread activity update, clients must restart paging
+	// at offset zero.
+	ListRoomThreads(context.Context, *connect.Request[v1.ListRoomThreadsRequest]) (*connect.Response[v1.ListRoomThreadsResponse], error)
 }
 
 // NewThreadServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -349,6 +409,18 @@ func NewThreadServiceHandler(svc ThreadServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(threadServiceMethods.ByName("MarkThreadAsRead")),
 		connect.WithHandlerOptions(opts...),
 	)
+	threadServiceUpdateThreadHandler := connect.NewUnaryHandler(
+		ThreadServiceUpdateThreadProcedure,
+		svc.UpdateThread,
+		connect.WithSchema(threadServiceMethods.ByName("UpdateThread")),
+		connect.WithHandlerOptions(opts...),
+	)
+	threadServiceListRoomThreadsHandler := connect.NewUnaryHandler(
+		ThreadServiceListRoomThreadsProcedure,
+		svc.ListRoomThreads,
+		connect.WithSchema(threadServiceMethods.ByName("ListRoomThreads")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/chatto.api.v1.ThreadService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ThreadServiceGetThreadReadStateProcedure:
@@ -369,6 +441,10 @@ func NewThreadServiceHandler(svc ThreadServiceHandler, opts ...connect.HandlerOp
 			threadServiceGetThreadEventsAroundHandler.ServeHTTP(w, r)
 		case ThreadServiceMarkThreadAsReadProcedure:
 			threadServiceMarkThreadAsReadHandler.ServeHTTP(w, r)
+		case ThreadServiceUpdateThreadProcedure:
+			threadServiceUpdateThreadHandler.ServeHTTP(w, r)
+		case ThreadServiceListRoomThreadsProcedure:
+			threadServiceListRoomThreadsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -412,4 +488,12 @@ func (UnimplementedThreadServiceHandler) GetThreadEventsAround(context.Context, 
 
 func (UnimplementedThreadServiceHandler) MarkThreadAsRead(context.Context, *connect.Request[v1.MarkThreadAsReadRequest]) (*connect.Response[v1.MarkThreadAsReadResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.ThreadService.MarkThreadAsRead is not implemented"))
+}
+
+func (UnimplementedThreadServiceHandler) UpdateThread(context.Context, *connect.Request[v1.UpdateThreadRequest]) (*connect.Response[v1.UpdateThreadResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.ThreadService.UpdateThread is not implemented"))
+}
+
+func (UnimplementedThreadServiceHandler) ListRoomThreads(context.Context, *connect.Request[v1.ListRoomThreadsRequest]) (*connect.Response[v1.ListRoomThreadsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.ThreadService.ListRoomThreads is not implemented"))
 }

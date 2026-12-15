@@ -80,6 +80,12 @@ message CreateMessageRequest {
     len: 36
     uuid: true
   }];
+  // Title of the thread that this post establishes. Use it only when the post
+  // starts its thread: with create_thread, or for a root in a room whose
+  // Threading Mode is REQUIRED. Required for every root in a FORUM room.
+  // 1–200 visible code points. The server trims and stores it in NFC form.
+  // Control characters and Unicode line or paragraph separators are rejected.
+  optional string thread_title = 14 [(buf.validate.field).string.max_len = 200];
 }
 
 // Result of creating a message.

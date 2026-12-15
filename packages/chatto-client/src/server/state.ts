@@ -45,6 +45,12 @@ export class ServerInfoState {
   readonly #privateRooms = signal(false);
   readonly #privateRoomHistory = signal(false);
   readonly #roomFormats = signal(false);
+  readonly #forumRooms = signal(false);
+
+  /** True when this server advertises Forum rooms, thread titles, and room thread lists. */
+  get supportsForumRooms(): boolean {
+    return this.error === null && this.#forumRooms.get();
+  }
 
   /** Whether this server advertises private-room history controls. */
   get supportsPrivateRoomHistory(): boolean {
@@ -334,6 +340,7 @@ export class ServerInfoState {
     this.#privateRooms.set(false);
     this.#privateRoomHistory.set(false);
     this.#roomFormats.set(false);
+    this.#forumRooms.set(false);
     try {
       const info = await this.#getPublicServerInfo(this.#label);
       if (generation !== this.#capabilityGeneration) return;
@@ -353,6 +360,7 @@ export class ServerInfoState {
     this.#privateRooms.set(false);
     this.#privateRoomHistory.set(false);
     this.#roomFormats.set(false);
+    this.#forumRooms.set(false);
     batch(() => {
       this.#discoverySignal.set(info);
       this.error = null;
@@ -383,6 +391,7 @@ export class ServerInfoState {
               features.some((feature) => feature.id === 'privateRoomHistory')
             );
             this.#roomFormats.set(features.some((feature) => feature.id === 'roomFormats'));
+            this.#forumRooms.set(features.some((feature) => feature.id === 'forumRooms'));
           }
         });
     }

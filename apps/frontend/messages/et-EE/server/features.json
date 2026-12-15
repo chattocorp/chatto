@@ -39,6 +39,10 @@
     "privateRoomHistory": {
       "name": "Privaatsete ruumide ajalugu",
       "description": "Uued liikmed saavad lugeda pärast nende liitumist alustatud vestlusi."
+    },
+    "forumRooms": {
+      "name": "Foorumiruumid",
+      "description": "Korralda kanaliruumid pealkirjastatud teemadega foorumiteks."
     }
   }
 }

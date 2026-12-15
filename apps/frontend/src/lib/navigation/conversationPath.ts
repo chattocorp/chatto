@@ -81,7 +81,7 @@ export function conversationPath(
     ...target
   }: ConversationTarget & {
     store?: ConversationStore;
-    /** Open the chat timeline of a Call room. */
+    /** Open the chat timeline of a Call room, or the old messages of a Forum room. */
     view?: 'chat';
   } = {}
 ): ResolvedPathname {

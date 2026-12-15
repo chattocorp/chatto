@@ -1,4 +1,5 @@
 import { createChattoClient, type ConnectAPIConfig } from './connect.js';
+import { updateMask } from './updateMask.js';
 import { ThreadService } from '@chatto/api-types/api/v1/threads_connect';
 import { ThreadOrder, ThreadRootAuthorFilter } from '@chatto/api-types/api/v1/threads_pb';
 export { ThreadOrder, ThreadRootAuthorFilter } from '@chatto/api-types/api/v1/threads_pb';
@@ -21,6 +22,8 @@ export type FollowedThread = {
   isDirectMessage: boolean;
   directMessageParticipants: UserAvatarUserView[];
   threadRootEventId: string;
+  /** Thread title. Null when the thread has no title. */
+  title: string | null;
   rootMessage: TimelineEventView | null;
   latestReply: TimelineEventView | null;
   replyCount: number;
@@ -36,6 +39,14 @@ export type FollowedThreadsPage = {
   hasMore: boolean;
   /** Search pages use opaque cursors; ordinary thread lists use offsets. */
   nextCursor?: string | null;
+};
+
+/** One page of the established threads of a room. */
+export type RoomThreadsPage = {
+  /** Root messages. Each carries its thread summary, including the title. */
+  roots: TimelineEventView[];
+  totalCount: number;
+  hasMore: boolean;
 };
 
 export type ThreadFollowState = {
@@ -130,6 +141,7 @@ export function createThreadAPI(config: ConnectAPIConfig) {
                 presenceStatus: PresenceStatus.OFFLINE
               })),
             threadRootEventId: thread.thread?.threadRootEventId ?? '',
+            title: thread.thread?.title ?? null,
             rootMessage,
             latestReply: thread.latestReply
               ? messageToTimelineEvent(thread.latestReply, users as Record<string, User>)
@@ -148,6 +160,57 @@ export function createThreadAPI(config: ConnectAPIConfig) {
         hasMore: response.page?.hasMore ?? false,
         ...('nextCursor' in response ? { nextCursor: response.nextCursor } : {})
       };
+    },
+
+    /**
+     * List the established threads of one room, for example the topics of a
+     * Forum room. Requires a server that advertises `forumRooms`. Activity
+     * can reorder the threads between pages; restart at offset zero after a
+     * thread activity update.
+     */
+    async listRoomThreads(
+      input: { roomId: string; limit: number; offset: number; order?: ThreadOrder },
+      options: { signal?: AbortSignal } = {}
+    ): Promise<RoomThreadsPage> {
+      const response = await client.listRoomThreads(
+        {
+          roomId: input.roomId,
+          order: input.order ?? ThreadOrder.UNSPECIFIED,
+          page: { limit: input.limit, offset: input.offset }
+        },
+        { signal: options.signal }
+      );
+      const users = (response.includes?.users ?? {}) as Record<string, User>;
+      return {
+        roots: response.rootMessages.flatMap((message) => {
+          const root = messageToTimelineEvent(message, users);
+          return root ? [root] : [];
+        }),
+        totalCount: Number(response.page?.totalCount ?? 0),
+        hasMore: response.page?.hasMore ?? false
+      };
+    },
+
+    /**
+     * Set or remove the title of a thread. An empty title removes it; Forum
+     * rooms reject that. Requires a server that advertises `forumRooms`.
+     * Returns the new title, or null when the thread has none.
+     */
+    async updateThreadTitle(input: {
+      roomId: string;
+      threadRootEventId: string;
+      title: string;
+    }): Promise<{ title: string | null }> {
+      const request = {
+        roomId: input.roomId,
+        threadRootEventId: input.threadRootEventId,
+        title: input.title
+      };
+      const response = await client.updateThread({
+        ...request,
+        updateMask: updateMask(request, ['title'])
+      });
+      return { title: response.thread?.title ?? null };
     },
 
     async followThread(input: {

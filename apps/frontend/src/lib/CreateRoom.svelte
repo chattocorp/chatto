@@ -28,10 +28,13 @@
   );
 
   const supportsRoomFormats = $derived(serverScope.store.serverInfo?.supportsRoomFormats ?? false);
+  const supportsForumRooms = $derived(serverScope.store.serverInfo?.supportsForumRooms ?? false);
   const formatOptions = $derived([
     { value: 'chat', label: m('room.format.chat') },
-    { value: 'call', label: m('room.format.call') }
+    { value: 'call', label: m('room.format.call') },
+    ...(supportsForumRooms ? [{ value: 'forum', label: m('room.format.forum') }] : [])
   ]);
+  const formats = { chat: undefined, call: RoomFormat.CALL, forum: RoomFormat.FORUM } as const;
 
   const roomNameSchema = z
     .string()
@@ -48,7 +51,7 @@
   const schema = z.object({
     name: roomNameSchema,
     private: z.boolean(),
-    format: z.enum(['chat', 'call'])
+    format: z.enum(['chat', 'call', 'forum'])
   });
 
   const form = createFormState(schema, {
@@ -93,8 +96,10 @@
         groupId: targetGroupId,
         universal: false,
         private: values.private,
-        threadingMode: RoomThreadingMode.ENABLED,
-        format: values.format === 'call' ? RoomFormat.CALL : undefined
+        // A Forum room always uses Required threading (FDR-070).
+        threadingMode:
+          values.format === 'forum' ? RoomThreadingMode.REQUIRED : RoomThreadingMode.ENABLED,
+        format: formats[values.format as keyof typeof formats]
       });
       const roomId = created?.id;
       if (!roomId) throw new Error(m('room.create.failed'));
@@ -121,7 +126,8 @@
   loading={isLoading}
   disabled={!form.isValid ||
     (form.values.private && !supportsPrivateRooms) ||
-    (form.values.format === 'call' && !supportsRoomFormats)}
+    (form.values.format === 'call' && !supportsRoomFormats) ||
+    (form.values.format === 'forum' && !supportsForumRooms)}
   error={submitError}
   onsubmit={handleSubmit}
   onclose={handleClose}
@@ -135,14 +141,14 @@
     placeholder={m('room.create.name_placeholder')}
     disabled={isLoading}
   />
-  {#if supportsRoomFormats || form.values.format === 'call'}
+  {#if supportsRoomFormats || form.values.format !== 'chat'}
     <Select
       id="room-format"
       label={m('room.format.label')}
       options={formatOptions}
       value={form.values.format}
       onValueChange={(value) => {
-        form.values.format = value === 'call' ? 'call' : 'chat';
+        form.values.format = value === 'call' || value === 'forum' ? value : 'chat';
       }}
       disabled={isLoading}
     />

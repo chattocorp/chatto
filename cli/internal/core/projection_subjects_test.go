@@ -84,6 +84,7 @@ func TestProjectionSubjectPolicy(t *testing.T) {
 				evtstream.RoomEventTypeFilter(evtstream.EventThreadCreated),
 				evtstream.RoomEventTypeFilter(evtstream.EventThreadFollowed),
 				evtstream.RoomEventTypeFilter(evtstream.EventThreadUnfollowed),
+				evtstream.RoomEventTypeFilter(evtstream.EventThreadTitleChanged),
 				evtstream.RoomEventTypeFilter(evtstream.EventMessagePosted),
 				evtstream.RoomEventTypeFilter(evtstream.EventMessageEdited),
 				evtstream.RoomEventTypeFilter(evtstream.EventMessageRetracted),

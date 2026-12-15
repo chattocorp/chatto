@@ -367,3 +367,86 @@ Result of marking a message thread as read.
 | --- | --- | --- |
 | `previous_last_read_at` | `google.protobuf.Timestamp` | Previous thread read timestamp, when one existed. |
 | `last_read_at` | `google.protobuf.Timestamp` | Resulting thread read timestamp. A stale request retains the newer marker. Absent when no marker exists. |
+
+
+<a id="chatto-api-v1-ThreadService-UpdateThread"></a>
+
+### UpdateThread
+
+Changes thread metadata. The thread must exist and its root message must
+be readable and not deleted. The root author can change the title while
+they can edit the root message; message.manage permits a change by other
+members and after the edit window. Returns NOT_FOUND for a missing thread
+or deleted root, and PERMISSION_DENIED without the required authority.
+
+```http
+POST /api/connect/chatto.api.v1.ThreadService/UpdateThread
+```
+
+<a id="chatto-api-v1-UpdateThreadRequest"></a>
+
+#### Input: UpdateThreadRequest
+
+Request to change thread metadata. update_mask selects fields to apply or
+reset. Fields outside the mask stay unchanged.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | Required. Room containing the thread. |
+| `thread_root_event_id` | `string` | Required. Event ID of the root message for the thread. |
+| `title` | `optional string` | New title: 1–200 visible code points, trimmed and stored in NFC form. An empty or reset title removes it. A thread in a FORUM room must keep a title. |
+| `update_mask` | `google.protobuf.FieldMask` | Editable fields to apply or reset: title. Omit to infer populated fields; * selects all editable fields. An explicit empty mask is invalid. Unselected values are ignored. Selected absent values reset the field to its default, subject to field validation. |
+
+
+<a id="chatto-api-v1-UpdateThreadResponse"></a>
+
+#### Result: UpdateThreadResponse
+
+Result of changing thread metadata.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `thread` | [`ThreadSummary`](/reference/connectrpc-api/types/#chatto-api-v1-ThreadSummary) | Thread state after the change. |
+
+
+<a id="chatto-api-v1-ThreadService-ListRoomThreads"></a>
+
+### ListRoomThreads
+
+Lists the established threads of one room with their root messages. Each
+root message includes its thread summary. Requires room membership and
+message.read, or an active relationship with message.read-interactions
+for each returned thread. The result omits threads that the viewer cannot
+read, threads with a deleted root, and threads before the history boundary
+of a private-room membership. Activity can reorder the result between
+offset pages. After a thread activity update, clients must restart paging
+at offset zero.
+
+```http
+POST /api/connect/chatto.api.v1.ThreadService/ListRoomThreads
+```
+
+<a id="chatto-api-v1-ListRoomThreadsRequest"></a>
+
+#### Input: ListRoomThreadsRequest
+
+Request for a page of the threads in one room.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | Required. Room whose threads to list. |
+| `order` | [`ThreadOrder`](/reference/connectrpc-api/types/#chatto-api-v1-ThreadOrder) | Sort before pagination. Defaults to newest activity first. |
+| `page` | [`PageRequest`](/reference/connectrpc-api/types/#chatto-api-v1-PageRequest) | Defaults to 20 results when absent or limit is zero. Maximum: 100. |
+
+
+<a id="chatto-api-v1-ListRoomThreadsResponse"></a>
+
+#### Result: ListRoomThreadsResponse
+
+Response containing one page of room threads.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `root_messages` | repeated [`Message`](/reference/connectrpc-api/types/#chatto-api-v1-Message) | Root messages in the requested order. Each includes its thread summary. |
+| `includes` | [`RoomTimelineIncludes`](/reference/connectrpc-api/types/#chatto-api-v1-RoomTimelineIncludes) | Users referenced by this page. |
+| `page` | [`PageInfo`](/reference/connectrpc-api/types/#chatto-api-v1-PageInfo) | Page metadata. |

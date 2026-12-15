@@ -131,6 +131,7 @@ function threadSummary(payload: MessagePostedPayload) {
     threadExists: payload.threadExists,
     replyCount: payload.replyCount,
     lastReplyAt: payload.lastReplyAt,
+    threadTitle: payload.threadTitle,
     threadParticipantCount: payload.threadParticipantCount,
     threadParticipants: payload.threadParticipants,
     viewerIsFollowingThread: payload.viewerIsFollowingThread,

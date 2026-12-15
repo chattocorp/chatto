@@ -39,6 +39,10 @@
     "privateRoomHistory": {
       "name": "Historique des salons privés",
       "description": "Les nouveaux membres peuvent lire les conversations qui commencent après leur arrivée."
+    },
+    "forumRooms": {
+      "name": "Salons de forum",
+      "description": "Organiser les salons de canal en forums avec des sujets titrés."
     }
   }
 }

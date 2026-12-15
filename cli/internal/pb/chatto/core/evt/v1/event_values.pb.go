@@ -29,6 +29,8 @@ const (
 	RoomFormat_ROOM_FORMAT_UNSPECIFIED RoomFormat = 0
 	RoomFormat_ROOM_FORMAT_CHAT        RoomFormat = 1
 	RoomFormat_ROOM_FORMAT_CALL        RoomFormat = 2
+	// Every root starts a titled thread. Threading Mode is REQUIRED.
+	RoomFormat_ROOM_FORMAT_FORUM RoomFormat = 3
 )
 
 // Enum value maps for RoomFormat.
@@ -37,11 +39,13 @@ var (
 		0: "ROOM_FORMAT_UNSPECIFIED",
 		1: "ROOM_FORMAT_CHAT",
 		2: "ROOM_FORMAT_CALL",
+		3: "ROOM_FORMAT_FORUM",
 	}
 	RoomFormat_value = map[string]int32{
 		"ROOM_FORMAT_UNSPECIFIED": 0,
 		"ROOM_FORMAT_CHAT":        1,
 		"ROOM_FORMAT_CALL":        2,
+		"ROOM_FORMAT_FORUM":       3,
 	}
 )
 
@@ -1770,12 +1774,13 @@ const file_chatto_core_evt_v1_event_values_proto_rawDesc = "" +
 	"\x04Kind\x12\x14\n" +
 	"\x10KIND_UNSPECIFIED\x10\x00\x12\b\n" +
 	"\x04ROOM\x10\x01\x12\x10\n" +
-	"\fSIDEBAR_LINK\x10\x02*U\n" +
+	"\fSIDEBAR_LINK\x10\x02*l\n" +
 	"\n" +
 	"RoomFormat\x12\x1b\n" +
 	"\x17ROOM_FORMAT_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10ROOM_FORMAT_CHAT\x10\x01\x12\x14\n" +
-	"\x10ROOM_FORMAT_CALL\x10\x02*N\n" +
+	"\x10ROOM_FORMAT_CALL\x10\x02\x12\x15\n" +
+	"\x11ROOM_FORMAT_FORUM\x10\x03*N\n" +
 	"\bRoomKind\x12\x19\n" +
 	"\x15ROOM_KIND_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11ROOM_KIND_CHANNEL\x10\x01\x12\x10\n" +

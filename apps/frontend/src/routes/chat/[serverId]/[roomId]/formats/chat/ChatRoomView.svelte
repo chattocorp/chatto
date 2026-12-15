@@ -12,7 +12,7 @@
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
   import ConversationPane from '../../timeline/ConversationPane.svelte';
-  import ThreadPane from '../../thread/ThreadPane.svelte';
+  import RoomThreadPane from '../../thread/RoomThreadPane.svelte';
   import { latestThreadRootCandidate } from '../../thread/latestThreadRoot';
   import type { ThreadOpenOptions } from '../../thread/threadOpenOptions';
   import type { RoomNavigationState } from '../../roomNavigationState.svelte';
@@ -65,7 +65,6 @@
 
   const stores = useServerScope().store;
   const roomMessageStore = $derived(stores.rooms.messages(roomId));
-  const realtimeSync = $derived(stores.realtimeSync);
 
   const threadingMode = $derived(roomData?.room.threadingMode ?? RoomThreadingMode.ENABLED);
   const threadingDisabled = $derived(threadingMode === RoomThreadingMode.DISABLED);
@@ -131,27 +130,16 @@
   {header}
 />
 
-{#if threadId && (roomData || realtimeSync.isRecoveringSnapshot) && canReadMessages}
-  <ThreadPane
-    {roomId}
-    roomName={roomTitle}
-    roomFormat={roomData?.room.format}
-    {isDirectMessage}
-    threadRootEventId={threadId}
-    onClose={onCloseThread}
-    canPostInThread={!!roomData?.canPostInThread && !threadingDisabled}
-    canAttach={!!roomData?.canAttach && !threadingDisabled}
-    canEchoMessage={!!roomData?.canEchoMessage && !!roomData?.canPostMessage && !threadingDisabled}
-    slowModeSeconds={roomData?.room.threadSlowModeSeconds ?? roomData?.room.slowModeSeconds ?? 0}
-    independentSlowMode={roomData?.room.threadSlowModeSeconds !== undefined}
-    slowModeNextPostAt={roomData?.slowModeNextPostAt ?? null}
-    slowModeBypassed={!!roomData?.canManageRoom || !!roomData?.canManageOthersMessage}
-    highlight={roomData?.room.id === roomId ? navigation.highlightFor(roomId, threadId) : null}
-    composerInput={navigation.composerInputFor(roomId, threadId)}
-    presentation={threadPanePresentation}
-    {threadingMode}
-    {onOpenProfile}
-    onHighlightComplete={(highlight) => navigation.clearHighlight(highlight)}
-    onComposerInputConsumed={(input) => navigation.clearComposerInput(input)}
-  />
-{/if}
+<RoomThreadPane
+  {roomId}
+  {threadId}
+  {roomData}
+  {roomTitle}
+  {isDirectMessage}
+  {canReadMessages}
+  {threadingMode}
+  {navigation}
+  presentation={threadPanePresentation}
+  onClose={onCloseThread}
+  {onOpenProfile}
+/>

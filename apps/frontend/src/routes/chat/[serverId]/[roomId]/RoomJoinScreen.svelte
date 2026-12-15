@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { hasFormatIcon } from '$lib/render/roomIcon';
   import { resolve } from '$app/paths';
   import { serverUi } from '$lib/state/server/serverUi';
   import { m } from '$lib/i18n/messages';
@@ -25,8 +26,8 @@
   const serverScope = useServerScope();
   const stores = serverScope.store;
   const overviewPath = $derived(resolve('/chat/[serverId]', { serverId: serverSegment }));
-  const isCallRoom = $derived(room.format === RoomFormat.CALL);
-  const title = $derived(isCallRoom ? room.name : `#${room.name}`);
+  const showsFormatIcon = $derived(hasFormatIcon(room.format));
+  const title = $derived(showsFormatIcon ? room.name : `#${room.name}`);
   let joining = $state(false);
   const groupName = $derived(
     serverUi(stores).navigation.roomGroups.find((group) => group.roomIds.includes(room.id))?.name ??
@@ -77,7 +78,7 @@
       data-testid="room-join-preview"
     >
       <h1 class="text-2xl font-semibold text-text-top">
-        {#if isCallRoom}
+        {#if showsFormatIcon}
           <RoomName {...room} />
         {:else}
           {title}

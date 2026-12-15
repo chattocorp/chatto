@@ -282,6 +282,158 @@ func (x *ThreadUnfollowedEvent) GetUserId() string {
 	return ""
 }
 
+// ThreadTitleChangedEvent sets or clears the title of a thread. The envelope
+// actor is the user who changed the title. The title is encrypted with the
+// message-body DEK of the root author, also when another user sets it, so
+// that it follows the lifecycle of the root content: crypto-shredding of the
+// root author removes it. An absent title clears the thread title.
+type ThreadTitleChangedEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Room ID - identifies which room owns the thread.
+	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Event ID of the root MessagePostedEvent that identifies this thread.
+	ThreadRootEventId string `protobuf:"bytes,2,opt,name=thread_root_event_id,json=threadRootEventId,proto3" json:"thread_root_event_id,omitempty"`
+	// User whose message-body DEK encrypted the title: the root author.
+	KeyOwnerId string `protobuf:"bytes,3,opt,name=key_owner_id,json=keyOwnerId,proto3" json:"key_owner_id,omitempty"`
+	// Encrypted title. Absent when the title is cleared.
+	Title         *EncryptedThreadTitle `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThreadTitleChangedEvent) Reset() {
+	*x = ThreadTitleChangedEvent{}
+	mi := &file_chatto_core_evt_v1_thread_events_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThreadTitleChangedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThreadTitleChangedEvent) ProtoMessage() {}
+
+func (x *ThreadTitleChangedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_thread_events_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThreadTitleChangedEvent.ProtoReflect.Descriptor instead.
+func (*ThreadTitleChangedEvent) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_thread_events_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ThreadTitleChangedEvent) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+func (x *ThreadTitleChangedEvent) GetThreadRootEventId() string {
+	if x != nil {
+		return x.ThreadRootEventId
+	}
+	return ""
+}
+
+func (x *ThreadTitleChangedEvent) GetKeyOwnerId() string {
+	if x != nil {
+		return x.KeyOwnerId
+	}
+	return ""
+}
+
+func (x *ThreadTitleChangedEvent) GetTitle() *EncryptedThreadTitle {
+	if x != nil {
+		return x.Title
+	}
+	return nil
+}
+
+// EncryptedThreadTitle stores one thread title in the privacy and
+// secure-deletion lifecycle of the root message content.
+type EncryptedThreadTitle struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Encryption envelope version. Version 2 uses XChaCha20-Poly1305 with the
+	// referenced message-body DEK epoch of the key owner.
+	EncryptionVersion int32 `protobuf:"varint,1,opt,name=encryption_version,json=encryptionVersion,proto3" json:"encryption_version,omitempty"`
+	// Per-user message-body DEK epoch that encrypted this title.
+	ContentKeyEpoch int32 `protobuf:"varint,2,opt,name=content_key_epoch,json=contentKeyEpoch,proto3" json:"content_key_epoch,omitempty"`
+	// Encrypted title ciphertext with authentication tag.
+	EncryptedTitle []byte `protobuf:"bytes,3,opt,name=encrypted_title,json=encryptedTitle,proto3" json:"encrypted_title,omitempty"`
+	// XChaCha20-Poly1305 nonce for encrypted_title.
+	EncryptionNonce []byte `protobuf:"bytes,4,opt,name=encryption_nonce,json=encryptionNonce,proto3" json:"encryption_nonce,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *EncryptedThreadTitle) Reset() {
+	*x = EncryptedThreadTitle{}
+	mi := &file_chatto_core_evt_v1_thread_events_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EncryptedThreadTitle) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EncryptedThreadTitle) ProtoMessage() {}
+
+func (x *EncryptedThreadTitle) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_thread_events_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EncryptedThreadTitle.ProtoReflect.Descriptor instead.
+func (*EncryptedThreadTitle) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_thread_events_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *EncryptedThreadTitle) GetEncryptionVersion() int32 {
+	if x != nil {
+		return x.EncryptionVersion
+	}
+	return 0
+}
+
+func (x *EncryptedThreadTitle) GetContentKeyEpoch() int32 {
+	if x != nil {
+		return x.ContentKeyEpoch
+	}
+	return 0
+}
+
+func (x *EncryptedThreadTitle) GetEncryptedTitle() []byte {
+	if x != nil {
+		return x.EncryptedTitle
+	}
+	return nil
+}
+
+func (x *EncryptedThreadTitle) GetEncryptionNonce() []byte {
+	if x != nil {
+		return x.EncryptionNonce
+	}
+	return nil
+}
+
 var File_chatto_core_evt_v1_thread_events_proto protoreflect.FileDescriptor
 
 const file_chatto_core_evt_v1_thread_events_proto_rawDesc = "" +
@@ -299,7 +451,18 @@ const file_chatto_core_evt_v1_thread_events_proto_rawDesc = "" +
 	"\x15ThreadUnfollowedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12/\n" +
 	"\x14thread_root_event_id\x18\x02 \x01(\tR\x11threadRootEventId\x12\x17\n" +
-	"\auser_id\x18\x03 \x01(\tR\x06userId*\xff\x01\n" +
+	"\auser_id\x18\x03 \x01(\tR\x06userId\"\xc5\x01\n" +
+	"\x17ThreadTitleChangedEvent\x12\x17\n" +
+	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12/\n" +
+	"\x14thread_root_event_id\x18\x02 \x01(\tR\x11threadRootEventId\x12 \n" +
+	"\fkey_owner_id\x18\x03 \x01(\tR\n" +
+	"keyOwnerId\x12>\n" +
+	"\x05title\x18\x04 \x01(\v2(.chatto.core.evt.v1.EncryptedThreadTitleR\x05title\"\xc5\x01\n" +
+	"\x14EncryptedThreadTitle\x12-\n" +
+	"\x12encryption_version\x18\x01 \x01(\x05R\x11encryptionVersion\x12*\n" +
+	"\x11content_key_epoch\x18\x02 \x01(\x05R\x0fcontentKeyEpoch\x12'\n" +
+	"\x0fencrypted_title\x18\x03 \x01(\fR\x0eencryptedTitle\x12)\n" +
+	"\x10encryption_nonce\x18\x04 \x01(\fR\x0fencryptionNonce*\xff\x01\n" +
 	"\x12ThreadFollowSource\x12$\n" +
 	" THREAD_FOLLOW_SOURCE_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bTHREAD_FOLLOW_SOURCE_MANUAL\x10\x01\x12%\n" +
@@ -322,20 +485,23 @@ func file_chatto_core_evt_v1_thread_events_proto_rawDescGZIP() []byte {
 }
 
 var file_chatto_core_evt_v1_thread_events_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chatto_core_evt_v1_thread_events_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_chatto_core_evt_v1_thread_events_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_chatto_core_evt_v1_thread_events_proto_goTypes = []any{
-	(ThreadFollowSource)(0),       // 0: chatto.core.evt.v1.ThreadFollowSource
-	(*ThreadCreatedEvent)(nil),    // 1: chatto.core.evt.v1.ThreadCreatedEvent
-	(*ThreadFollowedEvent)(nil),   // 2: chatto.core.evt.v1.ThreadFollowedEvent
-	(*ThreadUnfollowedEvent)(nil), // 3: chatto.core.evt.v1.ThreadUnfollowedEvent
+	(ThreadFollowSource)(0),         // 0: chatto.core.evt.v1.ThreadFollowSource
+	(*ThreadCreatedEvent)(nil),      // 1: chatto.core.evt.v1.ThreadCreatedEvent
+	(*ThreadFollowedEvent)(nil),     // 2: chatto.core.evt.v1.ThreadFollowedEvent
+	(*ThreadUnfollowedEvent)(nil),   // 3: chatto.core.evt.v1.ThreadUnfollowedEvent
+	(*ThreadTitleChangedEvent)(nil), // 4: chatto.core.evt.v1.ThreadTitleChangedEvent
+	(*EncryptedThreadTitle)(nil),    // 5: chatto.core.evt.v1.EncryptedThreadTitle
 }
 var file_chatto_core_evt_v1_thread_events_proto_depIdxs = []int32{
 	0, // 0: chatto.core.evt.v1.ThreadFollowedEvent.source:type_name -> chatto.core.evt.v1.ThreadFollowSource
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	5, // 1: chatto.core.evt.v1.ThreadTitleChangedEvent.title:type_name -> chatto.core.evt.v1.EncryptedThreadTitle
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_evt_v1_thread_events_proto_init() }
@@ -349,7 +515,7 @@ func file_chatto_core_evt_v1_thread_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_core_evt_v1_thread_events_proto_rawDesc), len(file_chatto_core_evt_v1_thread_events_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   3,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

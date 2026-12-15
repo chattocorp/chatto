@@ -71,11 +71,12 @@ export class TimelineSync {
       const timelines = options.rooms
         .timelines(roomId)
         .map((store) => store.captureMessageReconciliation(ids));
-      const { files, pins } = options.rooms.loaded(roomId) ?? {};
+      const { files, pins, roomThreads } = options.rooms.loaded(roomId) ?? {};
       return (id, resource, insert) => {
         for (const apply of timelines) apply(id, resource?.timeline ?? null, insert);
         files?.applyMessageUpdate(id, resource?.message ?? null, insert, cursor);
         pins?.applyMessageUpdate(id, resource?.message ?? null, cursor);
+        roomThreads?.applyMessageUpdate(id, resource?.timeline ?? null);
       };
     });
   }
@@ -145,8 +146,8 @@ export class TimelineSync {
     if (!roomId || !id) return;
     const rooms = this.#options.rooms;
     const stores = rooms.timelines(roomId);
-    const { files, pins } = rooms.loaded(roomId) ?? {};
-    if (!stores.length && !files && !pins) return;
+    const { files, pins, roomThreads } = rooms.loaded(roomId) ?? {};
+    if (!stores.length && !files && !pins && !roomThreads) return;
     const ids = new Set([id, ...stores.flatMap((store) => store.relatedMessageIds(id))]);
     for (const related of files?.relatedMessageIds(id) ?? []) ids.add(related);
     if (threadRootEventId) ids.add(threadRootEventId);
@@ -162,9 +163,10 @@ export class TimelineSync {
   /** Remove a retracted message from the loaded views. Without a room, from every timeline. */
   retract(roomId: string, messageEventId: string, retractedAt: string): void {
     if (!messageEventId) return;
-    const { files, pins } = this.#options.rooms.loaded(roomId) ?? {};
+    const { files, pins, roomThreads } = this.#options.rooms.loaded(roomId) ?? {};
     files?.applyMessageUpdate(messageEventId, null, false);
     pins?.applyMessageRetraction(messageEventId);
+    roomThreads?.applyMessageRetraction(messageEventId);
     for (const store of this.#options.rooms.timelines(roomId || undefined)) {
       store.applyMessageRetraction(messageEventId, retractedAt);
     }

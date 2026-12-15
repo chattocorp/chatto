@@ -108,6 +108,9 @@ func initializeCoreServices(
 	if err := core.configureMessageBodyErasure(); err != nil {
 		return fmt.Errorf("configure message body erasure: %w", err)
 	}
+	if err := core.configureThreadTitleErasure(); err != nil {
+		return fmt.Errorf("configure thread title erasure: %w", err)
+	}
 	if err := core.configureBrandingCleanup(); err != nil {
 		return fmt.Errorf("configure branding cleanup: %w", err)
 	}

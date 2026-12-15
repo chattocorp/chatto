@@ -39,6 +39,10 @@
     "privateRoomHistory": {
       "name": "Histórico de salas privadas",
       "description": "Os novos membros podem ler as conversas iniciadas depois de aderirem à sala."
+    },
+    "forumRooms": {
+      "name": "Salas de fórum",
+      "description": "Organize as salas de canal como fóruns com tópicos com título."
     }
   }
 }

@@ -5,6 +5,7 @@
     "formatting_options": "Opcje formatowania",
     "send": "Wyślij wiadomość",
     "send_label": "Wyślij",
+    "send_shortcut_hint": "{shortcut}, aby wysłać",
     "also_send_to_channel": "Wyślij także do kanału",
     "also_send_to_conversation": "Wyślij także do rozmowy",
     "post_as_thread": "Opublikuj jako wątek",

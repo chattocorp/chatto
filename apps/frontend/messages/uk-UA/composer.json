@@ -5,6 +5,7 @@
     "formatting_options": "Параметри форматування",
     "send": "Надіслати повідомлення",
     "send_label": "Надіслати",
+    "send_shortcut_hint": "{shortcut} — надіслати",
     "also_send_to_channel": "Також надіслати на канал",
     "also_send_to_conversation": "Також надіслати в розмову",
     "post_as_thread": "Опублікувати як гілку",

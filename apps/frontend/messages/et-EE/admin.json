@@ -611,6 +611,7 @@
       "link_preview_media": "Lingieelvaadete GIF-i teisendamine",
       "neighborhood_refresh": "Naabruskonna värskendamine",
       "message_body_erasure": "Sõnumite sisu kustutamine",
+      "thread_title_erasure": "Lõimede pealkirjade kustutamine",
       "branding_cleanup": "Serveri logode ja bännerite puhastus",
       "asset_cleanup": "Failide puhastamine",
       "call_key_cleanup": "Kõnevõtmete kustutamine",

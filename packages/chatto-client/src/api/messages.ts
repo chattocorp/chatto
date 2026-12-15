@@ -19,6 +19,11 @@ export type CreateMessageInput = {
   inReplyTo?: string | null;
   alsoSendToChannel?: boolean;
   createThread?: boolean;
+  /**
+   * Title of the thread that this post starts. Use it with `createThread`, or
+   * for a root in a room that requires threads. Forum rooms require it.
+   */
+  threadTitle?: string | null;
   linkPreviewToken?: string | null;
   onAttachmentUploadUpdate?: (update: AttachmentUploadUpdate) => void;
 };
@@ -90,6 +95,7 @@ export function createMessageAPI(config: ConnectAPIConfig) {
           inReplyTo: input.inReplyTo ?? '',
           alsoSendToChannel: input.alsoSendToChannel ?? false,
           createThread: input.createThread ?? false,
+          ...(input.threadTitle ? { threadTitle: input.threadTitle } : {}),
           linkPreviewToken: input.linkPreviewToken ?? ''
         };
       },

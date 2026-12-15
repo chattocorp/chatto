@@ -4,6 +4,7 @@
       "label": "ルーム形式",
       "chat": "チャット",
       "call": "通話",
+      "forum": "フォーラム",
       "description": "ルームの構成を選択します。"
     },
     "notice": {
@@ -392,6 +393,42 @@
       "decline_title": "招待を辞退しますか？",
       "decline_join_later": "このルームには後で参加できます。",
       "decline_need_invite": "このルームに参加するには、新しい招待が必要になります。"
+    },
+    "forum": {
+      "topics_label": "トピック",
+      "unread_topic": "未読",
+      "replies_count": {
+        "other": "{count} 件の返信"
+      },
+      "last_activity": "最終アクティビティ {time}",
+      "sort_label": "トピックを並べ替え",
+      "sort_activity": "最新のアクティビティ",
+      "sort_created": "新しいトピック",
+      "new_topic": "新規トピック",
+      "updated_topics_count": {
+        "other": "更新されたトピック {count} 件"
+      },
+      "load_failed": "トピックを読み込めませんでした。",
+      "empty_title": "トピックはまだありません",
+      "empty_body": "このフォーラムで最初のトピックを始めましょう。",
+      "empty_body_read_only": "このフォーラムではトピックを始められません。",
+      "chat_notice": "このフォーラムの過去のメッセージを読んでいます。",
+      "back_to_topics": "トピックに戻る",
+      "title_label": "タイトル",
+      "title_placeholder": "このトピックは何についてですか？",
+      "edit_title": "タイトルを編集",
+      "save_title": "タイトルを保存",
+      "update_title_failed": "タイトルを変更できませんでした。",
+      "title_required": "タイトルを入力してください。",
+      "title_too_long": "タイトルは {max} 文字以内にしてください。",
+      "new_topic_title": "新規トピック",
+      "body_placeholder": "最初の投稿を書く",
+      "convert_title": "このルームをフォーラムに変更しますか？",
+      "convert_body": "メンバーにはチャットのタイムラインの代わりにトピックの一覧が表示されます。新しい投稿はそれぞれタイトル付きのトピックになります。スレッドモードは「必須」に変わります。過去のメッセージは、リンクと検索から引き続き利用できます。",
+      "convert_action": "フォーラムに変更",
+      "threading_locked": "フォーラムルームでは、スレッドモードは常に「必須」です。別のモードを選ぶには、ルーム形式を変更してください。",
+      "create_topic": "トピックを作成",
+      "untitled_topic": "無題のトピック"
     }
   }
 }

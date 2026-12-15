@@ -9,6 +9,11 @@ export function draftKey(roomId: string, threadRootEventId?: string): string {
     : `chatto:draft:${roomId}`;
 }
 
+/** The draft of a new Forum topic, apart from the room draft. */
+export function newTopicDraftKey(roomId: string): string {
+  return `chatto:draft:${roomId}:new-topic`;
+}
+
 export class DraftState {
   key = '';
 

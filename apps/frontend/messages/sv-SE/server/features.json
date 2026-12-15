@@ -39,6 +39,10 @@
     "privateRoomHistory": {
       "name": "Historik i privata rum",
       "description": "Nya medlemmar kan läsa konversationer som startar efter att de har gått med."
+    },
+    "forumRooms": {
+      "name": "Forumrum",
+      "description": "Organisera kanalrum som forum med ämnen med rubriker."
     }
   }
 }

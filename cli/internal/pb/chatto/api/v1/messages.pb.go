@@ -113,8 +113,14 @@ type CreateMessageRequest struct {
 	// Retries do not extend this period. After expiry, the key can be used again.
 	// Omit the key for ordinary posting without duplicate protection.
 	IdempotencyKey *string `protobuf:"bytes,13,opt,name=idempotency_key,json=idempotencyKey,proto3,oneof" json:"idempotency_key,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Title of the thread that this post establishes. Use it only when the post
+	// starts its thread: with create_thread, or for a root in a room whose
+	// Threading Mode is REQUIRED. Required for every root in a FORUM room.
+	// 1–200 visible code points. The server trims and stores it in NFC form.
+	// Control characters and Unicode line or paragraph separators are rejected.
+	ThreadTitle   *string `protobuf:"bytes,14,opt,name=thread_title,json=threadTitle,proto3,oneof" json:"thread_title,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateMessageRequest) Reset() {
@@ -213,6 +219,13 @@ func (x *CreateMessageRequest) GetAttachmentDescriptions() []*MessageAttachmentD
 func (x *CreateMessageRequest) GetIdempotencyKey() string {
 	if x != nil && x.IdempotencyKey != nil {
 		return *x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *CreateMessageRequest) GetThreadTitle() string {
+	if x != nil && x.ThreadTitle != nil {
+		return *x.ThreadTitle
 	}
 	return ""
 }
@@ -1021,7 +1034,7 @@ const file_chatto_api_v1_messages_proto_rawDesc = "" +
 	"\x1cchatto/api/v1/messages.proto\x12\rchatto.api.v1\x1a google/protobuf/field_mask.proto\x1a\x1bbuf/validate/validate.proto\x1a!chatto/api/v1/link_previews.proto\x1a!chatto/api/v1/message_types.proto\x1a\x1dchatto/api/v1/reactions.proto\"u\n" +
 	"!MessageAttachmentDescriptionInput\x12$\n" +
 	"\basset_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x10\x01(\x0fR\aassetId\x12*\n" +
-	"\vdescription\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aR\vdescription\"\xf2\x04\n" +
+	"\vdescription\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aR\vdescription\"\xb5\x05\n" +
 	"\x14CreateMessageRequest\x12 \n" +
 	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\x12\x12\n" +
 	"\x04body\x18\x02 \x01(\tR\x04body\x12B\n" +
@@ -1036,8 +1049,10 @@ const file_chatto_api_v1_messages_proto_rawDesc = "" +
 	"\rcreate_thread\x18\v \x01(\bR\fcreateThread\x12s\n" +
 	"\x17attachment_descriptions\x18\f \x03(\v20.chatto.api.v1.MessageAttachmentDescriptionInputB\b\xbaH\x05\x92\x01\x02\x10\n" +
 	"R\x16attachmentDescriptions\x129\n" +
-	"\x0fidempotency_key\x18\r \x01(\tB\v\xbaH\br\x06\x98\x01$\xb0\x01\x01H\x00R\x0eidempotencyKey\x88\x01\x01B\x12\n" +
-	"\x10_idempotency_keyJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"\x0fidempotency_key\x18\r \x01(\tB\v\xbaH\br\x06\x98\x01$\xb0\x01\x01H\x00R\x0eidempotencyKey\x88\x01\x01\x120\n" +
+	"\fthread_title\x18\x0e \x01(\tB\b\xbaH\x05r\x03\x18\xc8\x01H\x01R\vthreadTitle\x88\x01\x01B\x12\n" +
+	"\x10_idempotency_keyB\x0f\n" +
+	"\r_thread_titleJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\a\x10\bR\flink_previewR\vattachmentsR\x1amention_confirmation_token\"u\n" +
 	"\x15CreateMessageResponse\x120\n" +
 	"\amessage\x18\x01 \x01(\v2\x16.chatto.api.v1.MessageR\amessageJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\x14mention_confirmationR\bincludes\"\x94\x02\n" +

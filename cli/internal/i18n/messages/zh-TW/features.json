@@ -39,6 +39,10 @@
     "privateRoomHistory": {
       "name": "私人房間記錄",
       "description": "新成員可以閱讀加入後開始的對話。"
+    },
+    "forumRooms": {
+      "name": "論壇聊天室",
+      "description": "將頻道聊天室整理為具有標題主題的論壇。"
     }
   }
 }

@@ -35,6 +35,8 @@ export type PreparedPost = {
   linkPreviewToken: string | null;
   alsoSendToChannel: boolean;
   createThread: boolean;
+  /** The title of the thread that this post starts. Only with `createThread`. */
+  threadTitle?: string;
 };
 
 type MessageSubmissionAPI = {
@@ -179,7 +181,8 @@ export class ComposerSubmissionState {
             inReplyTo: post.inReplyTo,
             linkPreviewToken: post.linkPreviewToken,
             alsoSendToChannel: post.alsoSendToChannel,
-            createThread: post.createThread
+            createThread: post.createThread,
+            threadTitle: post.threadTitle
           });
           this.#pendingSend = {
             post: {
@@ -239,6 +242,7 @@ function samePreparedPost(first: PreparedPost, second: PreparedPost): boolean {
     (first.linkPreviewToken === null || first.linkPreviewToken === second.linkPreviewToken) &&
     first.alsoSendToChannel === second.alsoSendToChannel &&
     first.createThread === second.createThread &&
+    first.threadTitle === second.threadTitle &&
     (first.attachmentAssetIds?.length ?? 0) === (second.attachmentAssetIds?.length ?? 0) &&
     (first.attachmentAssetIds ?? []).every(
       (id, index) => id === second.attachmentAssetIds?.[index]

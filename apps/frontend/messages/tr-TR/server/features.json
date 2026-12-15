@@ -39,6 +39,10 @@
     "privateRoomHistory": {
       "name": "Özel oda geçmişi",
       "description": "Yeni üyeler, katıldıktan sonra başlayan sohbetleri okuyabilir."
+    },
+    "forumRooms": {
+      "name": "Forum odaları",
+      "description": "Kanal odalarını başlıklı konulara sahip forumlar olarak düzenleyin."
     }
   }
 }

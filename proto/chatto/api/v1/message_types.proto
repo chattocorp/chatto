@@ -149,6 +149,9 @@ message ThreadSummary {
   int32 participant_count = 5;
   // State resolved for the current user.
   ThreadViewerState viewer_state = 6;
+  // Title of the thread. Absent when the thread has no title, or when its
+  // root message was deleted or its root author was erased.
+  optional string title = 7;
 }
 
 // Viewer-specific capabilities for one message, independent of whether its

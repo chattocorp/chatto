@@ -1,6 +1,6 @@
 <script lang="ts">
+  import { hasFormatIcon } from '$lib/render/roomIcon';
   import RoomName from '$lib/components/chat/RoomName.svelte';
-  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import { flattenUniquePages, nextOffset } from '$lib/query/pagination';
   import { onDestroy } from 'svelte';
@@ -189,7 +189,7 @@
             </td>
             <td class="max-w-56 px-3 py-2">
               <div class="truncate">
-                {#if ban.room?.format === RoomFormat.CALL}
+                {#if ban.room && hasFormatIcon(ban.room.format)}
                   <RoomName name={ban.room.name} format={ban.room.format} truncate />
                 {:else}
                   {ban.room ? `#${ban.room.name}` : ban.roomId}

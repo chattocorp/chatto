@@ -245,8 +245,23 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 				add(&evtv1.Event{Event: &evtv1.Event_RoomSlowModeChanged{RoomSlowModeChanged: &evtv1.RoomSlowModeChangedEvent{RoomId: input.RoomID, SlowModeSeconds: rootSeconds, ThreadSlowModeSeconds: &threadSeconds}}})
 			}
 		}
-		if input.ThreadingMode != nil && *input.ThreadingMode != EffectiveRoomThreadingMode(room) {
-			add(&evtv1.Event{Event: &evtv1.Event_RoomThreadingModeChanged{RoomThreadingModeChanged: &evtv1.RoomThreadingModeChangedEvent{RoomId: input.RoomID, ThreadingMode: *input.ThreadingMode}}})
+		format := room.Format
+		if input.Format != nil {
+			format = *input.Format
+		}
+		var requestedMode evtv1.RoomThreadingMode
+		if input.ThreadingMode != nil {
+			requestedMode = *input.ThreadingMode
+		}
+		// A Forum room stores Required threading. The mode change commits in
+		// the same batch as the format change, so replicas that do not know
+		// the Forum format still require threads.
+		threadingMode, err := forumThreadingMode(format, requestedMode)
+		if err != nil {
+			return nil, err
+		}
+		if threadingMode != evtv1.RoomThreadingMode_ROOM_THREADING_MODE_UNSPECIFIED && threadingMode != EffectiveRoomThreadingMode(room) {
+			add(&evtv1.Event{Event: &evtv1.Event_RoomThreadingModeChanged{RoomThreadingModeChanged: &evtv1.RoomThreadingModeChangedEvent{RoomId: input.RoomID, ThreadingMode: threadingMode}}})
 		}
 		if input.ShowMembershipEvents != nil && *input.ShowMembershipEvents != room.ShowMembershipEvents {
 			add(&evtv1.Event{Event: &evtv1.Event_RoomMembershipEventsVisibilityChanged{
@@ -255,9 +270,9 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 				},
 			}})
 		}
-		if input.Format != nil && *input.Format != room.Format {
+		if format != room.Format {
 			add(&evtv1.Event{Event: &evtv1.Event_RoomFormatChanged{
-				RoomFormatChanged: &evtv1.RoomFormatChangedEvent{RoomId: input.RoomID, Format: *input.Format},
+				RoomFormatChanged: &evtv1.RoomFormatChangedEvent{RoomId: input.RoomID, Format: format},
 			}})
 		}
 		if len(entries) == 0 {

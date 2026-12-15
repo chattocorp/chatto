@@ -5,6 +5,7 @@
     "formatting_options": "Formatierungsoptionen",
     "send": "Nachricht senden",
     "send_label": "Senden",
+    "send_shortcut_hint": "{shortcut} zum Senden",
     "also_send_to_channel": "Auch an Kanal senden",
     "also_send_to_conversation": "Auch an Unterhaltung senden",
     "post_as_thread": "Als Thread posten",

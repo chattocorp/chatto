@@ -4,6 +4,7 @@
       "label": "Rumsformat",
       "chat": "Chatt",
       "call": "Samtal",
+      "forum": "Forum",
       "description": "Välj hur rummet är organiserat."
     },
     "notice": {
@@ -392,6 +393,44 @@
       "decline_title": "Avböja inbjudan?",
       "decline_join_later": "Du kan gå med i det här rummet senare.",
       "decline_need_invite": "Du behöver en ny inbjudan för att gå med i det här rummet."
+    },
+    "forum": {
+      "topics_label": "Ämnen",
+      "unread_topic": "Oläst",
+      "replies_count": {
+        "one": "{count} svar",
+        "other": "{count} svar"
+      },
+      "last_activity": "Senaste aktivitet {time}",
+      "sort_label": "Sortera ämnen",
+      "sort_activity": "Senaste aktivitet",
+      "sort_created": "Nyaste ämnen",
+      "new_topic": "Nytt ämne",
+      "updated_topics_count": {
+        "one": "{count} uppdaterat ämne",
+        "other": "{count} uppdaterade ämnen"
+      },
+      "load_failed": "Det gick inte att läsa in ämnena.",
+      "empty_title": "Inga ämnen än",
+      "empty_body": "Starta det första ämnet i det här forumet.",
+      "empty_body_read_only": "Du kan inte starta ämnen i det här forumet.",
+      "chat_notice": "Du läser de tidigare meddelandena i det här forumet.",
+      "back_to_topics": "Tillbaka till ämnen",
+      "title_label": "Titel",
+      "title_placeholder": "Vad handlar det här ämnet om?",
+      "edit_title": "Redigera titel",
+      "save_title": "Spara titel",
+      "update_title_failed": "Det gick inte att ändra titeln.",
+      "title_required": "Ange en titel.",
+      "title_too_long": "En titel får vara högst {max} tecken.",
+      "new_topic_title": "Nytt ämne",
+      "body_placeholder": "Skriv det första inlägget",
+      "convert_title": "Ändra det här rummet till ett forum?",
+      "convert_body": "Medlemmar ser en lista med ämnen i stället för chattens tidslinje. Varje nytt inlägg startar ett ämne med en titel. Trådläget ändras till Krävs. Tidigare meddelanden finns kvar via länkar och sökning.",
+      "convert_action": "Ändra till forum",
+      "threading_locked": "Ett forumrum använder alltid trådläget Krävs. Ändra rummets format för att välja ett annat läge.",
+      "create_topic": "Skapa ämne",
+      "untitled_topic": "Ämne utan titel"
     }
   }
 }
