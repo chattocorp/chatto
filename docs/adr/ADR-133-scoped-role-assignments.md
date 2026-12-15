@@ -181,10 +181,30 @@ revoke a role at that room.
    room scope (ADR-052). Scoped assignments overlap with this. Decide if role
    decisions still need group and room scope, or if `everyone` decisions and
    scoped assignments are sufficient.
-3. **Review.** Before 0.7, review this model for loopholes: privilege
-   escalation through `role.assign` at a narrow scope, room moves between
-   groups, deletion and restore, Shield Mode, bot owner ceilings, and
-   notification visibility. Check replay and upgrades with existing data.
+3. **Review results.** A first loophole review found these points. Decide
+   each one before implementation:
+   - **Assignment precedence.** Proposal: an assignment at a wider scope
+     wins over an assignment at a narrower scope. A role that only denies,
+     assigned at a room, then cannot remove rights that a server or group
+     assignment gives.
+   - **Who edits role decisions at a scope.** Today `room.manage` lets a room
+     manager set room decisions for every role, also for `moderator` and
+     `admin`. Proposal: a room manager edits only `everyone` and the roles
+     assigned at that room. Other decisions need `role.manage` at a wider
+     scope. Owners keep the Shield Mode override.
+   - **Restrictions outside RBAC.** A server-wide suspension or ban must not
+     be a role, because a room manager could allow it again in the room.
+   - **Room moves.** A room that moves to a different group gets the
+     decisions of that group. This is accepted.
+   - **Reads without scope.** Existing role reads return only server-scope
+     assignments. New reads take a scope. A missed call site then gives too
+     few rights, not too many.
+   - **Provider-managed roles** (FDR-050) are assigned only at server scope.
+   - **Server-only permissions** come only from server-scope assignments.
+   - **Undefined rules:** scope validation (no DMs, no archived rooms),
+     which roles can be marked for creators, role rosters for a scoped
+     `role.assign`, the last room admin, Shield Mode per role or per
+     assignment, and `@role` mentions in DMs and threads.
 
 ## Compatibility
 
