@@ -2,7 +2,7 @@
 
 **Date:** 2026-05-06
 
-**Updated:** 2026-08-19
+**Updated:** 2026-12-16
 
 **Status:** Partially superseded
 
@@ -35,6 +35,26 @@ ADR-076 separated user-visible Badge attention from this navigation cursor.
 not compare the cursor with the latest room event. Marking a room or thread as
 read still advances its cursor and durably covers matching notification
 occurrences through the read-boundary handshake below.
+
+### Explicit room reads that include threads
+
+**Mark as read** writes only the shared marker for the user and room.
+It stores the ID of the latest ordinary post, including thread replies.
+Normal reads advance only the individual room or thread marker. All
+three marker types use the existing read index and stable event IDs.
+
+For each timeline, use the later of its individual position and the
+last applicable post at or before the shared position. Compare positions
+in stream order. For the room, select a visible root or channel echo.
+For a thread, select a post in that thread after checking access to its
+root. The shared position also covers replies that become accessible
+later. It grants no access. The room read event tells clients when to
+refresh thread state.
+
+Keep a separate shared notification boundary for thread messages.
+Apply it when computing unread dots, recording notifications,
+and repairing interrupted reads. Individual notification read facts still
+identify each covered occurrence.
 
 ### Lazy "caught up at first read post-deploy"
 

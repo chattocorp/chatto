@@ -75,7 +75,7 @@ func TestNotificationReadRepairAfterCoreRestart(t *testing.T) {
 			// Install exactly the durable half of the handshake while all workers
 			// are stopped. No live watcher can repair it before the restart.
 			_, err = first.storage.runtimeStateKV.Put(ctx, notificationReadBoundaryKey(reader.Id, room.Id, threadID),
-				encodeNotificationReadBoundary(notificationReadBoundary{targetSequence: entry.StreamSeq, observedSequence: entry.StreamSeq}))
+				encodeNotificationReadBoundary(notificationReadBoundary{targetSequence: entry.StreamSeq}))
 			require.NoError(t, err)
 			stored, err := first.NotificationOccurrences().Get(ctx, reader.Id, coveredOccurrence.Id)
 			require.NoError(t, err)

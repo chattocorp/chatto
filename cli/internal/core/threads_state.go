@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/binary"
 	"fmt"
-	"slices"
 	"time"
 
 	pubsubv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/pubsub/v1"
@@ -12,22 +11,62 @@ import (
 	"github.com/chattocorp/chatto/pkg/jetstreamutil"
 )
 
-// GetThreadLastOpened retrieves the timestamp of the latest thread message the
-// user has seen. Returns zero time if the thread has never been opened.
-//
-// New RUNTIME_STATE markers store the seen message event ID. Values migrated
-// from SERVER_RUNTIME may still be the legacy 8-byte UnixNano timestamp; those
-// are decoded here so existing read state survives the rollout.
-func (s *ReadStateModel) GetThreadLastOpened(ctx context.Context, kind RoomKind, userID, roomID, threadRootEventID string) (time.Time, error) {
-	entry, exists, err := s.index.threadMarker(ctx, userID, roomID, threadRootEventID)
+// threadReadPosition keeps the exact key's revision for compare-and-swap,
+// even if the room-wide marker supplies the newer position.
+func (s *ReadStateModel) threadReadPosition(ctx context.Context, userID, roomID, rootID string) (readPosition, uint64, bool, error) {
+	entry, exists, err := s.index.threadMarker(ctx, userID, roomID, rootID)
 	if err != nil {
-		return time.Time{}, fmt.Errorf("read thread marker index: %w", err)
+		return readPosition{}, 0, false, err
 	}
-	if !exists {
-		return time.Time{}, nil
+	var pos readPosition
+	if exists {
+		if len(entry.value) == 8 {
+			pos.at = time.Unix(0, int64(binary.BigEndian.Uint64(entry.value)))
+		} else {
+			pos = s.readPosition(roomID, string(entry.value))
+		}
 	}
+	if rootID == allThreadsScope {
+		return pos, entry.revision, exists, nil
+	}
+	through, err := s.sharedReadPosition(ctx, userID, roomID)
+	if err != nil {
+		return readPosition{}, 0, false, err
+	}
+	if through.seq > pos.seq {
+		covered := s.coveredThreadPosition(roomID, rootID, through.seq)
+		if covered.after(pos) {
+			pos = covered
+		}
+	}
+	return pos, entry.revision, exists, nil
+}
 
-	return s.threadReadMarkerTime(ctx, kind, roomID, entry.value)
+// coveredThreadPosition maps the shared cutoff to a message in this thread.
+// A thread started after the cutoff has no inherited marker.
+func (s *ReadStateModel) coveredThreadPosition(roomID, rootID string, through uint64) readPosition {
+	root := s.readPosition(roomID, rootID)
+	if root.seq == 0 || root.seq > through {
+		return readPosition{}
+	}
+	id := s.rooms.threads.Projection().lastReplyThrough(rootID, through)
+	return s.readPosition(roomID, id)
+}
+
+// GetThreadLastOpened returns the last covered post in this thread, or zero.
+func (s *ReadStateModel) GetThreadLastOpened(ctx context.Context, kind RoomKind, userID, roomID, threadRootEventID string) (time.Time, error) {
+	pos, _, _, err := s.threadReadPosition(ctx, userID, roomID, threadRootEventID)
+	return pos.at, err
+}
+
+// HasUnreadReplies compares the latest visible reply with the effective cursor.
+// The caller must check access to the thread before requesting viewer state.
+func (s *ReadStateModel) HasUnreadReplies(ctx context.Context, userID, roomID, rootID, latestID string) (bool, error) {
+	pos, _, _, err := s.threadReadPosition(ctx, userID, roomID, rootID)
+	if err != nil {
+		return false, err
+	}
+	return s.readPosition(roomID, latestID).after(pos), nil
 }
 
 // SetThreadLastReadEventID stores eventID as the latest thread message the user
@@ -44,138 +83,61 @@ func (s *ReadStateModel) SetThreadLastReadEventID(ctx context.Context, kind Room
 // advanceThreadLastReadEventID returns the timestamps from the successful CAS
 // decision, including the retained marker when the request does not advance it.
 func (s *ReadStateModel) advanceThreadLastReadEventID(ctx context.Context, kind RoomKind, userID, roomID, threadRootEventID, eventID string) (*MarkThreadAsReadResult, error) {
-	bucket := s.index.kv
-	key := threadLastOpenedKey(userID, roomID, threadRootEventID)
+	next := s.readPosition(roomID, eventID)
+	return s.advanceThreadPosition(ctx, kind, userID, roomID, threadRootEventID, next, []byte(eventID))
+}
 
-	nextTime, err := s.GetEventTimestamp(ctx, kind, roomID, eventID)
+// SetThreadLastOpenedAt retains compatibility with legacy timestamp callers.
+func (s *ReadStateModel) SetThreadLastOpenedAt(ctx context.Context, kind RoomKind, userID, roomID, threadRootEventID string, ts time.Time) (time.Time, error) {
+	buf := make([]byte, 8)
+	binary.BigEndian.PutUint64(buf, uint64(ts.UnixNano()))
+	result, err := s.advanceThreadPosition(ctx, kind, userID, roomID, threadRootEventID, readPosition{at: ts}, buf)
 	if err != nil {
-		return nil, err
+		return time.Time{}, err
 	}
+	return result.PreviousLastReadAt, nil
+}
 
+// advanceThreadPosition updates only the requested key. Room-wide reads use
+// one room invalidation instead of publishing a change for each thread.
+func (s *ReadStateModel) advanceThreadPosition(ctx context.Context, kind RoomKind, userID, roomID, rootID string, next readPosition, value []byte) (*MarkThreadAsReadResult, error) {
+	bucket := s.index.kv
+	key := threadLastOpenedKey(userID, roomID, rootID)
 	for range maxReadMarkerUpdateRetries {
-		var previousTime time.Time
-		entry, exists, err := s.index.threadMarker(ctx, userID, roomID, threadRootEventID)
-		if err != nil {
-			return nil, fmt.Errorf("read thread marker index: %w", err)
-		}
-		if !exists {
-			if nextTime.IsZero() {
-				return &MarkThreadAsReadResult{}, nil
-			}
-			revision, err := bucket.Create(ctx, key, []byte(eventID))
-			if err != nil {
-				if jetstreamutil.IsSequenceConflict(err) {
-					if waitErr := s.index.waitForRevisionAfter(ctx, key, entry.revision); waitErr != nil {
-						return nil, fmt.Errorf("wait for conflicting thread marker: %w", waitErr)
-					}
-					continue
-				}
-				return nil, fmt.Errorf("failed to create thread last opened: %w", err)
-			}
-			if err := s.index.waitForRevision(ctx, key, revision); err != nil {
-				return nil, fmt.Errorf("wait for created thread marker: %w", err)
-			}
-			s.logger.Debug("Set thread last read event", "user_id", userID, "room_id", roomID, "thread_root_event_id", threadRootEventID, "previous", previousTime, "event_id", eventID)
-			s.publishThreadViewerStateChangedEvent(ctx, userID, kind, roomID, threadRootEventID, s.rooms.threadFollowState(userID, roomID, threadRootEventID) == ThreadFollowStateFollowing)
-			return &MarkThreadAsReadResult{PreviousLastReadAt: previousTime, LastReadAt: nextTime}, nil
-		}
-
-		previousTime, err = s.threadReadMarkerTime(ctx, kind, roomID, entry.value)
+		previous, revision, exists, err := s.threadReadPosition(ctx, userID, roomID, rootID)
 		if err != nil {
 			return nil, err
 		}
-		if nextTime.IsZero() || !nextTime.After(previousTime) {
-			return &MarkThreadAsReadResult{PreviousLastReadAt: previousTime, LastReadAt: previousTime}, nil
+		if previous.id != "" && previous.seq == 0 {
+			return nil, fmt.Errorf("previous thread read position unavailable: %w", ErrNotFound)
 		}
-
-		revision, err := bucket.Update(ctx, key, []byte(eventID), entry.revision)
-		if err != nil {
-			if jetstreamutil.IsSequenceConflict(err) {
-				if waitErr := s.index.waitForRevisionAfter(ctx, key, entry.revision); waitErr != nil {
-					return nil, fmt.Errorf("wait for conflicting thread marker: %w", waitErr)
-				}
-				continue
+		if !next.after(previous) {
+			return &MarkThreadAsReadResult{PreviousLastReadAt: previous.at, LastReadAt: previous.at}, nil
+		}
+		var written uint64
+		if exists {
+			written, err = bucket.Update(ctx, key, value, revision)
+		} else {
+			written, err = bucket.Create(ctx, key, value)
+		}
+		if jetstreamutil.IsSequenceConflict(err) {
+			if err := s.index.waitForRevisionAfter(ctx, key, revision); err != nil {
+				return nil, err
 			}
-			return nil, fmt.Errorf("failed to set thread last opened: %w", err)
+			continue
 		}
-		if err := s.index.waitForRevision(ctx, key, revision); err != nil {
-			return nil, fmt.Errorf("wait for updated thread marker: %w", err)
+		if err != nil {
+			return nil, fmt.Errorf("advance thread read marker: %w", err)
 		}
-
-		s.logger.Debug("Set thread last read event", "user_id", userID, "room_id", roomID, "thread_root_event_id", threadRootEventID, "previous", previousTime, "event_id", eventID)
-		s.publishThreadViewerStateChangedEvent(ctx, userID, kind, roomID, threadRootEventID, s.rooms.threadFollowState(userID, roomID, threadRootEventID) == ThreadFollowStateFollowing)
-		return &MarkThreadAsReadResult{PreviousLastReadAt: previousTime, LastReadAt: nextTime}, nil
+		if err := s.index.waitForRevision(ctx, key, written); err != nil {
+			return nil, err
+		}
+		if rootID != allThreadsScope {
+			s.publishThreadViewerStateChangedEvent(ctx, userID, kind, roomID, rootID, s.rooms.threadFollowState(userID, roomID, rootID) == ThreadFollowStateFollowing)
+		}
+		return &MarkThreadAsReadResult{PreviousLastReadAt: previous.at, LastReadAt: next.at, updated: true}, nil
 	}
-
 	return nil, fmt.Errorf("thread read marker update failed after %d retries", maxReadMarkerUpdateRetries)
-}
-
-// SetThreadLastOpenedAt is retained for timestamp-based callers/tests. It
-// stores a legacy timestamp marker in RUNTIME_STATE and should not be used for
-// new code when a concrete event ID is available.
-func (s *ReadStateModel) SetThreadLastOpenedAt(ctx context.Context, kind RoomKind, userID, roomID, threadRootEventID string, ts time.Time) (time.Time, error) {
-	bucket := s.index.kv
-	key := threadLastOpenedKey(userID, roomID, threadRootEventID)
-
-	for range maxReadMarkerUpdateRetries {
-		var previousTime time.Time
-		entry, exists, err := s.index.threadMarker(ctx, userID, roomID, threadRootEventID)
-		if err != nil {
-			return time.Time{}, fmt.Errorf("read thread marker index: %w", err)
-		}
-		if !exists {
-			if ts.IsZero() {
-				return time.Time{}, nil
-			}
-			buf := make([]byte, 8)
-			binary.BigEndian.PutUint64(buf, uint64(ts.UnixNano()))
-			revision, err := bucket.Create(ctx, key, buf)
-			if err != nil {
-				if jetstreamutil.IsSequenceConflict(err) {
-					if waitErr := s.index.waitForRevisionAfter(ctx, key, entry.revision); waitErr != nil {
-						return time.Time{}, fmt.Errorf("wait for conflicting thread marker: %w", waitErr)
-					}
-					continue
-				}
-				return time.Time{}, fmt.Errorf("failed to create thread last opened: %w", err)
-			}
-			if err := s.index.waitForRevision(ctx, key, revision); err != nil {
-				return time.Time{}, fmt.Errorf("wait for created thread marker: %w", err)
-			}
-			s.logger.Debug("Set legacy thread last opened timestamp", "user_id", userID, "room_id", roomID, "thread_root_event_id", threadRootEventID, "previous", previousTime, "at", ts)
-			s.publishThreadViewerStateChangedEvent(ctx, userID, kind, roomID, threadRootEventID, s.rooms.threadFollowState(userID, roomID, threadRootEventID) == ThreadFollowStateFollowing)
-			return previousTime, nil
-		}
-
-		previousTime, err = s.threadReadMarkerTime(ctx, kind, roomID, entry.value)
-		if err != nil {
-			return time.Time{}, err
-		}
-		if !ts.After(previousTime) {
-			return previousTime, nil
-		}
-
-		buf := make([]byte, 8)
-		binary.BigEndian.PutUint64(buf, uint64(ts.UnixNano()))
-		revision, err := bucket.Update(ctx, key, buf, entry.revision)
-		if err != nil {
-			if jetstreamutil.IsSequenceConflict(err) {
-				if waitErr := s.index.waitForRevisionAfter(ctx, key, entry.revision); waitErr != nil {
-					return time.Time{}, fmt.Errorf("wait for conflicting thread marker: %w", waitErr)
-				}
-				continue
-			}
-			return time.Time{}, fmt.Errorf("failed to set thread last opened: %w", err)
-		}
-		if err := s.index.waitForRevision(ctx, key, revision); err != nil {
-			return time.Time{}, fmt.Errorf("wait for updated thread marker: %w", err)
-		}
-		s.logger.Debug("Set legacy thread last opened timestamp", "user_id", userID, "room_id", roomID, "thread_root_event_id", threadRootEventID, "previous", previousTime, "at", ts)
-		s.publishThreadViewerStateChangedEvent(ctx, userID, kind, roomID, threadRootEventID, s.rooms.threadFollowState(userID, roomID, threadRootEventID) == ThreadFollowStateFollowing)
-		return previousTime, nil
-	}
-
-	return time.Time{}, fmt.Errorf("thread read marker update failed after %d retries", maxReadMarkerUpdateRetries)
 }
 
 // SetThreadLastOpened records the latest current reply in the thread as read.
@@ -188,27 +150,13 @@ func (s *ReadStateModel) SetThreadLastOpened(ctx context.Context, kind RoomKind,
 	return s.SetThreadLastReadEventID(ctx, kind, userID, roomID, threadRootEventID, latestID)
 }
 
-func (s *ReadStateModel) threadReadMarkerTime(ctx context.Context, kind RoomKind, roomID string, value []byte) (time.Time, error) {
-	if len(value) == 8 {
-		nanos := int64(binary.BigEndian.Uint64(value))
-		return time.Unix(0, nanos), nil
-	}
-	eventID := string(value)
-	if eventID == "" {
-		return time.Time{}, nil
-	}
-	return s.GetEventTimestamp(ctx, kind, roomID, eventID)
-}
-
 func (s *ReadStateModel) latestThreadMessageEventID(threadRootEventID string) string {
-	entries := s.rooms.threadEvents(threadRootEventID)
-	for _, entry := range slices.Backward(entries) {
-		if entry == nil || !entry.IsMessagePost() {
-			continue
-		}
-		if id := entry.EventID; id != "" {
-			return id
-		}
+	threads := s.rooms.threads.Projection()
+	threads.RLock()
+	defer threads.RUnlock()
+	root, _ := threads.eventIDs.Lookup(threadRootEventID)
+	if replyID := threads.latestReplyLocked(root); replyID != "" {
+		return replyID
 	}
 	return threadRootEventID
 }

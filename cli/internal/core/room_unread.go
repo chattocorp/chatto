@@ -51,19 +51,6 @@ func roomReadEventKey(userID, roomID string) string {
 	return fmt.Sprintf("read.room.%s.%s", userID, roomID)
 }
 
-func shouldAdvanceReadMarker(currentEventID string, currentTime time.Time, nextEventID string, nextTime time.Time) bool {
-	if currentEventID == nextEventID {
-		return false
-	}
-	if nextEventID == "" || nextTime.IsZero() {
-		return currentEventID == ""
-	}
-	if currentEventID == "" || currentTime.IsZero() {
-		return true
-	}
-	return nextTime.After(currentTime)
-}
-
 // HasUnread reports whether a room has active Badge attention for a user.
 // Thread Badge attention rolls up into the parent room. The result is independent
 // of the user's last-read cursor and false when the user cannot see the room.

@@ -1427,6 +1427,7 @@ Request to mark a room timeline as read.
 | --- | --- | --- |
 | `room_id` | `string` | Required. Room whose timeline should be marked read. |
 | `up_to_event_id` | `string` | Highest room event ID the current user has read. When set, the event must exist as a root event in the room timeline. Leave empty to mark through the room's current latest root event. |
+| `include_threads` | `bool` | Also mark all existing thread messages as read, including messages the caller gains access to later. This does not grant access. Leave up_to_event_id empty. Timestamps refer to the room timeline. |
 
 
 <a id="chatto-api-v1-MarkRoomAsReadResponse"></a>
@@ -5950,13 +5951,13 @@ Current viewer's stored room read state.
 
 ### ThreadReadState
 
-Current viewer's stored thread read state.
+Current viewer's effective thread read state, including room-wide reads.
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `room_id` | `string` | Room ID. |
 | `thread_root_event_id` | `string` | Root message ID. |
-| `marker` | [`ReadMarker`](#chatto-api-v1-ReadMarker) | Absent when no non-empty marker has been stored. Reading never advances it. |
+| `marker` | [`ReadMarker`](#chatto-api-v1-ReadMarker) | Last covered message in this thread. Absent if no message is covered. |
 
 
 

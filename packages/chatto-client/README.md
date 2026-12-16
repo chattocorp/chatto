@@ -369,6 +369,19 @@ renewal and realtime state. This function does not save passwords or sessions.
 Errors expose a status and a fixed message, never the server response body.
 Remote `signOutServer` requests also omit cookies and reject redirects.
 
+### Read state
+
+Use `server.readState.markRoomAsRead(roomId, { upToEventId, signal })` for the
+room timeline and `markThreadAsRead(roomId, threadRootEventId, options)` for a
+thread. Omit the options to read through the latest message.
+For an explicit action, use `markRoomAndThreadsAsRead(roomId)` or
+`markServerAsRead()`. The server action returns the IDs of rooms that failed.
+Servers without the `markThreadsRead` feature only advance the room marker.
+
+The client refreshes loaded views after a successful read. Hosts with a
+separate cache can subscribe to `server.onReadStateChanged(listener)`.
+A local read and its realtime event can both report the same change.
+
 ### State of the host
 
 The client keeps server data. A host keeps its own state, such as sidebar

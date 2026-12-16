@@ -165,6 +165,7 @@ function buildStore(
       presence: new Map(),
       mentionRoles: { roles: [], status: 'ready', load: async () => true },
       // A fake store reports no boundary events.
+      onReadStateChanged: subscribe,
       onUpdate: subscribe,
       onReset: subscribe,
       onRoomAccessLost: subscribe,

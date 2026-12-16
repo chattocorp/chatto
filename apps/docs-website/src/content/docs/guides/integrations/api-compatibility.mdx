@@ -86,6 +86,17 @@ The 0.5 bundled web client does not connect to remote 0.4 servers. Select
 **Compatibility** section shows known feature limitations and the required
 server versions. Follow its upgrade recommendation if one appears.
 
+## Mark a room and its threads as read
+
+Check for `markThreadsRead` in `ServerDiscoveryService.ListFeatures`. For an
+explicit room read, send `include_threads: true` to `RoomService.MarkRoomAsRead`
+and omit `up_to_event_id`. Older servers can ignore this field and mark only
+the room timeline as read. Omit the field for normal timeline reads.
+
+The action covers existing replies even if the caller gains access later.
+It does not grant access. When `RoomReadStateChangedEvent.includes_threads`
+is true, refresh cached thread read states for that room.
+
 ## Private-room history
 
 Check for `privateRoomHistory` in `ServerDiscoveryService.ListFeatures` before

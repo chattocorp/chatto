@@ -3,7 +3,6 @@ package core
 import (
 	"context"
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -11,6 +10,43 @@ import (
 
 	"github.com/chattocorp/chatto/pkg/jetstreamutil"
 )
+
+// allThreadsScope is a reserved KV suffix, never a 14-character event ID.
+// This key covers the room and every thread. For notification boundaries
+// the same suffix covers threads only. The room has its own boundary.
+const allThreadsScope = "all"
+
+// readPosition uses stream order locally. Only stable event IDs are persisted.
+// Legacy timestamp markers have no sequence.
+type readPosition struct {
+	id  string
+	seq uint64
+	at  time.Time
+}
+
+func (p readPosition) after(other readPosition) bool {
+	if p.seq != 0 && other.seq != 0 {
+		return p.seq > other.seq
+	}
+	return p.at.After(other.at)
+}
+
+func (s *ReadStateModel) readPosition(roomID, id string) readPosition {
+	if entry, ok := s.rooms.timelineEntry(id); ok && entry.RoomID == roomID {
+		return readPosition{id: id, seq: entry.StreamSeq, at: entry.CreatedAt}
+	}
+	return readPosition{id: id}
+}
+
+// sharedReadPosition returns the cutoff for all timelines in this room.
+// Callers resolve it to a visible post in the requested timeline.
+func (s *ReadStateModel) sharedReadPosition(ctx context.Context, userID, roomID string) (readPosition, error) {
+	entry, ok, err := s.index.threadMarker(ctx, userID, roomID, allThreadsScope)
+	if err != nil || !ok {
+		return readPosition{}, err
+	}
+	return s.readPosition(roomID, string(entry.value)), nil
+}
 
 // MarkRoomAsReadResult describes the timestamp response for a room-level read
 // marker update.
@@ -22,6 +58,8 @@ type MarkRoomAsReadResult struct {
 // MarkThreadAsReadResult describes the timestamp response for a thread-level
 // read marker update.
 type MarkThreadAsReadResult struct {
+	// updated reports a successful marker write.
+	updated bool
 	// LastReadAt is the retained marker after this operation. Zero means no marker.
 	LastReadAt time.Time
 	// PreviousLastReadAt is the marker observed by the successful advance decision.
@@ -80,80 +118,86 @@ func (s *ReadStateModel) Resync(ctx context.Context) error {
 	return s.index.Resync(ctx)
 }
 
+// MarkRoomAsRead advances only the room timeline, including when no anchor is set.
 func (s *ReadStateModel) MarkRoomAsRead(ctx context.Context, actorID, roomID, upToEventID string) (*MarkRoomAsReadResult, error) {
+	return s.MarkRoomAsReadWithThreads(ctx, actorID, roomID, upToEventID, false)
+}
+
+// MarkRoomAsReadWithThreads includes all thread posts only on explicit, unanchored reads.
+// Advance one marker. Notification boundaries remain separate and safe to retry.
+func (s *ReadStateModel) MarkRoomAsReadWithThreads(ctx context.Context, actorID, roomID, upToEventID string, includeThreads bool) (*MarkRoomAsReadResult, error) {
+	if includeThreads && upToEventID != "" {
+		return nil, invalidArgument("include_threads requires an empty up_to_event_id")
+	}
 	room, kind, err := s.policy.requireRoomMessageReader(ctx, actorID, roomID)
 	if err != nil {
 		return nil, err
 	}
 
-	var (
-		lastEventID string
-		lastTime    time.Time
-		hasLast     bool
-	)
-	if strings.TrimSpace(upToEventID) != "" {
-		targetEventID, targetTime, found, err := s.roomReadAnchor(ctx, actorID, kind, room.Id, upToEventID)
+	var current readPosition
+	var previousTime time.Time
+	changed := false
+	// A notification write can fail after the marker commits. The other
+	// sessions still need to refresh the state that did change.
+	defer func() {
+		if changed {
+			s.NotifyRoomMarkedAsRead(ctx, actorID, kind, room.Id, includeThreads)
+		}
+	}()
+
+	if includeThreads {
+		previous, _, _, err := s.roomReadPosition(ctx, actorID, room.Id)
 		if err != nil {
 			return nil, err
 		}
-		if found && !targetTime.IsZero() {
-			lastEventID = targetEventID
-			lastTime = targetTime
-			hasLast = true
+		previousTime = previous.at
+		if through, ok := s.rooms.lastRoomMessageEntry(room.Id); ok {
+			advance, err := s.advanceThreadLastReadEventID(ctx, kind, actorID, room.Id, allThreadsScope, through.EventID)
+			if err != nil {
+				return nil, err
+			}
+			changed = advance.updated
+			current, _, _, err = s.roomReadPosition(ctx, actorID, room.Id)
+			if err != nil {
+				return nil, err
+			}
+			count, err := s.notifications.MarkCoveredRead(ctx, actorID, room.Id, allThreadsScope, through.EventID)
+			if err != nil {
+				return nil, fmt.Errorf("reconcile thread read state with notifications: %w", err)
+			}
+			changed = changed || count > 0
 		}
-	}
-	if !hasLast {
-		lastEventID, lastTime, hasLast, err = s.GetRoomLastReadableEvent(ctx, kind, actorID, room.Id)
+	} else {
+		id, err := s.roomReadAnchor(ctx, actorID, kind, room.Id, upToEventID)
 		if err != nil {
 			return nil, err
 		}
-	}
-
-	previousEventID, _, err := s.PeekLastReadEventID(ctx, actorID, room.Id)
-	if err != nil {
-		return nil, err
-	}
-
-	markerUpdated := false
-	if hasLast {
-		advance, err := s.AdvanceLastReadEventID(ctx, kind, actorID, room.Id, lastEventID)
-		if err != nil {
-			return nil, err
-		}
-		markerUpdated = advance.Updated
-		if advance.CurrentEventID != "" {
-			lastEventID = advance.CurrentEventID
-			lastTime = advance.CurrentTime
+		if id != "" {
+			advance, err := s.AdvanceLastReadEventID(ctx, kind, actorID, room.Id, id)
+			if err != nil {
+				return nil, err
+			}
+			current = readPosition{id: advance.CurrentEventID, at: advance.CurrentTime}
+			previousTime = advance.PreviousTime
+			changed = advance.Updated
 		}
 	}
-
 	badgeUnread, err := s.notifications.HasNotificationUnread(ctx, actorID, room.Id, "")
 	if err != nil {
 		return nil, fmt.Errorf("read room Badge state: %w", err)
 	}
-	readNotifications := 0
-	if hasLast && lastEventID != "" {
-		readNotifications, err = s.notifications.MarkCoveredRead(ctx, actorID, room.Id, "", lastEventID)
+	changed = changed || badgeUnread
+	if current.id != "" {
+		count, err := s.notifications.MarkCoveredRead(ctx, actorID, room.Id, "", current.id)
 		if err != nil {
 			return nil, fmt.Errorf("reconcile room read state with notifications: %w", err)
 		}
+		changed = changed || count > 0
 	}
-	if markerUpdated || readNotifications > 0 || badgeUnread {
-		s.NotifyRoomMarkedAsRead(ctx, actorID, kind, room.Id)
-	}
-
-	result := &MarkRoomAsReadResult{}
-	if hasLast && !lastTime.IsZero() {
-		result.LastReadAt = lastTime
-	}
-	if previousEventID != "" {
-		if previousTime, err := s.GetEventTimestamp(ctx, kind, room.Id, previousEventID); err == nil && !previousTime.IsZero() {
-			result.PreviousLastReadAt = previousTime
-		}
-	}
-	return result, nil
+	return &MarkRoomAsReadResult{LastReadAt: current.at, PreviousLastReadAt: previousTime}, nil
 }
 
+// MarkThreadAsRead advances one thread to the given message or its latest post.
 func (s *ReadStateModel) MarkThreadAsRead(ctx context.Context, actorID, roomID, threadRootEventID, upToEventID string) (*MarkThreadAsReadResult, error) {
 	room, kind, err := s.policy.requireThreadMessageReader(ctx, actorID, roomID, threadRootEventID)
 	if err != nil {
@@ -163,70 +207,55 @@ func (s *ReadStateModel) MarkThreadAsRead(ctx context.Context, actorID, roomID, 
 		return nil, err
 	}
 
-	markerEventID := ""
-	if strings.TrimSpace(upToEventID) != "" {
-		eventID, err := s.threadReadAnchor(ctx, kind, room.Id, threadRootEventID, upToEventID)
-		if err != nil {
-			return nil, err
-		}
-		markerEventID = eventID
-	} else {
-		events, err := s.integration.GetThreadEvents(ctx, kind, room.Id, threadRootEventID)
-		if err != nil {
-			return nil, err
-		}
-		for _, event := range slices.Backward(events) {
-			if event != nil && event.GetMessagePosted() != nil {
-				markerEventID = event.Id
-				break
-			}
-		}
+	markerEventID, err := s.threadReadAnchor(ctx, kind, room.Id, threadRootEventID, upToEventID)
+	if err != nil {
+		return nil, err
 	}
-
 	result, err := s.advanceThreadLastReadEventID(ctx, kind, actorID, room.Id, threadRootEventID, markerEventID)
 	if err != nil {
 		return nil, err
 	}
-	if markerEventID != "" {
-		if _, err := s.notifications.MarkCoveredRead(ctx, actorID, room.Id, threadRootEventID, markerEventID); err != nil {
-			return nil, fmt.Errorf("reconcile thread read state with notifications: %w", err)
-		}
-		s.integration.NotifyNotificationUnreadStateChanged(ctx, actorID, actorID, room.Id, threadRootEventID)
+	_, err = s.notifications.MarkCoveredRead(ctx, actorID, room.Id, threadRootEventID, markerEventID)
+	if err != nil {
+		return nil, fmt.Errorf("reconcile thread read state with notifications: %w", err)
 	}
+	s.integration.NotifyNotificationUnreadStateChanged(ctx, actorID, actorID, room.Id, threadRootEventID)
 	return result, nil
 }
 
-func (s *ReadStateModel) roomReadAnchor(ctx context.Context, actorID string, kind RoomKind, roomID, eventID string) (eventIDOut string, ts time.Time, found bool, err error) {
+func (s *ReadStateModel) roomReadAnchor(ctx context.Context, actorID string, kind RoomKind, roomID, eventID string) (string, error) {
 	if strings.TrimSpace(eventID) == "" {
-		return "", time.Time{}, false, nil
+		id, _, _, err := s.GetRoomLastReadableEvent(ctx, kind, actorID, roomID)
+		return id, err
 	}
 	event, err := s.integration.GetRoomEventByEventID(ctx, kind, roomID, eventID)
 	if err != nil {
-		return "", time.Time{}, false, err
+		return "", err
 	}
 	if event == nil {
-		return "", time.Time{}, false, fmt.Errorf("up_to_event_id event not found: %w", ErrNotFound)
+		return "", fmt.Errorf("up_to_event_id event not found: %w", ErrNotFound)
 	}
 	message := event.GetMessagePosted()
 	if message == nil || message.GetInThread() != "" || message.GetEchoOfEventId() != "" {
-		return "", time.Time{}, false, invalidArgument("up_to_event_id must identify a root message in the room timeline")
+		return "", invalidArgument("up_to_event_id must identify a root message in the room timeline")
 	}
 	allowed, err := s.policy.CanReadMessage(ctx, actorID, kind, roomID, event.Id)
 	if err != nil {
-		return "", time.Time{}, false, err
+		return "", err
 	}
 	if !allowed {
-		return "", time.Time{}, false, ErrPermissionDenied
+		return "", ErrPermissionDenied
 	}
-	if createdAt := event.GetCreatedAt(); createdAt != nil {
-		return event.Id, createdAt.AsTime(), true, nil
+	if createdAt := event.GetCreatedAt(); createdAt != nil && !createdAt.AsTime().IsZero() {
+		return event.Id, nil
 	}
-	return event.Id, time.Time{}, true, nil
+	id, _, _, err := s.GetRoomLastReadableEvent(ctx, kind, actorID, roomID)
+	return id, err
 }
 
 func (s *ReadStateModel) threadReadAnchor(ctx context.Context, kind RoomKind, roomID, threadRootEventID, eventID string) (string, error) {
 	if strings.TrimSpace(eventID) == "" {
-		return "", nil
+		return s.latestThreadMessageEventID(threadRootEventID), nil
 	}
 	event, err := s.integration.GetRoomEventByEventID(ctx, kind, roomID, eventID)
 	if err != nil {
@@ -264,17 +293,17 @@ func (s *ReadStateModel) GetRoomReadMarker(ctx context.Context, actorID, roomID 
 	if err != nil {
 		return nil, err
 	}
-	id, _, err := s.PeekLastReadEventID(ctx, actorID, roomID)
-	if err != nil {
+	pos, _, _, err := s.roomReadPosition(ctx, actorID, roomID)
+	if err != nil || pos.id == "" {
 		return nil, err
 	}
-	if id != "" && s.rooms.roomHistoryCutoff(roomID, actorID) != 0 {
-		allowed, err := s.policy.CanReadMessage(ctx, actorID, kind, roomID, id)
+	if s.rooms.roomHistoryCutoff(roomID, actorID) != 0 {
+		allowed, err := s.policy.CanReadMessage(ctx, actorID, kind, roomID, pos.id)
 		if err != nil || !allowed {
 			return nil, err
 		}
 	}
-	return s.readMarker(ctx, kind, roomID, id)
+	return &ReadMarker{EventID: pos.id, LastReadAt: pos.at}, nil
 }
 
 // GetThreadReadMarker reads only after checking access to the thread root.
@@ -286,25 +315,11 @@ func (s *ReadStateModel) GetThreadReadMarker(ctx context.Context, actorID, roomI
 	if _, err := s.policy.requireThreadRoot(ctx, kind, roomID, rootID); err != nil {
 		return nil, err
 	}
-	entry, exists, err := s.index.threadMarker(ctx, actorID, roomID, rootID)
-	if err != nil {
+	pos, _, _, err := s.threadReadPosition(ctx, actorID, roomID, rootID)
+	if err != nil || (pos.at.IsZero() && pos.id == "") {
 		return nil, err
 	}
-	if !exists {
-		return nil, nil
-	}
-	return s.readMarker(ctx, kind, roomID, string(entry.value))
-}
-
-func (s *ReadStateModel) readMarker(ctx context.Context, kind RoomKind, roomID, eventID string) (*ReadMarker, error) {
-	if eventID == "" {
-		return nil, nil
-	}
-	at, err := s.GetEventTimestamp(ctx, kind, roomID, eventID)
-	if err != nil {
-		return nil, err
-	}
-	return &ReadMarker{EventID: eventID, LastReadAt: at}, nil
+	return &ReadMarker{EventID: pos.id, LastReadAt: pos.at}, nil
 }
 
 // initializeLastReadEventID creates the member's initial room marker without

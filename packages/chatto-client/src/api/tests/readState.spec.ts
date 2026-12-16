@@ -33,11 +33,22 @@ describe('createReadStateAPI', () => {
 
     expect(receivedRequest(rooms.markRoomAsRead)).toMatchObject({
       roomId: 'room-1',
-      upToEventId: 'event-2'
+      upToEventId: 'event-2',
+      includeThreads: false
     });
     expect(result).toEqual({
       lastReadAt: '2026-06-01T12:00:00.000Z',
       previousLastReadAt: '2026-06-01T11:00:00.000Z'
+    });
+  });
+
+  it('includes threads only for an explicit room read', async () => {
+    rooms.markRoomAsRead.mockReturnValue({});
+    await readStateAPI().markRoomAsRead({ roomId: 'room-1', includeThreads: true });
+    expect(receivedRequest(rooms.markRoomAsRead)).toMatchObject({
+      roomId: 'room-1',
+      upToEventId: '',
+      includeThreads: true
     });
   });
 

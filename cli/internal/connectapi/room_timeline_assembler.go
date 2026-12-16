@@ -370,11 +370,11 @@ func (h *timelineHydrator) messagePosted(ctx context.Context, event *core.RoomEv
 			}
 			hasUnreadReplies := false
 			if following && metadata.LastReplyAt != nil {
-				lastOpened, err := h.api.core.GetThreadLastOpened(ctx, h.kind, h.viewerID, payload.GetRoomId(), event.Id)
+				unread, err := h.api.core.ReadState().HasUnreadReplies(ctx, h.viewerID, payload.GetRoomId(), event.Id, metadata.LatestReplyEventID)
 				if err != nil {
 					return nil, err
 				}
-				hasUnreadReplies = lastOpened.IsZero() || metadata.LastReplyAt.After(lastOpened)
+				hasUnreadReplies = unread
 			}
 			thread.ViewerState = apiThreadViewerState(following, hasUnreadReplies)
 			thread.ViewerState.SlowModeNextPostAt = message.GetViewerState().GetThreadSlowModeNextPostAt()

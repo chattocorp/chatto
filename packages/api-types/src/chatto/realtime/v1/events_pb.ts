@@ -2864,6 +2864,13 @@ export class RoomReadStateChangedEvent extends Message<RoomReadStateChangedEvent
    */
   roomId = "";
 
+  /**
+   * Refresh thread read states in this room as well.
+   *
+   * @generated from field: bool includes_threads = 2;
+   */
+  includesThreads = false;
+
   constructor(data?: PartialMessage<RoomReadStateChangedEvent>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2873,6 +2880,7 @@ export class RoomReadStateChangedEvent extends Message<RoomReadStateChangedEvent
   static readonly typeName = "chatto.realtime.v1.RoomReadStateChangedEvent";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "includes_threads", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomReadStateChangedEvent {

@@ -268,19 +268,29 @@ func (i *notificationBoundaryIndex) visibilityBoundary(ctx context.Context, user
 // lock is held.
 func (i *notificationBoundaryIndex) readBoundaryNow(userID, roomID, threadRootEventID string) (notificationReadBoundary, bool) {
 	i.mu.RLock()
+	defer i.mu.RUnlock()
 	entry, exists := i.read[notificationReadBoundaryKey(userID, roomID, threadRootEventID)]
-	i.mu.RUnlock()
-	return entry.boundary, exists && !entry.deleted
+	exists = exists && !entry.deleted
+	// Room timeline reads never cover replies. Only a thread query inherits
+	// the explicit room-wide read.
+	if threadRootEventID != "" && threadRootEventID != allThreadsScope {
+		shared, ok := i.read[notificationReadBoundaryKey(userID, roomID, allThreadsScope)]
+		if ok && !shared.deleted {
+			if !exists {
+				return shared.boundary, true
+			}
+			entry.boundary.targetSequence = max(entry.boundary.targetSequence, shared.boundary.targetSequence)
+		}
+	}
+	return entry.boundary, exists
 }
 
 func (i *notificationBoundaryIndex) readBoundary(ctx context.Context, userID, roomID, threadRootEventID string) (notificationReadBoundary, bool, error) {
 	if err := i.waitReady(ctx); err != nil {
 		return notificationReadBoundary{}, false, err
 	}
-	i.mu.RLock()
-	entry, exists := i.read[notificationReadBoundaryKey(userID, roomID, threadRootEventID)]
-	i.mu.RUnlock()
-	return entry.boundary, exists && !entry.deleted, nil
+	boundary, exists := i.readBoundaryNow(userID, roomID, threadRootEventID)
+	return boundary, exists, nil
 }
 
 func (i *notificationBoundaryIndex) waitForRevision(ctx context.Context, key string, revision uint64) error {

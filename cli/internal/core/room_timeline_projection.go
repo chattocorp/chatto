@@ -1531,9 +1531,21 @@ func (p *RoomTimelineProjection) LastVisibleRoomEntry(
 	afterStreamSeq uint64,
 	visible func(*TimelineEntry) bool,
 ) (*TimelineEntry, bool) {
+	return p.lastVisibleRoomEntryThrough(roomID, afterStreamSeq, 0, visible)
+}
+
+// lastVisibleRoomEntryThrough limits the search to (after, through]. Zero
+// means no upper bound. Seek past newer messages before checking visibility.
+func (p *RoomTimelineProjection) lastVisibleRoomEntryThrough(roomID string, after, through uint64, visible func(*TimelineEntry) bool) (*TimelineEntry, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	entryIndexes := p.entriesAfterLocked(roomID, afterStreamSeq)
+	entryIndexes := p.entriesAfterLocked(roomID, after)
+	if through != 0 {
+		end := sort.Search(len(entryIndexes), func(i int) bool {
+			return p.entries[entryIndexes[i]].streamSeq > through
+		})
+		entryIndexes = entryIndexes[:end]
+	}
 	for _, entryIndex := range slices.Backward(entryIndexes) {
 		e := p.entryAtLocked(int(entryIndex))
 		if e == nil {

@@ -567,6 +567,8 @@ message NotificationUnreadStateChangedEvent {
 message RoomReadStateChangedEvent {
   // ID of the affected room.
   string room_id = 1;
+  // Refresh thread read states in this room as well.
+  bool includes_threads = 2;
 }
 
 // An invitation created. Delivered only to its sender and recipient.

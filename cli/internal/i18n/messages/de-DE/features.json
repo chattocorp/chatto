@@ -36,6 +36,10 @@
       "name": "Private Räume",
       "description": "Nur eingeladene Personen können selbst beitreten. Wer den Raum verwalten darf, kann Personen direkt hinzufügen."
     },
+    "markThreadsRead": {
+      "name": "Threads als gelesen markieren",
+      "description": "Markiere einen Raum und seine Threads gemeinsam als gelesen."
+    },
     "privateRoomHistory": {
       "name": "Verlauf privater Räume",
       "description": "Neue Mitglieder können Unterhaltungen lesen, die nach ihrem Beitritt beginnen."

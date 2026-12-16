@@ -13,11 +13,11 @@ import (
 // NotifyRoomMarkedAsRead publishes a live event to notify the user that they marked
 // a room as read. This enables real-time updates to unread indicators.
 // This is best-effort - failures are logged but don't affect the mark-as-read operation.
-func (s *ReadStateModel) NotifyRoomMarkedAsRead(ctx context.Context, userID string, kind RoomKind, roomID string) {
+func (s *ReadStateModel) NotifyRoomMarkedAsRead(ctx context.Context, userID string, kind RoomKind, roomID string, includeThreads bool) {
 	event := newPubSubEvent(userID, &pubsubv1.PubSubEvent{
 		Event: &pubsubv1.PubSubEvent_RoomReadStateChanged{
 			RoomReadStateChanged: &realtimev1.RoomReadStateChangedEvent{
-				RoomId: roomID,
+				RoomId: roomID, IncludesThreads: includeThreads,
 			},
 		},
 	})
@@ -51,14 +51,21 @@ func (s *ReadStateModel) GetRoomLastEvent(ctx context.Context, kind RoomKind, ro
 // userID can currently read. Channel echoes use the interaction relationship
 // of their canonical thread root.
 func (s *ReadStateModel) GetRoomLastReadableEvent(ctx context.Context, kind RoomKind, userID, roomID string) (eventID string, ts time.Time, exists bool, err error) {
+	pos, err := s.lastReadableRoomEventThrough(ctx, kind, userID, roomID, 0)
+	return pos.id, pos.at, pos.id != "", err
+}
+
+// Never expose the shared event itself. It may be a reply or a message
+// that the viewer cannot read.
+func (s *ReadStateModel) lastReadableRoomEventThrough(ctx context.Context, kind RoomKind, userID, roomID string, through uint64) (readPosition, error) {
 	var access roomMessageReadAccess
-	err = s.policy.view.ReadContext(ctx, func(readCtx context.Context, _ uint64) error {
+	err := s.policy.view.ReadContext(ctx, func(readCtx context.Context, _ uint64) error {
 		var err error
 		access, err = s.policy.roomMessageReadAccess(readCtx, userID, kind, roomID)
 		return err
 	})
 	if err != nil {
-		return "", time.Time{}, false, err
+		return readPosition{}, err
 	}
 	visible := func(entry *TimelineEntry) bool {
 		if entry == nil || !entry.IsMessagePost() || entry.InThreadEventID != "" || entry.HistoricalImport {
@@ -66,11 +73,11 @@ func (s *ReadStateModel) GetRoomLastReadableEvent(ctx context.Context, kind Room
 		}
 		return s.rooms.canReadTimelineEntryLocked(access, userID, roomID, entry)
 	}
-	entry, ok := s.rooms.lastVisibleRoomEntry(roomID, access.historyCutoff, visible)
+	entry, ok := s.rooms.timeline.Projection().lastVisibleRoomEntryThrough(roomID, access.historyCutoff, through, visible)
 	if !ok || entry == nil {
-		return "", time.Time{}, false, nil
+		return readPosition{}, nil
 	}
-	return entry.EventID, entry.CreatedAt, true, nil
+	return readPosition{id: entry.EventID, at: entry.CreatedAt, seq: entry.StreamSeq}, nil
 }
 
 // GetLastReadEventID returns the user's last-read root-message event ID for a
@@ -81,12 +88,9 @@ func (s *ReadStateModel) GetLastReadEventID(ctx context.Context, kind RoomKind, 
 	bucket := s.index.kv
 
 	key := roomReadEventKey(userID, roomID)
-	entry, exists, err := s.index.roomMarker(ctx, userID, roomID)
-	if err != nil {
-		return "", fmt.Errorf("read room marker index: %w", err)
-	}
-	if exists {
-		return string(entry.value), nil
+	id, exists, err := s.PeekLastReadEventID(ctx, userID, roomID)
+	if err != nil || exists {
+		return id, err
 	}
 
 	// No marker yet — initialize to the room's current last root event so the
@@ -122,17 +126,41 @@ func (s *ReadStateModel) GetLastReadEventID(ctx context.Context, kind RoomKind, 
 	return lastID, nil
 }
 
-// PeekLastReadEventID returns the stored read marker for a room without lazy
-// initialization. exists is false when no marker has been written yet.
-func (s *ReadStateModel) PeekLastReadEventID(ctx context.Context, userID, roomID string) (eventID string, exists bool, err error) {
+// PeekLastReadEventID returns the effective room marker without lazy initialization.
+func (s *ReadStateModel) PeekLastReadEventID(ctx context.Context, userID, roomID string) (string, bool, error) {
+	pos, _, exists, err := s.roomReadPosition(ctx, userID, roomID)
+	return pos.id, exists || pos.id != "", err
+}
+
+// roomReadPosition combines both markers but keeps the room key's revision
+// and existence for conditional writes, even when the shared position wins.
+func (s *ReadStateModel) roomReadPosition(ctx context.Context, userID, roomID string) (readPosition, uint64, bool, error) {
 	entry, exists, err := s.index.roomMarker(ctx, userID, roomID)
 	if err != nil {
-		return "", false, fmt.Errorf("read room marker index: %w", err)
+		return readPosition{}, 0, false, err
 	}
-	if !exists {
-		return "", false, nil
+	var pos readPosition
+	if exists {
+		pos = s.readPosition(roomID, string(entry.value))
 	}
-	return string(entry.value), true, nil
+	through, err := s.sharedReadPosition(ctx, userID, roomID)
+	if err != nil {
+		return readPosition{}, 0, false, err
+	}
+	if through.seq > pos.seq {
+		room, found := s.rooms.room(roomID)
+		if !found {
+			return readPosition{}, 0, false, ErrNotFound
+		}
+		covered, err := s.lastReadableRoomEventThrough(ctx, KindOfRoom(room), userID, roomID, through.seq)
+		if err != nil {
+			return readPosition{}, 0, false, err
+		}
+		if covered.after(pos) {
+			pos = covered
+		}
+	}
+	return pos, entry.revision, exists, nil
 }
 
 // SetLastReadEventID stores the user's last-read root-message event ID.
@@ -180,77 +208,46 @@ func (s *ReadStateModel) SetLastReadEventID(ctx context.Context, kind RoomKind, 
 // loop uses KV revisions so concurrent replicas cannot move the marker
 // backwards after seeing stale state.
 func (s *ReadStateModel) AdvanceLastReadEventID(ctx context.Context, kind RoomKind, userID, roomID, eventID string) (*LastReadEventIDAdvance, error) {
-	nextTime, err := s.GetEventTimestamp(ctx, kind, roomID, eventID)
-	if err != nil {
-		return nil, err
-	}
-
+	next := s.readPosition(roomID, eventID)
 	bucket := s.index.kv
 	key := roomReadEventKey(userID, roomID)
-
 	for range maxReadMarkerUpdateRetries {
-		entry, exists, err := s.index.roomMarker(ctx, userID, roomID)
-		if err != nil {
-			return nil, fmt.Errorf("read room marker index: %w", err)
-		}
-		if !exists {
-			if eventID != "" && nextTime.IsZero() {
-				return &LastReadEventIDAdvance{}, nil
-			}
-			revision, err := bucket.Create(ctx, key, []byte(eventID))
-			if err != nil {
-				if jetstreamutil.IsSequenceConflict(err) {
-					if waitErr := s.index.waitForRevisionAfter(ctx, key, entry.revision); waitErr != nil {
-						return nil, fmt.Errorf("wait for conflicting read marker: %w", waitErr)
-					}
-					continue
-				}
-				return nil, fmt.Errorf("failed to create read marker: %w", err)
-			}
-			if err := s.index.waitForRevision(ctx, key, revision); err != nil {
-				return nil, fmt.Errorf("wait for created read marker: %w", err)
-			}
-			s.logger.Debug("Advanced last read event", "user_id", userID, "room_id", roomID, "event_id", eventID)
-			return &LastReadEventIDAdvance{
-				CurrentEventID: eventID,
-				CurrentTime:    nextTime,
-				Updated:        true,
-			}, nil
-		}
-
-		previousEventID := string(entry.value)
-		previousTime, err := s.GetEventTimestamp(ctx, kind, roomID, previousEventID)
+		previous, revision, exists, err := s.roomReadPosition(ctx, userID, roomID)
 		if err != nil {
 			return nil, err
 		}
 		result := &LastReadEventIDAdvance{
-			PreviousEventID: previousEventID,
-			PreviousTime:    previousTime,
-			CurrentEventID:  previousEventID,
-			CurrentTime:     previousTime,
+			PreviousEventID: previous.id, PreviousTime: previous.at,
+			CurrentEventID: previous.id, CurrentTime: previous.at,
 		}
-
-		if !shouldAdvanceReadMarker(previousEventID, previousTime, eventID, nextTime) {
+		// An empty sentinel is a valid initial marker for an empty room.
+		initializeEmpty := !exists && previous.id == "" && eventID == ""
+		if !initializeEmpty && !next.after(previous) {
 			return result, nil
 		}
 
-		revision, err := bucket.Update(ctx, key, []byte(eventID), entry.revision)
+		var written uint64
+		if exists {
+			written, err = bucket.Update(ctx, key, []byte(eventID), revision)
+		} else {
+			written, err = bucket.Create(ctx, key, []byte(eventID))
+		}
 		if err != nil {
 			if jetstreamutil.IsSequenceConflict(err) {
-				if waitErr := s.index.waitForRevisionAfter(ctx, key, entry.revision); waitErr != nil {
+				if waitErr := s.index.waitForRevisionAfter(ctx, key, revision); waitErr != nil {
 					return nil, fmt.Errorf("wait for conflicting read marker: %w", waitErr)
 				}
 				continue
 			}
 			return nil, fmt.Errorf("failed to advance read marker: %w", err)
 		}
-		if err := s.index.waitForRevision(ctx, key, revision); err != nil {
+		if err := s.index.waitForRevision(ctx, key, written); err != nil {
 			return nil, fmt.Errorf("wait for advanced read marker: %w", err)
 		}
 		result.CurrentEventID = eventID
-		result.CurrentTime = nextTime
+		result.CurrentTime = next.at
 		result.Updated = true
-		s.logger.Debug("Advanced last read event", "user_id", userID, "room_id", roomID, "previous_event_id", previousEventID, "event_id", eventID)
+		s.logger.Debug("Advanced last read event", "user_id", userID, "room_id", roomID, "previous_event_id", previous.id, "event_id", eventID)
 		return result, nil
 	}
 

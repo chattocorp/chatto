@@ -678,3 +678,12 @@ func TestCompactProjectionsSurviveRestoreAfterStartupReplay(t *testing.T) {
 	assertSameSnapshots(t, "restore after startup replay", straight.snapshots(t), resumed.snapshots(t))
 	assertSameDigest(t, "restore after startup replay", straight.digest(t, h), resumed.digest(t, h))
 }
+
+// RoomSequence returns the highest applied EVT sequence among the events that
+// this projection attributes to the room. Every reaction in the room that this
+// projection has applied has a sequence at or below it.
+func (p *ReactionProjection) RoomSequence(roomID string) uint64 {
+	p.RLock()
+	defer p.RUnlock()
+	return p.roomSeq[roomID]
+}

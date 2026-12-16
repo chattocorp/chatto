@@ -464,11 +464,32 @@ func TestChattoCore_ReadStateUsesLatestReadableInteractionRoot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PostMessage unrelated echo root: %v", err)
 	}
-	if _, err := chatto.PostMessage(ctx, KindChannel, room.GetId(), author.GetId(), "unrelated reply echoed to the channel", nil, unrelated.GetId(), "", nil, true); err != nil {
+	hiddenReply, err := chatto.PostMessage(ctx, KindChannel, room.GetId(), author.GetId(), "unrelated reply echoed to the channel", nil, unrelated.GetId(), "", nil, true)
+	if err != nil {
 		t.Fatalf("PostMessage unrelated channel echo: %v", err)
 	}
 	if latest, _, exists, err := chatto.readStateModel.GetRoomLastReadableEvent(ctx, KindChannel, reader.GetId(), room.GetId()); err != nil || !exists || latest != echoID {
 		t.Fatalf("latest readable event after unrelated echo = %q, %v, %v; want %q", latest, exists, err, echoID)
+	}
+	if _, err := chatto.ReadState().MarkRoomAsReadWithThreads(ctx, reader.Id, room.Id, "", true); err != nil {
+		t.Fatal(err)
+	}
+	roomMarker, err := chatto.ReadState().GetRoomReadMarker(ctx, reader.Id, room.Id)
+	if err != nil || roomMarker == nil || roomMarker.EventID != echoID {
+		t.Fatalf("shared marker exposed an unrelated message: %v, %v", roomMarker, err)
+	}
+	marker, err := chatto.ReadState().GetThreadReadMarker(ctx, reader.Id, room.Id, unrelated.Id)
+	if err == nil || marker != nil {
+		t.Fatalf("inaccessible marker exposed: %v, %v", marker, err)
+	}
+	if err := chatto.GrantUserRoomPermission(ctx, SystemActorID, room.Id, reader.Id, PermMessageRead); err != nil {
+		t.Fatal(err)
+	}
+	for root, want := range map[string]string{second.Id: reply.Id, unrelated.Id: hiddenReply.Id} {
+		marker, err := chatto.ReadState().GetThreadReadMarker(ctx, reader.Id, room.Id, root)
+		if err != nil || marker == nil || marker.EventID != want {
+			t.Fatalf("marker after access grant = %v, %v, want %s", marker, err, want)
+		}
 	}
 }
 

@@ -31,9 +31,13 @@ type MarkRoomAsReadRequest struct {
 	// Highest room event ID the current user has read. When set, the event must
 	// exist as a root event in the room timeline. Leave empty to mark through the
 	// room's current latest root event.
-	UpToEventId   string `protobuf:"bytes,2,opt,name=up_to_event_id,json=upToEventId,proto3" json:"up_to_event_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	UpToEventId string `protobuf:"bytes,2,opt,name=up_to_event_id,json=upToEventId,proto3" json:"up_to_event_id,omitempty"`
+	// Also mark all existing thread messages as read, including messages the
+	// caller gains access to later. This does not grant access. Leave
+	// up_to_event_id empty. Timestamps refer to the room timeline.
+	IncludeThreads bool `protobuf:"varint,3,opt,name=include_threads,json=includeThreads,proto3" json:"include_threads,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *MarkRoomAsReadRequest) Reset() {
@@ -78,6 +82,13 @@ func (x *MarkRoomAsReadRequest) GetUpToEventId() string {
 		return x.UpToEventId
 	}
 	return ""
+}
+
+func (x *MarkRoomAsReadRequest) GetIncludeThreads() bool {
+	if x != nil {
+		return x.IncludeThreads
+	}
+	return false
 }
 
 // Result of marking a room timeline as read.
@@ -370,14 +381,14 @@ func (x *RoomReadState) GetMarker() *ReadMarker {
 	return nil
 }
 
-// Current viewer's stored thread read state.
+// Current viewer's effective thread read state, including room-wide reads.
 type ThreadReadState struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Room ID.
 	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
 	// Root message ID.
 	ThreadRootEventId string `protobuf:"bytes,2,opt,name=thread_root_event_id,json=threadRootEventId,proto3" json:"thread_root_event_id,omitempty"`
-	// Absent when no non-empty marker has been stored. Reading never advances it.
+	// Last covered message in this thread. Absent if no message is covered.
 	Marker        *ReadMarker `protobuf:"bytes,3,opt,name=marker,proto3" json:"marker,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -870,10 +881,11 @@ var File_chatto_api_v1_read_state_proto protoreflect.FileDescriptor
 
 const file_chatto_api_v1_read_state_proto_rawDesc = "" +
 	"\n" +
-	"\x1echatto/api/v1/read_state.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"^\n" +
+	"\x1echatto/api/v1/read_state.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x87\x01\n" +
 	"\x15MarkRoomAsReadRequest\x12 \n" +
 	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\x12#\n" +
-	"\x0eup_to_event_id\x18\x02 \x01(\tR\vupToEventId\"\xa5\x01\n" +
+	"\x0eup_to_event_id\x18\x02 \x01(\tR\vupToEventId\x12'\n" +
+	"\x0finclude_threads\x18\x03 \x01(\bR\x0eincludeThreads\"\xa5\x01\n" +
 	"\x16MarkRoomAsReadResponse\x12<\n" +
 	"\flast_read_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"lastReadAt\x12M\n" +

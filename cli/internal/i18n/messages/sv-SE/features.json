@@ -36,6 +36,10 @@
       "name": "Privata rum",
       "description": "Du kan gå med via en inbjudan eller när en rumsansvarig lägger till dig."
     },
+    "markThreadsRead": {
+      "name": "Markera trådar som lästa",
+      "description": "Markera ett rum och dess trådar som lästa samtidigt."
+    },
     "privateRoomHistory": {
       "name": "Historik i privata rum",
       "description": "Nya medlemmar kan läsa konversationer som startar efter att de har gått med."

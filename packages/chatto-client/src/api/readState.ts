@@ -20,13 +20,16 @@ export function createReadStateAPI(config: ConnectAPIConfig) {
       input: {
         roomId: string;
         upToEventId?: string;
+        /** Cover all existing replies, including those accessible later. Omit upToEventId. */
+        includeThreads?: boolean;
       },
       options: { signal?: AbortSignal } = {}
     ): Promise<MarkRoomAsReadResult> {
       const response = await rooms.markRoomAsRead(
         {
           roomId: input.roomId,
-          upToEventId: input.upToEventId ?? ''
+          upToEventId: input.upToEventId ?? '',
+          includeThreads: input.includeThreads ?? false
         },
         { signal: options.signal }
       );

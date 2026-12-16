@@ -809,6 +809,25 @@ func TestRoomAndThreadServicesMarkRoomAsReadAnchorsAndDoesNotRegress(t *testing.
 		[]string{threadNotification.Id},
 		[]string{futureRoomNotification.Id, roomMention.Id, roomReply.Id},
 	)
+	if _, err := env.rooms.MarkRoomAsRead(ctx, connect.NewRequest(&apiv1.MarkRoomAsReadRequest{
+		RoomId: room.Id, IncludeThreads: true, UpToEventId: e2.Id,
+	})); errorCode(err) != connect.CodeInvalidArgument {
+		t.Fatalf("anchored room and thread read: %v", err)
+	}
+	for range 2 {
+		if _, err := env.rooms.MarkRoomAsRead(ctx, connect.NewRequest(&apiv1.MarkRoomAsReadRequest{
+			RoomId: room.Id, IncludeThreads: true,
+		})); err != nil {
+			t.Fatal(err)
+		}
+		assertAPINotificationStates(t, env, ctx, nil, []string{threadNotification.Id, futureRoomNotification.Id, roomMention.Id, roomReply.Id})
+		for rootID, latest := range map[string]time.Time{threadRoot.Id: threadReply.CreatedAt.AsTime(), e2.Id: reply.CreatedAt.AsTime()} {
+			got, err := env.core.ReadState().GetThreadLastOpened(ctx, core.KindChannel, reader.Id, room.Id, rootID)
+			if err != nil || !got.Equal(latest) {
+				t.Fatalf("thread %s marker = %v, %v, want %v", rootID, got, err, latest)
+			}
+		}
+	}
 }
 
 func TestRoomAndThreadServicesMarkRoomAsReadRejectsMissingAnchorWithoutLazyMarker(t *testing.T) {

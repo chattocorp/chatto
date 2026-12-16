@@ -272,7 +272,7 @@ func TestNotificationCreateRetryReconcilesExistingOccurrenceWithReadBoundary(t *
 	index := chattoCore.notificationBoundaries
 	index.mu.Lock()
 	index.read[key] = notificationReadBoundaryEntry{
-		boundary: notificationReadBoundary{targetSequence: entry.StreamSeq, observedSequence: entry.StreamSeq},
+		boundary: notificationReadBoundary{targetSequence: entry.StreamSeq},
 		revision: 1,
 	}
 	delete(index.readDirty, scope)

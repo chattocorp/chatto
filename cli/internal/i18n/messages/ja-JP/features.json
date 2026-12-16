@@ -36,6 +36,10 @@
       "name": "非公開ルーム",
       "description": "招待を承諾するか、ルームの管理者に追加されると参加できます。"
     },
+    "markThreadsRead": {
+      "name": "スレッドを既読にする",
+      "description": "ルームとそのスレッドをまとめて既読にします。"
+    },
     "privateRoomHistory": {
       "name": "非公開ルームの履歴",
       "description": "新しいメンバーは、参加後に始まった会話を読めます。"

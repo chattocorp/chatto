@@ -196,7 +196,7 @@ func (m *NotificationOccurrenceModel) reconcileCoveredUnread(ctx context.Context
 			cached = cachedBoundary{boundary: boundary, exists: exists}
 			boundaries[scope] = cached
 		}
-		if cached.exists && m.occurrenceCoveredByBoundary(occurrence, cached.boundary) {
+		if cached.exists && occurrenceCoveredByBoundary(occurrence, cached.boundary) {
 			matches = append(matches, occurrence)
 		}
 	}
@@ -844,7 +844,7 @@ func (m *NotificationOccurrenceModel) MarkCoveredRead(ctx context.Context, userI
 	}
 	matches := make([]*notificationv1.NotificationOccurrence, 0)
 	for _, occurrence := range occurrences {
-		if !m.occurrenceCoveredByBoundary(occurrence, boundary) {
+		if !occurrenceCoveredByBoundary(occurrence, boundary) {
 			continue
 		}
 		matches = append(matches, occurrence)

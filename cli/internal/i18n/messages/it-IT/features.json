@@ -36,6 +36,10 @@
       "name": "Stanze private",
       "description": "Puoi entrare su invito o se un amministratore della stanza ti aggiunge."
     },
+    "markThreadsRead": {
+      "name": "Segna le discussioni come lette",
+      "description": "Segna una stanza e le sue discussioni come lette insieme."
+    },
     "privateRoomHistory": {
       "name": "Cronologia delle stanze private",
       "description": "I nuovi membri possono leggere le conversazioni iniziate dopo il loro ingresso."

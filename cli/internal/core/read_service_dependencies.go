@@ -11,7 +11,6 @@ import (
 // ReadStateModel uses but does not own. ChattoCore implements it.
 type readStateIntegration interface {
 	GetRoomEventByEventID(ctx context.Context, kind RoomKind, roomID, eventID string) (*evtv1.Event, error)
-	GetThreadEvents(ctx context.Context, kind RoomKind, room_id string, threadRootEventId string) ([]*evtv1.Event, error)
 	NotifyNotificationUnreadStateChanged(ctx context.Context, userID, actorID, roomID, threadRootEventID string)
 	publishUserPubSubEvent(ctx context.Context, userID string, event *pubsubv1.PubSubEvent) error
 }

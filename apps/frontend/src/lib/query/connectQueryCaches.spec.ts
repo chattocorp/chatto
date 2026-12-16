@@ -24,6 +24,7 @@ function fakeStore() {
       'onUserDeleted',
       'onAuthorityChanged',
       'onPermissionsChanged',
+      'onReadStateChanged',
       'onUpdate',
       'onDispose'
     ].map((name) => [name, on(name)])
@@ -163,8 +164,11 @@ describe('connectQueryCaches', () => {
     emit('onUpdate', event({ case: 'messagePosted', value: { roomId: 'R1' } }));
     expect(caches.followedThreads.refresh).not.toHaveBeenCalled();
     emit('onUpdate', event({ case: 'messagePosted', value: { threadRootEventId: 'T1' } }));
-    emit('onUpdate', event({ case: 'threadViewerStateChanged', value: {} }));
+    emit('onReadStateChanged', { scope: 'thread', roomId: 'R1', threadRootEventId: 'T1' });
+    emit('onReadStateChanged', { scope: 'room', roomId: 'R1' });
     expect(caches.followedThreads.refresh).toHaveBeenCalledTimes(2);
+    emit('onReadStateChanged', { scope: 'roomAndThreads', roomId: 'R1' });
+    expect(caches.followedThreads.refresh).toHaveBeenCalledTimes(3);
 
     emit(
       'onUpdate',

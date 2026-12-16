@@ -360,12 +360,8 @@ func threadLastOpenedKey(userID, roomID, threadRootEventID string) string {
 	return fmt.Sprintf("read.thread.%s.%s.%s", userID, roomID, threadRootEventID)
 }
 
-// GetThreadLastOpened retrieves the timestamp of the latest thread message the
-// user has seen. Returns zero time if the thread has never been opened.
-//
-// New RUNTIME_STATE markers store the seen message event ID. Values migrated
-// from SERVER_RUNTIME may still be the legacy 8-byte UnixNano timestamp; those
-// are decoded here so existing read state survives the rollout.
+// GetThreadLastOpened returns the last covered post in the thread, including
+// explicit room-wide reads. Zero means no post is covered.
 func (c *ChattoCore) GetThreadLastOpened(ctx context.Context, kind RoomKind, userID, roomID, threadRootEventID string) (time.Time, error) {
 	return c.readStateModel.GetThreadLastOpened(ctx, kind, userID, roomID, threadRootEventID)
 }

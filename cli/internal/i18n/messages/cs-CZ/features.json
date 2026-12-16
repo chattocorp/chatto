@@ -36,6 +36,10 @@
       "name": "Soukromé místnosti",
       "description": "Do místnosti se lze připojit na pozvání nebo po přidání správcem místnosti."
     },
+    "markThreadsRead": {
+      "name": "Označit vlákna jako přečtená",
+      "description": "Označte místnost a její vlákna jako přečtené najednou."
+    },
     "privateRoomHistory": {
       "name": "Historie soukromých místností",
       "description": "Noví členové mohou číst konverzace zahájené po jejich připojení."

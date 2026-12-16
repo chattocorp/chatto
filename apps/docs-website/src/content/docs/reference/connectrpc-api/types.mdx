@@ -632,13 +632,13 @@ Current viewer's stored room read state.
 
 ### ThreadReadState
 
-Current viewer's stored thread read state.
+Current viewer's effective thread read state, including room-wide reads.
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `room_id` | `string` | Room ID. |
 | `thread_root_event_id` | `string` | Root message ID. |
-| `marker` | [`ReadMarker`](#chatto-api-v1-ReadMarker) | Absent when no non-empty marker has been stored. Reading never advances it. |
+| `marker` | [`ReadMarker`](#chatto-api-v1-ReadMarker) | Last covered message in this thread. Absent if no message is covered. |
 
 <a id="chatto-api-v1-ThreadReadStateTarget"></a>
 

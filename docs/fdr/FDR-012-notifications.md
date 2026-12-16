@@ -1,7 +1,7 @@
 # FDR-012: Notifications
 
 **Status:** Experimental
-**Last reviewed:** 2026-11-23
+**Last reviewed:** 2026-12-16
 
 ## Overview
 
@@ -122,21 +122,24 @@ targets, unread counts, read state, or deletion semantics.
   event. The occurrence is marked Read only after the target is visible and
   highlighted. An interrupted load keeps the selected target until navigation
   completes or the user leaves the destination or selects another target.
+  For a reaction group, a successful jump marks all unread reactions in
+  the group at click time Read. Later reactions stay Unread.
   A failed jump does not itself mark the occurrence Read.
 - Invitation notifications use Push by default and support the same delivery
   preferences. They open the room without a message target and become Read
   after successful navigation. Reading or deleting them does not resolve the
   invitation. Acceptance, decline, or expiry removes them from history.
   Invitation Unread dot attention lasts while the invitation is pending.
-- Reading a room or thread marks covered occurrences Read. A reaction is
-  covered according to the reacted-to message and reaction horizon.
-- While the viewer is present at the latest message of an open thread, the
-  bundled client marks each unread reaction occurrence on its root and replies
-  Read, including reactions that arrive after the last message read. A thread
-  root belongs to its room, so a thread read alone does not cover reactions to
-  the root. Other unread activity in the room stays unread. A
-  failed read stays unread until the viewer opens the thread again, returns to
-  it, or scrolls back to the latest message.
+- **Mark as read** on a room includes all existing thread messages. If a
+  member gains access to a thread later, earlier replies are already read.
+  This action does not change access. On a server, it applies to each active,
+  readable room the member has joined, including direct messages and rooms
+  without an unread dot.
+  Reading the room timeline normally does not mark its threads as read.
+- Reading a room or thread marks covered message notifications Read.
+  Reactions never add an Unread dot. A reaction notification stays Unread
+  when you view the message or mark the thread, room, or server as read.
+  Open the notification to display its target or mark it Read directly.
 - The bundled client reads a room or thread only up to the newest message that
   the viewer can see. While the timeline shows the latest message, the read
   covers the full conversation. After a jump to an older message, newer
@@ -239,7 +242,7 @@ server value.
 | Followed thread activity       | In-app notification |
 | Reaction to the user's message | In-app notification |
 
-Both call rows support Off, In-app notification, and Push notification.
+The reaction row and both call rows support Off, In-app notification, and Push notification.
 Direct calls use the server setting and an optional override for the individual DM.
 Room calls also support a room-group override. These settings apply when a member
 starts a call. The Direct messages row still controls root messages in a DM.
@@ -279,7 +282,8 @@ inheritance marker. Server cells cycle through Off, Unread dot, In-app notificat
 Push notification.
 
 Room-group and room cells cycle through Inherit, Off, Unread dot, In-app notification,
-Push notification, and back to Inherit. Direct calls and Room calls skip Unread dot at every scope. Off uses a neutral crossed-out bell,
+Push notification, and back to Inherit. Reactions, Direct calls, and Room calls skip Unread dot at every scope.
+Chatto treats a saved Unread dot setting for reactions as Off. Off uses a neutral crossed-out bell,
 and Unread dot uses a neutral small filled dot. In-app notification uses an
 orange bell, and Push notification uses an orange phone. These icons show
 delivery mode; their colour does not show the activity's attention level.
@@ -374,7 +378,7 @@ reappearing after a quick regain of room access.
 Actor identity is hydrated from current account data; an unavailable or deleted
 actor does not by itself expose copied profile data or make an otherwise valid
 occurrence invisible. Unread dot attention is computed from the current room,
-target, reaction, and read state, the current membership start, and the
+target, and read state, the current membership start, and the
 current notification policy (ADR-109). It does not use visibility-loss
 boundaries: an unread message counts again when the user can read it again.
 

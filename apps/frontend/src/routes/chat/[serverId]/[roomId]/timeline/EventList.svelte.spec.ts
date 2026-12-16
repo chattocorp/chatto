@@ -541,7 +541,7 @@ describe('EventList jump completion', () => {
           roomId: 'room-1',
           threadRootEventId: null,
           eventId: 'msg-old',
-          notificationId: 'notification-old'
+          notificationIds: ['notification-old']
         },
         onComplete
       }
@@ -567,9 +567,9 @@ describe('EventList jump completion', () => {
       roomId: 'room-1',
       threadRootEventId: null,
       eventId: 'msg-target',
-      notificationId: 'notification-1'
+      notificationIds: ['notification-1']
     };
-    const second = { ...first, notificationId: 'notification-2' };
+    const second = { ...first, notificationIds: ['notification-2'] };
     const rendered = render(EventListTestHarness, {
       props: {
         eventIds: ['msg-target'],
