@@ -215,11 +215,11 @@ func TestReadStateReplicaRacesConvergeWithoutRegression(t *testing.T) {
 		threadUserID := fmt.Sprintf("Uthread-race-%d", n)
 		runConcurrentWrites(t,
 			func() error {
-				_, err := core.readStateModel.SetThreadLastReadEventID(ctx, KindChannel, threadUserID, room.Id, first.Id, reply1.Id)
+				_, err := core.readStateModel.advanceThreadLastReadEventID(ctx, KindChannel, threadUserID, room.Id, first.Id, reply1.Id)
 				return err
 			},
 			func() error {
-				_, err := replica.readStateModel.SetThreadLastReadEventID(ctx, KindChannel, threadUserID, room.Id, first.Id, reply2.Id)
+				_, err := replica.readStateModel.advanceThreadLastReadEventID(ctx, KindChannel, threadUserID, room.Id, first.Id, reply2.Id)
 				return err
 			},
 		)

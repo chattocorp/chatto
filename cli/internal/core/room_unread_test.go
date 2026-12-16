@@ -297,7 +297,7 @@ func TestChattoCore_PostMessagePreservesRoomReadState(t *testing.T) {
 	if readID, _, err := core.readStateModel.PeekLastReadEventID(ctx, poster.Id, room.Id); err != nil || readID != "" {
 		t.Fatalf("posting advanced the initial room marker: readID=%q err=%v", readID, err)
 	}
-	if _, err := core.ReadState().MarkRoomAsRead(ctx, poster.Id, room.Id, anchor.Id); err != nil {
+	if _, err := core.ReadState().MarkRoomAsRead(ctx, poster.Id, room.Id, anchor.Id, false); err != nil {
 		t.Fatal(err)
 	}
 	source, err := core.PostMessage(ctx, KindChannel, room.Id, other.Id, "unread source", nil, "", "", nil, false)
@@ -343,7 +343,7 @@ func TestChattoCore_PostMessagePreservesRoomReadState(t *testing.T) {
 	if err != nil || stored.GetRead() {
 		t.Fatalf("posting marked notification read: read=%v err=%v", stored.GetRead(), err)
 	}
-	if _, err := core.ReadState().MarkRoomAsRead(ctx, poster.Id, room.Id, posted.Event.Id); err != nil {
+	if _, err := core.ReadState().MarkRoomAsRead(ctx, poster.Id, room.Id, posted.Event.Id, false); err != nil {
 		t.Fatal(err)
 	}
 	stored, err = core.NotificationOccurrences().Get(ctx, poster.Id, occurrence.Id)
@@ -385,7 +385,7 @@ func TestChattoCore_HasUnread_RoomMessageOffKeepsCursorWithoutBadge(t *testing.T
 	if err != nil || !exists || readID != "" {
 		t.Fatalf("stored read cursor = (%q, %v, %v), want empty join sentinel", readID, exists, err)
 	}
-	if _, err := core.ReadState().MarkRoomAsRead(ctx, recipient.Id, room.Id, posted.Id); err != nil {
+	if _, err := core.ReadState().MarkRoomAsRead(ctx, recipient.Id, room.Id, posted.Id, false); err != nil {
 		t.Fatalf("advance independent read cursor: %v", err)
 	}
 	readID, exists, err = core.readStateModel.PeekLastReadEventID(ctx, recipient.Id, room.Id)
@@ -424,7 +424,7 @@ func TestChattoCore_ReadStateUsesLatestReadableInteractionRoot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PostMessage first related root: %v", err)
 	}
-	if _, err := chatto.ReadState().MarkRoomAsRead(ctx, reader.GetId(), room.GetId(), first.GetId()); err != nil {
+	if _, err := chatto.ReadState().MarkRoomAsRead(ctx, reader.GetId(), room.GetId(), first.GetId(), false); err != nil {
 		t.Fatalf("MarkRoomAsRead first related root: %v", err)
 	}
 	if _, err := chatto.PostMessage(ctx, KindChannel, room.GetId(), author.GetId(), "unrelated newer root", nil, "", "", nil, false); err != nil {
@@ -440,7 +440,7 @@ func TestChattoCore_ReadStateUsesLatestReadableInteractionRoot(t *testing.T) {
 	if latest, _, exists, err := chatto.readStateModel.GetRoomLastReadableEvent(ctx, KindChannel, reader.GetId(), room.GetId()); err != nil || !exists || latest != second.GetId() {
 		t.Fatalf("latest readable event after related root = %q, %v, %v; want %q", latest, exists, err, second.GetId())
 	}
-	if _, err := chatto.ReadState().MarkRoomAsRead(ctx, reader.GetId(), room.GetId(), ""); err != nil {
+	if _, err := chatto.ReadState().MarkRoomAsRead(ctx, reader.GetId(), room.GetId(), "", false); err != nil {
 		t.Fatalf("MarkRoomAsRead latest readable root: %v", err)
 	}
 	if marker, err := chatto.readStateModel.GetLastReadEventID(ctx, KindChannel, reader.GetId(), room.GetId()); err != nil || marker != second.GetId() {
@@ -457,7 +457,7 @@ func TestChattoCore_ReadStateUsesLatestReadableInteractionRoot(t *testing.T) {
 	if latest, _, exists, err := chatto.readStateModel.GetRoomLastReadableEvent(ctx, KindChannel, reader.GetId(), room.GetId()); err != nil || !exists || latest != echoID {
 		t.Fatalf("latest readable event = %q, %v, %v; want channel echo %q", latest, exists, err, echoID)
 	}
-	if _, err := chatto.ReadState().MarkRoomAsRead(ctx, reader.GetId(), room.GetId(), ""); err != nil {
+	if _, err := chatto.ReadState().MarkRoomAsRead(ctx, reader.GetId(), room.GetId(), "", false); err != nil {
 		t.Fatalf("MarkRoomAsRead related channel echo: %v", err)
 	}
 	unrelated, err := chatto.PostMessage(ctx, KindChannel, room.GetId(), author.GetId(), "unrelated root for an echo", nil, "", "", nil, false)
@@ -471,7 +471,7 @@ func TestChattoCore_ReadStateUsesLatestReadableInteractionRoot(t *testing.T) {
 	if latest, _, exists, err := chatto.readStateModel.GetRoomLastReadableEvent(ctx, KindChannel, reader.GetId(), room.GetId()); err != nil || !exists || latest != echoID {
 		t.Fatalf("latest readable event after unrelated echo = %q, %v, %v; want %q", latest, exists, err, echoID)
 	}
-	if _, err := chatto.ReadState().MarkRoomAsReadWithThreads(ctx, reader.Id, room.Id, "", true); err != nil {
+	if _, err := chatto.ReadState().MarkRoomAsRead(ctx, reader.Id, room.Id, "", true); err != nil {
 		t.Fatal(err)
 	}
 	roomMarker, err := chatto.ReadState().GetRoomReadMarker(ctx, reader.Id, room.Id)
@@ -531,7 +531,7 @@ func TestChattoCore_HasUnread_AfterMarkingRead(t *testing.T) {
 
 	// User1 marks as read up to the last event. This advances the cursor and
 	// clears notification attention through the same user operation.
-	if _, err := core.ReadState().MarkRoomAsRead(ctx, user1.Id, room.Id, lastID); err != nil {
+	if _, err := core.ReadState().MarkRoomAsRead(ctx, user1.Id, room.Id, lastID, false); err != nil {
 		t.Fatalf("Failed to set last read event id: %v", err)
 	}
 
@@ -630,7 +630,7 @@ func TestChattoCore_HasUnread_MultipleRooms(t *testing.T) {
 
 	// User1 marks room1 as read
 	lastID, _, _, _ := core.GetRoomLastEvent(ctx, KindChannel, room1.Id)
-	if _, err := core.ReadState().MarkRoomAsRead(ctx, user1.Id, room1.Id, lastID); err != nil {
+	if _, err := core.ReadState().MarkRoomAsRead(ctx, user1.Id, room1.Id, lastID, false); err != nil {
 		t.Fatalf("Failed to mark room1 read: %v", err)
 	}
 
@@ -790,7 +790,7 @@ func TestChattoCore_HasUnread_ThreadReplyDoesNotCauseUnread(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to get last event: %v", err)
 	}
-	if _, err := core.ReadState().MarkRoomAsRead(ctx, user2.Id, room.Id, lastID); err != nil {
+	if _, err := core.ReadState().MarkRoomAsRead(ctx, user2.Id, room.Id, lastID, false); err != nil {
 		t.Fatalf("Failed to set last read: %v", err)
 	}
 

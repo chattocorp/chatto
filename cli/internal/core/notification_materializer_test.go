@@ -10,6 +10,7 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 
+	"github.com/nats-io/nats.go"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
@@ -252,7 +253,7 @@ func TestExpiredBadgeSourceGivesNoAttention(t *testing.T) {
 }
 
 func TestBadgeThreadReplyRollsUpAndClearsAtThreadBoundary(t *testing.T) {
-	chattoCore, _ := setupTestCore(t)
+	chattoCore, nc := setupTestCore(t)
 	ctx := testContext(t)
 	rootAuthor, err := chattoCore.CreateUser(ctx, SystemActorID, "badge-thread-root", "Badge Thread Root", "password")
 	if err != nil {
@@ -275,7 +276,7 @@ func TestBadgeThreadReplyRollsUpAndClearsAtThreadBoundary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := chattoCore.ReadState().MarkRoomAsRead(ctx, rootAuthor.Id, room.Id, root.Id); err != nil {
+	if _, err := chattoCore.ReadState().MarkRoomAsRead(ctx, rootAuthor.Id, room.Id, root.Id, false); err != nil {
 		t.Fatalf("mark root read: %v", err)
 	}
 	if _, err := chattoCore.NotificationPolicy().SetRoomNotificationMode(
@@ -312,13 +313,22 @@ func TestBadgeThreadReplyRollsUpAndClearsAtThreadBoundary(t *testing.T) {
 	if err := chattoCore.notificationMaterializer.WaitCurrent(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := chattoCore.ReadState().MarkRoomAsRead(ctx, rootAuthor.Id, room.Id, ""); err != nil {
+	// A later unread reply must not cause another hint for the old anchor.
+	hints, err := nc.SubscribeSync(subjects.LiveSyncUserEvent(rootAuthor.Id, "notification_unread"))
+	require.NoError(t, err)
+	defer hints.Unsubscribe()
+	require.NoError(t, nc.Flush())
+	_, err = chattoCore.ReadState().MarkThreadAsRead(ctx, rootAuthor.Id, room.Id, root.Id, reply.Id)
+	require.NoError(t, err)
+	_, err = hints.NextMsg(200 * time.Millisecond)
+	require.ErrorIs(t, err, nats.ErrTimeout)
+	if _, err := chattoCore.ReadState().MarkRoomAsRead(ctx, rootAuthor.Id, room.Id, "", false); err != nil {
 		t.Fatal(err)
 	}
 	if unread, err := chattoCore.HasUnread(ctx, KindChannel, rootAuthor.Id, room.Id); err != nil || !unread {
 		t.Fatalf("ordinary room read should retain thread badge: %v, %v", unread, err)
 	}
-	if _, err := chattoCore.ReadState().MarkRoomAsReadWithThreads(ctx, rootAuthor.Id, room.Id, "", true); err != nil {
+	if _, err := chattoCore.ReadState().MarkRoomAsRead(ctx, rootAuthor.Id, room.Id, "", true); err != nil {
 		t.Fatal(err)
 	}
 	if unread, err := chattoCore.HasUnread(ctx, KindChannel, rootAuthor.Id, room.Id); err != nil || unread {

@@ -360,12 +360,6 @@ func threadLastOpenedKey(userID, roomID, threadRootEventID string) string {
 	return fmt.Sprintf("read.thread.%s.%s.%s", userID, roomID, threadRootEventID)
 }
 
-// GetThreadLastOpened returns the last covered post in the thread, including
-// explicit room-wide reads. Zero means no post is covered.
-func (c *ChattoCore) GetThreadLastOpened(ctx context.Context, kind RoomKind, userID, roomID, threadRootEventID string) (time.Time, error) {
-	return c.readStateModel.GetThreadLastOpened(ctx, kind, userID, roomID, threadRootEventID)
-}
-
 // FollowThread marks a user as following a thread so they receive reply notifications.
 // Stores durable follow state in EVT. Idempotent.
 // Publishes a ThreadViewerStateChangedEvent for multi-tab sync when state changes.

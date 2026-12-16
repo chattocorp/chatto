@@ -671,44 +671,20 @@ func TestChattoCore_ThreadLastOpened(t *testing.T) {
 	}
 	threadRootEventId := root.Id
 
-	// Initially should return zero time (never opened)
-	lastOpened, err := core.GetThreadLastOpened(ctx, KindChannel, user.Id, room.Id, threadRootEventId)
-	if err != nil {
-		t.Fatalf("Failed to get thread last opened: %v", err)
-	}
-	if !lastOpened.IsZero() {
-		t.Errorf("Expected zero time for unopened thread, got %v", lastOpened)
-	}
+	marker, err := core.ReadState().GetThreadReadMarker(ctx, user.Id, room.Id, threadRootEventId)
+	require.NoError(t, err)
+	require.Nil(t, marker)
 
-	// Set thread last opened - first time should return zero
-	prevTime, err := core.readStateModel.SetThreadLastOpened(ctx, KindChannel, user.Id, room.Id, threadRootEventId)
-	if err != nil {
-		t.Fatalf("Failed to set thread last opened: %v", err)
-	}
-	if !prevTime.IsZero() {
-		t.Errorf("Expected zero time for first open, got %v", prevTime)
-	}
-
-	// Should now return a non-zero time
-	lastOpened, err = core.GetThreadLastOpened(ctx, KindChannel, user.Id, room.Id, threadRootEventId)
-	if err != nil {
-		t.Fatalf("Failed to get thread last opened after set: %v", err)
-	}
-	if lastOpened.IsZero() {
-		t.Error("Expected non-zero time after setting")
-	}
-
-	// Set again - should return the previous timestamp
-	prevTime2, err := core.readStateModel.SetThreadLastOpened(ctx, KindChannel, user.Id, room.Id, threadRootEventId)
-	if err != nil {
-		t.Fatalf("Failed to set thread last opened second time: %v", err)
-	}
-	if prevTime2.IsZero() {
-		t.Error("Expected non-zero previous time for second open")
-	}
-	if !prevTime2.Equal(lastOpened) {
-		t.Errorf("Previous time mismatch: got %v, want %v", prevTime2, lastOpened)
-	}
+	first, err := core.ReadState().MarkThreadAsRead(ctx, user.Id, room.Id, threadRootEventId, "")
+	require.NoError(t, err)
+	require.True(t, first.PreviousLastReadAt.IsZero())
+	marker, err = core.ReadState().GetThreadReadMarker(ctx, user.Id, room.Id, threadRootEventId)
+	require.NoError(t, err)
+	require.NotNil(t, marker)
+	require.Equal(t, root.Id, marker.EventID)
+	again, err := core.ReadState().MarkThreadAsRead(ctx, user.Id, room.Id, threadRootEventId, "")
+	require.NoError(t, err)
+	require.Equal(t, marker.LastReadAt, again.PreviousLastReadAt)
 }
 
 func TestChattoCore_PostMessagePreservesThreadLastOpened(t *testing.T) {
@@ -736,12 +712,12 @@ func TestChattoCore_PostMessagePreservesThreadLastOpened(t *testing.T) {
 	threadRootEventId := rootMsg.Id
 
 	// Initially thread should not be "opened"
-	lastOpened, err := core.GetThreadLastOpened(ctx, KindChannel, user.Id, room.Id, threadRootEventId)
+	lastOpened, err := core.ReadState().GetThreadReadMarker(ctx, user.Id, room.Id, threadRootEventId)
 	if err != nil {
 		t.Fatalf("Failed to get thread last opened: %v", err)
 	}
-	if !lastOpened.IsZero() {
-		t.Errorf("Expected zero time for unopened thread, got %v", lastOpened)
+	if lastOpened != nil {
+		t.Errorf("Expected no marker for unopened thread, got %v", lastOpened)
 	}
 
 	// Post a thread reply
@@ -751,11 +727,11 @@ func TestChattoCore_PostMessagePreservesThreadLastOpened(t *testing.T) {
 	}
 
 	// Posting does not imply that the thread or its parent room was read.
-	lastOpened, err = core.GetThreadLastOpened(ctx, KindChannel, user.Id, room.Id, threadRootEventId)
+	lastOpened, err = core.ReadState().GetThreadReadMarker(ctx, user.Id, room.Id, threadRootEventId)
 	if err != nil {
 		t.Fatalf("Failed to get thread last opened after reply: %v", err)
 	}
-	if !lastOpened.IsZero() {
+	if lastOpened != nil {
 		t.Fatal("posting created a thread read marker")
 	}
 	if readID, _, err := core.readStateModel.PeekLastReadEventID(ctx, user.Id, room.Id); err != nil || readID != "" {
@@ -767,8 +743,8 @@ func TestChattoCore_PostMessagePreservesThreadLastOpened(t *testing.T) {
 	if _, err := core.PostMessage(ctx, KindChannel, room.Id, user.Id, "Later reply", nil, threadRootEventId, "", nil, true); err != nil {
 		t.Fatal(err)
 	}
-	lastOpened, err = core.GetThreadLastOpened(ctx, KindChannel, user.Id, room.Id, threadRootEventId)
-	if err != nil || !lastOpened.Equal(reply.CreatedAt.AsTime()) {
+	lastOpened, err = core.ReadState().GetThreadReadMarker(ctx, user.Id, room.Id, threadRootEventId)
+	if err != nil || lastOpened == nil || lastOpened.EventID != reply.Id {
 		t.Fatalf("posting advanced the thread marker: marker=%v err=%v", lastOpened, err)
 	}
 	if readID, _, err := core.readStateModel.PeekLastReadEventID(ctx, user.Id, room.Id); err != nil || readID != "" {
@@ -1073,7 +1049,8 @@ func TestChattoCore_ListFollowedThreads(t *testing.T) {
 
 	t.Run("hasUnreadReplies is false after opening the thread", func(t *testing.T) {
 		// User A opens thread 2
-		core.readStateModel.SetThreadLastOpened(ctx, KindChannel, userA.Id, room2.Id, rootMsg2.Id)
+		_, err := core.ReadState().MarkThreadAsRead(ctx, userA.Id, room2.Id, rootMsg2.Id, "")
+		require.NoError(t, err)
 
 		threads, err := core.threadFollows.listFollowedThreads(ctx, userA.Id, []RoomKind{KindChannel})
 		if err != nil {
@@ -2116,7 +2093,7 @@ func TestChattoCore_PostMessage_InReplyToNotification(t *testing.T) {
 	})
 }
 
-func TestChattoCore_SetThreadLastReadEventIDDoesNotRegress(t *testing.T) {
+func TestReadStateModel_ThreadReadDoesNotRegress(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
@@ -2139,48 +2116,17 @@ func TestChattoCore_SetThreadLastReadEventIDDoesNotRegress(t *testing.T) {
 	if reply2.GetCreatedAt().AsTime().IsZero() {
 		t.Fatal("reply2 created_at is zero")
 	}
-	if _, err := core.readStateModel.SetThreadLastReadEventID(ctx, KindChannel, user.Id, room.Id, root.Id, reply2.Id); err != nil {
+	if _, err := core.readStateModel.advanceThreadLastReadEventID(ctx, KindChannel, user.Id, room.Id, root.Id, reply2.Id); err != nil {
 		t.Fatal(err)
 	}
 
-	marker2, err := core.GetThreadLastOpened(ctx, KindChannel, user.Id, room.Id, root.Id)
-	if err != nil {
-		t.Fatalf("GetThreadLastOpened after reply2: %v", err)
-	}
-	if marker2.IsZero() {
-		t.Fatal("thread marker after reply2 is zero")
-	}
-
-	previous, err := core.readStateModel.SetThreadLastReadEventID(ctx, KindChannel, user.Id, room.Id, root.Id, reply1.Id)
-	if err != nil {
-		t.Fatalf("SetThreadLastReadEventID stale reply1: %v", err)
-	}
-	if !previous.Equal(marker2) {
-		t.Fatalf("previous marker = %v, want %v", previous, marker2)
-	}
-	markerAfter, err := core.GetThreadLastOpened(ctx, KindChannel, user.Id, room.Id, root.Id)
-	if err != nil {
-		t.Fatalf("GetThreadLastOpened after stale reply1: %v", err)
-	}
-	if !markerAfter.Equal(marker2) {
-		t.Fatalf("thread marker regressed from %v to %v", marker2, markerAfter)
-	}
-
-	reply1Time := reply1.GetCreatedAt().AsTime()
-	previous, err = core.readStateModel.SetThreadLastOpenedAt(ctx, KindChannel, user.Id, room.Id, root.Id, reply1Time)
-	if err != nil {
-		t.Fatalf("SetThreadLastOpenedAt stale reply1 time: %v", err)
-	}
-	if !previous.Equal(marker2) {
-		t.Fatalf("previous legacy marker = %v, want %v", previous, marker2)
-	}
-	markerAfterLegacy, err := core.GetThreadLastOpened(ctx, KindChannel, user.Id, room.Id, root.Id)
-	if err != nil {
-		t.Fatalf("GetThreadLastOpened after stale legacy timestamp: %v", err)
-	}
-	if !markerAfterLegacy.Equal(marker2) {
-		t.Fatalf("thread marker regressed through legacy setter from %v to %v", marker2, markerAfterLegacy)
-	}
+	previous, err := core.readStateModel.advanceThreadLastReadEventID(ctx, KindChannel, user.Id, room.Id, root.Id, reply1.Id)
+	require.NoError(t, err)
+	require.Equal(t, reply2.CreatedAt.AsTime(), previous.PreviousLastReadAt)
+	marker, err := core.ReadState().GetThreadReadMarker(ctx, user.Id, room.Id, root.Id)
+	require.NoError(t, err)
+	require.NotNil(t, marker)
+	require.Equal(t, reply2.Id, marker.EventID)
 }
 
 func eventIDsForTest(events []*RoomEvent) []string {

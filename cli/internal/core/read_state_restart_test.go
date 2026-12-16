@@ -64,7 +64,7 @@ func TestNotificationReadRepairAfterCoreRestart(t *testing.T) {
 			covered, coveredOccurrence := create("seen before interruption")
 			_, newerOccurrence := create("not seen")
 			if thread {
-				_, err = first.readStateModel.SetThreadLastReadEventID(ctx, KindChannel, reader.Id, room.Id, threadID, covered.Id)
+				_, err = first.readStateModel.advanceThreadLastReadEventID(ctx, KindChannel, reader.Id, room.Id, threadID, covered.Id)
 			} else {
 				_, err = first.readStateModel.AdvanceLastReadEventID(ctx, KindChannel, reader.Id, room.Id, covered.Id)
 			}
@@ -95,9 +95,10 @@ func TestNotificationReadRepairAfterCoreRestart(t *testing.T) {
 			require.NoError(t, err)
 			require.False(t, stored.GetRead(), "recovery must preserve newer unread activity")
 			if thread {
-				marker, err := second.GetThreadLastOpened(ctx, KindChannel, reader.Id, room.Id, threadID)
+				marker, err := second.ReadState().GetThreadReadMarker(ctx, reader.Id, room.Id, threadID)
 				require.NoError(t, err)
-				require.Equal(t, covered.CreatedAt.AsTime(), marker)
+				require.NotNil(t, marker)
+				require.Equal(t, covered.Id, marker.EventID)
 			} else {
 				marker, _, err := second.readStateModel.PeekLastReadEventID(ctx, reader.Id, room.Id)
 				require.NoError(t, err)

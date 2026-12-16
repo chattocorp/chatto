@@ -136,14 +136,9 @@ func (s *ReadStateModel) Resync(ctx context.Context) error {
 	return s.index.Resync(ctx)
 }
 
-// MarkRoomAsRead advances only the room timeline, including when no anchor is set.
-func (s *ReadStateModel) MarkRoomAsRead(ctx context.Context, actorID, roomID, upToEventID string) (*MarkRoomAsReadResult, error) {
-	return s.MarkRoomAsReadWithThreads(ctx, actorID, roomID, upToEventID, false)
-}
-
-// MarkRoomAsReadWithThreads includes all thread posts only on explicit, unanchored reads.
+// MarkRoomAsRead includes all thread posts only on explicit, unanchored reads.
 // Advance one marker. Notification boundaries remain separate and safe to retry.
-func (s *ReadStateModel) MarkRoomAsReadWithThreads(ctx context.Context, actorID, roomID, upToEventID string, includeThreads bool) (*MarkRoomAsReadResult, error) {
+func (s *ReadStateModel) MarkRoomAsRead(ctx context.Context, actorID, roomID, upToEventID string, includeThreads bool) (*MarkRoomAsReadResult, error) {
 	if includeThreads && upToEventID != "" {
 		return nil, invalidArgument("include_threads requires an empty up_to_event_id")
 	}
@@ -164,6 +159,10 @@ func (s *ReadStateModel) MarkRoomAsReadWithThreads(ctx context.Context, actorID,
 	}()
 
 	if includeThreads {
+		// Another replica may have accepted replies that are not in this timeline yet.
+		if err := s.rooms.timeline.Projector().WaitForCurrent(ctx); err != nil {
+			return nil, err
+		}
 		previous, _, _, err := s.roomReadPosition(ctx, actorID, room.Id)
 		if err != nil {
 			return nil, err
@@ -233,11 +232,23 @@ func (s *ReadStateModel) MarkThreadAsRead(ctx context.Context, actorID, roomID, 
 	if err != nil {
 		return nil, err
 	}
-	_, err = s.notifications.MarkCoveredRead(ctx, actorID, room.Id, threadRootEventID, markerEventID)
+	// A retry can repair a missing notification boundary without moving the
+	// cursor. A newer unread reply does not change what this anchor covers.
+	changed := result.updated
+	if !changed {
+		boundary, _, err := s.notifications.notificationReadBoundary(ctx, actorID, room.Id, threadRootEventID)
+		if err != nil {
+			return nil, err
+		}
+		changed = s.readPosition(room.Id, markerEventID).seq > boundary.targetSequence
+	}
+	count, err := s.notifications.MarkCoveredRead(ctx, actorID, room.Id, threadRootEventID, markerEventID)
 	if err != nil {
 		return nil, fmt.Errorf("reconcile thread read state with notifications: %w", err)
 	}
-	s.integration.NotifyNotificationUnreadStateChanged(ctx, actorID, actorID, room.Id, threadRootEventID)
+	if changed || count > 0 {
+		s.integration.NotifyNotificationUnreadStateChanged(ctx, actorID, actorID, room.Id, threadRootEventID)
+	}
 	return result, nil
 }
 

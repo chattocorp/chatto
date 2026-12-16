@@ -85,12 +85,6 @@ func (s *ReadStateModel) coveredThreadPosition(roomID, rootID string, through ui
 	return s.readPosition(roomID, id)
 }
 
-// GetThreadLastOpened returns the last covered post in this thread, or zero.
-func (s *ReadStateModel) GetThreadLastOpened(ctx context.Context, kind RoomKind, userID, roomID, threadRootEventID string) (time.Time, error) {
-	pos, _, _, err := s.threadReadPosition(ctx, userID, roomID, threadRootEventID)
-	return pos.at, err
-}
-
 // HasUnreadReplies compares the latest visible reply with the effective cursor.
 // The caller must check access to the thread before requesting viewer state.
 func (s *ReadStateModel) HasUnreadReplies(ctx context.Context, userID, roomID, rootID, latestID string) (bool, error) {
@@ -101,38 +95,11 @@ func (s *ReadStateModel) HasUnreadReplies(ctx context.Context, userID, roomID, r
 	return s.readPosition(roomID, latestID).after(pos), nil
 }
 
-// SetThreadLastReadEventID stores eventID as the latest thread message the user
-// has seen, but only if it is newer than the existing marker (advance-only).
-// Returns the previous marker time (zero if never opened before).
-func (s *ReadStateModel) SetThreadLastReadEventID(ctx context.Context, kind RoomKind, userID, roomID, threadRootEventID, eventID string) (time.Time, error) {
-	result, err := s.advanceThreadLastReadEventID(ctx, kind, userID, roomID, threadRootEventID, eventID)
-	if err != nil {
-		return time.Time{}, err
-	}
-	return result.PreviousLastReadAt, nil
-}
-
 // advanceThreadLastReadEventID returns the timestamps from the successful CAS
 // decision, including the retained marker when the request does not advance it.
-func (s *ReadStateModel) advanceThreadLastReadEventID(ctx context.Context, kind RoomKind, userID, roomID, threadRootEventID, eventID string) (*MarkThreadAsReadResult, error) {
+func (s *ReadStateModel) advanceThreadLastReadEventID(ctx context.Context, kind RoomKind, userID, roomID, rootID, eventID string) (*MarkThreadAsReadResult, error) {
 	next := s.readPosition(roomID, eventID)
-	return s.advanceThreadPosition(ctx, kind, userID, roomID, threadRootEventID, next, []byte(eventID))
-}
-
-// SetThreadLastOpenedAt retains compatibility with legacy timestamp callers.
-func (s *ReadStateModel) SetThreadLastOpenedAt(ctx context.Context, kind RoomKind, userID, roomID, threadRootEventID string, ts time.Time) (time.Time, error) {
-	buf := make([]byte, 8)
-	binary.BigEndian.PutUint64(buf, uint64(ts.UnixNano()))
-	result, err := s.advanceThreadPosition(ctx, kind, userID, roomID, threadRootEventID, readPosition{at: ts}, buf)
-	if err != nil {
-		return time.Time{}, err
-	}
-	return result.PreviousLastReadAt, nil
-}
-
-// advanceThreadPosition updates only the requested key. Room-wide reads use
-// one room invalidation instead of publishing a change for each thread.
-func (s *ReadStateModel) advanceThreadPosition(ctx context.Context, kind RoomKind, userID, roomID, rootID string, next readPosition, value []byte) (*MarkThreadAsReadResult, error) {
+	value := []byte(eventID)
 	bucket := s.index.kv
 	key := threadLastOpenedKey(userID, roomID, rootID)
 	for range maxReadMarkerUpdateRetries {
@@ -167,16 +134,6 @@ func (s *ReadStateModel) advanceThreadPosition(ctx context.Context, kind RoomKin
 		return &MarkThreadAsReadResult{PreviousLastReadAt: previous.at, LastReadAt: next.at, updated: true}, nil
 	}
 	return nil, fmt.Errorf("thread read marker update failed after %d retries", maxReadMarkerUpdateRetries)
-}
-
-// SetThreadLastOpened records the latest current reply in the thread as read.
-// Returns the previous marker time (zero if never opened before).
-func (s *ReadStateModel) SetThreadLastOpened(ctx context.Context, kind RoomKind, userID, roomID, threadRootEventID string) (time.Time, error) {
-	latestID := s.latestThreadMessageEventID(threadRootEventID)
-	if latestID == "" {
-		return time.Time{}, nil
-	}
-	return s.SetThreadLastReadEventID(ctx, kind, userID, roomID, threadRootEventID, latestID)
 }
 
 func (s *ReadStateModel) latestThreadMessageEventID(threadRootEventID string) string {

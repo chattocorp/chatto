@@ -26,7 +26,7 @@ func (s *roomService) MarkRoomAsRead(ctx context.Context, req *connect.Request[a
 		return nil, err
 	}
 
-	result, err := s.api.core.ReadState().MarkRoomAsReadWithThreads(ctx, caller.UserID, req.Msg.RoomId, req.Msg.UpToEventId, req.Msg.IncludeThreads)
+	result, err := s.api.core.ReadState().MarkRoomAsRead(ctx, caller.UserID, req.Msg.RoomId, req.Msg.UpToEventId, req.Msg.IncludeThreads)
 	if err != nil {
 		return nil, err
 	}

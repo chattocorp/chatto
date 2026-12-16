@@ -623,7 +623,7 @@ func TestMarkReadAcrossTwoReplicasWaitsForPendingDuplicate(t *testing.T) {
 	case <-ctx.Done():
 		t.Fatal(ctx.Err())
 	}
-	_, err = first.ReadState().MarkRoomAsRead(ctx, reader.Id, room.Id, posted.Id)
+	_, err = first.ReadState().MarkRoomAsRead(ctx, reader.Id, room.Id, posted.Id, false)
 	close(js.committed)
 	if err != nil {
 		t.Fatalf("first replica MarkRoomAsRead: %v", err)

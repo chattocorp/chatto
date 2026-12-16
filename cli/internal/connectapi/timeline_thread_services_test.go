@@ -829,8 +829,8 @@ func TestRoomAndThreadServicesMarkRoomAsReadAnchorsAndDoesNotRegress(t *testing.
 		}
 		assertAPINotificationStates(t, env, ctx, nil, []string{threadNotification.Id, futureRoomNotification.Id, roomMention.Id, roomReply.Id})
 		for rootID, latest := range map[string]time.Time{threadRoot.Id: threadReply.CreatedAt.AsTime(), e2.Id: reply.CreatedAt.AsTime()} {
-			got, err := env.core.ReadState().GetThreadLastOpened(ctx, core.KindChannel, reader.Id, room.Id, rootID)
-			if err != nil || !got.Equal(latest) {
+			got, err := env.core.ReadState().GetThreadReadMarker(ctx, reader.Id, room.Id, rootID)
+			if err != nil || got == nil || !got.LastReadAt.Equal(latest) {
 				t.Fatalf("thread %s marker = %v, %v, want %v", rootID, got, err, latest)
 			}
 		}
@@ -922,11 +922,11 @@ func TestRoomAndThreadServicesMarkThreadAsReadAnchorsAndDoesNotRegress(t *testin
 	if resp.Msg.PreviousLastReadAt != nil {
 		t.Fatalf("first previous read at = %v, want nil", resp.Msg.PreviousLastReadAt)
 	}
-	marker2, err := env.core.GetThreadLastOpened(env.ctx, core.KindChannel, reader.Id, room.Id, root.Id)
+	marker2, err := env.core.ReadState().GetThreadReadMarker(env.ctx, reader.Id, room.Id, root.Id)
 	if err != nil {
-		t.Fatalf("GetThreadLastOpened after reply2: %v", err)
+		t.Fatalf("GetThreadReadMarker after reply2: %v", err)
 	}
-	if resp.Msg.LastReadAt == nil || !resp.Msg.LastReadAt.AsTime().Equal(marker2) {
+	if marker2 == nil || resp.Msg.LastReadAt == nil || !resp.Msg.LastReadAt.AsTime().Equal(marker2.LastReadAt) {
 		t.Fatalf("first last_read_at = %v, want %v", resp.Msg.LastReadAt, marker2)
 	}
 	assertAPINotificationStates(t, env, ctx,
@@ -945,14 +945,14 @@ func TestRoomAndThreadServicesMarkThreadAsReadAnchorsAndDoesNotRegress(t *testin
 	if resp.Msg.PreviousLastReadAt == nil {
 		t.Fatalf("second previous read at = nil, want previous marker")
 	}
-	markerAfter, err := env.core.GetThreadLastOpened(env.ctx, core.KindChannel, reader.Id, room.Id, root.Id)
+	markerAfter, err := env.core.ReadState().GetThreadReadMarker(env.ctx, reader.Id, room.Id, root.Id)
 	if err != nil {
-		t.Fatalf("GetThreadLastOpened after stale reply1: %v", err)
+		t.Fatalf("GetThreadReadMarker after stale reply1: %v", err)
 	}
-	if resp.Msg.LastReadAt == nil || !resp.Msg.LastReadAt.AsTime().Equal(marker2) || !resp.Msg.PreviousLastReadAt.AsTime().Equal(marker2) {
+	if marker2 == nil || resp.Msg.LastReadAt == nil || !resp.Msg.LastReadAt.AsTime().Equal(marker2.LastReadAt) || !resp.Msg.PreviousLastReadAt.AsTime().Equal(marker2.LastReadAt) {
 		t.Fatalf("stale response = %+v, want previous and current %v", resp.Msg, marker2)
 	}
-	if !markerAfter.Equal(marker2) {
+	if markerAfter == nil || markerAfter.EventID != marker2.EventID {
 		t.Fatalf("thread marker regressed from %v to %v", marker2, markerAfter)
 	}
 	assertAPINotificationStates(t, env, ctx,
@@ -967,11 +967,11 @@ func TestRoomAndThreadServicesMarkThreadAsReadAnchorsAndDoesNotRegress(t *testin
 	})); errorCode(err) != connect.CodeInvalidArgument {
 		t.Fatalf("MarkThreadAsRead cross-thread anchor code = %v, want %v", errorCode(err), connect.CodeInvalidArgument)
 	}
-	markerAfterInvalid, err := env.core.GetThreadLastOpened(env.ctx, core.KindChannel, reader.Id, room.Id, root.Id)
+	markerAfterInvalid, err := env.core.ReadState().GetThreadReadMarker(env.ctx, reader.Id, room.Id, root.Id)
 	if err != nil {
-		t.Fatalf("GetThreadLastOpened after invalid anchor: %v", err)
+		t.Fatalf("GetThreadReadMarker after invalid anchor: %v", err)
 	}
-	if !markerAfterInvalid.Equal(marker2) {
+	if markerAfterInvalid == nil || markerAfterInvalid.EventID != marker2.EventID {
 		t.Fatalf("thread marker changed after invalid anchor from %v to %v", marker2, markerAfterInvalid)
 	}
 
@@ -982,11 +982,11 @@ func TestRoomAndThreadServicesMarkThreadAsReadAnchorsAndDoesNotRegress(t *testin
 	})); errorCode(err) != connect.CodeNotFound {
 		t.Fatalf("MarkThreadAsRead missing anchor code = %v, want %v", errorCode(err), connect.CodeNotFound)
 	}
-	markerAfterMissing, err := env.core.GetThreadLastOpened(env.ctx, core.KindChannel, reader.Id, room.Id, root.Id)
+	markerAfterMissing, err := env.core.ReadState().GetThreadReadMarker(env.ctx, reader.Id, room.Id, root.Id)
 	if err != nil {
-		t.Fatalf("GetThreadLastOpened after missing anchor: %v", err)
+		t.Fatalf("GetThreadReadMarker after missing anchor: %v", err)
 	}
-	if !markerAfterMissing.Equal(marker2) {
+	if markerAfterMissing == nil || markerAfterMissing.EventID != marker2.EventID {
 		t.Fatalf("thread marker changed after missing anchor from %v to %v", marker2, markerAfterMissing)
 	}
 	// An omitted anchor advances to the latest reply and reports the retained pair.
@@ -994,7 +994,7 @@ func TestRoomAndThreadServicesMarkThreadAsReadAnchorsAndDoesNotRegress(t *testin
 	if err != nil {
 		t.Fatalf("MarkThreadAsRead latest: %v", err)
 	}
-	if resp.Msg.LastReadAt == nil || !resp.Msg.LastReadAt.AsTime().Equal(reply3.CreatedAt.AsTime()) || !resp.Msg.PreviousLastReadAt.AsTime().Equal(marker2) {
+	if resp.Msg.LastReadAt == nil || !resp.Msg.LastReadAt.AsTime().Equal(reply3.CreatedAt.AsTime()) || !resp.Msg.PreviousLastReadAt.AsTime().Equal(marker2.LastReadAt) {
 		t.Fatalf("latest response = %+v, want previous %v and current %v", resp.Msg, marker2, reply3.CreatedAt)
 	}
 
@@ -1358,8 +1358,8 @@ func TestThreadServiceListFollowedThreadsUnreadOnly(t *testing.T) {
 		roots = append(roots, root.Id)
 	}
 	for _, rootID := range []string{roots[0], roots[2]} {
-		if _, err := env.core.ReadState().SetThreadLastOpened(env.ctx, core.KindChannel, env.viewer.Id, room.Id, rootID); err != nil {
-			t.Fatalf("SetThreadLastOpened: %v", err)
+		if _, err := env.core.ReadState().MarkThreadAsRead(env.ctx, env.viewer.Id, room.Id, rootID, ""); err != nil {
+			t.Fatalf("MarkThreadAsRead: %v", err)
 		}
 	}
 

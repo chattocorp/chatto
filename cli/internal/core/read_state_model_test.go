@@ -1,6 +1,7 @@
 package core
 
 import (
+	"encoding/binary"
 	"errors"
 	"testing"
 	"time"
@@ -86,7 +87,7 @@ func TestReadStateModel_ReplacesUnresolvableThreadMarkers(t *testing.T) {
 		require.NoError(t, reads.index.waitForRevision(ctx, key, revision))
 
 		if scope == allThreadsScope {
-			_, err = reads.MarkRoomAsReadWithThreads(ctx, reader.Id, room.Id, "", true)
+			_, err = reads.MarkRoomAsRead(ctx, reader.Id, room.Id, "", true)
 		} else {
 			_, err = reads.MarkThreadAsRead(ctx, reader.Id, room.Id, root.Id, reply.Id)
 		}
@@ -129,7 +130,7 @@ func TestReadStateModel_WaitsForThreadMarkerAheadOfTimeline(t *testing.T) {
 				require.NoError(t, err)
 				require.NoError(t, second.ReadState().index.waitForRevision(ctx, key, entry.Revision()))
 			}, func() error {
-				_, err := second.ReadState().SetThreadLastReadEventID(ctx, KindChannel, reader.Id, room.Id, root, older)
+				_, err := second.ReadState().advanceThreadLastReadEventID(ctx, KindChannel, reader.Id, room.Id, root, older)
 				return err
 			})
 			require.NoError(t, err)
@@ -141,6 +142,20 @@ func TestReadStateModel_WaitsForThreadMarkerAheadOfTimeline(t *testing.T) {
 			require.Equal(t, newer, marker.EventID)
 		})
 	}
+	t.Run("explicit room read waits for a new reply", func(t *testing.T) {
+		var latest string
+		err := checkWhileHeld(t, second.roomModel.timeline.Projector(), func() {
+			latest = post(root)
+		}, func() error {
+			_, err := second.ReadState().MarkRoomAsRead(ctx, reader.Id, room.Id, "", true)
+			return err
+		})
+		require.NoError(t, err)
+		marker, err := second.ReadState().GetThreadReadMarker(ctx, reader.Id, room.Id, root)
+		require.NoError(t, err)
+		require.NotNil(t, marker)
+		require.Equal(t, latest, marker.EventID)
+	})
 }
 
 func TestReadStateModel_SharedRoomAndThreadMarker(t *testing.T) {
@@ -165,7 +180,7 @@ func TestReadStateModel_SharedRoomAndThreadMarker(t *testing.T) {
 	reads := c.ReadState()
 	markAll := func() {
 		t.Helper()
-		_, err := reads.MarkRoomAsReadWithThreads(ctx, reader.Id, room.Id, "", true)
+		_, err := reads.MarkRoomAsRead(ctx, reader.Id, room.Id, "", true)
 		require.NoError(t, err)
 	}
 	roomKey := func() readStateIndexEntry {
@@ -212,7 +227,7 @@ func TestReadStateModel_SharedRoomAndThreadMarker(t *testing.T) {
 		require.Equal(t, want.Id, id)
 	}
 	checkRoom(other)
-	staleRoom, err := reads.MarkRoomAsRead(ctx, reader.Id, room.Id, root.Id)
+	staleRoom, err := reads.MarkRoomAsRead(ctx, reader.Id, room.Id, root.Id, false)
 	require.NoError(t, err)
 	require.Equal(t, other.CreatedAt.AsTime(), staleRoom.PreviousLastReadAt)
 	require.Equal(t, other.CreatedAt.AsTime(), staleRoom.LastReadAt)
@@ -252,7 +267,7 @@ func TestReadStateModel_SharedRoomAndThreadMarker(t *testing.T) {
 
 	futureRoot := post("")
 	checkRoom(other)
-	automatic, err := reads.MarkRoomAsRead(ctx, reader.Id, room.Id, "")
+	automatic, err := reads.MarkRoomAsRead(ctx, reader.Id, room.Id, "", false)
 	require.NoError(t, err)
 	require.Equal(t, other.CreatedAt.AsTime(), automatic.PreviousLastReadAt)
 	require.Equal(t, futureRoot.CreatedAt.AsTime(), automatic.LastReadAt)
@@ -309,7 +324,7 @@ func TestReadStateModel_ThreadAndRoomReadsPreserveReactionNotifications(t *testi
 	require.NoError(t, err)
 	markAll := func() {
 		t.Helper()
-		_, err := c.ReadState().MarkRoomAsReadWithThreads(ctx, reader.Id, room.Id, "", true)
+		_, err := c.ReadState().MarkRoomAsRead(ctx, reader.Id, room.Id, "", true)
 		require.NoError(t, err)
 	}
 	markAll()
@@ -367,7 +382,7 @@ func TestReadStateModel_MarkRoomAsReadSkipsPubSubEventWhenCursorUnchanged(t *tes
 	}
 
 	sub := subscribeRoomReadPubSubEvents(t, nc, reader.Id)
-	if _, err := core.ReadState().MarkRoomAsRead(ctx, reader.Id, room.Id, ""); err != nil {
+	if _, err := core.ReadState().MarkRoomAsRead(ctx, reader.Id, room.Id, "", false); err != nil {
 		t.Fatalf("MarkRoomAsRead: %v", err)
 	}
 
@@ -400,7 +415,7 @@ func TestReadStateModel_MarkRoomAsReadPublishesPubSubEventWhenCursorAdvances(t *
 	}
 
 	sub := subscribeRoomReadPubSubEvents(t, nc, reader.Id)
-	if _, err := core.ReadState().MarkRoomAsRead(ctx, reader.Id, room.Id, ""); err != nil {
+	if _, err := core.ReadState().MarkRoomAsRead(ctx, reader.Id, room.Id, "", false); err != nil {
 		t.Fatalf("MarkRoomAsRead: %v", err)
 	}
 
@@ -452,7 +467,7 @@ func TestReadStateModel_MarkRoomAsReadPublishesPubSubEventWhenOccurrencesBecomeR
 	}
 
 	sub := subscribeRoomReadPubSubEvents(t, nc, reader.Id)
-	if _, err := core.ReadState().MarkRoomAsRead(ctx, reader.Id, room.Id, ""); err != nil {
+	if _, err := core.ReadState().MarkRoomAsRead(ctx, reader.Id, room.Id, "", false); err != nil {
 		t.Fatalf("MarkRoomAsRead: %v", err)
 	}
 
@@ -559,7 +574,7 @@ func TestReadStateModel_MarkRoomAsReadPreservesReactionToReadMessage(t *testing.
 		t.Fatal("reaction occurrence starts read, want unread")
 	}
 
-	if _, err := chattoCore.ReadState().MarkRoomAsRead(ctx, author.Id, room.Id, posted.Id); err != nil {
+	if _, err := chattoCore.ReadState().MarkRoomAsRead(ctx, author.Id, room.Id, posted.Id, false); err != nil {
 		t.Fatalf("MarkRoomAsRead: %v", err)
 	}
 	updated, err := chattoCore.NotificationOccurrences().Get(ctx, author.Id, occurrences[0].GetId())
@@ -600,7 +615,7 @@ func TestReadStateModel_MarkRoomAsReadDoesNotRewriteUnchangedRoomState(t *testin
 	if _, err := c.PostMessage(ctx, KindChannel, quiet.GetId(), author.GetId(), "quiet", nil, "", "", nil, false); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.ReadState().MarkRoomAsRead(ctx, reader.GetId(), quiet.GetId(), ""); err != nil {
+	if _, err := c.ReadState().MarkRoomAsRead(ctx, reader.GetId(), quiet.GetId(), "", false); err != nil {
 		t.Fatal(err)
 	}
 
@@ -629,7 +644,7 @@ func TestReadStateModel_MarkRoomAsReadDoesNotRewriteUnchangedRoomState(t *testin
 	}
 	beforeRevision := boundaryRevision()
 	before := lastSeq()
-	if _, err := c.ReadState().MarkRoomAsRead(ctx, reader.GetId(), quiet.GetId(), ""); err != nil {
+	if _, err := c.ReadState().MarkRoomAsRead(ctx, reader.GetId(), quiet.GetId(), "", false); err != nil {
 		t.Fatal(err)
 	}
 	if after := boundaryRevision(); after != beforeRevision {
@@ -729,13 +744,48 @@ func TestReadStateModel_ServerReadCascade(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, unread)
 	check(first)
-	_, err = reads.MarkRoomAsRead(ctx, reader.Id, first.room, "")
+	_, err = reads.MarkRoomAsRead(ctx, reader.Id, first.room, "", false)
 	require.NoError(t, err)
 	check(first)
-	_, err = reads.MarkRoomAsReadWithThreads(ctx, reader.Id, first.room, "", true)
+	_, err = reads.MarkRoomAsRead(ctx, reader.Id, first.room, "", true)
 	require.NoError(t, err)
 	checkRead(nextNotice, true)
 	first.reply = next
 	check(first)
 	check(rooms[1])
+}
+
+func TestReadStateModel_ThreadReadAdvancesLegacyMarkerAndSkipsRepeatedHint(t *testing.T) {
+	c, nc := setupTestCore(t)
+	ctx := testContext(t)
+	user := mustCreateUser(t, ctx, c, SystemActorID, "legacy-reader", "Reader", "password123")
+	room := mustCreateRoom(t, ctx, c, user.Id, KindChannel, "", "legacy-read", "")
+	_, err := c.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
+	require.NoError(t, err)
+	root, err := c.PostMessage(ctx, KindChannel, room.Id, user.Id, "root", nil, "", "", nil, false)
+	require.NoError(t, err)
+	reply, err := c.PostMessage(ctx, KindChannel, room.Id, user.Id, "reply", nil, root.Id, "", nil, false)
+	require.NoError(t, err)
+	reads := c.ReadState()
+	key := threadLastOpenedKey(user.Id, room.Id, root.Id)
+	legacy := reply.CreatedAt.AsTime().Add(-time.Second)
+	revision, err := reads.index.kv.Put(ctx, key, binary.BigEndian.AppendUint64(nil, uint64(legacy.UnixNano())))
+	require.NoError(t, err)
+	require.NoError(t, reads.index.waitForRevision(ctx, key, revision))
+	sub, err := nc.SubscribeSync(subjects.LiveSyncUserEvent(user.Id, "notification_unread"))
+	require.NoError(t, err)
+	defer sub.Unsubscribe()
+	require.NoError(t, nc.Flush())
+	mark := func() *MarkThreadAsReadResult {
+		t.Helper()
+		result, err := reads.MarkThreadAsRead(ctx, user.Id, room.Id, root.Id, reply.Id)
+		require.NoError(t, err)
+		return result
+	}
+	require.Equal(t, legacy, mark().PreviousLastReadAt.UTC())
+	_, err = sub.NextMsg(2 * time.Second)
+	require.NoError(t, err)
+	require.Equal(t, reply.CreatedAt.AsTime(), mark().PreviousLastReadAt)
+	_, err = sub.NextMsg(200 * time.Millisecond)
+	require.ErrorIs(t, err, nats.ErrTimeout)
 }
