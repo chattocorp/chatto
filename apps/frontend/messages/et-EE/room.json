@@ -280,7 +280,7 @@
       "in_voice_call": "Häälkõnes",
       "in_video_call": "Videokõnes",
       "remove_failed": "Kasutajat ei õnnestunud toast eemaldada",
-      "remove_from_conversation": "Kas eemaldada {name} vestlusest? Ta saab hiljem uuesti kutse saada.",
+      "remove_from_conversation": "Kas eemaldada {name} vestlusest? Ta saab hiljem uuesti kutse saada. Kui liikmete tegevus on nähtav, näevad teised, et sina eemaldasid selle liikme.",
       "remove_success": "{name} eemaldati toast",
       "search": "Otsi"
     },
@@ -362,6 +362,10 @@
     "moderation": {
       "removing": "Eemaldamine...",
       "remove_action": "Eemalda toast",
+      "remove_from_conversation": "Eemalda vestlusest",
+      "moderate": "Modereeri…",
+      "remove_conversation_title": "Eemalda {user} vestlusest",
+      "conversation_privacy": "Vestluse ajaloos ei kuvata teie nime ega eemaldamise põhjust.",
       "lift_title": "Lõpeta kasutaja {user} peatamine",
       "lift": "Lõpeta peatamine",
       "lifting": "Lõpetamine...",

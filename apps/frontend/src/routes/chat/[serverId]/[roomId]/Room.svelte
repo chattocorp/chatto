@@ -172,6 +172,7 @@
   // Room permissions — derived reactively, no $effect needed
   let permissions = $derived({
     ...(room.roomData ?? DEFAULT_ROOM_PERMISSIONS),
+    isConversation: room.roomData?.room.isConversation,
     canViewPinnedMessages: Boolean(roomPinsStore),
     canPinMessages:
       Boolean(room.roomData) &&

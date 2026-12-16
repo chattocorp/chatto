@@ -1,30 +1,25 @@
+<!--
+@component
+
+Hosts the message author's profile menu and member actions outside the virtual list.
+-->
 <script lang="ts">
-  import { accountNameToken } from '@chatto/client/timeline/accountName';
   import { startDMWith } from '$lib/dm/startDM';
-  import { createRoomCommandAPI } from '@chatto/client/api/rooms';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import type { RoomMember } from '$lib/state/room';
-  import type { RoomSuspensionChoice } from '@chatto/client/api/rooms';
-  import { ContextMenu, Dialog, LoadingDots, LoadRetry } from '$lib/ui';
-  import { toast } from '$lib/ui/toast';
+  import RoomMemberRemoval, {
+    type MemberRemoval,
+    type ModerationLoader
+  } from '$lib/components/moderation/RoomMemberRemoval.svelte';
+  import { ContextMenu, LoadingDots, LoadRetry } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import type { MessageUserInteractionState } from './messageUserInteractions.svelte';
 
   type UserContextMenuModule = typeof import('$lib/components/menus/UserContextMenu.svelte');
-  type BanRoomMemberModalModule =
-    typeof import('$lib/components/moderation/RemoveRoomUserModal.svelte');
 
   let userContextMenuModule: Promise<UserContextMenuModule> | null = null;
   let userContextMenuLoadAttempt = $state(0);
-  let banRoomMemberModalModule: Promise<BanRoomMemberModalModule> | null = null;
-  let banRoomMemberModalLoadAttempt = $state(0);
 
   function importUserContextMenu(): Promise<UserContextMenuModule> {
     return import('$lib/components/menus/UserContextMenu.svelte');
-  }
-
-  function importBanRoomMemberModal(): Promise<BanRoomMemberModalModule> {
-    return import('$lib/components/moderation/RemoveRoomUserModal.svelte');
   }
 
   function loadUserContextMenu(_attempt: number) {
@@ -35,14 +30,6 @@
     return userContextMenuModule;
   }
 
-  function loadBanRoomMemberModal(_attempt: number) {
-    banRoomMemberModalModule ??= banRoomMemberModalLoader().catch((error: unknown) => {
-      banRoomMemberModalModule = null;
-      throw error;
-    });
-    return banRoomMemberModalModule;
-  }
-
   let {
     interactions,
     serverId,
@@ -51,9 +38,11 @@
     canStartDMs,
     canBanRoomMembers,
     isUniversal = false,
+    isConversation = false,
+    isConversationMember = false,
     onOpenProfile,
     userContextMenuLoader = importUserContextMenu,
-    banRoomMemberModalLoader = importBanRoomMemberModal
+    banRoomMemberModalLoader
   }: {
     interactions: MessageUserInteractionState;
     serverId: string;
@@ -62,68 +51,26 @@
     canStartDMs: boolean;
     canBanRoomMembers: boolean;
     isUniversal?: boolean;
+    isConversation?: boolean;
+    isConversationMember?: boolean;
     onOpenProfile?: (userId: string) => void;
     userContextMenuLoader?: () => Promise<UserContextMenuModule>;
-    banRoomMemberModalLoader?: () => Promise<BanRoomMemberModalModule>;
+    banRoomMemberModalLoader?: ModerationLoader;
   } = $props();
 
-  const serverScope = useServerScope();
-  let banningMemberId = $state<string | null>(null);
-  let banDialogUser = $state<RoomMember | null>(null);
-  let banError = $state<string | null>(null);
+  let removal = $state.raw<MemberRemoval | null>(null);
+  const isOtherMember = $derived(
+    !!interactions.user &&
+      !interactions.user.deleted &&
+      !!currentUserId &&
+      interactions.user.id !== currentUserId &&
+      interactions.hasCurrentMember(interactions.user.id)
+  );
 
-  const canBanPopoverUser = $derived.by(() => {
-    const user = interactions.user;
-    return (
-      !!user &&
-      !user.deleted &&
-      canBanRoomMembers &&
-      user.id !== currentUserId &&
-      interactions.hasCurrentMember(user.id)
-    );
-  });
-
-  function openBanDialog(member: RoomMember): void {
-    if (member.deleted) return;
-
-    banDialogUser = member;
-    banError = null;
+  function openRemovalDialog(action: MemberRemoval['action']) {
+    if (!interactions.user || !isOtherMember) return;
+    removal = { roomId, member: interactions.user, action };
     interactions.close();
-  }
-
-  async function banFromRoom(
-    member: RoomMember,
-    reason: string,
-    suspension: RoomSuspensionChoice
-  ): Promise<void> {
-    if (banningMemberId) return;
-
-    banningMemberId = member.id;
-    banError = null;
-    try {
-      const api = serverScope.connection.getAPI(createRoomCommandAPI);
-      await api.removeUser({ roomId, userId: member.id, reason, suspension });
-    } catch (error) {
-      if (!serverScope.isCurrent()) return;
-      banningMemberId = null;
-      banError = m('room.sidebar.remove_failed');
-      toast.error(banError);
-      console.error('Failed to remove user from room:', error);
-      return;
-    }
-    if (!serverScope.isCurrent()) return;
-    banningMemberId = null;
-
-    toast.success({
-      text: m('room.sidebar.remove_success', { name: accountNameToken(0) }),
-      accounts: [
-        {
-          name: member.displayName || member.login,
-          identity: { isBot: member.isBot, deleted: member.deleted }
-        }
-      ]
-    });
-    banDialogUser = null;
   }
 </script>
 
@@ -145,10 +92,13 @@
       user={interactions.user}
       anchorRect={interactions.anchorRect}
       canSendMessage={canStartDMs && !interactions.user.deleted}
-      canBanFromRoom={canBanPopoverUser}
-      banningFromRoom={banningMemberId === interactions.user.id}
+      {isConversation}
+      canBanFromRoom={isOtherMember && canBanRoomMembers}
+      onRemoveFromConversation={isOtherMember && isConversationMember
+        ? () => openRemovalDialog('remove')
+        : undefined}
       onSendMessage={() => startDMWith(serverId, interactions.user!.id)}
-      onBanFromRoom={() => openBanDialog(interactions.user!)}
+      onBanFromRoom={() => openRemovalDialog('moderate')}
       {onOpenProfile}
       onClose={() => interactions.close()}
     />
@@ -164,27 +114,14 @@
   {/await}
 {/if}
 
-{#if banDialogUser}
-  {#await loadBanRoomMemberModal(banRoomMemberModalLoadAttempt)}
-    <Dialog
-      visible
-      title={m('room.moderation.remove_action')}
-      onclose={() => (banDialogUser = null)}
-    >
-      <LoadingDots class="h-24 w-full" />
-    </Dialog>
-  {:then { default: RemoveRoomUserModal }}
-    <RemoveRoomUserModal
-      user={banDialogUser}
-      {isUniversal}
-      submitting={banningMemberId === banDialogUser.id}
-      error={banError}
-      onconfirm={(reason, suspension) => banFromRoom(banDialogUser!, reason, suspension)}
-      onclose={() => (banDialogUser = null)}
-    />
-  {:catch}
-    <Dialog visible title={m('common.error.generic')} onclose={() => (banDialogUser = null)}>
-      {@render loadError(() => (banRoomMemberModalLoadAttempt += 1))}
-    </Dialog>
-  {/await}
+{#if removal && removal.roomId === roomId}
+  <RoomMemberRemoval
+    {removal}
+    {isConversation}
+    {isConversationMember}
+    {canBanRoomMembers}
+    {isUniversal}
+    moderationLoader={banRoomMemberModalLoader}
+    onclose={() => (removal = null)}
+  />
 {/if}

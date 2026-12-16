@@ -296,7 +296,7 @@
       "in_voice_call": "في مكالمة صوتية",
       "in_video_call": "في مكالمة فيديو",
       "remove_failed": "تعذرت إزالة المستخدم من الغرفة",
-      "remove_from_conversation": "هل تريد إزالة {name} من المحادثة؟ يمكن دعوته مجددًا.",
+      "remove_from_conversation": "هل تريد إزالة {name} من المحادثة؟ يمكن دعوته مجددًا. عندما يكون نشاط الأعضاء مرئيًا، يمكن للآخرين رؤية أنك أزلت هذا الشخص.",
       "remove_success": "تمت إزالة {name} من الغرفة",
       "search": "بحث"
     },
@@ -378,6 +378,10 @@
     "moderation": {
       "removing": "جار الإزالة...",
       "remove_action": "إزالة من الغرفة",
+      "remove_from_conversation": "إزالة من المحادثة",
+      "moderate": "اتخاذ إجراء إشرافي…",
+      "remove_conversation_title": "إزالة {user} من المحادثة",
+      "conversation_privacy": "لن يظهر اسمك أو سبب الإزالة في سجل المحادثة.",
       "lift_title": "رفع تعليق {user}",
       "lift": "رفع التعليق",
       "lifting": "جار الرفع...",

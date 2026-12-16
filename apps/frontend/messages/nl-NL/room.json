@@ -280,7 +280,7 @@
       "in_voice_call": "In een spraakoproep",
       "in_video_call": "In een videogesprek",
       "remove_failed": "Gebruiker kon niet uit de kamer worden verwijderd",
-      "remove_from_conversation": "Wil je {name} uit het gesprek verwijderen? Je kunt deze persoon later opnieuw uitnodigen.",
+      "remove_from_conversation": "Wil je {name} uit het gesprek verwijderen? Je kunt deze persoon later opnieuw uitnodigen. Als de activiteit van leden zichtbaar is, zien anderen dat jij deze persoon hebt verwijderd.",
       "remove_success": "{name} is uit de kamer verwijderd",
       "search": "Zoeken"
     },
@@ -362,6 +362,10 @@
     "moderation": {
       "removing": "Verwijderen...",
       "remove_action": "Uit kamer verwijderen",
+      "remove_from_conversation": "Uit gesprek verwijderen",
+      "moderate": "Modereren…",
+      "remove_conversation_title": "{user} uit het gesprek verwijderen",
+      "conversation_privacy": "Je naam en de reden voor de verwijdering verschijnen niet in de gespreksgeschiedenis.",
       "lift_title": "Schorsing van {user} opheffen",
       "lift": "Schorsing opheffen",
       "lifting": "Opheffen...",

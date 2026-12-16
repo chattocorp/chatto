@@ -14,9 +14,10 @@ both modes.
 - `presentation` - Optional floating/sheet presentation selected by the trigger
 - `canSendMessage` - Whether to show the "Open conversation" command
 - `onSendMessage` - Callback when "Open conversation" is clicked
-- `canBanFromRoom` - Whether to show the room removal action
-- `banningFromRoom` - Whether the room removal action is currently running
-- `onBanFromRoom` - Callback when "Remove from room" is clicked
+- `onRemoveFromConversation` - Optional participant action to remove a peer
+- `canBanFromRoom` - Whether to offer moderated removal
+- `isConversation` - Whether the moderation action is for a conversation
+- `onBanFromRoom` - Opens the moderation dialog
 - `onOpenProfile` - Optional callback that opens the room sidebar's Profile View
   (shows "View profile"); only room surfaces supply it
 - `audioSource` - Which call volume the audio controls adjust
@@ -50,11 +51,12 @@ both modes.
     presentation = 'auto',
     canSendMessage = false,
     canBanFromRoom = false,
-    banningFromRoom = false,
+    isConversation = false,
     audioSource = 'voiceVolume',
     extraActions,
     header,
     onSendMessage,
+    onRemoveFromConversation,
     onBanFromRoom,
     onOpenProfile,
     onClose
@@ -77,7 +79,7 @@ both modes.
     presentation?: 'auto' | 'floating' | 'sheet';
     canSendMessage?: boolean;
     canBanFromRoom?: boolean;
-    banningFromRoom?: boolean;
+    isConversation?: boolean;
     /** Defaults to microphone controls; screen-share cards select streamVolume. */
     audioSource?: ParticipantVolumeControl;
     /** Host-owned actions rendered before profile actions, within this menu's context. */
@@ -85,6 +87,7 @@ both modes.
     /** Optional host content before the profile and its actions. */
     header?: Snippet;
     onSendMessage?: () => void;
+    onRemoveFromConversation?: () => void;
     onBanFromRoom?: () => void;
     onOpenProfile?: (userId: string) => void;
     onClose?: () => void;
@@ -124,14 +127,15 @@ both modes.
 
   {@render extraActions?.()}
 
-  <!-- One section for every command; the destructive one comes last. -->
+  <!-- Keep destructive commands at the end of the section. -->
   <MenuSection>
     <UserCommands
       {user}
       {canSendMessage}
       {canBanFromRoom}
-      {banningFromRoom}
+      {isConversation}
       {onSendMessage}
+      {onRemoveFromConversation}
       {onBanFromRoom}
       {onOpenProfile}
       {onClose}

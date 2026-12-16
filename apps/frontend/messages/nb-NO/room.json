@@ -280,7 +280,7 @@
       "in_voice_call": "I et taleanrop",
       "in_video_call": "I en videosamtale",
       "remove_failed": "Kunne ikke fjerne brukeren fra rommet",
-      "remove_from_conversation": "Vil du fjerne {name} fra samtalen? Personen kan inviteres igjen.",
+      "remove_from_conversation": "Vil du fjerne {name} fra samtalen? Personen kan inviteres igjen. Når medlemsaktivitet er synlig, kan andre se at du fjernet personen.",
       "remove_success": "{name} ble fjernet fra rommet",
       "search": "Søk"
     },
@@ -362,6 +362,10 @@
     "moderation": {
       "removing": "Fjerner...",
       "remove_action": "Fjern fra rommet",
+      "remove_from_conversation": "Fjern fra samtalen",
+      "moderate": "Moderer…",
+      "remove_conversation_title": "Fjern {user} fra samtalen",
+      "conversation_privacy": "Samtaleloggen viser verken navnet ditt eller grunnen til at du fjernet personen.",
       "lift_title": "Opphev utestengelsen av {user}",
       "lift": "Opphev utestengelse",
       "lifting": "Opphever...",

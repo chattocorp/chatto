@@ -280,7 +280,7 @@
       "in_voice_call": "Sesli aramada",
       "in_video_call": "Video görüşmesinde",
       "remove_failed": "Kullanıcı odadan çıkarılamadı",
-      "remove_from_conversation": "{name} sohbetten çıkarılsın mı? Daha sonra tekrar davet edilebilir.",
+      "remove_from_conversation": "{name} sohbetten çıkarılsın mı? Daha sonra tekrar davet edilebilir. Üye etkinliği görünür olduğunda diğer üyeler bu kişiyi sizin çıkardığınızı görebilir.",
       "remove_success": "{name} odadan çıkarıldı",
       "search": "Ara"
     },
@@ -362,6 +362,10 @@
     "moderation": {
       "removing": "Çıkarılıyor...",
       "remove_action": "Odadan çıkar",
+      "remove_from_conversation": "Sohbetten çıkar",
+      "moderate": "Moderasyon uygula…",
+      "remove_conversation_title": "{user} adlı kullanıcıyı sohbetten çıkar",
+      "conversation_privacy": "Sohbet geçmişinde adınız veya çıkarma nedeniniz görünmez.",
       "lift_title": "{user} için uzaklaştırmayı kaldır",
       "lift": "Uzaklaştırmayı kaldır",
       "lifting": "Kaldırılıyor...",

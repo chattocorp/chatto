@@ -353,14 +353,31 @@ test('a conversation participant can remove the creator without a suspension and
     await expect(creatorLink).toContainText(participant.displayName);
 
     const room = new RoomPage(peer);
+    // The author menu also works before the viewer opens the member list.
+    const message = 'Welcome to the conversation';
+    await new RoomPage(page).sendMessage(message);
+    const remove = peer.getByRole('button', { name: 'Remove from conversation', exact: true });
+    const moderate = peer.getByRole('button', { name: 'Moderate…' });
+    await room
+      .getMessage(message)
+      .locator.locator('button')
+      .filter({ hasText: creator.displayName })
+      .click();
+    await expect(remove).toBeVisible();
+    await expect(moderate).not.toBeAttached();
+    await peer.keyboard.press('Escape');
+    await expect(remove).not.toBeAttached();
+
     await room.expectMemberVisible(creator.login);
     await room.memberList
       .getByRole('button', { name: `View profile of ${creator.displayName}` })
       .click();
-    await peer.getByRole('button', { name: 'Remove from room' }).click();
-    const confirm = peer.getByRole('dialog', { name: 'Remove from room' });
+    await expect(remove).toBeVisible();
+    await expect(moderate).not.toBeAttached();
+    await remove.click();
+    const confirm = peer.getByRole('dialog', { name: 'Remove from conversation' });
     await expect(confirm).toContainText('They can be invited again.');
-    await confirm.getByRole('button', { name: 'Remove from room' }).click();
+    await confirm.getByRole('button', { name: 'Remove from conversation' }).click();
     await expect(room.getMember(creator.login)).not.toBeAttached();
     await expect(creatorLink).not.toBeAttached();
     await expect(peerLink).not.toContainText(creator.displayName);

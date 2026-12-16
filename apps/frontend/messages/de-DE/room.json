@@ -280,7 +280,7 @@
       "in_voice_call": "In einem Sprachanruf",
       "in_video_call": "In einem Videoanruf",
       "remove_failed": "Benutzer konnte nicht aus dem Raum entfernt werden",
-      "remove_from_conversation": "Möchtest du {name} aus der Konversation entfernen? Du kannst die Person später wieder einladen.",
+      "remove_from_conversation": "Möchtest du {name} aus der Konversation entfernen? Du kannst die Person später wieder einladen. Wenn die Mitgliederaktivität sichtbar ist, sehen andere, dass du die Person entfernt hast.",
       "remove_success": "{name} wurde aus dem Raum entfernt",
       "search": "Suchen"
     },
@@ -362,6 +362,10 @@
     "moderation": {
       "removing": "Wird entfernt...",
       "remove_action": "Aus Raum entfernen",
+      "remove_from_conversation": "Aus Konversation entfernen",
+      "moderate": "Moderieren…",
+      "remove_conversation_title": "{user} aus der Konversation entfernen",
+      "conversation_privacy": "Im Verlauf der Konversation erscheinen weder dein Name noch deine Begründung.",
       "lift_title": "Sperre für {user} aufheben",
       "lift": "Sperre aufheben",
       "lifting": "Wird aufgehoben...",

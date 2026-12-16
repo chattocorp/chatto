@@ -284,7 +284,7 @@
       "in_voice_call": "בשיחה קולית",
       "in_video_call": "בשיחת וידאו",
       "remove_failed": "לא ניתן להסיר את המשתמש מהחדר",
-      "remove_from_conversation": "להסיר את {name} מהשיחה? אפשר לשלוח הזמנה נוספת בהמשך.",
+      "remove_from_conversation": "להסיר את {name} מהשיחה? אפשר לשלוח הזמנה נוספת בהמשך. כשפעילות החברים גלויה, אחרים יכולים לראות שאתה הסרת את המשתתף.",
       "remove_success": "{name} הוסר מהחדר",
       "search": "חיפוש"
     },
@@ -366,6 +366,10 @@
     "moderation": {
       "removing": "מסיר...",
       "remove_action": "הסרה מהחדר",
+      "remove_from_conversation": "הסרה מהשיחה",
+      "moderate": "ניהול משמעת…",
+      "remove_conversation_title": "הסרת {user} מהשיחה",
+      "conversation_privacy": "שמך והסיבה להסרה לא יופיעו בהיסטוריית השיחה.",
       "lift_title": "ביטול ההשעיה של {user}",
       "lift": "ביטול השעיה",
       "lifting": "מבטל...",

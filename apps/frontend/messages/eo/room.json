@@ -280,7 +280,7 @@
       "in_voice_call": "En voĉvoko",
       "in_video_call": "En videovoko",
       "remove_failed": "Ne eblis forigi uzanton el ĉambro",
-      "remove_from_conversation": "Ĉu forigi {name} el la konversacio? Eblas denove inviti tiun personon.",
+      "remove_from_conversation": "Ĉu forigi {name} el la konversacio? Eblas denove inviti tiun personon. Se la agado de membroj estas videbla, aliaj povas vidi, ke vi forigis tiun personon.",
       "remove_success": "{name} estis forigita el ĉambro",
       "search": "Serĉi"
     },
@@ -362,6 +362,10 @@
     "moderation": {
       "removing": "Forigante...",
       "remove_action": "Forigi el ĉambro",
+      "remove_from_conversation": "Forigi el konversacio",
+      "moderate": "Moderigi…",
+      "remove_conversation_title": "Forigi {user} el la konversacio",
+      "conversation_privacy": "La historio de la konversacio ne montros vian nomon aŭ la kialon de la forigo.",
       "lift_title": "Nuligi suspendon de {user}",
       "lift": "Nuligi suspendon",
       "lifting": "Nuligante...",

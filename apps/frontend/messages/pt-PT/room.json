@@ -280,7 +280,7 @@
       "in_voice_call": "Numa chamada de voz",
       "in_video_call": "Numa videochamada",
       "remove_failed": "Não foi possível remover o utilizador da sala",
-      "remove_from_conversation": "Pretende remover {name} da conversa? Pode voltar a convidar esta pessoa.",
+      "remove_from_conversation": "Pretende remover {name} da conversa? Pode voltar a convidar esta pessoa. Se a atividade dos membros estiver visível, os outros membros poderão ver que removeu esta pessoa.",
       "remove_success": "{name} foi removido da sala",
       "search": "Pesquisar"
     },
@@ -362,6 +362,10 @@
     "moderation": {
       "removing": "A remover...",
       "remove_action": "Remover da sala",
+      "remove_from_conversation": "Remover da conversa",
+      "moderate": "Moderar…",
+      "remove_conversation_title": "Remover {user} da conversa",
+      "conversation_privacy": "O histórico da conversa não mostrará o seu nome nem o motivo da remoção.",
       "lift_title": "Levantar a suspensão de {user}",
       "lift": "Levantar suspensão",
       "lifting": "A levantar...",

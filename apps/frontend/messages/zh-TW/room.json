@@ -280,7 +280,7 @@
       "in_voice_call": "正在語音通話",
       "in_video_call": "正在視訊通話",
       "remove_failed": "無法將使用者移出聊天室",
-      "remove_from_conversation": "要將 {name} 移出對話嗎？之後可以再次邀請對方。",
+      "remove_from_conversation": "要將 {name} 移出對話嗎？之後可以再次邀請對方。顯示成員動態時，其他人可以看到是你移除了此人。",
       "remove_success": "已將 {name} 移出聊天室",
       "search": "搜尋"
     },
@@ -362,6 +362,10 @@
     "moderation": {
       "removing": "正在移出...",
       "remove_action": "移出聊天室",
+      "remove_from_conversation": "移出對話",
+      "moderate": "處理違規…",
+      "remove_conversation_title": "將 {user} 移出對話",
+      "conversation_privacy": "對話紀錄不會顯示你的名字或移除原因。",
       "lift_title": "解除 {user} 的暫停加入",
       "lift": "解除暫停",
       "lifting": "正在解除...",

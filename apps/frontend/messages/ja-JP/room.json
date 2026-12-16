@@ -280,7 +280,7 @@
       "in_voice_call": "音声通話中",
       "in_video_call": "ビデオ通話中",
       "remove_failed": "ユーザーをルームから退出させられませんでした",
-      "remove_from_conversation": "{name} を会話から退出させますか？ 後から再び招待できます。",
+      "remove_from_conversation": "{name} を会話から退出させますか？ 後から再び招待できます。メンバーの活動が表示されている場合、あなたがこの人を退出させたことが他のメンバーに分かります。",
       "remove_success": "{name}をルームから退出させました",
       "search": "検索"
     },
@@ -362,6 +362,10 @@
     "moderation": {
       "removing": "退出処理中...",
       "remove_action": "ルームから退出させる",
+      "remove_from_conversation": "会話から退出させる",
+      "moderate": "モデレーション…",
+      "remove_conversation_title": "{user}を会話から退出させる",
+      "conversation_privacy": "会話履歴には、あなたの名前も退出させた理由も表示されません。",
       "lift_title": "{user}の参加停止を解除",
       "lift": "参加停止を解除",
       "lifting": "解除中...",
