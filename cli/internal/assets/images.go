@@ -82,7 +82,7 @@ type ImageInfo struct {
 	Height int
 	// Format is the name of the decoder, for example "jpeg", "png", or "gif".
 	Format string
-	// Frames is the number of GIF frames. It is 0 for other formats.
+	// Frames is the number of GIF or APNG frames. It is 0 for other formats.
 	Frames int
 }
 
@@ -127,6 +127,12 @@ func inspectImage(r io.ReadSeeker, enforceAnimationLimits bool) (ImageInfo, erro
 		return ImageInfo{}, fmt.Errorf("image contains %d pixels, exceeding the supported limit of %d", pixels, MaxDecodedImagePixels)
 	}
 	info := ImageInfo{Width: config.Width, Height: config.Height, Format: format}
+	if format == "png" {
+		info.Frames, err = inspectPNGFrames(r, pixels)
+		if err != nil {
+			return ImageInfo{}, err
+		}
+	}
 	if format == "gif" {
 		if _, err := r.Seek(0, io.SeekStart); err != nil {
 			return ImageInfo{}, fmt.Errorf("rewind image: %w", err)
@@ -136,6 +142,63 @@ func inspectImage(r io.ReadSeeker, enforceAnimationLimits bool) (ImageInfo, erro
 		}
 	}
 	return info, nil
+}
+
+// inspectPNGFrames starts after the PNG signature and IHDR that DecodeConfig
+// checked. An APNG must declare its frames before the first IDAT. Count the
+// actual frame controls too, so a false declaration cannot bypass the limits.
+func inspectPNGFrames(input io.ReadSeeker, pixels int64) (int, error) {
+	const afterIHDR = 8 + 12 + 13
+	if _, err := input.Seek(afterIHDR, io.SeekStart); err != nil {
+		return 0, err
+	}
+	r := bufio.NewReader(input)
+	var declared, frames int
+	var header [8]byte
+	for {
+		_, err := io.ReadFull(r, header[:])
+		// A static PNG header is sufficient for dimension inspection.
+		if err == io.EOF && declared == 0 {
+			return 0, nil
+		}
+		if err != nil {
+			return 0, fmt.Errorf("invalid PNG chunk header: %w", err)
+		}
+		size := int64(binary.BigEndian.Uint32(header[:4]))
+		switch string(header[4:]) {
+		case "acTL":
+			if size != 8 || declared != 0 {
+				return 0, fmt.Errorf("invalid APNG animation control")
+			}
+			if _, err := io.ReadFull(r, header[:]); err != nil {
+				return 0, err
+			}
+			count := binary.BigEndian.Uint32(header[:4])
+			if count == 0 || count > MaxAnimatedImageFrames || int64(count)*pixels > MaxAnimatedImageCumulativePixels {
+				return 0, fmt.Errorf("unsupported APNG frame count %d for %d pixels", count, pixels)
+			}
+			declared = int(count)
+			size = 0
+		case "fcTL":
+			frames++
+			if size != 26 || frames > declared {
+				return 0, fmt.Errorf("invalid APNG frame control")
+			}
+		case "IDAT":
+			if declared == 0 {
+				return 0, nil
+			}
+		case "IEND":
+			if frames != declared {
+				return 0, fmt.Errorf("APNG frame count mismatch")
+			}
+			return frames, nil
+		}
+		// Skip the remaining payload and CRC without allocating a chunk buffer.
+		if _, err := io.CopyN(io.Discard, r, size+4); err != nil {
+			return 0, fmt.Errorf("invalid PNG chunk: %w", err)
+		}
+	}
 }
 
 // IsAnimatedWebP reports whether data is an extended WebP file with the
@@ -269,7 +332,7 @@ const (
 type TransformResult struct {
 	// Reader provides the transformed image data
 	Reader io.Reader
-	// ContentType is the MIME type of the output ("image/webp" or "image/jpeg")
+	// ContentType is the MIME type of the output ("image/webp", "image/jpeg", or "image/apng")
 	ContentType string
 }
 
@@ -277,6 +340,8 @@ type TransformResult struct {
 type TransformOptions struct {
 	// JPEGQuality is used for opaque static images. It must be between 1 and 100.
 	JPEGQuality int
+	// PreserveAPNG lets attachment previews return the original animation.
+	PreserveAPNG bool
 }
 
 // DetectImageContentType returns the MIME type of image data based on magic bytes.
@@ -464,8 +529,12 @@ func TransformImageWithOptions(data []byte, width, height int, fit FitMode, opti
 	}
 	// Stored assets already passed their upload byte limit. Decoder work is
 	// bounded by dimensions, pixels, and frames, not by the encoded file size.
-	if err := validateDecodedImageSize(data); err != nil {
+	info, err := InspectImage(bytes.NewReader(data))
+	if err != nil {
 		return nil, err
+	}
+	if options.PreserveAPNG && info.Format == "png" && info.Frames > 0 {
+		return &TransformResult{Reader: bytes.NewReader(data), ContentType: "image/apng"}, nil
 	}
 
 	// Check if this is an animated GIF - handle specially to preserve animation

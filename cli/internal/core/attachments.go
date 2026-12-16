@@ -732,7 +732,9 @@ const AttachmentSignResource = "attachment"
 
 // AttachmentDerivativeCacheResource versions the current attachment image
 // encoding profile independently from the stable public URL shape.
-const AttachmentDerivativeCacheResource = "attachment-stable-v2"
+const AttachmentDerivativeCacheResource = "attachment-stable-v3"
+
+const attachmentV2CacheResource = "attachment-stable-v2"
 
 const attachmentLegacyStableCacheResource = "attachment-stable"
 
@@ -935,7 +937,7 @@ func (c *MediaModel) DeleteCachedResizesForAttachment(ctx context.Context, attac
 }
 
 func attachmentCachePrefixes(id string) []string {
-	return resizeCachePrefixes(id, AttachmentDerivativeCacheResource, AttachmentSignResource, attachmentLegacyStableCacheResource)
+	return resizeCachePrefixes(id, AttachmentDerivativeCacheResource, attachmentV2CacheResource, AttachmentSignResource, attachmentLegacyStableCacheResource)
 }
 
 // DeleteCachedResizesForServerAsset deletes all cached resizes for a server

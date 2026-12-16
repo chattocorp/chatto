@@ -1094,6 +1094,32 @@ func TestInspectImageReadsOnlyHeaders(t *testing.T) {
 	}
 }
 
+func TestInspectImageRejectsUnsafeAPNG(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		side, count uint32
+		want        string
+	}{
+		{"too many frames", 1, MaxAnimatedImageFrames + 1, "unsupported APNG frame count"},
+		{"too many canvas pixels", 6000, 3, "unsupported APNG frame count"},
+		{"empty animation", 1, 0, "unsupported APNG frame count"},
+		{"missing frames", 1, 2, "frame count mismatch"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			data := createPNGHeader(tc.side, tc.side)
+			control := binary.BigEndian.AppendUint32([]byte("acTL"), tc.count)
+			control = binary.BigEndian.AppendUint32(control, 0)
+			data = binary.BigEndian.AppendUint32(data, 8)
+			data = append(data, control...)
+			data = binary.BigEndian.AppendUint32(data, crc32.ChecksumIEEE(control))
+			data = append(data, "\x00\x00\x00\x00IEND\xae\x42\x60\x82"...)
+			if _, err := InspectImage(bytes.NewReader(data)); err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("InspectImage error = %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
 func TestInspectImageCountsGIFFrames(t *testing.T) {
 	tests := []struct {
 		name   string

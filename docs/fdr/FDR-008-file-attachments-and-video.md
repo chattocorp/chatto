@@ -1,7 +1,7 @@
 # FDR-008: File Attachments & Video Processing
 
 **Status:** Active
-**Last reviewed:** 2026-11-12
+**Last reviewed:** 2026-12-16
 
 ## Overview
 
@@ -32,7 +32,7 @@ Users can attach files to messages — images, videos, documents — via drag-an
 - When video processing is enabled, GIF attachment uploads can exceed the image-decoder frame-count and cumulative-pixel limits. The upload byte, canvas-size, and per-frame pixel limits still apply. Without video processing, the image animation limits still apply. Image transforms keep these limits even for GIFs accepted for video conversion.
 - Thumbnail URLs for GIFs routed to video processing use the generated video thumbnail. They are absent before a thumbnail is available, after processing fails, or when processing completes without a thumbnail. Message previews and room file lists do not request an image transform of these GIFs. Static GIFs and GIFs kept as images retain image thumbnail URLs.
 - Images are inspected for dimensions at upload time and can be resized at render time via URL parameters (width, height, fit mode). Public attachment APIs expose transform parameters. Avatar APIs send fixed sizes (`avatar_url` and `avatar_url_large`, see FDR-022); public server branding images expose canonical URLs only.
-- The room timeline loads attachment images within 960×400 bounds, while the lightbox loads a separate derivative within 2048×2048 bounds. The untouched upload remains available through the viewer’s Download action.
+- The room timeline loads image previews up to 960×400 pixels. The attachment viewer loads previews up to 2048×2048 pixels. For animated PNG files, both load the original image to keep the animation and transparency. The untouched upload remains available through the viewer’s Download action.
 - The attachment viewer opens and closes with a short zoom and fade. Reduced
   motion disables the effect.
 - Right-clicking an image attachment in a message opens the message menu with **Copy Image**. It copies the displayed image as PNG. Other message menu actions remain available. The image URL is not offered as a copy action because it contains a temporary access ticket.
@@ -137,9 +137,9 @@ already in the cache and newly posted attachments are inserted directly.
 
 ### 10. Displayed images use bounded derivatives
 
-**Decision:** Timeline images fit within 960×400 bounds and lightbox images fit within 2048×2048 bounds. Opaque static derivatives use JPEG quality 75, while transparency and animation continue to use lossless WebP. Original uploads remain unchanged and available separately.
-**Why:** Timeline frames are much smaller than typical camera and screenshot uploads, and even full-screen viewing rarely benefits from transferring the source resolution. Separate display sizes reduce bandwidth without sacrificing the original file-sharing behavior.
-**Tradeoff:** Opaque displayed images are lossy and capped in resolution. Transparent and animated images may see smaller savings because preserving their behavior requires lossless encoding.
+**Decision:** Timeline derivatives fit within 960×400 pixels and viewer derivatives fit within 2048×2048 pixels. Opaque static derivatives use JPEG quality 75. Other derivatives use lossless WebP. For animated PNG (APNG) attachments, the timeline and viewer load the original file at full resolution. Chatto detects the animation in the file for both `image/apng` and `image/png`. The image frame and cumulative pixel limits apply. Original uploads remain unchanged and available separately.
+**Why:** Timeline frames are much smaller than typical camera and screenshot uploads, and even full-screen viewing rarely benefits from transferring the source resolution. Separate display sizes reduce bandwidth without sacrificing the original file-sharing behavior. The original APNG keeps the animation and transparency.
+**Tradeoff:** Opaque displayed images are lossy and capped in resolution. An APNG preview transfers the full file even when the display area is small.
 
 ### 11. Message-owned asset deletion is replayable
 

@@ -54,8 +54,8 @@ type transformRequest struct {
 	CachePrefix string
 	// AssetID is used for ETag generation and logging
 	AssetID string
-	// JPEGQuality overrides the default quality for opaque static derivatives.
-	JPEGQuality int
+	// Options selects the preview format. Nil uses the default image transform.
+	Options *assets.TransformOptions
 	// FetchAsset returns the asset data and content type. Concurrent requests
 	// for the same derivative call it only once, after Authorize.
 	// The reader will be closed if it implements io.Closer.
@@ -398,7 +398,7 @@ func (s *HTTPServer) serveStableTransformedAttachment(c *gin.Context) {
 	s.serveTransformedAssetWithParams(c, transformRequest{
 		CachePrefix: AttachmentStableCachePrefix,
 		AssetID:     assetID,
-		JPEGQuality: AttachmentDerivativeJPEGQuality,
+		Options:     &assets.TransformOptions{JPEGQuality: AttachmentDerivativeJPEGQuality, PreserveAPNG: true},
 		FetchAsset: func(ctx context.Context) (io.Reader, string, error) {
 			reader, info, err := s.core.GetAttachmentReader(ctx, attachment)
 			if err != nil {
@@ -776,7 +776,8 @@ func (s *HTTPServer) serveTransformedAssetWithParams(c *gin.Context, req transfo
 			if closer, ok := reader.(io.Closer); ok {
 				defer closer.Close()
 			}
-			if contentType == "" || !isImageContentType(contentType) {
+			allowAPNG := contentType == "image/apng" && req.Options != nil && req.Options.PreserveAPNG
+			if !isImageContentType(contentType) && !allowAPNG {
 				return nil, errTransformSourceNotImage
 			}
 			data, err := io.ReadAll(reader)
@@ -788,15 +789,17 @@ func (s *HTTPServer) serveTransformedAssetWithParams(c *gin.Context, req transfo
 		func(data []byte) (*transformedImage, error) {
 			var result *assets.TransformResult
 			var err error
-			if req.JPEGQuality > 0 {
-				result, err = assets.TransformImageWithOptions(data, params.Width, params.Height, assets.FitMode(params.Fit), assets.TransformOptions{
-					JPEGQuality: req.JPEGQuality,
-				})
+			if req.Options != nil {
+				result, err = assets.TransformImageWithOptions(data, params.Width, params.Height, assets.FitMode(params.Fit), *req.Options)
 			} else {
 				result, err = assets.TransformImage(data, params.Width, params.Height, assets.FitMode(params.Fit))
 			}
 			if err != nil {
 				return nil, fmt.Errorf("transform image: %w", err)
+			}
+			// Do not copy or cache the original once per preview size.
+			if result.ContentType == "image/apng" {
+				return &transformedImage{Data: data, ContentType: result.ContentType}, nil
 			}
 			transformedData, err := io.ReadAll(result.Reader)
 			if err != nil {
@@ -876,6 +879,9 @@ func (s *HTTPServer) cachedDerivative(ctx context.Context, req transformRequest,
 // answers a matching conditional request for a public asset with 304.
 func (s *HTTPServer) writeTransformedImage(c *gin.Context, req transformRequest, params *signedurl.TransformParams, data []byte, contentType, cacheState string) {
 	public := req.Authorize == nil
+	if contentType == "image/apng" {
+		setOriginalAttachmentSecurityHeaders(c, contentType)
+	}
 	c.Header("Cache-Control", req.cacheControl())
 	c.Header("ETag", req.etag(params, data))
 	c.Header("Vary", transformedAssetVary(public))

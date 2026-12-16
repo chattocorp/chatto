@@ -137,7 +137,7 @@ Keys and other records:
 `ASSET_CACHE` (`{paramsHash}` is the first 16 hex characters of the SHA-256 of
 `{width}x{height}_{fit}`):
 
-- `attachment-stable-v2.{attachmentId}.{paramsHash}`: attachment derivative.
+- `attachment-stable-v3.{attachmentId}.{paramsHash}`: attachment derivative.
 - `server.{assetId}.{paramsHash}`: server asset transform.
 - `remote_image.{sourceSha256}-{generation}.{paramsHash}`: remote image in one
   preset (ADR-128).

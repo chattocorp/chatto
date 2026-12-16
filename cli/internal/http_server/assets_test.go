@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"fmt"
 	"image"
@@ -476,6 +477,58 @@ func TestAsset_TransformedImage_CacheHitMiss(t *testing.T) {
 	}
 }
 
+func TestAsset_APNGPreviewsKeepOriginalFrames(t *testing.T) {
+	// A red pixel alternates with a transparent pixel every half second.
+	data, err := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACGFjVEwAAAACAAAAAPONk3AAAAAaZmNUTAAAAAAAAAABAAAAAQAAAAAAAAAAAAEAAgAAVGxhaAAAAA1JREFUeJxj+M/A8B8ABQAB/4mZPR0AAAAaZmNUTAAAAAEAAAABAAAAAQAAAAAAAAAAAAEAAgAAzx+LvAAAAA9mZEFUAAAAAnicY2AAAgAABQAB/P9moAAAAABJRU5ErkJggg==")
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := setupAssetTestServer(t)
+	user, err := env.core.CreateUser(env.ctx, "system", "apnguser", "APNG User", "password123")
+	if err != nil {
+		t.Fatal(err)
+	}
+	room, err := env.core.CreateRoom(env.ctx, user.Id, "channel", "", "animations", "Animations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := env.core.JoinRoom(env.ctx, user.Id, "channel", user.Id, room.Id); err != nil {
+		t.Fatal(err)
+	}
+	env.login(t, "apnguser", "password123")
+	for _, mimeType := range []string{"image/apng", "image/png"} {
+		t.Run(mimeType, func(t *testing.T) {
+			_, a := env.postAssetMessageWithAttachmentContentType(t, room.Id, "animation", data, "spinner.png", mimeType)
+			oldKey := core.ImageCacheKey("attachment-stable-v2", a.GetId(), 960, 400, "contain")
+			if err := env.core.StoreCachedResize(env.ctx, oldKey, []byte("old still preview")); err != nil {
+				t.Fatal(err)
+			}
+			for name, path := range map[string]string{
+				"timeline": a.GetThumbnailAssetUrl().GetUrl(),
+				"viewer":   env.core.GetStableTransformedAttachmentAssetURL(a.GetId(), user.Id, 2048, 2048, "contain").URL,
+			} {
+				t.Run(name, func(t *testing.T) {
+					resp, err := env.client.Get(env.url(path))
+					if err != nil {
+						t.Fatal(err)
+					}
+					defer resp.Body.Close()
+					got, err := io.ReadAll(resp.Body)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/apng" || !bytes.Equal(got, data) {
+						t.Fatalf("preview returned %d, %s, %d bytes, want original APNG", resp.StatusCode, resp.Header.Get("Content-Type"), len(got))
+					}
+					if resp.Header.Get("X-Content-Type-Options") != "nosniff" || resp.Header.Get("Content-Security-Policy") != originalAttachmentSandboxCSP {
+						t.Error("missing original attachment protections")
+					}
+				})
+			}
+		})
+	}
+}
+
 func TestAsset_TransformedAttachmentUsesCompressedProfileAndVersionedCache(t *testing.T) {
 	env := setupAssetTestServer(t)
 
@@ -534,8 +587,8 @@ func TestAsset_TransformedAttachmentUsesCompressedProfileAndVersionedCache(t *te
 	}
 
 	cacheKey := core.ImageCacheKey(AttachmentStableCachePrefix, attachment.GetId(), 960, 400, "contain")
-	if !strings.HasPrefix(cacheKey, "attachment-stable-v2.") {
-		t.Fatalf("cache key = %q, want versioned attachment-stable-v2 prefix", cacheKey)
+	if !strings.HasPrefix(cacheKey, "attachment-stable-v3.") {
+		t.Fatalf("cache key = %q, want versioned attachment-stable-v3 prefix", cacheKey)
 	}
 }
 
