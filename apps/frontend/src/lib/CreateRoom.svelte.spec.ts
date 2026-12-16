@@ -153,6 +153,8 @@ describe('CreateRoom', () => {
     mocks.supportsPrivateRooms = true;
     const { container } = render(CreateRoom, { onroomcreated: mocks.onroomcreated });
     expect(container.textContent).toContain('New conversation');
+    expect(container.querySelector('#room-name')).toBeNull();
+    expect(container.textContent).not.toContain('Create and configure');
     expect(container.querySelector('#room-private')).toBeNull();
 
     const submit = q(container, 'button[type="submit"]') as HTMLButtonElement;

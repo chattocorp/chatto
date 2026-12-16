@@ -48,6 +48,7 @@
       "universal_label": "Universaalne tuba",
       "universal_description": "Kõik serveri liikmed (lubades) on automaatselt selle ruumi liikmed.",
       "name_required": "Ruumi nimi on nõutav",
+      "conversation_description": "Pealkirjas on osalejate nimed. Kõik vestluses osalejad saavad teisi kutsuda või eemaldada.",
       "new_conversation": "Uus vestlus",
       "failed": "Ruumi loomine ebaõnnestus",
       "creating": "Loomine...",
@@ -190,6 +191,7 @@
         "one": "ühines ruumiga",
         "other": "ühines ruumiga"
       },
+      "removed_member": "{remover} eemaldas kasutaja {member}",
       "left_count": {
         "one": "lahkus toast",
         "other": "lahkus toast"
@@ -278,6 +280,7 @@
       "in_voice_call": "Häälkõnes",
       "in_video_call": "Videokõnes",
       "remove_failed": "Kasutajat ei õnnestunud toast eemaldada",
+      "remove_from_conversation": "Kas eemaldada {name} vestlusest? Ta saab hiljem uuesti kutse saada.",
       "remove_success": "{name} eemaldati toast",
       "search": "Otsi"
     },
@@ -371,7 +374,6 @@
       "include": "Jaga varasemaid vestlusi",
       "include_description": "Jätke ruut märkimata, et jagada ainult pärast uute liikmete liitumist alustatud vestlusi.",
       "new_only": "Uued liikmed saavad lugeda pärast nende liitumist alustatud vestlusi.",
-      "included": "See kutse annab juurdepääsu varasematele vestlustele.",
       "upgrade_required": "Privaatsete ruumide ajaloo haldamiseks uuendage seda serverit."
     },
     "invitation": {

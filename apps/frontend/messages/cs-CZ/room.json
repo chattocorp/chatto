@@ -48,6 +48,7 @@
       "universal_label": "Univerzální pokoj",
       "universal_description": "Všichni členové serveru (s oprávněním) jsou automaticky členy této místnosti.",
       "name_required": "Název místnosti je povinný",
+      "conversation_description": "Název tvoří jména účastníků. Každý účastník konverzace může zvát nebo odebírat ostatní.",
       "new_conversation": "Nová konverzace",
       "failed": "Místnost se nepodařilo vytvořit",
       "creating": "Vytváření...",
@@ -190,6 +191,7 @@
         "one": "připojil se k místnosti",
         "other": "připojil se k místnosti"
       },
+      "removed_member": "{remover} odebral(a) uživatele {member}",
       "left_count": {
         "one": "opustil místnost",
         "other": "opustil místnost"
@@ -278,6 +280,7 @@
       "in_voice_call": "V hlasovém hovoru",
       "in_video_call": "Ve videohovoru",
       "remove_failed": "Uživatele se nepodařilo odebrat z místnosti",
+      "remove_from_conversation": "Chcete odebrat uživatele {name} z konverzace? Později jej můžete znovu pozvat.",
       "remove_success": "{name} byl odebrán z místnosti",
       "search": "Hledat"
     },
@@ -371,7 +374,6 @@
       "include": "Zahrnout předchozí konverzace",
       "include_description": "Ponechte políčko nezaškrtnuté, pokud chcete sdílet pouze konverzace zahájené po připojení nových členů.",
       "new_only": "Noví členové mohou číst konverzace zahájené po jejich připojení.",
-      "included": "Tato pozvánka zpřístupňuje předchozí konverzace.",
       "upgrade_required": "Aktualizujte tento server, abyste mohli spravovat historii soukromých místností."
     },
     "invitation": {

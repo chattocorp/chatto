@@ -302,13 +302,19 @@ func TestRoomCommandModelManageRoomMembers(t *testing.T) {
 	if isMember {
 		t.Fatalf("target is still a room member after RemoveMember")
 	}
+	leaves, _, err := core.EventPublisher.SubjectEvents(ctx, evtstream.RoomAggregate(room.Id).Subject(evtstream.EventUserLeftRoom))
+	require.NoError(t, err)
+	require.Empty(t, leaves, "manager removal records its own departure")
 	removeEvents, _, err := core.EventPublisher.SubjectEvents(ctx, evtstream.RoomAggregate(room.Id).Subject(evtstream.EventRoomMemberRemoved))
 	if err != nil {
 		t.Fatalf("SubjectEvents room_member_removed: %v", err)
 	}
 	if len(removeEvents) != 1 || removeEvents[0].GetActorId() != manager.Id || removeEvents[0].GetRoomMemberRemoved().GetUserId() != target.Id {
-		t.Fatalf("room_member_removed events = %+v, want one manager audit event for target", removeEvents)
+		t.Fatalf("room_member_removed events = %+v, want one manager removal for target", removeEvents)
 	}
+	left, ok := RoomDepartureOf(removeEvents[0])
+	require.True(t, ok)
+	require.Equal(t, RoomDeparture{RoomID: room.Id, UserID: target.Id}, left)
 
 	removed, err = commands.RemoveMember(ctx, RoomUserInput{
 		ActorID: manager.Id,

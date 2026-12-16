@@ -23,6 +23,9 @@ message RoomTimelineIncludes {
 message RoomTimelineRoomEvent {
   // Room affected by the event.
   string room_id = 1;
+  // On user_left_room, the conversation member who removed the actor.
+  // Empty for voluntary departures, moderation actions and older events.
+  string removed_by_user_id = 2;
 }
 
 // Payload for voice-call lifecycle timeline events.

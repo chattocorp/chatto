@@ -2093,8 +2093,13 @@ export class ServerStateStore {
         return;
       case 'userLeftRoom':
         if (roomId && event.actorId) this.updateRoomMembership(roomId, event.actorId, false);
-        if (event.actorId === this.realtimeViewerId() && roomId) this.clearRoomAccess(roomId);
-        this.#timelines.refreshWindows(roomId, event.id || null);
+        if (event.actorId === this.realtimeViewerId() && roomId) {
+          // A departing viewer loses access. Do not fetch the leave row after
+          // clearing their timeline, even if the room is still mounted.
+          this.clearRoomAccess(roomId);
+        } else {
+          this.#timelines.refreshWindows(roomId, event.id || null);
+        }
         // Leaving can retain a visible directory entry with new viewer state.
         this.refreshRealtimeRooms(roomId);
         if (event.actorId === this.realtimeViewerId()) this.refreshRealtimeResource('roomGroups');

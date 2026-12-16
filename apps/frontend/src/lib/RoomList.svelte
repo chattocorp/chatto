@@ -408,10 +408,21 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     createRoomDialogVisible = true;
   }
 
-  function handleRoomCreated(roomId: string): void {
+  async function handleRoomCreated(roomId: string): Promise<void> {
+    const conversation = createRoomGroupId === null;
     createRoomDialogVisible = false;
     createRoomGroupId = null;
     toast.success(m('room.management.room_created'));
+    if (conversation) {
+      // The room route redirects to Overview if the creation event has not arrived yet.
+      try {
+        await stores.ensureRoomAvailable(roomId);
+      } catch {
+        if (serverScope.isCurrent()) toast.error(m('common.action_unavailable'));
+        return;
+      }
+      if (!serverScope.isCurrent()) return;
+    }
     void goto(resolve('/chat/[serverId]/[roomId]', { serverId: serverSegment, roomId }));
   }
 
@@ -542,9 +553,9 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     void copyRoomLinkToClipboard(activeServerId, roomId);
   }
 
-  function handleLeaveRoom(room: RoomsListItem): void {
+  function handleLeaveRoom(roomId: string, name: string): void {
     roomContextMenu = null;
-    openLeaveRoomDialog(activeServerId, room.id, roomName(room));
+    openLeaveRoomDialog(activeServerId, roomId, name);
   }
 
   function handleConfigureRoom(room: RoomsListItem): void {
@@ -1405,10 +1416,11 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 
 {#if roomContextMenu}
   {@const contextRoom = roomContextMenu.room}
+  {@const contextRoomName = roomName(contextRoom)}
   <ContextMenu
     position={roomContextMenu.position}
     presentation={roomContextMenu.presentation}
-    ariaLabel={m('room_list.room_actions', { room: roomName(contextRoom) })}
+    ariaLabel={m('room_list.room_actions', { room: contextRoomName })}
     onclose={() => (roomContextMenu = null)}
   >
     <RoomContextMenu
@@ -1429,7 +1441,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
       onJoin={() => void handleJoinRoom(contextRoom)}
       onMarkRead={() => handleMarkRoomRead(contextRoom)}
       onConfigure={() => handleConfigureRoom(contextRoom)}
-      onLeave={() => handleLeaveRoom(contextRoom)}
+      onLeave={() => handleLeaveRoom(contextRoom.id, contextRoomName)}
       onCopyLink={() => handleCopyRoomLink(contextRoom.id)}
       onCopyId={() => void handleCopyRoomId(contextRoom.id)}
       onArchive={() => confirmArchiveRoom(contextRoom)}

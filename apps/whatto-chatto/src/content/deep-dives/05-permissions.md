@@ -16,11 +16,11 @@ The system roles are `owner`, `admin`, `moderator`, and `everyone` (FDR-001). Ea
 
 A bot is different. It does not inherit `everyone` or a named role. It has only the permissions that someone allows to it directly, and never more than its human owner has (FDR-001).
 
-An action on another user needs a concrete permission, not a higher rank. For example, `role.assign` controls role assignment. A user can assign a role only if they have each permission that the role allows.
+For administrative actions on another user, Chatto checks a permission. The role order has no effect. For example, `role.assign` controls role assignment. A user can assign a role only if they have each permission that the role allows.
 
 ## Scopes, and how one check resolves
 
-A decision is set at one of these scopes: Server, Room group, or Room. A room group is a set of channel rooms that share permissions. Each channel room belongs to exactly one group (ADR-031).
+A decision is set at one of these scopes: Server, Room group, or Room. A room group is a set of channel rooms that share permissions. A channel room belongs to one group unless it is a conversation (ADR-031, ADR-134).
 
 For each role, Chatto uses the nearest decision: Room first, then Room group, then Server. A room decision replaces the group and server decisions of the same role for that room. It does not change the decisions of a different role.
 
@@ -52,6 +52,14 @@ them (FDR-019). Members and people with a pending invitation can find it in
 the room directory. Permission grants, including the owner override,
 cannot let a person join it on their own. A private room stays private for its
 lifetime.
+
+In a conversation, the creator has the same rights as other members.
+Each human member can invite people unless a decision denies `room.invite`.
+Each human member can remove another member from an active conversation,
+even the creator. When membership activity is visible, the conversation
+shows who removed whom. The person can accept another invitation.
+Suspension requires a separate permission. When the last member leaves,
+Chatto archives the conversation and keeps its history (ADR-134, FDR-019).
 
 By default, new members can read conversations started after they join.
 A person with access to the full history can choose to include it in an

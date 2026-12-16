@@ -374,7 +374,10 @@ function timelinePayload(
     case 'userLeftRoom':
       return {
         kind: TimelineEventKind.UserLeftRoom,
-        roomId: event.event.value.roomId
+        roomId: event.event.value.roomId,
+        removedBy: event.event.value.removedByUserId
+          ? userView(event.event.value.removedByUserId, users)
+          : undefined
       };
     default:
       return null;

@@ -48,6 +48,7 @@
       "universal_label": "全員聊天室",
       "universal_description": "所有具備權限的伺服器成員都會自動加入此聊天室。",
       "name_required": "請輸入聊天室名稱",
+      "conversation_description": "標題會顯示參與者的名字。對話中的任何人都可以邀請或移除其他人。",
       "new_conversation": "新對話",
       "failed": "無法建立聊天室",
       "creating": "正在建立...",
@@ -190,6 +191,7 @@
         "one": "加入了聊天室",
         "other": "加入了聊天室"
       },
+      "removed_member": "{remover} 已將 {member} 移出對話",
       "left_count": {
         "one": "離開了聊天室",
         "other": "離開了聊天室"
@@ -278,6 +280,7 @@
       "in_voice_call": "正在語音通話",
       "in_video_call": "正在視訊通話",
       "remove_failed": "無法將使用者移出聊天室",
+      "remove_from_conversation": "要將 {name} 移出對話嗎？之後可以再次邀請對方。",
       "remove_success": "已將 {name} 移出聊天室",
       "search": "搜尋"
     },
@@ -371,7 +374,6 @@
       "include": "分享先前的對話",
       "include_description": "保持未勾選，只分享新成員加入後開始的對話。",
       "new_only": "新成員可以閱讀加入後開始的對話。",
-      "included": "這份邀請包含先前的對話。",
       "upgrade_required": "請更新此伺服器以管理私人房間的對話記錄。"
     },
     "invitation": {

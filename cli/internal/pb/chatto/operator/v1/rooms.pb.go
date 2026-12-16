@@ -533,7 +533,7 @@ type ImportRoomEventRequest_LeftUserId struct {
 }
 
 type ImportRoomEventRequest_Name struct {
-	// Historical channel name; normal name uniqueness applies.
+	// Historical channel name. Normal name rules apply. Conversations cannot have a name.
 	Name string `protobuf:"bytes,12,opt,name=name,proto3,oneof"`
 }
 

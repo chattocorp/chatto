@@ -71,6 +71,19 @@ describe('SystemEvent', () => {
     expect(container.textContent).toContain('Alice left the room');
   });
 
+  it('shows who removed whom in a conversation', async () => {
+    await loadLocaleMessages('de-DE');
+    setReactiveLocale('de-DE');
+    const event = systemEvent(TimelineEventKind.UserLeftRoom, 'Alice');
+    event.event = {
+      kind: TimelineEventKind.UserLeftRoom,
+      roomId: 'room-1',
+      removedBy: { ...event.actor!, id: 'user-2', login: 'bob', displayName: 'Bob' }
+    };
+    const { container } = render(SystemEvent, { props: { event } });
+    expect(container.textContent).toContain('Bob hat Alice entfernt');
+  });
+
   it('renders an actor-attributed threading mode change', () => {
     const event = systemEvent(TimelineEventKind.RoomArchived, 'Alice');
     event.event = {

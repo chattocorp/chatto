@@ -48,6 +48,7 @@
       "universal_label": "全员聊天室",
       "universal_description": "所有拥有相应权限的服务器成员都会自动加入此聊天室。",
       "name_required": "必须填写聊天室名称",
+      "conversation_description": "标题显示参与者的名字。对话中的任何人都可以邀请或移除其他人。",
       "new_conversation": "新对话",
       "failed": "创建聊天室失败",
       "creating": "正在创建...",
@@ -190,6 +191,7 @@
         "one": "加入了聊天室",
         "other": "加入了聊天室"
       },
+      "removed_member": "{remover} 将 {member} 移出了会话",
       "left_count": {
         "one": "退出了聊天室",
         "other": "退出了聊天室"
@@ -278,6 +280,7 @@
       "in_voice_call": "正在语音通话",
       "in_video_call": "正在视频通话",
       "remove_failed": "无法将用户移出聊天室",
+      "remove_from_conversation": "要将 {name} 移出对话吗？之后可以再次邀请对方。",
       "remove_success": "已将 {name} 移出聊天室",
       "search": "搜索"
     },
@@ -371,7 +374,6 @@
       "include": "分享之前的对话",
       "include_description": "保持未勾选，只分享新成员加入后开始的对话。",
       "new_only": "新成员可以阅读加入后开始的对话。",
-      "included": "此邀请包含之前的对话。",
       "upgrade_required": "请更新此服务器，以管理私密房间的对话历史。"
     },
     "invitation": {

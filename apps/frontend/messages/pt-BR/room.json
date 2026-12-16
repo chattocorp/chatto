@@ -48,6 +48,7 @@
       "universal_label": "Sala universal",
       "universal_description": "Todos os membros do servidor (com permissão) são automaticamente membros desta sala.",
       "name_required": "O nome da sala é obrigatório",
+      "conversation_description": "O título mostra os nomes dos participantes. Qualquer pessoa na conversa pode convidar ou remover outras pessoas.",
       "new_conversation": "Nova conversa",
       "failed": "Falha ao criar sala",
       "creating": "Criando...",
@@ -190,6 +191,7 @@
         "one": "entrou na sala",
         "other": "entrou na sala"
       },
+      "removed_member": "{remover} removeu {member}",
       "left_count": {
         "one": "saiu da sala",
         "other": "saiu da sala"
@@ -278,6 +280,7 @@
       "in_voice_call": "Em uma chamada de voz",
       "in_video_call": "Em uma videochamada",
       "remove_failed": "Não foi possível remover o usuário da sala",
+      "remove_from_conversation": "Quer remover {name} da conversa? Você poderá convidar essa pessoa novamente.",
       "remove_success": "{name} foi removido da sala",
       "search": "Pesquisar"
     },
@@ -371,7 +374,6 @@
       "include": "Incluir conversas anteriores",
       "include_description": "Deixe a caixa desmarcada para compartilhar apenas as conversas que começarem depois que os novos membros entrarem.",
       "new_only": "Novos membros podem ler as conversas que começarem depois que entrarem na sala.",
-      "included": "Este convite inclui as conversas anteriores.",
       "upgrade_required": "Atualize este servidor para controlar o histórico de salas privadas."
     },
     "invitation": {

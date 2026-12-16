@@ -48,6 +48,7 @@
       "universal_label": "Evrensel oda",
       "universal_description": "Tüm sunucu üyeleri (izin verilen) otomatik olarak bu odanın üyesidir.",
       "name_required": "Oda adı gerekli",
+      "conversation_description": "Başlıkta katılımcıların adları görünür. Sohbetteki herkes başkalarını davet edebilir veya sohbetten çıkarabilir.",
       "new_conversation": "Yeni sohbet",
       "failed": "Oda oluşturulamadı",
       "creating": "Oluşturuluyor...",
@@ -190,6 +191,7 @@
         "one": "odaya katıldı",
         "other": "odaya katıldı"
       },
+      "removed_member": "{remover}, {member} adlı kişiyi sohbetten çıkardı",
       "left_count": {
         "one": "odadan ayrıldı",
         "other": "odadan ayrıldı"
@@ -278,6 +280,7 @@
       "in_voice_call": "Sesli aramada",
       "in_video_call": "Video görüşmesinde",
       "remove_failed": "Kullanıcı odadan çıkarılamadı",
+      "remove_from_conversation": "{name} sohbetten çıkarılsın mı? Daha sonra tekrar davet edilebilir.",
       "remove_success": "{name} odadan çıkarıldı",
       "search": "Ara"
     },
@@ -371,7 +374,6 @@
       "include": "Önceki sohbetleri paylaş",
       "include_description": "Yalnızca yeni üyeler katıldıktan sonra başlayan sohbetleri paylaşmak için kutuyu boş bırakın.",
       "new_only": "Yeni üyeler, katıldıktan sonra başlayan sohbetleri okuyabilir.",
-      "included": "Bu davet önceki sohbetlere erişim sağlar.",
       "upgrade_required": "Özel odaların sohbet geçmişini yönetmek için bu sunucuyu güncelleyin."
     },
     "invitation": {

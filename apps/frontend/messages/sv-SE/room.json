@@ -48,6 +48,7 @@
       "universal_label": "Universellt rum",
       "universal_description": "Alla servermedlemmar (med tillåtelse) är automatiskt medlemmar i detta rum.",
       "name_required": "Rumsnamn krävs",
+      "conversation_description": "Titeln visar deltagarnas namn. Alla i konversationen kan bjuda in eller ta bort andra.",
       "new_conversation": "Ny konversation",
       "failed": "Det gick inte att skapa rum",
       "creating": "Skapar...",
@@ -190,6 +191,7 @@
         "one": "gick med i rummet",
         "other": "gick med i rummet"
       },
+      "removed_member": "{remover} tog bort {member}",
       "left_count": {
         "one": "lämnade rummet",
         "other": "lämnade rummet"
@@ -278,6 +280,7 @@
       "in_voice_call": "I ett röstsamtal",
       "in_video_call": "I ett videosamtal",
       "remove_failed": "Det gick inte att ta bort användaren från rummet",
+      "remove_from_conversation": "Vill du ta bort {name} från konversationen? Personen kan bjudas in igen.",
       "remove_success": "{name} togs bort från rummet",
       "search": "Sök"
     },
@@ -371,7 +374,6 @@
       "include": "Dela tidigare konversationer",
       "include_description": "Lämna rutan tom för att bara dela konversationer som startar efter att de nya medlemmarna har gått med.",
       "new_only": "Nya medlemmar kan läsa konversationer som startar efter att de har gått med.",
-      "included": "Den här inbjudan omfattar tidigare konversationer.",
       "upgrade_required": "Uppdatera servern för att styra historiken i privata rum."
     },
     "invitation": {

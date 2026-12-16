@@ -224,14 +224,20 @@ func (h *timelineHydrator) event(ctx context.Context, event *core.RoomEvent) (*a
 	if event == nil || event.Event == nil {
 		return nil, nil
 	}
-	authorID := core.MessageAuthorID(event.Event)
-	h.addUserID(authorID)
-
-	apiEvent := &apiv1.RoomTimelineEvent{
-		Id:        event.Id,
-		CreatedAt: event.CreatedAt,
-		ActorId:   authorID,
+	apiEvent := &apiv1.RoomTimelineEvent{Id: event.Id, CreatedAt: event.CreatedAt}
+	// Map departures before collecting profiles. The stored actor can be a
+	// moderator whose identity must not appear in the response or its includes.
+	if left, ok := core.RoomDepartureOf(event.Event); ok {
+		apiEvent.ActorId = left.UserID
+		h.addUserID(left.UserID)
+		h.addUserID(left.RemovedByUserID)
+		room := roomEvent(left.RoomID)
+		room.RemovedByUserId = left.RemovedByUserID
+		apiEvent.Event = &apiv1.RoomTimelineEvent_UserLeftRoom{UserLeftRoom: room}
+		return apiEvent, nil
 	}
+	apiEvent.ActorId = core.MessageAuthorID(event.Event)
+	h.addUserID(apiEvent.ActorId)
 
 	switch payload := event.Event.GetEvent().(type) {
 	case *evtv1.Event_MessagePosted:
@@ -262,8 +268,6 @@ func (h *timelineHydrator) event(ctx context.Context, event *core.RoomEvent) (*a
 		}
 	case *evtv1.Event_UserJoinedRoom:
 		apiEvent.Event = &apiv1.RoomTimelineEvent_UserJoinedRoom{UserJoinedRoom: roomEvent(payload.UserJoinedRoom.GetRoomId())}
-	case *evtv1.Event_UserLeftRoom:
-		apiEvent.Event = &apiv1.RoomTimelineEvent_UserLeftRoom{UserLeftRoom: roomEvent(payload.UserLeftRoom.GetRoomId())}
 	case *evtv1.Event_VoiceCallStarted:
 		apiEvent.Event = &apiv1.RoomTimelineEvent_CallStarted{CallStarted: callEvent(payload.VoiceCallStarted.GetRoomId(), payload.VoiceCallStarted.GetCallId())}
 	case *evtv1.Event_VoiceCallEnded:

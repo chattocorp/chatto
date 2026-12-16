@@ -13,11 +13,11 @@ group "Conversations" with a group-scope `room.create` allow for `everyone`.
 
 Two different things use the same private room:
 
-- A **private team room** is for a team or an area. It has a name, and an
+- A **private team room** is for a team or an area. It can have a name. An
   operator puts it in a room group with the permissions of that group.
 - A **group conversation** is for a few people, like a DM with more
-  participants. It often has no name. It does not need room-group
-  permissions.
+  participants. It has no name. Its members see the names of the other
+  participants. It does not need room-group permissions.
 
 The seed-group design has these problems:
 
@@ -59,17 +59,27 @@ then uses room and server decisions only.
    necessary.
 7. **Sidebar.** Clients show the conversations of a member together with the
    DMs, not in a room-group section.
-8. **Members invite.** In a conversation, every human member can invite other
-   members, as in a group DM. An explicit `room.invite` deny still applies.
-   The rule needs no stored permission facts. Renaming, removing members, and
-   other management stay with `room.manage`. Room-scope rights for the
-   creator come later from scoped role assignments
-   ([#4043](https://github.com/chattocorp/chatto/issues/4043), ADR-133).
+8. **Members have equal rights.** The creator is the first member and has no
+   special rights. Each human member can invite people unless a decision
+   denies `room.invite`. Each human member of an active conversation can use
+   `RemoveMember` to remove any other member, including the creator. This
+   ends membership only. Membership activity shows who removed whom.
+   A member can invite the person again. Suspension
+   still requires `room.remove-member`. These rules need no stored grants.
+   They stop when the conversation moves into a room group.
 9. **Notifications.** Root messages in a conversation are direct messages for
    notification policy, as in a DM. The **Direct messages** setting controls
    them, with the default Push notification. The **Room messages** setting does
    not apply. A conversation that a manager moves into a room group then uses
    the Room messages setting. See FDR-012.
+10. **Title.** A conversation has an empty name. Clients use the member names
+    as the title (FDR-019). Even managers cannot set a name until they move
+    the conversation into a room group.
+11. **Last member.** When the last membership ends, the server archives
+    the conversation and keeps its history. It writes the leave and archive
+    events in one batch. The room and group checks prevent a concurrent
+    join or move from archiving a conversation that still has members or
+    a room that now belongs to a group.
 
 ## Consequences
 

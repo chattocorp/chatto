@@ -156,6 +156,7 @@ describe('room timeline mapping', () => {
       new RoomTimelineEvent({ id, actorId: 'U1', event });
     const page = roomTimelinePageToEventConnectionPage(
       new RoomTimelinePage({
+        includes: { users: { U2: { id: 'U2', displayName: 'Bob' } } },
         events: [
           roomEvent('1', {
             case: 'callStarted',
@@ -198,7 +199,7 @@ describe('room timeline mapping', () => {
           }),
           roomEvent('10', {
             case: 'userLeftRoom',
-            value: new RoomTimelineRoomEvent({ roomId: 'R1' })
+            value: new RoomTimelineRoomEvent({ roomId: 'R1', removedByUserId: 'U2' })
           }),
           roomEvent('11', { case: 'messagePosted', value: new RoomMessagePosted() }),
           roomEvent('12', { case: undefined })
@@ -224,6 +225,10 @@ describe('room timeline mapping', () => {
       callId: 'C1'
     });
     expect(page.events[7]?.event).toMatchObject({ threadingMode: RoomThreadingMode.REQUIRED });
+    expect(page.events[9]).toMatchObject({
+      actorId: 'U1',
+      event: { removedBy: { id: 'U2', displayName: 'Bob' } }
+    });
     expect(page.events[0]?.actor).toBeNull();
   });
 

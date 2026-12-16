@@ -264,6 +264,19 @@ describe('buildVirtualItems', () => {
       ]);
     });
 
+    it('keeps removals separate from voluntary departures even if the remover was deleted', () => {
+      const removal = makeSystemEvent(TimelineEventKind.UserLeftRoom, { id: 'removal' });
+      removal.event = { kind: TimelineEventKind.UserLeftRoom, roomId: 'r_test', removedBy: null };
+      const events = [
+        makeSystemEvent(TimelineEventKind.UserLeftRoom, { id: 'l1' }),
+        removal,
+        makeSystemEvent(TimelineEventKind.UserLeftRoom, { id: 'l2' })
+      ];
+      const items = buildVirtualItems(meta(events), null, false);
+      expect(items.filter((item) => item.type === 'system-group')).toHaveLength(2);
+      expect(items).toContainEqual(expect.objectContaining({ type: 'event', event: removal }));
+    });
+
     it('groups leave events by actor-only membership facts', () => {
       const events = [
         makeSystemEvent(TimelineEventKind.UserLeftRoom, { id: 'l1', actorId: 'u_a' }),

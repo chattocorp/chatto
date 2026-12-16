@@ -175,6 +175,9 @@ function scrubUserFromEvent(
 ): TimelineEventView {
   const scrubActor = event.actorId === userId || event.actor?.id === userId;
   const payload = event.event;
+  if (payload.kind === TimelineEventKind.UserLeftRoom && payload.removedBy?.id === userId) {
+    return { ...event, event: { ...payload, removedBy: null } };
+  }
   if (!isMessagePostedPayload(payload)) {
     return scrubActor ? { ...event, actor: null, actorResolution: 'deleted' } : event;
   }

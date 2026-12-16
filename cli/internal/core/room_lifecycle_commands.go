@@ -27,6 +27,10 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 	if options.conversation && (!options.private || groupID != "") {
 		return nil, invalidArgument("a conversation is a private room without a room group")
 	}
+	name = normalizeRoomName(name)
+	if options.conversation && name != "" {
+		return nil, invalidArgument("conversations cannot have a name")
+	}
 	if kind == KindDM && options.universal {
 		return nil, fmt.Errorf("DM rooms cannot be universal")
 	}
@@ -59,7 +63,6 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 		}
 	}
 
-	name = normalizeRoomName(name)
 	room_id := NewRoomID()
 
 	room := &readmodel.Room{
@@ -281,6 +284,14 @@ func (s *RoomCommandModel) waitForDirectoryAfterConflict(ctx context.Context) er
 	return nil
 }
 
+func newRoomArchivedEvent(actorID, roomID string) *evtv1.Event {
+	return newEvent(actorID, &evtv1.Event{
+		Event: &evtv1.Event_RoomArchived{
+			RoomArchived: &evtv1.RoomArchivedEvent{RoomId: roomID},
+		},
+	})
+}
+
 // archiveRoom serves trusted callers after authorization and waits for room views.
 func (s *RoomCommandModel) archiveRoom(ctx context.Context, actorID string, kind RoomKind, roomID string) (*readmodel.Room, error) {
 	room, err := s.rooms.GetRoom(ctx, kind, roomID)
@@ -289,13 +300,7 @@ func (s *RoomCommandModel) archiveRoom(ctx context.Context, actorID string, kind
 	}
 	room.Archived = true
 
-	archivedEvent := newEvent(actorID, &evtv1.Event{
-		Event: &evtv1.Event_RoomArchived{
-			RoomArchived: &evtv1.RoomArchivedEvent{
-				RoomId: roomID,
-			},
-		},
-	})
+	archivedEvent := newRoomArchivedEvent(actorID, roomID)
 	pos, err := s.rooms.appendDirectoryEventually(ctx, s.publisher, evtstream.RoomAggregate(roomID), archivedEvent)
 	if err != nil {
 		return nil, fmt.Errorf("publish RoomArchivedEvent: %w", err)

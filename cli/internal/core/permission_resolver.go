@@ -403,7 +403,7 @@ func (r *PermissionResolver) CanInviteToRoom(ctx context.Context, userID, roomID
 	if err != nil {
 		return false, err
 	}
-	return room.Private && room.GetGroupId() == "", nil
+	return isConversation(room), nil
 }
 
 // permissionMetadataHasScope checks if a permission applies at the given scope.

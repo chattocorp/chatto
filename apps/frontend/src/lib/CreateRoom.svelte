@@ -92,7 +92,7 @@
     try {
       const api = serverScope.connection.getAPI(createRoomCommandAPI);
       const created = await api.createRoom({
-        name: normalizeRoomName(values.name),
+        name: conversation ? '' : normalizeRoomName(values.name),
         description: null,
         groupId,
         universal: false,
@@ -119,7 +119,9 @@
   bind:visible
   title={conversation ? m('room.create.new_conversation') : m('room.management.create_room')}
   size="sm"
-  submitLabel={m('room.create.submit_and_configure')}
+  submitLabel={conversation
+    ? m('room.create.new_conversation')
+    : m('room.create.submit_and_configure')}
   submitIcon="iconify icon-[uil--plus]"
   submitLoadingText={m('room.create.creating')}
   loading={isLoading}
@@ -130,15 +132,19 @@
   onsubmit={handleSubmit}
   onclose={handleClose}
 >
-  <TextInput
-    id="room-name"
-    label={m('room.create.name_label')}
-    bind:value={form.values.name}
-    error={form.fieldError('name')}
-    oninput={handleNameInput}
-    placeholder={m('room.create.name_placeholder')}
-    disabled={isLoading}
-  />
+  {#if conversation}
+    <p class="text-sm text-muted">{m('room.create.conversation_description')}</p>
+  {:else}
+    <TextInput
+      id="room-name"
+      label={m('room.create.name_label')}
+      bind:value={form.values.name}
+      error={form.fieldError('name')}
+      oninput={handleNameInput}
+      placeholder={m('room.create.name_placeholder')}
+      disabled={isLoading}
+    />
+  {/if}
   {#if supportsRoomFormats || form.values.format === 'call'}
     <Select
       id="room-format"

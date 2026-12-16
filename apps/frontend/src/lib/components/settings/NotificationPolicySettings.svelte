@@ -314,8 +314,13 @@ Rows are notification causes. Columns follow the current navigation layout.
         ]}
         title={column.label}
       >
-        {#if column.roomFormat === RoomFormat.CALL}
-          <RoomName name={column.label} format={column.roomFormat} truncate />
+        {#if column.roomFormat === RoomFormat.CALL || column.isConversation}
+          <RoomName
+            name={column.label}
+            format={column.roomFormat}
+            isConversation={column.isConversation}
+            truncate
+          />
         {:else}
           {column.displayLabel}
         {/if}

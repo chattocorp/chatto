@@ -242,6 +242,9 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 		name, description := room.GetName(), room.GetDescription()
 		if input.Name != nil {
 			name = normalizeRoomName(*input.Name)
+			if isConversation(room) && name != "" {
+				return nil, invalidArgument("conversations cannot have a name")
+			}
 		}
 		if input.Description != nil {
 			description = *input.Description
@@ -384,8 +387,8 @@ func (s *RoomCommandModel) AddMember(ctx context.Context, input RoomUserInput) (
 	})
 }
 
-// RemoveMember permits account, room, and target-bot managers to remove members,
-// even after join authority is lost. Membership changes preserve grants.
+// RemoveMember also lets human conversation members remove each other.
+// Unlike RemoveUser, this never suspends the target or changes their grants.
 func (s *RoomCommandModel) RemoveMember(ctx context.Context, input RoomUserInput) (bool, error) {
 	if err := requireAuthenticatedActor(input.ActorID); err != nil {
 		return false, err
@@ -394,8 +397,20 @@ func (s *RoomCommandModel) RemoveMember(ctx context.Context, input RoomUserInput
 	if err != nil {
 		return false, err
 	}
-	return s.memberships.removeMember(ctx, input.ActorID, kind, input.RoomID, input.UserID, func() error {
-		return s.authorizeMembershipChange(ctx, input, false)
+	return s.memberships.removeMember(ctx, input.ActorID, kind, input.RoomID, input.UserID, func() (bool, error) {
+		// ADR-134. Only a removal by a fellow participant identifies the
+		// remover in history. Make that decision again on each OCC retry.
+		room, err := s.rooms.FindRoomByID(ctx, input.RoomID)
+		if err != nil {
+			return false, err
+		}
+		if input.ActorID != input.UserID && isConversation(room) &&
+			!room.GetArchived() && s.rooms.hasExplicitRoomMembership(input.RoomID, input.ActorID) {
+			if bot, _, exists := s.users.isBotAndOwner(input.ActorID); exists && !bot {
+				return true, nil
+			}
+		}
+		return false, s.authorizeMembershipChange(ctx, input, false)
 	})
 }
 
@@ -644,7 +659,7 @@ type roomCommandAuthorization interface {
 type roomCommandMemberships interface {
 	RoomMembershipExists(context.Context, RoomKind, string, string) (bool, error)
 	addMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, includeHistory bool, authorize func() error) (*readmodel.RoomMembership, error)
-	removeMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, authorize func() error) (bool, error)
+	removeMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, authorize authorizeRoomRemoval) (bool, error)
 	banMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string, expiresAt *time.Time, authorize func() error) (*RoomBan, error)
 	removeUserWithoutSuspension(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string, authorize func() error) error
 	UnbanMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string) error

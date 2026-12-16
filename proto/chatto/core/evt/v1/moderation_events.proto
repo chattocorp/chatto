@@ -44,11 +44,20 @@ message RoomMemberAddedEvent {
   string user_id = 2;
 }
 
-// RoomMemberRemovedEvent records a manager removing a user from a channel room.
-// The Event envelope actor_id is the manager. The payload user_id is the
-// target. A moderated removal has a reason; ordinary member management does not.
+// The envelope actor_id identifies who removed the member. Only a removal
+// by a conversation member discloses that actor in the public timeline.
 message RoomMemberRemovedEvent {
   string room_id = 1;
   string user_id = 2;
   string reason = 3;
+  RoomMemberRemovalKind kind = 4;
+}
+
+// Record the authority at write time. A later group move must not change it.
+enum RoomMemberRemovalKind {
+  // Legacy audit fact. A separate UserLeftRoomEvent records the departure.
+  ROOM_MEMBER_REMOVAL_KIND_UNSPECIFIED = 0;
+  // Manager or moderator action, with or without a private reason.
+  ROOM_MEMBER_REMOVAL_KIND_MODERATION = 1;
+  ROOM_MEMBER_REMOVAL_KIND_CONVERSATION_MEMBER = 2;
 }

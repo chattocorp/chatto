@@ -7,6 +7,7 @@ import { RoomThreadingMode } from '../../util/roomThreading.js';
 import { PresenceStatus as APIPresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 import { createRoomCommandAPI } from '../rooms.js';
 import { RoomService } from '@chatto/api-types/api/v1/rooms_connect';
+import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import { fakeServer, mockService, receivedRequest } from '../../testing/fakeServer.js';
 import {
   normalizeRoomName,
@@ -128,6 +129,7 @@ describe('createRoomCommandAPI', () => {
       groupId: 'group-1',
       universal: true,
       isPrivate: false,
+      isConversation: false,
       slowModeSeconds: 0,
       threadingMode: RoomThreadingMode.REQUIRED
     });
@@ -155,12 +157,18 @@ describe('createRoomCommandAPI', () => {
         .mockResolvedValue(Response.json({ profile: { name: 'Chatto', version: '0.7.0-beta.0' } }))
     );
     mocks.createRoom.mockReturnValue({
-      room: { id: 'room-1', name: 'Private project', groupId: 'group-1', private: true }
+      room: {
+        id: 'room-1',
+        name: 'Private project',
+        kind: RoomKind.CHANNEL,
+        groupId: 'group-1',
+        private: true
+      }
     });
 
     await expect(
       roomAPI().createRoom({ name: 'Private project', groupId: 'group-1', private: true })
-    ).resolves.toMatchObject({ id: 'room-1', isPrivate: true });
+    ).resolves.toMatchObject({ id: 'room-1', isPrivate: true, isConversation: false });
     expect(receivedRequest(mocks.createRoom)).toMatchObject({ private: true, universal: false });
   });
 
@@ -171,14 +179,20 @@ describe('createRoomCommandAPI', () => {
         .fn()
         .mockResolvedValue(Response.json({ profile: { name: 'Chatto', version: '0.7.0-beta.0' } }))
     );
-    mocks.createRoom.mockReturnValue({ room: { id: 'room-1', name: '', private: true } });
+    mocks.createRoom.mockReturnValue({
+      room: { id: 'room-1', kind: RoomKind.CHANNEL, name: '', private: true }
+    });
 
     await expect(roomAPI().createRoom({ name: '', private: true })).resolves.toMatchObject({
       id: 'room-1',
-      isPrivate: true
+      isPrivate: true,
+      isConversation: true
     });
     expect(receivedRequest(mocks.createRoom)).toMatchObject({ groupId: '', private: true });
 
+    await expect(roomAPI().createRoom({ name: 'Friends', private: true })).rejects.toMatchObject({
+      code: Code.InvalidArgument
+    });
     await expect(roomAPI().createRoom({ name: 'Open room' })).rejects.toMatchObject({
       code: Code.InvalidArgument
     });
@@ -217,6 +231,7 @@ describe('createRoomCommandAPI', () => {
       groupId: 'group-1',
       universal: true,
       isPrivate: false,
+      isConversation: false,
       slowModeSeconds: 0,
       threadingMode: RoomThreadingMode.ENCOURAGED
     });
@@ -424,6 +439,7 @@ describe('createRoomCommandAPI', () => {
             groupId: 'group-1',
             universal: false,
             isPrivate: false,
+            isConversation: false,
             slowModeSeconds: 0,
             threadingMode: RoomThreadingMode.ENABLED
           },

@@ -48,6 +48,7 @@
       "universal_label": "Universāla istaba",
       "universal_description": "Visi servera dalībnieki (ar atļauju) automātiski ir šīs telpas dalībnieki.",
       "name_required": "Nepieciešams telpas nosaukums",
+      "conversation_description": "Virsrakstā ir redzami dalībnieku vārdi. Ikviens sarunas dalībnieks var uzaicināt vai noņemt citus.",
       "new_conversation": "Jauna saruna",
       "failed": "Neizdevās izveidot telpu",
       "creating": "Notiek izveide...",
@@ -190,6 +191,7 @@
         "one": "pievienojās telpai",
         "other": "pievienojās telpai"
       },
+      "removed_member": "{remover} noņēma dalībnieku {member}",
       "left_count": {
         "one": "izgāja no istabas",
         "other": "izgāja no istabas"
@@ -278,6 +280,7 @@
       "in_voice_call": "Balss zvanā",
       "in_video_call": "Videozvanā",
       "remove_failed": "Neizdevās noņemt lietotāju no telpas",
+      "remove_from_conversation": "Vai noņemt {name} no sarunas? Šo personu var uzaicināt atkārtoti.",
       "remove_success": "{name} noņemts no telpas",
       "search": "Meklēt"
     },
@@ -371,7 +374,6 @@
       "include": "Iekļaut iepriekšējās sarunas",
       "include_description": "Atstājiet izvēles rūtiņu neatzīmētu, lai kopīgotu tikai sarunas, kas sāktas pēc jauno dalībnieku pievienošanās.",
       "new_only": "Jaunie dalībnieki var lasīt sarunas, kas sāktas pēc viņu pievienošanās.",
-      "included": "Šis uzaicinājums ietver iepriekšējās sarunas.",
       "upgrade_required": "Atjauniniet šo serveri, lai pārvaldītu privāto istabu vēsturi."
     },
     "invitation": {

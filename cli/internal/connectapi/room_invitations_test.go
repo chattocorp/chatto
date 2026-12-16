@@ -117,11 +117,13 @@ func TestRoomInvitationServicePrivacyAndDecline(t *testing.T) {
 	declined, err := s.DeclineRoomInvitation(withCaller(env.ctx, recipient), connect.NewRequest(&apiv1.DeclineRoomInvitationRequest{InvitationId: id}))
 	require.NoError(t, err)
 	require.Equal(t, apiv1.RoomInvitationStatus_ROOM_INVITATION_STATUS_DECLINED, declined.Msg.Invitation.Status)
+	require.Nil(t, declined.Msg.Invitation.IncludeHistory)
 	_, err = env.directory.GetRoom(withCaller(env.ctx, recipient), connect.NewRequest(&apiv1.GetRoomRequest{RoomId: room.Id}))
 	require.Equal(t, connect.CodePermissionDenied, errorCode(err))
 	list, err := s.ListRoomInvitations(ctx, connect.NewRequest(&apiv1.ListRoomInvitationsRequest{Sent: true}))
 	require.NoError(t, err)
 	require.Len(t, list.Msg.Invitations, 1)
+	require.NotNil(t, list.Msg.Invitations[0].IncludeHistory)
 	_, err = s.GetRoomInvitation(env.ctx, connect.NewRequest(&apiv1.GetRoomInvitationRequest{InvitationId: id}))
 	require.Equal(t, connect.CodeUnauthenticated, errorCode(err))
 }
@@ -168,13 +170,40 @@ func TestPrivateRoomHistoryAdmission(t *testing.T) {
 			require.NoError(t, err)
 			require.NotNil(t, invited.Msg.GetInvitation().IncludeHistory)
 			require.Equal(t, test.includeHistory, invited.Msg.GetInvitation().GetIncludeHistory())
+			id := invited.Msg.GetInvitation().GetId()
+			recipient := withCaller(env.ctx, user)
+			checkRecipient := func(invitation *apiv1.RoomInvitation) {
+				t.Helper()
+				require.Equal(t, id, invitation.GetId())
+				// Even an explicit false would tell the recipient which history to expect.
+				require.Nil(t, invitation.IncludeHistory)
+			}
+			got, err := invitations.GetRoomInvitation(recipient, connect.NewRequest(&apiv1.GetRoomInvitationRequest{InvitationId: id}))
+			require.NoError(t, err)
+			checkRecipient(got.Msg.GetInvitation())
+			batch, err := invitations.BatchGetRoomInvitations(recipient, connect.NewRequest(&apiv1.BatchGetRoomInvitationsRequest{InvitationIds: []string{id}}))
+			require.NoError(t, err)
+			require.Len(t, batch.Msg.Invitations, 1)
+			checkRecipient(batch.Msg.Invitations[0])
+			list, err := invitations.ListRoomInvitations(recipient, connect.NewRequest(&apiv1.ListRoomInvitationsRequest{}))
+			require.NoError(t, err)
+			require.Len(t, list.Msg.Invitations, 1)
+			checkRecipient(list.Msg.Invitations[0])
+			room, err := env.directory.GetRoom(recipient, connect.NewRequest(&apiv1.GetRoomRequest{RoomId: roomID}))
+			require.NoError(t, err)
+			checkRecipient(room.Msg.GetRoom().GetViewerState().GetInvitation())
+			snapshot, err := env.api.BuildRealtimeSnapshot(env.ctx, user.GetId())
+			require.NoError(t, err)
+			checkRecipient(directoryRoomsByID(snapshot.Rooms.GetRooms())[roomID].GetViewerState().GetInvitation())
+
 			pendingPost, err := env.core.PostMessage(env.ctx, core.KindChannel, roomID, creator, "while the invitation is pending", nil, "", "", nil, false)
 			require.NoError(t, err)
 			member.pendingPostID = pendingPost.GetId()
-			_, err = invitations.AcceptRoomInvitation(withCaller(env.ctx, user), connect.NewRequest(&apiv1.AcceptRoomInvitationRequest{
-				InvitationId: invited.Msg.GetInvitation().GetId(),
+			accepted, err := invitations.AcceptRoomInvitation(recipient, connect.NewRequest(&apiv1.AcceptRoomInvitationRequest{
+				InvitationId: id,
 			}))
 			require.NoError(t, err)
+			checkRecipient(accepted.Msg.GetInvitation())
 		} else {
 			_, err := env.rooms.AddMember(creatorContext, connect.NewRequest(&apiv1.AddMemberRequest{
 				RoomId: roomID, UserId: user.GetId(), IncludeHistory: test.includeHistory,

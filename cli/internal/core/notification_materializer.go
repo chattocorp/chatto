@@ -455,20 +455,18 @@ func (m *NotificationMaterializer) materializeEvent(ctx context.Context, event *
 			m.publishBadgeAudienceInvalidations(ctx, payload.MessageRetracted.GetEventId(), event.GetActorId())
 		}
 		return err
-	case *evtv1.Event_UserLeftRoom:
-		if err := m.recordVisibilityBoundary(ctx, event.GetActorId(), payload.UserLeftRoom.GetRoomId(), streamSequence); err != nil {
-			return err
-		}
-		_, err := m.core.notificationOccurrences.RemoveRoomForUser(ctx, event.GetActorId(), payload.UserLeftRoom.GetRoomId(), streamSequence)
-		return err
-	case *evtv1.Event_RoomMemberRemoved:
-		if err := m.recordVisibilityBoundary(ctx, payload.RoomMemberRemoved.GetUserId(), payload.RoomMemberRemoved.GetRoomId(), streamSequence); err != nil {
-			return err
-		}
-		_, err := m.core.notificationOccurrences.RemoveRoomForUser(ctx, payload.RoomMemberRemoved.GetUserId(), payload.RoomMemberRemoved.GetRoomId(), streamSequence)
-		return err
 	case *evtv1.Event_RoomMemberBanned:
 		return m.reconcileOccurrenceVisibility(ctx, payload.RoomMemberBanned.GetUserId(), payload.RoomMemberBanned.GetRoomId(), streamSequence, visibilityAt)
+	case *evtv1.Event_UserLeftRoom, *evtv1.Event_RoomMemberRemoved:
+		left, ok := RoomDepartureOf(event)
+		if !ok {
+			return nil
+		}
+		if err := m.recordVisibilityBoundary(ctx, left.UserID, left.RoomID, streamSequence); err != nil {
+			return err
+		}
+		_, err := m.core.notificationOccurrences.RemoveRoomForUser(ctx, left.UserID, left.RoomID, streamSequence)
+		return err
 	case *evtv1.Event_RoomUniversalChanged:
 		return m.reconcileOccurrenceVisibility(ctx, "", payload.RoomUniversalChanged.GetRoomId(), streamSequence, visibilityAt)
 	case *evtv1.Event_RoomAddedToGroup:

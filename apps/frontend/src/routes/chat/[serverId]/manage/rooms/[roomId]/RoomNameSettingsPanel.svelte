@@ -81,19 +81,23 @@ one form with Save and Discard actions. A successful save resets only this form.
 </script>
 
 <Panel
-  title={m('admin.rooms_admin.settings.name_title')}
-  subtitle={m('admin.rooms_admin.settings.name_subtitle')}
+  title={room.isConversation
+    ? m('room.information.description')
+    : m('admin.rooms_admin.settings.name_title')}
+  subtitle={room.isConversation ? undefined : m('admin.rooms_admin.settings.name_subtitle')}
   icon="iconify icon-[uil--edit]"
 >
   <form class="flex max-w-2xl flex-col gap-4" onsubmit={save}>
-    <TextInput
-      id="room-settings-name"
-      label={m('rbac.role_form.name')}
-      bind:value={name.value}
-      required={!nameOptional}
-      disabled={saving}
-      error={nameError}
-    />
+    {#if !room.isConversation}
+      <TextInput
+        id="room-settings-name"
+        label={m('rbac.role_form.name')}
+        bind:value={name.value}
+        required={!nameOptional}
+        disabled={saving}
+        error={nameError}
+      />
+    {/if}
     <TextArea
       id="room-settings-description"
       label={m('rbac.role_form.description')}

@@ -1765,3 +1765,56 @@ func TestRealtimeAccountDeletionKeepsConnectionAndResumes(t *testing.T) {
 	}
 	require.Equal(t, 2, replayed)
 }
+
+// The removed viewer must receive the closing event even after access ends.
+// Check the public WebSocket payload both live and after resuming the stream.
+func TestRealtimeRoomDeparturePrivacy(t *testing.T) {
+	t.Run("removal", func(t *testing.T) { testRealtimeRoomDeparturePrivacy(t, false) })
+	t.Run("suspension", func(t *testing.T) { testRealtimeRoomDeparturePrivacy(t, true) })
+}
+
+func testRealtimeRoomDeparturePrivacy(t *testing.T, suspend bool) {
+	env := setupWebSocketTestServer(t)
+	ctx := env.ctx
+	manager, err := env.core.CreateUser(ctx, core.SystemActorID, "departure-manager", "Manager", "password123")
+	require.NoError(t, err)
+	target, err := env.core.CreateUser(ctx, core.SystemActorID, "departure-target", "Target", "password123")
+	require.NoError(t, err)
+	room, err := env.core.CreateRoom(ctx, core.SystemActorID, core.KindChannel, "", "departure", "")
+	require.NoError(t, err)
+	_, err = env.core.JoinRoom(ctx, target.Id, core.KindChannel, target.Id, room.Id)
+	require.NoError(t, err)
+	require.NoError(t, env.core.GrantUserRoomPermission(ctx, core.SystemActorID, room.Id, manager.Id, core.PermRoomMemberRemove))
+	token, err := env.core.CreateAuthToken(ctx, target.Id)
+	require.NoError(t, err)
+	const live = realtimev1.RealtimeInitialState_REALTIME_INITIAL_STATE_LIVE_ONLY
+	conn := env.dialRealtime(t)
+	subscribeRealtime(t, conn, token, live, "")
+	cursor := readRealtimeCaughtUp(t, conn).GetCursor()
+	require.NotEmpty(t, cursor)
+
+	const reason = "private moderation detail"
+	require.NoError(t, env.core.RoomCommands().RemoveUser(ctx, core.RoomRemoveUserInput{
+		ActorID: manager.Id, RoomID: room.Id, UserID: target.Id, Reason: reason, Suspension: suspend,
+	}))
+	check := func(conn *websocket.Conn) string {
+		t.Helper()
+		event := readPublicRealtimeEvent(t, conn)
+		require.Equal(t, room.Id, event.GetUserLeftRoom().GetRoomId())
+		require.Equal(t, target.Id, event.GetActorId())
+		wire, err := proto.Marshal(event)
+		require.NoError(t, err)
+		require.False(t, bytes.Contains(wire, []byte(manager.Id)))
+		require.False(t, bytes.Contains(wire, []byte(reason)))
+		return event.GetId()
+	}
+	id := check(conn)
+	require.NotEmpty(t, id)
+	require.NoError(t, conn.Close())
+	resumed := env.dialRealtime(t)
+	subscribeRealtime(t, resumed, token, live, cursor)
+	require.Equal(t, id, check(resumed))
+	frame, ok := readRealtimeServerFrame(t, resumed, 5*time.Second)
+	require.True(t, ok)
+	require.Equal(t, realtimev1.RealtimeRecovery_REALTIME_RECOVERY_RESUMED, frame.GetCaughtUp().GetRecovery())
+}

@@ -313,3 +313,77 @@ for (const answer of ['accept', 'decline'] as const) {
     }
   });
 }
+
+test('a conversation participant can remove the creator without a suspension and then leave', async ({
+  page,
+  browser,
+  serverURL
+}) => {
+  const other = await browser.newContext({ baseURL: serverURL });
+  try {
+    const peer = await other.newPage();
+    const errors: string[] = [];
+    for (const client of [page, peer]) {
+      client.on('pageerror', (error) => errors.push(error.message));
+      client.on('console', (message) => {
+        if (message.type() === 'error') errors.push(message.text());
+      });
+    }
+    const creator = await createAndLoginTestUser(page);
+    const participant = await createAndLoginTestUser(peer, { loginPrefix: 'peer' });
+    await Promise.all([page.goto(routes.serverOverview), peer.goto(routes.serverOverview)]);
+    await page.getByTestId('new-conversation-button').click();
+    const create = page.getByRole('dialog', { name: 'New conversation' });
+    await expect(create.getByRole('textbox', { name: 'Room Name' })).not.toBeAttached();
+    await create.getByRole('button', { name: 'New conversation' }).click();
+    await expect(new RoomPage(page).messageInput).toBeVisible();
+    const href = new URL(page.url()).pathname;
+    const link = `a[href="${href}"]`;
+    const creatorLink = page.getByTestId('server-sidebar').locator(link);
+    const peerLink = peer.getByTestId('server-sidebar').locator(link);
+    await creatorLink.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Invite member', exact: true }).click();
+    const invite = page.getByRole('dialog');
+    await invite.getByRole('combobox', { name: 'Members' }).fill(participant.login);
+    await invite.getByRole('option').click();
+    await invite.getByRole('button', { name: 'Send invitations' }).click();
+    await peerLink.click();
+    await peer.getByRole('button', { name: 'Accept invitation' }).click();
+    await expect(peerLink).toContainText(creator.displayName);
+    await expect(creatorLink).toContainText(participant.displayName);
+
+    const room = new RoomPage(peer);
+    await room.expectMemberVisible(creator.login);
+    await room.memberList
+      .getByRole('button', { name: `View profile of ${creator.displayName}` })
+      .click();
+    await peer.getByRole('button', { name: 'Remove from room' }).click();
+    const confirm = peer.getByRole('dialog', { name: 'Remove from room' });
+    await expect(confirm).toContainText('They can be invited again.');
+    await confirm.getByRole('button', { name: 'Remove from room' }).click();
+    await expect(room.getMember(creator.login)).not.toBeAttached();
+    await expect(creatorLink).not.toBeAttached();
+    await expect(peerLink).not.toContainText(creator.displayName);
+    await expect(room.messageInput).toBeVisible();
+    const removal = peer.locator('[data-event-id]').filter({
+      hasText: `${participant.displayName} removed ${creator.displayName}`
+    });
+    await expect(removal).toBeVisible();
+    await peer.reload();
+    await expect(removal).toBeVisible();
+
+    // The last member can leave from the sidebar using the participant-based title.
+    await expect(peerLink).toContainText(participant.displayName);
+    await peerLink.click({ button: 'right' });
+    await peer.getByRole('menuitem', { name: 'Leave room', exact: true }).click();
+    expect(errors).toEqual([]);
+    const leave = peer.getByRole('dialog');
+    await expect(leave).toContainText(participant.displayName);
+    await leave.getByRole('button', { name: 'Leave room', exact: true }).click();
+    await peer.waitForURL((url) => url.pathname !== href, { timeout: TIMEOUTS.REALTIME_EVENT });
+    await expect(peerLink).not.toBeAttached();
+    expect(errors).toEqual([]);
+  } finally {
+    await other.close();
+  }
+});

@@ -49,8 +49,9 @@ export type QuickSwitcherItem = {
   serverLogo?: ServerLogo;
   /** Channel format of a room result or a message location. */
   roomFormat?: RoomFormat;
-  /** Whether a room result is a private room, which shows a lock instead of `#`. */
+  /** Private rooms and conversations use distinct icons. */
   roomIsPrivate?: boolean;
+  roomIsConversation?: boolean;
   participants?: QuickSwitcherAvatarUser[];
   currentUserId?: string;
   targetUserId?: string;
@@ -428,6 +429,7 @@ export class QuickSwitcherModel {
         items.push({
           roomFormat: room.format,
           roomIsPrivate: room.isPrivate,
+          roomIsConversation: room.isConversation,
           kind: 'room',
           id: room.id,
           label: roomDisplayName(room, currentUserId, roomLabels),

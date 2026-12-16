@@ -70,6 +70,10 @@ func validateRoomDirectoryEvent(event *evtv1.Event) error {
 		if value.UserLeftRoom.GetRoomId() == "" || event.GetActorId() == "" {
 			return fmt.Errorf("UserLeftRoom missing roomID or userID")
 		}
+	case *evtv1.Event_RoomMemberRemoved:
+		if left, ok := RoomDepartureOf(event); ok && (left.RoomID == "" || left.UserID == "") {
+			return fmt.Errorf("RoomMemberRemoved missing roomID or userID")
+		}
 	case *evtv1.Event_RoomMemberBanned:
 		banned := value.RoomMemberBanned
 		if banned.GetRoomId() == "" || banned.GetUserId() == "" || banned.GetReason() == "" {

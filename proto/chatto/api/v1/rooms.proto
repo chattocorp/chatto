@@ -39,7 +39,7 @@ message Room {
   string id = 1;
   // Room kind.
   RoomKind kind = 2;
-  // Room name. Direct-message rooms and private rooms may have an empty name.
+  // Conversations have no name. DMs and grouped private rooms can also have no name.
   // Clients then derive the display label from the members.
   string name = 3;
   // Optional room description.
@@ -124,7 +124,7 @@ message RoomSummary {
   string id = 1;
   // Room kind.
   RoomKind kind = 2;
-  // Room name. Direct-message rooms and private rooms may have an empty name.
+  // Conversations have no name. DMs and grouped private rooms can also have no name.
   // Clients then derive the display label from the members.
   string name = 3;
 }
@@ -135,8 +135,8 @@ message CreateRoomRequest {
   // trims and stores it in NFC form. Control characters and Unicode line or
   // paragraph separators are rejected. A public room requires a name, and
   // ALREADY_EXISTS reports a public room with an equivalent name. A private
-  // room can have an empty name or a name that another room has. Clients
-  // then show a label made from the members.
+  // room in a group can have an empty or shared name. Leave the name empty
+  // for a conversation. Clients show the names of the members instead.
   string name = 1 [(buf.validate.field).string.max_len = 30];
   // Optional room description.
   string description = 2 [(buf.validate.field).string.max_len = 500];
@@ -171,7 +171,8 @@ message UpdateRoomRequest {
   // New visible 1–30-code-point Unicode room name, when changing it. The server
   // trims and stores it in NFC form. Control characters and Unicode line or
   // paragraph separators are rejected. An empty value removes the name of a
-  // private room. A public room requires a name. CreateRoomRequest.name
+  // private room in a group. Conversations cannot have a name.
+  // A public room requires a name. CreateRoomRequest.name
   // describes the uniqueness rule.
   optional string name = 2 [(buf.validate.field).string.max_len = 30];
   // New room description, when changing it. Empty clears the description.
@@ -550,8 +551,8 @@ service RoomService {
   // receive INVALID_ARGUMENT; use a channel room instead. Existing group
   // DMs can still be fetched.
   rpc StartDM(StartDMRequest) returns (StartDMResponse);
-  // Leaves the room as the current user. Direct-message and universal rooms
-  // cannot be left.
+  // Leaves the room as the current user. The server archives a conversation
+  // when its last member leaves. Direct-message and universal rooms cannot be left.
   rpc LeaveRoom(LeaveRoomRequest) returns (LeaveRoomResponse);
   // Lists effective room member IDs in ascending ID order. Resolve user details
   // with UserService.BatchGetUsers. Existing members and room.manage holders may
@@ -572,9 +573,11 @@ service RoomService {
   // room.join is required only when the bot joins itself through JoinRoom.
   // Preserves permission grants. Suspensions, archived, universal, and DM rooms prevent adding.
   rpc AddMember(AddMemberRequest) returns (AddMemberResponse);
-  // Removes an explicit channel-room member. Requires room.manage for this room,
-  // user.manage-accounts, ownership of the target bot, or bot.manage.
-  // Removal is allowed after room.join is lost and from archived rooms.
+  // Removes an explicit channel-room member without a suspension. A human
+  // member of an active conversation can remove any other member.
+  // Callers with room.manage for this room, user.manage-accounts, ownership
+  // of the target bot, or bot.manage for a bot can also remove members
+  // after room.join is lost and from archived rooms.
   // Preserves permission grants. Universal and DM membership cannot be edited.
   rpc RemoveMember(RemoveMemberRequest) returns (RemoveMemberResponse);
   // Lists active channel room suspensions. Requires server-scope

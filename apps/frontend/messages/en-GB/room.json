@@ -48,6 +48,7 @@
       "universal_label": "Universal room",
       "universal_description": "All server members (given the permission) automatically are members of this room.",
       "name_required": "Room name is required",
+      "conversation_description": "The title shows participant names. Anyone in the conversation can invite or remove others.",
       "new_conversation": "New conversation",
       "failed": "Failed to create room",
       "creating": "Creating...",
@@ -190,6 +191,7 @@
         "one": "joined the room",
         "other": "joined the room"
       },
+      "removed_member": "{remover} removed {member}",
       "left_count": {
         "one": "left the room",
         "other": "left the room"
@@ -278,6 +280,7 @@
       "in_voice_call": "In a voice call",
       "in_video_call": "In a video call",
       "remove_failed": "Failed to remove user from room",
+      "remove_from_conversation": "Remove {name} from the conversation? They can be invited again.",
       "remove_success": "Removed {name} from room",
       "search": "Search"
     },
@@ -371,7 +374,6 @@
       "include": "Include previous conversations",
       "include_description": "Leave unchecked to share only conversations started after each person joins.",
       "new_only": "New members can read conversations started after they join.",
-      "included": "This invitation includes earlier conversations.",
       "upgrade_required": "Upgrade this server to control private room history."
     },
     "invitation": {

@@ -342,8 +342,10 @@ func (b *notificationBadgeSources) apply(event *evtv1.Event, seq uint64) {
 				b.memberSince[key] = seq
 			}
 		}
-	case *evtv1.Event_UserLeftRoom:
-		b.endMembership(event.GetActorId(), payload.UserLeftRoom.GetRoomId())
+	case *evtv1.Event_UserLeftRoom, *evtv1.Event_RoomMemberRemoved:
+		if left, ok := RoomDepartureOf(event); ok {
+			b.endMembership(left.UserID, left.RoomID)
+		}
 	case *evtv1.Event_RoomMemberBanned:
 		b.endMembership(payload.RoomMemberBanned.GetUserId(), payload.RoomMemberBanned.GetRoomId())
 	case *evtv1.Event_RoomUniversalChanged:

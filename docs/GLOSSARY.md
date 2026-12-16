@@ -125,7 +125,7 @@ another address does not change the selection. See
 
 **Private room** — Channel room that stays private for its lifetime. A person joins by accepting an invitation or when a manager adds them. Room discovery shows it to members and recipients with a pending invitation. New members can read conversations started after they join unless a current member explicitly shares earlier conversations. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 
-**Conversation** — Private room without a room group, for a few people. A member who can start DMs can create one, and every member can invite others. The sidebar lists conversations with the DMs. In UI text, "group conversation" names a conversation without a name. Elsewhere, "conversation" can also mean a message and its thread. See [ADR-134](adr/ADR-134-conversations-are-private-rooms-without-a-group.md).
+**Conversation** — Private room without a room group, for a few people. A person who can start DMs can create one. The creator has no special rights. Human members can invite people and remove other members. The sidebar lists conversations with the DMs. A conversation has no name. Its title comes from the names of its members. Elsewhere, "conversation" can also mean a message and its thread. See [ADR-134](adr/ADR-134-conversations-are-private-rooms-without-a-group.md).
 
 **Room removal** — A moderator removes a current user from a channel room and records a reason. The user can rejoin when normal room permissions allow it, unless the moderator also applies a suspension. Universal rooms require a suspension. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 

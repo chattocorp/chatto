@@ -77,6 +77,27 @@ beforeEach(() => {
 });
 
 describe('Room invitation welcome screen', () => {
+  it.each([undefined, false, true])(
+    'keeps the history choice private even if the server sends includeHistory=%s',
+    async (includeHistory) => {
+      const base = room();
+      const privateRoom = {
+        ...base,
+        isPrivate: true,
+        viewerInvitation: { ...base.viewerInvitation!, includeHistory }
+      };
+      render(RoomInvitationScreen, { room: privateRoom, serverSegment: '-' });
+      const preview = page.getByTestId('room-invitation-preview');
+      await expect.element(preview).toHaveTextContent('Expires on');
+      await expect
+        .element(preview)
+        .not.toHaveTextContent('New members can read conversations started after they join.');
+      await expect
+        .element(preview)
+        .not.toHaveTextContent('This invitation includes earlier conversations.');
+    }
+  );
+
   it('shows the inviter and accepts without requiring the ordinary join permission', async () => {
     render(RoomInvitationScreen, { room: room(), serverSegment: '-' });
     await expect.element(page.getByTestId('user-identity')).toBeVisible();

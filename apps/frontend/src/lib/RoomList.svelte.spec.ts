@@ -57,6 +57,7 @@ const { mocks } = vi.hoisted(() => ({
       requestRoomSidebarPanel: vi.fn()
     },
     store: {
+      ensureRoomAvailable: vi.fn(),
       currentUser: { user: { id: 'me' } },
       accountId: 'me',
       permissions: {
@@ -870,8 +871,27 @@ describe('RoomList', () => {
       expect(found).toBeDefined();
       return found!;
     });
-    expect(section.querySelector('[href="/chat/-/conversation-1"]')).not.toBeNull();
+    const row = section.querySelector('[href="/chat/-/conversation-1"]');
+    expect(row?.querySelector('.sidebar-icon')?.getAttribute('aria-label')).toBe(
+      'Group conversation'
+    );
     expect(section.querySelector('[data-testid="new-conversation-button"]')).not.toBeNull();
+  });
+
+  it('waits for the created conversation before navigating to it', async () => {
+    mocks.store.serverInfo.supportsPrivateRooms = true;
+    mocks.roomCommandAPI.createRoom.mockResolvedValueOnce({ id: 'new-conversation' });
+    const ready = Promise.withResolvers<void>();
+    mocks.store.ensureRoomAvailable.mockReturnValueOnce(ready.promise);
+    const { getByTestId, getByRole } = render(RoomList);
+    await getByTestId('new-conversation-button').click();
+    await getByRole('dialog').getByRole('button', { name: 'New conversation' }).click();
+    await vi.waitFor(() =>
+      expect(mocks.store.ensureRoomAvailable).toHaveBeenCalledWith('new-conversation')
+    );
+    expect(mocks.goto).not.toHaveBeenCalled();
+    ready.resolve();
+    await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalledWith('/chat/-/new-conversation'));
   });
 
   it('offers no new conversation without the DM permission', async () => {

@@ -91,8 +91,8 @@ type RoomInvitation struct {
 	Status      RoomInvitationStatus   `protobuf:"varint,7,opt,name=status,proto3,enum=chatto.api.v1.RoomInvitationStatus" json:"status,omitempty"`
 	// True only for the recipient while current room and sender rules permit acceptance.
 	CanAccept bool `protobuf:"varint,8,opt,name=can_accept,json=canAccept,proto3" json:"can_accept,omitempty"`
-	// Whether a private-room invitation includes conversations from before joining.
-	// Absent on servers without this history policy.
+	// Only the sender receives this field. It records whether the invitation
+	// includes earlier conversations in a private room.
 	IncludeHistory *bool `protobuf:"varint,9,opt,name=include_history,json=includeHistory,proto3,oneof" json:"include_history,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache

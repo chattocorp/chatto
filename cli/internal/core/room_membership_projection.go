@@ -9,7 +9,7 @@ import (
 )
 
 // RoomMembershipProjection is the first event-sourced projection (ADR-033).
-// It consumes UserJoinedRoomEvent / UserLeftRoomEvent / RoomDeletedEvent
+// It consumes joins, leaves, removals, suspensions, and room deletions
 // from the EVT stream and maintains the current set of room
 // memberships in memory.
 //
@@ -92,6 +92,13 @@ func (p *RoomMembershipProjection) Apply(event *evtv1.Event, seq uint64) error {
 		}
 		if !leftDM {
 			p.removeLocked(roomID, userID)
+		}
+	case *evtv1.Event_RoomMemberRemoved:
+		if left, ok := RoomDepartureOf(event); ok {
+			if left.RoomID == "" || left.UserID == "" {
+				return fmt.Errorf("RoomMemberRemoved missing roomID or userID")
+			}
+			p.removeLocked(left.RoomID, left.UserID)
 		}
 	case *evtv1.Event_RoomMemberBanned:
 		roomID := e.RoomMemberBanned.GetRoomId()
@@ -182,6 +189,15 @@ func (p *RoomMembershipProjection) IsMember(roomID, userID string) bool {
 	}
 	_, ok = users[userID]
 	return ok
+}
+
+// isSoleMember checks the last membership without copying the member list.
+func (p *RoomMembershipProjection) isSoleMember(roomID, userID string) bool {
+	p.RLock()
+	defer p.RUnlock()
+	members := p.byRoom[roomID]
+	_, present := members[userID]
+	return present && len(members) == 1
 }
 
 // historyCutoff returns the current membership's exclusive EVT lower bound.

@@ -175,8 +175,8 @@ export const RoomService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Leaves the room as the current user. Direct-message and universal rooms
-     * cannot be left.
+     * Leaves the room as the current user. The server archives a conversation
+     * when its last member leaves. Direct-message and universal rooms cannot be left.
      *
      * @generated from rpc chatto.api.v1.RoomService.LeaveRoom
      */
@@ -242,9 +242,11 @@ export const RoomService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Removes an explicit channel-room member. Requires room.manage for this room,
-     * user.manage-accounts, ownership of the target bot, or bot.manage.
-     * Removal is allowed after room.join is lost and from archived rooms.
+     * Removes an explicit channel-room member without a suspension. A human
+     * member of an active conversation can remove any other member.
+     * Callers with room.manage for this room, user.manage-accounts, ownership
+     * of the target bot, or bot.manage for a bot can also remove members
+     * after room.join is lost and from archived rooms.
      * Preserves permission grants. Universal and DM membership cannot be edited.
      *
      * @generated from rpc chatto.api.v1.RoomService.RemoveMember

@@ -16,7 +16,7 @@ can exercise pagination wiring without mounting the full chat room.
 
   let {
     roomId = 'room-1',
-    roomData: _roomData,
+    roomData,
     activePanel = 'members',
     activeProfileUserId = null,
     onBackToMembers,
@@ -88,6 +88,7 @@ can exercise pagination wiring without mounting the full chat room.
     {hasActiveCall}
     loading={false}
     {canBanRoomMembers}
+    isConversationMember={roomData.isConversationMember}
     {currentUserId}
     membersStore={roomMembersStore}
     {searchStore}

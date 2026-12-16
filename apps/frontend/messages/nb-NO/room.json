@@ -48,6 +48,7 @@
       "universal_label": "Universelt rom",
       "universal_description": "Alle servermedlemmer (gitt tillatelse) er automatisk medlemmer av dette rommet.",
       "name_required": "Romnavn er påkrevd",
+      "conversation_description": "Tittelen viser navnene på deltakerne. Alle i samtalen kan invitere eller fjerne andre.",
       "new_conversation": "Ny samtale",
       "failed": "Kunne ikke opprette rom",
       "creating": "Oppretter ...",
@@ -190,6 +191,7 @@
         "one": "ble med i rommet",
         "other": "ble med i rommet"
       },
+      "removed_member": "{remover} fjernet {member}",
       "left_count": {
         "one": "forlot rommet",
         "other": "forlot rommet"
@@ -278,6 +280,7 @@
       "in_voice_call": "I et taleanrop",
       "in_video_call": "I en videosamtale",
       "remove_failed": "Kunne ikke fjerne brukeren fra rommet",
+      "remove_from_conversation": "Vil du fjerne {name} fra samtalen? Personen kan inviteres igjen.",
       "remove_success": "{name} ble fjernet fra rommet",
       "search": "Søk"
     },
@@ -371,7 +374,6 @@
       "include": "Del tidligere samtaler",
       "include_description": "La boksen stå tom for å dele bare samtaler som starter etter at de nye medlemmene har blitt med.",
       "new_only": "Nye medlemmer kan lese samtaler som starter etter at de har blitt med.",
-      "included": "Denne invitasjonen inkluderer tidligere samtaler.",
       "upgrade_required": "Oppdater denne serveren for å styre historikken i private rom."
     },
     "invitation": {
