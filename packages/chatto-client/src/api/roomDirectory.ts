@@ -13,14 +13,12 @@ import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import { normalizeRoomThreadingMode, type RoomThreadingMode } from '../util/roomThreading.js';
 import type { Room, RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 
-/** Pending invitation metadata does not grant room-content access. */
+/** A pending invitation omits the sender's history choice and grants no room-content access. */
 export type ViewerRoomInvitation = {
   id: string;
   senderId: string;
   expiresAt: Date;
   viewerCanAccept: boolean;
-  /** Whether earlier private-room conversations are included. Absent on older servers. */
-  includeHistory?: boolean;
 };
 
 export type DirectoryRoomSummary = {
@@ -226,8 +224,7 @@ export function mapDirectoryRoom(entry: RoomWithViewerState): DirectoryRoomSumma
           id: entry.viewerState.invitation.id,
           senderId: entry.viewerState.invitation.senderId,
           expiresAt: entry.viewerState.invitation.expiresAt.toDate(),
-          viewerCanAccept: entry.viewerState.invitation.canAccept,
-          includeHistory: entry.viewerState.invitation.includeHistory
+          viewerCanAccept: entry.viewerState.invitation.canAccept
         }
       : undefined,
     canInvite:

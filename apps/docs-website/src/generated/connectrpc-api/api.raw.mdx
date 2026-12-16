@@ -5525,7 +5525,7 @@ An invitation visible only to its sender and recipient.
 | `expires_at` | `google.protobuf.Timestamp` | No field description provided. |
 | `status` | [`RoomInvitationStatus`](#chatto-api-v1-RoomInvitationStatus) | No field description provided. |
 | `can_accept` | `bool` | True only for the recipient while current room and sender rules permit acceptance. |
-| `include_history` | `optional bool` | Whether a private-room invitation includes conversations from before joining. Absent on servers without this history policy. |
+| `include_history` | `optional bool` | Only the sender receives this field. It records whether the invitation includes earlier conversations in a private room. |
 
 
 

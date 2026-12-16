@@ -374,7 +374,6 @@
       "include": "Frühere Unterhaltungen teilen",
       "include_description": "Sonst nur Unterhaltungen, die nach dem Beitritt beginnen.",
       "new_only": "Neue Mitglieder sehen nur Unterhaltungen, die nach ihrem Beitritt beginnen.",
-      "included": "Mit dieser Einladung kannst du auch frühere Unterhaltungen lesen.",
       "upgrade_required": "Aktualisiere diesen Server, um den Verlauf privater Räume zu verwalten."
     },
     "invitation": {

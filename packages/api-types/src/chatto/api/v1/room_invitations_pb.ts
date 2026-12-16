@@ -96,8 +96,8 @@ export class RoomInvitation extends Message<RoomInvitation> {
   canAccept = false;
 
   /**
-   * Whether a private-room invitation includes conversations from before joining.
-   * Absent on servers without this history policy.
+   * Only the sender receives this field. It records whether the invitation
+   * includes earlier conversations in a private room.
    *
    * @generated from field: optional bool include_history = 9;
    */

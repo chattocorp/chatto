@@ -17,6 +17,21 @@ import (
 	realtimev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/realtime/v1"
 )
 
+func TestRoomInvitationEventOmitsHistory(t *testing.T) {
+	want := &realtimev1.RoomInvitationCreatedEvent{RoomId: "room", InvitationId: "invite"}
+	for _, include := range []bool{false, true} {
+		source := &evtv1.Event{ActorId: "sender", Event: &evtv1.Event_RoomInvitationCreated{
+			RoomInvitationCreated: &evtv1.RoomInvitationCreatedEvent{
+				RoomId: "room", InvitationId: "invite", RecipientId: "recipient", IncludeHistory: include,
+			},
+		}}
+		got := projectRealtimeEvent("recipient", source).GetRoomInvitationCreated()
+		if !proto.Equal(want, got) {
+			t.Fatalf("unexpected public invitation event: %v", got)
+		}
+	}
+}
+
 func TestMembershipEventsVisibilityPublicMapping(t *testing.T) {
 	for _, show := range []bool{false, true} {
 		source := &evtv1.Event{Event: &evtv1.Event_RoomMembershipEventsVisibilityChanged{RoomMembershipEventsVisibilityChanged: &evtv1.RoomMembershipEventsVisibilityChangedEvent{RoomId: "room", ShowMembershipEvents: show}}}

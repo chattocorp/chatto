@@ -24,8 +24,8 @@ message RoomInvitation {
   RoomInvitationStatus status = 7;
   // True only for the recipient while current room and sender rules permit acceptance.
   bool can_accept = 8;
-  // Whether a private-room invitation includes conversations from before joining.
-  // Absent on servers without this history policy.
+  // Only the sender receives this field. It records whether the invitation
+  // includes earlier conversations in a private room.
   optional bool include_history = 9;
 }
 message CreateRoomInvitationRequest {

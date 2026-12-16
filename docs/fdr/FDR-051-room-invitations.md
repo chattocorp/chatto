@@ -1,7 +1,7 @@
 # FDR-051: Room Invitations
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-04
+**Last reviewed:** 2026-12-16
 
 ## Overview
 
@@ -23,8 +23,10 @@ channel room. The recipient accepts or declines in the room welcome screen.
   its history choice.
 - In a private room, the default is to share conversations started after the
   recipient joins. A sender with full history access without privileged mode
-  can select **Include previous conversations**. The welcome screen shows the
-  choice before acceptance. Acceptance checks the sender's history access
+  can select **Include previous conversations**. Only the sender can read
+  this choice. The server omits it from the recipient's API responses,
+  realtime snapshots, and events. The welcome screen gives no indication
+  of history access. Acceptance checks the sender's history access
   again when the invitation includes earlier conversations. Pending private-room
   invitations from before this feature use the default. See FDR-019.
 - The sender must be a room member with `room.invite`. In a conversation, a

@@ -18,7 +18,7 @@ export function createRoomInvitationAPI(config: ConnectAPIConfig) {
         )
       ).invitation;
     },
-    /** Read an invitation owned by the sender or recipient. */
+    /** Read an invitation. Only its sender receives the stored history choice. */
     async getInvitation(invitationId: string, options?: { signal?: AbortSignal }) {
       return (await client.getRoomInvitation({ invitationId }, options)).invitation;
     },

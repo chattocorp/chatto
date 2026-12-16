@@ -94,7 +94,9 @@ the feature, a private-room invitation or manager add shares only
 conversations that start after the recipient joins by default. To share
 earlier conversations, send `include_history: true` in
 `CreateRoomInvitation` or `AddMember`. The caller must be a member who can
-read the complete history without privileged mode.
+read the complete history without privileged mode. Only the sender receives
+`RoomInvitation.include_history`. A missing field tells the recipient
+nothing about which messages they can read after joining.
 
 ## Sign-out scope
 
