@@ -767,7 +767,7 @@ func (s *HTTPServer) serveTransformedAssetWithParams(c *gin.Context, req transfo
 
 	// Cache miss. Only the request that does the shared transform opens the
 	// source, so waiting requests do not buffer source bytes.
-	result, err := s.imageTransforms.do(ctx, cacheKey,
+	result, err := s.imageTransforms.do(ctx, cacheKey, req.Options,
 		func() ([]byte, error) {
 			reader, contentType, err := req.FetchAsset(ctx)
 			if err != nil {
@@ -786,28 +786,12 @@ func (s *HTTPServer) serveTransformedAssetWithParams(c *gin.Context, req transfo
 			}
 			return data, nil
 		},
-		func(data []byte) (*transformedImage, error) {
-			var result *assets.TransformResult
-			var err error
-			if req.Options != nil {
-				result, err = assets.TransformImageWithOptions(data, params.Width, params.Height, assets.FitMode(params.Fit), *req.Options)
-			} else {
-				result, err = assets.TransformImage(data, params.Width, params.Height, assets.FitMode(params.Fit))
-			}
+		func(src *assets.ImageTransform) (*assets.TransformResult, error) {
+			result, err := src.Transform(params.Width, params.Height, assets.FitMode(params.Fit))
 			if err != nil {
 				return nil, fmt.Errorf("transform image: %w", err)
 			}
-			// Do not copy or cache the original once per preview size.
-			if result.ContentType == "image/apng" {
-				return &transformedImage{Data: data, ContentType: result.ContentType}, nil
-			}
-			transformedData, err := io.ReadAll(result.Reader)
-			if err != nil {
-				return nil, fmt.Errorf("read transformed image: %w", err)
-			}
-			// Store in cache (fire-and-forget). Animated GIFs are large, so only
-			// remote ones are cached, to spare the remote host.
-			if result.ContentType != "image/gif" || req.Remote {
+			if !result.Original {
 				store := s.core.StoreCachedResize
 				if req.Remote {
 					// Remote keys never change content within a generation, so
@@ -815,12 +799,12 @@ func (s *HTTPServer) serveTransformedAssetWithParams(c *gin.Context, req transfo
 					store = s.core.StoreCachedResizeIfAbsent
 				}
 				go func() {
-					if err := store(context.Background(), cacheKey, transformedData); err != nil {
+					if err := store(context.Background(), cacheKey, result.Data); err != nil {
 						s.logger.Warn("Failed to cache transformed image", "error", err, "cache_key", cacheKey)
 					}
 				}()
 			}
-			return &transformedImage{Data: transformedData, ContentType: result.ContentType}, nil
+			return result, nil
 		},
 	)
 	if err != nil && req.StaleAssetID != "" {
@@ -859,6 +843,9 @@ func (s *HTTPServer) serveTransformedAssetWithParams(c *gin.Context, req transfo
 		return
 	}
 
+	if result.Original {
+		setOriginalAttachmentSecurityHeaders(c, result.ContentType)
+	}
 	s.writeTransformedImage(c, req, params, result.Data, result.ContentType, "MISS")
 }
 
@@ -879,9 +866,6 @@ func (s *HTTPServer) cachedDerivative(ctx context.Context, req transformRequest,
 // answers a matching conditional request for a public asset with 304.
 func (s *HTTPServer) writeTransformedImage(c *gin.Context, req transformRequest, params *signedurl.TransformParams, data []byte, contentType, cacheState string) {
 	public := req.Authorize == nil
-	if contentType == "image/apng" {
-		setOriginalAttachmentSecurityHeaders(c, contentType)
-	}
 	c.Header("Cache-Control", req.cacheControl())
 	c.Header("ETag", req.etag(params, data))
 	c.Header("Vary", transformedAssetVary(public))

@@ -328,12 +328,13 @@ const (
 	FitExact FitMode = "exact"
 )
 
-// TransformResult holds the result of an image transformation.
+// TransformResult is shared by concurrent requests. Callers must not modify Data.
 type TransformResult struct {
-	// Reader provides the transformed image data
-	Reader io.Reader
-	// ContentType is the MIME type of the output ("image/webp", "image/jpeg", or "image/apng")
+	Data        []byte
 	ContentType string
+	// Original means Data aliases the source. Apply the original file's response
+	// policy and do not cache it as a derivative.
+	Original bool
 }
 
 // TransformOptions controls image derivative encoding.
@@ -360,12 +361,6 @@ func DetectImageContentType(data []byte) string {
 	default:
 		return "application/octet-stream"
 	}
-}
-
-// IsAnimatedGIF checks if the given bytes represent an animated GIF (more than 1 frame).
-func IsAnimatedGIF(data []byte) bool {
-	frames, err := inspectGIFFrames(bytes.NewReader(data), true)
-	return err == nil && frames > 1
 }
 
 // ProcessAvatarImageWithConfig reads an image from the input reader, resizes it to fit
@@ -512,38 +507,59 @@ func hasTransparency(img image.Image) bool {
 	return false
 }
 
-// TransformImage transforms an image according to the specified dimensions and fit mode.
-// For animated GIFs, converts to animated WebP with proper frame compositing.
-// For images with transparency, returns WebP to preserve alpha.
-// For opaque images, returns JPEG for smaller file sizes.
-func TransformImage(data []byte, width, height int, fit FitMode) (*TransformResult, error) {
-	return TransformImageWithOptions(data, width, height, fit, TransformOptions{
-		JPEGQuality: DefaultTransformJPEGQuality,
-	})
+// ImageTransform binds the validated headers to the source used for decoding.
+type ImageTransform struct {
+	data         []byte
+	info         ImageInfo
+	quality      int
+	originalType string
 }
 
-// TransformImageWithOptions transforms an image with explicit encoding options.
-func TransformImageWithOptions(data []byte, width, height int, fit FitMode, options TransformOptions) (*TransformResult, error) {
+// PrepareTransform checks image limits before the caller reserves decoder
+// capacity. The caller must keep data unchanged. Nil options use default encoding.
+func PrepareTransform(data []byte, options *TransformOptions) (*ImageTransform, error) {
+	if options == nil {
+		options = &TransformOptions{JPEGQuality: DefaultTransformJPEGQuality}
+	}
 	if options.JPEGQuality < 1 || options.JPEGQuality > 100 {
 		return nil, fmt.Errorf("invalid JPEG quality: %d", options.JPEGQuality)
 	}
-	// Stored assets already passed their upload byte limit. Decoder work is
-	// bounded by dimensions, pixels, and frames, not by the encoded file size.
 	info, err := InspectImage(bytes.NewReader(data))
 	if err != nil {
 		return nil, err
 	}
+	src := &ImageTransform{data: data, info: info, quality: options.JPEGQuality}
 	if options.PreserveAPNG && info.Format == "png" && info.Frames > 0 {
-		return &TransformResult{Reader: bytes.NewReader(data), ContentType: "image/apng"}, nil
+		src.originalType = "image/apng"
 	}
+	return src, nil
+}
 
-	// Check if this is an animated GIF - handle specially to preserve animation
-	if IsAnimatedGIF(data) {
-		return transformAnimatedGIF(data, width, height, fit)
+// PixelWeight counts the canvas of each decoded GIF frame, capped at the
+// per-process budget. Returning the original needs no decoder capacity.
+func (src *ImageTransform) PixelWeight() int64 {
+	if src.originalType != "" {
+		return 0
+	}
+	frames := 1
+	if src.info.Format == "gif" && src.info.Frames > 1 {
+		frames = src.info.Frames
+	}
+	return min(int64(src.info.Width)*int64(src.info.Height)*int64(frames), MaxDecodedImagePixels)
+}
+
+// Transform returns the original animation when requested, lossless WebP
+// for animated GIFs and transparent images, or JPEG for opaque stills.
+func (src *ImageTransform) Transform(width, height int, fit FitMode) (*TransformResult, error) {
+	if src.originalType != "" {
+		return &TransformResult{Data: src.data, ContentType: src.originalType, Original: true}, nil
+	}
+	if src.info.Format == "gif" && src.info.Frames > 1 {
+		return transformAnimatedGIF(src.data, width, height, fit)
 	}
 
 	// Decode the input image (applies EXIF orientation)
-	img, _, err := imageorient.Decode(bytes.NewReader(data))
+	img, _, err := imageorient.Decode(bytes.NewReader(src.data))
 	if err != nil {
 		return nil, fmt.Errorf("failed to decode image: %w", err)
 	}
@@ -575,17 +591,17 @@ func TransformImageWithOptions(data []byte, width, height int, fit FitMode, opti
 			return nil, fmt.Errorf("failed to encode to webp: %w", err)
 		}
 		return &TransformResult{
-			Reader:      bytes.NewReader(buf.Bytes()),
+			Data:        buf.Bytes(),
 			ContentType: "image/webp",
 		}, nil
 	}
 
-	if err := jpeg.Encode(&buf, transformed, &jpeg.Options{Quality: options.JPEGQuality}); err != nil {
+	if err := jpeg.Encode(&buf, transformed, &jpeg.Options{Quality: src.quality}); err != nil {
 		return nil, fmt.Errorf("failed to encode to jpeg: %w", err)
 	}
 
 	return &TransformResult{
-		Reader:      bytes.NewReader(buf.Bytes()),
+		Data:        buf.Bytes(),
 		ContentType: "image/jpeg",
 	}, nil
 }
@@ -686,7 +702,7 @@ func transformAnimatedGIF(data []byte, width, height int, fit FitMode) (*Transfo
 	}
 
 	return &TransformResult{
-		Reader:      bytes.NewReader(buf.Bytes()),
+		Data:        buf.Bytes(),
 		ContentType: "image/webp",
 	}, nil
 }

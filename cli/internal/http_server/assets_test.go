@@ -477,12 +477,18 @@ func TestAsset_TransformedImage_CacheHitMiss(t *testing.T) {
 	}
 }
 
-func TestAsset_APNGPreviewsKeepOriginalFrames(t *testing.T) {
+func testAPNG(t *testing.T) []byte {
+	t.Helper()
 	// A red pixel alternates with a transparent pixel every half second.
 	data, err := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACGFjVEwAAAACAAAAAPONk3AAAAAaZmNUTAAAAAAAAAABAAAAAQAAAAAAAAAAAAEAAgAAVGxhaAAAAA1JREFUeJxj+M/A8B8ABQAB/4mZPR0AAAAaZmNUTAAAAAEAAAABAAAAAQAAAAAAAAAAAAEAAgAAzx+LvAAAAA9mZEFUAAAAAnicY2AAAgAABQAB/P9moAAAAABJRU5ErkJggg==")
 	if err != nil {
 		t.Fatal(err)
 	}
+	return data
+}
+
+func TestAsset_APNGPreviewsKeepOriginalFrames(t *testing.T) {
+	data := testAPNG(t)
 	env := setupAssetTestServer(t)
 	user, err := env.core.CreateUser(env.ctx, "system", "apnguser", "APNG User", "password123")
 	if err != nil {
@@ -572,17 +578,15 @@ func TestAsset_TransformedAttachmentUsesCompressedProfileAndVersionedCache(t *te
 		t.Fatalf("Failed to read transformed attachment: %v", err)
 	}
 
-	wantResult, err := assets.TransformImageWithOptions(imageData, 960, 400, assets.FitContain, assets.TransformOptions{
-		JPEGQuality: AttachmentDerivativeJPEGQuality,
-	})
+	src, err := assets.PrepareTransform(imageData, &assets.TransformOptions{JPEGQuality: AttachmentDerivativeJPEGQuality})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantResult, err := src.Transform(960, 400, assets.FitContain)
 	if err != nil {
 		t.Fatalf("Failed to build expected transform: %v", err)
 	}
-	want, err := io.ReadAll(wantResult.Reader)
-	if err != nil {
-		t.Fatalf("Failed to read expected transform: %v", err)
-	}
-	if !bytes.Equal(got, want) {
+	if !bytes.Equal(got, wantResult.Data) {
 		t.Fatal("attachment derivative did not use the compressed attachment profile")
 	}
 
@@ -1615,15 +1619,15 @@ func TestAsset_ServerAssetTransformKeepsDefaultQuality(t *testing.T) {
 		t.Fatalf("Failed to read transformed server asset: %v", err)
 	}
 
-	wantResult, err := assets.TransformImage(imageData, 200, 200, assets.FitContain)
+	src, err := assets.PrepareTransform(imageData, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantResult, err := src.Transform(200, 200, assets.FitContain)
 	if err != nil {
 		t.Fatalf("Failed to build expected server transform: %v", err)
 	}
-	want, err := io.ReadAll(wantResult.Reader)
-	if err != nil {
-		t.Fatalf("Failed to read expected server transform: %v", err)
-	}
-	if !bytes.Equal(got, want) {
+	if !bytes.Equal(got, wantResult.Data) {
 		t.Fatal("server asset transform did not retain the default image quality")
 	}
 	assertPublicImageRevalidation(t, env.url(transformURL), resp.Header.Get("ETag"))
