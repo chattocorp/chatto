@@ -621,12 +621,10 @@
         scrollFader?.refresh();
       },
       measure: () => {
-        if (!virtualizerHandle) return null;
+        const distance = distanceFromBottom();
+        if (distance === null || !virtualizerHandle) return null;
         return {
-          distanceFromBottom:
-            virtualizerHandle.getScrollSize() -
-            virtualizerHandle.getScrollOffset() -
-            virtualizerHandle.getViewportSize(),
+          distanceFromBottom: distance,
           scrollSize: virtualizerHandle.getScrollSize(),
           viewportSize: virtualizerHandle.getViewportSize()
         };
@@ -763,12 +761,8 @@
   // while hidden, leaving shouldScrollToBottom=true even though the scroll has
   // drifted off the bottom (which would suppress the Jump to Present button).
   useTabResumeCallback(() => {
-    if (!virtualizerHandle) return;
-    const dist =
-      virtualizerHandle.getScrollSize() -
-      virtualizerHandle.getScrollOffset() -
-      virtualizerHandle.getViewportSize();
-    viewport.reconcileAfterTabResume(dist);
+    const distance = distanceFromBottom();
+    if (distance !== null) viewport.reconcileAfterTabResume(distance);
   });
 
   let forwardLoadInFlight = false;
