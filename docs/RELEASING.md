@@ -30,10 +30,9 @@ Add notes with `mise x -- sweet change <package-path>`. `fix` selects a patch,
 `feature` and `breaking` select a minor while versions are below 1.0. Review
 this policy before any package reaches 1.0. `chore` alone does not release.
 
-Before you write a note, find out what is released: read the latest release
-tag and the pending notes in `.sweet/`. If a change modifies a feature that no
-release contains yet, update the note of that feature instead of adding a
-note. Do not write compatibility, upgrade, or downgrade text about versions
+Before you write a note, read the pending notes in `.sweet/`. Each pending
+note describes a change that no release contains yet. If a change modifies a
+feature that has a pending note, update that note instead of adding a note. Do not write compatibility, upgrade, or downgrade text about versions
 that were never released. You can combine unreleased notes and remove
 duplicates. Preserve the final behavior, required upgrade actions, and release
 type needed for the combined change. Do not rewrite published release notes. See

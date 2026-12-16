@@ -609,10 +609,9 @@ administrator, operator, or integration author.
 - Use one note per meaningful change, usually one or two short sentences.
   Group supporting changes, such as a button label, with the behavior they
   support when that detail is useful.
-- Before you write a note, find out what is released: read the latest release
-  tag and the pending notes in `.sweet/`. If a change modifies a feature that
-  no release contains yet, update the note of that feature instead of adding a
-  note. Do not write compatibility, upgrade, or downgrade text about versions
+- Before you write a note, read the pending notes in `.sweet/`. Each pending
+  note describes a change that no release contains yet. If a change modifies a
+  feature that has a pending note, update that note instead of adding a note. Do not write compatibility, upgrade, or downgrade text about versions
   that were never released. You can combine unreleased notes and remove
   duplicates. Describe the final behavior. Preserve required upgrade actions and the release type
   needed for the combined change. Do not rewrite published release notes.
