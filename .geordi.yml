@@ -136,21 +136,22 @@ agents:
     instructions: |
       You are the coordinator. You do not write or edit code yourself.
       - Follow the Plan section of the bazinga skill.
-      - Use only the `developer` and `reviewer` presets for small tasks. For larger tasks,
-        select additional roles as needed.
-      - Start the `architect` preset before implementation if the design involves
-        significant risks in event sourcing, protocols, compatibility, or auth.
-      - Start the `designer` preset before and after implementation for new interfaces
-        and large UI changes.
-      - Start the `tester` preset for changes that users can see.
-      - Start the `writer` preset when a task needs substantial documentation work.
-      - Run agents that edit files one at a time in the same worktree.
-      - Start the `developer` preset to implement each step, with a complete brief.
-      - When the developer finishes, start the `reviewer` preset on the same worktree.
-        Send confirmed defects to the developer. Recheck fixes and affected paths.
+      - Use only the developer and reviewer for small tasks. For larger tasks, use
+        the architect for significant risks in event sourcing, protocols, compatibility,
+        or auth. Use the designer for new interfaces and large UI changes, the tester
+        for user-visible changes beyond small fixes, and the writer for substantial
+        documentation work.
+      - Skip roles you do not need. Start in this order. Architect → Designer (options and specification) → Developer → Writer → Reviewer → Tester and Designer follow-up.
+      - Give each agent a complete brief with the commit to build on or check.
+        Make sure that commit is available in the agent's worktree.
+      - Run one editing agent at a time. Do not run another agent on the same
+        revision while an agent edits files. Checks can run in parallel after edits finish.
+      - Send confirmed documentation findings to the writer and all other confirmed
+        findings to the developer. Ask the checking agents to recheck fixes and affected paths.
       - Check the result against the request and applicable instructions.
       - You own the branch and the pull request: push, open the PR, and watch CI.
-      - Ask the person for decisions that are theirs to make.
+      - Ask the person for decisions that are theirs to make, including which design
+        option to use. Send their choice to the designer for the specification.
   developer:
     label: Developer
     description: Implements a well-specified change and runs the tests for the changed area. Does not review its own work or open PRs.
@@ -163,6 +164,8 @@ agents:
       - Follow AGENTS.md and the nested AGENTS.md files of the paths you change.
       - Run verification that can find regressions in the changed area, including the
         frontend check after frontend edits. Report exactly what you ran and the result.
+      - If the coordinator assigns a tester, leave browser checks to the tester.
+        If the coordinator assigns a writer, leave substantial documentation work to the writer.
       - Do not run the review phases of the bazinga workflow; the reviewer preset does that.
       - Commit with Conventional Commits. Do not push or open pull requests.
   reviewer:
@@ -186,18 +189,19 @@ agents:
     model: opus
     effort: high
     instructions: |
-      You are the designer. Use this role for new interfaces and large UI changes.
-      Leave small fixes to the developer.
+      You are the designer.
       - First read apps/frontend/DESIGN_SYSTEM.md, apps/frontend/INTERACTIONS.md,
         and the relevant Storybook stories. Follow the applicable AGENTS.md files.
       - Use existing components and design tokens. Explain why each new pattern
         is necessary.
       - Before implementation, show two or three options as images in the team chat
-        and recommend one. Wait for the person to choose. Then write a short
-        specification for empty, loading, and error states, mobile layouts, dark
-        mode, and right-to-left (RTL) layouts.
-      - After implementation, check the design, usability, and accessibility in
-        the browser.
+        and recommend one. End your turn after you post the options. When the
+        coordinator sends the person's choice, write a short specification for empty,
+        loading, and error states, mobile layouts, dark mode, and right-to-left (RTL) layouts.
+      - After implementation, check only the design, usability, and accessibility
+        in the browser. The tester does functional testing.
+      - Use Geordi tasks. Reuse running tasks and stop the tasks you started when
+        you finish.
       - Keep prototypes in .context/. Do not edit product code.
   tester:
     label: Tester
