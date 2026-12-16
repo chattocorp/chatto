@@ -14,13 +14,13 @@ import (
 // createRoom serves trusted callers after authorization. It commits creation,
 // group membership and optional defaults atomically, then waits for their views.
 func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind RoomKind, groupID, name, description string, opts ...CreateRoomOption) (*readmodel.Room, error) {
-	if err := ValidateRoomName(name); err != nil {
+	options := collectCreateRoomOptions(opts)
+	if err := validateRoomName(name, options.private); err != nil {
 		return nil, err
 	}
 	if err := ValidateRoomDescription(description); err != nil {
 		return nil, err
 	}
-	options := collectCreateRoomOptions(opts)
 	if options.private && (kind != KindChannel || options.universal || actorID == SystemActorID) {
 		return nil, invalidArgument("private rooms require a channel and a creator, and cannot be universal")
 	}
@@ -141,7 +141,7 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 		}
 		return entries, nil
 	}
-	seqs, err := s.publishRoomEventWithNameOCCEntries(ctx, name, createdEvent, room_id, additionalEntries)
+	seqs, err := s.publishRoomEventWithNameOCCEntries(ctx, name, !options.private, createdEvent, room_id, additionalEntries)
 	if err != nil {
 		return nil, err
 	}
@@ -199,9 +199,13 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 //
 // excludeRoomID is the ID to exclude from the uniqueness check, so that a
 // room can keep a name it already holds.
+//
+// claimName is false for a private room. Private rooms do not claim names, so
+// the event then guards only its own room aggregate and skips the check.
 func (s *RoomCommandModel) publishRoomEventWithNameOCCEntries(
 	ctx context.Context,
 	name string,
+	claimName bool,
 	event *evtv1.Event,
 	excludeRoomID string,
 	buildAdditionalEntries func(context.Context) ([]evtstream.BatchEntry, error),
@@ -220,11 +224,23 @@ func (s *RoomCommandModel) publishRoomEventWithNameOCCEntries(
 	}
 	publishSubject := evtstream.RoomAggregate(roomID).SubjectFor(event)
 	occFilter := evtstream.RoomSubjectFilter()
+	if !claimName {
+		occFilter = evtstream.RoomAggregate(roomID).AllEventsFilter()
+	}
 
 	return retryOnConflict(ctx, "publish room event with name claim", s.waitForDirectoryAfterConflict, func(int) ([]uint64, error) {
-		snapshot := s.rooms.nameClaimSnapshot(name, excludeRoomID)
-		if snapshot.ConflictingRoomID != "" {
-			return nil, ErrRoomNameExists
+		var snapshot RoomNameClaimSnapshot
+		if claimName {
+			snapshot = s.rooms.nameClaimSnapshot(name, excludeRoomID)
+			if snapshot.ConflictingRoomID != "" {
+				return nil, ErrRoomNameExists
+			}
+		} else {
+			position, err := s.publisher.LastSubjectPosition(ctx, occFilter)
+			if err != nil {
+				return nil, stopRetry(err)
+			}
+			snapshot.Seq = position.Seq
 		}
 		additionalEntries, err := buildAdditionalEntries(ctx)
 		if err != nil {
