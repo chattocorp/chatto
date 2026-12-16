@@ -156,7 +156,7 @@ func (f *SeedFixture) Validate() error {
 	}
 	rooms := map[string]bool{}
 	if r := f.CallRoom; r != nil {
-		if err := validateRoomNameAndDescription(r.Name, r.Description); err != nil {
+		if err := validateRoomNameAndDescription(r.Name, r.Description, false); err != nil {
 			return fmt.Errorf("call_room: %w", err)
 		}
 	}

@@ -1231,6 +1231,7 @@ func TestAttachmentCacheCleanupScansOnce(t *testing.T) {
 		t.Run(fmt.Sprint(failDelete), func(t *testing.T) {
 			keys := []string{
 				ImageCacheKey(AttachmentDerivativeCacheResource, "asset", 64, 64, "cover"),
+				ImageCacheKey(attachmentV2CacheResource, "asset", 64, 64, "cover"),
 				ImageCacheKey(AttachmentSignResource, "asset", 64, 64, "cover"),
 				ImageCacheKey(attachmentLegacyStableCacheResource, "asset", 64, 64, "cover"),
 			}

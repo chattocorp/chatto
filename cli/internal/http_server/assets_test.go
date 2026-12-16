@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"fmt"
 	"image"
@@ -115,6 +116,7 @@ func setupAssetTestServerWithOptions(t *testing.T, useS3 bool, videoEnabled bool
 	if err != nil {
 		t.Fatalf("Failed to create ChattoCore: %v", err)
 	}
+	chattoCore.VideoUploadsEnabled = videoEnabled
 	startCoreServices(t, chattoCore)
 	js, err := jetstream.New(nc)
 	if err != nil {
@@ -476,6 +478,105 @@ func TestAsset_TransformedImage_CacheHitMiss(t *testing.T) {
 	}
 }
 
+func testAPNG(t *testing.T) []byte {
+	t.Helper()
+	// A red pixel alternates with a transparent pixel every half second.
+	data, err := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACGFjVEwAAAACAAAAAPONk3AAAAAaZmNUTAAAAAAAAAABAAAAAQAAAAAAAAAAAAEAAgAAVGxhaAAAAA1JREFUeJxj+M/A8B8ABQAB/4mZPR0AAAAaZmNUTAAAAAEAAAABAAAAAQAAAAAAAAAAAAEAAgAAzx+LvAAAAA9mZEFUAAAAAnicY2AAAgAABQAB/P9moAAAAABJRU5ErkJggg==")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func TestAsset_APNGPreviewsKeepOriginalFrames(t *testing.T) {
+	for _, enabled := range []bool{false, true} {
+		t.Run(fmt.Sprintf("video=%t", enabled), func(t *testing.T) {
+			data := testAPNG(t)
+			env := setupAssetTestServerWithOptions(t, false, enabled)
+			user, err := env.core.CreateUser(env.ctx, "system", "apnguser", "APNG User", "password123")
+			if err != nil {
+				t.Fatal(err)
+			}
+			room, err := env.core.CreateRoom(env.ctx, user.Id, "channel", "", "animations", "Animations")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := env.core.JoinRoom(env.ctx, user.Id, "channel", user.Id, room.Id); err != nil {
+				t.Fatal(err)
+			}
+			env.login(t, "apnguser", "password123")
+			// Even a file mislabeled as GIF must keep its APNG frames and transparency.
+			for _, mimeType := range []string{"image/apng", "image/png", "image/gif"} {
+				t.Run(mimeType, func(t *testing.T) {
+					_, a := env.postAssetMessageWithAttachmentContentType(t, room.Id, "animation", data, "spinner.png", mimeType)
+					// Recovery must not infer animation from the MIME type alone.
+					env.core.RecoverUnmanifestedVideoAttachments(env.ctx)
+					state := env.core.GetAssetState(a.GetId())
+					if state.Creation == nil {
+						t.Fatal("missing asset declaration")
+					}
+					if enabled && mimeType != "image/gif" {
+						if !state.Creation.GetNeedsVideoProcessing() || state.VideoManifest == nil || state.VideoManifest.Started == nil {
+							t.Fatal("missing APNG processing request")
+						}
+						if a.GetVideoProcessing().GetStatus() != apiv1.MessageVideoProcessingStatus_MESSAGE_VIDEO_PROCESSING_STATUS_PROCESSING || a.GetThumbnailAssetUrl() != nil {
+							t.Fatal("pending APNG must use video processing without an image thumbnail")
+						}
+						return
+					}
+					if state.Creation.GetNeedsVideoProcessing() || state.VideoManifest != nil {
+						t.Fatal("APNG upload requested video processing")
+					}
+					env.assertOriginalAPNG(t, a, user.Id, data)
+				})
+			}
+			stillGIF, err := base64.StdEncoding.DecodeString("R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==")
+			if err != nil {
+				t.Fatal(err)
+			}
+			stillPNG := createAssetTestPNG(t, 20, 20)
+			for mimeType, still := range map[string][]byte{"image/png": stillPNG, "image/apng": stillPNG, "image/gif": stillGIF} {
+				_, a := env.postAssetMessageWithAttachmentContentType(t, room.Id, "still", still, "still", mimeType)
+				env.core.RecoverUnmanifestedVideoAttachments(env.ctx)
+				state := env.core.GetAssetState(a.GetId())
+				if state.Creation == nil || state.Creation.GetNeedsVideoProcessing() || state.VideoManifest != nil || a.GetThumbnailAssetUrl() == nil {
+					t.Fatalf("static %s did not stay on the image path", mimeType)
+				}
+			}
+		})
+	}
+}
+
+func (env *assetTestEnv) assertOriginalAPNG(t *testing.T, a *apiv1.MessageAttachment, viewerID string, data []byte) {
+	t.Helper()
+	oldKey := core.ImageCacheKey("attachment-stable-v2", a.GetId(), 960, 400, "contain")
+	if err := env.core.StoreCachedResize(env.ctx, oldKey, []byte("old still preview")); err != nil {
+		t.Fatal(err)
+	}
+	for name, path := range map[string]string{
+		"timeline": a.GetThumbnailAssetUrl().GetUrl(),
+		"viewer":   env.core.GetStableTransformedAttachmentAssetURL(a.GetId(), viewerID, 2048, 2048, "contain").URL,
+	} {
+		t.Run(name, func(t *testing.T) {
+			resp, err := env.client.Get(env.url(path))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer resp.Body.Close()
+			got, err := io.ReadAll(resp.Body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/apng" || !bytes.Equal(got, data) {
+				t.Fatalf("preview returned %d, %s, %d bytes, want original APNG", resp.StatusCode, resp.Header.Get("Content-Type"), len(got))
+			}
+			if resp.Header.Get("X-Content-Type-Options") != "nosniff" || resp.Header.Get("Content-Security-Policy") != originalAttachmentSandboxCSP {
+				t.Error("missing original attachment protections")
+			}
+		})
+	}
+}
+
 func TestAsset_TransformedAttachmentUsesCompressedProfileAndVersionedCache(t *testing.T) {
 	env := setupAssetTestServer(t)
 
@@ -519,23 +620,21 @@ func TestAsset_TransformedAttachmentUsesCompressedProfileAndVersionedCache(t *te
 		t.Fatalf("Failed to read transformed attachment: %v", err)
 	}
 
-	wantResult, err := assets.TransformImageWithOptions(imageData, 960, 400, assets.FitContain, assets.TransformOptions{
-		JPEGQuality: AttachmentDerivativeJPEGQuality,
-	})
+	src, err := assets.PrepareTransform(imageData, &assets.TransformOptions{JPEGQuality: AttachmentDerivativeJPEGQuality})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantResult, err := src.Transform(960, 400, assets.FitContain)
 	if err != nil {
 		t.Fatalf("Failed to build expected transform: %v", err)
 	}
-	want, err := io.ReadAll(wantResult.Reader)
-	if err != nil {
-		t.Fatalf("Failed to read expected transform: %v", err)
-	}
-	if !bytes.Equal(got, want) {
+	if !bytes.Equal(got, wantResult.Data) {
 		t.Fatal("attachment derivative did not use the compressed attachment profile")
 	}
 
 	cacheKey := core.ImageCacheKey(AttachmentStableCachePrefix, attachment.GetId(), 960, 400, "contain")
-	if !strings.HasPrefix(cacheKey, "attachment-stable-v2.") {
-		t.Fatalf("cache key = %q, want versioned attachment-stable-v2 prefix", cacheKey)
+	if !strings.HasPrefix(cacheKey, "attachment-stable-v3.") {
+		t.Fatalf("cache key = %q, want versioned attachment-stable-v3 prefix", cacheKey)
 	}
 }
 
@@ -987,7 +1086,6 @@ func TestAsset_StableS3ImageStreamsThroughChattoByDefault(t *testing.T) {
 
 func TestAsset_StableS3VideoRedirectsUnlessProxyForcesStream(t *testing.T) {
 	env := setupAssetTestServerWithS3AndVideo(t)
-	env.core.VideoUploadsEnabled = true
 
 	user, err := env.core.CreateUser(env.ctx, "system", "s3videouser", "S3 Video User", "password123")
 	if err != nil {
@@ -1039,7 +1137,6 @@ func TestAsset_StableS3VideoRedirectsUnlessProxyForcesStream(t *testing.T) {
 
 func TestAsset_StableNilStorageS3VideoRedirectsViaProbe(t *testing.T) {
 	env := setupAssetTestServerWithS3AndVideo(t)
-	env.core.VideoUploadsEnabled = true
 
 	user, err := env.core.CreateUser(env.ctx, "system", "s3legacyvideouser", "S3 Legacy Video User", "password123")
 	if err != nil {
@@ -1562,15 +1659,15 @@ func TestAsset_ServerAssetTransformKeepsDefaultQuality(t *testing.T) {
 		t.Fatalf("Failed to read transformed server asset: %v", err)
 	}
 
-	wantResult, err := assets.TransformImage(imageData, 200, 200, assets.FitContain)
+	src, err := assets.PrepareTransform(imageData, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantResult, err := src.Transform(200, 200, assets.FitContain)
 	if err != nil {
 		t.Fatalf("Failed to build expected server transform: %v", err)
 	}
-	want, err := io.ReadAll(wantResult.Reader)
-	if err != nil {
-		t.Fatalf("Failed to read expected server transform: %v", err)
-	}
-	if !bytes.Equal(got, want) {
+	if !bytes.Equal(got, wantResult.Data) {
 		t.Fatal("server asset transform did not retain the default image quality")
 	}
 	assertPublicImageRevalidation(t, env.url(transformURL), resp.Header.Get("ETag"))

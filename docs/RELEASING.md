@@ -148,12 +148,29 @@ The server (`ghcr.io/chattocorp/chatto`) and frontend
 
 | Tag      | What sets it                                                                                                                                              |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `next`   | [Release publication](../tools/release/publish-images.sh) sets it for each prerelease. A retry can move it back to an older prerelease.                   |
+| `next`   | [Next image promotion](../.github/workflows/promote-next-images.yml) selects the highest published Chatto version, including prereleases.                 |
 | `latest` | Release publication sets it only for the highest final Chatto version. A patch for an older line leaves it unchanged.                                     |
 | `stable` | [Automatic promotion](../.github/workflows/promote-stable-images.yml) selects the highest patch of the highest release line that is at least 14 days old. |
 
 The [stable documentation site](#documentation-channels) follows the highest
 final release independently of image promotion.
+
+### Next image promotion
+
+**Promote Chatto next images** runs after GitHub publishes a Chatto release,
+after maintenance branch CI and manual publication runs, and daily at 04:37 UTC.
+To retry, run it from `main`. Each run waits for the previous promotion to finish
+before it [checks published releases](../tools/release/promote-next-images.sh).
+
+The highest semantic version wins regardless of publication date. For example,
+`0.7.0-beta.2` stays ahead of a later `0.6.10` hotfix. The final `0.7.0` then
+replaces `0.7.0-beta.2`. Drafts and releases of other products do not qualify.
+
+The workflow checks both versioned images before it moves `next` on the frontend
+and then the server. It stops before writing if either tag already points to
+a higher version. If you retry an old prerelease, use the CI workflow on
+`main`. Older maintenance branches can still contain publication scripts that
+set `next` directly for prereleases.
 
 ### Stable image promotion
 
@@ -164,8 +181,8 @@ covers hotfixes from older branches that lack the promotion workflow. CI can
 fail after publication, so the check reads published releases even if CI fails.
 It never uses code or artifacts from the triggering run.
 
-To retry, run the promotion workflow from `main`. All runs use the same
-[selection rule](../tools/release/promote-stable-images.sh).
+If promotion fails, retry the workflow on `main` after you fix the cause.
+All runs use the same [selection rule](../tools/release/promote-stable-images.sh).
 
 1. Group published final Chatto releases (`vX.Y.Z`) by major and minor version
    (`X.Y`). Exclude drafts and prereleases.
@@ -190,6 +207,28 @@ if a versioned promotion tag has a different digest or `stable` already points
 to a later version. If you withdraw a release that `stable` already uses,
 checks can fail until an eligible version catches up. Publish a corrected
 patch on that line to move forward. The workflow never downgrades `stable`.
+
+#### Verify the managed stable stream
+
+Promotion and deployment are automatic. During a release or hotfix, do not
+move image tags by hand, edit the cluster version files, patch a ConfigMap,
+or force Flux to reconcile. A new final release can update `latest` while
+`stable` stays on the previous line.
+
+1. Check the promotion run and the expected version above. In each image
+   repository, compare the digests of `stable`, `stable-X.Y.Z`, and `X.Y.Z`.
+2. If you have cluster access, check staging and production separately.
+   Flux selects the highest final `stable-X.Y.Z` server tag by semantic
+   version and commits it to Git. Kustomize writes `X.Y.Z` to
+   `data.chatto-stable` in both copies of the `chatto-versions` ConfigMap.
+3. Check instances on `channel: stable` without a version pin. The operator
+   can report the new version while the old pods still serve requests.
+   Check rollout health and the image digest of each pod that serves the
+   active service. Verify `profile.version` at `/.well-known/chatto`.
+
+Report a pending rollout or missing access separately from image publication.
+For a mismatch, identify the last successful step. Use the cluster release
+stream runbook for an explicitly requested rollback.
 
 ## iOS TestFlight
 
@@ -235,8 +274,8 @@ upload release assets or push release images to GHCR.
 After the approval job, all builds, and desktop assembly succeed, the `release`
 job continues automatically. It checks the archive checksums, uploads the
 assets to the draft release, pushes the saved container images, and publishes
-the GitHub Release. Every release gets its version image tags. A prerelease also
-gets `next`. A stable release gets the server's `<major>.<minor>` tag. The
+the GitHub Release. Every release gets its version image tags. A separate
+workflow then checks `next`. A stable release gets the server's `<major>.<minor>` tag. The
 highest stable version also gets `latest`, then updates Homebrew and starts the
 stable documentation build. There is no second
 approval to make the GitHub Release public. Publication credentials are
@@ -296,8 +335,9 @@ this is safe:
   unchanged.
 - A container image version tag that exists already keeps its image. This
   includes the Chatto server and frontend images and the Authling release
-  image. Their other tags, such as `next` and `latest`, are set again from that
-  image. Thus a run for an older prerelease moves `next` back to it.
+  image. Publication sets tags such as `latest` again from the existing image.
+  [Next image promotion](#next-image-promotion) checks all published Chatto
+  releases again, so a retry on `main` cannot move `next` back.
 - An npm version with the same tarball content is skipped. An npm version with
   other content stops the run with an error, because npm versions never change.
   In that case, release a new version.

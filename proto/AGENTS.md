@@ -76,7 +76,7 @@ For public API packages:
 - Persisted protobufs in `EVT`, `NOTIFICATIONS`, `RUNTIME_STATE`,
   `ENCRYPTION_KEYS`, and object metadata need additive evolution plus
   repair/migration code when existing data changes shape. Volatile protobuf
-  values in `MEMORY_CACHE` must remain readable across a rolling upgrade.
+  values in `MEMORY_CACHE` must remain readable after an upgrade.
 - For client version support, follow the current root release policy,
   `apps/frontend/AGENTS.md`, and the realtime package rules. Keep protocol
   support separate from server configuration and viewer authorization.

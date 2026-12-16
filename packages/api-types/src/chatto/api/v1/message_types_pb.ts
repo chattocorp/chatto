@@ -379,7 +379,7 @@ export class MessageAttachment extends Message$1<MessageAttachment> {
 
   /**
    * Signed URL for a thumbnail image, when available.
-   * GIFs routed to video processing use the generated video thumbnail. The URL
+   * Animated images routed to video processing use the generated video thumbnail. The URL
    * is absent when that thumbnail is unavailable.
    *
    * @generated from field: chatto.api.v1.MessageAssetUrl thumbnail_asset_url = 7;
@@ -387,7 +387,7 @@ export class MessageAttachment extends Message$1<MessageAttachment> {
   thumbnailAssetUrl?: MessageAssetUrl;
 
   /**
-   * Video processing metadata for videos and animated GIFs.
+   * Video processing metadata for videos, animated GIFs, and animated PNGs.
    *
    * @generated from field: chatto.api.v1.MessageVideoProcessing video_processing = 8;
    */

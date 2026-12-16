@@ -100,8 +100,8 @@ export class Room extends Message<Room> {
   kind = RoomKind.UNSPECIFIED;
 
   /**
-   * Room name. Direct-message rooms may have an empty name because clients
-   * derive their display label from participants.
+   * Room name. Direct-message rooms and private rooms may have an empty name.
+   * Clients then derive the display label from the members.
    *
    * @generated from field: string name = 3;
    */
@@ -574,8 +574,8 @@ export class RoomSummary extends Message<RoomSummary> {
   kind = RoomKind.UNSPECIFIED;
 
   /**
-   * Room name. Direct-message rooms may have an empty name because clients
-   * derive their display label from participants.
+   * Room name. Direct-message rooms and private rooms may have an empty name.
+   * Clients then derive the display label from the members.
    *
    * @generated from field: string name = 3;
    */
@@ -618,9 +618,12 @@ export class RoomSummary extends Message<RoomSummary> {
  */
 export class CreateRoomRequest extends Message<CreateRoomRequest> {
   /**
-   * Required. Visible 1–30-code-point Unicode name of the new channel room.
-   * The server trims and stores it in NFC form. Control characters and Unicode
-   * line or paragraph separators are rejected.
+   * Visible 1–30-code-point Unicode name of the new channel room. The server
+   * trims and stores it in NFC form. Control characters and Unicode line or
+   * paragraph separators are rejected. A public room requires a name, and
+   * ALREADY_EXISTS reports a public room with an equivalent name. A private
+   * room can have an empty name or a name that another room has. Clients
+   * then show a label made from the members.
    *
    * @generated from field: string name = 1;
    */
@@ -764,7 +767,9 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
   /**
    * New visible 1–30-code-point Unicode room name, when changing it. The server
    * trims and stores it in NFC form. Control characters and Unicode line or
-   * paragraph separators are rejected.
+   * paragraph separators are rejected. An empty value removes the name of a
+   * private room. A public room requires a name. CreateRoomRequest.name
+   * describes the uniqueness rule.
    *
    * @generated from field: optional string name = 2;
    */

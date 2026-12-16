@@ -81,7 +81,7 @@ third-party bots and frontends use it. See ADR-111.
 
 ## Current Project Status
 
-- Chatto is public, self-hosted, pre-1.0 software with real user data and mixed versions in use.
+- Chatto is public, self-hosted, pre-1.0 software with real user data.
 - Follow ADR-045 and `proto/AGENTS.md` for public and persisted protocol compatibility.
 - Chatto 0.5 includes breaking public API changes. Public API and frontend
   compatibility with earlier versions is not a priority for this release.
@@ -287,6 +287,12 @@ Never leave a dev stack running in a detached or yielded terminal session.
   AGPL-3.0-or-later unless the license boundary is deliberately changed.
 
 ## Issues, Commits, And PRs
+
+- For a Chatto release or hotfix, use
+  [chatto-release-checklist](.agents/skills/chatto-release-checklist/SKILL.md).
+  CI promotes `stable` and Flux updates the managed clusters automatically.
+  [Verify the promotion](docs/RELEASING.md#stable-image-promotion). Do not
+  set `stable` by hand as a release step.
 
 - When you mention a GitHub issue or PR in a chat reply, write a Markdown
   link, for example `[#123](https://github.com/chattocorp/chatto/issues/123)`.

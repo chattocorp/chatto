@@ -23,11 +23,11 @@ message Asset {
   int32 height = 6;
   // Signed URL for the original asset bytes.
   MessageAssetUrl asset_url = 7;
-  // Signed thumbnail image URL, when available. GIFs routed to video processing
+  // Signed thumbnail image URL, when available. Animated images routed to video processing
   // use the generated video thumbnail without image transform options. Absent
   // when that thumbnail is unavailable.
   MessageAssetUrl thumbnail_asset_url = 8;
-  // Video processing state for videos and animated GIFs.
+  // Video processing state for videos, animated GIFs, and animated PNGs.
   MessageVideoProcessing video_processing = 9;
 }
 

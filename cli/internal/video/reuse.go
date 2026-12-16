@@ -174,6 +174,10 @@ func alignedRenditions(source, candidate *packagedRendition) bool {
 // input, failed preflight, or misaligned lower rendition returns to the normal
 // ladder. Cancellation must not start another expensive encoding attempt.
 func (s *Service) prepareVideoVariants(ctx context.Context, assetID, input, tmp string, probe *ProbeResult, inputOpts []string) []processedVariantOutput {
+	// A looping image needs one MP4 and no HLS ladder.
+	if probe.isAnimation() {
+		return s.encodeVariants(ctx, assetID, input, tmp, selectVariantHeights(probe.Height)[:1], false, inputOpts, false)
+	}
 	outputs, reason := s.tryReuseVideo(ctx, assetID, input, tmp, probe)
 	if reason == "" {
 		return outputs

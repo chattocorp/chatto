@@ -252,12 +252,12 @@ func (m *AssetUploadModel) CompleteUpload(ctx context.Context, input AssetUpload
 	}
 	defer os.Remove(tmp.Name())
 	defer tmp.Close()
-	attachment, animatedGIF, err := m.storeCompletedUpload(ctx, session, tmp)
+	attachment, animatedImage, err := m.storeCompletedUpload(ctx, session, tmp)
 	if err != nil {
 		return nil, nil, err
 	}
 	pendingExpiresAt := time.Now().Add(defaultPendingAttachmentAssetTTL)
-	needsVideoProcessing := m.core.VideoUploadsEnabled && AttachmentNeedsVideoProcessing(attachment, animatedGIF)
+	needsVideoProcessing := m.core.VideoUploadsEnabled && AttachmentNeedsVideoProcessing(attachment, animatedImage)
 	assetActorID := session.ActorID
 	if session.Operator {
 		assetActorID = SystemActorID
@@ -593,8 +593,11 @@ func (m *AssetUploadModel) storeCompletedUpload(ctx context.Context, session *As
 	if err != nil {
 		return nil, false, err
 	}
-	animatedGIF := session.ContentType == "image/gif" && image.Frames > 1
-	return attachment, animatedGIF, nil
+	// The declared type alone cannot distinguish still and animated images.
+	// Match it to the inspected format so a mislabeled PNG cannot enter as a GIF.
+	animatedImage := image.Frames > 1 && ((image.Format == "gif" && session.ContentType == "image/gif") ||
+		(image.Format == "png" && (session.ContentType == "image/png" || session.ContentType == "image/apng")))
+	return attachment, animatedImage, nil
 }
 
 func (m *AssetUploadModel) deleteUploadChunks(ctx context.Context, session *AssetUploadSession) {

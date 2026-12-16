@@ -49,6 +49,16 @@ func canonicalRoomName(name string) string {
 	return norm.NFKC.String(roomNameCaseFolder.String(compatibilityNormalized))
 }
 
+// validateRoomName checks a room name for a room with the given privacy. A
+// private room can have no name: clients then show a label made from its
+// members. Every other room needs a name.
+func validateRoomName(name string, private bool) error {
+	if private && normalizeRoomName(name) == "" {
+		return nil
+	}
+	return ValidateRoomName(name)
+}
+
 // ValidateRoomName validates a room name and returns an error if invalid.
 // Room names accept visible Unicode text but reject controls and line-breaking
 // separators that would disrupt user-interface layout.
