@@ -288,6 +288,12 @@ Never leave a dev stack running in a detached or yielded terminal session.
 
 ## Issues, Commits, And PRs
 
+- For a Chatto release or hotfix, use
+  [chatto-release-checklist](.agents/skills/chatto-release-checklist/SKILL.md).
+  CI promotes `stable` and Flux updates the managed clusters automatically.
+  [Verify the promotion](docs/RELEASING.md#stable-image-promotion). Do not
+  set `stable` by hand as a release step.
+
 - When you mention a GitHub issue or PR in a chat reply, write a Markdown
   link, for example `[#123](https://github.com/chattocorp/chatto/issues/123)`.
   Use `/pull/` for PRs. The terminal does not make a bare `#123` into a link.

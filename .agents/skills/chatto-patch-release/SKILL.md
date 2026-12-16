@@ -124,6 +124,11 @@ deletion.
   `latest` image tags, the npm `latest` tag, Homebrew, or the stable
   documentation. If a higher version is public, even a prerelease, verify
   that both `next` image tags still point to that higher version.
+- Check [stable image promotion](../../../docs/RELEASING.md#stable-image-promotion)
+  on `main`, even for a release from an older branch. The highest final
+  patch on the selected line qualifies immediately. A patch on an older
+  line must not move `stable` back. Verify the automatic rollout without
+  setting `stable` manually.
 - Bring the release record to `main` with a normal pull request:
   - Add the `## X.Y.Z` section of `CHANGELOG.md` at its position in version
     sequence.

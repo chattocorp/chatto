@@ -96,6 +96,11 @@ artifacts and publication workflows. Check each applicable target separately:
   is at least 14 days old. Check its highest patch regardless of patch age.
   After promotion, verify that `stable`, `stable-<version>`, and
   `<version>` have the same digest in each image repository.
+- [Verify the managed stable stream](../../../docs/RELEASING.md#verify-the-managed-stable-stream)
+  with read-only checks. CI promotes the images and Flux deploys them.
+  Do not set `stable` manually or trigger reconciliation. Report an expected
+  wait for a new release line separately from a failed promotion. If you
+  lack cluster access, report deployment as unverified.
 - Desktop packages and checksums, with successful signing verification for
   Windows and signing and notarisation for macOS.
 - The `@chatto/client` npm package.
