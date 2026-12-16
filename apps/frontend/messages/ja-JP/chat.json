@@ -23,7 +23,6 @@
       "next_unread_source": "次の未読の通知元に移動",
       "no_unread": "未読の通知はありません",
       "title": "通知",
-      "subtitle": "新機能はこちら",
       "clear_read": "既読を削除",
       "empty_title": "通知はありません",
       "empty_body": "みんなも追いつきました！",
@@ -73,16 +72,13 @@
       }
     },
     "server_nav": {
-      "back_to_server": "サーバーに戻る",
-      "server_fallback": "サーバー",
-      "administration": "サーバー管理"
+      "back_to_server": "サーバーに戻る"
     },
     "user_menu": {
       "edit_profile": "プロフィールを編集",
       "profile": "ユーザープロフィール",
       "send_message": "会話を開く",
       "view_profile": "プロフィールを見る",
-      "profile_requires_direct_message": "このプロフィールを表示するにはダイレクトメッセージが必要です。",
       "manage_bot": "ボットを管理",
       "view_in_admin": "サーバー管理で表示",
       "copy_user_id": "ユーザーIDをコピー"
@@ -151,10 +147,6 @@
       "required_version_value": "{version} 以降",
       "check_again": "もう一度確認"
     },
-    "server_signed_out": {
-      "title": "このサーバーからログアウトしています",
-      "body": "このサーバーでメッセージを読んだり送信したりするには、ログインしてください。"
-    },
     "threads": {
       "sort_label": "スレッドの並び順",
       "sort_activity": "アクティビティ",
@@ -172,11 +164,8 @@
       "empty_title": "フォローされているスレッドはありません",
       "empty_body": "あなたがフォローしているスレッドがここに表示されます。参加しているスレッドを自動的にフォローします。",
       "all_caught_up": "みんな追いつきました",
-      "load_more": "もっと読み込む",
       "no_unread": "現在、未読のスレッドはありません。",
       "message_missing": "メッセージは利用できなくなりました",
-      "in_room": "で",
-      "in_room_capitalized": "で",
       "load_failed": "スレッドの読み込みに失敗しました",
       "notifications_count": {
         "one": "{count} 件の通知",
@@ -186,9 +175,7 @@
     "profile": {
       "verified_identities": "確認済みのID",
       "title": "プロフィール",
-      "fallback_title": "プロフィール",
       "not_found": "ユーザーが見つかりません",
-      "bot": "ボット",
       "local_time": "現地時間 {time}",
       "permissions": {
         "title": "できること",

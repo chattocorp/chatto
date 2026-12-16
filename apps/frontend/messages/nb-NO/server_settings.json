@@ -18,7 +18,6 @@
     "name_empty": "Navnet kan ikke være tomt",
     "name_trim": "Navnet kan ikke ha innledende eller etterfølgende mellomrom",
     "load_failed": "Kunne ikke laste forekomsten",
-    "not_found": "Server ikke funnet",
     "manage_denied": "Du har ikke tillatelse til å administrere denne forekomsten",
     "save_failed": "Kunne ikke lagre endringer",
     "saving": "Lagrer...",

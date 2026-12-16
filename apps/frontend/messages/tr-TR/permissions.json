@@ -22,7 +22,6 @@
       "role_manage": "Rolleri ve bunların izinlerini oluşturun, düzenleyin, silin ve yeniden sıralayın",
       "role_assign": "Kullanıcılara rol atama ve iptal etme",
       "admin_view_users": "Kullanıcılar sayfasını yönetici olarak görüntüleyin",
-      "admin_view_system": "Projeksiyon teşhislerini yöneticide görüntüleyin",
       "admin_view_audit": "Denetim günlüğünü yönetici olarak görüntüleyin",
       "user_delete_any": "Başka bir kullanıcının hesabını silin",
       "user_delete_self": "Kendi hesabınızı silin",

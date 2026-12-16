@@ -3,7 +3,6 @@
     "in_threads": "Pesquisar nas minhas conversas",
     "no_threads": "Nenhuma conversa correspondente",
     "title": "Pesquisar mensagens",
-    "open": "Pesquisar mensagens",
     "in_room": "Pesquisar nesta sala",
     "action": "Pesquisar",
     "checking": "A verificar a disponibilidade da pesquisa…",
@@ -18,9 +17,7 @@
       "placeholder": "Palavras, frases ou filtros…"
     },
     "scope": {
-      "all_rooms": "Todas as salas",
-      "room": "Sala",
-      "clear": "Pesquisar em todas as salas"
+      "room": "Sala"
     },
     "order": {
       "label": "Ordem dos resultados",

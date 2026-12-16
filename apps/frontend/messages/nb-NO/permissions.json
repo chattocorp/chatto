@@ -22,7 +22,6 @@
       "role_manage": "Opprett, rediger, slett og omorganiser roller og deres tillatelser",
       "role_assign": "Tildel og tilbakekall roller for brukere",
       "admin_view_users": "Se brukersiden i admin",
-      "admin_view_system": "Se projeksjonsdiagnostikk i admin",
       "admin_view_audit": "Se revisjonslogg på admin",
       "user_delete_any": "Slett en annen brukers konto",
       "user_delete_self": "Slett din egen konto",

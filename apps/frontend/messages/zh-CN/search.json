@@ -3,7 +3,6 @@
     "in_threads": "搜索我的话题",
     "no_threads": "没有匹配的话题",
     "title": "搜索消息",
-    "open": "搜索消息",
     "in_room": "在此聊天室中搜索",
     "action": "搜索",
     "checking": "正在检查搜索是否可用...",
@@ -18,9 +17,7 @@
       "placeholder": "输入字词、短语或筛选条件..."
     },
     "scope": {
-      "all_rooms": "所有聊天室",
-      "room": "聊天室",
-      "clear": "搜索所有聊天室"
+      "room": "聊天室"
     },
     "order": {
       "label": "结果排序",

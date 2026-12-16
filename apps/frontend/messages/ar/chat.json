@@ -23,7 +23,6 @@
       "next_unread_source": "انتقل إلى المصدر التالي غير المقروء",
       "no_unread": "لا توجد إشعارات غير مقروءة",
       "title": "الإشعارات",
-      "subtitle": "إليك ما هو جديد",
       "clear_read": "حذف المقروءة",
       "empty_title": "لا توجد إخطارات",
       "empty_body": "أنتم جميعًا محاصرون!",
@@ -77,16 +76,13 @@
       }
     },
     "server_nav": {
-      "back_to_server": "العودة إلى الخادم",
-      "server_fallback": "الخادم",
-      "administration": "إدارة الخادم"
+      "back_to_server": "العودة إلى الخادم"
     },
     "user_menu": {
       "edit_profile": "تعديل الملف الشخصي",
       "profile": "الملف الشخصي للمستخدم",
       "send_message": "فتح المحادثة",
       "view_profile": "عرض الملف الشخصي",
-      "profile_requires_direct_message": "تحتاج إلى رسالة مباشرة لعرض هذا الملف الشخصي.",
       "manage_bot": "إدارة البوت",
       "view_in_admin": "عرض في إدارة الخادم",
       "copy_user_id": "نسخ معرّف المستخدم"
@@ -163,10 +159,6 @@
       "required_version_value": "{version} أو أحدث",
       "check_again": "تحقق مرة أخرى"
     },
-    "server_signed_out": {
-      "title": "أنت غير مسجّل الدخول إلى هذا الخادم",
-      "body": "سجّل الدخول لقراءة الرسائل وإرسالها على هذا الخادم."
-    },
     "threads": {
       "sort_label": "ترتيب المحادثات",
       "sort_activity": "النشاط",
@@ -184,11 +176,8 @@
       "empty_title": "لا توجد مواضيع متبعة",
       "empty_body": "ستظهر هنا المواضيع التي تتابعها. تقوم تلقائيًا بمتابعة المواضيع التي تشارك فيها.",
       "all_caught_up": "تم استيعاب الجميع",
-      "load_more": "قم بتحميل المزيد",
       "no_unread": "لا توجد سلاسل غير مقروءة الآن.",
       "message_missing": "لم تعد الرسالة متاحة",
-      "in_room": "في",
-      "in_room_capitalized": "في",
       "load_failed": "فشل في تحميل المواضيع",
       "notifications_count": {
         "zero": "{count} إشعارات",
@@ -202,9 +191,7 @@
     "profile": {
       "verified_identities": "الهويات التي تم التحقق منها",
       "title": "الملف الشخصي",
-      "fallback_title": "الملف الشخصي",
       "not_found": "لم يتم العثور على المستخدم",
-      "bot": "روبوت",
       "local_time": "{time} بالتوقيت المحلي",
       "permissions": {
         "title": "ما يمكنه فعله",

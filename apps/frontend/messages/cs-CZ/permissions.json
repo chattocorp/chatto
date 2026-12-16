@@ -22,7 +22,6 @@
       "role_manage": "Vytvářet, upravovat, mazat a měnit pořadí rolí a jejich udělení oprávnění",
       "role_assign": "Přiřaďte a odeberte role uživatelům",
       "admin_view_users": "Zobrazit stránku uživatelů v admin",
-      "admin_view_system": "Zobrazit diagnostiku projekce v admin",
       "admin_view_audit": "Prohlédněte si protokol auditu v admin",
       "user_delete_any": "Smazat účet jiného uživatele",
       "user_delete_self": "Smažte svůj vlastní účet",

@@ -23,7 +23,6 @@
       "next_unread_source": "Przejdź do następnego nieprzeczytanego źródła",
       "no_unread": "Brak nieprzeczytanych powiadomień",
       "title": "Powiadomienia",
-      "subtitle": "Oto nowości",
       "clear_read": "Usuń przeczytane",
       "empty_title": "Brak powiadomień",
       "empty_body": "Wszyscy jesteście zajęci!",
@@ -75,16 +74,13 @@
       }
     },
     "server_nav": {
-      "back_to_server": "Powrót do serwera",
-      "server_fallback": "Serwer",
-      "administration": "Administracja serwerem"
+      "back_to_server": "Powrót do serwera"
     },
     "user_menu": {
       "edit_profile": "Edytuj profil",
       "profile": "Profil użytkownika",
       "send_message": "Otwórz rozmowę",
       "view_profile": "Zobacz profil",
-      "profile_requires_direct_message": "Aby zobaczyć ten profil, potrzebujesz bezpośredniej wiadomości.",
       "manage_bot": "Zarządzaj botem",
       "view_in_admin": "Wyświetl w administracji serwera",
       "copy_user_id": "Kopiuj identyfikator użytkownika"
@@ -157,10 +153,6 @@
       "required_version_value": "{version} lub nowsza",
       "check_again": "Sprawdź ponownie"
     },
-    "server_signed_out": {
-      "title": "Wylogowano Cię z tego serwera",
-      "body": "Zaloguj się, aby czytać i wysyłać wiadomości na tym serwerze."
-    },
     "threads": {
       "sort_label": "Sortuj wątki",
       "sort_activity": "Aktywność",
@@ -178,11 +170,8 @@
       "empty_title": "Brak obserwowanych wątków",
       "empty_body": "Wątki, które obserwujesz, pojawią się tutaj. Automatycznie obserwujesz wątki, w których bierzesz udział.",
       "all_caught_up": "Wszystko nadrobione",
-      "load_more": "Załaduj więcej",
       "no_unread": "W tej chwili nie ma nieprzeczytanych wątków.",
       "message_missing": "Wiadomość nie jest już dostępna",
-      "in_room": "w",
-      "in_room_capitalized": "W",
       "load_failed": "Nie udało się wczytać wątków",
       "notifications_count": {
         "one": "{count} powiadomienie",
@@ -194,9 +183,7 @@
     "profile": {
       "verified_identities": "Zweryfikowane tożsamości",
       "title": "Profil",
-      "fallback_title": "Profil",
       "not_found": "Nie znaleziono użytkownika",
-      "bot": "Bot",
       "local_time": "{time} czasu lokalnego",
       "permissions": {
         "title": "Co może robić",

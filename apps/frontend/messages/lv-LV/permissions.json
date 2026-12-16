@@ -22,7 +22,6 @@
       "role_manage": "Izveidojiet, rediģējiet, dzēsiet un pārkārtojiet lomas un to atļaujas",
       "role_assign": "Piešķiriet un atsauciet lietotājiem lomas",
       "admin_view_users": "Skatiet lietotāju lapu admin",
-      "admin_view_system": "Skatiet projekcijas diagnostiku admin",
       "admin_view_audit": "Skatiet audita žurnālu admin",
       "user_delete_any": "Dzēst cita lietotāja kontu",
       "user_delete_self": "Izdzēsiet savu kontu",

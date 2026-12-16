@@ -23,7 +23,6 @@
       "next_unread_source": "Gå till nästa olästa källa",
       "no_unread": "Inga olästa aviseringar",
       "title": "Aviseringar",
-      "subtitle": "Här är vad som är nytt",
       "clear_read": "Rensa lästa",
       "empty_title": "Inga aviseringar",
       "empty_body": "Ni är alla ikapp!",
@@ -73,16 +72,13 @@
       }
     },
     "server_nav": {
-      "back_to_server": "Tillbaka till servern",
-      "server_fallback": "Server",
-      "administration": "Serveradministration"
+      "back_to_server": "Tillbaka till servern"
     },
     "user_menu": {
       "edit_profile": "Redigera profil",
       "profile": "Användarprofil",
       "send_message": "Öppna konversation",
       "view_profile": "Visa profil",
-      "profile_requires_direct_message": "Ett direktmeddelande krävs för att visa den här profilen.",
       "manage_bot": "Hantera bot",
       "view_in_admin": "Visa i serveradministrationen",
       "copy_user_id": "Kopiera användar-ID"
@@ -151,10 +147,6 @@
       "required_version_value": "{version} eller senare",
       "check_again": "Kontrollera igen"
     },
-    "server_signed_out": {
-      "title": "Du är utloggad från den här servern",
-      "body": "Logga in för att läsa och skicka meddelanden på den här servern."
-    },
     "threads": {
       "sort_label": "Sortera trådar",
       "sort_activity": "Aktivitet",
@@ -172,11 +164,8 @@
       "empty_title": "Inga följda trådar",
       "empty_body": "Trådar du följer kommer att visas här. Du följer automatiskt trådar du deltar i.",
       "all_caught_up": "Alla kom ikapp",
-      "load_more": "Ladda mer",
       "no_unread": "Inga olästa trådar just nu.",
       "message_missing": "Meddelandet är inte längre tillgängligt",
-      "in_room": "in",
-      "in_room_capitalized": "In",
       "load_failed": "Det gick inte att läsa in trådar",
       "notifications_count": {
         "one": "{count} avisering",
@@ -186,9 +175,7 @@
     "profile": {
       "verified_identities": "Verifierade identiteter",
       "title": "Profil",
-      "fallback_title": "Profil",
       "not_found": "Användaren hittades inte",
-      "bot": "Bot",
       "local_time": "{time} lokal tid",
       "permissions": {
         "title": "Vad den kan göra",

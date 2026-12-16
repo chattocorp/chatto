@@ -22,7 +22,6 @@
       "role_manage": "Rollen en hun machtigingen maken, bewerken, verwijderen en opnieuw rangschikken",
       "role_assign": "Rollen voor gebruikers toewijzen en intrekken",
       "admin_view_users": "Bekijk de gebruikerspagina in admin",
-      "admin_view_system": "Bekijk projectiediagnostiek in admin",
       "admin_view_audit": "Bekijk de auditlogin-beheerder",
       "user_delete_any": "Verwijder het account van een andere gebruiker",
       "user_delete_self": "Verwijder je eigen account",

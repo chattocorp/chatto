@@ -23,7 +23,6 @@
       "next_unread_source": "Iri al la sekva nelegita fonto",
       "no_unread": "Neniuj nelegitaj sciigoj",
       "title": "Sciigoj",
-      "subtitle": "Jen kio estas nova",
       "clear_read": "Forigi legitajn",
       "empty_title": "Neniuj sciigoj",
       "empty_body": "Vi ĉiuj estas kaptitaj!",
@@ -73,16 +72,13 @@
       }
     },
     "server_nav": {
-      "back_to_server": "Reen al Servilo",
-      "server_fallback": "Servilo",
-      "administration": "Servila administrado"
+      "back_to_server": "Reen al Servilo"
     },
     "user_menu": {
       "edit_profile": "Redakti profilon",
       "profile": "Profilo de uzanto",
       "send_message": "Malfermi konversacion",
       "view_profile": "Vidi profilon",
-      "profile_requires_direct_message": "Necesas rekta mesaĝo por vidi ĉi tiun profilon.",
       "manage_bot": "Administri bot",
       "view_in_admin": "Vidi en servila administrado",
       "copy_user_id": "Kopii identigilon de uzanto"
@@ -151,10 +147,6 @@
       "required_version_value": "{version} aŭ pli nova",
       "check_again": "Kontroli denove"
     },
-    "server_signed_out": {
-      "title": "Vi estas elsalutinta el ĉi tiu servilo",
-      "body": "Ensalutu por legi kaj sendi mesaĝojn en ĉi tiu servilo."
-    },
     "threads": {
       "sort_label": "Ordigi fadenojn",
       "sort_activity": "Aktiveco",
@@ -172,11 +164,8 @@
       "empty_title": "Neniuj sekvataj fadenoj",
       "empty_body": "Fadenoj kiujn vi sekvas aperos ĉi tie. Vi aŭtomate sekvas fadenojn, kiujn vi partoprenas.",
       "all_caught_up": "Ĉiuj kaptitaj",
-      "load_more": "Ŝarĝu pli",
       "no_unread": "Neniuj nelegitaj fadenoj nun.",
       "message_missing": "Mesaĝo ne plu havebla",
-      "in_room": "en",
-      "in_room_capitalized": "En",
       "load_failed": "Malsukcesis ŝargi fadenojn",
       "notifications_count": {
         "one": "{count} sciigo",
@@ -186,9 +175,7 @@
     "profile": {
       "verified_identities": "Konfirmitaj identecoj",
       "title": "Profilo",
-      "fallback_title": "Profilo",
       "not_found": "Uzanto ne trovita",
-      "bot": "Roboto",
       "local_time": "Loka tempo {time}",
       "permissions": {
         "title": "Kion ĝi povas fari",

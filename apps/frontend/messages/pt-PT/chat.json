@@ -23,7 +23,6 @@
       "next_unread_source": "Ir para a próxima origem não lida",
       "no_unread": "Sem notificações por ler",
       "title": "Notificações",
-      "subtitle": "Aqui estão as novidades",
       "clear_read": "Limpar lidas",
       "empty_title": "Sem notificação",
       "empty_body": "Estão todos actualizados!",
@@ -73,16 +72,13 @@
       }
     },
     "server_nav": {
-      "back_to_server": "Voltar ao servidor",
-      "server_fallback": "Servidor",
-      "administration": "Administração do servidor"
+      "back_to_server": "Voltar ao servidor"
     },
     "user_menu": {
       "edit_profile": "Editar perfil",
       "profile": "Perfil de utilizador",
       "send_message": "Abrir conversa",
       "view_profile": "Ver perfil",
-      "profile_requires_direct_message": "É necessária uma mensagem direta para ver este perfil.",
       "manage_bot": "Gerir bot",
       "view_in_admin": "Ver na administração do servidor",
       "copy_user_id": "Copiar ID do utilizador"
@@ -151,10 +147,6 @@
       "required_version_value": "{version} ou mais recente",
       "check_again": "Verifique novamente"
     },
-    "server_signed_out": {
-      "title": "Terminou a sessão neste servidor",
-      "body": "Inicie sessão para ler e enviar mensagens neste servidor."
-    },
     "threads": {
       "sort_label": "Ordenar conversas",
       "sort_activity": "Atividade",
@@ -172,11 +164,8 @@
       "empty_title": "Nenhum tópico seguido",
       "empty_body": "Os tópicos que segue aparecerão aqui. Segue automaticamente os tópicos em que participa.",
       "all_caught_up": "Todos em dia",
-      "load_more": "Carregar mais",
       "no_unread": "Nenhum tópico não lido de momento.",
       "message_missing": "Mensagem já não está disponível",
-      "in_room": "em",
-      "in_room_capitalized": "Em",
       "load_failed": "Falha ao carregar tópicos",
       "notifications_count": {
         "one": "{count} notificação",
@@ -186,9 +175,7 @@
     "profile": {
       "verified_identities": "Identidades verificadas",
       "title": "Perfil",
-      "fallback_title": "Perfil",
       "not_found": "Utilizador não encontrado",
-      "bot": "Bot",
       "local_time": "{time}, hora local",
       "permissions": {
         "title": "O que pode fazer",

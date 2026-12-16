@@ -22,7 +22,6 @@
       "role_manage": "Krei, redakti, forigi kaj reordigi rolojn kaj iliajn permesojn.",
       "role_assign": "Asigni kaj nuligi rolojn por uzantoj",
       "admin_view_users": "Rigardu la uzantpaĝon en administranto",
-      "admin_view_system": "Rigardu projekciajn diagnozojn en administranto",
       "admin_view_audit": "Rigardu la revizian protokolon en administranto",
       "user_delete_any": "Forigu la konton de alia uzanto",
       "user_delete_self": "Forigu vian propran konton",

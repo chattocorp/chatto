@@ -22,7 +22,6 @@
       "role_manage": "Créer, modifier, supprimer et réorganiser les rôles et leurs autorisations accordées",
       "role_assign": "Attribuer et révoquer des rôles pour les utilisateurs",
       "admin_view_users": "Afficher la page des utilisateurs dans l'administration",
-      "admin_view_system": "Afficher les diagnostics de projection dans l'administrateur",
       "admin_view_audit": "Afficher le journal d'audit dans l'administrateur",
       "user_delete_any": "Supprimer le compte d'un autre utilisateur",
       "user_delete_self": "Supprimez votre propre compte",

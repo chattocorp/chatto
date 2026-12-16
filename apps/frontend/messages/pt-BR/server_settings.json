@@ -18,7 +18,6 @@
     "name_empty": "O nome não pode ficar vazio",
     "name_trim": "O nome não pode ter espaços em branco à esquerda ou à direita",
     "load_failed": "Falha ao carregar instância",
-    "not_found": "Servidor não encontrado",
     "manage_denied": "Você não tem permissão para gerenciar esta instância",
     "save_failed": "Falha ao salvar alterações",
     "saving": "Salvando...",

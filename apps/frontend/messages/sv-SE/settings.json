@@ -66,11 +66,8 @@
       "title": "Inställningar",
       "back_to_server": "Tillbaka till servern",
       "profile": "Profil",
-      "display": "Inställningar",
       "notifications": "Aviseringar",
       "account": "Konto",
-      "bots": "Bots",
-      "user_preferences": "Användarinställningar",
       "app_preferences": "Appinställningar",
       "your_account": "Ditt konto",
       "server_configuration": "Server"
@@ -92,7 +89,6 @@
         "title": "Avatar",
         "drop_title": "Släpp bilden",
         "drop_subtitle": "Ladda upp som din avatar",
-        "alt": "Din avatar",
         "description": "Ladda upp en avatar. Bilderna kommer att ändras till 512x512 pixlar.",
         "uploading": "Laddar upp...",
         "upload": "Ladda upp avatar",
@@ -115,7 +111,6 @@
         "label": "Användarnamn",
         "placeholder": "Ange ditt användarnamn",
         "invalid": "Ogiltigt användarnamn",
-        "cooldown_error": "Du kan bara ändra ditt användarnamn en gång var 30:e dag. Försök igen i {remaining}.",
         "cooldown_notice": "Du kan ändra ditt användarnamn igen i {remaining}.",
         "confirm_title": "Ändra användarnamn",
         "confirm_prompt": "Är du säker på att du vill ändra ditt användarnamn till @{login}?",
@@ -123,13 +118,10 @@
         "confirm_button": "Ändra användarnamn"
       },
       "status": {
-        "title": "Anpassad status",
         "dialog_title": "Ställ in en status",
         "set_custom_status": "Ställ in anpassad status",
         "edit_button": "Redigera status",
         "emoji": {
-          "label": "Status-emoji",
-          "placeholder": "🌿",
           "choose": "Välj emoji"
         },
         "text": {
@@ -151,12 +143,9 @@
         },
         "suggestions": "Förslag",
         "template": {
-          "label": "Mall",
-          "none": "Ingen status",
           "out_for_lunch": "Ut på lunch",
           "vacation": "Helgdag",
-          "sick": "Sjuk",
-          "custom": "Anpassad"
+          "sick": "Sjuk"
         },
         "emoji_required": "Välj en emoji för din status",
         "text_required": "Ange statustext",
@@ -168,7 +157,6 @@
       "presence": {
         "title_server": "Närvaro på den här servern",
         "button": "Närvaro: {status}",
-        "title": "Närvaro",
         "online": "Online",
         "away": "Borta",
         "do_not_disturb": "Stör ej",
@@ -189,7 +177,6 @@
     "preferences": {
       "title": "Tid och region",
       "subtitle": "Välj hur den här servern visar datum och tider för dig",
-      "browser_scope": "Det här valet gäller för alla Chatto-servrar i den här webbläsaren.",
       "theme": {
         "title": "Tema",
         "system": {
@@ -255,10 +242,7 @@
       },
       "language": {
         "title": "Språk",
-        "description": "Välj språk och regional formulering för den här webbläsaren.",
-        "english_uk": "Engelska (Storbritannien)",
-        "english_us": "Engelska (USA)",
-        "german": "Tyska"
+        "description": "Välj språk och regional formulering för den här webbläsaren."
       },
       "timezone": {
         "title": "Tidszon",
@@ -266,7 +250,6 @@
         "browser_default": "Webbläsares standard",
         "clear": "Rensa tidszon (använd webbläsarens standard)",
         "invalid": "Välj en giltig tidszon från listan",
-        "more_results": "{count} mer - skriv för att begränsa resultaten",
         "current_time": "Aktuell tid där: {time}"
       },
       "timezone_sharing": {
@@ -417,7 +400,6 @@
         "description": "Välj hur varje aktivitet meddelar dig på server-, rumsgrupps- och rumsnivå. Rum ärver från sin grupp och därefter från servern.",
         "load_failed": "Det gick inte att läsa in aviseringspolicyn",
         "save_failed": "Det gick inte att spara aviseringspolicyn",
-        "effective": "Gäller: {mode}",
         "filter_label": "Filtrera aviseringsomfattningar",
         "filter_placeholder": "Filtrera grupper och rum…",
         "no_filter_matches": "Inga aviseringsomfattningar matchar filtret.",
@@ -477,7 +459,6 @@
         "add_description": "Ange den nya e-postadress som du vill koppla till ditt konto. Vi skickar en sexsiffrig verifieringskod till adressen.",
         "confirm_address_label": "Bekräfta e-postadress",
         "addresses_mismatch": "E-postadresserna stämmer inte överens",
-        "loading": "Läser in e-postadresser...",
         "load_failed": "Det gick inte att läsa in e-postadresser",
         "none": "Det finns inga verifierade e-postadresser ännu.",
         "primary": "Primär",
@@ -489,7 +470,6 @@
         "code_sent": "Verifieringskod skickad",
         "request_failed": "Det gick inte att skicka verifieringskoden",
         "code_label": "Verifieringskod",
-        "code_description": "Ange koden som skickades till {email}.",
         "verify": "Verifiera e-post",
         "verified": "E-post verifierad",
         "already_verified": "Den här e-postadressen är redan verifierad.",
@@ -551,7 +531,6 @@
         "disconnect_button": "Koppla bort",
         "disconnecting": "Kopplar bort...",
         "disconnect_failed": "Det gick inte att koppla bort inloggningsleverantören",
-        "disconnect_last_method": "Lägg till ett lösenord eller en annan inloggningsmetod innan du kopplar bort den här leverantören.",
         "disconnect_fresh_auth_required": "Logga in igen innan du kopplar bort den här leverantören.",
         "disconnect_modal": {
           "title": "Koppla bort leverantör",
@@ -583,7 +562,6 @@
         "delete_profile": "Radera din profil, avatar och tillhörande data",
         "confirm_label": "Skriv DELETE för att bekräfta",
         "confirm_placeholder": "DELETE",
-        "cancel": "Avbryt",
         "deleting": "Tar bort..."
       }
     },
@@ -594,8 +572,6 @@
       "list_title": "Botkonton",
       "deactivated": "Inaktiverad",
       "deactivated_notice": "Den här boten är inaktiverad. Servern avvisar dess API-nycklar och inkommande webhooks tills en administratör återaktiverar den.",
-      "loading": "Ladder bots...",
-      "empty_title": "Inga bots ännu",
       "empty_body": "Skapa en bot när en integration behöver sin egen identitet och behörigheter.",
       "create_permission_required": "Du kan hantera befintliga bottar, men du har inte behörighet att skapa en ny.",
       "create": "Skapa bot",
@@ -621,7 +597,6 @@
       "owner_reassign_failed": "Det gick inte att tilldela botägaren på nytt",
       "api_key_title": "Spara denna API-nyckel",
       "api_key_warning": "Denna nyckel visas bara en gång. Förvara den på ett säkert ställe innan du stänger det här fönstret.",
-      "default_key_name": "Standardnyckel för API",
       "key_title": "API-nycklar",
       "key_description": "Ge varje integration en egen namngiven API-nyckel så att du kan återkalla åtkomst separat.",
       "key_create": "Skapa API-nyckel",
@@ -650,8 +625,7 @@
       "deleted": "Botten raderad",
       "delete_failed": "Det gick inte att ta bort bot",
       "permissions": {
-        "owner_ceiling": "Välj vad den här boten får göra. Du kan bara ge den behörigheter som du själv har. Om du förlorar en behörighet kan boten inte heller använda den längre.",
-        "save_failed": "Det gick inte att uppdatera botbehörighet"
+        "owner_ceiling": "Välj vad den här boten får göra. Du kan bara ge den behörigheter som du själv har. Om du förlorar en behörighet kan boten inte heller använda den längre."
       },
       "webhook_empty_description": "Inga inkommande webhooks har skapats ännu.",
       "webhook_create": "Skapa webhook",

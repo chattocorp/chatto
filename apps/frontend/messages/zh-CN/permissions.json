@@ -22,7 +22,6 @@
       "role_manage": "创建、编辑、删除角色并调整角色顺序及其权限授予",
       "role_assign": "为用户分配和撤销角色",
       "admin_view_users": "在管理后台查看用户页面",
-      "admin_view_system": "在管理后台查看投影诊断",
       "admin_view_audit": "在管理后台查看审计日志",
       "user_delete_any": "删除其他用户的账号",
       "user_delete_self": "删除自己的账号",

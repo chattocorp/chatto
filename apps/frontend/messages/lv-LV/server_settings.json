@@ -18,7 +18,6 @@
     "name_empty": "Vārda lauks nedrīkst būt tukšs",
     "name_trim": "Nosaukuma sākumā vai beigās nedrīkst būt atstarpes",
     "load_failed": "Neizdevās ielādēt gadījumu",
-    "not_found": "Serveris nav atrasts",
     "manage_denied": "Jums nav atļaujas pārvaldīt šo gadījumu",
     "save_failed": "Neizdevās saglabāt izmaiņas",
     "saving": "Notiek saglabāšana...",

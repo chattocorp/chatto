@@ -66,11 +66,8 @@
       "title": "Agordoj",
       "back_to_server": "Reen al Servilo",
       "profile": "Profilo",
-      "display": "Preferoj",
       "notifications": "Sciigoj",
       "account": "Konto",
-      "bots": "Botoj",
-      "user_preferences": "Uzantaj preferoj",
       "app_preferences": "Aplikaj preferoj",
       "your_account": "Via konto",
       "server_configuration": "Servilo"
@@ -92,7 +89,6 @@
         "title": "Avataro",
         "drop_title": "Forigu bildon",
         "drop_subtitle": "Alŝutu kiel via avataro",
-        "alt": "Via avataro",
         "description": "Alŝutu avataron. Bildoj estos regrandigitaj al 512x512 pikseloj.",
         "uploading": "Alŝutante...",
         "upload": "Alŝutu avataron",
@@ -115,7 +111,6 @@
         "label": "Uzantnomo",
         "placeholder": "Enigu vian uzantnomon",
         "invalid": "Nevalida uzantnomo",
-        "cooldown_error": "Vi povas ŝanĝi vian uzantnomon nur unufoje ĉiun 30 tagojn. Provu denove en {remaining}.",
         "cooldown_notice": "Vi povas ŝanĝi vian salutnomon denove en {remaining}.",
         "confirm_title": "Ŝanĝu uzantnomon",
         "confirm_prompt": "Ĉu vi certas, ke vi volas ŝanĝi vian uzantnomon al @{login}?",
@@ -123,13 +118,10 @@
         "confirm_button": "Ŝanĝu uzantnomon"
       },
       "status": {
-        "title": "Propra Statuso",
         "dialog_title": "Agordu statuson",
         "set_custom_status": "Agordu propran statuson",
         "edit_button": "Redakti staton",
         "emoji": {
-          "label": "Statusa emoji",
-          "placeholder": "🌿",
           "choose": "Elektu emoji"
         },
         "text": {
@@ -151,12 +143,9 @@
         },
         "suggestions": "Sugestoj",
         "template": {
-          "label": "Ŝablono",
-          "none": "Neniu statuso",
           "out_for_lunch": "Ekstere por tagmanĝi",
           "vacation": "Ferio",
-          "sick": "Malsana",
-          "custom": "Propra"
+          "sick": "Malsana"
         },
         "emoji_required": "Elektu emojion por via stato",
         "text_required": "Enigu statusan tekston",
@@ -168,7 +157,6 @@
       "presence": {
         "title_server": "Ĉeesto en ĉi tiu servilo",
         "button": "Ĉeesto: {status}",
-        "title": "Ĉeesto",
         "online": "Rete",
         "away": "For",
         "do_not_disturb": "Ne ĝenu",
@@ -189,7 +177,6 @@
     "preferences": {
       "title": "Tempo kaj regiono",
       "subtitle": "Elektu kiel ĉi tiu servilo montras datojn kaj horojn al vi",
-      "browser_scope": "Ĉi tiu elekto validas por ĉiuj Chatto-serviloj en ĉi tiu retumilo.",
       "theme": {
         "title": "Temo",
         "system": {
@@ -255,10 +242,7 @@
       },
       "language": {
         "title": "Lingvo",
-        "description": "Elektu la lingvon kaj regionan vortumon por ĉi tiu retumilo.",
-        "english_uk": "Angla (Unuiĝinta Reĝlando)",
-        "english_us": "Angla (Usono)",
-        "german": "Deutsch"
+        "description": "Elektu la lingvon kaj regionan vortumon por ĉi tiu retumilo."
       },
       "timezone": {
         "title": "Horzono",
@@ -266,7 +250,6 @@
         "browser_default": "Defaŭlta retumilo",
         "clear": "Malplenigi horzonon (uzu retumilon defaŭltan)",
         "invalid": "Bonvolu elekti validan horzonon el la listo",
-        "more_results": "{count} pli - tajpu por malvastigi rezultojn",
         "current_time": "Nuna horo tie: {time}"
       },
       "timezone_sharing": {
@@ -417,7 +400,6 @@
         "description": "Elektu kiel ĉiu aktiveco atentigu vin je servila, ĉambrogrupa kaj ĉambra nivelo. Ĉambroj heredas de sia grupo kaj poste de la servilo.",
         "load_failed": "Ne eblis ŝargi la sciigan politikon",
         "save_failed": "Ne eblis konservi la sciigan politikon",
-        "effective": "Efektiva: {mode}",
         "filter_label": "Filtri sciigajn ampleksojn",
         "filter_placeholder": "Filtri grupojn kaj ĉambrojn…",
         "no_filter_matches": "Neniu sciiga amplekso kongruas kun ĉi tiu filtrilo.",
@@ -477,7 +459,6 @@
         "add_description": "Enigu la novan retpoŝtadreson, kiun vi volas ligi al via konto. Ni sendos ses-ciferan konfirmkodon al ĉi tiu adreso.",
         "confirm_address_label": "Konfirmi retpoŝtadreson",
         "addresses_mismatch": "La retpoŝtadresoj ne kongruas",
-        "loading": "Ŝargado de retpoŝtadresoj...",
         "load_failed": "Ne eblis ŝargi retpoŝtadresojn",
         "none": "Ankoraŭ neniu konfirmita retpoŝtadreso.",
         "primary": "Ĉefa",
@@ -489,7 +470,6 @@
         "code_sent": "Konfirmkodo sendita",
         "request_failed": "Ne eblis sendi konfirmkodon",
         "code_label": "Konfirmkodo",
-        "code_description": "Enigu la kodon senditan al {email}.",
         "verify": "Konfirmi retpoŝtadreson",
         "verified": "Retpoŝtadreso konfirmita",
         "already_verified": "Ĉi tiu retpoŝtadreso jam estas konfirmita.",
@@ -551,7 +531,6 @@
         "disconnect_button": "Malkonekti",
         "disconnecting": "Malkonekto...",
         "disconnect_failed": "Malsukcesis malkonekti aliĝan provizanton",
-        "disconnect_last_method": "Aldonu pasvorton aŭ alian ensalutmetodon antaŭ malkonekti ĉi tiun provizanton.",
         "disconnect_fresh_auth_required": "Ensalutu denove antaŭ ol malkonekti ĉi tiun provizanton.",
         "disconnect_modal": {
           "title": "Malkonekti provizanton",
@@ -583,7 +562,6 @@
         "delete_profile": "Forigu vian profilon, avataron kaj rilatajn datumojn",
         "confirm_label": "Tajpu DELETE por konfirmi",
         "confirm_placeholder": "DELETE",
-        "cancel": "Nuligi",
         "deleting": "Forigante..."
       }
     },
@@ -594,8 +572,6 @@
       "list_title": "Bot-Kontoj",
       "deactivated": "Malaktivigita",
       "deactivated_notice": "Ĉi tiu roboto estas malaktivigita. La servilo rifuzas ĝiajn API-ŝlosilojn kaj envenantajn retkroĉilojn ĝis administranto reaktivigos ĝin.",
-      "loading": "Ŝarĝante robotojn...",
-      "empty_title": "Ankoraŭ neniuj bots",
       "empty_body": "Krei roboton kiam integriĝo bezonas sian propran identecon kaj permesojn.",
       "create_permission_required": "Vi povas administri ekzistantajn robotojn, sed vi ne havas permeson krei novan.",
       "create": "Krei Bot",
@@ -621,7 +597,6 @@
       "owner_reassign_failed": "Ne eblis reasigni robotposedanton",
       "api_key_title": "Konservu Ĉi tiun API-Ŝlosilon",
       "api_key_warning": "Ĉi tiu ŝlosilo montriĝas nur unufoje. Konservu ĝin ie sekure antaŭ ol fermi ĉi tiun fenestron.",
-      "default_key_name": "Defaŭlta API-ŝlosilo",
       "key_title": "API-ŝlosiloj",
       "key_description": "Donu al ĉiu integriĝo propran nomitan API-ŝlosilon, por ke vi povu aparte nuligi aliron.",
       "key_create": "Krei API-ŝlosilon",
@@ -650,8 +625,7 @@
       "deleted": "Bot forigita",
       "delete_failed": "Malsukcesis forigi bot",
       "permissions": {
-        "owner_ceiling": "Elektu, kion ĉi tiu roboto rajtas fari. Vi povas doni al ĝi nur permesojn, kiujn vi mem havas. Se vi perdas permeson, ankaŭ la roboto ne plu povos uzi ĝin.",
-        "save_failed": "Malsukcesis ĝisdatigi bot-permeson"
+        "owner_ceiling": "Elektu, kion ĉi tiu roboto rajtas fari. Vi povas doni al ĝi nur permesojn, kiujn vi mem havas. Se vi perdas permeson, ankaŭ la roboto ne plu povos uzi ĝin."
       },
       "webhook_empty_description": "Ankoraŭ neniu envena rethoko estis kreita.",
       "webhook_create": "Krei rethokon",
