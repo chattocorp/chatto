@@ -293,6 +293,24 @@ later retry with the previous refresh token gets a new pair. If you used a newer
 pair, an older refresh token is stale reuse and revokes the session. An
 `invalid_grant` response means that the user must sign in again.
 
+## Sign out
+
+Use `POST /auth/logout` for bearer sessions or the same-origin,
+CSRF-protected `POST /auth/browser/logout` for browser sessions. Include
+`refreshToken` for a renewable bearer session. By default, only the current
+session ends. Close the socket and clear local credentials yourself.
+
+Offer global sign-out only if the unfiltered `ServerDiscoveryService.ListFeatures`
+catalog includes `allSessionsSignOut`. Send `{"allSessions": true}` with a
+valid general-purpose credential. Older servers can ignore this field.
+A resource-scoped OAuth credential cannot authorize global sign-out.
+If the request fails, do not report success. On HTTP 401, ask the user to
+sign in again.
+
+Global sign-out ends the user's sessions and OAuth app authorizations on
+that server. Bot API keys stay valid. Other devices can take up to a minute
+to disconnect after their server receives the revocation.
+
 ## Realtime Delivery
 
 Authenticated clients connect to `/api/realtime` and exchange protobuf
