@@ -81,7 +81,7 @@ third-party bots and frontends use it. See ADR-111.
 
 ## Current Project Status
 
-- Chatto is public, self-hosted, pre-1.0 software with real user data and mixed versions in use.
+- Chatto is public, self-hosted, pre-1.0 software with real user data.
 - Follow ADR-045 and `proto/AGENTS.md` for public and persisted protocol compatibility.
 - Chatto 0.5 includes breaking public API changes. Public API and frontend
   compatibility with earlier versions is not a priority for this release.

@@ -37,8 +37,8 @@ Do not backport:
 - A change that API clients or operators must adapt to, also when its note
   has the type `fix`. Examples are a different sign-out scope and a removed
   forced reconnect.
-- A change that adds events, changes stored records, or changes the behavior
-  of a mixed-version cluster, unless the user accepts this for a patch.
+- A change that adds events or changes stored records, unless the user
+  accepts this for a patch.
 - `performance` changes and refactors, unless the user requests them.
 
 Give the user the two lists and the reason for each exclusion before

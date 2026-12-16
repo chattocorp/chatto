@@ -57,9 +57,6 @@ Rules for reviews of Chatto changes in the backend and the frontend.
 
 - Each new and changed feature must work with one replica and with more than
   one replica.
-- Replicas can run different versions during a rolling upgrade. The change
-  must work in that condition. Follow the rules in
-  [`cli/AGENTS.md`](../../../cli/AGENTS.md).
 
 ## Findings
 

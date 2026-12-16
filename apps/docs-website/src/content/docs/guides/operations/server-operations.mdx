@@ -391,9 +391,16 @@ See [Operator CLI](/guides/operations/operator-cli/) for all commands.
 2. Make a new backup.
 3. On a large server, restore a copy into a test environment and start the
    new version against it.
-4. After startup, examine the system diagnostics and projection readiness.
-5. Monitor logs and metrics for the first minutes.
-6. If you operate bots or custom clients, read the API changes.
+4. Stop all replicas of the old version. Then start the new version. Do not
+   use a rolling deployment: replicas of different versions must not run
+   together.
+5. After startup, examine the system diagnostics and projection readiness.
+6. Monitor logs and metrics for the first minutes.
+7. If you operate bots or custom clients, read the API changes.
+
+A release can prevent a downgrade to an earlier version. Its release notes
+tell you when. To return to an earlier version, restore the backup that you
+made before the upgrade.
 
 To operate more than one replica, see
 [Horizontal Scaling](/guides/infrastructure/horizontal-scaling/).
