@@ -36,12 +36,8 @@
     findReadPosition,
     findViewportAnchor
   } from './virtualItemPositions';
-  import {
-    keptIndexes,
-    selectionEndpointKeys,
-    TIMELINE_ITEM_KEY_ATTRIBUTE,
-    type TimelineSelectionKeys
-  } from './timelineSelection';
+  import { TIMELINE_ITEM_KEY_ATTRIBUTE } from './timelineSelection';
+  import { TimelineRowRetention } from './TimelineRowRetention.svelte';
   import { findLastEditableMessage } from '../messages/lastEditableMessage';
   import { LoadingDots, LoadRetry, ScrollFader } from '$lib/ui';
   import { loadErrorMessage } from '$lib/utils/errorMessage';
@@ -472,36 +468,10 @@
   let scrollContainer = $state<HTMLDivElement>();
   let virtualizerHandle = $state<VirtualizerHandle>();
 
-  // The items at the ends of the document selection. The virtualizer keeps every item
-  // between them mounted, because a copy contains only mounted DOM.
-  let selectionKeys = $state<TimelineSelectionKeys | null>(null);
-  const playingMediaKeys = new SvelteSet<string>();
-
-  function messagePlaybackHandler(key: string) {
-    return (active: boolean) => {
-      if (active) playingMediaKeys.add(key);
-      else playingMediaKeys.delete(key);
-    };
-  }
-  // Resolve stable row keys after pagination and merge both reasons for retention.
-  const keepMounted = $derived.by(() => {
-    const selectionIndexes = selectionKeys ? keptIndexes(virtualItems, selectionKeys) : [];
-    const mediaIndexes = playingMediaKeys.size
-      ? virtualItems.flatMap((item, index) => (playingMediaKeys.has(item.key) ? [index] : []))
-      : [];
-    const indexes = [...new Set([...selectionIndexes, ...mediaIndexes])];
-    return indexes.length > 0 ? indexes.sort((a, b) => a - b) : undefined;
-  });
-
-  // Record the ends while the anchor item is still mounted. After this, a scroll during
-  // the selection cannot unmount the anchor and break the selection.
-  function trackSelection() {
-    const next = scrollContainer
-      ? selectionEndpointKeys(document.getSelection(), scrollContainer)
-      : null;
-    if (next?.anchor === selectionKeys?.anchor && next?.focus === selectionKeys?.focus) return;
-    selectionKeys = next;
-  }
+  const rowRetention = new TimelineRowRetention();
+  const keepMounted = $derived(
+    rowRetention.hasRetainedRows ? rowRetention.keepMounted(virtualItems) : undefined
+  );
 
   // Build a DOM command only after fresh authority and the virtualizer are ready.
   const recoveryTarget = $derived.by(() => {
@@ -960,7 +930,7 @@
 </script>
 
 <svelte:window onkeydown={markKeyboardScrollIntent} />
-<svelte:document onselectionchange={trackSelection} />
+<svelte:document onselectionchange={() => rowRetention.trackSelection(scrollContainer)} />
 
 <div class="relative flex min-h-0 min-w-0 flex-1 flex-col pb-2" {@attach ownViewport(messageStore)}>
   <ScrollFader
@@ -1019,7 +989,7 @@
               activeCallId={serverUi(stores).activeCallRooms.getCallId(roomId)}
               {onOpenCall}
               {openUserMenu}
-              {messagePlaybackHandler}
+              messagePlaybackHandler={rowRetention.playbackHandler}
               {threadingMode}
               {isSystemGroupExpanded}
               {setSystemGroupExpanded}
