@@ -1,24 +1,36 @@
 #!/usr/bin/env bash
-# Promote one published stable Chatto version (X.Y.Z).
+# Promote the highest patch of the highest Chatto line at least 14 days old.
 # PUBLISH=true permits registry writes. IMAGE_NAMESPACE defaults to Chatto's GHCR namespace.
 set -euo pipefail
 
 : "${GH_REPO:?}"
 image_namespace=${IMAGE_NAMESPACE:-ghcr.io/chattocorp}
-version=${1:-}
-
-if [[ $# != 1 || ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-  echo 'Enter one exact stable Chatto version (X.Y.Z).' >&2
+if [[ $# != 0 ]]; then
+  echo 'Stable promotion selects the version automatically. Supply no arguments.' >&2
   exit 1
 fi
 
-tag="v$version"
-release=$(gh api "repos/${GH_REPO}/releases/tags/$tag")
-if ! jq -e --arg tag "$tag" '
-  .tag_name == $tag and .draft == false and .prerelease == false and .published_at != null
-' <<< "$release" >/dev/null; then
-  echo "$tag must be a published stable Chatto release." >&2
-  exit 1
+# GitHub lists all products together. Only final Chatto releases start a line.
+# Compare numeric major/minor pairs and apply the cutoff once per line, so a
+# new patch can ship immediately even while the next line waits.
+cutoff=$(( $(date +%s) - 14 * 86400 ))
+version=$(
+  gh api --paginate "repos/$GH_REPO/releases?per_page=100" |
+    jq -sr --argjson cutoff "$cutoff" '
+      [ .[][]
+        | select(.draft == false and .prerelease == false and .published_at != null)
+        | select(.tag_name | test("^v(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$"))
+        | {version: (.tag_name[1:] | split(".") | map(tonumber)), published: (.published_at | fromdateiso8601)}
+      ]
+      | group_by(.version[:2])
+      | map(select(any(.published <= $cutoff)) | max_by(.version))
+      | max_by(.version).version // empty
+      | join(".")
+    '
+)
+if [[ -z "$version" ]]; then
+  echo 'No Chatto release qualifies for stable promotion yet.'
+  exit 0
 fi
 
 image_digest() {

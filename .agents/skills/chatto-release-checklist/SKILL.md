@@ -88,12 +88,18 @@ Use [the release process](../../../docs/RELEASING.md) for the expected
 artifacts and publication workflows. Check each applicable target separately:
 
 - Server archives and checksums on the GitHub release.
-- Server and frontend container images in GHCR.
+- Server and frontend container images in GHCR. Check the version tags and
+  [image release streams](../../../docs/RELEASING.md#chatto-image-release-streams).
+  Expect `next` for prereleases and `latest` for the highest final release.
+  For `stable`, find the highest major/minor line whose first final release
+  is at least 14 days old. Check its highest patch regardless of patch age.
+  After promotion, verify that `stable`, `stable-<version>`, and
+  `<version>` have the same digest in each image repository.
 - Desktop packages and checksums, with successful signing verification for
   Windows and signing and notarisation for macOS.
 - The `@chatto/client` npm package.
-- The Homebrew update and stable docs build for a stable release. Verify the
-  deployed stable docs version and release links after deployment.
+- The Homebrew update and stable docs build for the highest final release.
+  Verify the deployed stable docs version and release links after deployment.
 - The independent iOS TestFlight workflow and upload result.
 
 Confirm that artifacts and workflow results match the intended version and

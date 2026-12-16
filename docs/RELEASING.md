@@ -139,10 +139,36 @@ A rerun reuses a draft and replaces its assets. A published release stays
 unchanged. Do not change published tag targets or rebuild a version with new
 content.
 
-## Stable image promotion
+## Chatto image release streams
 
-Run **Promote Chatto stable images** from `main` and enter the exact published
-stable Chatto version, for example `0.6.1`.
+The server (`ghcr.io/chattocorp/chatto`) and frontend
+(`ghcr.io/chattocorp/chatto-client`) use the same three release streams.
+
+| Tag | What sets it |
+| --- | --- |
+| `next` | [Release publication](../tools/release/publish-images.sh) sets it for each prerelease. A retry can move it back to an older prerelease. |
+| `latest` | Release publication sets it only for the highest final Chatto version. A patch for an older line leaves it unchanged. |
+| `stable` | [Automatic promotion](../.github/workflows/promote-stable-images.yml) selects the highest patch of the highest release line that is at least 14 days old. |
+
+The [stable documentation site](#documentation-channels) follows the highest
+final release independently of image promotion.
+
+### Stable image promotion
+
+**Promote Chatto stable images** checks for updates when GitHub publishes a
+final Chatto release and daily at 04:17 UTC. To retry, run the workflow from
+`main`. All runs use the same [selection rule](../tools/release/promote-stable-images.sh).
+
+1. Group published final Chatto releases (`vX.Y.Z`) by major and minor version
+   (`X.Y`). Exclude drafts and prereleases.
+2. Select the highest line whose first final release has been public for at
+   least 14 full days. Use GitHub's `published_at` time. If no line qualifies,
+   leave the images unchanged.
+3. Select the highest patch in that line, even if it was just published.
+
+For example, during the first 14 days after `0.7.0`, a new `0.6.10` hotfix
+can move `stable` from `0.6.9` to `0.6.10`. If `0.7.2` is the highest patch
+when the wait ends, the next check moves `stable` directly to `0.7.2`.
 
 The workflow adds `stable-<version>` and moves `stable` on the published
 frontend and server images, in that order. The server's versioned promotion tag

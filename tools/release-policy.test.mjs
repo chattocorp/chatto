@@ -974,31 +974,34 @@ test('Authling publication needs the digests of both platforms', (t) => {
   }
 });
 
-const stableRelease = (version) => ({
+const stableRelease = (version, published_at = '2026-12-01T04:17:00Z') => ({
   tag_name: `v${version}`,
-  published_at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+  published_at,
   draft: false,
   prerelease: false
 });
 
-/** Run stable promotion with a stubbed release lookup and registry. */
+/** Run promotion on December 15 with a fixed clock, paginated releases and a stub registry. */
 function promoteStable(
   t,
-  version,
-  { publish = true, release = stableRelease(version), tags = {}, aliasVersion = '0.9.9' } = {}
+  {
+    publish = true,
+    pages = [[stableRelease('0.10.0')]],
+    tags = {},
+    aliasVersion = '0.9.9',
+    args = []
+  } = {}
 ) {
   return run(t, script('promote-stable-images.sh'), {
-    args: version === undefined ? [] : [version],
-    stubs: `gh() {
-  if [[ "$#" != 2 || "$1" != api || "$2" != "repos/chattocorp/chatto/releases/tags/v$VERSION" ]]; then
-    echo 'Expected a direct lookup of the selected release.' >&2
+    args,
+    stubs: `date() { echo "$NOW"; }
+gh() {
+  if [[ "$*" != "api --paginate repos/chattocorp/chatto/releases?per_page=100" ]]; then
+    echo 'Expected a paginated release lookup.' >&2
     return 99
   fi
-  if [[ "$RELEASE" == null ]]; then
-    echo 'Release not found.' >&2
-    return 1
-  fi
-  printf '%s' "$RELEASE"
+  printf '%s' "$PAGES"
+  [[ "$PAGES" != "" ]]
 }
 docker() {
   if [[ "$3" == create ]]; then
@@ -1029,8 +1032,8 @@ docker() {
       GH_REPO: 'chattocorp/chatto',
       IMAGE_NAMESPACE: 'ghcr.io/chattocorp',
       PUBLISH: String(publish),
-      VERSION: version ?? '',
-      RELEASE: JSON.stringify(release),
+      NOW: String(Date.parse('2026-12-15T04:17:00Z') / 1000),
+      PAGES: pages.map((page) => JSON.stringify(page)).join('\n'),
       CLIENT_DIGEST: amd64Digest,
       SERVER_DIGEST: arm64Digest,
       REGISTRY_TAGS: JSON.stringify(tags),
@@ -1039,16 +1042,27 @@ docker() {
   });
 }
 
-test('stable promotion runs only when manually requested with an exact version', () => {
+test('release, daily and manual promotion use the same selection from main', () => {
   const promotion = workflow('promote-stable-images.yml');
-  assert.deepEqual(Object.keys(promotion.on), ['workflow_dispatch']);
-  assert.deepEqual(Object.keys(promotion.on.workflow_dispatch.inputs), ['version']);
-  assert.equal(promotion.on.workflow_dispatch.inputs.version.required, true);
-  assert.equal(promotion.on.workflow_dispatch.inputs.version.type, 'string');
+  assert.equal(promotion.jobs.promote.steps[0].with.ref, 'main');
+  assert.deepEqual(promotion.on, {
+    release: { types: ['published'] },
+    schedule: [{ cron: '17 4 * * *' }],
+    workflow_dispatch: null
+  });
+  assert.equal(
+    promotion.jobs.promote.steps.at(-1).run,
+    'bash tools/release/promote-stable-images.sh'
+  );
 });
 
-test('stable promotion accepts a just-published release and tags the frontend first', (t) => {
-  const { calls } = promoteStable(t, '0.10.0');
+test('stable promotion selects the highest eligible version across pages at exactly 14 days', (t) => {
+  const { calls } = promoteStable(t, {
+    pages: [
+      [stableRelease('0.11.0', '2026-12-01T04:17:01Z'), stableRelease('0.9.9')],
+      [stableRelease('0.10.0'), stableRelease('0.9.10', '2026-11-30T00:00:00Z')]
+    ]
+  });
   assert.deepEqual(calls, [
     `buildx imagetools create --prefer-index=false --tag ghcr.io/chattocorp/chatto-client:stable-0.10.0 ghcr.io/chattocorp/chatto-client@${amd64Digest}`,
     `buildx imagetools create --prefer-index=false --tag ghcr.io/chattocorp/chatto-client:stable ghcr.io/chattocorp/chatto-client@${amd64Digest}`,
@@ -1057,57 +1071,72 @@ test('stable promotion accepts a just-published release and tags the frontend fi
   ]);
 });
 
+test('a fresh hotfix follows the current line until the next line reaches 14 days', (t) => {
+  const fresh = '2026-12-15T04:16:00Z';
+  for (const [firstFinal, expected] of [
+    ['2026-12-01T04:17:01Z', '0.6.10'],
+    ['2026-12-01T04:17:00Z', '0.7.2']
+  ]) {
+    const pages = [
+      [
+        stableRelease('0.7.2', fresh),
+        stableRelease('0.6.10', fresh),
+        stableRelease('1.6.0', fresh)
+      ],
+      [stableRelease('0.7.0', firstFinal), stableRelease('0.6.9'), stableRelease('0.7.0-beta.1')]
+    ];
+    const { calls } = promoteStable(t, { pages });
+    assert.equal(calls.length, 4);
+    assert.ok(calls[0].includes(`chatto-client:stable-${expected} `));
+    assert.ok(calls[2].includes(`chatto:stable-${expected} `));
+  }
+});
+
 test('stable promotion skips registry writes in a dry run', (t) => {
-  assert.deepEqual(promoteStable(t, '0.10.0', { publish: false }).calls, []);
+  assert.deepEqual(promoteStable(t, { publish: false }).calls, []);
 });
 
-test('stable promotion rejects inputs other than an exact stable version', (t) => {
-  for (const version of [undefined, 'latest', '0.06.1', '0.6.1-rc.1', 'authling/v0.6.1']) {
-    assert.throws(
-      () => promoteStable(t, version),
-      (error) => error.stderr.toString().includes('Enter one exact stable Chatto version')
-    );
-  }
+test('stable promotion skips ineligible releases without a registry write', (t) => {
+  const release = stableRelease('0.11.0');
+  const pages = [
+    [
+      { ...release, draft: true },
+      { ...release, prerelease: true },
+      { ...release, published_at: null },
+      { ...release, tag_name: 'authling/v1.0.0' },
+      stableRelease('0.11.0-rc.1'),
+      stableRelease('0.011.0'),
+      stableRelease('0.11.0', '2026-12-01T04:17:01Z')
+    ]
+  ];
+  assert.deepEqual(promoteStable(t, { pages }).calls, []);
+  assert.deepEqual(promoteStable(t, { pages: [[]] }).calls, []);
 });
 
-test('stable promotion requires an existing published stable GitHub release', (t) => {
-  const version = '0.10.0';
-  const release = stableRelease(version);
-  for (const metadata of [{ draft: true }, { prerelease: true }, { published_at: null }]) {
-    assert.throws(
-      () => promoteStable(t, version, { release: { ...release, ...metadata } }),
-      (error) => error.stderr.toString().includes('must be a published stable Chatto release')
-    );
-  }
+test('stable promotion fails on a release lookup error or a version override', (t) => {
+  assert.throws(() => promoteStable(t, { pages: [] }));
   assert.throws(
-    () => promoteStable(t, version, { release: null }),
-    (error) => error.stderr.toString().includes('Release not found')
+    () => promoteStable(t, { args: ['0.11.0'] }),
+    (error) => error.stderr.toString().includes('Supply no arguments')
   );
 });
 
 test('stable promotion preserves matching tags and completes a partial promotion', (t) => {
-  const version = '0.10.0';
   const tags = {
     'chatto-client:stable-0.10.0': amd64Digest,
     'chatto-client:stable': amd64Digest,
     'chatto:stable-0.10.0': arm64Digest
   };
-  assert.deepEqual(
-    promoteStable(t, version, { tags: { ...tags, 'chatto:stable': arm64Digest } }).calls,
-    []
-  );
-  assert.deepEqual(
-    promoteStable(t, version, { tags: { ...tags, 'chatto:stable': amd64Digest } }).calls,
-    [
-      `buildx imagetools create --prefer-index=false --tag ghcr.io/chattocorp/chatto:stable ghcr.io/chattocorp/chatto@${arm64Digest}`
-    ]
-  );
+  assert.deepEqual(promoteStable(t, { tags: { ...tags, 'chatto:stable': arm64Digest } }).calls, []);
+  assert.deepEqual(promoteStable(t, { tags: { ...tags, 'chatto:stable': amd64Digest } }).calls, [
+    `buildx imagetools create --prefer-index=false --tag ghcr.io/chattocorp/chatto:stable ghcr.io/chattocorp/chatto@${arm64Digest}`
+  ]);
 });
 
 test('stable promotion rejects a downgrade of an existing stable alias', (t) => {
   assert.throws(
     () =>
-      promoteStable(t, '0.10.0', {
+      promoteStable(t, {
         tags: { 'chatto:stable': amd64Digest },
         aliasVersion: '0.11.0'
       }),
@@ -1118,7 +1147,7 @@ test('stable promotion rejects a downgrade of an existing stable alias', (t) => 
 test('stable promotion rejects a tag that points to different content', (t) => {
   assert.throws(
     () =>
-      promoteStable(t, '0.10.0', {
+      promoteStable(t, {
         tags: { 'chatto:stable-0.10.0': amd64Digest }
       }),
     (error) =>
