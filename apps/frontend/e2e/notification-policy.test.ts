@@ -2,7 +2,6 @@ import { expect } from '@playwright/test';
 import { createAndLoginTestUser } from './fixtures/testUser';
 import { withBootstrapAdminRequest } from './fixtures/adminRequest';
 import {
-  connectPost,
   createRoomViaConnect,
   getDefaultRoomGroupIdViaConnect,
   getRoomIdByNameViaConnect,
@@ -114,22 +113,13 @@ test.describe('Notification policy', () => {
     await chatPage.goto();
     await chatPage.enterRoom('general');
     const roomId = await getRoomIdByNameViaConnect(page, 'general');
-    const messageEventId = await postMessageViaConnect(
-      page,
-      roomId,
-      `Unread dot reaction target ${Date.now()}`
-    );
+    await postMessageViaConnect(page, roomId, 'Read cursor baseline');
     await waitForRoomReadViaConnect(page, roomId);
-    await updateScopedNotificationPolicy(page, { server: {} }, { reactions: 'UNREAD_BADGE' });
+    await updateScopedNotificationPolicy(page, { server: {} }, { roomMessages: 'UNREAD_BADGE' });
     await chatPage.enterRoom('announcements');
 
-    await withServerUser(browser!, serverURL, async ({ page: actorPage, chatPage: actorChat }) => {
-      await actorChat.enterRoom('general');
-      await connectPost(actorPage, 'chatto.api.v1.MessageService/AddReaction', {
-        roomId,
-        messageEventId,
-        emoji: 'thumbsup'
-      });
+    await withServerUser(browser!, serverURL, async ({ page: actorPage }) => {
+      await postMessageViaConnect(actorPage, roomId, 'Unread dot message');
     });
 
     await waitForRoomUnreadViaConnect(page, roomId, true, 10_000);

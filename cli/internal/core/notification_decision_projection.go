@@ -15,8 +15,9 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
-// v6 ends notification and badge membership on standalone removals.
-var notificationDecisionSnapshotContractID = snapshotContractID("v6", &projectionv1.NotificationDecisionProjectionSnapshot{})
+// v6: reactions no longer populate the Badge source index.
+// v7 ends notification and badge membership on standalone removals.
+var notificationDecisionSnapshotContractID = snapshotContractID("v7", &projectionv1.NotificationDecisionProjectionSnapshot{})
 
 // NotificationDecisionProjection keeps the compact current state needed to
 // derive notification recipients and policy while enforcing persistent

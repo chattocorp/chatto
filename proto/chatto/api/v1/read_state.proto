@@ -5,6 +5,12 @@ package chatto.api.v1;
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 
+// Mark all room and thread messages on this server as read for the caller.
+message MarkServerAsReadRequest {}
+
+// No message IDs or activity times are disclosed.
+message MarkServerAsReadResponse {}
+
 // Request to mark a room timeline as read.
 message MarkRoomAsReadRequest {
   // Required. Room whose timeline should be marked read.
@@ -13,6 +19,10 @@ message MarkRoomAsReadRequest {
   // exist as a root event in the room timeline. Leave empty to mark through the
   // room's current latest root event.
   string up_to_event_id = 2;
+  // Also mark all existing thread messages as read, including messages the
+  // caller gains access to later. This does not grant access. Leave
+  // up_to_event_id empty. Timestamps refer to the room timeline.
+  bool include_threads = 3;
 }
 
 // Result of marking a room timeline as read.
@@ -65,13 +75,13 @@ message RoomReadState {
   ReadMarker marker = 2;
 }
 
-// Current viewer's stored thread read state.
+// Current viewer's effective thread read state, including room-wide reads.
 message ThreadReadState {
   // Room ID.
   string room_id = 1;
   // Root message ID.
   string thread_root_event_id = 2;
-  // Absent when no non-empty marker has been stored. Reading never advances it.
+  // Last covered message in this thread. Absent if no message is covered.
   ReadMarker marker = 3;
 }
 

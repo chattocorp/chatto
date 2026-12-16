@@ -60,6 +60,45 @@ test.describe('Mention Notifications', () => {
     await expect(notificationBadge).toHaveClass(/bg-attention/);
   });
 
+  test('disables server reads when discovery returns no features', async ({
+    page,
+    chatPage,
+    authPage
+  }) => {
+    const endpoint = '**/chatto.discovery.v1.ServerDiscoveryService/ListFeatures**';
+    await page.route(endpoint, (route) => route.fulfill({ json: { features: [] } }));
+    const catalog = page.waitForResponse(endpoint);
+    await createAndLoginTestUser(page);
+    await chatPage.goto();
+    await catalog;
+    await authPage.openLogoutMenu();
+    await expect(page.getByRole('menuitem', { name: 'Mark as read' })).toBeDisabled();
+  });
+
+  test('one server read request clears a mention in another room', async ({
+    page,
+    chatPage,
+    authPage,
+    browser,
+    serverURL
+  }) => {
+    const reader = await createAndLoginTestUser(page);
+    await chatPage.goto();
+    await chatPage.enterRoom('announcements');
+    await postMentionFromServerUser(browser!, serverURL, reader, 'server read');
+    const badge = serverNotificationBadge(page);
+    await expect(badge).toBeVisible({ timeout: TIMEOUTS.REALTIME_EVENT });
+    await authPage.openLogoutMenu();
+    const commands: string[] = [];
+    page.on('request', (request) => {
+      const method = new URL(request.url()).pathname.split('/').pop();
+      if (method && /^Mark(Server|Room|Thread)AsRead$/.test(method)) commands.push(method);
+    });
+    await page.getByText('Mark as read', { exact: true }).click();
+    await expect(badge).not.toBeVisible({ timeout: TIMEOUTS.REALTIME_EVENT });
+    expect(commands).toEqual(['MarkServerAsRead']);
+  });
+
   test('notification badge appears on server icon with logo image', async ({
     page,
     chatPage,
@@ -475,7 +514,7 @@ test.describe('Notification Page Display', () => {
     await notificationsPage.expectNotificationCount(2, TIMEOUTS.COMPLEX_OPERATION);
   });
 
-  test('a reaction to an open thread reply stays read after closing the thread and reloading', async ({
+  test('a reaction to an open thread reply stays unread after closing the thread and reloading', async ({
     page,
     chatPage,
     roomPage,
@@ -497,15 +536,6 @@ test.describe('Notification Page Display', () => {
     await withServerUser(browser, serverURL, async ({ page: actorPage }) => {
       // Send through the other user's API while the recipient keeps focus.
       await page.bringToFront();
-      await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-      // Finish the focus-return read first. Otherwise it could cover the new
-      // reaction and hide a missing read in the notification-arrival handler.
-      await Promise.all([
-        page.waitForResponse(
-          (response) => response.url().endsWith('/MarkThreadAsRead') && response.ok()
-        ),
-        page.evaluate(() => window.dispatchEvent(new Event('focus')))
-      ]);
       await connectPost(actorPage, 'chatto.api.v1.MessageService/AddReaction', {
         roomId,
         messageEventId: replyId,
@@ -513,7 +543,6 @@ test.describe('Notification Page Display', () => {
       });
       await reply.expectReaction('❤️', 1);
       // Check durable state while the thread still suppresses local badges.
-      // A missing occurrence must not count as a successful read.
       await expect
         .poll(async () => {
           const result = await connectPost<{
@@ -521,17 +550,17 @@ test.describe('Notification Page Display', () => {
           }>(page, 'chatto.api.v1.NotificationService/ListNotificationOccurrences');
           return result.occurrences?.map((row) => row.unread ?? false);
         })
-        .toEqual([false]);
+        .toEqual([true]);
     });
 
     await roomPage.closeThread();
     const badge = chatPage.roomList
       .locator('a', { hasText: '# general' })
       .getByTestId('room-ambient-notification-badge');
-    await expect(badge).not.toBeVisible();
+    await expect(badge).toBeVisible();
     await page.reload();
     await expect(page.getByText('Reaction read thread', { exact: true })).toBeVisible();
-    await expect(badge).not.toBeVisible();
+    await expect(badge).toBeVisible();
   });
 
   for (const targetKind of ['recent', 'older', 'thread'] as const) {
@@ -560,43 +589,33 @@ test.describe('Notification Page Display', () => {
       } else {
         await roomPage.sendMessage(messageText);
       }
+      const roomId = await getRoomIdByNameViaConnect(page, 'general');
+      const messageEventId = await roomPage.getMessage(messageText).getEventId();
       await page.goto(routes.settings);
-
-      await withServerUser(
-        browser!,
-        serverURL,
-        async ({ user, chatPage: actorChat, roomPage: actorRoom }) => {
-          await actorChat.enterRoom('general');
-          if (targetKind === 'thread') await actorRoom.getMessage(rootText).openThread();
-          const message = actorRoom.getMessage(messageText);
-          await message.react('👍');
-          await message.expectReaction('👍', 1);
-          return user;
-        }
-      );
-      await withServerUser(
-        browser!,
-        serverURL,
-        async ({ user, page: actorPage, chatPage: actorChat, roomPage: actorRoom }) => {
-          await actorChat.enterRoom('general');
-          if (targetKind === 'thread') await actorRoom.getMessage(rootText).openThread();
-          const message = actorRoom.getMessage(messageText);
-          await message.react('❤️');
-          await message.expectReaction('❤️', 1);
-          if (targetKind === 'older') {
-            const roomId = await getRoomIdByNameViaConnect(actorPage, 'general');
-            // Another user adds history so the recipient's own posts do not read
-            // the reaction before its neutral badge can be clicked.
+      for (const emoji of ['thumbsup', 'heart']) {
+        await withServerUser(browser!, serverURL, async ({ page: actorPage }) => {
+          await connectPost(actorPage, 'chatto.api.v1.MessageService/AddReaction', {
+            roomId,
+            messageEventId,
+            emoji
+          });
+          if (targetKind === 'older' && emoji === 'heart') {
             await postMessagesViaConnect(
               actorPage,
               roomId,
               Array.from({ length: 80 }, (_, i) => `Later message ${i}`)
             );
           }
-          return user;
-        }
-      );
+        });
+      }
 
+      async function unreadReactions() {
+        const result = await connectPost<{
+          occurrences?: Array<{ unread?: boolean }>;
+        }>(page, 'chatto.api.v1.NotificationService/ListNotificationOccurrences');
+        return result.occurrences?.filter((row) => row.unread).length;
+      }
+      await expect.poll(unreadReactions).toBe(2);
       await notificationsPage.goto();
       await notificationsPage.expectNotificationCount(1, TIMEOUTS.COMPLEX_OPERATION);
       const notification = notificationsPage.getNotificationBySummary('reacted with');
@@ -626,7 +645,7 @@ test.describe('Notification Page Display', () => {
         const target = roomPage.getMessage(messageText).locator;
         await expect(target).toBeInViewport();
         await expect(target).toHaveClass(/highlight-flash/);
-        await expect(badge).not.toBeVisible();
+        await expect.poll(unreadReactions).toBe(1);
         await notificationsPage.goto();
       }
       // A grouped reaction must land on its message, including on a second visit.
@@ -635,6 +654,7 @@ test.describe('Notification Page Display', () => {
         const target = roomPage.getMessage(messageText).locator;
         await expect(target).toBeInViewport();
         await expect(target).toHaveClass(/highlight-flash/);
+        await expect.poll(unreadReactions).toBe(0);
         if (visit === 0) await notificationsPage.goto();
       }
       expect(browserErrors).toEqual([]);

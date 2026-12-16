@@ -196,7 +196,7 @@ func (m *NotificationOccurrenceModel) reconcileCoveredUnread(ctx context.Context
 			cached = cachedBoundary{boundary: boundary, exists: exists}
 			boundaries[scope] = cached
 		}
-		if cached.exists && m.occurrenceCoveredByBoundary(occurrence, cached.boundary) {
+		if cached.exists && occurrenceCoveredByBoundary(occurrence, cached.boundary) {
 			matches = append(matches, occurrence)
 		}
 	}
@@ -834,28 +834,50 @@ func (m *NotificationOccurrenceModel) publishNotificationInvalidations(ctx conte
 	m.core.publishNotificationOccurrenceInvalidations(ctx, invalidations, false)
 }
 
-func (m *NotificationOccurrenceModel) MarkCoveredRead(ctx context.Context, userID, roomID, threadRootEventID, targetEventID string) (int, error) {
+// MarkCoveredRead reports whether the caller should refresh unread state.
+// A shared boundary also covers the room timeline. A retry must still repair
+// unread occurrences even when a wider scope already covers the message.
+func (m *NotificationOccurrenceModel) MarkCoveredRead(ctx context.Context, userID, roomID, threadRootEventID, targetEventID string) (bool, error) {
+	entry, ok := m.core.roomModel.timelineEntry(targetEventID)
+	if !ok || (roomID != allRoomsScope && entry.RoomID != roomID) {
+		return false, ErrNotFound
+	}
+	boundary, _, err := m.notificationReadBoundary(ctx, userID, roomID, threadRootEventID)
+	if err != nil {
+		return false, err
+	}
+
+	// Snapshot before advancing the boundary. The background repair can win
+	// the race to append read facts, but this request must still send the hint.
 	occurrences := m.projection.Projection().unreadScopeOccurrences(notificationReadBoundaryScope{
 		userID: userID, roomID: roomID, threadRootEventID: threadRootEventID,
 	}, m.now().UTC())
-	boundary, err := m.recordNotificationReadBoundary(ctx, userID, roomID, threadRootEventID, targetEventID)
-	if err != nil {
-		return 0, err
-	}
-	matches := make([]*notificationv1.NotificationOccurrence, 0)
-	for _, occurrence := range occurrences {
-		if !m.occurrenceCoveredByBoundary(occurrence, boundary) {
-			continue
+	changed := entry.StreamSeq > boundary.targetSequence
+	if changed {
+		// A room may already have a cursor from joining, with no badge to clear.
+		if threadRootEventID == "" {
+			changed, err = m.HasNotificationUnread(ctx, userID, roomID, "")
+			if err != nil {
+				return false, err
+			}
 		}
-		matches = append(matches, occurrence)
+		boundary, err = m.recordNotificationReadBoundary(ctx, userID, roomID, threadRootEventID, entry.StreamSeq)
+		if err != nil {
+			return false, err
+		}
 	}
-	if _, err := m.markReadOccurrences(ctx, matches); err != nil {
-		return 0, err
+	matches := occurrences[:0]
+	for _, occurrence := range occurrences {
+		if occurrenceCoveredByBoundary(occurrence, boundary) {
+			matches = append(matches, occurrence)
+		}
 	}
-	// The watched-boundary repair may win the idempotent read append race after
-	// recordNotificationReadBoundary returns. Report the request's snapshotted
-	// affected set so its caller still emits the corresponding room-read reset.
-	return len(matches), nil
+	if len(matches) == 0 {
+		return changed, nil
+	}
+	// Even a partial append can change the unread state.
+	_, err = m.markReadOccurrences(ctx, matches)
+	return true, err
 }
 
 // VisibleOccurrences returns occurrences whose message or pending invitation

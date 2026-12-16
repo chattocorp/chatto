@@ -33,7 +33,7 @@ func TestImportHistoricalMessageRoundTripWithoutPostingEffects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := chatto.ReadState().MarkRoomAsRead(ctx, reader.Id, room.Id, baseline.Id); err != nil {
+	if _, err := chatto.ReadState().MarkRoomAsRead(ctx, reader.Id, room.Id, baseline.Id, false); err != nil {
 		t.Fatal(err)
 	}
 	if err := chatto.notificationMaterializer.WaitCurrent(ctx); err != nil {

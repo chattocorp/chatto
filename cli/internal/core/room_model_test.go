@@ -12,6 +12,25 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestRoomModelThreadReadTargetsKeepRetractedReplyPosition(t *testing.T) {
+	timeline := NewRoomTimelineProjection()
+	threads := NewThreadProjection()
+	model := &RoomModel{timeline: detachedTestProjectionHandle(timeline), threads: detachedTestProjectionHandle(threads)}
+	// The visible preview and the read cursor serve different purposes.
+	facts := []*evtv1.Event{
+		postedEvent(postedOpts{envelopeID: "ROOT", eventID: "ROOT", roomID: "R1", actorID: "U1", at: 1}),
+		postedEvent(postedOpts{envelopeID: "REPLY", eventID: "REPLY", roomID: "R1", actorID: "U2", inThread: "ROOT", at: 2}),
+		retractedEvent("RETRACT", "REPLY", "R1", "U2", "removed", 3),
+	}
+	applyAll(t, timeline, facts)
+	applyAll(t, threads, facts)
+	reads := &ReadStateModel{rooms: model}
+	require.Empty(t, model.threadMetadata("ROOT").LatestReplyEventID)
+	require.Equal(t, "REPLY", reads.latestThreadMessageEventID("ROOT"))
+	require.Equal(t, "REPLY", threads.lastReplyThrough("ROOT", 2))
+	require.Equal(t, "ROOT", threads.lastReplyThrough("ROOT", 1))
+}
+
 func TestRoomModelThreadParticipantsOnlyIncludeReplyAuthors(t *testing.T) {
 	for _, replyCount := range []int{0, 2, 60} {
 		t.Run(fmt.Sprintf("replies-%d", replyCount), func(t *testing.T) {

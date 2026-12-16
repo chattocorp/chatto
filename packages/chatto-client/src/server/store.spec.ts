@@ -98,6 +98,9 @@ const { apiMocks, eventMocks } = vi.hoisted(() => ({
     userDeleted: vi.fn()
   },
   apiMocks: {
+    markServerAsRead: vi.fn(async () => {}),
+    markRoomAsRead: vi.fn(async () => ({ lastReadAt: null, previousLastReadAt: null })),
+    markThreadAsRead: vi.fn(async () => ({ lastReadAt: null, previousLastReadAt: null })),
     listPins: vi.fn(),
     readMessages: vi.fn<
       (roomId: string, ids: string[], cursor?: string) => Promise<MessageResource[]>
@@ -256,6 +259,8 @@ const { apiMocks, eventMocks } = vi.hoisted(() => ({
   }
 }));
 
+vi.mock('../api/readState.js', () => ({ createReadStateAPI: () => apiMocks }));
+
 vi.mock('../api/roomDirectory.js', async (importActual) => {
   const actual = await importActual<typeof import('../api/roomDirectory.js')>();
   return {
@@ -403,6 +408,7 @@ import { createNotificationAPI } from '../api/notifications.js';
 import type { RegisteredServer } from './registry.js';
 
 class FakeServerConnection {
+  dataGeneration = 0;
   invalidatePrivateData = vi.fn();
   serverId = 'store-event-test';
   connectBaseUrl = 'https://store-event.test';
@@ -3439,13 +3445,9 @@ describe('ServerStateStore unified realtime resources', () => {
       store.reconcileThreadRead('R1', 'ROOT');
       await store.waitForRealtimeReconciliation();
       expect(apiMocks.readRealtimeResource.mock.calls).toEqual(
-        unread
-          ? [
-              ['notifications', undefined],
-              ['rooms', undefined]
-            ]
-          : []
+        unread ? [['notifications', undefined]] : []
       );
+      expect(apiMocks.readRealtimeRooms).toHaveBeenCalledTimes(unread ? 1 : 0);
     }
   );
 
@@ -4963,6 +4965,95 @@ describe('ServerStateStore unified realtime resources', () => {
     expect(refreshThread).not.toHaveBeenCalled();
   });
 
+  it.each(['local', 'realtime'] as const)(
+    'refreshes only loaded thread summaries for a %s room read',
+    async (source) => {
+      const store = makeStore(new FakeServerConnection([]));
+      const room = store.rooms.messages('R1');
+      await flushPromises();
+      const changed = vi.fn();
+      store.onReadStateChanged(changed);
+      const refresh = vi.spyOn(room, 'refreshCurrentWindow');
+      const roots = ['A', 'B'].map(
+        (id) =>
+          new Message({
+            id,
+            roomId: 'R1',
+            body: id,
+            createdAt: Timestamp.fromDate(new Date()),
+            thread: {
+              threadRootEventId: id,
+              replyCount: 1,
+              viewerState: { isFollowing: true, hasUnreadReplies: true }
+            }
+          })
+      );
+      for (const root of roots) {
+        room.ingestEvent(messageToTimelineEvent(root, {})!);
+        root.thread!.viewerState!.hasUnreadReplies = false;
+      }
+      await store.readState.markRoomAsRead('R1', { upToEventId: 'A' });
+      await store.waitForRealtimeReconciliation();
+      expect(apiMocks.readMessages).not.toHaveBeenCalled();
+      expect(room.getEventById('A')?.event).toMatchObject({ viewerHasUnreadThread: true });
+      apiMocks.readMessages.mockResolvedValueOnce(
+        roots.map((message) => ({ message, timeline: messageToTimelineEvent(message, {}) }))
+      );
+      if (source === 'local') await store.readState.markRoomAndThreadsAsRead('R1');
+      else
+        store.realtimeProjectionHandler(
+          new RealtimeProjectionUpdate({
+            event: new RealtimeEvent({
+              event: {
+                case: 'roomReadStateChanged',
+                value: { roomId: 'R1', includesThreads: true }
+              }
+            })
+          })
+        );
+      await store.waitForRealtimeReconciliation();
+      expect(changed).toHaveBeenLastCalledWith({ roomId: 'R1', scope: 'roomAndThreads' });
+      expect(apiMocks.readMessages).toHaveBeenCalledTimes(1);
+      expect(apiMocks.readMessages.mock.calls[0]?.[1].sort()).toEqual(['A', 'B']);
+      for (const root of roots)
+        expect(room.getEventById(root.id)?.event).toMatchObject({ viewerHasUnreadThread: false });
+      expect(refresh).not.toHaveBeenCalled();
+    }
+  );
+
+  it('reconciles one server read and its realtime hint without per-room mutations', async () => {
+    const store = makeStore(new FakeServerConnection([]));
+    const changed = vi.fn();
+    store.onReadStateChanged(changed);
+    apiMocks.markRoomAsRead.mockClear();
+    apiMocks.markServerAsRead.mockClear();
+    await store.readState.markServerAsRead();
+    expect(apiMocks.markServerAsRead).toHaveBeenCalledOnce();
+    expect(apiMocks.markRoomAsRead).not.toHaveBeenCalled();
+    expect(changed).toHaveBeenCalledWith({ scope: 'server' });
+    changed.mockClear();
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        event: new RealtimeEvent({
+          event: {
+            case: 'roomReadStateChanged',
+            value: { serverWide: true, includesThreads: true }
+          }
+        })
+      })
+    );
+    expect(changed).toHaveBeenCalledWith({ scope: 'server' });
+    await store.waitForRealtimeReconciliation();
+  });
+
+  it('ignores a server read response for a previous viewer', async () => {
+    const connection = new FakeServerConnection([]);
+    const store = makeStore(connection);
+    const pending = store.readState.markServerAsRead();
+    connection.dataGeneration++;
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
   it('keeps a long thread window when reconciling a successful read', async () => {
     const store = makeStore(new FakeServerConnection([]));
     const thread = store.rooms.thread('R1', 'ROOT');
@@ -5013,9 +5104,9 @@ describe('ServerStateStore unified realtime resources', () => {
     refreshRoom.mockClear();
     refreshThread.mockClear();
 
-    store.reconcileThreadRead('R1', 'E-ROOT');
+    await store.readState.markThreadAsRead('R1', 'E-ROOT');
     await store.waitForRealtimeReconciliation();
-    store.reconcileThreadRead('R1', 'E-ROOT');
+    await store.readState.markThreadAsRead('R1', 'E-ROOT');
     await store.waitForRealtimeReconciliation();
 
     expect(apiMocks.readMessages).toHaveBeenCalledTimes(2);

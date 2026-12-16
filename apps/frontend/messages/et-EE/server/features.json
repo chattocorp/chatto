@@ -36,6 +36,14 @@
       "name": "Privaatsed ruumid",
       "description": "Ruumiga saab liituda kutsega või siis, kui ruumi haldur sind lisab."
     },
+    "markServerRead": {
+      "name": "Märgi server loetuks",
+      "description": "Märgi kõik ruumid, otsesõnumid ja lõimed korraga loetuks."
+    },
+    "markThreadsRead": {
+      "name": "Märgi lõimed loetuks",
+      "description": "Märgi ruum ja selle lõimed korraga loetuks."
+    },
     "privateRoomHistory": {
       "name": "Privaatsete ruumide ajalugu",
       "description": "Uued liikmed saavad lugeda pärast nende liitumist alustatud vestlusi."

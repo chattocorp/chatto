@@ -8,13 +8,25 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
+// MarkServerAsRead updates only the authenticated caller's read state.
+func (s *roomService) MarkServerAsRead(ctx context.Context, _ *connect.Request[apiv1.MarkServerAsReadRequest]) (*connect.Response[apiv1.MarkServerAsReadResponse], error) {
+	caller, err := requireCaller(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.api.core.ReadState().MarkServerAsRead(ctx, caller.UserID); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&apiv1.MarkServerAsReadResponse{}), nil
+}
+
 func (s *roomService) MarkRoomAsRead(ctx context.Context, req *connect.Request[apiv1.MarkRoomAsReadRequest]) (*connect.Response[apiv1.MarkRoomAsReadResponse], error) {
 	caller, err := requireCaller(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	result, err := s.api.core.ReadState().MarkRoomAsRead(ctx, caller.UserID, req.Msg.RoomId, req.Msg.UpToEventId)
+	result, err := s.api.core.ReadState().MarkRoomAsRead(ctx, caller.UserID, req.Msg.RoomId, req.Msg.UpToEventId, req.Msg.IncludeThreads)
 	if err != nil {
 		return nil, err
 	}

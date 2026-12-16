@@ -1,9 +1,6 @@
 # Instructions for Agents Working in `pkg/events/`
 
-Read the root [`AGENTS.md`](../../AGENTS.md),
-[`cli/AGENTS.md`](../../cli/AGENTS.md), and
-[`authling/AGENTS.md`](../../authling/AGENTS.md) before changing this shared
-module. Also follow
+Follow [the shared rules](../AGENTS.md) and
 [ADR-056](../../docs/adr/ADR-056-extractable-nats-event-sourcing-framework.md)
 and
 [ADR-057](../../docs/adr/ADR-057-temporarily-incubate-authling.md), plus
@@ -57,11 +54,6 @@ durable worker resource ownership.
   consumer ownership from process lifecycle or create, delete, retire, or
   garbage-collect application consumers. Persisted names, inactivity policy,
   rollout, and safe retirement remain application responsibilities.
-- This module has an independent pre-1.0 version. It has no API stability
-  promise.
-- The complete module is licensed under Apache-2.0. Keep its source,
-  tests, documentation, and standalone license metadata inside that
-  permissive boundary.
 
 ## Compatibility
 
@@ -69,16 +61,3 @@ Framework refactors must preserve application-owned event bytes, subjects,
 headers, OCC guards, replay order, stream positions, and snapshot/checkpoint
 semantics. Change them only when all consuming applications coordinate a
 compatible change.
-
-## Verification
-
-Run:
-
-```sh
-mise lint-events
-mise test-events
-mise license-check
-```
-
-When Chatto integration changes, also run `mise test-cli`. Authling consumes
-this module: also keep `(cd authling && mise test)` passing with `GOWORK=off`.

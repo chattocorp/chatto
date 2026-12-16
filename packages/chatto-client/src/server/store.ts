@@ -3,6 +3,7 @@
  * Created and managed by the ServerRegistry — do not instantiate directly.
  */
 
+import { ReadStateStore, type ReadStateChange } from './readState.js';
 import { TimelineSync, type LocalMessageMutation } from './timelineSync.js';
 import { createMessageResourcesAPI } from '../api/messageResources.js';
 import { createRoomTimelineAPI } from '../api/roomTimeline.js';
@@ -185,6 +186,13 @@ export class ServerStateStore {
   };
 
   readonly #events = new StoreEvents();
+  /** Read actions for this viewer on this server. */
+  readonly readState: ReadStateStore;
+
+  /** Refresh host caches after a local read or a realtime read or follow change. */
+  onReadStateChanged(listener: (change: ReadStateChange) => void): () => void {
+    return this.#events.readStateChanged.subscribe(listener);
+  }
 
   /**
    * Receive each realtime event and resource response after the store
@@ -437,6 +445,11 @@ export class ServerStateStore {
     this.#getSession = getSession;
     this.#originServer = originServer;
     this.#serverConnection = serverConnection;
+    this.readState = new ReadStateStore(
+      serverConnection,
+      () => this.#realtimeProjectionGeneration,
+      (change) => this.reconcileReadState(change)
+    );
     this.#realtime = context.realtime;
     this.projection = new ServerProjectionStore(
       getUserStore(this.serverId, serverConnection.queryScope)
@@ -1304,9 +1317,24 @@ export class ServerStateStore {
 
   /** Reconcile a successful thread read even when its realtime hint is absent or a no-op. */
   reconcileThreadRead(roomId: string, threadRootEventId: string): void {
-    if (this.#rooms.loaded(roomId)?.messages) {
-      this.#timelines.reconcile(roomId, threadRootEventId);
+    this.reconcileReadState({ scope: 'thread', roomId, threadRootEventId });
+  }
+
+  private reconcileReadState(change: ReadStateChange): void {
+    if (change.scope === 'server') {
+      this.refreshRealtimeResource('rooms');
+      this.refreshRealtimeResource('notifications');
+      for (const [id] of this.#rooms.entries()) this.#timelines.refreshThreadSummaries(id);
+      this.#events.readStateChanged.emit(change);
+      return;
     }
+    const { roomId } = change;
+    if (change.scope === 'roomAndThreads' && this.#rooms.loaded(roomId))
+      this.#timelines.refreshThreadSummaries(roomId);
+    if (change.scope === 'thread') this.#timelines.reconcile(roomId, change.threadRootEventId);
+    if (this.roomAttentionMayChange(roomId)) this.refreshRealtimeRooms(roomId);
+    this.#events.readStateChanged.emit(change);
+    if (change.scope === 'room') return;
     if (
       !this.notifications.hasLoaded ||
       this.notifications.loading ||
@@ -1316,7 +1344,6 @@ export class ServerStateStore {
     ) {
       this.refreshRealtimeResource('notifications');
     }
-    if (this.roomAttentionMayChange(roomId)) this.refreshRealtimeResource('rooms');
   }
 
   /** Do not skip a read based on state that an outstanding response can replace. */
@@ -2236,7 +2263,14 @@ export class ServerStateStore {
         if (this.accountId) this.refreshRealtimeUsers([this.accountId]);
         return;
       case 'roomReadStateChanged':
-        if (this.roomAttentionMayChange(payload.value.roomId)) this.refreshRealtimeRooms(roomId);
+        if (payload.value.serverWide) {
+          this.reconcileReadState({ scope: 'server' });
+          return;
+        }
+        this.reconcileReadState({
+          roomId,
+          scope: payload.value.includesThreads ? 'roomAndThreads' : 'room'
+        });
         return;
       case 'threadCreated':
         this.#timelines.reconcile(roomId, payload.value.threadRootEventId);
@@ -2247,6 +2281,7 @@ export class ServerStateStore {
           payload.value.threadRootEventId,
           payload.value.isFollowing
         );
+        this.reconcileThreadRead(roomId, payload.value.threadRootEventId);
         return;
       }
       default:

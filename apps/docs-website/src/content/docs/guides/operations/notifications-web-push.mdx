@@ -17,6 +17,8 @@ Integrations read and update scoped policies with
 [`NotificationPolicyService`](/reference/connectrpc-api/notification-policies/).
 A policy can apply to a server, room group, or room. It controls whether activity
 produces no attention, an unread dot, an in-app notification, or a push notification.
+For reactions, send Off, In-app notification, or Push notification. The server
+rejects new `UNREAD_BADGE` values for reactions and treats saved values as Off.
 
 ## Enable Web Push
 

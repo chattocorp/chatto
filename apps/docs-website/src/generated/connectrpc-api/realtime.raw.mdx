@@ -549,7 +549,9 @@ Read RoomService.GetRoomReadState for the current read boundary.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `room_id` | `string` | ID of the affected room. |
+| `room_id` | `string` | ID of the affected room. Empty for a server-wide read. |
+| `includes_threads` | `bool` | Refresh thread read states as well. |
+| `server_wide` | `bool` | Refresh all rooms and threads for this viewer on this server. |
 
 
 
