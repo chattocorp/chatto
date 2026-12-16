@@ -1321,6 +1321,13 @@ export class ServerStateStore {
   }
 
   private reconcileReadState(change: ReadStateChange): void {
+    if (change.scope === 'server') {
+      this.refreshRealtimeResource('rooms');
+      this.refreshRealtimeResource('notifications');
+      for (const [id] of this.#rooms.entries()) this.#timelines.refreshThreadSummaries(id);
+      this.#events.readStateChanged.emit(change);
+      return;
+    }
     const { roomId } = change;
     if (change.scope === 'roomAndThreads' && this.#rooms.loaded(roomId))
       this.#timelines.refreshThreadSummaries(roomId);
@@ -2240,6 +2247,10 @@ export class ServerStateStore {
         if (this.accountId) this.refreshRealtimeUsers([this.accountId]);
         return;
       case 'roomReadStateChanged':
+        if (payload.value.serverWide) {
+          this.reconcileReadState({ scope: 'server' });
+          return;
+        }
         this.reconcileReadState({
           roomId,
           scope: payload.value.includesThreads ? 'roomAndThreads' : 'room'

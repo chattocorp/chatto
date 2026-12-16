@@ -375,8 +375,11 @@ Use `server.readState.markRoomAsRead(roomId, { upToEventId, signal })` for the
 room timeline and `markThreadAsRead(roomId, threadRootEventId, options)` for a
 thread. Omit the options to read through the latest message.
 For an explicit action, use `markRoomAndThreadsAsRead(roomId)` or
-`markServerAsRead()`. The server action returns the IDs of rooms that failed.
-Servers without the `markThreadsRead` feature only advance the room marker.
+`markServerAsRead()`. Servers without `markThreadsRead` can advance only the
+room marker for a room action. Check for `markServerRead` before you use the
+server action. It sends one request and returns `Promise<void>`. Older servers
+reject the request. A change with `scope: 'server'` applies to all rooms,
+direct messages and threads, including messages that become visible later.
 
 The client refreshes loaded views after a successful read. Hosts with a
 separate cache can subscribe to `server.onReadStateChanged(listener)`.

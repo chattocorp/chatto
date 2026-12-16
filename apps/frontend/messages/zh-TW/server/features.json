@@ -36,6 +36,10 @@
       "name": "私人房間",
       "description": "接受邀請後即可加入，房間管理員也可以直接新增成員。"
     },
+    "markServerRead": {
+      "name": "將伺服器標示為已讀",
+      "description": "將所有房間、私訊和討論串一起標示為已讀。"
+    },
     "markThreadsRead": {
       "name": "將討論串標示為已讀",
       "description": "將聊天室和其中的討論串一起標示為已讀。"

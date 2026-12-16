@@ -20,6 +20,14 @@ describe('createReadStateAPI', () => {
     vi.resetAllMocks();
   });
 
+  it('marks the entire server with a single request and no room IDs', async () => {
+    rooms.markServerAsRead.mockReturnValue({});
+    await readStateAPI().markServerAsRead();
+    expect(rooms.markServerAsRead).toHaveBeenCalledOnce();
+    expect(rooms.markRoomAsRead).not.toHaveBeenCalled();
+    expect(threads.markThreadAsRead).not.toHaveBeenCalled();
+  });
+
   it('marks a room read and converts timestamp fields', async () => {
     rooms.markRoomAsRead.mockReturnValue({
       lastReadAt: Timestamp.fromDate(new Date('2026-06-01T12:00:00Z')),

@@ -10,14 +10,16 @@ import (
 	"github.com/chattocorp/chatto/pkg/jetstreamutil"
 )
 
-// NotifyRoomMarkedAsRead publishes a live event to notify the user that they marked
-// a room as read. This enables real-time updates to unread indicators.
-// This is best-effort - failures are logged but don't affect the mark-as-read operation.
-func (s *ReadStateModel) NotifyRoomMarkedAsRead(ctx context.Context, userID string, kind RoomKind, roomID string, includeThreads bool) {
+// notifyReadStateChanged tells the user's sessions which timelines to refresh.
+func (s *ReadStateModel) notifyReadStateChanged(ctx context.Context, userID, roomID string, includeThreads bool) {
+	serverWide := roomID == allRoomsScope
+	if serverWide {
+		roomID = ""
+	}
 	event := newPubSubEvent(userID, &pubsubv1.PubSubEvent{
 		Event: &pubsubv1.PubSubEvent_RoomReadStateChanged{
 			RoomReadStateChanged: &realtimev1.RoomReadStateChangedEvent{
-				RoomId: roomID, IncludesThreads: includeThreads,
+				RoomId: roomID, IncludesThreads: includeThreads, ServerWide: serverWide,
 			},
 		},
 	})
@@ -25,7 +27,7 @@ func (s *ReadStateModel) NotifyRoomMarkedAsRead(ctx context.Context, userID stri
 	if err := s.integration.publishUserPubSubEvent(ctx, userID, event); err != nil {
 		s.logger.Warn("Failed to publish room marked as read event",
 			"user_id", userID,
-			"kind", kind,
+			"server_wide", serverWide,
 			"room_id", roomID,
 			"error", err)
 	}
@@ -143,7 +145,7 @@ func (s *ReadStateModel) roomReadPosition(ctx context.Context, userID, roomID st
 	if exists {
 		pos = s.readPosition(roomID, string(entry.value))
 	}
-	through, err := s.sharedReadPosition(ctx, userID, roomID)
+	through, _, _, err := s.threadReadPosition(ctx, userID, roomID, allThreadsScope)
 	if err != nil {
 		return readPosition{}, 0, false, err
 	}

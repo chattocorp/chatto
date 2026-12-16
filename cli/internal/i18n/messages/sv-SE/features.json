@@ -36,6 +36,10 @@
       "name": "Privata rum",
       "description": "Du kan gå med via en inbjudan eller när en rumsansvarig lägger till dig."
     },
+    "markServerRead": {
+      "name": "Markera servern som läst",
+      "description": "Markera alla rum, direktmeddelanden och trådar som lästa samtidigt."
+    },
     "markThreadsRead": {
       "name": "Markera trådar som lästa",
       "description": "Markera ett rum och dess trådar som lästa samtidigt."

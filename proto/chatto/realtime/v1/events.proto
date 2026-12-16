@@ -565,10 +565,12 @@ message NotificationUnreadStateChangedEvent {
 // IDs identify the affected resources; this is not their current state.
 // Read RoomService.GetRoomReadState for the current read boundary.
 message RoomReadStateChangedEvent {
-  // ID of the affected room.
+  // ID of the affected room. Empty for a server-wide read.
   string room_id = 1;
-  // Refresh thread read states in this room as well.
+  // Refresh thread read states as well.
   bool includes_threads = 2;
+  // Refresh all rooms and threads for this viewer on this server.
+  bool server_wide = 3;
 }
 
 // An invitation created. Delivered only to its sender and recipient.

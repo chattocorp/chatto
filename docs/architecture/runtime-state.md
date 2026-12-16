@@ -38,9 +38,12 @@ Read state and notifications:
   Latest individual thread read.
 - [`read.thread.{userId}.{roomId}.all`](../../cli/internal/core/read_state_model.go):
   raw event ID, no TTL. Shared read position for the room and all its threads.
+- [`read.thread.{userId}.all.all`](../../cli/internal/core/read_state_model.go):
+  raw event ID, no TTL. Shared position for all rooms and threads on the server.
 - `notification_read_boundary.{userId}.{roomId}[.{threadRootEventId}]`: big-endian
   message EVT sequence and a legacy word, 90 days after the latest update. The
   [`.all` suffix](../../cli/internal/core/notification_boundary_index.go) covers all threads.
+  The `.all.all` suffix covers all rooms and threads on the server.
 - `notification_visibility_boundary.{userId}.{roomId}`: big-endian EVT
   sequence, 90 days. Latest loss of room visibility.
 

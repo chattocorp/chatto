@@ -7,6 +7,72 @@ import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialM
 import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
 
 /**
+ * Mark all room and thread messages on this server as read for the caller.
+ *
+ * @generated from message chatto.api.v1.MarkServerAsReadRequest
+ */
+export class MarkServerAsReadRequest extends Message<MarkServerAsReadRequest> {
+  constructor(data?: PartialMessage<MarkServerAsReadRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.MarkServerAsReadRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MarkServerAsReadRequest {
+    return new MarkServerAsReadRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MarkServerAsReadRequest {
+    return new MarkServerAsReadRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MarkServerAsReadRequest {
+    return new MarkServerAsReadRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MarkServerAsReadRequest | PlainMessage<MarkServerAsReadRequest> | undefined, b: MarkServerAsReadRequest | PlainMessage<MarkServerAsReadRequest> | undefined): boolean {
+    return proto3.util.equals(MarkServerAsReadRequest, a, b);
+  }
+}
+
+/**
+ * No message IDs or activity times are disclosed.
+ *
+ * @generated from message chatto.api.v1.MarkServerAsReadResponse
+ */
+export class MarkServerAsReadResponse extends Message<MarkServerAsReadResponse> {
+  constructor(data?: PartialMessage<MarkServerAsReadResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.MarkServerAsReadResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MarkServerAsReadResponse {
+    return new MarkServerAsReadResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MarkServerAsReadResponse {
+    return new MarkServerAsReadResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MarkServerAsReadResponse {
+    return new MarkServerAsReadResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MarkServerAsReadResponse | PlainMessage<MarkServerAsReadResponse> | undefined, b: MarkServerAsReadResponse | PlainMessage<MarkServerAsReadResponse> | undefined): boolean {
+    return proto3.util.equals(MarkServerAsReadResponse, a, b);
+  }
+}
+
+/**
  * Request to mark a room timeline as read.
  *
  * @generated from message chatto.api.v1.MarkRoomAsReadRequest

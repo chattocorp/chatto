@@ -36,6 +36,10 @@
       "name": "Privataj ĉambroj",
       "description": "Vi povas aliĝi per invito aŭ se ĉambrestro aldonas vin."
     },
+    "markServerRead": {
+      "name": "Marki servilon kiel legitan",
+      "description": "Marku ĉiujn ĉambrojn, rektajn mesaĝojn kaj fadenojn kiel legitajn samtempe."
+    },
     "markThreadsRead": {
       "name": "Marki fadenojn kiel legitajn",
       "description": "Marku ĉambron kaj ĝiajn fadenojn kiel legitajn samtempe."

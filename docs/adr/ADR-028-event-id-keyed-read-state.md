@@ -36,12 +36,20 @@ not compare the cursor with the latest room event. Marking a room or thread as
 read still advances its cursor and durably covers matching notification
 occurrences through the read-boundary handshake below.
 
-### Explicit room reads that include threads
+### Explicit room and server reads
 
-**Mark as read** writes only the shared marker for the user and room.
-It stores the ID of the latest ordinary post, including thread replies.
-Normal reads advance only the individual room or thread marker. All
-three marker types use the existing read index and stable event IDs.
+**Mark as read** advances one shared marker for the user. For a room,
+store the ID of its latest ordinary post, including thread replies. For
+the server, store the ID of the latest post across all rooms and threads.
+A server read takes one RPC and does not enumerate rooms. Normal reads
+advance only the individual room or thread marker. All markers use the
+existing read index and stable event IDs.
+
+Use the later of the shared room and server positions as the shared
+position. Keep the revision of the exact key for conditional writes.
+A server position can point to a private message. Never return that
+position to the caller. Send one server-wide read event to the user's
+sessions without a room ID, message ID or timestamp.
 
 For each timeline, use the later of its individual position and the
 last applicable post at or before the shared position. Compare positions
@@ -51,7 +59,9 @@ root. The shared position also covers replies that become accessible
 later. It grants no access. The room read event tells clients when to
 refresh thread state.
 
-Keep a separate shared notification boundary for thread messages.
+Keep a separate notification boundary for each explicit scope. The room
+boundary for threads covers only replies. The server boundary covers both
+room and thread messages. Use the latest applicable boundary.
 Apply it when computing unread dots, recording notifications,
 and repairing interrupted reads. Individual notification read facts still
 identify each covered occurrence.

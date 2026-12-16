@@ -703,6 +703,10 @@ func TestRoomTimelineHydratorSupportsVisibleCoreEvents(t *testing.T) {
 func TestRoomAndThreadServicesRequiresAuthAndMembership(t *testing.T) {
 	env := newConnectAPITestEnv(t)
 	room := env.createJoinedRoom("read-state-authz")
+	serverReq := connect.NewRequest(&apiv1.MarkServerAsReadRequest{})
+	if _, err := env.rooms.MarkServerAsRead(env.ctx, serverReq); errorCode(err) != connect.CodeUnauthenticated {
+		t.Fatalf("unauthenticated MarkServerAsRead: %v", err)
+	}
 
 	req := connect.NewRequest(&apiv1.MarkRoomAsReadRequest{RoomId: room.Id})
 	if _, err := env.rooms.MarkRoomAsRead(env.ctx, req); errorCode(err) != connect.CodeUnauthenticated {
@@ -712,6 +716,9 @@ func TestRoomAndThreadServicesRequiresAuthAndMembership(t *testing.T) {
 	outsider, err := env.core.CreateUser(env.ctx, core.SystemActorID, "read-state-outsider", "Read State Outsider", "password")
 	if err != nil {
 		t.Fatalf("CreateUser outsider: %v", err)
+	}
+	if _, err := env.rooms.MarkServerAsRead(withCaller(env.ctx, outsider), serverReq); err != nil {
+		t.Fatalf("MarkServerAsRead: %v", err)
 	}
 	if _, err := env.rooms.MarkRoomAsRead(withCaller(env.ctx, outsider), req); errorCode(err) != connect.CodePermissionDenied {
 		t.Fatalf("non-member MarkRoomAsRead code = %v, want %v", errorCode(err), connect.CodePermissionDenied)

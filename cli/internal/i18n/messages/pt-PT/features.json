@@ -36,6 +36,10 @@
       "name": "Salas privadas",
       "description": "Você pode entrar por convite ou quando alguém que gerencia a sala adiciona você."
     },
+    "markServerRead": {
+      "name": "Marcar servidor como lido",
+      "description": "Marque todas as salas, mensagens diretas e tópicos como lidos de uma só vez."
+    },
     "markThreadsRead": {
       "name": "Marcar tópicos como lidos",
       "description": "Marque uma sala e os seus tópicos como lidos de uma só vez."

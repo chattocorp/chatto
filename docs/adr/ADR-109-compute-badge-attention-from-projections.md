@@ -43,7 +43,9 @@ A source gives a user Badge attention when all of these are true:
   occurrences. A direct mention also accepts interaction-scoped read access.
 - The source is after the start of the user's current membership. For a
   followed thread, it is also after the follow began.
-- The read boundary of the source's room or thread scope does not cover it.
+- The latest applicable read boundary does not cover the source. Room and
+  thread sources inherit the server boundary. Thread sources also inherit
+  the room boundary for all threads.
 - The user did not create it. It is not retracted, and it is younger than 90
   days. An echo or historical import is never a source.
 

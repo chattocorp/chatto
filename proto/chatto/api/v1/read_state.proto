@@ -5,6 +5,12 @@ package chatto.api.v1;
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 
+// Mark all room and thread messages on this server as read for the caller.
+message MarkServerAsReadRequest {}
+
+// No message IDs or activity times are disclosed.
+message MarkServerAsReadResponse {}
+
 // Request to mark a room timeline as read.
 message MarkRoomAsReadRequest {
   // Required. Room whose timeline should be marked read.

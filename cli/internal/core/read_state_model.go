@@ -16,6 +16,10 @@ import (
 // the same suffix covers threads only. The room has its own boundary.
 const allThreadsScope = "all"
 
+// allRoomsScope occupies the room segment of a server-wide marker. Real room
+// IDs cannot equal this token. Only the server command writes this scope.
+const allRoomsScope = "all"
+
 // readPosition uses stream order locally. Only stable event IDs are persisted.
 // Legacy timestamp markers have no sequence.
 type readPosition struct {
@@ -32,20 +36,34 @@ func (p readPosition) after(other readPosition) bool {
 }
 
 func (s *ReadStateModel) readPosition(roomID, id string) readPosition {
-	if entry, ok := s.rooms.timelineEntry(id); ok && entry.RoomID == roomID {
+	if entry, ok := s.rooms.timelineEntry(id); ok && (roomID == allRoomsScope || entry.RoomID == roomID) {
 		return readPosition{id: id, seq: entry.StreamSeq, at: entry.CreatedAt}
 	}
 	return readPosition{id: id}
 }
 
-// sharedReadPosition returns the cutoff for all timelines in this room.
-// Callers resolve it to a visible post in the requested timeline.
-func (s *ReadStateModel) sharedReadPosition(ctx context.Context, userID, roomID string) (readPosition, error) {
-	entry, ok, err := s.index.threadMarker(ctx, userID, roomID, allThreadsScope)
-	if err != nil || !ok {
-		return readPosition{}, err
+// MarkServerAsRead takes one cutoff across rooms, DMs and threads. Retrying
+// after a partial write also repairs notification state when the cursor is current.
+func (s *ReadStateModel) MarkServerAsRead(ctx context.Context, actorID string) error {
+	if err := requireAuthenticatedActor(actorID); err != nil {
+		return err
 	}
-	return s.readPosition(roomID, string(entry.value)), nil
+	if err := s.rooms.timeline.Projector().WaitForCurrent(ctx); err != nil {
+		return err
+	}
+	id := s.rooms.timeline.Projection().lastServerPostID()
+	if id == "" {
+		return nil
+	}
+	advance, err := s.advanceThreadLastReadEventID(ctx, KindChannel, actorID, allRoomsScope, allThreadsScope, id)
+	if err != nil {
+		return err
+	}
+	count, err := s.notifications.MarkCoveredRead(ctx, actorID, allRoomsScope, allThreadsScope, id)
+	if advance.updated || count > 0 {
+		s.notifyReadStateChanged(ctx, actorID, allRoomsScope, true)
+	}
+	return err
 }
 
 // MarkRoomAsReadResult describes the timestamp response for a room-level read
@@ -141,7 +159,7 @@ func (s *ReadStateModel) MarkRoomAsReadWithThreads(ctx context.Context, actorID,
 	// sessions still need to refresh the state that did change.
 	defer func() {
 		if changed {
-			s.NotifyRoomMarkedAsRead(ctx, actorID, kind, room.Id, includeThreads)
+			s.notifyReadStateChanged(ctx, actorID, room.Id, includeThreads)
 		}
 	}()
 

@@ -132,9 +132,9 @@ targets, unread counts, read state, or deletion semantics.
   Invitation Unread dot attention lasts while the invitation is pending.
 - **Mark as read** on a room includes all existing thread messages. If a
   member gains access to a thread later, earlier replies are already read.
-  This action does not change access. On a server, it applies to each active,
-  readable room the member has joined, including direct messages and rooms
-  without an unread dot.
+  On a server, one action covers all existing messages in rooms, direct
+  messages and threads, including messages that become visible later.
+  Neither action changes access. New messages can still cause an Unread dot.
   Reading the room timeline normally does not mark its threads as read.
 - Reading a room or thread marks covered message notifications Read.
   Reactions never add an Unread dot. A reaction notification stays Unread

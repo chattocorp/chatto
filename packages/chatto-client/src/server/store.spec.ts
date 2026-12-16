@@ -98,6 +98,7 @@ const { apiMocks, eventMocks } = vi.hoisted(() => ({
     userDeleted: vi.fn()
   },
   apiMocks: {
+    markServerAsRead: vi.fn(async () => {}),
     markRoomAsRead: vi.fn(async () => ({ lastReadAt: null, previousLastReadAt: null })),
     markThreadAsRead: vi.fn(async () => ({ lastReadAt: null, previousLastReadAt: null })),
     listPins: vi.fn(),
@@ -5014,7 +5015,32 @@ describe('ServerStateStore unified realtime resources', () => {
     }
   );
 
-  it('stops a server read when the directory belongs to a previous viewer', async () => {
+  it('reconciles one server read and its realtime hint without per-room mutations', async () => {
+    const store = makeStore(new FakeServerConnection([]));
+    const changed = vi.fn();
+    store.onReadStateChanged(changed);
+    apiMocks.markRoomAsRead.mockClear();
+    apiMocks.markServerAsRead.mockClear();
+    await store.readState.markServerAsRead();
+    expect(apiMocks.markServerAsRead).toHaveBeenCalledOnce();
+    expect(apiMocks.markRoomAsRead).not.toHaveBeenCalled();
+    expect(changed).toHaveBeenCalledWith({ scope: 'server' });
+    changed.mockClear();
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        event: new RealtimeEvent({
+          event: {
+            case: 'roomReadStateChanged',
+            value: { serverWide: true, includesThreads: true }
+          }
+        })
+      })
+    );
+    expect(changed).toHaveBeenCalledWith({ scope: 'server' });
+    await store.waitForRealtimeReconciliation();
+  });
+
+  it('ignores a server read response for a previous viewer', async () => {
     const connection = new FakeServerConnection([]);
     const store = makeStore(connection);
     const pending = store.readState.markServerAsRead();

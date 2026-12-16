@@ -923,6 +923,19 @@ func (p *RoomTimelineProjection) Get(eventID string) (*TimelineEntry, bool) {
 	return entry, ok
 }
 
+// lastServerPostID is an internal cutoff. The post can be in a private room.
+// Never expose its ID or timestamp in the read response or a live event.
+func (p *RoomTimelineProjection) lastServerPostID() string {
+	p.RLock()
+	defer p.RUnlock()
+	for _, row := range slices.Backward(p.entries) {
+		if row.bodyIndex != 0 {
+			return p.eventIDs.Resolve(row.event)
+		}
+	}
+	return ""
+}
+
 // LastRoomMessageEntry returns the newest non-hidden ordinary post in a room,
 // including thread replies that are intentionally absent from byRoom.
 // Historical imports do not count as new room activity.

@@ -36,6 +36,10 @@
       "name": "Private Räume",
       "description": "Nur eingeladene Personen können selbst beitreten. Wer den Raum verwalten darf, kann Personen direkt hinzufügen."
     },
+    "markServerRead": {
+      "name": "Server als gelesen markieren",
+      "description": "Markiere alle Räume, Direktnachrichten und Threads gemeinsam als gelesen."
+    },
     "markThreadsRead": {
       "name": "Threads als gelesen markieren",
       "description": "Markiere einen Raum und seine Threads gemeinsam als gelesen."

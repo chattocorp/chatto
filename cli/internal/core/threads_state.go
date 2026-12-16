@@ -12,33 +12,43 @@ import (
 )
 
 // threadReadPosition keeps the exact key's revision for compare-and-swap,
-// even if the room-wide marker supplies the newer position.
+// even if a wider scope supplies the newer position.
 func (s *ReadStateModel) threadReadPosition(ctx context.Context, userID, roomID, rootID string) (readPosition, uint64, bool, error) {
-	entry, exists, err := s.index.threadMarker(ctx, userID, roomID, rootID)
+	pos, revision, exists, err := s.exactThreadPosition(ctx, userID, roomID, rootID)
+	if err != nil || roomID == allRoomsScope {
+		return pos, revision, exists, err
+	}
+	// A room-wide marker inherits only the server position. An individual
+	// thread also inherits the room-wide position, projected onto its replies.
+	through, _, _, err := s.exactThreadPosition(ctx, userID, allRoomsScope, allThreadsScope)
 	if err != nil {
 		return readPosition{}, 0, false, err
 	}
-	var pos readPosition
-	if exists {
-		pos, err = s.storedThreadPosition(ctx, roomID, entry.value)
+	if rootID != allThreadsScope {
+		room, _, _, err := s.exactThreadPosition(ctx, userID, roomID, allThreadsScope)
 		if err != nil {
 			return readPosition{}, 0, false, err
 		}
-	}
-	if rootID == allThreadsScope {
-		return pos, entry.revision, exists, nil
-	}
-	through, err := s.sharedReadPosition(ctx, userID, roomID)
-	if err != nil {
-		return readPosition{}, 0, false, err
-	}
-	if through.seq > pos.seq {
-		covered := s.coveredThreadPosition(roomID, rootID, through.seq)
-		if covered.after(pos) {
-			pos = covered
+		if room.seq > through.seq {
+			through = room
+		}
+		if through.seq > pos.seq {
+			through = s.coveredThreadPosition(roomID, rootID, through.seq)
 		}
 	}
-	return pos, entry.revision, exists, nil
+	if through.seq > pos.seq && through.after(pos) {
+		pos = through
+	}
+	return pos, revision, exists, nil
+}
+
+func (s *ReadStateModel) exactThreadPosition(ctx context.Context, userID, roomID, rootID string) (readPosition, uint64, bool, error) {
+	entry, exists, err := s.index.threadMarker(ctx, userID, roomID, rootID)
+	if err != nil || !exists {
+		return readPosition{}, 0, false, err
+	}
+	pos, err := s.storedThreadPosition(ctx, roomID, entry.value)
+	return pos, entry.revision, true, err
 }
 
 // A marker from another replica can arrive before its message. Only treat

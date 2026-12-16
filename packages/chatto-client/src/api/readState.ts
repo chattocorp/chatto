@@ -16,6 +16,11 @@ export function createReadStateAPI(config: ConnectAPIConfig) {
   const rooms = createChattoClient(RoomService, config);
   const threads = createChattoClient(ThreadService, config);
   return {
+    /** Cover all existing messages on this server with one viewer-scoped command. */
+    async markServerAsRead(): Promise<void> {
+      await rooms.markServerAsRead({});
+    },
+
     async markRoomAsRead(
       input: {
         roomId: string;

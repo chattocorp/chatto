@@ -36,6 +36,10 @@
       "name": "Salons privés",
       "description": "Vous pouvez rejoindre le salon sur invitation ou si un responsable du salon vous ajoute."
     },
+    "markServerRead": {
+      "name": "Marquer le serveur comme lu",
+      "description": "Marquez tous les salons, messages directs et fils comme lus en une seule fois."
+    },
     "markThreadsRead": {
       "name": "Marquer les fils comme lus",
       "description": "Marquez un salon et ses fils comme lus en une seule fois."

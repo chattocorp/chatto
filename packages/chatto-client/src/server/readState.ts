@@ -1,14 +1,9 @@
 import { createReadStateAPI } from '../api/readState.js';
-import {
-  createRoomDirectoryAPI,
-  RoomDirectoryScope,
-  type DirectoryRoomSummary
-} from '../api/roomDirectory.js';
-import { mapWithConcurrency } from '../util/mapWithConcurrency.js';
 import type { ServerConnection } from './serverConnection.js';
 
 /** The views to refresh after a successful read or a realtime viewer-state hint. */
 export type ReadStateChange =
+  | { scope: 'server' }
   | { scope: 'room' | 'roomAndThreads'; roomId: string }
   | { scope: 'thread'; roomId: string; threadRootEventId: string; upToEventId?: string };
 
@@ -40,37 +35,18 @@ export class ReadStateStore {
     return this.mark({ scope: 'roomAndThreads', roomId }, {});
   }
 
-  /**
-   * Mark each active, readable joined room, including rooms with only unread replies.
-   * Report the snapshot before writes for optimistic views. Return the IDs of
-   * failed rooms. A change of viewer or projection stops the operation.
-   */
-  async markServerAsRead(
-    onSnapshot?: (rooms: DirectoryRoomSummary[], targets: string[]) => void
-  ): Promise<string[]> {
+  /** Apply one server-wide cutoff without listing rooms or sending per-room commands. */
+  async markServerAsRead(): Promise<void> {
     const check = this.captureSession();
-    const rooms = await this.connection
-      .getAPI(createRoomDirectoryAPI)
-      .listRooms(RoomDirectoryScope.ALL);
+    await this.connection.getAPI(createReadStateAPI).markServerAsRead();
     check();
-    const targets = rooms
-      .filter((room) => !room.archived && room.isMember && room.canReadMessages !== false)
-      .map((room) => room.id);
-    onSnapshot?.(rooms, targets);
-    const results = await mapWithConcurrency(targets, 6, async (roomId) => {
-      check();
-      try {
-        await this.markRoomAndThreadsAsRead(roomId);
-        return true;
-      } catch {
-        return false;
-      }
-    });
-    check();
-    return targets.filter((_, index) => !results[index]);
+    this.reconcile({ scope: 'server' });
   }
 
-  private async mark(change: ReadStateChange, { upToEventId, signal }: ReadOptions) {
+  private async mark(
+    change: Exclude<ReadStateChange, { scope: 'server' }>,
+    { upToEventId, signal }: ReadOptions
+  ) {
     const check = this.captureSession();
     const api = this.connection.getAPI(createReadStateAPI);
     const { roomId } = change;

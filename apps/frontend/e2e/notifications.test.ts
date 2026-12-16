@@ -60,6 +60,30 @@ test.describe('Mention Notifications', () => {
     await expect(notificationBadge).toHaveClass(/bg-attention/);
   });
 
+  test('one server read request clears a mention in another room', async ({
+    page,
+    chatPage,
+    authPage,
+    browser,
+    serverURL
+  }) => {
+    const reader = await createAndLoginTestUser(page);
+    await chatPage.goto();
+    await chatPage.enterRoom('announcements');
+    await postMentionFromServerUser(browser!, serverURL, reader, 'server read');
+    const badge = serverNotificationBadge(page);
+    await expect(badge).toBeVisible({ timeout: TIMEOUTS.REALTIME_EVENT });
+    await authPage.openLogoutMenu();
+    const commands: string[] = [];
+    page.on('request', (request) => {
+      const method = new URL(request.url()).pathname.split('/').pop();
+      if (method && /^Mark(Server|Room|Thread)AsRead$/.test(method)) commands.push(method);
+    });
+    await page.getByText('Mark as read', { exact: true }).click();
+    await expect(badge).not.toBeVisible({ timeout: TIMEOUTS.REALTIME_EVENT });
+    expect(commands).toEqual(['MarkServerAsRead']);
+  });
+
   test('notification badge appears on server icon with logo image', async ({
     page,
     chatPage,

@@ -5,7 +5,7 @@
 
 import { AddMemberRequest, AddMemberResponse, ArchiveRoomRequest, ArchiveRoomResponse, ClearNoticeRequest, ClearNoticeResponse, CreatePinnedMessageRequest, CreatePinnedMessageResponse, CreateRoomRequest, CreateRoomResponse, DeletePinnedMessageRequest, DeletePinnedMessageResponse, GetNoticeRequest, GetNoticeResponse, JoinRoomGroupRequest, JoinRoomGroupResponse, JoinRoomRequest, JoinRoomResponse, LeaveRoomRequest, LeaveRoomResponse, LiftSuspensionRequest, LiftSuspensionResponse, ListPinnedMessagesRequest, ListPinnedMessagesResponse, ListRoomAttachmentsRequest, ListRoomAttachmentsResponse, ListSuspensionsRequest, ListSuspensionsResponse, PublishNoticeRequest, PublishNoticeResponse, RefreshTypingIndicatorRequest, RefreshTypingIndicatorResponse, RemoveMemberRequest, RemoveMemberResponse, RemoveUserRequest, RemoveUserResponse, StartDMRequest, StartDMResponse, UnarchiveRoomRequest, UnarchiveRoomResponse, UpdateRoomRequest, UpdateRoomResponse } from "./rooms_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
-import { BatchGetRoomReadStatesRequest, BatchGetRoomReadStatesResponse, GetRoomReadStateRequest, GetRoomReadStateResponse, MarkRoomAsReadRequest, MarkRoomAsReadResponse } from "./read_state_pb.js";
+import { BatchGetRoomReadStatesRequest, BatchGetRoomReadStatesResponse, GetRoomReadStateRequest, GetRoomReadStateResponse, MarkRoomAsReadRequest, MarkRoomAsReadResponse, MarkServerAsReadRequest, MarkServerAsReadResponse } from "./read_state_pb.js";
 import { BatchGetMembersRequest, BatchGetMembersResponse, GetMemberRequest, GetMemberResponse, ListMembersRequest, ListMembersResponse } from "./member_directory_pb.js";
 import { GetRoomEventsAroundRequest, GetRoomEventsAroundResponse, GetRoomEventsRequest, GetRoomEventsResponse } from "./room_timeline_pb.js";
 
@@ -361,6 +361,19 @@ export const RoomService = {
       name: "GetRoomEventsAround",
       I: GetRoomEventsAroundRequest,
       O: GetRoomEventsAroundResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Marks all existing room and thread messages as read for the authenticated
+     * caller, including messages that become accessible later. This grants no
+     * access and leaves reaction notifications, invitations, and calls unchanged.
+     *
+     * @generated from rpc chatto.api.v1.RoomService.MarkServerAsRead
+     */
+    markServerAsRead: {
+      name: "MarkServerAsRead",
+      I: MarkServerAsReadRequest,
+      O: MarkServerAsReadResponse,
       kind: MethodKind.Unary,
     },
     /**

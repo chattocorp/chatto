@@ -1401,6 +1401,32 @@ Response containing a room timeline window around a specific event.
 | `target_index` | `int32` | Zero-based index of the anchor event within page.events. |
 
 
+<a id="chatto-api-v1-RoomService-MarkServerAsRead"></a>
+
+### MarkServerAsRead
+
+Marks all existing room and thread messages as read for the authenticated
+caller, including messages that become accessible later. This grants no
+access and leaves reaction notifications, invitations, and calls unchanged.
+
+```http
+POST /api/connect/chatto.api.v1.RoomService/MarkServerAsRead
+```
+
+<a id="chatto-api-v1-MarkServerAsReadRequest"></a>
+
+#### Input: MarkServerAsReadRequest
+
+Mark all room and thread messages on this server as read for the caller.
+
+
+<a id="chatto-api-v1-MarkServerAsReadResponse"></a>
+
+#### Result: MarkServerAsReadResponse
+
+No message IDs or activity times are disclosed.
+
+
 <a id="chatto-api-v1-RoomService-MarkRoomAsRead"></a>
 
 ### MarkRoomAsRead

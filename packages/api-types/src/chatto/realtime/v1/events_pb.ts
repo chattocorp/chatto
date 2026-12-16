@@ -2858,18 +2858,25 @@ export class NotificationUnreadStateChangedEvent extends Message<NotificationUnr
  */
 export class RoomReadStateChangedEvent extends Message<RoomReadStateChangedEvent> {
   /**
-   * ID of the affected room.
+   * ID of the affected room. Empty for a server-wide read.
    *
    * @generated from field: string room_id = 1;
    */
   roomId = "";
 
   /**
-   * Refresh thread read states in this room as well.
+   * Refresh thread read states as well.
    *
    * @generated from field: bool includes_threads = 2;
    */
   includesThreads = false;
+
+  /**
+   * Refresh all rooms and threads for this viewer on this server.
+   *
+   * @generated from field: bool server_wide = 3;
+   */
+  serverWide = false;
 
   constructor(data?: PartialMessage<RoomReadStateChangedEvent>) {
     super();
@@ -2881,6 +2888,7 @@ export class RoomReadStateChangedEvent extends Message<RoomReadStateChangedEvent
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "includes_threads", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "server_wide", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomReadStateChangedEvent {

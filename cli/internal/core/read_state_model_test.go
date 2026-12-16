@@ -48,6 +48,7 @@ func expectRoomReadPubSubEvent(t *testing.T, sub *nats.Subscription, roomID stri
 	if event.GetRoomId() != roomID {
 		t.Fatalf("room_read room id = %q, want %q", event.GetRoomId(), roomID)
 	}
+	require.Equal(t, roomID == "", event.GetServerWide())
 	return event.GetIncludesThreads()
 }
 
@@ -114,23 +115,32 @@ func TestReadStateModel_WaitsForThreadMarkerAheadOfTimeline(t *testing.T) {
 	root := post("")
 	older := post(root)
 	second := startReplica(t, ns, first.config)
-	key := threadLastOpenedKey(reader.Id, room.Id, root)
-	var newer string
-	err = checkWhileHeld(t, second.roomModel.timeline.Projector(), func() {
-		newer = post(root)
-		_, err := first.ReadState().SetThreadLastReadEventID(ctx, KindChannel, reader.Id, room.Id, root, newer)
-		require.NoError(t, err)
-		entry, err := first.ReadState().index.kv.Get(ctx, key)
-		require.NoError(t, err)
-		require.NoError(t, second.ReadState().index.waitForRevision(ctx, key, entry.Revision()))
-	}, func() error {
-		_, err := second.ReadState().SetThreadLastReadEventID(ctx, KindChannel, reader.Id, room.Id, root, older)
-		return err
-	})
-	require.NoError(t, err)
-	entry, err := second.ReadState().index.kv.Get(ctx, key)
-	require.NoError(t, err)
-	require.Equal(t, newer, string(entry.Value()))
+	for _, scope := range []struct{ name, room, root string }{
+		{"thread", room.Id, root}, {"room", room.Id, allThreadsScope}, {"server", allRoomsScope, allThreadsScope},
+	} {
+		t.Run(scope.name, func(t *testing.T) {
+			key := threadLastOpenedKey(reader.Id, scope.room, scope.root)
+			var newer string
+			err = checkWhileHeld(t, second.roomModel.timeline.Projector(), func() {
+				newer = post(root)
+				_, err := first.ReadState().advanceThreadLastReadEventID(ctx, KindChannel, reader.Id, scope.room, scope.root, newer)
+				require.NoError(t, err)
+				entry, err := first.ReadState().index.kv.Get(ctx, key)
+				require.NoError(t, err)
+				require.NoError(t, second.ReadState().index.waitForRevision(ctx, key, entry.Revision()))
+			}, func() error {
+				_, err := second.ReadState().SetThreadLastReadEventID(ctx, KindChannel, reader.Id, room.Id, root, older)
+				return err
+			})
+			require.NoError(t, err)
+			entry, err := second.ReadState().index.kv.Get(ctx, key)
+			require.NoError(t, err)
+			require.Equal(t, newer, string(entry.Value()))
+			marker, err := second.ReadState().GetThreadReadMarker(ctx, reader.Id, room.Id, root)
+			require.NoError(t, err)
+			require.Equal(t, newer, marker.EventID)
+		})
+	}
 }
 
 func TestReadStateModel_SharedRoomAndThreadMarker(t *testing.T) {
@@ -317,6 +327,7 @@ func TestReadStateModel_ThreadAndRoomReadsPreserveReactionNotifications(t *testi
 	_, err = c.PostMessage(ctx, KindChannel, room.Id, reader.Id, "later", nil, root.Id, "", nil, false)
 	require.NoError(t, err)
 	markAll()
+	require.NoError(t, c.ReadState().MarkServerAsRead(ctx, reader.Id))
 	_, err = c.NotificationOccurrences().reconcileCoveredUnread(ctx)
 	require.NoError(t, err)
 	updated, err := c.NotificationOccurrences().Get(ctx, reader.Id, occurrences[0].Id)
@@ -627,4 +638,104 @@ func TestReadStateModel_MarkRoomAsReadDoesNotRewriteUnchangedRoomState(t *testin
 	if after := lastSeq(); after != before {
 		t.Fatalf("re-reading an unchanged room wrote %d RUNTIME_STATE entries, want 0", after-before)
 	}
+}
+
+func TestReadStateModel_ServerReadCascade(t *testing.T) {
+	c, nc := setupTestCore(t)
+	ctx := testContext(t)
+	reader := mustCreateUser(t, ctx, c, SystemActorID, "server-reader", "Reader", "password123")
+	author := mustCreateUser(t, ctx, c, SystemActorID, "server-author", "Author", "password123")
+	reads := c.ReadState()
+	post := func(room, root string) string {
+		t.Helper()
+		e, err := c.PostMessage(ctx, KindChannel, room, author.Id, "message", nil, root, "", nil, false)
+		require.NoError(t, err)
+		return e.Id
+	}
+	type timeline struct{ room, root, reply string }
+	var rooms []timeline
+	for _, name := range []string{"first", "second"} {
+		room := mustCreateRoom(t, ctx, c, reader.Id, KindChannel, "", name, "")
+		for _, user := range []string{author.Id, reader.Id} {
+			_, err := c.JoinRoom(ctx, user, KindChannel, user, room.Id)
+			require.NoError(t, err)
+		}
+		root := post(room.Id, "")
+		rooms = append(rooms, timeline{room.Id, root, post(room.Id, root)})
+	}
+	notify := func(row timeline, id string) string {
+		t.Helper()
+		entry, ok := c.roomModel.timelineEntry(id)
+		require.True(t, ok)
+		signal := testNotificationSignal(notificationTestSignalDirectMention, row.room, id)
+		if id != row.root {
+			notificationSignalMessage(signal).ThreadRootEventId = &row.root
+		}
+		occurrence, _, err := c.NotificationOccurrences().Create(ctx, CreateNotificationOccurrenceInput{
+			RecipientID: reader.Id, SourceEventID: id, SourceCreated: entry.CreatedAt, ActorID: author.Id,
+			Signal: signal, Mode: evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_IN_APP_NOTIFICATION,
+			AttentionLevel: notificationv1.NotificationAttentionLevel_NOTIFICATION_ATTENTION_LEVEL_IMPORTANT, SourceStreamSequence: entry.StreamSeq,
+		})
+		require.NoError(t, err)
+		return occurrence.Id
+	}
+	checkRead := func(id string, want bool) {
+		t.Helper()
+		occurrence, err := c.NotificationOccurrences().Get(ctx, reader.Id, id)
+		require.NoError(t, err)
+		require.Equal(t, want, occurrence.GetRead())
+	}
+	rootNotice := notify(rooms[0], rooms[0].root)
+	replyNotice := notify(rooms[1], rooms[1].reply)
+	checkRead(rootNotice, false)
+	checkRead(replyNotice, false)
+	sub := subscribeRoomReadPubSubEvents(t, nc, reader.Id)
+	require.NoError(t, reads.MarkServerAsRead(ctx, reader.Id))
+	require.True(t, expectRoomReadPubSubEvent(t, sub, ""))
+	require.NoError(t, reads.MarkServerAsRead(ctx, reader.Id))
+	expectNoRoomReadPubSubEvent(t, sub)
+	checkRead(rootNotice, true)
+	checkRead(replyNotice, true)
+	checkRead(notify(rooms[0], rooms[0].reply), true)
+	require.NoError(t, reads.Resync(ctx))
+	_, count := reads.index.entryCounts()
+	require.Equal(t, 1, count)
+	check := func(row timeline) {
+		t.Helper()
+		room, err := reads.GetRoomReadMarker(ctx, reader.Id, row.room)
+		require.NoError(t, err)
+		require.NotNil(t, room)
+		require.Equal(t, row.root, room.EventID)
+		thread, err := reads.GetThreadReadMarker(ctx, reader.Id, row.room, row.root)
+		require.NoError(t, err)
+		require.NotNil(t, thread)
+		require.Equal(t, row.reply, thread.EventID)
+	}
+	for _, row := range rooms {
+		check(row)
+		for _, scope := range []string{"", row.root} {
+			_, ok, err := c.notificationBoundaries.readBoundary(ctx, reader.Id, row.room, scope)
+			require.NoError(t, err)
+			require.True(t, ok)
+			_, err = c.notificationOccurrences.kv.Get(ctx, notificationReadBoundaryKey(reader.Id, row.room, scope))
+			require.ErrorIs(t, err, jetstream.ErrKeyNotFound)
+		}
+	}
+	first := rooms[0]
+	next := post(first.room, first.root)
+	nextNotice := notify(first, next)
+	checkRead(nextNotice, false)
+	unread, err := reads.HasUnreadReplies(ctx, reader.Id, first.room, first.root, next)
+	require.NoError(t, err)
+	require.True(t, unread)
+	check(first)
+	_, err = reads.MarkRoomAsRead(ctx, reader.Id, first.room, "")
+	require.NoError(t, err)
+	check(first)
+	_, err = reads.MarkRoomAsReadWithThreads(ctx, reader.Id, first.room, "", true)
+	require.NoError(t, err)
+	checkRead(nextNotice, true)
+	first.reply = next
+	check(first)
+	check(rooms[1])
 }

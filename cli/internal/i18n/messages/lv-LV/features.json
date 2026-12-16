@@ -36,6 +36,10 @@
       "name": "Privātas telpas",
       "description": "Telpai var pievienoties ar uzaicinājumu vai tad, ja telpas pārvaldnieks jūs pievieno."
     },
+    "markServerRead": {
+      "name": "Atzīmēt serveri kā lasītu",
+      "description": "Atzīmē visas telpas, tiešos ziņojumus un pavedienus kā lasītus vienlaikus."
+    },
     "markThreadsRead": {
       "name": "Atzīmēt pavedienus kā lasītus",
       "description": "Atzīmē telpu un tās pavedienus kā lasītus vienlaikus."

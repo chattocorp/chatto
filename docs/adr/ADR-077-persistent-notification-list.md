@@ -32,6 +32,8 @@ occurrences remain in the same chronological list until deletion or the
 Opening an unread occurrence navigates to its exact room, thread, and event;
 the existing target-display handshake marks it read only after successful
 display. Reading a room or thread also marks covered message notifications read.
+A server read applies this rule to all room and thread messages through
+one shared position.
 Opening a reaction group selects its unread occurrences at click time. They
 share one target and become read when the client displays it.
 Reaction notifications have independent read state. A timeline read never covers them.

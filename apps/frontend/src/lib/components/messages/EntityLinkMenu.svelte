@@ -175,10 +175,8 @@
           }}>{m('room_list.copy_server_hostname')}</MenuItem
         >
         {#if store.isAuthenticated}
-          <MenuItem
-            icon="icon-[uil--check-circle]"
-            disabled={!unread.hasAnyUnread && store.notifications.unreadNotificationCount === 0}
-            onclick={() => void markRead()}>{m('room_list.mark_as_read')}</MenuItem
+          <MenuItem icon="icon-[uil--check-circle]" onclick={() => void markRead()}
+            >{m('room_list.mark_as_read')}</MenuItem
           >
         {/if}
       </MenuSection>

@@ -610,6 +610,10 @@ service RoomService {
   // timeline. Returns PERMISSION_DENIED when room membership or both read modes
   // are missing, or when the anchor is in an unrelated thread.
   rpc GetRoomEventsAround(GetRoomEventsAroundRequest) returns (GetRoomEventsAroundResponse);
+  // Marks all existing room and thread messages as read for the authenticated
+  // caller, including messages that become accessible later. This grants no
+  // access and leaves reaction notifications, invitations, and calls unchanged.
+  rpc MarkServerAsRead(MarkServerAsReadRequest) returns (MarkServerAsReadResponse);
   // Marks a room timeline as read through the supplied event. Room membership
   // is required. Reads also require message.read or
   // message.read-interactions. If no event
