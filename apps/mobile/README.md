@@ -1,9 +1,9 @@
 # Chatto Mobile
 
-Experimental iOS client. Capacitor embeds the shared static frontend without
-a Chatto backend. Android packaging, native push, and native calls are deferred.
+Experimental iOS and Android client. Capacitor embeds the shared static
+frontend without a Chatto backend. Native push and native calls are deferred.
 
-## Build and run
+## Build and run on iOS
 
 Install Xcode with an iOS Simulator runtime. From the repository root:
 
@@ -22,11 +22,80 @@ contributors must select a team they can access. Signing secrets are not stored
 in this repository.
 
 Run `mise mobile-ios-sync` after frontend changes. Platform commands use the
-`mobile-ios-*` namespace; future Android commands will use `mobile-android-*`.
-The app serves bundled assets at
-the stable `capacitor://localhost` origin. Its persistent webview storage owns
+`mobile-ios-*` and `mobile-android-*` namespaces. The iOS app serves bundled
+assets at the stable `capacitor://localhost` origin. Its persistent webview storage owns
 server registrations, preferences, and renewable sessions. This prototype does
 not add a separate Keychain credential store.
+
+## Build and run on Android
+
+Install the Android SDK, for example with Android Studio or the command-line
+tools. Gradle finds it through `ANDROID_HOME`; the tasks use
+`~/Library/Android/sdk` when this variable is not set. The Android tasks
+install their own JDK through mise. From the repository root:
+
+```sh
+mise mobile-android-build
+```
+
+`mobile-android-build` builds the frontend, copies it into the Android project,
+and builds a debug APK at
+`apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`. Install it on
+a running emulator or a connected device:
+
+```sh
+adb install -r apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+`mise mobile-android-open` refreshes the bundle and opens Android Studio.
+Run `mise mobile-android-sync` after frontend changes. Do not run an iOS and
+an Android sync at the same time: both replace `apps/mobile/www`.
+
+The Android app serves bundled assets at the stable `https://localhost`
+origin. Sign-in opens a Custom Tab of the default browser. The callback returns
+to the app through an intent filter for `eu.chattocorp.chatto.mobile:`. The app
+excludes its data from Android backups, so sessions stay on the device. Debug
+builds allow WebView remote debugging from `chrome://inspect`.
+
+### Set up an emulator
+
+Install a system image and create a virtual device with `sdkmanager` and
+`avdmanager` from the command-line tools, or with Android Studio:
+
+```sh
+sdkmanager "platform-tools" "emulator" "system-images;android-36;google_apis;arm64-v8a"
+avdmanager create avd -n chatto-pixel -d pixel_8 -k "system-images;android-36;google_apis;arm64-v8a"
+```
+
+Check these settings in `~/.android/avd/chatto-pixel.avd/config.ini`:
+
+- `image.sysdir.1` must be relative to the SDK root, for example
+  `system-images/android-36/google_apis/arm64-v8a/`. A path that starts with
+  `sdk/` stops the emulator from starting.
+- Set `hw.keyboard = yes` to type with the computer keyboard. Without it,
+  Gboard can show its stylus handwriting bar instead of the keyboard.
+
+The emulator's WebView version controls how Capacitor handles the system bar
+insets. Version 140 and later pass them to the page as CSS safe-area insets.
+Earlier versions add native padding. Read the version before you test inset
+behavior:
+
+```sh
+adb shell dumpsys package com.google.android.webview | grep versionName
+```
+
+### Inspect the WebView without Android Studio
+
+Debug builds expose a DevTools socket for each app process. Forward it to a
+local port, then use `chrome://inspect` or the Chrome DevTools Protocol:
+
+```sh
+adb forward tcp:9333 localabstract:webview_devtools_remote_$(adb shell pidof eu.chattocorp.chatto.mobile)
+curl -s localhost:9333/json
+```
+
+The forward stops working when the app restarts, because the process ID
+changes. Remove forwards with `adb forward --remove-all`.
 
 ## Connect a server
 
@@ -34,8 +103,8 @@ Use an HTTPS Chatto server that includes the mobile OAuth registration from
 [PR #2456](https://github.com/chattocorp/chatto/pull/2456).
 Existing releases without that registration cannot complete
 mobile sign-in. The client identity is `eu.chattocorp.chatto.mobile`; its only callback is
-`eu.chattocorp.chatto.mobile:/oauth/callback`. The native system authentication session
-owns sign-in presentation. PKCE, state validation, token exchange, and session
+`eu.chattocorp.chatto.mobile:/oauth/callback`. The iOS system authentication
+session or the Android Custom Tab owns sign-in presentation. PKCE, state validation, token exchange, and session
 registration remain in the shared frontend. Cancellation does not add a server.
 The app does not bypass certificate validation or enable insecure HTTP access.
 
@@ -52,6 +121,11 @@ server certificate. A physical iPhone also needs a server address that it can
 reach from its network; `localhost` on the phone refers to the phone itself.
 Keep certificate validation enabled on both.
 
+On Android, install that certificate authority as a user certificate on the
+emulator or device. Debug builds trust user certificates; release builds do
+not. The emulator reaches the host computer at `10.0.2.2`, so the server
+certificate must be valid for the address that you enter.
+
 The client contacts only the servers selected by the user and the services
 needed by those servers, such as identity providers, asset hosts, and LiveKit.
 These systems can see the connecting device's IP address and the data needed
@@ -64,11 +138,11 @@ CI starts the `Publish iOS to TestFlight` workflow on each Chatto `v*` tag that
 it creates, including prereleases, as a manual run on the tag. It rebuilds the shared frontend, signs an iOS device archive, and
 uploads it to App Store Connect. To upload between releases, run the workflow
 manually from `main` in GitHub Actions. The selected commit must be reachable
-from `main` or a `release-*` branch. This workflow is independent of server and
+from `main` or a `release-[0-9]*` branch. This workflow is independent of server and
 desktop publication; check its result separately.
 
 Before the first run, create the `mobile-testflight` GitHub environment. Limit
-its deployment branches and tags to `main`, `release-*`, and `v*`. Add required
+its deployment branches and tags to `main`, `release-[0-9]*`, and `v*`. Add required
 reviewers if uploads need approval. Store these environment secrets:
 
 | Secret                     | Value                                                                                                                |
@@ -108,6 +182,110 @@ public App Store or wait for processing and tester distribution. GitHub sends
 the signed app and symbols to Apple; it sends no Chatto server credentials or
 member data.
 
+## Automated Play internal testing updates
+
+CI starts the `Publish Android to Play internal testing` workflow on each
+Chatto `v*` tag that it creates, including prereleases, as a manual run on the
+tag. It rebuilds the shared frontend, builds an Android App Bundle, signs it
+with the upload key, and releases it to the internal testing track. To upload
+between releases, run the workflow manually from `main` in GitHub Actions. The
+selected commit must be reachable from `main` or a `release-[0-9]*` branch. This
+workflow is independent of the server, desktop, and TestFlight publication;
+check its result separately.
+
+Before the first run:
+
+1. In Play Console, create the app with the package name
+   `eu.chattocorp.chatto.mobile` and turn on Play App Signing. Google keeps the
+   app signing key. The workflow has only the upload key.
+2. Create an upload key outside the repository checkout, and keep a backup
+   copy outside GitHub:
+
+   ```sh
+   mkdir -m 700 ~/chatto-play
+   mise x java@temurin-21.0.13.1+2.0.LTS -- keytool -genkeypair -keystore ~/chatto-play/upload.jks \
+     -alias upload -keyalg RSA -keysize 4096 -validity 10000
+   ```
+
+3. Upload the first bundle manually in Play Console to the internal testing
+   track. Google Play does not accept the first bundle of a new app through the
+   API. Build it with the same upload key:
+
+   Run these commands from the repository root in Bash or zsh. The prompts
+   keep the passwords out of the shell history. The signing task uses the same
+   JDK and SDK settings as CI:
+
+   The parentheses run the commands in a subshell, so the key and passwords
+   are not kept in your shell after signing:
+
+   ```sh
+   mise mobile-android-sync
+   (
+     printf 'Keystore password: '; stty -echo; IFS= read -r ANDROID_UPLOAD_KEYSTORE_PASSWORD; stty echo; echo
+     printf 'Key password: '; stty -echo; IFS= read -r ANDROID_UPLOAD_KEY_PASSWORD; stty echo; echo
+     export ANDROID_UPLOAD_KEYSTORE_PASSWORD ANDROID_UPLOAD_KEY_PASSWORD
+     export ANDROID_UPLOAD_KEYSTORE_BASE64="$(base64 < ~/chatto-play/upload.jks)"
+     export ANDROID_UPLOAD_KEY_ALIAS=upload ANDROID_VERSION_CODE=1 ANDROID_VERSION_NAME=0.0.0
+     RUNNER_TEMP="$(mktemp -d)" mise mobile-android-bundle
+   )
+   ```
+
+   Upload `apps/mobile/android/app/build/outputs/bundle/release/app-release.aab`
+   to the internal testing track and roll out the release. Complete the app
+   setup tasks that Play Console shows on the Dashboard until the app is no
+   longer a draft, and make sure that the release is available to internal
+   testers. While the app is a draft, Google Play accepts only draft releases,
+   and the workflow fails.
+
+4. In Google Cloud, enable the Google Play Android Developer API in a project.
+   Create a service account in that project and a JSON key for it. In Play
+   Console, open Users and permissions, invite the service account email, and
+   give it the "Release apps to testing tracks" permission for this app only.
+5. Create the `mobile-play` GitHub environment. Limit its deployment branches
+   and tags to `main`, `release-[0-9]*`, and `v*`. A run on an admitted ref uses
+   the workflow of that ref, so only maintainers may create or change these
+   refs: protect the branches, and add a tag ruleset that restricts creation,
+   update, and deletion of `v*` tags. The same applies to the
+   `mobile-testflight` environment. Add required reviewers if uploads need
+   approval. Store these environment secrets:
+
+| Secret                             | Value                                          |
+| ---------------------------------- | ---------------------------------------------- |
+| `ANDROID_UPLOAD_KEYSTORE_BASE64`   | Base64-encoded upload keystore (`upload.jks`). |
+| `ANDROID_UPLOAD_KEYSTORE_PASSWORD` | Password of the keystore.                      |
+| `ANDROID_UPLOAD_KEY_ALIAS`         | Alias of the upload key, such as `upload`.     |
+| `ANDROID_UPLOAD_KEY_PASSWORD`      | Password of the upload key.                    |
+| `PLAY_SERVICE_ACCOUNT_JSON`        | JSON key of the service account.               |
+
+If the upload key is lost or exposed, ask Google Play support to reset it, then
+replace the secrets. The app signing key and the installed apps stay the same.
+The workflow signs the bundle and uploads it in separate steps. Only the
+signing step, which runs Gradle, gets the upload key. Only the upload step gets
+the service account key. Each step decodes its key into a temporary directory
+and removes it after use. The upload step calls the Google Play Developer API
+with `curl`; no third-party action receives the secrets.
+
+The version name is the full version from `apps/frontend/package.json`,
+including a prerelease suffix. The version code is
+`workflow run number × 100 + run attempt`, so each retry gets a larger code.
+The upload fails if Google Play already has the same or a larger code, for
+example after a retry of an older run. Start a new run instead. The workflow
+also fails after 99 attempts of one run. Codes from a manual upload must stay
+below the automated range.
+
+The upload does not cancel changes that Google is reviewing. If a review is in
+progress, the upload fails; start a new run after the review. When no review is
+in progress, the upload also sends all other Play Console changes that are
+ready for review, such as a store listing or a production release. While
+maintainers prepare such changes in Play Console, add required reviewers to
+the `mobile-play` environment. Before an approver allows an upload, they check
+the Publishing overview in Play Console.
+
+The release goes to internal testers after Google Play processes it. Add
+testers to the internal testing track in Play Console. This workflow does not
+publish to closed, open, or production tracks. GitHub sends the signed bundle
+to Google; it sends no Chatto server credentials or member data.
+
 ## Manual TestFlight updates
 
 1. Check out the code to distribute and run `mise mobile-ios-open`. This rebuilds
@@ -134,7 +312,7 @@ See [Apple's TestFlight guide](https://developer.apple.com/testflight/).
 - Calls still use the shared web client. Continuing a call with the phone
   locked is a required follow-up, not a supported property of this build.
 - No offline message store or in-app updater.
-  TestFlight manages beta updates.
+  TestFlight and Google Play manage beta updates.
 - Simulator build and launch do not verify physical-device media, authentication
   with real providers, session restoration after an OS eviction, or networking
   across Wi-Fi and mobile data.

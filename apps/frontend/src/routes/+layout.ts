@@ -2,7 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import { loadCurrentUser } from '$lib/auth/loadAuth';
 import { getPublicServerInfo } from '@chatto/client/api/server';
 import { preloadPublicLocaleMessages } from '$lib/i18n/messages';
-import { isBackendCapableOrigin } from '@chatto/client/util/runtimeOrigin';
+import { originCanHostServer } from '$lib/runtimeOrigin';
 import { serverRegistry } from '$lib/client';
 import { registerOriginServer } from '$lib/serverCatalogue';
 import { deleteLegacySavedViews } from '$lib/storage/legacySavedViews';
@@ -20,7 +20,7 @@ export const load: LayoutLoad = async ({ url, depends }) => {
     initialLoad = false;
     deleteLegacySavedViews();
   }
-  const originHasBackend = isBackendCapableOrigin(url);
+  const originHasBackend = originCanHostServer(url);
   // Initialise persisted remote sessions before child route loads read them.
   // This is idempotent across SPA navigations.
   serverRegistry.init();

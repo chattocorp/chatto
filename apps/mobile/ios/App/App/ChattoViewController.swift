@@ -188,6 +188,11 @@ public class ChattoAuthorizationPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthen
                 self.session = nil
                 self.pending = nil
                 self.anchor = nil
+                if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
+                    // The frontend treats this code as a deliberate close, not as a failure.
+                    call.reject("Sign-in was cancelled.", "CANCELLED")
+                    return
+                }
                 guard error == nil, let callback,
                       callback.scheme == "eu.chattocorp.chatto.mobile", callback.host == nil,
                       callback.path == "/oauth/callback", callback.fragment == nil else {
