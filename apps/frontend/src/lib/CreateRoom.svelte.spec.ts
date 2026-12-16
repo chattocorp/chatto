@@ -149,6 +149,28 @@ describe('CreateRoom', () => {
     expect(mocks.joinRoom).not.toHaveBeenCalled();
   });
 
+  it('creates a conversation without a group, a name, or a private option', async () => {
+    mocks.supportsPrivateRooms = true;
+    const { container } = render(CreateRoom, { onroomcreated: mocks.onroomcreated });
+    expect(container.textContent).toContain('New conversation');
+    expect(container.querySelector('#room-private')).toBeNull();
+
+    const submit = q(container, 'button[type="submit"]') as HTMLButtonElement;
+    expect(submit.disabled).toBe(false);
+    submit.click();
+
+    await vi.waitFor(() => expect(mocks.onroomcreated).toHaveBeenCalledWith('room-1'));
+    expect(mocks.createRoom).toHaveBeenCalledWith(
+      expect.objectContaining({ name: '', groupId: undefined, private: true })
+    );
+    expect(mocks.joinRoom).not.toHaveBeenCalled();
+  });
+
+  it('does not offer a conversation on a server without private rooms', () => {
+    const { container } = render(CreateRoom, { onroomcreated: mocks.onroomcreated });
+    expect((q(container, 'button[type="submit"]') as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it.each([
     ['an invisible-only name', '\u200d\u2060', 'Room name is required'],
     ['a name containing a line separator', 'Team\u2028chat', 'control characters'],

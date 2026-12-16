@@ -48,7 +48,7 @@
       "universal_label": "ユニバーサルルーム",
       "universal_description": "すべてのサーバー メンバー (権限が与えられている) は自動的にこのルームのメンバーになります。",
       "name_required": "ルーム名は必須です",
-      "missing_group": "ルームを作成する前にルーム グループを選択してください。",
+      "new_conversation": "新しい会話",
       "failed": "ルームの作成に失敗しました",
       "creating": "作成中...",
       "submit_and_configure": "ルームを作成して設定"

@@ -227,18 +227,11 @@ func TestChattoCore_RestartPreservesFullyClearedDefaultPermissions(t *testing.T)
 	}
 	startCoreServices(t, core1)
 	for _, decision := range core1.rbacModel.rbac.Projection().Decisions() {
-		switch decision.scope {
-		case ScopeServer:
-			if err := core1.ClearServerPermissionState(ctx, SystemActorID, decision.subject, decision.permission); err != nil {
-				t.Fatalf("ClearServerPermissionState(%s, %s): %v", decision.subject, decision.permission, err)
-			}
-		case ScopeGroup:
-			// The seed "Conversations" group grants room.create to everyone.
-			if err := core1.ClearGroupPermissionState(ctx, SystemActorID, decision.scopeID, decision.subject, decision.permission); err != nil {
-				t.Fatalf("ClearGroupPermissionState(%s, %s): %v", decision.subject, decision.permission, err)
-			}
-		default:
-			t.Fatalf("unexpected seed decision: %+v", decision)
+		if decision.scope != ScopeServer {
+			t.Fatalf("unexpected non-server seed decision: %+v", decision)
+		}
+		if err := core1.ClearServerPermissionState(ctx, SystemActorID, decision.subject, decision.permission); err != nil {
+			t.Fatalf("ClearServerPermissionState(%s, %s): %v", decision.subject, decision.permission, err)
 		}
 	}
 	if got := len(core1.rbacModel.rbac.Projection().Decisions()); got != 0 {

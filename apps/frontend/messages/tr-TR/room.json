@@ -48,7 +48,7 @@
       "universal_label": "Evrensel oda",
       "universal_description": "Tüm sunucu üyeleri (izin verilen) otomatik olarak bu odanın üyesidir.",
       "name_required": "Oda adı gerekli",
-      "missing_group": "Oda oluşturmadan önce bir oda grubu seçin.",
+      "new_conversation": "Yeni sohbet",
       "failed": "Oda oluşturulamadı",
       "creating": "Oluşturuluyor...",
       "submit_and_configure": "Odayı oluştur ve yapılandır"

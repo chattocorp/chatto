@@ -164,6 +164,27 @@ describe('createRoomCommandAPI', () => {
     expect(receivedRequest(mocks.createRoom)).toMatchObject({ private: true, universal: false });
   });
 
+  it('creates a conversation without a group and rejects a public room without one', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(Response.json({ profile: { name: 'Chatto', version: '0.7.0-beta.0' } }))
+    );
+    mocks.createRoom.mockReturnValue({ room: { id: 'room-1', name: '', private: true } });
+
+    await expect(roomAPI().createRoom({ name: '', private: true })).resolves.toMatchObject({
+      id: 'room-1',
+      isPrivate: true
+    });
+    expect(receivedRequest(mocks.createRoom)).toMatchObject({ groupId: '', private: true });
+
+    await expect(roomAPI().createRoom({ name: 'Open room' })).rejects.toMatchObject({
+      code: Code.InvalidArgument
+    });
+    expect(mocks.createRoom).toHaveBeenCalledTimes(1);
+  });
+
   it('updates room metadata and universal state through RoomService', async () => {
     mocks.updateRoom.mockReturnValue({
       room: {

@@ -1,0 +1,108 @@
+package core
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+// TestConversations covers ADR-134: a private room without a room group is a
+// conversation. The DM permission controls its creation, and it stays without
+// a group until a manager moves it into one.
+func TestConversations(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	commands := c.RoomCommands()
+	lobbyID := seedLobbyID(t, c)
+	member := mustCreateUser(t, ctx, c, SystemActorID, "conversation-member", "Member", "password123")
+
+	createConversation := func(actorID string) (string, error) {
+		room, err := commands.CreateRoom(ctx, RoomCreateInput{ActorID: actorID, Private: true})
+		if err != nil {
+			return "", err
+		}
+		return room.GetId(), nil
+	}
+
+	t.Run("a member who can start DMs creates a conversation without a group", func(t *testing.T) {
+		roomID, err := createConversation(member.Id)
+		require.NoError(t, err)
+		room, err := c.GetRoom(ctx, KindChannel, roomID)
+		require.NoError(t, err)
+		require.True(t, room.Private)
+		require.Empty(t, room.GetGroupId())
+		isMember, err := c.RoomMembershipExists(ctx, KindChannel, member.Id, roomID)
+		require.NoError(t, err)
+		require.True(t, isMember)
+
+		// The boot repair leaves the conversation without a group.
+		require.NoError(t, c.ensureChannelRoomsAreInAGroup(ctx))
+		room, err = c.GetRoom(ctx, KindChannel, roomID)
+		require.NoError(t, err)
+		require.Empty(t, room.GetGroupId())
+	})
+
+	t.Run("a public room needs a group", func(t *testing.T) {
+		_, err := commands.CreateRoom(ctx, RoomCreateInput{ActorID: member.Id, Name: "Open room"})
+		require.ErrorIs(t, err, ErrInvalidArgument)
+	})
+
+	t.Run("a private room in a group still needs room.create", func(t *testing.T) {
+		_, err := commands.CreateRoom(ctx, RoomCreateInput{ActorID: member.Id, GroupID: lobbyID, Private: true})
+		require.ErrorIs(t, err, ErrPermissionDenied)
+	})
+
+	t.Run("without the DM permission, no conversation", func(t *testing.T) {
+		blocked := mustCreateUser(t, ctx, c, SystemActorID, "conversation-blocked", "Blocked", "password123")
+		_, err := c.CreateServerRole(ctx, SystemActorID, "conversation-blocked-role", "Blocked", "")
+		require.NoError(t, err)
+		require.NoError(t, c.DenyServerPermission(ctx, SystemActorID, "conversation-blocked-role", PermMessagePost))
+		require.NoError(t, c.AssignServerRole(ctx, SystemActorID, blocked.Id, "conversation-blocked-role"))
+		_, err = createConversation(blocked.Id)
+		require.ErrorIs(t, err, ErrPermissionDenied)
+	})
+
+	t.Run("bots cannot create conversations", func(t *testing.T) {
+		allowBotCreation(t, ctx, c, member.Id)
+		bot, err := c.CreateBot(ctx, member.Id, "conversation_bot", "Bot")
+		require.NoError(t, err)
+		_, err = createConversation(bot.User.GetId())
+		require.ErrorIs(t, err, ErrPermissionDenied)
+	})
+
+	t.Run("members of a conversation can invite unless room.invite is denied", func(t *testing.T) {
+		roomID, err := createConversation(member.Id)
+		require.NoError(t, err)
+		guest := mustCreateUser(t, ctx, c, SystemActorID, "conversation-guest", "Guest", "password123")
+		_, err = c.roomInvitations.Create(ctx, member.Id, roomID, guest.Id, false)
+		require.NoError(t, err)
+
+		second := mustCreateUser(t, ctx, c, SystemActorID, "conversation-second", "Second", "password123")
+		require.NoError(t, c.DenyUserRoomPermission(ctx, SystemActorID, roomID, member.Id, PermRoomInvite))
+		_, err = c.roomInvitations.Create(ctx, member.Id, roomID, second.Id, false)
+		require.ErrorIs(t, err, ErrPermissionDenied)
+
+		// A private room in a group keeps the normal rule: room.invite needs an allow.
+		require.NoError(t, c.GrantGroupPermission(ctx, SystemActorID, lobbyID, RoleEveryone, PermRoomCreate))
+		grouped, err := commands.CreateRoom(ctx, RoomCreateInput{ActorID: member.Id, GroupID: lobbyID, Private: true})
+		require.NoError(t, err)
+		_, err = c.roomInvitations.Create(ctx, member.Id, grouped.GetId(), second.Id, false)
+		require.ErrorIs(t, err, ErrPermissionDenied)
+	})
+
+	t.Run("moving into a group needs room.manage in the room and the group", func(t *testing.T) {
+		roomID, err := createConversation(member.Id)
+		require.NoError(t, err)
+		groupManager := mustCreateUser(t, ctx, c, SystemActorID, "conversation-group-manager", "Group Manager", "password123")
+		require.NoError(t, c.GrantUserGroupPermission(ctx, SystemActorID, lobbyID, groupManager.Id, PermRoomManage))
+
+		_, err = c.roomLayout.AdminMoveRoomToGroup(ctx, groupManager.Id, roomID, lobbyID)
+		require.ErrorIs(t, err, ErrPermissionDenied, "group authority alone cannot take a conversation")
+
+		require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, roomID, groupManager.Id, PermRoomManage))
+		room, err := c.roomLayout.AdminMoveRoomToGroup(ctx, groupManager.Id, roomID, lobbyID)
+		require.NoError(t, err)
+		require.Equal(t, lobbyID, room.GetGroupId())
+		require.True(t, room.Private)
+	})
+}

@@ -346,6 +346,28 @@ func (r *PermissionResolver) HasRoomPermission(ctx context.Context, userID strin
 	return decision == DecisionAllow, err
 }
 
+// CanInviteToRoom decides room.invite in a channel room. In a conversation, a
+// private room without a room group (ADR-134), every human member can invite
+// unless a decision denies room.invite. Other rooms need an allow. isMember
+// tells whether userID is a member of the room.
+func (r *PermissionResolver) CanInviteToRoom(ctx context.Context, userID, roomID string, isMember bool) (bool, error) {
+	decision, err := r.Resolve(ctx, userID, KindChannel, roomID, PermRoomInvite)
+	if err != nil || decision == DecisionAllow {
+		return decision == DecisionAllow, err
+	}
+	if decision == DecisionDeny || !isMember {
+		return false, nil
+	}
+	if isBot, _, _ := r.users.isBotAndOwner(userID); isBot {
+		return false, nil
+	}
+	room, err := r.rooms.GetRoom(ctx, KindChannel, roomID)
+	if err != nil {
+		return false, err
+	}
+	return room.Private && room.GetGroupId() == "", nil
+}
+
 // permissionMetadataHasScope checks if a permission applies at the given scope.
 func permissionMetadataHasScope(meta PermissionMetadata, scope PermissionScope) bool {
 	return slices.Contains(meta.Scopes, scope)

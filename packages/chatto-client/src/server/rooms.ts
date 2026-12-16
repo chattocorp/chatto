@@ -31,6 +31,11 @@ export type RoomListItem = {
   isUniversal: boolean;
   /** True when access requires explicit membership. */
   isPrivate?: boolean;
+  /**
+   * True for a conversation: a private channel room without a room group
+   * (ADR-134). Clients list conversations with the DMs.
+   */
+  isConversation?: boolean;
   /** Channel room format reported by the server. */
   format?: RoomFormat;
   /** Displayed membership. The connection verifies the session before allowing commands. */
@@ -162,6 +167,7 @@ export class RoomListView {
           type: roomKindOrChannel(room.kind),
           isUniversal: room.isUniversal,
           isPrivate: room.isPrivate,
+          isConversation: room.isConversation,
           format: room.format,
           viewerIsMember: room.isMember,
           viewerCanReadMessages: room.canReadMessages,

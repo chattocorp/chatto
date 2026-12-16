@@ -48,7 +48,7 @@
       "universal_label": "Universal room",
       "universal_description": "All server members (given the permission) automatically are members of this room.",
       "name_required": "Room name is required",
-      "missing_group": "Choose a room group before creating a room.",
+      "new_conversation": "New conversation",
       "failed": "Failed to create room",
       "creating": "Creating...",
       "submit_and_configure": "Create and configure"

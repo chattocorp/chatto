@@ -3307,3 +3307,24 @@ func TestRoomDirectoryListsMembersOfUnnamedPrivateRooms(t *testing.T) {
 		}
 	}
 }
+
+// A private room without a group is a conversation (ADR-134). A member who
+// can start DMs creates it; a public room still needs a group.
+func TestCreateRoomCreatesConversationWithoutGroup(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	ctx := withCaller(env.ctx, env.viewer)
+
+	resp, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{Private: true}))
+	if err != nil {
+		t.Fatalf("CreateRoom conversation: %v", err)
+	}
+	room := resp.Msg.GetRoom()
+	if room.GetGroupId() != "" || !room.GetPrivate() || room.GetKind() != apiv1.RoomKind_ROOM_KIND_CHANNEL {
+		t.Fatalf("conversation = %+v, want private channel without a group", room)
+	}
+
+	_, err = env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{Name: "public-without-group"}))
+	if errorCode(err) != connect.CodeInvalidArgument {
+		t.Fatalf("CreateRoom public without group code = %v, want InvalidArgument (err %v)", errorCode(err), err)
+	}
+}

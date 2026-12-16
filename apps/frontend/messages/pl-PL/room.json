@@ -48,7 +48,7 @@
       "universal_label": "Pokój uniwersalny",
       "universal_description": "Wszyscy członkowie serwera (po otrzymaniu pozwolenia) automatycznie stają się członkami tego pokoju.",
       "name_required": "Nazwa pokoju jest wymagana",
-      "missing_group": "Wybierz grupę pokoi przed utworzeniem pokoju.",
+      "new_conversation": "Nowa rozmowa",
       "failed": "Nie udało się utworzyć pokoju",
       "creating": "Tworzenie...",
       "submit_and_configure": "Utwórz i skonfiguruj pokój"

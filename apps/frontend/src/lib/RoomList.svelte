@@ -204,6 +204,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   let inviteRoom = $state<RoomsListItem | null>(null);
 
   let createRoomDialogVisible = $state(false);
+  /** The group of the new room; null creates a conversation without a group. */
   let createRoomGroupId = $state<string | null>(null);
   let linkDialogVisible = $state(false);
   let linkGroupId = $state<string | null>(null);
@@ -397,6 +398,16 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     createRoomDialogVisible = true;
   }
 
+  /** A member who can start DMs can start a conversation (ADR-134). */
+  const canCreateConversation = $derived(
+    stores.permissions.canStartDMs && (stores.serverInfo?.supportsPrivateRooms ?? false)
+  );
+
+  function openCreateConversation(): void {
+    createRoomGroupId = null;
+    createRoomDialogVisible = true;
+  }
+
   function handleRoomCreated(roomId: string): void {
     createRoomDialogVisible = false;
     createRoomGroupId = null;
@@ -551,12 +562,16 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   // Channels and DMs are stored together. Operator-managed room groups only
   // contain channels, while every visible collection is normalized into the
   // same collapsible navigation-section presentation below.
-  let channels = $derived(navigation.rooms.filter((r) => r.type === RoomKind.CHANNEL));
+  let channels = $derived(
+    navigation.rooms.filter((r) => r.type === RoomKind.CHANNEL && !r.isConversation)
+  );
   // Projection insertion order does not change when an older DM receives a message.
   // Sort by the same posting time as the age label; unknown times stay at the end.
   let dmRooms = $derived(
     navigation.rooms
-      .filter((r) => r.type === RoomKind.DM && isNavigationVisibleRoom(r))
+      // Conversations are private rooms without a group; they belong with
+      // the DMs (ADR-134).
+      .filter((r) => (r.type === RoomKind.DM || r.isConversation) && isNavigationVisibleRoom(r))
       .sort(
         (a, b) =>
           (Date.parse(b.lastMessageAt ?? '') || 0) - (Date.parse(a.lastMessageAt ?? '') || 0)
@@ -702,7 +717,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
       });
     }
 
-    if (dmRooms.length > 0) {
+    if (dmRooms.length > 0 || canCreateConversation) {
       sections.push({
         id: 'direct-messages',
         label: m('room_list.direct_messages'),
@@ -1300,6 +1315,19 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
       <CreateRoomGroupControl />
     {/if}
     {#each unmanagedSections as section, i (section.id)}
+      {#snippet conversationAction()}
+        <button
+          type="button"
+          class="mini-icon-action h-6 w-6 items-center justify-center"
+          aria-label={m('room.create.new_conversation')}
+          onclick={openCreateConversation}
+          onpointerdown={(event) => event.stopPropagation()}
+          data-sidebar-swipe-ignore
+          data-testid="new-conversation-button"
+        >
+          <span class="iconify icon-[uil--plus]" aria-hidden="true"></span>
+        </button>
+      {/snippet}
       {#snippet footer()}
         {#if section.id === 'direct-messages'}
           {@render olderConversations()}
@@ -1313,6 +1341,9 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
         item={sidebarLink}
         persistKey={section.persistKey}
         keepVisibleWhenCollapsed={section.keepVisibleWhenCollapsed}
+        headerActions={section.id === 'direct-messages' && canCreateConversation
+          ? conversationAction
+          : undefined}
         {footer}
         separated={renderManagedSections.length > 0 || i > 0}
       />
@@ -1430,11 +1461,11 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   </ContextMenu>
 {/if}
 
-{#if createRoomDialogVisible && createRoomGroupId}
+{#if createRoomDialogVisible}
   {#await import('$lib/CreateRoom.svelte') then CreateRoomModule}
     <CreateRoomModule.default
       bind:visible={createRoomDialogVisible}
-      groupId={createRoomGroupId}
+      groupId={createRoomGroupId ?? undefined}
       onclose={() => (createRoomGroupId = null)}
       onroomcreated={handleRoomCreated}
     />
