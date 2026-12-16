@@ -31,7 +31,7 @@ Also check these dimensions:
 
 - **Platforms.** Browser, desktop, touch devices. Different behavior per
   platform needs a reason.
-- **Mixed versions.** A new client connects to old servers, and old clients
+- **Client and server compatibility.** A new client connects to old servers, and old clients
   connect to new servers. Decide what each combination shows. Use capability
   discovery. Do not raise the connection floor
   ([FDR-031](../../../docs/fdr/FDR-031-client-server-compatibility-discovery.md),
@@ -128,7 +128,7 @@ not apply.
 - **Audiences:** <audience> — <what changes>; <action required or none>
 - **Change class:** <new | changed | removed | fix | invisible>
 - **Default and reversibility:** <on/opt-in/opt-out>; <durable data or API: yes/no>
-- **Mixed versions:** <behavior with old server / old client>
+- **Client and server compatibility:** <what changes for older clients or servers, if anything>
 - **Privacy:** <external connections or none>
 - **Rollout:** <ship directly | client experiment | operator opt-in | administrator setting> — <reason>
 - **Experiment exit:** <question, signal, adopt/retire> (experiments only)

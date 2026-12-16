@@ -41,7 +41,7 @@ It is imperative to note that the three steps "Writing Code", "Running tests" an
 - If the user specifies a GitHub Issue for this work, the PR you create must reference the issue (so it can be auto-closed when the PR is merged.)
 - Jot down any additional details in your context file.
 - Inspect the relevant code and docs before making material design choices.
-- For asynchronous, durable, concurrent, multi-replica, or persistence-sensitive work, write a compact failure/interleaving matrix before implementation. Cover the applicable cases: partial work, failed acknowledgement, retry/redelivery, projection or cache lag, cross-replica execution, restart/recovery, persisted cutoff or snapshot rotation, authorization loss/regain, and concurrent access. Use the matrix to drive implementation and tests.
+- For asynchronous, durable, concurrent, or persistence-sensitive work, write a compact failure/interleaving matrix before implementation. Cover the applicable cases: partial work, failed acknowledgement, retry/redelivery, restart/recovery, persisted cutoff or snapshot rotation, authorization loss/regain, and concurrent access. Use the matrix to drive implementation and tests. For Chatto, include replica lag or mixed-version rollouts only when they meet the [reporting threshold](../../../AGENTS.md#chatto-replica-lag-and-mixed-version-rollouts).
 
 ### Planning Checkpoint
 
