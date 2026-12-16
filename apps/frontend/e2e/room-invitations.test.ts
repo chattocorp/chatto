@@ -314,7 +314,7 @@ for (const answer of ['accept', 'decline'] as const) {
   });
 }
 
-test('a conversation participant can remove the creator without a suspension', async ({
+test('a conversation participant can remove the creator without a suspension and then leave', async ({
   page,
   browser,
   serverURL
@@ -371,6 +371,17 @@ test('a conversation participant can remove the creator without a suspension', a
     await expect(removal).toBeVisible();
     await peer.reload();
     await expect(removal).toBeVisible();
+
+    // The last member can leave from the sidebar using the participant-based title.
+    await expect(peerLink).toContainText(participant.displayName);
+    await peerLink.click({ button: 'right' });
+    await peer.getByRole('menuitem', { name: 'Leave room', exact: true }).click();
+    expect(errors).toEqual([]);
+    const leave = peer.getByRole('dialog');
+    await expect(leave).toContainText(participant.displayName);
+    await leave.getByRole('button', { name: 'Leave room', exact: true }).click();
+    await peer.waitForURL((url) => url.pathname !== href, { timeout: TIMEOUTS.REALTIME_EVENT });
+    await expect(peerLink).not.toBeAttached();
     expect(errors).toEqual([]);
   } finally {
     await other.close();

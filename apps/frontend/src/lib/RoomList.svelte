@@ -553,9 +553,9 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     void copyRoomLinkToClipboard(activeServerId, roomId);
   }
 
-  function handleLeaveRoom(room: RoomsListItem): void {
+  function handleLeaveRoom(roomId: string, name: string): void {
     roomContextMenu = null;
-    openLeaveRoomDialog(activeServerId, room.id, roomName(room));
+    openLeaveRoomDialog(activeServerId, roomId, name);
   }
 
   function handleConfigureRoom(room: RoomsListItem): void {
@@ -1416,10 +1416,11 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 
 {#if roomContextMenu}
   {@const contextRoom = roomContextMenu.room}
+  {@const contextRoomName = roomName(contextRoom)}
   <ContextMenu
     position={roomContextMenu.position}
     presentation={roomContextMenu.presentation}
-    ariaLabel={m('room_list.room_actions', { room: roomName(contextRoom) })}
+    ariaLabel={m('room_list.room_actions', { room: contextRoomName })}
     onclose={() => (roomContextMenu = null)}
   >
     <RoomContextMenu
@@ -1440,7 +1441,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
       onJoin={() => void handleJoinRoom(contextRoom)}
       onMarkRead={() => handleMarkRoomRead(contextRoom)}
       onConfigure={() => handleConfigureRoom(contextRoom)}
-      onLeave={() => handleLeaveRoom(contextRoom)}
+      onLeave={() => handleLeaveRoom(contextRoom.id, contextRoomName)}
       onCopyLink={() => handleCopyRoomLink(contextRoom.id)}
       onCopyId={() => void handleCopyRoomId(contextRoom.id)}
       onArchive={() => confirmArchiveRoom(contextRoom)}
