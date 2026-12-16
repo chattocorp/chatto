@@ -36,6 +36,10 @@
       "name": "Salas privadas",
       "description": "Você pode entrar por convite ou se alguém com permissão para gerenciar a sala adicionar você."
     },
+    "markThreadsRead": {
+      "name": "Marcar tópicos como lidos",
+      "description": "Marque uma sala e seus tópicos como lidos de uma só vez."
+    },
     "privateRoomHistory": {
       "name": "Histórico de salas privadas",
       "description": "Novos membros podem ler as conversas que começarem depois que entrarem na sala."

@@ -36,6 +36,10 @@
       "name": "Privataj ĉambroj",
       "description": "Vi povas aliĝi per invito aŭ se ĉambrestro aldonas vin."
     },
+    "markThreadsRead": {
+      "name": "Marki fadenojn kiel legitajn",
+      "description": "Marku ĉambron kaj ĝiajn fadenojn kiel legitajn samtempe."
+    },
     "privateRoomHistory": {
       "name": "Historio de privataj ĉambroj",
       "description": "Novaj membroj povas legi konversaciojn komencitajn post sia aliĝo."

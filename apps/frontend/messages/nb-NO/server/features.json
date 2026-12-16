@@ -36,6 +36,10 @@
       "name": "Private rom",
       "description": "Du kan bli med via en invitasjon eller når en romadministrator legger deg til."
     },
+    "markThreadsRead": {
+      "name": "Merk tråder som lest",
+      "description": "Merk et rom og trådene i rommet som lest samtidig."
+    },
     "privateRoomHistory": {
       "name": "Historikk i private rom",
       "description": "Nye medlemmer kan lese samtaler som starter etter at de har blitt med."

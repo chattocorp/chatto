@@ -36,6 +36,10 @@
       "name": "Özel odalar",
       "description": "Davetle veya bir oda yöneticisi seni eklediğinde katılabilirsin."
     },
+    "markThreadsRead": {
+      "name": "Konuları okundu olarak işaretle",
+      "description": "Bir odayı ve konularını birlikte okundu olarak işaretleyin."
+    },
     "privateRoomHistory": {
       "name": "Özel oda geçmişi",
       "description": "Yeni üyeler, katıldıktan sonra başlayan sohbetleri okuyabilir."

@@ -36,6 +36,10 @@
       "name": "私密房间",
       "description": "接受邀请后即可加入，房间管理员也可以直接添加成员。"
     },
+    "markThreadsRead": {
+      "name": "将话题标为已读",
+      "description": "将房间及其中的话题一起标为已读。"
+    },
     "privateRoomHistory": {
       "name": "私密房间历史",
       "description": "新成员可以阅读加入后开始的对话。"

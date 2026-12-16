@@ -36,6 +36,10 @@
       "name": "Salons privés",
       "description": "Vous pouvez rejoindre le salon sur invitation ou si un responsable du salon vous ajoute."
     },
+    "markThreadsRead": {
+      "name": "Marquer les fils comme lus",
+      "description": "Marquez un salon et ses fils comme lus en une seule fois."
+    },
     "privateRoomHistory": {
       "name": "Historique des salons privés",
       "description": "Les nouveaux membres peuvent lire les conversations qui commencent après leur arrivée."
