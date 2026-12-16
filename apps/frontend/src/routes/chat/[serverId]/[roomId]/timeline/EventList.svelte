@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { userPreferences } from '$lib/state/userPreferences.svelte';
   import { timelineShiftsFromEnd } from '$lib/state/room/timelineShift';
   import { onDestroy, tick, untrack } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
@@ -12,7 +11,6 @@
   } from '$lib/state/room/timelineViewport';
   import { serverUi } from '$lib/state/server/serverUi';
   import { SvelteSet } from 'svelte/reactivity';
-  import { fade } from 'svelte/transition';
   import { Virtualizer, type VirtualizerHandle } from 'virtua/svelte';
   import { m } from '$lib/i18n/messages';
   import { getLocale } from '$lib/i18n/runtime';
@@ -23,17 +21,15 @@
   import type { MessagesStore, RoomMember } from '$lib/state/room';
   import { getComposerContext, getRoomMentionMembers, getRoomPermissions } from '$lib/state/room';
   import type { UserAvatarUserView } from '@chatto/client/timeline/users';
-  import RoomEvent from './RoomEvent.svelte';
   import MessageUserOverlays from '../messages/MessageUserOverlays.svelte';
   import { MessageUserInteractionState } from '../messages/messageUserInteractions.svelte';
   import MessageActionOverlays from '../messages/MessageActionOverlays.svelte';
   import { MessageActionOverlayState } from '../messages/messageActionOverlayState.svelte';
   import { isDeletedMessage } from '../messages/messageEventModel';
-  import SystemEventGroup from './SystemEventGroup.svelte';
-  import DaySeparator from '$lib/components/DaySeparator.svelte';
-  import UnreadSeparator from './UnreadSeparator.svelte';
   import { computeEventMetadata } from '../messages/messageGrouping';
   import { buildVirtualItems, type VirtualItem } from './virtualItems';
+  import JumpToPresentButton from './JumpToPresentButton.svelte';
+  import TimelineRow from './TimelineRow.svelte';
   import { filterTimelineEvents, filterTimelineActivity } from './timelineEventFilters';
   import {
     findFirstVisibleDate,
@@ -1013,83 +1009,33 @@
           onresize={handleVirtualizerResize}
         >
           {#snippet children(item: VirtualItem)}
-            {#if !item}
-              <!-- Stale virtualizer index during data transition, skip -->
-            {:else if item.type === 'start-marker'}
-              <div class="pt-10 pb-2 text-center text-sm text-muted">
-                {m('room.timeline.beginning')}
-              </div>
-            {:else if item.type === 'day-separator'}
-              <DaySeparator label={item.label} />
-            {:else if item.type === 'unread-separator'}
-              <UnreadSeparator />
-            {:else if item.type === 'system-group'}
-              <!-- Same guard pattern as the event branch below — virtua may re-invoke
-                   the snippet with a stale item reference during data transitions
-                   (e.g. switching rooms or servers). -->
-              {@const groupEvents = item?.events}
-              {@const groupKind = item?.kind}
-              {#if groupEvents && groupKind && groupEvents.length > 0}
-                <SystemEventGroup
-                  events={groupEvents}
-                  kind={groupKind}
-                  expanded={isSystemGroupExpanded(groupEvents)}
-                  onExpandedChange={(expanded) => setSystemGroupExpanded(groupEvents, expanded)}
-                  onOpenUser={openUserMenu}
-                />
-              {/if}
-            {:else}
-              <!--
-                Use {@const} with optional chaining to snapshot the event and guard
-                against the virtualizer's item getter returning undefined during data
-                transitions. Svelte 5's reactive prop getters can re-evaluate before
-                the outer {#if !item} branch switches, so we need this inner guard.
-              -->
-              {@const eventData = item?.event}
-              {#if eventData}
-                <RoomEvent
-                  event={eventData}
-                  compact={!item.isFirstInGroup}
-                  {roomId}
-                  {permalinkThreadRootEventId}
-                  {messageStore}
-                  {actionOverlays}
-                  onOpenThread={getOpenThreadHandler(eventData)}
-                  activeCallId={serverUi(stores).activeCallRooms.getCallId(roomId)}
-                  {onOpenCall}
-                  onOpenUser={openUserMenu}
-                  onPlaybackChange={messagePlaybackHandler(eventData.id)}
-                  {threadingMode}
-                />
-              {/if}
-            {/if}
+            <TimelineRow
+              {item}
+              {roomId}
+              {permalinkThreadRootEventId}
+              {messageStore}
+              {actionOverlays}
+              {getOpenThreadHandler}
+              activeCallId={serverUi(stores).activeCallRooms.getCallId(roomId)}
+              {onOpenCall}
+              {openUserMenu}
+              {messagePlaybackHandler}
+              {threadingMode}
+              {isSystemGroupExpanded}
+              {setSystemGroupExpanded}
+            />
           {/snippet}
         </Virtualizer>
       {/if}
     </div>
   </ScrollFader>
 
-  {#if !viewport.shouldScrollToBottom}
-    <button
-      transition:fade={{ duration: userPreferences.reducedMotion ? 0 : 150 }}
-      onclick={handleJumpToPresentClick}
-      data-testid="jump-to-present"
-      class="absolute bottom-4 left-1/2 z-40 -translate-x-1/2 cursor-pointer menu whitespace-nowrap"
-    >
-      <div class="flex items-center gap-2 menu-section px-3 py-1">
-        {#if firstVisibleDate}
-          <span class="text-muted">{firstVisibleDate}</span>
-          <span class="text-muted/40">|</span>
-        {/if}
-        <span>
-          {!isJumpedMode && viewport.hasNewMessages
-            ? m('room.unread_separator')
-            : m('room.jump_to_present')}
-        </span>
-        <span aria-hidden="true" class="iconify icon-[uil--arrow-down]"></span>
-      </div>
-    </button>
-  {/if}
+  <JumpToPresentButton
+    visible={!viewport.shouldScrollToBottom}
+    {firstVisibleDate}
+    hasNewMessages={!isJumpedMode && viewport.hasNewMessages}
+    onclick={handleJumpToPresentClick}
+  />
 
   {#if actionOverlayEvent}
     {#key actionOverlayEvent.id}
