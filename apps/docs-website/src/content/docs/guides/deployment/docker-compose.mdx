@@ -108,20 +108,38 @@ docker compose up -d --no-deps chatto
 If you recreate the Caddy container later, check its address again. If the
 address changes, update `.env` and run `docker compose up -d --no-deps chatto`.
 
-## Use the Stable Image Channel
+## Choose a Release Stream
 
-To follow releases that the Chatto maintainers promote to stable, set the
-`chatto` service image in `compose.yml` to `ghcr.io/chattocorp/chatto:stable`.
-Pull the image and refresh the service.
+Use an exact version such as `ghcr.io/chattocorp/chatto:0.6.1` to control when
+you upgrade. To follow a release stream, choose one of these tags for the
+server (`chatto`) or the separate web frontend (`chatto-client`).
+
+| Tag | Use it to | When the tag changes |
+| --- | --- | --- |
+| `next` | Test prereleases. | Each prerelease publication sets this tag, even if it runs again for an older prerelease. |
+| `latest` | Get new final releases as soon as they ship. | A new final release sets this tag only if it has the highest version number. |
+| `stable` | Wait 14 days before you move to a new release line. | The tag follows the highest patch of the highest line that is at least 14 days old. |
+
+A release line includes all patches with the same major and minor version.
+The 14 days start with the first final release in that line. For example,
+after `0.7.0` ships, `stable` follows `0.6` patches for 14 days. If `0.7.2`
+ships on day 13, the next check after day 14 can move `stable` directly to
+`0.7.2`. New patches in that line have no further waiting period.
+
+Check the target version before you switch streams. For example, `stable` can
+lag behind `latest`. If your server runs a newer version, wait until the target
+stream reaches that version or a later one.
+
+### Use the Stable Image Channel
+
+Set the `image` field of the `chatto` service in `compose.yml` to
+`ghcr.io/chattocorp/chatto:stable`. Pull the image and recreate the service
+to apply the update.
 
 ```bash
 docker compose pull chatto
 docker compose up -d chatto
 ```
-
-Check the version before you switch an existing deployment to this tag. If your
-server already runs a newer version, wait until `stable` reaches that version
-before you switch.
 
 ## Understand the Stack
 

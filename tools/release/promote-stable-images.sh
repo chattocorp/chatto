@@ -1,24 +1,36 @@
 #!/usr/bin/env bash
-# Promote one published stable Chatto version (X.Y.Z).
+# Promote the highest patch of the highest Chatto line at least 14 days old.
 # PUBLISH=true permits registry writes. IMAGE_NAMESPACE defaults to Chatto's GHCR namespace.
 set -euo pipefail
 
 : "${GH_REPO:?}"
 image_namespace=${IMAGE_NAMESPACE:-ghcr.io/chattocorp}
-version=${1:-}
-
-if [[ $# != 1 || ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-  echo 'Enter one exact stable Chatto version (X.Y.Z).' >&2
+if [[ $# != 0 ]]; then
+  echo 'Stable promotion selects the version automatically. Supply no arguments.' >&2
   exit 1
 fi
 
-tag="v$version"
-release=$(gh api "repos/${GH_REPO}/releases/tags/$tag")
-if ! jq -e --arg tag "$tag" '
-  .tag_name == $tag and .draft == false and .prerelease == false and .published_at != null
-' <<< "$release" >/dev/null; then
-  echo "$tag must be a published stable Chatto release." >&2
-  exit 1
+# GitHub lists all products together. Only final Chatto releases start a line.
+# Compare numeric major/minor pairs and apply the cutoff once per line, so a
+# new patch can ship immediately even while the next line waits.
+cutoff=$(( $(date +%s) - 14 * 86400 ))
+version=$(
+  gh api --paginate "repos/$GH_REPO/releases?per_page=100" |
+    jq -sr --argjson cutoff "$cutoff" '
+      [ .[][]
+        | select(.draft == false and .prerelease == false and .published_at != null)
+        | select(.tag_name | test("^v(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$"))
+        | {version: (.tag_name[1:] | split(".") | map(tonumber)), published: (.published_at | fromdateiso8601)}
+      ]
+      | group_by(.version[:2])
+      | map(select(any(.published <= $cutoff)) | max_by(.version))
+      | max_by(.version).version // empty
+      | join(".")
+    '
+)
+if [[ -z "$version" ]]; then
+  echo 'No Chatto release qualifies for stable promotion yet.'
+  exit 0
 fi
 
 image_digest() {
@@ -35,14 +47,14 @@ existing_digest() {
   fi
 }
 
-# Compare against the version recorded in every platform of the current alias.
-stable_alias_version() {
+# Require one final version across all platforms of a source image or alias.
+image_version() {
   docker buildx imagetools inspect --format '{{json .Image}}' "$1" | jq -er '
     (if has("config") then [.] else [.[]] end)
     | map(.config.Labels["org.opencontainers.image.version"])
     | unique
     | if length == 1 and (.[0] | type == "string" and test("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"))
-      then .[0] else error("The stable image must have one stable version across all platforms.") end
+      then .[0] else error("The image must have one stable version across all platforms.") end
   '
 }
 
@@ -55,6 +67,13 @@ for image in "$image_namespace/chatto-client" "$image_namespace/chatto"; do
   source_digest=$(image_digest "$image:$version")
   if [[ ! "$source_digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
     echo "Invalid digest for $image:$version: $source_digest" >&2
+    exit 1
+  fi
+
+  # A final version tag must never promote a prerelease or a different build version.
+  source_version=$(image_version "$image@$source_digest")
+  if [[ "$source_version" != "$version" ]]; then
+    echo "$image:$version contains version $source_version." >&2
     exit 1
   fi
 
@@ -71,7 +90,7 @@ for image in "$image_namespace/chatto-client" "$image_namespace/chatto"; do
         echo "$target already exists with a different digest." >&2
         exit 1
       fi
-      alias_version=$(stable_alias_version "$image@$target_digest")
+      alias_version=$(image_version "$image@$target_digest")
       order=$(jq -nr --arg current "$alias_version" --arg next "$version" '
         def numbers: split(".") | map(tonumber);
         if $current == $next then "same"
@@ -94,6 +113,17 @@ for image in "$image_namespace/chatto-client" "$image_namespace/chatto"; do
     target_digests+=("$source_digest")
   done
 done
+
+# Recheck the selected tag after registry inspection, before the first write.
+if [[ "${PUBLISH:-false}" == true && ${#targets[@]} -gt 0 ]]; then
+  release=$(gh api "repos/$GH_REPO/releases/tags/v$version")
+  if ! jq -e --arg tag "v$version" '
+    .tag_name == $tag and .draft == false and .prerelease == false and .published_at != null
+  ' <<< "$release" >/dev/null; then
+    echo "v$version must still be a published final Chatto release." >&2
+    exit 1
+  fi
+fi
 
 for index in "${!targets[@]}"; do
   target=${targets[index]}
