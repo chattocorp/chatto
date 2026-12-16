@@ -5,18 +5,16 @@ description: Decide who a new or changed Chatto feature affects, whether it star
 
 # Chatto Feature Sense
 
-Use this skill to think about a feature as a product change, not only as code.
-Answer the questions below and give a short **feature brief** (see
-[Output](#output)). Do this before implementation when possible. Check the
-brief again before you open the PR, because scope often changes.
+Consider the relevant questions before implementation. Recheck them when
+scope changes. Share a brief only on request or when the maintainer needs
+to decide a material product question.
 
 This skill gives recommendations. It does not authorize a release, a public
 announcement, or a change to server compatibility thresholds.
 
 ## 1. Who does it affect?
 
-Identify each affected audience. For each, state what changes for them and
-whether they must do something.
+Identify affected audiences and any action they must take.
 
 | Audience | Typical surfaces |
 | --- | --- |
@@ -90,7 +88,7 @@ Rules for every experiment:
 
 ## 4. How do we ship it?
 
-- **Release note.** Add a Sweet note for each affected release unit when the
+- **Release note.** Add or update a Sweet note for each affected release unit when the
   change is user-visible (`mise x -- sweet change <package-path>`). Write for
   the reader identified in step 1. Follow
   [Writing change notes](../../../CONTRIBUTING.md#writing-change-notes).
@@ -112,31 +110,14 @@ needs.
 | Integration author | Sweet note with migration steps. Generated API reference. Docs website when a public integration contract changes. |
 | Experiment participants | The Experiments label and description. No release announcement until adoption. |
 
-Always update the relevant FDR with the final behavior and rationale. Mark
+Update the relevant FDR when behavior or rationale changes. Mark
 the feature as a highlight for the
 [release announcement](../chatto-release-announcement/SKILL.md) only when a
 reader would want to try it or must act on it.
 
 ## Output
 
-Give the brief in this format. Keep each line short. Omit sections that do
-not apply.
-
-```markdown
-## Feature brief: <name>
-
-- **Audiences:** <audience> — <what changes>; <action required or none>
-- **Change class:** <new | changed | removed | fix | invisible>
-- **Default and reversibility:** <on/opt-in/opt-out>; <durable data or API: yes/no>
-- **Client and server compatibility:** <what changes for older clients or servers, if anything>
-- **Privacy:** <external connections or none>
-- **Rollout:** <ship directly | client experiment | operator opt-in | administrator setting> — <reason>
-- **Experiment exit:** <question, signal, adopt/retire> (experiments only)
-- **Release note:** <release unit, type, one-line draft>
-- **Communication:** <channel per audience>
-- **Records:** <FDR/ADR/docs to update>
-- **Open questions:** <decisions for the maintainer>
-```
-
-Ask the maintainer about open questions that change the rollout mode or a
-public contract. Do not decide them yourself.
+For an open decision, summarize who is affected, the trade-off and your
+recommendation. Ask only about unresolved choices that change the product,
+rollout or public contract. Put required user actions in the PR and release
+note. Skip routine reports for unaffected audiences.
