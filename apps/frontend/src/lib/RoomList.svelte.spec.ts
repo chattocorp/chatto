@@ -110,7 +110,8 @@ const { mocks } = vi.hoisted(() => ({
         handleCallEndedEvent: vi.fn()
       },
       serverInfo: {
-        livekitUrl: null as string | null
+        livekitUrl: null as string | null,
+        supportsPrivateRooms: false
       },
       navigation: {
         rooms: [],
@@ -391,6 +392,7 @@ beforeEach(() => {
   setRooms();
   vi.clearAllMocks();
   mocks.store.serverInfo.livekitUrl = null;
+  mocks.store.serverInfo.supportsPrivateRooms = false;
   mocks.store.voiceCall.permissionsFor.mockReturnValue({ join: false });
   Object.defineProperty(navigator, 'clipboard', {
     value: { writeText: mocks.writeClipboardText },
@@ -838,6 +840,48 @@ describe('RoomList', () => {
 
     groupHeader?.click();
     await expect.element(groupHeader).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('lists conversations with the DMs and offers a new conversation', async () => {
+    mocks.store.serverInfo.supportsPrivateRooms = true;
+    mocks.store.navigation.rooms = [
+      {
+        id: 'conversation-1',
+        name: 'Weekend plans',
+        type: RoomKind.CHANNEL,
+        isUniversal: false,
+        isPrivate: true,
+        isConversation: true,
+        viewerIsMember: true,
+        viewerCanJoinRoom: false,
+        viewerCanManageRoom: false,
+        viewerNotificationCount: 0,
+        viewerImportantNotificationCount: 0,
+        members: []
+      }
+    ] as never;
+
+    const { container } = render(RoomList);
+
+    const section = await vi.waitFor(() => {
+      const found = [...container.querySelectorAll('[data-testid="pane-section"]')].find((item) =>
+        item.textContent?.includes('Direct Messages')
+      );
+      expect(found).toBeDefined();
+      return found!;
+    });
+    expect(section.querySelector('[href="/chat/-/conversation-1"]')).not.toBeNull();
+    expect(section.querySelector('[data-testid="new-conversation-button"]')).not.toBeNull();
+  });
+
+  it('offers no new conversation without the DM permission', async () => {
+    mocks.store.serverInfo.supportsPrivateRooms = true;
+    mocks.store.permissions.canStartDMs = false;
+
+    const { container } = render(RoomList);
+
+    await expect.element(q(container, '[href="/chat/-/channel-1"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-testid="new-conversation-button"]')).toBeNull();
   });
 
   it('renders a DM-only sidebar with the same first-section disclosure treatment', async () => {

@@ -48,7 +48,7 @@
       "universal_label": "Salle universelle",
       "universal_description": "Tous les membres du serveur (avec l'autorisation) sont automatiquement membres de cette salle.",
       "name_required": "Le nom de la salle est requis",
-      "missing_group": "Choisissez un groupe de pièces avant de créer une pièce.",
+      "new_conversation": "Nouvelle conversation",
       "failed": "Échec de la création du salon",
       "creating": "Création...",
       "submit_and_configure": "Créer et configurer"

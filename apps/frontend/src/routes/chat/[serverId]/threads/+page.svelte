@@ -4,6 +4,7 @@
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { serverUi } from '$lib/state/server/serverUi';
+  import { listedRoom, roomNameById } from '$lib/render/roomName';
   import DirectMessageName from '$lib/components/users/DirectMessageName.svelte';
   import ChatSearchInput from '$lib/components/chat/ChatSearchInput.svelte';
   import FeatureCompatibilityNotice from '$lib/components/chat/FeatureCompatibilityNotice.svelte';
@@ -54,6 +55,7 @@
 
   const serverScope = useServerScope();
   const serverStore = serverScope.store;
+  const navigation = $derived(serverUi(serverStore).navigation);
 
   const userSettings = $derived(timeFormatSettingsFor(serverStore.currentUser.user?.settings));
   const activeLocale = $derived(getLocale());
@@ -455,16 +457,23 @@
                       {#snippet room()}
                         {@const roomFormat = serverStore.projection.rooms.get(thread.roomId)?.room
                           ?.format}
+                        {@const roomIsPrivate = listedRoom(navigation, thread.roomId)?.isPrivate}
+                        {@const roomName = roomNameById(navigation, thread.roomId, thread.roomName)}
                         {#if thread.isDirectMessage}
                           <DirectMessageName
                             participants={thread.directMessageParticipants}
                             currentUserId={serverStore.viewerId}
                             getDisplayName={getLiveDisplayName}
                           />
-                        {:else if roomFormat === RoomFormat.CALL}
-                          <RoomName name={thread.roomName} format={roomFormat} truncate />
+                        {:else if roomFormat === RoomFormat.CALL || roomIsPrivate}
+                          <RoomName
+                            name={roomName}
+                            format={roomFormat}
+                            isPrivate={roomIsPrivate}
+                            truncate
+                          />
                         {:else}
-                          #{thread.roomName}
+                          #{roomName}
                         {/if}
                       {/snippet}
                     </ThreadRow>

@@ -24,6 +24,8 @@ import {
   type UserAvatarUserView
 } from '@chatto/client/timeline/users';
 import { directMessageLabels } from '$lib/render/directMessageLabels';
+import { listedRoom, roomLabels, roomNameById } from '$lib/render/roomName';
+import { roomDisplayName } from '@chatto/client/server/rooms';
 import { quickSwitcher } from '$lib/state/globals.svelte';
 import { recentQuickSwitcher } from '$lib/state/recentQuickSwitcher.svelte';
 import { serverRegistry, serverConnectionManager } from '$lib/client';
@@ -47,6 +49,8 @@ export type QuickSwitcherItem = {
   serverLogo?: ServerLogo;
   /** Channel format of a room result or a message location. */
   roomFormat?: RoomFormat;
+  /** Whether a room result is a private room, which shows a lock instead of `#`. */
+  roomIsPrivate?: boolean;
   participants?: QuickSwitcherAvatarUser[];
   currentUserId?: string;
   targetUserId?: string;
@@ -423,9 +427,10 @@ export class QuickSwitcherModel {
         if (!room.viewerIsMember) continue;
         items.push({
           roomFormat: room.format,
+          roomIsPrivate: room.isPrivate,
           kind: 'room',
           id: room.id,
-          label: room.name,
+          label: roomDisplayName(room, currentUserId, roomLabels),
           detail: serverLabel || logo.name,
           serverId: instance.id,
           serverName,
@@ -539,6 +544,11 @@ export class QuickSwitcherModel {
         return page.results.map((message) => {
           const roomFormat = store.projection.rooms.get(message.roomId)?.room?.format;
           const isCallRoom = roomFormat === RoomFormat.CALL;
+          const roomEntry = listedRoom(serverUi(store).navigation, message.roomId);
+          const roomName =
+            message.roomName || roomEntry
+              ? roomNameById(serverUi(store).navigation, message.roomId, message.roomName)
+              : '';
           return {
             kind: 'message',
             roomFormat,
@@ -546,7 +556,7 @@ export class QuickSwitcherModel {
             label: message.body,
             detail: [
               message.actor ? accountNameToken(0) : undefined,
-              message.roomName && !isCallRoom ? `#${message.roomName}` : null,
+              roomName && !isCallRoom ? (roomEntry?.isPrivate ? roomName : `#${roomName}`) : null,
               serverName
             ]
               .filter(Boolean)

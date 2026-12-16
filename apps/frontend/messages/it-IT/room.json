@@ -48,7 +48,7 @@
       "universal_label": "Stanza universale",
       "universal_description": "Tutti i membri del server (a cui è stata data l'autorizzazione) sono automaticamente membri di questa stanza.",
       "name_required": "Il nome della stanza è obbligatorio",
-      "missing_group": "Scegli un gruppo di stanze prima di creare una stanza.",
+      "new_conversation": "Nuova conversazione",
       "failed": "Impossibile creare la stanza",
       "creating": "Creazione...",
       "submit_and_configure": "Crea e configura"

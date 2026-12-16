@@ -48,7 +48,7 @@
       "universal_label": "全员聊天室",
       "universal_description": "所有拥有相应权限的服务器成员都会自动加入此聊天室。",
       "name_required": "必须填写聊天室名称",
-      "missing_group": "创建聊天室前，请选择一个聊天室分组。",
+      "new_conversation": "新对话",
       "failed": "创建聊天室失败",
       "creating": "正在创建...",
       "submit_and_configure": "创建并配置聊天室"

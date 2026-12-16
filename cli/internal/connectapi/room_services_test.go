@@ -3222,3 +3222,109 @@ func TestRoomDirectoryDMActivityAcrossReads(t *testing.T) {
 	}
 	check(reply.CreatedAt, root.CreatedAt)
 }
+
+// TestRoomDirectoryListsMembersOfUnnamedPrivateRooms verifies that members of
+// a private room without a name get up to ten sorted member IDs for a label,
+// and that named rooms, invitees, and managers who are not members get none.
+func TestRoomDirectoryListsMembersOfUnnamedPrivateRooms(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	ctx := withCaller(env.ctx, env.viewer)
+	groupID := env.defaultRoomGroupID(t)
+	for _, permission := range []core.Permission{core.PermRoomCreate, core.PermRoomManage, core.PermRoomInvite} {
+		if err := env.core.GrantServerPermission(env.ctx, core.SystemActorID, core.RoleEveryone, permission); err != nil {
+			t.Fatalf("GrantServerPermission %s: %v", permission, err)
+		}
+	}
+	newUser := func(login string) *readmodel.User {
+		user, err := env.core.CreateUser(env.ctx, core.SystemActorID, login, login, "password")
+		if err != nil {
+			t.Fatalf("CreateUser %s: %v", login, err)
+		}
+		return user
+	}
+	create := func(name string) string {
+		resp, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{Name: name, GroupId: groupID, Private: true}))
+		if err != nil {
+			t.Fatalf("CreateRoom %q: %v", name, err)
+		}
+		return resp.Msg.GetRoom().GetId()
+	}
+	unnamed, named := create(""), create("Book club")
+
+	// Eleven other members and the viewer: the label lists only ten IDs.
+	var all []string
+	all = append(all, env.viewer.Id)
+	for i := range 11 {
+		member := newUser(fmt.Sprintf("label-member-%02d", i))
+		all = append(all, member.Id)
+		for _, roomID := range []string{unnamed, named} {
+			if _, err := env.core.AddMember(env.ctx, env.viewer.Id, core.KindChannel, roomID, member.Id); err != nil {
+				t.Fatalf("AddMember: %v", err)
+			}
+		}
+	}
+	slices.Sort(all)
+
+	getRoom := func(ctx context.Context, roomID string) (*apiv1.RoomWithViewerState, error) {
+		resp, err := env.directory.GetRoom(ctx, connect.NewRequest(&apiv1.GetRoomRequest{RoomId: roomID}))
+		if err != nil {
+			return nil, err
+		}
+		return resp.Msg.GetRoom(), nil
+	}
+	room, err := getRoom(ctx, unnamed)
+	if err != nil {
+		t.Fatalf("GetRoom: %v", err)
+	}
+	if got, want := room.GetMemberUserIds(), all[:10]; !slices.Equal(got, want) {
+		t.Fatalf("unnamed private room member IDs = %v, want %v", got, want)
+	}
+	if room, err := getRoom(ctx, named); err != nil || len(room.GetMemberUserIds()) != 0 {
+		t.Fatalf("named private room member IDs = %v, %v; want none", room.GetMemberUserIds(), err)
+	}
+
+	// Readers who are not members never get member IDs.
+	invitee := newUser("label-invitee")
+	invitations := &roomInvitationService{api: env.api}
+	if _, err := invitations.CreateRoomInvitation(ctx, connect.NewRequest(&apiv1.CreateRoomInvitationRequest{RoomId: unnamed, RecipientId: invitee.Id})); err != nil {
+		t.Fatalf("CreateRoomInvitation: %v", err)
+	}
+	manager := newUser("label-manager")
+	if err := env.core.GrantUserRoomPermission(env.ctx, core.SystemActorID, unnamed, manager.Id, core.PermRoomManage); err != nil {
+		t.Fatalf("GrantUserRoomPermission: %v", err)
+	}
+	outsider := newUser("label-outsider")
+	for name, reader := range map[string]*readmodel.User{"invitee": invitee, "manager": manager, "outsider": outsider} {
+		room, err := getRoom(withCaller(env.ctx, reader), unnamed)
+		if err != nil {
+			if errorCode(err) != connect.CodePermissionDenied {
+				t.Fatalf("%s GetRoom: %v", name, err)
+			}
+			continue
+		}
+		if ids := room.GetMemberUserIds(); len(ids) != 0 {
+			t.Fatalf("%s member IDs = %v, want none", name, ids)
+		}
+	}
+}
+
+// A private room without a group is a conversation (ADR-134). A member who
+// can start DMs creates it; a public room still needs a group.
+func TestCreateRoomCreatesConversationWithoutGroup(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	ctx := withCaller(env.ctx, env.viewer)
+
+	resp, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{Private: true}))
+	if err != nil {
+		t.Fatalf("CreateRoom conversation: %v", err)
+	}
+	room := resp.Msg.GetRoom()
+	if room.GetGroupId() != "" || !room.GetPrivate() || room.GetKind() != apiv1.RoomKind_ROOM_KIND_CHANNEL {
+		t.Fatalf("conversation = %+v, want private channel without a group", room)
+	}
+
+	_, err = env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{Name: "public-without-group"}))
+	if errorCode(err) != connect.CodeInvalidArgument {
+		t.Fatalf("CreateRoom public without group code = %v, want InvalidArgument (err %v)", errorCode(err), err)
+	}
+}

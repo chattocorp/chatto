@@ -186,9 +186,10 @@
               </span>
             {:else}
               <span class="min-w-0 flex-1 truncate">
-                {#if item.kind === 'room' && item.roomFormat === RoomFormat.CALL}<RoomName
+                {#if item.kind === 'room' && (item.roomFormat === RoomFormat.CALL || item.roomIsPrivate)}<RoomName
                     name={item.label}
                     format={item.roomFormat}
+                    isPrivate={item.roomIsPrivate}
                     truncate
                   />{:else if item.kind === 'dm'}<DirectMessageName
                     participants={item.participants ?? []}

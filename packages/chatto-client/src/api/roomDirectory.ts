@@ -40,6 +40,8 @@ export type DirectoryRoomSummary = {
   isUniversal: boolean;
   /** True when access requires explicit membership. */
   isPrivate?: boolean;
+  /** True for a private channel room without a room group (ADR-134). */
+  isConversation: boolean;
   slowModeSeconds: number;
   /** Undefined for the legacy shared cooldown; zero disables thread cooldowns. */
   threadSlowModeSeconds?: number;
@@ -236,6 +238,8 @@ export function mapDirectoryRoom(entry: RoomWithViewerState): DirectoryRoomSumma
     archived: entry.room.archived,
     isUniversal: entry.room.universal,
     isPrivate: entry.room.private,
+    isConversation:
+      entry.room.kind === RoomKind.CHANNEL && entry.room.private && !entry.room.groupId,
     slowModeSeconds: entry.room.slowModeSeconds ?? 0,
     threadSlowModeSeconds: entry.room.threadSlowModeSeconds,
     threadingMode: normalizeRoomThreadingMode(entry.room.kind, entry.room.threadingMode),

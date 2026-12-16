@@ -48,7 +48,7 @@
       "universal_label": "Universeller Raum",
       "universal_description": "Alle Servermitglieder (mit entsprechender Berechtigung) sind automatisch Mitglieder dieses Raums.",
       "name_required": "Raumname ist erforderlich",
-      "missing_group": "Wähle eine Raumgruppe aus, bevor du einen Raum erstellst.",
+      "new_conversation": "Neue Konversation",
       "failed": "Raum konnte nicht erstellt werden",
       "creating": "Wird erstellt...",
       "submit_and_configure": "Erstellen und einrichten"

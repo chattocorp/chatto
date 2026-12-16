@@ -48,7 +48,7 @@
       "universal_label": "غرفة عالمية",
       "universal_description": "جميع أعضاء الخادم (عند الحصول على الإذن) هم تلقائيًا أعضاء في هذه الغرفة.",
       "name_required": "اسم الغرفة مطلوب",
-      "missing_group": "اختر مجموعة غرف قبل إنشاء غرفة.",
+      "new_conversation": "محادثة جديدة",
       "failed": "فشل في إنشاء غرفة",
       "creating": "إنشاء...",
       "submit_and_configure": "إنشاء الغرفة وإعدادها"

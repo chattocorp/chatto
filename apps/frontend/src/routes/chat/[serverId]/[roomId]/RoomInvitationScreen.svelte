@@ -19,11 +19,13 @@
   import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import RoomName from '$lib/components/chat/RoomName.svelte';
+  import { roomListName } from '$lib/render/roomName';
 
   let { room, serverSegment }: { room: RoomsListItem; serverSegment: string } = $props();
   const isCallRoom = $derived(room.format === RoomFormat.CALL);
-  const title = $derived(isCallRoom ? room.name : `#${room.name}`);
   const scope = useServerScope();
+  const name = $derived(roomListName(room, scope.store.projectionViewerId));
+  const title = $derived(room.isPrivate || isCallRoom ? name : `#${name}`);
   const session = createSessionGuard(scope);
   const invitation = $derived(room.viewerInvitation);
   let answering = $state(false);
@@ -84,7 +86,7 @@
     ></span>
     <h1 class="text-2xl font-semibold text-text-top">
       {#if room.isPrivate || isCallRoom}
-        <RoomName {...room} />
+        <RoomName {...room} {name} />
       {:else}
         <bdi>{title}</bdi>
       {/if}

@@ -28,6 +28,7 @@ the directory hides itself when it has nothing to show.
   import { PaneContent, PaneHeader, PageTitle, Panel } from '$lib/ui';
   import { getLiveDisplayName } from '$lib/state/userProfiles.svelte';
   import { RoomKind } from '@chatto/client/api/roomDirectory';
+  import { roomListName, roomNameById } from '$lib/render/roomName';
   import type { NotificationAttentionLevel } from '@chatto/client/api/notifications';
 
   // Re-derives reactively when the URL `[serverId]` changes. Directory rows
@@ -53,13 +54,19 @@ the directory hides itself when it has nothing to show.
       if (!roomId || !navigation.isRoomMember(roomId)) return [];
       const participants = activeCallRooms.getParticipants(roomId);
       if (participants.length === 0) return [];
-      return [{ roomId, roomName: call.room?.name ?? '', participants }];
+      return [
+        { roomId, roomName: roomNameById(navigation, roomId, call.room?.name), participants }
+      ];
     });
   });
 
   const catchUp = $derived.by(() => {
     const { navigation, roomUnread } = ui;
-    return catchUpRooms(navigation.rooms, (roomId) => roomUnread.roomIsUnread(roomId));
+    return catchUpRooms(
+      navigation.rooms,
+      (roomId) => roomUnread.roomIsUnread(roomId),
+      (room) => roomListName(room, navigation.currentUserId)
+    );
   });
 
   const directMessages = $derived(recentDirectMessages(ui.navigation.rooms));

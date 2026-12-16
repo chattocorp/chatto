@@ -48,7 +48,7 @@
       "universal_label": "Universala ĉambro",
       "universal_description": "Ĉiuj servilmembroj (kun la permeso) aŭtomate estas membroj de ĉi tiu ĉambro.",
       "name_required": "Ĉambronomo estas postulata",
-      "missing_group": "Elektu ĉambrogrupon antaŭ krei ĉambron.",
+      "new_conversation": "Nova konversacio",
       "failed": "Malsukcesis krei ĉambron",
       "creating": "Kreante...",
       "submit_and_configure": "Krei kaj agordi ĉambron"

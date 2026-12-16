@@ -663,7 +663,10 @@ func (s *RoomDirectoryReadModel) roomViewerState(ctx context.Context, actorID st
 			}
 		}
 	}
-	canInvite, err := s.permissions.HasRoomPermission(withPrivilegedModeEvaluation(ctx, actorID, false), actorID, kind, room.Id, PermRoomInvite)
+	canInvite := false
+	if kind == KindChannel {
+		canInvite, err = s.permissions.CanInviteToRoom(withPrivilegedModeEvaluation(ctx, actorID, false), actorID, room.Id, isMember)
+	}
 	if err != nil {
 		return DirectoryRoomViewerState{}, err
 	}

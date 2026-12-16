@@ -448,6 +448,7 @@ beforeEach(() => {
         }
       },
       pendingHighlights: highlights,
+      navigation: { rooms: [], currentUserId: null },
       notifications: {
         markOccurrenceRead: mocks.markOccurrenceRead
       },

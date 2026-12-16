@@ -48,7 +48,7 @@
       "universal_label": "Universele kamer",
       "universal_description": "Alle serverleden (met toestemming) zijn automatisch lid van deze kamer.",
       "name_required": "Kamernaam is vereist",
-      "missing_group": "Kies een kamergroep voordat u een kamer aanmaakt.",
+      "new_conversation": "Nieuw gesprek",
       "failed": "Kan ruimte niet maken",
       "creating": "Aanmaken...",
       "submit_and_configure": "Ruimte maken en instellen"

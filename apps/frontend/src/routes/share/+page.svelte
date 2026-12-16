@@ -1,5 +1,6 @@
 <!-- @component Choose a writable conversation before adding a device share to its draft. -->
 <script lang="ts">
+  import { roomListName } from '$lib/render/roomName';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -71,7 +72,7 @@
           return [];
         const label = dm
           ? buildDirectMessagePresentation(room.members, viewerId, directMessageLabels()).label
-          : room.name;
+          : roomListName(room, viewerId);
         return [
           {
             value: JSON.stringify([server.id, viewerId, room.id]),

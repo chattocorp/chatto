@@ -361,6 +361,20 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 		}
 	})
 
+	t.Run("names a conversation in a direct message payload", func(t *testing.T) {
+		notif := notificationOccurrenceForTest("notif-123", "", "", "conversation-room", "event-789", "", notificationTestSignalDirectMessage)
+		ctx := &PayloadContext{MessagePreview: "Hi all", RoomName: "Weekend trip"}
+
+		payload := BuildPayloadFromOccurrenceForSubscription(notif, "Alice", baseURL, nil, ctx)
+
+		if payload.Title != "@Alice posted in Weekend trip" {
+			t.Errorf("Expected '@Alice posted in Weekend trip', got %s", payload.Title)
+		}
+		if payload.Body != "Hi all" {
+			t.Errorf("Expected 'Hi all', got %s", payload.Body)
+		}
+	})
+
 	t.Run("builds DM message payload with preview", func(t *testing.T) {
 		notif := notificationOccurrenceForTest("notif-123", "", "", "dm-room-456", "", "", notificationTestSignalDirectMessage)
 		ctx := &PayloadContext{MessagePreview: "Hey, how are you?"}

@@ -104,8 +104,11 @@ type createRoomOptions struct {
 	threadingMode              evtv1.RoomThreadingMode
 	format                     evtv1.RoomFormat
 	applyAnnouncementsDefaults bool
-	importContext              *evtv1.ImportContext
-	importReceipt              func(string) evtstream.BatchEntry
+	// conversation creates a private channel room without a room group
+	// (ADR-134). It disables the fallback to the first group.
+	conversation  bool
+	importContext *evtv1.ImportContext
+	importReceipt func(string) evtstream.BatchEntry
 }
 
 // CreateRoomOption customizes room creation for trusted/internal callers.
@@ -213,7 +216,7 @@ func collectCreateRoomOptions(opts []CreateRoomOption) createRoomOptions {
 // groupID identifies the RoomGroup the room belongs to. DM rooms pass
 // empty. For channel rooms an empty groupID auto-routes to the first
 // group in the layout (seed "Lobby" group on fresh deployments) — see
-// ADR-031.
+// ADR-031. A conversation has no group (ADR-134).
 //
 // ADR-035 phase 6: event-only. Name uniqueness is enforced via
 // JetStream wildcard OCC against `evt.room.>` — the room service

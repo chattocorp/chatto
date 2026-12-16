@@ -63,7 +63,7 @@
 
   function leaveRoom() {
     if (!room) return;
-    openLeaveRoomDialog(serverId, room);
+    openLeaveRoomDialog(serverId, room.id, name);
     onclose();
   }
 
@@ -109,10 +109,10 @@
     onconfirm={archiveRoom}
     {onclose}
   >
-    {m('room.management.archive_room_prompt', { room: room.name })}
+    {m('room.management.archive_room_prompt', { room: name })}
   </ConfirmDialog>
 {:else if dialog === 'invite' && room}
-  <InviteRoomMemberDialog {room} {onclose} />
+  <InviteRoomMemberDialog room={{ ...room, name }} {onclose} />
 {:else}
   <ContextMenu
     role={menu.presentation === 'sheet' ? 'dialog' : 'menu'}

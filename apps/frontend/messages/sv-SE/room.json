@@ -48,7 +48,7 @@
       "universal_label": "Universellt rum",
       "universal_description": "Alla servermedlemmar (med tillåtelse) är automatiskt medlemmar i detta rum.",
       "name_required": "Rumsnamn krävs",
-      "missing_group": "Välj en rumsgrupp innan du skapar ett rum.",
+      "new_conversation": "Ny konversation",
       "failed": "Det gick inte att skapa rum",
       "creating": "Skapar...",
       "submit_and_configure": "Skapa och konfigurera rummet"

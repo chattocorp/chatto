@@ -48,7 +48,7 @@
       "universal_label": "Univerzální pokoj",
       "universal_description": "Všichni členové serveru (s oprávněním) jsou automaticky členy této místnosti.",
       "name_required": "Název místnosti je povinný",
-      "missing_group": "Před vytvořením místnosti vyberte skupinu místností.",
+      "new_conversation": "Nová konverzace",
       "failed": "Místnost se nepodařilo vytvořit",
       "creating": "Vytváření...",
       "submit_and_configure": "Vytvořit a nastavit místnost"

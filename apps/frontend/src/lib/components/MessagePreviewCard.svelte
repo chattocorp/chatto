@@ -16,6 +16,7 @@ preview on screen.
   short above a software keyboard.
 -->
 <script lang="ts">
+  import { listedRoom, roomNameById } from '$lib/render/roomName';
   import { formatAccountName } from '@chatto/client/timeline/accountName';
   import { serverUi } from '$lib/state/server/serverUi';
   import AccountName from '$lib/components/users/AccountName.svelte';
@@ -109,8 +110,9 @@ preview on screen.
     link.serverId ? (serverRegistry.getServer(link.serverId)?.name ?? null) : null
   );
   const roomName = $derived(
-    (store ? serverUi(store).navigation.rooms : []).find((room) => room.id === link.roomId)?.name ??
-      null
+    store && link.roomId && listedRoom(serverUi(store).navigation, link.roomId)
+      ? roomNameById(serverUi(store).navigation, link.roomId, null) || null
+      : null
   );
 
   function previewThumbnailUrl(attachment: MessagePreviewAttachment): string | null {

@@ -24,6 +24,9 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 	if options.private && (kind != KindChannel || options.universal || actorID == SystemActorID) {
 		return nil, invalidArgument("private rooms require a channel and a creator, and cannot be universal")
 	}
+	if options.conversation && (!options.private || groupID != "") {
+		return nil, invalidArgument("a conversation is a private room without a room group")
+	}
 	if kind == KindDM && options.universal {
 		return nil, fmt.Errorf("DM rooms cannot be universal")
 	}
@@ -46,7 +49,7 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 		if _, err := s.rooms.GetRoomGroup(ctx, groupID); err != nil {
 			return nil, err
 		}
-	} else if kind == KindChannel {
+	} else if kind == KindChannel && !options.conversation {
 		groups, err := s.rooms.ListRoomGroupsOrdered(ctx, KindChannel)
 		if err != nil {
 			return nil, fmt.Errorf("lookup default group: %w", err)
