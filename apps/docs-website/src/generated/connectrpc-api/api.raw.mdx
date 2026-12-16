@@ -895,8 +895,8 @@ Result of starting or fetching a direct-message room.
 
 ### LeaveRoom
 
-Leaves the room as the current user. Direct-message and universal rooms
-cannot be left.
+Leaves the room as the current user. The server archives a conversation
+when its last member leaves. Direct-message and universal rooms cannot be left.
 
 ```http
 POST /api/connect/chatto.api.v1.RoomService/LeaveRoom

@@ -434,7 +434,7 @@ func (m *RoomMembershipModel) appendRoomLeaveBatch(ctx context.Context, kind Roo
 		}
 	}
 
-	entries := make([]evtstream.BatchEntry, 0, len(eventsToAppend))
+	entries := make([]evtstream.BatchEntry, 0, len(eventsToAppend)+1)
 	for i, event := range eventsToAppend {
 		entry := evtstream.BatchEntry{
 			Subject: agg.SubjectFor(event),
@@ -444,6 +444,18 @@ func (m *RoomMembershipModel) appendRoomLeaveBatch(ctx context.Context, kind Roo
 			entry.Expect = events.ExpectFilterSeq(filter, expectedSeq)
 		}
 		entries = append(entries, entry)
+	}
+
+	// ADR-134. Commit the last leave and the archive together. A concurrent
+	// join changes the room position above. A move into a group changes
+	// the group position below. Either conflict rebuilds the entire batch.
+	if groupSeq, archive := m.rooms.conversationEmptiedByLeave(roomID, userID); archive {
+		archiveEvent := newRoomArchivedEvent(SystemActorID, roomID)
+		entries = append(entries, evtstream.BatchEntry{
+			Subject: agg.SubjectFor(archiveEvent),
+			Event:   archiveEvent,
+			Expect:  events.ExpectFilterSeq(evtstream.GroupSubjectFilter(), groupSeq),
+		})
 	}
 
 	seqs, err := m.publisher.AppendBatch(ctx, entries)

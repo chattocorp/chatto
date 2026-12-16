@@ -175,8 +175,8 @@ export const RoomService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Leaves the room as the current user. Direct-message and universal rooms
-     * cannot be left.
+     * Leaves the room as the current user. The server archives a conversation
+     * when its last member leaves. Direct-message and universal rooms cannot be left.
      *
      * @generated from rpc chatto.api.v1.RoomService.LeaveRoom
      */

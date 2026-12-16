@@ -184,6 +184,15 @@ func (p *RoomMembershipProjection) IsMember(roomID, userID string) bool {
 	return ok
 }
 
+// isSoleMember checks the last membership without copying the member list.
+func (p *RoomMembershipProjection) isSoleMember(roomID, userID string) bool {
+	p.RLock()
+	defer p.RUnlock()
+	members := p.byRoom[roomID]
+	_, present := members[userID]
+	return present && len(members) == 1
+}
+
 // historyCutoff returns the current membership's exclusive EVT lower bound.
 func (p *RoomMembershipProjection) historyCutoff(roomID, userID string) uint64 {
 	cutoff, _ := p.historyAccess(roomID, userID)

@@ -75,6 +75,11 @@ then uses room and server decisions only.
 10. **Title.** A conversation has an empty name. Clients use the member names
     as the title (FDR-019). Even managers cannot set a name until they move
     the conversation into a room group.
+11. **Last member.** When the last membership ends, the server archives
+    the conversation and keeps its history. It writes the leave and archive
+    events in one batch. The room and group checks prevent a concurrent
+    join or move from archiving a conversation that still has members or
+    a room that now belongs to a group.
 
 ## Consequences
 

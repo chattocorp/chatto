@@ -155,8 +155,8 @@ type RoomServiceClient interface {
 	// receive INVALID_ARGUMENT; use a channel room instead. Existing group
 	// DMs can still be fetched.
 	StartDM(context.Context, *connect.Request[v1.StartDMRequest]) (*connect.Response[v1.StartDMResponse], error)
-	// Leaves the room as the current user. Direct-message and universal rooms
-	// cannot be left.
+	// Leaves the room as the current user. The server archives a conversation
+	// when its last member leaves. Direct-message and universal rooms cannot be left.
 	LeaveRoom(context.Context, *connect.Request[v1.LeaveRoomRequest]) (*connect.Response[v1.LeaveRoomResponse], error)
 	// Lists effective room member IDs in ascending ID order. Resolve user details
 	// with UserService.BatchGetUsers. Existing members and room.manage holders may
@@ -650,8 +650,8 @@ type RoomServiceHandler interface {
 	// receive INVALID_ARGUMENT; use a channel room instead. Existing group
 	// DMs can still be fetched.
 	StartDM(context.Context, *connect.Request[v1.StartDMRequest]) (*connect.Response[v1.StartDMResponse], error)
-	// Leaves the room as the current user. Direct-message and universal rooms
-	// cannot be left.
+	// Leaves the room as the current user. The server archives a conversation
+	// when its last member leaves. Direct-message and universal rooms cannot be left.
 	LeaveRoom(context.Context, *connect.Request[v1.LeaveRoomRequest]) (*connect.Response[v1.LeaveRoomResponse], error)
 	// Lists effective room member IDs in ascending ID order. Resolve user details
 	// with UserService.BatchGetUsers. Existing members and room.manage holders may

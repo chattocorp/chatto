@@ -142,6 +142,22 @@ func (m *RoomModel) hasExplicitRoomMembership(roomID, userID string) bool {
 	return m.directory.Projection().Membership.IsMember(roomID, userID)
 }
 
+// conversationEmptiedByLeave returns the group position to guard if this
+// leave must archive the room. The caller guards membership and archive
+// state with the room aggregate position used for the leave.
+func (m *RoomModel) conversationEmptiedByLeave(roomID, userID string) (groupSeq uint64, archive bool) {
+	if !m.directory.Projection().Membership.isSoleMember(roomID, userID) {
+		return 0, false
+	}
+	room, ok := m.room(roomID)
+	if !ok || room.GetArchived() {
+		return 0, false
+	}
+	layout := m.roomGroupMoveSnapshot(roomID, "")
+	room.GroupId = layout.SourceGroupID
+	return layout.Seq, isConversation(room)
+}
+
 func (m *RoomModel) roomHistoryCutoff(roomID, userID string) uint64 {
 	return m.directory.Projection().Membership.historyCutoff(roomID, userID)
 }

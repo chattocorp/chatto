@@ -55,6 +55,9 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
 - **Join / leave** — joining a Universal room succeeds without writing an explicit membership event. Leaving a Universal room is rejected; users can instead configure that room's notification policy. DMs cannot be Universal.
 - **API surface** — ConnectRPC `RoomService` exposes create, edit, archive, unarchive, Universal, Threading Mode, join, leave, manager add/remove, moderated removal, suspension listing, and suspension lifting. ConnectRPC `RoomDirectoryService` exposes the complementary room list, room-group/sidebar list, single-room refresh, per-room viewer capability state, and group join-all command.
 - **Archive** — `room.manage` toggles the room's durable `archived` flag.
+  The server also archives a conversation when its last member leaves,
+  is removed, or deletes their account. Pending invitations do not count
+  as members. Rooms in a room group can stay active with no members.
   Archived rooms vanish from the sidebar, server Overview, and search results.
   Membership and history stay intact, but the room is read-only until an
   administrator unarchives it.
@@ -111,9 +114,10 @@ realtime navigation snapshots remain complete.
 
 ### 5. Membership survives archive
 
-**Decision:** Archiving does not remove membership, but it makes the room
-read-only and removes it from ordinary user navigation. Existing membership
-becomes usable again after unarchive.
+**Decision:** Archiving makes a room read-only and removes it from ordinary
+navigation. Existing memberships remain valid after unarchive. When the last
+membership in a conversation ends, the server archives it in the same write
+(ADR-134). Restoring that conversation does not restore former memberships.
 **Why:** Forcibly leaving members would require the system to rejoin them later.
 Keeping membership intact makes archive reversible without ambiguity while the
 read-only boundary prevents new room activity.

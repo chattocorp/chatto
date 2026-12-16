@@ -1,12 +1,14 @@
 package core
 
 import (
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"github.com/chattocorp/chatto/cli/internal/testutil"
 )
 
 // TestConversations covers ADR-134: a private room without a room group is a
@@ -69,15 +71,69 @@ func TestConversations(t *testing.T) {
 		require.Equal(t, "Friends", room.Name)
 	})
 
-	t.Run("voluntary departure does not name a remover", func(t *testing.T) {
+	t.Run("the last departure archives once and does not name a remover", func(t *testing.T) {
 		roomID, err := createConversation(member.Id)
 		require.NoError(t, err)
+		guest := mustCreateUser(t, ctx, c, SystemActorID, "pending-peer", "Guest", "password123")
+		invite, err := c.roomInvitations.Create(ctx, member.Id, roomID, guest.Id, false)
+		require.NoError(t, err)
+		require.NoError(t, commands.LeaveRoom(ctx, RoomIDInput{ActorID: member.Id, RoomID: roomID}))
+		room, err := c.GetRoom(ctx, KindChannel, roomID)
+		require.NoError(t, err)
+		require.True(t, room.Archived)
+		require.Empty(t, c.roomModel.explicitRoomMemberIDs(roomID))
+		_, err = c.roomInvitations.Respond(ctx, guest.Id, invite.ID, true)
+		require.ErrorIs(t, err, ErrRoomArchived)
 		require.NoError(t, commands.LeaveRoom(ctx, RoomIDInput{ActorID: member.Id, RoomID: roomID}))
 		leaves, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.RoomAggregate(roomID).Subject(evtstream.EventUserLeftRoom))
 		require.NoError(t, err)
 		require.Len(t, leaves, 1)
 		require.Equal(t, member.Id, leaves[0].GetActorId())
 		require.Empty(t, leaves[0].GetUserLeftRoom().GetRemovedByUserId())
+		archives, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.RoomAggregate(roomID).Subject(evtstream.EventRoomArchived))
+		require.NoError(t, err)
+		require.Len(t, archives, 1)
+		require.Equal(t, SystemActorID, archives[0].GetActorId())
+	})
+
+	t.Run("leaving a private room after a move into a group keeps it active", func(t *testing.T) {
+		roomID, err := createConversation(member.Id)
+		require.NoError(t, err)
+		require.NoError(t, c.roomLayout.MoveRoomToGroup(ctx, SystemActorID, roomID, lobbyID))
+		require.NoError(t, commands.LeaveRoom(ctx, RoomIDInput{ActorID: member.Id, RoomID: roomID}))
+		room, err := c.GetRoom(ctx, KindChannel, roomID)
+		require.NoError(t, err)
+		require.False(t, room.Archived)
+	})
+
+	t.Run("deleting the last member's account archives the conversation", func(t *testing.T) {
+		user := mustCreateUser(t, ctx, c, SystemActorID, "last-member", "Last member", "password123")
+		roomID, err := createConversation(user.Id)
+		require.NoError(t, err)
+		require.NoError(t, c.DeleteUser(ctx, user.Id, user.Id))
+		room, err := c.GetRoom(ctx, KindChannel, roomID)
+		require.NoError(t, err)
+		require.True(t, room.Archived)
+	})
+
+	t.Run("removing the last member archives only the empty conversation", func(t *testing.T) {
+		roomID, err := createConversation(member.Id)
+		require.NoError(t, err)
+		guest := mustCreateUser(t, ctx, c, SystemActorID, "remaining-peer", "Guest", "password123")
+		_, err = c.AddMember(ctx, SystemActorID, KindChannel, roomID, guest.Id)
+		require.NoError(t, err)
+		require.NoError(t, commands.LeaveRoom(ctx, RoomIDInput{ActorID: member.Id, RoomID: roomID}))
+		room, err := c.GetRoom(ctx, KindChannel, roomID)
+		require.NoError(t, err)
+		require.False(t, room.Archived)
+
+		managerID := newRoomManagerForTest(t, ctx, c, "last-member-manager", roomID)
+		removed, err := commands.RemoveMember(ctx, RoomUserInput{ActorID: managerID, RoomID: roomID, UserID: guest.Id})
+		require.NoError(t, err)
+		require.True(t, removed)
+		room, err = c.GetRoom(ctx, KindChannel, roomID)
+		require.NoError(t, err)
+		require.True(t, room.Archived)
 	})
 
 	t.Run("members can remove even the creator but cannot suspend or add", func(t *testing.T) {
@@ -135,6 +191,11 @@ func TestConversations(t *testing.T) {
 		require.NoError(t, err)
 		_, err = commands.RemoveMember(ctx, RoomUserInput{ActorID: member.Id, RoomID: roomID, UserID: guest.Id})
 		require.ErrorIs(t, err, ErrPermissionDenied)
+		require.NoError(t, commands.LeaveRoom(ctx, RoomIDInput{ActorID: member.Id, RoomID: roomID}))
+		require.NoError(t, commands.LeaveRoom(ctx, RoomIDInput{ActorID: guest.Id, RoomID: roomID}))
+		archives, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.RoomAggregate(roomID).Subject(evtstream.EventRoomArchived))
+		require.NoError(t, err)
+		require.Len(t, archives, 1, "an archived conversation must not be archived again")
 	})
 
 	t.Run("a public room needs a group", func(t *testing.T) {
@@ -225,6 +286,40 @@ func TestConversations(t *testing.T) {
 		require.Equal(t, lobbyID, room.GetGroupId())
 		require.True(t, room.Private)
 	})
+}
+
+func TestConversationLastMembersLeaveAcrossReplicas(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	first := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	a := mustCreateUser(t, ctx, first, SystemActorID, "first-member", "First", "password123")
+	b := mustCreateUser(t, ctx, first, SystemActorID, "second-member", "Second", "password123")
+	room, err := first.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: a.Id, Private: true})
+	require.NoError(t, err)
+	_, err = first.AddMember(ctx, SystemActorID, KindChannel, room.Id, b.Id)
+	require.NoError(t, err)
+	second := startReplica(t, ns, first.config)
+
+	var wg sync.WaitGroup
+	var firstErr, secondErr error
+	wg.Go(func() {
+		firstErr = first.RoomCommands().LeaveRoom(ctx, RoomIDInput{ActorID: a.Id, RoomID: room.Id})
+	})
+	wg.Go(func() {
+		secondErr = second.RoomCommands().LeaveRoom(ctx, RoomIDInput{ActorID: b.Id, RoomID: room.Id})
+	})
+	wg.Wait()
+	require.NoError(t, firstErr)
+	require.NoError(t, secondErr)
+
+	replayed := startReplica(t, ns, first.config)
+	got, err := replayed.GetRoom(ctx, KindChannel, room.Id)
+	require.NoError(t, err)
+	require.True(t, got.Archived)
+	require.Empty(t, replayed.roomModel.explicitRoomMemberIDs(room.Id))
+	archives, _, err := replayed.EventPublisher.SubjectEvents(ctx, evtstream.RoomAggregate(room.Id).Subject(evtstream.EventRoomArchived))
+	require.NoError(t, err)
+	require.Len(t, archives, 1)
 }
 
 // TestConversationRootMessagesUseDirectMessagePolicy covers ADR-134 and
