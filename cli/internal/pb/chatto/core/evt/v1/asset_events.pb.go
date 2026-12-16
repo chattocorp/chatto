@@ -173,7 +173,7 @@ type AssetCreatedEvent struct {
 	// once AssetAttachedEvent binds the asset to a message.
 	PendingExpiresAt *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=pending_expires_at,json=pendingExpiresAt,proto3" json:"pending_expires_at,omitempty"`
 	// Whether this asset should be routed through attachment video processing
-	// after a message attaches it. Set for videos and animated GIFs.
+	// after a message attaches it. Set for videos, animated GIFs, and animated PNGs.
 	NeedsVideoProcessing bool `protobuf:"varint,10,opt,name=needs_video_processing,json=needsVideoProcessing,proto3" json:"needs_video_processing,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
@@ -460,7 +460,7 @@ func (x *AssetProcessingStartedEvent) GetMessageEventId() string {
 type AssetProcessingSucceededEvent struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	AssetId string                 `protobuf:"bytes,1,opt,name=asset_id,json=assetId,proto3" json:"asset_id,omitempty"`
-	// Video/GIF derivative manifest. Set for video and animated-GIF assets.
+	// Derivative manifest for videos and converted animated images.
 	Video *AssetProcessedVideo `protobuf:"bytes,2,opt,name=video,proto3" json:"video,omitempty"`
 	// Event id of the owning message, stamped at publish time (see
 	// AssetProcessingStartedEvent.message_event_id). Empty only for one-shot

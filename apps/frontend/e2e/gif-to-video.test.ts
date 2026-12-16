@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { test } from './setup';
 import { TIMEOUTS } from './constants';
@@ -8,9 +9,17 @@ import { MessageComponent } from './pages/MessageComponent';
 // Video processing (ffmpeg transcode) can take up to 60s for small test files on CI.
 const VIDEO_PROCESSING_TIMEOUT = 60_000;
 
-test.use({ serverOptions: { env: { CHATTO_VIDEO_ENABLED: 'true' } } });
+// The two frames alternate between red and blue on a transparent background.
+function apngUpload(mimeType: string) {
+  return {
+    name: mimeType === 'image/png' ? 'loop.png' : 'loop.apng',
+    mimeType,
+    buffer: readFileSync('e2e/fixtures/test-animation.apng')
+  };
+}
 
-test.describe('animated GIF to video conversion @ffmpeg', () => {
+test.describe('animated image to video conversion @ffmpeg', () => {
+  test.use({ serverOptions: { env: { CHATTO_VIDEO_ENABLED: 'true' } } });
   test.setTimeout(120_000);
 
   test('animated GIF is converted to looping video player', async ({
@@ -113,25 +122,124 @@ test.describe('animated GIF to video conversion @ffmpeg', () => {
     });
   });
 
-  test('static GIF renders as image, not video', async ({ page, chatPage, roomPage }) => {
+  for (const mimeType of ['image/png', 'image/apng']) {
+    test(`APNG uploaded as ${mimeType} plays as MP4 in the timeline and viewer`, async ({
+      page,
+      chatPage,
+      roomPage
+    }) => {
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await createAndLoginTestUser(page);
+      await chatPage.goto();
+      await chatPage.enterRoom('general');
+      await roomPage.fileInput.setInputFiles(apngUpload(mimeType));
+      await expect(roomPage.attachmentPreview).toBeVisible();
+      await roomPage.messageInput.press('Control+Enter');
+      const video = page.locator('video[data-autoloop]');
+      await expect(video).toBeVisible({ timeout: VIDEO_PROCESSING_TIMEOUT });
+      await expect(video).toHaveJSProperty('paused', false);
+      await expect(video).toHaveJSProperty('loop', true);
+      await expect(video.locator('source')).toHaveAttribute('type', 'video/mp4');
+      await video.click();
+      const viewer = page.getByRole('dialog').locator('video[data-autoloop]');
+      await expect(viewer).toBeVisible();
+      await expect(viewer).toHaveJSProperty('paused', false);
+      await expect(viewer).toHaveJSProperty('loop', true);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('shows the default PNG in the timeline and viewer when APNG conversion fails', async ({
+    page,
+    chatPage,
+    roomPage
+  }) => {
     await createAndLoginTestUser(page);
     await chatPage.goto();
     await chatPage.enterRoom('general');
-
-    // Upload a static (single-frame) GIF
-    await roomPage.fileInput.setInputFiles('e2e/fixtures/test-static.gif');
-    await expect(roomPage.attachmentPreview).toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
-
-    // Send the message
+    const file = apngUpload('image/png');
+    // Keep the frame count and default PNG, but omit the animation frames.
+    // Each chunk starts with a four-byte length before its type.
+    const { buffer } = file;
+    file.buffer = Buffer.concat([
+      buffer.subarray(0, buffer.indexOf('fcTL') - 4),
+      buffer.subarray(buffer.indexOf('IDAT') - 4, buffer.lastIndexOf('fcTL') - 4),
+      buffer.subarray(buffer.indexOf('IEND') - 4)
+    ]);
+    await roomPage.fileInput.setInputFiles(file);
+    await expect(roomPage.attachmentPreview).toBeVisible();
     await roomPage.messageInput.press('Control+Enter');
-    await expect(roomPage.attachmentPreview).not.toBeVisible({
-      timeout: TIMEOUTS.COMPLEX_OPERATION
+    const image = roomPage.attachmentImage;
+    await expect(image).toHaveJSProperty('naturalWidth', 256, {
+      timeout: VIDEO_PROCESSING_TIMEOUT
     });
-
-    // The posted message should show an image, not a video player.
-    await expect(roomPage.attachmentImage).toBeVisible({ timeout: TIMEOUTS.COMPLEX_OPERATION });
-
-    // No media player should appear — static GIFs skip video processing.
-    await expect(roomPage.mediaPlayer).not.toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
+    await image.click();
+    await expect(page.getByRole('dialog').getByAltText(file.name)).toHaveJSProperty(
+      'naturalWidth',
+      256
+    );
   });
+
+  for (const format of ['gif', 'png']) {
+    test(`static ${format} stays an image`, async ({ page, chatPage, roomPage }) => {
+      await createAndLoginTestUser(page);
+      await chatPage.goto();
+      await chatPage.enterRoom('general');
+
+      const file =
+        format === 'gif'
+          ? 'e2e/fixtures/test-static.gif'
+          : {
+              name: 'still.png',
+              mimeType: 'image/png',
+              buffer: await page.screenshot({ clip: { x: 0, y: 0, width: 16, height: 16 } })
+            };
+      await roomPage.fileInput.setInputFiles(file);
+      await expect(roomPage.attachmentPreview).toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
+
+      // Send the message
+      await roomPage.messageInput.press('Control+Enter');
+      await expect(roomPage.attachmentPreview).not.toBeVisible({
+        timeout: TIMEOUTS.COMPLEX_OPERATION
+      });
+
+      // The posted message should show an image, not a video player.
+      await expect(roomPage.attachmentImage).toBeVisible({ timeout: TIMEOUTS.COMPLEX_OPERATION });
+
+      await expect(page.locator('video[data-autoloop]')).toHaveCount(0);
+      await expect(roomPage.mediaPlayer).not.toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
+    });
+  }
+});
+
+test.describe('APNG without video processing', () => {
+  test.use({ serverOptions: { env: { CHATTO_VIDEO_ENABLED: 'false' } } });
+  for (const mimeType of ['image/png', 'image/apng']) {
+    test(`serves the original ${mimeType} animation in the timeline and viewer`, async ({
+      page,
+      chatPage,
+      roomPage
+    }) => {
+      await createAndLoginTestUser(page);
+      await chatPage.goto();
+      await chatPage.enterRoom('general');
+      const file = apngUpload(mimeType);
+      await roomPage.fileInput.setInputFiles(file);
+      await expect(roomPage.attachmentPreview).toBeVisible();
+      const preview = (size: string) =>
+        page.waitForResponse(
+          (response) =>
+            response.url().includes('/image/' + size + '/contain') &&
+            response.headers()['content-type'] === 'image/apng'
+        );
+      const timeline = preview('960x400');
+      await roomPage.messageInput.press('Control+Enter');
+      expect(await (await timeline).body()).toEqual(file.buffer);
+      const viewer = preview('2048x2048');
+      await roomPage.attachmentImage.click();
+      expect(await (await viewer).body()).toEqual(file.buffer);
+      await expect(page.getByRole('dialog').getByAltText(file.name)).toBeVisible();
+    });
+  }
 });
