@@ -428,8 +428,8 @@ message-derived value. The bundled client retains an
 empty DM for routing but omits it from navigation until it contains a root
 message.
 
-A room summary also gives member IDs for a private room without a name, but
-only to its members. The snapshot loads their profiles, and the room list
+A room summary also gives up to 10 sorted member IDs for a private room
+without a name, but only to its members. The snapshot loads their profiles, and the room list
 keeps them as the room's `members`. `roomDisplayName` makes the room label
 from them, as it does for a DM.
 

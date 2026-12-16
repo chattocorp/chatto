@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Timestamp } from '@bufbuild/protobuf';
 import { DirectoryMember } from '@chatto/api-types/api/v1/member_directory_pb';
 import { PermissionGrant } from '@chatto/api-types/api/v1/permissions_pb';
@@ -235,6 +235,30 @@ describe('roomDisplayName', () => {
     expect(roomDisplayName({ name: '', type: RoomKind.CHANNEL, members }, 'self', labels)).toBe(
       'Ana, Ben'
     );
+  });
+
+  it('leaves deleted accounts out of the label of a private room', () => {
+    const deleted = { ...member('gone', ''), deleted: true };
+    expect(
+      roomDisplayName(
+        { name: '', type: RoomKind.CHANNEL, members: [...members, deleted] },
+        'self',
+        labels
+      )
+    ).toBe('Ana, Ben');
+    expect(
+      roomDisplayName({ name: '', type: RoomKind.CHANNEL, members: [deleted] }, 'self', labels)
+    ).toBe('Group conversation');
+  });
+
+  it('builds the labels only for a room without a name', () => {
+    const lazy = vi.fn(() => labels);
+    expect(
+      roomDisplayName({ name: 'Book club', type: RoomKind.CHANNEL, members }, 'self', lazy)
+    ).toBe('Book club');
+    expect(lazy).not.toHaveBeenCalled();
+    roomDisplayName({ name: '', type: RoomKind.CHANNEL, members }, 'self', lazy);
+    expect(lazy).toHaveBeenCalledOnce();
   });
 
   it('uses the fallback label when the members are not known', () => {

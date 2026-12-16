@@ -3224,8 +3224,8 @@ func TestRoomDirectoryDMActivityAcrossReads(t *testing.T) {
 }
 
 // TestRoomDirectoryListsMembersOfUnnamedPrivateRooms verifies that members of
-// a private room without a name get its member IDs for a label, and that
-// named rooms and non-members do not.
+// a private room without a name get up to ten sorted member IDs for a label,
+// and that named rooms, invitees, and managers who are not members get none.
 func TestRoomDirectoryListsMembersOfUnnamedPrivateRooms(t *testing.T) {
 	env := newConnectAPITestEnv(t)
 	ctx := withCaller(env.ctx, env.viewer)
@@ -3235,46 +3235,75 @@ func TestRoomDirectoryListsMembersOfUnnamedPrivateRooms(t *testing.T) {
 			t.Fatalf("GrantServerPermission %s: %v", permission, err)
 		}
 	}
-	friend, err := env.core.CreateUser(env.ctx, core.SystemActorID, "label-friend", "Friend", "password")
-	if err != nil {
-		t.Fatalf("CreateUser friend: %v", err)
-	}
-	outsider, err := env.core.CreateUser(env.ctx, core.SystemActorID, "label-outsider", "Outsider", "password")
-	if err != nil {
-		t.Fatalf("CreateUser outsider: %v", err)
+	newUser := func(login string) *readmodel.User {
+		user, err := env.core.CreateUser(env.ctx, core.SystemActorID, login, login, "password")
+		if err != nil {
+			t.Fatalf("CreateUser %s: %v", login, err)
+		}
+		return user
 	}
 	create := func(name string) string {
 		resp, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{Name: name, GroupId: groupID, Private: true}))
 		if err != nil {
 			t.Fatalf("CreateRoom %q: %v", name, err)
 		}
-		roomID := resp.Msg.GetRoom().GetId()
-		if _, err := env.core.AddMember(env.ctx, env.viewer.Id, core.KindChannel, roomID, friend.Id); err != nil {
-			t.Fatalf("AddMember: %v", err)
-		}
-		return roomID
+		return resp.Msg.GetRoom().GetId()
 	}
 	unnamed, named := create(""), create("Book club")
 
-	members := func(ctx context.Context, roomID string) []string {
+	// Eleven other members and the viewer: the label lists only ten IDs.
+	var all []string
+	all = append(all, env.viewer.Id)
+	for i := range 11 {
+		member := newUser(fmt.Sprintf("label-member-%02d", i))
+		all = append(all, member.Id)
+		for _, roomID := range []string{unnamed, named} {
+			if _, err := env.core.AddMember(env.ctx, env.viewer.Id, core.KindChannel, roomID, member.Id); err != nil {
+				t.Fatalf("AddMember: %v", err)
+			}
+		}
+	}
+	slices.Sort(all)
+
+	getRoom := func(ctx context.Context, roomID string) (*apiv1.RoomWithViewerState, error) {
 		resp, err := env.directory.GetRoom(ctx, connect.NewRequest(&apiv1.GetRoomRequest{RoomId: roomID}))
 		if err != nil {
-			t.Fatalf("GetRoom: %v", err)
+			return nil, err
 		}
-		return resp.Msg.GetRoom().GetMemberUserIds()
+		return resp.Msg.GetRoom(), nil
 	}
-	got := members(ctx, unnamed)
-	slices.Sort(got)
-	want := []string{env.viewer.Id, friend.Id}
-	slices.Sort(want)
-	if !slices.Equal(got, want) {
+	room, err := getRoom(ctx, unnamed)
+	if err != nil {
+		t.Fatalf("GetRoom: %v", err)
+	}
+	if got, want := room.GetMemberUserIds(), all[:10]; !slices.Equal(got, want) {
 		t.Fatalf("unnamed private room member IDs = %v, want %v", got, want)
 	}
-	if got := members(ctx, named); len(got) != 0 {
-		t.Fatalf("named private room member IDs = %v, want none", got)
+	if room, err := getRoom(ctx, named); err != nil || len(room.GetMemberUserIds()) != 0 {
+		t.Fatalf("named private room member IDs = %v, %v; want none", room.GetMemberUserIds(), err)
 	}
-	// Non-members cannot read a private room, so they never see its members.
-	if _, err := env.directory.GetRoom(withCaller(env.ctx, outsider), connect.NewRequest(&apiv1.GetRoomRequest{RoomId: unnamed})); errorCode(err) != connect.CodePermissionDenied {
-		t.Fatalf("outsider GetRoom code = %v, want permission denied", errorCode(err))
+
+	// Readers who are not members never get member IDs.
+	invitee := newUser("label-invitee")
+	invitations := &roomInvitationService{api: env.api}
+	if _, err := invitations.CreateRoomInvitation(ctx, connect.NewRequest(&apiv1.CreateRoomInvitationRequest{RoomId: unnamed, RecipientId: invitee.Id})); err != nil {
+		t.Fatalf("CreateRoomInvitation: %v", err)
+	}
+	manager := newUser("label-manager")
+	if err := env.core.GrantUserRoomPermission(env.ctx, core.SystemActorID, unnamed, manager.Id, core.PermRoomManage); err != nil {
+		t.Fatalf("GrantUserRoomPermission: %v", err)
+	}
+	outsider := newUser("label-outsider")
+	for name, reader := range map[string]*readmodel.User{"invitee": invitee, "manager": manager, "outsider": outsider} {
+		room, err := getRoom(withCaller(env.ctx, reader), unnamed)
+		if err != nil {
+			if errorCode(err) != connect.CodePermissionDenied {
+				t.Fatalf("%s GetRoom: %v", name, err)
+			}
+			continue
+		}
+		if ids := room.GetMemberUserIds(); len(ids) != 0 {
+			t.Fatalf("%s member IDs = %v, want none", name, ids)
+		}
 	}
 }

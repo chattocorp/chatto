@@ -39,9 +39,10 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
   name, and its managers can remove the name later. Clients then show a label
   made from the members.
 - **Labels of private rooms without a name** — the room directory gives the
-  members of such a room the IDs of its active members, as it does for a DM.
-  Clients show the names of the other members, in the same form as a DM
-  label. Other readers, such as invitees and managers who are not members, do
+  members of such a room the sorted IDs of up to 10 active members. This is
+  the same limit as for DM participants. Clients show the names of the other
+  members, in the same form as a DM label. The order of the names stays the
+  same when clients read the room again. Other readers, such as invitees and managers who are not members, do
   not get the member IDs. Their clients show the label "Group conversation".
   Private rooms show a lock in place of the `#` of a public room.
 - **Private room history** — members admitted by invitation or a manager add

@@ -19,15 +19,29 @@ export function roomListName(
   currentUserId: string | null | undefined,
   getDisplayName?: (userId: string, fallback: string) => string
 ): string {
-  return roomDisplayName(room, currentUserId, roomLabels(), getDisplayName);
+  return roomDisplayName(room, currentUserId, roomLabels, getDisplayName);
 }
+
+/**
+ * Room lists indexed by room ID. The navigation returns the same array until
+ * the room list changes, so each list is indexed once, and rows of long lists
+ * look up their room in constant time.
+ */
+const roomIndexes = new WeakMap<readonly RoomsListItem[], Map<string, RoomsListItem>>();
 
 /** Returns the room of the room list with this ID, or undefined when the list does not have it. */
 export function listedRoom(
   navigation: Pick<NavigationStore, 'rooms'>,
   roomId: string | null | undefined
 ): RoomsListItem | undefined {
-  return roomId ? navigation.rooms.find((room) => room.id === roomId) : undefined;
+  if (!roomId) return undefined;
+  const rooms = navigation.rooms;
+  let index = roomIndexes.get(rooms);
+  if (!index) {
+    index = new Map(rooms.map((room) => [room.id, room]));
+    roomIndexes.set(rooms, index);
+  }
+  return index.get(roomId);
 }
 
 /**
@@ -40,10 +54,11 @@ export function listedRoom(
 export function roomNameById(
   navigation: Pick<NavigationStore, 'rooms' | 'currentUserId'>,
   roomId: string | null | undefined,
-  name: string | null | undefined
+  name: string | null | undefined,
+  getDisplayName?: (userId: string, fallback: string) => string
 ): string {
   const room = listedRoom(navigation, roomId);
   if (room?.type === RoomKind.DM) return '';
-  if (room) return roomListName(room, navigation.currentUserId);
+  if (room) return roomListName(room, navigation.currentUserId, getDisplayName);
   return name || m('common.group_conversation');
 }

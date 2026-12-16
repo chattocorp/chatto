@@ -1524,6 +1524,9 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 
 {#if inviteRoom}
   {#await import('$lib/components/chat/InviteRoomMemberDialog.svelte') then module}
-    <module.default room={inviteRoom} onclose={() => (inviteRoom = null)} />
+    <module.default
+      room={{ ...inviteRoom, name: roomName(inviteRoom) }}
+      onclose={() => (inviteRoom = null)}
+    />
   {/await}
 {/if}

@@ -197,7 +197,7 @@
 
   /** The label of the room for the viewer: its name, or its members when a private room has no name. */
   const roomName = $derived(
-    roomNameById(serverUi(stores).navigation, roomId, room.roomData?.room.name)
+    roomNameById(serverUi(stores).navigation, roomId, room.roomData?.room.name, getLiveDisplayName)
   );
   const presentation = $derived(
     buildRoomPresentation({

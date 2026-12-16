@@ -211,9 +211,9 @@ export class RoomWithViewerState extends Message<RoomWithViewerState> {
   /**
    * Complete participant user IDs for a DM, including participants whose
    * accounts were deleted. Clients show those as deleted users. For a private
-   * channel without a name, the active member user IDs, so that clients can
-   * make a label from them. Present only for members. Empty for other
-   * channel rooms.
+   * channel without a name, up to 10 active member user IDs, so that clients
+   * can make a label from them. The IDs are sorted. Present only for members.
+   * Empty for other channel rooms.
    *
    * @generated from field: repeated string member_user_ids = 15;
    */

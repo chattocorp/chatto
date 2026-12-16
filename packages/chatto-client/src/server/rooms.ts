@@ -66,22 +66,27 @@ export type RoomLabels = DirectMessageLabels & {
  * Returns the text that names a room for the viewer.
  *
  * A room with a name shows its name. A DM and a private room without a name
- * show the names of their members, as in a DM. When the members are not
- * known, for example for an invitee, a DM shows nothing and other rooms show
- * `labels.unnamedRoom`.
+ * show the names of their members, as in a DM. A private room leaves out
+ * members whose accounts were deleted, because the label names only people
+ * who can still take part. When no members are known, for example for an
+ * invitee, a DM shows nothing and other rooms show `labels.unnamedRoom`.
+ * `labels` is read only when the room has no name, so callers can pass a
+ * function that builds the labels on demand.
  */
 export function roomDisplayName(
   room: Pick<RoomListItem, 'name' | 'type' | 'members'>,
   currentUserId: string | null | undefined,
-  labels: RoomLabels,
+  labels: RoomLabels | (() => RoomLabels),
   getDisplayName?: (userId: string, fallback: string) => string
 ): string {
-  if (room.type !== RoomKind.DM && room.name) return room.name;
-  if (room.members.length > 0) {
-    return buildDirectMessagePresentation(room.members, currentUserId, labels, getDisplayName)
-      .label;
+  const isDM = room.type === RoomKind.DM;
+  if (!isDM && room.name) return room.name;
+  const resolved = typeof labels === 'function' ? labels() : labels;
+  const members = isDM ? room.members : room.members.filter((member) => !member.deleted);
+  if (members.length > 0) {
+    return buildDirectMessagePresentation(members, currentUserId, resolved, getDisplayName).label;
   }
-  return room.type === RoomKind.DM ? '' : labels.unnamedRoom;
+  return isDM ? '' : resolved.unnamedRoom;
 }
 
 /** A room group of the projection, with the viewer's permissions in it. */

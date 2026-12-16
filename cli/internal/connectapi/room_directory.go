@@ -2,6 +2,7 @@ package connectapi
 
 import (
 	"context"
+	"slices"
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 
@@ -203,10 +204,17 @@ func apiRoomWithViewerState(room *core.DirectoryRoom) *apiv1.RoomWithViewerState
 	return result
 }
 
+// privateRoomLabelMemberLimit is the maximum number of member IDs that a
+// private room without a name lists for its label. It is the DM participant
+// limit, so a label never names more people than a group DM does.
+const privateRoomLabelMemberLimit = core.MaxDMParticipants
+
 // apiRoomWithViewerState returns the canonical public room resource. DM
 // participant IDs and history state are part of this resource in every API
-// that returns it. A private channel without a name also lists its active
-// members for its members, so clients can make a label from them.
+// that returns it. A private channel without a name also lists up to
+// privateRoomLabelMemberLimit active members for its members, so clients can
+// make a label from them. Member IDs are sorted, so that the label does not
+// change order between reads.
 func (a *API) apiRoomWithViewerState(ctx context.Context, userID string, room *core.DirectoryRoom) (*apiv1.RoomWithViewerState, error) {
 	result := apiRoomWithViewerState(room)
 	if room == nil || room.Room == nil || !room.ViewerState.IsMember {
@@ -218,11 +226,12 @@ func (a *API) apiRoomWithViewerState(ctx context.Context, userID string, room *c
 		}
 		// Deleted accounts are left out, because the label names only
 		// people who can still take part.
-		var err error
-		result.MemberUserIds, err = a.core.RoomMemberships().ListActiveRoomMemberIDs(ctx, userID, room.Room.GetId())
+		memberIDs, err := a.core.RoomMemberships().ListActiveRoomMemberIDs(ctx, userID, room.Room.GetId())
 		if err != nil {
 			return nil, err
 		}
+		slices.Sort(memberIDs)
+		result.MemberUserIds = memberIDs[:min(len(memberIDs), privateRoomLabelMemberLimit)]
 		return result, nil
 	}
 
@@ -236,6 +245,7 @@ func (a *API) apiRoomWithViewerState(ctx context.Context, userID string, room *c
 	if err != nil {
 		return nil, err
 	}
+	slices.Sort(result.MemberUserIds)
 	return result, nil
 }
 

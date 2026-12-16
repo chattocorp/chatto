@@ -430,7 +430,7 @@ export class QuickSwitcherModel {
           roomIsPrivate: room.isPrivate,
           kind: 'room',
           id: room.id,
-          label: roomDisplayName(room, currentUserId, roomLabels()),
+          label: roomDisplayName(room, currentUserId, roomLabels),
           detail: serverLabel || logo.name,
           serverId: instance.id,
           serverName,

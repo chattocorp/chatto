@@ -669,7 +669,9 @@
     onconfirm={archiveRoom}
     onclose={cancelArchive}
   >
-    {m('room.management.archive_room_prompt', { room: archiveConfirmRoom.name })}
+    {m('room.management.archive_room_prompt', {
+      room: archiveConfirmRoom.name || m('common.group_conversation')
+    })}
   </ConfirmDialog>
 {/if}
 
@@ -683,6 +685,8 @@
     onconfirm={unarchiveRoom}
     onclose={cancelUnarchive}
   >
-    {m('admin.rooms_admin.unarchive_room_prompt', { room: unarchiveConfirmRoom.name })}
+    {m('admin.rooms_admin.unarchive_room_prompt', {
+      room: unarchiveConfirmRoom.name || m('common.group_conversation')
+    })}
   </ConfirmDialog>
 {/if}
