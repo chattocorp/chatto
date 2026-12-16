@@ -53,10 +53,14 @@ Rules for reviews of Chatto changes in the backend and the frontend.
   (`ServerDiscoveryService.ListFeatures`, FDR-031). The frontend then can show
   them when the client and server versions differ.
 
-## Multi-Replica Compatibility
+## Replica Lag And Mixed-Version Rollouts
 
-- Each new and changed feature must work with one replica and with more than
-  one replica.
+- Check single-replica and multi-replica behavior. Apply the
+  [reporting threshold](../../../AGENTS.md#chatto-replica-lag-and-mixed-version-rollouts)
+  to eventual consistency and mixed server versions during a rollout.
+- For example, omit a stale member list that refreshes after catch-up.
+  Report a confirmed path that lets a removed member read private messages
+  during that same delay. Later catch-up cannot undo the disclosure.
 
 ## Findings
 
