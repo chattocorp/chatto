@@ -33,12 +33,12 @@ focusing a cell highlights its permission row and role column.
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { createPermissionAPI } from '@chatto/client/api/permissions';
   import { toast } from '$lib/ui/toast';
+  import { getPermissionCategory, getPermissionCategoryLabel } from '$lib/permissions';
   import {
-    getIncludingPermissions,
-    getPermissionCategory,
-    getPermissionCategoryLabel,
-    getPermissionDescription
-  } from '$lib/permissions';
+    buildInclusionChains,
+    filterPermissionIds,
+    sortPermissionIds
+  } from './permissionMatrixRows';
   import { setRolePermission, type MutationScope } from './permissionMutations';
   import MatrixCell from './MatrixCell.svelte';
   import PermissionHelpDialog from './PermissionHelpDialog.svelte';
@@ -185,17 +185,8 @@ focusing a cell highlights its permission row and role column.
 
   // ----- Layout -----------------------------------------------------------
 
-  const permissions = $derived.by<string[]>(() =>
-    data ? [...data.applicablePermissions].sort() : []
-  );
-  const inclusionChains = $derived.by(() => {
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- Map is ephemeral within derived computation
-    const chains = new Map<string, string[]>();
-    for (const permission of permissions) {
-      chains.set(permission, getIncludingPermissions(permissions, permission));
-    }
-    return chains;
-  });
+  const permissions = $derived(sortPermissionIds(data?.applicablePermissions ?? []));
+  const inclusionChains = $derived(buildInclusionChains(permissions));
   let permissionFilter = $state('');
   let helpPermission = $state<string | null>(null);
   let helpVisible = $state(false);
@@ -204,16 +195,7 @@ focusing a cell highlights its permission row and role column.
     helpPermission = permission;
     helpVisible = true;
   }
-  const filteredPermissions = $derived.by(() => {
-    const query = permissionFilter.trim().toLowerCase();
-    return query
-      ? permissions.filter(
-          (permission) =>
-            permission.toLowerCase().includes(query) ||
-            getPermissionDescription(permission).toLowerCase().includes(query)
-        )
-      : permissions;
-  });
+  const filteredPermissions = $derived(filterPermissionIds(permissions, permissionFilter));
   const panelTitle = $derived(
     !spaceId && !roomId && !groupId ? CATEGORY_META.space.title : m('admin.permissions.title')
   );
