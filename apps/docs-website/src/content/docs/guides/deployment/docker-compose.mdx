@@ -116,7 +116,7 @@ server (`chatto`) or the separate web frontend (`chatto-client`).
 
 | Tag | Use it to | When the tag changes |
 | --- | --- | --- |
-| `next` | Test prereleases. | Each prerelease publication sets this tag, even if it runs again for an older prerelease. |
+| `next` | Follow the highest published version, including prereleases. | A higher version replaces the current one. For example, `0.7.0` replaces `0.7.0-rc.1`, but a later `0.6.10` does not replace `0.7.0`. |
 | `latest` | Get new final releases as soon as they ship. | A new final release sets this tag only if it has the highest version number. |
 | `stable` | Wait 14 days before you move to a new release line. | The tag follows the highest patch of the highest line that is at least 14 days old. |
 

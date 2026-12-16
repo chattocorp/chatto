@@ -1,0 +1,56 @@
+name: Promote Chatto next images
+
+on:
+  release:
+    types: [published]
+  # Old maintenance tags lack this workflow. Also handle manual republication,
+  # which leaves an existing GitHub release unchanged.
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main, 'release-[0-9]*']
+  # Repair missed events or an interrupted promotion.
+  schedule:
+    - cron: '37 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  promote:
+    if: >-
+      github.repository == 'chattocorp/chatto' &&
+      ((github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')) ||
+       (github.ref == 'refs/heads/main' &&
+        (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+         (github.event_name == 'workflow_run' &&
+          github.event.workflow_run.head_repository.full_name == github.repository &&
+          (github.event.workflow_run.event == 'workflow_dispatch' ||
+           (github.event.workflow_run.event == 'push' &&
+            startsWith(github.event.workflow_run.head_branch, 'release-')))))))
+    # Every run selects from all published releases after it acquires the lock.
+    concurrency:
+      group: chatto-next-image-promotion
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Promote the highest published Chatto version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PUBLISH: 'true'
+        run: bash tools/release/promote-next-images.sh

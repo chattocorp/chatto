@@ -456,7 +456,7 @@ const dockerWithoutImages = `docker() {
 }`;
 
 for (const [version, prerelease, highest, serverTags, clientTags] of [
-  ['0.5.0-beta.24', 'true', 'false', ['0.5.0-beta.24', 'next'], ['0.5.0-beta.24', 'next']],
+  ['0.5.0-beta.24', 'true', 'false', ['0.5.0-beta.24'], ['0.5.0-beta.24']],
   ['0.5.0', 'false', 'true', ['0.5.0', '0.5', 'latest'], ['0.5.0', 'latest']],
   ['0.4.27', 'false', 'false', ['0.4.27', '0.4'], ['0.4.27']]
 ]) {
@@ -982,10 +982,11 @@ const stableRelease = (version, published_at = '2026-12-01T04:17:00Z') => ({
 });
 
 /** Run promotion on December 15 with a fixed clock, paginated releases and a stub registry. */
-function promoteStable(
+function promoteImages(
   t,
   {
     publish = true,
+    channel = 'stable',
     pages = [[stableRelease('0.10.0')]],
     tags = {},
     aliasVersion = '0.9.9',
@@ -996,7 +997,7 @@ function promoteStable(
     args = []
   } = {}
 ) {
-  return run(t, script('promote-stable-images.sh'), {
+  return run(t, script(`promote-${channel}-images.sh`), {
     args,
     stubs: `date() { echo "$NOW"; }
 gh() {
@@ -1037,7 +1038,7 @@ docker() {
   if [[ "$ref" == */chatto-client:* ]]; then
     digest=$CLIENT_DIGEST
   fi
-  if [[ "$ref" == *:stable || "$ref" == *:stable-* ]] && ! grep -Fq -- "--tag $ref " "$CALLS"; then
+  if [[ "$ref" == *:next || "$ref" == *:stable || "$ref" == *:stable-* ]] && ! grep -Fq -- "--tag $ref " "$CALLS"; then
     existing=$(jq -r --arg key "\${ref##*/}" '.[$key] // empty' <<< "$REGISTRY_TAGS")
     if [[ -z "$existing" ]]; then
       echo "ERROR: $ref: not found" >&2
@@ -1064,6 +1065,123 @@ docker() {
     }
   });
 }
+
+const promoteStable = (t, options) => promoteImages(t, { ...options, channel: 'stable' });
+const promoteNext = (t, options) => promoteImages(t, { ...options, channel: 'next' });
+const prerelease = (version) => ({ ...stableRelease(version), prerelease: true });
+
+test('next has a single serialized writer for published releases and maintenance retries', () => {
+  const {
+    on,
+    jobs: { promote }
+  } = workflow('promote-next-images.yml');
+  assert.deepEqual(on.release.types, ['published']);
+  assert.deepEqual(on.workflow_run, {
+    workflows: [ci.name],
+    types: ['completed'],
+    branches: ['main', 'release-[0-9]*']
+  });
+  assert.deepEqual(promote.concurrency, {
+    group: 'chatto-next-image-promotion',
+    'cancel-in-progress': false
+  });
+  assert.equal(promote.steps[0].with.ref, 'main');
+  assert.equal(promote.steps.at(-1).run, 'bash tools/release/promote-next-images.sh');
+  assert.equal(promote.steps.at(-1).env.PUBLISH, 'true');
+  assert.doesNotMatch(read('.goreleaser.yml'), /chatto:next/);
+  const repository = 'chattocorp/chatto';
+  const runs = (event_name, event = {}, ref = 'refs/heads/main') =>
+    evaluate(promote, { github: { repository, ref, event_name, event } });
+  for (const release of [stableRelease('0.6.1'), prerelease('0.7.0-beta.1')]) {
+    assert.equal(runs('release', { release }, 'refs/tags/' + release.tag_name), true);
+  }
+  const ciRun = (event, name = repository) =>
+    runs('workflow_run', {
+      workflow_run: { event, head_branch: 'release-0.6', head_repository: { full_name: name } }
+    });
+  assert.equal(ciRun('push'), true);
+  assert.equal(ciRun('workflow_dispatch'), true);
+  assert.equal(ciRun('pull_request'), false);
+  assert.equal(ciRun('push', 'fork/chatto'), false);
+  assert.equal(runs('workflow_dispatch', {}, 'refs/heads/feature'), false);
+  assert.equal(runs('workflow_dispatch'), true);
+  assert.equal(runs('schedule'), true);
+});
+
+for (const [expectedVersion, other] of [
+  ['0.6.1', '0.6.0-beta.9'],
+  ['0.7.0', '0.7.0-rc.2'],
+  ['0.7.0-alpha.1', '0.6.99'],
+  ['0.10.0-beta.10', '0.10.0-beta.9'],
+  ['0.10.0-rc.1', '0.10.0-beta.99'],
+  ['0.10.0-beta.1', '0.10.0-beta'],
+  ['0.10.0-beta', '0.10.0-1'],
+  ['0.10.0', '0.9.99']
+]) {
+  test(`next selects ${expectedVersion} over ${other} regardless of publication order`, (t) => {
+    const published = (version) =>
+      version.includes('-') ? prerelease(version) : stableRelease(version);
+    const pages = [
+      [
+        { ...published(other), published_at: '2026-12-15T04:16:00Z' },
+        { ...stableRelease('1.0.0'), draft: true },
+        { ...stableRelease('1.1.0'), published_at: null },
+        { ...stableRelease('2.0.0'), tag_name: 'authling/v2.0.0' },
+        prerelease('1.0.0-beta.01')
+      ],
+      [published(expectedVersion)]
+    ];
+    const { calls } = promoteNext(t, {
+      pages,
+      expectedVersion,
+      aliasVersion: other,
+      tags: { 'chatto-client:next': arm64Digest, 'chatto:next': amd64Digest }
+    });
+    assert.deepEqual(calls, [
+      `buildx imagetools create --prefer-index=false --tag ghcr.io/chattocorp/chatto-client:next ghcr.io/chattocorp/chatto-client@${amd64Digest}`,
+      `buildx imagetools create --prefer-index=false --tag ghcr.io/chattocorp/chatto:next ghcr.io/chattocorp/chatto@${arm64Digest}`
+    ]);
+  });
+}
+
+test('next keeps a higher published prerelease on a maintenance retry and repairs a missing alias', (t) => {
+  const expectedVersion = '0.7.0-beta.2';
+  const pages = [
+    [stableRelease('0.6.11'), prerelease(expectedVersion), prerelease('0.7.0-beta.1')]
+  ];
+  const tags = { 'chatto-client:next': amd64Digest, 'chatto:next': arm64Digest };
+  assert.deepEqual(promoteNext(t, { pages, expectedVersion, tags }).calls, []);
+  assert.deepEqual(
+    promoteNext(t, { pages, expectedVersion, tags: { 'chatto-client:next': amd64Digest } }).calls,
+    [
+      `buildx imagetools create --prefer-index=false --tag ghcr.io/chattocorp/chatto:next ghcr.io/chattocorp/chatto@${arm64Digest}`
+    ]
+  );
+});
+
+test('next refuses to downgrade either alias even if GitHub omits a newer release', (t) => {
+  for (const tags of [{ 'chatto-client:next': arm64Digest }, { 'chatto:next': amd64Digest }]) {
+    assert.throws(
+      () => promoteNext(t, { tags, aliasVersion: '0.11.0-beta.1' }),
+      (error) => error.stderr.toString().includes('already points to a newer version')
+    );
+  }
+});
+
+test('next skips drafts, inconsistent prerelease flags and tags from other products', (t) => {
+  const pages = [
+    [
+      { ...prerelease('1.0.0-beta.1'), draft: true },
+      prerelease('1.0.0'),
+      stableRelease('1.0.0-beta.1'),
+      { ...stableRelease('2.0.0'), tag_name: 'runling/v2.0.0' }
+    ]
+  ];
+  assert.throws(
+    () => promoteNext(t, { pages }),
+    (error) => error.stderr.toString().includes('No published Chatto release')
+  );
+});
 
 test('release, daily and manual promotion use the same selection from main', () => {
   const promotion = workflow('promote-stable-images.yml');
@@ -1137,7 +1255,7 @@ test('neither prerelease metadata nor a prerelease tag can start a line or suppl
 test('promotion stops before publication if the release or source image is no longer final', (t) => {
   assert.throws(
     () => promoteStable(t, { currentRelease: { ...stableRelease('0.10.0'), prerelease: true } }),
-    (error) => error.stderr.toString().includes('must still be a published final')
+    (error) => error.stderr.toString().includes('must still be a published Chatto release')
   );
   assert.throws(
     () => promoteStable(t, { serverVersion: '0.10.0-beta.1' }),

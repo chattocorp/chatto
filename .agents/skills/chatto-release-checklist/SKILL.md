@@ -90,7 +90,8 @@ artifacts and publication workflows. Check each applicable target separately:
 - Server archives and checksums on the GitHub release.
 - Server and frontend container images in GHCR. Check the version tags and
   [image release streams](../../../docs/RELEASING.md#chatto-image-release-streams).
-  Expect `next` for prereleases and `latest` for the highest final release.
+  Check `next` against the highest published Chatto version, including
+  prereleases. Check `latest` against the highest final release.
   For `stable`, find the highest major/minor line whose first final release
   is at least 14 days old. Check its highest patch regardless of patch age.
   After promotion, verify that `stable`, `stable-<version>`, and

@@ -122,7 +122,8 @@ deletion.
   [chatto-release-checklist](../chatto-release-checklist/SKILL.md). If a later
   minor version is already stable, the patch must not move Latest, the
   `latest` image tags, the npm `latest` tag, Homebrew, or the stable
-  documentation.
+  documentation. If a higher version is public, even a prerelease, verify
+  that both `next` image tags still point to that higher version.
 - Bring the release record to `main` with a normal pull request:
   - Add the `## X.Y.Z` section of `CHANGELOG.md` at its position in version
     sequence.
