@@ -83,6 +83,7 @@ const { mocks } = vi.hoisted(() => {
         pendingHighlights: { set: vi.fn() },
         serverInfo: {
           supportsAllSessionsSignOut: false,
+          supportsMarkServerRead: false,
           get blockingCompatibilityProblem() {
             return this.compatibility.status === 'unsupported' ? 'server-too-old' : null;
           },
@@ -362,6 +363,7 @@ describe('ServerSidebarEntry', () => {
     mocks.store.serverInfo.name = 'Loaded Remote';
     mocks.store.serverInfo.iconUrl = null;
     mocks.store.serverInfo.loading = false;
+    mocks.store.serverInfo.supportsMarkServerRead = false;
     mocks.store.serverInfo.version = '0.5.0';
     mocks.store.serverInfo.limitedFeatures = [];
     mocks.store.serverInfo.compatibility = {
@@ -432,6 +434,7 @@ describe('ServerSidebarEntry', () => {
   });
 
   it('opens server actions on right-click and marks the server as read', async () => {
+    mocks.store.serverInfo.supportsMarkServerRead = true;
     const { container } = render(ServerSidebarEntry, {
       props: { serverId: 'remote' }
     });
@@ -823,7 +826,7 @@ describe('ServerSidebarEntry', () => {
     expect(document.body.textContent).not.toContain('Version custom-build');
   });
 
-  it('keeps normal actions and explains limited feature support', async () => {
+  it('explains limited support and disables server reads without the feature', async () => {
     mocks.store.serverInfo.limitedFeatures = ['threadViews'];
     mocks.store.serverInfo.version = '0.5.0-beta.9-custom';
     mocks.store.serverInfo.compatibility = { status: 'limited', reason: 'server-too-old' };
@@ -847,9 +850,9 @@ describe('ServerSidebarEntry', () => {
       (item) => item.textContent?.includes('Mark as read')
     );
     expect(markRead).toBeDefined();
-    expect(markRead!.disabled).toBe(false);
+    expect(markRead!.disabled).toBe(true);
     markRead!.click();
-    await vi.waitFor(() => expect(mocks.markNavigationServerAsRead).toHaveBeenCalled());
+    expect(mocks.markNavigationServerAsRead).not.toHaveBeenCalled();
   });
 
   it('does not warn while server discovery is still loading', async () => {

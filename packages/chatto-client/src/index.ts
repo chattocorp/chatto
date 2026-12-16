@@ -66,3 +66,4 @@ export { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 export { passwordLogin, PasswordLoginError } from './auth/passwordLogin.js';
 
 export type { ServerRegistryPersistence, ServerAuthentication } from './server/registry.js';
+export type { ReadStateChange, ReadStateStore } from './server/readState.js';

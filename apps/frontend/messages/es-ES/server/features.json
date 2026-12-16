@@ -36,6 +36,14 @@
       "name": "Salas privadas",
       "description": "Puedes unirte con una invitación o si te añade alguien que administra la sala."
     },
+    "markServerRead": {
+      "name": "Marcar servidor como leído",
+      "description": "Marca todas las salas, los mensajes directos y los hilos como leídos a la vez."
+    },
+    "markThreadsRead": {
+      "name": "Marcar hilos como leídos",
+      "description": "Marca una sala y sus hilos como leídos a la vez."
+    },
     "privateRoomHistory": {
       "name": "Historial de salas privadas",
       "description": "Los nuevos miembros pueden leer las conversaciones que empiecen después de que se unan."

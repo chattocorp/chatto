@@ -100,6 +100,9 @@ const (
 	// RoomServiceGetRoomEventsAroundProcedure is the fully-qualified name of the RoomService's
 	// GetRoomEventsAround RPC.
 	RoomServiceGetRoomEventsAroundProcedure = "/chatto.api.v1.RoomService/GetRoomEventsAround"
+	// RoomServiceMarkServerAsReadProcedure is the fully-qualified name of the RoomService's
+	// MarkServerAsRead RPC.
+	RoomServiceMarkServerAsReadProcedure = "/chatto.api.v1.RoomService/MarkServerAsRead"
 	// RoomServiceMarkRoomAsReadProcedure is the fully-qualified name of the RoomService's
 	// MarkRoomAsRead RPC.
 	RoomServiceMarkRoomAsReadProcedure = "/chatto.api.v1.RoomService/MarkRoomAsRead"
@@ -220,6 +223,10 @@ type RoomServiceClient interface {
 	// timeline. Returns PERMISSION_DENIED when room membership or both read modes
 	// are missing, or when the anchor is in an unrelated thread.
 	GetRoomEventsAround(context.Context, *connect.Request[v1.GetRoomEventsAroundRequest]) (*connect.Response[v1.GetRoomEventsAroundResponse], error)
+	// Marks all existing room and thread messages as read for the authenticated
+	// caller, including messages that become accessible later. This grants no
+	// access and leaves reaction notifications, invitations, and calls unchanged.
+	MarkServerAsRead(context.Context, *connect.Request[v1.MarkServerAsReadRequest]) (*connect.Response[v1.MarkServerAsReadResponse], error)
 	// Marks a room timeline as read through the supplied event. Room membership
 	// is required. Reads also require message.read or
 	// message.read-interactions. If no event
@@ -404,6 +411,12 @@ func NewRoomServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(roomServiceMethods.ByName("GetRoomEventsAround")),
 			connect.WithClientOptions(opts...),
 		),
+		markServerAsRead: connect.NewClient[v1.MarkServerAsReadRequest, v1.MarkServerAsReadResponse](
+			httpClient,
+			baseURL+RoomServiceMarkServerAsReadProcedure,
+			connect.WithSchema(roomServiceMethods.ByName("MarkServerAsRead")),
+			connect.WithClientOptions(opts...),
+		),
 		markRoomAsRead: connect.NewClient[v1.MarkRoomAsReadRequest, v1.MarkRoomAsReadResponse](
 			httpClient,
 			baseURL+RoomServiceMarkRoomAsReadProcedure,
@@ -453,6 +466,7 @@ type roomServiceClient struct {
 	refreshTypingIndicator *connect.Client[v1.RefreshTypingIndicatorRequest, v1.RefreshTypingIndicatorResponse]
 	getRoomEvents          *connect.Client[v1.GetRoomEventsRequest, v1.GetRoomEventsResponse]
 	getRoomEventsAround    *connect.Client[v1.GetRoomEventsAroundRequest, v1.GetRoomEventsAroundResponse]
+	markServerAsRead       *connect.Client[v1.MarkServerAsReadRequest, v1.MarkServerAsReadResponse]
 	markRoomAsRead         *connect.Client[v1.MarkRoomAsReadRequest, v1.MarkRoomAsReadResponse]
 	removeUser             *connect.Client[v1.RemoveUserRequest, v1.RemoveUserResponse]
 	liftSuspension         *connect.Client[v1.LiftSuspensionRequest, v1.LiftSuspensionResponse]
@@ -588,6 +602,11 @@ func (c *roomServiceClient) GetRoomEventsAround(ctx context.Context, req *connec
 	return c.getRoomEventsAround.CallUnary(ctx, req)
 }
 
+// MarkServerAsRead calls chatto.api.v1.RoomService.MarkServerAsRead.
+func (c *roomServiceClient) MarkServerAsRead(ctx context.Context, req *connect.Request[v1.MarkServerAsReadRequest]) (*connect.Response[v1.MarkServerAsReadResponse], error) {
+	return c.markServerAsRead.CallUnary(ctx, req)
+}
+
 // MarkRoomAsRead calls chatto.api.v1.RoomService.MarkRoomAsRead.
 func (c *roomServiceClient) MarkRoomAsRead(ctx context.Context, req *connect.Request[v1.MarkRoomAsReadRequest]) (*connect.Response[v1.MarkRoomAsReadResponse], error) {
 	return c.markRoomAsRead.CallUnary(ctx, req)
@@ -713,6 +732,10 @@ type RoomServiceHandler interface {
 	// timeline. Returns PERMISSION_DENIED when room membership or both read modes
 	// are missing, or when the anchor is in an unrelated thread.
 	GetRoomEventsAround(context.Context, *connect.Request[v1.GetRoomEventsAroundRequest]) (*connect.Response[v1.GetRoomEventsAroundResponse], error)
+	// Marks all existing room and thread messages as read for the authenticated
+	// caller, including messages that become accessible later. This grants no
+	// access and leaves reaction notifications, invitations, and calls unchanged.
+	MarkServerAsRead(context.Context, *connect.Request[v1.MarkServerAsReadRequest]) (*connect.Response[v1.MarkServerAsReadResponse], error)
 	// Marks a room timeline as read through the supplied event. Room membership
 	// is required. Reads also require message.read or
 	// message.read-interactions. If no event
@@ -893,6 +916,12 @@ func NewRoomServiceHandler(svc RoomServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(roomServiceMethods.ByName("GetRoomEventsAround")),
 		connect.WithHandlerOptions(opts...),
 	)
+	roomServiceMarkServerAsReadHandler := connect.NewUnaryHandler(
+		RoomServiceMarkServerAsReadProcedure,
+		svc.MarkServerAsRead,
+		connect.WithSchema(roomServiceMethods.ByName("MarkServerAsRead")),
+		connect.WithHandlerOptions(opts...),
+	)
 	roomServiceMarkRoomAsReadHandler := connect.NewUnaryHandler(
 		RoomServiceMarkRoomAsReadProcedure,
 		svc.MarkRoomAsRead,
@@ -965,6 +994,8 @@ func NewRoomServiceHandler(svc RoomServiceHandler, opts ...connect.HandlerOption
 			roomServiceGetRoomEventsHandler.ServeHTTP(w, r)
 		case RoomServiceGetRoomEventsAroundProcedure:
 			roomServiceGetRoomEventsAroundHandler.ServeHTTP(w, r)
+		case RoomServiceMarkServerAsReadProcedure:
+			roomServiceMarkServerAsReadHandler.ServeHTTP(w, r)
 		case RoomServiceMarkRoomAsReadProcedure:
 			roomServiceMarkRoomAsReadHandler.ServeHTTP(w, r)
 		case RoomServiceRemoveUserProcedure:
@@ -1082,6 +1113,10 @@ func (UnimplementedRoomServiceHandler) GetRoomEvents(context.Context, *connect.R
 
 func (UnimplementedRoomServiceHandler) GetRoomEventsAround(context.Context, *connect.Request[v1.GetRoomEventsAroundRequest]) (*connect.Response[v1.GetRoomEventsAroundResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.RoomService.GetRoomEventsAround is not implemented"))
+}
+
+func (UnimplementedRoomServiceHandler) MarkServerAsRead(context.Context, *connect.Request[v1.MarkServerAsReadRequest]) (*connect.Response[v1.MarkServerAsReadResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.RoomService.MarkServerAsRead is not implemented"))
 }
 
 func (UnimplementedRoomServiceHandler) MarkRoomAsRead(context.Context, *connect.Request[v1.MarkRoomAsReadRequest]) (*connect.Response[v1.MarkRoomAsReadResponse], error) {

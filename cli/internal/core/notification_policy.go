@@ -63,6 +63,16 @@ func cloneNotificationDeliveryModes(modes *evtv1.NotificationDeliveryModes) *evt
 	return proto.Clone(modes).(*evtv1.NotificationDeliveryModes)
 }
 
+// A legacy reaction dot did not create an occurrence. Preserve that choice
+// without opting the user into in-app alerts or push delivery.
+func storedNotificationModes(modes *evtv1.NotificationDeliveryModes) *evtv1.NotificationDeliveryModes {
+	result := cloneNotificationDeliveryModes(modes)
+	if result.GetReactions() == evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNREAD_BADGE {
+		result.Reactions = evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_OFF.Enum()
+	}
+	return result
+}
+
 func notificationDeliveryModesEmpty(modes *evtv1.NotificationDeliveryModes) bool {
 	if modes == nil {
 		return true
@@ -79,7 +89,7 @@ func notificationDeliveryModesEmpty(modes *evtv1.NotificationDeliveryModes) bool
 }
 
 func validNotificationMode(field protoreflect.Name, mode evtv1.NotificationDeliveryMode) bool {
-	if mode == evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNREAD_BADGE && (field == "direct_calls" || field == "room_calls") {
+	if mode == evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNREAD_BADGE && (field == "direct_calls" || field == "room_calls" || field == "reactions") {
 		return false
 	}
 	switch mode {
@@ -173,7 +183,7 @@ func (cm *ConfigModel) notificationServerModes(userID string) *evtv1.Notificatio
 	if u == nil {
 		return &evtv1.NotificationDeliveryModes{}
 	}
-	return cloneNotificationDeliveryModes(u.serverModes)
+	return storedNotificationModes(u.serverModes)
 }
 
 func (cm *ConfigModel) notificationRoomModes(userID, roomID string) *evtv1.NotificationDeliveryModes {
@@ -186,7 +196,7 @@ func (cm *ConfigModel) notificationRoomModes(userID, roomID string) *evtv1.Notif
 	if u == nil {
 		return &evtv1.NotificationDeliveryModes{}
 	}
-	return cloneNotificationDeliveryModes(u.roomModesByRoom[roomID])
+	return storedNotificationModes(u.roomModesByRoom[roomID])
 }
 
 func (cm *ConfigModel) notificationRoomGroupModes(userID, groupID string) *evtv1.NotificationDeliveryModes {
@@ -199,7 +209,7 @@ func (cm *ConfigModel) notificationRoomGroupModes(userID, groupID string) *evtv1
 	if u == nil {
 		return &evtv1.NotificationDeliveryModes{}
 	}
-	return cloneNotificationDeliveryModes(u.roomGroupModesByGroup[groupID])
+	return storedNotificationModes(u.roomGroupModesByGroup[groupID])
 }
 
 func resolvedNotificationMode(room, group, server *evtv1.NotificationDeliveryMode, fallback evtv1.NotificationDeliveryMode) evtv1.NotificationDeliveryMode {
@@ -262,6 +272,9 @@ func notificationModeForSignal(modes *evtv1.NotificationDeliveryModes, roomKind 
 	case *notificationv1.NotificationSignal_FollowedRoomActivity:
 		return modes.GetFollowedRooms()
 	case *notificationv1.NotificationSignal_ReactionReceived:
+		if modes.GetReactions() == evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNREAD_BADGE {
+			return evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_OFF
+		}
 		return modes.GetReactions()
 	case *notificationv1.NotificationSignal_RoomMessageReceived:
 		return modes.GetRoomMessages()

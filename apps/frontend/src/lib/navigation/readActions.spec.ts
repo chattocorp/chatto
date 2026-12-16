@@ -1,16 +1,15 @@
+import { ReadStateStore } from '@chatto/client/server/readState';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mocks } = vi.hoisted(() => ({
   mocks: {
     markRoomAsRead: vi.fn(),
-    listRooms: vi.fn(),
+    markServerAsRead: vi.fn(),
+    serverInfo: { supportsMarkServerRead: true },
     commit: vi.fn(),
     rollback: vi.fn(),
     beginOptimisticRead: vi.fn(),
-    captureSnapshotRevision: vi.fn().mockReturnValue(7),
-    updateRooms: vi.fn(),
-    resolveUnknownUnread: vi.fn(),
-    roomIsUnread: vi.fn()
+    resolveUnknownUnread: vi.fn()
   }
 }));
 
@@ -24,12 +23,15 @@ vi.mock('$lib/client', async () => ({
   ...(await import('$lib/test-utils/clientMock')).clientMockDefaults,
   serverRegistry: {
     getStore: () => ({
+      serverInfo: mocks.serverInfo,
+      readState: new ReadStateStore(
+        serverConnectionManager.getClient('remote'),
+        () => 0,
+        () => {}
+      ),
       roomUnread: {
         beginOptimisticRead: mocks.beginOptimisticRead,
-        captureSnapshotRevision: mocks.captureSnapshotRevision,
-        updateRooms: mocks.updateRooms,
-        resolveUnknownUnread: mocks.resolveUnknownUnread,
-        roomIsUnread: mocks.roomIsUnread
+        resolveUnknownUnread: mocks.resolveUnknownUnread
       }
     })
   },
@@ -44,25 +46,23 @@ vi.mock('$lib/client', async () => ({
 }));
 
 vi.mock('@chatto/client/api/readState', () => ({
-  createReadStateAPI: () => ({ markRoomAsRead: mocks.markRoomAsRead })
+  createReadStateAPI: () => ({
+    markRoomAsRead: mocks.markRoomAsRead,
+    markServerAsRead: mocks.markServerAsRead
+  })
 }));
 
-vi.mock('@chatto/client/api/roomDirectory', () => ({
-  RoomDirectoryScope: { ALL: 1 },
-  createRoomDirectoryAPI: () => ({ listRooms: mocks.listRooms })
-}));
-
+import { serverConnectionManager } from '$lib/client';
 import { markNavigationRoomAsRead, markNavigationServerAsRead } from './readActions';
 
 beforeEach(() => {
+  mocks.serverInfo.supportsMarkServerRead = true;
   vi.clearAllMocks();
   mocks.beginOptimisticRead.mockReturnValue({
     commit: mocks.commit,
     rollback: mocks.rollback
   });
   mocks.markRoomAsRead.mockResolvedValue({ lastReadAt: null, previousLastReadAt: null });
-  mocks.listRooms.mockResolvedValue([]);
-  mocks.roomIsUnread.mockReturnValue(false);
 });
 
 describe('navigation read actions', () => {
@@ -70,7 +70,10 @@ describe('navigation read actions', () => {
     await expect(markNavigationRoomAsRead('remote', 'room-1')).resolves.toBe(true);
 
     expect(mocks.beginOptimisticRead).toHaveBeenCalledWith('room-1');
-    expect(mocks.markRoomAsRead).toHaveBeenCalledWith({ roomId: 'room-1' });
+    expect(mocks.markRoomAsRead).toHaveBeenCalledWith(
+      { roomId: 'room-1', includeThreads: true },
+      { signal: undefined }
+    );
     expect(mocks.commit).toHaveBeenCalledOnce();
     expect(mocks.rollback).not.toHaveBeenCalled();
   });
@@ -86,21 +89,29 @@ describe('navigation read actions', () => {
     consoleError.mockRestore();
   });
 
-  it('resolves the room snapshot and marks snapshot or locally unread rooms', async () => {
-    const rooms = [
-      { id: 'room-1', hasUnread: true },
-      { id: 'room-2', hasUnread: false },
-      { id: 'room-3', hasUnread: false }
-    ];
-    mocks.listRooms.mockResolvedValue(rooms);
-    mocks.roomIsUnread.mockImplementation((roomId: string) => roomId === 'room-2');
+  it('does not send a command or fall back to room reads without support', async () => {
+    mocks.serverInfo.supportsMarkServerRead = false;
+    await expect(markNavigationServerAsRead('remote')).resolves.toBe(false);
+    expect(mocks.markServerAsRead).not.toHaveBeenCalled();
+    expect(mocks.markRoomAsRead).not.toHaveBeenCalled();
+    expect(mocks.resolveUnknownUnread).not.toHaveBeenCalled();
+  });
 
+  it('uses one server command without listing or mutating individual rooms', async () => {
     await expect(markNavigationServerAsRead('remote')).resolves.toBe(true);
-
-    expect(mocks.updateRooms).toHaveBeenCalledWith(rooms, 7);
+    expect(mocks.markServerAsRead).toHaveBeenCalledOnce();
+    expect(mocks.markRoomAsRead).not.toHaveBeenCalled();
     expect(mocks.resolveUnknownUnread).toHaveBeenCalledOnce();
-    expect(mocks.markRoomAsRead).toHaveBeenCalledTimes(2);
-    expect(mocks.markRoomAsRead).toHaveBeenCalledWith({ roomId: 'room-1' });
-    expect(mocks.markRoomAsRead).toHaveBeenCalledWith({ roomId: 'room-2' });
+  });
+
+  it('keeps unread state when the server command fails', async () => {
+    mocks.markServerAsRead.mockRejectedValueOnce(new Error('offline'));
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      await expect(markNavigationServerAsRead('remote')).resolves.toBe(false);
+      expect(mocks.resolveUnknownUnread).not.toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });

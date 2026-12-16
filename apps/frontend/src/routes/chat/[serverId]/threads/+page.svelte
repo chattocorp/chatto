@@ -32,7 +32,6 @@
     ThreadRootAuthorFilter,
     type FollowedThread
   } from '@chatto/client/api/threads';
-  import { createReadStateAPI } from '@chatto/client/api/readState';
   import ActivityDaySection from '$lib/components/ActivityDaySection.svelte';
   import ThreadRow from './ThreadRow.svelte';
   import { threadRowActors } from './threadRowActors';
@@ -40,9 +39,7 @@
   import {
     flattenFollowedThreads,
     nextUnreadFollowedThreadOffset,
-    threadQueryKeys,
-    updateFollowedThreadSummary,
-    type FollowedThreadsData
+    threadQueryKeys
   } from '$lib/query/threads';
   import { toast } from '$lib/ui/toast';
   import { groupByActivityDay, timeFormatSettingsFor } from '$lib/utils/formatTime';
@@ -237,21 +234,9 @@
     if (!upToEventId || actionThreadId) return;
     actionThreadId = thread.threadRootEventId;
     try {
-      await serverScope.connection.getAPI(createReadStateAPI).markThreadAsRead({
-        roomId: thread.roomId,
-        threadRootEventId: thread.threadRootEventId,
+      await serverStore.readState.markThreadAsRead(thread.roomId, thread.threadRootEventId, {
         upToEventId
       });
-      const queryKey = threadQueryKeys.followed(serverScope);
-      queryClient.setQueriesData<FollowedThreadsData>({ queryKey }, (current) =>
-        updateFollowedThreadSummary(current, {
-          roomId: thread.roomId,
-          threadRootEventId: thread.threadRootEventId,
-          replyCount: thread.replyCount,
-          lastReplyAt: thread.lastReplyAt,
-          hasUnreadReplies: false
-        })
-      );
     } catch {
       toast.error(m('common.error.generic'));
     } finally {

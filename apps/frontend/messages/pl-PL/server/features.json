@@ -36,6 +36,14 @@
       "name": "Pokoje prywatne",
       "description": "Możesz dołączyć z zaproszeniem lub gdy doda Cię osoba zarządzająca pokojem."
     },
+    "markServerRead": {
+      "name": "Oznacz serwer jako przeczytany",
+      "description": "Oznacz wszystkie pokoje, wiadomości bezpośrednie i wątki jako przeczytane jednocześnie."
+    },
+    "markThreadsRead": {
+      "name": "Oznacz wątki jako przeczytane",
+      "description": "Oznacz pokój i jego wątki jako przeczytane jednocześnie."
+    },
     "privateRoomHistory": {
       "name": "Historia prywatnych pokoi",
       "description": "Nowi członkowie mogą czytać rozmowy rozpoczęte po dołączeniu do pokoju."

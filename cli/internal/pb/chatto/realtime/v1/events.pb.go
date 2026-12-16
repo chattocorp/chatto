@@ -3252,8 +3252,12 @@ func (x *NotificationUnreadStateChangedEvent) GetThreadRootEventId() string {
 // Read RoomService.GetRoomReadState for the current read boundary.
 type RoomReadStateChangedEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// ID of the affected room.
-	RoomId        string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// ID of the affected room. Empty for a server-wide read.
+	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Refresh thread read states as well.
+	IncludesThreads bool `protobuf:"varint,2,opt,name=includes_threads,json=includesThreads,proto3" json:"includes_threads,omitempty"`
+	// Refresh all rooms and threads for this viewer on this server.
+	ServerWide    bool `protobuf:"varint,3,opt,name=server_wide,json=serverWide,proto3" json:"server_wide,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3293,6 +3297,20 @@ func (x *RoomReadStateChangedEvent) GetRoomId() string {
 		return x.RoomId
 	}
 	return ""
+}
+
+func (x *RoomReadStateChangedEvent) GetIncludesThreads() bool {
+	if x != nil {
+		return x.IncludesThreads
+	}
+	return false
+}
+
+func (x *RoomReadStateChangedEvent) GetServerWide() bool {
+	if x != nil {
+		return x.ServerWide
+	}
+	return false
 }
 
 // An invitation created. Delivered only to its sender and recipient.
@@ -3637,9 +3655,12 @@ const file_chatto_realtime_v1_events_proto_rawDesc = "" +
 	"\x18_created_notification_id\"o\n" +
 	"#NotificationUnreadStateChangedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12/\n" +
-	"\x14thread_root_event_id\x18\x02 \x01(\tR\x11threadRootEventId\"4\n" +
+	"\x14thread_root_event_id\x18\x02 \x01(\tR\x11threadRootEventId\"\x80\x01\n" +
 	"\x19RoomReadStateChangedEvent\x12\x17\n" +
-	"\aroom_id\x18\x01 \x01(\tR\x06roomId\"Z\n" +
+	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12)\n" +
+	"\x10includes_threads\x18\x02 \x01(\bR\x0fincludesThreads\x12\x1f\n" +
+	"\vserver_wide\x18\x03 \x01(\bR\n" +
+	"serverWide\"Z\n" +
 	"\x1aRoomInvitationCreatedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12#\n" +
 	"\rinvitation_id\x18\x02 \x01(\tR\finvitationId\"[\n" +

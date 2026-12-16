@@ -15,8 +15,8 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
-// v5: embeds the v2 room-group layout replay semantics (#2830).
-var notificationDecisionSnapshotContractID = snapshotContractID("v5", &projectionv1.NotificationDecisionProjectionSnapshot{})
+// v6: reactions no longer populate the Badge source index.
+var notificationDecisionSnapshotContractID = snapshotContractID("v6", &projectionv1.NotificationDecisionProjectionSnapshot{})
 
 // NotificationDecisionProjection keeps the compact current state needed to
 // derive notification recipients and policy while enforcing persistent

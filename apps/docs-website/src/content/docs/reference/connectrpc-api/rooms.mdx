@@ -968,6 +968,32 @@ Response containing a room timeline window around a specific event.
 | `target_index` | `int32` | Zero-based index of the anchor event within page.events. |
 
 
+<a id="chatto-api-v1-RoomService-MarkServerAsRead"></a>
+
+### MarkServerAsRead
+
+Marks all existing room and thread messages as read for the authenticated
+caller, including messages that become accessible later. This grants no
+access and leaves reaction notifications, invitations, and calls unchanged.
+
+```http
+POST /api/connect/chatto.api.v1.RoomService/MarkServerAsRead
+```
+
+<a id="chatto-api-v1-MarkServerAsReadRequest"></a>
+
+#### Input: MarkServerAsReadRequest
+
+Mark all room and thread messages on this server as read for the caller.
+
+
+<a id="chatto-api-v1-MarkServerAsReadResponse"></a>
+
+#### Result: MarkServerAsReadResponse
+
+No message IDs or activity times are disclosed.
+
+
 <a id="chatto-api-v1-RoomService-MarkRoomAsRead"></a>
 
 ### MarkRoomAsRead
@@ -994,6 +1020,7 @@ Request to mark a room timeline as read.
 | --- | --- | --- |
 | `room_id` | `string` | Required. Room whose timeline should be marked read. |
 | `up_to_event_id` | `string` | Highest room event ID the current user has read. When set, the event must exist as a root event in the room timeline. Leave empty to mark through the room's current latest root event. |
+| `include_threads` | `bool` | Also mark all existing thread messages as read, including messages the caller gains access to later. This does not grant access. Leave up_to_event_id empty. Timestamps refer to the room timeline. |
 
 
 <a id="chatto-api-v1-MarkRoomAsReadResponse"></a>

@@ -36,6 +36,14 @@
       "name": "Soukromé místnosti",
       "description": "Do místnosti se lze připojit na pozvání nebo po přidání správcem místnosti."
     },
+    "markServerRead": {
+      "name": "Označit server jako přečtený",
+      "description": "Označte všechny místnosti, přímé zprávy a vlákna jako přečtené najednou."
+    },
+    "markThreadsRead": {
+      "name": "Označit vlákna jako přečtená",
+      "description": "Označte místnost a její vlákna jako přečtené najednou."
+    },
     "privateRoomHistory": {
       "name": "Historie soukromých místností",
       "description": "Noví členové mohou číst konverzace zahájené po jejich připojení."

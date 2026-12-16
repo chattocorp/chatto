@@ -425,7 +425,11 @@
           roomId,
           occurrence.threadRootId,
           occurrence.eventId,
-          occurrence.unread ? occurrence.id : null
+          occurrence.signalKind === NotificationSignalKind.REACTION
+            ? item.group.occurrences.filter((row) => row.unread).map((row) => row.id)
+            : occurrence.unread
+              ? occurrence.id
+              : null
         );
       }
       await navigateNotification(stores, occurrence, () =>

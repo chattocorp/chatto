@@ -238,7 +238,26 @@ func (p *NotificationProjection) unreadScopeOccurrences(scope notificationReadBo
 	p.RLock()
 	defer p.RUnlock()
 	var result []*notificationv1.NotificationOccurrence
-	for _, row := range p.rows.scopeRows(scope) {
+	// Both the command and interrupted-read repair use this lookup. A bulk
+	// read visits this recipient's retained rows, never the room's threads.
+	var rows []*notificationRow
+	var room notificationIDHandle
+	if scope.threadRootEventID == roomAndThreadsScope {
+		var ok bool
+		if scope.roomID != allRoomsScope {
+			room, ok = p.rows.ids.Lookup(scope.roomID)
+			if !ok {
+				return nil
+			}
+		}
+		rows = p.rows.userRows(scope.userID)
+	} else {
+		rows = p.rows.scopeRows(scope)
+	}
+	for _, row := range rows {
+		if room != 0 && row.room != room {
+			continue
+		}
 		if row.has(notificationRowRead) || row.expiresAt <= saturatedUnixNano(now) {
 			continue
 		}

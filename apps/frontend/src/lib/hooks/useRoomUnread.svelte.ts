@@ -1,4 +1,4 @@
-import { createReadStateAPI, type MarkRoomAsReadResult } from '@chatto/client/api/readState';
+import type { MarkRoomAsReadResult } from '@chatto/client/api/readState';
 import { serverUi } from '$lib/state/server/serverUi';
 import { useServerScope } from '$lib/state/server/scope.svelte';
 import { useUnreadMarker, type UnreadMarkerEvent } from './useUnreadMarker.svelte';
@@ -36,9 +36,10 @@ export function useRoomUnread(
         upToEventId === undefined ? roomUnreadStore.beginOptimisticRead(targetRoomId) : null;
 
       try {
-        const result = await serverScope.connection
-          .getAPI(createReadStateAPI)
-          .markRoomAsRead({ roomId: targetRoomId, upToEventId }, { signal });
+        const result = await serverScope.store.readState.markRoomAsRead(targetRoomId, {
+          upToEventId,
+          signal
+        });
         optimisticRead?.commit();
         return result;
       } catch (err) {

@@ -23,6 +23,80 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Mark all room and thread messages on this server as read for the caller.
+type MarkServerAsReadRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MarkServerAsReadRequest) Reset() {
+	*x = MarkServerAsReadRequest{}
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarkServerAsReadRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarkServerAsReadRequest) ProtoMessage() {}
+
+func (x *MarkServerAsReadRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarkServerAsReadRequest.ProtoReflect.Descriptor instead.
+func (*MarkServerAsReadRequest) Descriptor() ([]byte, []int) {
+	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{0}
+}
+
+// No message IDs or activity times are disclosed.
+type MarkServerAsReadResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MarkServerAsReadResponse) Reset() {
+	*x = MarkServerAsReadResponse{}
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarkServerAsReadResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarkServerAsReadResponse) ProtoMessage() {}
+
+func (x *MarkServerAsReadResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarkServerAsReadResponse.ProtoReflect.Descriptor instead.
+func (*MarkServerAsReadResponse) Descriptor() ([]byte, []int) {
+	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{1}
+}
+
 // Request to mark a room timeline as read.
 type MarkRoomAsReadRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -31,14 +105,18 @@ type MarkRoomAsReadRequest struct {
 	// Highest room event ID the current user has read. When set, the event must
 	// exist as a root event in the room timeline. Leave empty to mark through the
 	// room's current latest root event.
-	UpToEventId   string `protobuf:"bytes,2,opt,name=up_to_event_id,json=upToEventId,proto3" json:"up_to_event_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	UpToEventId string `protobuf:"bytes,2,opt,name=up_to_event_id,json=upToEventId,proto3" json:"up_to_event_id,omitempty"`
+	// Also mark all existing thread messages as read, including messages the
+	// caller gains access to later. This does not grant access. Leave
+	// up_to_event_id empty. Timestamps refer to the room timeline.
+	IncludeThreads bool `protobuf:"varint,3,opt,name=include_threads,json=includeThreads,proto3" json:"include_threads,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *MarkRoomAsReadRequest) Reset() {
 	*x = MarkRoomAsReadRequest{}
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[0]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -50,7 +128,7 @@ func (x *MarkRoomAsReadRequest) String() string {
 func (*MarkRoomAsReadRequest) ProtoMessage() {}
 
 func (x *MarkRoomAsReadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[0]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -63,7 +141,7 @@ func (x *MarkRoomAsReadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkRoomAsReadRequest.ProtoReflect.Descriptor instead.
 func (*MarkRoomAsReadRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{0}
+	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *MarkRoomAsReadRequest) GetRoomId() string {
@@ -78,6 +156,13 @@ func (x *MarkRoomAsReadRequest) GetUpToEventId() string {
 		return x.UpToEventId
 	}
 	return ""
+}
+
+func (x *MarkRoomAsReadRequest) GetIncludeThreads() bool {
+	if x != nil {
+		return x.IncludeThreads
+	}
+	return false
 }
 
 // Result of marking a room timeline as read.
@@ -96,7 +181,7 @@ type MarkRoomAsReadResponse struct {
 
 func (x *MarkRoomAsReadResponse) Reset() {
 	*x = MarkRoomAsReadResponse{}
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[1]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -108,7 +193,7 @@ func (x *MarkRoomAsReadResponse) String() string {
 func (*MarkRoomAsReadResponse) ProtoMessage() {}
 
 func (x *MarkRoomAsReadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[1]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -121,7 +206,7 @@ func (x *MarkRoomAsReadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkRoomAsReadResponse.ProtoReflect.Descriptor instead.
 func (*MarkRoomAsReadResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{1}
+	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *MarkRoomAsReadResponse) GetLastReadAt() *timestamppb.Timestamp {
@@ -154,7 +239,7 @@ type MarkThreadAsReadRequest struct {
 
 func (x *MarkThreadAsReadRequest) Reset() {
 	*x = MarkThreadAsReadRequest{}
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[2]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -166,7 +251,7 @@ func (x *MarkThreadAsReadRequest) String() string {
 func (*MarkThreadAsReadRequest) ProtoMessage() {}
 
 func (x *MarkThreadAsReadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[2]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -179,7 +264,7 @@ func (x *MarkThreadAsReadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkThreadAsReadRequest.ProtoReflect.Descriptor instead.
 func (*MarkThreadAsReadRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{2}
+	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *MarkThreadAsReadRequest) GetRoomId() string {
@@ -217,7 +302,7 @@ type MarkThreadAsReadResponse struct {
 
 func (x *MarkThreadAsReadResponse) Reset() {
 	*x = MarkThreadAsReadResponse{}
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[3]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -229,7 +314,7 @@ func (x *MarkThreadAsReadResponse) String() string {
 func (*MarkThreadAsReadResponse) ProtoMessage() {}
 
 func (x *MarkThreadAsReadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[3]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -242,7 +327,7 @@ func (x *MarkThreadAsReadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkThreadAsReadResponse.ProtoReflect.Descriptor instead.
 func (*MarkThreadAsReadResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{3}
+	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *MarkThreadAsReadResponse) GetPreviousLastReadAt() *timestamppb.Timestamp {
@@ -273,7 +358,7 @@ type ReadMarker struct {
 
 func (x *ReadMarker) Reset() {
 	*x = ReadMarker{}
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[4]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -285,7 +370,7 @@ func (x *ReadMarker) String() string {
 func (*ReadMarker) ProtoMessage() {}
 
 func (x *ReadMarker) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[4]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -298,7 +383,7 @@ func (x *ReadMarker) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadMarker.ProtoReflect.Descriptor instead.
 func (*ReadMarker) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{4}
+	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ReadMarker) GetLastReadEventId() string {
@@ -328,7 +413,7 @@ type RoomReadState struct {
 
 func (x *RoomReadState) Reset() {
 	*x = RoomReadState{}
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[5]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -340,7 +425,7 @@ func (x *RoomReadState) String() string {
 func (*RoomReadState) ProtoMessage() {}
 
 func (x *RoomReadState) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[5]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -353,7 +438,7 @@ func (x *RoomReadState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomReadState.ProtoReflect.Descriptor instead.
 func (*RoomReadState) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{5}
+	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *RoomReadState) GetRoomId() string {
@@ -370,14 +455,14 @@ func (x *RoomReadState) GetMarker() *ReadMarker {
 	return nil
 }
 
-// Current viewer's stored thread read state.
+// Current viewer's effective thread read state, including room-wide reads.
 type ThreadReadState struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Room ID.
 	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
 	// Root message ID.
 	ThreadRootEventId string `protobuf:"bytes,2,opt,name=thread_root_event_id,json=threadRootEventId,proto3" json:"thread_root_event_id,omitempty"`
-	// Absent when no non-empty marker has been stored. Reading never advances it.
+	// Last covered message in this thread. Absent if no message is covered.
 	Marker        *ReadMarker `protobuf:"bytes,3,opt,name=marker,proto3" json:"marker,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -385,7 +470,7 @@ type ThreadReadState struct {
 
 func (x *ThreadReadState) Reset() {
 	*x = ThreadReadState{}
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[6]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -397,7 +482,7 @@ func (x *ThreadReadState) String() string {
 func (*ThreadReadState) ProtoMessage() {}
 
 func (x *ThreadReadState) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[6]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -410,7 +495,7 @@ func (x *ThreadReadState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThreadReadState.ProtoReflect.Descriptor instead.
 func (*ThreadReadState) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{6}
+	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ThreadReadState) GetRoomId() string {
@@ -445,7 +530,7 @@ type GetRoomReadStateRequest struct {
 
 func (x *GetRoomReadStateRequest) Reset() {
 	*x = GetRoomReadStateRequest{}
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[7]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -457,7 +542,7 @@ func (x *GetRoomReadStateRequest) String() string {
 func (*GetRoomReadStateRequest) ProtoMessage() {}
 
 func (x *GetRoomReadStateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[7]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -470,7 +555,7 @@ func (x *GetRoomReadStateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoomReadStateRequest.ProtoReflect.Descriptor instead.
 func (*GetRoomReadStateRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{7}
+	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetRoomReadStateRequest) GetRoomId() string {
@@ -491,7 +576,7 @@ type GetRoomReadStateResponse struct {
 
 func (x *GetRoomReadStateResponse) Reset() {
 	*x = GetRoomReadStateResponse{}
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[8]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -503,7 +588,7 @@ func (x *GetRoomReadStateResponse) String() string {
 func (*GetRoomReadStateResponse) ProtoMessage() {}
 
 func (x *GetRoomReadStateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[8]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -516,7 +601,7 @@ func (x *GetRoomReadStateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoomReadStateResponse.ProtoReflect.Descriptor instead.
 func (*GetRoomReadStateResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{8}
+	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetRoomReadStateResponse) GetState() *RoomReadState {
@@ -537,7 +622,7 @@ type BatchGetRoomReadStatesRequest struct {
 
 func (x *BatchGetRoomReadStatesRequest) Reset() {
 	*x = BatchGetRoomReadStatesRequest{}
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[9]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -549,7 +634,7 @@ func (x *BatchGetRoomReadStatesRequest) String() string {
 func (*BatchGetRoomReadStatesRequest) ProtoMessage() {}
 
 func (x *BatchGetRoomReadStatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[9]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -562,7 +647,7 @@ func (x *BatchGetRoomReadStatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchGetRoomReadStatesRequest.ProtoReflect.Descriptor instead.
 func (*BatchGetRoomReadStatesRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{9}
+	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *BatchGetRoomReadStatesRequest) GetRoomIds() []string {
@@ -583,7 +668,7 @@ type BatchGetRoomReadStatesResponse struct {
 
 func (x *BatchGetRoomReadStatesResponse) Reset() {
 	*x = BatchGetRoomReadStatesResponse{}
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[10]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -595,7 +680,7 @@ func (x *BatchGetRoomReadStatesResponse) String() string {
 func (*BatchGetRoomReadStatesResponse) ProtoMessage() {}
 
 func (x *BatchGetRoomReadStatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[10]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -608,7 +693,7 @@ func (x *BatchGetRoomReadStatesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchGetRoomReadStatesResponse.ProtoReflect.Descriptor instead.
 func (*BatchGetRoomReadStatesResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{10}
+	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *BatchGetRoomReadStatesResponse) GetStates() []*RoomReadState {
@@ -631,7 +716,7 @@ type GetThreadReadStateRequest struct {
 
 func (x *GetThreadReadStateRequest) Reset() {
 	*x = GetThreadReadStateRequest{}
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[11]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -643,7 +728,7 @@ func (x *GetThreadReadStateRequest) String() string {
 func (*GetThreadReadStateRequest) ProtoMessage() {}
 
 func (x *GetThreadReadStateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[11]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -656,7 +741,7 @@ func (x *GetThreadReadStateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetThreadReadStateRequest.ProtoReflect.Descriptor instead.
 func (*GetThreadReadStateRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{11}
+	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetThreadReadStateRequest) GetRoomId() string {
@@ -684,7 +769,7 @@ type GetThreadReadStateResponse struct {
 
 func (x *GetThreadReadStateResponse) Reset() {
 	*x = GetThreadReadStateResponse{}
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[12]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -696,7 +781,7 @@ func (x *GetThreadReadStateResponse) String() string {
 func (*GetThreadReadStateResponse) ProtoMessage() {}
 
 func (x *GetThreadReadStateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[12]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -709,7 +794,7 @@ func (x *GetThreadReadStateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetThreadReadStateResponse.ProtoReflect.Descriptor instead.
 func (*GetThreadReadStateResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{12}
+	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GetThreadReadStateResponse) GetState() *ThreadReadState {
@@ -730,7 +815,7 @@ type BatchGetThreadReadStatesRequest struct {
 
 func (x *BatchGetThreadReadStatesRequest) Reset() {
 	*x = BatchGetThreadReadStatesRequest{}
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[13]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -742,7 +827,7 @@ func (x *BatchGetThreadReadStatesRequest) String() string {
 func (*BatchGetThreadReadStatesRequest) ProtoMessage() {}
 
 func (x *BatchGetThreadReadStatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[13]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -755,7 +840,7 @@ func (x *BatchGetThreadReadStatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchGetThreadReadStatesRequest.ProtoReflect.Descriptor instead.
 func (*BatchGetThreadReadStatesRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{13}
+	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *BatchGetThreadReadStatesRequest) GetTargets() []*ThreadReadStateTarget {
@@ -776,7 +861,7 @@ type BatchGetThreadReadStatesResponse struct {
 
 func (x *BatchGetThreadReadStatesResponse) Reset() {
 	*x = BatchGetThreadReadStatesResponse{}
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[14]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -788,7 +873,7 @@ func (x *BatchGetThreadReadStatesResponse) String() string {
 func (*BatchGetThreadReadStatesResponse) ProtoMessage() {}
 
 func (x *BatchGetThreadReadStatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[14]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -801,7 +886,7 @@ func (x *BatchGetThreadReadStatesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchGetThreadReadStatesResponse.ProtoReflect.Descriptor instead.
 func (*BatchGetThreadReadStatesResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{14}
+	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *BatchGetThreadReadStatesResponse) GetStates() []*ThreadReadState {
@@ -824,7 +909,7 @@ type ThreadReadStateTarget struct {
 
 func (x *ThreadReadStateTarget) Reset() {
 	*x = ThreadReadStateTarget{}
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[15]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -836,7 +921,7 @@ func (x *ThreadReadStateTarget) String() string {
 func (*ThreadReadStateTarget) ProtoMessage() {}
 
 func (x *ThreadReadStateTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_read_state_proto_msgTypes[15]
+	mi := &file_chatto_api_v1_read_state_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -849,7 +934,7 @@ func (x *ThreadReadStateTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThreadReadStateTarget.ProtoReflect.Descriptor instead.
 func (*ThreadReadStateTarget) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{15}
+	return file_chatto_api_v1_read_state_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ThreadReadStateTarget) GetRoomId() string {
@@ -870,10 +955,13 @@ var File_chatto_api_v1_read_state_proto protoreflect.FileDescriptor
 
 const file_chatto_api_v1_read_state_proto_rawDesc = "" +
 	"\n" +
-	"\x1echatto/api/v1/read_state.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"^\n" +
+	"\x1echatto/api/v1/read_state.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x19\n" +
+	"\x17MarkServerAsReadRequest\"\x1a\n" +
+	"\x18MarkServerAsReadResponse\"\x87\x01\n" +
 	"\x15MarkRoomAsReadRequest\x12 \n" +
 	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\x12#\n" +
-	"\x0eup_to_event_id\x18\x02 \x01(\tR\vupToEventId\"\xa5\x01\n" +
+	"\x0eup_to_event_id\x18\x02 \x01(\tR\vupToEventId\x12'\n" +
+	"\x0finclude_threads\x18\x03 \x01(\bR\x0eincludeThreads\"\xa5\x01\n" +
 	"\x16MarkRoomAsReadResponse\x12<\n" +
 	"\flast_read_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"lastReadAt\x12M\n" +
@@ -934,39 +1022,41 @@ func file_chatto_api_v1_read_state_proto_rawDescGZIP() []byte {
 	return file_chatto_api_v1_read_state_proto_rawDescData
 }
 
-var file_chatto_api_v1_read_state_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_chatto_api_v1_read_state_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_chatto_api_v1_read_state_proto_goTypes = []any{
-	(*MarkRoomAsReadRequest)(nil),            // 0: chatto.api.v1.MarkRoomAsReadRequest
-	(*MarkRoomAsReadResponse)(nil),           // 1: chatto.api.v1.MarkRoomAsReadResponse
-	(*MarkThreadAsReadRequest)(nil),          // 2: chatto.api.v1.MarkThreadAsReadRequest
-	(*MarkThreadAsReadResponse)(nil),         // 3: chatto.api.v1.MarkThreadAsReadResponse
-	(*ReadMarker)(nil),                       // 4: chatto.api.v1.ReadMarker
-	(*RoomReadState)(nil),                    // 5: chatto.api.v1.RoomReadState
-	(*ThreadReadState)(nil),                  // 6: chatto.api.v1.ThreadReadState
-	(*GetRoomReadStateRequest)(nil),          // 7: chatto.api.v1.GetRoomReadStateRequest
-	(*GetRoomReadStateResponse)(nil),         // 8: chatto.api.v1.GetRoomReadStateResponse
-	(*BatchGetRoomReadStatesRequest)(nil),    // 9: chatto.api.v1.BatchGetRoomReadStatesRequest
-	(*BatchGetRoomReadStatesResponse)(nil),   // 10: chatto.api.v1.BatchGetRoomReadStatesResponse
-	(*GetThreadReadStateRequest)(nil),        // 11: chatto.api.v1.GetThreadReadStateRequest
-	(*GetThreadReadStateResponse)(nil),       // 12: chatto.api.v1.GetThreadReadStateResponse
-	(*BatchGetThreadReadStatesRequest)(nil),  // 13: chatto.api.v1.BatchGetThreadReadStatesRequest
-	(*BatchGetThreadReadStatesResponse)(nil), // 14: chatto.api.v1.BatchGetThreadReadStatesResponse
-	(*ThreadReadStateTarget)(nil),            // 15: chatto.api.v1.ThreadReadStateTarget
-	(*timestamppb.Timestamp)(nil),            // 16: google.protobuf.Timestamp
+	(*MarkServerAsReadRequest)(nil),          // 0: chatto.api.v1.MarkServerAsReadRequest
+	(*MarkServerAsReadResponse)(nil),         // 1: chatto.api.v1.MarkServerAsReadResponse
+	(*MarkRoomAsReadRequest)(nil),            // 2: chatto.api.v1.MarkRoomAsReadRequest
+	(*MarkRoomAsReadResponse)(nil),           // 3: chatto.api.v1.MarkRoomAsReadResponse
+	(*MarkThreadAsReadRequest)(nil),          // 4: chatto.api.v1.MarkThreadAsReadRequest
+	(*MarkThreadAsReadResponse)(nil),         // 5: chatto.api.v1.MarkThreadAsReadResponse
+	(*ReadMarker)(nil),                       // 6: chatto.api.v1.ReadMarker
+	(*RoomReadState)(nil),                    // 7: chatto.api.v1.RoomReadState
+	(*ThreadReadState)(nil),                  // 8: chatto.api.v1.ThreadReadState
+	(*GetRoomReadStateRequest)(nil),          // 9: chatto.api.v1.GetRoomReadStateRequest
+	(*GetRoomReadStateResponse)(nil),         // 10: chatto.api.v1.GetRoomReadStateResponse
+	(*BatchGetRoomReadStatesRequest)(nil),    // 11: chatto.api.v1.BatchGetRoomReadStatesRequest
+	(*BatchGetRoomReadStatesResponse)(nil),   // 12: chatto.api.v1.BatchGetRoomReadStatesResponse
+	(*GetThreadReadStateRequest)(nil),        // 13: chatto.api.v1.GetThreadReadStateRequest
+	(*GetThreadReadStateResponse)(nil),       // 14: chatto.api.v1.GetThreadReadStateResponse
+	(*BatchGetThreadReadStatesRequest)(nil),  // 15: chatto.api.v1.BatchGetThreadReadStatesRequest
+	(*BatchGetThreadReadStatesResponse)(nil), // 16: chatto.api.v1.BatchGetThreadReadStatesResponse
+	(*ThreadReadStateTarget)(nil),            // 17: chatto.api.v1.ThreadReadStateTarget
+	(*timestamppb.Timestamp)(nil),            // 18: google.protobuf.Timestamp
 }
 var file_chatto_api_v1_read_state_proto_depIdxs = []int32{
-	16, // 0: chatto.api.v1.MarkRoomAsReadResponse.last_read_at:type_name -> google.protobuf.Timestamp
-	16, // 1: chatto.api.v1.MarkRoomAsReadResponse.previous_last_read_at:type_name -> google.protobuf.Timestamp
-	16, // 2: chatto.api.v1.MarkThreadAsReadResponse.previous_last_read_at:type_name -> google.protobuf.Timestamp
-	16, // 3: chatto.api.v1.MarkThreadAsReadResponse.last_read_at:type_name -> google.protobuf.Timestamp
-	16, // 4: chatto.api.v1.ReadMarker.last_read_at:type_name -> google.protobuf.Timestamp
-	4,  // 5: chatto.api.v1.RoomReadState.marker:type_name -> chatto.api.v1.ReadMarker
-	4,  // 6: chatto.api.v1.ThreadReadState.marker:type_name -> chatto.api.v1.ReadMarker
-	5,  // 7: chatto.api.v1.GetRoomReadStateResponse.state:type_name -> chatto.api.v1.RoomReadState
-	5,  // 8: chatto.api.v1.BatchGetRoomReadStatesResponse.states:type_name -> chatto.api.v1.RoomReadState
-	6,  // 9: chatto.api.v1.GetThreadReadStateResponse.state:type_name -> chatto.api.v1.ThreadReadState
-	15, // 10: chatto.api.v1.BatchGetThreadReadStatesRequest.targets:type_name -> chatto.api.v1.ThreadReadStateTarget
-	6,  // 11: chatto.api.v1.BatchGetThreadReadStatesResponse.states:type_name -> chatto.api.v1.ThreadReadState
+	18, // 0: chatto.api.v1.MarkRoomAsReadResponse.last_read_at:type_name -> google.protobuf.Timestamp
+	18, // 1: chatto.api.v1.MarkRoomAsReadResponse.previous_last_read_at:type_name -> google.protobuf.Timestamp
+	18, // 2: chatto.api.v1.MarkThreadAsReadResponse.previous_last_read_at:type_name -> google.protobuf.Timestamp
+	18, // 3: chatto.api.v1.MarkThreadAsReadResponse.last_read_at:type_name -> google.protobuf.Timestamp
+	18, // 4: chatto.api.v1.ReadMarker.last_read_at:type_name -> google.protobuf.Timestamp
+	6,  // 5: chatto.api.v1.RoomReadState.marker:type_name -> chatto.api.v1.ReadMarker
+	6,  // 6: chatto.api.v1.ThreadReadState.marker:type_name -> chatto.api.v1.ReadMarker
+	7,  // 7: chatto.api.v1.GetRoomReadStateResponse.state:type_name -> chatto.api.v1.RoomReadState
+	7,  // 8: chatto.api.v1.BatchGetRoomReadStatesResponse.states:type_name -> chatto.api.v1.RoomReadState
+	8,  // 9: chatto.api.v1.GetThreadReadStateResponse.state:type_name -> chatto.api.v1.ThreadReadState
+	17, // 10: chatto.api.v1.BatchGetThreadReadStatesRequest.targets:type_name -> chatto.api.v1.ThreadReadStateTarget
+	8,  // 11: chatto.api.v1.BatchGetThreadReadStatesResponse.states:type_name -> chatto.api.v1.ThreadReadState
 	12, // [12:12] is the sub-list for method output_type
 	12, // [12:12] is the sub-list for method input_type
 	12, // [12:12] is the sub-list for extension type_name
@@ -985,7 +1075,7 @@ func file_chatto_api_v1_read_state_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_api_v1_read_state_proto_rawDesc), len(file_chatto_api_v1_read_state_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

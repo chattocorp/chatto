@@ -177,7 +177,7 @@
         {#if store.isAuthenticated}
           <MenuItem
             icon="icon-[uil--check-circle]"
-            disabled={!unread.hasAnyUnread && store.notifications.unreadNotificationCount === 0}
+            disabled={!store.serverInfo.supportsMarkServerRead}
             onclick={() => void markRead()}>{m('room_list.mark_as_read')}</MenuItem
           >
         {/if}

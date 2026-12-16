@@ -272,7 +272,7 @@ func TestHistoricalReactionImportRejectsInvalidTargets(t *testing.T) {
 
 func TestHistoricalThreadAndReactionBadgeReplay(t *testing.T) {
 	f := newBadgeTestFixture(t)
-	f.setMode("U1", &evtv1.NotificationDeliveryModes{Reactions: badgeMode})
+	f.setMode("U1", &evtv1.NotificationDeliveryModes{Reactions: badgeMode, FollowedThreads: badgeMode})
 	f.post("root", "U1", "")
 	f.apply(&evtv1.Event{ActorId: "U1", Event: &evtv1.Event_ThreadFollowed{ThreadFollowed: &evtv1.ThreadFollowedEvent{RoomId: "R1", ThreadRootEventId: "root", UserId: "U1"}}})
 	f.apply(newEvent(SystemActorID, &evtv1.Event{Id: "reply", Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R1", InThread: "root", AuthorId: "U2", HistoricalImport: true}}}))
@@ -285,10 +285,11 @@ func TestHistoricalThreadAndReactionBadgeReplay(t *testing.T) {
 	require.NoError(t, f.p.Restore(snapshot))
 	require.False(t, f.unread("U1", "root"))
 	require.False(t, f.unread("U1", ""))
-	// The same ordinary reaction must generate attention: this checks that the
-	// fixture is capable of detecting a missing historical guard.
+	// A legacy reaction policy cannot create a dot, even after restore.
 	f.apply(newReactionAddedEvent("U2", "R1", "root", "tada"))
-	require.True(t, f.unread("U1", ""))
+	require.False(t, f.unread("U1", ""))
+	f.post("live-reply", "U2", "root")
+	require.True(t, f.unread("U1", "root"))
 }
 
 func TestHistoricalReactionImportEchoAndInteractiveLimit(t *testing.T) {

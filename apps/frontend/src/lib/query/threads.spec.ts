@@ -8,7 +8,6 @@ import {
   flattenFollowedThreads,
   nextUnreadFollowedThreadOffset,
   threadQueryKeys,
-  updateFollowedThreadSummary,
   type FollowedThreadsData
 } from './threads';
 
@@ -97,48 +96,73 @@ describe('followed thread query helpers', () => {
     ).toEqual([first, second]);
   });
 
-  it('updates both the list summary and renderable root message', () => {
-    const current = data({
-      threads: [
-        thread('root-1', {
-          rootMessage: {
-            id: 'root-1',
-            createdAt: '2026-08-01T09:00:00.000Z',
-            event: {
-              kind: 'messagePosted',
-              roomId: 'room-1',
-              body: 'Root message',
-              attachments: [],
-              reactions: [],
-              replyCount: 1,
-              lastReplyAt: '2026-08-01T10:00:00.000Z',
-              threadParticipants: []
-            }
-          }
-        })
-      ],
-      totalCount: 1,
-      hasMore: false
-    });
+  it('clears only a read through the latest cached reply', () => {
+    const key = threadQueryKeys.followed(
+      { serverId: 'origin', connection: { queryScope: 'session-1' } },
+      { unreadOnly: true }
+    );
+    const latestReply = {
+      id: 'new',
+      createdAt: '2026-08-01T10:00:00.000Z',
+      event: {
+        kind: 'messagePosted' as const,
+        roomId: 'room-1',
+        body: 'reply',
+        attachments: [],
+        reactions: [],
+        replyCount: 0,
+        threadParticipants: []
+      }
+    };
+    queryClient.setQueryData(
+      key,
+      data({
+        threads: [thread('root-1', { hasUnreadReplies: true, latestReply })],
+        totalCount: 1,
+        hasMore: false
+      })
+    );
+    for (const upToEventId of ['old', 'new']) {
+      queryCaches.followedThreads?.refresh('origin', {
+        scope: 'thread',
+        roomId: 'room-1',
+        threadRootEventId: 'root-1',
+        upToEventId
+      });
+      const current = queryClient.getQueryData<FollowedThreadsData>(key)!;
+      expect(nextUnreadFollowedThreadOffset(current.pages)).toBe(upToEventId === 'old' ? 1 : 0);
+    }
+  });
 
-    const updated = updateFollowedThreadSummary(current, {
-      roomId: 'room-1',
-      threadRootEventId: 'root-1',
-      replyCount: 3,
-      lastReplyAt: '2026-08-02T10:00:00.000Z',
-      hasUnreadReplies: true
+  it('waits for the last room hint and a pending page before refreshing once', async () => {
+    const queryKey = threadQueryKeys.followed({
+      serverId: 'origin',
+      connection: { queryScope: 'session-1' }
     });
-    const result = flattenFollowedThreads(updated)[0];
-
-    expect(result).toMatchObject({
-      replyCount: 3,
-      hasUnreadReplies: true
+    let resolveRead!: (page: FollowedThreadsPage) => void;
+    const pending = queryClient.fetchInfiniteQuery({
+      queryKey,
+      queryFn: () => new Promise<FollowedThreadsPage>((resolve) => (resolveRead = resolve)),
+      initialPageParam: 0
     });
-    expect(result?.rootMessage?.event).toMatchObject({
-      kind: 'messagePosted',
-      replyCount: 3,
-      lastReplyAt: '2026-08-02T10:00:00.000Z'
-    });
+    vi.useFakeTimers();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    try {
+      for (const roomId of ['A', 'B', 'A']) {
+        queryCaches.followedThreads?.refresh('origin', { scope: 'roomAndThreads', roomId });
+        await vi.advanceTimersByTimeAsync(100);
+      }
+      await vi.advanceTimersByTimeAsync(200);
+      expect(invalidate).not.toHaveBeenCalled();
+      resolveRead({ threads: [thread('last')], totalCount: 1, hasMore: false });
+      await pending;
+      await vi.advanceTimersByTimeAsync(0);
+      expect(invalidate).toHaveBeenCalledOnce();
+      expect(flattenFollowedThreads(queryClient.getQueryData(queryKey))).toEqual([thread('last')]);
+    } finally {
+      invalidate.mockRestore();
+      vi.useRealTimers();
+    }
   });
 
   it('does not advance the unread offset for loaded threads that became read', () => {

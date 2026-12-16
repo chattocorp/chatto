@@ -13,6 +13,7 @@
  * modules become part of the initial bundles anyway.
  */
 import { runResetHandlers } from '@chatto/client/server/resetHandlers';
+import type { ReadStateChange } from '@chatto/client';
 import type { RealtimeProjectionUpdate } from '@chatto/client/realtime/eventBus';
 import type { ServerStateStore } from '@chatto/client/server/store';
 
@@ -40,8 +41,8 @@ export type ServerQueryCache = {
 export type FollowedThreadCache = {
   /** Drop the cached feed and refetch it. */
   reset(serverId: string): void;
-  /** Refetch the feed after activity changes a latest reply. */
-  refresh(serverId: string): void;
+  /** Refetch after activity or a viewer change. A bounded read can clear a matching row immediately. */
+  refresh(serverId: string, change?: ReadStateChange): void;
   /**
    * Drop the feed when a cached or pending page can show a retracted message;
    * otherwise refetch it in place.
@@ -168,6 +169,9 @@ export function connectQueryCaches(store: ServerStateStore): () => void {
       else refreshRegisteredAdminQueries(serverId);
     }),
     store.onPermissionsChanged(() => refreshRegisteredServerQueries(serverId)),
+    store.onReadStateChanged((change) => {
+      if (change.scope !== 'room') queryCaches.followedThreads?.refresh(serverId, change);
+    }),
     store.onUpdate((update) => refreshAfterUpdate(serverId, update)),
     store.onDispose(() => {
       removeRegisteredServerQueries(serverId);
@@ -212,7 +216,6 @@ function refreshAfterUpdate(serverId: string, update: RealtimeProjectionUpdate):
       if (payload.value.threadRootEventId) queryCaches.followedThreads?.refresh(serverId);
       return;
     case 'messageEdited':
-    case 'threadViewerStateChanged':
       queryCaches.followedThreads?.refresh(serverId);
       return;
     case 'messageRetracted':

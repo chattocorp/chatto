@@ -701,17 +701,6 @@ func (m *NotificationMaterializer) removeReaction(ctx context.Context, event *ev
 		reaction.GetEmoji(),
 		streamSequence,
 	)
-	if err == nil {
-		authorID := messageAuthorID(target)
-		visible := false
-		_ = m.decisions.Projection().withCurrent(time.Now().UTC(), func(snapshot *notificationDecisionSnapshot) error {
-			visible = snapshot.badgeRoomVisible(authorID, reaction.GetRoomId())
-			return nil
-		})
-		if visible {
-			m.core.NotifyNotificationUnreadStateChanged(ctx, authorID, event.GetActorId(), reaction.GetRoomId(), target.GetMessagePosted().GetInThread())
-		}
-	}
 	return err
 }
 
@@ -825,7 +814,7 @@ func (m *NotificationMaterializer) materializeReaction(ctx context.Context, even
 		}
 		signal := &notificationv1.NotificationSignal{Kind: &notificationv1.NotificationSignal_ReactionReceived{ReactionReceived: &notificationv1.ReactionReceived{Message: reference, Emoji: reaction.GetEmoji()}}}
 		mode := snapshot.effectiveNotificationMode(recipientID, reaction.GetRoomId(), KindOfRoom(room), signal)
-		if notificationModeProducesAttention(mode) {
+		if notificationModeProducesOccurrence(mode) {
 			inputs = newNotificationOccurrenceInputs(event, []notificationRecipientDecision{{recipientID: recipientID, signal: signal, mode: mode}})
 		}
 		return nil
