@@ -15,7 +15,7 @@ targets are unique to each component, including when callers reuse rendered HTML
   import { m } from '$lib/i18n/messages';
   import { trustedMarkdownHtml, parseTrustedMarkdownHtml } from '$lib/security/trustedHtml';
   import { renderArtifactFallback } from '$lib/markdown';
-  import { toast } from '$lib/ui/toast';
+  import { copyToClipboard } from '$lib/utils/copyToClipboard';
   import { handleRenderedLinkClick } from '$lib/navigation/renderedLink';
   import { attachCodeFrames } from '$lib/markdownArtifacts';
   import { attachCodeScrollFades } from '$lib/markdownCodeScroll';
@@ -93,12 +93,8 @@ targets are unique to each component, including when callers reuse rendered HTML
       ?.getAttribute('data-copy-source');
     if (code === null || code === undefined) return;
 
-    try {
-      await navigator.clipboard.writeText(code);
-      if (button.isConnected) feedback.show(button, m('common.copied_to_clipboard'));
-      toast.success(m('common.copied_to_clipboard'));
-    } catch {
-      toast.error(m('room.message.actions.copy_text_failed'));
+    if ((await copyToClipboard(code)) && button.isConnected) {
+      feedback.show(button, m('common.copied_to_clipboard'));
     }
   }
 

@@ -1032,6 +1032,27 @@ describe('RoomList', () => {
     await expect.element(action).not.toBeInTheDocument();
   });
 
+  it('reports a rejected room ID copy and closes the menu', async () => {
+    mocks.writeClipboardText.mockRejectedValueOnce(new Error('denied'));
+    const { container } = render(RoomList);
+    const row = q(container, '[href="/chat/-/channel-1"]') as HTMLAnchorElement;
+    row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    const action = browserPage.getByTestId('copy-room-id');
+
+    await action.click();
+
+    expect(mocks.writeClipboardText).toHaveBeenCalledWith('channel-1');
+    await vi.waitFor(() =>
+      expect(getToasts()).toMatchObject([
+        {
+          tone: 'error',
+          message: 'Could not copy to clipboard. Select the text and copy it manually.'
+        }
+      ])
+    );
+    await expect.element(action).not.toBeInTheDocument();
+  });
+
   it.each([false, true])(
     'groups room, copy, and exit actions for universal=%s and copies the room ID',
     async (isUniversal) => {
