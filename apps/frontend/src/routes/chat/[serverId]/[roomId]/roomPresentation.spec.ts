@@ -64,7 +64,21 @@ describe('buildRoomPresentation', () => {
     });
   });
 
-  it.each([{ isPrivate: true }, { isUniversal: true }])(
+  it('distinguishes a conversation from an unnamed private room in a group', () => {
+    const room = { ...roomData().room, name: '', isPrivate: true };
+    expect(roomIcon({ ...room, isConversation: true })).toEqual({
+      className: 'iconify icon-[ph--users-three]',
+      text: '',
+      labelKey: 'common.group_conversation'
+    });
+    expect(roomIcon({ ...room, isConversation: false })).toEqual({
+      className: 'iconify icon-[uil--lock]',
+      text: '',
+      labelKey: 'room.create.private_label'
+    });
+  });
+
+  it.each([{ isPrivate: true }, { isUniversal: true }, { isPrivate: true, isConversation: true }])(
     'uses the phone icon for a Call room with %o',
     (membership) => {
       const room = { ...roomData().room, ...membership, format: RoomFormat.CALL };

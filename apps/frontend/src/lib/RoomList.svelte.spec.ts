@@ -871,7 +871,10 @@ describe('RoomList', () => {
       expect(found).toBeDefined();
       return found!;
     });
-    expect(section.querySelector('[href="/chat/-/conversation-1"]')).not.toBeNull();
+    const row = section.querySelector('[href="/chat/-/conversation-1"]');
+    expect(row?.querySelector('.sidebar-icon')?.getAttribute('aria-label')).toBe(
+      'Group conversation'
+    );
     expect(section.querySelector('[data-testid="new-conversation-button"]')).not.toBeNull();
   });
 

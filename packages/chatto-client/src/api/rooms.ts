@@ -1,4 +1,5 @@
 import { updateMask } from './updateMask.js';
+import { isConversationRoom } from './roomDirectory.js';
 import { Code, ConnectError, createChattoClient, type ConnectAPIConfig } from './connect.js';
 import { Timestamp } from '@bufbuild/protobuf';
 import { RoomService } from '@chatto/api-types/api/v1/rooms_connect';
@@ -33,6 +34,8 @@ export type PublicRoom = {
   universal: boolean;
   /** True when access requires explicit membership. */
   isPrivate?: boolean;
+  /** True for a private channel outside a room group. */
+  isConversation?: boolean;
   slowModeSeconds: number;
   /** Undefined on servers with a shared channel cooldown. Zero means Off. */
   threadSlowModeSeconds?: number;
@@ -79,6 +82,7 @@ function publicRoom(room: Room | undefined): PublicRoom | null {
     groupId: room.groupId,
     universal: room.universal,
     isPrivate: room.private,
+    isConversation: isConversationRoom(room),
     slowModeSeconds: room.slowModeSeconds ?? 0,
     threadSlowModeSeconds: room.threadSlowModeSeconds,
     threadingMode: normalizeRoomThreadingMode(room.kind, room.threadingMode),

@@ -97,6 +97,7 @@
             name={room.name || m('common.group_conversation')}
             format={room.format}
             isPrivate={room.isPrivate}
+            isConversation={room.isConversation}
             truncate
           />
         {:else}

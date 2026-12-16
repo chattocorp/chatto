@@ -1,7 +1,7 @@
 # FDR-019: Room Lifecycle
 
 **Status:** Active
-**Last reviewed:** 2026-12-04
+**Last reviewed:** 2026-12-16
 
 ## Overview
 
@@ -29,7 +29,7 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
 - **Join preview** — a non-member who is allowed to list and join a visible channel room sees its group, description, exact effective member count, and up to five member identities before joining. Messages, files, and activity remain hidden. A user who cannot join sees only the access-denied state.
 - **Universal** — a channel room with Universal enabled behaves as joined for every server member who is currently eligible to join it. The system does not fan out `UserJoinedRoomEvent` facts for implicit membership. Existing explicit memberships remain intact, so disabling Universal restores the prior explicit membership set.
 - **Private** — the creator can select Private for a new channel room. The
-  creator becomes its first member. The room has a closed lock icon. To join,
+  creator becomes its first member. To join,
   a person accepts an invitation or a manager adds them. A pending invite
   shows the room to its recipient. Private rooms do not appear in ordinary
   room discovery before an invitation or membership. Role and direct user
@@ -45,7 +45,9 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
   members, in the same form as a DM label. The order of the names stays the
   same when clients read the room again. Other readers, such as invitees and managers who are not members, do
   not get the member IDs. Their clients show the label "Group conversation".
-  Private rooms show a lock in place of the `#` of a public room.
+  A three-person icon identifies a conversation. A closed lock identifies a
+  private room in a room group, even when it has no name. Call rooms keep
+  their phone icon (FDR-016).
 - **Private room history** — members admitted by invitation or a manager add
   can read conversations started after they join. This is the default.
   A current member with full history access without privileged mode can

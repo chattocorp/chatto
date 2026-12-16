@@ -30,6 +30,7 @@ export type CatchUpRoom = {
   /** The label of the room for the viewer. */
   name: string;
   isPrivate?: boolean;
+  isConversation?: boolean;
   /** Important notification occurrences that need attention. */
   importantCount: number;
   /** All other notification occurrences that need attention. */
@@ -62,6 +63,7 @@ export function catchUpRooms(
       name: nameOf(room),
       ...(room.format === RoomFormat.CALL && { format: room.format }),
       ...(room.isPrivate && { isPrivate: true }),
+      ...(room.isConversation && { isConversation: true }),
       importantCount: room.viewerImportantNotificationCount,
       otherCount: Math.max(0, room.viewerNotificationCount - room.viewerImportantNotificationCount)
     }))

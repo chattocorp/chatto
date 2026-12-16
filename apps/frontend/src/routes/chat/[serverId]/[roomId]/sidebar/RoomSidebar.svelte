@@ -85,6 +85,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
     isConversationMember = false,
     isUniversal = false,
     isPrivate = false,
+    isConversation = false,
     roomFormat,
     currentUserId = null,
     membersStore,
@@ -122,6 +123,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
     isConversationMember?: boolean;
     isUniversal?: boolean;
     isPrivate?: boolean;
+    isConversation?: boolean;
     roomFormat?: RoomIconInput['format'];
     currentUserId?: string | null;
     membersStore: RoomMembersStore;
@@ -613,6 +615,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
       memberCount={membersStore.hasFirstPage ? memberCount : null}
       {isUniversal}
       {isPrivate}
+      {isConversation}
       format={roomFormat}
       {pinsStore}
       {noticeStore}

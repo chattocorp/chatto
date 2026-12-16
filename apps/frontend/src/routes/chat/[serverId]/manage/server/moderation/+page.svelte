@@ -194,6 +194,7 @@
                     name={ban.room.name || m('common.group_conversation')}
                     format={ban.room.format}
                     isPrivate={ban.room.isPrivate}
+                    isConversation={ban.room.isConversation}
                     truncate
                   />
                 {:else}

@@ -373,6 +373,7 @@
     canBanRoomMembers: canBanMembersFromRoomSidebar(room.isDM, room.roomData?.canBanRoomMembers),
     isUniversal: room.roomData?.room.isUniversal ?? false,
     isPrivate: room.roomData?.room.isPrivate ?? false,
+    isConversation: room.roomData?.room.isConversation,
     roomFormat: room.roomData?.room.format,
     currentUserId: stores.viewerId,
     onInviteMember: invitationRoom ? () => (inviteMembersOpen = true) : undefined,

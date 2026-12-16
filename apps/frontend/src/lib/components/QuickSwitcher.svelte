@@ -190,6 +190,7 @@
                     name={item.label}
                     format={item.roomFormat}
                     isPrivate={item.roomIsPrivate}
+                    isConversation={item.roomIsConversation}
                     truncate
                   />{:else if item.kind === 'dm'}<DirectMessageName
                     participants={item.participants ?? []}

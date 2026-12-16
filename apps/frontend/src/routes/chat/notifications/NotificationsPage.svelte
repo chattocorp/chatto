@@ -606,6 +606,7 @@
                         : (room?.name ?? null)}
                       {roomFormat}
                       roomIsPrivate={roomEntry?.isPrivate}
+                      roomIsConversation={roomEntry?.isConversation}
                       time={rowTime(item.group.latestAt, item.timeFormatSettings, activeLocale)}
                       unread={item.group.unread}
                       important={item.group.unread &&

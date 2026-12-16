@@ -137,7 +137,7 @@ in the active server store so browser Back can restore the current search.
                   {#snippet headerMeta()}
                     {@const roomFormat = serverScope.store.projection.rooms.get(result.roomId)?.room
                       ?.format}
-                    {@const roomIsPrivate = listedRoom(navigation, result.roomId)?.isPrivate}
+                    {@const roomEntry = listedRoom(navigation, result.roomId)}
                     {@const roomName =
                       roomNameById(navigation, result.roomId, result.roomName) ||
                       m('search.scope.room')}
@@ -147,11 +147,12 @@ in the active server store so browser Back can restore the current search.
                     >
                       {#if result.roomKind === RoomKind.DM}
                         {m('room.title.direct_message')}
-                      {:else if roomFormat === RoomFormat.CALL || roomIsPrivate}
+                      {:else if roomFormat === RoomFormat.CALL || roomEntry?.isPrivate}
                         <RoomName
                           name={roomName}
                           format={roomFormat}
-                          isPrivate={roomIsPrivate}
+                          isPrivate={roomEntry?.isPrivate}
+                          isConversation={roomEntry?.isConversation}
                           truncate
                         />
                       {:else}

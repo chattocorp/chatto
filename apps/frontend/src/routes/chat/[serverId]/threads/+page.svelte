@@ -457,7 +457,7 @@
                       {#snippet room()}
                         {@const roomFormat = serverStore.projection.rooms.get(thread.roomId)?.room
                           ?.format}
-                        {@const roomIsPrivate = listedRoom(navigation, thread.roomId)?.isPrivate}
+                        {@const roomEntry = listedRoom(navigation, thread.roomId)}
                         {@const roomName = roomNameById(navigation, thread.roomId, thread.roomName)}
                         {#if thread.isDirectMessage}
                           <DirectMessageName
@@ -465,11 +465,12 @@
                             currentUserId={serverStore.viewerId}
                             getDisplayName={getLiveDisplayName}
                           />
-                        {:else if roomFormat === RoomFormat.CALL || roomIsPrivate}
+                        {:else if roomFormat === RoomFormat.CALL || roomEntry?.isPrivate}
                           <RoomName
                             name={roomName}
                             format={roomFormat}
-                            isPrivate={roomIsPrivate}
+                            isPrivate={roomEntry?.isPrivate}
+                            isConversation={roomEntry?.isConversation}
                             truncate
                           />
                         {:else}

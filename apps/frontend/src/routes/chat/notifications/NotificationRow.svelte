@@ -19,6 +19,7 @@
     roomName,
     roomFormat,
     roomIsPrivate = false,
+    roomIsConversation = false,
     time,
     unread,
     important,
@@ -38,8 +39,9 @@
     reactionEmoji?: string | null;
     roomName: string | null;
     roomFormat?: RoomFormat;
-    /** Whether the room is private, which shows a lock instead of `#`. */
+    /** Private rooms and conversations use distinct icons. */
     roomIsPrivate?: boolean;
+    roomIsConversation?: boolean;
     /** Relative time for today's activity; local clock time for older days. */
     time: string;
     unread: boolean;
@@ -83,7 +85,13 @@
 
 {#snippet location()}
   {#if roomName && (roomFormat === RoomFormat.CALL || roomIsPrivate)}
-    <RoomName name={roomName} format={roomFormat} isPrivate={roomIsPrivate} truncate />
+    <RoomName
+      name={roomName}
+      format={roomFormat}
+      isPrivate={roomIsPrivate}
+      isConversation={roomIsConversation}
+      truncate
+    />
   {:else if roomName}
     <bdi dir="auto">#{roomName}</bdi>
   {/if}
