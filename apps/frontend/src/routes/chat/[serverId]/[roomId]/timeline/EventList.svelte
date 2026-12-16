@@ -18,7 +18,6 @@
   import { getLocale } from '$lib/i18n/runtime';
   import {
     isMessagePostedEvent,
-    TimelineEventKind,
     type TimelineEventView
   } from '@chatto/client/timeline/timelineEvents';
   import type { MessagesStore, RoomMember } from '$lib/state/room';
@@ -35,6 +34,12 @@
   import UnreadSeparator from './UnreadSeparator.svelte';
   import { computeEventMetadata } from '../messages/messageGrouping';
   import { buildVirtualItems, type VirtualItem } from './virtualItems';
+  import { filterTimelineEvents, filterTimelineActivity } from './timelineEventFilters';
+  import {
+    findFirstVisibleDate,
+    findReadPosition,
+    findViewportAnchor
+  } from './virtualItemPositions';
   import {
     keptIndexes,
     selectionEndpointKeys,
@@ -194,40 +199,10 @@
       : null
   );
 
-  // First apply structural timeline filtering. Context-free tombstones are a
-  // separate stage so row removal cannot be mistaken for a newly arrived message.
-  let timelineEvents = $derived(
-    events.filter((e) => {
-      if (!isMessagePostedEvent(e.event)) return true;
-
-      const msg = e.event;
-
-      // Filter out thread replies when enabled (main room view)
-      // In thread pane, filterThreadReplies=false to show all messages
-      if (filterThreadReplies && msg?.threadRootEventId != null) return false;
-
-      return true;
-    })
-  );
-  // Apply display settings after structural filtering, retaining the original
-  // window for unread boundaries and pagination through entirely hidden pages.
+  // Keep the structural window for unread boundaries and pagination through hidden pages.
+  const timelineEvents = $derived(filterTimelineEvents(events, () => filterThreadReplies));
   const activityFilteredEvents = $derived(
-    timelineEvents.filter((event) => {
-      switch (event.event?.kind) {
-        case TimelineEventKind.UserJoinedRoom:
-        case TimelineEventKind.UserLeftRoom:
-          // SystemEventGroup omits membership activity without a visible actor.
-          return showMembershipEvents && !!event.actor && !event.actor.deleted;
-        case TimelineEventKind.RoomCreated:
-        case TimelineEventKind.RoomUpdated:
-        case TimelineEventKind.RoomDeleted:
-          // SystemEvent renders no row for these events. They must not own
-          // date headers or break message groups when a message is deleted.
-          return false;
-        default:
-          return true;
-      }
-    })
+    filterTimelineActivity(timelineEvents, () => showMembershipEvents)
   );
   let filteredEvents = $derived(
     showTombstones ? activityFilteredEvents : visibleTombstoneEvents(activityFilteredEvents)
@@ -337,15 +312,7 @@
         virtualizerHandle.getScrollOffset() + virtualizerHandle.getViewportSize() - 1;
       index = Math.min(virtualizerHandle.findItemIndex(bottomEdge), index);
     }
-    for (let i = index; i >= 0; i--) {
-      const item = virtualItems[i];
-      if (item.type !== 'event') continue;
-      const payload = item.event.event;
-      if (!isMessagePostedEvent(payload) || payload.echoOfEventId != null) continue;
-      if (filterThreadReplies && payload.threadRootEventId !== null) continue;
-      return { eventId: item.event.id, createdAtMs: Date.parse(item.event.createdAt), latest };
-    }
-    return null;
+    return findReadPosition(virtualItems, index, filterThreadReplies, latest);
   }
 
   function reportReadPosition() {
@@ -928,43 +895,23 @@
 
     const scrollSize = virtualizerHandle.getScrollSize();
     const viewportSize = virtualizerHandle.getViewportSize();
-    let firstVisibleAt: string | null = null;
-    const idx = virtualizerHandle.findItemIndex(offset);
-    for (let i = idx; i < virtualItems.length; i++) {
-      const item = virtualItems[i];
-      if (item.type === 'event') {
-        firstVisibleAt = item.event.createdAt;
-        break;
-      }
-    }
+    const index = virtualizerHandle.findItemIndex(offset);
     const scrollResult = viewport.observeScroll({
       offset,
       scrollSize,
       viewportSize,
-      firstVisibleAt,
+      firstVisibleAt: findFirstVisibleDate(virtualItems, index),
       now: Date.now()
     });
     const { distanceFromBottom } = scrollResult;
-    // A separator can be the first visible item. Anchor to the next event so
-    // dates and unread markers do not discard the reading position.
-    let anchorIndex = idx;
-    while (
-      anchorIndex < virtualItems.length &&
-      virtualItems[anchorIndex].type !== 'event' &&
-      virtualItems[anchorIndex].type !== 'system-group'
-    )
-      anchorIndex++;
-    const anchor = virtualItems[anchorIndex];
-    const anchorEvent =
-      anchor?.type === 'event'
-        ? anchor.event
-        : anchor?.type === 'system-group'
-          ? anchor.events[0]
-          : undefined;
+    const anchor = findViewportAnchor(virtualItems, index);
     setTimelineViewport(
       messageStore,
-      !viewport.shouldScrollToBottom && anchorEvent
-        ? { eventId: anchorEvent.id, offset: offset - virtualizerHandle.getItemOffset(anchorIndex) }
+      !viewport.shouldScrollToBottom && anchor
+        ? {
+            eventId: anchor.event.id,
+            offset: offset - virtualizerHandle.getItemOffset(anchor.index)
+          }
         : null
     );
     if (scrollResult.reachedBottom) onReachedBottom?.();
