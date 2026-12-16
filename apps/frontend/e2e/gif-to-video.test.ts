@@ -150,6 +150,37 @@ test.describe('animated image to video conversion @ffmpeg', () => {
     });
   }
 
+  test('shows the default PNG in the timeline and viewer when APNG conversion fails', async ({
+    page,
+    chatPage,
+    roomPage
+  }) => {
+    await createAndLoginTestUser(page);
+    await chatPage.goto();
+    await chatPage.enterRoom('general');
+    const file = apngUpload('image/png');
+    // Keep the frame count and default PNG, but omit the animation frames.
+    // Each chunk starts with a four-byte length before its type.
+    const { buffer } = file;
+    file.buffer = Buffer.concat([
+      buffer.subarray(0, buffer.indexOf('fcTL') - 4),
+      buffer.subarray(buffer.indexOf('IDAT') - 4, buffer.lastIndexOf('fcTL') - 4),
+      buffer.subarray(buffer.indexOf('IEND') - 4)
+    ]);
+    await roomPage.fileInput.setInputFiles(file);
+    await expect(roomPage.attachmentPreview).toBeVisible();
+    await roomPage.messageInput.press('Control+Enter');
+    const image = roomPage.attachmentImage;
+    await expect(image).toHaveJSProperty('naturalWidth', 256, {
+      timeout: VIDEO_PROCESSING_TIMEOUT
+    });
+    await image.click();
+    await expect(page.getByRole('dialog').getByAltText(file.name)).toHaveJSProperty(
+      'naturalWidth',
+      256
+    );
+  });
+
   for (const format of ['gif', 'png']) {
     test(`static ${format} stays an image`, async ({ page, chatPage, roomPage }) => {
       await createAndLoginTestUser(page);

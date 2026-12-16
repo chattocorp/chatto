@@ -246,7 +246,13 @@
   }
 
   function isGalleryImageAttachment(attachment: Attachment): boolean {
-    return attachment.contentType.startsWith('image/') && !attachment.videoProcessing;
+    if (!attachment.contentType.startsWith('image/')) return false;
+    const processing = attachment.videoProcessing;
+    // The browser can still display the original PNG when FFmpeg rejects its animation.
+    return (
+      !processing ||
+      (processing.status === 'FAILED' && processing.sourceAvailable && !!attachment.url)
+    );
   }
 
   function imageButtonStyle(display: ThumbDisplay, fixedHeight: boolean): string {
@@ -520,7 +526,9 @@
 
   {#snippet attachmentItem(attachment: Attachment)}
     <div class="flex max-w-full min-w-0 flex-col items-start">
-      {#if attachment.videoProcessing && (attachment.contentType.startsWith('image/') || attachment.contentType.startsWith('video/'))}
+      {#if isGalleryImageAttachment(attachment)}
+        {@render imageAttachmentButton(attachment, 'single')}
+      {:else if attachment.videoProcessing && (attachment.contentType.startsWith('image/') || attachment.contentType.startsWith('video/'))}
         {@const autoLoop = attachment.contentType.startsWith('image/')}
         {@const manifest = attachment.videoProcessing}
         {@const variant = manifest.variants.reduce<(typeof manifest.variants)[number] | undefined>(
@@ -589,8 +597,6 @@
             </div>
           {/await}
         </div>
-      {:else if attachment.contentType.startsWith('image/')}
-        {@render imageAttachmentButton(attachment, 'single')}
       {:else if attachment.contentType.startsWith('video/') && attachment.url}
         <!--
           A video attachment that hasn't been projected as a processing manifest

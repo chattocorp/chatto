@@ -761,6 +761,58 @@ describe('MessageAttachments', () => {
   });
 
   it.each(['image/gif', 'image/apng', 'image/png'])(
+    'opens the original %s when conversion fails',
+    (contentType) => {
+      const attachment = imageAttachment({
+        filename: 'animation',
+        contentType,
+        thumbnailAssetUrl: null,
+        videoProcessing: {
+          status: VideoProcessingStatus.Failed,
+          sourceAvailable: true,
+          reasonCode: 'processing_failed',
+          variants: []
+        }
+      });
+      const { container } = renderAttachment(attachment);
+      const { image, button } = imageFrame(container, attachment.filename);
+      expect(image.src).toBe(attachment.assetUrl?.url);
+      button.click();
+      expect(attachmentMocks.pushState).toHaveBeenCalledWith('', {
+        modal: expect.objectContaining({
+          type: 'attachmentViewer',
+          items: [expect.objectContaining({ id: attachment.id })]
+        })
+      });
+    }
+  );
+
+  it.each([
+    ['image/png', false],
+    ['video/mp4', true]
+  ] as const)(
+    'keeps the processing error for %s when no image can be shown',
+    async (contentType, sourceAvailable) => {
+      const { container } = renderAttachment(
+        fileAttachment({
+          contentType,
+          videoProcessing: {
+            status: VideoProcessingStatus.Failed,
+            sourceAvailable,
+            reasonCode: sourceAvailable ? 'processing_failed' : 'original_missing',
+            variants: []
+          }
+        })
+      );
+      await vi.waitFor(() => {
+        expect(
+          container.querySelector('[data-testid="message-attachments-video-player"]')
+        ).not.toBeNull();
+      });
+    }
+  );
+
+  it.each(['image/gif', 'image/apng', 'image/png'])(
     'loops processed %s alongside standard video playback',
     async (contentType) => {
       const animation = hlsVideoAttachment({
