@@ -229,25 +229,28 @@ func normalizeRotation(rotation int) int {
 	return rotation
 }
 
+// thumbnailSeekMs keeps the first frame for animations of unknown duration.
+// Seeking one second into a short animation can leave ffmpeg with no frame.
+func (p *ProbeResult) thumbnailSeekMs() int64 {
+	if p.DurationMs > 0 {
+		return min(p.DurationMs/10, 1000)
+	}
+	if p.isAnimation() {
+		return 0
+	}
+	return 1000
+}
+
 // generateThumbnail captures a frame from the video as a JPEG thumbnail.
-// Use the first frame for looping images. For videos, seek to 10% or one second.
-// inputOpts are placed before -i (e.g., "-ignore_loop 1" for animation input).
-func (s *Service) generateThumbnail(ctx context.Context, inputPath, outputPath string, durationMs int64, inputOpts []string, displayWidth, displayHeight int32) error {
-	seekMs := int64(1000)
-	if len(inputOpts) > 0 {
-		seekMs = 0
-	}
-	if tenPercent := durationMs / 10; tenPercent < seekMs && tenPercent > 0 {
-		seekMs = tenPercent
-	}
-	seekTime := fmt.Sprintf("%.3f", float64(seekMs)/1000.0)
+func (s *Service) generateThumbnail(ctx context.Context, inputPath, outputPath string, probe *ProbeResult, inputOpts []string) error {
+	seekTime := fmt.Sprintf("%.3f", float64(probe.thumbnailSeekMs())/1000.0)
 
 	args := append([]string{}, inputOpts...)
 	args = append(args,
 		"-ss", seekTime,
 		"-i", inputPath,
 		"-vframes", "1",
-		"-vf", thumbnailScaleFilter(displayWidth, displayHeight),
+		"-vf", thumbnailScaleFilter(probe.Width, probe.Height),
 		"-q:v", "3",
 		"-y",
 		outputPath,
@@ -560,7 +563,7 @@ func (s *Service) processVideo(ctx context.Context, req processRequest) error {
 
 	// Generate thumbnail
 	thumbPath := filepath.Join(tmpDir, "thumb.jpg")
-	if err := s.generateThumbnail(ctx, inputPath, thumbPath, probeResult.DurationMs, inputOpts, probeResult.Width, probeResult.Height); err != nil {
+	if err := s.generateThumbnail(ctx, inputPath, thumbPath, probeResult, inputOpts); err != nil {
 		s.logger.Warn("Thumbnail generation failed, continuing without thumbnail", "error", err)
 		thumbPath = "" // Non-fatal
 	}

@@ -572,7 +572,7 @@
               onMediaError={() =>
                 refreshAfterAssetError(
                   attachment,
-                  !autoLoop && attachment.videoProcessing?.hlsUrl ? 'hls' : 'video'
+                  (!autoLoop || !variant) && manifest.hlsUrl ? 'hls' : 'video'
                 )}
               onOpen={autoLoop ? () => openAttachmentModal(attachment) : undefined}
               actions={canDeleteAttachment || canEditAttachmentDescription
