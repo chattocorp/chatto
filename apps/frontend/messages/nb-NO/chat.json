@@ -23,7 +23,6 @@
       "next_unread_source": "Gå til neste uleste kilde",
       "no_unread": "Ingen uleste varsler",
       "title": "Varsler",
-      "subtitle": "Her er hva som er nytt",
       "clear_read": "Fjern leste",
       "empty_title": "Ingen varsler",
       "empty_body": "Dere er helt fanget!",
@@ -73,16 +72,13 @@
       }
     },
     "server_nav": {
-      "back_to_server": "Tilbake til server",
-      "server_fallback": "Server",
-      "administration": "Serveradministrasjon"
+      "back_to_server": "Tilbake til server"
     },
     "user_menu": {
       "edit_profile": "Rediger profil",
       "profile": "Brukerprofil",
       "send_message": "Åpne samtale",
       "view_profile": "Vis profil",
-      "profile_requires_direct_message": "En direktemelding er nødvendig for å vise denne profilen.",
       "manage_bot": "Administrer bot",
       "view_in_admin": "Vis i serveradministrasjonen",
       "copy_user_id": "Kopier bruker-ID"
@@ -151,10 +147,6 @@
       "required_version_value": "{version} eller nyere",
       "check_again": "Sjekk igjen"
     },
-    "server_signed_out": {
-      "title": "Du er logget ut av denne serveren",
-      "body": "Logg inn for å lese og sende meldinger på denne serveren."
-    },
     "threads": {
       "sort_label": "Sorter tråder",
       "sort_activity": "Aktivitet",
@@ -172,11 +164,8 @@
       "empty_title": "Ingen fulgte tråder",
       "empty_body": "Tråder du følger vil vises her. Du følger automatisk tråder du deltar i.",
       "all_caught_up": "Alle tok igjen",
-      "load_more": "Last inn mer",
       "no_unread": "Ingen uleste tråder akkurat nå.",
       "message_missing": "Meldingen er ikke lenger tilgjengelig",
-      "in_room": "in",
-      "in_room_capitalized": "Inn",
       "load_failed": "Kunne ikke laste inn tråder",
       "notifications_count": {
         "one": "{count} varsel",
@@ -186,9 +175,7 @@
     "profile": {
       "verified_identities": "Bekreftede identiteter",
       "title": "Profil",
-      "fallback_title": "Profil",
       "not_found": "Brukeren ble ikke funnet",
-      "bot": "Bot",
       "local_time": "{time} lokal tid",
       "permissions": {
         "title": "Hva den kan gjøre",

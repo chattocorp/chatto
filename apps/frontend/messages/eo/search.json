@@ -3,7 +3,6 @@
     "in_threads": "Serĉi en miaj fadenoj",
     "no_threads": "Neniuj kongruaj fadenoj",
     "title": "Serĉi mesaĝojn",
-    "open": "Serĉi mesaĝojn",
     "in_room": "Serĉi en ĉi tiu ĉambro",
     "action": "Serĉi",
     "checking": "Kontrolante la haveblecon de serĉo…",
@@ -18,9 +17,7 @@
       "placeholder": "Vortoj, frazoj aŭ filtriloj…"
     },
     "scope": {
-      "all_rooms": "Ĉiuj ĉambroj",
-      "room": "Ĉambro",
-      "clear": "Serĉi ĉiujn ĉambrojn"
+      "room": "Ĉambro"
     },
     "order": {
       "label": "Ordo de rezultoj",

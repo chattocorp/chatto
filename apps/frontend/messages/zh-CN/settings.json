@@ -66,11 +66,8 @@
       "title": "设置",
       "back_to_server": "返回服务器",
       "profile": "个人资料",
-      "display": "偏好设置",
       "notifications": "通知",
       "account": "账号",
-      "bots": "机器人",
-      "user_preferences": "用户偏好设置",
       "app_preferences": "应用偏好设置",
       "your_account": "你的账号",
       "server_configuration": "服务器"
@@ -92,7 +89,6 @@
         "title": "头像",
         "drop_title": "拖放图片",
         "drop_subtitle": "上传为头像",
-        "alt": "你的头像",
         "description": "上传头像。图片将调整为 512x512 像素。",
         "uploading": "正在上传...",
         "upload": "上传头像",
@@ -115,7 +111,6 @@
         "label": "用户名",
         "placeholder": "输入用户名",
         "invalid": "用户名无效",
-        "cooldown_error": "每 30 天只能更改一次用户名。请在 {remaining} 后重试。",
         "cooldown_notice": "{remaining} 后可再次更改用户名。",
         "confirm_title": "更改用户名",
         "confirm_prompt": "确定要将用户名更改为 @{login} 吗？",
@@ -123,13 +118,10 @@
         "confirm_button": "更改用户名"
       },
       "status": {
-        "title": "自定义状态",
         "dialog_title": "设置状态",
         "set_custom_status": "设置自定义状态",
         "edit_button": "编辑状态",
         "emoji": {
-          "label": "状态表情",
-          "placeholder": "🌿",
           "choose": "选择表情"
         },
         "text": {
@@ -151,12 +143,9 @@
         },
         "suggestions": "建议",
         "template": {
-          "label": "模板",
-          "none": "无状态",
           "out_for_lunch": "外出午餐",
           "vacation": "休假",
-          "sick": "生病",
-          "custom": "自定义"
+          "sick": "生病"
         },
         "emoji_required": "请选择状态表情",
         "text_required": "请输入状态文本",
@@ -168,7 +157,6 @@
       "presence": {
         "title_server": "此服务器上的在线状态",
         "button": "在线状态：{status}",
-        "title": "在线状态",
         "online": "在线",
         "away": "离开",
         "do_not_disturb": "请勿打扰",
@@ -189,7 +177,6 @@
     "preferences": {
       "title": "时间和地区",
       "subtitle": "选择此服务器为你显示日期和时间的方式",
-      "browser_scope": "此选择适用于本浏览器中的所有 Chatto 服务器。",
       "theme": {
         "title": "主题",
         "system": {
@@ -255,10 +242,7 @@
       },
       "language": {
         "title": "语言",
-        "description": "选择此浏览器使用的语言和地区用语。",
-        "english_uk": "英语（英国）",
-        "english_us": "英语（美国）",
-        "german": "德语"
+        "description": "选择此浏览器使用的语言和地区用语。"
       },
       "timezone": {
         "title": "时区",
@@ -266,7 +250,6 @@
         "browser_default": "浏览器默认",
         "clear": "清除时区（使用浏览器默认值）",
         "invalid": "请从列表中选择有效时区",
-        "more_results": "另有 {count} 项，请输入内容缩小范围",
         "current_time": "当地当前时间：{time}"
       },
       "timezone_sharing": {
@@ -417,7 +400,6 @@
         "description": "选择每类动态在服务器、房间组和房间范围内的提醒方式。房间先继承其房间组设置，再继承服务器设置。",
         "load_failed": "无法加载通知策略",
         "save_failed": "无法保存通知策略",
-        "effective": "当前生效：{mode}",
         "filter_label": "筛选通知范围",
         "filter_placeholder": "筛选房间组和房间…",
         "no_filter_matches": "没有通知范围符合此筛选条件。",
@@ -477,7 +459,6 @@
         "add_description": "请输入要关联到您账户的新电子邮件地址。我们会向此地址发送六位验证码。",
         "confirm_address_label": "确认电子邮件地址",
         "addresses_mismatch": "电子邮件地址不一致",
-        "loading": "正在加载电子邮件地址...",
         "load_failed": "无法加载电子邮件地址",
         "none": "还没有已验证的电子邮件地址。",
         "primary": "主要",
@@ -489,7 +470,6 @@
         "code_sent": "验证码已发送",
         "request_failed": "无法发送验证码",
         "code_label": "验证码",
-        "code_description": "请输入发送到 {email} 的验证码。",
         "verify": "验证电子邮件",
         "verified": "电子邮件已验证",
         "already_verified": "此电子邮件地址已验证。",
@@ -551,7 +531,6 @@
         "disconnect_button": "解除关联",
         "disconnecting": "正在解除关联...",
         "disconnect_failed": "登录提供商解除关联失败",
-        "disconnect_last_method": "解除关联此前，请先添加密码或其他登录方式。",
         "disconnect_fresh_auth_required": "解除与此提供商的关联前请重新登录。",
         "disconnect_modal": {
           "title": "解除提供商关联",
@@ -583,7 +562,6 @@
         "delete_profile": "删除你的个人资料、头像及相关数据",
         "confirm_label": "输入 DELETE 进行确认",
         "confirm_placeholder": "DELETE",
-        "cancel": "取消",
         "deleting": "正在删除..."
       }
     },
@@ -594,8 +572,6 @@
       "list_title": "机器人帐户",
       "deactivated": "已停用",
       "deactivated_notice": "该机器人已停用。在管理员重新激活之前，服务器会拒绝其 API 密钥和传入 Webhook。",
-      "loading": "正在加载机器人...",
-      "empty_title": "还没有机器人",
       "empty_body": "当集成需要自己的身份和权限时创建机器人。",
       "create_permission_required": "你可以管理现有机器人，但没有创建新机器人的权限。",
       "create": "创建机器人",
@@ -621,7 +597,6 @@
       "owner_reassign_failed": "无法重新分配机器人所有者",
       "api_key_title": "保存此 API 密钥",
       "api_key_warning": "该键仅显示一次。在关闭此窗口之前将其存储在安全的地方。",
-      "default_key_name": "默认 API 密钥",
       "key_title": "API 密钥",
       "key_description": "为每个集成分配单独的命名 API 密钥，以便分别撤销访问权限。",
       "key_create": "创建 API 密钥",
@@ -650,8 +625,7 @@
       "deleted": "机器人已删除",
       "delete_failed": "删除机器人失败",
       "permissions": {
-        "owner_ceiling": "选择这个机器人可以执行的操作。你只能授予自己拥有的权限。如果你失去某项权限，机器人也将无法再使用该权限。",
-        "save_failed": "无法更新机器人权限"
+        "owner_ceiling": "选择这个机器人可以执行的操作。你只能授予自己拥有的权限。如果你失去某项权限，机器人也将无法再使用该权限。"
       },
       "webhook_empty_description": "尚未创建任何传入 Webhook。",
       "webhook_create": "创建 Webhook",

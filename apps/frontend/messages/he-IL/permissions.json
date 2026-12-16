@@ -22,7 +22,6 @@
       "role_manage": "יצירה, עריכה, מחיקה וסדר מחדש של תפקידים והענקת ההרשאות שלהם",
       "role_assign": "הקצה ובטל תפקידים עבור משתמשים",
       "admin_view_users": "הצג את דף המשתמשים ב-admin",
-      "admin_view_system": "הצג אבחון הקרנה ב-admin",
       "admin_view_audit": "הצג את יומן הביקורת ב-Admin",
       "user_delete_any": "מחק חשבון של משתמש אחר",
       "user_delete_self": "מחק את החשבון שלך",

@@ -22,7 +22,6 @@
       "role_manage": "建立、編輯、刪除及重新排序角色與其授予的權限",
       "role_assign": "為使用者指派及撤銷角色",
       "admin_view_users": "在管理後台查看使用者頁面",
-      "admin_view_system": "在管理後台查看投影診斷",
       "admin_view_audit": "在管理後台查看稽核記錄",
       "user_delete_any": "刪除其他使用者的帳號",
       "user_delete_self": "刪除自己的帳號",

@@ -18,7 +18,6 @@
     "name_empty": "Name darf nicht leer sein",
     "name_trim": "Name darf keine führenden oder abschließenden Leerzeichen enthalten",
     "load_failed": "Instanz konnte nicht geladen werden",
-    "not_found": "Server nicht gefunden",
     "manage_denied": "Du hast keine Berechtigung, diese Instanz zu verwalten",
     "save_failed": "Änderungen konnten nicht gespeichert werden",
     "saving": "Wird gespeichert...",

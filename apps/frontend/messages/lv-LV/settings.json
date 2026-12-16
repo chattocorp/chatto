@@ -66,11 +66,8 @@
       "title": "Iestatījumi",
       "back_to_server": "Atpakaļ uz serveri",
       "profile": "Profils",
-      "display": "Preferences",
       "notifications": "Paziņojumi",
       "account": "Konts",
-      "bots": "Boti",
-      "user_preferences": "Lietotāja preferences",
       "app_preferences": "Lietotnes preferences",
       "your_account": "Jūsu konts",
       "server_configuration": "Serveris"
@@ -92,7 +89,6 @@
         "title": "Iemiesojums",
         "drop_title": "Nometiet attēlu",
         "drop_subtitle": "Augšupielādējiet kā savu iemiesojumu",
-        "alt": "Tavs iemiesojums",
         "description": "Augšupielādējiet iemiesojumu. Attēlu izmērs tiks mainīts uz 512x512 pikseļiem.",
         "uploading": "Notiek augšupielāde...",
         "upload": "Augšupielādējiet iemiesojumu",
@@ -115,7 +111,6 @@
         "label": "Lietotājvārds",
         "placeholder": "Ievadiet savu lietotājvārdu",
         "invalid": "Nederīgs lietotājvārds",
-        "cooldown_error": "Jūs varat mainīt savu lietotājvārdu tikai reizi 30 dienās. Mēģiniet vēlreiz pēc {remaining}.",
         "cooldown_notice": "Varat vēlreiz mainīt savu lietotājvārdu šeit: {remaining}.",
         "confirm_title": "Mainīt lietotājvārdu",
         "confirm_prompt": "Vai tiešām vēlaties mainīt savu lietotājvārdu uz @{login}?",
@@ -123,13 +118,10 @@
         "confirm_button": "Mainīt lietotājvārdu"
       },
       "status": {
-        "title": "Pielāgots statuss",
         "dialog_title": "Iestatiet statusu",
         "set_custom_status": "Iestatiet pielāgotu statusu",
         "edit_button": "Rediģēt statusu",
         "emoji": {
-          "label": "Statusa emocijzīme",
-          "placeholder": "🌿",
           "choose": "Izvēlieties emocijzīmes"
         },
         "text": {
@@ -151,12 +143,9 @@
         },
         "suggestions": "Ieteikumi",
         "template": {
-          "label": "Veidne",
-          "none": "Nav statusa",
           "out_for_lunch": "Ārā pusdienās",
           "vacation": "Svētki",
-          "sick": "Slims",
-          "custom": "Pielāgots"
+          "sick": "Slims"
         },
         "emoji_required": "Izvēlieties emocijzīmes savam statusam",
         "text_required": "Ievadiet statusa tekstu",
@@ -168,7 +157,6 @@
       "presence": {
         "title_server": "Klātbūtne šajā serverī",
         "button": "Klātbūtne: {status}",
-        "title": "Klātbūtne",
         "online": "Tiešsaistē",
         "away": "Prom",
         "do_not_disturb": "Netraucēt",
@@ -189,7 +177,6 @@
     "preferences": {
       "title": "Laiks un reģions",
       "subtitle": "Izvēlieties, kā šis serveris attēlo datumus un laikus",
-      "browser_scope": "Šī izvēle attiecas uz visiem Chatto serveriem šajā pārlūkā.",
       "theme": {
         "title": "Tēma",
         "system": {
@@ -255,10 +242,7 @@
       },
       "language": {
         "title": "Valoda",
-        "description": "Izvēlieties valodu un reģionālo formulējumu šai pārlūkprogrammai.",
-        "english_uk": "angļu (Apvienotā Karaliste)",
-        "english_us": "angļu (Amerikas Savienotās Valstis)",
-        "german": "Deutsch"
+        "description": "Izvēlieties valodu un reģionālo formulējumu šai pārlūkprogrammai."
       },
       "timezone": {
         "title": "Laika josla",
@@ -266,7 +250,6 @@
         "browser_default": "Pārlūka noklusējuma",
         "clear": "Notīrīt laika joslu (izmantot pārlūkprogrammas noklusējumu)",
         "invalid": "Lūdzu, sarakstā atlasiet derīgu laika joslu",
-        "more_results": "{count} vairāk — ierakstiet, lai sašaurinātu rezultātus",
         "current_time": "Pašreizējais laiks: {time}"
       },
       "timezone_sharing": {
@@ -417,7 +400,6 @@
         "description": "Izvēlieties katras aktivitātes paziņošanas veidu servera, telpu grupas un telpas līmenī. Telpas manto iestatījumu no savas grupas un pēc tam no servera.",
         "load_failed": "Neizdevās ielādēt paziņojumu noteikumus",
         "save_failed": "Neizdevās saglabāt paziņojumu noteikumus",
-        "effective": "Spēkā: {mode}",
         "filter_label": "Filtrēt paziņojumu tvērumus",
         "filter_placeholder": "Filtrēt grupas un telpas…",
         "no_filter_matches": "Šim filtram neatbilst neviens paziņojumu tvērums.",
@@ -477,7 +459,6 @@
         "add_description": "Ievadi jauno e-pasta adresi, kuru vēlies saistīt ar savu kontu. Mēs nosūtīsim sešciparu apstiprinājuma kodu uz šo adresi.",
         "confirm_address_label": "Apstiprini e-pasta adresi",
         "addresses_mismatch": "E-pasta adreses nesakrīt",
-        "loading": "Ielādē e-pasta adreses...",
         "load_failed": "Neizdevās ielādēt e-pasta adreses",
         "none": "Vēl nav verificētu e-pasta adrešu.",
         "primary": "Primārā",
@@ -489,7 +470,6 @@
         "code_sent": "Verifikācijas kods nosūtīts",
         "request_failed": "Neizdevās nosūtīt verifikācijas kodu",
         "code_label": "Verifikācijas kods",
-        "code_description": "Ievadi kodu, kas nosūtīts uz {email}.",
         "verify": "Verificēt e-pastu",
         "verified": "E-pasts verificēts",
         "already_verified": "Šī e-pasta adrese jau ir verificēta.",
@@ -551,7 +531,6 @@
         "disconnect_button": "Atvienot",
         "disconnecting": "Notiek atvienošana...",
         "disconnect_failed": "Neizdevās atvienot pierakstīšanās nodrošinātāju",
-        "disconnect_last_method": "Pirms šī pakalpojumu sniedzēja atvienošanas pievienojiet paroli vai citu pierakstīšanās metodi.",
         "disconnect_fresh_auth_required": "Pirms šī pakalpojumu sniedzēja atvienošanas pierakstieties vēlreiz.",
         "disconnect_modal": {
           "title": "Atvienot pakalpojumu sniedzēju",
@@ -583,7 +562,6 @@
         "delete_profile": "Dzēsiet savu profilu, iemiesojumu un saistītos datus",
         "confirm_label": "Lai apstiprinātu, ierakstiet DELETE",
         "confirm_placeholder": "DELETE",
-        "cancel": "Atcelt",
         "deleting": "Notiek dzēšana..."
       }
     },
@@ -594,8 +572,6 @@
       "list_title": "Bot konti",
       "deactivated": "Deaktivizēts",
       "deactivated_notice": "Šis bots ir deaktivizēts. Serveris noraida tā API atslēgas un ienākošos tīmekļa āķus, līdz administrators to atkārtoti aktivizē.",
-      "loading": "Notiek robotu ielāde...",
-      "empty_title": "Vēl nav robotu",
       "empty_body": "Izveidojiet robotu, ja integrācijai ir nepieciešama sava identitāte un atļaujas.",
       "create_permission_required": "Varat pārvaldīt esošos robotus, taču jums nav atļaujas izveidot jaunu.",
       "create": "Izveidot robotu",
@@ -621,7 +597,6 @@
       "owner_reassign_failed": "Neizdevās mainīt bota īpašnieku",
       "api_key_title": "Saglabājiet šo API atslēgu",
       "api_key_warning": "Šī atslēga tiek rādīta tikai vienu reizi. Pirms šī loga aizvēršanas glabājiet to drošā vietā.",
-      "default_key_name": "Noklusējuma API atslēga",
       "key_title": "API atslēgas",
       "key_description": "Piešķiriet katrai integrācijai savu nosaukto API atslēgu, lai piekļuvi varētu atsaukt atsevišķi.",
       "key_create": "Izveidot API atslēgu",
@@ -650,8 +625,7 @@
       "deleted": "Bots ir izdzēsts",
       "delete_failed": "Neizdevās izdzēst robotu",
       "permissions": {
-        "owner_ceiling": "Izvēlieties, ko šis bots drīkst darīt. Varat tam piešķirt tikai tās atļaujas, kas ir jums pašam. Ja zaudēsiet kādu atļauju, arī bots to vairs nevarēs izmantot.",
-        "save_failed": "Neizdevās atjaunināt robota atļauju"
+        "owner_ceiling": "Izvēlieties, ko šis bots drīkst darīt. Varat tam piešķirt tikai tās atļaujas, kas ir jums pašam. Ja zaudēsiet kādu atļauju, arī bots to vairs nevarēs izmantot."
       },
       "webhook_empty_description": "Vēl nav izveidots neviens ienākošais tīmekļa aizķeres punkts.",
       "webhook_create": "Izveidot tīmekļa aizķeres punktu",

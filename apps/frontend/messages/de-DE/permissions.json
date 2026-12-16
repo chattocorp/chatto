@@ -22,7 +22,6 @@
       "role_manage": "Rollen und ihre Berechtigungsvergaben erstellen, bearbeiten, löschen und neu ordnen",
       "role_assign": "Rollen für Benutzer zuweisen und entziehen",
       "admin_view_users": "Benutzerseite im Adminbereich ansehen",
-      "admin_view_system": "Projektionsdiagnose im Adminbereich ansehen",
       "admin_view_audit": "Auditlog im Adminbereich ansehen",
       "user_delete_any": "Konto eines anderen Benutzers löschen",
       "user_delete_self": "Eigenes Konto löschen",

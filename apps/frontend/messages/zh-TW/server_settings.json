@@ -18,7 +18,6 @@
     "name_empty": "名稱不可為空白",
     "name_trim": "名稱開頭或結尾不可有空白",
     "load_failed": "無法載入執行個體",
-    "not_found": "找不到伺服器",
     "manage_denied": "您沒有管理此執行個體的權限",
     "save_failed": "無法儲存變更",
     "saving": "儲存中...",

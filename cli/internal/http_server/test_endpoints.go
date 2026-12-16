@@ -219,26 +219,6 @@ func registerTestEndpoints(auth *gin.RouterGroup, s *HTTPServer) {
 		c.JSON(http.StatusOK, gin.H{"code": code, "email": req.Email})
 	})
 
-	// Test-only endpoint to create a registration completion token (bypasses
-	// email delivery and code entry). Prefer create-registration-code for
-	// end-to-end registration-flow coverage.
-	auth.POST("test/create-registration-token", func(c *gin.Context) {
-		var req struct {
-			Email string `json:"email" binding:"required,email"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-
-		token, err := s.core.CreateRegistrationToken(c.Request.Context(), req.Email)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-			return
-		}
-		c.JSON(http.StatusOK, gin.H{"token": token, "email": req.Email})
-	})
-
 	// Test-only endpoint to simulate OAuth callback.
 	// This replicates the logic in the real OAuth callback for testing.
 	auth.POST("test/oauth-callback", func(c *gin.Context) {

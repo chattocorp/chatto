@@ -3,7 +3,6 @@
     "in_threads": "Cerca nelle mie discussioni",
     "no_threads": "Nessuna discussione corrispondente",
     "title": "Cerca messaggi",
-    "open": "Cerca messaggi",
     "in_room": "Cerca in questa stanza",
     "action": "Cerca",
     "checking": "Verifica disponibilità della ricerca...",
@@ -18,9 +17,7 @@
       "placeholder": "Parole, frasi o filtri..."
     },
     "scope": {
-      "all_rooms": "Tutte le stanze",
-      "room": "Stanza",
-      "clear": "Cerca in tutte le stanze"
+      "room": "Stanza"
     },
     "order": {
       "label": "Ordine dei risultati",

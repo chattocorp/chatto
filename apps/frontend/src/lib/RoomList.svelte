@@ -5,6 +5,7 @@ Renders the room list in the server sidebar. When a room layout is configured,
 rooms are organized into collapsible sections. Otherwise, rooms display alphabetically.
 -->
 <script lang="ts">
+  import { isPlainClick } from '$lib/navigation/isPlainClick';
   import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
   import Interval from '$lib/lifecycle/Interval.svelte';
   import { conversationPath, userConversationRoomId } from '$lib/navigation/conversationPath';
@@ -844,15 +845,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 
   function handleRoomLinkClick(event: MouseEvent, room: RoomsListItem): void {
     if (room.viewerIsMember && room.format === RoomFormat.CALL) {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
+      if (!isPlainClick(event)) return;
       event.preventDefault();
       void openCallRoom(serverScope, room.id);
     } else if (room.viewerIsMember && activeCallRooms.has(room.id) && wasCallIconClick(event)) {

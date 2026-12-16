@@ -22,7 +22,6 @@
       "role_manage": "Criar, editar, eliminar e reordenar funções e as suas concessões de permissões",
       "role_assign": "Atribuir e revogar funções aos utilizadores",
       "admin_view_users": "Visualizar a página de utilizadores no admin",
-      "admin_view_system": "Ver diagnóstico de projeção no admin",
       "admin_view_audit": "Visualizar o registo de auditoria no admin",
       "user_delete_any": "Apagar conta de outro utilizador",
       "user_delete_self": "Apague a sua própria conta",

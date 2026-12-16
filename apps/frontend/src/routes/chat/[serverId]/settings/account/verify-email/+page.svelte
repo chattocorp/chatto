@@ -1,10 +1,9 @@
 <script lang="ts">
   import { getLocale } from '$lib/i18n/runtime';
   import { errorMessage } from '$lib/utils/errorMessage';
-  import { beforeNavigate, goto } from '$app/navigation';
+  import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { Code, ConnectError } from '@connectrpc/connect';
-  import { onDestroy } from 'svelte';
   import { createAccountAPI } from '@chatto/client/api/account';
   import { m } from '$lib/i18n/messages';
   import { serverIdToSegment } from '$lib/navigation';
@@ -12,7 +11,7 @@
   import { adminQueryKeys } from '$lib/query/admin';
   import { settingsQueryKeys } from '$lib/query/settings';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import type { ServerConnection } from '@chatto/client/server/serverConnection';
+  import { createEmailActionGuard } from '../emailActionGuard';
   import { Panel, PageTitle, PaneContent, PaneHeader } from '$lib/ui';
   import { Button, FormError, VerificationCodeInput } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
@@ -22,23 +21,9 @@
   } from '$lib/verifiedEmailChallenge';
 
   const serverScope = useServerScope();
-  let componentActive = true;
-  let navigationGeneration = 0;
 
-  beforeNavigate(() => {
-    navigationGeneration += 1;
-  });
-  onDestroy(() => {
-    componentActive = false;
-    navigationGeneration += 1;
-  });
-
-  type EmailActionScope = {
-    serverId: string;
-    connection: ServerConnection;
-    userId: string;
-    navigationGeneration: number;
-  };
+  const { emailActionScope, isCurrentEmailScope, isCurrentEmailContext, isCurrentEmailAction } =
+    createEmailActionGuard(serverScope, () => viewerUserId);
 
   const accountPath = $derived(
     resolve('/chat/[serverId]/settings/account', {
@@ -54,27 +39,6 @@
   let error = $state('');
   let confirming = $state(false);
   let resending = $state(false);
-
-  function emailActionScope(): EmailActionScope {
-    return {
-      serverId: serverScope.serverId,
-      connection: serverScope.connection,
-      userId: viewerUserId,
-      navigationGeneration
-    };
-  }
-
-  function isCurrentEmailScope(scope: EmailActionScope): boolean {
-    return serverScope.isCurrent() && scope.userId !== '' && scope.userId === viewerUserId;
-  }
-
-  function isCurrentEmailContext(scope: EmailActionScope): boolean {
-    return componentActive && isCurrentEmailScope(scope);
-  }
-
-  function isCurrentEmailAction(scope: EmailActionScope): boolean {
-    return isCurrentEmailContext(scope) && scope.navigationGeneration === navigationGeneration;
-  }
 
   async function confirm(event: SubmitEvent) {
     event.preventDefault();

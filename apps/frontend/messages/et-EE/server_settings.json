@@ -18,7 +18,6 @@
     "name_empty": "Nimi ei tohi olla tühi",
     "name_trim": "Nime ees või lõpus ei tohi olla tühikuid",
     "load_failed": "Eksemplari laadimine ebaõnnestus",
-    "not_found": "Serverit ei leitud",
     "manage_denied": "Teil pole selle eksemplari haldamiseks luba",
     "save_failed": "Muudatuste salvestamine ebaõnnestus",
     "saving": "Salvestamine...",

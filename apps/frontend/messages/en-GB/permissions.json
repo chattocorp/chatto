@@ -22,7 +22,6 @@
       "role_manage": "Create, edit, delete, and reorder roles and their permission grants",
       "role_assign": "Assign and revoke roles for users",
       "admin_view_users": "View the users page in admin",
-      "admin_view_system": "View projection diagnostics in admin",
       "admin_view_audit": "View the audit log in admin",
       "user_delete_any": "Delete another user's account",
       "user_delete_self": "Delete your own account",

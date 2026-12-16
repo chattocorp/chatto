@@ -3,7 +3,6 @@
     "in_threads": "Søk i mine tråder",
     "no_threads": "Ingen samsvarende tråder",
     "title": "Søk i meldinger",
-    "open": "Søk i meldinger",
     "in_room": "Søk i dette rommet",
     "action": "Søk",
     "checking": "Kontrollerer om søk er tilgjengelig…",
@@ -18,9 +17,7 @@
       "placeholder": "Ord, uttrykk eller filtre…"
     },
     "scope": {
-      "all_rooms": "Alle rom",
-      "room": "Rom",
-      "clear": "Søk i alle rom"
+      "room": "Rom"
     },
     "order": {
       "label": "Resultatrekkefølge",

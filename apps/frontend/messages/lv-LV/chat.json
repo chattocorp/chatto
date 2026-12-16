@@ -23,7 +23,6 @@
       "next_unread_source": "Pāriet uz nākamo nelasīto avotu",
       "no_unread": "Nav nelasītu paziņojumu",
       "title": "Paziņojumi",
-      "subtitle": "Lūk, kas jauns",
       "clear_read": "Dzēst izlasītos",
       "empty_title": "Nav paziņojumu",
       "empty_body": "Jūs visi esat nokļuvuši!",
@@ -74,16 +73,13 @@
       }
     },
     "server_nav": {
-      "back_to_server": "Atpakaļ uz serveri",
-      "server_fallback": "Serveris",
-      "administration": "Servera administrēšana"
+      "back_to_server": "Atpakaļ uz serveri"
     },
     "user_menu": {
       "edit_profile": "Rediģēt profilu",
       "profile": "Lietotāja profils",
       "send_message": "Atveriet sarunu",
       "view_profile": "Skatīt profilu",
-      "profile_requires_direct_message": "Lai skatītu šo profilu, ir nepieciešams tiešais ziņojums.",
       "manage_bot": "Pārvaldīt robotu",
       "view_in_admin": "Skatīt servera administrēšanā",
       "copy_user_id": "Kopēt lietotāja ID"
@@ -154,10 +150,6 @@
       "required_version_value": "{version} vai jaunāka",
       "check_again": "Pārbaudīt vēlreiz"
     },
-    "server_signed_out": {
-      "title": "Jūs esat izrakstījies no šī servera",
-      "body": "Piesakieties, lai šajā serverī lasītu un sūtītu ziņojumus."
-    },
     "threads": {
       "sort_label": "Kārtot pavedienus",
       "sort_activity": "Aktivitāte",
@@ -175,11 +167,8 @@
       "empty_title": "Nav sekoto pavedienu",
       "empty_body": "Šeit tiks parādīti pavedieni, kuriem sekojat. Jūs automātiski sekojat pavedieniem, kuros piedalāties.",
       "all_caught_up": "Visi panāca",
-      "load_more": "Ielādēt vairāk",
       "no_unread": "Pašlaik nav nelasītu pavedienu.",
       "message_missing": "Ziņa vairs nav pieejama",
-      "in_room": "iekšā",
-      "in_room_capitalized": "In",
       "load_failed": "Neizdevās ielādēt pavedienus",
       "notifications_count": {
         "zero": "{count} paziņojumu",
@@ -190,9 +179,7 @@
     "profile": {
       "verified_identities": "Apstiprinātās identitātes",
       "title": "Profils",
-      "fallback_title": "Profils",
       "not_found": "Lietotājs nav atrasts",
-      "bot": "Bots",
       "local_time": "{time} vietējais laiks",
       "permissions": {
         "title": "Ko tas var darīt",

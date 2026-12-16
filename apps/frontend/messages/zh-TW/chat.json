@@ -23,7 +23,6 @@
       "next_unread_source": "前往下一個未讀通知來源",
       "no_unread": "沒有未讀通知",
       "title": "通知",
-      "subtitle": "最新消息",
       "clear_read": "清除已讀",
       "empty_title": "沒有通知",
       "empty_body": "所有通知都已查看！",
@@ -72,16 +71,13 @@
       }
     },
     "server_nav": {
-      "back_to_server": "返回伺服器",
-      "server_fallback": "伺服器",
-      "administration": "伺服器管理"
+      "back_to_server": "返回伺服器"
     },
     "user_menu": {
       "edit_profile": "編輯個人資料",
       "profile": "使用者個人檔案",
       "send_message": "開啟對話",
       "view_profile": "查看個人資料",
-      "profile_requires_direct_message": "需要有私訊對話才能查看此個人資料。",
       "manage_bot": "管理機器人",
       "view_in_admin": "在伺服器管理中檢視",
       "copy_user_id": "複製使用者 ID"
@@ -150,10 +146,6 @@
       "required_version_value": "{version} 或更新版本",
       "check_again": "重新檢查"
     },
-    "server_signed_out": {
-      "title": "你已登出此伺服器",
-      "body": "登入後即可在此伺服器上閱讀和傳送訊息。"
-    },
     "threads": {
       "sort_label": "討論串排序",
       "sort_activity": "活動",
@@ -171,11 +163,8 @@
       "empty_title": "沒有追蹤的討論串",
       "empty_body": "你追蹤的討論串會顯示在這裡。你參與的討論串會自動追蹤。",
       "all_caught_up": "全部已讀",
-      "load_more": "載入更多",
       "no_unread": "目前沒有未讀討論串。",
       "message_missing": "訊息已無法使用",
-      "in_room": "位於",
-      "in_room_capitalized": "位於",
       "load_failed": "無法載入討論串",
       "notifications_count": {
         "one": "{count} 則通知",
@@ -185,9 +174,7 @@
     "profile": {
       "verified_identities": "已驗證的身分",
       "title": "個人資料",
-      "fallback_title": "個人資料",
       "not_found": "找不到該使用者",
-      "bot": "機器人",
       "local_time": "當地時間 {time}",
       "permissions": {
         "title": "它能做什麼",

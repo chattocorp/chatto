@@ -23,7 +23,6 @@
       "next_unread_source": "Zur nächsten ungelesenen Quelle",
       "no_unread": "Keine ungelesenen Benachrichtigungen",
       "title": "Benachrichtigungen",
-      "subtitle": "Das ist neu",
       "clear_read": "Gelesene löschen",
       "empty_title": "Keine Benachrichtigungen",
       "empty_body": "Du bist auf dem neuesten Stand!",
@@ -73,16 +72,13 @@
       }
     },
     "server_nav": {
-      "back_to_server": "Zurück zum Server",
-      "server_fallback": "Server",
-      "administration": "Serveradministration"
+      "back_to_server": "Zurück zum Server"
     },
     "user_menu": {
       "edit_profile": "Profil bearbeiten",
       "profile": "Benutzerprofil",
       "send_message": "Unterhaltung öffnen",
       "view_profile": "Profil anzeigen",
-      "profile_requires_direct_message": "Eine Direktnachricht ist erforderlich, um dieses Profil anzusehen.",
       "manage_bot": "Bot verwalten",
       "view_in_admin": "In der Serveradministration anzeigen",
       "copy_user_id": "Benutzer-ID kopieren"
@@ -151,10 +147,6 @@
       "required_version_value": "{version} oder neuer",
       "check_again": "Erneut prüfen"
     },
-    "server_signed_out": {
-      "title": "Du bist von diesem Server abgemeldet",
-      "body": "Melde dich an, um auf diesem Server Nachrichten zu lesen und zu senden."
-    },
     "threads": {
       "sort_label": "Threads sortieren",
       "sort_activity": "Aktivität",
@@ -172,11 +164,8 @@
       "empty_title": "Keine gefolgten Threads",
       "empty_body": "Threads, denen du folgst, erscheinen hier. Du folgst automatisch Threads, an denen du teilnimmst.",
       "all_caught_up": "Alles erledigt",
-      "load_more": "Mehr laden",
       "no_unread": "Derzeit keine ungelesenen Threads.",
       "message_missing": "Nachricht nicht mehr verfügbar",
-      "in_room": "in",
-      "in_room_capitalized": "In",
       "load_failed": "Threads konnten nicht geladen werden",
       "notifications_count": {
         "one": "{count} Benachrichtigung",
@@ -186,9 +175,7 @@
     "profile": {
       "verified_identities": "Verifizierte Identitäten",
       "title": "Profil",
-      "fallback_title": "Profil",
       "not_found": "Benutzer nicht gefunden",
-      "bot": "Bot",
       "local_time": "{time} Ortszeit",
       "permissions": {
         "title": "Was er tun kann",

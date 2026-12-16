@@ -66,11 +66,8 @@
       "title": "Einstellungen",
       "back_to_server": "Zurück zum Server",
       "profile": "Profil",
-      "display": "Einstellungen",
       "notifications": "Benachrichtigungen",
       "account": "Konto",
-      "bots": "Bots",
-      "user_preferences": "Benutzereinstellungen",
       "app_preferences": "App-Einstellungen",
       "your_account": "Dein Konto",
       "server_configuration": "Server"
@@ -92,7 +89,6 @@
         "title": "Avatar",
         "drop_title": "Bild ablegen",
         "drop_subtitle": "Als Avatar hochladen",
-        "alt": "Dein Avatar",
         "description": "Lade einen Avatar hoch. Bilder werden auf 512x512 Pixel verkleinert.",
         "uploading": "Wird hochgeladen...",
         "upload": "Avatar hochladen",
@@ -115,7 +111,6 @@
         "label": "Benutzername",
         "placeholder": "Benutzernamen eingeben",
         "invalid": "Ungültiger Benutzername",
-        "cooldown_error": "Du kannst deinen Benutzernamen nur einmal alle 30 Tage ändern. Versuche es in {remaining} erneut.",
         "cooldown_notice": "Du kannst deinen Benutzernamen in {remaining} wieder ändern.",
         "confirm_title": "Benutzernamen ändern",
         "confirm_prompt": "Möchtest du deinen Benutzernamen wirklich zu @{login} ändern?",
@@ -123,13 +118,10 @@
         "confirm_button": "Benutzernamen ändern"
       },
       "status": {
-        "title": "Eigener Status",
         "dialog_title": "Status setzen",
         "set_custom_status": "Eigenen Status setzen",
         "edit_button": "Status bearbeiten",
         "emoji": {
-          "label": "Status-Emoji",
-          "placeholder": "🌿",
           "choose": "Emoji wählen"
         },
         "text": {
@@ -151,12 +143,9 @@
         },
         "suggestions": "Vorschläge",
         "template": {
-          "label": "Vorlage",
-          "none": "Kein Status",
           "out_for_lunch": "Mittagspause",
           "vacation": "Im Urlaub",
-          "sick": "Krank",
-          "custom": "Benutzerdefiniert"
+          "sick": "Krank"
         },
         "emoji_required": "Wähle ein Emoji für deinen Status",
         "text_required": "Gib einen Statustext ein",
@@ -168,7 +157,6 @@
       "presence": {
         "title_server": "Status auf diesem Server",
         "button": "Präsenz: {status}",
-        "title": "Präsenz",
         "online": "Online",
         "away": "Abwesend",
         "do_not_disturb": "Nicht stören",
@@ -189,7 +177,6 @@
     "preferences": {
       "title": "Zeit & Region",
       "subtitle": "Lege fest, wie dieser Server Datum und Uhrzeit für dich anzeigt",
-      "browser_scope": "Diese Auswahl gilt für alle Chatto-Server in diesem Browser.",
       "theme": {
         "title": "Design",
         "system": {
@@ -255,10 +242,7 @@
       },
       "language": {
         "title": "Sprache",
-        "description": "Wähle Sprache und regionale Formulierungen für diesen Browser.",
-        "english_uk": "Englisch (Vereinigtes Königreich)",
-        "english_us": "Englisch (Vereinigte Staaten)",
-        "german": "Deutsch"
+        "description": "Wähle Sprache und regionale Formulierungen für diesen Browser."
       },
       "timezone": {
         "title": "Zeitzone",
@@ -266,7 +250,6 @@
         "browser_default": "Browser-Vorgabe",
         "clear": "Zeitzone löschen (Browser-Vorgabe verwenden)",
         "invalid": "Bitte wähle eine gültige Zeitzone aus der Liste aus",
-        "more_results": "{count} weitere - tippen, um die Ergebnisse einzugrenzen",
         "current_time": "Aktuelle Uhrzeit dort: {time}"
       },
       "timezone_sharing": {
@@ -417,7 +400,6 @@
         "description": "Lege für Server, Raumgruppen und Räume fest, wie dich jede Aktivität benachrichtigt. Räume erben zuerst von ihrer Gruppe und dann vom Server.",
         "load_failed": "Benachrichtigungsrichtlinie konnte nicht geladen werden",
         "save_failed": "Benachrichtigungsrichtlinie konnte nicht gespeichert werden",
-        "effective": "Wirksam: {mode}",
         "filter_label": "Benachrichtigungsbereiche filtern",
         "filter_placeholder": "Gruppen und Räume filtern…",
         "no_filter_matches": "Keine Benachrichtigungsbereiche entsprechen diesem Filter.",
@@ -477,7 +459,6 @@
         "add_description": "Gib die neue E-Mail-Adresse ein, die du mit deinem Konto verknüpfen möchtest. Wir senden einen sechsstelligen Bestätigungscode an diese Adresse.",
         "confirm_address_label": "E-Mail-Adresse bestätigen",
         "addresses_mismatch": "Die E-Mail-Adressen stimmen nicht überein",
-        "loading": "E-Mail-Adressen werden geladen...",
         "load_failed": "E-Mail-Adressen konnten nicht geladen werden",
         "none": "Noch keine bestätigten E-Mail-Adressen.",
         "primary": "Primär",
@@ -489,7 +470,6 @@
         "code_sent": "Bestätigungscode gesendet",
         "request_failed": "Bestätigungscode konnte nicht gesendet werden",
         "code_label": "Bestätigungscode",
-        "code_description": "Gib den Code ein, der an {email} gesendet wurde.",
         "verify": "E-Mail bestätigen",
         "verified": "E-Mail bestätigt",
         "already_verified": "Diese E-Mail-Adresse ist bereits bestätigt.",
@@ -551,7 +531,6 @@
         "disconnect_button": "Trennen",
         "disconnecting": "Wird getrennt...",
         "disconnect_failed": "Anmeldeanbieter konnte nicht getrennt werden",
-        "disconnect_last_method": "Füge ein Passwort oder eine weitere Anmeldemethode hinzu, bevor du diesen Anbieter trennst.",
         "disconnect_fresh_auth_required": "Melde dich erneut an, bevor du diesen Anbieter trennst.",
         "disconnect_modal": {
           "title": "Anbieter trennen",
@@ -583,7 +562,6 @@
         "delete_profile": "dein Profil, Avatar und zugehörige Daten werden gelöscht",
         "confirm_label": "Gib DELETE ein, um zu bestätigen",
         "confirm_placeholder": "DELETE",
-        "cancel": "Abbrechen",
         "deleting": "Wird gelöscht..."
       }
     },
@@ -594,8 +572,6 @@
       "list_title": "Bot-Konten",
       "deactivated": "Deaktiviert",
       "deactivated_notice": "Dieser Bot ist deaktiviert. Der Server lehnt seine API-Schlüssel und eingehenden Webhooks ab, bis ein Administrator ihn reaktiviert.",
-      "loading": "Bots werden geladen...",
-      "empty_title": "Noch keine Bots",
       "empty_body": "Erstelle einen Bot, wenn eine Integration eine eigene Identität und eigene Berechtigungen braucht.",
       "create_permission_required": "Du kannst vorhandene Bots verwalten, darfst aber keine neuen erstellen.",
       "create": "Bot erstellen",
@@ -621,7 +597,6 @@
       "owner_reassign_failed": "Bot-Owner konnte nicht neu zugewiesen werden",
       "api_key_title": "Diesen API-Schlüssel speichern",
       "api_key_warning": "Dieser Schlüssel wird nur einmal angezeigt. Speichere ihn an einem sicheren Ort, bevor du dieses Fenster schließt.",
-      "default_key_name": "Standardschlüssel",
       "key_title": "API-Schlüssel",
       "key_description": "Authentifiziere API-Anfragen als dieser Bot. Nutze einen Schlüssel, um mit eigenem Code Nachrichten zu lesen, Antworten zu senden oder andere Aktionen auszuführen.",
       "key_create": "API-Schlüssel erstellen",
@@ -650,8 +625,7 @@
       "deleted": "Bot gelöscht",
       "delete_failed": "Bot konnte nicht gelöscht werden",
       "permissions": {
-        "owner_ceiling": "Wähle aus, was dein Bot tun darf. Du kannst ihm nur Berechtigungen geben, die du selbst hast. Wenn du eine Berechtigung verlierst, gilt das auch für deinen Bot.",
-        "save_failed": "Bot-Berechtigung konnte nicht aktualisiert werden"
+        "owner_ceiling": "Wähle aus, was dein Bot tun darf. Du kannst ihm nur Berechtigungen geben, die du selbst hast. Wenn du eine Berechtigung verlierst, gilt das auch für deinen Bot."
       },
       "webhook_empty_description": "Es wurden noch keine eingehenden Webhooks erstellt.",
       "webhook_create": "Webhook erstellen",

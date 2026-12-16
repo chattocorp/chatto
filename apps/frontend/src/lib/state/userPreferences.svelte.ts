@@ -354,7 +354,8 @@ const slot = globalSlot(
   Codecs.json<StoredPreferences>((value): value is StoredPreferences => isRecord(value))
 );
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+/** Check that a stored preference value can be read as an object. */
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
@@ -418,7 +419,8 @@ export function applyDisplayTheme(theme: DisplayTheme): void {
   syncShellColor();
 }
 
-function normalizeNotificationSoundFilters(value: unknown): NotificationSoundFilters {
+/** Recover valid sound filter settings and use defaults for invalid fields. */
+export function normalizeNotificationSoundFilters(value: unknown): NotificationSoundFilters {
   const stored = isRecord(value) ? value : {};
   return {
     volume: clampNumber(stored.volume, 0, 2, defaultNotificationSoundFilters.volume),

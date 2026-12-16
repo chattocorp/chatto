@@ -66,11 +66,8 @@
       "title": "Settings",
       "back_to_server": "Back to Server",
       "profile": "Profile",
-      "display": "Preferences",
       "notifications": "Notifications",
       "account": "Account",
-      "bots": "Bots",
-      "user_preferences": "User Preferences",
       "app_preferences": "App preferences",
       "your_account": "Your account",
       "server_configuration": "Server"
@@ -92,7 +89,6 @@
         "title": "Avatar",
         "drop_title": "Drop image",
         "drop_subtitle": "Upload as your avatar",
-        "alt": "Your avatar",
         "description": "Upload an avatar. Images will be resized to 512x512 pixels.",
         "uploading": "Uploading...",
         "upload": "Upload avatar",
@@ -115,7 +111,6 @@
         "label": "Username",
         "placeholder": "Enter your username",
         "invalid": "Invalid username",
-        "cooldown_error": "You can only change your username once every 30 days. Try again in {remaining}.",
         "cooldown_notice": "You can change your username again in {remaining}.",
         "confirm_title": "Change Username",
         "confirm_prompt": "Are you sure you want to change your username to @{login}?",
@@ -123,13 +118,10 @@
         "confirm_button": "Change username"
       },
       "status": {
-        "title": "Custom Status",
         "dialog_title": "Set a status",
         "set_custom_status": "Set custom status",
         "edit_button": "Edit status",
         "emoji": {
-          "label": "Status emoji",
-          "placeholder": "🌿",
           "choose": "Choose emoji"
         },
         "text": {
@@ -151,12 +143,9 @@
         },
         "suggestions": "Suggestions",
         "template": {
-          "label": "Template",
-          "none": "No status",
           "out_for_lunch": "Out for lunch",
           "vacation": "Holiday",
-          "sick": "Sick",
-          "custom": "Custom"
+          "sick": "Sick"
         },
         "emoji_required": "Choose an emoji for your status",
         "text_required": "Enter status text",
@@ -168,7 +157,6 @@
       "presence": {
         "title_server": "Presence on this server",
         "button": "Presence: {status}",
-        "title": "Presence",
         "online": "Online",
         "away": "Away",
         "do_not_disturb": "Do Not Disturb",
@@ -189,7 +177,6 @@
     "preferences": {
       "title": "Time & region",
       "subtitle": "Choose how this server displays dates and times for you",
-      "browser_scope": "This choice applies to every Chatto server in this browser.",
       "theme": {
         "title": "Theme",
         "system": {
@@ -255,10 +242,7 @@
       },
       "language": {
         "title": "Language",
-        "description": "Choose the language and regional wording for this browser.",
-        "english_uk": "English (United Kingdom)",
-        "english_us": "English (United States)",
-        "german": "Deutsch"
+        "description": "Choose the language and regional wording for this browser."
       },
       "timezone": {
         "title": "Timezone",
@@ -266,7 +250,6 @@
         "browser_default": "Browser default",
         "clear": "Clear timezone (use browser default)",
         "invalid": "Please select a valid timezone from the list",
-        "more_results": "{count} more - type to narrow results",
         "current_time": "Current time there: {time}"
       },
       "timezone_sharing": {
@@ -417,7 +400,6 @@
         "description": "Choose how each kind of activity gets your attention at server, room-group, and room scope. Rooms inherit from their group, then the server.",
         "load_failed": "Failed to load notification policy",
         "save_failed": "Failed to save notification policy",
-        "effective": "Effective: {mode}",
         "filter_label": "Filter notification scopes",
         "filter_placeholder": "Filter groups and rooms…",
         "no_filter_matches": "No notification scopes match this filter.",
@@ -477,7 +459,6 @@
         "add_description": "Please enter the new email address you want to link to your account. We will send a six-digit verification code to this address.",
         "confirm_address_label": "Confirm email address",
         "addresses_mismatch": "Email addresses do not match",
-        "loading": "Loading email addresses...",
         "load_failed": "Failed to load email addresses",
         "none": "No verified email addresses yet.",
         "primary": "Primary",
@@ -489,7 +470,6 @@
         "code_sent": "Verification code sent",
         "request_failed": "Failed to send verification code",
         "code_label": "Verification code",
-        "code_description": "Enter the code sent to {email}.",
         "verify": "Verify email",
         "verified": "Email verified",
         "already_verified": "This email address is already verified.",
@@ -551,7 +531,6 @@
         "disconnect_button": "Disconnect",
         "disconnecting": "Disconnecting...",
         "disconnect_failed": "Failed to disconnect sign-on provider",
-        "disconnect_last_method": "Add a password or another sign-in method before disconnecting this provider.",
         "disconnect_fresh_auth_required": "Sign in again before disconnecting this provider.",
         "disconnect_modal": {
           "title": "Disconnect provider",
@@ -583,7 +562,6 @@
         "delete_profile": "Delete your profile, avatar, and associated data",
         "confirm_label": "Type DELETE to confirm",
         "confirm_placeholder": "DELETE",
-        "cancel": "Cancel",
         "deleting": "Deleting..."
       }
     },
@@ -594,8 +572,6 @@
       "list_title": "Bot Accounts",
       "deactivated": "Deactivated",
       "deactivated_notice": "This bot is deactivated. The server rejects its API keys and incoming webhooks until an administrator reactivates it.",
-      "loading": "Loading bots...",
-      "empty_title": "No bots yet",
       "empty_body": "Create a bot when an integration needs its own identity and permissions.",
       "create_permission_required": "You can manage existing bots, but you do not have permission to create one.",
       "create": "Create bot",
@@ -621,7 +597,6 @@
       "owner_reassign_failed": "Failed to reassign bot owner",
       "api_key_title": "Save This API Key",
       "api_key_warning": "This key is shown only once. Store it somewhere secure before closing this window.",
-      "default_key_name": "Default key",
       "key_title": "API keys",
       "key_description": "Authenticate API requests as this bot. Use a key to read messages, send replies, or perform other actions from your own code.",
       "key_create": "Create API key",
@@ -650,8 +625,7 @@
       "deleted": "Bot deleted",
       "delete_failed": "Failed to delete bot",
       "permissions": {
-        "owner_ceiling": "Choose what your bot can do. You can only give it permissions you have yourself. If you lose a permission, your bot loses it too.",
-        "save_failed": "Failed to update bot permission"
+        "owner_ceiling": "Choose what your bot can do. You can only give it permissions you have yourself. If you lose a permission, your bot loses it too."
       },
       "webhook_empty_description": "No incoming webhooks have been created.",
       "webhook_create": "Create Webhook",

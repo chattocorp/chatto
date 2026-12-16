@@ -18,7 +18,6 @@
     "name_empty": "Ad boş olamaz",
     "name_trim": "Adın başında veya sonunda boşluk olamaz",
     "load_failed": "Örnek yüklenemedi",
-    "not_found": "Sunucu bulunamadı",
     "manage_denied": "Bu örneği yönetme izniniz yok",
     "save_failed": "Değişiklikler kaydedilemedi",
     "saving": "Kaydediliyor...",

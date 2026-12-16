@@ -66,11 +66,8 @@
       "title": "Configurações",
       "back_to_server": "Voltar ao servidor",
       "profile": "Perfil",
-      "display": "Preferências",
       "notifications": "Notificações",
       "account": "Conta",
-      "bots": "Bots",
-      "user_preferences": "Preferências do usuário",
       "app_preferences": "Preferências do aplicativo",
       "your_account": "Sua conta",
       "server_configuration": "Servidor"
@@ -92,7 +89,6 @@
         "title": "Avatar",
         "drop_title": "Soltar imagem",
         "drop_subtitle": "Faça upload como seu avatar",
-        "alt": "Seu avatar",
         "description": "Carregue um avatar. As imagens serão redimensionadas para 512x512 pixels.",
         "uploading": "Enviando...",
         "upload": "Enviar avatar",
@@ -115,7 +111,6 @@
         "label": "Nome de usuário",
         "placeholder": "Digite seu nome de usuário",
         "invalid": "Nome de usuário inválido",
-        "cooldown_error": "Você só pode alterar seu nome de usuário uma vez a cada 30 dias. Tente novamente em {remaining}.",
         "cooldown_notice": "Você pode alterar seu nome de usuário novamente em {remaining}.",
         "confirm_title": "Alterar nome de usuário",
         "confirm_prompt": "Tem certeza de que deseja alterar seu nome de usuário para @{login}?",
@@ -123,13 +118,10 @@
         "confirm_button": "Alterar nome de usuário"
       },
       "status": {
-        "title": "Status personalizado",
         "dialog_title": "Definir um status",
         "set_custom_status": "Definir status personalizado",
         "edit_button": "Editar status",
         "emoji": {
-          "label": "Emoji de status",
-          "placeholder": "🌿",
           "choose": "Escolha emoji"
         },
         "text": {
@@ -151,12 +143,9 @@
         },
         "suggestions": "Sugestões",
         "template": {
-          "label": "Modelo",
-          "none": "Sem status",
           "out_for_lunch": "Saiu para almoçar",
           "vacation": "Feriado",
-          "sick": "Doente",
-          "custom": "Personalizado"
+          "sick": "Doente"
         },
         "emoji_required": "Escolha um emoji para seu status",
         "text_required": "Insira o texto de status",
@@ -168,7 +157,6 @@
       "presence": {
         "title_server": "Presença neste servidor",
         "button": "Presença: {status}",
-        "title": "Presença",
         "online": "On-line",
         "away": "Ausente",
         "do_not_disturb": "Não perturbe",
@@ -189,7 +177,6 @@
     "preferences": {
       "title": "Hora e região",
       "subtitle": "Escolha como este servidor exibe datas e horários para você",
-      "browser_scope": "Esta escolha vale para todos os servidores do Chatto neste navegador.",
       "theme": {
         "title": "Tema",
         "system": {
@@ -255,10 +242,7 @@
       },
       "language": {
         "title": "Idioma",
-        "description": "Escolha o idioma e o texto regional para este navegador.",
-        "english_uk": "Inglês (Reino Unido)",
-        "english_us": "Inglês (Estados Unidos)",
-        "german": "Alemão"
+        "description": "Escolha o idioma e o texto regional para este navegador."
       },
       "timezone": {
         "title": "Fuso horário",
@@ -266,7 +250,6 @@
         "browser_default": "Padrão do navegador",
         "clear": "Limpar fuso horário (use o padrão do navegador)",
         "invalid": "Selecione um fuso horário válido na lista",
-        "more_results": "{count} mais - digite para restringir os resultados",
         "current_time": "Hora atual lá: {time}"
       },
       "timezone_sharing": {
@@ -417,7 +400,6 @@
         "description": "Escolha como cada atividade avisa você no servidor, grupo de salas e sala. As salas herdam do grupo e depois do servidor.",
         "load_failed": "Não foi possível carregar a política de notificações",
         "save_failed": "Não foi possível salvar a política de notificações",
-        "effective": "Efetivo: {mode}",
         "filter_label": "Filtrar escopos de notificação",
         "filter_placeholder": "Filtrar grupos e salas…",
         "no_filter_matches": "Nenhum escopo de notificação corresponde a este filtro.",
@@ -477,7 +459,6 @@
         "add_description": "Digite o novo endereço de e-mail que você quer vincular à sua conta. Enviaremos um código de verificação de seis dígitos para esse endereço.",
         "confirm_address_label": "Confirmar endereço de e-mail",
         "addresses_mismatch": "Os endereços de e-mail não correspondem",
-        "loading": "Carregando endereços de e-mail...",
         "load_failed": "Não foi possível carregar os endereços de e-mail",
         "none": "Ainda não há endereços de e-mail verificados.",
         "primary": "Principal",
@@ -489,7 +470,6 @@
         "code_sent": "Código de verificação enviado",
         "request_failed": "Não foi possível enviar o código de verificação",
         "code_label": "Código de verificação",
-        "code_description": "Digite o código enviado para {email}.",
         "verify": "Verificar e-mail",
         "verified": "E-mail verificado",
         "already_verified": "Este endereço de e-mail já foi verificado.",
@@ -551,7 +531,6 @@
         "disconnect_button": "Desconectar",
         "disconnecting": "Desconectando...",
         "disconnect_failed": "Falha ao desconectar provedor de login",
-        "disconnect_last_method": "Adicione uma senha ou outro método de login antes de desconectar este provedor.",
         "disconnect_fresh_auth_required": "Faça login novamente antes de desconectar este provedor.",
         "disconnect_modal": {
           "title": "Desconectar provedor",
@@ -583,7 +562,6 @@
         "delete_profile": "Exclua seu perfil, avatar e dados associados",
         "confirm_label": "Digite DELETE para confirmar",
         "confirm_placeholder": "DELETE",
-        "cancel": "Cancelar",
         "deleting": "Excluindo..."
       }
     },
@@ -594,8 +572,6 @@
       "list_title": "Contas de bots",
       "deactivated": "Desativado",
       "deactivated_notice": "Este bot está desativado. O servidor rejeita suas chaves de API e webhooks de entrada até que um administrador o reative.",
-      "loading": "Carregando bots...",
-      "empty_title": "Nenhum bot ainda",
       "empty_body": "Crie um bot quando uma integração precisar de identidade e permissões próprias.",
       "create_permission_required": "Você pode gerenciar bots existentes, mas não tem permissão para criar um novo.",
       "create": "Criar bot",
@@ -621,7 +597,6 @@
       "owner_reassign_failed": "Não foi possível reatribuir o proprietário do bot",
       "api_key_title": "Salvar esta chave de API",
       "api_key_warning": "Esta chave é mostrada apenas uma vez. Guarde-o em algum lugar seguro antes de fechar esta janela.",
-      "default_key_name": "Chave de API padrão",
       "key_title": "Chaves API",
       "key_description": "Dê a cada integração sua própria chave de API nomeada para que você possa revogar o acesso separadamente.",
       "key_create": "Criar chave de API",
@@ -650,8 +625,7 @@
       "deleted": "Bot excluído",
       "delete_failed": "Falha ao excluir o bot",
       "permissions": {
-        "owner_ceiling": "Escolha o que este bot pode fazer. Você só pode conceder a ele permissões que também possui. Se você perder uma permissão, o bot também não poderá mais usá-la.",
-        "save_failed": "Falha ao atualizar a permissão do bot"
+        "owner_ceiling": "Escolha o que este bot pode fazer. Você só pode conceder a ele permissões que também possui. Se você perder uma permissão, o bot também não poderá mais usá-la."
       },
       "webhook_empty_description": "Nenhum webhook de entrada foi criado ainda.",
       "webhook_create": "Criar webhook",
