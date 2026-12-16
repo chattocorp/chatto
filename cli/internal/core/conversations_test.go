@@ -164,7 +164,7 @@ func TestConversationRootMessagesUseDirectMessagePolicy(t *testing.T) {
 
 	// With Direct messages set to Unread dot, a conversation message gives
 	// only Badge attention.
-	_, err = c.ReadState().MarkRoomAsRead(ctx, recipient.Id, conversation.GetId(), posted.GetId())
+	_, err = c.ReadState().MarkRoomAsRead(ctx, recipient.Id, conversation.GetId(), posted.GetId(), false)
 	require.NoError(t, err)
 	_, err = c.NotificationPolicy().SetServerNotificationMode(ctx, recipient.Id, notificationTestSignalDirectMessage, evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNREAD_BADGE)
 	require.NoError(t, err)
