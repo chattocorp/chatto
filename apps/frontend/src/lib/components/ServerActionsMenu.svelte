@@ -160,7 +160,11 @@ gutter-only actions, such as reordering, in `ordering`.
       </MenuItem>
     {/if}
     {#if status.serverActionsAvailable}
-      <MenuItem icon="icon-[uil--check-circle]" onclick={handleMarkServerRead}>
+      <MenuItem
+        icon="icon-[uil--check-circle]"
+        disabled={!stores.serverInfo.supportsMarkServerRead}
+        onclick={handleMarkServerRead}
+      >
         {m('room_list.mark_as_read')}
       </MenuItem>
     {/if}

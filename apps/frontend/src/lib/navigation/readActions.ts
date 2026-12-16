@@ -19,6 +19,7 @@ export async function markNavigationRoomAsRead(serverId: string, roomId: string)
 /** Let the server set the cutoff. The client refreshes the viewer's projections. */
 export async function markNavigationServerAsRead(serverId: string): Promise<boolean> {
   const store = serverRegistry.getStore(serverId);
+  if (!store.serverInfo.supportsMarkServerRead) return false;
   try {
     await store.readState.markServerAsRead();
     serverUi(store).roomUnread.resolveUnknownUnread();

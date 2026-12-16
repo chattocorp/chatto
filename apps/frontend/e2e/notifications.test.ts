@@ -60,6 +60,21 @@ test.describe('Mention Notifications', () => {
     await expect(notificationBadge).toHaveClass(/bg-attention/);
   });
 
+  test('disables server reads when discovery returns no features', async ({
+    page,
+    chatPage,
+    authPage
+  }) => {
+    const endpoint = '**/chatto.discovery.v1.ServerDiscoveryService/ListFeatures**';
+    await page.route(endpoint, (route) => route.fulfill({ json: { features: [] } }));
+    const catalog = page.waitForResponse(endpoint);
+    await createAndLoginTestUser(page);
+    await chatPage.goto();
+    await catalog;
+    await authPage.openLogoutMenu();
+    await expect(page.getByRole('menuitem', { name: 'Mark as read' })).toBeDisabled();
+  });
+
   test('one server read request clears a mention in another room', async ({
     page,
     chatPage,

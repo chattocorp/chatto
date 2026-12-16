@@ -41,29 +41,34 @@ export function serverDisplayName(
 
 export class ServerInfoState {
   #capabilityGeneration = 0;
-  readonly #allSessionsSignOut = signal(false);
-  readonly #privateRooms = signal(false);
-  readonly #privateRoomHistory = signal(false);
-  readonly #roomFormats = signal(false);
+  readonly #features = signal<ReadonlySet<string>>(new Set());
+
+  /** True only when this server advertises the server-wide read RPC. */
+  get supportsMarkServerRead(): boolean {
+    return this.error === null && this.#features.get().has('markServerRead');
+  }
 
   /** Whether this server advertises private-room history controls. */
   get supportsPrivateRoomHistory(): boolean {
-    return this.#privateRoomHistory.get();
+    return this.#features.get().has('privateRoomHistory');
   }
 
   /** True when this server advertises room formats. */
   get supportsRoomFormats(): boolean {
-    return this.error === null && this.#roomFormats.get();
+    return this.error === null && this.#features.get().has('roomFormats');
   }
   /** True only after this server advertises global session revocation. */
   get supportsAllSessionsSignOut(): boolean {
-    return this.#allSessionsSignOut.get();
+    return this.#features.get().has('allSessionsSignOut');
   }
   /** Whether this release, or an advertising development build, supports private creation. */
   get supportsPrivateRooms(): boolean {
     if (this.error !== null) return false;
     const support = privateRoomCreationSupport(this.version);
-    return support === 'supported' || (support === 'development' && this.#privateRooms.get());
+    return (
+      support === 'supported' ||
+      (support === 'development' && this.#features.get().has('privateRooms'))
+    );
   }
   #label: string;
   #getPublicServerInfo: (baseUrl: string) => Promise<PublicServerInfo>;
@@ -330,17 +335,13 @@ export class ServerInfoState {
   /** Refresh discovery without changing loading; retain the error on failure. */
   async refreshProfile(): Promise<void> {
     const generation = ++this.#capabilityGeneration;
-    this.#allSessionsSignOut.set(false);
-    this.#privateRooms.set(false);
-    this.#privateRoomHistory.set(false);
-    this.#roomFormats.set(false);
+    this.#features.set(new Set());
     try {
       const info = await this.#getPublicServerInfo(this.#label);
       if (generation !== this.#capabilityGeneration) return;
       this.applyDiscovery(info);
     } catch (err) {
       if (generation !== this.#capabilityGeneration) return;
-      this.#allSessionsSignOut.set(false);
       this.error = err;
       console.error(`[server:${this.#label}] failed to load server info`, err);
     }
@@ -349,10 +350,7 @@ export class ServerInfoState {
   /** Adopt discovery already fetched by a caller, including before registration. */
   applyDiscovery(info: PublicServerInfo): void {
     const generation = ++this.#capabilityGeneration;
-    this.#allSessionsSignOut.set(false);
-    this.#privateRooms.set(false);
-    this.#privateRoomHistory.set(false);
-    this.#roomFormats.set(false);
+    this.#features.set(new Set());
     batch(() => {
       this.#discoverySignal.set(info);
       this.error = null;
@@ -375,14 +373,7 @@ export class ServerInfoState {
         .catch(() => [])
         .then((features) => {
           if (generation === this.#capabilityGeneration && this.error === null) {
-            this.#allSessionsSignOut.set(
-              features.some((feature) => feature.id === 'allSessionsSignOut')
-            );
-            this.#privateRooms.set(features.some((feature) => feature.id === 'privateRooms'));
-            this.#privateRoomHistory.set(
-              features.some((feature) => feature.id === 'privateRoomHistory')
-            );
-            this.#roomFormats.set(features.some((feature) => feature.id === 'roomFormats'));
+            this.#features.set(new Set(features.map((feature) => feature.id)));
           }
         });
     }

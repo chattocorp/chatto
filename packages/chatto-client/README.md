@@ -376,8 +376,10 @@ room timeline and `markThreadAsRead(roomId, threadRootEventId, options)` for a
 thread. Omit the options to read through the latest message.
 For an explicit action, use `markRoomAndThreadsAsRead(roomId)` or
 `markServerAsRead()`. Servers without `markThreadsRead` can advance only the
-room marker for a room action. Check for `markServerRead` before you use the
-server action. It sends one request and returns `Promise<void>`. Older servers
+room marker for a room action. If your host enables feature discovery, check
+`server.serverInfo.supportsMarkServerRead` before you use the server action.
+Otherwise, check for `markServerRead` in the server feature catalog.
+The action sends one request and returns `Promise<void>`. Older servers
 reject the request. A change with `scope: 'server'` applies to all rooms,
 direct messages and threads, including messages that become visible later.
 

@@ -134,6 +134,8 @@ targets, unread counts, read state, or deletion semantics.
   member gains access to a thread later, earlier replies are already read.
   On a server, one action covers all existing messages in rooms, direct
   messages and threads, including messages that become visible later.
+  The bundled frontend enables the server action only if the server advertises
+  `markServerRead`. It never retries the action as separate room reads.
   Neither action changes access. New messages can still cause an Unread dot.
   Reading the room timeline normally does not mark its threads as read.
 - Reading a room or thread marks covered message notifications Read.
@@ -290,7 +292,7 @@ delivery mode; their colour does not show the activity's attention level.
 An inherited cell shows the effective mode at reduced intensity.
 The legend and distinct icons make the state clear without colour alone.
 
-Unread dot decisions use the existing room and thread read boundaries. A thread
+Unread dot decisions use the latest applicable server, room or thread read boundary. A thread
 Unread dot rolls up to its parent room. Reading the thread clears its contribution
 to the room indicator. The Message Read Cursor remains separate and places the
 New messages separator. Cursor lag alone does not create a room dot. Thus,
