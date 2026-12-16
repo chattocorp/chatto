@@ -777,7 +777,7 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 
 	// Root activity: every root message by another member.
 	rootCause := badgeCauseRoomMessage
-	if kind == KindDM {
+	if s.rootMessagesAreDirect(q.roomID) {
 		rootCause = badgeCauseDirectMessage
 	}
 	if includes(0) && broad && badge(rootCause) && newestMessage(sources.roots, floor(0, 0)) {

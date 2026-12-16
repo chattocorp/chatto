@@ -215,7 +215,9 @@ replay cannot recreate a deleted item.
 A room uses its override, its current room-group override, and the user's server
 preference in that order. A direct-message room skips the room-group level. If
 the user has no server preference, the concrete product default supplies the
-server value.
+server value. A conversation, which is a private room without a room group
+([ADR-134](../adr/ADR-134-conversations-are-private-rooms-without-a-group.md)),
+also has no room-group level.
 
 - **Off** — do not create attention for this cause.
 - **Unread dot** — add only a neutral unread dot. Do not create a notification
@@ -230,6 +232,7 @@ server value.
 | Direct calls                   | Push notification   |
 | Room calls                     | Off                 |
 | Root direct message            | Push notification   |
+| Root message in a conversation | Push notification   |
 | Root message in a channel room | Unread dot          |
 | Direct username mention        | Push notification   |
 | Reply to the user's message    | Push notification   |
@@ -242,7 +245,9 @@ server value.
 Both call rows support Off, In-app notification, and Push notification.
 Direct calls use the server setting and an optional override for the individual DM.
 Room calls also support a room-group override. These settings apply when a member
-starts a call. The Direct messages row still controls root messages in a DM.
+starts a call. The Direct messages row still controls root messages in a DM. It also
+controls root messages in a conversation, because the sidebar shows
+conversations with the DMs. The Room messages row does not apply to them.
 The alert offers **Open room** and **Dismiss**. Open room takes the member to the
 conversation, where they can see the current call and choose whether to join.
 

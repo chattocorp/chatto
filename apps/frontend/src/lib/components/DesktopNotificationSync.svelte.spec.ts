@@ -17,6 +17,7 @@ import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 import DesktopNotificationSync from './DesktopNotificationSync.svelte';
 import type { TimelineEventView } from '@chatto/client/timeline/timelineEvents';
 import { desktopNotificationContent } from '$lib/desktop/notificationContent';
+import type { RoomsListItem } from '$lib/state/server/navigation';
 vi.mock('$lib/state/appUi.svelte', () => ({
   getAppUiState: () => ({ disableRoomCallWideFor: vi.fn() })
 }));
@@ -28,14 +29,20 @@ const mocks = vi.hoisted(() => ({
   goto: vi.fn(async () => {}),
   highlight: vi.fn(),
   presence: { status: 0 },
-  attention: vi.fn((row: NotificationOccurrenceItem) => row.unread)
+  attention: vi.fn((row: NotificationOccurrenceItem) => row.unread),
+  navigationRooms: [] as RoomsListItem[]
 }));
 vi.mock('$app/navigation', () => ({ goto: mocks.goto }));
 vi.mock('$lib/state/server/serverUi', () => ({
   serverUi: () => ({
     attention: { needsAttention: mocks.attention },
     pendingHighlights: { set: mocks.highlight },
-    navigation: { rooms: [], currentUserId: null }
+    navigation: {
+      get rooms() {
+        return mocks.navigationRooms;
+      },
+      currentUserId: null
+    }
   })
 }));
 vi.mock('$lib/state/server/presencePreference', () => ({
@@ -124,6 +131,7 @@ describe('DesktopNotificationSync', () => {
     mocks.attention.mockImplementation((row) => row.unread);
   });
   afterEach(() => {
+    mocks.navigationRooms = [];
     stopClicks();
     desktopNotifications.enabled = false;
     delete window.chattoDesktop;
@@ -250,6 +258,28 @@ describe('DesktopNotificationSync', () => {
       body: signalKind === NotificationSignalKind.DIRECT_MESSAGE ? '' : '#private room'
     });
     // The fixture exposes no request API or store-creation method.
+  });
+
+  it('names a conversation in a direct-message alert', () => {
+    mocks.navigationRooms = [
+      {
+        id: 'room',
+        name: 'Weekend trip',
+        type: RoomKind.CHANNEL,
+        isUniversal: false,
+        isPrivate: true,
+        isConversation: true,
+        viewerIsMember: true,
+        viewerCanJoinRoom: false,
+        viewerCanManageRoom: false,
+        members: [],
+        viewerNotificationCount: 0,
+        viewerImportantNotificationCount: 0
+      }
+    ];
+    const f = fixture();
+    const item = row('new', 101, { signalKind: NotificationSignalKind.DIRECT_MESSAGE });
+    expect(desktopNotificationContent(f.store, item).body).toBe('Weekend trip');
   });
 
   it('uses a loaded message immediately and does not repeat an alert when content changes', async () => {

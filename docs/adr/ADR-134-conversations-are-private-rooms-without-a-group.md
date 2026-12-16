@@ -65,6 +65,11 @@ then uses room and server decisions only.
    other management stay with `room.manage`. Room-scope rights for the
    creator come later from scoped role assignments
    ([#4043](https://github.com/chattocorp/chatto/issues/4043), ADR-133).
+9. **Notifications.** Root messages in a conversation are direct messages for
+   notification policy, as in a DM. The **Direct messages** setting controls
+   them, with the default Push notification. The **Room messages** setting does
+   not apply. A conversation that a manager moves into a room group then uses
+   the Room messages setting. See FDR-012.
 
 ## Consequences
 

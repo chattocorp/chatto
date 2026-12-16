@@ -708,7 +708,14 @@ func buildPayloadFromOccurrence(
 
 	switch {
 	case occurrence.GetSignal().GetDirectMessageReceived() != nil:
-		payload.Title = fmt.Sprintf("@%s sent you a new DM", actorDisplayName)
+		// A conversation (ADR-134) also sends direct messages. Only a named
+		// conversation has a room name here; DMs and unnamed conversations
+		// do not.
+		if roomName != "" {
+			payload.Title = fmt.Sprintf("@%s posted in %s", actorDisplayName, roomName)
+		} else {
+			payload.Title = fmt.Sprintf("@%s sent you a new DM", actorDisplayName)
+		}
 		payload.Body = preview
 		payload.Tag = OccurrenceTag(occurrence)
 		payload.URL = buildNotificationURL(navigationBaseURL, target.GetRoomId(), "", "")

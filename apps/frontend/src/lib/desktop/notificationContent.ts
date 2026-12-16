@@ -17,11 +17,15 @@ export function desktopNotificationContent(
   row: NotificationOccurrenceItem
 ): { title: string; body: string } {
   const navigation = serverUi(store).navigation;
+  const listed = listedRoom(navigation, row.room?.id);
+  // A direct message in a DM needs no room name. A conversation (ADR-134)
+  // also sends direct messages, but it can have several members, so show it.
   const room =
-    row.signalKind === NotificationSignalKind.DIRECT_MESSAGE || !row.room
+    !row.room ||
+    (row.signalKind === NotificationSignalKind.DIRECT_MESSAGE && !listed?.isConversation)
       ? ''
       : roomNameById(navigation, row.room.id, row.room.name);
-  const roomIsPrivate = listedRoom(navigation, row.room?.id)?.isPrivate;
+  const roomIsPrivate = listed?.isPrivate;
   let preview = '';
   if (row.room && row.eventId && store.notifications.canDisplayOccurrence(row)) {
     const event = store.knownMessage(row.room.id, row.eventId);

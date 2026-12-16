@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
 // TestConversations covers ADR-134: a private room without a room group is a
@@ -105,4 +107,54 @@ func TestConversations(t *testing.T) {
 		require.Equal(t, lobbyID, room.GetGroupId())
 		require.True(t, room.Private)
 	})
+}
+
+// TestConversationRootMessagesUseDirectMessagePolicy covers ADR-134 and
+// FDR-012: root messages in a conversation use the Direct messages policy, as
+// in a DM. A private room in a room group keeps the Room messages policy.
+func TestConversationRootMessagesUseDirectMessagePolicy(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	commands := c.RoomCommands()
+	lobbyID := seedLobbyID(t, c)
+	author := mustCreateUser(t, ctx, c, SystemActorID, "conversation-notify-author", "Author", "password123")
+	recipient := mustCreateUser(t, ctx, c, SystemActorID, "conversation-notify-recipient", "Recipient", "password123")
+
+	conversation, err := commands.CreateRoom(ctx, RoomCreateInput{ActorID: author.Id, Private: true})
+	require.NoError(t, err)
+	require.NoError(t, c.GrantGroupPermission(ctx, SystemActorID, lobbyID, RoleEveryone, PermRoomCreate))
+	grouped, err := commands.CreateRoom(ctx, RoomCreateInput{ActorID: author.Id, GroupID: lobbyID, Private: true})
+	require.NoError(t, err)
+	for _, roomID := range []string{conversation.GetId(), grouped.GetId()} {
+		_, err := c.AddMember(ctx, SystemActorID, KindChannel, roomID, recipient.Id)
+		require.NoError(t, err)
+	}
+	// The Room messages row must not control conversations.
+	_, err = c.NotificationPolicy().SetServerNotificationMode(ctx, recipient.Id, notificationTestSignalRoomMessage, evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_OFF)
+	require.NoError(t, err)
+
+	posted, err := c.PostMessage(ctx, KindChannel, conversation.GetId(), author.Id, "conversation root", nil, "", "", nil, false)
+	require.NoError(t, err)
+	_, err = c.PostMessage(ctx, KindChannel, grouped.GetId(), author.Id, "grouped root", nil, "", "", nil, false)
+	require.NoError(t, err)
+	require.NoError(t, c.notificationMaterializer.WaitCurrent(ctx))
+
+	occurrences := testNotificationOccurrences(t, c, recipient.Id)
+	require.Len(t, occurrences, 1)
+	require.Equal(t, posted.GetId(), occurrences[0].GetSourceEventId())
+	require.True(t, testOccurrenceHasKind(occurrences[0], notificationTestSignalDirectMessage))
+
+	// With Direct messages set to Unread dot, a conversation message gives
+	// only Badge attention.
+	_, err = c.ReadState().MarkRoomAsRead(ctx, recipient.Id, conversation.GetId(), posted.GetId())
+	require.NoError(t, err)
+	_, err = c.NotificationPolicy().SetServerNotificationMode(ctx, recipient.Id, notificationTestSignalDirectMessage, evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNREAD_BADGE)
+	require.NoError(t, err)
+	_, err = c.PostMessage(ctx, KindChannel, conversation.GetId(), author.Id, "badge only", nil, "", "", nil, false)
+	require.NoError(t, err)
+	require.NoError(t, c.notificationMaterializer.WaitCurrent(ctx))
+	require.Len(t, testNotificationOccurrences(t, c, recipient.Id), 1)
+	unread, err := c.HasUnread(ctx, KindChannel, recipient.Id, conversation.GetId())
+	require.NoError(t, err)
+	require.True(t, unread)
 }
