@@ -345,8 +345,15 @@ async function waitForSidebarRooms(page: Page, expectedCount: number): Promise<s
 /**
  * Wait for exactly `expectedCount` section headers to appear, then return their names in order.
  */
+/**
+ * Headers of the room-group sections. The Direct Messages section is not a
+ * room group, and it shows for every member who can start a conversation.
+ */
+const ROOM_GROUP_HEADERS =
+  '.room-list [data-room-group-sections] > [data-testid="pane-section"] [data-testid="pane-section-header"]';
+
 async function waitForSidebarSets(page: Page, expectedCount: number): Promise<string[]> {
-  const headers = page.locator('.room-list [data-testid="pane-section-header"]');
+  const headers = page.locator(ROOM_GROUP_HEADERS);
 
   if (expectedCount === 0) {
     // Confirm no headers appeared — use toPass() to give time for any
@@ -757,13 +764,12 @@ test.describe('Room Layout', () => {
       await page.reload();
       // The saved layout can contain both groups in their previous order.
       // Wait for the reordered layout to arrive through realtime catch-up.
-      await expect(page.locator('.room-list [data-testid="pane-section-header"]')).toHaveText(
-        ['Projects', 'Main'],
-        {
-          timeout: TIMEOUTS.SERVER_MUTATION_SYNC
-        }
-      );
-      await expect(page.locator('[data-testid="pane-section"]')).toHaveCount(2);
+      await expect(page.locator(ROOM_GROUP_HEADERS)).toHaveText(['Projects', 'Main'], {
+        timeout: TIMEOUTS.SERVER_MUTATION_SYNC
+      });
+      await expect(
+        page.locator('.room-list [data-room-group-sections] > [data-testid="pane-section"]')
+      ).toHaveCount(2);
     });
   });
 

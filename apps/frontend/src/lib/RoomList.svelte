@@ -1280,6 +1280,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   <nav class="room-list md:w-full">
     <div
       class={groupDragEnabled ? 'sidebar-drop-target' : undefined}
+      data-room-group-sections
       data-testid={groupDragEnabled ? 'room-groups-dropzone' : undefined}
       {@attach groupDragEnabled ? groupDragAttachment : undefined}
     >
