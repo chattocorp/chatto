@@ -23,7 +23,6 @@ export const root = '/';
 
 export const login = '/login';
 export const register = '/register';
-export const registerComplete = (token: string) => `/register/complete?token=${token}`;
 export const forgotPassword = '/forgot-password';
 export const resetPassword = (token: string) => `/reset-password?token=${token}`;
 export const passwordLogin = '/login/password';

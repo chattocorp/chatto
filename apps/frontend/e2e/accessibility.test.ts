@@ -223,7 +223,7 @@ test.describe('Route accessibility', () => {
     await expect(page.getByRole('dialog')).toBeHidden();
   });
 
-  test('public authentication routes meet WCAG A and AA rules', async ({ page }) => {
+  test('public authentication routes meet WCAG A and AA rules', async ({ page, authPage }) => {
     for (const [state, route, heading] of [
       ['login', routes.login, /sign in/i],
       ['password login', routes.passwordLogin, /sign in/i],
@@ -234,6 +234,10 @@ test.describe('Route accessibility', () => {
       await expect(page.getByRole('heading', { name: heading })).toBeVisible();
       await expectNoAccessibilityViolations(page, state);
     }
+
+    await authPage.gotoRegister();
+    await authPage.verifyRegistrationEmail(`registration-a11y-${Date.now()}@example.com`);
+    await expectNoAccessibilityViolations(page, 'registration account details');
   });
 
   test('desktop chat and account settings meet WCAG A and AA rules', async ({ page, chatPage }) => {
@@ -288,7 +292,6 @@ test.describe('Route accessibility', () => {
     // above covers that destination.
     for (const [state, route] of [
       ['reset password', routes.resetPassword('invalid-token')],
-      ['registration completion', routes.registerComplete('invalid-token')],
       ['SSO confirmation', '/sso/confirm'],
       ['server callback', '/servers/callback'],
       ['error page', '/this-page-does-not-exist']
