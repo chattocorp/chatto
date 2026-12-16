@@ -138,17 +138,19 @@ current room state after a snapshot fallback.
 
 ### 7. Moderated removal separates membership from suspension
 
-**Decision:** Removing someone from a channel room appends a normal `UserLeftRoomEvent` with the target user as actor and a moderator audit fact. Removal without suspension uses `RoomMemberRemovedEvent` with a reason. Removal with suspension uses the stored `RoomMemberBannedEvent` format with an optional expiry; `RoomMemberUnbannedEvent` records lifting it. DMs are excluded; their participant set is fixed by DM creation policy in FDR-007.
-**Why:** Other members see an ordinary leave in room history. The moderator action stays auditable, and only a chosen suspension prevents rejoining. Existing stored ban events remain readable.
-**Tradeoff:** A moderated removal has two durable facts: one public membership transition and one audit fact.
+**Decision:** Store one event for each departure. A voluntary leave uses `UserLeftRoomEvent`. Removing a member uses `RoomMemberRemovedEvent`. A removal with a suspension uses `RoomMemberBannedEvent` with an optional expiry. Only a suspension prevents rejoining. DMs have fixed membership (FDR-007).
 
-### 8. The event actor is the member who joined or left
+**Why:** The removal already identifies the person who acted and the member whose access ended. This one fact also ends call access and notification delivery for that member.
 
-**Decision:** The actor of `UserJoinedRoomEvent` or `UserLeftRoomEvent` is always the person whose membership changed. If a conversation member removes another member with `RemoveMember`, the leave event also records `removed_by_user_id`. The timeline can then show “Bob removed Alice” even if the room later moves into a group. Voluntary leaves, manager actions outside this rule, and moderated removals leave this field empty. Manager and moderator actions retain their separate audit records. A user with an active suspension sees an ordinary join denial.
+**Tradeoff:** Earlier servers wrote a separate leave after each removal or suspension. Replay uses that leave for the timeline and realtime stream exactly once. An earlier suspension still takes effect at the original suspension event.
 
-**Why:** Membership, calls and access checks use the actor. Conversation members can see who ended a membership without access to the moderation log.
+### 8. Public membership events identify the member whose membership changed
 
-**Tradeoff:** A client that does not read the field shows an ordinary leave. Earlier events without this field also show an ordinary leave.
+**Decision:** The server sends a leave with the departing member as the actor in the timeline, live stream and replay. Only a removal by a conversation participant through `RemoveMember` sets `removed_by_user_id` in the public timeline. The server records how the removal happened at the time of the action. Moving the room into a group cannot change that attribution.
+
+**Why:** Clients must remove the correct member. The timeline can show “Bob removed Alice” for a participant action. For manager and moderator actions, the server omits the identity of the person who acted and any reason from public events and related profile data. The audit log retains both. A user with an active suspension sees an ordinary join denial.
+
+**Tradeoff:** A client that ignores the additional timeline field shows an ordinary leave.
 
 ### 9. Server-admin exposes active room suspensions
 

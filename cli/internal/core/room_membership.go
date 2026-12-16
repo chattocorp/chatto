@@ -267,7 +267,7 @@ func (m *RoomMembershipModel) LeaveRoom(ctx context.Context, actorID string, kin
 			return struct{}{}, nil
 		}
 
-		if err := m.appendRoomLeaveBatch(ctx, kind, room_id, user_id, expectedSeq, roomLeaveCause{}); err != nil {
+		if err := m.appendRoomLeaveBatch(ctx, kind, expectedSeq, newRoomLeaveEvent(room_id, user_id)); err != nil {
 			return struct{}{}, err
 		}
 		m.logger.Info("Deleted room membership", "user_id", user_id, "kind", kind, "room_id", room_id)
@@ -277,10 +277,8 @@ func (m *RoomMembershipModel) LeaveRoom(ctx context.Context, actorID string, kin
 }
 
 // RemoveMember removes another user's explicit channel-room membership.
-// Authorization: caller must verify room.manage before calling.
-//
-// The public membership transition remains a UserLeftRoomEvent with the target
-// user as actor. A separate moderation event records who performed the removal.
+// The caller must verify room.manage. Only the command path can authorize
+// a removal as a conversation participant.
 func (m *RoomMembershipModel) RemoveMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string) (bool, error) {
 	return m.removeMember(ctx, actorID, kind, roomID, targetUserID, nil)
 }
@@ -342,20 +340,12 @@ func (m *RoomMembershipModel) removeMember(ctx context.Context, actorID string, 
 			return false, nil
 		}
 
-		auditEvent := newEvent(actorID, &evtv1.Event{
-			Event: &evtv1.Event_RoomMemberRemoved{
-				RoomMemberRemoved: &evtv1.RoomMemberRemovedEvent{
-					RoomId: roomID,
-					UserId: targetUserID,
-				},
-			},
-		})
-
-		cause := roomLeaveCause{audit: auditEvent}
+		removalKind := evtv1.RoomMemberRemovalKind_ROOM_MEMBER_REMOVAL_KIND_MODERATION
 		if asParticipant {
-			cause.removedByUserID = actorID
+			removalKind = evtv1.RoomMemberRemovalKind_ROOM_MEMBER_REMOVAL_KIND_CONVERSATION_MEMBER
 		}
-		if err := m.appendRoomLeaveBatch(ctx, kind, roomID, targetUserID, expectedSeq, cause); err != nil {
+		removal := newRoomRemovalEvent(actorID, roomID, targetUserID, removalKind, "")
+		if err := m.appendRoomLeaveBatch(ctx, kind, expectedSeq, removal); err != nil {
 			return false, err
 		}
 		m.logger.Info("Removed room membership", "actor_id", actorID, "user_id", targetUserID, "kind", kind, "room_id", roomID)
@@ -385,32 +375,29 @@ func (m *RoomMembershipModel) waitForRoomLeaveTail(ctx context.Context, filter s
 	return nil
 }
 
-// roomLeaveCause separates the private audit record from the attribution
-// visible to conversation members. A voluntary leave has neither.
-type roomLeaveCause struct {
-	audit           *evtv1.Event
-	removedByUserID string
+func newRoomLeaveEvent(roomID, userID string) *evtv1.Event {
+	return newEvent(userID, &evtv1.Event{Event: &evtv1.Event_UserLeftRoom{
+		UserLeftRoom: &evtv1.UserLeftRoomEvent{RoomId: roomID},
+	}})
 }
 
-func (m *RoomMembershipModel) appendRoomLeaveBatch(ctx context.Context, kind RoomKind, roomID, userID string, expectedSeq uint64, cause roomLeaveCause) error {
+func newRoomRemovalEvent(actorID, roomID, userID string, kind evtv1.RoomMemberRemovalKind, reason string) *evtv1.Event {
+	return newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RoomMemberRemoved{
+		RoomMemberRemoved: &evtv1.RoomMemberRemovedEvent{RoomId: roomID, UserId: userID, Kind: kind, Reason: reason},
+	}})
+}
+
+// The first fact ends membership. Call cleanup and automatic archival must
+// commit with it, even when the actor and departing member are different.
+func (m *RoomMembershipModel) appendRoomLeaveBatch(ctx context.Context, kind RoomKind, expectedSeq uint64, event *evtv1.Event) error {
+	departure, ok := RoomDepartureOf(event)
+	if !ok {
+		return fmt.Errorf("expected a room departure, got %T", event.GetEvent())
+	}
+	roomID, userID := departure.RoomID, departure.UserID
 	agg := evtstream.RoomAggregate(roomID)
 	filter := agg.AllEventsFilter()
-
-	leaveEvent := newEvent(userID, &evtv1.Event{
-		Event: &evtv1.Event_UserLeftRoom{
-			UserLeftRoom: &evtv1.UserLeftRoomEvent{
-				RoomId:          roomID,
-				RemovedByUserId: cause.removedByUserID,
-			},
-		},
-	})
-
-	eventsToAppend := make([]*evtv1.Event, 0, 4)
-	if cause.audit != nil {
-		eventsToAppend = append(eventsToAppend, cause.audit)
-	}
-	leaveIndex := len(eventsToAppend)
-	eventsToAppend = append(eventsToAppend, leaveEvent)
+	eventsToAppend := []*evtv1.Event{event}
 
 	var cleanup roomLeaveCallCleanup
 	if m.calls != nil {
@@ -462,7 +449,7 @@ func (m *RoomMembershipModel) appendRoomLeaveBatch(ctx context.Context, kind Roo
 	if err != nil {
 		return fmt.Errorf("publish room leave batch: %w", err)
 	}
-	leaveSequence := seqs[leaveIndex]
+	leaveSequence := seqs[0]
 	// Record the committed cutoff before a rejoin can make an older delayed
 	// source look visible again. Creation itself remains owned exclusively by
 	// the causally ordered durable worker.
@@ -471,7 +458,7 @@ func (m *RoomMembershipModel) appendRoomLeaveBatch(ctx context.Context, kind Roo
 			return fmt.Errorf("record notification visibility boundary: %w", err)
 		}
 	}
-	pos := events.SubjectPosition(filter, seqs[len(eventsToAppend)-1])
+	pos := events.SubjectPosition(filter, seqs[len(seqs)-1])
 
 	cleanupErr := m.calls.cleanupMembershipEndedCallKey(ctx, cleanup.endedKeyRef)
 
@@ -609,7 +596,7 @@ func (m *RoomMembershipModel) deleteUserRoomMembershipsOfKind(ctx context.Contex
 				m.logger.Warn("Failed to wait for room projections during user cleanup", "room_id", entry.roomID, "error", err)
 				break
 			}
-			if err := m.appendRoomLeaveBatch(ctx, kind, entry.roomID, user_id, expectedSeq, roomLeaveCause{}); err != nil {
+			if err := m.appendRoomLeaveBatch(ctx, kind, expectedSeq, newRoomLeaveEvent(entry.roomID, user_id)); err != nil {
 				if errors.Is(err, events.ErrConflict) {
 					select {
 					case <-ctx.Done():

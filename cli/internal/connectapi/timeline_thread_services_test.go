@@ -13,6 +13,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/chattocorp/chatto/cli/internal/core"
@@ -1583,4 +1584,71 @@ func TestMessageBatchHydratesEchoAndOriginalAfterAuthorizedAliasEdit(t *testing.
 		require.Equal(t, root.Id, message.GetInReplyTo())
 		require.NotNil(t, message.GetUpdatedAt())
 	}
+}
+
+func TestRoomTimelineDeparturePrivacy(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	ctx := env.ctx
+	moderator, err := env.core.CreateUser(ctx, core.SystemActorID, "departure-mod", "Moderator", "password")
+	require.NoError(t, err)
+	target, err := env.core.CreateUser(ctx, core.SystemActorID, "departure-target", "Target", "password")
+	require.NoError(t, err)
+
+	read := func(roomID string) *apiv1.RoomTimelinePage {
+		t.Helper()
+		resp, err := env.rooms.GetRoomEvents(withCaller(ctx, env.viewer), connect.NewRequest(&apiv1.GetRoomEventsRequest{RoomId: roomID, Limit: 20}))
+		require.NoError(t, err)
+		return resp.Msg.GetPage()
+	}
+	const reason = "private moderation detail"
+	room := env.createJoinedRoom("departure-privacy")
+	env.grantRoomManage(t, room.Id, moderator.Id)
+	require.NoError(t, env.core.GrantUserRoomPermission(ctx, core.SystemActorID, room.Id, moderator.Id, core.PermRoomMemberRemove))
+	for _, action := range []string{"manage", "moderate", "suspend"} {
+		_, err = env.core.JoinRoom(ctx, target.Id, core.KindChannel, target.Id, room.Id)
+		require.NoError(t, err)
+		if action == "manage" {
+			_, err = env.core.RoomCommands().RemoveMember(ctx, core.RoomUserInput{ActorID: moderator.Id, RoomID: room.Id, UserID: target.Id})
+		} else {
+			err = env.core.RoomCommands().RemoveUser(ctx, core.RoomRemoveUserInput{ActorID: moderator.Id, RoomID: room.Id, UserID: target.Id, Reason: reason, Suspension: action == "suspend"})
+		}
+		require.NoError(t, err)
+	}
+	page := read(room.Id)
+	var leaves int
+	for _, event := range page.GetEvents() {
+		if left := event.GetUserLeftRoom(); left != nil {
+			leaves++
+			require.Equal(t, target.Id, event.GetActorId())
+			require.Empty(t, left.GetRemovedByUserId())
+		}
+	}
+	require.Equal(t, 3, leaves)
+	require.Contains(t, page.GetIncludes().GetUsers(), target.Id)
+	require.NotContains(t, page.GetIncludes().GetUsers(), moderator.Id)
+	data, err := proto.Marshal(page)
+	require.NoError(t, err)
+	require.False(t, bytes.Contains(data, []byte(moderator.Id)))
+	require.False(t, bytes.Contains(data, []byte(reason)))
+	stored, _, err := env.core.EventPublisher.SubjectEvents(ctx, evtstream.RoomAggregate(room.Id).Subject(evtstream.EventUserLeftRoom))
+	require.NoError(t, err)
+	require.Empty(t, stored)
+
+	// A later group move must not erase the original peer attribution.
+	conversation, err := env.core.RoomCommands().CreateRoom(ctx, core.RoomCreateInput{ActorID: env.viewer.Id, Private: true})
+	require.NoError(t, err)
+	_, err = env.core.AddMember(ctx, core.SystemActorID, core.KindChannel, conversation.Id, target.Id)
+	require.NoError(t, err)
+	removed, err := env.core.RoomCommands().RemoveMember(ctx, core.RoomUserInput{ActorID: env.viewer.Id, RoomID: conversation.Id, UserID: target.Id})
+	require.NoError(t, err)
+	require.True(t, removed)
+	groups, err := env.core.ListRoomGroupsOrdered(ctx, core.KindChannel)
+	require.NoError(t, err)
+	require.NotEmpty(t, groups)
+	require.NoError(t, env.core.RoomLayout().MoveRoomToGroup(ctx, core.SystemActorID, conversation.Id, groups[0].Id))
+	rows := read(conversation.Id).GetEvents()
+	require.NotEmpty(t, rows)
+	last := rows[len(rows)-1]
+	require.Equal(t, target.Id, last.GetActorId())
+	require.Equal(t, env.viewer.Id, last.GetUserLeftRoom().GetRemovedByUserId())
 }

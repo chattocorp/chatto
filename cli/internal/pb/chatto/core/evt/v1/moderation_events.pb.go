@@ -22,17 +22,72 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Record the authority at write time. A later group move must not change it.
+type RoomMemberRemovalKind int32
+
+const (
+	// Legacy audit fact. A separate UserLeftRoomEvent records the departure.
+	RoomMemberRemovalKind_ROOM_MEMBER_REMOVAL_KIND_UNSPECIFIED RoomMemberRemovalKind = 0
+	// Manager or moderator action, with or without a private reason.
+	RoomMemberRemovalKind_ROOM_MEMBER_REMOVAL_KIND_MODERATION          RoomMemberRemovalKind = 1
+	RoomMemberRemovalKind_ROOM_MEMBER_REMOVAL_KIND_CONVERSATION_MEMBER RoomMemberRemovalKind = 2
+)
+
+// Enum value maps for RoomMemberRemovalKind.
+var (
+	RoomMemberRemovalKind_name = map[int32]string{
+		0: "ROOM_MEMBER_REMOVAL_KIND_UNSPECIFIED",
+		1: "ROOM_MEMBER_REMOVAL_KIND_MODERATION",
+		2: "ROOM_MEMBER_REMOVAL_KIND_CONVERSATION_MEMBER",
+	}
+	RoomMemberRemovalKind_value = map[string]int32{
+		"ROOM_MEMBER_REMOVAL_KIND_UNSPECIFIED":         0,
+		"ROOM_MEMBER_REMOVAL_KIND_MODERATION":          1,
+		"ROOM_MEMBER_REMOVAL_KIND_CONVERSATION_MEMBER": 2,
+	}
+)
+
+func (x RoomMemberRemovalKind) Enum() *RoomMemberRemovalKind {
+	p := new(RoomMemberRemovalKind)
+	*p = x
+	return p
+}
+
+func (x RoomMemberRemovalKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (RoomMemberRemovalKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_chatto_core_evt_v1_moderation_events_proto_enumTypes[0].Descriptor()
+}
+
+func (RoomMemberRemovalKind) Type() protoreflect.EnumType {
+	return &file_chatto_core_evt_v1_moderation_events_proto_enumTypes[0]
+}
+
+func (x RoomMemberRemovalKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use RoomMemberRemovalKind.Descriptor instead.
+func (RoomMemberRemovalKind) EnumDescriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_moderation_events_proto_rawDescGZIP(), []int{0}
+}
+
 // RoomMemberBannedEvent records a moderator banning a user from a channel room.
 // The Event envelope actor_id is the moderator. The payload user_id is the
 // target. Absence of expires_at means the ban is indefinite.
 type RoomMemberBannedEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RoomId        string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Reason        string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
-	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=expires_at,json=expiresAt,proto3,oneof" json:"expires_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	RoomId    string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	UserId    string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Reason    string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=expires_at,json=expiresAt,proto3,oneof" json:"expires_at,omitempty"`
+	// True when this fact also supplies the public leave. Older bans already
+	// end membership but have a separate UserLeftRoomEvent for the leave.
+	RecordsDeparture bool `protobuf:"varint,5,opt,name=records_departure,json=recordsDeparture,proto3" json:"records_departure,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *RoomMemberBannedEvent) Reset() {
@@ -91,6 +146,13 @@ func (x *RoomMemberBannedEvent) GetExpiresAt() *timestamppb.Timestamp {
 		return x.ExpiresAt
 	}
 	return nil
+}
+
+func (x *RoomMemberBannedEvent) GetRecordsDeparture() bool {
+	if x != nil {
+		return x.RecordsDeparture
+	}
+	return false
 }
 
 // RoomMemberUnbannedEvent records a moderator removing a room ban.
@@ -211,14 +273,14 @@ func (x *RoomMemberAddedEvent) GetUserId() string {
 	return ""
 }
 
-// RoomMemberRemovedEvent records a manager removing a user from a channel room.
-// The Event envelope actor_id is the manager. The payload user_id is the
-// target. A moderated removal has a reason; ordinary member management does not.
+// The envelope actor_id identifies who removed the member. Only a removal
+// by a conversation member discloses that actor in the public timeline.
 type RoomMemberRemovedEvent struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	RoomId        string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
 	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Reason        string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	Kind          RoomMemberRemovalKind  `protobuf:"varint,4,opt,name=kind,proto3,enum=chatto.core.evt.v1.RoomMemberRemovalKind" json:"kind,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -274,17 +336,25 @@ func (x *RoomMemberRemovedEvent) GetReason() string {
 	return ""
 }
 
+func (x *RoomMemberRemovedEvent) GetKind() RoomMemberRemovalKind {
+	if x != nil {
+		return x.Kind
+	}
+	return RoomMemberRemovalKind_ROOM_MEMBER_REMOVAL_KIND_UNSPECIFIED
+}
+
 var File_chatto_core_evt_v1_moderation_events_proto protoreflect.FileDescriptor
 
 const file_chatto_core_evt_v1_moderation_events_proto_rawDesc = "" +
 	"\n" +
-	"*chatto/core/evt/v1/moderation_events.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb0\x01\n" +
+	"*chatto/core/evt/v1/moderation_events.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xdd\x01\n" +
 	"\x15RoomMemberBannedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12>\n" +
 	"\n" +
-	"expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampH\x00R\texpiresAt\x88\x01\x01B\r\n" +
+	"expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampH\x00R\texpiresAt\x88\x01\x01\x12+\n" +
+	"\x11records_departure\x18\x05 \x01(\bR\x10recordsDepartureB\r\n" +
 	"\v_expires_at\"c\n" +
 	"\x17RoomMemberUnbannedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x17\n" +
@@ -292,11 +362,16 @@ const file_chatto_core_evt_v1_moderation_events_proto_rawDesc = "" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\"H\n" +
 	"\x14RoomMemberAddedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\tR\x06userId\"b\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\"\xa1\x01\n" +
 	"\x16RoomMemberRemovedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x16\n" +
-	"\x06reason\x18\x03 \x01(\tR\x06reasonB\xe1\x01\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\x12=\n" +
+	"\x04kind\x18\x04 \x01(\x0e2).chatto.core.evt.v1.RoomMemberRemovalKindR\x04kind*\x9c\x01\n" +
+	"\x15RoomMemberRemovalKind\x12(\n" +
+	"$ROOM_MEMBER_REMOVAL_KIND_UNSPECIFIED\x10\x00\x12'\n" +
+	"#ROOM_MEMBER_REMOVAL_KIND_MODERATION\x10\x01\x120\n" +
+	",ROOM_MEMBER_REMOVAL_KIND_CONVERSATION_MEMBER\x10\x02B\xe1\x01\n" +
 	"\x16com.chatto.core.evt.v1B\x15ModerationEventsProtoP\x01ZEgithub.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1;evtv1\xa2\x02\x03CCE\xaa\x02\x12Chatto.Core.Evt.V1\xca\x02\x12Chatto\\Core\\Evt\\V1\xe2\x02\x1eChatto\\Core\\Evt\\V1\\GPBMetadata\xea\x02\x15Chatto::Core::Evt::V1b\x06proto3"
 
 var (
@@ -311,21 +386,24 @@ func file_chatto_core_evt_v1_moderation_events_proto_rawDescGZIP() []byte {
 	return file_chatto_core_evt_v1_moderation_events_proto_rawDescData
 }
 
+var file_chatto_core_evt_v1_moderation_events_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_chatto_core_evt_v1_moderation_events_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_chatto_core_evt_v1_moderation_events_proto_goTypes = []any{
-	(*RoomMemberBannedEvent)(nil),   // 0: chatto.core.evt.v1.RoomMemberBannedEvent
-	(*RoomMemberUnbannedEvent)(nil), // 1: chatto.core.evt.v1.RoomMemberUnbannedEvent
-	(*RoomMemberAddedEvent)(nil),    // 2: chatto.core.evt.v1.RoomMemberAddedEvent
-	(*RoomMemberRemovedEvent)(nil),  // 3: chatto.core.evt.v1.RoomMemberRemovedEvent
-	(*timestamppb.Timestamp)(nil),   // 4: google.protobuf.Timestamp
+	(RoomMemberRemovalKind)(0),      // 0: chatto.core.evt.v1.RoomMemberRemovalKind
+	(*RoomMemberBannedEvent)(nil),   // 1: chatto.core.evt.v1.RoomMemberBannedEvent
+	(*RoomMemberUnbannedEvent)(nil), // 2: chatto.core.evt.v1.RoomMemberUnbannedEvent
+	(*RoomMemberAddedEvent)(nil),    // 3: chatto.core.evt.v1.RoomMemberAddedEvent
+	(*RoomMemberRemovedEvent)(nil),  // 4: chatto.core.evt.v1.RoomMemberRemovedEvent
+	(*timestamppb.Timestamp)(nil),   // 5: google.protobuf.Timestamp
 }
 var file_chatto_core_evt_v1_moderation_events_proto_depIdxs = []int32{
-	4, // 0: chatto.core.evt.v1.RoomMemberBannedEvent.expires_at:type_name -> google.protobuf.Timestamp
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	5, // 0: chatto.core.evt.v1.RoomMemberBannedEvent.expires_at:type_name -> google.protobuf.Timestamp
+	0, // 1: chatto.core.evt.v1.RoomMemberRemovedEvent.kind:type_name -> chatto.core.evt.v1.RoomMemberRemovalKind
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_evt_v1_moderation_events_proto_init() }
@@ -339,13 +417,14 @@ func file_chatto_core_evt_v1_moderation_events_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_core_evt_v1_moderation_events_proto_rawDesc), len(file_chatto_core_evt_v1_moderation_events_proto_rawDesc)),
-			NumEnums:      0,
+			NumEnums:      1,
 			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_chatto_core_evt_v1_moderation_events_proto_goTypes,
 		DependencyIndexes: file_chatto_core_evt_v1_moderation_events_proto_depIdxs,
+		EnumInfos:         file_chatto_core_evt_v1_moderation_events_proto_enumTypes,
 		MessageInfos:      file_chatto_core_evt_v1_moderation_events_proto_msgTypes,
 	}.Build()
 	File_chatto_core_evt_v1_moderation_events_proto = out.File

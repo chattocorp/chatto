@@ -10,9 +10,8 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// v3 keeps private-room history cutoffs. Separate it from v2 so an older
-// server cannot overwrite a snapshot without preserving its cutoffs.
-var roomDirectorySnapshotContractID = snapshotContractID("v3", &projectionv1.RoomDirectoryProjectionSnapshot{})
+// v4 ends membership on standalone removals.
+var roomDirectorySnapshotContractID = snapshotContractID("v4", &projectionv1.RoomDirectoryProjectionSnapshot{})
 
 func (*RoomDirectoryProjection) SnapshotContractID() string {
 	return roomDirectorySnapshotContractID

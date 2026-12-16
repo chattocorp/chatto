@@ -132,13 +132,14 @@ func (p *CallStateProjection) Apply(event *evtv1.Event, seq uint64) error {
 			delete(p.rooms, roomID)
 			delete(p.activeCalls, roomID)
 		}
-	case *evtv1.Event_UserLeftRoom:
-		if event.GetActorId() == "" {
+	case *evtv1.Event_UserLeftRoom, *evtv1.Event_RoomMemberRemoved, *evtv1.Event_RoomMemberBanned:
+		left, ok := RoomDepartureOf(event)
+		if !ok || left.UserID == "" {
 			return nil
 		}
 		if participants := p.rooms[roomID]; participants != nil {
-			if _, ok := participants[event.GetActorId()]; ok {
-				delete(participants, event.GetActorId())
+			if _, ok := participants[left.UserID]; ok {
+				delete(participants, left.UserID)
 				if len(participants) == 0 {
 					delete(p.rooms, roomID)
 					delete(p.activeCalls, roomID)

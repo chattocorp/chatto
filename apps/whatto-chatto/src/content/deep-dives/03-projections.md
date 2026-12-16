@@ -10,7 +10,7 @@ A projection is state that Chatto computes from the log. It reads the facts in o
 
 ## From facts to state
 
-Take the members of a room. The projection starts empty. It reads a `user_joined` fact and adds the user. It reads a `user_left` fact and removes the user. After the last fact, it holds the current member list.
+Take the members of a room. The projection starts empty. It reads a `user_joined` fact and adds the user. A `user_left` fact removes the user who left. When one member removes another, the projection removes the person named in the payload. The actor is the person who performed the action. After the last fact, it holds the current member list.
 
 Most projections are Go data structures in the memory of the process. Each Chatto process builds and owns its own projections (ADR-033). No process shares them with another.
 

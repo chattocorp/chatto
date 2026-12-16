@@ -14,8 +14,8 @@ import (
 
 const MaxRoomBanReasonLength = 1000
 
-// BanMember records a durable room ban and emits an ordinary leave event
-// for public room history. The caller is responsible for permission checks.
+// BanMember records a room ban that also ends membership.
+// The caller is responsible for permission checks.
 // The target must currently be a room member.
 func (m *RoomMembershipModel) BanMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string, expiresAt *time.Time) (*RoomBan, error) {
 	return m.banMember(ctx, actorID, kind, roomID, targetUserID, reason, expiresAt, nil)
@@ -52,9 +52,10 @@ func (m *RoomMembershipModel) banMember(ctx context.Context, actorID string, kin
 	}
 
 	banPayload := &evtv1.RoomMemberBannedEvent{
-		RoomId: roomID,
-		UserId: targetUserID,
-		Reason: reason,
+		RoomId:           roomID,
+		UserId:           targetUserID,
+		Reason:           reason,
+		RecordsDeparture: true,
 	}
 	if expiresAt != nil {
 		banPayload.ExpiresAt = timestamppb.New(*expiresAt)
@@ -86,7 +87,7 @@ func (m *RoomMembershipModel) banMember(ctx context.Context, actorID string, kin
 			return nil, ErrNotRoomMember
 		}
 
-		if err := m.appendRoomLeaveBatch(ctx, kind, roomID, targetUserID, expectedSeq, roomLeaveCause{audit: banEvent}); err != nil {
+		if err := m.appendRoomLeaveBatch(ctx, kind, expectedSeq, banEvent); err != nil {
 			return nil, err
 		}
 		ban, ok := m.rooms.activeRoomBan(roomID, targetUserID, time.Now())
@@ -120,15 +121,7 @@ func (m *RoomMembershipModel) removeUserWithoutSuspension(ctx context.Context, a
 		return err
 	}
 
-	auditEvent := newEvent(actorID, &evtv1.Event{
-		Event: &evtv1.Event_RoomMemberRemoved{
-			RoomMemberRemoved: &evtv1.RoomMemberRemovedEvent{
-				RoomId: roomID,
-				UserId: targetUserID,
-				Reason: reason,
-			},
-		},
-	})
+	removal := newRoomRemovalEvent(actorID, roomID, targetUserID, evtv1.RoomMemberRemovalKind_ROOM_MEMBER_REMOVAL_KIND_MODERATION, reason)
 	agg := evtstream.RoomAggregate(roomID)
 	filter := agg.AllEventsFilter()
 	_, err = retryOnConflict(ctx, "publish room removal", nil, func(int) (struct{}, error) {
@@ -152,7 +145,7 @@ func (m *RoomMembershipModel) removeUserWithoutSuspension(ctx context.Context, a
 		if !m.rooms.hasExplicitRoomMembership(roomID, targetUserID) {
 			return struct{}{}, ErrNotRoomMember
 		}
-		return struct{}{}, m.appendRoomLeaveBatch(ctx, kind, roomID, targetUserID, expectedSeq, roomLeaveCause{audit: auditEvent})
+		return struct{}{}, m.appendRoomLeaveBatch(ctx, kind, expectedSeq, removal)
 	})
 	return err
 }
