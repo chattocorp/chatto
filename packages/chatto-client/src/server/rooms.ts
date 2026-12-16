@@ -3,7 +3,12 @@ import { RoomKind } from '../api/roomDirectory.js';
 import type { RoomFormat } from '../api/rooms.js';
 import { roomKindOrChannel } from '../api/enumDefaults.js';
 import { mapDirectoryRoom, mapRoomGroup } from '../api/roomDirectory.js';
-import { deletedDirectMessageParticipant, type UserAvatarUserView } from '../timeline/users.js';
+import {
+  buildDirectMessagePresentation,
+  deletedDirectMessageParticipant,
+  type DirectMessageLabels,
+  type UserAvatarUserView
+} from '../timeline/users.js';
 import type { ServerProjectionStore } from './projection.js';
 
 type ProjectionReadiness = {
@@ -43,9 +48,41 @@ export type RoomListItem = {
   lastMessageAt?: string | null;
   /** Latest ordinary DM root post; null when unavailable. */
   lastRootMessageAt?: string | null;
-  /** DM participants, with a deleted placeholder for each deleted account. */
+  /**
+   * Members that the room label names: the participants of a DM, with a
+   * deleted placeholder for each deleted account, or the active members of a
+   * private room without a name. Empty for other rooms.
+   */
   members: UserAvatarUserView[];
 };
+
+/** Localized labels for rooms without a name of their own. */
+export type RoomLabels = DirectMessageLabels & {
+  /** Names a private room without a name whose members are not known, for example "Group conversation". */
+  unnamedRoom: string;
+};
+
+/**
+ * Returns the text that names a room for the viewer.
+ *
+ * A room with a name shows its name. A DM and a private room without a name
+ * show the names of their members, as in a DM. When the members are not
+ * known, for example for an invitee, a DM shows nothing and other rooms show
+ * `labels.unnamedRoom`.
+ */
+export function roomDisplayName(
+  room: Pick<RoomListItem, 'name' | 'type' | 'members'>,
+  currentUserId: string | null | undefined,
+  labels: RoomLabels,
+  getDisplayName?: (userId: string, fallback: string) => string
+): string {
+  if (room.type !== RoomKind.DM && room.name) return room.name;
+  if (room.members.length > 0) {
+    return buildDirectMessagePresentation(room.members, currentUserId, labels, getDisplayName)
+      .label;
+  }
+  return room.type === RoomKind.DM ? '' : labels.unnamedRoom;
+}
 
 /** A room group of the projection, with the viewer's permissions in it. */
 export type RoomListGroup = {

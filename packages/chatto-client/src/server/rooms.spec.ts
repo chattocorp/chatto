@@ -14,7 +14,8 @@ import { User } from '@chatto/api-types/api/v1/users_pb';
 import { GetViewerResponse, ViewerUser } from '@chatto/api-types/api/v1/viewer_pb';
 import { ServerProjectionStore } from './projection.js';
 import { RealtimeProjectionSyncState } from './realtimeSync.js';
-import { RoomListView } from './rooms.js';
+import { RoomListView, roomDisplayName, type RoomLabels } from './rooms.js';
+import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 
 function roomListFor(
   projection: ServerProjectionStore,
@@ -207,5 +208,47 @@ describe('RoomListView', () => {
 
     expect(roomList.isLoading).toBe(false);
     expect(roomList.rooms.map((room) => room.id)).toEqual(['R1']);
+  });
+});
+
+describe('roomDisplayName', () => {
+  const labels: RoomLabels = {
+    currentUser: 'you',
+    deletedUser: 'Deleted user',
+    unnamedRoom: 'Group conversation'
+  };
+  const member = (id: string, displayName: string) => ({
+    id,
+    login: id,
+    displayName,
+    presenceStatus: PresenceStatus.UNSPECIFIED
+  });
+  const members = [member('self', 'Self'), member('ana', 'Ana'), member('ben', 'Ben')];
+
+  it('shows the name of a room that has one', () => {
+    expect(
+      roomDisplayName({ name: 'Book club', type: RoomKind.CHANNEL, members }, 'self', labels)
+    ).toBe('Book club');
+  });
+
+  it('names the other members of a private room without a name', () => {
+    expect(roomDisplayName({ name: '', type: RoomKind.CHANNEL, members }, 'self', labels)).toBe(
+      'Ana, Ben'
+    );
+  });
+
+  it('uses the fallback label when the members are not known', () => {
+    expect(roomDisplayName({ name: '', type: RoomKind.CHANNEL, members: [] }, 'self', labels)).toBe(
+      'Group conversation'
+    );
+  });
+
+  it('names the participants of a DM and ignores its name', () => {
+    expect(
+      roomDisplayName({ name: 'dm-ana', type: RoomKind.DM, members }, 'self', labels, (id, f) =>
+        id === 'ana' ? 'Ana (local)' : f
+      )
+    ).toBe('Ana (local), Ben');
+    expect(roomDisplayName({ name: '', type: RoomKind.DM, members: [] }, 'self', labels)).toBe('');
   });
 });

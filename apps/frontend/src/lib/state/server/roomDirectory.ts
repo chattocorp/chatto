@@ -62,7 +62,9 @@ export class RoomDirectoryStore {
   constructor(
     private readonly navigation: RoomDirectoryNavigation,
     private readonly memberDirectoryAPI: Pick<MemberDirectoryAPI, 'listRoomMembers'>,
-    private readonly roomAPI: Pick<RoomCommandAPI, 'joinRoom' | 'leaveRoom' | 'joinGroup'>
+    private readonly roomAPI: Pick<RoomCommandAPI, 'joinRoom' | 'leaveRoom' | 'joinGroup'>,
+    /** Returns the label of a room for the viewer. */
+    private readonly nameOf: (room: RoomsListItem) => string = (room) => room.name
   ) {}
 
   get allRooms(): DirectoryRoom[] {
@@ -70,7 +72,7 @@ export class RoomDirectoryStore {
       .filter((room) => room.type === RoomKind.CHANNEL)
       .map((room) => ({
         id: room.id,
-        name: room.name,
+        name: this.nameOf(room),
         description: room.description,
         archived: false,
         isUniversal: room.isUniversal,

@@ -5,6 +5,7 @@ connection. With more than one registered server, the server logo comes first.
 It opens the call room.
 -->
 <script lang="ts">
+  import { roomListName } from '$lib/render/roomName';
   import { bindDesktopMuteShortcut, bindDesktopPushToTalk } from '$lib/desktop/muteShortcut';
   import { shortcutPreferences } from '$lib/state/shortcutPreferences.svelte';
   import { toastError } from '$lib/utils/errorMessage';
@@ -69,7 +70,7 @@ It opens the call room.
         }
       ).label;
     }
-    return room.name;
+    return roomListName(room, activeStore.projectionViewerId);
   });
   const activeCallRoomIcon = $derived(activeCallRoom ? roomIcon(activeCallRoom) : null);
   /** Name for labels and tooltips, with the `#` of a room. */

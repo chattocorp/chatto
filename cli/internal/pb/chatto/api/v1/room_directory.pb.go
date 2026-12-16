@@ -250,7 +250,9 @@ type RoomWithViewerState struct {
 	// State and permission decisions resolved for the current user.
 	ViewerState *RoomViewerState `protobuf:"bytes,14,opt,name=viewer_state,json=viewerState,proto3" json:"viewer_state,omitempty"`
 	// Complete participant user IDs for a DM, including participants whose
-	// accounts were deleted. Clients show those as deleted users. Empty for
+	// accounts were deleted. Clients show those as deleted users. For a private
+	// channel without a name, the active member user IDs, so that clients can
+	// make a label from them. Present only for members. Empty for other
 	// channel rooms.
 	MemberUserIds []string `protobuf:"bytes,15,rep,name=member_user_ids,json=memberUserIds,proto3" json:"member_user_ids,omitempty"`
 	// Whether this DM has an ordinary root message that the viewer can read.

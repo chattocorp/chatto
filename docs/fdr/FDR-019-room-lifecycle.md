@@ -38,6 +38,12 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
   A private room stays private for its lifetime. A private room can have no
   name, and its managers can remove the name later. Clients then show a label
   made from the members.
+- **Labels of private rooms without a name** — the room directory gives the
+  members of such a room the IDs of its active members, as it does for a DM.
+  Clients show the names of the other members, in the same form as a DM
+  label. Other readers, such as invitees and managers who are not members, do
+  not get the member IDs. Their clients show the label "Group conversation".
+  Private rooms show a lock in place of the `#` of a public room.
 - **Private room history** — members admitted by invitation or a manager add
   can read conversations started after they join. This is the default.
   A current member with full history access without privileged mode can

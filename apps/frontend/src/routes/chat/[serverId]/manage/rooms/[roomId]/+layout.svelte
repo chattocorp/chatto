@@ -190,7 +190,11 @@ through `roomManagementContext`.
   });
 
   const isCallRoom = $derived(room?.format === RoomFormat.CALL);
-  const roomTitle = $derived(room ? `${isCallRoom ? '' : '#'}${room.name}` : null);
+  const roomTitle = $derived(
+    room
+      ? `${isCallRoom || room.isPrivate ? '' : '#'}${room.name || m('common.group_conversation')}`
+      : null
+  );
   const pageTitle = $derived(
     roomTitle ? `${roomTitle} · ${m('room_list.room_settings')}` : m('room_list.room_settings')
   );

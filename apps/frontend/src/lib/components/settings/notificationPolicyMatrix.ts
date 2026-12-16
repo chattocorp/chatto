@@ -26,12 +26,20 @@ export function notificationPolicyColumns(
   serverLabel: string,
   groups: RoomsListGroup[],
   rooms: RoomsListItem[],
-  filter: string
+  filter: string,
+  nameOf: (room: RoomsListItem) => string = (room) => room.name
 ): NotificationPolicyColumn[] {
   const columns: NotificationPolicyColumn[] = [
     column({ kind: 'server' }, serverLabel, serverLabel)
   ];
   const query = filter.trim().toLocaleLowerCase();
+  const channelColumn = (room: RoomsListItem): NotificationPolicyColumn => {
+    const name = nameOf(room);
+    return {
+      ...column({ kind: 'room', id: room.id }, name, room.isPrivate ? name : `#${name}`, room.type),
+      roomFormat: room.format
+    };
+  };
   const memberChannels = rooms.filter(
     (room) => (room.viewerIsMember || room.viewerInvitation) && room.type === RoomKind.CHANNEL
   );
@@ -47,24 +55,18 @@ export function notificationPolicyColumns(
     for (const room of children) groupedRoomIDs.add(room.id);
 
     const groupMatches = matches(group.name, query);
-    const matchedChildren = query ? children.filter((room) => matches(room.name, query)) : children;
+    const matchedChildren = query
+      ? children.filter((room) => matches(nameOf(room), query))
+      : children;
     if (query && !groupMatches && matchedChildren.length === 0) continue;
 
     columns.push(column({ kind: 'roomGroup', id: group.id }, group.name, group.name));
-    for (const room of groupMatches ? children : matchedChildren) {
-      columns.push({
-        ...column({ kind: 'room', id: room.id }, room.name, `#${room.name}`, room.type),
-        roomFormat: room.format
-      });
-    }
+    for (const room of groupMatches ? children : matchedChildren) columns.push(channelColumn(room));
   }
 
   for (const room of memberChannels) {
-    if (groupedRoomIDs.has(room.id) || !matches(room.name, query)) continue;
-    columns.push({
-      ...column({ kind: 'room', id: room.id }, room.name, `#${room.name}`, room.type),
-      roomFormat: room.format
-    });
+    if (groupedRoomIDs.has(room.id) || !matches(nameOf(room), query)) continue;
+    columns.push(channelColumn(room));
   }
   for (const room of memberDMs) {
     if (!matches(room.name, query)) continue;

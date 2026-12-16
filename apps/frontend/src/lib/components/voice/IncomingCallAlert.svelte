@@ -1,5 +1,6 @@
 <!-- @component Shows one call from a live notification. -->
 <script lang="ts">
+  import { listedRoom, roomNameById } from '$lib/render/roomName';
   import { goto } from '$app/navigation';
   import { untrack } from 'svelte';
   import type { ServerStateStore } from '@chatto/client/server/store';
@@ -29,7 +30,9 @@
     !!store.viewerId && !!ui.activeCallRooms.getParticipantCallPresence(roomId, store.viewerId)
   );
   const row = $derived(store.notifications.occurrences.find((item) => item.id === occurrenceId));
-  const roomName = $derived(ui.navigation.rooms.find((room) => room.id === roomId)?.name);
+  const roomName = $derived(
+    listedRoom(ui.navigation, roomId) ? roomNameById(ui.navigation, roomId, null) : undefined
+  );
   const actor = $derived(row?.actor?.displayName || row?.actor?.login);
   const label = $derived(
     actor

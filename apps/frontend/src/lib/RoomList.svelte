@@ -46,6 +46,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     type UserAvatarUserView
   } from '@chatto/client/timeline/users';
   import { directMessageLabels } from '$lib/render/directMessageLabels';
+  import { roomListName } from '$lib/render/roomName';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import UserMenu from '$lib/components/users/UserMenu.svelte';
   import { UserMenuState } from '$lib/components/users/UserMenuState.svelte';
@@ -532,7 +533,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 
   function handleLeaveRoom(room: RoomsListItem): void {
     roomContextMenu = null;
-    openLeaveRoomDialog(activeServerId, room);
+    openLeaveRoomDialog(activeServerId, room.id, roomName(room));
   }
 
   function handleConfigureRoom(room: RoomsListItem): void {
@@ -670,7 +671,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   );
 
   // When no layout exists, display channels alphabetically
-  let sortedRooms = $derived([...channels].sort((a, b) => a.name.localeCompare(b.name)));
+  let sortedRooms = $derived([...channels].sort((a, b) => roomName(a).localeCompare(roomName(b))));
 
   // DMs remain outside the operator-managed room-group domain. Treating every
   // visible collection as a navigation section gives configured groups, the
@@ -761,6 +762,11 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   // Reading the viewer ID from a global auth context here is unsafe — the
   // [serverId] layout intentionally renders children while the per-instance
   // CurrentUserState is still loading.
+  /** The label of a room for the viewer; see `roomListName`. */
+  function roomName(room: RoomsListItem): string {
+    return roomListName(room, stores.projectionViewerId, getLiveDisplayName);
+  }
+
   function dmPresentation(room: RoomsListItem) {
     return buildDirectMessagePresentation(
       room.members,
@@ -1025,7 +1031,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
           </button>
         {/if}
       </span>
-      <span class="flex-1 truncate">{room.name}</span>
+      <span class="flex-1 truncate">{roomName(room)}</span>
     {/if}
     <div class="relative ms-auto flex shrink-0 items-center">
       <div class="flex shrink-0 items-center gap-2">
@@ -1370,7 +1376,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   <ContextMenu
     position={roomContextMenu.position}
     presentation={roomContextMenu.presentation}
-    ariaLabel={m('room_list.room_actions', { room: contextRoom.name })}
+    ariaLabel={m('room_list.room_actions', { room: roomName(contextRoom) })}
     onclose={() => (roomContextMenu = null)}
   >
     <RoomContextMenu
@@ -1511,7 +1517,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
         archiveRoomTarget = null;
       }}
     >
-      {m('room.management.archive_room_prompt', { room: archiveRoomTarget.name })}
+      {m('room.management.archive_room_prompt', { room: roomName(archiveRoomTarget) })}
     </ConfirmDialogModule.default>
   {/await}
 {/if}

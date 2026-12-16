@@ -34,7 +34,8 @@ vi.mock('$app/navigation', () => ({ goto: mocks.goto }));
 vi.mock('$lib/state/server/serverUi', () => ({
   serverUi: () => ({
     attention: { needsAttention: mocks.attention },
-    pendingHighlights: { set: mocks.highlight }
+    pendingHighlights: { set: mocks.highlight },
+    navigation: { rooms: [], currentUserId: null }
   })
 }));
 vi.mock('$lib/state/server/presencePreference', () => ({

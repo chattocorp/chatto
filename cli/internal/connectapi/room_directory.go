@@ -205,10 +205,24 @@ func apiRoomWithViewerState(room *core.DirectoryRoom) *apiv1.RoomWithViewerState
 
 // apiRoomWithViewerState returns the canonical public room resource. DM
 // participant IDs and history state are part of this resource in every API
-// that returns it.
+// that returns it. A private channel without a name also lists its active
+// members for its members, so clients can make a label from them.
 func (a *API) apiRoomWithViewerState(ctx context.Context, userID string, room *core.DirectoryRoom) (*apiv1.RoomWithViewerState, error) {
 	result := apiRoomWithViewerState(room)
-	if room == nil || room.Room == nil || core.KindOfRoom(room.Room) != core.KindDM || !room.ViewerState.IsMember {
+	if room == nil || room.Room == nil || !room.ViewerState.IsMember {
+		return result, nil
+	}
+	if core.KindOfRoom(room.Room) != core.KindDM {
+		if !room.Room.Private || room.Room.GetName() != "" {
+			return result, nil
+		}
+		// Deleted accounts are left out, because the label names only
+		// people who can still take part.
+		var err error
+		result.MemberUserIds, err = a.core.RoomMemberships().ListActiveRoomMemberIDs(ctx, userID, room.Room.GetId())
+		if err != nil {
+			return nil, err
+		}
 		return result, nil
 	}
 

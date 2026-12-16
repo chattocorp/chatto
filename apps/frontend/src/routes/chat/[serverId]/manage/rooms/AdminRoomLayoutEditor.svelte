@@ -517,7 +517,7 @@
                             <div class="flex min-w-0 items-center gap-2">
                               <span class="min-w-0 truncate font-medium">
                                 <RoomName
-                                  name={room.room.name}
+                                  name={room.room.name || m('common.group_conversation')}
                                   format={room.room.format}
                                   isPrivate={room.room.isPrivate}
                                   truncate

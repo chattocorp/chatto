@@ -27,7 +27,9 @@ export function missingProfileItems(
 export type CatchUpRoom = {
   format?: RoomFormat;
   id: string;
+  /** The label of the room for the viewer. */
   name: string;
+  isPrivate?: boolean;
   /** Important notification occurrences that need attention. */
   importantCount: number;
   /** All other notification occurrences that need attention. */
@@ -45,6 +47,7 @@ export const CATCH_UP_LIMIT = 5;
 export function catchUpRooms(
   rooms: readonly RoomsListItem[],
   isUnread: (roomId: string) => boolean,
+  nameOf: (room: RoomsListItem) => string = (room) => room.name,
   limit = CATCH_UP_LIMIT
 ): CatchUpRoom[] {
   return rooms
@@ -56,8 +59,9 @@ export function catchUpRooms(
     )
     .map((room) => ({
       id: room.id,
-      name: room.name,
+      name: nameOf(room),
       ...(room.format === RoomFormat.CALL && { format: room.format }),
+      ...(room.isPrivate && { isPrivate: true }),
       importantCount: room.viewerImportantNotificationCount,
       otherCount: Math.max(0, room.viewerNotificationCount - room.viewerImportantNotificationCount)
     }))

@@ -52,6 +52,7 @@
   } from './sidebar/roomSidebarBehavior';
   import { RoomNavigationState } from './roomNavigationState.svelte';
   import { buildRoomPresentation } from './roomPresentation';
+  import { roomNameById } from '$lib/render/roomName';
   import type { ThreadOpenOptions } from './thread/threadOpenOptions';
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 
@@ -135,7 +136,7 @@
     if (!data?.room.isPrivate || !data.canInvite || data.room.id !== roomId) return null;
     return {
       id: data.room.id,
-      name: data.room.name,
+      name: roomName,
       isPrivate: true,
       viewerCanShareHistory: data.canShareHistory
     };
@@ -194,9 +195,14 @@
     }
   });
 
+  /** The label of the room for the viewer: its name, or its members when a private room has no name. */
+  const roomName = $derived(
+    roomNameById(serverUi(stores).navigation, roomId, room.roomData?.room.name)
+  );
   const presentation = $derived(
     buildRoomPresentation({
       roomData: room.roomData,
+      roomName,
       isDM: room.isDM,
       dmData: room.dmData,
       directMessageLabel: m('room.title.direct_message'),
@@ -350,7 +356,7 @@
   );
   const sharedRoomSidebarProps = $derived({
     roomId,
-    roomName: room.roomData?.room.name ?? '',
+    roomName,
     roomDescription: room.roomData?.room.description ?? '',
     roomCreatedAt: room.roomData?.room.createdAt ?? null,
     postingRules: room.roomData?.room ?? null,
@@ -655,7 +661,7 @@
   {/snippet}
   {#snippet channelRoomTitle()}
     {#if room.roomData}
-      <RoomName {...room.roomData.room} truncate />
+      <RoomName {...room.roomData.room} name={roomName} truncate />
     {/if}
   {/snippet}
   <PaneHeader
@@ -670,7 +676,7 @@
     subtitle={presentation.description}
     collapseActions="wide"
     hideOnKeyboard
-    actionsLabel={m('room_list.room_actions', { room: room.roomData?.room.name ?? '' })}
+    actionsLabel={m('room_list.room_actions', { room: roomName })}
   >
     {#snippet actions()}
       {@render roomPanelActions(roomSidebarTogglePanels)}
@@ -693,7 +699,7 @@
                 type: 'leaveRoom',
                 serverId: activeServerId,
                 roomId,
-                roomName: room.roomData!.room.name
+                roomName
               }
             })}
         />
@@ -747,7 +753,7 @@
           {threadId}
           roomData={room.roomData}
           isDirectMessage={room.isDM}
-          roomTitle={room.isDM ? presentation.title : (room.roomData?.room.name ?? '')}
+          roomTitle={room.isDM ? presentation.title : roomName}
           {permissions}
           {canReadMessages}
           {composerCanAttach}

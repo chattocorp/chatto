@@ -18,6 +18,7 @@
     reactionEmoji = null,
     roomName,
     roomFormat,
+    roomIsPrivate = false,
     time,
     unread,
     important,
@@ -37,6 +38,8 @@
     reactionEmoji?: string | null;
     roomName: string | null;
     roomFormat?: RoomFormat;
+    /** Whether the room is private, which shows a lock instead of `#`. */
+    roomIsPrivate?: boolean;
     /** Relative time for today's activity; local clock time for older days. */
     time: string;
     unread: boolean;
@@ -79,8 +82,8 @@
 </script>
 
 {#snippet location()}
-  {#if roomName && roomFormat === RoomFormat.CALL}
-    <RoomName name={roomName} format={roomFormat} truncate />
+  {#if roomName && (roomFormat === RoomFormat.CALL || roomIsPrivate)}
+    <RoomName name={roomName} format={roomFormat} isPrivate={roomIsPrivate} truncate />
   {:else if roomName}
     <bdi dir="auto">#{roomName}</bdi>
   {/if}

@@ -192,7 +192,7 @@
                 {#if ban.room?.format === RoomFormat.CALL}
                   <RoomName name={ban.room.name} format={ban.room.format} truncate />
                 {:else}
-                  {ban.room ? `#${ban.room.name}` : ban.roomId}
+                  {ban.room ? `#${ban.room.name || m('common.group_conversation')}` : ban.roomId}
                 {/if}
               </div>
             </td>

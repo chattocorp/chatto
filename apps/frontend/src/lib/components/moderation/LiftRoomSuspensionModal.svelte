@@ -93,9 +93,13 @@
       <AccountName name={displayName} identity={user} class="font-medium text-text" />
       <div class="truncate text-sm text-muted">
         {#if room?.format === RoomFormat.CALL}
-          <RoomName name={room.name} format={room.format} truncate />
+          <RoomName
+            name={room.name || m('common.group_conversation')}
+            format={room.format}
+            truncate
+          />
         {:else}
-          {room ? `#${room.name}` : roomId}
+          {room ? `#${room.name || m('common.group_conversation')}` : roomId}
         {/if}
       </div>
     </div>

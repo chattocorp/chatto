@@ -38,6 +38,7 @@ function roomData(overrides: Partial<RoomData> = {}): RoomData {
 function build(room: RoomData | null | undefined, isDM = false, dmData: DMData | null = null) {
   return buildRoomPresentation({
     roomData: room,
+    roomName: room?.room.name ?? '',
     isDM,
     dmData,
     directMessageLabel: 'Direct message',
@@ -97,6 +98,7 @@ describe('buildRoomPresentation', () => {
     const getDisplayName = vi.fn((_userId: string, fallback: string) => `Live ${fallback}`);
     const presentation = buildRoomPresentation({
       roomData: roomData(),
+      roomName: 'general',
       isDM: true,
       dmData: {
         currentUserId: 'self',

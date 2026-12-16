@@ -5,6 +5,7 @@ User notification preferences across server, room-group, and room scopes.
 Rows are notification causes. Columns follow the current navigation layout.
 -->
 <script lang="ts">
+  import { roomListName } from '$lib/render/roomName';
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import { errorMessage } from '$lib/utils/errorMessage';
@@ -130,7 +131,8 @@ Rows are notification causes. Columns follow the current navigation layout.
       serverScope.store.serverInfo.name,
       serverUi(serverScope.store).navigation.roomGroups,
       serverUi(serverScope.store).navigation.rooms,
-      scopeFilter
+      scopeFilter,
+      (room) => roomListName(room, serverScope.store.projectionViewerId)
     )
   );
   const policiesQuery = createQuery(() => {

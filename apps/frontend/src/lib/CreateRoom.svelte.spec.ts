@@ -9,14 +9,19 @@ const { mocks } = vi.hoisted(() => ({
     createRoom: vi.fn(),
     joinRoom: vi.fn(),
     onroomcreated: vi.fn(),
-    scopeCurrent: true
+    scopeCurrent: true,
+    supportsPrivateRooms: false
   }
 }));
 
 vi.mock('$lib/state/server/scope.svelte', () => ({
   useServerScope: () => ({
     serverId: 'origin',
-    store: {},
+    store: {
+      get serverInfo() {
+        return { supportsPrivateRooms: mocks.supportsPrivateRooms };
+      }
+    },
     connection: {
       serverId: 'origin',
       connectBaseUrl: 'https://chat.example.test/api/connect',
@@ -52,6 +57,7 @@ import CreateRoom from './CreateRoom.svelte';
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.scopeCurrent = true;
+  mocks.supportsPrivateRooms = false;
   mocks.createRoom.mockResolvedValue({ id: 'room-1', name: 'general', description: '' });
   mocks.joinRoom.mockResolvedValue({ id: 'room-1', name: 'general', description: '' });
 });
@@ -120,6 +126,27 @@ describe('CreateRoom', () => {
         threadingMode: RoomThreadingMode.ENABLED
       });
     });
+  });
+
+  it('creates a private room without a name and does not join it', async () => {
+    mocks.supportsPrivateRooms = true;
+    const { container } = render(CreateRoom, {
+      groupId: 'group-1',
+      onroomcreated: mocks.onroomcreated
+    });
+    const submit = q(container, 'button[type="submit"]') as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+
+    (q(container, '#room-private') as HTMLInputElement).click();
+    flushSync();
+    expect(submit.disabled).toBe(false);
+    submit.click();
+
+    await vi.waitFor(() => expect(mocks.onroomcreated).toHaveBeenCalledWith('room-1'));
+    expect(mocks.createRoom).toHaveBeenCalledWith(
+      expect.objectContaining({ name: '', private: true })
+    );
+    expect(mocks.joinRoom).not.toHaveBeenCalled();
   });
 
   it.each([

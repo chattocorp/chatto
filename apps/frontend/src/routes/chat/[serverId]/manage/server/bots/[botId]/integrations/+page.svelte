@@ -30,7 +30,7 @@ keys. Only the owner and bot managers can open it.
     { value: '', label: m('settings.bots.webhook_room_none') },
     ...serverUi(serverScope.store)
       .navigation.rooms.filter((room) => room.type === RoomKind.CHANNEL)
-      .map((room) => ({ value: room.id, label: room.name }))
+      .map((room) => ({ value: room.id, label: room.name || m('common.group_conversation') }))
       .sort((a, b) => a.label.localeCompare(b.label))
   ]);
 

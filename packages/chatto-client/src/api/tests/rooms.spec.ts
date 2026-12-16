@@ -67,6 +67,12 @@ describe('room name helpers', () => {
   ] as const)('rejects %s', (_description, name, error) => {
     expect(roomNameValidationError(name)).toBe(error);
   });
+
+  it('accepts an empty name only for a private room', () => {
+    expect(roomNameValidationError('  ', { private: true })).toBeUndefined();
+    expect(roomNameValidationError('  ')).toBe('empty');
+    expect(roomNameValidationError('\u200b', { private: true })).toBe('empty');
+  });
 });
 
 const mocks = mockService(RoomService);

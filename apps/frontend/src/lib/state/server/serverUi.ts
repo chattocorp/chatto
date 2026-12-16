@@ -13,6 +13,7 @@
  * and clears or releases them itself.
  */
 
+import { roomListName } from '$lib/render/roomName';
 import { createAdminRoomLayoutAPI } from '$lib/api/adminRoomLayout';
 import { roomNoticeDismissalKey, writeNoticeDismissal } from '$lib/storage/roomNoticeDismissal';
 import { createMemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
@@ -119,7 +120,8 @@ export class ServerUi {
     this.roomDirectory = new RoomDirectoryStore(
       this.navigation,
       connection.getAPI(createMemberDirectoryAPI),
-      connection.getAPI(createRoomCommandAPI)
+      connection.getAPI(createRoomCommandAPI),
+      (room) => roomListName(room, this.navigation.currentUserId)
     );
     this.#searchAPI = connection.getAPI(createMessageSearchAPI);
     this.messageSearch = new MessageSearchStore(this.#searchAPI, () => store.isAuthenticated);

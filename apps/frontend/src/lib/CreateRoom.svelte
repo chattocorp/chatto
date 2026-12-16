@@ -33,23 +33,27 @@
     { value: 'call', label: m('room.format.call') }
   ]);
 
-  const roomNameSchema = z
-    .string()
-    .refine((name) => roomNameValidationError(name) !== 'empty', m('room.create.name_required'))
-    .refine(
-      (name) => roomNameValidationError(name) !== 'too_long',
-      m('room.management.room_name_too_long')
-    )
-    .refine(
-      (name) => roomNameValidationError(name) !== 'invalid',
-      m('room.management.room_name_invalid')
-    );
-
-  const schema = z.object({
-    name: roomNameSchema,
-    private: z.boolean(),
-    format: z.enum(['chat', 'call'])
-  });
+  // A private room can have no name, so the name rules depend on the private flag.
+  const schema = z
+    .object({
+      name: z.string(),
+      private: z.boolean(),
+      format: z.enum(['chat', 'call'])
+    })
+    .superRefine((values, ctx) => {
+      const error = roomNameValidationError(values.name, { private: values.private });
+      if (!error) return;
+      ctx.addIssue({
+        code: 'custom',
+        path: ['name'],
+        message:
+          error === 'empty'
+            ? m('room.create.name_required')
+            : error === 'too_long'
+              ? m('room.management.room_name_too_long')
+              : m('room.management.room_name_invalid')
+      });
+    });
 
   const form = createFormState(schema, {
     name: '',
