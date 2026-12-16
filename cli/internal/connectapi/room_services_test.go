@@ -145,6 +145,18 @@ func TestRoomServiceLifecycleCommands(t *testing.T) {
 		t.Fatalf("invalid UpdateRoom name code = %v, want invalid argument", errorCode(err))
 	}
 
+	// A private room can have no name. A public room needs one.
+	unnamed, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{GroupId: groupID, Private: true}))
+	if err != nil {
+		t.Fatalf("CreateRoom private without name: %v", err)
+	}
+	if got := unnamed.Msg.GetRoom().GetName(); got != "" {
+		t.Fatalf("private room name = %q, want empty", got)
+	}
+	if _, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{GroupId: groupID})); errorCode(err) != connect.CodeInvalidArgument {
+		t.Fatalf("public CreateRoom without name code = %v, want invalid argument", errorCode(err))
+	}
+
 	if _, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{
 		Name:    "Straße",
 		GroupId: groupID,

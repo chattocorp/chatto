@@ -136,7 +136,7 @@ func (s *RoomCommandModel) CreateRoom(ctx context.Context, input RoomCreateInput
 	if err := requireAuthenticatedActor(input.ActorID); err != nil {
 		return nil, err
 	}
-	if err := validateRoomNameAndDescription(input.Name, input.Description); err != nil {
+	if err := validateRoomNameAndDescription(input.Name, input.Description, input.Private); err != nil {
 		return nil, err
 	}
 	can, err := s.authorization.CanCreateRoom(ctx, input.ActorID, KindChannel, input.GroupID)
@@ -161,8 +161,8 @@ func (s *RoomCommandModel) UpdateRoom(ctx context.Context, input RoomUpdateInput
 }
 
 // updateRoom rebuilds the complete sparse patch after each OCC conflict. A
-// name patch guards the room catalog for uniqueness; other patches guard only
-// the target room. attemptPrepared is a test seam immediately before commit.
+// public room's name patch guards the room catalog for uniqueness; other
+// patches guard only the target room. attemptPrepared is a test seam immediately before commit.
 func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput, attemptPrepared func(context.Context) error) (*readmodel.Room, error) {
 	kind, err := s.authorizeRoomManage(ctx, input.ActorID, input.RoomID)
 	if err != nil {
@@ -183,9 +183,16 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 	if input.Format != nil && !isValidRoomFormat(*input.Format) {
 		return nil, invalidArgument("invalid room format")
 	}
+	// Privacy is fixed at creation, so one read decides the guard. Only a
+	// public room's name patch guards the room catalog for uniqueness.
+	current, err := s.rooms.GetRoom(ctx, kind, input.RoomID)
+	if err != nil {
+		return nil, err
+	}
 	agg := evtstream.RoomAggregate(input.RoomID)
 	filter := agg.AllEventsFilter()
-	if input.Name != nil {
+	claimName := input.Name != nil && !current.Private
+	if claimName {
 		filter = evtstream.RoomSubjectFilter()
 	}
 	for range maxRoomNameClaimRetries {
@@ -216,10 +223,10 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 		if input.Description != nil {
 			description = *input.Description
 		}
-		if err := validateRoomNameAndDescription(name, description); err != nil {
+		if err := validateRoomNameAndDescription(name, description, room.Private); err != nil {
 			return nil, err
 		}
-		if input.Name != nil && s.rooms.nameClaimSnapshot(name, input.RoomID).ConflictingRoomID != "" {
+		if claimName && s.rooms.nameClaimSnapshot(name, input.RoomID).ConflictingRoomID != "" {
 			return nil, ErrRoomNameExists
 		}
 		var entries []evtstream.BatchEntry
@@ -576,8 +583,8 @@ func validateRoomRemovalInput(reason string, suspension bool, expiresAt *time.Ti
 	return nil
 }
 
-func validateRoomNameAndDescription(name, description string) error {
-	if err := ValidateRoomName(name); err != nil {
+func validateRoomNameAndDescription(name, description string, private bool) error {
+	if err := validateRoomName(name, private); err != nil {
 		return invalidArgument(err.Error())
 	}
 	if err := ValidateRoomDescription(description); err != nil {

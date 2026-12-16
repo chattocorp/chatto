@@ -137,8 +137,8 @@ type Room struct {
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Room kind.
 	Kind RoomKind `protobuf:"varint,2,opt,name=kind,proto3,enum=chatto.api.v1.RoomKind" json:"kind,omitempty"`
-	// Room name. Direct-message rooms may have an empty name because clients
-	// derive their display label from participants.
+	// Room name. Direct-message rooms and private rooms may have an empty name.
+	// Clients then derive the display label from the members.
 	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	// Optional room description.
 	Description string `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
@@ -683,8 +683,8 @@ type RoomSummary struct {
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Room kind.
 	Kind RoomKind `protobuf:"varint,2,opt,name=kind,proto3,enum=chatto.api.v1.RoomKind" json:"kind,omitempty"`
-	// Room name. Direct-message rooms may have an empty name because clients
-	// derive their display label from participants.
+	// Room name. Direct-message rooms and private rooms may have an empty name.
+	// Clients then derive the display label from the members.
 	Name          string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -744,9 +744,12 @@ func (x *RoomSummary) GetName() string {
 // Request to create a channel room.
 type CreateRoomRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Required. Visible 1–30-code-point Unicode name of the new channel room.
-	// The server trims and stores it in NFC form. Control characters and Unicode
-	// line or paragraph separators are rejected.
+	// Visible 1–30-code-point Unicode name of the new channel room. The server
+	// trims and stores it in NFC form. Control characters and Unicode line or
+	// paragraph separators are rejected. A public room requires a name, and
+	// ALREADY_EXISTS reports a public room with an equivalent name. A private
+	// room can have an empty name or a name that another room has. Clients
+	// then show a label made from the members.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// Optional room description.
 	Description string `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
@@ -901,7 +904,9 @@ type UpdateRoomRequest struct {
 	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
 	// New visible 1–30-code-point Unicode room name, when changing it. The server
 	// trims and stores it in NFC form. Control characters and Unicode line or
-	// paragraph separators are rejected.
+	// paragraph separators are rejected. An empty value removes the name of a
+	// private room. A public room requires a name. CreateRoomRequest.name
+	// describes the uniqueness rule.
 	Name *string `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
 	// New room description, when changing it. Empty clears the description.
 	Description *string `protobuf:"bytes,3,opt,name=description,proto3,oneof" json:"description,omitempty"`
@@ -2964,9 +2969,9 @@ const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	"\vRoomSummary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12+\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x17.chatto.api.v1.RoomKindR\x04kind\x12\x12\n" +
-	"\x04name\x18\x03 \x01(\tR\x04name\"\xb6\x02\n" +
-	"\x11CreateRoomRequest\x12\x1d\n" +
-	"\x04name\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18\x1eR\x04name\x12*\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\"\xb4\x02\n" +
+	"\x11CreateRoomRequest\x12\x1b\n" +
+	"\x04name\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x18\x1eR\x04name\x12*\n" +
 	"\vdescription\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xf4\x03R\vdescription\x12\"\n" +
 	"\bgroup_id\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\agroupId\x12\x1c\n" +
 	"\tuniversal\x18\x04 \x01(\bR\tuniversal\x12G\n" +
@@ -2974,10 +2979,10 @@ const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	"\aprivate\x18\x06 \x01(\bR\aprivate\x121\n" +
 	"\x06format\x18\a \x01(\x0e2\x19.chatto.api.v1.RoomFormatR\x06format\"=\n" +
 	"\x12CreateRoomResponse\x12'\n" +
-	"\x04room\x18\x01 \x01(\v2\x13.chatto.api.v1.RoomR\x04room\"\xc3\x05\n" +
+	"\x04room\x18\x01 \x01(\v2\x13.chatto.api.v1.RoomR\x04room\"\xc1\x05\n" +
 	"\x11UpdateRoomRequest\x12 \n" +
-	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\x12\"\n" +
-	"\x04name\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18\x1eH\x00R\x04name\x88\x01\x01\x12/\n" +
+	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\x12 \n" +
+	"\x04name\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x18\x1eH\x00R\x04name\x88\x01\x01\x12/\n" +
 	"\vdescription\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\xf4\x03H\x01R\vdescription\x88\x01\x01\x12!\n" +
 	"\tuniversal\x18\x04 \x01(\bH\x02R\tuniversal\x88\x01\x01\x12:\n" +
 	"\x11slow_mode_seconds\x18\x05 \x01(\rB\t\xbaH\x06*\x04\x18\xe0\xa8\x01H\x03R\x0fslowModeSeconds\x88\x01\x01\x12L\n" +

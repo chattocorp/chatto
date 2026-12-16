@@ -118,11 +118,11 @@ func (c *ChattoCore) importHistoricalRoomChange(ctx context.Context, in Historic
 			name, topic, purpose := room.Name, room.Description, room.Purpose
 			switch in.Kind {
 			case "name":
-				if err = ValidateRoomName(in.Value); err != nil {
+				if err = validateRoomName(in.Value, room.Private); err != nil {
 					return err
 				}
 				name = normalizeRoomName(in.Value)
-				if c.roomModel.nameClaimSnapshot(name, in.RoomID).ConflictingRoomID != "" {
+				if !room.Private && c.roomModel.nameClaimSnapshot(name, in.RoomID).ConflictingRoomID != "" {
 					return ErrRoomNameExists
 				}
 			case "topic":

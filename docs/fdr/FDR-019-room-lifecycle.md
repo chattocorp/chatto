@@ -9,7 +9,7 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
 
 ## Behavior
 
-- **Create** — server admins (or anyone with `room.create` in the target group) can start room creation from that group in the sidebar. They give the channel a visible 1–30-code-point Unicode name, an optional description, a room group, and the desired Threading Mode, with Enabled as the default. They may also enable Universal. Names are unique across the server after Unicode compatibility normalization and full case folding.
+- **Create** — server admins (or anyone with `room.create` in the target group) can start room creation from that group in the sidebar. They give the channel a visible 1–30-code-point Unicode name, an optional description, a room group, and the desired Threading Mode, with Enabled as the default. They may also enable Universal. Public room names are unique across the server after Unicode compatibility normalization and full case folding. A private room can have no name or a name that another room has (Decision 1).
 - **Edit** — `room.manage` holders can change the name, description, group, Universal setting, Threading Mode, and explicit member set of an existing channel room.
 - **Room Format** — the creator or a room manager selects Chat or Call for a
   channel room. Chat opens the timeline. Call opens the wide call pane and
@@ -35,7 +35,9 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
   grants cannot allow self-service joining or discovery. Shield Mode does not
   change this rule. Room management remains available to authorized managers.
   Private rooms cannot be Universal. The Private setting is fixed at creation.
-  A private room stays private for its lifetime.
+  A private room stays private for its lifetime. A private room can have no
+  name, and its managers can remove the name later. Clients then show a label
+  made from the members.
 - **Private room history** — members admitted by invitation or a manager add
   can read conversations started after they join. This is the default.
   A current member with full history access without privileged mode can
@@ -68,8 +70,8 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
 
 ### 1. Room name uniqueness via EVT projection and OCC
 
-**Decision:** Room names are unique server-wide under the canonical comparison described in Decision 12. Uniqueness is enforced by checking every matching room in a catalog projection snapshot and appending name-changing room events with wildcard OCC against the room aggregate event set. Rename checks exclude only the room being renamed. Pre-existing newly-equivalent names do not prevent startup, but no further equivalent name may be created or claimed until operators rename the colliding rooms apart.
-**Why:** Race-tolerant name claiming is the only way to safely handle two operators creating the same-named room at the same moment. EVT OCC lets the event log remain the source of truth without maintaining a legacy KV name mirror.
+**Decision:** Public channel room names are unique server-wide under the canonical comparison described in Decision 12. Private rooms do not claim names: a private room can have no name, can share a name with any room, and does not block a public room's name. A public room always needs a name. Create and rename commands for a private room guard only that room. Uniqueness is enforced by checking every matching room in a catalog projection snapshot and appending name-changing room events with wildcard OCC against the room aggregate event set. Rename checks exclude only the room being renamed. Pre-existing newly-equivalent names do not prevent startup, but no further equivalent name may be created or claimed until operators rename the colliding rooms apart.
+**Why:** Race-tolerant name claiming is the only way to safely handle two operators creating the same-named room at the same moment. EVT OCC lets the event log remain the source of truth without maintaining a legacy KV name mirror. Private rooms are not part of the claim because people cannot find them by name, and a conflict would reveal that a private room with that name exists. A group conversation also does not need a name.
 **Tradeoff:** Renames must coordinate through the event log and projection readiness instead of a single KV claim. The snapshot carries the matching `evt.room.>` sequence so stale projections conflict and retry instead of committing a duplicate claim. The payoff is no dual-write divergence.
 
 ### 2. Every channel room belongs to exactly one group
