@@ -17,6 +17,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   import { page } from '$app/state';
   import { serverIdToSegment } from '$lib/navigation';
   import { copyRoomLinkToClipboard } from '$lib/copyChatLink';
+  import { copyToClipboard } from '$lib/utils/copyToClipboard';
   import { handleRenderedLinkClick } from '$lib/navigation/renderedLink';
   import { m } from '$lib/i18n/messages';
   import { roomIcon } from '$lib/render/roomIcon';
@@ -527,14 +528,9 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     void markNavigationRoomAsRead(activeServerId, room.id);
   }
 
-  async function handleCopyRoomId(roomId: string): Promise<void> {
+  function handleCopyRoomId(roomId: string): void {
     roomContextMenu = null;
-    try {
-      await navigator.clipboard.writeText(roomId);
-      toast.success(m('common.copied_to_clipboard'));
-    } catch {
-      toast.error(m('common.error.generic'));
-    }
+    void copyToClipboard(roomId);
   }
 
   function handleCopyRoomLink(roomId: string): void {

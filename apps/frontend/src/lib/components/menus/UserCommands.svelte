@@ -14,7 +14,7 @@ use it. Render it inside a menu context: a `ContextMenu`, or a host that calls
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { getLiveBotOwnerUserId } from '$lib/state/userProfiles.svelte';
   import { MenuItem } from '$lib/ui';
-  import { toast } from '$lib/ui/toast';
+  import { copyToClipboard } from '$lib/utils/copyToClipboard';
 
   let {
     user,
@@ -91,15 +91,9 @@ use it. Render it inside a menu context: a `ContextMenu`, or a host that calls
     onClose?.();
   }
 
-  async function handleCopyUserId(): Promise<void> {
-    try {
-      const write = navigator.clipboard.writeText(user.id);
-      onClose?.();
-      await write;
-      toast.success(m('common.copied_to_clipboard'));
-    } catch {
-      toast.error(m('common.error.generic'));
-    }
+  function handleCopyUserId(): void {
+    void copyToClipboard(user.id);
+    onClose?.();
   }
 </script>
 

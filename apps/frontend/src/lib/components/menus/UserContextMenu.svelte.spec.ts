@@ -401,6 +401,30 @@ describe('UserContextMenu', () => {
     expect(getToasts().map((item) => item.message)).toContain('Copied to clipboard');
   });
 
+  it('closes before a pending user ID write fails and reports the failure', async () => {
+    const write = Promise.withResolvers<void>();
+    writeClipboardText.mockReturnValueOnce(write.promise);
+    const onClose = vi.fn();
+    const { container } = renderMenu({ onClose });
+    const copyUserId = q(container, '[data-testid="copy-user-id"]') as HTMLButtonElement;
+
+    copyUserId.click();
+
+    expect(writeClipboardText).toHaveBeenCalledWith('user-1');
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(getToasts()).toHaveLength(0);
+
+    write.reject(new Error('denied'));
+    await vi.waitFor(() =>
+      expect(getToasts()).toMatchObject([
+        {
+          tone: 'error',
+          message: 'Could not copy to clipboard. Select the text and copy it manually.'
+        }
+      ])
+    );
+  });
+
   it('calls send and close callbacks when sending a message', () => {
     const onSendMessage = vi.fn();
     const onClose = vi.fn();
