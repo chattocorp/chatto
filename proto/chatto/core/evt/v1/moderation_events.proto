@@ -25,9 +25,6 @@ message RoomMemberBannedEvent {
   string user_id = 2;
   string reason = 3;
   optional google.protobuf.Timestamp expires_at = 4;
-  // True when this fact also supplies the public leave. Older bans already
-  // end membership but have a separate UserLeftRoomEvent for the leave.
-  bool records_departure = 5;
 }
 
 // RoomMemberUnbannedEvent records a moderator removing a room ban.

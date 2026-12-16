@@ -14,14 +14,14 @@ import (
 
 const MaxRoomBanReasonLength = 1000
 
-// BanMember records a room ban that also ends membership.
+// BanMember commits a removal and a suspension in one batch.
 // The caller is responsible for permission checks.
 // The target must currently be a room member.
 func (m *RoomMembershipModel) BanMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string, expiresAt *time.Time) (*RoomBan, error) {
 	return m.banMember(ctx, actorID, kind, roomID, targetUserID, reason, expiresAt, nil)
 }
 
-// banMember retains the stored ban fact for suspensions created by RemoveUser.
+// banMember keeps the private reason and expiry on the suspension.
 // Authorization is checked again after each room aggregate catch-up.
 func (m *RoomMembershipModel) banMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string, expiresAt *time.Time, authorize func() error) (*RoomBan, error) {
 	if err := m.policy.authorizeAtStableInputs(ctx, authorize); err != nil {
@@ -52,19 +52,13 @@ func (m *RoomMembershipModel) banMember(ctx context.Context, actorID string, kin
 	}
 
 	banPayload := &evtv1.RoomMemberBannedEvent{
-		RoomId:           roomID,
-		UserId:           targetUserID,
-		Reason:           reason,
-		RecordsDeparture: true,
+		RoomId: roomID,
+		UserId: targetUserID,
+		Reason: reason,
 	}
 	if expiresAt != nil {
 		banPayload.ExpiresAt = timestamppb.New(*expiresAt)
 	}
-	banEvent := newEvent(actorID, &evtv1.Event{
-		Event: &evtv1.Event_RoomMemberBanned{
-			RoomMemberBanned: banPayload,
-		},
-	})
 
 	agg := evtstream.RoomAggregate(roomID)
 	filter := agg.AllEventsFilter()
@@ -87,7 +81,11 @@ func (m *RoomMembershipModel) banMember(ctx context.Context, actorID string, kin
 			return nil, ErrNotRoomMember
 		}
 
-		if err := m.appendRoomLeaveBatch(ctx, kind, expectedSeq, banEvent); err != nil {
+		removal := newRoomRemovalEvent(actorID, roomID, targetUserID, evtv1.RoomMemberRemovalKind_ROOM_MEMBER_REMOVAL_KIND_MODERATION, "")
+		banEvent := newEvent(actorID, &evtv1.Event{
+			Event: &evtv1.Event_RoomMemberBanned{RoomMemberBanned: banPayload},
+		})
+		if err := m.appendRoomLeaveBatch(ctx, kind, expectedSeq, removal, banEvent); err != nil {
 			return nil, err
 		}
 		ban, ok := m.rooms.activeRoomBan(roomID, targetUserID, time.Now())

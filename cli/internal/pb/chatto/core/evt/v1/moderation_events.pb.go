@@ -78,16 +78,13 @@ func (RoomMemberRemovalKind) EnumDescriptor() ([]byte, []int) {
 // The Event envelope actor_id is the moderator. The payload user_id is the
 // target. Absence of expires_at means the ban is indefinite.
 type RoomMemberBannedEvent struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	RoomId    string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	UserId    string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Reason    string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
-	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=expires_at,json=expiresAt,proto3,oneof" json:"expires_at,omitempty"`
-	// True when this fact also supplies the public leave. Older bans already
-	// end membership but have a separate UserLeftRoomEvent for the leave.
-	RecordsDeparture bool `protobuf:"varint,5,opt,name=records_departure,json=recordsDeparture,proto3" json:"records_departure,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RoomId        string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Reason        string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=expires_at,json=expiresAt,proto3,oneof" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RoomMemberBannedEvent) Reset() {
@@ -146,13 +143,6 @@ func (x *RoomMemberBannedEvent) GetExpiresAt() *timestamppb.Timestamp {
 		return x.ExpiresAt
 	}
 	return nil
-}
-
-func (x *RoomMemberBannedEvent) GetRecordsDeparture() bool {
-	if x != nil {
-		return x.RecordsDeparture
-	}
-	return false
 }
 
 // RoomMemberUnbannedEvent records a moderator removing a room ban.
@@ -347,14 +337,13 @@ var File_chatto_core_evt_v1_moderation_events_proto protoreflect.FileDescriptor
 
 const file_chatto_core_evt_v1_moderation_events_proto_rawDesc = "" +
 	"\n" +
-	"*chatto/core/evt/v1/moderation_events.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xdd\x01\n" +
+	"*chatto/core/evt/v1/moderation_events.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb0\x01\n" +
 	"\x15RoomMemberBannedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12>\n" +
 	"\n" +
-	"expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampH\x00R\texpiresAt\x88\x01\x01\x12+\n" +
-	"\x11records_departure\x18\x05 \x01(\bR\x10recordsDepartureB\r\n" +
+	"expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampH\x00R\texpiresAt\x88\x01\x01B\r\n" +
 	"\v_expires_at\"c\n" +
 	"\x17RoomMemberUnbannedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x17\n" +

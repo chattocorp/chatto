@@ -356,8 +356,9 @@ type RoomDeparture struct {
 	RemovedByUserID string // Only for removal by a conversation participant.
 }
 
-// RoomDepartureOf identifies the one fact that supplies a leave. Through
-// 0.6 a separate UserLeftRoomEvent followed each removal or suspension.
+// RoomDepartureOf identifies the one fact that supplies a leave. A suspension
+// pairs with a removal. Through 0.6 a separate UserLeftRoomEvent followed
+// each removal or suspension.
 // The absence of a reason never grants permission to name the actor.
 func RoomDepartureOf(event *evtv1.Event) (RoomDeparture, bool) {
 	switch e := event.GetEvent().(type) {
@@ -373,10 +374,6 @@ func RoomDepartureOf(event *evtv1.Event) (RoomDeparture, bool) {
 			d.RemovedByUserID = event.GetActorId()
 		}
 		return d, true
-	case *evtv1.Event_RoomMemberBanned:
-		if b := e.RoomMemberBanned; b.GetRecordsDeparture() {
-			return RoomDeparture{RoomID: b.GetRoomId(), UserID: b.GetUserId()}, true
-		}
 	}
 	return RoomDeparture{}, false
 }
@@ -396,8 +393,8 @@ func RoomDepartureOf(event *evtv1.Event) (RoomDeparture, bool) {
 //   - ReactionAddedEvent / ReactionRemovedEvent — folded into the reaction
 //     projection.
 //
-//   - Separate audit facts. A standalone removal or ban contributes only
-//     its public departure to the timeline.
+//   - Private moderation facts. A removal contributes only its public
+//     departure to the timeline.
 //
 //   - Voice call participant events — projected into call state and delivered
 //     live, but not displayed as chat timeline items.
@@ -410,7 +407,7 @@ func isVisibleRoomTimelineEntry(event *evtv1.Event) bool {
 		return false
 	}
 	switch e := event.GetEvent().(type) {
-	case *evtv1.Event_RoomMemberRemoved, *evtv1.Event_RoomMemberBanned:
+	case *evtv1.Event_RoomMemberRemoved:
 		_, ok := RoomDepartureOf(event)
 		return ok
 	case *evtv1.Event_MessagePosted:
@@ -433,7 +430,7 @@ func isVisibleRoomTimelineEntry(event *evtv1.Event) bool {
 		*evtv1.Event_RoomSlowModeChanged,
 		*evtv1.Event_RoomFormatChanged,
 		*evtv1.Event_RoomMembershipEventsVisibilityChanged,
-		*evtv1.Event_RoomMemberUnbanned, *evtv1.Event_RoomMemberAdded,
+		*evtv1.Event_RoomMemberBanned, *evtv1.Event_RoomMemberUnbanned, *evtv1.Event_RoomMemberAdded,
 		*evtv1.Event_AssetCreated, *evtv1.Event_AssetDeleted, *evtv1.Event_AssetAttached,
 		*evtv1.Event_AssetProcessingStarted,
 		*evtv1.Event_AssetProcessingSucceeded, *evtv1.Event_AssetProcessingFailed,
@@ -452,7 +449,7 @@ func isDeliverableLiveEVTRoomEvent(event *evtv1.Event) bool {
 	if event.GetMessagePosted().GetHistoricalImport() || event.GetReactionAdded().GetHistoricalImport() || event.GetThreadCreated().GetHistoricalImport() {
 		return false
 	}
-	if event.GetRoomMemberRemoved() != nil || event.GetRoomMemberBanned() != nil {
+	if event.GetRoomMemberRemoved() != nil {
 		_, ok := RoomDepartureOf(event)
 		return ok
 	}
@@ -684,7 +681,7 @@ func eventNeedsRoomDirectoryProjection(event *evtv1.Event) bool {
 
 func eventNeedsCallStateProjection(event *evtv1.Event) bool {
 	switch event.GetEvent().(type) {
-	case *evtv1.Event_UserLeftRoom, *evtv1.Event_RoomMemberRemoved, *evtv1.Event_RoomMemberBanned,
+	case *evtv1.Event_UserLeftRoom, *evtv1.Event_RoomMemberRemoved,
 		*evtv1.Event_VoiceCallStarted,
 		*evtv1.Event_VoiceCallParticipantJoined,
 		*evtv1.Event_VoiceCallParticipantLeft,

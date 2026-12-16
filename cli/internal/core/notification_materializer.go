@@ -455,13 +455,11 @@ func (m *NotificationMaterializer) materializeEvent(ctx context.Context, event *
 			m.publishBadgeAudienceInvalidations(ctx, payload.MessageRetracted.GetEventId(), event.GetActorId())
 		}
 		return err
-	case *evtv1.Event_UserLeftRoom, *evtv1.Event_RoomMemberRemoved, *evtv1.Event_RoomMemberBanned:
+	case *evtv1.Event_RoomMemberBanned:
+		return m.reconcileOccurrenceVisibility(ctx, payload.RoomMemberBanned.GetUserId(), payload.RoomMemberBanned.GetRoomId(), streamSequence, visibilityAt)
+	case *evtv1.Event_UserLeftRoom, *evtv1.Event_RoomMemberRemoved:
 		left, ok := RoomDepartureOf(event)
 		if !ok {
-			// Earlier suspensions reconciled visibility before a separate leave.
-			if ban := event.GetRoomMemberBanned(); ban != nil {
-				return m.reconcileOccurrenceVisibility(ctx, ban.GetUserId(), ban.GetRoomId(), streamSequence, visibilityAt)
-			}
 			return nil
 		}
 		if err := m.recordVisibilityBoundary(ctx, left.UserID, left.RoomID, streamSequence); err != nil {

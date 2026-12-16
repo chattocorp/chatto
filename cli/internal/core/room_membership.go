@@ -387,9 +387,9 @@ func newRoomRemovalEvent(actorID, roomID, userID string, kind evtv1.RoomMemberRe
 	}})
 }
 
-// The first fact ends membership. Call cleanup and automatic archival must
-// commit with it, even when the actor and departing member are different.
-func (m *RoomMembershipModel) appendRoomLeaveBatch(ctx context.Context, kind RoomKind, expectedSeq uint64, event *evtv1.Event) error {
+// The first fact ends membership and sets the notification cutoff. Commit
+// any suspension, call cleanup and automatic archive in the same batch.
+func (m *RoomMembershipModel) appendRoomLeaveBatch(ctx context.Context, kind RoomKind, expectedSeq uint64, event *evtv1.Event, related ...*evtv1.Event) error {
 	departure, ok := RoomDepartureOf(event)
 	if !ok {
 		return fmt.Errorf("expected a room departure, got %T", event.GetEvent())
@@ -397,7 +397,7 @@ func (m *RoomMembershipModel) appendRoomLeaveBatch(ctx context.Context, kind Roo
 	roomID, userID := departure.RoomID, departure.UserID
 	agg := evtstream.RoomAggregate(roomID)
 	filter := agg.AllEventsFilter()
-	eventsToAppend := []*evtv1.Event{event}
+	eventsToAppend := append([]*evtv1.Event{event}, related...)
 
 	var cleanup roomLeaveCallCleanup
 	if m.calls != nil {

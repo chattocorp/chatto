@@ -140,11 +140,11 @@ current room state after a snapshot fallback.
 
 ### 7. Moderated removal separates membership from suspension
 
-**Decision:** Store one event for each departure. A voluntary leave uses `UserLeftRoomEvent`. Removing a member uses `RoomMemberRemovedEvent`. A removal with a suspension uses `RoomMemberBannedEvent` with an optional expiry. Only a suspension prevents rejoining. DMs have fixed membership (FDR-007).
+**Decision:** A voluntary leave uses `UserLeftRoomEvent`. A removal uses `RoomMemberRemovedEvent`. If a moderator also suspends the member, the server writes the removal and then `RoomMemberBannedEvent` in one atomic batch. The suspension holds the private reason and optional expiry. Only the suspension prevents the member from rejoining. DMs have fixed membership (FDR-007).
 
-**Why:** The removal already identifies the person who acted and the member whose access ended. This one fact also ends call access and notification delivery for that member.
+**Why:** The removal ends membership, call access, and notification delivery. It supplies the only leave in the timeline and realtime stream. A suspension adds no public event.
 
-**Tradeoff:** Earlier servers wrote a separate leave after each removal or suspension. Replay uses that leave for the timeline and realtime stream exactly once. An earlier suspension still takes effect at the original suspension event.
+**Tradeoff:** Through 0.6, the server wrote a separate `UserLeftRoomEvent` after a removal or suspension. Replay uses that leave once and keeps its original ID. A suspension still takes effect at the original suspension event.
 
 ### 8. Public membership events identify the member whose membership changed
 

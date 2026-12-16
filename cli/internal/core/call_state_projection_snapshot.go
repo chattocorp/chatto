@@ -7,7 +7,7 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// v2 removes the target of a standalone removal or ban from the call.
+// v2 removes the target of a standalone removal from the call.
 var callStateSnapshotContractID = snapshotContractID("v2", &projectionv1.CallStateProjectionSnapshot{})
 
 func (*CallStateProjection) SnapshotContractID() string { return callStateSnapshotContractID }

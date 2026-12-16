@@ -41,12 +41,13 @@ func roomDeparturesV061(t *testing.T) []*evtv1.Event {
 	return history
 }
 
-// Start with a populated EVT stream, remove a new member and restart on
-// the same stream. The original leave IDs must still work as timeline IDs.
+// Remove one member and suspend another after an upgrade. Restart on the
+// same stream to check both the old and new timeline IDs.
 func TestRoomDepartureUpgrade(t *testing.T) {
 	ns, _ := testutil.StartNATS(t)
 	cfg := testCoreConfig()
-	var memberID string
+	var memberID, suspendedID, suspensionLeaveID string
+	expires := time.Now().UTC().Truncate(time.Second).Add(time.Hour)
 	t.Run("upgrade", func(t *testing.T) {
 		ctx := testContext(t)
 		c, err := NewChattoCore(ctx, newReplicaConn(t, ns), cfg)
@@ -67,10 +68,33 @@ func TestRoomDepartureUpgrade(t *testing.T) {
 		removed, err := c.roomMemberships.RemoveMember(ctx, "M", KindChannel, "R", memberID)
 		require.NoError(t, err)
 		require.True(t, removed)
+
+		suspendedID = mustCreateUser(t, ctx, c, SystemActorID, "suspended", "Member", "password123").Id
+		_, err = c.JoinRoom(ctx, suspendedID, KindChannel, suspendedID, "R")
+		require.NoError(t, err)
+		before, err := c.EventPublisher.LastSubjectSeq(ctx, room.AllEventsFilter())
+		require.NoError(t, err)
+		ban, err := c.roomMemberships.BanMember(ctx, "M", KindChannel, "R", suspendedID, "private", &expires)
+		require.NoError(t, err)
+		facts, _, err := c.EventPublisher.SubjectEventsAfter(ctx, room.AllEventsFilter(), before)
+		require.NoError(t, err)
+		require.Len(t, facts, 2)
+		removal := facts[0].GetRoomMemberRemoved()
+		require.Equal(t, evtv1.RoomMemberRemovalKind_ROOM_MEMBER_REMOVAL_KIND_MODERATION, removal.GetKind())
+		require.Equal(t, suspendedID, removal.GetUserId())
+		require.Equal(t, "M", facts[0].GetActorId())
+		suspensionLeaveID = facts[0].GetId()
+		require.Equal(t, suspendedID, facts[1].GetRoomMemberBanned().GetUserId())
+		require.Equal(t, ban.EventID, facts[1].GetId())
 	})
-	require.NotEmpty(t, memberID)
+	require.NotEmpty(t, suspensionLeaveID)
 	restarted := startReplica(t, ns, cfg)
 	require.Empty(t, restarted.roomModel.explicitRoomMemberIDs("R"))
+	ban, ok := restarted.roomModel.activeRoomBan("R", suspendedID, time.Now())
+	require.True(t, ok)
+	require.Equal(t, "M", ban.ModeratorID)
+	require.Equal(t, "private", ban.Reason)
+	require.Equal(t, &expires, ban.ExpiresAt)
 	page, err := restarted.GetRoomEvents(testContext(t), KindChannel, "R", 20, nil)
 	require.NoError(t, err)
 	var users, leaveIDs []string
@@ -81,8 +105,9 @@ func TestRoomDepartureUpgrade(t *testing.T) {
 			require.Empty(t, left.RemovedByUserID)
 		}
 	}
-	require.Equal(t, []string{"A", "B", memberID}, users)
+	require.Equal(t, []string{"A", "B", memberID, suspendedID}, users)
 	require.Equal(t, []string{"left-a", "left-b"}, leaveIDs[:2])
+	require.Equal(t, suspensionLeaveID, leaveIDs[3])
 }
 
 func TestRoomDepartureUpgradeSnapshots(t *testing.T) {
@@ -91,6 +116,7 @@ func TestRoomDepartureUpgradeSnapshots(t *testing.T) {
 	notifications := NewNotificationDecisionProjection()
 	records := make(map[string]*evtstream.SubjectEvent)
 	var seq uint64
+	var liveLeaves []string
 	apply := func(event *evtv1.Event) {
 		t.Helper()
 		seq++
@@ -102,18 +128,17 @@ func TestRoomDepartureUpgradeSnapshots(t *testing.T) {
 		require.NoError(t, directory.Apply(event, seq))
 		require.NoError(t, timeline.Apply(event, seq))
 		require.NoError(t, notifications.Apply(event, seq))
-	}
-	var liveLeaves []string
-	for _, event := range roomDeparturesV061(t) {
-		apply(event)
-		if event.GetRoomMemberRemoved() != nil {
-			require.True(t, directory.Membership.IsMember("R", "A"), "old removal is audit only")
-		}
 		if isDeliverableLiveEVTRoomEvent(event) {
 			if left, ok := RoomDepartureOf(event); ok {
 				liveLeaves = append(liveLeaves, left.UserID)
 				require.Empty(t, left.RemovedByUserID)
 			}
+		}
+	}
+	for _, event := range roomDeparturesV061(t) {
+		apply(event)
+		if event.GetRoomMemberRemoved() != nil {
+			require.True(t, directory.Membership.IsMember("R", "A"), "old removal is audit only")
 		}
 	}
 	require.Equal(t, []string{"A", "B"}, liveLeaves)
@@ -130,10 +155,16 @@ func TestRoomDepartureUpgradeSnapshots(t *testing.T) {
 	require.Zero(t, directory.Membership.historyCutoff("R", "A"))
 	join := newEvent("C", joinEvent("R", "C"))
 	apply(join)
+	suspendedRemoval := newRoomRemovalEvent("M", "R", "C", evtv1.RoomMemberRemovalKind_ROOM_MEMBER_REMOVAL_KIND_MODERATION, "")
+	apply(suspendedRemoval)
+	require.False(t, directory.Membership.IsMember("R", "C"))
+	require.False(t, directory.Bans.IsActive("R", "C", time.Now()))
 	ban := newEvent("M", &evtv1.Event{Event: &evtv1.Event_RoomMemberBanned{RoomMemberBanned: &evtv1.RoomMemberBannedEvent{
-		RoomId: "R", UserId: "C", Reason: "private", RecordsDeparture: true,
+		RoomId: "R", UserId: "C", Reason: "private",
 	}}})
 	apply(ban)
+	require.False(t, isDeliverableLiveEVTRoomEvent(ban))
+	require.Equal(t, []string{"A", "B", "A", "C"}, liveLeaves)
 
 	// A snapshot must retain the actual EVT references used for hydration.
 	check := func() {
@@ -147,7 +178,7 @@ func TestRoomDepartureUpgradeSnapshots(t *testing.T) {
 			require.NoError(t, validateTimelineEntryRecord(row, records[row.EventID]))
 			ids = append(ids, row.EventID)
 		}
-		require.Equal(t, []string{ban.Id, join.Id, removal.Id, rejoin.Id, "left-b", "join-b", "left-a", "join-a", "create"}, ids)
+		require.Equal(t, []string{suspendedRemoval.Id, join.Id, removal.Id, rejoin.Id, "left-b", "join-b", "left-a", "join-a", "create"}, ids)
 	}
 	check()
 	restore := func(from, to snapshotProjection) {
