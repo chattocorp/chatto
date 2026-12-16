@@ -60,19 +60,14 @@ make every correctness concern part of this review.
    rule to redefine the application's retry, pagination, or persistence policy.
 9. **Follow the design system.** User-facing changes must fit the existing
    design system. Reuse shared Tailwind utilities and Svelte components where
-   possible. If the change needs a new utility, component, or design-system
-   rule, tell the user what is needed and why.
-10. **Look for nearby simplifications.** Review the changed code and the code
-    it works with for duplication, unnecessary state, and avoidable complexity.
-    Suggest concrete simplifications that help the current change. Keep broader
-    refactors as separate suggestions.
-11. **Check the layout at wide and small viewport sizes.** For page layout
+   possible. Check whether a new pattern fills a gap in the design system.
+10. **Check the layout at wide and small viewport sizes.** For page layout
     changes, inspect the rendered page at a wide desktop size and a narrow,
     short viewport. Use the user's reported size when available. Check alignment
     against the intended container, text wrapping, and access to the first and
     last controls when content overflows. Review screenshots for defects;
     capturing them alone does not verify the layout.
-12. **Exercise browser navigation for screen and step changes.** Check Back,
+11. **Exercise browser navigation for screen and step changes.** Check Back,
     Forward, reload, and direct entry to the relevant URL in the browser.
     Confirm the expected screen, focus, and draft retention or clearing. A
     component test that clicks forward does not establish history behavior.
@@ -81,19 +76,11 @@ make every correctness concern part of this review.
 
 ## Findings
 
-For each finding, give the file and line, the rule, the concrete consequence,
-and the simpler existing integration point when one exists. Review each new or
-changed `$effect`, `untrack`, and lifecycle hook explicitly; report unjustified
-uses as findings. ESLint rejects new `$effect` and `untrack` calls unless a
-`// reactive-escape-hatch: <reason>` comment is directly before them. Check
-that each such reason meets rules 1–6. Report an `eslint-disable` of this rule
-or an increase in `eslint/reactive-escape-hatches.json` as a finding. Do not demand changes to unrelated existing uses.
+Check changed effects, `untrack` calls and lifecycle hooks against rules 1–6
+and the [Svelte rules](../../../apps/frontend/AGENTS.md#svelte-5-rules).
+Report unjustified uses and attempts to bypass the lint rule. Give the
+simpler integration point when one exists.
 
-Check findings against the user's requirements and accepted design decisions.
-Separate defects from optional simplifications. If you notice a broader
-correctness issue, report it separately as an incidental finding with evidence
-and any uncertainty; do not expand this review into a general correctness audit.
-
-Report findings in severity order, followed by checks run and remaining gaps.
-If there are no findings, state the reviewed scope. For review-only requests,
-do not edit files. This skill does not require or authorize subagents.
+Apply the findings rules in `chatto-code-review`. Include the checks run and
+any gaps. For review-only requests, do not edit files. This skill does not
+require or authorize subagents.
