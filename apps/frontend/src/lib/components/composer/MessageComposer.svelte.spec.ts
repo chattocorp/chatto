@@ -1087,7 +1087,11 @@ describe('MessageComposer', () => {
       const editor = await findEditor(container);
       const surface = q(container, '[data-testid="composer-input-surface"]')!;
       await typeInEditor(editor, 'keep this selected');
+      // TipTap applies focus on the next animation frame. Let it finish, so
+      // that a late focus command cannot collapse the selection below.
+      await settleEditorFocus();
       await selectEditorContents(editor);
+      expect(window.getSelection()?.toString()).toBe('keep this selected');
 
       editor.dispatchEvent(
         new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' })
