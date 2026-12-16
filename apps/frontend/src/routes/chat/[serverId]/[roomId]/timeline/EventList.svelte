@@ -192,9 +192,10 @@
   );
 
   // Keep the structural window for unread boundaries and pagination through hidden pages.
-  const timelineEvents = $derived(filterTimelineEvents(events, () => filterThreadReplies));
+  // Filter tombstones in a separate stage so row removal cannot look like a new arrival.
+  const timelineEvents = $derived(filterTimelineEvents(events, filterThreadReplies));
   const activityFilteredEvents = $derived(
-    filterTimelineActivity(timelineEvents, () => showMembershipEvents)
+    filterTimelineActivity(timelineEvents, showMembershipEvents)
   );
   let filteredEvents = $derived(
     showTombstones ? activityFilteredEvents : visibleTombstoneEvents(activityFilteredEvents)
@@ -469,9 +470,7 @@
   let virtualizerHandle = $state<VirtualizerHandle>();
 
   const rowRetention = new TimelineRowRetention();
-  const keepMounted = $derived(
-    rowRetention.hasRetainedRows ? rowRetention.keepMounted(virtualItems) : undefined
-  );
+  const keepMounted = $derived(rowRetention.keepMounted(virtualItems));
 
   // Build a DOM command only after fresh authority and the virtualizer are ready.
   const recoveryTarget = $derived.by(() => {

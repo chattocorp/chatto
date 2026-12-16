@@ -30,7 +30,10 @@ export function findFirstVisibleDate(items: readonly VirtualItem[], startIndex: 
   return null;
 }
 
-/** Finds the first row that can anchor a restore. A system group anchors on its first event. */
+/**
+ * Finds the first row that can anchor a restore. Skip date and unread separators
+ * so they do not discard the reading position. A system group anchors on its first event.
+ */
 export function findViewportAnchor(items: readonly VirtualItem[], startIndex: number) {
   for (let i = startIndex; i < items.length; i++) {
     const item = items[i];

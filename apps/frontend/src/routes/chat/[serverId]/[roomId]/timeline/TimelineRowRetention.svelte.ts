@@ -11,11 +11,6 @@ export class TimelineRowRetention {
   #selectionKeys = $state<TimelineSelectionKeys | null>(null);
   #playingMediaKeys = new SvelteSet<string>();
 
-  /** Lets the caller skip reading the item list when there are no rows to retain. */
-  get hasRetainedRows(): boolean {
-    return this.#selectionKeys !== null || this.#playingMediaKeys.size > 0;
-  }
-
   /** Record both endpoints before a scroll can unmount either of them. */
   trackSelection(container: Element | undefined): void {
     const next = container ? selectionEndpointKeys(document.getSelection(), container) : null;
@@ -37,8 +32,11 @@ export class TimelineRowRetention {
   /** Resolve the retained keys against the current window, including after pagination. */
   keepMounted(items: readonly VirtualItem[]): number[] | undefined {
     const selectionKeys = this.#selectionKeys;
+    const hasPlayingMedia = this.#playingMediaKeys.size > 0;
+    if (!selectionKeys && !hasPlayingMedia) return undefined;
+
     const selectionIndexes = selectionKeys ? keptIndexes(items, selectionKeys) : [];
-    const mediaIndexes = this.#playingMediaKeys.size
+    const mediaIndexes = hasPlayingMedia
       ? items.flatMap((item, index) => (this.#playingMediaKeys.has(item.key) ? [index] : []))
       : [];
     const indexes = [...selectionIndexes, ...mediaIndexes].sort((a, b) => a - b);

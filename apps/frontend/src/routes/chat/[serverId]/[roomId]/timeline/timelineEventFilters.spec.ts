@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { TimelineEventKind, type TimelineEventView } from '@chatto/client/timeline/timelineEvents';
 import { messageEvent } from '../messages/messageEventFixture';
 import { filterTimelineActivity, filterTimelineEvents } from './timelineEventFilters';
@@ -15,14 +15,8 @@ const join: TimelineEventView = {
 describe('filterTimelineEvents', () => {
   it('keeps roots and echoes in the room and keeps replies in the thread pane', () => {
     const events = [root, reply, echo, join];
-    expect(filterTimelineEvents(events, () => true)).toEqual([root, echo, join]);
-    expect(filterTimelineEvents(events, () => false)).toEqual(events);
-  });
-
-  it('reads the thread setting only when the window contains messages', () => {
-    const filterReplies = vi.fn(() => true);
-    expect(filterTimelineEvents([join], filterReplies)).toEqual([join]);
-    expect(filterReplies).not.toHaveBeenCalled();
+    expect(filterTimelineEvents(events, true)).toEqual([root, echo, join]);
+    expect(filterTimelineEvents(events, false)).toEqual(events);
   });
 });
 
@@ -40,18 +34,16 @@ describe('filterTimelineActivity', () => {
       { ...join, id: 'deleted', actor: { ...join.actor!, deleted: true } },
       leave
     ];
-    expect(filterTimelineActivity(events, () => true)).toEqual([root, join, leave]);
-    expect(filterTimelineActivity(events, () => false)).toEqual([root]);
+    expect(filterTimelineActivity(events, true)).toEqual([root, join, leave]);
+    expect(filterTimelineActivity(events, false)).toEqual([root]);
   });
 
-  it('omits room lifecycle events without reading the membership setting', () => {
-    const showMembership = vi.fn(() => true);
+  it('omits room lifecycle events', () => {
     const events = [
       TimelineEventKind.RoomCreated,
       TimelineEventKind.RoomUpdated,
       TimelineEventKind.RoomDeleted
     ].map((kind): TimelineEventView => ({ ...root, id: kind, event: { kind, roomId: 'room-1' } }));
-    expect(filterTimelineActivity([root, ...events], showMembership)).toEqual([root]);
-    expect(showMembership).not.toHaveBeenCalled();
+    expect(filterTimelineActivity([root, ...events], true)).toEqual([root]);
   });
 });
