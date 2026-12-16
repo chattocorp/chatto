@@ -593,7 +593,8 @@ func (m *AssetUploadModel) storeCompletedUpload(ctx context.Context, session *As
 	if err != nil {
 		return nil, false, err
 	}
-	animatedGIF := session.ContentType == "image/gif" && image.Frames > 1
+	// APNG also reports multiple frames, even if the uploader declares a GIF.
+	animatedGIF := session.ContentType == "image/gif" && image.Format == "gif" && image.Frames > 1
 	return attachment, animatedGIF, nil
 }
 

@@ -116,6 +116,7 @@ func setupAssetTestServerWithOptions(t *testing.T, useS3 bool, videoEnabled bool
 	if err != nil {
 		t.Fatalf("Failed to create ChattoCore: %v", err)
 	}
+	chattoCore.VideoUploadsEnabled = videoEnabled
 	startCoreServices(t, chattoCore)
 	js, err := jetstream.New(nc)
 	if err != nil {
@@ -489,7 +490,7 @@ func testAPNG(t *testing.T) []byte {
 
 func TestAsset_APNGPreviewsKeepOriginalFrames(t *testing.T) {
 	data := testAPNG(t)
-	env := setupAssetTestServer(t)
+	env := setupAssetTestServerWithOptions(t, false, true)
 	user, err := env.core.CreateUser(env.ctx, "system", "apnguser", "APNG User", "password123")
 	if err != nil {
 		t.Fatal(err)
@@ -502,9 +503,17 @@ func TestAsset_APNGPreviewsKeepOriginalFrames(t *testing.T) {
 		t.Fatal(err)
 	}
 	env.login(t, "apnguser", "password123")
-	for _, mimeType := range []string{"image/apng", "image/png"} {
+	// Even a file mislabeled as GIF must keep its APNG frames and transparency.
+	for _, mimeType := range []string{"image/apng", "image/png", "image/gif"} {
 		t.Run(mimeType, func(t *testing.T) {
 			_, a := env.postAssetMessageWithAttachmentContentType(t, room.Id, "animation", data, "spinner.png", mimeType)
+			state := env.core.GetAssetState(a.GetId())
+			if state.Creation == nil {
+				t.Fatal("missing asset declaration")
+			}
+			if state.Creation.GetNeedsVideoProcessing() || state.VideoManifest != nil {
+				t.Fatal("APNG upload requested video processing")
+			}
 			oldKey := core.ImageCacheKey("attachment-stable-v2", a.GetId(), 960, 400, "contain")
 			if err := env.core.StoreCachedResize(env.ctx, oldKey, []byte("old still preview")); err != nil {
 				t.Fatal(err)
@@ -1044,7 +1053,6 @@ func TestAsset_StableS3ImageStreamsThroughChattoByDefault(t *testing.T) {
 
 func TestAsset_StableS3VideoRedirectsUnlessProxyForcesStream(t *testing.T) {
 	env := setupAssetTestServerWithS3AndVideo(t)
-	env.core.VideoUploadsEnabled = true
 
 	user, err := env.core.CreateUser(env.ctx, "system", "s3videouser", "S3 Video User", "password123")
 	if err != nil {
@@ -1096,7 +1104,6 @@ func TestAsset_StableS3VideoRedirectsUnlessProxyForcesStream(t *testing.T) {
 
 func TestAsset_StableNilStorageS3VideoRedirectsViaProbe(t *testing.T) {
 	env := setupAssetTestServerWithS3AndVideo(t)
-	env.core.VideoUploadsEnabled = true
 
 	user, err := env.core.CreateUser(env.ctx, "system", "s3legacyvideouser", "S3 Legacy Video User", "password123")
 	if err != nil {
