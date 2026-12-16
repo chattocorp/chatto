@@ -6,6 +6,7 @@ import {
   type AdminRoomLayoutItem as APIAdminRoomLayoutItem
 } from '@chatto/api-types/admin/v1/room_layout_pb';
 import type { DirectorySidebarLink } from '@chatto/client/api/roomDirectory';
+import { isConversationRoom } from '@chatto/client/api/roomDirectory';
 import { RoomKind, type Room } from '@chatto/api-types/api/v1/rooms_pb';
 import {
   normalizeRoomThreadingMode,
@@ -30,6 +31,8 @@ export type AdminRoomInfo = {
 };
 
 export type AdminManagedRoom = AdminRoomInfo & {
+  /** Conversations have no editable name. */
+  isConversation?: boolean;
   canManageRoom: boolean;
   canManagePermissions: boolean;
 };
@@ -83,6 +86,7 @@ export function createAdminRoomLayoutAPI(config: ConnectAPIConfig) {
       return response.room
         ? {
             ...mapAdminRoom(response.room),
+            isConversation: isConversationRoom(response.room),
             canManageRoom: response.viewerCanManageRoom,
             canManagePermissions: response.viewerCanManagePermissions
           }

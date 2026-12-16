@@ -150,6 +150,9 @@ message UserLeftRoomEvent {
   reserved 1;
   reserved "space_id";
   string room_id = 2;
+  // Only for removal by another conversation member. The event actor
+  // is always the user whose membership ended.
+  string removed_by_user_id = 3;
 }
 
 // ServerMemberDeletedEvent is published when a user's account is deleted.

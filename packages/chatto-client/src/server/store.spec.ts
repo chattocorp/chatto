@@ -4776,8 +4776,9 @@ describe('ServerStateStore unified realtime resources', () => {
       for (const read of Object.values(room)) expect(read).not.toHaveBeenCalled();
   });
 
-  it('refreshes a mounted room timeline for canonical membership rows', async () => {
+  it('refreshes membership rows only while the viewer still has access', async () => {
     const store = makeStore(new FakeServerConnection([]));
+    store.currentUser.user = { id: 'U1' } as typeof store.currentUser.user;
     const messages = store.rooms.messages('R1');
     const refresh = vi.spyOn(messages, 'refreshCurrentWindow').mockResolvedValue({
       hasOlder: false,
@@ -4805,6 +4806,11 @@ describe('ServerStateStore unified realtime resources', () => {
 
     expect(refresh).toHaveBeenCalledWith('E-JOIN', false, undefined, expect.any(Function));
     expect(refresh).toHaveBeenCalledWith('E-LEAVE', false, undefined, expect.any(Function));
+
+    refresh.mockClear();
+    store.realtimeProjectionHandler(userLeftRoom('R1', 'U1', 'E-SELF'));
+    await flushPromises();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it('refreshes a mounted room timeline for a threading-mode row', async () => {

@@ -263,7 +263,10 @@ func (h *timelineHydrator) event(ctx context.Context, event *core.RoomEvent) (*a
 	case *evtv1.Event_UserJoinedRoom:
 		apiEvent.Event = &apiv1.RoomTimelineEvent_UserJoinedRoom{UserJoinedRoom: roomEvent(payload.UserJoinedRoom.GetRoomId())}
 	case *evtv1.Event_UserLeftRoom:
-		apiEvent.Event = &apiv1.RoomTimelineEvent_UserLeftRoom{UserLeftRoom: roomEvent(payload.UserLeftRoom.GetRoomId())}
+		left := roomEvent(payload.UserLeftRoom.GetRoomId())
+		left.RemovedByUserId = payload.UserLeftRoom.GetRemovedByUserId()
+		h.addUserID(left.RemovedByUserId)
+		apiEvent.Event = &apiv1.RoomTimelineEvent_UserLeftRoom{UserLeftRoom: left}
 	case *evtv1.Event_VoiceCallStarted:
 		apiEvent.Event = &apiv1.RoomTimelineEvent_CallStarted{CallStarted: callEvent(payload.VoiceCallStarted.GetRoomId(), payload.VoiceCallStarted.GetCallId())}
 	case *evtv1.Event_VoiceCallEnded:

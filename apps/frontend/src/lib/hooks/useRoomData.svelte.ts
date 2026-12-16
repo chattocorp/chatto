@@ -37,6 +37,8 @@ export type RoomData = {
   canShareHistory?: boolean;
   canManageRoom: boolean;
   canBanRoomMembers: boolean;
+  /** Active conversation membership permits simple removal without moderation. */
+  isConversationMember?: boolean;
   slowModeNextPostAt: string | null;
 };
 
@@ -105,6 +107,7 @@ export function useRoomData(getProps: () => { roomId: string }) {
       canShareHistory: room.canShareHistory,
       canManageRoom: room.canManageRoom,
       canBanRoomMembers: room.canBanRoomMembers,
+      isConversationMember: room.isConversation && room.isMember && !room.archived,
       slowModeNextPostAt: room.slowModeNextPostAt
     };
   });

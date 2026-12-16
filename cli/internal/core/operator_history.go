@@ -122,6 +122,9 @@ func (c *ChattoCore) importHistoricalRoomChange(ctx context.Context, in Historic
 					return err
 				}
 				name = normalizeRoomName(in.Value)
+				if isConversation(room) && name != "" {
+					return invalidArgument("conversations cannot have a name")
+				}
 				if !room.Private && c.roomModel.nameClaimSnapshot(name, in.RoomID).ConflictingRoomID != "" {
 					return ErrRoomNameExists
 				}

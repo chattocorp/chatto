@@ -30,6 +30,13 @@ function getSystemGroupKind(event: TimelineEventView): SystemGroupKind | null {
     case TimelineEventKind.UserJoinedRoom:
       return 'join';
     case TimelineEventKind.UserLeftRoom:
+      // An attributed removal needs its own row, even between two leaves.
+      if (
+        event.event.kind === TimelineEventKind.UserLeftRoom &&
+        event.event.removedBy !== undefined
+      ) {
+        return null;
+      }
       return 'leave';
     default:
       return null;

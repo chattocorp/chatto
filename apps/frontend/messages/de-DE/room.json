@@ -48,6 +48,7 @@
       "universal_label": "Universeller Raum",
       "universal_description": "Alle Servermitglieder (mit entsprechender Berechtigung) sind automatisch Mitglieder dieses Raums.",
       "name_required": "Raumname ist erforderlich",
+      "conversation_description": "Der Titel zeigt die Namen der Teilnehmer. Alle in der Konversation können andere einladen oder entfernen.",
       "new_conversation": "Neue Konversation",
       "failed": "Raum konnte nicht erstellt werden",
       "creating": "Wird erstellt...",
@@ -190,6 +191,7 @@
         "one": "ist dem Raum beigetreten",
         "other": "sind dem Raum beigetreten"
       },
+      "removed_member": "{remover} hat {member} entfernt",
       "left_count": {
         "one": "hat den Raum verlassen",
         "other": "haben den Raum verlassen"
@@ -278,6 +280,7 @@
       "in_voice_call": "In einem Sprachanruf",
       "in_video_call": "In einem Videoanruf",
       "remove_failed": "Benutzer konnte nicht aus dem Raum entfernt werden",
+      "remove_from_conversation": "Möchtest du {name} aus der Konversation entfernen? Du kannst die Person später wieder einladen.",
       "remove_success": "{name} wurde aus dem Raum entfernt",
       "search": "Suchen"
     },

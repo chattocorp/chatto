@@ -16,6 +16,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
 
 <script lang="ts">
   import { accountNameToken, formatAccountName } from '@chatto/client/timeline/accountName';
+  import AccountNameTokens from '$lib/components/users/AccountNameTokens.svelte';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import { untrack } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
@@ -24,6 +25,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
   import { startDMWith } from '$lib/dm/startDM';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import {
+    ConfirmDialog,
     UserCard,
     EmptyState,
     LoadingDots,
@@ -80,6 +82,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
     maximized = false,
     hasActiveCall = false,
     canBanRoomMembers = false,
+    isConversationMember = false,
     isUniversal = false,
     isPrivate = false,
     roomFormat,
@@ -116,6 +119,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
     maximized?: boolean;
     hasActiveCall?: boolean;
     canBanRoomMembers?: boolean;
+    isConversationMember?: boolean;
     isUniversal?: boolean;
     isPrivate?: boolean;
     roomFormat?: RoomIconInput['format'];
@@ -189,9 +193,12 @@ calls, and similar room-specific panels can plug into the same shell. See the
   let isCallFullscreen = $state(false);
 
   const userMenu = new UserMenuState<string>();
-  let banningMemberId = $state<string | null>(null);
-  let banDialogMember = $state<RoomMember | null>(null);
-  let banError = $state<string | null>(null);
+  let removingMemberId = $state<string | null>(null);
+  // Do not carry a confirmation into a different room or change the operation
+  // if the member's moderation permissions change while the dialog is open.
+  let removal = $state.raw<{ roomId: string; member: RoomMember; moderate: boolean } | null>(null);
+  const removalTarget = $derived(removal?.roomId === roomId ? removal.member : null);
+  let removalError = $state<string | null>(null);
   const memberSearchDebounce = useDebounce();
   const presenceGroupingDebounce = useDebounce();
   let groupedOnlineState = $state.raw(new Map<string, boolean>());
@@ -335,36 +342,44 @@ calls, and similar room-specific panels can plug into the same shell. See the
   const canRemovePopoverMember = $derived(
     !!popoverMember &&
       !popoverMember.deleted &&
-      canBanRoomMembers &&
+      (canBanRoomMembers || isConversationMember) &&
+      !!currentUserId &&
       popoverMember.id !== currentUserId
   );
 
-  function openBanDialog(member: RoomMember) {
+  function openRemovalDialog(member: RoomMember) {
     if (member.deleted) return;
 
-    banDialogMember = member;
-    banError = null;
+    removal = { roomId, member, moderate: canBanRoomMembers };
+    removalError = null;
     userMenu.close();
   }
 
-  async function banFromRoom(member: RoomMember, reason: string, suspension: RoomSuspensionChoice) {
-    if (banningMemberId) return;
+  async function removeFromRoom(
+    member: RoomMember,
+    moderation?: { reason: string; suspension: RoomSuspensionChoice }
+  ) {
+    if (removingMemberId) return;
 
-    banningMemberId = member.id;
-    banError = null;
+    removingMemberId = member.id;
+    removalError = null;
     try {
       const api = connection().getAPI(createRoomCommandAPI);
-      await api.removeUser({ roomId, userId: member.id, reason, suspension });
+      if (moderation) {
+        await api.removeUser({ roomId, userId: member.id, ...moderation });
+      } else {
+        await api.removeMember({ roomId, userId: member.id });
+      }
     } catch (error) {
       if (!serverScope.isCurrent()) return;
-      banningMemberId = null;
-      banError = m('room.sidebar.remove_failed');
-      toast.error(banError);
+      removingMemberId = null;
+      removalError = m('room.sidebar.remove_failed');
+      toast.error(removalError);
       console.error('Failed to remove user from room:', error);
       return;
     }
     if (!serverScope.isCurrent()) return;
-    banningMemberId = null;
+    removingMemberId = null;
 
     toast.success({
       text: m('room.sidebar.remove_success', { name: accountNameToken(0) }),
@@ -375,7 +390,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
         }
       ]
     });
-    banDialogMember = null;
+    removal = null;
   }
 
   function scheduleMemberSearch(event: Event) {
@@ -559,9 +574,9 @@ calls, and similar room-specific panels can plug into the same shell. See the
           user={popoverMember}
           canSendMessage={canStartDMs}
           canBanFromRoom={canRemovePopoverMember}
-          banningFromRoom={banningMemberId === popoverMember.id}
+          banningFromRoom={removingMemberId === popoverMember.id}
           onSendMessage={() => startDMWith(activeServerId, popoverMember!.id)}
-          onBanFromRoom={() => openBanDialog(popoverMember!)}
+          onBanFromRoom={() => openRemovalDialog(popoverMember!)}
           {onOpenProfile}
         />
       {/if}
@@ -620,14 +635,30 @@ calls, and similar room-specific panels can plug into the same shell. See the
     {/if}
   {/if}
 
-  {#if banDialogMember}
+  {#if removalTarget && isConversationMember && !removal?.moderate}
+    <ConfirmDialog
+      title={m('room.moderation.remove_action')}
+      actionLabel={m('room.moderation.remove_action')}
+      actionIcon="iconify icon-[uil--user-minus]"
+      loading={removingMemberId === removalTarget.id}
+      onconfirm={() => void removeFromRoom(removalTarget!)}
+      onclose={() => (removal = null)}
+    >
+      <AccountNameTokens
+        text={m('room.sidebar.remove_from_conversation', { name: accountNameToken(0) })}
+        accounts={[
+          { name: removalTarget.displayName || removalTarget.login, identity: removalTarget }
+        ]}
+      />
+    </ConfirmDialog>
+  {:else if removalTarget && removal?.moderate && canBanRoomMembers}
     <RemoveRoomUserModal
-      user={banDialogMember}
+      user={removalTarget}
       {isUniversal}
-      submitting={banningMemberId === banDialogMember.id}
-      error={banError}
-      onconfirm={(reason, suspension) => banFromRoom(banDialogMember!, reason, suspension)}
-      onclose={() => (banDialogMember = null)}
+      submitting={removingMemberId === removalTarget.id}
+      error={removalError}
+      onconfirm={(reason, suspension) => removeFromRoom(removalTarget!, { reason, suspension })}
+      onclose={() => (removal = null)}
     />
   {/if}
 </aside>

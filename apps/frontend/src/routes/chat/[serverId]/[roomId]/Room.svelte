@@ -369,6 +369,7 @@
     canManageNotice: room.roomData?.canManageNotice ?? false,
     noticeMentions,
     livekitUrl: serverInfo.livekitUrl ?? undefined,
+    isConversationMember: room.roomData?.isConversationMember,
     canBanRoomMembers: canBanMembersFromRoomSidebar(room.isDM, room.roomData?.canBanRoomMembers),
     isUniversal: room.roomData?.room.isUniversal ?? false,
     isPrivate: room.roomData?.room.isPrivate ?? false,

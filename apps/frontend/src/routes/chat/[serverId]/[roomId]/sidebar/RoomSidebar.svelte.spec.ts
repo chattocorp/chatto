@@ -26,6 +26,12 @@ import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import { PRESENCE_GROUPING_DEBOUNCE_MS } from './RoomSidebar.svelte';
 import RoomSidebarTestHarness from './RoomSidebarTestHarness.svelte';
 
+const removeMember = vi.hoisted(() => vi.fn());
+vi.mock('@chatto/client/api/rooms', async (importActual) => ({
+  ...(await importActual<typeof import('@chatto/client/api/rooms')>()),
+  createRoomCommandAPI: () => ({ removeMember })
+}));
+
 const memberDirectoryMocks = vi.hoisted(() => ({
   listRoomMembers: vi.fn()
 }));
@@ -2739,6 +2745,37 @@ describe('RoomSidebar', () => {
     await vi.waitFor(() => {
       expect(container.textContent).toContain('Remove from room');
     });
+  });
+
+  it('confirms simple conversation removal without moderation controls', async () => {
+    removeMember.mockResolvedValue(true);
+    mockRoomMembers([
+      { ...member(0), id: 'viewer', displayName: 'Viewer' },
+      { ...member(1), id: 'other', displayName: 'Other Member' }
+    ]);
+    const { container, getByRole } = render(RoomSidebarTestHarness, {
+      props: {
+        currentUserId: 'viewer',
+        roomData: { ...roomData([], 0, false), isConversationMember: true }
+      }
+    });
+    await getByRole('button', { name: 'View profile of Other Member' }).click();
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain('Remove from room');
+    });
+    const action = Array.from(container.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Remove from room'
+    );
+    expect(action).toBeTruthy();
+    action!.click();
+    await vi.waitFor(() => expect(container.textContent).toContain('They can be invited again.'));
+    expect(container.querySelector('#remove-room-user-reason')).toBeNull();
+    expect(container.querySelector('#remove-room-user-suspension')).toBeNull();
+    expect(removeMember).not.toHaveBeenCalled();
+    (q(container, 'button[type="submit"]') as HTMLButtonElement).click();
+    await vi.waitFor(() =>
+      expect(removeMember).toHaveBeenCalledWith({ roomId: 'room-1', userId: 'other' })
+    );
   });
 
   it('hides the room removal action when member moderation is disabled', async () => {

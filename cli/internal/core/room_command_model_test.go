@@ -302,6 +302,10 @@ func TestRoomCommandModelManageRoomMembers(t *testing.T) {
 	if isMember {
 		t.Fatalf("target is still a room member after RemoveMember")
 	}
+	leaves, _, err := core.EventPublisher.SubjectEvents(ctx, evtstream.RoomAggregate(room.Id).Subject(evtstream.EventUserLeftRoom))
+	if err != nil || len(leaves) != 1 || leaves[0].GetUserLeftRoom().GetRemovedByUserId() != "" {
+		t.Fatalf("ordinary room removal must keep the audit actor private, leaves = %v, err = %v", leaves, err)
+	}
 	removeEvents, _, err := core.EventPublisher.SubjectEvents(ctx, evtstream.RoomAggregate(room.Id).Subject(evtstream.EventRoomMemberRemoved))
 	if err != nil {
 		t.Fatalf("SubjectEvents room_member_removed: %v", err)

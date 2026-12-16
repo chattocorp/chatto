@@ -49,6 +49,12 @@ func canonicalRoomName(name string) string {
 	return norm.NFKC.String(roomNameCaseFolder.String(compatibilityNormalized))
 }
 
+// isConversation uses the room's current group assignment (ADR-134).
+// A move into a group ends the conversation rules for naming and membership.
+func isConversation(room *readmodel.Room) bool {
+	return KindOfRoom(room) == KindChannel && room.Private && room.GetGroupId() == ""
+}
+
 // validateRoomName checks a room name for a room with the given privacy. A
 // private room can have no name: clients then show a label made from its
 // members. Every other room needs a name.

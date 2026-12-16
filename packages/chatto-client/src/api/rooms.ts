@@ -125,7 +125,7 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
     /**
      * Create a channel. Private creation checks server support before sending
      * the write. Without a `groupId`, the room must be private: it is then a
-     * conversation (ADR-134), which every member who can start DMs can create.
+     * conversation (ADR-134). Pass an empty name for a conversation.
      */
     async createRoom(input: {
       name: string;
@@ -140,6 +140,9 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
     }): Promise<PublicRoom | null> {
       if (!input.groupId && !input.private) {
         throw new ConnectError('A public room requires a room group.', Code.InvalidArgument);
+      }
+      if (!input.groupId && normalizeRoomName(input.name)) {
+        throw new ConnectError('Conversations cannot have a name.', Code.InvalidArgument);
       }
       if (input.private) {
         const { version } = await getPublicServerInfo(config.baseUrl);
@@ -254,6 +257,7 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
       return response.member ? mapDirectoryMember(response.member) : null;
     },
 
+    /** Remove a member without a suspension. Human conversation members can remove each other. */
     async removeMember(input: { roomId: string; userId: string }): Promise<boolean> {
       const response = await rooms.removeMember(input);
       return response.removed;

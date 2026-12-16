@@ -11,7 +11,7 @@ import type {
 import { RoomDirectoryScope } from '@chatto/api-types/api/v1/room_directory_pb';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import { normalizeRoomThreadingMode, type RoomThreadingMode } from '../util/roomThreading.js';
-import type { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
+import type { Room, RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 
 /** Pending invitation metadata does not grant room-content access. */
 export type ViewerRoomInvitation = {
@@ -213,6 +213,11 @@ export function mapDirectoryRoomDetails(
   };
 }
 
+/** Conversations are private channels without a group. DMs also have no group. */
+export function isConversationRoom(room: Room): boolean {
+  return room.kind === RoomKind.CHANNEL && room.private && !room.groupId;
+}
+
 export function mapDirectoryRoom(entry: RoomWithViewerState): DirectoryRoomSummary | null {
   if (!entry.room) return null;
   return {
@@ -238,8 +243,7 @@ export function mapDirectoryRoom(entry: RoomWithViewerState): DirectoryRoomSumma
     archived: entry.room.archived,
     isUniversal: entry.room.universal,
     isPrivate: entry.room.private,
-    isConversation:
-      entry.room.kind === RoomKind.CHANNEL && entry.room.private && !entry.room.groupId,
+    isConversation: isConversationRoom(entry.room),
     slowModeSeconds: entry.room.slowModeSeconds ?? 0,
     threadSlowModeSeconds: entry.room.threadSlowModeSeconds,
     threadingMode: normalizeRoomThreadingMode(entry.room.kind, entry.room.threadingMode),

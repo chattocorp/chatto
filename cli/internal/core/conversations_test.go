@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
@@ -44,6 +45,98 @@ func TestConversations(t *testing.T) {
 		require.Empty(t, room.GetGroupId())
 	})
 
+	t.Run("only a move into a group enables naming", func(t *testing.T) {
+		_, err := commands.CreateRoom(ctx, RoomCreateInput{ActorID: member.Id, Private: true, Name: "Friends"})
+		require.ErrorIs(t, err, ErrInvalidArgument)
+		roomID, err := createConversation(member.Id)
+		require.NoError(t, err)
+		managerID := newRoomManagerForTest(t, ctx, c, "conversation-name-manager", roomID)
+		rename := RoomUpdateInput{ActorID: managerID, RoomID: roomID, Name: new("Friends")}
+		_, err = commands.UpdateRoom(ctx, rename)
+		require.ErrorIs(t, err, ErrInvalidArgument)
+		err = c.ImportHistoricalRoomChange(ctx, HistoricalRoomChange{
+			RoomID: roomID, OperationKey: "conversation-rename", Kind: "name", Value: "Friends",
+		})
+		require.ErrorIs(t, err, ErrInvalidArgument)
+		room, err := commands.UpdateRoom(ctx, RoomUpdateInput{ActorID: managerID, RoomID: roomID, Description: new("Weekend")})
+		require.NoError(t, err)
+		require.Empty(t, room.Name)
+		require.NoError(t, c.GrantUserGroupPermission(ctx, SystemActorID, lobbyID, managerID, PermRoomManage))
+		_, err = c.roomLayout.AdminMoveRoomToGroup(ctx, managerID, roomID, lobbyID)
+		require.NoError(t, err)
+		room, err = commands.UpdateRoom(ctx, rename)
+		require.NoError(t, err)
+		require.Equal(t, "Friends", room.Name)
+	})
+
+	t.Run("voluntary departure does not name a remover", func(t *testing.T) {
+		roomID, err := createConversation(member.Id)
+		require.NoError(t, err)
+		require.NoError(t, commands.LeaveRoom(ctx, RoomIDInput{ActorID: member.Id, RoomID: roomID}))
+		leaves, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.RoomAggregate(roomID).Subject(evtstream.EventUserLeftRoom))
+		require.NoError(t, err)
+		require.Len(t, leaves, 1)
+		require.Equal(t, member.Id, leaves[0].GetActorId())
+		require.Empty(t, leaves[0].GetUserLeftRoom().GetRemovedByUserId())
+	})
+
+	t.Run("members can remove even the creator but cannot suspend or add", func(t *testing.T) {
+		roomID, err := createConversation(member.Id)
+		require.NoError(t, err)
+		guest := mustCreateUser(t, ctx, c, SystemActorID, "conversation-peer", "Peer", "password123")
+		removeCreator := RoomUserInput{ActorID: guest.Id, RoomID: roomID, UserID: member.Id}
+		invite, err := c.roomInvitations.Create(ctx, member.Id, roomID, guest.Id, false)
+		require.NoError(t, err)
+		_, err = commands.RemoveMember(ctx, removeCreator)
+		require.ErrorIs(t, err, ErrPermissionDenied)
+		_, err = c.roomInvitations.Respond(ctx, guest.Id, invite.ID, true)
+		require.NoError(t, err)
+		_, err = commands.RemoveMember(ctx, RoomUserInput{ActorID: guest.Id, RoomID: roomID, UserID: guest.Id})
+		require.ErrorIs(t, err, ErrPermissionDenied)
+		err = commands.RemoveUser(ctx, RoomRemoveUserInput{ActorID: guest.Id, RoomID: roomID, UserID: member.Id, Reason: "Test", Suspension: true})
+		require.ErrorIs(t, err, ErrPermissionDenied)
+		removed, err := commands.RemoveMember(ctx, removeCreator)
+		require.NoError(t, err)
+		require.True(t, removed)
+		for _, userID := range []string{member.Id, NewUserID()} {
+			removed, err := commands.RemoveMember(ctx, RoomUserInput{ActorID: guest.Id, RoomID: roomID, UserID: userID})
+			require.NoError(t, err)
+			require.False(t, removed)
+		}
+		leaves, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.RoomAggregate(roomID).Subject(evtstream.EventUserLeftRoom))
+		require.NoError(t, err)
+		require.Len(t, leaves, 1)
+		require.Equal(t, member.Id, leaves[0].GetActorId())
+		require.Equal(t, guest.Id, leaves[0].GetUserLeftRoom().GetRemovedByUserId())
+		_, err = commands.RemoveMember(ctx, RoomUserInput{ActorID: member.Id, RoomID: roomID, UserID: guest.Id})
+		require.ErrorIs(t, err, ErrPermissionDenied)
+		_, err = commands.AddMember(ctx, removeCreator)
+		require.ErrorIs(t, err, ErrPermissionDenied)
+		invite, err = c.roomInvitations.Create(ctx, guest.Id, roomID, member.Id, false)
+		require.NoError(t, err)
+		_, err = c.roomInvitations.Respond(ctx, member.Id, invite.ID, true)
+		require.NoError(t, err)
+
+		managerID := newRoomManagerForTest(t, ctx, c, "conversation-move-manager", roomID)
+		require.NoError(t, c.GrantUserGroupPermission(ctx, SystemActorID, lobbyID, managerID, PermRoomManage))
+		_, err = c.roomLayout.AdminMoveRoomToGroup(ctx, managerID, roomID, lobbyID)
+		require.NoError(t, err)
+		_, err = commands.RemoveMember(ctx, removeCreator)
+		require.ErrorIs(t, err, ErrPermissionDenied)
+	})
+
+	t.Run("archived conversations do not allow removal by peers", func(t *testing.T) {
+		roomID, err := createConversation(member.Id)
+		require.NoError(t, err)
+		guest := mustCreateUser(t, ctx, c, SystemActorID, "archived-peer", "Peer", "password123")
+		_, err = c.AddMember(ctx, SystemActorID, KindChannel, roomID, guest.Id)
+		require.NoError(t, err)
+		_, err = c.ArchiveRoom(ctx, SystemActorID, KindChannel, roomID)
+		require.NoError(t, err)
+		_, err = commands.RemoveMember(ctx, RoomUserInput{ActorID: member.Id, RoomID: roomID, UserID: guest.Id})
+		require.ErrorIs(t, err, ErrPermissionDenied)
+	})
+
 	t.Run("a public room needs a group", func(t *testing.T) {
 		_, err := commands.CreateRoom(ctx, RoomCreateInput{ActorID: member.Id, Name: "Open room"})
 		require.ErrorIs(t, err, ErrInvalidArgument)
@@ -64,11 +157,18 @@ func TestConversations(t *testing.T) {
 		require.ErrorIs(t, err, ErrPermissionDenied)
 	})
 
-	t.Run("bots cannot create conversations", func(t *testing.T) {
+	t.Run("bots cannot create conversations or remove members as peers", func(t *testing.T) {
 		allowBotCreation(t, ctx, c, member.Id)
 		bot, err := c.CreateBot(ctx, member.Id, "conversation_bot", "Bot")
 		require.NoError(t, err)
 		_, err = createConversation(bot.User.GetId())
+		require.ErrorIs(t, err, ErrPermissionDenied)
+
+		roomID, err := createConversation(member.Id)
+		require.NoError(t, err)
+		_, err = c.AddMember(ctx, SystemActorID, KindChannel, roomID, bot.User.Id)
+		require.NoError(t, err)
+		_, err = commands.RemoveMember(ctx, RoomUserInput{ActorID: bot.User.Id, RoomID: roomID, UserID: member.Id})
 		require.ErrorIs(t, err, ErrPermissionDenied)
 	})
 

@@ -86,7 +86,7 @@ func (m *RoomMembershipModel) banMember(ctx context.Context, actorID string, kin
 			return nil, ErrNotRoomMember
 		}
 
-		if err := m.appendRoomLeaveBatch(ctx, kind, roomID, targetUserID, expectedSeq, banEvent); err != nil {
+		if err := m.appendRoomLeaveBatch(ctx, kind, roomID, targetUserID, expectedSeq, roomLeaveCause{audit: banEvent}); err != nil {
 			return nil, err
 		}
 		ban, ok := m.rooms.activeRoomBan(roomID, targetUserID, time.Now())
@@ -152,7 +152,7 @@ func (m *RoomMembershipModel) removeUserWithoutSuspension(ctx context.Context, a
 		if !m.rooms.hasExplicitRoomMembership(roomID, targetUserID) {
 			return struct{}{}, ErrNotRoomMember
 		}
-		return struct{}{}, m.appendRoomLeaveBatch(ctx, kind, roomID, targetUserID, expectedSeq, auditEvent)
+		return struct{}{}, m.appendRoomLeaveBatch(ctx, kind, roomID, targetUserID, expectedSeq, roomLeaveCause{audit: auditEvent})
 	})
 	return err
 }

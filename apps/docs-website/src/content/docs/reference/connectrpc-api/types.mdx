@@ -744,6 +744,7 @@ Payload for room lifecycle and membership timeline events.
 | Field | Type | Description |
 | --- | --- | --- |
 | `room_id` | `string` | Room affected by the event. |
+| `removed_by_user_id` | `string` | On user_left_room, the conversation member who removed the actor. Empty for voluntary departures, moderation actions and older events. |
 
 <a id="chatto-api-v1-RoomTimelineThreadingModeChangedEvent"></a>
 
@@ -776,7 +777,7 @@ Public room metadata returned by room commands.
 | --- | --- | --- |
 | `id` | `string` | Stable room ID. |
 | `kind` | [`RoomKind`](#chatto-api-v1-RoomKind) | Room kind. |
-| `name` | `string` | Room name. Direct-message rooms and private rooms may have an empty name. Clients then derive the display label from the members. |
+| `name` | `string` | Conversations have no name. DMs and grouped private rooms can also have no name. Clients then derive the display label from the members. |
 | `description` | `string` | Optional room description. |
 | `archived` | `bool` | True when the room is archived and hidden from active room lists. |
 | `group_id` | `string` | Room group ID for channel rooms. Empty for direct-message rooms and for conversations, which are private rooms without a group. Use `kind` to identify a DM. |
@@ -812,7 +813,7 @@ Lightweight room reference for cross-resource rows.
 | --- | --- | --- |
 | `id` | `string` | Stable room ID. |
 | `kind` | [`RoomKind`](#chatto-api-v1-RoomKind) | Room kind. |
-| `name` | `string` | Room name. Direct-message rooms and private rooms may have an empty name. Clients then derive the display label from the members. |
+| `name` | `string` | Conversations have no name. DMs and grouped private rooms can also have no name. Clients then derive the display label from the members. |
 
 <a id="chatto-api-v1-RoomSuspension"></a>
 

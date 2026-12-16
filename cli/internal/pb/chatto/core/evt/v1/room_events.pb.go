@@ -803,10 +803,13 @@ func (x *UserJoinedRoomEvent) GetHistoryFromJoin() bool {
 }
 
 type UserLeftRoomEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RoomId        string                 `protobuf:"bytes,2,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	RoomId string                 `protobuf:"bytes,2,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Only for removal by another conversation member. The event actor
+	// is always the user whose membership ended.
+	RemovedByUserId string `protobuf:"bytes,3,opt,name=removed_by_user_id,json=removedByUserId,proto3" json:"removed_by_user_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *UserLeftRoomEvent) Reset() {
@@ -842,6 +845,13 @@ func (*UserLeftRoomEvent) Descriptor() ([]byte, []int) {
 func (x *UserLeftRoomEvent) GetRoomId() string {
 	if x != nil {
 		return x.RoomId
+	}
+	return ""
+}
+
+func (x *UserLeftRoomEvent) GetRemovedByUserId() string {
+	if x != nil {
+		return x.RemovedByUserId
 	}
 	return ""
 }
@@ -1427,9 +1437,10 @@ const file_chatto_core_evt_v1_room_events_proto_rawDesc = "" +
 	"\x06format\x18\x02 \x01(\x0e2\x1e.chatto.core.evt.v1.RoomFormatR\x06format\"j\n" +
 	"\x13UserJoinedRoomEvent\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12*\n" +
-	"\x11history_from_join\x18\x03 \x01(\bR\x0fhistoryFromJoinJ\x04\b\x01\x10\x02R\bspace_id\"<\n" +
+	"\x11history_from_join\x18\x03 \x01(\bR\x0fhistoryFromJoinJ\x04\b\x01\x10\x02R\bspace_id\"i\n" +
 	"\x11UserLeftRoomEvent\x12\x17\n" +
-	"\aroom_id\x18\x02 \x01(\tR\x06roomIdJ\x04\b\x01\x10\x02R\bspace_id\"C\n" +
+	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12+\n" +
+	"\x12removed_by_user_id\x18\x03 \x01(\tR\x0fremovedByUserIdJ\x04\b\x01\x10\x02R\bspace_id\"C\n" +
 	"\x18ServerMemberDeletedEvent\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userIdJ\x04\b\x01\x10\x02R\bspace_id\"\x96\x01\n" +
 	"\x1aCallParticipantJoinedEvent\x12\x17\n" +

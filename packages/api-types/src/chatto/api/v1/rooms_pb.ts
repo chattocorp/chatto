@@ -100,7 +100,7 @@ export class Room extends Message<Room> {
   kind = RoomKind.UNSPECIFIED;
 
   /**
-   * Room name. Direct-message rooms and private rooms may have an empty name.
+   * Conversations have no name. DMs and grouped private rooms can also have no name.
    * Clients then derive the display label from the members.
    *
    * @generated from field: string name = 3;
@@ -576,7 +576,7 @@ export class RoomSummary extends Message<RoomSummary> {
   kind = RoomKind.UNSPECIFIED;
 
   /**
-   * Room name. Direct-message rooms and private rooms may have an empty name.
+   * Conversations have no name. DMs and grouped private rooms can also have no name.
    * Clients then derive the display label from the members.
    *
    * @generated from field: string name = 3;
@@ -624,8 +624,8 @@ export class CreateRoomRequest extends Message<CreateRoomRequest> {
    * trims and stores it in NFC form. Control characters and Unicode line or
    * paragraph separators are rejected. A public room requires a name, and
    * ALREADY_EXISTS reports a public room with an equivalent name. A private
-   * room can have an empty name or a name that another room has. Clients
-   * then show a label made from the members.
+   * room in a group can have an empty or shared name. Leave the name empty
+   * for a conversation. Clients show the names of the members instead.
    *
    * @generated from field: string name = 1;
    */
@@ -771,7 +771,8 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
    * New visible 1–30-code-point Unicode room name, when changing it. The server
    * trims and stores it in NFC form. Control characters and Unicode line or
    * paragraph separators are rejected. An empty value removes the name of a
-   * private room. A public room requires a name. CreateRoomRequest.name
+   * private room in a group. Conversations cannot have a name.
+   * A public room requires a name. CreateRoomRequest.name
    * describes the uniqueness rule.
    *
    * @generated from field: optional string name = 2;

@@ -293,7 +293,7 @@ The full permission catalog is in `cli/internal/core/permission.go`. Key permiss
   is a member. Fresh servers grant it to admins only. Existing servers need an
   explicit grant. See FDR-051.
 - `room.manage` — edit/configure/delete channel rooms.
-- `room.remove-member` — remove current channel-room members with an optional suspension. DM membership is not managed through this permission. Upgraded 0.4 servers copy each `room.ban-member` decision to this permission once.
+- `room.remove-member` — remove current channel-room members with an optional suspension. In an active conversation, a human member can also end another person's membership without this permission (ADR-134). This does not suspend that person. DM membership is not managed through this permission. Upgraded 0.4 servers copy each `room.ban-member` decision to this permission once.
 
 ## Related
 

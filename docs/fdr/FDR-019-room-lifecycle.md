@@ -9,9 +9,9 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
 
 ## Behavior
 
-- **Create a conversation** — a human who can start DMs (`message.post` at DM scope) can create a conversation: a private room without a room group (ADR-134). The sidebar offers **New conversation** in the DM section. The conversation can have no name, and the creator becomes its first member. Every human member can invite others unless a decision denies `room.invite` (FDR-051). Room-group permissions do not apply to it; room and server decisions do. Bots cannot create conversations. A manager with `room.manage` in the conversation and in a target group can move it into that group. It then becomes a private room of that group. A room cannot leave its group.
-- **Create** — server admins (or anyone with `room.create` in the target group) can start room creation from that group in the sidebar. They give the channel a visible 1–30-code-point Unicode name, an optional description, a room group, and the desired Threading Mode, with Enabled as the default. They may also enable Universal. Public room names are unique across the server after Unicode compatibility normalization and full case folding. A private room can have no name or a name that another room has (Decision 1).
-- **Edit** — `room.manage` holders can change the name, description, group, Universal setting, Threading Mode, and explicit member set of an existing channel room.
+- **Create a conversation** — a human who can start DMs (`message.post` at DM scope) can create a private room without a room group (ADR-134). The sidebar offers **New conversation** in the DM section. The name must stay empty. The creator becomes the first member and has no special rights. Every human member can invite others unless a decision denies `room.invite` (FDR-051). Only room and server decisions apply. Bots cannot create conversations. A manager with `room.manage` in the conversation and in a target group can move it into that group. It then becomes a private room of that group and can have a name. A room cannot leave its group.
+- **Create** — server admins (or anyone with `room.create` in the target group) can start room creation from that group in the sidebar. They can set a description and select the Threading Mode. The default is Enabled. Public rooms require a visible 1–30-code-point Unicode name and can be Universal. Public room names are unique across the server after Unicode compatibility normalization and full case folding. In a room group, a private room can have no name or a name that another room has (Decision 1).
+- **Edit** — `room.manage` holders can change the name, description, group, Universal setting, Threading Mode, and explicit member set of an existing channel room. A conversation cannot have a name, and a private room cannot be Universal.
 - **Room Format** — the creator or a room manager selects Chat or Call for a
   channel room. Chat opens the timeline. Call opens the wide call pane and
   keeps the timeline available. Existing rooms use Chat. Changing the
@@ -36,9 +36,9 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
   grants cannot allow self-service joining or discovery. Shield Mode does not
   change this rule. Room management remains available to authorized managers.
   Private rooms cannot be Universal. The Private setting is fixed at creation.
-  A private room stays private for its lifetime. A private room can have no
-  name, and its managers can remove the name later. Clients then show a label
-  made from the members.
+  A private room stays private for its lifetime. In a room group, its name
+  is optional and its managers can remove the name later. Outside a room
+  group, the room is a conversation and cannot have a name.
 - **Labels of private rooms without a name** — the room directory gives the
   members of such a room the sorted IDs of up to 10 active members. This is
   the same limit as for DM participants. Clients show the names of the other
@@ -65,6 +65,7 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
   omits archived rooms.
 - **Unarchive** — same permission, flips the flag back. The room reappears in the sidebar and discovery surfaces.
 - **Manage members** — `room.manage` holders can list, inspect, add, or remove members of channel rooms, including when they are not themselves members or eligible to join. Adding can bring a user into a private room even when that user could not self-join through `room.join`. Active room suspensions still block adding; a moderator must lift the suspension first. DM membership remains visible only to its participants.
+- **Remove a conversation member** — any human member of an active conversation can use `RemoveMember` to remove another member, including the creator. The member list asks for confirmation. When membership activity is visible, the timeline shows who removed whom. Removal gives no authority to suspend the person or to add them directly. The person can accept a new invitation. Once a manager moves the room into a group, membership alone no longer permits removal.
 - **Moderated removal** — `room.remove-member` holders can remove a current user from a channel room with a required reason. Removal ends room read, write, live, notification, and call access. Without suspension, the user can rejoin when normal permissions allow it. A timed or indefinite suspension prevents rejoining. Universal rooms require a suspension because membership would otherwise return immediately.
 - **Delete** — `room.manage` commits `RoomDeletedEvent` and the room-group removal in one atomic EVT batch. Projections remove the room from the catalog and memberships.
 - Leaving, removal, a room suspension, loss of Universal eligibility, a group move, or
@@ -78,7 +79,7 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
 
 ### 1. Room name uniqueness via EVT projection and OCC
 
-**Decision:** Public channel room names are unique server-wide under the canonical comparison described in Decision 12. Private rooms do not claim names: a private room can have no name, can share a name with any room, and does not block a public room's name. A public room always needs a name. Create and rename commands for a private room guard only that room. Uniqueness is enforced by checking every matching room in a catalog projection snapshot and appending name-changing room events with wildcard OCC against the room aggregate event set. Rename checks exclude only the room being renamed. Pre-existing newly-equivalent names do not prevent startup, but no further equivalent name may be created or claimed until operators rename the colliding rooms apart.
+**Decision:** Public channel room names are unique server-wide under the canonical comparison described in Decision 12. Private rooms do not claim names. In a room group, a private room can have no name or share a name with any room. A conversation always has an empty name. A public room always needs a name. Create and rename commands for a private room guard only that room. Uniqueness is enforced by checking every matching room in a catalog projection snapshot and appending name-changing room events with wildcard OCC against the room aggregate event set. Rename checks exclude only the room being renamed. Pre-existing newly-equivalent names do not prevent startup, but no further equivalent name may be created or claimed until operators rename the colliding rooms apart.
 **Why:** Race-tolerant name claiming is the only way to safely handle two operators creating the same-named room at the same moment. EVT OCC lets the event log remain the source of truth without maintaining a legacy KV name mirror. Private rooms are not part of the claim because people cannot find them by name, and a conflict would reveal that a private room with that name exists. A group conversation also does not need a name.
 **Tradeoff:** Renames must coordinate through the event log and projection readiness instead of a single KV claim. The snapshot carries the matching `evt.room.>` sequence so stale projections conflict and retry instead of committing a duplicate claim. The payoff is no dual-write divergence.
 
@@ -137,11 +138,13 @@ current room state after a snapshot fallback.
 **Why:** Other members see an ordinary leave in room history. The moderator action stays auditable, and only a chosen suspension prevents rejoining. Existing stored ban events remain readable.
 **Tradeoff:** A moderated removal has two durable facts: one public membership transition and one audit fact.
 
-### 8. Join and leave events remain actor-only
+### 8. The event actor is the member who joined or left
 
-**Decision:** `UserJoinedRoomEvent` and `UserLeftRoomEvent` do not carry a target user. The event actor is the user who joined or left. Manager-controlled additions write a normal join fact with the target user as actor and a manager audit fact. Manager-controlled and moderated removals write a normal leave fact with the target user as actor plus a manager or moderator audit fact. To the target user, an active suspension is an ordinary join authorization denial.
-**Why:** Join and leave are ordinary membership facts. Keeping the user in the envelope avoids dual-subject ambiguity and keeps room history focused on membership transitions. Separate moderation facts preserve who performed manager actions without changing public timeline semantics.
-**Tradeoff:** Audited manager actions are represented by two durable facts: one public membership transition and one moderation fact.
+**Decision:** The actor of `UserJoinedRoomEvent` or `UserLeftRoomEvent` is always the person whose membership changed. If a conversation member removes another member with `RemoveMember`, the leave event also records `removed_by_user_id`. The timeline can then show “Bob removed Alice” even if the room later moves into a group. Voluntary leaves, manager actions outside this rule, and moderated removals leave this field empty. Manager and moderator actions retain their separate audit records. A user with an active suspension sees an ordinary join denial.
+
+**Why:** Membership, calls and access checks use the actor. Conversation members can see who ended a membership without access to the moderation log.
+
+**Tradeoff:** A client that does not read the field shows an ordinary leave. Earlier events without this field also show an ordinary leave.
 
 ### 9. Server-admin exposes active room suspensions
 

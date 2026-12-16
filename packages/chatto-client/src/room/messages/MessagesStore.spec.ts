@@ -496,6 +496,35 @@ describe('MessagesStore — room lifecycle ownership', () => {
     store.dispose();
   });
 
+  it('scrubs the remover without turning a removal into a voluntary leave', () => {
+    const fake = new FakeQueryClient();
+    const store = new MessagesStore(
+      fake as unknown as ServerConnection,
+      () => null,
+      { roomId: 'room-1' },
+      timelineFromFixtures(fake)
+    );
+    store.events = [
+      {
+        ...roomSystemEvent('leave', TimelineEventKind.UserLeftRoom),
+        actor: null,
+        event: {
+          kind: TimelineEventKind.UserLeftRoom,
+          roomId: 'room-1',
+          removedBy: {
+            id: 'u2',
+            login: 'bob',
+            displayName: 'Bob',
+            presenceStatus: PresenceStatus.OFFLINE
+          }
+        }
+      }
+    ];
+    store.scrubUserReferences('u2');
+    expect(store.events[0]).toMatchObject({ actorId: 'u1', event: { removedBy: null } });
+    store.dispose();
+  });
+
   it('scrubs deleted-user actors, thread participants, and reaction previews', () => {
     const fake = new FakeQueryClient();
     const store = new MessagesStore(

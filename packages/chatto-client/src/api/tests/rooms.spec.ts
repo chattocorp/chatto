@@ -179,6 +179,9 @@ describe('createRoomCommandAPI', () => {
     });
     expect(receivedRequest(mocks.createRoom)).toMatchObject({ groupId: '', private: true });
 
+    await expect(roomAPI().createRoom({ name: 'Friends', private: true })).rejects.toMatchObject({
+      code: Code.InvalidArgument
+    });
     await expect(roomAPI().createRoom({ name: 'Open room' })).rejects.toMatchObject({
       code: Code.InvalidArgument
     });

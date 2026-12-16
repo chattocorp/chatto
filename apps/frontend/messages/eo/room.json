@@ -48,6 +48,7 @@
       "universal_label": "Universala ĉambro",
       "universal_description": "Ĉiuj servilmembroj (kun la permeso) aŭtomate estas membroj de ĉi tiu ĉambro.",
       "name_required": "Ĉambronomo estas postulata",
+      "conversation_description": "La titolo montras la nomojn de la partoprenantoj. Ĉiu en la konversacio povas inviti aŭ forigi aliajn.",
       "new_conversation": "Nova konversacio",
       "failed": "Malsukcesis krei ĉambron",
       "creating": "Kreante...",
@@ -190,6 +191,7 @@
         "one": "aliĝis al la ĉambro",
         "other": "aliĝis al la ĉambro"
       },
+      "removed_member": "{remover} forigis uzanton {member}",
       "left_count": {
         "one": "forlasis la ĉambron",
         "other": "forlasis la ĉambron"
@@ -278,6 +280,7 @@
       "in_voice_call": "En voĉvoko",
       "in_video_call": "En videovoko",
       "remove_failed": "Ne eblis forigi uzanton el ĉambro",
+      "remove_from_conversation": "Ĉu forigi {name} el la konversacio? Eblas denove inviti tiun personon.",
       "remove_success": "{name} estis forigita el ĉambro",
       "search": "Serĉi"
     },

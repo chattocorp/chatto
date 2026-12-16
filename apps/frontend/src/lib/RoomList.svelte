@@ -408,10 +408,21 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     createRoomDialogVisible = true;
   }
 
-  function handleRoomCreated(roomId: string): void {
+  async function handleRoomCreated(roomId: string): Promise<void> {
+    const conversation = createRoomGroupId === null;
     createRoomDialogVisible = false;
     createRoomGroupId = null;
     toast.success(m('room.management.room_created'));
+    if (conversation) {
+      // The room route redirects to Overview if the creation event has not arrived yet.
+      try {
+        await stores.ensureRoomAvailable(roomId);
+      } catch {
+        if (serverScope.isCurrent()) toast.error(m('common.action_unavailable'));
+        return;
+      }
+      if (!serverScope.isCurrent()) return;
+    }
     void goto(resolve('/chat/[serverId]/[roomId]', { serverId: serverSegment, roomId }));
   }
 

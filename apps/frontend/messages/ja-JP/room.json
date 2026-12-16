@@ -48,6 +48,7 @@
       "universal_label": "ユニバーサルルーム",
       "universal_description": "すべてのサーバー メンバー (権限が与えられている) は自動的にこのルームのメンバーになります。",
       "name_required": "ルーム名は必須です",
+      "conversation_description": "タイトルには参加者の名前が表示されます。会話の参加者は誰でも他の人を招待したり、退出させたりできます。",
       "new_conversation": "新しい会話",
       "failed": "ルームの作成に失敗しました",
       "creating": "作成中...",
@@ -190,6 +191,7 @@
         "one": "がルームに参加しました",
         "other": "がルームに参加しました"
       },
+      "removed_member": "{remover}さんが{member}さんを会話から削除しました",
       "left_count": {
         "one": "が部屋を出ました",
         "other": "が部屋を出ました"
@@ -278,6 +280,7 @@
       "in_voice_call": "音声通話中",
       "in_video_call": "ビデオ通話中",
       "remove_failed": "ユーザーをルームから退出させられませんでした",
+      "remove_from_conversation": "{name} を会話から退出させますか？ 後から再び招待できます。",
       "remove_success": "{name}をルームから退出させました",
       "search": "検索"
     },

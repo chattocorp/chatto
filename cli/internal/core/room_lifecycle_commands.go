@@ -27,6 +27,10 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 	if options.conversation && (!options.private || groupID != "") {
 		return nil, invalidArgument("a conversation is a private room without a room group")
 	}
+	name = normalizeRoomName(name)
+	if options.conversation && name != "" {
+		return nil, invalidArgument("conversations cannot have a name")
+	}
 	if kind == KindDM && options.universal {
 		return nil, fmt.Errorf("DM rooms cannot be universal")
 	}
@@ -59,7 +63,6 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 		}
 	}
 
-	name = normalizeRoomName(name)
 	room_id := NewRoomID()
 
 	room := &readmodel.Room{

@@ -1,5 +1,7 @@
 <script lang="ts">
   import AccountName from '$lib/components/users/AccountName.svelte';
+  import AccountNameTokens from '$lib/components/users/AccountNameTokens.svelte';
+  import { accountNameToken } from '@chatto/client/timeline/accountName';
   import SystemEventUserTrigger from './SystemEventUserTrigger.svelte';
   import {
     TimelineEventKind,
@@ -46,6 +48,9 @@
   });
 
   const eventKind = $derived(timelineEventKind(event.event));
+  const removedBy = $derived(
+    event.event.kind === TimelineEventKind.UserLeftRoom ? event.event.removedBy : undefined
+  );
 
   const action = $derived.by(() => {
     switch (eventKind) {
@@ -89,6 +94,28 @@
       <span class="iconify icon-[uil--phone-slash] text-base" aria-hidden="true"></span>
     </div>
     <span class="text-sm text-muted">{m('room.system_events.call_ended')}</span>
+  </div>
+{:else if removedBy !== undefined && subject.user}
+  <div class="mt-4 flex items-center gap-4 px-2 desktop-presentation:px-4" data-event-id={event.id}>
+    <div class="flex w-11 shrink-0 items-center justify-center text-muted">
+      <span class="iconify icon-[uil--user-minus] text-base" aria-hidden="true"></span>
+    </div>
+    <span class="text-sm text-muted">
+      <AccountNameTokens
+        text={m('room.system_events.removed_member', {
+          remover: accountNameToken(0),
+          member: accountNameToken(1)
+        })}
+        accounts={[
+          {
+            name:
+              removedBy && !removedBy.deleted ? displayName(removedBy) : m('common.unknown_user'),
+            identity: removedBy
+          },
+          { name: subject.name, identity: subject.user }
+        ]}
+      />
+    </span>
   </div>
 {:else if action && !isDeletedJoinLeave}
   <div class="mt-4 flex items-center gap-4 px-2 desktop-presentation:px-4" data-event-id={event.id}>

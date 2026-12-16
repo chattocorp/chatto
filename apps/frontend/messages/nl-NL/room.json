@@ -48,6 +48,7 @@
       "universal_label": "Universele kamer",
       "universal_description": "Alle serverleden (met toestemming) zijn automatisch lid van deze kamer.",
       "name_required": "Kamernaam is vereist",
+      "conversation_description": "De titel toont de namen van de deelnemers. Iedereen in het gesprek kan anderen uitnodigen of verwijderen.",
       "new_conversation": "Nieuw gesprek",
       "failed": "Kan ruimte niet maken",
       "creating": "Aanmaken...",
@@ -190,6 +191,7 @@
         "one": "kwam naar de kamer",
         "other": "kwam naar de kamer"
       },
+      "removed_member": "{remover} heeft {member} verwijderd",
       "left_count": {
         "one": "verliet de kamer",
         "other": "verliet de kamer"
@@ -278,6 +280,7 @@
       "in_voice_call": "In een spraakoproep",
       "in_video_call": "In een videogesprek",
       "remove_failed": "Gebruiker kon niet uit de kamer worden verwijderd",
+      "remove_from_conversation": "Wil je {name} uit het gesprek verwijderen? Je kunt deze persoon later opnieuw uitnodigen.",
       "remove_success": "{name} is uit de kamer verwijderd",
       "search": "Zoeken"
     },

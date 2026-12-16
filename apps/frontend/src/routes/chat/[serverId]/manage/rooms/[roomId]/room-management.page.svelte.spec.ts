@@ -422,6 +422,17 @@ describe('room management page identity and realtime authority', () => {
     });
   });
 
+  it('only offers the description field for a conversation', async () => {
+    mocks.getRoom.mockResolvedValue({
+      ...managedRoom('', { isPrivate: true }),
+      isConversation: true
+    });
+    const { container } = renderSections('general');
+    await settle();
+    expect(container.querySelector('#room-settings-name')).toBeNull();
+    expect(container.querySelector('#room-settings-description')).toBeTruthy();
+  });
+
   it('removes the name of a private room', async () => {
     mocks.getRoom.mockResolvedValue(managedRoom('general', { isPrivate: true }));
     const { container } = renderSections('general');

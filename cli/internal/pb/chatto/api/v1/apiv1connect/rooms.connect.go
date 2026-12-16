@@ -177,9 +177,11 @@ type RoomServiceClient interface {
 	// room.join is required only when the bot joins itself through JoinRoom.
 	// Preserves permission grants. Suspensions, archived, universal, and DM rooms prevent adding.
 	AddMember(context.Context, *connect.Request[v1.AddMemberRequest]) (*connect.Response[v1.AddMemberResponse], error)
-	// Removes an explicit channel-room member. Requires room.manage for this room,
-	// user.manage-accounts, ownership of the target bot, or bot.manage.
-	// Removal is allowed after room.join is lost and from archived rooms.
+	// Removes an explicit channel-room member without a suspension. A human
+	// member of an active conversation can remove any other member.
+	// Callers with room.manage for this room, user.manage-accounts, ownership
+	// of the target bot, or bot.manage for a bot can also remove members
+	// after room.join is lost and from archived rooms.
 	// Preserves permission grants. Universal and DM membership cannot be edited.
 	RemoveMember(context.Context, *connect.Request[v1.RemoveMemberRequest]) (*connect.Response[v1.RemoveMemberResponse], error)
 	// Lists active channel room suspensions. Requires server-scope
@@ -670,9 +672,11 @@ type RoomServiceHandler interface {
 	// room.join is required only when the bot joins itself through JoinRoom.
 	// Preserves permission grants. Suspensions, archived, universal, and DM rooms prevent adding.
 	AddMember(context.Context, *connect.Request[v1.AddMemberRequest]) (*connect.Response[v1.AddMemberResponse], error)
-	// Removes an explicit channel-room member. Requires room.manage for this room,
-	// user.manage-accounts, ownership of the target bot, or bot.manage.
-	// Removal is allowed after room.join is lost and from archived rooms.
+	// Removes an explicit channel-room member without a suspension. A human
+	// member of an active conversation can remove any other member.
+	// Callers with room.manage for this room, user.manage-accounts, ownership
+	// of the target bot, or bot.manage for a bot can also remove members
+	// after room.join is lost and from archived rooms.
 	// Preserves permission grants. Universal and DM membership cannot be edited.
 	RemoveMember(context.Context, *connect.Request[v1.RemoveMemberRequest]) (*connect.Response[v1.RemoveMemberResponse], error)
 	// Lists active channel room suspensions. Requires server-scope

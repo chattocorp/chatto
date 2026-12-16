@@ -78,9 +78,12 @@ func (x *RoomTimelineIncludes) GetUsers() map[string]*User {
 type RoomTimelineRoomEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Room affected by the event.
-	RoomId        string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// On user_left_room, the conversation member who removed the actor.
+	// Empty for voluntary departures, moderation actions and older events.
+	RemovedByUserId string `protobuf:"bytes,2,opt,name=removed_by_user_id,json=removedByUserId,proto3" json:"removed_by_user_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *RoomTimelineRoomEvent) Reset() {
@@ -116,6 +119,13 @@ func (*RoomTimelineRoomEvent) Descriptor() ([]byte, []int) {
 func (x *RoomTimelineRoomEvent) GetRoomId() string {
 	if x != nil {
 		return x.RoomId
+	}
+	return ""
+}
+
+func (x *RoomTimelineRoomEvent) GetRemovedByUserId() string {
+	if x != nil {
+		return x.RemovedByUserId
 	}
 	return ""
 }
@@ -1249,9 +1259,10 @@ const file_chatto_api_v1_room_timeline_proto_rawDesc = "" +
 	"\n" +
 	"UsersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12)\n" +
-	"\x05value\x18\x02 \x01(\v2\x13.chatto.api.v1.UserR\x05value:\x028\x01\"0\n" +
+	"\x05value\x18\x02 \x01(\v2\x13.chatto.api.v1.UserR\x05value:\x028\x01\"]\n" +
 	"\x15RoomTimelineRoomEvent\x12\x17\n" +
-	"\aroom_id\x18\x01 \x01(\tR\x06roomId\"I\n" +
+	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12+\n" +
+	"\x12removed_by_user_id\x18\x02 \x01(\tR\x0fremovedByUserId\"I\n" +
 	"\x15RoomTimelineCallEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x17\n" +
 	"\acall_id\x18\x02 \x01(\tR\x06callId\"\x89\x01\n" +

@@ -48,6 +48,7 @@
       "universal_label": "Sala universal",
       "universal_description": "Todos los miembros del servidor (con el permiso) automáticamente son miembros de esta sala.",
       "name_required": "El nombre de la sala es obligatorio",
+      "conversation_description": "El título muestra los nombres de los participantes. Cualquiera en la conversación puede invitar o eliminar a otras personas.",
       "new_conversation": "Nueva conversación",
       "failed": "No se pudo crear la sala",
       "creating": "Creando...",
@@ -190,6 +191,7 @@
         "one": "se unió a la sala",
         "other": "se unió a la sala"
       },
+      "removed_member": "{remover} ha eliminado a {member} de la conversación",
       "left_count": {
         "one": "salió de la habitación",
         "other": "salió de la habitación"
@@ -278,6 +280,7 @@
       "in_voice_call": "En una llamada de voz",
       "in_video_call": "En una videollamada",
       "remove_failed": "No se pudo eliminar al usuario de la sala",
+      "remove_from_conversation": "¿Quieres eliminar a {name} de la conversación? Puedes volver a invitar a esta persona.",
       "remove_success": "Se eliminó a {name} de la sala",
       "search": "Buscar"
     },
