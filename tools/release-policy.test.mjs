@@ -1102,6 +1102,8 @@ test('promotion accepts maintenance CI from this repository and rejects untruste
     });
   assert.equal(maintenance(), true);
   assert.equal(maintenance({ event: 'workflow_dispatch', head_branch: 'main' }), true);
+  assert.equal(maintenance({ event: 'push', head_branch: 'main' }), false);
+  assert.equal(maintenance({ event: 'workflow_dispatch', head_branch: 'release-0.6' }), false);
   assert.equal(maintenance({ event: 'pull_request' }), false);
   assert.equal(maintenance({ head_repository: { full_name: 'fork/chatto' } }), false);
   assert.equal(maintenance({ head_branch: 'feature' }), false);
