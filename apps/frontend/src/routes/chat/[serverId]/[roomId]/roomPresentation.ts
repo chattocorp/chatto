@@ -13,6 +13,7 @@ export type RoomPresentation = {
 
 export function buildRoomPresentation({
   roomData,
+  roomName,
   isDM,
   dmData,
   directMessageLabel,
@@ -20,6 +21,8 @@ export function buildRoomPresentation({
   getDisplayName
 }: {
   roomData: RoomData | null | undefined;
+  /** The label of a channel room for the viewer; see `roomNameById`. */
+  roomName: string;
   isDM: boolean;
   dmData: DMData | null;
   directMessageLabel: string;
@@ -31,7 +34,8 @@ export function buildRoomPresentation({
   }
 
   if (!isDM) {
-    const { name, isPrivate, format } = roomData.room;
+    const { isPrivate, format } = roomData.room;
+    const name = roomName;
     const showHash = !isPrivate && format !== RoomFormat.CALL;
     const title = showHash ? `# ${name}` : name;
     const description = roomData.room.description?.trim() || undefined;

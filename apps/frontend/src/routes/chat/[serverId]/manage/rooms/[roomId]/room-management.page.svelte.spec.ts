@@ -131,6 +131,7 @@ function managedRoom(
   overrides: Partial<{
     archived: boolean;
     isUniversal: boolean;
+    isPrivate: boolean;
     threadSlowModeSeconds: number;
     threadingMode: RoomThreadingMode;
     showMembershipEvents: boolean;
@@ -144,6 +145,7 @@ function managedRoom(
     description: null,
     archived: overrides.archived ?? false,
     isUniversal: overrides.isUniversal ?? false,
+    isPrivate: overrides.isPrivate ?? false,
     slowModeSeconds: 0,
     threadSlowModeSeconds: overrides.threadSlowModeSeconds,
     threadingMode: overrides.threadingMode ?? RoomThreadingMode.ENABLED,
@@ -418,6 +420,38 @@ describe('room management page identity and realtime authority', () => {
         name: 'Team chat 💬 / Küche!'
       });
     });
+  });
+
+  it('removes the name of a private room', async () => {
+    mocks.getRoom.mockResolvedValue(managedRoom('general', { isPrivate: true }));
+    const { container } = renderSections('general');
+    await settle();
+
+    const nameInput = container.querySelector('#room-settings-name') as HTMLInputElement;
+    nameInput.value = '';
+    nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+
+    const submit = container.querySelector('form button[type="submit"]') as HTMLButtonElement;
+    expect(submit.disabled).toBe(false);
+    submit.click();
+    await vi.waitFor(() => {
+      expect(mocks.updateRoom).toHaveBeenCalledWith({ roomId: 'shared-room', name: '' });
+    });
+  });
+
+  it('keeps the save action disabled when a public room name is cleared', async () => {
+    mocks.getRoom.mockResolvedValue(managedRoom('general'));
+    const { container } = renderSections('general');
+    await settle();
+
+    const nameInput = container.querySelector('#room-settings-name') as HTMLInputElement;
+    nameInput.value = '';
+    nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+
+    const submit = container.querySelector('form button[type="submit"]') as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
   });
 
   it('saves a numeric slow-mode draft only on submission as a sparse patch', async () => {

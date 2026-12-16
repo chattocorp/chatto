@@ -122,17 +122,25 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
   const rooms = createChattoClient(RoomService, config);
 
   return {
-    /** Create a channel. Private creation checks server support before sending the write. */
+    /**
+     * Create a channel. Private creation checks server support before sending
+     * the write. Without a `groupId`, the room must be private: it is then a
+     * conversation (ADR-134), which every member who can start DMs can create.
+     */
     async createRoom(input: {
       name: string;
       description?: string | null;
-      groupId: string;
+      /** The room group of the new room. Omit it for a conversation. */
+      groupId?: string;
       universal?: boolean;
       /** Require explicit membership and add the caller as the first member. */
       private?: boolean;
       threadingMode?: RoomThreadingMode;
       format?: RoomFormat;
     }): Promise<PublicRoom | null> {
+      if (!input.groupId && !input.private) {
+        throw new ConnectError('A public room requires a room group.', Code.InvalidArgument);
+      }
       if (input.private) {
         const { version } = await getPublicServerInfo(config.baseUrl);
         const support = privateRoomCreationSupport(version);
@@ -154,7 +162,7 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
         const response = await rooms.createRoom({
           name: input.name,
           description: input.description ?? '',
-          groupId: input.groupId,
+          groupId: input.groupId ?? '',
           universal: input.universal ?? false,
           private: input.private ?? false,
           threadingMode: input.threadingMode,

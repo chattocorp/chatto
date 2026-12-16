@@ -25,7 +25,7 @@
       name: input.name,
       description: input.description ?? '',
       archived: false,
-      groupId: input.groupId,
+      groupId: input.groupId ?? '',
       universal: input.universal ?? false,
       isPrivate: input.private ?? false,
       slowModeSeconds: 0,

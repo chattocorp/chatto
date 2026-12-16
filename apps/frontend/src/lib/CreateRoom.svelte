@@ -15,7 +15,10 @@
     onclose,
     onroomcreated
   }: {
-    /** The room group the new channel room is placed into. */
+    /**
+     * The room group the new channel room is placed into. Without a group, the
+     * dialog creates a conversation: a private room without a group (ADR-134).
+     */
     groupId?: string;
     visible?: boolean;
     onclose?: () => void;
@@ -23,6 +26,7 @@
   } = $props();
 
   const serverScope = useServerScope();
+  const conversation = $derived(!groupId);
   const supportsPrivateRooms = $derived(
     serverScope.store.serverInfo?.supportsPrivateRooms ?? false
   );
@@ -33,23 +37,29 @@
     { value: 'call', label: m('room.format.call') }
   ]);
 
-  const roomNameSchema = z
-    .string()
-    .refine((name) => roomNameValidationError(name) !== 'empty', m('room.create.name_required'))
-    .refine(
-      (name) => roomNameValidationError(name) !== 'too_long',
-      m('room.management.room_name_too_long')
-    )
-    .refine(
-      (name) => roomNameValidationError(name) !== 'invalid',
-      m('room.management.room_name_invalid')
-    );
-
-  const schema = z.object({
-    name: roomNameSchema,
-    private: z.boolean(),
-    format: z.enum(['chat', 'call'])
-  });
+  // A private room can have no name, so the name rules depend on the private flag.
+  const schema = z
+    .object({
+      name: z.string(),
+      private: z.boolean(),
+      format: z.enum(['chat', 'call'])
+    })
+    .superRefine((values, ctx) => {
+      const error = roomNameValidationError(values.name, {
+        private: conversation || values.private
+      });
+      if (!error) return;
+      ctx.addIssue({
+        code: 'custom',
+        path: ['name'],
+        message:
+          error === 'empty'
+            ? m('room.create.name_required')
+            : error === 'too_long'
+              ? m('room.management.room_name_too_long')
+              : m('room.management.room_name_invalid')
+      });
+    });
 
   const form = createFormState(schema, {
     name: '',
@@ -80,26 +90,20 @@
     submitError = '';
 
     try {
-      const targetGroupId = groupId;
-      if (!targetGroupId) {
-        submitError = m('room.create.missing_group');
-        return;
-      }
-
       const api = serverScope.connection.getAPI(createRoomCommandAPI);
       const created = await api.createRoom({
         name: normalizeRoomName(values.name),
         description: null,
-        groupId: targetGroupId,
+        groupId,
         universal: false,
-        private: values.private,
+        private: conversation || values.private,
         threadingMode: RoomThreadingMode.ENABLED,
         format: values.format === 'call' ? RoomFormat.CALL : undefined
       });
       const roomId = created?.id;
       if (!roomId) throw new Error(m('room.create.failed'));
 
-      if (!values.private) await api.joinRoom(roomId);
+      if (!conversation && !values.private) await api.joinRoom(roomId);
 
       if (!serverScope.isCurrent()) return;
       onroomcreated?.(roomId);
@@ -113,14 +117,14 @@
 
 <FormDialog
   bind:visible
-  title={m('room.management.create_room')}
+  title={conversation ? m('room.create.new_conversation') : m('room.management.create_room')}
   size="sm"
   submitLabel={m('room.create.submit_and_configure')}
   submitIcon="iconify icon-[uil--plus]"
   submitLoadingText={m('room.create.creating')}
   loading={isLoading}
   disabled={!form.isValid ||
-    (form.values.private && !supportsPrivateRooms) ||
+    ((conversation || form.values.private) && !supportsPrivateRooms) ||
     (form.values.format === 'call' && !supportsRoomFormats)}
   error={submitError}
   onsubmit={handleSubmit}
@@ -147,7 +151,7 @@
       disabled={isLoading}
     />
   {/if}
-  {#if supportsPrivateRooms || form.values.private}
+  {#if !conversation && (supportsPrivateRooms || form.values.private)}
     <Checkbox
       id="room-private"
       bind:checked={form.values.private}

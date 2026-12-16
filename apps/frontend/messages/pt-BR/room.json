@@ -48,7 +48,7 @@
       "universal_label": "Sala universal",
       "universal_description": "Todos os membros do servidor (com permissão) são automaticamente membros desta sala.",
       "name_required": "O nome da sala é obrigatório",
-      "missing_group": "Escolha um grupo de salas antes de criar uma sala.",
+      "new_conversation": "Nova conversa",
       "failed": "Falha ao criar sala",
       "creating": "Criando...",
       "submit_and_configure": "Criar e configurar"

@@ -87,7 +87,7 @@
   "permissions": {
     "reviewed": "2026-12-16",
     "records": {
-      "ADR-031": "63024e7ab2a0",
+      "ADR-031": "17f7af00b5e3",
       "ADR-040": "47495860e72f",
       "ADR-052": "f926d833b17d",
       "ADR-080": "49fb94953fd3",
@@ -96,10 +96,11 @@
       "ADR-096": "4def42baf5d6",
       "ADR-105": "c035d911f442",
       "ADR-115": "574a52d763f5",
+      "ADR-134": "393701c86521",
       "FDR-001": "942f0348b28d",
-      "FDR-019": "5fdc558a2d2e",
+      "FDR-019": "135eae3e5f1a",
       "FDR-039": "f664ddc17ffc",
-      "FDR-051": "a64d317fbbed"
+      "FDR-051": "975890fe95b5"
     }
   },
   "encryption-and-deletion": {

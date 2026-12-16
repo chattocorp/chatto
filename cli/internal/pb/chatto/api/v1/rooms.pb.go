@@ -144,7 +144,9 @@ type Room struct {
 	Description string `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
 	// True when the room is archived and hidden from active room lists.
 	Archived bool `protobuf:"varint,5,opt,name=archived,proto3" json:"archived,omitempty"`
-	// Room group ID for channel rooms. Empty for direct-message rooms.
+	// Room group ID for channel rooms. Empty for direct-message rooms and for
+	// conversations, which are private rooms without a group. Use `kind` to
+	// identify a DM.
 	GroupId string `protobuf:"bytes,6,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	// True when a channel grants effective membership to eligible server members.
 	Universal bool `protobuf:"varint,7,opt,name=universal,proto3" json:"universal,omitempty"`
@@ -753,7 +755,8 @@ type CreateRoomRequest struct {
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// Optional room description.
 	Description string `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
-	// Required. Room group that should contain the new channel.
+	// Room group that should contain the new channel. Required for a public
+	// room. Leave it empty with `private` set to create a conversation.
 	GroupId string `protobuf:"bytes,3,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	// Whether the new channel should grant effective membership to eligible
 	// server members.
@@ -2969,11 +2972,11 @@ const file_chatto_api_v1_rooms_proto_rawDesc = "" +
 	"\vRoomSummary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12+\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x17.chatto.api.v1.RoomKindR\x04kind\x12\x12\n" +
-	"\x04name\x18\x03 \x01(\tR\x04name\"\xb4\x02\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\"\xab\x02\n" +
 	"\x11CreateRoomRequest\x12\x1b\n" +
 	"\x04name\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x18\x1eR\x04name\x12*\n" +
-	"\vdescription\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xf4\x03R\vdescription\x12\"\n" +
-	"\bgroup_id\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\agroupId\x12\x1c\n" +
+	"\vdescription\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xf4\x03R\vdescription\x12\x19\n" +
+	"\bgroup_id\x18\x03 \x01(\tR\agroupId\x12\x1c\n" +
 	"\tuniversal\x18\x04 \x01(\bR\tuniversal\x12G\n" +
 	"\x0ethreading_mode\x18\x05 \x01(\x0e2 .chatto.api.v1.RoomThreadingModeR\rthreadingMode\x12\x18\n" +
 	"\aprivate\x18\x06 \x01(\bR\aprivate\x121\n" +

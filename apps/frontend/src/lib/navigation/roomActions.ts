@@ -12,11 +12,8 @@ import { toast } from '$lib/ui/toast';
 import { toastError } from '$lib/utils/errorMessage';
 
 /** Open the existing leave-room confirmation through shallow routing. */
-export function openLeaveRoomDialog(
-  serverId: string,
-  room: Pick<RoomListItem, 'id' | 'name'>
-): void {
-  pushState('', { modal: { type: 'leaveRoom', serverId, roomId: room.id, roomName: room.name } });
+export function openLeaveRoomDialog(serverId: string, roomId: string, roomName: string): void {
+  pushState('', { modal: { type: 'leaveRoom', serverId, roomId, roomName } });
 }
 
 /** Navigate to the room's management page. */

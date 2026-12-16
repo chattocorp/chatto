@@ -125,14 +125,19 @@ func (m *RoomLayoutModel) AdminMoveRoomToGroup(ctx context.Context, actorID, roo
 			return nil, err
 		}
 		sourceGroupID := room.GetGroupId()
-		if err := m.policy.requireCanManageRoomGroup(ctx, actorID, sourceGroupID); err != nil {
-			return nil, err
-		}
-		if err := m.policy.requireCanManageRoomGroup(ctx, actorID, targetGroupID); err != nil {
-			return nil, err
-		}
+		// A conversation has no source group (ADR-134). Its manager needs
+		// room.manage in the room itself and in the target group.
 		authorize := func(sourceGroupID, targetGroupID string) error {
+			if sourceGroupID == "" {
+				if err := m.requireCanManageRoom(ctx, actorID, roomID); err != nil {
+					return err
+				}
+				return m.roomGroupAuthorityCheck(ctx, actorID, targetGroupID)()
+			}
 			return m.roomGroupAuthorityCheck(ctx, actorID, sourceGroupID, targetGroupID)()
+		}
+		if err := authorize(sourceGroupID, targetGroupID); err != nil {
+			return nil, err
 		}
 		if err := m.moveRoomToGroup(ctx, actorID, roomID, sourceGroupID, targetGroupID, true, authorize); err != nil {
 			if errors.Is(err, ErrRoomMoveSourceChanged) {
@@ -245,4 +250,16 @@ func (m *RoomLayoutModel) AdminMoveSidebarLinkToGroup(ctx context.Context, actor
 		return nil, ErrSidebarLinkNotFound
 	}
 	return link, nil
+}
+
+// requireCanManageRoom requires room.manage in one channel room.
+func (m *RoomLayoutModel) requireCanManageRoom(ctx context.Context, actorID, roomID string) error {
+	can, err := m.policy.resolver.HasRoomPermission(ctx, actorID, KindChannel, roomID, PermRoomManage)
+	if err != nil {
+		return err
+	}
+	if !can {
+		return ErrPermissionDenied
+	}
+	return nil
 }

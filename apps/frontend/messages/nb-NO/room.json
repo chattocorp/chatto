@@ -48,7 +48,7 @@
       "universal_label": "Universelt rom",
       "universal_description": "Alle servermedlemmer (gitt tillatelse) er automatisk medlemmer av dette rommet.",
       "name_required": "Romnavn er påkrevd",
-      "missing_group": "Velg en romgruppe før du oppretter et rom.",
+      "new_conversation": "Ny samtale",
       "failed": "Kunne ikke opprette rom",
       "creating": "Oppretter ...",
       "submit_and_configure": "Opprett og konfigurer rommet"

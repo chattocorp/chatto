@@ -10,70 +10,24 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// seedGroups returns the IDs of the seed "Lobby" and "Conversations" groups.
-func seedGroups(t *testing.T, core *ChattoCore) (lobbyID, conversationsID string) {
+// seedLobbyID returns the ID of the seed "Lobby" group.
+func seedLobbyID(t *testing.T, core *ChattoCore) string {
 	t.Helper()
 	groups, err := core.ListRoomGroupsOrdered(testContext(t), KindChannel)
 	require.NoError(t, err)
 	for _, group := range groups {
-		switch group.GetName() {
-		case SeedDefaultRoomGroupName:
-			lobbyID = group.GetId()
-		case SeedConversationsRoomGroupName:
-			conversationsID = group.GetId()
+		if group.GetName() == SeedDefaultRoomGroupName {
+			return group.GetId()
 		}
 	}
-	require.NotEmpty(t, lobbyID, "seed Lobby group")
-	require.NotEmpty(t, conversationsID, "seed Conversations group")
-	return lobbyID, conversationsID
+	t.Fatal("seed Lobby group not found")
+	return ""
 }
 
-func TestSeedRoomGroups_ConversationsAllowsEveryoneToCreateRooms(t *testing.T) {
+// A fresh server gets only "Lobby". Conversations need no group (ADR-134).
+func TestSeedRoomGroups_FreshServerGetsOnlyLobby(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
-	lobbyID, conversationsID := seedGroups(t, core)
-
-	grants, denials, err := core.GetGroupRolePermissions(ctx, conversationsID, RoleEveryone)
-	require.NoError(t, err)
-	require.Equal(t, []Permission{PermRoomCreate}, grants)
-	require.Empty(t, denials)
-
-	member := mustCreateUser(t, ctx, core, SystemActorID, "seed-member", "Member", "password")
-	canCreate, err := core.CanCreateRoom(ctx, member.Id, KindChannel, conversationsID)
-	require.NoError(t, err)
-	require.True(t, canCreate, "members can create rooms in Conversations")
-
-	canCreate, err = core.CanCreateRoom(ctx, member.Id, KindChannel, lobbyID)
-	require.NoError(t, err)
-	require.False(t, canCreate, "the Conversations grant does not apply to Lobby")
-}
-
-func TestSeedRoomGroups_OnlyWhenNoGroupsExist(t *testing.T) {
-	core, _ := setupTestCore(t)
-	ctx := testContext(t)
-	_, conversationsID := seedGroups(t, core)
-
-	// An operator deletes Conversations. The next boot does not create it
-	// again, because the server has a group (ADR-113).
-	require.NoError(t, core.roomLayout.DeleteRoomGroup(ctx, SystemActorID, conversationsID))
-	require.NoError(t, core.ensureChannelRoomsAreInAGroup(ctx))
-
-	groups, err := core.ListRoomGroupsOrdered(ctx, KindChannel)
-	require.NoError(t, err)
-	require.Len(t, groups, 1)
-	require.Equal(t, SeedDefaultRoomGroupName, groups[0].GetName())
-}
-
-func TestSeedRoomGroups_AfterAllGroupsDeletedCreatesOnlyLobby(t *testing.T) {
-	core, _ := setupTestCore(t)
-	ctx := testContext(t)
-	lobbyID, conversationsID := seedGroups(t, core)
-
-	// The server has group history but no group. It gets "Lobby" again, but
-	// no "Conversations" and no new everyone grant (ADR-113).
-	require.NoError(t, core.roomLayout.DeleteRoomGroup(ctx, SystemActorID, conversationsID))
-	require.NoError(t, core.roomLayout.DeleteRoomGroup(ctx, SystemActorID, lobbyID))
-	require.NoError(t, core.ensureChannelRoomsAreInAGroup(ctx))
 
 	groups, err := core.ListRoomGroupsOrdered(ctx, KindChannel)
 	require.NoError(t, err)
@@ -82,6 +36,21 @@ func TestSeedRoomGroups_AfterAllGroupsDeletedCreatesOnlyLobby(t *testing.T) {
 	grants, _, err := core.GetGroupRolePermissions(ctx, groups[0].GetId(), RoleEveryone)
 	require.NoError(t, err)
 	require.Empty(t, grants)
+}
+
+func TestSeedRoomGroups_AfterAllGroupsDeletedCreatesLobbyAgain(t *testing.T) {
+	core, _ := setupTestCore(t)
+	ctx := testContext(t)
+	lobbyID := seedLobbyID(t, core)
+
+	require.NoError(t, core.roomLayout.DeleteRoomGroup(ctx, SystemActorID, lobbyID))
+	require.NoError(t, core.ensureChannelRoomsAreInAGroup(ctx))
+
+	groups, err := core.ListRoomGroupsOrdered(ctx, KindChannel)
+	require.NoError(t, err)
+	require.Len(t, groups, 1)
+	require.Equal(t, SeedDefaultRoomGroupName, groups[0].GetName())
+	require.NotEqual(t, lobbyID, groups[0].GetId())
 }
 
 // Replicas that boot a fresh server at the same time commit one seed only.
@@ -118,6 +87,6 @@ func TestSeedRoomGroups_ConcurrentFreshBootsSeedOnce(t *testing.T) {
 		for _, group := range groups {
 			names = append(names, group.GetName())
 		}
-		require.Equal(t, []string{SeedDefaultRoomGroupName, SeedConversationsRoomGroupName}, names)
+		require.Equal(t, []string{SeedDefaultRoomGroupName}, names)
 	}
 }

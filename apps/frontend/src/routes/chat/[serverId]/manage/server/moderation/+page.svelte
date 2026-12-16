@@ -189,10 +189,15 @@
             </td>
             <td class="max-w-56 px-3 py-2">
               <div class="truncate">
-                {#if ban.room?.format === RoomFormat.CALL}
-                  <RoomName name={ban.room.name} format={ban.room.format} truncate />
+                {#if ban.room?.format === RoomFormat.CALL || ban.room?.isPrivate}
+                  <RoomName
+                    name={ban.room.name || m('common.group_conversation')}
+                    format={ban.room.format}
+                    isPrivate={ban.room.isPrivate}
+                    truncate
+                  />
                 {:else}
-                  {ban.room ? `#${ban.room.name}` : ban.roomId}
+                  {ban.room ? `#${ban.room.name || m('common.group_conversation')}` : ban.roomId}
                 {/if}
               </div>
             </td>

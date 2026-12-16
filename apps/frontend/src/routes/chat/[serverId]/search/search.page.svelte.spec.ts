@@ -110,6 +110,7 @@ function serverStore(
     accountId: 'viewer',
     projection: { rooms: new Map() },
     currentUser: { user: { settings: null } },
+    navigation: { rooms: [], currentUserId: 'viewer' },
     messageSearch
   };
 }

@@ -10,6 +10,7 @@ in the active server store so browser Back can restore the current search.
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { serverUi } from '$lib/state/server/serverUi';
+  import { listedRoom, roomNameById } from '$lib/render/roomName';
   import { goto } from '$app/navigation';
   import {
     Panel,
@@ -38,6 +39,7 @@ in the active server store so browser Back can restore the current search.
   const serverId = serverScope.serverId;
   const serverStore = serverScope.store;
   const store = $derived(serverUi(serverStore).messageSearch);
+  const navigation = $derived(serverUi(serverStore).navigation);
   const timeFormatSettings = $derived(
     timeFormatSettingsFor(serverStore.currentUser.user?.settings)
   );
@@ -135,20 +137,25 @@ in the active server store so browser Back can restore the current search.
                   {#snippet headerMeta()}
                     {@const roomFormat = serverScope.store.projection.rooms.get(result.roomId)?.room
                       ?.format}
+                    {@const roomIsPrivate = listedRoom(navigation, result.roomId)?.isPrivate}
+                    {@const roomName =
+                      roomNameById(navigation, result.roomId, result.roomName) ||
+                      m('search.scope.room')}
                     <a
                       class="min-w-0 truncate text-xs text-muted hover:text-text hover:underline"
                       href={conversationPath(serverId, result.roomId, { store: serverScope.store })}
                     >
                       {#if result.roomKind === RoomKind.DM}
                         {m('room.title.direct_message')}
-                      {:else if roomFormat === RoomFormat.CALL}
+                      {:else if roomFormat === RoomFormat.CALL || roomIsPrivate}
                         <RoomName
-                          name={result.roomName ?? m('search.scope.room')}
+                          name={roomName}
                           format={roomFormat}
+                          isPrivate={roomIsPrivate}
                           truncate
                         />
                       {:else}
-                        <bdi>#{result.roomName ?? m('search.scope.room')}</bdi>
+                        <bdi>#{roomName}</bdi>
                       {/if}
                     </a>
                     {#if result.createdAt}

@@ -103,7 +103,9 @@ type AdminRoomLayoutServiceClient interface {
 	// server-scope room.manage.
 	MoveRoomGroup(context.Context, *connect.Request[v1.MoveRoomGroupRequest]) (*connect.Response[v1.MoveRoomGroupResponse], error)
 	// Moves a channel room to another room group. Requires room.manage in both
-	// source and destination groups.
+	// source and destination groups. A conversation, a private room without a
+	// group, has no source group: moving it requires room.manage in the room and
+	// in the destination group (ADR-134).
 	MoveRoomToGroup(context.Context, *connect.Request[v1.MoveRoomToGroupRequest]) (*connect.Response[v1.MoveRoomToGroupResponse], error)
 	// Replaces the mixed room/link sidebar order in one group. Requires
 	// room.manage in that group.
@@ -345,7 +347,9 @@ type AdminRoomLayoutServiceHandler interface {
 	// server-scope room.manage.
 	MoveRoomGroup(context.Context, *connect.Request[v1.MoveRoomGroupRequest]) (*connect.Response[v1.MoveRoomGroupResponse], error)
 	// Moves a channel room to another room group. Requires room.manage in both
-	// source and destination groups.
+	// source and destination groups. A conversation, a private room without a
+	// group, has no source group: moving it requires room.manage in the room and
+	// in the destination group (ADR-134).
 	MoveRoomToGroup(context.Context, *connect.Request[v1.MoveRoomToGroupRequest]) (*connect.Response[v1.MoveRoomToGroupResponse], error)
 	// Replaces the mixed room/link sidebar order in one group. Requires
 	// room.manage in that group.

@@ -131,8 +131,10 @@ type RoomServiceClient interface {
 	// Reads up to 100 states under the same authorization as GetRoomReadState.
 	// Missing and inaccessible resources are omitted; duplicates use first-seen order.
 	BatchGetRoomReadStates(context.Context, *connect.Request[v1.BatchGetRoomReadStatesRequest]) (*connect.Response[v1.BatchGetRoomReadStatesResponse], error)
-	// Creates a new channel room in a room group. The caller must be allowed to
-	// create rooms in the target group.
+	// Creates a new channel room. A room in a room group requires permission to
+	// create rooms in that group. A private room without a group is a
+	// conversation: a human who can start DMs can create it. Bots cannot create
+	// conversations. Servers before Chatto 0.7.0 require a group.
 	CreateRoom(context.Context, *connect.Request[v1.CreateRoomRequest]) (*connect.Response[v1.CreateRoomResponse], error)
 	// Updates a room's editable metadata. The caller must be allowed to manage
 	// rooms. Direct-message rooms cannot be universal.
@@ -638,8 +640,10 @@ type RoomServiceHandler interface {
 	// Reads up to 100 states under the same authorization as GetRoomReadState.
 	// Missing and inaccessible resources are omitted; duplicates use first-seen order.
 	BatchGetRoomReadStates(context.Context, *connect.Request[v1.BatchGetRoomReadStatesRequest]) (*connect.Response[v1.BatchGetRoomReadStatesResponse], error)
-	// Creates a new channel room in a room group. The caller must be allowed to
-	// create rooms in the target group.
+	// Creates a new channel room. A room in a room group requires permission to
+	// create rooms in that group. A private room without a group is a
+	// conversation: a human who can start DMs can create it. Bots cannot create
+	// conversations. Servers before Chatto 0.7.0 require a group.
 	CreateRoom(context.Context, *connect.Request[v1.CreateRoomRequest]) (*connect.Response[v1.CreateRoomResponse], error)
 	// Updates a room's editable metadata. The caller must be allowed to manage
 	// rooms. Direct-message rooms cannot be universal.

@@ -636,8 +636,10 @@ Accessible room read states in first-seen request order.
 
 ### CreateRoom
 
-Creates a new channel room in a room group. The caller must be allowed to
-create rooms in the target group.
+Creates a new channel room. A room in a room group requires permission to
+create rooms in that group. A private room without a group is a
+conversation: a human who can start DMs can create it. Bots cannot create
+conversations. Servers before Chatto 0.7.0 require a group.
 
 ```http
 POST /api/connect/chatto.api.v1.RoomService/CreateRoom
@@ -653,7 +655,7 @@ Request to create a channel room.
 | --- | --- | --- |
 | `name` | `string` | Visible 1–30-code-point Unicode name of the new channel room. The server trims and stores it in NFC form. Control characters and Unicode line or paragraph separators are rejected. A public room requires a name, and ALREADY_EXISTS reports a public room with an equivalent name. A private room can have an empty name or a name that another room has. Clients then show a label made from the members. |
 | `description` | `string` | Optional room description. |
-| `group_id` | `string` | Required. Room group that should contain the new channel. |
+| `group_id` | `string` | Room group that should contain the new channel. Required for a public room. Leave it empty with `private` set to create a conversation. |
 | `universal` | `bool` | Whether the new channel should grant effective membership to eligible server members. |
 | `threading_mode` | [`RoomThreadingMode`](#chatto-api-v1-RoomThreadingMode) | Threading policy for the new channel. UNSPECIFIED selects ENABLED. |
 | `private` | `bool` | Create a private channel and add the caller as its first member. Requires Chatto 0.7.0-beta.0 or later. A private room stays private for its lifetime and cannot be universal. |
@@ -6144,7 +6146,7 @@ Public room metadata returned by room commands.
 | `name` | `string` | Room name. Direct-message rooms and private rooms may have an empty name. Clients then derive the display label from the members. |
 | `description` | `string` | Optional room description. |
 | `archived` | `bool` | True when the room is archived and hidden from active room lists. |
-| `group_id` | `string` | Room group ID for channel rooms. Empty for direct-message rooms. |
+| `group_id` | `string` | Room group ID for channel rooms. Empty for direct-message rooms and for conversations, which are private rooms without a group. Use `kind` to identify a DM. |
 | `universal` | `bool` | True when a channel grants effective membership to eligible server members. |
 | `slow_mode_seconds` | `uint32` | Minimum number of seconds a non-exempt member must wait between root message posts. Channel rooms only; zero means slow mode is disabled. |
 | `threading_mode` | [`RoomThreadingMode`](#chatto-api-v1-RoomThreadingMode) | Effective threading policy for this room. Direct-message rooms always report ENABLED. |
@@ -6276,7 +6278,7 @@ viewer.
 | --- | --- | --- |
 | `room` | [`Room`](#chatto-api-v1-Room) | Public room metadata. |
 | `viewer_state` | [`RoomViewerState`](#chatto-api-v1-RoomViewerState) | State and permission decisions resolved for the current user. |
-| `member_user_ids` | `repeated string` | Complete participant user IDs for a DM, including participants whose accounts were deleted. Clients show those as deleted users. Empty for channel rooms. |
+| `member_user_ids` | `repeated string` | Complete participant user IDs for a DM, including participants whose accounts were deleted. Clients show those as deleted users. For a private channel without a name, up to 10 active member user IDs, so that clients can make a label from them. The IDs are sorted. Present only for members. Empty for other channel rooms. |
 | `has_message_history` | `optional bool` | Whether this DM has an ordinary root message that the viewer can read. Absent for channel rooms. |
 | `last_message_at` | `google.protobuf.Timestamp` | Creation time of the latest ordinary DM message that the viewer can read, including thread replies. Interaction-only access includes related threads. Edits and retractions do not change this value; historical imports are excluded. Absent for other room kinds or when no ordinary message is readable. Older servers can omit this field. Absence does not prove inactivity. |
 | `last_root_message_at` | `google.protobuf.Timestamp` | Creation time of the latest ordinary DM root message, excluding thread replies. Uses the same visibility, import, and absence rules as last_message_at. |

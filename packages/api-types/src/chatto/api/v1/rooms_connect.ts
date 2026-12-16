@@ -85,8 +85,10 @@ export const RoomService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Creates a new channel room in a room group. The caller must be allowed to
-     * create rooms in the target group.
+     * Creates a new channel room. A room in a room group requires permission to
+     * create rooms in that group. A private room without a group is a
+     * conversation: a human who can start DMs can create it. Bots cannot create
+     * conversations. Servers before Chatto 0.7.0 require a group.
      *
      * @generated from rpc chatto.api.v1.RoomService.CreateRoom
      */

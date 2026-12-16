@@ -46,7 +46,9 @@ message Room {
   string description = 4;
   // True when the room is archived and hidden from active room lists.
   bool archived = 5;
-  // Room group ID for channel rooms. Empty for direct-message rooms.
+  // Room group ID for channel rooms. Empty for direct-message rooms and for
+  // conversations, which are private rooms without a group. Use `kind` to
+  // identify a DM.
   string group_id = 6;
   // True when a channel grants effective membership to eligible server members.
   bool universal = 7;
@@ -138,8 +140,9 @@ message CreateRoomRequest {
   string name = 1 [(buf.validate.field).string.max_len = 30];
   // Optional room description.
   string description = 2 [(buf.validate.field).string.max_len = 500];
-  // Required. Room group that should contain the new channel.
-  string group_id = 3 [(buf.validate.field).string.min_len = 1];
+  // Room group that should contain the new channel. Required for a public
+  // room. Leave it empty with `private` set to create a conversation.
+  string group_id = 3;
   // Whether the new channel should grant effective membership to eligible
   // server members.
   bool universal = 4;
@@ -520,8 +523,10 @@ service RoomService {
   // Missing and inaccessible resources are omitted; duplicates use first-seen order.
   rpc BatchGetRoomReadStates(BatchGetRoomReadStatesRequest) returns (BatchGetRoomReadStatesResponse);
 
-  // Creates a new channel room in a room group. The caller must be allowed to
-  // create rooms in the target group.
+  // Creates a new channel room. A room in a room group requires permission to
+  // create rooms in that group. A private room without a group is a
+  // conversation: a human who can start DMs can create it. Bots cannot create
+  // conversations. Servers before Chatto 0.7.0 require a group.
   rpc CreateRoom(CreateRoomRequest) returns (CreateRoomResponse);
   // Updates a room's editable metadata. The caller must be allowed to manage
   // rooms. Direct-message rooms cannot be universal.

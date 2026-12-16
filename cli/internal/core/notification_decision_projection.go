@@ -360,6 +360,21 @@ func (s *notificationDecisionSnapshot) roomKind(roomID string) (RoomKind, bool) 
 	return KindOfRoom(room), true
 }
 
+// rootMessagesAreDirect reports whether root messages in the room are direct
+// messages for notification policy. This applies to DMs and to conversations:
+// private channel rooms without a room group (ADR-134). The catalog does not
+// hold the group, so the check reads the room-group layout.
+func (s *notificationDecisionSnapshot) rootMessagesAreDirect(roomID string) bool {
+	room, exists := s.rooms.Catalog.Get(roomID)
+	if !exists {
+		return false
+	}
+	if KindOfRoom(room) == KindDM {
+		return true
+	}
+	return room.Private && s.groups.Groups.GroupForRoom(roomID) == ""
+}
+
 func (s *notificationDecisionSnapshot) roomMemberIDs(roomID string) []string {
 	seen := make(map[string]struct{})
 	for _, userID := range s.rooms.Membership.Members(roomID) {

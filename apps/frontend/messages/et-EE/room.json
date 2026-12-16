@@ -48,7 +48,7 @@
       "universal_label": "Universaalne tuba",
       "universal_description": "Kõik serveri liikmed (lubades) on automaatselt selle ruumi liikmed.",
       "name_required": "Ruumi nimi on nõutav",
-      "missing_group": "Valige enne ruumi loomist ruumirühm.",
+      "new_conversation": "Uus vestlus",
       "failed": "Ruumi loomine ebaõnnestus",
       "creating": "Loomine...",
       "submit_and_configure": "Loo ja seadista tuba"

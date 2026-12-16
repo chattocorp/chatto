@@ -5714,6 +5714,24 @@ describe('ServerStateStore realtime resource hints', () => {
     );
   });
 
+  it('reads conversations again after a layout change, because a move can give them a group', async () => {
+    const store = makeStore(new FakeServerConnection([]));
+    const room = (id: string, groupId: string) =>
+      new RoomWithViewerState({
+        room: new Room({ id, kind: RoomKind.CHANNEL, private: true, groupId }),
+        viewerState: { isMember: true }
+      });
+    store.projection.rooms.set('conversation', room('conversation', ''));
+    store.projection.rooms.set('team-room', room('team-room', 'group-1'));
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        event: new RealtimeEvent({ id: 'E1', event: { case: 'roomLayoutChanged', value: {} } })
+      })
+    );
+    await store.waitForRealtimeReconciliation();
+    expect(apiMocks.readRealtimeRooms).toHaveBeenCalledWith(new Set(['conversation']), undefined);
+  });
+
   it('reloads mention roles when roles change', async () => {
     const store = makeStore(new FakeServerConnection([]));
     for (const kind of ['roleCreated', 'roleUpdated', 'rolesReordered', 'roleDeleted'] as const) {

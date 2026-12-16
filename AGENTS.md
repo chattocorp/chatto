@@ -50,6 +50,22 @@ shared framework, and general repository knowledge out of this collection.
    Markdown files directly and report any pending write. Do not use a private
    store as a fallback.
 
+### Chatto Replica Lag And Mixed-Version Rollouts
+
+Expect brief differences between replicas while projections catch up or
+while old and new server versions run together during a rollout. Check
+these cases silently during planning, implementation, and review.
+
+Raise a concern only if you can trace a realistic sequence of operations
+through the code to severe harm, such as unauthorized access, permanent
+data loss or corruption, or a prolonged service outage. Explain why normal
+catch-up, retry, or completion of the rollout cannot prevent that harm.
+
+Omit routine caveats about stale reads, temporary feature differences, or
+requests that succeed on retry. Do not propose extra coordination or
+compatibility code solely to remove these brief differences. Keep the
+existing rules for data integrity, public APIs, and persisted data.
+
 ### Chatto Client And Bundled Frontend
 
 Chatto has one client: `@chatto/client` in `packages/chatto-client/`. The

@@ -129,9 +129,10 @@ func buildMessageNotificationDecisions(
 		// deliveries conservatively omit only the ambiguous mention kind.
 	}
 
-	// Root activity has one room-kind base cause. Thread replies use followed
-	// thread activity in both channel rooms and DMs.
-	if roomKind == KindDM && message.GetInThread() == "" {
+	// Root activity has one base cause. DMs and conversations (ADR-134) use
+	// direct-message policy; other rooms use room-message policy. Thread
+	// replies use followed thread activity in all rooms.
+	if snapshot.rootMessagesAreDirect(roomID) && message.GetInThread() == "" {
 		for _, userID := range snapshot.roomMemberIDs(roomID) {
 			add(userID, &notificationv1.NotificationSignal{Kind: &notificationv1.NotificationSignal_DirectMessageReceived{DirectMessageReceived: &notificationv1.DirectMessageReceived{Message: proto.Clone(reference).(*notificationv1.NotificationMessageReference)}}})
 		}

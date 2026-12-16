@@ -27,8 +27,10 @@ channel room. The recipient accepts or declines in the room welcome screen.
   choice before acceptance. Acceptance checks the sender's history access
   again when the invitation includes earlier conversations. Pending private-room
   invitations from before this feature use the default. See FDR-019.
-- The sender must be a room member with `room.invite`. Acceptance checks that
-  the sender still meets both conditions. Suspensions prevent acceptance.
+- The sender must be a room member with `room.invite`. In a conversation, a
+  private room without a room group, every human member can invite unless a
+  decision denies `room.invite` (ADR-134). Acceptance checks that the sender
+  still meets these conditions. Suspensions prevent acceptance.
 - Acceptance grants membership without `room.join`. It does not grant message,
   attachment, or call permissions. A repeated acceptance does not join again
   after the recipient leaves.
@@ -89,7 +91,7 @@ a notification does not change the invitation.
 
 ## Related
 
-- **ADRs:** ADR-033, ADR-087, ADR-111, ADR-113
+- **ADRs:** ADR-033, ADR-087, ADR-111, ADR-113, ADR-134
 - **FDRs:** FDR-001, FDR-012, FDR-017, FDR-019
 - **Issue:** [#1013](https://github.com/chattocorp/chatto/issues/1013)
 

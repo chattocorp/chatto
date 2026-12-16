@@ -139,7 +139,27 @@ func (s *RoomCommandModel) CreateRoom(ctx context.Context, input RoomCreateInput
 	if err := validateRoomNameAndDescription(input.Name, input.Description, input.Private); err != nil {
 		return nil, err
 	}
-	can, err := s.authorization.CanCreateRoom(ctx, input.ActorID, KindChannel, input.GroupID)
+	// A private room without a group is a conversation (ADR-134). The DM
+	// permission controls it, as for DMs. Other rooms need room.create in
+	// their group.
+	conversation := input.GroupID == ""
+	if conversation && !input.Private {
+		return nil, invalidArgument("a public room requires a room group")
+	}
+	var can bool
+	var err error
+	if conversation {
+		isBot, _, accountExists := s.users.isBotAndOwner(input.ActorID)
+		if !accountExists {
+			return nil, ErrNotFound
+		}
+		if isBot {
+			return nil, ErrPermissionDenied
+		}
+		can, err = s.authorization.CanStartDM(ctx, input.ActorID)
+	} else {
+		can, err = s.authorization.CanCreateRoom(ctx, input.ActorID, KindChannel, input.GroupID)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -151,7 +171,10 @@ func (s *RoomCommandModel) CreateRoom(ctx context.Context, input RoomCreateInput
 	}
 	return s.createRoom(ctx, input.ActorID, KindChannel, input.GroupID, input.Name, input.Description,
 		WithUniversalRoom(input.Universal), WithRoomThreadingMode(input.ThreadingMode), WithRoomFormat(input.Format),
-		func(options *createRoomOptions) { options.private = input.Private })
+		func(options *createRoomOptions) {
+			options.private = input.Private
+			options.conversation = conversation
+		})
 }
 
 // UpdateRoom commits all supplied fields atomically. Omitted fields retain

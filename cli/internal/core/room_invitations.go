@@ -104,7 +104,7 @@ func (m *RoomInvitationModel) eligible(ctx context.Context, sender, recipient, r
 	// An invitation outlives the sending session. Temporary owner elevation
 	// must not create an invitation that its recipient cannot accept.
 	permissionContext := withPrivilegedModeEvaluation(ctx, sender, false)
-	allowed, err := c.permissionResolver.HasRoomPermission(permissionContext, sender, KindChannel, roomID, PermRoomInvite)
+	allowed, err := c.permissionResolver.CanInviteToRoom(permissionContext, sender, roomID, member)
 	if err != nil {
 		return err
 	}

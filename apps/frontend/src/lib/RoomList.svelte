@@ -46,6 +46,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     type UserAvatarUserView
   } from '@chatto/client/timeline/users';
   import { directMessageLabels } from '$lib/render/directMessageLabels';
+  import { roomListName } from '$lib/render/roomName';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import UserMenu from '$lib/components/users/UserMenu.svelte';
   import { UserMenuState } from '$lib/components/users/UserMenuState.svelte';
@@ -203,6 +204,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   let inviteRoom = $state<RoomsListItem | null>(null);
 
   let createRoomDialogVisible = $state(false);
+  /** The group of the new room; null creates a conversation without a group. */
   let createRoomGroupId = $state<string | null>(null);
   let linkDialogVisible = $state(false);
   let linkGroupId = $state<string | null>(null);
@@ -396,6 +398,16 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     createRoomDialogVisible = true;
   }
 
+  /** A member who can start DMs can start a conversation (ADR-134). */
+  const canCreateConversation = $derived(
+    stores.permissions.canStartDMs && (stores.serverInfo?.supportsPrivateRooms ?? false)
+  );
+
+  function openCreateConversation(): void {
+    createRoomGroupId = null;
+    createRoomDialogVisible = true;
+  }
+
   function handleRoomCreated(roomId: string): void {
     createRoomDialogVisible = false;
     createRoomGroupId = null;
@@ -532,7 +544,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 
   function handleLeaveRoom(room: RoomsListItem): void {
     roomContextMenu = null;
-    openLeaveRoomDialog(activeServerId, room);
+    openLeaveRoomDialog(activeServerId, room.id, roomName(room));
   }
 
   function handleConfigureRoom(room: RoomsListItem): void {
@@ -550,12 +562,16 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   // Channels and DMs are stored together. Operator-managed room groups only
   // contain channels, while every visible collection is normalized into the
   // same collapsible navigation-section presentation below.
-  let channels = $derived(navigation.rooms.filter((r) => r.type === RoomKind.CHANNEL));
+  let channels = $derived(
+    navigation.rooms.filter((r) => r.type === RoomKind.CHANNEL && !r.isConversation)
+  );
   // Projection insertion order does not change when an older DM receives a message.
   // Sort by the same posting time as the age label; unknown times stay at the end.
   let dmRooms = $derived(
     navigation.rooms
-      .filter((r) => r.type === RoomKind.DM && isNavigationVisibleRoom(r))
+      // Conversations are private rooms without a group; they belong with
+      // the DMs (ADR-134).
+      .filter((r) => (r.type === RoomKind.DM || r.isConversation) && isNavigationVisibleRoom(r))
       .sort(
         (a, b) =>
           (Date.parse(b.lastMessageAt ?? '') || 0) - (Date.parse(a.lastMessageAt ?? '') || 0)
@@ -670,7 +686,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   );
 
   // When no layout exists, display channels alphabetically
-  let sortedRooms = $derived([...channels].sort((a, b) => a.name.localeCompare(b.name)));
+  let sortedRooms = $derived([...channels].sort((a, b) => roomName(a).localeCompare(roomName(b))));
 
   // DMs remain outside the operator-managed room-group domain. Treating every
   // visible collection as a navigation section gives configured groups, the
@@ -701,7 +717,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
       });
     }
 
-    if (dmRooms.length > 0) {
+    if (dmRooms.length > 0 || canCreateConversation) {
       sections.push({
         id: 'direct-messages',
         label: m('room_list.direct_messages'),
@@ -761,6 +777,11 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   // Reading the viewer ID from a global auth context here is unsafe — the
   // [serverId] layout intentionally renders children while the per-instance
   // CurrentUserState is still loading.
+  /** The label of a room for the viewer; see `roomListName`. */
+  function roomName(room: RoomsListItem): string {
+    return roomListName(room, stores.projectionViewerId, getLiveDisplayName);
+  }
+
   function dmPresentation(room: RoomsListItem) {
     return buildDirectMessagePresentation(
       room.members,
@@ -1025,7 +1046,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
           </button>
         {/if}
       </span>
-      <span class="flex-1 truncate">{room.name}</span>
+      <span class="flex-1 truncate">{roomName(room)}</span>
     {/if}
     <div class="relative ms-auto flex shrink-0 items-center">
       <div class="flex shrink-0 items-center gap-2">
@@ -1259,6 +1280,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   <nav class="room-list md:w-full">
     <div
       class={groupDragEnabled ? 'sidebar-drop-target' : undefined}
+      data-room-group-sections
       data-testid={groupDragEnabled ? 'room-groups-dropzone' : undefined}
       {@attach groupDragEnabled ? groupDragAttachment : undefined}
     >
@@ -1294,6 +1316,19 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
       <CreateRoomGroupControl />
     {/if}
     {#each unmanagedSections as section, i (section.id)}
+      {#snippet conversationAction()}
+        <button
+          type="button"
+          class="mini-icon-action h-6 w-6 items-center justify-center"
+          aria-label={m('room.create.new_conversation')}
+          onclick={openCreateConversation}
+          onpointerdown={(event) => event.stopPropagation()}
+          data-sidebar-swipe-ignore
+          data-testid="new-conversation-button"
+        >
+          <span class="iconify icon-[uil--plus]" aria-hidden="true"></span>
+        </button>
+      {/snippet}
       {#snippet footer()}
         {#if section.id === 'direct-messages'}
           {@render olderConversations()}
@@ -1307,6 +1342,9 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
         item={sidebarLink}
         persistKey={section.persistKey}
         keepVisibleWhenCollapsed={section.keepVisibleWhenCollapsed}
+        headerActions={section.id === 'direct-messages' && canCreateConversation
+          ? conversationAction
+          : undefined}
         {footer}
         separated={renderManagedSections.length > 0 || i > 0}
       />
@@ -1370,7 +1408,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   <ContextMenu
     position={roomContextMenu.position}
     presentation={roomContextMenu.presentation}
-    ariaLabel={m('room_list.room_actions', { room: contextRoom.name })}
+    ariaLabel={m('room_list.room_actions', { room: roomName(contextRoom) })}
     onclose={() => (roomContextMenu = null)}
   >
     <RoomContextMenu
@@ -1424,11 +1462,11 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   </ContextMenu>
 {/if}
 
-{#if createRoomDialogVisible && createRoomGroupId}
+{#if createRoomDialogVisible}
   {#await import('$lib/CreateRoom.svelte') then CreateRoomModule}
     <CreateRoomModule.default
       bind:visible={createRoomDialogVisible}
-      groupId={createRoomGroupId}
+      groupId={createRoomGroupId ?? undefined}
       onclose={() => (createRoomGroupId = null)}
       onroomcreated={handleRoomCreated}
     />
@@ -1511,13 +1549,16 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
         archiveRoomTarget = null;
       }}
     >
-      {m('room.management.archive_room_prompt', { room: archiveRoomTarget.name })}
+      {m('room.management.archive_room_prompt', { room: roomName(archiveRoomTarget) })}
     </ConfirmDialogModule.default>
   {/await}
 {/if}
 
 {#if inviteRoom}
   {#await import('$lib/components/chat/InviteRoomMemberDialog.svelte') then module}
-    <module.default room={inviteRoom} onclose={() => (inviteRoom = null)} />
+    <module.default
+      room={{ ...inviteRoom, name: roomName(inviteRoom) }}
+      onclose={() => (inviteRoom = null)}
+    />
   {/await}
 {/if}

@@ -9,6 +9,7 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
 
 ## Behavior
 
+- **Create a conversation** — a human who can start DMs (`message.post` at DM scope) can create a conversation: a private room without a room group (ADR-134). The sidebar offers **New conversation** in the DM section. The conversation can have no name, and the creator becomes its first member. Every human member can invite others unless a decision denies `room.invite` (FDR-051). Room-group permissions do not apply to it; room and server decisions do. Bots cannot create conversations. A manager with `room.manage` in the conversation and in a target group can move it into that group. It then becomes a private room of that group. A room cannot leave its group.
 - **Create** — server admins (or anyone with `room.create` in the target group) can start room creation from that group in the sidebar. They give the channel a visible 1–30-code-point Unicode name, an optional description, a room group, and the desired Threading Mode, with Enabled as the default. They may also enable Universal. Public room names are unique across the server after Unicode compatibility normalization and full case folding. A private room can have no name or a name that another room has (Decision 1).
 - **Edit** — `room.manage` holders can change the name, description, group, Universal setting, Threading Mode, and explicit member set of an existing channel room.
 - **Room Format** — the creator or a room manager selects Chat or Call for a
@@ -38,6 +39,13 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
   A private room stays private for its lifetime. A private room can have no
   name, and its managers can remove the name later. Clients then show a label
   made from the members.
+- **Labels of private rooms without a name** — the room directory gives the
+  members of such a room the sorted IDs of up to 10 active members. This is
+  the same limit as for DM participants. Clients show the names of the other
+  members, in the same form as a DM label. The order of the names stays the
+  same when clients read the room again. Other readers, such as invitees and managers who are not members, do
+  not get the member IDs. Their clients show the label "Group conversation".
+  Private rooms show a lock in place of the `#` of a public room.
 - **Private room history** — members admitted by invitation or a manager add
   can read conversations started after they join. This is the default.
   A current member with full history access without privileged mode can
@@ -74,11 +82,11 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
 **Why:** Race-tolerant name claiming is the only way to safely handle two operators creating the same-named room at the same moment. EVT OCC lets the event log remain the source of truth without maintaining a legacy KV name mirror. Private rooms are not part of the claim because people cannot find them by name, and a conflict would reveal that a private room with that name exists. A group conversation also does not need a name.
 **Tradeoff:** Renames must coordinate through the event log and projection readiness instead of a single KV claim. The snapshot carries the matching `evt.room.>` sequence so stale projections conflict and retry instead of committing a duplicate claim. The payoff is no dual-write divergence.
 
-### 2. Every channel room belongs to exactly one group
+### 2. Every public channel room belongs to exactly one group
 
-**Decision:** `groupID` is non-nullable on channel rooms. The public create-room API requires an explicit `groupId`; lower-level bootstrap/import paths may still pass an empty group ID to fall back to the seed room group while constructing first-boot state. Room creation commits the room fact and initial group-membership fact in one atomic EVT batch.
+**Decision:** A public channel room always has a group. The public create-room API requires an explicit `groupId` for a public room. An empty `groupId` with `private` set creates a conversation: a private room without a group ([ADR-134](../adr/ADR-134-conversations-are-private-rooms-without-a-group.md)). Lower-level bootstrap/import paths may still pass an empty group ID for a public room to fall back to the seed room group while constructing first-boot state. Room creation commits the room fact and initial group-membership fact in one atomic EVT batch. A conversation has no group-membership fact.
 **Why:** Optional grouping means an "unsorted" branch in the permission resolver and sidebar layout — extra cases that nobody actually wants. Requiring a group simplifies the resolver and gives operators a consistent unit of permission scope. See ADR-031 and FDR-017.
-**Tradeoff:** Bulk room creation tools need to know which group to drop rooms into. The API surfaces a clear error if `groupID` is missing.
+**Tradeoff:** Bulk room creation tools need to know which group to drop public rooms into. The API surfaces a clear error if `groupID` is missing for a public room.
 
 ### 3. Archive is a flag, not a state machine
 
@@ -221,7 +229,7 @@ the cutoff after you admit a restricted member.
 
 ## Related
 
-- **ADRs:** ADR-031 (room-group-centric ACL), ADR-033 (event-sourced state with projections), ADR-035 (per-aggregate phased migration), ADR-076 (notification occurrences), ADR-077 (persistent notification list), ADR-086 (atomic room-layout structural mutations), ADR-091 (semantic realtime events), ADR-095 (DM permission scope and threads), [ADR-115](../adr/ADR-115-in-process-domain-services.md) (in-process domain services)
+- **ADRs:** ADR-031 (room-group-centric ACL), ADR-033 (event-sourced state with projections), ADR-035 (per-aggregate phased migration), ADR-076 (notification occurrences), ADR-077 (persistent notification list), ADR-086 (atomic room-layout structural mutations), ADR-091 (semantic realtime events), ADR-095 (DM permission scope and threads), [ADR-115](../adr/ADR-115-in-process-domain-services.md) (in-process domain services), ADR-134 (conversations without a room group)
 - **FDRs:** FDR-001 (Roles & Permissions), FDR-002 (Replies & Threads), FDR-007 (Direct Messages), FDR-012 (Notifications), FDR-017 (Room Groups & Sidebar Layout), FDR-045 (Realtime Event Stream)
 
 ## Room invitations

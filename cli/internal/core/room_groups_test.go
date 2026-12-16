@@ -981,16 +981,16 @@ func TestReorderRoomGroups(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// The boot seed creates the "Lobby" and "Conversations" groups; capture
-	// them so we can include them in the reorder list (ReorderRoomGroups
-	// requires a permutation of every existing group).
-	lobbyID, conversationsID := seedGroups(t, core)
+	// The boot seed creates the "Lobby" group; capture it so we can include
+	// it in the reorder list (ReorderRoomGroups requires a permutation of
+	// every existing group).
+	lobbyID := seedLobbyID(t, core)
 
 	a := mustCreateRoomGroup(t, ctx, core, "actor", "A", "")
 	b := mustCreateRoomGroup(t, ctx, core, "actor", "B", "")
 	c := mustCreateRoomGroup(t, ctx, core, "actor", "C", "")
 
-	want := []string{c.Id, conversationsID, a.Id, b.Id, lobbyID}
+	want := []string{c.Id, a.Id, b.Id, lobbyID}
 	if err := core.roomLayout.ReorderRoomGroups(ctx, "actor", want); err != nil {
 		t.Fatalf("ReorderRoomGroups failed: %v", err)
 	}

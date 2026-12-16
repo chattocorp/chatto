@@ -48,7 +48,7 @@
       "universal_label": "חדר אוניברסלי",
       "universal_description": "כל חברי השרת (בהינתן ההרשאה) הם באופן אוטומטי חברים בחדר זה.",
       "name_required": "נדרש שם חדר",
-      "missing_group": "בחר קבוצת חדרים לפני יצירת חדר.",
+      "new_conversation": "שיחה חדשה",
       "failed": "נכשל ביצירת החדר",
       "creating": "יוצר...",
       "submit_and_configure": "צור והגדר את החדר"

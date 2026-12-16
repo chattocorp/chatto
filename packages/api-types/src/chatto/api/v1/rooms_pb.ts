@@ -122,7 +122,9 @@ export class Room extends Message<Room> {
   archived = false;
 
   /**
-   * Room group ID for channel rooms. Empty for direct-message rooms.
+   * Room group ID for channel rooms. Empty for direct-message rooms and for
+   * conversations, which are private rooms without a group. Use `kind` to
+   * identify a DM.
    *
    * @generated from field: string group_id = 6;
    */
@@ -637,7 +639,8 @@ export class CreateRoomRequest extends Message<CreateRoomRequest> {
   description = "";
 
   /**
-   * Required. Room group that should contain the new channel.
+   * Room group that should contain the new channel. Required for a public
+   * room. Leave it empty with `private` set to create a conversation.
    *
    * @generated from field: string group_id = 3;
    */

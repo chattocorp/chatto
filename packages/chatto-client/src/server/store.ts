@@ -2223,9 +2223,20 @@ export class ServerStateStore {
           this.refreshRealtimeResource('roomGroups');
         }
         return;
-      case 'roomLayoutChanged':
+      case 'roomLayoutChanged': {
         this.refreshRealtimeResource('roomGroups');
+        // A move can put a conversation into a group (ADR-134). The event has
+        // no room ID, so read the conversations again for their new group.
+        const conversationIds = new Set(
+          [...this.projection.rooms.values()].flatMap(({ room }) =>
+            room?.kind === RoomKind.CHANNEL && room.private && !room.groupId ? [room.id] : []
+          )
+        );
+        if (conversationIds.size > 0) {
+          this.refreshRealtimeResource('rooms', undefined, conversationIds);
+        }
         return;
+      }
       case 'serverProfileChanged':
         this.refreshRealtimeResource('server');
         return;

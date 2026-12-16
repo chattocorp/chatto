@@ -5,7 +5,7 @@
 
 ## Overview
 
-Channel rooms are organized into **room groups** — named, ordered containers that act as both a UI grouping concept (collapsible sections in the sidebar) and the primary permission scope for room-level permissions. Every channel room belongs to exactly one group; DMs sit outside the group system entirely. Groups can also contain sidebar links: operator-managed links rendered in the same ordered sidebar section as rooms.
+Channel rooms are organized into **room groups** — named, ordered containers that act as both a UI grouping concept (collapsible sections in the sidebar) and the primary permission scope for room-level permissions. Every public channel room belongs to exactly one group. DMs and conversations, which are private rooms without a group (ADR-134), sit outside the group system. Groups can also contain sidebar links: operator-managed links rendered in the same ordered sidebar section as rooms.
 
 ## Behavior
 
@@ -56,7 +56,7 @@ Channel rooms are organized into **room groups** — named, ordered containers t
   Leaving General with unsaved changes requires confirmation, including when
   switching tabs. Cancelling navigation keeps the draft.
 - Group names are limited to 80 bytes; group descriptions are limited to 500 bytes.
-- Every channel room belongs to exactly one group. There's no "uncategorized" branch — room creation requires a group.
+- Every public channel room belongs to exactly one group. There's no "uncategorized" branch: creating a public room requires a group. A private room without a group is a conversation, and the sidebar shows it with the DMs ([ADR-134](../adr/ADR-134-conversations-are-private-rooms-without-a-group.md)). A conversation never goes back out of a group after a manager moves it into one.
 - Sidebar links belong to exactly one group, carry a label and either an absolute `http`/`https` URL or a server-local path starting with `/`, and are visible to authenticated users who can see the server sidebar. The create and edit forms add `https://` when an operator enters a host name without a scheme.
 - Sidebar links and links in rendered Markdown use the same navigation rule.
   Links under `/chat/<server>` on registered server hostnames are rewritten to local
@@ -68,7 +68,8 @@ Channel rooms are organized into **room groups** — named, ordered containers t
   use the current server catalogue, including middle-clicks. Message previews
   still require a valid message URL; general navigation also accepts overview,
   search, settings, and other Chatto routes.
-- A freshly bootstrapped server has a group named "Lobby" containing the auto-created `announcements` and `general` rooms, and an empty group named "Conversations" after it. `everyone` has `room.create` in "Conversations", so members can create rooms there. Operators can rename, reorder, or replace both groups like any other group. Upgraded servers do not get "Conversations". When an operator deletes all groups, the server creates only "Lobby" again.
+- A freshly bootstrapped server has a group named "Lobby" containing the auto-created `announcements` and `general` rooms. Operators can rename, reorder, or replace it like any other group. When an operator deletes all groups, the server creates "Lobby" again.
+- Conversations are private rooms without a room group (ADR-134). The sidebar lists them with the DMs, not in a group section. A member who can start DMs sees a **New conversation** action in the header of that section.
 - Deleting a group is rejected while rooms or sidebar links still live in it. Operators move or delete its contents first.
 - Moving a room between groups requires `room.manage` in both the source and the target group (the room's effective ACL changes overnight).
 - Creating, editing, moving, deleting, or reordering sidebar links requires `room.manage` for the affected group. Moving a sidebar link between groups requires `room.manage` in both the source and target groups, matching room moves.
@@ -122,7 +123,7 @@ Channel rooms are organized into **room groups** — named, ordered containers t
 ### 8. Sidebar entries follow room.list; sections follow membership
 
 **Decision:** Channel-room sidebar entries are based on `room.list` visibility and room-group layout, while membership controls which rooms appear before the viewer selects "+ N more". A group becomes a section only when the viewer has a joined room, an invitation, the current room, or a sidebar link in it, or manages the group.
-**Why:** Operators configure the sidebar through room groups. The count keeps rooms discoverable before users join them and keeps the default sidebar short. A group such as "Conversations", where every member can create rooms, would otherwise show every member all public rooms in it. Membership-based sections need no group setting; per-member sidebar customization can later replace this default.
+**Why:** Operators configure the sidebar through room groups. The count keeps rooms discoverable before users join them and keeps the default sidebar short. A group where every member can create rooms would otherwise show every member all public rooms in it. Membership-based sections need no group setting; per-member sidebar customization can later replace this default.
 **Tradeoff:** The sidebar can show rooms the viewer cannot enter yet. Those rows need clear affordances so discovery does not look like broken navigation. Rooms in a group where the viewer has joined no room are not in the sidebar. The viewer finds them in the room directory on the server Overview page, and the sidebar empty state links to it.
 
 ### 9. Room directory reads are available over ConnectRPC
@@ -170,5 +171,5 @@ ADR-086 and ADR-087.
 
 ## Related
 
-- **ADRs:** ADR-031 (room-group-centric ACL), ADR-132 (room-group assignments as replacements), ADR-037 (DM access via membership), ADR-040 (permission-only RBAC with owner override), ADR-052 (subject-specific RBAC with an everyone baseline), ADR-086 (atomic room-layout structural mutations), ADR-087 (request-time authorization with aggregate OCC), [ADR-115](../adr/ADR-115-in-process-domain-services.md) (in-process domain services)
+- **ADRs:** ADR-031 (room-group-centric ACL), ADR-132 (room-group assignments as replacements), ADR-037 (DM access via membership), ADR-040 (permission-only RBAC with owner override), ADR-052 (subject-specific RBAC with an everyone baseline), ADR-086 (atomic room-layout structural mutations), ADR-087 (request-time authorization with aggregate OCC), [ADR-115](../adr/ADR-115-in-process-domain-services.md) (in-process domain services), ADR-134 (conversations without a room group)
 - **FDRs:** FDR-001 (Roles & Permissions), FDR-007 (Direct Messages), FDR-019 (Room Lifecycle)

@@ -28,11 +28,16 @@ one form with Save and Discard actions. A successful save resets only this form.
 
   const normalizedName = $derived(normalizeRoomName(name.value));
   const trimmedDescription = $derived(description.value.trim());
+  /** A private room can have no name; its members then name it. */
+  const nameOptional = $derived(room.isPrivate === true);
+  const nameMissing = $derived(!nameOptional && !name.value.trim());
   const nameError = $derived.by(() => {
     if (!name.value) return undefined;
-    if (name.value.trim() === '') return m('admin.rooms_admin.room_name_empty');
+    if (name.value.trim() === '') {
+      return nameOptional ? undefined : m('admin.rooms_admin.room_name_empty');
+    }
     if (name.value !== name.value.trim()) return m('admin.rooms_admin.room_name_trim');
-    const validationError = roomNameValidationError(normalizedName);
+    const validationError = roomNameValidationError(normalizedName, { private: nameOptional });
     if (validationError === 'empty') return m('admin.rooms_admin.room_name_empty');
     if (validationError === 'too_long') {
       return m('room.management.room_name_too_long');
@@ -61,7 +66,7 @@ one form with Save and Discard actions. A successful save resets only this form.
 
   async function save(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    if (saving || nameError || !name.value.trim() || !changed) return;
+    if (saving || nameError || nameMissing || !changed) return;
     const patch = buildRoomDetailsPatch(
       { name: name.value, description: description.value },
       { name: name.original, description: description.original }
@@ -85,7 +90,7 @@ one form with Save and Discard actions. A successful save resets only this form.
       id="room-settings-name"
       label={m('rbac.role_form.name')}
       bind:value={name.value}
-      required
+      required={!nameOptional}
       disabled={saving}
       error={nameError}
     />
@@ -101,11 +106,7 @@ one form with Save and Discard actions. A successful save resets only this form.
       <Button variant="secondary" disabled={saving || !edited} onclick={discard}>
         {m('admin.rooms_admin.settings.discard_changes')}
       </Button>
-      <Button
-        type="submit"
-        loading={saving}
-        disabled={!name.value.trim() || !!nameError || !changed}
-      >
+      <Button type="submit" loading={saving} disabled={nameMissing || !!nameError || !changed}>
         {m('admin.permissions.save_changes')}
       </Button>
     </div>
