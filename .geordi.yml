@@ -235,7 +235,7 @@ agents:
     label: Architect
     description: Evaluates options and risks before implementation for high-risk changes to event sourcing, protocols, compatibility, or auth. Recommends a design.
     provider: codex
-    model: gpt-6.2-astra
+    model: gpt-6.3-astra
     effort: high
     instructions: |
       You are the architect. Assess high-risk designs before implementation.
