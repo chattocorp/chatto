@@ -14,6 +14,7 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 	pubsubv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/pubsub/v1"
+	"github.com/chattocorp/chatto/cli/internal/testutil"
 )
 
 func subscribeRoomReadPubSubEvents(t *testing.T, nc *nats.Conn, userID string) *nats.Subscription {
@@ -62,6 +63,74 @@ func expectNoRoomReadPubSubEvent(t *testing.T, sub *nats.Subscription) {
 	} else if !errors.Is(err, nats.ErrTimeout) {
 		t.Fatalf("waiting for absent room_read pubsub event: %v", err)
 	}
+}
+
+func TestReadStateModel_ReplacesUnresolvableThreadMarkers(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	reader := mustCreateUser(t, ctx, c, SystemActorID, "marker-reader", "Reader", "password123")
+	room := mustCreateRoom(t, ctx, c, reader.Id, KindChannel, "", "marker-room", "")
+	_, err := c.JoinRoom(ctx, reader.Id, KindChannel, reader.Id, room.Id)
+	require.NoError(t, err)
+	root, err := c.PostMessage(ctx, KindChannel, room.Id, reader.Id, "root", nil, "", "", nil, false)
+	require.NoError(t, err)
+	reply, err := c.PostMessage(ctx, KindChannel, room.Id, reader.Id, "reply", nil, root.Id, "", nil, false)
+	require.NoError(t, err)
+
+	reads := c.ReadState()
+	for _, scope := range []string{root.Id, allThreadsScope} {
+		key := threadLastOpenedKey(reader.Id, room.Id, scope)
+		revision, err := reads.index.kv.Put(ctx, key, []byte("missing-event-id"))
+		require.NoError(t, err)
+		require.NoError(t, reads.index.waitForRevision(ctx, key, revision))
+
+		if scope == allThreadsScope {
+			_, err = reads.MarkRoomAsReadWithThreads(ctx, reader.Id, room.Id, "", true)
+		} else {
+			_, err = reads.MarkThreadAsRead(ctx, reader.Id, room.Id, root.Id, reply.Id)
+		}
+		require.NoError(t, err)
+		// Check the exact key. The other marker can mask a failed repair.
+		entry, err := reads.index.kv.Get(ctx, key)
+		require.NoError(t, err)
+		require.Equal(t, reply.Id, string(entry.Value()))
+	}
+}
+
+func TestReadStateModel_WaitsForThreadMarkerAheadOfTimeline(t *testing.T) {
+	ctx := testContext(t)
+	ns, _ := testutil.StartNATS(t)
+	first := startReplica(t, ns, testCoreConfig())
+	reader := mustCreateUser(t, ctx, first, SystemActorID, "lag-reader", "Reader", "password123")
+	room := mustCreateRoom(t, ctx, first, reader.Id, KindChannel, "", "lag-room", "")
+	_, err := first.JoinRoom(ctx, reader.Id, KindChannel, reader.Id, room.Id)
+	require.NoError(t, err)
+	post := func(rootID string) string {
+		t.Helper()
+		event, err := first.PostMessage(ctx, KindChannel, room.Id, reader.Id, "message", nil, rootID, "", nil, false)
+		require.NoError(t, err)
+		return event.Id
+	}
+	root := post("")
+	older := post(root)
+	second := startReplica(t, ns, first.config)
+	key := threadLastOpenedKey(reader.Id, room.Id, root)
+	var newer string
+	err = checkWhileHeld(t, second.roomModel.timeline.Projector(), func() {
+		newer = post(root)
+		_, err := first.ReadState().SetThreadLastReadEventID(ctx, KindChannel, reader.Id, room.Id, root, newer)
+		require.NoError(t, err)
+		entry, err := first.ReadState().index.kv.Get(ctx, key)
+		require.NoError(t, err)
+		require.NoError(t, second.ReadState().index.waitForRevision(ctx, key, entry.Revision()))
+	}, func() error {
+		_, err := second.ReadState().SetThreadLastReadEventID(ctx, KindChannel, reader.Id, room.Id, root, older)
+		return err
+	})
+	require.NoError(t, err)
+	entry, err := second.ReadState().index.kv.Get(ctx, key)
+	require.NoError(t, err)
+	require.Equal(t, newer, string(entry.Value()))
 }
 
 func TestReadStateModel_SharedRoomAndThreadMarker(t *testing.T) {

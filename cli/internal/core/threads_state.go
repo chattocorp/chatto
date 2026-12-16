@@ -20,10 +20,9 @@ func (s *ReadStateModel) threadReadPosition(ctx context.Context, userID, roomID,
 	}
 	var pos readPosition
 	if exists {
-		if len(entry.value) == 8 {
-			pos.at = time.Unix(0, int64(binary.BigEndian.Uint64(entry.value)))
-		} else {
-			pos = s.readPosition(roomID, string(entry.value))
+		pos, err = s.storedThreadPosition(ctx, roomID, entry.value)
+		if err != nil {
+			return readPosition{}, 0, false, err
 		}
 	}
 	if rootID == allThreadsScope {
@@ -40,6 +39,29 @@ func (s *ReadStateModel) threadReadPosition(ctx context.Context, userID, roomID,
 		}
 	}
 	return pos, entry.revision, exists, nil
+}
+
+// A marker from another replica can arrive before its message. Only treat
+// it as empty after the timeline catches up. Keep the key's revision for CAS.
+func (s *ReadStateModel) storedThreadPosition(ctx context.Context, roomID string, value []byte) (readPosition, error) {
+	if len(value) == 0 {
+		return readPosition{}, nil
+	}
+	if len(value) == 8 {
+		return readPosition{at: time.Unix(0, int64(binary.BigEndian.Uint64(value)))}, nil
+	}
+	pos := s.readPosition(roomID, string(value))
+	if pos.seq != 0 {
+		return pos, nil
+	}
+	if err := s.rooms.timeline.Projector().WaitForCurrent(ctx); err != nil {
+		return readPosition{}, err
+	}
+	pos = s.readPosition(roomID, pos.id)
+	if pos.seq == 0 {
+		return readPosition{}, nil
+	}
+	return pos, nil
 }
 
 // coveredThreadPosition maps the shared cutoff to a message in this thread.
@@ -107,9 +129,6 @@ func (s *ReadStateModel) advanceThreadPosition(ctx context.Context, kind RoomKin
 		previous, revision, exists, err := s.threadReadPosition(ctx, userID, roomID, rootID)
 		if err != nil {
 			return nil, err
-		}
-		if previous.id != "" && previous.seq == 0 {
-			return nil, fmt.Errorf("previous thread read position unavailable: %w", ErrNotFound)
 		}
 		if !next.after(previous) {
 			return &MarkThreadAsReadResult{PreviousLastReadAt: previous.at, LastReadAt: previous.at}, nil
