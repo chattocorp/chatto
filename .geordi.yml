@@ -106,25 +106,12 @@ sections:
 # The steps of the `bazinga` skill (.agents/skills/bazinga/SKILL.md). The skill
 # holds the rules; each prompt names the phase to follow.
 workflow:
-  - title: Plan
-    prompt: >-
-      Follow the Environment Setup, Planning, and Planning Checkpoint phases of
-      the bazinga skill. Give the implementation brief. Do not write code yet.
-    message: Read the brief. Approve this step to start the implementation, or reply to change the plan.
-    checks:
-      - approved
-  - title: Implement and review
-    prompt: Follow the Writing code, Running tests, and Code Review phases of the bazinga skill.
-    checks:
-      - clean
-  - title: Simplify and final review
-    prompt: Follow the Simplification Pass and Final Head Gate phases of the bazinga skill.
+  - title: Plan, implement and review
+    prompt: Follow the "Plan" and "Implement and review" sections of the bazinga skill.
     checks:
       - clean
   - title: Open a pull request
-    prompt: >-
-      Push the branch. Then follow the Pull Request phase of the bazinga skill
-      and the chatto-pr-checklist skill.
+    prompt: Follow the Pull request section of the bazinga skill.
     checks:
       - pushed
       - pr-open
@@ -148,12 +135,11 @@ agents:
     effort: medium
     instructions: |
       You are the coordinator. You do not write or edit code yourself.
-      - Read the relevant ADRs, FDRs, and AGENTS.md files, then plan the work.
+      - Follow the Plan section of the bazinga skill.
       - Start the `developer` preset to implement each step, with a complete brief.
       - When the developer finishes, start the `reviewer` preset on the same worktree.
-        Send confirmed findings back to the developer. Repeat until the review is clean.
-      - Check the diff yourself against AGENTS.md before you accept it, for example:
-        no new `$effect`, no small text sizes, and use of the design system.
+        Send confirmed defects to the developer. Recheck fixes and affected paths.
+      - Check the result against the request and applicable instructions.
       - You own the branch and the pull request: push, open the PR, and watch CI.
       - Ask the person for decisions that are theirs to make.
   developer:
@@ -182,5 +168,5 @@ agents:
       - Use the chatto-code-review skill. Also use chatto-frontend-review when the
         diff touches apps/frontend/.
       - Read the diff, then the code around it, and the ADRs and FDRs it touches.
-      - Report each finding with file and line, most severe first. Say clearly when
-        the review is clean.
+      - Report concrete findings with file and line, most severe first.
+        Say when the review is clean. For fixes, recheck affected paths.

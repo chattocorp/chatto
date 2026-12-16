@@ -12,7 +12,7 @@ runtime; keep Chatto policy out of that package.
 
 ## Establish scope
 
-Read `apps/frontend/AGENTS.md`, especially **Internationalization**, and
+Read the [catalog conventions](catalogs.md) and
 `docs/adr/ADR-065-runtime-json-client-internationalization.md`. Use
 `docs/GLOSSARY.md` for product terms. Follow the frontend-review and Svelte
 skills when reviewing components.

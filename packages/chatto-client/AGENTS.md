@@ -1,12 +1,5 @@
 # Instructions for Agents Working in `packages/chatto-client/`
 
-`@chatto/client` is the Chatto client: isolated client instances with their
-servers, realtime transports, and runtime; server data and its boundary
-events; ConnectRPC facades and sessions; and the request helpers and message
-loop for bots. The bundled frontend, Botto, and the Runling
-bot example use it. See
-[ADR-111](../../docs/adr/ADR-111-move-client-state-into-chatto-client.md).
-
 [docs/realtime.md](docs/realtime.md) records how the client and the bundled
 frontend use the realtime protocol. Keep it current when you change the
 transport, the projection, recovery, or resource reads. The server side is in
@@ -14,8 +7,6 @@ transport, the projection, recovery, or resource reads. The server side is in
 
 ## Boundary
 
-- Use the `chatto-client-placement` skill to decide whether code goes here or
-  into the frontend.
 - Keep the package framework-neutral. Only `src/svelte/` may import Svelte.
   Do not use runes, `svelte/reactivity`, or `$lib`/`$app` imports anywhere
   else. `src/reactivity/boundary.test.ts` enforces this.
@@ -26,12 +17,9 @@ transport, the projection, recovery, or resource reads. The server side is in
   state that one client could change for another. Process-wide state, such
   as the user stores, must be keyed by server ID; server IDs
   are unique in a process (`src/server/serverIds.ts`).
-- Keep the frontend's server catalogue policy out of the package (ADR-112):
-  origin discovery, the Server Directory join, and the choice of a server to
-  show. The registry keeps the servers of a client, their sessions, and their
-  stores. The frontend builds its catalogue on the public registry API in
-  `$lib/serverCatalogue`. Until phase 2 of ADR-112, the registry still stores
-  the device-local server list; do not add new catalogue policy to it.
+- The client registry owns servers, sessions and stores. It persists the
+  server list on the device when device storage is enabled. Keep discovery,
+  directory joins and display policy in the frontend (ADR-112).
 - Do not call into host state from a store. Hosts derive from store state,
   and hosts that copy server data subscribe to the store's boundary events
   (`src/server/storeEvents.ts`). When a store crosses a new privacy or
@@ -45,17 +33,8 @@ transport, the projection, recovery, or resource reads. The server side is in
 ## Reactivity
 
 - Use `src/reactivity/`: `signal`, `computed`, `effect`, `effectRoot`,
-  `batch`, `untrack`, `subscribe`, `ReactiveMap`, and `ReactiveSet`.
-- Expose store state as a private signal with a getter (and a setter when
-  consumers write it) of the same name:
-
-  ```ts
-  readonly #statusSignal = signal<ConnectionStatus>('connecting');
-  get status(): ConnectionStatus {
-    return this.#statusSignal.get();
-  }
-  ```
-
+  `batch`, `untrack`, `subscribe`, `ReactiveMap` and `ReactiveSet`.
+- Expose private signals through getters. Add setters only for writable state.
 - Use `computed` for derived state. Use `ReactiveMap` and `ReactiveSet` only
   for state that UI or computed values read. Use plain `Map` and `Set` for
   local scratch collections and listener sets.
@@ -69,31 +48,9 @@ transport, the projection, recovery, or resource reads. The server side is in
 ## Modules And Exports
 
 - Relative imports use `.js` extensions (NodeNext).
-- Every module is importable as `@chatto/client/<path>`. The exports point to
-  TypeScript source in the workspace (ADR-116). Workspace consumers load it
-  through a compiling tool; plain Node cannot load it. Consumers type-check
-  the source with their own settings. `tsconfig.strict.json` applies
-  stricter settings, such as `noUncheckedIndexedAccess`, to the production
-  source, so that strict consumers such as Botto can check it; the package check runs it.
-- npm releases contain compiled JavaScript and declarations. `build` includes
-  the private API types and rewrites their imports in the output. `prepack`
-  builds the publication directory. `test:package` checks the tarball outside
-  the workspace. See `MAINTAINING.md` for release instructions.
-- Consumers and how they load the source:
-
-  | Consumer                                | Loader              |
-  | --------------------------------------- | ------------------- |
-  | `apps/frontend`: app, Vitest, Storybook | Vite                |
-  | `apps/frontend`: type checks            | svelte-check        |
-  | `apps/frontend/e2e`: Node bot test      | `node --import tsx` |
-  | Client package tests                    | Vitest              |
-  | Botto: `runling serve`                  | jiti                |
-  | Botto: tests                            | Vitest              |
-  | Runling bot example: `runling serve`    | jiti                |
-  | Runling bot example: tests              | `node --import tsx` |
-
-  Before you add a consumer, make sure that it uses a tool that compiles
-  TypeScript.
+- Expose modules as `@chatto/client/<path>`. Workspace consumers compile
+  TypeScript source. Keep strict consumer checks passing. For npm publishing
+  see [MAINTAINING.md](MAINTAINING.md) and run `test:package`.
 - The root entry has the public API: `createClient`, `Server`,
   `createApi`, the request helpers, and their types. `src/types.ts` and
   `src/types/admin.ts` re-export `@chatto/api-types`; regenerate them with
