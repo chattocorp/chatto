@@ -5,7 +5,7 @@
 
 ## Overview
 
-Channel rooms are organized into **room groups** — named, ordered containers that act as both a UI grouping concept (collapsible sections in the sidebar) and the primary permission scope for room-level permissions. Every channel room belongs to exactly one group; DMs sit outside the group system entirely. Groups can also contain sidebar links: operator-managed links rendered in the same ordered sidebar section as rooms.
+Channel rooms are organized into **room groups** — named, ordered containers that act as both a UI grouping concept (collapsible sections in the sidebar) and the primary permission scope for room-level permissions. Every public channel room belongs to exactly one group. DMs and conversations, which are private rooms without a group (ADR-134), sit outside the group system. Groups can also contain sidebar links: operator-managed links rendered in the same ordered sidebar section as rooms.
 
 ## Behavior
 
@@ -56,7 +56,7 @@ Channel rooms are organized into **room groups** — named, ordered containers t
   Leaving General with unsaved changes requires confirmation, including when
   switching tabs. Cancelling navigation keeps the draft.
 - Group names are limited to 80 bytes; group descriptions are limited to 500 bytes.
-- Every channel room belongs to exactly one group. There's no "uncategorized" branch — room creation requires a group.
+- Every public channel room belongs to exactly one group. There's no "uncategorized" branch: creating a public room requires a group. A private room without a group is a conversation, and the sidebar shows it with the DMs ([ADR-134](../adr/ADR-134-conversations-are-private-rooms-without-a-group.md)). A conversation never goes back out of a group after a manager moves it into one.
 - Sidebar links belong to exactly one group, carry a label and either an absolute `http`/`https` URL or a server-local path starting with `/`, and are visible to authenticated users who can see the server sidebar. The create and edit forms add `https://` when an operator enters a host name without a scheme.
 - Sidebar links and links in rendered Markdown use the same navigation rule.
   Links under `/chat/<server>` on registered server hostnames are rewritten to local

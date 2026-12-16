@@ -309,10 +309,13 @@ This keeps sending independent of which messages the viewer has seen.
 
 The scope filter always keeps the server column. A room match also keeps its
 parent group. A group match keeps all current-member rooms in that group.
-Direct-message policy applies at server scope and to individual direct-message
-rooms. Its room-group and channel-room cells are not applicable and cannot be
-changed. Room-message policy applies at server, room-group, and channel-room
-scope. Its direct-message-room cells are not applicable and cannot be changed.
+Direct-message policy applies at server scope, to individual direct-message
+rooms, and to individual conversations ([ADR-134](../adr/ADR-134-conversations-are-private-rooms-without-a-group.md)). Its room-group cells
+and the cells of other channel rooms are not applicable and cannot be changed.
+Room-message policy applies at server, room-group, and channel-room scope. Its
+direct-message-room and conversation cells are not applicable and cannot be
+changed. Calls and invitations in a conversation stay room activity: the Room
+calls and Room invitations rows apply to it, and the Direct calls row does not.
 
 A room uses the group that contains it when the durable notification
 materializer processes the source activity. Deleting a group leaves its saved user preferences

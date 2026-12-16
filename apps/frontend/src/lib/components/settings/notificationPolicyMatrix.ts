@@ -13,6 +13,11 @@ export type NotificationPolicyColumn = {
   displayLabel: string;
   kind: 'server' | 'roomGroup' | 'room';
   roomKind: RoomKind | null;
+  /**
+   * True for a conversation: a private channel room without a room group
+   * (ADR-134). Its root messages use the direct-message policy.
+   */
+  isConversation?: boolean;
   scope: NotificationPolicyScope;
   roomFormat?: RoomFormat;
 };
@@ -37,7 +42,8 @@ export function notificationPolicyColumns(
     const name = nameOf(room);
     return {
       ...column({ kind: 'room', id: room.id }, name, room.isPrivate ? name : `#${name}`, room.type),
-      roomFormat: room.format
+      roomFormat: room.format,
+      isConversation: room.isConversation ?? false
     };
   };
   const memberChannels = rooms.filter(
@@ -97,18 +103,30 @@ function column(
 }
 
 /**
- * Direct-message activity has server and per-conversation controls. Root room
- * messages have server, group, and channel-room controls. Inapplicable cells
- * cannot produce the corresponding signal.
+ * Direct-message activity has server and per-DM controls. Root messages in a
+ * conversation (ADR-134) also use the direct-message policy, but calls and
+ * invitations in a conversation stay room activity. Root room messages have
+ * server, group, and channel-room controls. Inapplicable cells cannot produce
+ * the corresponding signal.
  */
 export function notificationPolicyCellApplicable(
   field: NotificationPolicyField,
   column: NotificationPolicyColumn
 ): boolean {
-  if (field === 'directMessages' || field === 'directCalls') {
+  if (field === 'directMessages') {
+    return column.kind === 'server' || column.roomKind === RoomKind.DM || !!column.isConversation;
+  }
+  if (field === 'directCalls') {
     return column.kind === 'server' || column.roomKind === RoomKind.DM;
   }
-  if (field === 'roomMessages' || field === 'roomInvitations' || field === 'roomCalls') {
+  if (field === 'roomMessages') {
+    return (
+      column.kind === 'server' ||
+      column.kind === 'roomGroup' ||
+      (column.roomKind === RoomKind.CHANNEL && !column.isConversation)
+    );
+  }
+  if (field === 'roomInvitations' || field === 'roomCalls') {
     return (
       column.kind === 'server' ||
       column.kind === 'roomGroup' ||

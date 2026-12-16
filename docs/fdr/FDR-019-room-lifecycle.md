@@ -82,11 +82,11 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
 **Why:** Race-tolerant name claiming is the only way to safely handle two operators creating the same-named room at the same moment. EVT OCC lets the event log remain the source of truth without maintaining a legacy KV name mirror. Private rooms are not part of the claim because people cannot find them by name, and a conflict would reveal that a private room with that name exists. A group conversation also does not need a name.
 **Tradeoff:** Renames must coordinate through the event log and projection readiness instead of a single KV claim. The snapshot carries the matching `evt.room.>` sequence so stale projections conflict and retry instead of committing a duplicate claim. The payoff is no dual-write divergence.
 
-### 2. Every channel room belongs to exactly one group
+### 2. Every public channel room belongs to exactly one group
 
-**Decision:** `groupID` is non-nullable on channel rooms. The public create-room API requires an explicit `groupId`; lower-level bootstrap/import paths may still pass an empty group ID to fall back to the seed room group while constructing first-boot state. Room creation commits the room fact and initial group-membership fact in one atomic EVT batch.
+**Decision:** A public channel room always has a group. The public create-room API requires an explicit `groupId` for a public room. An empty `groupId` with `private` set creates a conversation: a private room without a group ([ADR-134](../adr/ADR-134-conversations-are-private-rooms-without-a-group.md)). Lower-level bootstrap/import paths may still pass an empty group ID for a public room to fall back to the seed room group while constructing first-boot state. Room creation commits the room fact and initial group-membership fact in one atomic EVT batch. A conversation has no group-membership fact.
 **Why:** Optional grouping means an "unsorted" branch in the permission resolver and sidebar layout — extra cases that nobody actually wants. Requiring a group simplifies the resolver and gives operators a consistent unit of permission scope. See ADR-031 and FDR-017.
-**Tradeoff:** Bulk room creation tools need to know which group to drop rooms into. The API surfaces a clear error if `groupID` is missing.
+**Tradeoff:** Bulk room creation tools need to know which group to drop public rooms into. The API surfaces a clear error if `groupID` is missing for a public room.
 
 ### 3. Archive is a flag, not a state machine
 

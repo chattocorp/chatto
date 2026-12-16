@@ -92,6 +92,24 @@ func TestConversations(t *testing.T) {
 		require.ErrorIs(t, err, ErrPermissionDenied)
 	})
 
+	t.Run("an admin without privileged mode can invite as a member", func(t *testing.T) {
+		admin := mustCreateUser(t, ctx, c, SystemActorID, "conversation-admin", "Admin", "password123")
+		require.NoError(t, c.AssignServerRole(ctx, SystemActorID, admin.Id, RoleAdmin))
+		roomID, err := createConversation(admin.Id)
+		require.NoError(t, err)
+		guest := mustCreateUser(t, ctx, c, SystemActorID, "conversation-admin-guest", "Admin Guest", "password123")
+		// Invitations resolve without privileged mode. The admin grant of
+		// room.invite needs it, but that is not a deny decision.
+		_, err = c.roomInvitations.Create(ctx, admin.Id, roomID, guest.Id, false)
+		require.NoError(t, err)
+
+		// An explicit deny still blocks the admin.
+		other := mustCreateUser(t, ctx, c, SystemActorID, "conversation-admin-other", "Admin Other", "password123")
+		require.NoError(t, c.DenyUserRoomPermission(ctx, SystemActorID, roomID, admin.Id, PermRoomInvite))
+		_, err = c.roomInvitations.Create(ctx, admin.Id, roomID, other.Id, false)
+		require.ErrorIs(t, err, ErrPermissionDenied)
+	})
+
 	t.Run("moving into a group needs room.manage in the room and the group", func(t *testing.T) {
 		roomID, err := createConversation(member.Id)
 		require.NoError(t, err)
