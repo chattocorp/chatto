@@ -26,10 +26,14 @@ links and fragments when moving pages, especially from protected pages.
 
 ## Reader-facing changes
 
-- Public API stability or version-skew changes: update
-  `guides/integrations/api-compatibility.mdx` and the API
-  overview generator in `tools/split-connectrpc-docs.mjs` when its summary
-  changes.
+- Update `guides/integrations/api-compatibility.mdx` only when the general
+  compatibility policy or the steps to check support or upgrade change.
+  Update the API overview generator in `tools/split-connectrpc-docs.mjs`
+  when its summary changes.
+- Document optional features and their discovery IDs in the API reference
+  or the relevant task guide. A feature missing on older servers does not
+  need its own section in the compatibility guide. Put required migration
+  steps in release notes. Link to a version-specific guide for long migrations.
 - New or changed environment variables/TOML options: update
   `src/content/docs/reference/environment-variables.mdx`.
 - Update guides and references affected by changed defaults or deployment.
