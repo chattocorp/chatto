@@ -277,11 +277,11 @@ func (i *notificationBoundaryIndex) readBoundaryNow(userID, roomID, threadRootEv
 		}
 	}
 	include(roomID, threadRootEventID)
-	if threadRootEventID != "" && threadRootEventID != allThreadsScope {
-		include(roomID, allThreadsScope)
+	if threadRootEventID != roomAndThreadsScope {
+		include(roomID, roomAndThreadsScope)
 	}
 	if roomID != allRoomsScope {
-		include(allRoomsScope, allThreadsScope)
+		include(allRoomsScope, roomAndThreadsScope)
 	}
 	return boundary, boundary.targetSequence != 0
 }

@@ -13,12 +13,16 @@ import (
 // A fresh core must finish a read whose durable boundary was saved before
 // the process stopped, without clearing activity beyond that boundary.
 func TestNotificationReadRepairAfterCoreRestart(t *testing.T) {
-	for _, thread := range []bool{false, true} {
-		name := "room"
-		if thread {
-			name = "thread"
-		}
-		t.Run(name, func(t *testing.T) {
+	for _, tc := range []struct {
+		name           string
+		thread, shared bool
+	}{
+		{name: "room"},
+		{name: "thread", thread: true},
+		{name: "room via shared marker", shared: true},
+		{name: "thread via shared marker", thread: true, shared: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
 			ctx := testContext(t)
 			ns, _ := testutil.StartNATS(t)
 			firstNC := newReplicaConn(t, ns)
@@ -39,7 +43,7 @@ func TestNotificationReadRepairAfterCoreRestart(t *testing.T) {
 			root, err := first.PostMessage(ctx, KindChannel, room.Id, poster.Id, "root", nil, "", "", nil, false)
 			require.NoError(t, err)
 			threadID := ""
-			if thread {
+			if tc.thread {
 				threadID = root.Id
 			}
 			create := func(body string) (*evtv1.Event, *notificationv1.NotificationOccurrence) {
@@ -49,7 +53,7 @@ func TestNotificationReadRepairAfterCoreRestart(t *testing.T) {
 				entry, ok := first.roomModel.timelineEntry(event.Id)
 				require.True(t, ok)
 				signal := testNotificationSignal(notificationTestSignalDirectMention, room.Id, event.Id)
-				if thread {
+				if tc.thread {
 					signal.GetDirectMentionReceived().Message.ThreadRootEventId = new(threadID)
 				}
 				occurrence, _, err := first.NotificationOccurrences().Create(ctx, CreateNotificationOccurrenceInput{
@@ -63,18 +67,18 @@ func TestNotificationReadRepairAfterCoreRestart(t *testing.T) {
 			}
 			covered, coveredOccurrence := create("seen before interruption")
 			_, newerOccurrence := create("not seen")
-			if thread {
-				_, err = first.readStateModel.advanceThreadLastReadEventID(ctx, KindChannel, reader.Id, room.Id, threadID, covered.Id)
-			} else {
-				_, err = first.readStateModel.AdvanceLastReadEventID(ctx, KindChannel, reader.Id, room.Id, covered.Id)
+			scope := threadID
+			if tc.shared {
+				scope = roomAndThreadsScope
 			}
+			_, err = first.readStateModel.advanceReadMarker(ctx, reader.Id, room.Id, scope, covered.Id)
 			require.NoError(t, err)
 			entry, ok := first.roomModel.timelineEntry(covered.Id)
 			require.True(t, ok)
 			stop()
 			// Install exactly the durable half of the handshake while all workers
 			// are stopped. No live watcher can repair it before the restart.
-			_, err = first.storage.runtimeStateKV.Put(ctx, notificationReadBoundaryKey(reader.Id, room.Id, threadID),
+			_, err = first.storage.runtimeStateKV.Put(ctx, notificationReadBoundaryKey(reader.Id, room.Id, scope),
 				encodeNotificationReadBoundary(notificationReadBoundary{targetSequence: entry.StreamSeq}))
 			require.NoError(t, err)
 			stored, err := first.NotificationOccurrences().Get(ctx, reader.Id, coveredOccurrence.Id)
@@ -94,7 +98,7 @@ func TestNotificationReadRepairAfterCoreRestart(t *testing.T) {
 			stored, err = second.NotificationOccurrences().Get(ctx, reader.Id, newerOccurrence.Id)
 			require.NoError(t, err)
 			require.False(t, stored.GetRead(), "recovery must preserve newer unread activity")
-			if thread {
+			if tc.thread {
 				marker, err := second.ReadState().GetThreadReadMarker(ctx, reader.Id, room.Id, threadID)
 				require.NoError(t, err)
 				require.NotNil(t, marker)

@@ -2116,13 +2116,13 @@ func TestReadStateModel_ThreadReadDoesNotRegress(t *testing.T) {
 	if reply2.GetCreatedAt().AsTime().IsZero() {
 		t.Fatal("reply2 created_at is zero")
 	}
-	if _, err := core.readStateModel.advanceThreadLastReadEventID(ctx, KindChannel, user.Id, room.Id, root.Id, reply2.Id); err != nil {
+	if _, err := core.readStateModel.advanceReadMarker(ctx, user.Id, room.Id, root.Id, reply2.Id); err != nil {
 		t.Fatal(err)
 	}
 
-	previous, err := core.readStateModel.advanceThreadLastReadEventID(ctx, KindChannel, user.Id, room.Id, root.Id, reply1.Id)
+	stale, err := core.readStateModel.advanceReadMarker(ctx, user.Id, room.Id, root.Id, reply1.Id)
 	require.NoError(t, err)
-	require.Equal(t, reply2.CreatedAt.AsTime(), previous.PreviousLastReadAt)
+	require.Equal(t, reply2.CreatedAt.AsTime(), stale.previous.at)
 	marker, err := core.ReadState().GetThreadReadMarker(ctx, user.Id, room.Id, root.Id)
 	require.NoError(t, err)
 	require.NotNil(t, marker)

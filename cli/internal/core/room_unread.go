@@ -23,16 +23,6 @@ import (
 
 const maxReadMarkerUpdateRetries = 5
 
-// LastReadEventIDAdvance describes the result of an advance-only room read
-// marker update.
-type LastReadEventIDAdvance struct {
-	PreviousEventID string
-	PreviousTime    time.Time
-	CurrentEventID  string
-	CurrentTime     time.Time
-	Updated         bool
-}
-
 // GetRoomLastEvent returns the last root message's event ID and proto-level
 // `created_at` timestamp for a room. Excludes thread replies — only root
 // messages affect room-level unread tracking. exists is false if the room

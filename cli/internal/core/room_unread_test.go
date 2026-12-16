@@ -101,7 +101,7 @@ func TestChattoCore_LastReadEventID(t *testing.T) {
 	}
 }
 
-func TestChattoCore_AdvanceLastReadEventIDDoesNotRegress(t *testing.T) {
+func TestReadStateModel_RoomReadDoesNotRegress(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
@@ -122,15 +122,15 @@ func TestChattoCore_AdvanceLastReadEventIDDoesNotRegress(t *testing.T) {
 		t.Fatalf("JoinRoom reader: %v", err)
 	}
 
-	advance, err := core.readStateModel.AdvanceLastReadEventID(ctx, KindChannel, reader.Id, room.Id, first.Id)
+	advance, err := core.readStateModel.advanceReadMarker(ctx, reader.Id, room.Id, "", first.Id)
 	if err != nil {
-		t.Fatalf("AdvanceLastReadEventID stale first: %v", err)
+		t.Fatalf("advanceReadMarker stale first: %v", err)
 	}
-	if advance.Updated {
-		t.Fatal("AdvanceLastReadEventID updated stale marker, want no update")
+	if advance.updated {
+		t.Fatal("advanceReadMarker updated stale marker, want no update")
 	}
-	if advance.CurrentEventID != second.Id {
-		t.Fatalf("CurrentEventID = %q, want %q", advance.CurrentEventID, second.Id)
+	if advance.current.id != second.Id {
+		t.Fatalf("CurrentEventID = %q, want %q", advance.current.id, second.Id)
 	}
 	got, err := core.readStateModel.GetLastReadEventID(ctx, KindChannel, reader.Id, room.Id)
 	if err != nil {
@@ -143,15 +143,15 @@ func TestChattoCore_AdvanceLastReadEventIDDoesNotRegress(t *testing.T) {
 	if err := core.readStateModel.SetLastReadEventID(ctx, KindChannel, reader.Id, room.Id, "Edoesnotexist"); err != nil {
 		t.Fatalf("SetLastReadEventID stale marker: %v", err)
 	}
-	advance, err = core.readStateModel.AdvanceLastReadEventID(ctx, KindChannel, reader.Id, room.Id, first.Id)
+	advance, err = core.readStateModel.advanceReadMarker(ctx, reader.Id, room.Id, "", first.Id)
 	if err != nil {
-		t.Fatalf("AdvanceLastReadEventID stale recovery: %v", err)
+		t.Fatalf("advanceReadMarker stale recovery: %v", err)
 	}
-	if !advance.Updated {
-		t.Fatal("AdvanceLastReadEventID did not repair stale marker")
+	if !advance.updated {
+		t.Fatal("advanceReadMarker did not repair stale marker")
 	}
-	if advance.CurrentEventID != first.Id {
-		t.Fatalf("CurrentEventID after stale recovery = %q, want %q", advance.CurrentEventID, first.Id)
+	if advance.current.id != first.Id {
+		t.Fatalf("CurrentEventID after stale recovery = %q, want %q", advance.current.id, first.Id)
 	}
 }
 

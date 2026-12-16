@@ -242,7 +242,7 @@ func (p *NotificationProjection) unreadScopeOccurrences(scope notificationReadBo
 	// read visits this recipient's retained rows, never the room's threads.
 	var rows []*notificationRow
 	var room notificationIDHandle
-	if scope.threadRootEventID == allThreadsScope {
+	if scope.threadRootEventID == roomAndThreadsScope {
 		var ok bool
 		if scope.roomID != allRoomsScope {
 			room, ok = p.rows.ids.Lookup(scope.roomID)
@@ -255,7 +255,7 @@ func (p *NotificationProjection) unreadScopeOccurrences(scope notificationReadBo
 		rows = p.rows.scopeRows(scope)
 	}
 	for _, row := range rows {
-		if room != 0 && (row.threadRoot == 0 || row.room != room) {
+		if room != 0 && row.room != room {
 			continue
 		}
 		if row.has(notificationRowRead) || row.expiresAt <= saturatedUnixNano(now) {

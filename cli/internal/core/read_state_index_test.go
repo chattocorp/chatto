@@ -200,11 +200,11 @@ func TestReadStateReplicaRacesConvergeWithoutRegression(t *testing.T) {
 
 		runConcurrentWrites(t,
 			func() error {
-				_, err := core.readStateModel.AdvanceLastReadEventID(ctx, KindChannel, userID, room.Id, second.Id)
+				_, err := core.readStateModel.advanceReadMarker(ctx, userID, room.Id, "", second.Id)
 				return err
 			},
 			func() error {
-				_, err := replica.readStateModel.AdvanceLastReadEventID(ctx, KindChannel, userID, room.Id, third.Id)
+				_, err := replica.readStateModel.advanceReadMarker(ctx, userID, room.Id, "", third.Id)
 				return err
 			},
 		)
@@ -215,11 +215,11 @@ func TestReadStateReplicaRacesConvergeWithoutRegression(t *testing.T) {
 		threadUserID := fmt.Sprintf("Uthread-race-%d", n)
 		runConcurrentWrites(t,
 			func() error {
-				_, err := core.readStateModel.advanceThreadLastReadEventID(ctx, KindChannel, threadUserID, room.Id, first.Id, reply1.Id)
+				_, err := core.readStateModel.advanceReadMarker(ctx, threadUserID, room.Id, first.Id, reply1.Id)
 				return err
 			},
 			func() error {
-				_, err := replica.readStateModel.advanceThreadLastReadEventID(ctx, KindChannel, threadUserID, room.Id, first.Id, reply2.Id)
+				_, err := replica.readStateModel.advanceReadMarker(ctx, threadUserID, room.Id, first.Id, reply2.Id)
 				return err
 			},
 		)

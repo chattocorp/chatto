@@ -80,13 +80,13 @@ func TestReadStateModel_ReplacesUnresolvableThreadMarkers(t *testing.T) {
 	require.NoError(t, err)
 
 	reads := c.ReadState()
-	for _, scope := range []string{root.Id, allThreadsScope} {
+	for _, scope := range []string{root.Id, roomAndThreadsScope} {
 		key := threadLastOpenedKey(reader.Id, room.Id, scope)
 		revision, err := reads.index.kv.Put(ctx, key, []byte("missing-event-id"))
 		require.NoError(t, err)
 		require.NoError(t, reads.index.waitForRevision(ctx, key, revision))
 
-		if scope == allThreadsScope {
+		if scope == roomAndThreadsScope {
 			_, err = reads.MarkRoomAsRead(ctx, reader.Id, room.Id, "", true)
 		} else {
 			_, err = reads.MarkThreadAsRead(ctx, reader.Id, room.Id, root.Id, reply.Id)
@@ -117,20 +117,20 @@ func TestReadStateModel_WaitsForThreadMarkerAheadOfTimeline(t *testing.T) {
 	older := post(root)
 	second := startReplica(t, ns, first.config)
 	for _, scope := range []struct{ name, room, root string }{
-		{"thread", room.Id, root}, {"room", room.Id, allThreadsScope}, {"server", allRoomsScope, allThreadsScope},
+		{"thread", room.Id, root}, {"room", room.Id, roomAndThreadsScope}, {"server", allRoomsScope, roomAndThreadsScope},
 	} {
 		t.Run(scope.name, func(t *testing.T) {
 			key := threadLastOpenedKey(reader.Id, scope.room, scope.root)
 			var newer string
 			err = checkWhileHeld(t, second.roomModel.timeline.Projector(), func() {
 				newer = post(root)
-				_, err := first.ReadState().advanceThreadLastReadEventID(ctx, KindChannel, reader.Id, scope.room, scope.root, newer)
+				_, err := first.ReadState().advanceReadMarker(ctx, reader.Id, scope.room, scope.root, newer)
 				require.NoError(t, err)
 				entry, err := first.ReadState().index.kv.Get(ctx, key)
 				require.NoError(t, err)
 				require.NoError(t, second.ReadState().index.waitForRevision(ctx, key, entry.Revision()))
 			}, func() error {
-				_, err := second.ReadState().advanceThreadLastReadEventID(ctx, KindChannel, reader.Id, room.Id, root, older)
+				_, err := second.ReadState().advanceReadMarker(ctx, reader.Id, room.Id, root, older)
 				return err
 			})
 			require.NoError(t, err)
@@ -197,17 +197,23 @@ func TestReadStateModel_SharedRoomAndThreadMarker(t *testing.T) {
 	require.True(t, expectRoomReadPubSubEvent(t, sub, room.Id))
 	_, count := reads.index.entryCounts()
 	require.Equal(t, 1, count, "only one shared marker for both threads")
-	shared, ok, err := reads.index.threadMarker(ctx, reader.Id, room.Id, allThreadsScope)
+	shared, ok, err := reads.index.threadMarker(ctx, reader.Id, room.Id, roomAndThreadsScope)
 	require.NoError(t, err)
 	require.True(t, ok)
 	require.Equal(t, second.Id, string(shared.value))
-	for _, id := range []string{root.Id, other.Id} {
-		_, exists, err := c.notificationBoundaries.readBoundary(ctx, reader.Id, room.Id, id)
+	// One shared boundary covers roots and replies. No timeline-specific keys.
+	through, ok := c.roomModel.timelineEntry(second.Id)
+	require.True(t, ok)
+	for _, id := range []string{"", root.Id, other.Id} {
+		boundary, exists, err := c.notificationBoundaries.readBoundary(ctx, reader.Id, room.Id, id)
 		require.NoError(t, err)
 		require.True(t, exists)
+		require.Equal(t, through.StreamSeq, boundary.targetSequence)
 		_, err = c.notificationOccurrences.kv.Get(ctx, notificationReadBoundaryKey(reader.Id, room.Id, id))
 		require.ErrorIs(t, err, jetstream.ErrKeyNotFound)
 	}
+	markAll()
+	expectNoRoomReadPubSubEvent(t, sub)
 	require.NoError(t, reads.Resync(ctx))
 	check := func(want string) {
 		t.Helper()
@@ -233,6 +239,9 @@ func TestReadStateModel_SharedRoomAndThreadMarker(t *testing.T) {
 	require.Equal(t, other.CreatedAt.AsTime(), staleRoom.LastReadAt)
 	require.Equal(t, before, roomKey(), "a stale automatic read must not create another write")
 
+	_, err = c.notificationOccurrences.kv.Get(ctx, notificationReadBoundaryKey(reader.Id, room.Id, ""))
+	require.ErrorIs(t, err, jetstream.ErrKeyNotFound, "an inherited position needs no individual boundary")
+
 	// A signal materialized after the bulk read must inherit its boundary.
 	signal := testNotificationSignal(notificationTestSignalDirectMention, room.Id, first.Id)
 	notificationSignalMessage(signal).ThreadRootEventId = &root.Id
@@ -247,8 +256,17 @@ func TestReadStateModel_SharedRoomAndThreadMarker(t *testing.T) {
 	late, _, err := c.NotificationOccurrences().Create(ctx, input)
 	require.NoError(t, err)
 	require.True(t, late.GetRead())
-	// Simulate an interrupted write. Repair should find this thread via the
-	// shared scope even when it has no individual notification boundary.
+	// Simulate interrupted writes for both the room and a thread.
+	rootEntry, ok := c.roomModel.timelineEntry(other.Id)
+	require.True(t, ok)
+	input.Signal = testNotificationSignal(notificationTestSignalDirectMention, room.Id, other.Id)
+	input.SourceEventID = other.Id
+	input.SourceCreated = other.CreatedAt.AsTime()
+	input.SourceStreamSequence = rootEntry.StreamSeq
+	input.SkipReadLookup = true
+	missedRoot, _, err := c.NotificationOccurrences().Create(ctx, input)
+	require.NoError(t, err)
+	require.False(t, missedRoot.GetRead())
 	input.Signal = testNotificationSignal(notificationTestSignalReply, room.Id, second.Id)
 	notificationSignalMessage(input.Signal).ThreadRootEventId = &other.Id
 	input.SourceEventID = second.Id
@@ -256,14 +274,15 @@ func TestReadStateModel_SharedRoomAndThreadMarker(t *testing.T) {
 	secondEntry, ok := c.roomModel.timelineEntry(second.Id)
 	require.True(t, ok)
 	input.SourceStreamSequence = secondEntry.StreamSeq
-	input.SkipReadLookup = true
 	missed, _, err := c.NotificationOccurrences().Create(ctx, input)
 	require.NoError(t, err)
-	_, err = c.NotificationOccurrences().reconcileCoveredUnread(ctx, notificationReadBoundaryScope{userID: reader.Id, roomID: room.Id, threadRootEventID: allThreadsScope})
+	_, err = c.NotificationOccurrences().reconcileCoveredUnread(ctx, notificationReadBoundaryScope{userID: reader.Id, roomID: room.Id, threadRootEventID: roomAndThreadsScope})
 	require.NoError(t, err)
-	repaired, err := c.NotificationOccurrences().Get(ctx, reader.Id, missed.Id)
-	require.NoError(t, err)
-	require.True(t, repaired.GetRead())
+	for _, id := range []string{missedRoot.Id, missed.Id} {
+		repaired, err := c.NotificationOccurrences().Get(ctx, reader.Id, id)
+		require.NoError(t, err)
+		require.True(t, repaired.GetRead())
+	}
 
 	futureRoot := post("")
 	checkRoom(other)
@@ -274,7 +293,7 @@ func TestReadStateModel_SharedRoomAndThreadMarker(t *testing.T) {
 	checkRoom(futureRoot)
 	after := roomKey()
 	require.Equal(t, futureRoot.Id, string(after.value))
-	unchanged, _, err := reads.index.threadMarker(ctx, reader.Id, room.Id, allThreadsScope)
+	unchanged, _, err := reads.index.threadMarker(ctx, reader.Id, room.Id, roomAndThreadsScope)
 	require.NoError(t, err)
 	require.Equal(t, shared, unchanged)
 
@@ -518,7 +537,7 @@ func TestNotificationReadBoundaryReconciliationRepairsInterruptedHandshake(t *te
 	}
 	// Simulate a stop after the durable boundary write but before the matching
 	// NOTIFICATIONS read fact was appended.
-	if _, err := chattoCore.NotificationOccurrences().recordNotificationReadBoundary(ctx, reader.Id, room.Id, "", posted.Id); err != nil {
+	if _, err := chattoCore.NotificationOccurrences().recordNotificationReadBoundary(ctx, reader.Id, room.Id, "", entry.StreamSeq); err != nil {
 		t.Fatalf("record read boundary: %v", err)
 	}
 	for {
@@ -737,6 +756,9 @@ func TestReadStateModel_ServerReadCascade(t *testing.T) {
 		}
 	}
 	first := rooms[0]
+	// A room read must not cover an earlier unread message in another room.
+	otherRoot := post(rooms[1].room, "")
+	otherNotice := notify(timeline{room: rooms[1].room, root: otherRoot}, otherRoot)
 	next := post(first.room, first.root)
 	nextNotice := notify(first, next)
 	checkRead(nextNotice, false)
@@ -750,6 +772,7 @@ func TestReadStateModel_ServerReadCascade(t *testing.T) {
 	_, err = reads.MarkRoomAsRead(ctx, reader.Id, first.room, "", true)
 	require.NoError(t, err)
 	checkRead(nextNotice, true)
+	checkRead(otherNotice, false)
 	first.reply = next
 	check(first)
 	check(rooms[1])
@@ -776,7 +799,7 @@ func TestReadStateModel_ThreadReadAdvancesLegacyMarkerAndSkipsRepeatedHint(t *te
 	require.NoError(t, err)
 	defer sub.Unsubscribe()
 	require.NoError(t, nc.Flush())
-	mark := func() *MarkThreadAsReadResult {
+	mark := func() *MarkReadResult {
 		t.Helper()
 		result, err := reads.MarkThreadAsRead(ctx, user.Id, room.Id, root.Id, reply.Id)
 		require.NoError(t, err)

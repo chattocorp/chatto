@@ -44,8 +44,8 @@ A source gives a user Badge attention when all of these are true:
 - The source is after the start of the user's current membership. For a
   followed thread, it is also after the follow began.
 - The latest applicable read boundary does not cover the source. Room and
-  thread sources inherit the server boundary. Thread sources also inherit
-  the room boundary for all threads.
+  thread sources inherit both the shared room boundary and the server
+  boundary. An automatic room read covers only the room timeline.
 - The user did not create it. It is not retracted, and it is younger than 90
   days. An echo or historical import is never a source.
 

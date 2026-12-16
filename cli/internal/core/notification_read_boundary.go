@@ -50,12 +50,8 @@ func decodeNotificationReadBoundary(value []byte) (notificationReadBoundary, err
 }
 
 // recordNotificationReadBoundary saves the last covered message for late delivery and repair.
-func (m *NotificationOccurrenceModel) recordNotificationReadBoundary(ctx context.Context, userID, roomID, threadRootEventID, targetEventID string) (notificationReadBoundary, error) {
-	entry, ok := m.core.roomModel.timelineEntry(targetEventID)
-	if !ok || (roomID != allRoomsScope && entry.RoomID != roomID) {
-		return notificationReadBoundary{}, ErrNotFound
-	}
-	next := notificationReadBoundary{targetSequence: entry.StreamSeq}
+func (m *NotificationOccurrenceModel) recordNotificationReadBoundary(ctx context.Context, userID, roomID, threadRootEventID string, targetSequence uint64) (notificationReadBoundary, error) {
+	next := notificationReadBoundary{targetSequence: targetSequence}
 	key := notificationReadBoundaryKey(userID, roomID, threadRootEventID)
 	for range maxNotificationStateWriteRetries {
 		current, err := m.kv.Get(ctx, key)

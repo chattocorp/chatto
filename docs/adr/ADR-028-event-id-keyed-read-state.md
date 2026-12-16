@@ -59,12 +59,15 @@ root. The shared position also covers replies that become accessible
 later. It grants no access. The room read event tells clients when to
 refresh thread state.
 
-Keep a separate notification boundary for each explicit scope. The room
-boundary for threads covers only replies. The server boundary covers both
-room and thread messages. Use the latest applicable boundary.
-Apply it when computing unread dots, recording notifications,
-and repairing interrupted reads. Individual notification read facts still
-identify each covered occurrence.
+Each explicit read advances one notification boundary for the same scope
+as the shared marker. The room boundary covers its timeline and all its
+threads. The server boundary covers all rooms and threads. Automatic reads
+advance only the boundary of the individual timeline.
+
+Use the latest applicable boundary for unread dots, new notifications and
+repair. If a wider boundary already covers the message, skip the narrower
+write. Still check for unread occurrences so that a retry can finish an
+interrupted read. Each covered occurrence retains its own read fact.
 
 ### Lazy "caught up at first read post-deploy"
 
@@ -120,7 +123,7 @@ permanently unread. See ADR-076.
 - **`JoinRoom` / `joinDMRoom` always write a marker**, even for empty rooms. The empty-string sentinel is what lets `GetLastReadEventID` distinguish "fresh member, nothing read" from "deploy-era user, no marker at all".
 - **Auto-mark on `PostMessage` for thread replies looks up the room's last root event** (one extra subject lookup per thread-reply auto-mark) so the marker always points to a real root event ID. Previously this worked by accident because seqs are linear across root and thread events; with event IDs, we have to be explicit. Whether thread replies should dismiss room-level unread _at all_ is a separate question for a future ADR.
 - **Lazy init can silently swallow messages that arrived between deploy and a user's first post-deploy read.** Documented above; accepted.
-- **API contract is unchanged.** `MarkRoomAsReadResult` still returns `lastReadAt` and `previousLastReadAt` times — the same shape the frontend already consumed under ADR-026.
+- **API contract is unchanged.** `MarkRoomAsReadResponse` still returns `lastReadAt` and `previousLastReadAt` times — the same shape the frontend already consumed under ADR-026.
 - **Room and thread reads cross a bounded log boundary.** The durable
   read-boundary handshake makes notification reconciliation retryable without
   moving read cursors or notification work into permanent domain history.
