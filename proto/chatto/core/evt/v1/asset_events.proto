@@ -87,7 +87,7 @@ message AssetCreatedEvent {
   google.protobuf.Timestamp pending_expires_at = 9;
 
   // Whether this asset should be routed through attachment video processing
-  // after a message attaches it. Set for videos and animated GIFs.
+  // after a message attaches it. Set for videos, animated GIFs, and animated PNGs.
   bool needs_video_processing = 10;
 }
 
@@ -132,7 +132,7 @@ message AssetProcessingStartedEvent {
 message AssetProcessingSucceededEvent {
   string asset_id = 1;
 
-  // Video/GIF derivative manifest. Set for video and animated-GIF assets.
+  // Derivative manifest for videos and converted animated images.
   AssetProcessedVideo video = 2;
 
   // Event id of the owning message, stamped at publish time (see

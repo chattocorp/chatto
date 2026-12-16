@@ -246,10 +246,7 @@
   }
 
   function isGalleryImageAttachment(attachment: Attachment): boolean {
-    return (
-      attachment.contentType.startsWith('image/') &&
-      !(attachment.contentType === 'image/gif' && attachment.videoProcessing)
-    );
+    return attachment.contentType.startsWith('image/') && !attachment.videoProcessing;
   }
 
   function imageButtonStyle(display: ThumbDisplay, fixedHeight: boolean): string {
@@ -368,10 +365,9 @@
 
   function openAttachmentModal(attachment: Attachment) {
     // Capture file identities and URLs; media state stays local to the viewer.
-    const items =
-      attachment.contentType.startsWith('image/') && !attachment.videoProcessing
-        ? attachments.filter((a) => a.contentType.startsWith('image/') && !a.videoProcessing)
-        : attachments.filter((a) => a.id === attachment.id);
+    const items = isGalleryImageAttachment(attachment)
+      ? attachments.filter(isGalleryImageAttachment)
+      : attachments.filter((a) => a.id === attachment.id);
     pushState('', {
       modal: {
         type: 'attachmentViewer',
@@ -524,8 +520,8 @@
 
   {#snippet attachmentItem(attachment: Attachment)}
     <div class="flex max-w-full min-w-0 flex-col items-start">
-      {#if attachment.videoProcessing && (attachment.contentType === 'image/gif' || attachment.contentType.startsWith('video/'))}
-        {@const autoLoop = attachment.contentType === 'image/gif'}
+      {#if attachment.videoProcessing && (attachment.contentType.startsWith('image/') || attachment.contentType.startsWith('video/'))}
+        {@const autoLoop = attachment.contentType.startsWith('image/')}
         {@const manifest = attachment.videoProcessing}
         {@const variant = manifest.variants.reduce<(typeof manifest.variants)[number] | undefined>(
           (best, candidate) => (!best || candidate.height > best.height ? candidate : best),

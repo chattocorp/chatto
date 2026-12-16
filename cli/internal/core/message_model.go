@@ -833,7 +833,7 @@ func (s *MessageModel) videoProcessingAssetIDsForPost(input MessagePostInput) []
 	}
 
 	// Explicit IDs are still needed for upload-byte-derived decisions such as
-	// animated GIF conversion. Transports that only submit attachment asset IDs
+	// animated image conversion. Transports that only submit attachment asset IDs
 	// can infer ordinary video/* assets from durable asset metadata.
 	for _, assetID := range input.VideoProcessingAssetIDs {
 		add(assetID)

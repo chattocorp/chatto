@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"fmt"
+	"hash/crc32"
 	"image"
 	"image/draw"
 	"image/gif"
@@ -82,7 +83,7 @@ type ImageInfo struct {
 	Height int
 	// Format is the name of the decoder, for example "jpeg", "png", or "gif".
 	Format string
-	// Frames is the number of GIF or APNG frames. It is 0 for other formats.
+	// Frames is the GIF frame count or the declared APNG count. Other formats report 0.
 	Frames int
 }
 
@@ -128,10 +129,7 @@ func inspectImage(r io.ReadSeeker, enforceAnimationLimits bool) (ImageInfo, erro
 	}
 	info := ImageInfo{Width: config.Width, Height: config.Height, Format: format}
 	if format == "png" {
-		info.Frames, err = inspectPNGFrames(r, pixels)
-		if err != nil {
-			return ImageInfo{}, err
-		}
+		info.Frames = pngAnimationFrames(r)
 	}
 	if format == "gif" {
 		if _, err := r.Seek(0, io.SeekStart); err != nil {
@@ -144,59 +142,41 @@ func inspectImage(r io.ReadSeeker, enforceAnimationLimits bool) (ImageInfo, erro
 	return info, nil
 }
 
-// inspectPNGFrames starts after the PNG signature and IHDR that DecodeConfig
-// checked. An APNG must declare its frames before the first IDAT. Count the
-// actual frame controls too, so a false declaration cannot bypass the limits.
-func inspectPNGFrames(input io.ReadSeeker, pixels int64) (int, error) {
-	const afterIHDR = 8 + 12 + 13
+// pngAnimationFrames reads the declared frame count before the first IDAT.
+// The PNG decoder only reads the default image. Neither passthrough nor
+// conversion by ffmpeg retains the frames in the Go image decoder.
+// Missing or invalid animation metadata leaves the default PNG image usable.
+func pngAnimationFrames(input io.ReadSeeker) int {
+	const afterIHDR = 8 + 12 + 13 // signature, chunk framing, IHDR payload
 	if _, err := input.Seek(afterIHDR, io.SeekStart); err != nil {
-		return 0, err
+		return 0
 	}
 	r := bufio.NewReader(input)
-	var declared, frames int
 	var header [8]byte
 	for {
-		_, err := io.ReadFull(r, header[:])
-		// A static PNG header is sufficient for dimension inspection.
-		if err == io.EOF && declared == 0 {
-			return 0, nil
+		if _, err := io.ReadFull(r, header[:]); err != nil {
+			return 0
 		}
-		if err != nil {
-			return 0, fmt.Errorf("invalid PNG chunk header: %w", err)
-		}
-		size := int64(binary.BigEndian.Uint32(header[:4]))
+		size := binary.BigEndian.Uint32(header[:4])
 		switch string(header[4:]) {
+		case "IDAT", "IEND":
+			return 0
 		case "acTL":
-			if size != 8 || declared != 0 {
-				return 0, fmt.Errorf("invalid APNG animation control")
+			var control [12]byte // frame count, play count, CRC
+			if size != 8 {
+				return 0
 			}
-			if _, err := io.ReadFull(r, header[:]); err != nil {
-				return 0, err
+			if _, err := io.ReadFull(r, control[:]); err != nil {
+				return 0
 			}
-			count := binary.BigEndian.Uint32(header[:4])
-			if count == 0 || count > MaxAnimatedImageFrames || int64(count)*pixels > MaxAnimatedImageCumulativePixels {
-				return 0, fmt.Errorf("unsupported APNG frame count %d for %d pixels", count, pixels)
+			crc := crc32.Update(crc32.ChecksumIEEE(header[4:]), crc32.IEEETable, control[:8])
+			if crc != binary.BigEndian.Uint32(control[8:]) {
+				return 0
 			}
-			declared = int(count)
-			size = 0
-		case "fcTL":
-			frames++
-			if size != 26 || frames > declared {
-				return 0, fmt.Errorf("invalid APNG frame control")
-			}
-		case "IDAT":
-			if declared == 0 {
-				return 0, nil
-			}
-		case "IEND":
-			if frames != declared {
-				return 0, fmt.Errorf("APNG frame count mismatch")
-			}
-			return frames, nil
+			return int(binary.BigEndian.Uint32(control[:4]))
 		}
-		// Skip the remaining payload and CRC without allocating a chunk buffer.
-		if _, err := io.CopyN(io.Discard, r, size+4); err != nil {
-			return 0, fmt.Errorf("invalid PNG chunk: %w", err)
+		if _, err := io.CopyN(io.Discard, r, int64(size)+4); err != nil {
+			return 0
 		}
 	}
 }
@@ -529,7 +509,7 @@ func PrepareTransform(data []byte, options *TransformOptions) (*ImageTransform, 
 		return nil, err
 	}
 	src := &ImageTransform{data: data, info: info, quality: options.JPEGQuality}
-	if options.PreserveAPNG && info.Format == "png" && info.Frames > 0 {
+	if options.PreserveAPNG && info.Format == "png" && info.Frames > 1 {
 		src.originalType = "image/apng"
 	}
 	return src, nil

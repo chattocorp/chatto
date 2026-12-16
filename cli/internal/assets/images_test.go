@@ -1049,27 +1049,37 @@ func TestInspectImageReadsOnlyHeaders(t *testing.T) {
 	}
 }
 
-func TestInspectImageRejectsUnsafeAPNG(t *testing.T) {
+func TestInspectPNGAnimationHeader(t *testing.T) {
+	control := func(count uint32) []byte {
+		payload := binary.BigEndian.AppendUint32([]byte("acTL"), count)
+		payload = binary.BigEndian.AppendUint32(payload, 0)
+		chunk := binary.BigEndian.AppendUint32(nil, 8)
+		chunk = append(chunk, payload...)
+		return binary.BigEndian.AppendUint32(chunk, crc32.ChecksumIEEE(payload))
+	}
 	for _, tc := range []struct {
-		name        string
-		side, count uint32
-		want        string
+		name   string
+		chunks []byte
+		frames int
 	}{
-		{"too many frames", 1, MaxAnimatedImageFrames + 1, "unsupported APNG frame count"},
-		{"too many canvas pixels", 6000, 3, "unsupported APNG frame count"},
-		{"empty animation", 1, 0, "unsupported APNG frame count"},
-		{"missing frames", 1, 2, "frame count mismatch"},
+		{"single frame", control(1), 1},
+		{"above GIF decoder limits", control(300), 300},
+		{"missing control", []byte("IDAT"), 0},
+		{"truncated control", control(2)[:10], 0},
+		{"bad checksum", append(control(2)[:16], 0, 0, 0, 0), 0},
+		{"control after image data", append([]byte("\x00\x00\x00\x00IDAT"), control(2)...), 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			data := createPNGHeader(tc.side, tc.side)
-			control := binary.BigEndian.AppendUint32([]byte("acTL"), tc.count)
-			control = binary.BigEndian.AppendUint32(control, 0)
-			data = binary.BigEndian.AppendUint32(data, 8)
-			data = append(data, control...)
-			data = binary.BigEndian.AppendUint32(data, crc32.ChecksumIEEE(control))
-			data = append(data, "\x00\x00\x00\x00IEND\xae\x42\x60\x82"...)
-			if _, err := InspectImage(bytes.NewReader(data)); err == nil || !strings.Contains(err.Error(), tc.want) {
-				t.Fatalf("InspectImage error = %v, want %q", err, tc.want)
+			data := append(createPNGHeader(1280, 720), tc.chunks...)
+			src, err := PrepareTransform(data, &TransformOptions{JPEGQuality: 75, PreserveAPNG: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if src.info.Frames != tc.frames {
+				t.Fatalf("frames = %d, want %d", src.info.Frames, tc.frames)
+			}
+			if (src.PixelWeight() == 0) != (tc.frames > 1) {
+				t.Fatalf("unexpected decoder weight %d", src.PixelWeight())
 			}
 		})
 	}

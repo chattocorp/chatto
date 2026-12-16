@@ -73,17 +73,17 @@ type ffprobeFormat struct {
 }
 
 // probe extracts metadata from a video file using ffprobe.
-// For GIF files, only stream metadata is read (skipping -show_format) because
+// For animated images, only stream metadata is read (skipping -show_format) because
 // older ffprobe versions (4.4) may read all frames to calculate format duration,
 // which hangs indefinitely on infinite-loop GIFs.
 func (s *Service) probe(ctx context.Context, inputPath string, contentType string) (*ProbeResult, error) {
 	probeCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 
-	// GIF files: skip -show_format to avoid ffprobe reading all frames for duration.
-	// The duration isn't needed — we use a fixed cap for GIF transcoding.
+	// Animated images: skip -show_format to avoid ffprobe reading all frames for duration.
+	// The duration isn't needed — we use a fallback cap for animation transcoding.
 	args := []string{"-v", "quiet", "-print_format", "json", "-show_streams"}
-	if contentType != "image/gif" {
+	if !core.AnimationContentType(contentType) {
 		args = append(args, "-show_format")
 	}
 	args = append(args, inputPath)
@@ -119,7 +119,7 @@ func (s *Service) probe(ctx context.Context, inputPath string, contentType strin
 			result.VideoCodec = stream.CodecName
 			codecParts = append(codecParts, strings.ToUpper(stream.CodecName))
 			// Use stream-level duration as fallback (e.g., when -show_format is
-			// skipped for GIFs, the format duration is unavailable but the video
+			// skipped for animations, the format duration is unavailable but the video
 			// stream still reports its duration).
 			if result.DurationMs == 0 && stream.Duration != "" {
 				var durationSec float64
@@ -230,11 +230,13 @@ func normalizeRotation(rotation int) int {
 }
 
 // generateThumbnail captures a frame from the video as a JPEG thumbnail.
-// Captures at 1 second or 10% into the video, whichever is earlier.
-// inputOpts are placed before -i (e.g., "-ignore_loop 1" for GIF input).
+// Use the first frame for looping images. For videos, seek to 10% or one second.
+// inputOpts are placed before -i (e.g., "-ignore_loop 1" for animation input).
 func (s *Service) generateThumbnail(ctx context.Context, inputPath, outputPath string, durationMs int64, inputOpts []string, displayWidth, displayHeight int32) error {
-	// Seek to 1 second or 10% of duration, whichever is earlier
 	seekMs := int64(1000)
+	if len(inputOpts) > 0 {
+		seekMs = 0
+	}
 	if tenPercent := durationMs / 10; tenPercent < seekMs && tenPercent > 0 {
 		seekMs = tenPercent
 	}
@@ -278,7 +280,7 @@ func thumbnailDimensions(displayWidth, displayHeight int32) (int32, int32, bool)
 
 // transcode converts a video to H.264 MP4 at the specified height.
 // Uses -movflags +faststart for progressive download/seeking.
-// inputOpts are placed before -i (e.g., "-ignore_loop 1" for GIF input).
+// inputOpts are placed before -i (e.g., "-ignore_loop 1" for animation input).
 // sourceKeyframes follows the copied source's keyframes instead of a fixed grid.
 func (s *Service) transcode(ctx context.Context, inputPath, outputPath string, height int, hasAudio bool, inputOpts []string, sourceKeyframes bool) error {
 	// yuv420p requires even dimensions; scale=-2 handles width, but height
@@ -498,14 +500,14 @@ func (s *Service) encodeVariants(ctx context.Context, assetID, inputPath, tmpDir
 	return variantOutputs
 }
 
-// gifInputOptions returns the ffmpeg input options for a GIF source, or nil
-// for other sources. GIF inputs need them to prevent ffmpeg from looping the
-// animation infinitely (older ffmpeg versions like 4.4 respect the GIF loop
-// count). Belt-and-suspenders approach:
-//  1. -ignore_loop 1 tells the demuxer to play once (may not work on all versions)
-//  2. -t caps input reading to the probed duration (or 30s fallback)
-func gifInputOptions(probeResult *ProbeResult) []string {
-	if probeResult.VideoCodec != "gif" {
+func (p *ProbeResult) isAnimation() bool {
+	return p.VideoCodec == "gif" || p.VideoCodec == "apng"
+}
+
+// animationInputOptions reads one play. Bound input time as a fallback for
+// older ffmpeg demuxers that honor infinite loops despite -ignore_loop.
+func animationInputOptions(probeResult *ProbeResult) []string {
+	if !probeResult.isAnimation() {
 		return nil
 	}
 	durationSec := float64(probeResult.DurationMs) / 1000.0
@@ -554,7 +556,7 @@ func (s *Service) processVideo(ctx context.Context, req processRequest) error {
 		"codec", probeResult.CodecInfo,
 	)
 
-	inputOpts := gifInputOptions(probeResult)
+	inputOpts := animationInputOptions(probeResult)
 
 	// Generate thumbnail
 	thumbPath := filepath.Join(tmpDir, "thumb.jpg")
@@ -592,14 +594,14 @@ func (s *Service) processVideo(ctx context.Context, req processRequest) error {
 	if thumbnailAttachment != nil {
 		generatedAttachments = append(generatedAttachments, thumbnailAttachment)
 	}
-	if probeResult.VideoCodec == "gif" {
-		// Converted GIFs intentionally keep a single MP4 derivative: native
+	if probeResult.isAnimation() {
+		// Converted images use MP4 directly. Native
 		// autoplay/loop playback is simpler and does not need seeking support.
 		for _, output := range variantOutputs {
 			filename := fmt.Sprintf("%s_%s.mp4", strings.TrimSuffix(req.AssetID, filepath.Ext(req.AssetID)), output.quality)
 			attachment, err := s.uploadDerivativeFileWithDimensions(ctx, req.AssetID, evtv1.AssetDerivativeRole_ASSET_DERIVATIVE_ROLE_VIDEO_VARIANT, req.RoomID, filename, "video/mp4", output.path, output.width, output.height)
 			if err != nil {
-				return fail(generatedAttachments, fmt.Errorf("upload GIF video variant: %w", err))
+				return fail(generatedAttachments, fmt.Errorf("upload animation video variant: %w", err))
 			}
 			variants = append(variants, &runtimestatev1.VideoVariant{AttachmentId: attachment.Id, Quality: output.quality, Width: output.width, Height: output.height, Size: output.size, Attachment: attachment})
 			generatedAttachments = append(generatedAttachments, attachment)

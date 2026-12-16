@@ -79,14 +79,14 @@
     viewer?: boolean;
     /**
      * Report playback until pause, end, failure, source clearing, or player removal.
-     * Picture-in-picture keeps playback active until it ends. GIF loops are excluded.
+     * Picture-in-picture keeps playback active until it ends. Image loops are excluded.
      */
     onPlaybackChange?: (active: boolean) => void;
     onMediaError?: () => void | Promise<string | null>;
     onPosterError?: () => void;
     /** Permission-gated management actions below the player. */
     actions?: Snippet;
-    /** Open a converted GIF in the attachment viewer from its preview canvas. */
+    /** Open a converted image in the attachment viewer from its preview canvas. */
     onOpen?: () => void;
   } = $props();
 
@@ -311,7 +311,7 @@
   >
     {#if status === 'COMPLETED' && selectedVariant && autoLoop}
       {#snippet loopPreview()}
-        <!-- Converted GIFs use native video for reliable autoplay and looping. -->
+        <!-- Converted images use native video for reliable autoplay and looping. -->
         <LoopVideo
           src={selectedVariant.url}
           onsourceerror={onMediaError}

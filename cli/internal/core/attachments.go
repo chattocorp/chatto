@@ -997,14 +997,20 @@ func (c *MediaModel) deleteCachedResizesForPrefixes(ctx context.Context, keyPref
 	return deleted, deleteErr
 }
 
+// AnimationContentType reports whether a file can be a looping image.
+// Only the upload inspection or a stored processing decision confirms animation.
+func AnimationContentType(contentType string) bool {
+	return contentType == "image/gif" || contentType == "image/png" || contentType == "image/apng"
+}
+
 // AttachmentNeedsVideoProcessing returns whether an attachment should enter the
-// video processing pipeline. Static GIFs stay image-only; callers that inspect
-// the upload bytes can set animatedGIF for GIF-to-MP4 conversion.
-func AttachmentNeedsVideoProcessing(attachment *evtv1.Attachment, animatedGIF bool) bool {
+// video processing pipeline. Static GIFs and PNGs stay image-only; callers that inspect
+// the upload bytes can set animatedImage for conversion to MP4.
+func AttachmentNeedsVideoProcessing(attachment *evtv1.Attachment, animatedImage bool) bool {
 	if attachment == nil {
 		return false
 	}
-	return strings.HasPrefix(attachment.GetContentType(), "video/") || animatedGIF
+	return strings.HasPrefix(attachment.GetContentType(), "video/") || animatedImage
 }
 
 // AttachmentBinaryStatus is the tri-state result of probing an attachment's

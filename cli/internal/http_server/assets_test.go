@@ -489,56 +489,89 @@ func testAPNG(t *testing.T) []byte {
 }
 
 func TestAsset_APNGPreviewsKeepOriginalFrames(t *testing.T) {
-	data := testAPNG(t)
-	env := setupAssetTestServerWithOptions(t, false, true)
-	user, err := env.core.CreateUser(env.ctx, "system", "apnguser", "APNG User", "password123")
-	if err != nil {
-		t.Fatal(err)
-	}
-	room, err := env.core.CreateRoom(env.ctx, user.Id, "channel", "", "animations", "Animations")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := env.core.JoinRoom(env.ctx, user.Id, "channel", user.Id, room.Id); err != nil {
-		t.Fatal(err)
-	}
-	env.login(t, "apnguser", "password123")
-	// Even a file mislabeled as GIF must keep its APNG frames and transparency.
-	for _, mimeType := range []string{"image/apng", "image/png", "image/gif"} {
-		t.Run(mimeType, func(t *testing.T) {
-			_, a := env.postAssetMessageWithAttachmentContentType(t, room.Id, "animation", data, "spinner.png", mimeType)
-			state := env.core.GetAssetState(a.GetId())
-			if state.Creation == nil {
-				t.Fatal("missing asset declaration")
-			}
-			if state.Creation.GetNeedsVideoProcessing() || state.VideoManifest != nil {
-				t.Fatal("APNG upload requested video processing")
-			}
-			oldKey := core.ImageCacheKey("attachment-stable-v2", a.GetId(), 960, 400, "contain")
-			if err := env.core.StoreCachedResize(env.ctx, oldKey, []byte("old still preview")); err != nil {
+	for _, enabled := range []bool{false, true} {
+		t.Run(fmt.Sprintf("video=%t", enabled), func(t *testing.T) {
+			data := testAPNG(t)
+			env := setupAssetTestServerWithOptions(t, false, enabled)
+			user, err := env.core.CreateUser(env.ctx, "system", "apnguser", "APNG User", "password123")
+			if err != nil {
 				t.Fatal(err)
 			}
-			for name, path := range map[string]string{
-				"timeline": a.GetThumbnailAssetUrl().GetUrl(),
-				"viewer":   env.core.GetStableTransformedAttachmentAssetURL(a.GetId(), user.Id, 2048, 2048, "contain").URL,
-			} {
-				t.Run(name, func(t *testing.T) {
-					resp, err := env.client.Get(env.url(path))
-					if err != nil {
-						t.Fatal(err)
+			room, err := env.core.CreateRoom(env.ctx, user.Id, "channel", "", "animations", "Animations")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := env.core.JoinRoom(env.ctx, user.Id, "channel", user.Id, room.Id); err != nil {
+				t.Fatal(err)
+			}
+			env.login(t, "apnguser", "password123")
+			// Even a file mislabeled as GIF must keep its APNG frames and transparency.
+			for _, mimeType := range []string{"image/apng", "image/png", "image/gif"} {
+				t.Run(mimeType, func(t *testing.T) {
+					_, a := env.postAssetMessageWithAttachmentContentType(t, room.Id, "animation", data, "spinner.png", mimeType)
+					// Recovery must not infer animation from the MIME type alone.
+					env.core.RecoverUnmanifestedVideoAttachments(env.ctx)
+					state := env.core.GetAssetState(a.GetId())
+					if state.Creation == nil {
+						t.Fatal("missing asset declaration")
 					}
-					defer resp.Body.Close()
-					got, err := io.ReadAll(resp.Body)
-					if err != nil {
-						t.Fatal(err)
+					if enabled && mimeType != "image/gif" {
+						if !state.Creation.GetNeedsVideoProcessing() || state.VideoManifest == nil || state.VideoManifest.Started == nil {
+							t.Fatal("missing APNG processing request")
+						}
+						if a.GetVideoProcessing().GetStatus() != apiv1.MessageVideoProcessingStatus_MESSAGE_VIDEO_PROCESSING_STATUS_PROCESSING || a.GetThumbnailAssetUrl() != nil {
+							t.Fatal("pending APNG must use video processing without an image thumbnail")
+						}
+						return
 					}
-					if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/apng" || !bytes.Equal(got, data) {
-						t.Fatalf("preview returned %d, %s, %d bytes, want original APNG", resp.StatusCode, resp.Header.Get("Content-Type"), len(got))
+					if state.Creation.GetNeedsVideoProcessing() || state.VideoManifest != nil {
+						t.Fatal("APNG upload requested video processing")
 					}
-					if resp.Header.Get("X-Content-Type-Options") != "nosniff" || resp.Header.Get("Content-Security-Policy") != originalAttachmentSandboxCSP {
-						t.Error("missing original attachment protections")
-					}
+					env.assertOriginalAPNG(t, a, user.Id, data)
 				})
+			}
+			stillGIF, err := base64.StdEncoding.DecodeString("R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==")
+			if err != nil {
+				t.Fatal(err)
+			}
+			stillPNG := createAssetTestPNG(t, 20, 20)
+			for mimeType, still := range map[string][]byte{"image/png": stillPNG, "image/apng": stillPNG, "image/gif": stillGIF} {
+				_, a := env.postAssetMessageWithAttachmentContentType(t, room.Id, "still", still, "still", mimeType)
+				env.core.RecoverUnmanifestedVideoAttachments(env.ctx)
+				state := env.core.GetAssetState(a.GetId())
+				if state.Creation == nil || state.Creation.GetNeedsVideoProcessing() || state.VideoManifest != nil || a.GetThumbnailAssetUrl() == nil {
+					t.Fatalf("static %s did not stay on the image path", mimeType)
+				}
+			}
+		})
+	}
+}
+
+func (env *assetTestEnv) assertOriginalAPNG(t *testing.T, a *apiv1.MessageAttachment, viewerID string, data []byte) {
+	t.Helper()
+	oldKey := core.ImageCacheKey("attachment-stable-v2", a.GetId(), 960, 400, "contain")
+	if err := env.core.StoreCachedResize(env.ctx, oldKey, []byte("old still preview")); err != nil {
+		t.Fatal(err)
+	}
+	for name, path := range map[string]string{
+		"timeline": a.GetThumbnailAssetUrl().GetUrl(),
+		"viewer":   env.core.GetStableTransformedAttachmentAssetURL(a.GetId(), viewerID, 2048, 2048, "contain").URL,
+	} {
+		t.Run(name, func(t *testing.T) {
+			resp, err := env.client.Get(env.url(path))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer resp.Body.Close()
+			got, err := io.ReadAll(resp.Body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/apng" || !bytes.Equal(got, data) {
+				t.Fatalf("preview returned %d, %s, %d bytes, want original APNG", resp.StatusCode, resp.Header.Get("Content-Type"), len(got))
+			}
+			if resp.Header.Get("X-Content-Type-Options") != "nosniff" || resp.Header.Get("Content-Security-Policy") != originalAttachmentSandboxCSP {
+				t.Error("missing original attachment protections")
 			}
 		})
 	}

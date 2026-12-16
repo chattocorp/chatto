@@ -7,7 +7,7 @@ import { Aside, Tabs, TabItem } from "@astrojs/starlight/components";
 
 Members can upload files, images, avatars, and server branding images. Chatto
 also stores link-preview images and, when you enable it, processes videos and
-animated GIFs. By default, Chatto keeps these assets in NATS. For many or large
+animated GIF and PNG attachments. By default, Chatto keeps these assets in NATS. For many or large
 files, use S3-compatible storage.
 
 ## What Members Can Upload
@@ -17,7 +17,7 @@ files, use S3-compatible storage.
 | Images | Chatto serves resized WebP versions on request and caches them for seven days. |
 | Documents and other files | Chatto serves them through signed URLs. |
 | Videos | Chatto accepts them only when `video.enabled = true`. |
-| Animated GIFs | Chatto stores them as images. When video uploads are enabled, it also converts them to video. |
+| Animated GIFs and PNGs (APNGs) | With video processing enabled, Chatto converts new animations to looping MP4 files. Downloads keep the original file. |
 | Avatars, logos, banners | Profile and administrator permissions control them. |
 | Link-preview images | Chatto downloads, limits, and stores them in the asset storage. |
 
@@ -28,7 +28,7 @@ files, use S3-compatible storage.
 GIF uploads above the image animation limits require `video.enabled = true`.
 File size, image dimensions, and per-frame pixel limits still apply. These
 GIFs play as converted video. Image previews of the original GIF keep the
-image animation limits. GIFs sent to video processing use its thumbnail when
+image animation limits. Converted animations use the video thumbnail when
 available. Chatto provides no thumbnail URL while processing is pending or
 when processing ends without a thumbnail.
 
@@ -173,7 +173,13 @@ provider. See [Backup & Restore](/guides/operations/backup-restore/).
 ## Video Processing
 
 Video uploads are off by default. When you enable them, a worker makes a
-thumbnail and adaptive HLS renditions for each video and animated GIF.
+thumbnail and adaptive HLS renditions for each video. For animated GIF and
+PNG attachments, it makes a thumbnail and a muted MP4 loop. MP4 playback
+loses transparency. The original file keeps it.
+
+With video processing off, Chatto serves the full APNG for each preview.
+The upload size and image dimension limits apply. The GIF decoder frame
+and cumulative pixel limits do not apply to APNGs.
 
 <Aside type="tip" title="Media dependencies are included in the Docker image">
   The official Chatto Docker image ships with the required media-processing
