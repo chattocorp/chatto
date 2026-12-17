@@ -313,6 +313,33 @@
       ? participantIds[0]
       : null;
   });
+  // Opening the picker must never change the DM or carry its history across.
+  let inviteFromDM = $state<string | null>(null);
+  const dmPartner = $derived.by(() => {
+    if (
+      !room.isDM ||
+      !directMessageProfileUserId ||
+      directMessageProfileUserId === room.dmData?.currentUserId ||
+      !serverInfo.supportsPrivateRooms ||
+      !serverInfo.supportsPrivateRoomHistory ||
+      !stores.permissions.canStartDMs
+    )
+      return;
+    const person = room.dmData?.participants.find((user) => user.id === directMessageProfileUserId);
+    if (
+      person &&
+      !person.deleted &&
+      !person.isBot &&
+      !stores.projection.users.get(person.id)?.user?.deactivated
+    )
+      return person;
+  });
+
+  function openNewConversation(id: string) {
+    inviteFromDM = null;
+    void goto(resolve('/chat/[serverId]/[roomId]', { serverId: serverSegment, roomId: id }));
+  }
+
   const activeRoomSidebarProfileUserId = $derived(
     desktopRoomLayout.current
       ? appUi.desktopRoomSidebarProfileUserId(room.isDM ? directMessageProfileUserId : null)
@@ -414,6 +441,7 @@
 
   beforeNavigate(({ to }) => {
     inviteMembersOpen = false;
+    inviteFromDM = null;
     focusSearchOnOpen = null;
     const highlight = navigation.highlight;
     // A click can queue the next room's request before navigation starts.
@@ -683,6 +711,13 @@
   >
     {#snippet actions()}
       {@render roomPanelActions(roomSidebarTogglePanels)}
+      {#if dmPartner}
+        <HeaderIconButton
+          icon="icon-[uil--user-plus]"
+          label={m('room.create.add_people')}
+          onclick={() => (inviteFromDM = roomId)}
+        />
+      {/if}
       {#if room.isDM && directMessageProfileUserId}
         <HeaderIconButton
           icon="icon-[uil--info-circle]"
@@ -818,5 +853,15 @@
 {#if inviteMembersOpen && invitationRoom}
   {#await import('$lib/components/chat/InviteRoomMemberDialog.svelte') then { default: InviteRoomMemberDialog }}
     <InviteRoomMemberDialog room={invitationRoom} onclose={() => (inviteMembersOpen = false)} />
+  {/await}
+{/if}
+
+{#if inviteFromDM === roomId && dmPartner}
+  {#await import('$lib/CreateConversation.svelte') then { default: CreateConversation }}
+    <CreateConversation
+      {dmPartner}
+      onclose={() => (inviteFromDM = null)}
+      onroomcreated={openNewConversation}
+    />
   {/await}
 {/if}

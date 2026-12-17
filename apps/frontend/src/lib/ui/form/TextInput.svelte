@@ -16,6 +16,7 @@
     description,
     required = false,
     labelHidden = false,
+    prominent = false,
     disabled = false,
     autocomplete,
     minlength,
@@ -43,6 +44,8 @@
     required?: boolean;
     /** Keep the label available to assistive technology without displaying it. */
     labelHidden?: boolean;
+    /** Give the main value in a form more space, for example a room name. */
+    prominent?: boolean;
     disabled?: boolean;
     autocomplete?: HTMLInputAttributes['autocomplete'];
     minlength?: number;
@@ -99,6 +102,7 @@
       {oninput}
       class={[
         'input',
+        prominent && 'min-h-12 text-xl font-medium placeholder:font-normal',
         leadingIcon && 'ps-8',
         leading && 'ps-10',
         (trailingText || trailing) && 'pe-10'

@@ -17,6 +17,7 @@
     value = $bindable(''),
     options,
     placeholder,
+    leadingIcon,
     error,
     description,
     required = false,
@@ -33,6 +34,8 @@
     value?: string;
     options: Option[];
     placeholder?: string;
+    /** Decorative icon next to the selected value in browsers with a customizable picker. */
+    leadingIcon?: string;
     error?: string;
     description?: string;
     required?: boolean;
@@ -102,6 +105,10 @@
     aria-describedby={error ? `${id}-error` : description ? `${id}-description` : undefined}
   >
     <button type="button" class="flex min-w-0 flex-1 items-center text-start">
+      {#if leadingIcon}
+        <span class={['iconify me-2 size-5 shrink-0 text-muted', leadingIcon]} aria-hidden="true"
+        ></span>
+      {/if}
       <span class="block min-w-0 truncate">{selectedLabel}</span>
     </button>
     {#if placeholder}

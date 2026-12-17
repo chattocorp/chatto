@@ -931,13 +931,16 @@ describe('RoomList', () => {
     mocks.store.ensureRoomAvailable.mockReturnValueOnce(ready.promise);
     const { getByTestId, getByRole } = render(RoomList);
     await getByTestId('new-conversation-button').click();
-    await getByRole('dialog').getByRole('button', { name: 'New conversation' }).click();
+    await getByRole('dialog', { name: 'New group conversation' })
+      .getByRole('button', { name: 'Start conversation' })
+      .click();
     await vi.waitFor(() =>
       expect(mocks.store.ensureRoomAvailable).toHaveBeenCalledWith('new-conversation')
     );
     expect(mocks.goto).not.toHaveBeenCalled();
     ready.resolve();
     await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalledWith('/chat/-/new-conversation'));
+    expect(getToasts().map((item) => item.message)).toContain('Conversation started');
   });
 
   it('offers no new conversation without the DM permission', async () => {

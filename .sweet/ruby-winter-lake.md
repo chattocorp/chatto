@@ -2,7 +2,11 @@
 type: feature
 ---
 
-Start a conversation with **New conversation** in the Direct Messages section if you can start direct messages. Chatto shows a three-person icon next to the names of the other participants. When the last member leaves, Chatto archives the conversation and keeps its history. New messages use your **Direct messages** notification setting.
+In **New room**, enter the name and choose **Chat room** or **Voice room**. You can change the room group and access before you create the room.
+
+If you can start direct messages, select **New conversation** in Direct Messages to start a private group conversation. Choose people to invite. If an invitation fails, retry it in the same conversation. In a one-to-one direct message, choose **Add people** to start a separate group conversation. Your direct messages stay private.
+
+Chatto shows a three-person icon next to the names of the other participants. When the last member leaves, Chatto archives the conversation and keeps its history. New messages use your **Direct messages** notification setting.
 
 Each participant can invite people and remove other participants, even the person who started the conversation. **Remove from conversation** shows who removed whom when membership activity is visible. You can invite the person again. Moderators can also choose **Moderate…** to give a reason and optionally suspend the person. The conversation history keeps the moderator and reason private.
 

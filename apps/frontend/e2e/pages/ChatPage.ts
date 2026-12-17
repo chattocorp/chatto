@@ -137,8 +137,8 @@ export class ChatPage {
   /** The submit button in the room creation dialog footer. */
   get roomFormSubmitButton(): Locator {
     return this.page
-      .getByRole('dialog', { name: 'Create room' })
-      .getByRole('button', { name: 'Create and configure' });
+      .getByRole('dialog', { name: 'New room' })
+      .getByRole('button', { name: 'Create room' });
   }
 
   /** The main-pane room header (visible after navigating to a room). */

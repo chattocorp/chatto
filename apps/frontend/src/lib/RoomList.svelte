@@ -209,9 +209,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 
   let inviteRoom = $state<RoomsListItem | null>(null);
 
-  let createRoomDialogVisible = $state(false);
-  /** The group of the new room; null creates a conversation without a group. */
-  let createRoomGroupId = $state<string | null>(null);
+  let creation = $state<{ groupId: string } | 'conversation' | null>(null);
   let linkDialogVisible = $state(false);
   let linkGroupId = $state<string | null>(null);
   let editingLinkId = $state<string | null>(null);
@@ -400,8 +398,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   function openCreateRoom(group: RoomsListGroup): void {
     closeCreationMenu();
     groupContextMenu = null;
-    createRoomGroupId = group.id;
-    createRoomDialogVisible = true;
+    creation = { groupId: group.id };
   }
 
   /** A member who can start DMs can start a conversation (ADR-134). */
@@ -410,25 +407,12 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   );
 
   function openCreateConversation(): void {
-    createRoomGroupId = null;
-    createRoomDialogVisible = true;
+    creation = 'conversation';
   }
 
-  async function handleRoomCreated(roomId: string): Promise<void> {
-    const conversation = createRoomGroupId === null;
-    createRoomDialogVisible = false;
-    createRoomGroupId = null;
-    toast.success(m('room.management.room_created'));
-    if (conversation) {
-      // The room route redirects to Overview if the creation event has not arrived yet.
-      try {
-        await stores.ensureRoomAvailable(roomId);
-      } catch {
-        if (serverScope.isCurrent()) toast.error(m('common.action_unavailable'));
-        return;
-      }
-      if (!serverScope.isCurrent()) return;
-    }
+  function handleRoomCreated(roomId: string): void {
+    if (creation !== 'conversation') toast.success(m('room.management.room_created'));
+    creation = null;
     void goto(resolve('/chat/[serverId]/[roomId]', { serverId: serverSegment, roomId }));
   }
 
@@ -1457,12 +1441,17 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   </ContextMenu>
 {/if}
 
-{#if createRoomDialogVisible}
+{#if creation === 'conversation'}
+  {#await import('$lib/CreateConversation.svelte') then { default: CreateConversation }}
+    <CreateConversation onclose={() => (creation = null)} onroomcreated={handleRoomCreated} />
+  {/await}
+{:else if creation}
+  {@const groupId = creation.groupId}
   {#await import('$lib/CreateRoom.svelte') then CreateRoomModule}
     <CreateRoomModule.default
-      bind:visible={createRoomDialogVisible}
-      groupId={createRoomGroupId ?? undefined}
-      onclose={() => (createRoomGroupId = null)}
+      {groupId}
+      groups={navigation.roomGroups.filter((group) => group.viewerCanCreateRoom)}
+      onclose={() => (creation = null)}
       onroomcreated={handleRoomCreated}
     />
   {/await}

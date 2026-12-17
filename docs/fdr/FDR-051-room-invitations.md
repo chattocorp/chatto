@@ -1,7 +1,7 @@
 # FDR-051: Room Invitations
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-16
+**Last reviewed:** 2026-12-17
 
 ## Overview
 
@@ -10,6 +10,7 @@ channel room. The recipient accepts or declines in the room welcome screen.
 
 ## Behavior
 
+- **New group conversation** lets the sender choose people to invite. Chatto first creates a private conversation with the sender as its first member. It then sends an invitation to each selected person. If any invitations fail, the sender can choose which ones to retry or open the conversation without retrying. A retry uses the same conversation. For a chat or voice room in a room group, send invitations after creation. Permission to create a room does not grant permission to invite.
 - In a private room, members with invitation permission can open the invitation
   dialog from the top of the member list.
 - The invitation dialog names the room and explains the seven-day response
