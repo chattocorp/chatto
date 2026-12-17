@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { userPreferences } from '$lib/state/userPreferences.svelte';
   import { timelineShiftsFromEnd } from '$lib/state/room/timelineShift';
   import { onDestroy, tick, untrack } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
@@ -12,35 +11,33 @@
   } from '$lib/state/room/timelineViewport';
   import { serverUi } from '$lib/state/server/serverUi';
   import { SvelteSet } from 'svelte/reactivity';
-  import { fade } from 'svelte/transition';
   import { Virtualizer, type VirtualizerHandle } from 'virtua/svelte';
   import { m } from '$lib/i18n/messages';
   import { getLocale } from '$lib/i18n/runtime';
   import {
     isMessagePostedEvent,
-    TimelineEventKind,
     type TimelineEventView
   } from '@chatto/client/timeline/timelineEvents';
   import type { MessagesStore, RoomMember } from '$lib/state/room';
   import { getComposerContext, getRoomMentionMembers, getRoomPermissions } from '$lib/state/room';
   import type { UserAvatarUserView } from '@chatto/client/timeline/users';
-  import RoomEvent from './RoomEvent.svelte';
   import MessageUserOverlays from '../messages/MessageUserOverlays.svelte';
   import { MessageUserInteractionState } from '../messages/messageUserInteractions.svelte';
   import MessageActionOverlays from '../messages/MessageActionOverlays.svelte';
   import { MessageActionOverlayState } from '../messages/messageActionOverlayState.svelte';
   import { isDeletedMessage } from '../messages/messageEventModel';
-  import SystemEventGroup from './SystemEventGroup.svelte';
-  import DaySeparator from '$lib/components/DaySeparator.svelte';
-  import UnreadSeparator from './UnreadSeparator.svelte';
   import { computeEventMetadata } from '../messages/messageGrouping';
   import { buildVirtualItems, type VirtualItem } from './virtualItems';
+  import JumpToPresentButton from './JumpToPresentButton.svelte';
+  import TimelineRow from './TimelineRow.svelte';
+  import { filterTimelineEvents, filterTimelineActivity } from './timelineEventFilters';
   import {
-    keptIndexes,
-    selectionEndpointKeys,
-    TIMELINE_ITEM_KEY_ATTRIBUTE,
-    type TimelineSelectionKeys
-  } from './timelineSelection';
+    findFirstVisibleDate,
+    findReadPosition,
+    findViewportAnchor
+  } from './virtualItemPositions';
+  import { TIMELINE_ITEM_KEY_ATTRIBUTE } from './timelineSelection';
+  import { TimelineRowRetention } from './TimelineRowRetention.svelte';
   import { findLastEditableMessage } from '../messages/lastEditableMessage';
   import { LoadingDots, LoadRetry, ScrollFader } from '$lib/ui';
   import { loadErrorMessage } from '$lib/utils/errorMessage';
@@ -194,40 +191,11 @@
       : null
   );
 
-  // First apply structural timeline filtering. Context-free tombstones are a
-  // separate stage so row removal cannot be mistaken for a newly arrived message.
-  let timelineEvents = $derived(
-    events.filter((e) => {
-      if (!isMessagePostedEvent(e.event)) return true;
-
-      const msg = e.event;
-
-      // Filter out thread replies when enabled (main room view)
-      // In thread pane, filterThreadReplies=false to show all messages
-      if (filterThreadReplies && msg?.threadRootEventId != null) return false;
-
-      return true;
-    })
-  );
-  // Apply display settings after structural filtering, retaining the original
-  // window for unread boundaries and pagination through entirely hidden pages.
+  // Keep the structural window for unread boundaries and pagination through hidden pages.
+  // Filter tombstones in a separate stage so row removal cannot look like a new arrival.
+  const timelineEvents = $derived(filterTimelineEvents(events, filterThreadReplies));
   const activityFilteredEvents = $derived(
-    timelineEvents.filter((event) => {
-      switch (event.event?.kind) {
-        case TimelineEventKind.UserJoinedRoom:
-        case TimelineEventKind.UserLeftRoom:
-          // SystemEventGroup omits membership activity without a visible actor.
-          return showMembershipEvents && !!event.actor && !event.actor.deleted;
-        case TimelineEventKind.RoomCreated:
-        case TimelineEventKind.RoomUpdated:
-        case TimelineEventKind.RoomDeleted:
-          // SystemEvent renders no row for these events. They must not own
-          // date headers or break message groups when a message is deleted.
-          return false;
-        default:
-          return true;
-      }
-    })
+    filterTimelineActivity(timelineEvents, showMembershipEvents)
   );
   let filteredEvents = $derived(
     showTombstones ? activityFilteredEvents : visibleTombstoneEvents(activityFilteredEvents)
@@ -337,15 +305,7 @@
         virtualizerHandle.getScrollOffset() + virtualizerHandle.getViewportSize() - 1;
       index = Math.min(virtualizerHandle.findItemIndex(bottomEdge), index);
     }
-    for (let i = index; i >= 0; i--) {
-      const item = virtualItems[i];
-      if (item.type !== 'event') continue;
-      const payload = item.event.event;
-      if (!isMessagePostedEvent(payload) || payload.echoOfEventId != null) continue;
-      if (filterThreadReplies && payload.threadRootEventId !== null) continue;
-      return { eventId: item.event.id, createdAtMs: Date.parse(item.event.createdAt), latest };
-    }
-    return null;
+    return findReadPosition(virtualItems, index, filterThreadReplies, latest);
   }
 
   function reportReadPosition() {
@@ -509,36 +469,8 @@
   let scrollContainer = $state<HTMLDivElement>();
   let virtualizerHandle = $state<VirtualizerHandle>();
 
-  // The items at the ends of the document selection. The virtualizer keeps every item
-  // between them mounted, because a copy contains only mounted DOM.
-  let selectionKeys = $state<TimelineSelectionKeys | null>(null);
-  const playingMediaKeys = new SvelteSet<string>();
-
-  function messagePlaybackHandler(key: string) {
-    return (active: boolean) => {
-      if (active) playingMediaKeys.add(key);
-      else playingMediaKeys.delete(key);
-    };
-  }
-  // Resolve stable row keys after pagination and merge both reasons for retention.
-  const keepMounted = $derived.by(() => {
-    const selectionIndexes = selectionKeys ? keptIndexes(virtualItems, selectionKeys) : [];
-    const mediaIndexes = playingMediaKeys.size
-      ? virtualItems.flatMap((item, index) => (playingMediaKeys.has(item.key) ? [index] : []))
-      : [];
-    const indexes = [...new Set([...selectionIndexes, ...mediaIndexes])];
-    return indexes.length > 0 ? indexes.sort((a, b) => a - b) : undefined;
-  });
-
-  // Record the ends while the anchor item is still mounted. After this, a scroll during
-  // the selection cannot unmount the anchor and break the selection.
-  function trackSelection() {
-    const next = scrollContainer
-      ? selectionEndpointKeys(document.getSelection(), scrollContainer)
-      : null;
-    if (next?.anchor === selectionKeys?.anchor && next?.focus === selectionKeys?.focus) return;
-    selectionKeys = next;
-  }
+  const rowRetention = new TimelineRowRetention();
+  const keepMounted = $derived(rowRetention.keepMounted(virtualItems));
 
   // Build a DOM command only after fresh authority and the virtualizer are ready.
   const recoveryTarget = $derived.by(() => {
@@ -654,12 +586,10 @@
         scrollFader?.refresh();
       },
       measure: () => {
-        if (!virtualizerHandle) return null;
+        const distance = distanceFromBottom();
+        if (distance === null || !virtualizerHandle) return null;
         return {
-          distanceFromBottom:
-            virtualizerHandle.getScrollSize() -
-            virtualizerHandle.getScrollOffset() -
-            virtualizerHandle.getViewportSize(),
+          distanceFromBottom: distance,
           scrollSize: virtualizerHandle.getScrollSize(),
           viewportSize: virtualizerHandle.getViewportSize()
         };
@@ -796,12 +726,8 @@
   // while hidden, leaving shouldScrollToBottom=true even though the scroll has
   // drifted off the bottom (which would suppress the Jump to Present button).
   useTabResumeCallback(() => {
-    if (!virtualizerHandle) return;
-    const dist =
-      virtualizerHandle.getScrollSize() -
-      virtualizerHandle.getScrollOffset() -
-      virtualizerHandle.getViewportSize();
-    viewport.reconcileAfterTabResume(dist);
+    const distance = distanceFromBottom();
+    if (distance !== null) viewport.reconcileAfterTabResume(distance);
   });
 
   let forwardLoadInFlight = false;
@@ -928,43 +854,23 @@
 
     const scrollSize = virtualizerHandle.getScrollSize();
     const viewportSize = virtualizerHandle.getViewportSize();
-    let firstVisibleAt: string | null = null;
-    const idx = virtualizerHandle.findItemIndex(offset);
-    for (let i = idx; i < virtualItems.length; i++) {
-      const item = virtualItems[i];
-      if (item.type === 'event') {
-        firstVisibleAt = item.event.createdAt;
-        break;
-      }
-    }
+    const index = virtualizerHandle.findItemIndex(offset);
     const scrollResult = viewport.observeScroll({
       offset,
       scrollSize,
       viewportSize,
-      firstVisibleAt,
+      firstVisibleAt: findFirstVisibleDate(virtualItems, index),
       now: Date.now()
     });
     const { distanceFromBottom } = scrollResult;
-    // A separator can be the first visible item. Anchor to the next event so
-    // dates and unread markers do not discard the reading position.
-    let anchorIndex = idx;
-    while (
-      anchorIndex < virtualItems.length &&
-      virtualItems[anchorIndex].type !== 'event' &&
-      virtualItems[anchorIndex].type !== 'system-group'
-    )
-      anchorIndex++;
-    const anchor = virtualItems[anchorIndex];
-    const anchorEvent =
-      anchor?.type === 'event'
-        ? anchor.event
-        : anchor?.type === 'system-group'
-          ? anchor.events[0]
-          : undefined;
+    const anchor = findViewportAnchor(virtualItems, index);
     setTimelineViewport(
       messageStore,
-      !viewport.shouldScrollToBottom && anchorEvent
-        ? { eventId: anchorEvent.id, offset: offset - virtualizerHandle.getItemOffset(anchorIndex) }
+      !viewport.shouldScrollToBottom && anchor
+        ? {
+            eventId: anchor.event.id,
+            offset: offset - virtualizerHandle.getItemOffset(anchor.index)
+          }
         : null
     );
     if (scrollResult.reachedBottom) onReachedBottom?.();
@@ -1023,7 +929,7 @@
 </script>
 
 <svelte:window onkeydown={markKeyboardScrollIntent} />
-<svelte:document onselectionchange={trackSelection} />
+<svelte:document onselectionchange={() => rowRetention.trackSelection(scrollContainer)} />
 
 <div class="relative flex min-h-0 min-w-0 flex-1 flex-col pb-2" {@attach ownViewport(messageStore)}>
   <ScrollFader
@@ -1072,83 +978,33 @@
           onresize={handleVirtualizerResize}
         >
           {#snippet children(item: VirtualItem)}
-            {#if !item}
-              <!-- Stale virtualizer index during data transition, skip -->
-            {:else if item.type === 'start-marker'}
-              <div class="pt-10 pb-2 text-center text-sm text-muted">
-                {m('room.timeline.beginning')}
-              </div>
-            {:else if item.type === 'day-separator'}
-              <DaySeparator label={item.label} />
-            {:else if item.type === 'unread-separator'}
-              <UnreadSeparator />
-            {:else if item.type === 'system-group'}
-              <!-- Same guard pattern as the event branch below — virtua may re-invoke
-                   the snippet with a stale item reference during data transitions
-                   (e.g. switching rooms or servers). -->
-              {@const groupEvents = item?.events}
-              {@const groupKind = item?.kind}
-              {#if groupEvents && groupKind && groupEvents.length > 0}
-                <SystemEventGroup
-                  events={groupEvents}
-                  kind={groupKind}
-                  expanded={isSystemGroupExpanded(groupEvents)}
-                  onExpandedChange={(expanded) => setSystemGroupExpanded(groupEvents, expanded)}
-                  onOpenUser={openUserMenu}
-                />
-              {/if}
-            {:else}
-              <!--
-                Use {@const} with optional chaining to snapshot the event and guard
-                against the virtualizer's item getter returning undefined during data
-                transitions. Svelte 5's reactive prop getters can re-evaluate before
-                the outer {#if !item} branch switches, so we need this inner guard.
-              -->
-              {@const eventData = item?.event}
-              {#if eventData}
-                <RoomEvent
-                  event={eventData}
-                  compact={!item.isFirstInGroup}
-                  {roomId}
-                  {permalinkThreadRootEventId}
-                  {messageStore}
-                  {actionOverlays}
-                  onOpenThread={getOpenThreadHandler(eventData)}
-                  activeCallId={serverUi(stores).activeCallRooms.getCallId(roomId)}
-                  {onOpenCall}
-                  onOpenUser={openUserMenu}
-                  onPlaybackChange={messagePlaybackHandler(eventData.id)}
-                  {threadingMode}
-                />
-              {/if}
-            {/if}
+            <TimelineRow
+              {item}
+              {roomId}
+              {permalinkThreadRootEventId}
+              {messageStore}
+              {actionOverlays}
+              {getOpenThreadHandler}
+              activeCallId={serverUi(stores).activeCallRooms.getCallId(roomId)}
+              {onOpenCall}
+              {openUserMenu}
+              messagePlaybackHandler={rowRetention.playbackHandler}
+              {threadingMode}
+              {isSystemGroupExpanded}
+              {setSystemGroupExpanded}
+            />
           {/snippet}
         </Virtualizer>
       {/if}
     </div>
   </ScrollFader>
 
-  {#if !viewport.shouldScrollToBottom}
-    <button
-      transition:fade={{ duration: userPreferences.reducedMotion ? 0 : 150 }}
-      onclick={handleJumpToPresentClick}
-      data-testid="jump-to-present"
-      class="absolute bottom-4 left-1/2 z-40 -translate-x-1/2 cursor-pointer menu whitespace-nowrap"
-    >
-      <div class="flex items-center gap-2 menu-section px-3 py-1">
-        {#if firstVisibleDate}
-          <span class="text-muted">{firstVisibleDate}</span>
-          <span class="text-muted/40">|</span>
-        {/if}
-        <span>
-          {!isJumpedMode && viewport.hasNewMessages
-            ? m('room.unread_separator')
-            : m('room.jump_to_present')}
-        </span>
-        <span aria-hidden="true" class="iconify icon-[uil--arrow-down]"></span>
-      </div>
-    </button>
-  {/if}
+  <JumpToPresentButton
+    visible={!viewport.shouldScrollToBottom}
+    {firstVisibleDate}
+    hasNewMessages={!isJumpedMode && viewport.hasNewMessages}
+    onclick={handleJumpToPresentClick}
+  />
 
   {#if actionOverlayEvent}
     {#key actionOverlayEvent.id}
