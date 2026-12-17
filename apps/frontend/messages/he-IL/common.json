@@ -54,7 +54,7 @@
       "username_charset": "רק אותיות, מספרים, נקודות, מקפים, קווים תחתונים",
       "username_start_alphanumeric": "חייב להתחיל באות או בספרה",
       "username_no_trailing_period": "לא יכול להסתיים בנקודה",
-      "username_no_consecutive_periods": "אין תקופות רצופות",
+      "username_no_consecutive_periods": "לא יכול להכיל נקודות רצופות",
       "passwords_match": "סיסמאות אינן תואמות",
       "fix_errors": "אנא תקן את השגיאות למעלה"
     },

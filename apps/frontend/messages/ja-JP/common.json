@@ -54,7 +54,7 @@
       "username_charset": "文字、数字、ドット、ダッシュ、アンダースコアのみ",
       "username_start_alphanumeric": "文字または数字で始める必要があります",
       "username_no_trailing_period": "ドットで終えることはできません",
-      "username_no_consecutive_periods": "連続した期間は許可されません",
+      "username_no_consecutive_periods": "ドットを連続して使用することはできません",
       "passwords_match": "パスワードが一致しません",
       "fix_errors": "上記のエラーを修正してください"
     },

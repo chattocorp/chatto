@@ -54,7 +54,7 @@
       "username_charset": "Тільки літери, цифри, крапки, тире, підкреслення",
       "username_start_alphanumeric": "Має починатися з літери або цифри",
       "username_no_trailing_period": "Не може закінчуватися крапкою",
-      "username_no_consecutive_periods": "Заборонені послідовні періоди",
+      "username_no_consecutive_periods": "Не може містити крапок поспіль",
       "passwords_match": "Паролі не збігаються",
       "fix_errors": "Виправте наведені вище помилки"
     },

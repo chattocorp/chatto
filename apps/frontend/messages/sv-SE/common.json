@@ -54,7 +54,7 @@
       "username_charset": "Endast bokstäver, siffror, punkter, bindestreck, understreck",
       "username_start_alphanumeric": "Måste börja med en bokstav eller siffra",
       "username_no_trailing_period": "Får inte sluta med en punkt",
-      "username_no_consecutive_periods": "Inga på varandra följande perioder tillåtna",
+      "username_no_consecutive_periods": "Får inte innehålla punkter i följd",
       "passwords_match": "Lösenorden matchar inte",
       "fix_errors": "Vänligen åtgärda felen ovan"
     },

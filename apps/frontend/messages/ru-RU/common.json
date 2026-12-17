@@ -54,7 +54,7 @@
       "username_charset": "Только буквы, цифры, точки, тире, подчеркивания.",
       "username_start_alphanumeric": "Должен начинаться с буквы или цифры",
       "username_no_trailing_period": "Не может заканчиваться точкой",
-      "username_no_consecutive_periods": "Никакие последовательные периоды не допускаются",
+      "username_no_consecutive_periods": "Не может содержать точки подряд",
       "passwords_match": "Пароли не совпадают",
       "fix_errors": "Пожалуйста, исправьте ошибки выше"
     },

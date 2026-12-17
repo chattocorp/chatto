@@ -54,7 +54,7 @@
       "username_charset": "Ainult tähed, numbrid, punktid, sidekriipsud, allkriipsud",
       "username_start_alphanumeric": "Peab algama tähe või numbriga",
       "username_no_trailing_period": "Ei tohi lõppeda punktiga",
-      "username_no_consecutive_periods": "Järjestikused perioodid pole lubatud",
+      "username_no_consecutive_periods": "Ei tohi sisaldada järjestikuseid punkte",
       "passwords_match": "Paroolid ei ühti",
       "fix_errors": "Parandage ülaltoodud vead"
     },

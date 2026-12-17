@@ -54,7 +54,7 @@
       "username_charset": "Pouze písmena, čísla, tečky, pomlčky, podtržítka",
       "username_start_alphanumeric": "Musí začínat písmenem nebo číslem",
       "username_no_trailing_period": "Nesmí končit tečkou",
-      "username_no_consecutive_periods": "Nejsou povolena žádná po sobě jdoucí období",
+      "username_no_consecutive_periods": "Nesmí obsahovat dvě tečky za sebou",
       "passwords_match": "Hesla se neshodují",
       "fix_errors": "Opravte prosím výše uvedené chyby"
     },

@@ -54,7 +54,7 @@
       "username_charset": "Bare bokstaver, tall, prikker, bindestreker, understreker",
       "username_start_alphanumeric": "Må begynne med en bokstav eller et tall",
       "username_no_trailing_period": "Kan ikke slutte med punktum",
-      "username_no_consecutive_periods": "Ingen sammenhengende perioder tillatt",
+      "username_no_consecutive_periods": "Kan ikke inneholde punktum etter hverandre",
       "passwords_match": "Passordene samsvarer ikke",
       "fix_errors": "Rett opp feilene ovenfor"
     },

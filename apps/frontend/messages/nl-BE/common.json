@@ -54,7 +54,7 @@
       "username_charset": "Alleen letters, cijfers, punten, streepjes en onderstrepingstekens",
       "username_start_alphanumeric": "Moet beginnen met een letter of cijfer",
       "username_no_trailing_period": "Mag niet eindigen met een punt",
-      "username_no_consecutive_periods": "Geen opeenvolgende perioden toegestaan",
+      "username_no_consecutive_periods": "Mag geen opeenvolgende punten bevatten",
       "passwords_match": "Wachtwoorden komen niet overeen",
       "fix_errors": "Los de bovenstaande fouten op"
     },

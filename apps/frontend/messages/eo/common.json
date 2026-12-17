@@ -54,7 +54,7 @@
       "username_charset": "Nur literoj, ciferoj, punktoj, streketoj, substrekoj",
       "username_start_alphanumeric": "Devas komenciĝi per litero aŭ cifero",
       "username_no_trailing_period": "Ne rajtas finiĝi per punkto",
-      "username_no_consecutive_periods": "Neniuj sinsekvaj periodoj permesitaj",
+      "username_no_consecutive_periods": "Ne rajtas enhavi sinsekvajn punktojn",
       "passwords_match": "Pasvortoj ne kongruas",
       "fix_errors": "Bonvolu ripari la suprajn erarojn"
     },

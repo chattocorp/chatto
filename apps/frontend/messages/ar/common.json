@@ -54,7 +54,7 @@
       "username_charset": "فقط الحروف والأرقام والنقاط والشرطات والشرطات السفلية",
       "username_start_alphanumeric": "يجب أن يبدأ بحرف أو رقم",
       "username_no_trailing_period": "لا يمكن أن ينتهي بنقطة",
-      "username_no_consecutive_periods": "لا يسمح بفترات متتالية",
+      "username_no_consecutive_periods": "لا يمكن أن يحتوي على نقاط متتالية",
       "passwords_match": "كلمات المرور غير متطابقة",
       "fix_errors": "الرجاء إصلاح الأخطاء أعلاه"
     },

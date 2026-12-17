@@ -54,7 +54,7 @@
       "username_charset": "Yalnızca harfler, sayılar, noktalar, kısa çizgiler, alt çizgiler",
       "username_start_alphanumeric": "Bir harf veya rakamla başlamalı",
       "username_no_trailing_period": "Noktayla bitemez",
-      "username_no_consecutive_periods": "Ardışık periyotlara izin verilmez",
+      "username_no_consecutive_periods": "Art arda nokta kullanılamaz",
       "passwords_match": "Şifreler eşleşmiyor",
       "fix_errors": "Lütfen yukarıdaki hataları düzeltin"
     },

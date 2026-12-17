@@ -54,7 +54,7 @@
       "username_charset": "Seulement les lettres, chiffres, points, tirets, traits de soulignement",
       "username_start_alphanumeric": "Doit commencer par une lettre ou un chiffre",
       "username_no_trailing_period": "Ne peut pas se terminer par un point",
-      "username_no_consecutive_periods": "Aucune période consécutive autorisée",
+      "username_no_consecutive_periods": "Pas de points consécutifs",
       "passwords_match": "Les mots de passe ne correspondent pas",
       "fix_errors": "Veuillez corriger les erreurs ci-dessus"
     },
