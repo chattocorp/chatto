@@ -10,7 +10,11 @@ import (
 	"github.com/chattocorp/chatto/pkg/events"
 )
 
-const maxRBACMutationRetries = 5
+const (
+	maxRBACMutationRetries = 5
+	rbacRoleSubject        = evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_ROLE
+	rbacUserSubject        = evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_USER
+)
 
 var errRBACNoop = errors.New("rbac mutation is a no-op")
 
@@ -36,30 +40,6 @@ func rbacPermissionClearedEvent(scope PermissionScope, scopeID string, subjectKi
 		Subject:    rbacPermissionSubject(subjectKind, subjectID),
 		Permission: string(perm),
 	}
-}
-
-func rbacRolePermissionGrantedEvent(scope PermissionScope, scopeID, roleName string, perm Permission) *evtv1.RbacPermissionGrantedEvent {
-	return rbacPermissionGrantedEvent(scope, scopeID, evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_ROLE, roleName, perm)
-}
-
-func rbacRolePermissionDeniedEvent(scope PermissionScope, scopeID, roleName string, perm Permission) *evtv1.RbacPermissionDeniedEvent {
-	return rbacPermissionDeniedEvent(scope, scopeID, evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_ROLE, roleName, perm)
-}
-
-func rbacRolePermissionClearedEvent(scope PermissionScope, scopeID, roleName string, perm Permission) *evtv1.RbacPermissionClearedEvent {
-	return rbacPermissionClearedEvent(scope, scopeID, evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_ROLE, roleName, perm)
-}
-
-func rbacUserPermissionGrantedEvent(scope PermissionScope, scopeID, userID string, perm Permission) *evtv1.RbacPermissionGrantedEvent {
-	return rbacPermissionGrantedEvent(scope, scopeID, evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_USER, userID, perm)
-}
-
-func rbacUserPermissionDeniedEvent(scope PermissionScope, scopeID, userID string, perm Permission) *evtv1.RbacPermissionDeniedEvent {
-	return rbacPermissionDeniedEvent(scope, scopeID, evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_USER, userID, perm)
-}
-
-func rbacUserPermissionClearedEvent(scope PermissionScope, scopeID, userID string, perm Permission) *evtv1.RbacPermissionClearedEvent {
-	return rbacPermissionClearedEvent(scope, scopeID, evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_USER, userID, perm)
 }
 
 func rbacPermissionScope(scope PermissionScope, scopeID string) *evtv1.RbacPermissionScope {

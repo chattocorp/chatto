@@ -197,7 +197,7 @@ func TestCallTokenPermissionCombinations(t *testing.T) {
 func TestCallPermissionDefaultsDoNotReturnAfterClear(t *testing.T) {
 	c, _ := setupTestCore(t)
 	ctx := testContext(t)
-	require.NoError(t, c.RevokeServerPermission(ctx, SystemActorID, RoleEveryone, PermCallVoice))
+	require.NoError(t, c.ClearServerPermissionState(ctx, SystemActorID, RoleEveryone, PermCallVoice))
 	require.NoError(t, c.DenyServerPermission(ctx, SystemActorID, RoleEveryone, PermCallCamera))
 	before, err := c.EventPublisher.LastSubjectSeq(ctx, evtstream.RBACSubjectFilter())
 	require.NoError(t, err)
@@ -418,7 +418,7 @@ func TestCallPermissionsScopeMatrix(t *testing.T) {
 			}
 			for _, tc := range cases {
 				t.Run(string(tc.permission), func(t *testing.T) {
-					require.NoError(t, c.RevokeServerPermission(ctx, SystemActorID, RoleEveryone, tc.permission))
+					require.NoError(t, c.ClearServerPermissionState(ctx, SystemActorID, RoleEveryone, tc.permission))
 					for _, state := range []PermissionState{PermissionStateAllow, PermissionStateDeny, PermissionStateNone} {
 						t.Run(string(state), func(t *testing.T) {
 							require.NoError(t, c.SetRolePermissionState(ctx, manager.Id, RoleEveryone, scope, tc.permission, state))
