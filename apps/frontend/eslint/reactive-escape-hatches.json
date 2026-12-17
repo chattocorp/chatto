@@ -275,10 +275,6 @@
     "effect": 0,
     "untrack": 1
   },
-  "src/routes/chat/modals/HtmlViewerModal.svelte": {
-    "effect": 0,
-    "untrack": 1
-  },
   "src/routes/chat/notifications/NotificationsPage.svelte": {
     "effect": 2,
     "untrack": 0

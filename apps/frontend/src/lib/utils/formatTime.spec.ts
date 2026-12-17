@@ -6,12 +6,12 @@ import {
   formatMessageTime,
   formatDate,
   formatDateTime,
+  formatCompactElapsedTime,
   formatMonthYear,
   formatDayLabel,
   formatHourDifference,
   timeZoneDifferenceMinutes,
   formatCompactDateTime,
-  groupByActivityDate,
   groupByActivityDay,
   isSameDay,
   type TimeFormatSettings
@@ -359,58 +359,30 @@ describe('fileDateGroup', () => {
   });
 });
 
-describe('groupByActivityDate', () => {
-  it('uses a whitespace-free key for a localized current-month heading', () => {
-    const sections = groupByActivityDate(
-      [{ createdAt: '2026-06-10T08:00:00Z' }],
-      (item) => item.createdAt,
-      () => utc12,
-      new Date('2026-06-17T12:00:00Z'),
-      'en-US'
-    );
+describe('formatCompactElapsedTime', () => {
+  const now = Date.parse('2026-06-17T12:00:00Z');
 
-    expect(sections).toHaveLength(1);
-    expect(sections[0]).toMatchObject({ key: 'this-month:2026-06', label: 'June 2026' });
-    expect(sections[0]?.key).not.toMatch(/\s/);
-  });
-});
-
-describe('groupByActivityDate', () => {
-  const now = new Date('2026-06-17T12:00:00Z');
-
-  it('keeps input order and omits records without activity', () => {
-    const items = [
-      { id: 'new', timestamp: '2026-06-17T08:00:00Z' },
-      { id: 'missing', timestamp: null },
-      { id: 'older', timestamp: '2026-06-16T08:00:00Z' }
-    ];
-
-    expect(
-      groupByActivityDate(
-        items,
-        (item) => item.timestamp,
-        () => utc12,
-        now,
-        'en-GB'
-      )
-    ).toEqual([
-      { key: 'today', label: 'Today', items: [items[0]] },
-      { key: 'yesterday', label: 'Yesterday', items: [items[2]] }
-    ]);
+  it.each([
+    [-1, 'now'],
+    [0, 'now'],
+    [59, '59m'],
+    [60, '1h'],
+    [1439, '23h'],
+    [1440, '1d']
+  ])('formats %s elapsed minutes as %s', (minutes, expected) => {
+    expect(formatCompactElapsedTime(new Date(now - minutes * 60000), now, 'en-GB')).toBe(expected);
   });
 
-  it('uses a calendar label for activity from earlier in the current month', () => {
-    const items = [{ timestamp: '2026-06-10T08:00:00Z' }];
-
-    expect(
-      groupByActivityDate(
-        items,
-        (item) => item.timestamp,
-        () => utc12,
-        now,
-        'en-GB'
-      )
-    ).toEqual([{ key: 'this-month:2026-06', label: 'June 2026', items }]);
+  it('uses the app locale and omits invalid timestamps', () => {
+    const timestamp = new Date(now - 59 * 60000);
+    setReactiveLocale('de-DE');
+    try {
+      expect(formatCompactElapsedTime(timestamp, now)).toBe('59 Min.');
+      expect(formatCompactElapsedTime('invalid', now)).toBeNull();
+      expect(formatCompactElapsedTime(null, now)).toBeNull();
+    } finally {
+      setReactiveLocale('en-GB');
+    }
   });
 });
 

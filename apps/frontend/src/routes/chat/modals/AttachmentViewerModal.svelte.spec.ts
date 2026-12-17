@@ -94,7 +94,7 @@ describe('HTML viewer', () => {
     expect(view.container.querySelector('iframe')).toBeNull();
     expect(mocks.refreshUrls).not.toHaveBeenCalled();
     await expect.element(view.getByText('HTML document', { exact: true })).toBeVisible();
-    await expect.element(view.getByText('1.5 KiB', { exact: true })).toBeVisible();
+    await expect.element(view.getByText('1.5 KB', { exact: true })).toBeVisible();
     await expect
       .element(view.getByRole('link', { name: 'Download', exact: true }))
       .toHaveAttribute('href', 'https://remote.example/assets/files/html?access=ticket&download=1');
@@ -406,7 +406,7 @@ describe.each(['Markdown', 'text'])('%s attachment previews', (format) => {
         .element(view.getByRole('link', { name: 'Reference' }))
         .toHaveAttribute('rel', 'noopener noreferrer');
       await expect.element(view.getByText('Notes from the author.')).toBeVisible();
-      await expect.element(view.getByText('1.5 KiB', { exact: true })).toBeVisible();
+      await expect.element(view.getByText('1.5 KB', { exact: true })).toBeVisible();
       await expect
         .element(view.getByRole('link', { name: 'Download', exact: true }))
         .toHaveAttribute(
@@ -662,10 +662,10 @@ describe('shared attachment previews', () => {
     await expect.element(view.getByAltText('first.gif')).toHaveAttribute('src', pixel);
     await view.getByRole('button', { name: 'Details' }).click();
     await expect.element(view.getByText('File type')).toBeVisible();
-    await expect.element(view.getByText('1 KiB', { exact: true })).toBeVisible();
+    await expect.element(view.getByText('1 KB', { exact: true })).toBeVisible();
     await view.getByRole('button', { name: 'Next image' }).click();
     await expect.element(view.getByAltText('second.gif')).toBeVisible();
-    await expect.element(view.getByText('2 KiB', { exact: true })).toBeVisible();
+    await expect.element(view.getByText('2 KB', { exact: true })).toBeVisible();
     await expect
       .element(view.getByRole('link', { name: 'Download', exact: true }))
       .toHaveAttribute(

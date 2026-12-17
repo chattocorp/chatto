@@ -5,9 +5,9 @@ import type { RoomCommandAPI } from '@chatto/client/api/rooms';
 import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
 import {
   AdminRoomLayoutStore,
-  buildGroupRoomOrder,
+  buildGroupItemOrder,
   planGroupReorder,
-  planRoomMoveMutations,
+  planSidebarItemMutations,
   type AdminRoomGroup,
   type AdminRoomInfo
 } from './adminRoomLayout';
@@ -99,21 +99,21 @@ async function settle() {
 
 describe('admin room layout diff helpers', () => {
   it('emits no mutations for a no-op room drag', () => {
-    const before = buildGroupRoomOrder([group('g1', [room('a'), room('b')])]);
-    const after = buildGroupRoomOrder([group('g1', [room('a'), room('b')])]);
+    const before = buildGroupItemOrder([group('g1', [room('a'), room('b')])]);
+    const after = buildGroupItemOrder([group('g1', [room('a'), room('b')])]);
 
-    expect(planRoomMoveMutations(before, after)).toEqual({
+    expect(planSidebarItemMutations(before, after)).toEqual({
       moves: [],
       linkMoves: [],
       reorders: []
     });
   });
 
-  it('emits only reorderRoomsInGroup for an intra-group reorder', () => {
-    const before = buildGroupRoomOrder([group('g1', [room('a'), room('b')])]);
-    const after = buildGroupRoomOrder([group('g1', [room('b'), room('a')])]);
+  it('emits only a sidebar item reorder for an intra-group reorder', () => {
+    const before = buildGroupItemOrder([group('g1', [room('a'), room('b')])]);
+    const after = buildGroupItemOrder([group('g1', [room('b'), room('a')])]);
 
-    expect(planRoomMoveMutations(before, after)).toEqual({
+    expect(planSidebarItemMutations(before, after)).toEqual({
       moves: [],
       linkMoves: [],
       reorders: [
@@ -129,16 +129,16 @@ describe('admin room layout diff helpers', () => {
   });
 
   it('emits cross-group move before source/target reorders', () => {
-    const before = buildGroupRoomOrder([
+    const before = buildGroupItemOrder([
       group('g1', [room('a'), room('b')]),
       group('g2', [room('c'), room('d')])
     ]);
-    const after = buildGroupRoomOrder([
+    const after = buildGroupItemOrder([
       group('g1', [room('a')]),
       group('g2', [room('c'), room('b'), room('d')])
     ]);
 
-    expect(planRoomMoveMutations(before, after)).toEqual({
+    expect(planSidebarItemMutations(before, after)).toEqual({
       moves: [{ roomId: 'b', groupId: 'g2' }],
       linkMoves: [],
       reorders: [

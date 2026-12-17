@@ -1,5 +1,4 @@
 import type { MessageAttachmentView } from '@chatto/client/timeline/messageAttachments';
-import type { ExpiringAssetUrl } from '@chatto/client/attachments/attachmentUrls';
 
 type RoomModalTarget = {
   serverId: string;
@@ -58,14 +57,6 @@ export type ChatModal =
       eventId: string;
       items: MessageAttachmentView[];
       index: number;
-    })
-  | (RoomModalTarget & {
-      type: 'htmlViewer';
-      eventId: string;
-      attachmentId: string;
-      filename: string;
-      contentType: string;
-      assetUrl: ExpiringAssetUrl | null;
     });
 
 export type LeaveRoomModalState = Extract<ChatModal, { type: 'leaveRoom' }>;
@@ -78,7 +69,6 @@ export type EditAttachmentDescriptionModalState = Extract<
   ChatModal,
   { type: 'editAttachmentDescription' }
 >;
-export type HtmlViewerModalState = Extract<ChatModal, { type: 'htmlViewer' }>;
 export type ImageViewerModalState = Extract<ChatModal, { type: 'imageViewer' }>;
 
 /** One opening of the shared file viewer, including an optional image gallery. */

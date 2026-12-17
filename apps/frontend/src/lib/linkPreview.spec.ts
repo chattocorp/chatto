@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { extractURLs, isYouTubeURL, parseYouTubeVideoID } from './linkPreview';
+import { extractURLs, parseYouTubeVideoID } from './linkPreview';
 
 describe('extractURLs', () => {
   it.each(['https://example.com/', 'http://example.com:8080/path', 'www.example.com/'])(
@@ -231,11 +231,6 @@ describe('parseYouTubeVideoID', () => {
     expect(parseYouTubeVideoID('https://youtu.be/short')).toBeNull();
     expect(parseYouTubeVideoID('https://youtu.be/dQw4w9WgXcQ/extra')).toBeNull();
     expect(parseYouTubeVideoID('ftp://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBeNull();
-  });
-
-  it('backs isYouTubeURL with the same parser', () => {
-    expect(isYouTubeURL('https://youtu.be/dQw4w9WgXcQ')).toBe(true);
-    expect(isYouTubeURL('https://example.com/watch?v=dQw4w9WgXcQ')).toBe(false);
   });
 });
 
