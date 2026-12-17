@@ -25,9 +25,18 @@ test('creates a private room with a lock and shows it to a new member only after
 
     const roomName = 'Private project';
     await chatPage.openCreateRoomModal();
+    const dialog = page.getByRole('dialog', { name: 'New room' });
+    const chat = dialog.getByRole('radio', { name: 'Chat room' });
+    const voice = dialog.getByRole('radio', { name: 'Voice room' });
+    await expect(chat).toBeChecked();
+    await expect(dialog.getByRole('radio')).toHaveCount(2);
+    await expect(dialog.getByRole('combobox', { name: 'Invite people' })).not.toBeAttached();
+    await chat.press('ArrowRight');
+    await expect(voice).toBeChecked();
+    await voice.press('ArrowLeft');
+    await expect(chat).toBeChecked();
     await chatPage.roomNameInput.fill(roomName);
-    await page.getByText('Private room', { exact: true }).click();
-    await expect(page.getByRole('checkbox', { name: /Private room/ })).toBeChecked();
+    await page.getByRole('combobox', { name: 'Access' }).selectOption('private');
     await chatPage.roomFormSubmitButton.click();
     await expect(serverAdminRoomsPage.roomSettingsNameInput).toHaveValue(roomName);
     const response = await connectPost<{ rooms: { room: { id: string; name: string } }[] }>(

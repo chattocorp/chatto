@@ -1,0 +1,181 @@
+<!-- @component Run the room creation steps once and resume failed joins or invitations in the same room. -->
+<script lang="ts">
+  import { onDestroy, type Snippet } from 'svelte';
+  import { StaleResponseError } from '@chatto/client/api/connect';
+  import { ConnectError } from '@connectrpc/connect';
+  import { createRoomCommandAPI, type RoomCommandAPI } from '@chatto/client/api/rooms';
+  import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
+  import { sendRoomInvitations, type Invitee } from './sendRoomInvitations';
+  import { m } from '$lib/i18n/messages';
+  import { registerServerQueryCacheRemovalListener } from '$lib/query/cacheRegistry';
+  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { createSessionGuard } from '$lib/state/server/sessionGuard.svelte';
+  import { FormDialog } from '$lib/ui';
+  import { Button, Checkbox } from '$lib/ui/form';
+  import { errorMessage } from '$lib/utils/errorMessage';
+
+  let {
+    title,
+    titleContent,
+    submitLabel,
+    submitIcon,
+    room,
+    invitees = [],
+    valid,
+    visible = $bindable(true),
+    onclose,
+    onroomcreated,
+    children
+  }: {
+    title: string;
+    titleContent?: Snippet;
+    submitLabel: string;
+    submitIcon: string;
+    room: Parameters<RoomCommandAPI['createRoom']>[0];
+    invitees?: readonly Invitee[];
+    valid: boolean;
+    visible?: boolean;
+    onclose?: () => void;
+    onroomcreated?: (roomId: string) => void;
+    children: Snippet<[loading: boolean, clearError: () => void]>;
+  } = $props();
+
+  const scope = useServerScope();
+  const session = createSessionGuard(scope, 'server-session');
+  let loading = $state(false);
+  let error = $state<string | null>(null);
+  const conversation = $derived(!room.groupId);
+  // A retry resumes at the first incomplete step. Never create a second room.
+  let created = $state<{
+    id: string;
+    join: boolean;
+    pending: { recipient: Invitee; retry: boolean; message?: string }[];
+  } | null>(null);
+  const hasFailedInvites = $derived(created?.pending.some((item) => item.message) ?? false);
+  const canSubmit = $derived(
+    created ? !hasFailedInvites || created.pending.some((item) => item.retry) : valid
+  );
+
+  // A reset can discard a successful create response. Dismiss this submission
+  // instead of offering a second create or keeping private recipients on screen.
+  onDestroy(
+    registerServerQueryCacheRemovalListener((serverId) => {
+      if (serverId === scope.serverId && (loading || created)) close();
+    })
+  );
+
+  function clearError() {
+    error = null;
+  }
+
+  function close() {
+    session.invalidate();
+    visible = false;
+    onclose?.();
+  }
+
+  async function submit() {
+    if (loading || !canSubmit) return;
+    const snapshot = session.snapshot();
+    const current = () => session.isCurrent(snapshot);
+    const api = scope.connection.getAPI(createRoomCommandAPI);
+    loading = true;
+    error = null;
+    try {
+      if (!created) {
+        const pending = invitees.map((recipient) => ({ recipient, retry: true }));
+        const join = !room.private;
+        const result = await api.createRoom({
+          description: null,
+          universal: false,
+          threadingMode: RoomThreadingMode.ENABLED,
+          ...room
+        });
+        if (!current()) return;
+        if (!result?.id) {
+          error = m('room.create.failed');
+          return;
+        }
+        created = { id: result.id, join, pending };
+      }
+      const saved = created;
+      if (saved.join) {
+        await api.joinRoom(saved.id);
+        if (!current()) return;
+        saved.join = false;
+      }
+      // A create response may arrive before the room is visible to the router.
+      try {
+        await scope.store.ensureRoomAvailable(saved.id);
+      } catch (cause) {
+        if (cause instanceof StaleResponseError) throw cause;
+        if (current()) error = m('room.create.open_failed');
+        return;
+      }
+      if (!current()) return;
+      if (saved.pending.length) {
+        const recipients = saved.pending.filter((item) => item.retry).map((item) => item.recipient);
+        const failed = await sendRoomInvitations(scope, saved.id, recipients, current);
+        if (!current()) return;
+        if (failed.length) {
+          saved.pending = failed.map((item) => ({ ...item, retry: true }));
+          return;
+        }
+      }
+      onroomcreated?.(saved.id);
+    } catch (cause) {
+      if (!current()) return;
+      if (cause instanceof StaleResponseError) {
+        close();
+        return;
+      }
+      const fallback = created ? m('common.action_unavailable') : m('room.create.failed');
+      error = cause instanceof ConnectError ? errorMessage(cause, fallback) : fallback;
+    } finally {
+      loading = false;
+    }
+  }
+</script>
+
+<FormDialog
+  bind:visible
+  {title}
+  {titleContent}
+  submitLabel={created ? m('common.retry') : submitLabel}
+  submitIcon={created ? 'iconify icon-[uil--redo] rtl:-scale-x-100' : submitIcon}
+  submitLoadingText={created ? m('common.loading') : m('room.create.creating')}
+  {loading}
+  disabled={!canSubmit}
+  {error}
+  onsubmit={submit}
+  oncloserequest={() => session.invalidate()}
+  onclose={close}
+>
+  {#snippet secondaryActions()}
+    {#if created && hasFailedInvites && !loading && !error}
+      {@const result = created}
+      <Button type="button" variant="secondary" onclick={() => onroomcreated?.(result.id)}
+        >{m('chat.user_menu.send_message')}</Button
+      >
+    {/if}
+  {/snippet}
+  {#if created && (error || hasFailedInvites)}
+    <p role="status">
+      {conversation ? m('room.create.conversation_started') : m('room.management.room_created')}
+    </p>
+    {#if hasFailedInvites}
+      <fieldset class="flex min-w-0 flex-col gap-2" disabled={loading}>
+        <legend class="mb-2 font-medium">{m('room.create.retry_invitations')}</legend>
+        {#each created.pending as item (item.recipient.id)}
+          <Checkbox
+            id={`retry-invitation-${item.recipient.id}`}
+            bind:checked={item.retry}
+            label={item.message}
+          />
+        {/each}
+      </fieldset>
+    {/if}
+  {:else}
+    {@render children(loading, clearError)}
+  {/if}
+</FormDialog>

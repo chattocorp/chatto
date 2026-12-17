@@ -28,7 +28,7 @@ const { roomCreationMocks } = vi.hoisted(() => ({
 
 vi.mock('$lib/state/server/scope.svelte', () => ({
   useServerScope: () => ({
-    store: { serverInfo: { supportsPrivateRooms: false } },
+    store: { serverInfo: { supportsPrivateRooms: false }, ensureRoomAvailable: vi.fn() },
     connection: {
       getAPI: (factory: (config: never) => unknown) => factory({} as never)
     },
@@ -247,7 +247,7 @@ describe('AdminRoomLayoutEditor', () => {
     buttonByText(container, 'Create room').click();
     flushSync();
     fill(q(container, '#room-name') as HTMLInputElement, 'Design systems');
-    buttonByText(container, 'Create and configure').click();
+    (q(container, 'button[type=submit]') as HTMLButtonElement).click();
 
     await vi.waitFor(() => {
       expect(roomCreationMocks.createRoom).toHaveBeenCalledWith({

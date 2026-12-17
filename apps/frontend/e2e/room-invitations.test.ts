@@ -1,3 +1,6 @@
+import { DMPage } from './pages/DMPage';
+import { roomHeaderAction } from './pages/RoomPage';
+import { withServerUser } from './fixtures/serverUser';
 import { test, expect } from './setup';
 import { createAndLoginTestUser } from './fixtures/testUser';
 import { withBootstrapAdminRequest } from './fixtures/adminRequest';
@@ -333,20 +336,18 @@ test('a conversation participant can remove the creator without a suspension and
     const participant = await createAndLoginTestUser(peer, { loginPrefix: 'peer' });
     await Promise.all([page.goto(routes.serverOverview), peer.goto(routes.serverOverview)]);
     await page.getByTestId('new-conversation-button').click();
-    const create = page.getByRole('dialog', { name: 'New conversation' });
+    const create = page.getByRole('dialog', { name: 'New group conversation' });
+    await expect(create.getByRole('radio')).toHaveCount(0);
+    await expect(create.getByRole('combobox')).toHaveCount(1);
     await expect(create.getByRole('textbox', { name: 'Room Name' })).not.toBeAttached();
-    await create.getByRole('button', { name: 'New conversation' }).click();
+    await create.getByRole('combobox', { name: 'Invite people' }).fill(participant.login);
+    await create.getByRole('option').click();
+    await create.getByRole('button', { name: 'Start conversation' }).click();
     await expect(new RoomPage(page).messageInput).toBeVisible();
     const href = new URL(page.url()).pathname;
     const link = `a[href="${href}"]`;
     const creatorLink = page.getByTestId('server-sidebar').locator(link);
     const peerLink = peer.getByTestId('server-sidebar').locator(link);
-    await creatorLink.click({ button: 'right' });
-    await page.getByRole('menuitem', { name: 'Invite member', exact: true }).click();
-    const invite = page.getByRole('dialog');
-    await invite.getByRole('combobox', { name: 'Members' }).fill(participant.login);
-    await invite.getByRole('option').click();
-    await invite.getByRole('button', { name: 'Send invitations' }).click();
     await peerLink.click();
     await peer.getByRole('button', { name: 'Accept invitation' }).click();
     await expect(peerLink).toContainText(creator.displayName);
@@ -403,4 +404,43 @@ test('a conversation participant can remove the creator without a suspension and
   } finally {
     await other.close();
   }
+});
+
+test('adding people from a DM invites both people and leaves the original DM intact', async ({
+  page,
+  browser,
+  serverURL
+}) => {
+  test.setTimeout(60_000);
+  await createAndLoginTestUser(page);
+  await page.goto(routes.serverOverview);
+  await withServerUser(browser, serverURL, async ({ user: partner, page: partnerPage }) => {
+    await withServerUser(browser, serverURL, async ({ user: third, page: thirdPage }) => {
+      const dm = await new DMPage(page).startConversation(partner.login);
+      const original = page.url();
+      const privateText = 'Only the original two can read this';
+      await dm.sendMessage(privateText);
+      const dialog = page.getByRole('dialog', { name: 'New group conversation' });
+      await (await roomHeaderAction(page, 'Add people')).click();
+      await expect(dialog).toContainText(partner.displayName);
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
+      await expect(dialog).not.toBeVisible();
+      await expect(page).toHaveURL(original);
+      await (await roomHeaderAction(page, 'Add people')).click();
+      await dialog.getByRole('combobox', { name: 'Invite people' }).fill(third.login);
+      await dialog.getByRole('option').click();
+      await dialog.getByRole('button', { name: 'Start conversation' }).click();
+      await expect(page).not.toHaveURL(original);
+      await expect(new RoomPage(page).messageInput).toBeVisible();
+      const path = new URL(page.url()).pathname;
+      for (const recipient of [partnerPage, thirdPage]) {
+        await recipient.getByTestId('server-sidebar').locator(`a[href="${path}"]`).click();
+        await recipient.getByRole('button', { name: 'Accept invitation' }).click();
+        await expect(new RoomPage(recipient).messageInput).toBeVisible();
+        await expect(recipient.getByText(privateText)).not.toBeAttached();
+      }
+      await page.goto(original);
+      await expect(dm.getMessage(privateText).locator).toBeVisible();
+    });
+  });
 });

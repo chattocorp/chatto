@@ -49,6 +49,12 @@
   </div>
 </Story>
 
+<Story name="Prominent" asChild>
+  <div class="max-w-md">
+    <TextInput id="room-name" label="Room name" prominent value="Garden planning" />
+  </div>
+</Story>
+
 <Story
   name="Required"
   asChild

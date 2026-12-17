@@ -1,6 +1,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import CreateRoom from './CreateRoom.svelte';
+  import CreateConversation from './CreateConversation.svelte';
 
   const { Story } = defineMeta({
     title: 'Components/CreateRoom',
@@ -37,19 +38,40 @@
   provideServerScope({
     serverId: 'storybook',
     connection: {
-      getAPI: () => roomAPI
+      getAPI: () => ({ ...roomAPI, listUsers: async () => ({ members: [], hasMore: false }) })
     } as unknown as ServerConnection,
-    store: { serverInfo: { supportsPrivateRooms: true } } as ServerStateStore,
+    store: {
+      serverInfo: {
+        supportsPrivateRooms: true,
+        supportsPrivateRoomHistory: true,
+        supportsRoomFormats: true
+      },
+      permissions: { canStartDMs: true },
+      ensureRoomAvailable: async () => {}
+    } as unknown as ServerStateStore,
     isCurrent: () => true
   });
 </script>
 
 <Story name="Default" asChild>
   <Button onclick={() => (visible = true)}>Create room...</Button>
-  <CreateRoom
-    bind:visible
-    groupId="product"
-    onclose={() => (visible = false)}
-    onroomcreated={() => (visible = false)}
-  />
+  {#if visible}
+    <CreateRoom
+      groups={[
+        { id: 'product', name: 'Product' },
+        { id: 'lobby', name: 'Lobby' }
+      ]}
+      bind:visible
+      groupId="product"
+      onclose={() => (visible = false)}
+      onroomcreated={() => (visible = false)}
+    />
+  {/if}
+</Story>
+
+<Story name="Direct Messages" asChild>
+  <Button onclick={() => (visible = true)}>New conversation...</Button>
+  {#if visible}
+    <CreateConversation bind:visible onroomcreated={() => (visible = false)} />
+  {/if}
 </Story>

@@ -586,6 +586,7 @@
   <CreateRoom
     bind:visible={createRoomDialogVisible}
     groupId={createRoomGroupId}
+    groups={layout.groups.filter((group) => group.canCreateRoom)}
     onclose={() => (createRoomGroupId = null)}
     onroomcreated={handleRoomCreated}
   />

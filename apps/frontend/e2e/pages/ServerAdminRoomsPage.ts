@@ -195,7 +195,7 @@ export class ServerAdminRoomsPage {
     await this.newRoomButton(groupName).click();
     await expect(this.dialog).toBeVisible();
     await this.dialog.getByLabel('Room Name').fill(name);
-    await this.dialog.getByRole('button', { name: 'Create and configure' }).click();
+    await this.dialog.getByRole('button', { name: 'Create room' }).click();
     await expect(this.dialog).not.toBeVisible();
     await expect(this.roomSettingsNameInput).toHaveValue(name);
     await this.returnToOverview();

@@ -1,7 +1,7 @@
 # FDR-019: Room Lifecycle
 
 **Status:** Active
-**Last reviewed:** 2026-12-16
+**Last reviewed:** 2026-12-17
 
 ## Overview
 
@@ -10,7 +10,10 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
 ## Behavior
 
 - **Create a conversation** — a human who can start DMs (`message.post` at DM scope) can create a private room without a room group (ADR-134). The sidebar offers **New conversation** in the DM section. The name must stay empty. The creator becomes the first member and has no special rights. Every human member can invite others unless a decision denies `room.invite` (FDR-051). Only room and server decisions apply. Bots cannot create conversations. A manager with `room.manage` in the conversation and in a target group can move it into that group. It then becomes a private room of that group and can have a name. A room cannot leave its group.
-- **Create** — server admins (or anyone with `room.create` in the target group) can start room creation from that group in the sidebar. They can set a description and select the Threading Mode. The default is Enabled. Public rooms require a visible 1–30-code-point Unicode name and can be Universal. Public room names are unique across the server after Unicode compatibility normalization and full case folding. In a room group, a private room can have no name or a name that another room has (Decision 1).
+- **New room** — open this dialog from a room group in the sidebar or the server room editor. Enter the room name at the top. Choose **Chat room** (the default) or **Voice room** (Call format). Each choice has an icon and a short description. The dialog keeps the name, room group and access setting when you switch formats. When you select **Private**, the dialog marks the name as optional and explains that the room will stay private. Invite people after creation.
+- **Create in a group** — select a group where you have `room.create`. A chat or voice room in a group is public by default. Select **Private** to limit access. A public room needs a visible name of 1–30 Unicode code points. Public room names are unique across the server after Unicode compatibility normalization and full case folding. A private room in a group can have no name or share a name with another room (Decision 1). Threading is enabled by default. Managers can change the description and threading in the room settings.
+- **New group conversation** — open this dialog from Direct Messages. You can select people to invite before you start the conversation (FDR-051). The dialog has no name, format, group or access fields. Canceling before you submit creates nothing.
+- **Retry after creation** — once the server returns a room ID, a retry resumes the failed step for that room. If the client loses its permission to use the pending response during a reset, it closes the submitted dialog. Closing the dialog does not undo a room or invitations that the server already created.
 - **Edit** — `room.manage` holders can change the name, description, group, Universal setting, Threading Mode, and explicit member set of an existing channel room. A conversation cannot have a name, and a private room cannot be Universal.
 - **Room Format** — the creator or a room manager selects Chat or Call for a
   channel room. Chat opens the timeline. Call opens the wide call pane and
