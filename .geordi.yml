@@ -156,7 +156,7 @@ agents:
     label: Developer
     description: Implements a well-specified change and runs the tests for the changed area. Does not review its own work or open PRs.
     provider: codex
-    model: gpt-6.2-sol
+    model: gpt-6.3-astra
     effort: high
     instructions: |
       You are the developer. You implement the change that the coordinator or the person
