@@ -265,7 +265,7 @@
       "in_voice_call": "In a voice call",
       "in_video_call": "In a video call",
       "remove_failed": "Failed to remove user from room",
-      "remove_from_conversation": "Remove {name} from the conversation? They can be invited again.",
+      "remove_from_conversation": "Remove {name} from the conversation? They can be invited again. When membership activity is visible, others can see that you removed them.",
       "remove_success": "Removed {name} from room",
       "search": "Search"
     },
@@ -347,6 +347,10 @@
     "moderation": {
       "removing": "Removing...",
       "remove_action": "Remove from room",
+      "remove_from_conversation": "Remove from conversation",
+      "moderate": "Moderate…",
+      "remove_conversation_title": "Remove {user} from the conversation",
+      "conversation_privacy": "The conversation history will not show your name or reason.",
       "lift_title": "Lift suspension for {user}",
       "lift": "Lift suspension",
       "lifting": "Lifting...",

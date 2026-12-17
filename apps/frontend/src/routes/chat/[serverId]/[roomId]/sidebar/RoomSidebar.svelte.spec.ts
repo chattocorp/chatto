@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { tick } from 'svelte';
-import { q } from '$lib/test-utils';
+import { mockService, q, receivedRequest } from '$lib/test-utils';
 import { resetPaneSectionCollapseForTests } from '$lib/components/chat/paneSectionCollapse';
 import { loadLocaleMessages } from '$lib/i18n/messages';
 import { setReactiveLocale } from '$lib/i18n/state.svelte';
@@ -22,15 +22,12 @@ import {
   MessageSearchStore
 } from '$lib/state/server/messageSearch';
 
+import { RoomService } from '@chatto/api-types/api/v1/rooms_connect';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import { PRESENCE_GROUPING_DEBOUNCE_MS } from './RoomSidebar.svelte';
 import RoomSidebarTestHarness from './RoomSidebarTestHarness.svelte';
 
-const removeMember = vi.hoisted(() => vi.fn());
-vi.mock('@chatto/client/api/rooms', async (importActual) => ({
-  ...(await importActual<typeof import('@chatto/client/api/rooms')>()),
-  createRoomCommandAPI: () => ({ removeMember })
-}));
+const rooms = mockService(RoomService);
 
 const memberDirectoryMocks = vi.hoisted(() => ({
   listRoomMembers: vi.fn()
@@ -44,6 +41,7 @@ vi.mock('$lib/client', async () => ({
   ...(await import('$lib/test-utils/clientMock')).clientMockDefaults,
   serverRegistry: {
     servers: [{ id: 'test-server' }],
+    isOriginServer: () => false,
     getStore: () => server.scope.store,
     tryGetStore: () => server.scope.store,
     getServer: () => ({ id: 'test-server', url: 'https://chat.example.test' })
@@ -423,7 +421,10 @@ describe('RoomSidebar', () => {
     resetUserStoresForTests();
     resetPaneSectionCollapseForTests();
     presence = new ServerPresence();
+    rooms.removeMember.mockReset().mockReturnValue({ removed: true });
+    rooms.removeUser.mockReset().mockReturnValue({});
     server = createTestServerScope({
+      routes: (router) => router.service(RoomService, rooms),
       serverId: 'test-server',
       viewer: { id: 'viewer', login: 'viewer' },
       ui: callStore,
@@ -2745,37 +2746,82 @@ describe('RoomSidebar', () => {
     await vi.waitFor(() => {
       expect(container.textContent).toContain('Remove from room');
     });
+    expect(container.textContent).not.toContain('Remove from conversation');
   });
 
-  it('confirms simple conversation removal without moderation controls', async () => {
-    removeMember.mockResolvedValue(true);
+  async function openConversationMemberMenu(canBanRoomMembers: boolean, target = 'Other Member') {
     mockRoomMembers([
       { ...member(0), id: 'viewer', displayName: 'Viewer' },
       { ...member(1), id: 'other', displayName: 'Other Member' }
     ]);
-    const { container, getByRole } = render(RoomSidebarTestHarness, {
+    const data = roomData([], 0, false);
+    const view = render(RoomSidebarTestHarness, {
       props: {
         currentUserId: 'viewer',
-        roomData: { ...roomData([], 0, false), isConversationMember: true }
+        canBanRoomMembers,
+        roomData: {
+          ...data,
+          room: { ...data.room, isConversation: true },
+          isConversationMember: true
+        }
       }
     });
-    await getByRole('button', { name: 'View profile of Other Member' }).click();
-    await vi.waitFor(() => {
-      expect(container.textContent).toContain('Remove from room');
+    await view.getByRole('button', { name: `View profile of ${target}` }).click();
+    await expect.element(view.getByTestId('copy-user-id')).toBeInTheDocument();
+    return view;
+  }
+
+  it.each([false, true])(
+    'lets a conversation member remove a peer with canBanRoomMembers=%s',
+    async (canModerate) => {
+      const { container, getByRole } = await openConversationMemberMenu(canModerate);
+      expect(!!buttonByText(container, 'Moderate…')).toBe(canModerate);
+      await getByRole('button', { name: 'Remove from conversation' }).click();
+      const confirm = getByRole('dialog', { name: 'Remove from conversation' });
+      await expect.element(confirm).toHaveTextContent('They can be invited again.');
+      await expect.element(confirm).toHaveTextContent('others can see that you removed them');
+      expect(container.querySelector('#remove-room-user-reason')).toBeNull();
+      expect(container.querySelector('#remove-room-user-suspension')).toBeNull();
+      expect(rooms.removeMember).not.toHaveBeenCalled();
+      await confirm.getByRole('button', { name: 'Remove from conversation' }).click();
+      await vi.waitFor(() => expect(rooms.removeMember).toHaveBeenCalledOnce());
+      expect(receivedRequest(rooms.removeMember)).toMatchObject({
+        roomId: 'room-1',
+        userId: 'other'
+      });
+      expect(rooms.removeUser).not.toHaveBeenCalled();
+    }
+  );
+
+  it('requires a reason and sends the selected suspension only for moderation', async () => {
+    const { getByRole } = await openConversationMemberMenu(true);
+    await getByRole('button', { name: 'Moderate…' }).click();
+    const dialog = getByRole('dialog', { name: 'Remove Other Member from the conversation' });
+    await expect
+      .element(dialog)
+      .toHaveTextContent('The conversation history will not show your name or reason.');
+    const submit = dialog.getByRole('button', { name: 'Remove from conversation' });
+    await expect.element(submit).toBeDisabled();
+    const suspension = getByRole('combobox', { name: 'Suspension period' });
+    await expect.element(suspension).toHaveValue('none');
+    await suspension.selectOptions('indefinite');
+    await getByRole('textbox', { name: 'Reason' }).fill('Repeated spam');
+    await submit.click();
+    await vi.waitFor(() => expect(rooms.removeUser).toHaveBeenCalledOnce());
+    expect(receivedRequest(rooms.removeUser)).toMatchObject({
+      roomId: 'room-1',
+      userId: 'other',
+      reason: 'Repeated spam',
+      suspension: { case: 'suspendIndefinitely', value: true }
     });
-    const action = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent?.trim() === 'Remove from room'
-    );
-    expect(action).toBeTruthy();
-    action!.click();
-    await vi.waitFor(() => expect(container.textContent).toContain('They can be invited again.'));
-    expect(container.querySelector('#remove-room-user-reason')).toBeNull();
-    expect(container.querySelector('#remove-room-user-suspension')).toBeNull();
-    expect(removeMember).not.toHaveBeenCalled();
-    (q(container, 'button[type="submit"]') as HTMLButtonElement).click();
-    await vi.waitFor(() =>
-      expect(removeMember).toHaveBeenCalledWith({ roomId: 'room-1', userId: 'other' })
-    );
+    expect(rooms.removeMember).not.toHaveBeenCalled();
+  });
+
+  it('does not offer either action on the viewer’s own profile', async () => {
+    const { container } = await openConversationMemberMenu(true, 'Viewer');
+    expect(container.textContent).not.toContain('Remove from conversation');
+    expect(container.textContent).not.toContain('Moderate…');
+    expect(container.textContent).not.toContain('Remove from room');
   });
 
   it('hides the room removal action when member moderation is disabled', async () => {

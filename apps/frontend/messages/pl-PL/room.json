@@ -272,7 +272,7 @@
       "in_voice_call": "Podczas połączenia głosowego",
       "in_video_call": "Podczas rozmowy wideo",
       "remove_failed": "Nie udało się usunąć użytkownika z pokoju",
-      "remove_from_conversation": "Chcesz usunąć użytkownika {name} z rozmowy? Możesz ponownie zaprosić tę osobę.",
+      "remove_from_conversation": "Chcesz usunąć użytkownika {name} z rozmowy? Możesz ponownie zaprosić tę osobę. Jeśli aktywność członków jest widoczna, inni zobaczą, że to Ty usuwasz tę osobę.",
       "remove_success": "Usunięto {name} z pokoju",
       "search": "Szukaj"
     },
@@ -354,6 +354,10 @@
     "moderation": {
       "removing": "Usuwanie...",
       "remove_action": "Usuń z pokoju",
+      "remove_from_conversation": "Usuń z rozmowy",
+      "moderate": "Moderuj…",
+      "remove_conversation_title": "Usuń {user} z rozmowy",
+      "conversation_privacy": "W historii rozmowy nie pojawi się ani twoje imię, ani powód usunięcia.",
       "lift_title": "Cofnij zawieszenie użytkownika {user}",
       "lift": "Cofnij zawieszenie",
       "lifting": "Cofanie...",

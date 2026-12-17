@@ -88,6 +88,7 @@ can exercise pagination wiring without mounting the full chat room.
     {hasActiveCall}
     loading={false}
     {canBanRoomMembers}
+    isConversation={roomData.room.isConversation}
     isConversationMember={roomData.isConversationMember}
     {currentUserId}
     membersStore={roomMembersStore}

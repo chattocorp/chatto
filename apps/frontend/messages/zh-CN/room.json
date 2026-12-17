@@ -265,7 +265,7 @@
       "in_voice_call": "正在语音通话",
       "in_video_call": "正在视频通话",
       "remove_failed": "无法将用户移出聊天室",
-      "remove_from_conversation": "要将 {name} 移出对话吗？之后可以再次邀请对方。",
+      "remove_from_conversation": "要将 {name} 移出对话吗？之后可以再次邀请对方。显示成员动态时，其他人可以看到是你移除了此人。",
       "remove_success": "已将 {name} 移出聊天室",
       "search": "搜索"
     },
@@ -347,6 +347,10 @@
     "moderation": {
       "removing": "正在移出...",
       "remove_action": "移出聊天室",
+      "remove_from_conversation": "移出对话",
+      "moderate": "处理违规…",
+      "remove_conversation_title": "将 {user} 移出对话",
+      "conversation_privacy": "对话记录不会显示你的名字或移除原因。",
       "lift_title": "解除 {user} 的暂停加入",
       "lift": "解除暂停",
       "lifting": "正在解除...",

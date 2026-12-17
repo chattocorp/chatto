@@ -2,7 +2,7 @@
 @component
 
 The commands for a user: Open conversation, View profile, Edit profile, Manage
-bot, View in admin, Copy user ID, and Remove from room, which is always last.
+bot, View in admin, Copy user ID, and removal actions.
 A command shows only when the host supplies what it needs and the viewer may
 use it. Render it inside a menu context: a `ContextMenu`, or a host that calls
 `provideMenuContext`, such as the room sidebar's Profile View.
@@ -20,8 +20,9 @@ use it. Render it inside a menu context: a `ContextMenu`, or a host that calls
     user,
     canSendMessage = false,
     canBanFromRoom = false,
-    banningFromRoom = false,
+    isConversation = false,
     onSendMessage,
+    onRemoveFromConversation,
     onBanFromRoom,
     onOpenProfile,
     onClose
@@ -35,8 +36,10 @@ use it. Render it inside a menu context: a `ContextMenu`, or a host that calls
     };
     canSendMessage?: boolean;
     canBanFromRoom?: boolean;
-    banningFromRoom?: boolean;
+    isConversation?: boolean;
     onSendMessage?: () => void;
+    /** A participant removal can identify the actor in the conversation. */
+    onRemoveFromConversation?: () => void;
     onBanFromRoom?: () => void;
     /** Shows "View profile" when set. */
     onOpenProfile?: (userId: string) => void;
@@ -140,13 +143,21 @@ use it. Render it inside a menu context: a `ContextMenu`, or a host that calls
 <MenuItem icon="icon-[uil--copy]" onclick={() => void handleCopyUserId()} dataTestid="copy-user-id">
   {m('chat.user_menu.copy_user_id')}
 </MenuItem>
+{#if onRemoveFromConversation}
+  <MenuItem icon="icon-[uil--user-minus]" tone="danger" onclick={onRemoveFromConversation}>
+    {m('room.moderation.remove_from_conversation')}
+  </MenuItem>
+{/if}
 {#if canBanFromRoom}
   <MenuItem
-    icon="icon-[uil--user-minus]"
+    icon={isConversation ? 'icon-[uil--shield]' : 'icon-[uil--user-minus]'}
     tone="danger"
     onclick={handleBanFromRoom}
-    disabled={banningFromRoom}
   >
-    {banningFromRoom ? m('room.moderation.removing') : m('room.moderation.remove_action')}
+    {#if isConversation}
+      {m('room.moderation.moderate')}
+    {:else}
+      {m('room.moderation.remove_action')}
+    {/if}
   </MenuItem>
 {/if}

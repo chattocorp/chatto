@@ -265,7 +265,7 @@
       "in_voice_call": "In una chiamata vocale",
       "in_video_call": "In una videochiamata",
       "remove_failed": "Impossibile rimuovere l’utente dalla stanza",
-      "remove_from_conversation": "Vuoi rimuovere {name} dalla conversazione? Potrai invitare di nuovo questa persona.",
+      "remove_from_conversation": "Vuoi rimuovere {name} dalla conversazione? Potrai invitare di nuovo questa persona. Se l’attività dei membri è visibile, gli altri vedranno che hai rimosso questa persona.",
       "remove_success": "{name} è stato rimosso dalla stanza",
       "search": "Cerca"
     },
@@ -347,6 +347,10 @@
     "moderation": {
       "removing": "Rimozione...",
       "remove_action": "Rimuovi dalla stanza",
+      "remove_from_conversation": "Rimuovi dalla conversazione",
+      "moderate": "Modera…",
+      "remove_conversation_title": "Rimuovi {user} dalla conversazione",
+      "conversation_privacy": "La cronologia della conversazione non mostrerà il tuo nome né il motivo della rimozione.",
       "lift_title": "Revoca la sospensione di {user}",
       "lift": "Revoca sospensione",
       "lifting": "Revoca in corso...",

@@ -58,8 +58,13 @@ Each human member can invite people unless a decision denies `room.invite`.
 Each human member can remove another member from an active conversation,
 even the creator. When membership activity is visible, the conversation
 shows who removed whom. The person can accept another invitation.
-Suspension requires a separate permission. When the last member leaves,
-Chatto archives the conversation and keeps its history (ADR-134, FDR-019).
+Open the person's menu from the member list or from a message they wrote.
+Members with `room.remove-member` can also choose **Moderate…** in this menu.
+A moderator must give a reason and can suspend the person.
+The conversation history shows an ordinary departure when membership
+activity is visible. It omits the moderator's name and the reason.
+When the last member leaves, Chatto archives the conversation and keeps
+its history (ADR-134, FDR-019).
 
 By default, new members can read conversations started after they join.
 A person with access to the full history can choose to include it in an

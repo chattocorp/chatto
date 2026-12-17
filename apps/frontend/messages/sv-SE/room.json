@@ -265,7 +265,7 @@
       "in_voice_call": "I ett röstsamtal",
       "in_video_call": "I ett videosamtal",
       "remove_failed": "Det gick inte att ta bort användaren från rummet",
-      "remove_from_conversation": "Vill du ta bort {name} från konversationen? Personen kan bjudas in igen.",
+      "remove_from_conversation": "Vill du ta bort {name} från konversationen? Personen kan bjudas in igen. När medlemsaktivitet visas kan andra se att du tog bort personen.",
       "remove_success": "{name} togs bort från rummet",
       "search": "Sök"
     },
@@ -347,6 +347,10 @@
     "moderation": {
       "removing": "Tar bort...",
       "remove_action": "Ta bort från rummet",
+      "remove_from_conversation": "Ta bort från konversationen",
+      "moderate": "Moderera…",
+      "remove_conversation_title": "Ta bort {user} från konversationen",
+      "conversation_privacy": "Varken ditt namn eller orsaken till borttagningen visas i konversationshistoriken.",
       "lift_title": "Häv avstängningen för {user}",
       "lift": "Häv avstängning",
       "lifting": "Häver...",

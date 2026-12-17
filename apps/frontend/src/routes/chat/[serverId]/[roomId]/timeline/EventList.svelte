@@ -181,6 +181,16 @@
   });
 
   function openUserMenu(user: UserAvatarUserView | RoomMember, anchorRect: DOMRect | null) {
+    // On small screens the member list may never have opened. Check the
+    // author's current membership before offering a participant removal.
+    if (
+      roomPermissions.isConversationMember &&
+      !user.deleted &&
+      user.id !== stores.viewerId &&
+      !userInteractions.hasCurrentMember(user.id)
+    ) {
+      stores.loadRoomMembers(roomId);
+    }
     userInteractions.showUser(user, anchorRect);
   }
   const userSettings = $derived(timeFormatSettingsFor(currentUser.user?.settings));
@@ -1028,6 +1038,8 @@
       currentUserId={stores.viewerId ?? undefined}
       {canStartDMs}
       canBanRoomMembers={roomPermissions.canBanRoomMembers}
+      isConversation={roomPermissions.isConversation}
+      isConversationMember={roomPermissions.isConversationMember}
       {isUniversal}
       {onOpenProfile}
     />
