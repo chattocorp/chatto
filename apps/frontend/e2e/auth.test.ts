@@ -306,6 +306,9 @@ test.describe('Authentication', () => {
 
       // Should show validation error
       await authPage.expectError(/only letters, numbers, dots, dashes, underscores/i);
+
+      await authPage.completeUsernameInput.fill('invalid--user');
+      await authPage.expectError(/start and end with a letter or number/i);
     });
 
     test('shows validation error for short password', async ({ authPage }) => {

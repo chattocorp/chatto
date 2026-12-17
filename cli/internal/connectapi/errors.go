@@ -68,6 +68,7 @@ var connectErrorCodes = []struct {
 		core.ErrLoginTooShort,
 		core.ErrLoginTooLong,
 		core.ErrLoginInvalidCharacter,
+		core.ErrLoginInvalidFormat,
 		core.ErrUsernameBlocked,
 		core.ErrDisplayNameTooLong,
 		core.ErrDisplayNameInvalidCharacter,

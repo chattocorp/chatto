@@ -52,8 +52,7 @@
       "username_min": "Deve ter pelo menos 2 caracteres",
       "username_max": "Deve ter no máximo {max} caracteres",
       "username_charset": "Apenas letras, números, pontos, traços, sublinhados",
-      "username_end_alphanumeric": "Deve terminar com uma letra ou número",
-      "username_no_consecutive_periods": "Não são permitidos períodos consecutivos",
+      "username_format": "Deve começar e terminar com uma letra ou um algarismo. Separe os grupos com um único ponto, sublinhado ou hífen.",
       "passwords_match": "As passwords não coincidem",
       "fix_errors": "Corrigir os erros acima"
     },

@@ -11,7 +11,7 @@ import "chatto/api/v1/users.proto";
 
 // Request to create a user as a local operator action.
 message CreateUserRequest {
-  // Required login for the new user.
+  // Required login for the new user. See chatto.api.v1.UpdateUserProfileRequest for the format.
   string login = 1 [(buf.validate.field).string = {
     min_len: 1
     max_len: 254
@@ -40,7 +40,7 @@ message CreateUserResponse {
 message ImportUserRequest {
   // Required non-zero UUID. Reuse it only with exactly the same input.
   string operation_key = 1 [(buf.validate.field).string.uuid = true];
-  // Required destination username.
+  // Required destination username. See chatto.api.v1.UpdateUserProfileRequest for the format.
   string login = 2 [(buf.validate.field).string = {
     min_len: 1
     max_len: 254
@@ -154,7 +154,7 @@ message UpdateUserRequest {
   string user_id = 1 [(buf.validate.field).string.min_len = 1];
   // New display name, when changing it.
   optional string display_name = 2;
-  // New login identifier, when changing it.
+  // New login identifier, when changing it. See chatto.api.v1.UpdateUserProfileRequest for the format.
   optional string login = 3;
 }
 

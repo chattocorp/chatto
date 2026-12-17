@@ -14,6 +14,89 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestNormalizeProviderUsername(t *testing.T) {
+	for _, tt := range []struct {
+		claim, want string
+	}{
+		{"  John..M...Doe  ", "john.m.doe"},
+		{"_foo__bar_", "foo_bar"},
+		{"-foo.-_bar-", "foo.bar"},
+		{"foo--._bar", "foo-bar"},
+		{"john..", "john"},
+		{"..john", "john"},
+		{"a_", "a"},
+		{"._-", ""},
+		{"john @ Doe", "john @ doe"},
+	} {
+		t.Run(tt.claim, func(t *testing.T) {
+			require.Equal(t, tt.want, NormalizeProviderUsername(tt.claim))
+		})
+	}
+}
+
+func TestManagedProviderUsernameWithRepeatedPeriods(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	c.config.AuthProviders = []config.AuthProviderConfig{{ID: "company", Type: "github", ManageUsernames: true}}
+	for subject, want := range []string{"john.doe", "john.doe-2"} {
+		flow := &PendingExternalIdentityFlow{
+			Kind: ExternalIdentityFlowKindCreate, ProviderID: "company", ProviderType: "github",
+			Issuer: "company", Subject: fmt.Sprint(subject), ProviderUsername: "John..Doe",
+		}
+		suggestion, err := c.SuggestProviderUsername(flow.ProviderUsername)
+		require.NoError(t, err)
+		require.Equal(t, want, suggestion)
+
+		user, err := c.CreateUserForExternalIdentity(ctx, "ignored", "John", flow)
+		require.NoError(t, err)
+		require.Equal(t, want, user.Login)
+	}
+}
+
+func TestManagedProviderUsernameSyncKeepsLegacyFormatUntilProviderRenames(t *testing.T) {
+	for _, tt := range []struct {
+		login, claim string
+		limit        int
+	}{
+		{"john..doe", " John..Doe ", 64},
+		{"john..doe-2", "john..doe", 64},
+		{"foo_", "foo_", 64},
+		{"foo_-2", "foo_", 64},
+		{"foo--bar-2", "foo--bar", 64},
+		{"foo_-2", "foo_x", 6},
+	} {
+		t.Run(tt.login+" from "+tt.claim, func(t *testing.T) {
+			c, _ := setupTestCore(t)
+			ctx := testContext(t)
+			c.config.AuthProviders = []config.AuthProviderConfig{{
+				ID: "company", Type: "github", ManageUsernames: true, UpdateUsernames: true,
+			}}
+			user := mustCreateUser(t, ctx, c, SystemActorID, "historical-user", "John", "password123")
+			recordLegacyLogin(t, ctx, c, user.Id, tt.login)
+			require.NoError(t, c.LinkExternalIdentity(ctx, "company", "github", "company", "subject", user.Id))
+			c.config.Accounts.MaxLoginLength = &tt.limit
+
+			require.NoError(t, c.SyncProviderUsername(ctx, user.Id, "company", tt.claim))
+			current, err := c.GetUser(ctx, user.Id)
+			require.NoError(t, err)
+			require.Equal(t, tt.login, current.Login)
+
+			require.NoError(t, c.SyncProviderUsername(ctx, user.Id, "company", "New...X"))
+			current, err = c.GetUser(ctx, user.Id)
+			require.NoError(t, err)
+			require.Equal(t, "new.x", current.Login)
+		})
+	}
+}
+
+func TestManagedProviderUsernameTruncatesBeforeSeparator(t *testing.T) {
+	c, _ := setupTestCore(t)
+	c.config.Accounts.MaxLoginLength = new(6)
+	for _, sep := range []string{".", "_", "-"} {
+		require.Equal(t, "foo-2", c.loginCandidate("foo"+sep+"x", 2))
+	}
+}
+
 func TestManagedProviderAccountPolicy(t *testing.T) {
 	c, _ := setupTestCore(t)
 	ctx := testContext(t)
@@ -209,7 +292,7 @@ func TestManagedProviderUsernameValidation(t *testing.T) {
 	c.config.Accounts.MaxLoginLength = new(80)
 	ctx := testContext(t)
 	c.config.AuthProviders = []config.AuthProviderConfig{{ID: "company", Type: "github", ManageUsernames: true}}
-	for _, base := range []string{"", "person@example.com", "admin", "a", strings.Repeat("x", c.LoginLengthLimit()+1)} {
+	for _, base := range []string{"", "person@example.com", "admin", "a", "a_", "._-", strings.Repeat("x", c.LoginLengthLimit()+1)} {
 		_, err := c.CreateUserForExternalIdentity(ctx, "valid-override", "Person", &PendingExternalIdentityFlow{
 			Kind: ExternalIdentityFlowKindCreate, ProviderID: "company", ProviderType: "github", Issuer: "company", Subject: "validation", ProviderUsername: base,
 		})
