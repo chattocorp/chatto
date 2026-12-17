@@ -24,6 +24,9 @@ import '../app.css';
 import { NotificationSignalKind } from '@chatto/client/api/notifications';
 import type { RoomsListGroup, RoomsListItem } from '$lib/state/server/navigation';
 import { getToasts, toast } from '$lib/ui/toast';
+import { getTextDirection } from '$lib/i18n/runtime';
+import { selectableLocales } from '$lib/i18n/locales';
+import { setReactiveLocale } from '$lib/i18n/state.svelte';
 import { TOUCH_ONLY_QUERY } from '$lib/utils/inputMediaQueries';
 
 const { mocks } = vi.hoisted(() => ({
@@ -455,8 +458,8 @@ describe('RoomList', () => {
   it.each([
     [0, 'now'],
     [59 / 60, 'now'],
-    [1, '1min'],
-    [59, '59min'],
+    [1, '1m'],
+    [59, '59m'],
     [60, '1h'],
     [1439, '23h'],
     [1440, '1d'],
@@ -481,12 +484,12 @@ describe('RoomList', () => {
     await expect.element(time).toHaveTextContent(String(age));
     expect(time.getAttribute('datetime')).toBe(room.lastMessageAt);
     expect(time.getAttribute('title')).toBeTruthy();
-    expect(time.getAttribute('dir')).toBe('ltr');
+    expect(time.getAttribute('dir')).toBe('auto');
   });
 
   it.each([
-    [0, 'now', 60000, '1min'],
-    [59, '59min', 120000, '1h']
+    [0, 'now', 60000, '1m'],
+    [59, '59m', 120000, '1h']
   ])(
     'refreshes %s elapsed minutes from %s on the minute tick without replacing the room',
     async (minutes, initialAge, elapsed, updatedAge) => {
@@ -521,6 +524,49 @@ describe('RoomList', () => {
       }
     }
   );
+
+  it('keeps the widest minute label and RTL ages inside a narrow sidebar row', async () => {
+    const room = (mocks.store.navigation.rooms as RoomsListItem[]).find(
+      (entry) => entry.id === 'dm-with-participants'
+    )!;
+    room.lastMessageAt = new Date(Date.now() - 59 * 60000).toISOString();
+    const { container } = render(RoomList);
+    container.style.width = '280px';
+    const age = container.querySelector<HTMLTimeElement>('[data-testid="dm-activity-age"]')!;
+    const row = age.closest('a')!;
+    const name = row.querySelector<HTMLElement>('.min-w-0.flex-1')!;
+    const canvas = document.createElement('canvas').getContext('2d')!;
+    canvas.font = getComputedStyle(age).font;
+    const label = (locale: string) =>
+      new Intl.NumberFormat(locale, {
+        style: 'unit',
+        unit: 'minute',
+        unitDisplay: 'narrow'
+      }).format(59);
+    const widest = selectableLocales.reduce((longest, locale) =>
+      canvas.measureText(label(locale)).width > canvas.measureText(label(longest)).width
+        ? locale
+        : longest
+    );
+
+    try {
+      for (const locale of new Set([widest, 'ar', 'he-IL'] as const)) {
+        const direction = getTextDirection(locale);
+        container.dir = direction;
+        setReactiveLocale(locale);
+        await expect.element(age).toBeVisible();
+        await expect.element(age).toHaveTextContent(label(locale));
+        expect(getComputedStyle(age).direction).toBe(direction);
+        const rowBounds = row.getBoundingClientRect();
+        const ageBounds = age.getBoundingClientRect();
+        expect(ageBounds.left).toBeGreaterThanOrEqual(rowBounds.left);
+        expect(ageBounds.right).toBeLessThanOrEqual(rowBounds.right);
+        expect(name.getBoundingClientRect().width).toBeGreaterThan(0);
+      }
+    } finally {
+      setReactiveLocale('en-GB');
+    }
+  });
 
   it.each([undefined, null, 'invalid'])('omits unknown or invalid activity %s', (timestamp) => {
     const room = (mocks.store.navigation.rooms as RoomsListItem[]).find(

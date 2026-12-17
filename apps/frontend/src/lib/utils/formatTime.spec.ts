@@ -6,6 +6,7 @@ import {
   formatMessageTime,
   formatDate,
   formatDateTime,
+  formatCompactElapsedTime,
   formatMonthYear,
   formatDayLabel,
   formatHourDifference,
@@ -353,6 +354,33 @@ describe('fileDateGroup', () => {
       });
     } finally {
       await loadLocaleMessages('en-GB');
+      setReactiveLocale('en-GB');
+    }
+  });
+});
+
+describe('formatCompactElapsedTime', () => {
+  const now = Date.parse('2026-06-17T12:00:00Z');
+
+  it.each([
+    [-1, 'now'],
+    [0, 'now'],
+    [59, '59m'],
+    [60, '1h'],
+    [1439, '23h'],
+    [1440, '1d']
+  ])('formats %s elapsed minutes as %s', (minutes, expected) => {
+    expect(formatCompactElapsedTime(new Date(now - minutes * 60000), now, 'en-GB')).toBe(expected);
+  });
+
+  it('uses the app locale and omits invalid timestamps', () => {
+    const timestamp = new Date(now - 59 * 60000);
+    setReactiveLocale('de-DE');
+    try {
+      expect(formatCompactElapsedTime(timestamp, now)).toBe('59 Min.');
+      expect(formatCompactElapsedTime('invalid', now)).toBeNull();
+      expect(formatCompactElapsedTime(null, now)).toBeNull();
+    } finally {
       setReactiveLocale('en-GB');
     }
   });

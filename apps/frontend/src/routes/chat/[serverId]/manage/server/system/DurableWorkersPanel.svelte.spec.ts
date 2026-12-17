@@ -6,17 +6,18 @@ beforeAll(() => loadLocaleMessages('en-GB'));
 
 import { render } from 'vitest-browser-svelte';
 import { describe, expect, it } from 'vitest';
+import { setReactiveLocale } from '$lib/i18n/state.svelte';
 import DurableWorkersPanel from './DurableWorkersPanel.svelte';
 
 describe('DurableWorkersPanel', () => {
-  it('shows broker-derived worker health and queue state', () => {
+  it('shows broker-derived worker health and updates large counts with the app locale', async () => {
     const { container } = render(DurableWorkersPanel, {
       props: {
         workers: [
           {
             key: 'user_key_shredding',
             health: 'working',
-            pendingCount: '2',
+            pendingCount: '9007199254740993',
             ackPendingCount: '1',
             waitingCount: '1',
             redeliveredCount: '3',
@@ -29,6 +30,14 @@ describe('DurableWorkersPanel', () => {
 
     expect(container.textContent).toContain('In progress');
     expect(container.textContent).toContain('user_key_shredding');
+    const pending = container.querySelector<HTMLElement>('.text-warning')!;
+    await expect.element(pending).toHaveTextContent('9,007,199,254,740,993');
+    try {
+      setReactiveLocale('de-DE');
+      await expect.element(pending).toHaveTextContent('9.007.199.254.740.993');
+    } finally {
+      setReactiveLocale('en-GB');
+    }
   });
 
   it('names the job pools and keeps their broker keys available for support', () => {

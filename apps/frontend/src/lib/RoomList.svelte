@@ -6,7 +6,11 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 -->
 <script lang="ts">
   import { isPlainClick } from '$lib/navigation/isPlainClick';
-  import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
+  import {
+    formatCompactElapsedTime,
+    formatDateTime,
+    timeFormatSettingsFor
+  } from '$lib/utils/formatTime';
   import Interval from '$lib/lifecycle/Interval.svelte';
   import { conversationPath, userConversationRoomId } from '$lib/navigation/conversationPath';
   import { errorMessage } from '$lib/utils/errorMessage';
@@ -606,18 +610,6 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   const olderDMCount = $derived(dmRooms.length - defaultDMs.length);
   const timeSettings = $derived(timeFormatSettingsFor(stores.currentUser.user?.settings));
 
-  /** Compact elapsed posting time for sidebar metadata; unknown times stay absent. */
-  function dmActivityAge(timestamp: string | null | undefined): string | null {
-    if (!timestamp) return null;
-    const milliseconds = Date.parse(timestamp);
-    if (!Number.isFinite(milliseconds)) return null;
-    const minutes = Math.floor(Math.max(0, activityNow - milliseconds) / 60000);
-    if (minutes === 0) return m('room_list.activity_now');
-    if (minutes < 60) return `${minutes}min`;
-    if (minutes < 1440) return `${Math.floor(minutes / 60)}h`;
-    return `${Math.floor(minutes / 1440)}d`;
-  }
-
   let roomMap = $derived(new Map(navigation.rooms.map((r) => [r.id, r])));
   let channelMap = $derived(new Map(channels.map((r) => [r.id, r])));
   const dmMenuRoom = $derived(roomMap.get(dmUserMenu.target ?? ''));
@@ -1090,12 +1082,14 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
             </span>
             <span class="sr-only">{m('room_list.unread_messages')}</span>
           {/if}
-          {@const activityAge = isDM ? dmActivityAge(room.lastMessageAt) : null}
+          {@const activityAge = isDM
+            ? formatCompactElapsedTime(room.lastMessageAt, activityNow)
+            : null}
           {#if activityAge && room.lastMessageAt}
             <time
               datetime={room.lastMessageAt}
               title={formatDateTime(room.lastMessageAt, timeSettings)}
-              dir="ltr"
+              dir="auto"
               class={[
                 'relative top-px me-0.5 hidden shrink-0 text-xs tabular-nums group-focus-within/room:text-muted group-hover/room:text-muted @min-[240px]:inline',
                 isCurrentRoom ? 'text-muted' : 'text-muted/70'

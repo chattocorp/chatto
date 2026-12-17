@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatNumber } from '$lib/utils/formatNumber';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -105,7 +106,7 @@
   });
   const draftFilterKey = $derived(filterKey(draftFilter));
   const hasDraftChanges = $derived(draftFilterKey !== activeFilterKey);
-  const formattedTotalCount = $derived(formatTotalCount(eventLog.totalCount));
+  const formattedTotalCount = $derived(formatNumber(eventLog.totalCount));
   const loadedUrlAndServerKey = $derived(`${activeServerId}:${activeFilterKey}`);
   const eventTypeItems = $derived.by(() => {
     const query = draftEventTypeText.trim().toLowerCase();
@@ -144,11 +145,6 @@
     return Boolean(
       filter.eventType || filter.actorId || filter.createdAtFrom || filter.createdAtTo
     );
-  }
-
-  function formatTotalCount(count: string): string {
-    const numeric = Number(count);
-    return Number.isSafeInteger(numeric) ? numeric.toLocaleString() : count;
   }
 
   function formatTimestamp(iso: string): string {
@@ -239,7 +235,7 @@
           <span class="flex flex-wrap items-center gap-3">
             <span>
               {m('admin.event_log.filtered_scan', {
-                limit: eventLog.scanLimit.toLocaleString()
+                limit: formatNumber(eventLog.scanLimit)
               })}
             </span>
             {#if eventLog.hasOlder}
@@ -306,10 +302,10 @@
           {#if eventLog.hasActiveFilter}
             · {eventLog.scannedCount === 1
               ? m('admin.event_log.inspected_rows_one', {
-                  count: eventLog.scannedCount.toLocaleString()
+                  count: formatNumber(eventLog.scannedCount)
                 })
               : m('admin.event_log.inspected_rows_many', {
-                  count: eventLog.scannedCount.toLocaleString()
+                  count: formatNumber(eventLog.scannedCount)
                 })}
           {/if}
         {/snippet}

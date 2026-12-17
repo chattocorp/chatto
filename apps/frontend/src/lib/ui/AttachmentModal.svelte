@@ -12,7 +12,7 @@ Header, gallery controls and download stay outside the preview on all screens.
   import ImageZoomControls from './ImageZoomControls.svelte';
   import { toInlineEndDelta } from '$lib/i18n/direction';
   import { m } from '$lib/i18n/messages';
-  import { getLocale } from '$lib/i18n/runtime';
+  import { formatBytes } from '$lib/utils/formatNumber';
 
   import AttachmentDownload from '$lib/attachments/AttachmentDownload.svelte';
   import Dialog from './Dialog.svelte';
@@ -101,11 +101,7 @@ Header, gallery controls and download stay outside the preview on all screens.
   );
   const formattedSize = $derived.by(() => {
     if (size === null || !Number.isFinite(size) || size < 0) return null;
-    const unit = Math.min(4, Math.floor(Math.log2(Math.max(1, size)) / 10));
-    const value = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }).format(
-      size / 1024 ** unit
-    );
-    return `${value} ${['B', 'KiB', 'MiB', 'GiB', 'TiB'][unit]}`;
+    return formatBytes(size);
   });
 </script>
 

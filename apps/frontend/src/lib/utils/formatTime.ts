@@ -414,6 +414,26 @@ export function formatRelativeTime(
   return formatDate(date, settings, locale);
 }
 
+/** Format a short elapsed age for sidebar metadata. Missing dates have no label. */
+export function formatCompactElapsedTime(
+  timestamp: Date | string | null | undefined,
+  now: number = Date.now(),
+  locale: string = activeLocale()
+): string | null {
+  if (!timestamp) return null;
+  const time = toDate(timestamp).getTime();
+  if (!Number.isFinite(time)) return null;
+
+  const minutes = Math.floor(Math.max(0, now - time) / 60000);
+  if (minutes === 0) return m('room_list.activity_now');
+
+  const unit = minutes < 60 ? 'minute' : minutes < 1440 ? 'hour' : 'day';
+  const elapsed = Math.floor(minutes / (unit === 'minute' ? 1 : unit === 'hour' ? 60 : 1440));
+  return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'narrow' }).format(
+    elapsed
+  );
+}
+
 /** UTC offset of a time zone at one instant, in minutes. Undefined is the browser zone. */
 function utcOffsetMinutes(at: Date, timeZone: string | undefined): number | null {
   const name = getFormatter('en-US', { timeZone, timeZoneName: 'longOffset' })

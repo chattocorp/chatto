@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatNumber } from '$lib/utils/formatNumber';
   import type { AdminDurableWorkerStatus } from '$lib/api/adminDiagnostics';
   import { DataTable, Panel, Pill } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
@@ -45,14 +46,6 @@
         return 'muted';
     }
   }
-
-  function formatCount(value: string): string {
-    try {
-      return BigInt(value).toLocaleString();
-    } catch {
-      return value;
-    }
-  }
 </script>
 
 <Panel title={m('admin.system.durable_workers')} icon="iconify icon-[uil--cog]" noPadding>
@@ -76,14 +69,14 @@
       </td>
       <td class="px-4 py-3 font-mono text-sm">
         <span class={[worker.pendingCount !== '0' ? 'font-semibold text-warning' : '']}>
-          {formatCount(worker.pendingCount)}
+          {formatNumber(worker.pendingCount)}
         </span>
       </td>
       <td class="px-4 py-3 font-mono text-sm">
-        {formatCount(worker.ackPendingCount)}
+        {formatNumber(worker.ackPendingCount)}
       </td>
       <td class="px-4 py-3 font-mono text-sm">
-        {formatCount(worker.redeliveredCount)}
+        {formatNumber(worker.redeliveredCount)}
       </td>
       <td class="px-4 py-3 whitespace-nowrap">
         <div class="font-mono text-sm">{worker.ackFloorSequence}</div>
