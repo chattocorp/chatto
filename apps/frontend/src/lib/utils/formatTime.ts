@@ -356,45 +356,6 @@ export function fileDateGroup(
   };
 }
 
-/**
- * Group newest-first activity records under stable, localized date headings.
- * Records without an activity timestamp are omitted.
- */
-export function groupByActivityDate<T>(
-  items: readonly T[],
-  activityAt: (item: T) => Date | string | null | undefined,
-  settingsFor: (item: T) => TimeFormatSettings,
-  now: Date = new Date(),
-  locale: string = activeLocale()
-): ActivityDateSection<T>[] {
-  const sections: ActivityDateSection<T>[] = [];
-
-  for (const item of items) {
-    const timestamp = activityAt(item);
-    if (!timestamp) continue;
-
-    const settings = settingsFor(item);
-    const dateGroup = fileDateGroup(timestamp, settings, now, locale);
-    const label =
-      dateGroup.key === 'this-month'
-        ? formatMonthYear(timestamp, settings, locale)
-        : dateGroup.label;
-    const itemParts = dateParts(toDate(timestamp), settings);
-    const key =
-      dateGroup.key === 'this-month'
-        ? `this-month:${itemParts.year}-${String(itemParts.month).padStart(2, '0')}`
-        : dateGroup.key;
-    let section = sections.find((candidate) => candidate.key === key);
-    if (!section) {
-      section = { key, label, items: [] };
-      sections.push(section);
-    }
-    section.items.push(item);
-  }
-
-  return sections;
-}
-
 /** Group dated activity by calendar day in each item's viewer timezone, retaining input order. */
 export function groupByActivityDay<T>(
   items: readonly T[],

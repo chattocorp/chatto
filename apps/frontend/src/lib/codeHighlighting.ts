@@ -106,10 +106,6 @@ export function resolveCodeLanguage(language: string | null | undefined): string
   return languageAliases[normalized] ?? null;
 }
 
-export function canHighlightCodeLanguage(language: string): boolean {
-  return resolveCodeLanguage(language) !== null;
-}
-
 export function isCodeLanguageLoaded(language: string | null | undefined): boolean {
   const normalized = normalizeCodeLanguage(language);
   const resolved = resolveCodeLanguage(normalized);

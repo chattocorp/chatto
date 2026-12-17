@@ -64,19 +64,7 @@ export type GroupReorderResult =
   | { ok: true; changed: boolean }
   | { ok: false; changed: true; error: unknown; refreshRequested: true };
 
-export type GroupRoomOrder = Map<string, string[]>;
 export type GroupItemOrder = Map<string, AdminSidebarItem[]>;
-
-export function buildGroupRoomOrder(groups: AdminRoomGroup[]): GroupRoomOrder {
-  const map = new Map<string, string[]>();
-  for (const group of groups) {
-    map.set(
-      group.id,
-      group.rooms.map((room) => room.id)
-    );
-  }
-  return map;
-}
 
 export function buildGroupItemOrder(groups: AdminRoomGroup[]): GroupItemOrder {
   const map = new Map<string, AdminSidebarItem[]>();
@@ -86,16 +74,6 @@ export function buildGroupItemOrder(groups: AdminRoomGroup[]): GroupItemOrder {
       group.items ??
         group.rooms.map((room) => ({ id: `room:${room.id}`, kind: 'room' as const, room }))
     );
-  }
-  return map;
-}
-
-function buildRoomToGroup(snapshot: GroupRoomOrder): Map<string, string> {
-  const map = new Map<string, string>();
-  for (const [groupId, roomIds] of snapshot) {
-    for (const roomId of roomIds) {
-      map.set(roomId, groupId);
-    }
   }
   return map;
 }
@@ -127,30 +105,6 @@ function itemToMutationInput(item: AdminSidebarItem): AdminRoomLayoutItemMutatio
 export function sameOrder(a: readonly string[], b: readonly string[] | undefined): boolean {
   if (!b || a.length !== b.length) return false;
   return a.every((id, index) => id === b[index]);
-}
-
-export function planRoomMoveMutations(before: GroupRoomOrder, after: GroupRoomOrder): RoomMovePlan {
-  const beforeRoomGroup = buildRoomToGroup(before);
-  const afterRoomGroup = buildRoomToGroup(after);
-  const moves: MoveRoomMutationInput[] = [];
-  const reorders: ReorderRoomsMutationInput[] = [];
-
-  for (const [roomId, groupId] of afterRoomGroup) {
-    if (beforeRoomGroup.get(roomId) !== groupId) {
-      moves.push({ roomId, groupId });
-    }
-  }
-
-  for (const [groupId, orderedRoomIds] of after) {
-    if (!sameOrder(orderedRoomIds, before.get(groupId))) {
-      reorders.push({
-        groupId,
-        items: orderedRoomIds.map((id) => ({ kind: 'room', id }))
-      });
-    }
-  }
-
-  return { moves, linkMoves: [], reorders };
 }
 
 export function planSidebarItemMutations(

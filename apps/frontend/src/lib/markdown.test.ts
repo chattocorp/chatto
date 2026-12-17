@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderInlineMarkdown, renderMarkdown } from './markdown';
 import {
-  canHighlightCodeLanguage,
+  resolveCodeLanguage,
   CODE_LANGUAGE_OPTIONS,
   ensureCodeLanguageLoaded,
   isCodeLanguageLoaded,
@@ -787,8 +787,8 @@ describe('renderMarkdown', () => {
     });
 
     it('derives aliases from Highlight.js supported language metadata', () => {
-      expect(canHighlightCodeLanguage('pas')).toBe(true);
-      expect(canHighlightCodeLanguage('notalanguage')).toBe(false);
+      expect(resolveCodeLanguage('pas')).toBe('delphi');
+      expect(resolveCodeLanguage('notalanguage')).toBeNull();
     });
 
     it('registers aliases on the shared lowlight instance', async () => {

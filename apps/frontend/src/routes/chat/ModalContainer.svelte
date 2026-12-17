@@ -8,7 +8,6 @@
   import AttachmentViewerModal from './modals/AttachmentViewerModal.svelte';
   import ImageViewerModal from './modals/ImageViewerModal.svelte';
   import EditAttachmentDescriptionModal from './modals/EditAttachmentDescriptionModal.svelte';
-  import HtmlViewerModal from './modals/HtmlViewerModal.svelte';
   import LeaveRoomModal from './modals/LeaveRoomModal.svelte';
   import RemoveServerModal from './modals/RemoveServerModal.svelte';
   import ServerRecommendationModal from './modals/ServerRecommendationModal.svelte';
@@ -45,8 +44,6 @@
       <ImageViewerModal {modal} onclose={closeModal} />
     {:else if modal.type === 'editAttachmentDescription'}
       <EditAttachmentDescriptionModal {modal} onclose={closeModal} />
-    {:else if modal.type === 'htmlViewer'}
-      <HtmlViewerModal {modal} onclose={closeModal} />
     {/if}
   {/key}
 {/if}

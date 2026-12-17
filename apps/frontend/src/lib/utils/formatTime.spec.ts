@@ -11,7 +11,6 @@ import {
   formatHourDifference,
   timeZoneDifferenceMinutes,
   formatCompactDateTime,
-  groupByActivityDate,
   groupByActivityDay,
   isSameDay,
   type TimeFormatSettings
@@ -356,61 +355,6 @@ describe('fileDateGroup', () => {
       await loadLocaleMessages('en-GB');
       setReactiveLocale('en-GB');
     }
-  });
-});
-
-describe('groupByActivityDate', () => {
-  it('uses a whitespace-free key for a localized current-month heading', () => {
-    const sections = groupByActivityDate(
-      [{ createdAt: '2026-06-10T08:00:00Z' }],
-      (item) => item.createdAt,
-      () => utc12,
-      new Date('2026-06-17T12:00:00Z'),
-      'en-US'
-    );
-
-    expect(sections).toHaveLength(1);
-    expect(sections[0]).toMatchObject({ key: 'this-month:2026-06', label: 'June 2026' });
-    expect(sections[0]?.key).not.toMatch(/\s/);
-  });
-});
-
-describe('groupByActivityDate', () => {
-  const now = new Date('2026-06-17T12:00:00Z');
-
-  it('keeps input order and omits records without activity', () => {
-    const items = [
-      { id: 'new', timestamp: '2026-06-17T08:00:00Z' },
-      { id: 'missing', timestamp: null },
-      { id: 'older', timestamp: '2026-06-16T08:00:00Z' }
-    ];
-
-    expect(
-      groupByActivityDate(
-        items,
-        (item) => item.timestamp,
-        () => utc12,
-        now,
-        'en-GB'
-      )
-    ).toEqual([
-      { key: 'today', label: 'Today', items: [items[0]] },
-      { key: 'yesterday', label: 'Yesterday', items: [items[2]] }
-    ]);
-  });
-
-  it('uses a calendar label for activity from earlier in the current month', () => {
-    const items = [{ timestamp: '2026-06-10T08:00:00Z' }];
-
-    expect(
-      groupByActivityDate(
-        items,
-        (item) => item.timestamp,
-        () => utc12,
-        now,
-        'en-GB'
-      )
-    ).toEqual([{ key: 'this-month:2026-06', label: 'June 2026', items }]);
   });
 });
 
