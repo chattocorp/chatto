@@ -3,6 +3,7 @@
     "code_source": "Kilde",
     "code_render": "Visning",
     "code_render_failed": "Forhåndsvisningen er utilgjengelig. Kilden er fortsatt tilgjengelig.",
+    "code_shader": "GLSL-skyggelegger",
     "keyboard_shortcuts": {
       "description": "Velg taster for vanlige handlinger",
       "system": "Systemomfattende hurtigtaster",
