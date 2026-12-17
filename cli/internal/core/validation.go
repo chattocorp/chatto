@@ -109,7 +109,7 @@ func LoginDisplayName(login string) string {
 
 // ValidateLogin validates a login/username for allowed characters and length.
 // Allowed: ASCII letters, digits, periods, underscores, hyphens.
-// Must start with a letter or digit and must not end with a period.
+// Must start with a letter or digit. Consecutive and trailing periods are invalid.
 // Length: MinLoginLength to maxLength characters.
 func ValidateLogin(login string, maxLength int) error {
 	if len(login) < MinLoginLength {
@@ -131,6 +131,9 @@ func ValidateLogin(login string, maxLength int) error {
 		}
 	}
 
+	if strings.Contains(login, "..") {
+		return ErrLoginConsecutivePeriods
+	}
 	if strings.HasSuffix(login, ".") {
 		return ErrLoginInvalidCharacter
 	}

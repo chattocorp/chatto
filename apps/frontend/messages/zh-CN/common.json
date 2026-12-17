@@ -52,7 +52,8 @@
       "username_min": "至少需要 2 个字符",
       "username_max": "最多可输入 {max} 个字符",
       "username_charset": "只能使用字母、数字、点、短横线和下划线",
-      "username_end_alphanumeric": "必须以字母或数字结尾",
+      "username_start_alphanumeric": "必须以字母或数字开头",
+      "username_no_trailing_period": "不能以点结尾",
       "username_no_consecutive_periods": "不能使用连续的点",
       "passwords_match": "两次输入的密码不一致",
       "fix_errors": "请修正上述错误"

@@ -52,7 +52,8 @@
       "username_min": "Må bestå av minst 2 tegn",
       "username_max": "Må være på maksimalt {max} tegn",
       "username_charset": "Bare bokstaver, tall, prikker, bindestreker, understreker",
-      "username_end_alphanumeric": "Må slutte med en bokstav eller et tall",
+      "username_start_alphanumeric": "Må begynne med en bokstav eller et tall",
+      "username_no_trailing_period": "Kan ikke slutte med punktum",
       "username_no_consecutive_periods": "Ingen sammenhengende perioder tillatt",
       "passwords_match": "Passordene samsvarer ikke",
       "fix_errors": "Rett opp feilene ovenfor"

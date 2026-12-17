@@ -202,6 +202,10 @@ describe('new-account provider confirmation', () => {
     await expect.element(username).toBeEnabled();
     await expect.element(username).toHaveValue('alice.example.social');
 
+    await username.fill('-alice');
+    await expect.element(screen.getByText('Must start with a letter or number')).toBeVisible();
+    await expect.element(screen.getByRole('button', { name: 'Create account' })).toBeDisabled();
+
     // The preview follows the form, so the user sees the profile they create.
     const preview = screen.getByRole('region', { name: 'Profile preview' });
     await username.fill('alice');

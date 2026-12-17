@@ -445,7 +445,8 @@ type CreateExternalIdentityAccountRequest struct {
 	Token string `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
 	// Desired username. Ignored when choose_username is externally managed;
 	// the server assigns a name from the verified provider claim in that case.
-	// Otherwise, it must meet the server requirements for username length and format.
+	// The assigned username must meet the server requirements for length and
+	// format. Consecutive and trailing periods are invalid.
 	Login string `protobuf:"bytes,2,opt,name=login,proto3" json:"login,omitempty"`
 	// Desired display name. Ignored when choose_display_name is externally
 	// managed. When omitted, the server uses a valid provider hint and otherwise

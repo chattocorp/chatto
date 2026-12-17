@@ -83,6 +83,50 @@ describe('invite-only registration', () => {
     }
   });
 
+  it('rejects a username that starts with punctuation before submitting', async () => {
+    const fetcher = vi.fn<typeof fetch>(async (input) => {
+      switch (String(input)) {
+        case '/auth/register':
+          return Response.json({ message: 'sent' });
+        case '/auth/register/verify-code':
+          return Response.json({ completionToken: 'completion-token' });
+        default:
+          throw new Error('Unexpected request');
+      }
+    });
+    vi.stubGlobal('fetch', fetcher);
+    const page = render(RegisterPage, {
+      props: {
+        data: {
+          redirectUrl: '/',
+          user: null,
+          serverInfo: serverInfo({ accountCreationPolicy: 'open' }),
+          serverInfoLoaded: true,
+          admissionId: '',
+          invitationRequired: false,
+          externalIdentityToken: ''
+        }
+      }
+    });
+    await page.getByLabelText('Email').fill('new@example.test');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    for (let digit = 1; digit <= 6; digit++) {
+      await page.getByLabelText(`Digit ${digit}`).fill(String(digit));
+    }
+    await page.getByRole('button', { name: 'Submit' }).click();
+
+    const username = page.getByLabelText('Username');
+    const create = page.getByRole('button', { name: 'Create Account' });
+    await page.getByLabelText('Password', { exact: true }).fill('password123');
+    await page.getByLabelText('Confirm Password').fill('password123');
+    await username.fill('_alice');
+    await expect.element(page.getByText('Must start with a letter or number')).toBeVisible();
+    await expect.element(create).toBeDisabled();
+
+    await username.fill('alice_');
+    await expect.element(create).toBeEnabled();
+  });
+
   it('requires an invitation code before showing account creation choices', async () => {
     const { getByText, getByLabelText } = render(RegisterPage, {
       props: {

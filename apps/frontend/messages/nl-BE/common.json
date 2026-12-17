@@ -52,7 +52,8 @@
       "username_min": "Moet minimaal 2 tekens lang zijn",
       "username_max": "Mag maximaal {max} tekens lang zijn",
       "username_charset": "Alleen letters, cijfers, punten, streepjes en onderstrepingstekens",
-      "username_end_alphanumeric": "Moet eindigen met een letter of cijfer",
+      "username_start_alphanumeric": "Moet beginnen met een letter of cijfer",
+      "username_no_trailing_period": "Mag niet eindigen met een punt",
       "username_no_consecutive_periods": "Geen opeenvolgende perioden toegestaan",
       "passwords_match": "Wachtwoorden komen niet overeen",
       "fix_errors": "Los de bovenstaande fouten op"

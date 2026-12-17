@@ -75,7 +75,7 @@ describe('Bot administration page', () => {
     expect(container.textContent).not.toContain('Key name');
   });
 
-  it('accepts a bot username without a suffix', async () => {
+  it('rejects consecutive periods and accepts a username without a suffix', async () => {
     server.permissions.canCreateBots = true;
     const { container } = render(BotsPage);
 
@@ -84,14 +84,16 @@ describe('Bot administration page', () => {
     const login = document.querySelector<HTMLInputElement>('#bot-login')!;
     const displayName = document.querySelector<HTMLInputElement>('#bot-display-name')!;
     const dialog = login.closest('dialog')!;
-    await userEvent.fill(login, 'helper');
     await userEvent.fill(displayName, 'Helper');
-
-    expect(dialog.textContent).not.toContain('must end in _bot');
-    expect(login.getAttribute('aria-invalid')).not.toBe('true');
+    await userEvent.fill(login, 'a..b');
     const submit = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button')).find(
       (button) => button.textContent?.trim() === 'Create bot'
     );
+    expect(dialog.textContent).toContain('No consecutive periods allowed');
+    expect(submit?.disabled).toBe(true);
+
+    await userEvent.fill(login, 'helper');
+    expect(login.getAttribute('aria-invalid')).not.toBe('true');
     expect(submit?.disabled).toBe(false);
   });
 

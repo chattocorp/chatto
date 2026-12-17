@@ -3008,7 +3008,7 @@ Request creation of a bot owned by the human caller or a bot caller's human owne
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `login` | `string` | Bot login. Uses the same username rules as a human account. |
+| `login` | `string` | Bot login. Uses the same username rules as a human account, including the restriction on consecutive and trailing periods. |
 | `display_name` | `string` | Public display name. |
 | `api_key_name` | `optional string` | Optional name for the initial API key. Defaults to "Default key". |
 
@@ -4935,7 +4935,7 @@ to apply or reset. Fields outside the mask stay unchanged.
 | --- | --- | --- |
 | `user_id` | `string` | Required target user ID. Self-updates are allowed. Updating another user requires the applicable account-management or bot-management authority. |
 | `display_name` | `optional string` | New non-empty display name. The server also rejects control and confusing invisible characters. |
-| `login` | `optional string` | New login identifier, when changing it. The server accepts ASCII letters, digits, period, underscore, and hyphen, starting with a letter or digit. |
+| `login` | `optional string` | New login identifier, when changing it. The server accepts ASCII letters, digits, periods, underscores, and hyphens. The login must start with a letter or digit. Consecutive and trailing periods are invalid. An existing login can stay in use even if it contains consecutive periods. |
 | `bio` | `optional string` | New Markdown biography, when changing it. Empty clears the bio. |
 | `update_mask` | `google.protobuf.FieldMask` | Editable fields to apply or reset: display_name, login, bio. Omit to infer populated fields; * selects all editable fields. An explicit empty mask is invalid. Unselected values are ignored. Selected absent values reset the field to its default, subject to field validation. |
 

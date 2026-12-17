@@ -124,7 +124,8 @@ func TestValidateLogin(t *testing.T) {
 		{"starts with underscore", "_alice", ErrLoginInvalidCharacter},
 		{"starts with hyphen", "-alice", ErrLoginInvalidCharacter},
 		{"ends with period", "alice.", ErrLoginInvalidCharacter},
-		{"ends with consecutive periods", "alice..", ErrLoginInvalidCharacter},
+		{"ends with consecutive periods", "alice..", ErrLoginConsecutivePeriods},
+		{"consecutive periods", "a..b", ErrLoginConsecutivePeriods},
 		{"minimum length ending with period", "a.", ErrLoginInvalidCharacter},
 
 		// Invalid - disallowed characters

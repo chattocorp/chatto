@@ -332,7 +332,9 @@ export class UpdateUserProfileRequest extends Message<UpdateUserProfileRequest> 
 
   /**
    * New login identifier, when changing it. The server accepts ASCII letters,
-   * digits, period, underscore, and hyphen, starting with a letter or digit.
+   * digits, periods, underscores, and hyphens. The login must start with a
+   * letter or digit. Consecutive and trailing periods are invalid. An existing
+   * login can stay in use even if it contains consecutive periods.
    *
    * @generated from field: optional string login = 3;
    */

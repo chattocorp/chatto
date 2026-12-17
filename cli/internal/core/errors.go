@@ -161,6 +161,9 @@ var (
 	// outside the allowed set (letters, digits, periods, underscores, hyphens).
 	ErrLoginInvalidCharacter = errors.New("username can only contain letters, numbers, periods, underscores, and hyphens")
 
+	// ErrLoginConsecutivePeriods is returned when a login contains two or more periods in a row.
+	ErrLoginConsecutivePeriods = errors.New("username cannot contain consecutive periods")
+
 	// ErrHumanAccountRequired is returned when a human-only operation targets a bot.
 	ErrHumanAccountRequired = errors.New("operation requires a human account")
 	// ErrPrivilegedModeUnavailable means the current user has no

@@ -27,7 +27,8 @@ export class CompleteSetupRequest extends Message<CompleteSetupRequest> {
   description = "";
 
   /**
-   * Required owner login. Normal username rules apply.
+   * Required owner login. Normal username rules apply, including the
+   * restriction on consecutive and trailing periods.
    *
    * @generated from field: string login = 3;
    */

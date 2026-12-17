@@ -4,7 +4,6 @@ import (
 	"errors"
 	"mime"
 	"net/http"
-	"regexp"
 	"strings"
 	"time"
 
@@ -17,11 +16,6 @@ import (
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
-)
-
-// Pre-compiled regexes for login validation
-var (
-	invalidCharsRegex = regexp.MustCompile(`[^a-z0-9._-]`)
 )
 
 func isStaleLoginCredentialError(err error) bool {
@@ -739,7 +733,7 @@ func (s *HTTPServer) setupAuthRoutes() {
 		}
 
 		// Validate login format
-		if err := validateRegistrationLogin(req.Login, s.core.LoginLengthLimit()); err != nil {
+		if err := core.ValidateLogin(req.Login, s.core.LoginLengthLimit()); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
@@ -1066,38 +1060,6 @@ func (s *HTTPServer) setupAuthRoutes() {
 // it to count the hash work.
 var hashResetPassword = func(password []byte) ([]byte, error) {
 	return bcrypt.GenerateFromPassword(password, bcrypt.DefaultCost)
-}
-
-// Registration also excludes consecutive periods.
-func validateRegistrationLogin(login string, maxLength int) error {
-	if strings.Contains(login, "..") {
-		return errors.New("username cannot contain consecutive periods")
-	}
-	return core.ValidateLogin(login, maxLength)
-}
-
-// deriveLoginFromEmail extracts a login name from an email address.
-// Takes the part before @, converts to lowercase, and removes invalid characters.
-// Valid characters: alphanumeric, underscore, dash, dot.
-func deriveLoginFromEmail(email string, maxLength int) string {
-	// Extract part before @
-	parts := strings.Split(email, "@")
-	base := strings.ToLower(parts[0])
-
-	// Remove invalid characters (keep only alphanumeric, underscore, dash, dot)
-	base = invalidCharsRegex.ReplaceAllString(base, "")
-
-	// Ensure minimum length
-	if len(base) < 2 {
-		base = "user"
-	}
-
-	// Truncate to max length
-	if len(base) > maxLength {
-		base = base[:maxLength]
-	}
-
-	return base
 }
 
 // isValidInternalRedirect checks if a redirect URL is safe (internal-only).

@@ -52,7 +52,8 @@
       "username_min": "Jābūt vismaz 2 rakstzīmēm",
       "username_max": "Jābūt ne vairāk kā {max} rakstzīmēm",
       "username_charset": "Tikai burti, cipari, punkti, domuzīmes, pasvītras",
-      "username_end_alphanumeric": "Jābeidzas ar burtu vai ciparu",
+      "username_start_alphanumeric": "Jāsākas ar burtu vai ciparu",
+      "username_no_trailing_period": "Nedrīkst beigties ar punktu",
       "username_no_consecutive_periods": "Nav atļauti secīgi periodi",
       "passwords_match": "Paroles nesakrīt",
       "fix_errors": "Lūdzu, izlabojiet iepriekš minētās kļūdas"

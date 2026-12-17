@@ -83,7 +83,9 @@ message UpdateUserProfileRequest {
   // confusing invisible characters.
   optional string display_name = 2 [(buf.validate.field).string = {min_len: 1, max_len: 32}];
   // New login identifier, when changing it. The server accepts ASCII letters,
-  // digits, period, underscore, and hyphen, starting with a letter or digit.
+  // digits, periods, underscores, and hyphens. The login must start with a
+  // letter or digit. Consecutive and trailing periods are invalid. An existing
+  // login can stay in use even if it contains consecutive periods.
   optional string login = 3 [(buf.validate.field).string = {
     min_len: 2
     max_len: 254

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getLocale } from '$lib/i18n/runtime';
-  import { MAX_LOGIN_LENGTH } from '$lib/validation/login';
+  import { validateLogin } from '$lib/validation/login';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { passwordValidationError as validateNewPassword } from '$lib/passwordValidation';
@@ -54,18 +54,10 @@
   });
 
   const emailSchema = z.string().email(m('common.validation.email'));
-  const loginSchema = z
-    .string()
-    .min(2, m('common.validation.username_min'))
-    .max(MAX_LOGIN_LENGTH, m('common.validation.username_max', { max: MAX_LOGIN_LENGTH }))
-    .regex(/^[a-zA-Z0-9._-]+$/, m('common.validation.username_charset'))
-    .refine((val) => !val.endsWith('.'), m('common.validation.username_end_alphanumeric'))
-    .refine((val) => !val.includes('..'), m('common.validation.username_no_consecutive_periods'));
-
   const normalizedEmail = $derived(email.trim().toLowerCase());
   const emailError = $derived(email ? validate(emailSchema, email) : undefined);
   const codeComplete = $derived(code.length === 6);
-  const loginError = $derived(login ? validate(loginSchema, login) : undefined);
+  const loginError = $derived(login ? validateLogin(login).error : undefined);
   const passwordError = $derived(password ? validateNewPassword(password) : undefined);
   const confirmError = $derived(
     confirmPassword && password !== confirmPassword

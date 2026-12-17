@@ -52,7 +52,8 @@
       "username_min": "يجب أن يتكون من حرفين على الأقل",
       "username_max": "يجب أن يتكون من {max} حرفًا على الأكثر",
       "username_charset": "فقط الحروف والأرقام والنقاط والشرطات والشرطات السفلية",
-      "username_end_alphanumeric": "يجب أن ينتهي بحرف أو رقم",
+      "username_start_alphanumeric": "يجب أن يبدأ بحرف أو رقم",
+      "username_no_trailing_period": "لا يمكن أن ينتهي بنقطة",
       "username_no_consecutive_periods": "لا يسمح بفترات متتالية",
       "passwords_match": "كلمات المرور غير متطابقة",
       "fix_errors": "الرجاء إصلاح الأخطاء أعلاه"

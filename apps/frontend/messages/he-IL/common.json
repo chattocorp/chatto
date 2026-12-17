@@ -52,7 +52,8 @@
       "username_min": "חייב להיות בן 2 תווים לפחות",
       "username_max": "חייב להיות באורך של {max} תווים לכל היותר",
       "username_charset": "רק אותיות, מספרים, נקודות, מקפים, קווים תחתונים",
-      "username_end_alphanumeric": "חייב להסתיים באות או מספר",
+      "username_start_alphanumeric": "חייב להתחיל באות או בספרה",
+      "username_no_trailing_period": "לא יכול להסתיים בנקודה",
       "username_no_consecutive_periods": "אין תקופות רצופות",
       "passwords_match": "סיסמאות אינן תואמות",
       "fix_errors": "אנא תקן את השגיאות למעלה"

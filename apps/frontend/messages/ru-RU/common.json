@@ -52,7 +52,8 @@
       "username_min": "Должно быть минимум 2 символа",
       "username_max": "Должно быть не более {max} символов.",
       "username_charset": "Только буквы, цифры, точки, тире, подчеркивания.",
-      "username_end_alphanumeric": "Должен заканчиваться буквой или цифрой",
+      "username_start_alphanumeric": "Должен начинаться с буквы или цифры",
+      "username_no_trailing_period": "Не может заканчиваться точкой",
       "username_no_consecutive_periods": "Никакие последовательные периоды не допускаются",
       "passwords_match": "Пароли не совпадают",
       "fix_errors": "Пожалуйста, исправьте ошибки выше"

@@ -5,6 +5,8 @@ package http_server
 import (
 	"net/http"
 	"net/url"
+	"regexp"
+	"strings"
 
 	"github.com/charmbracelet/log"
 	"github.com/chattocorp/chatto/cli/internal/config"
@@ -135,7 +137,7 @@ func registerTestEndpoints(auth *gin.RouterGroup, s *HTTPServer) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		if err := validateRegistrationLogin(req.Login, s.core.LoginLengthLimit()); err != nil {
+		if err := core.ValidateLogin(req.Login, s.core.LoginLengthLimit()); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
@@ -485,4 +487,22 @@ func registerTestWebhookEndpoints(webhooks *gin.RouterGroup, s *HTTPServer) {
 		}
 		c.JSON(http.StatusOK, gin.H{"success": true})
 	})
+}
+
+var (
+	invalidLoginChars  = regexp.MustCompile(`[^a-z0-9._-]`)
+	consecutivePeriods = regexp.MustCompile(`\.{2,}`)
+)
+
+// deriveLoginFromEmail builds a valid login from the local part of a test email.
+func deriveLoginFromEmail(email string, maxLength int) string {
+	localPart, _, _ := strings.Cut(email, "@")
+	base := invalidLoginChars.ReplaceAllString(strings.ToLower(localPart), "")
+	base = consecutivePeriods.ReplaceAllString(base, ".")
+	base = strings.TrimLeft(base, "._-")
+	base = strings.TrimRight(base[:min(len(base), maxLength)], ".")
+	if len(base) < core.MinLoginLength {
+		return "user"[:min(len("user"), maxLength)]
+	}
+	return base
 }

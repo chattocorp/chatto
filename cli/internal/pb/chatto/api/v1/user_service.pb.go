@@ -388,7 +388,9 @@ type UpdateUserProfileRequest struct {
 	// confusing invisible characters.
 	DisplayName *string `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3,oneof" json:"display_name,omitempty"`
 	// New login identifier, when changing it. The server accepts ASCII letters,
-	// digits, period, underscore, and hyphen, starting with a letter or digit.
+	// digits, periods, underscores, and hyphens. The login must start with a
+	// letter or digit. Consecutive and trailing periods are invalid. An existing
+	// login can stay in use even if it contains consecutive periods.
 	Login *string `protobuf:"bytes,3,opt,name=login,proto3,oneof" json:"login,omitempty"`
 	// New Markdown biography, when changing it. Empty clears the bio.
 	Bio *string `protobuf:"bytes,4,opt,name=bio,proto3,oneof" json:"bio,omitempty"`

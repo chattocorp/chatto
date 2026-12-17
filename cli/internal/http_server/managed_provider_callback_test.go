@@ -212,6 +212,7 @@ func TestManagedOIDCCallbackUsernameSync(t *testing.T) {
 		{"sync enabled", "provider-new", "provider-new", true, false, nil},
 		{"sync collision", "provider-new", "provider-new-2", true, true, nil},
 		{"invalid name still signs in", "invalid@name", "existing-name", true, false, core.ErrLoginInvalidCharacter},
+		{"consecutive periods still sign in", "a..b", "existing-name", true, false, core.ErrLoginConsecutivePeriods},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			issuer := newNoEmailOIDCIssuer(t, "client-id")
