@@ -21,9 +21,11 @@ Independent verification by the viewer requires an issuer (ADR-124).
   other providers. A new account is confirmed in the window that started the
   sign-in.
 - The linked external identity is the DID. A handle change does not change the
-  link. With `manage_usernames`, a new account gets the handle as its username.
-  A handle that is not a valid username, for example one longer than the
-  configured username limit, then prevents account creation, as for other providers.
+  link. With `manage_usernames`, a new account gets a username from the handle.
+  Chatto applies the [managed username rules](FDR-023-authentication-and-sessions.md).
+  For example, `xn--` in a handle becomes `xn-` in the username. The account
+  link and displayed handle still use the verified identity. A result longer
+  than the configured username limit prevents account creation.
 - A new account gets the display name and avatar of the user's public Bluesky
   profile (`app.bsky.actor.profile`) as suggestions, when the repository has
   one. Without it, the handle is the display name suggestion. A signed-in

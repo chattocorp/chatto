@@ -116,12 +116,17 @@ func (c *ChattoCore) IdentityUnlinkDisabled(identity ExternalIdentity) bool {
 	return false
 }
 
-var repeatedProviderUsernamePeriods = regexp.MustCompile(`\.{2,}`)
+var repeatedLoginSeparators = regexp.MustCompile(`[._-]{2,}`)
 
-// NormalizeProviderUsername trims surrounding whitespace, converts the name to
-// lowercase, and replaces each run of periods with a single period.
+// NormalizeProviderUsername trims surrounding whitespace and lowercases the
+// name. It keeps only the first separator in each run and removes separators
+// from both ends.
 func NormalizeProviderUsername(username string) string {
-	return repeatedProviderUsernamePeriods.ReplaceAllString(strings.ToLower(strings.TrimSpace(username)), ".")
+	name := strings.ToLower(strings.TrimSpace(username))
+	name = repeatedLoginSeparators.ReplaceAllStringFunc(name, func(run string) string {
+		return run[:1]
+	})
+	return strings.Trim(name, LoginSeparators)
 }
 
 // ProviderUsernameManaged returns the current creation policy for a provider.
@@ -266,6 +271,10 @@ const maxProviderUsernameCandidates = 1000
 // loginCandidate leaves room for the numeric collision suffix. It returns an
 // empty string when the suffix leaves no room for a leading letter or digit.
 func (c *ChattoCore) loginCandidate(base string, number int) string {
+	return c.loginCandidateWithTrim(base, number, LoginSeparators)
+}
+
+func (c *ChattoCore) loginCandidateWithTrim(base string, number int, trim string) string {
 	if number == 1 {
 		return base
 	}
@@ -274,7 +283,7 @@ func (c *ChattoCore) loginCandidate(base string, number int) string {
 	if room < 1 {
 		return ""
 	}
-	return strings.TrimRight(base[:min(len(base), room)], ".") + suffix
+	return strings.TrimRight(base[:min(len(base), room)], trim) + suffix
 }
 
 func (c *ChattoCore) validateProviderUsername(base string) error {
@@ -345,9 +354,9 @@ func (c *ChattoCore) SyncProviderUsername(ctx context.Context, userID, providerI
 		return err
 	}
 	for number := 1; number <= maxProviderUsernameCandidates; number++ {
-		// Keep names assigned before repeated periods were collapsed, including suffixes.
+		// Older servers trimmed only periods from a truncated base before adding a suffix.
 		if user.Login == c.loginCandidate(base, number) ||
-			(legacyBase != base && user.Login == c.loginCandidate(legacyBase, number)) {
+			user.Login == c.loginCandidateWithTrim(legacyBase, number, ".") {
 			return nil
 		}
 	}

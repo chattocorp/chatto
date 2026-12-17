@@ -1,8 +1,8 @@
 /**
  * Login/username validation matching the backend rules.
  *
- * Allowed: ASCII letters, digits, periods, underscores, hyphens.
- * Must start with a letter or digit and cannot contain consecutive or trailing periods.
+ * Blocks of ASCII letters and digits can be separated by one period,
+ * underscore, or hyphen.
  * Each server enforces its configured maximum when assigning a username.
  * Mixed case is preserved; uniqueness and login are case-insensitive.
  */
@@ -33,14 +33,8 @@ export function validateLogin(login: string): ValidationResult {
   if (/[^a-zA-Z0-9._-]/.test(login)) {
     return { valid: false, error: m('common.validation.username_charset') };
   }
-  if (!/^[a-zA-Z0-9]/.test(login)) {
-    return { valid: false, error: m('common.validation.username_start_alphanumeric') };
-  }
-  if (login.includes('..')) {
-    return { valid: false, error: m('common.validation.username_no_consecutive_periods') };
-  }
-  if (login.endsWith('.')) {
-    return { valid: false, error: m('common.validation.username_no_trailing_period') };
+  if (!/^[a-zA-Z0-9]+([._-][a-zA-Z0-9]+)*$/.test(login)) {
+    return { valid: false, error: m('common.validation.username_format') };
   }
   return { valid: true };
 }

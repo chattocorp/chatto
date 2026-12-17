@@ -2,4 +2,4 @@
 type: fix
 ---
 
-Username forms and the server apply the same format rules. New and changed usernames cannot contain consecutive periods. If a sign-in provider sets the username, Chatto replaces repeated periods with one period. Existing usernames with consecutive periods still work.
+New and changed usernames use blocks of ASCII letters and digits, with a single period, underscore or hyphen between blocks. Chatto adjusts separators in provider-managed usernames to fit this format. Existing usernames still work. Servers that use the default blocked-username list now reserve `postmaster`, `hostmaster`, `webmaster`, `abuse`, `security` and `noreply`.

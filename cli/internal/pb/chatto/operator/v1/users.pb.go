@@ -27,8 +27,7 @@ const (
 // Request to create a user as a local operator action.
 type CreateUserRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Required login for the new user. Normal username rules apply, including
-	// the restriction on consecutive and trailing periods.
+	// Required login for the new user. See chatto.api.v1.UpdateUserProfileRequest for the format.
 	Login string `protobuf:"bytes,1,opt,name=login,proto3" json:"login,omitempty"`
 	// Optional display name. Defaults to the first 32 characters of the login.
 	DisplayName string `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
@@ -169,8 +168,7 @@ type ImportUserRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Required non-zero UUID. Reuse it only with exactly the same input.
 	OperationKey string `protobuf:"bytes,1,opt,name=operation_key,json=operationKey,proto3" json:"operation_key,omitempty"`
-	// Required destination username. Normal username rules apply, including
-	// the restriction on consecutive and trailing periods.
+	// Required destination username. See chatto.api.v1.UpdateUserProfileRequest for the format.
 	Login string `protobuf:"bytes,2,opt,name=login,proto3" json:"login,omitempty"`
 	// Defaults to the first 32 characters of the login.
 	DisplayName string `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
@@ -858,9 +856,7 @@ type UpdateUserRequest struct {
 	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	// New display name, when changing it.
 	DisplayName *string `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3,oneof" json:"display_name,omitempty"`
-	// New login identifier, when changing it. Consecutive and trailing periods
-	// are invalid. An existing login can stay in use if it contains consecutive
-	// periods.
+	// New login identifier, when changing it. See chatto.api.v1.UpdateUserProfileRequest for the format.
 	Login         *string `protobuf:"bytes,3,opt,name=login,proto3,oneof" json:"login,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

@@ -1,6 +1,9 @@
 package http_server
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // TestIsValidInternalRedirect tests the OAuth redirect URL validation logic.
 // This is a security test to prevent open redirect vulnerabilities.
@@ -53,5 +56,19 @@ func TestIsValidInternalRedirect(t *testing.T) {
 				t.Errorf("isValidInternalRedirect(%q) = %v, want %v", tt.redirect, got, tt.want)
 			}
 		})
+	}
+}
+
+func TestLoginHintNormalizesSeparators(t *testing.T) {
+	for _, tt := range []struct{ input, want string }{
+		{"_Foo__Bar_.@example.com", "foo_bar"},
+		{"John -_ Doe", "john-doe"},
+		{"john..", "john"},
+		{"a_", ""},
+		{strings.Repeat("a", 253) + "-b", strings.Repeat("a", 253)},
+	} {
+		if got := loginHint(tt.input); got != tt.want {
+			t.Errorf("loginHint(%q) = %q, want %q", tt.input, got, tt.want)
+		}
 	}
 }

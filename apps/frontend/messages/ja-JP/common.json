@@ -52,9 +52,7 @@
       "username_min": "少なくとも 2 文字である必要があります",
       "username_max": "最大 {max} 文字である必要があります",
       "username_charset": "文字、数字、ドット、ダッシュ、アンダースコアのみ",
-      "username_start_alphanumeric": "文字または数字で始める必要があります",
-      "username_no_trailing_period": "ドットで終えることはできません",
-      "username_no_consecutive_periods": "ドットを連続して使用することはできません",
+      "username_format": "文字または数字で始まり、文字または数字で終わる必要があります。文字や数字のまとまりは、ドット、アンダースコア、ハイフンのいずれか1文字で区切ってください。",
       "passwords_match": "パスワードが一致しません",
       "fix_errors": "上記のエラーを修正してください"
     },

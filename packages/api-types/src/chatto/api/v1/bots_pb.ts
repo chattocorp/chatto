@@ -561,8 +561,7 @@ export class BatchGetBotsResponse extends Message<BatchGetBotsResponse> {
  */
 export class CreateBotRequest extends Message<CreateBotRequest> {
   /**
-   * Bot login. Uses the same username rules as a human account, including
-   * the restriction on consecutive and trailing periods.
+   * Bot login. Uses the username format described in UpdateUserProfileRequest.
    *
    * @generated from field: string login = 1;
    */

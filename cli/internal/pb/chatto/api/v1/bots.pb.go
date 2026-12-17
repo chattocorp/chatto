@@ -649,8 +649,7 @@ func (x *BatchGetBotsResponse) GetBots() []*Bot {
 // Request creation of a bot owned by the human caller or a bot caller's human owner.
 type CreateBotRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Bot login. Uses the same username rules as a human account, including
-	// the restriction on consecutive and trailing periods.
+	// Bot login. Uses the username format described in UpdateUserProfileRequest.
 	Login string `protobuf:"bytes,1,opt,name=login,proto3" json:"login,omitempty"`
 	// Public display name.
 	DisplayName string `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`

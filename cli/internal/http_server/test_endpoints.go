@@ -489,18 +489,14 @@ func registerTestWebhookEndpoints(webhooks *gin.RouterGroup, s *HTTPServer) {
 	})
 }
 
-var (
-	invalidLoginChars  = regexp.MustCompile(`[^a-z0-9._-]`)
-	consecutivePeriods = regexp.MustCompile(`\.{2,}`)
-)
+var invalidLoginChars = regexp.MustCompile(`[^a-z0-9._-]`)
 
 // deriveLoginFromEmail builds a valid login from the local part of a test email.
 func deriveLoginFromEmail(email string, maxLength int) string {
 	localPart, _, _ := strings.Cut(email, "@")
 	base := invalidLoginChars.ReplaceAllString(strings.ToLower(localPart), "")
-	base = consecutivePeriods.ReplaceAllString(base, ".")
-	base = strings.TrimLeft(base, "._-")
-	base = strings.TrimRight(base[:min(len(base), maxLength)], ".")
+	base = core.NormalizeProviderUsername(base)
+	base = strings.TrimRight(base[:min(len(base), maxLength)], core.LoginSeparators)
 	if len(base) < core.MinLoginLength {
 		return "user"[:min(len("user"), maxLength)]
 	}

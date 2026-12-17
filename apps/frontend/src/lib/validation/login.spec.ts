@@ -10,41 +10,55 @@ import {
 } from './login';
 
 describe('validateLogin', () => {
-  describe('valid logins', () => {
-    const validLogins: [string, string][] = [
-      ['simple lowercase', 'alice'],
-      ['with digits', 'alice123'],
-      ['with period', 'alice.bob'],
-      ['with underscore', 'alice_bob'],
-      ['with hyphen', 'alice-bob'],
-      ['ends with underscore', 'alice_'],
-      ['ends with hyphen', 'alice-'],
-      ['starts with digit', '1alice'],
-      ['min length', 'ab'],
-      ['max length', 'a'.repeat(MAX_LOGIN_LENGTH)]
-    ];
+  const formatError =
+    'Start and end with a letter or number. Separate blocks with a single dot, underscore or hyphen.';
+  const characterError = 'Only letters, numbers, dots, dashes, underscores';
 
-    it.each(validLogins)('%s: %s', (_, login) => {
-      expect(validateLogin(login).valid).toBe(true);
-    });
+  it.each([
+    'alice',
+    'alice123',
+    'alice.bob',
+    'alice_bob',
+    'alice-bob',
+    'Alice',
+    'a1234567890',
+    '1alice',
+    'ab',
+    'a.b_c-3',
+    '7-8',
+    'a'.repeat(MAX_LOGIN_LENGTH)
+  ])('accepts %j', (login) => {
+    expect(validateLogin(login)).toEqual({ valid: true });
   });
 
   it.each([
     ['', 'Must be at least 2 characters'],
     ['a', 'Must be at least 2 characters'],
     ['a'.repeat(MAX_LOGIN_LENGTH + 1), 'Must be at most 254 characters'],
-    ['.alice', 'Must start with a letter or number'],
-    ['_alice', 'Must start with a letter or number'],
-    ['-alice', 'Must start with a letter or number'],
-    ['alice.', 'Cannot end with a period'],
-    ['alice..', 'No consecutive periods allowed'],
-    ['a..b', 'No consecutive periods allowed'],
-    ['a...b', 'No consecutive periods allowed'],
-    ['alice bob', 'Only letters, numbers, dots, dashes, underscores'],
-    ['alice@bob', 'Only letters, numbers, dots, dashes, underscores'],
-    ['álîce', 'Only letters, numbers, dots, dashes, underscores'],
-    ['alice😀', 'Only letters, numbers, dots, dashes, underscores'],
-    ['alice\n', 'Only letters, numbers, dots, dashes, underscores']
+    ['.alice', formatError],
+    ['_alice', formatError],
+    ['-alice', formatError],
+    ['alice.', formatError],
+    ['alice..', formatError],
+    ['a..b', formatError],
+    ['a.', formatError],
+    ['a...b', formatError],
+    ['a--b', formatError],
+    ['a__b', formatError],
+    ['a.-b', formatError],
+    ['a_-b', formatError],
+    ['alice-', formatError],
+    ['alice_', formatError],
+    ['a-_b', formatError],
+    ['alice bob', characterError],
+    ['alice@bob', characterError],
+    ['alice!', characterError],
+    ['alice/bob', characterError],
+    ['alice😀', characterError],
+    ['алиса', characterError],
+    ['álîce', characterError],
+    ['#alice', characterError],
+    ['alice\n', characterError]
   ])('rejects %j with a localized error', (login, error) => {
     expect(validateLogin(login)).toEqual({ valid: false, error });
   });

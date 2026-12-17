@@ -82,10 +82,9 @@ message UpdateUserProfileRequest {
   // New non-empty display name. The server also rejects control and
   // confusing invisible characters.
   optional string display_name = 2 [(buf.validate.field).string = {min_len: 1, max_len: 32}];
-  // New login identifier, when changing it. The server accepts ASCII letters,
-  // digits, periods, underscores, and hyphens. The login must start with a
-  // letter or digit. Consecutive and trailing periods are invalid. An existing
-  // login can stay in use even if it contains consecutive periods.
+  // New login identifier, when changing it. A username consists of blocks of
+  // ASCII letters and digits, separated by a single period, underscore, or
+  // hyphen. An existing username can stay in use if its format differs.
   optional string login = 3 [(buf.validate.field).string = {
     min_len: 2
     max_len: 254

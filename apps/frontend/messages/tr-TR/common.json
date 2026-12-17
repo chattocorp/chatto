@@ -52,9 +52,7 @@
       "username_min": "En az 2 karakter olmalı",
       "username_max": "En fazla {max} karakter olmalı",
       "username_charset": "Yalnızca harfler, sayılar, noktalar, kısa çizgiler, alt çizgiler",
-      "username_start_alphanumeric": "Bir harf veya rakamla başlamalı",
-      "username_no_trailing_period": "Noktayla bitemez",
-      "username_no_consecutive_periods": "Art arda nokta kullanılamaz",
+      "username_format": "Bir harf veya rakamla başlayıp bitmeli. Grupları tek bir nokta, alt çizgi veya kısa çizgiyle ayırın.",
       "passwords_match": "Şifreler eşleşmiyor",
       "fix_errors": "Lütfen yukarıdaki hataları düzeltin"
     },

@@ -27,9 +27,10 @@ providers, and a bootstrap path for first-boot operator setup.
   system browser and returns the new session to Desktop after email-code
   verification and any required consent. See [FDR-034](FDR-034-chatto-desktop.md).
 - Providers can opt into `manage_usernames`. For a new account, Chatto trims
-  spaces around the verified provider username, converts it to lowercase, and
-  replaces each run of periods with one period. For example, `john..doe` becomes
-  `john.doe`. OIDC
+  spaces around the verified provider username and converts it to lowercase.
+  It keeps the first character in each run of separators and removes separators
+  from both ends. For example, `_foo__bar_` becomes `foo_bar`. The result must
+  meet the [username rules](FDR-022-user-profile.md). OIDC
   uses `username_claim` (default `preferred_username`); GitHub, GitLab, and
   Discord use their account username. Google has no separate username, so it
   uses the local part of the verified email address and requires email access.
@@ -40,8 +41,8 @@ providers, and a bootstrap path for first-boot operator setup.
   The server assigns the name; the confirmation preview is not a reservation.
 - Existing names remain stable unless the provider enables `update_usernames`.
   Synchronization occurs at sign-in and retains an existing name that matches
-  the provider base or one of its numeric candidates. This includes names with
-  consecutive periods that Chatto assigned before it collapsed them. Failed
+  the provider base or one of its numeric candidates. This includes usernames
+  that an earlier version assigned while the provider supplies the same name. Failed
   synchronization preserves the current name, permits sign-in, and logs a
   warning without PII.
   No provider owns an account's username. Operators must configure multiple

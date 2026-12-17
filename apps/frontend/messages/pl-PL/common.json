@@ -52,9 +52,7 @@
       "username_min": "Musi zawierać co najmniej 2 znaki",
       "username_max": "Musi mieć maksymalnie {max} znaki",
       "username_charset": "Tylko litery, cyfry, kropki, myślniki, podkreślenia",
-      "username_start_alphanumeric": "Musi zaczynać się literą lub cyfrą",
-      "username_no_trailing_period": "Nie może kończyć się kropką",
-      "username_no_consecutive_periods": "Niedozwolone są następujące po sobie kropki",
+      "username_format": "Zacznij i zakończ literą lub cyfrą. Oddziel grupy pojedynczą kropką, podkreśleniem lub łącznikiem.",
       "passwords_match": "Hasła nie pasują",
       "fix_errors": "Popraw powyższe błędy"
     },

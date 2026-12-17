@@ -276,11 +276,15 @@ func seedNameCandidate(base string, attempt int) string {
 }
 
 func (c *ChattoCore) createSeedUser(ctx context.Context, base, displayName string) (*readmodel.User, error) {
+	base = strings.TrimRight(base[:min(len(base), c.LoginLengthLimit())], LoginSeparators)
+	if len(base) < MinLoginLength {
+		base = "chat"[:min(len("chat"), c.LoginLengthLimit())]
+	}
 	for attempt := range 10000 {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		login := c.loginCandidate(base[:min(len(base), c.LoginLengthLimit())], attempt+1)
+		login := c.loginCandidate(base, attempt+1)
 		if login == "" {
 			break
 		}

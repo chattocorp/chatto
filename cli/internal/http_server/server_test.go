@@ -2439,7 +2439,7 @@ func TestAuthRoutes_RegisterComplete_InvalidLogin(t *testing.T) {
 	ts, client, chattoCore, _ := setupTestHTTPServerWithMailer(t)
 	ctx := testContext(t)
 
-	for i, login := range []string{"a", "alice.", "a..b", strings.Repeat("a", 65)} {
+	for i, login := range []string{"a", "alice.", "alice_", "a..b", "a.-b", strings.Repeat("a", 65)} {
 		t.Run(login, func(t *testing.T) {
 			token, err := chattoCore.CreateRegistrationToken(ctx, fmt.Sprintf("invalid-%d@example.com", i))
 			if err != nil {
@@ -2468,7 +2468,7 @@ func TestAuthRoutes_RegisterComplete_InvalidLogin(t *testing.T) {
 				if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
 					t.Fatalf("Decode validation error: %v", err)
 				}
-				if got := body["error"]; got != "username cannot contain consecutive periods" {
+				if got := body["error"]; got != core.ErrLoginInvalidFormat.Error() {
 					t.Errorf("Unexpected validation error: %q", got)
 				}
 			}
@@ -2505,8 +2505,7 @@ func TestAuthRoutes_RegisterComplete_BlockedUsername(t *testing.T) {
 	ts, client, chattoCore, _ := setupTestHTTPServerWithMailer(t)
 	ctx := testContext(t)
 
-	// Default blocked usernames include: root, admin, superuser, op, operator, support
-	blockedNames := []string{"admin", "root", "superuser", "op", "operator", "support", "ADMIN", "Admin"}
+	blockedNames := []string{"admin", "root", "superuser", "op", "operator", "support", "postmaster", "hostmaster", "webmaster", "abuse", "security", "noreply", "ADMIN", "Admin"}
 
 	for _, name := range blockedNames {
 		t.Run(name, func(t *testing.T) {

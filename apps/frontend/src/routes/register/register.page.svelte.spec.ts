@@ -120,10 +120,16 @@ describe('invite-only registration', () => {
     await page.getByLabelText('Password', { exact: true }).fill('password123');
     await page.getByLabelText('Confirm Password').fill('password123');
     await username.fill('_alice');
-    await expect.element(page.getByText('Must start with a letter or number')).toBeVisible();
+    await expect
+      .element(
+        page.getByText(
+          'Start and end with a letter or number. Separate blocks with a single dot, underscore or hyphen.'
+        )
+      )
+      .toBeVisible();
     await expect.element(create).toBeDisabled();
 
-    await username.fill('alice_');
+    await username.fill('alice_b');
     await expect.element(create).toBeEnabled();
   });
 

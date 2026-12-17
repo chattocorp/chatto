@@ -89,7 +89,9 @@ describe('Bot administration page', () => {
     const submit = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button')).find(
       (button) => button.textContent?.trim() === 'Create bot'
     );
-    expect(dialog.textContent).toContain('No consecutive periods allowed');
+    expect(dialog.textContent).toContain(
+      'Start and end with a letter or number. Separate blocks with a single dot, underscore or hyphen.'
+    );
     expect(submit?.disabled).toBe(true);
 
     await userEvent.fill(login, 'helper');

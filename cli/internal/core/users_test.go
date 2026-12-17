@@ -231,8 +231,7 @@ func TestChattoCore_CreateUser_BlockedUsername(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// Default blocked usernames include: root, admin, superuser, op, operator, support
-	blockedNames := []string{"admin", "root", "superuser", "op", "operator", "support"}
+	blockedNames := []string{"admin", "root", "superuser", "op", "operator", "support", "postmaster", "hostmaster", "webmaster", "abuse", "security", "noreply"}
 
 	for _, name := range blockedNames {
 		t.Run(name, func(t *testing.T) {

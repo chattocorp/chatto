@@ -334,7 +334,7 @@ func TestChattoCore_UpdateOwnUserProfileWithLegacyLogin(t *testing.T) {
 	c, _ := setupTestCore(t)
 	ctx := testContext(t)
 	user := mustCreateUser(t, ctx, c, SystemActorID, "legacy-user", "Legacy", "password123")
-	legacyLogin := "a..b"
+	legacyLogin := "alice_"
 
 	recordLegacyLogin(t, ctx, c, user.Id, legacyLogin)
 
@@ -348,14 +348,14 @@ func TestChattoCore_UpdateOwnUserProfileWithLegacyLogin(t *testing.T) {
 	require.Equal(t, legacyLogin, updated.GetLogin())
 	require.Equal(t, displayName, updated.GetDisplayName())
 
-	newLogin := "c..d"
+	newLogin := "a--b"
 	_, err = c.UpdateOwnUserProfile(ctx, user.Id, &newLogin, nil, nil)
-	require.ErrorIs(t, err, ErrLoginConsecutivePeriods)
+	require.ErrorIs(t, err, ErrLoginInvalidFormat)
 }
 
 func recordLegacyLogin(t *testing.T, ctx context.Context, c *ChattoCore, userID, login string) {
 	t.Helper()
-	// Write a login change from before consecutive periods were disallowed.
+	// Write a login change from before the current format rules.
 	event := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_UserLoginChanged{
 		UserLoginChanged: &evtv1.UserLoginChangedEvent{UserId: userID},
 	}})

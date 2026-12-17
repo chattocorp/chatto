@@ -52,9 +52,7 @@
       "username_min": "Devas esti almenaŭ 2 signoj",
       "username_max": "Devas esti maksimume {max} signoj",
       "username_charset": "Nur literoj, ciferoj, punktoj, streketoj, substrekoj",
-      "username_start_alphanumeric": "Devas komenciĝi per litero aŭ cifero",
-      "username_no_trailing_period": "Ne rajtas finiĝi per punkto",
-      "username_no_consecutive_periods": "Ne rajtas enhavi sinsekvajn punktojn",
+      "username_format": "Komencu kaj finu per litero aŭ cifero. Apartigu grupojn per unu punkto, substreko aŭ streketo.",
       "passwords_match": "Pasvortoj ne kongruas",
       "fix_errors": "Bonvolu ripari la suprajn erarojn"
     },

@@ -174,9 +174,10 @@ auto_provision = true
   the link. Members can see linked handles on profile cards and full profiles.
   For profile lookups, the server contacts the identity directory and handle
   domain when it has no cached result.
-- With `manage_usernames = true`, new accounts use the handle as their
-  username. A handle that exceeds the server’s username limit cannot be used
-  to create an account this way. The default limit is 64 characters. Set
+- With `manage_usernames = true`, new accounts get a username from the handle.
+  Chatto applies the [managed username rules](#manage-usernames-and-account-links), so `xn--` in
+  a handle becomes `xn-` in the username. A result longer than the server's
+  username limit prevents account creation. The default limit is 64 characters. Set
   `core.accounts.max_login_length` to a value from 2 to 254 to change it.
 - New accounts get the display name and avatar of the person's public profile
   record (`app.bsky.actor.profile`), when they have one.
@@ -272,9 +273,11 @@ username_claim = "preferred_username"
 `manage_usernames` defaults to `false`. When enabled, Chatto assigns the username
 at account creation. Users still confirm account creation and can edit their
 display name. Chatto trims spaces around the username and converts it to
-lowercase. It replaces each run of periods with one period, so `john..doe`
-becomes `john.doe`. Chatto then checks the username format. The source depends
-on the provider:
+lowercase. For runs of periods, underscores or hyphens, it keeps only the
+first separator in each run. It removes separators from both ends.
+For example, `_foo__bar_` becomes `foo_bar`. The result must follow the
+[username format](/reference/connectrpc-api/users/#updateuserprofile).
+The source depends on the provider:
 
 | Provider | Username source |
 | --- | --- |
@@ -300,7 +303,7 @@ invalid, or reserved names prevent account creation; correct the provider claim.
 Existing usernames stay unchanged by default. Set `update_usernames = true` to
 update them at subsequent sign-ins. This requires `manage_usernames = true`.
 An existing numeric suffix stays unchanged while it matches the provider name.
-An existing username with consecutive periods also stays unchanged while the
+A username assigned under earlier separator rules stays unchanged while the
 provider supplies the same name.
 If synchronization fails, the existing name stays and sign-in continues. The
 server logs a synchronization warning without the username.
