@@ -1,6 +1,7 @@
 package core
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"testing"
@@ -335,17 +336,7 @@ func TestChattoCore_UpdateOwnUserProfileWithLegacyLogin(t *testing.T) {
 	user := mustCreateUser(t, ctx, c, SystemActorID, "legacy-user", "Legacy", "password123")
 	legacyLogin := "a..b"
 
-	// Write a login change from before consecutive periods were disallowed.
-	event := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_UserLoginChanged{
-		UserLoginChanged: &evtv1.UserLoginChangedEvent{UserId: user.Id},
-	}})
-	encrypted, err := c.encryptUserPIIString(ctx, event.GetId(), user.Id, evtstream.EventUserLoginChanged, "login", legacyLogin)
-	require.NoError(t, err)
-	event.GetUserLoginChanged().EncryptedLogin = encrypted
-	subject := evtstream.UserAggregate(user.Id).SubjectFor(event)
-	sequence, err := c.EventPublisher.AppendEventually(ctx, subject, event)
-	require.NoError(t, err)
-	require.NoError(t, c.userModel.users.Projector().WaitFor(ctx, events.SubjectPosition(subject, sequence)))
+	recordLegacyLogin(t, ctx, c, user.Id, legacyLogin)
 
 	signedIn, err := c.VerifyPassword(ctx, legacyLogin, "password123")
 	require.NoError(t, err)
@@ -360,6 +351,21 @@ func TestChattoCore_UpdateOwnUserProfileWithLegacyLogin(t *testing.T) {
 	newLogin := "c..d"
 	_, err = c.UpdateOwnUserProfile(ctx, user.Id, &newLogin, nil, nil)
 	require.ErrorIs(t, err, ErrLoginConsecutivePeriods)
+}
+
+func recordLegacyLogin(t *testing.T, ctx context.Context, c *ChattoCore, userID, login string) {
+	t.Helper()
+	// Write a login change from before consecutive periods were disallowed.
+	event := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_UserLoginChanged{
+		UserLoginChanged: &evtv1.UserLoginChangedEvent{UserId: userID},
+	}})
+	encrypted, err := c.encryptUserPIIString(ctx, event.GetId(), userID, evtstream.EventUserLoginChanged, "login", login)
+	require.NoError(t, err)
+	event.GetUserLoginChanged().EncryptedLogin = encrypted
+	subject := evtstream.UserAggregate(userID).SubjectFor(event)
+	sequence, err := c.EventPublisher.AppendEventually(ctx, subject, event)
+	require.NoError(t, err)
+	require.NoError(t, c.userModel.users.Projector().WaitFor(ctx, events.SubjectPosition(subject, sequence)))
 }
 
 func TestChattoCore_UpdateUserLogin(t *testing.T) {

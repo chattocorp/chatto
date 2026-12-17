@@ -116,10 +116,12 @@ func (c *ChattoCore) IdentityUnlinkDisabled(identity ExternalIdentity) bool {
 	return false
 }
 
-// NormalizeProviderUsername preserves the provider's name apart from surrounding
-// whitespace and case. It never substitutes an email address or display name.
+var repeatedProviderUsernamePeriods = regexp.MustCompile(`\.{2,}`)
+
+// NormalizeProviderUsername trims surrounding whitespace, converts the name to
+// lowercase, and replaces each run of periods with a single period.
 func NormalizeProviderUsername(username string) string {
-	return strings.ToLower(strings.TrimSpace(username))
+	return repeatedProviderUsernamePeriods.ReplaceAllString(strings.ToLower(strings.TrimSpace(username)), ".")
 }
 
 // ProviderUsernameManaged returns the current creation policy for a provider.
@@ -333,6 +335,7 @@ func (c *ChattoCore) SyncProviderUsername(ctx context.Context, userID, providerI
 	if err := check(); err != nil {
 		return err
 	}
+	legacyBase := strings.ToLower(strings.TrimSpace(base))
 	base = NormalizeProviderUsername(base)
 	if err := c.validateProviderUsername(base); err != nil {
 		return err
@@ -342,7 +345,9 @@ func (c *ChattoCore) SyncProviderUsername(ctx context.Context, userID, providerI
 		return err
 	}
 	for number := 1; number <= maxProviderUsernameCandidates; number++ {
-		if user.Login == c.loginCandidate(base, number) {
+		// Keep names assigned before repeated periods were collapsed, including suffixes.
+		if user.Login == c.loginCandidate(base, number) ||
+			(legacyBase != base && user.Login == c.loginCandidate(legacyBase, number)) {
 			return nil
 		}
 	}

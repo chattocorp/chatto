@@ -271,8 +271,10 @@ username_claim = "preferred_username"
 
 `manage_usernames` defaults to `false`. When enabled, Chatto assigns the username
 at account creation. Users still confirm account creation and can edit their
-display name. Chatto trims spaces, converts the username to lowercase, and
-checks its format. The source depends on the provider:
+display name. Chatto trims spaces around the username and converts it to
+lowercase. It replaces each run of periods with one period, so `john..doe`
+becomes `john.doe`. Chatto then checks the username format. The source depends
+on the provider:
 
 | Provider | Username source |
 | --- | --- |
@@ -298,6 +300,8 @@ invalid, or reserved names prevent account creation; correct the provider claim.
 Existing usernames stay unchanged by default. Set `update_usernames = true` to
 update them at subsequent sign-ins. This requires `manage_usernames = true`.
 An existing numeric suffix stays unchanged while it matches the provider name.
+An existing username with consecutive periods also stays unchanged while the
+provider supplies the same name.
 If synchronization fails, the existing name stays and sign-in continues. The
 server logs a synchronization warning without the username.
 

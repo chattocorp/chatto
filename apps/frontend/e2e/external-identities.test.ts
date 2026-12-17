@@ -112,10 +112,7 @@ test.describe('Managed provider accounts', () => {
     await expect(page.getByPlaceholder('Enter your display name')).toHaveValue('e2eadmin-3');
   });
 
-  test('accepts a server-assigned username with consecutive periods', async ({
-    page,
-    authPage
-  }) => {
+  test('collapses repeated periods in a server-assigned username', async ({ page, authPage }) => {
     const flow = await authPage.createExternalIdentityFlow({
       kind: 'create',
       providerId: 'company',
@@ -124,13 +121,13 @@ test.describe('Managed provider accounts', () => {
       providerUsername: 'john..doe'
     });
     await page.goto(flow.confirmUrl);
-    await expect(page.getByRole('textbox', { name: 'Username' })).toHaveValue('john..doe');
+    await expect(page.getByRole('textbox', { name: 'Username' })).toHaveValue('john.doe');
     await expect(page.getByRole('textbox', { name: 'Username' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Create Account' })).toBeEnabled();
     await page.getByRole('button', { name: 'Create Account' }).click();
     await page.waitForURL(routes.patterns.chatRedirect);
     await page.goto(routes.settingsProfile);
-    await expect(page.getByTestId('settings-username')).toHaveValue('john..doe');
+    await expect(page.getByTestId('settings-username')).toHaveValue('john.doe');
   });
 });
 

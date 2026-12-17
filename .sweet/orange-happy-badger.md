@@ -2,4 +2,4 @@
 type: fix
 ---
 
-Chatto checks the same username rules across registration, single sign-on, and account settings. New and changed usernames cannot contain consecutive periods. Existing usernames with consecutive periods still work.
+Username forms and the server apply the same format rules. New and changed usernames cannot contain consecutive periods. If a sign-in provider sets the username, Chatto replaces repeated periods with one period. Existing usernames with consecutive periods still work.
