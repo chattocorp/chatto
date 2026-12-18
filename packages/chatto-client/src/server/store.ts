@@ -754,6 +754,8 @@ export class ServerStateStore {
     }
     await this.waitForRealtimeReconciliation(transportGeneration);
     this.requireCurrentRealtimeProjection(generation, transportGeneration);
+    // A resumed stream may have no events. Reconcile retained lists at its boundary too.
+    for (const store of this.#rooms.all('pendingInvitees')) store.invalidate(cursor);
     // The directory load does not delay catch-up. A polled server does not
     // load it: its users are not shown, and its presence is not current.
     if (this.#loadUserDirectory && !inactivePoll) {
@@ -1443,6 +1445,7 @@ export class ServerStateStore {
 
   /** Scrub every plaintext timeline mirror for a room at an authorization boundary. */
   private clearRoomAccess(roomId: string, forgetStores = false, invitationId?: string): void {
+    this.#rooms.loaded(roomId)?.pendingInvitees?.reset(true);
     this.#rooms.loaded(roomId)?.notice?.reset(true);
     this.#rooms.loaded(roomId)?.members?.resetProjectionState();
     this.projection.removeRoomCalls(roomId);
@@ -1475,6 +1478,7 @@ export class ServerStateStore {
     const members = this.#rooms.loaded(roomId)?.members;
     members?.resumeMentions();
     if (members?.hasRequestedList) this.loadRoomMembers(roomId);
+    this.#rooms.loaded(roomId)?.pendingInvitees?.restoreAccess(this.#currentEventMinimumCursor);
     this.#rooms.loaded(roomId)?.notice?.restoreAccess();
     this.notifications.restoreRoom(roomId);
     this.#rooms.restoreAccess(roomId);
@@ -1505,6 +1509,7 @@ export class ServerStateStore {
     const sourceEvent = update.event;
 
     if (update.reset) {
+      for (const store of this.#rooms.all('pendingInvitees')) store.reset(update.privacyReset);
       this.#timelines.reset();
       this.#permissionCheckGeneration++;
       this.checkingPermissions = false;
@@ -1855,6 +1860,8 @@ export class ServerStateStore {
     this.projection.users.delete(userId);
     for (const [roomId, { members }] of this.#rooms.entries())
       if (members) this.updateRoomMembership(roomId, userId, false);
+    for (const store of this.#rooms.all('pendingInvitees'))
+      store.remove(userId, this.#currentEventMinimumCursor);
     this.notifications.scrubUser(userId);
     // Each timeline makes the account's messages tombstones at once.
     for (const store of this.#rooms.timelines()) store.scrubUserReferences(userId);
@@ -2092,6 +2099,8 @@ export class ServerStateStore {
         this.refreshRealtimeResource('roomGroups');
         return;
       case 'userLeftRoom':
+        if (event.actorId !== this.realtimeViewerId())
+          this.#rooms.loaded(roomId)?.pendingInvitees?.invalidate(event.cursor);
         if (roomId && event.actorId) this.updateRoomMembership(roomId, event.actorId, false);
         if (event.actorId === this.realtimeViewerId() && roomId) {
           // A departing viewer loses access. Do not fetch the leave row after
@@ -2103,6 +2112,9 @@ export class ServerStateStore {
         // Leaving can retain a visible directory entry with new viewer state.
         this.refreshRealtimeRooms(roomId);
         if (event.actorId === this.realtimeViewerId()) this.refreshRealtimeResource('roomGroups');
+        return;
+      case 'pendingInviteesChanged':
+        this.#rooms.loaded(payload.value.roomId)?.pendingInvitees?.invalidate(event.cursor);
         return;
       case 'roomNoticeChanged':
         this.#rooms.loaded(payload.value.roomId)?.notice?.invalidate(event.cursor);
@@ -2185,7 +2197,24 @@ export class ServerStateStore {
       case 'roomThreadingModeChanged':
       case 'roomMembershipEventsVisibilityChanged':
       case 'roomFormatChanged':
-      case 'userJoinedRoom':
+      case 'userJoinedRoom': {
+        const invitees = this.#rooms.loaded(roomId)?.pendingInvitees;
+        if (payload.case === 'userJoinedRoom' && event.actorId) {
+          invitees?.remove(event.actorId, event.cursor);
+        } else if (
+          payload.case === 'roomArchived' ||
+          (payload.case === 'roomUniversalChanged' && payload.value.universal)
+        ) {
+          invitees?.reset();
+        } else if (
+          payload.case === 'roomInvitationCreated' ||
+          payload.case === 'roomInvitationAccepted' ||
+          payload.case === 'roomInvitationDeclined' ||
+          payload.case === 'roomUnarchived' ||
+          payload.case === 'roomUniversalChanged'
+        ) {
+          invitees?.invalidate(event.cursor);
+        }
         if (payload.case === 'roomUniversalChanged' && roomId) {
           this.invalidateRoomMembership(roomId);
           // Effective membership can expose a call that started before access.
@@ -2228,6 +2257,7 @@ export class ServerStateStore {
           this.refreshRealtimeResource('roomGroups');
         }
         return;
+      }
       case 'roomLayoutChanged': {
         this.refreshRealtimeResource('roomGroups');
         // A move can put a conversation into a group (ADR-134). The event has

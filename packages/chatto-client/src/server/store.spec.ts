@@ -724,6 +724,40 @@ describe('ServerStateStore disposal', () => {
   });
 });
 
+describe('Pending invitee reconciliation', () => {
+  it('uses the cursor for both event shapes and reconnect, and scrubs on room deletion', async () => {
+    const store = makeStore(new FakeServerConnection([]));
+    const invitees = store.rooms.pendingInvitees('R1');
+    const invalidate = vi.spyOn(invitees, 'invalidate');
+    const reset = vi.spyOn(invitees, 'reset');
+    for (const kind of [
+      'pendingInviteesChanged',
+      'roomInvitationCreated',
+      'roomInvitationAccepted',
+      'roomInvitationDeclined'
+    ] as const) {
+      store.realtimeProjectionHandler(
+        new RealtimeProjectionUpdate({
+          cursor: kind,
+          event: new RealtimeEvent({
+            cursor: kind,
+            event: { case: kind, value: { roomId: 'R1' } } as RealtimeEvent['event']
+          })
+        })
+      );
+      expect(invalidate).toHaveBeenLastCalledWith(kind);
+    }
+    await store.completeRealtimeCatchUp('reconnected');
+    expect(invalidate).toHaveBeenLastCalledWith('reconnected');
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        event: new RealtimeEvent({ event: { case: 'roomDeleted', value: { roomId: 'R1' } } })
+      })
+    );
+    expect(reset).toHaveBeenCalledWith(true);
+  });
+});
+
 describe('ServerStateStore invitation expiry', () => {
   it('refreshes room and group visibility when an idle invitation expires', async () => {
     vi.useFakeTimers();

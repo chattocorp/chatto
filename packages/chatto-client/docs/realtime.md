@@ -433,6 +433,21 @@ without a name, but only to its members. The snapshot loads their profiles, and 
 keeps them as the room's `members`. `roomDisplayName` makes the room label
 from them, as it does for a DM.
 
+## Pending room invitees
+
+Call `store.rooms.pendingInvitees(roomId).retain()` while the member list is
+open. Call the returned function on close. The
+[invitee store](../src/room/pendingInvitees.ts) loads all pages and resolves
+profiles through the shared user directory. Use `filtered(search)` to read
+the matching profiles separately from room membership.
+
+The store refreshes on participant invitation events, `pendingInviteesChanged`,
+joins and departures. It uses the event cursor for each page and reconciles at
+catch-up after reconnect. Reset fences earlier reads. Membership loss or room
+deletion clears the list. The store removes expired rows on a timer and checks
+again when the document becomes visible. Last release cancels the timer and
+clears the rows. Older servers can return `UNIMPLEMENTED` and the list stays empty.
+
 ## Permission changes
 
 RBAC facts use normal public events in both live delivery and replay. Role
