@@ -45,14 +45,15 @@ channel room. The recipient accepts or declines in the room welcome screen.
   only rows after the last departure are visible. The membership activity
   setting applies to current and past rows (FDR-019). The client hides
   a row if either profile is missing or deleted.
-  The row cannot receive replies or reactions. It adds no unread message or
-  notification.
+  The activity row cannot receive replies or reactions. The row itself
+  does not count as a message or trigger a notification.
 - In a private room, recipients can read messages only after they join.
   By default, they can then read conversations started after their invitation.
   If they left or were removed while it was pending, history starts after
-  their last departure. Acceptance does not mark these messages as read
-  or send notifications for them. These rules also apply to invitations
-  that were pending at the time of the upgrade.
+  their last departure. Messages from the invitation period stay unread
+  in the timeline when the recipient joins. They do not add an unread dot
+  or trigger a notification. These rules also apply to invitations that
+  were pending at the time of the upgrade.
   A sender with full history access without privileged mode
   can select **Include previous conversations**. Only the sender can read
   this choice. The server omits it from the recipient's API responses,

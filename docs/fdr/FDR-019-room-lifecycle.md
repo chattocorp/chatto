@@ -63,8 +63,10 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
   private room in a room group, even when it has no name. Call rooms keep
   their phone icon (FDR-016).
 - **Private room history** — by default, people who accept an invitation
-  can read conversations started after the invitation. If a manager adds
-  someone directly, they can read conversations started after they join.
+  can read conversations started after the invitation. Messages sent while
+  the invitation was pending stay unread in the timeline. They do not add
+  an unread dot or trigger a notification. If a manager adds someone
+  directly, they can read conversations started after they join.
   A current member with full history access without privileged mode can
   explicitly include earlier conversations. The new member still needs the
   applicable read permission. See FDR-039 and FDR-051.
