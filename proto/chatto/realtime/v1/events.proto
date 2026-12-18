@@ -602,3 +602,10 @@ message RoomInvitationDeclinedEvent {
   // ID of the affected invitation.
   string invitation_id = 2;
 }
+
+// Refresh ListPendingInvitees for this room using the event cursor.
+// Members other than the sender and recipient receive this event without
+// an actor. Participants receive the corresponding invitation event instead.
+message PendingInviteesChangedEvent {
+  string room_id = 1;
+}

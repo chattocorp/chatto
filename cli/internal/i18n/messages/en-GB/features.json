@@ -47,6 +47,10 @@
     "privateRoomHistory": {
       "name": "Private room history",
       "description": "Choose whether new private-room members can read earlier conversations."
+    },
+    "pendingInvitees": {
+      "name": "Pending invitations",
+      "description": "Room members can see who has a pending invitation."
     }
   }
 }

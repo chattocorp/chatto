@@ -47,6 +47,10 @@
     "privateRoomHistory": {
       "name": "Cronologia delle stanze private",
       "description": "I nuovi membri possono leggere le conversazioni iniziate dopo il loro ingresso."
+    },
+    "pendingInvitees": {
+      "name": "Inviti in sospeso",
+      "description": "I membri della stanza possono vedere chi ha un invito in sospeso."
     }
   }
 }

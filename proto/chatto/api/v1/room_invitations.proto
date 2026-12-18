@@ -63,6 +63,24 @@ message ListRoomInvitationsResponse {
   repeated RoomInvitation invitations = 1;
   PageInfo page = 2;
 }
+// A room member can see who is invited and when the invitation expires.
+// The invitation itself stays private to the sender and recipient.
+message PendingInvitee {
+  // Resolve this account through UserService.
+  string recipient_id = 1;
+  // Exclusive deadline, seven days after creation.
+  google.protobuf.Timestamp expires_at = 2;
+}
+// Selects a page of pending invitees for one room.
+message ListPendingInviteesRequest {
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  PageRequest page = 2;
+}
+// Pagination counts only pending recipients outside the current membership.
+message ListPendingInviteesResponse {
+  repeated PendingInvitee invitees = 1;
+  PageInfo page = 2;
+}
 message AcceptRoomInvitationRequest {
   string invitation_id = 1 [(buf.validate.field).string.min_len = 1];
 }
@@ -86,6 +104,14 @@ service RoomInvitationService {
   rpc BatchGetRoomInvitations(BatchGetRoomInvitationsRequest) returns (BatchGetRoomInvitationsResponse);
   // Lists the caller's received or sent invitations, newest first. Default 50, maximum 100.
   rpc ListRoomInvitations(ListRoomInvitationsRequest) returns (ListRoomInvitationsResponse);
+  // Lists unexpired pending invitees by recipient ID. Default 50, maximum 100.
+  // Requires membership in an active, non-universal channel room. Omits
+  // deleted accounts and current members, regardless of acceptance eligibility.
+  // While displaying the list, refresh on invitation and membership events.
+  // Remove rows at expires_at locally. Expiry sends no event. Check again on
+  // wake and stop timers when closing the list. Clear it on loss of access.
+  // Servers advertise this optional method as pendingInvitees.
+  rpc ListPendingInvitees(ListPendingInviteesRequest) returns (ListPendingInviteesResponse);
   // Recipient-only. Rechecks sender authority and bypasses only room.join.
   rpc AcceptRoomInvitation(AcceptRoomInvitationRequest) returns (AcceptRoomInvitationResponse);
   // Recipient-only. Does not change membership or notification preferences.

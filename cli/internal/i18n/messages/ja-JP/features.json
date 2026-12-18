@@ -47,6 +47,10 @@
     "privateRoomHistory": {
       "name": "非公開ルームの履歴",
       "description": "新しいメンバーは、参加後に始まった会話を読めます。"
+    },
+    "pendingInvitees": {
+      "name": "返答待ちの招待",
+      "description": "ルームのメンバーは、招待にまだ返答していない人を確認できます。"
     }
   }
 }

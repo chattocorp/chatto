@@ -47,6 +47,10 @@
     "privateRoomHistory": {
       "name": "Historique des salons privés",
       "description": "Les nouveaux membres peuvent lire les conversations qui commencent après leur arrivée."
+    },
+    "pendingInvitees": {
+      "name": "Invitations en attente",
+      "description": "Les membres du salon peuvent voir qui a une invitation en attente."
     }
   }
 }

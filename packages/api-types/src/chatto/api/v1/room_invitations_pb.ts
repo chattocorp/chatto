@@ -475,6 +475,146 @@ export class ListRoomInvitationsResponse extends Message<ListRoomInvitationsResp
 }
 
 /**
+ * A room member can see who is invited and when the invitation expires.
+ * The invitation itself stays private to the sender and recipient.
+ *
+ * @generated from message chatto.api.v1.PendingInvitee
+ */
+export class PendingInvitee extends Message<PendingInvitee> {
+  /**
+   * Resolve this account through UserService.
+   *
+   * @generated from field: string recipient_id = 1;
+   */
+  recipientId = "";
+
+  /**
+   * Exclusive deadline, seven days after creation.
+   *
+   * @generated from field: google.protobuf.Timestamp expires_at = 2;
+   */
+  expiresAt?: Timestamp;
+
+  constructor(data?: PartialMessage<PendingInvitee>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.PendingInvitee";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "recipient_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "expires_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PendingInvitee {
+    return new PendingInvitee().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PendingInvitee {
+    return new PendingInvitee().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PendingInvitee {
+    return new PendingInvitee().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: PendingInvitee | PlainMessage<PendingInvitee> | undefined, b: PendingInvitee | PlainMessage<PendingInvitee> | undefined): boolean {
+    return proto3.util.equals(PendingInvitee, a, b);
+  }
+}
+
+/**
+ * Selects a page of pending invitees for one room.
+ *
+ * @generated from message chatto.api.v1.ListPendingInviteesRequest
+ */
+export class ListPendingInviteesRequest extends Message<ListPendingInviteesRequest> {
+  /**
+   * @generated from field: string room_id = 1;
+   */
+  roomId = "";
+
+  /**
+   * @generated from field: chatto.api.v1.PageRequest page = 2;
+   */
+  page?: PageRequest;
+
+  constructor(data?: PartialMessage<ListPendingInviteesRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.ListPendingInviteesRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "page", kind: "message", T: PageRequest },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListPendingInviteesRequest {
+    return new ListPendingInviteesRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListPendingInviteesRequest {
+    return new ListPendingInviteesRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListPendingInviteesRequest {
+    return new ListPendingInviteesRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListPendingInviteesRequest | PlainMessage<ListPendingInviteesRequest> | undefined, b: ListPendingInviteesRequest | PlainMessage<ListPendingInviteesRequest> | undefined): boolean {
+    return proto3.util.equals(ListPendingInviteesRequest, a, b);
+  }
+}
+
+/**
+ * Pagination counts only pending recipients outside the current membership.
+ *
+ * @generated from message chatto.api.v1.ListPendingInviteesResponse
+ */
+export class ListPendingInviteesResponse extends Message<ListPendingInviteesResponse> {
+  /**
+   * @generated from field: repeated chatto.api.v1.PendingInvitee invitees = 1;
+   */
+  invitees: PendingInvitee[] = [];
+
+  /**
+   * @generated from field: chatto.api.v1.PageInfo page = 2;
+   */
+  page?: PageInfo;
+
+  constructor(data?: PartialMessage<ListPendingInviteesResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.ListPendingInviteesResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "invitees", kind: "message", T: PendingInvitee, repeated: true },
+    { no: 2, name: "page", kind: "message", T: PageInfo },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListPendingInviteesResponse {
+    return new ListPendingInviteesResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListPendingInviteesResponse {
+    return new ListPendingInviteesResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListPendingInviteesResponse {
+    return new ListPendingInviteesResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListPendingInviteesResponse | PlainMessage<ListPendingInviteesResponse> | undefined, b: ListPendingInviteesResponse | PlainMessage<ListPendingInviteesResponse> | undefined): boolean {
+    return proto3.util.equals(ListPendingInviteesResponse, a, b);
+  }
+}
+
+/**
  * @generated from message chatto.api.v1.AcceptRoomInvitationRequest
  */
 export class AcceptRoomInvitationRequest extends Message<AcceptRoomInvitationRequest> {

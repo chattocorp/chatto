@@ -47,6 +47,10 @@
     "privateRoomHistory": {
       "name": "Verlauf privater Räume",
       "description": "Neue Mitglieder können Unterhaltungen lesen, die nach ihrem Beitritt beginnen."
+    },
+    "pendingInvitees": {
+      "name": "Offene Einladungen",
+      "description": "Raummitglieder sehen, wer noch nicht auf eine Einladung geantwortet hat."
     }
   }
 }

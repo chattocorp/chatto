@@ -237,6 +237,18 @@ Effective decision for one permission key.
 | `permission` | `string` | Stable permission key, such as "server.manage". |
 | `granted` | `bool` | Whether the permission is currently granted. |
 
+<a id="chatto-api-v1-PendingInvitee"></a>
+
+### PendingInvitee
+
+A room member can see who is invited and when the invitation expires.
+The invitation itself stays private to the sender and recipient.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `recipient_id` | `string` | Resolve this account through UserService. |
+| `expires_at` | `google.protobuf.Timestamp` | Exclusive deadline, seven days after creation. |
+
 <a id="chatto-api-v1-RoomInvitation"></a>
 
 ### RoomInvitation

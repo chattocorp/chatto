@@ -47,6 +47,10 @@
     "privateRoomHistory": {
       "name": "私密房间历史",
       "description": "新成员可以阅读加入后开始的对话。"
+    },
+    "pendingInvitees": {
+      "name": "待回复的邀请",
+      "description": "房间成员可以查看哪些人尚未回复邀请。"
     }
   }
 }

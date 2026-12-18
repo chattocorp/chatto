@@ -20,6 +20,10 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 		return nil
 	}
 	target := &realtimev1.RealtimeEvent{Id: source.GetId(), CreatedAt: source.GetCreatedAt()}
+	if roomID, ok := core.PendingInviteesChangedRoom(source, viewerID); ok {
+		target.Event = &realtimev1.RealtimeEvent_PendingInviteesChanged{PendingInviteesChanged: &realtimev1.PendingInviteesChangedEvent{RoomId: roomID}}
+		return target
+	}
 	// A public leave always names the departing member. Only the timeline
 	// can additionally name a conversation participant who removed them.
 	if left, ok := core.RoomDepartureOf(source); ok {

@@ -332,3 +332,38 @@ func TestPrivateRoomHistoryResetsOnRejoin(t *testing.T) {
 		require.ElementsMatch(t, want, visiblePosts, "visible posts after %s", admission.name)
 	}
 }
+
+func TestListPendingInvitees(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	s := &roomInvitationService{api: env.api}
+	ctx := withCaller(env.ctx, env.viewer)
+	room, err := env.core.CreateRoom(ctx, env.viewer.Id, core.KindChannel, "", "pending", "")
+	require.NoError(t, err)
+	_, err = env.core.JoinRoom(ctx, env.viewer.Id, core.KindChannel, env.viewer.Id, room.Id)
+	require.NoError(t, err)
+	require.NoError(t, env.core.GrantUserRoomPermission(ctx, core.SystemActorID, room.Id, env.viewer.Id, core.PermRoomInvite))
+	var ids []string
+	for _, name := range []string{"first", "second", "third"} {
+		user, err := env.core.CreateUser(ctx, core.SystemActorID, name, name, "password123")
+		require.NoError(t, err)
+		_, err = env.core.RoomInvitations().Create(ctx, env.viewer.Id, room.Id, user.Id, false)
+		require.NoError(t, err)
+		ids = append(ids, user.Id)
+		_, err = s.ListPendingInvitees(withCaller(env.ctx, user), connect.NewRequest(&apiv1.ListPendingInviteesRequest{RoomId: room.Id}))
+		require.Equal(t, connect.CodePermissionDenied, errorCode(err))
+	}
+	slices.Sort(ids)
+	_, err = env.core.JoinRoom(ctx, ids[0], core.KindChannel, ids[0], room.Id)
+	require.NoError(t, err)
+	for i, id := range ids[1:] {
+		page, err := s.ListPendingInvitees(ctx, connect.NewRequest(&apiv1.ListPendingInviteesRequest{RoomId: room.Id, Page: &apiv1.PageRequest{Limit: 1, Offset: int32(i)}}))
+		require.NoError(t, err)
+		require.EqualValues(t, 2, page.Msg.Page.TotalCount)
+		require.Equal(t, i == 0, page.Msg.Page.HasMore)
+		require.Len(t, page.Msg.Invitees, 1)
+		row := page.Msg.Invitees[0]
+		require.Equal(t, id, row.RecipientId)
+		require.NotNil(t, row.ExpiresAt)
+		require.Equal(t, 2, row.ProtoReflect().Descriptor().Fields().Len())
+	}
+}

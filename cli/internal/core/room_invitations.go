@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
@@ -13,7 +14,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// RoomInvitationModel owns invitation commands and participant-only reads.
+// RoomInvitationModel owns invitation commands and reads.
 // All invitation transitions share the room aggregate guard with membership and lifecycle.
 type RoomInvitationModel struct {
 	core       *ChattoCore
@@ -64,6 +65,50 @@ func (m *RoomInvitationModel) List(ctx context.Context, actorID string, sent, pe
 		}
 	}
 	return result, nil
+}
+
+// PendingInvitee is the complete member-visible part of a pending invitation.
+type PendingInvitee struct {
+	RecipientID string
+	ExpiresAt   time.Time
+}
+
+func (m *RoomInvitationModel) requireInviteeListAccess(ctx context.Context, actorID, roomID string) error {
+	room, kind, err := m.core.authorization.requireRoomMember(ctx, actorID, roomID)
+	if err != nil {
+		return err
+	}
+	if kind != KindChannel || room.GetArchived() || room.GetUniversal() {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// ListPendingInvitees returns current non-member recipients in ID order.
+// Acceptance eligibility is private and can depend on the sender's history choice.
+func (m *RoomInvitationModel) ListPendingInvitees(ctx context.Context, actorID, roomID string) ([]PendingInvitee, error) {
+	// The minimum cursor covers only the content view. Catch up the independent invitation projection too.
+	if _, err := m.catchUp(ctx, roomID); err != nil {
+		return nil, err
+	}
+	if err := m.requireInviteeListAccess(ctx, actorID, roomID); err != nil {
+		return nil, err
+	}
+	deadlines := m.projection.Projection().pendingInRoom(roomID, time.Now())
+	ids := make([]string, 0, len(deadlines))
+	for id := range deadlines {
+		// A direct join can leave an invitation pending. This room is non-universal.
+		if !m.core.roomModel.hasExplicitRoomMembership(roomID, id) {
+			ids = append(ids, id)
+		}
+	}
+	ids = m.core.userModel.activeIDs(ids)
+	slices.Sort(ids)
+	rows := make([]PendingInvitee, 0, len(ids))
+	for _, id := range ids {
+		rows = append(rows, PendingInvitee{RecipientID: id, ExpiresAt: deadlines[id]})
+	}
+	return rows, nil
 }
 
 // eligible checks present authority without granting message access or overriding suspensions.

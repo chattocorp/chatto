@@ -121,6 +121,26 @@ func (s *roomInvitationService) ListRoomInvitations(ctx context.Context, req *co
 	}
 	return connect.NewResponse(result), nil
 }
+
+func (s *roomInvitationService) ListPendingInvitees(ctx context.Context, req *connect.Request[apiv1.ListPendingInviteesRequest]) (*connect.Response[apiv1.ListPendingInviteesResponse], error) {
+	caller, err := requireCaller(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.api.core.RoomInvitations().ListPendingInvitees(ctx, caller.UserID, req.Msg.RoomId)
+	if err != nil {
+		return nil, err
+	}
+	limit, offset := apiPagination(req.Msg.Page, 50, 100)
+	start := min(offset, len(rows))
+	end := min(start+limit, len(rows))
+	result := &apiv1.ListPendingInviteesResponse{Page: apiPageInfo(len(rows), end < len(rows))}
+	for _, v := range rows[start:end] {
+		result.Invitees = append(result.Invitees, &apiv1.PendingInvitee{RecipientId: v.RecipientID, ExpiresAt: timestamppb.New(v.ExpiresAt)})
+	}
+	return connect.NewResponse(result), nil
+}
+
 func (s *roomInvitationService) AcceptRoomInvitation(ctx context.Context, req *connect.Request[apiv1.AcceptRoomInvitationRequest]) (*connect.Response[apiv1.AcceptRoomInvitationResponse], error) {
 	caller, err := requireCaller(ctx)
 	if err != nil {

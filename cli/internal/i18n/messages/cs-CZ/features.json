@@ -47,6 +47,10 @@
     "privateRoomHistory": {
       "name": "Historie soukromých místností",
       "description": "Noví členové mohou číst konverzace zahájené po jejich připojení."
+    },
+    "pendingInvitees": {
+      "name": "Nevyřízené pozvánky",
+      "description": "Členové místnosti vidí, kdo ještě neodpověděl na pozvánku."
     }
   }
 }

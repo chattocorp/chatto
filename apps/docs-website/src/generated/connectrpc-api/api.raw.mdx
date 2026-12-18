@@ -303,6 +303,46 @@ No message description provided.
 | `page` | [`PageInfo`](#chatto-api-v1-PageInfo) | No field description provided. |
 
 
+<a id="chatto-api-v1-RoomInvitationService-ListPendingInvitees"></a>
+
+### ListPendingInvitees
+
+Lists unexpired pending invitees by recipient ID. Default 50, maximum 100.
+Requires membership in an active, non-universal channel room. Omits
+deleted accounts and current members, regardless of acceptance eligibility.
+While displaying the list, refresh on invitation and membership events.
+Remove rows at expires_at locally. Expiry sends no event. Check again on
+wake and stop timers when closing the list. Clear it on loss of access.
+Servers advertise this optional method as pendingInvitees.
+
+```http
+POST /api/connect/chatto.api.v1.RoomInvitationService/ListPendingInvitees
+```
+
+<a id="chatto-api-v1-ListPendingInviteesRequest"></a>
+
+#### Input: ListPendingInviteesRequest
+
+Selects a page of pending invitees for one room.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | No field description provided. |
+| `page` | [`PageRequest`](#chatto-api-v1-PageRequest) | No field description provided. |
+
+
+<a id="chatto-api-v1-ListPendingInviteesResponse"></a>
+
+#### Result: ListPendingInviteesResponse
+
+Pagination counts only pending recipients outside the current membership.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `invitees` | repeated [`PendingInvitee`](#chatto-api-v1-PendingInvitee) | No field description provided. |
+| `page` | [`PageInfo`](#chatto-api-v1-PageInfo) | No field description provided. |
+
+
 <a id="chatto-api-v1-RoomInvitationService-AcceptRoomInvitation"></a>
 
 ### AcceptRoomInvitation
@@ -5533,6 +5573,20 @@ Effective decision for one permission key.
 | --- | --- | --- |
 | `permission` | `string` | Stable permission key, such as "server.manage". |
 | `granted` | `bool` | Whether the permission is currently granted. |
+
+
+
+<a id="chatto-api-v1-PendingInvitee"></a>
+
+### PendingInvitee
+
+A room member can see who is invited and when the invitation expires.
+The invitation itself stays private to the sender and recipient.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `recipient_id` | `string` | Resolve this account through UserService. |
+| `expires_at` | `google.protobuf.Timestamp` | Exclusive deadline, seven days after creation. |
 
 
 

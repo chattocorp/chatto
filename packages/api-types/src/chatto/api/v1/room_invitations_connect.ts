@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AcceptRoomInvitationRequest, AcceptRoomInvitationResponse, BatchGetRoomInvitationsRequest, BatchGetRoomInvitationsResponse, CreateRoomInvitationRequest, CreateRoomInvitationResponse, DeclineRoomInvitationRequest, DeclineRoomInvitationResponse, GetRoomInvitationRequest, GetRoomInvitationResponse, ListRoomInvitationsRequest, ListRoomInvitationsResponse } from "./room_invitations_pb.js";
+import { AcceptRoomInvitationRequest, AcceptRoomInvitationResponse, BatchGetRoomInvitationsRequest, BatchGetRoomInvitationsResponse, CreateRoomInvitationRequest, CreateRoomInvitationResponse, DeclineRoomInvitationRequest, DeclineRoomInvitationResponse, GetRoomInvitationRequest, GetRoomInvitationResponse, ListPendingInviteesRequest, ListPendingInviteesResponse, ListRoomInvitationsRequest, ListRoomInvitationsResponse } from "./room_invitations_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -57,6 +57,23 @@ export const RoomInvitationService = {
       name: "ListRoomInvitations",
       I: ListRoomInvitationsRequest,
       O: ListRoomInvitationsResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Lists unexpired pending invitees by recipient ID. Default 50, maximum 100.
+     * Requires membership in an active, non-universal channel room. Omits
+     * deleted accounts and current members, regardless of acceptance eligibility.
+     * While displaying the list, refresh on invitation and membership events.
+     * Remove rows at expires_at locally. Expiry sends no event. Check again on
+     * wake and stop timers when closing the list. Clear it on loss of access.
+     * Servers advertise this optional method as pendingInvitees.
+     *
+     * @generated from rpc chatto.api.v1.RoomInvitationService.ListPendingInvitees
+     */
+    listPendingInvitees: {
+      name: "ListPendingInvitees",
+      I: ListPendingInviteesRequest,
+      O: ListPendingInviteesResponse,
       kind: MethodKind.Unary,
     },
     /**
