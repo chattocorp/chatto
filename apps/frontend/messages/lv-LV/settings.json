@@ -432,7 +432,7 @@
         },
         "reason_hint": {
           "room_message": "Saknes ziņojumi, ko citi dalībnieki publicē tieši kanālu telpās, nevis pavedienos.",
-          "direct_message": "Ziņojumi, ko citi dalībnieki nosūta tiešo ziņojumu sarunās.",
+          "direct_message": "Jauni ziņojumi ārpus pavedieniem tiešajos ziņojumos un grupu sarunās.",
           "direct_mention": "Ziņojumi, kuros tieši pieminēts jūsu lietotājvārds.",
           "reply": "Ziņojumi, kas atbild uz kādu no jūsu ziņojumiem.",
           "role_mention": "Ziņojumi, kuros pieminēta jums piešķirta loma.",
@@ -444,6 +444,24 @@
           "room_call": "Zvani, kas sākti kanāla istabā.",
           "room_invitation": "Uzaicinājumi pievienoties telpām."
         }
+      },
+      "quick": {
+        "change": "Mainiet paziņojumus",
+        "inherit": "Izmantojiet noklusējumu",
+        "all": "Visi ziņojumi",
+        "mentions": "Pieminējumi un atbildes",
+        "otherwise": "Citādi tikai nelasīta ziņojuma punkts",
+        "dot": "Tikai nelasīta ziņojuma punkts",
+        "custom": "Pielāgots",
+        "server": "Serveris",
+        "group": "Grupa “{group}”",
+        "mixed": "Grupa un serveris",
+        "messages": "Ziņojumi un reakcijas",
+        "details": "Atveriet informāciju",
+        "confirm": "Vai aizstāt jūsu ziņojumu un reakciju iestatījumus ar “{preset}”?",
+        "replace": "Aizstājiet",
+        "default_mode": "Jaunas ziņas – {mode} · {source}",
+        "default_preset": "{preset} · {source}"
       }
     },
     "account": {

@@ -432,7 +432,7 @@
         },
         "reason_hint": {
           "room_message": "Hoofdberichten die andere leden rechtstreeks in kanaalruimtes plaatsen, niet in threads.",
-          "direct_message": "Berichten die andere leden in privégesprekken sturen.",
+          "direct_message": "Nieuwe berichten buiten threads in privéberichten en groepsgesprekken.",
           "direct_mention": "Berichten waarin je gebruikersnaam rechtstreeks wordt vermeld.",
           "reply": "Berichten die op een van je berichten antwoorden.",
           "role_mention": "Berichten waarin een aan jou toegewezen rol wordt vermeld.",
@@ -444,6 +444,24 @@
           "room_call": "Oproepen die in een kanaalruimte beginnen.",
           "room_invitation": "Uitnodigingen om deel te nemen aan ruimtes."
         }
+      },
+      "quick": {
+        "change": "Meldingen wijzigen",
+        "inherit": "Standaard gebruiken",
+        "all": "Alle berichten",
+        "mentions": "Vermeldingen en antwoorden",
+        "otherwise": "Anders alleen een stip voor ongelezen berichten",
+        "dot": "Alleen een stip",
+        "custom": "Aangepast",
+        "server": "Server",
+        "group": "Groep ‘{group}’",
+        "mixed": "Groep en server",
+        "messages": "Berichten en reacties",
+        "details": "Details openen",
+        "confirm": "Je instellingen voor berichten en reacties vervangen door ‘{preset}’?",
+        "replace": "Vervangen",
+        "default_mode": "Nieuwe berichten – {mode} · {source}",
+        "default_preset": "{preset} · {source}"
       }
     },
     "account": {

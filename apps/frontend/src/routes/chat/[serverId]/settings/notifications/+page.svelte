@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import { Panel, ChoiceRow, FormSection, PageTitle, PaneContent, PaneHeader } from '$lib/ui';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { Button, RangeField } from '$lib/ui/form';
@@ -168,7 +169,11 @@
     <div class="flex flex-col gap-6">
       <PushDeviceSettings />
 
-      <NotificationPolicySettings />
+      <div id="notification-policy">
+        {#key page.url.searchParams.get('room')}
+          <NotificationPolicySettings roomId={page.url.searchParams.get('room')} />
+        {/key}
+      </div>
 
       <!-- Notification Sound Section -->
       <Panel title={m('settings.notifications.sound.title')} icon="iconify icon-[uil--volume]">

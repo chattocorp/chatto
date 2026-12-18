@@ -432,7 +432,7 @@
         },
         "reason_hint": {
           "room_message": "Hlavní zprávy, které ostatní členové posílají přímo do místností kanálů, nikoli do vláken.",
-          "direct_message": "Zprávy, které ostatní členové posílají v konverzacích s přímými zprávami.",
+          "direct_message": "Nové zprávy mimo vlákna v přímých zprávách a skupinových konverzacích.",
           "direct_mention": "Zprávy, které přímo zmiňují vaše uživatelské jméno.",
           "reply": "Zprávy, které odpovídají na některou z vašich zpráv.",
           "role_mention": "Zprávy, které zmiňují roli, jež vám byla přiřazena.",
@@ -444,6 +444,24 @@
           "room_call": "Hovory zahájené v místnosti kanálu.",
           "room_invitation": "Pozvánky ke vstupu do místností."
         }
+      },
+      "quick": {
+        "change": "Změnit oznámení",
+        "inherit": "Použít výchozí nastavení",
+        "all": "Všechny zprávy",
+        "mentions": "Zmínky a odpovědi",
+        "otherwise": "Jinak jen tečka u nepřečtených zpráv",
+        "dot": "Jen tečka u nepřečtených zpráv",
+        "custom": "Vlastní",
+        "server": "Server",
+        "group": "Skupina „{group}“",
+        "mixed": "Skupina a server",
+        "messages": "Zprávy a reakce",
+        "details": "Zobrazit podrobnosti",
+        "confirm": "Nahradit vaše nastavení zpráv a reakcí volbou „{preset}“?",
+        "replace": "Nahradit",
+        "default_mode": "Nové zprávy – {mode} · {source}",
+        "default_preset": "{preset} · {source}"
       }
     },
     "account": {

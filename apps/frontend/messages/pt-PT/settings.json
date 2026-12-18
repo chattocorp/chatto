@@ -432,7 +432,7 @@
         },
         "reason_hint": {
           "room_message": "Mensagens raiz que outros membros publicam diretamente em salas de canais, não dentro de tópicos.",
-          "direct_message": "Mensagens que outros membros enviam em conversas de mensagens diretas.",
+          "direct_message": "Novas mensagens fora dos tópicos nas mensagens diretas e nas conversas de grupo.",
           "direct_mention": "Mensagens que mencionam diretamente o seu nome de utilizador.",
           "reply": "Mensagens que respondem a uma das suas mensagens.",
           "role_mention": "Mensagens que mencionam uma função que lhe foi atribuída.",
@@ -444,6 +444,24 @@
           "room_call": "Chamadas iniciadas numa sala de canal.",
           "room_invitation": "Convites para entrar em salas."
         }
+      },
+      "quick": {
+        "change": "Alterar notificações",
+        "inherit": "Usar predefinição",
+        "all": "Todas as mensagens",
+        "mentions": "Menções e respostas",
+        "otherwise": "Caso contrário, apenas um ponto de não lido",
+        "dot": "Apenas ponto de não lido",
+        "custom": "Personalizado",
+        "server": "Servidor",
+        "group": "Grupo «{group}»",
+        "mixed": "Grupo e servidor",
+        "messages": "Mensagens e reações",
+        "details": "Abrir detalhes",
+        "confirm": "Substituir as suas definições de mensagens e reações por «{preset}»?",
+        "replace": "Substituir",
+        "default_mode": "Novas mensagens – {mode} · {source}",
+        "default_preset": "{preset} · {source}"
       }
     },
     "account": {

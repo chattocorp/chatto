@@ -62,9 +62,17 @@ picker uses it to fill the sheet width.
     presentation === 'sheet' ||
       (presentation === 'auto' && prefersTouchActions() && !supportsHoverActions())
   );
+  let dismissSubmenu: (() => void) | undefined;
   provideMenuContext({
     presentation: () => (useSheet ? 'sheet' : 'floating'),
-    containerRole: () => role
+    containerRole: () => role,
+    registerSubmenu(close) {
+      dismissSubmenu?.();
+      dismissSubmenu = close;
+      return () => {
+        if (dismissSubmenu === close) dismissSubmenu = undefined;
+      };
+    }
   });
   let sheetVisible = $state(true);
 
@@ -73,7 +81,8 @@ picker uses it to fill the sheet width.
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      onclose();
+      if (dismissSubmenu) dismissSubmenu();
+      else onclose();
     }
   }
 </script>

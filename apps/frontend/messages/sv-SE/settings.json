@@ -432,7 +432,7 @@
         },
         "reason_hint": {
           "room_message": "Rotmeddelanden som andra medlemmar skickar direkt i kanalrum, inte i trådar.",
-          "direct_message": "Meddelanden som andra medlemmar skickar i direktmeddelandekonversationer.",
+          "direct_message": "Nya meddelanden utanför trådar i direktmeddelanden och gruppkonversationer.",
           "direct_mention": "Meddelanden som nämner ditt användarnamn direkt.",
           "reply": "Meddelanden som svarar på ett av dina meddelanden.",
           "role_mention": "Meddelanden som nämner en roll som du har tilldelats.",
@@ -444,6 +444,24 @@
           "room_call": "Samtal som startas i ett kanalrum.",
           "room_invitation": "Inbjudningar att gå med i rum."
         }
+      },
+      "quick": {
+        "change": "Ändra aviseringar",
+        "inherit": "Använd standard",
+        "all": "Alla meddelanden",
+        "mentions": "Omnämnanden och svar",
+        "otherwise": "Annars bara en prick för oläst",
+        "dot": "Bara en prick för oläst",
+        "custom": "Anpassat",
+        "server": "Server",
+        "group": "Grupp ”{group}”",
+        "mixed": "Grupp och server",
+        "messages": "Meddelanden och reaktioner",
+        "details": "Visa detaljer",
+        "confirm": "Ersätt dina inställningar för meddelanden och reaktioner med ”{preset}”?",
+        "replace": "Ersätt",
+        "default_mode": "Nya meddelanden – {mode} · {source}",
+        "default_preset": "{preset} · {source}"
       }
     },
     "account": {

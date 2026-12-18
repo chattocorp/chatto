@@ -6,6 +6,7 @@ Room actions precede copy actions, with settings, archive, and leave at the bott
 The parent owns all action behavior so this component stays presentation-only.
 -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { m } from '$lib/i18n/messages';
   import { MenuItem, MenuSection } from '$lib/ui';
 
@@ -16,6 +17,7 @@ The parent owns all action behavior so this component stays presentation-only.
     canInvite = false,
     onInvite,
     canMarkRead,
+    notifications,
     canConfigure = false,
     canLeave = true,
     onJoin = () => {},
@@ -32,6 +34,7 @@ The parent owns all action behavior so this component stays presentation-only.
     canInvite?: boolean;
     onInvite?: () => void;
     canMarkRead: boolean;
+    notifications?: Snippet;
     canConfigure?: boolean;
     canLeave?: boolean;
     onJoin?: () => void;
@@ -59,6 +62,7 @@ The parent owns all action behavior so this component stays presentation-only.
     <MenuItem icon="icon-[uil--check-circle]" onclick={onMarkRead} disabled={!canMarkRead}>
       {m('room_list.mark_as_read')}
     </MenuItem>
+    {@render notifications?.()}
   {/if}
 </MenuSection>
 

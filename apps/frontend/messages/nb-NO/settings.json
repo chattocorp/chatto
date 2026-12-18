@@ -432,7 +432,7 @@
         },
         "reason_hint": {
           "room_message": "Rotmeldinger som andre medlemmer legger ut direkte i kanalrom, ikke i tråder.",
-          "direct_message": "Meldinger som andre medlemmer sender i direktemeldingssamtaler.",
+          "direct_message": "Nye meldinger utenfor tråder i direktemeldinger og gruppesamtaler.",
           "direct_mention": "Meldinger som omtaler brukernavnet ditt direkte.",
           "reply": "Meldinger som svarer på en av meldingene dine.",
           "role_mention": "Meldinger som omtaler en rolle du er tildelt.",
@@ -444,6 +444,24 @@
           "room_call": "Anrop som startes i et kanalrom.",
           "room_invitation": "Invitasjoner til å bli med i rom."
         }
+      },
+      "quick": {
+        "change": "Endre varsler",
+        "inherit": "Bruk standard",
+        "all": "Alle meldinger",
+        "mentions": "Omtaler og svar",
+        "otherwise": "Ellers bare en prikk for ulest",
+        "dot": "Bare en prikk for ulest",
+        "custom": "Tilpasset",
+        "server": "Server",
+        "group": "Gruppe «{group}»",
+        "mixed": "Gruppe og server",
+        "messages": "Meldinger og reaksjoner",
+        "details": "Åpne detaljer",
+        "confirm": "Erstatte innstillingene dine for meldinger og reaksjoner med «{preset}»?",
+        "replace": "Erstatt",
+        "default_mode": "Nye meldinger – {mode} · {source}",
+        "default_preset": "{preset} · {source}"
       }
     },
     "account": {
