@@ -80,7 +80,7 @@ type RoomDirectoryGroupOptions struct {
 type DirectoryRoom struct {
 	Room        *readmodel.Room
 	ViewerState DirectoryRoomViewerState
-	// DM posting activity in threads that the member can read.
+	// DM and conversation activity in threads that the member can read.
 	// Zero means no qualifying message or no access to message-derived state.
 	LastMessageAt     time.Time
 	LastRootMessageAt time.Time
@@ -542,8 +542,8 @@ func (s *RoomDirectoryReadModel) directoryRoom(ctx context.Context, actorID stri
 		return nil, err
 	}
 	result := &DirectoryRoom{Room: room, ViewerState: state}
-	if KindOfRoom(room) == KindDM && state.IsMember && (state.CanReadMessages || state.CanReadInteractions) {
-		result.LastMessageAt, result.LastRootMessageAt = s.rooms.lastReadablePostedMessageTimes(actorID, room.Id, state.CanReadMessages)
+	if (KindOfRoom(room) == KindDM || isConversation(room)) && state.IsMember && (state.CanReadMessages || state.CanReadInteractions) {
+		result.LastMessageAt, result.LastRootMessageAt = s.rooms.lastReadablePostedMessageTimes(actorID, room, state.CanReadMessages)
 	}
 	return result, nil
 }

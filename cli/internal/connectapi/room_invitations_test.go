@@ -8,7 +8,9 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/core"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func TestPrivateRoomRequiresExplicitMembership(t *testing.T) {
@@ -273,6 +275,66 @@ func TestPrivateRoomHistoryAdmission(t *testing.T) {
 		RoomId: roomID, UserId: next.GetId(), IncludeHistory: true,
 	}))
 	require.Equal(t, connect.CodePermissionDenied, errorCode(err))
+}
+
+func TestConversationActivityRespectsInvitationHistory(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	creator := withCaller(env.ctx, env.viewer)
+	member, err := env.core.CreateUser(env.ctx, core.SystemActorID, "activity-member", "Activity Member", "password")
+	require.NoError(t, err)
+	recipient := withCaller(env.ctx, member)
+	created, err := env.rooms.CreateRoom(creator, connect.NewRequest(&apiv1.CreateRoomRequest{Private: true}))
+	require.NoError(t, err)
+	roomID := created.Msg.GetRoom().GetId()
+	check := func(message, root *timestamppb.Timestamp) {
+		t.Helper()
+		get, err := env.directory.GetRoom(recipient, connect.NewRequest(&apiv1.GetRoomRequest{RoomId: roomID}))
+		require.NoError(t, err)
+		snapshot, err := env.api.BuildRealtimeSnapshot(env.ctx, member.Id)
+		require.NoError(t, err)
+		for _, room := range []*apiv1.RoomWithViewerState{get.Msg.Room, directoryRoomsByID(snapshot.Rooms.Rooms)[roomID]} {
+			require.NotNil(t, room)
+			require.Nil(t, room.HasMessageHistory, "only DMs report the history flag")
+			require.True(t, proto.Equal(message, room.LastMessageAt), "latest post = %v, want %v", room.LastMessageAt, message)
+			require.True(t, proto.Equal(root, room.LastRootMessageAt), "latest root = %v, want %v", room.LastRootMessageAt, root)
+		}
+	}
+
+	hidden, err := env.core.PostMessage(env.ctx, core.KindChannel, roomID, env.viewer.Id, "before join", nil, "", "", nil, false)
+	require.NoError(t, err)
+	invitations := &roomInvitationService{api: env.api}
+	invited, err := invitations.CreateRoomInvitation(creator, connect.NewRequest(&apiv1.CreateRoomInvitationRequest{
+		RoomId: roomID, RecipientId: member.Id, IncludeHistory: false,
+	}))
+	require.NoError(t, err)
+	check(nil, nil)
+	_, err = invitations.AcceptRoomInvitation(recipient, connect.NewRequest(&apiv1.AcceptRoomInvitationRequest{
+		InvitationId: invited.Msg.Invitation.Id,
+	}))
+	require.NoError(t, err)
+	check(nil, nil)
+
+	root, err := env.core.PostMessage(env.ctx, core.KindChannel, roomID, member.Id, "visible", nil, "", "", nil, false)
+	require.NoError(t, err)
+	check(root.CreatedAt, root.CreatedAt)
+	reply, err := env.core.PostMessage(env.ctx, core.KindChannel, roomID, env.viewer.Id, "reply", nil, root.Id, "", nil, false)
+	require.NoError(t, err)
+	// A later reply in a thread from before admission is still hidden.
+	_, err = env.core.PostMessage(env.ctx, core.KindChannel, roomID, env.viewer.Id, "hidden reply", nil, hidden.Id, "", nil, false)
+	require.NoError(t, err)
+	check(reply.CreatedAt, root.CreatedAt)
+
+	// With interaction-only access, the member's own thread still counts.
+	// A newer unrelated root must not replace either activity time.
+	require.NoError(t, env.core.DenyUserRoomPermission(env.ctx, core.SystemActorID, roomID, member.Id, core.PermMessageRead))
+	check(nil, nil)
+	require.NoError(t, env.core.GrantUserRoomPermission(env.ctx, core.SystemActorID, roomID, member.Id, core.PermMessageReadInteractions))
+	_, err = env.core.PostMessage(env.ctx, core.KindChannel, roomID, env.viewer.Id, "unrelated", nil, "", "", nil, false)
+	require.NoError(t, err)
+	check(reply.CreatedAt, root.CreatedAt)
+
+	require.NoError(t, env.core.RoomLayout().MoveRoomToGroup(env.ctx, core.SystemActorID, roomID, env.defaultRoomGroupID(t)))
+	check(nil, nil)
 }
 
 func TestPrivateRoomHistoryResetsOnRejoin(t *testing.T) {

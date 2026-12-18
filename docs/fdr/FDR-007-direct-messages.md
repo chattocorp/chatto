@@ -1,7 +1,7 @@
 # FDR-007: Direct Messages
 
 **Status:** Active
-**Last reviewed:** 2026-12-17
+**Last reviewed:** 2026-12-18
 
 ## Overview
 
@@ -25,10 +25,12 @@ its own DM scope. Chatto does not have a cross-server DM inbox.
 - The bundled web client starts DMs through ConnectRPC `RoomService.StartDM`, which delegates to the shared core DM model.
 - Selecting **Send message** or a quick-switcher user result first opens that recipient's DM destination. The destination creates or finds the room, shows a loading state until room data is available, and then opens the conversation. A failed attempt stays at the destination with a retry action. Opening a user menu does not create a room.
 - DM rooms appear in the per-server room sidebar with their participants' names and avatars rather than a room name.
-- DMs are sorted by latest message time, newest first, including thread replies.
-  A new message moves an older conversation into its current position without a
-  page reload. **Show older** uses the same order. Unknown activity times follow
-  known times; equal times keep their existing navigation order.
+- The sidebar sorts DMs and group conversations together (ADR-134). The latest
+  message the member can read comes first. Thread replies count. A reply in a
+  thread hidden by the member's history limit does not change the order.
+  The order updates as messages arrive and also applies after a reload and in
+  **Show older**. Unknown times follow known times. Equal times keep their
+  existing navigation order.
 - The expanded DM section shows conversations with a message in the last seven
   days. Thread replies count. Unread conversations, conversations with
   notifications that need attention, the current conversation, and conversations
@@ -41,7 +43,7 @@ its own DM scope. Chatto does not have a cross-server DM inbox.
   minimum of three conversations. This display choice is local to
   the sidebar and does not archive conversations. The Quick Switcher still
   includes older conversations. The collapsed section keeps its attention rules.
-- When a DM has no notification badge, its row shows the elapsed time since
+- When a DM or group conversation has no notification badge, its row shows the elapsed time since
   the latest message, including replies. It shows a label for less than one
   minute, then a short count in minutes, hours, or days. The count and unit use
   the app language. The unread dot
@@ -78,8 +80,9 @@ its own DM scope. Chatto does not have a cross-server DM inbox.
   value is unknown. The sidebar then applies its activity and attention rules.
   DM history includes only threads that the viewer can read, through either
   `message.read` or `message.read-interactions` with a relationship. Readable
-  DMs also include `last_message_at` for roots and replies and
-  `last_root_message_at` for roots only, limited to these threads. Both exclude
+  DMs and group conversations include `last_message_at` for roots and replies
+  and `last_root_message_at` for roots only. Both times apply only to threads
+  the member can read. The server omits them for pending invitations. Both exclude
   historical imports and remain unchanged by edits and retractions. Servers
   without these fields remain connectable; clients do not interpret absent
   times as old activity.
@@ -202,8 +205,8 @@ writable; a read-only DM state is not part of this decision.
 
 ### 10. Derive sidebar visibility from activity
 
-**Decision:** Use a fixed seven-day window and existing attention state, with
-a minimum of three conversations when available.
+**Decision:** Apply one seven-day window and the same attention rules to DMs
+and group conversations. Show at least three entries in total when available.
 Keep the complete conversation directory available to navigation and search.
 **Why:** This reduces long sidebar lists without a per-conversation archive
 choice that must be stored and shared across clients. Seven days includes a

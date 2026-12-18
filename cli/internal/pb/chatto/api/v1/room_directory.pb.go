@@ -258,13 +258,14 @@ type RoomWithViewerState struct {
 	// Whether this DM has an ordinary root message that the viewer can read.
 	// Absent for channel rooms.
 	HasMessageHistory *bool `protobuf:"varint,16,opt,name=has_message_history,json=hasMessageHistory,proto3,oneof" json:"has_message_history,omitempty"`
-	// Creation time of the latest ordinary DM message that the viewer can read,
-	// including thread replies. Interaction-only access includes related threads.
-	// Edits and retractions do not change this value; historical imports are excluded.
-	// Absent for other room kinds or when no ordinary message is readable.
+	// Creation time of the latest ordinary message the member can read in a DM
+	// or group conversation, including thread replies. Only threads visible in
+	// the member's history count. Interaction-only access limits this to related
+	// threads. Edits, retractions and historical imports do not change the time.
+	// Absent for other rooms, nonmembers or when no ordinary message is readable.
 	// Older servers can omit this field. Absence does not prove inactivity.
 	LastMessageAt *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=last_message_at,json=lastMessageAt,proto3" json:"last_message_at,omitempty"`
-	// Creation time of the latest ordinary DM root message, excluding thread replies.
+	// Creation time of the latest ordinary root message, excluding thread replies.
 	// Uses the same visibility, import, and absence rules as last_message_at.
 	LastRootMessageAt *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=last_root_message_at,json=lastRootMessageAt,proto3" json:"last_root_message_at,omitempty"`
 	unknownFields     protoimpl.UnknownFields

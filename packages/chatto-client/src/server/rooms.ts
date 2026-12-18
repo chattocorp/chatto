@@ -49,9 +49,9 @@ export type RoomListItem = {
   hasMessageHistory?: boolean | null;
   /** When the room was created, as an ISO 8601 timestamp; null when unknown. */
   createdAt?: string | null;
-  /** Latest ordinary DM post, including replies; null when unavailable. */
+  /** Latest readable DM or conversation post, including replies. Null when unavailable. */
   lastMessageAt?: string | null;
-  /** Latest ordinary DM root post; null when unavailable. */
+  /** Latest readable DM or conversation root post. Null when unavailable. */
   lastRootMessageAt?: string | null;
   /**
    * Members that the room label names: the participants of a DM, with a

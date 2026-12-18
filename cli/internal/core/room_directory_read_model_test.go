@@ -36,7 +36,8 @@ func TestRoomDirectoryDMActivityLockOrder(t *testing.T) {
 	done := make(chan struct{})
 	var message, root time.Time
 	go func() {
-		message, root = rooms.lastReadablePostedMessageTimes("AUTHOR", "DM", false)
+		dm := &readmodel.Room{Id: "DM", Kind: evtv1.RoomKind_ROOM_KIND_DM}
+		message, root = rooms.lastReadablePostedMessageTimes("AUTHOR", dm, false)
 		close(done)
 	}()
 	defer func() {

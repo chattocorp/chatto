@@ -1,3 +1,6 @@
+import { RealtimeProjectionUpdate } from '@chatto/client/realtime/eventBus';
+import { MessagePostedEvent } from '@chatto/api-types/realtime/v1/events_pb';
+import { RealtimeEvent } from '@chatto/api-types/realtime/v1/realtime_pb';
 import { ServerProjectionStore } from '@chatto/client/server/projection';
 import { NavigationStore } from '$lib/state/server/navigation';
 import { RoomListView } from '@chatto/client/server/rooms';
@@ -700,21 +703,27 @@ describe('RoomList', () => {
     );
   });
 
-  it.each([false, true])(
-    'reorders a revived DM while mounted with older DMs shown: %s',
-    async (expanded) => {
+  it.each([
+    { kind: RoomKind.DM, expanded: false },
+    { kind: RoomKind.DM, expanded: true },
+    { kind: RoomKind.CHANNEL, expanded: false },
+    { kind: RoomKind.CHANNEL, expanded: true }
+  ])(
+    'reorders a DM or group conversation after a live reply (kind $kind, expanded $expanded)',
+    async ({ kind, expanded }) => {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date('2026-10-25T12:00:00Z'));
       const originalNavigation = mocks.store.navigation;
       const projection = new ServerProjectionStore();
-      const updateRoom = (id: string, hours: number) => {
+      const addRoom = (id: string, hours: number, kind = RoomKind.DM) => {
         projection.rooms.set(
           id,
           new RoomWithViewerState({
             room: new Room({
               id,
-              name: id,
-              kind: RoomKind.DM
+              name: kind === RoomKind.DM ? id : '',
+              kind,
+              private: kind === RoomKind.CHANNEL
             }),
             lastMessageAt: Timestamp.fromDate(new Date(Date.now() - hours * 3600000)),
             lastRootMessageAt: Timestamp.fromDate(new Date('2026-09-01T12:00:00Z')),
@@ -722,15 +731,15 @@ describe('RoomList', () => {
               isMember: true,
               permissions: [new PermissionGrant({ permission: 'message.read', granted: true })]
             }),
-            hasMessageHistory: true
+            hasMessageHistory: kind === RoomKind.DM ? true : undefined
           })
         );
       };
       // Deliberately keep insertion order different from posting order.
-      updateRoom('dm-two-days', 48);
-      updateRoom('dm-one-day', 24);
-      updateRoom('dm-three-days', 72);
-      updateRoom('dm-revived', 240);
+      addRoom('dm-two-days', 48, RoomKind.CHANNEL);
+      addRoom('dm-one-day', 24);
+      addRoom('dm-three-days', 72);
+      addRoom('dm-revived', 240, kind);
       mocks.store.navigation = new NavigationStore(
         new RoomListView(projection, { hasUsableProjection: true }),
         () => ({
@@ -752,7 +761,17 @@ describe('RoomList', () => {
           expect(ids()).toEqual(['dm-one-day', 'dm-two-days', 'dm-three-days', 'dm-revived']);
         }
         // A reply updates posting activity without changing root-message activity.
-        updateRoom('dm-revived', 1);
+        projection.apply(
+          new RealtimeProjectionUpdate({
+            event: new RealtimeEvent({
+              createdAt: Timestamp.fromDate(new Date(Date.now() - 3600000)),
+              event: {
+                case: 'messagePosted',
+                value: new MessagePostedEvent({ roomId: 'dm-revived', threadRootEventId: 'root' })
+              }
+            })
+          })
+        );
         await vi.waitFor(() =>
           expect(ids()).toEqual(['dm-revived', 'dm-one-day', 'dm-two-days', 'dm-three-days'])
         );

@@ -59,7 +59,7 @@ import { RoomStores, type KeepRecent, type RoomStoreAccess } from './roomStores.
 import { RoomWithViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
 import { GetViewerResponse } from '@chatto/api-types/api/v1/viewer_pb';
 import type { RealtimeEvent } from '@chatto/api-types/realtime/v1/realtime_pb';
-import { RoomKind } from '../api/roomDirectory.js';
+import { isConversationRoom, roomActivityAccess, RoomKind } from '../api/roomDirectory.js';
 import { mapDirectoryMember } from '../api/memberDirectory.js';
 import { DirectoryMember } from '@chatto/api-types/api/v1/member_directory_pb';
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
@@ -2135,8 +2135,11 @@ export class ServerStateStore {
         if (payload.case === 'messagePosted') {
           // Posts do not establish viewer attention. Its user-scoped hints arrive
           // after the server applies Badge decisions. Views report reads separately.
-          // Known DM activity is already applied by the room projection.
-          if (!this.projection.rooms.has(roomId)) this.refreshRealtimeRooms(roomId);
+          // The projection updates broad reads locally. Only the server knows
+          // which threads count toward interaction-only activity.
+          const room = this.projection.rooms.get(roomId);
+          if (!room || roomActivityAccess(room) === 'interactions')
+            this.refreshRealtimeRooms(roomId);
         }
         return;
       }
@@ -2234,7 +2237,7 @@ export class ServerStateStore {
         // no room ID, so read the conversations again for their new group.
         const conversationIds = new Set(
           [...this.projection.rooms.values()].flatMap(({ room }) =>
-            room?.kind === RoomKind.CHANNEL && room.private && !room.groupId ? [room.id] : []
+            room && isConversationRoom(room) ? [room.id] : []
           )
         );
         if (conversationIds.size > 0) {

@@ -8,7 +8,7 @@ import type { GetViewerResponse } from '@chatto/api-types/api/v1/viewer_pb';
 import type { ActiveCall } from '@chatto/api-types/api/v1/voice_calls_pb';
 import type { RealtimeProjectionUpdate } from '../realtime/eventBus.js';
 import type { Timestamp } from '@bufbuild/protobuf';
-import { RoomKind } from '../api/roomDirectory.js';
+import { roomActivityAccess } from '../api/roomDirectory.js';
 
 /** Authenticated server resources assembled from two canonical responses. */
 export type ProjectedServerState = {
@@ -187,25 +187,18 @@ export class ServerProjectionStore {
   }
 
   /**
-   * Posts activate root history and advance DM activity without a resource read.
+   * Posts activate DM history and advance DM and group conversation activity.
    * Interaction-only delivery must not expose broad room activity. Older or
    * repeated facts must not move a known activity timestamp backwards.
    */
   private applyRoomPost(roomId: string, root: boolean, createdAt?: Timestamp): void {
     const current = this.rooms.get(roomId);
     if (!current) return;
-    const tracksDMActivity =
-      createdAt &&
-      current.room?.kind === RoomKind.DM &&
-      current.viewerState?.isMember &&
-      current.viewerState.permissions.some(
-        (grant) => grant.permission === 'message.read' && grant.granted
-      );
-    // Channel replies and interaction-only events do not change this directory.
-    if (!root && !tracksDMActivity) return;
+    const tracksActivity = createdAt && roomActivityAccess(current) === 'broad';
+    if (!root && !tracksActivity) return;
     const room = current.clone();
-    if (root) room.hasMessageHistory = true;
-    if (tracksDMActivity) {
+    if (root && room.hasMessageHistory === false) room.hasMessageHistory = true;
+    if (tracksActivity) {
       const later = (previous?: Timestamp) =>
         !previous ||
         createdAt.seconds > previous.seconds ||

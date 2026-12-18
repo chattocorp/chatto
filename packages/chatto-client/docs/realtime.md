@@ -258,9 +258,11 @@ at the newest event cursor. Both the collection delay and follow-up reads are
 part of cursor reconciliation. Notification invalidations still require an
 authoritative notification-list read because their events carry no replacement
 notification data. Only occurrence-change hints request that list. Badge hints
-request room state, not notifications. A message post requests room state only
-when the room is missing from the retained directory; known DM activity is
-applied locally. The user-scoped post-commit hint reconciles the poster's
+request room state, not notifications. A post requests room state if the room
+is missing from the directory. For DMs and group conversations, the client
+updates activity locally with `message.read`. With interaction-only access it
+reads the affected room again at the event cursor to get the times for related
+threads. The user-scoped post-commit hint reconciles the poster's
 Slow Mode deadline and thread-follow changes. Posting does not write read
 markers or notification read boundaries. The conversation pane uses its
 normal arrival handler for every author, including the viewer, when the app
@@ -420,13 +422,15 @@ Late bootstrap, user, resource, and timeline responses from an older
 generation cannot change the newer projection.
 
 The room family of a snapshot includes joined DMs that do not yet contain a
-message. Each DM summary says whether it has root-message history and gives
-the latest message and root-message posting times. The server derives these
-times from retained timeline facts, including replies, without a new event or
-a persisted marker. Current `message.read` authority protects this
-message-derived value. The bundled client retains an
-empty DM for routing but omits it from navigation until it contains a root
-message.
+message. Only DM summaries report whether the DM has root-message history.
+The bundled client retains an empty DM for routing but omits it from
+navigation until it contains a root message.
+
+DM and group conversation summaries give members the latest readable post
+time, including replies, and the latest readable root post time. The server
+uses the same thread and history limits as the timeline. A reply in a hidden
+thread does not advance either time. The server omits these times for
+nonmembers and when no post qualifies.
 
 A room summary also gives up to 10 sorted member IDs for a private room
 without a name, but only to its members. The snapshot loads their profiles, and the room list
