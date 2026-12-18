@@ -53,8 +53,8 @@ describe('ServerInfoState.init()', () => {
     ['0.7.0-beta.0', false, true],
     ['0.7.0', false, true],
     ['unknown', true, false],
-    ['0.6.0-dev', false, false],
-    ['0.6.0-dev', true, true]
+    ['0.6.2-dev', false, false],
+    ['0.6.2-dev', true, true]
   ])('gates private rooms for %s with advertisement %s', async (version, advertised, supported) => {
     if (advertised) {
       vi.mocked(serverApi.listServerFeatures).mockResolvedValue([
