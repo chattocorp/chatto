@@ -48,9 +48,12 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
   access. Zero means the room is empty. Deleted DM participants keep their
   placeholders and do not count. Universal rooms omit the count because
   membership depends on each account's current permission to join.
-- **Labels of private rooms without a name** — the room directory gives members
-  up to 10 sorted member IDs for the label. With up
-  to 10 members, the label shows the names of the other members in that order.
+- **Labels of private rooms without a name** — room reads and room group
+  entries give members the first 10 active member IDs in sorted order, or
+  all IDs if there are fewer. In a realtime snapshot, the room and its group
+  entry share this list. If the snapshot lacks a profile, both omit that ID.
+  The member count stays the same. With up to 10 members, the label shows
+  the names of the other members in that order.
   With more than 10, it shows the first two other names and a count of the
   remaining people. The label excludes the viewer. For example, a member of
   a 12-person conversation sees "Ana, Ben and 9 others". Invitees and managers

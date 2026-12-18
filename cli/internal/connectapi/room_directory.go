@@ -199,6 +199,10 @@ func apiRoomWithViewerState(room *core.DirectoryRoom) *apiv1.RoomWithViewerState
 }
 
 func apiRoomGroup(group *core.DirectoryRoomGroup) *apiv1.RoomGroup {
+	return apiRoomGroupWithRooms(group, apiRoomWithViewerState)
+}
+
+func apiRoomGroupWithRooms(group *core.DirectoryRoomGroup, mapRoom func(*core.DirectoryRoom) *apiv1.RoomWithViewerState) *apiv1.RoomGroup {
 	if group == nil || group.Group == nil {
 		return nil
 	}
@@ -217,7 +221,7 @@ func apiRoomGroup(group *core.DirectoryRoomGroup) *apiv1.RoomGroup {
 		switch {
 		case item.Room != nil:
 			apiGroup.Items = append(apiGroup.Items, &apiv1.RoomGroupItem{
-				Item: &apiv1.RoomGroupItem_Room{Room: apiRoomWithViewerState(item.Room)},
+				Item: &apiv1.RoomGroupItem_Room{Room: mapRoom(item.Room)},
 			})
 		case item.SidebarLink != nil:
 			apiGroup.Items = append(apiGroup.Items, &apiv1.RoomGroupItem{

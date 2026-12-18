@@ -165,6 +165,32 @@ func (s *RoomDirectoryReadModel) ListRooms(ctx context.Context, actorID string, 
 	return rooms, nil
 }
 
+// ListRoomsAndGroups returns the active directory for a realtime snapshot.
+// Each group entry uses the same authorized room as the top-level list.
+func (s *RoomDirectoryReadModel) ListRoomsAndGroups(ctx context.Context, actorID string) ([]*DirectoryRoom, []*DirectoryRoomGroup, error) {
+	rooms, err := s.ListRooms(ctx, actorID, RoomDirectoryListOptions{
+		IncludeChannels: true,
+		IncludeDMs:      true,
+		IncludeEmptyDMs: true,
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	grouped := make(map[string]*DirectoryRoom)
+	for _, room := range rooms {
+		if room.Room.GroupId != "" && KindOfRoom(room.Room) == KindChannel {
+			grouped[room.Room.Id] = room
+		}
+	}
+	groups, err := s.listRoomGroups(ctx, actorID, func(id string) (*DirectoryRoom, error) {
+		return grouped[id], nil
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return rooms, groups, nil
+}
+
 // RoomDirectoryPage contains a visible room page and its filtered count.
 type RoomDirectoryPage struct {
 	Rooms      []*DirectoryRoom
@@ -243,7 +269,7 @@ func (s *RoomDirectoryReadModel) ListRoomsPage(ctx context.Context, actorID stri
 	selected, total, more := paginateCoreSlice(candidates, limit, offset)
 	result := &RoomDirectoryPage{Rooms: make([]*DirectoryRoom, 0, len(selected)), TotalCount: total, HasMore: more}
 	for _, room := range selected {
-		entry, err := s.directoryRoom(ctx, actorID, room, true)
+		entry, err := s.directoryRoom(ctx, actorID, room)
 		if err != nil {
 			return nil, err
 		}
@@ -260,10 +286,17 @@ func (s *RoomDirectoryReadModel) ListRoomGroups(ctx context.Context, actorID str
 		return nil, err
 	}
 
-	visibleRooms, err := s.visibleChannelRoomMap(ctx, actorID, opts.IncludeArchivedRooms)
+	lookup, err := s.visibleChannelLookup(ctx, actorID, opts.IncludeArchivedRooms)
 	if err != nil {
 		return nil, err
 	}
+	return s.listRoomGroups(ctx, actorID, lookup)
+}
+
+// A lookup returns nil for a room that is not visible to this viewer.
+type directoryRoomLookup func(string) (*DirectoryRoom, error)
+
+func (s *RoomDirectoryReadModel) listRoomGroups(ctx context.Context, actorID string, lookup directoryRoomLookup) ([]*DirectoryRoomGroup, error) {
 	groups, err := s.rooms.ListRoomGroupsOrdered(ctx, KindChannel)
 	if err != nil {
 		return nil, err
@@ -271,7 +304,7 @@ func (s *RoomDirectoryReadModel) ListRoomGroups(ctx context.Context, actorID str
 
 	result := make([]*DirectoryRoomGroup, 0, len(groups))
 	for _, group := range groups {
-		dirGroup, err := s.directoryGroup(ctx, actorID, group, visibleRooms)
+		dirGroup, err := s.directoryGroup(ctx, actorID, group, lookup)
 		if err != nil {
 			return nil, err
 		}
@@ -287,7 +320,7 @@ func (s *RoomDirectoryReadModel) GetRoomGroup(ctx context.Context, actorID, grou
 	if err := s.invitations.projection.Projector().WaitForCurrent(ctx); err != nil {
 		return nil, err
 	}
-	visibleRooms, err := s.visibleChannelRoomMap(ctx, actorID, opts.IncludeArchivedRooms)
+	lookup, err := s.visibleChannelLookup(ctx, actorID, opts.IncludeArchivedRooms)
 	if err != nil {
 		return nil, err
 	}
@@ -295,7 +328,7 @@ func (s *RoomDirectoryReadModel) GetRoomGroup(ctx context.Context, actorID, grou
 	if err != nil {
 		return nil, err
 	}
-	return s.directoryGroup(ctx, actorID, group, visibleRooms)
+	return s.directoryGroup(ctx, actorID, group, lookup)
 }
 
 func (s *RoomDirectoryReadModel) BatchGetRoomGroups(ctx context.Context, actorID string, groupIDs []string, opts RoomDirectoryGroupOptions) ([]*DirectoryRoomGroup, error) {
@@ -305,7 +338,7 @@ func (s *RoomDirectoryReadModel) BatchGetRoomGroups(ctx context.Context, actorID
 	if err := s.invitations.projection.Projector().WaitForCurrent(ctx); err != nil {
 		return nil, err
 	}
-	visibleRooms, err := s.visibleChannelRoomMap(ctx, actorID, opts.IncludeArchivedRooms)
+	lookup, err := s.visibleChannelLookup(ctx, actorID, opts.IncludeArchivedRooms)
 	if err != nil {
 		return nil, err
 	}
@@ -325,7 +358,7 @@ func (s *RoomDirectoryReadModel) BatchGetRoomGroups(ctx context.Context, actorID
 			}
 			return nil, err
 		}
-		dirGroup, err := s.directoryGroup(ctx, actorID, group, visibleRooms)
+		dirGroup, err := s.directoryGroup(ctx, actorID, group, lookup)
 		if err != nil {
 			return nil, err
 		}
@@ -357,7 +390,7 @@ func (s *RoomDirectoryReadModel) getRoom(ctx context.Context, actorID, roomID st
 	if !visible {
 		return nil, ErrPermissionDenied
 	}
-	return s.directoryRoom(ctx, actorID, room, true)
+	return s.directoryRoom(ctx, actorID, room)
 }
 
 func (s *RoomDirectoryReadModel) BatchGetRooms(ctx context.Context, actorID string, roomIDs []string) ([]*DirectoryRoom, error) {
@@ -405,7 +438,7 @@ func (s *RoomDirectoryReadModel) visibleChannelRooms(ctx context.Context, actorI
 		if !visible {
 			continue
 		}
-		dirRoom, err := s.directoryRoom(ctx, actorID, room, true)
+		dirRoom, err := s.directoryRoom(ctx, actorID, room)
 		if err != nil {
 			return nil, err
 		}
@@ -442,7 +475,7 @@ func (s *RoomDirectoryReadModel) visibleDMRooms(ctx context.Context, actorID str
 				continue
 			}
 		}
-		dirRoom, err := s.directoryRoom(ctx, actorID, room, true)
+		dirRoom, err := s.directoryRoom(ctx, actorID, room)
 		if err != nil {
 			return nil, err
 		}
@@ -460,12 +493,12 @@ func (s *RoomDirectoryReadModel) visibleDMRooms(ctx context.Context, actorID str
 	return result, nil
 }
 
-func (s *RoomDirectoryReadModel) visibleChannelRoomMap(ctx context.Context, actorID string, includeArchived bool) (map[string]*readmodel.Room, error) {
+func (s *RoomDirectoryReadModel) visibleChannelLookup(ctx context.Context, actorID string, includeArchived bool) (directoryRoomLookup, error) {
 	rooms, err := s.rooms.ListRooms(ctx, KindChannel)
 	if err != nil {
 		return nil, err
 	}
-	result := make(map[string]*readmodel.Room, len(rooms))
+	byID := make(map[string]*readmodel.Room, len(rooms))
 	for _, room := range rooms {
 		if room.GetArchived() && !includeArchived {
 			continue
@@ -475,13 +508,19 @@ func (s *RoomDirectoryReadModel) visibleChannelRoomMap(ctx context.Context, acto
 			return nil, err
 		}
 		if visible {
-			result[room.Id] = room
+			byID[room.Id] = room
 		}
 	}
-	return result, nil
+	return func(id string) (*DirectoryRoom, error) {
+		room := byID[id]
+		if room == nil {
+			return nil, nil
+		}
+		return s.directoryRoom(ctx, actorID, room)
+	}, nil
 }
 
-func (s *RoomDirectoryReadModel) directoryGroup(ctx context.Context, actorID string, group *readmodel.RoomGroup, visibleRooms map[string]*readmodel.Room) (*DirectoryRoomGroup, error) {
+func (s *RoomDirectoryReadModel) directoryGroup(ctx context.Context, actorID string, group *readmodel.RoomGroup, lookup directoryRoomLookup) (*DirectoryRoomGroup, error) {
 	state, err := s.roomGroupViewerState(ctx, actorID, group.GetId())
 	if err != nil {
 		return nil, err
@@ -490,14 +529,12 @@ func (s *RoomDirectoryReadModel) directoryGroup(ctx context.Context, actorID str
 	// Both views of a room must use the same permission and membership read.
 	roomsByID := make(map[string]*DirectoryRoom, len(group.GetRoomIds()))
 	for _, roomID := range group.GetRoomIds() {
-		room := visibleRooms[roomID]
-		if room == nil {
-			continue
-		}
-		// Group entries carry counts without participant IDs.
-		dirRoom, err := s.directoryRoom(ctx, actorID, room, false)
+		dirRoom, err := lookup(roomID)
 		if err != nil {
 			return nil, err
+		}
+		if dirRoom == nil {
+			continue
 		}
 		dirGroup.Rooms = append(dirGroup.Rooms, dirRoom)
 		roomsByID[roomID] = dirRoom
@@ -541,7 +578,7 @@ func (s *RoomDirectoryReadModel) roomGroupViewerState(ctx context.Context, actor
 	}, nil
 }
 
-func (s *RoomDirectoryReadModel) directoryRoom(ctx context.Context, actorID string, room *readmodel.Room, includeLabelIDs bool) (*DirectoryRoom, error) {
+func (s *RoomDirectoryReadModel) directoryRoom(ctx context.Context, actorID string, room *readmodel.Room) (*DirectoryRoom, error) {
 	state, err := s.roomViewerState(ctx, actorID, room)
 	if err != nil {
 		return nil, err
@@ -556,7 +593,7 @@ func (s *RoomDirectoryReadModel) directoryRoom(ctx context.Context, actorID stri
 	if room.GetUniversal() || (!state.IsMember && !state.CanJoinRoom) {
 		return result, nil
 	}
-	needsLabels := includeLabelIDs && state.IsMember && (isDM || room.Private && room.GetName() == "")
+	needsLabels := state.IsMember && (isDM || room.Private && room.GetName() == "")
 	if !needsLabels {
 		count, joined := s.membership.explicitRoomMemberCount(room.Id, actorID)
 		if !state.IsMember || joined {
