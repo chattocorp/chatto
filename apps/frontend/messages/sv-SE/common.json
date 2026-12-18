@@ -72,6 +72,9 @@
     "unknown": "Okänd",
     "deleted_user": "[raderad användare]",
     "group_conversation": "Gruppsamtal",
+    "members_and_others_count": {
+      "other": "{names} och {count} till"
+    },
     "got_it": "Jag förstår",
     "saved": "Sparad!",
     "rooms": "Rum",

@@ -72,6 +72,11 @@
     "unknown": "Невідомо",
     "deleted_user": "[видалений користувач]",
     "group_conversation": "Групова розмова",
+    "members_and_others_count": {
+      "one": "{names} і ще {count} особа",
+      "few": "{names} і ще {count} особи",
+      "other": "{names} і ще {count} осіб"
+    },
     "got_it": "Зрозуміло",
     "saved": "Збережено!",
     "rooms": "Кімнати",

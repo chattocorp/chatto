@@ -1027,6 +1027,42 @@ describe('RoomList', () => {
     await expect.element(groupHeader).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('shows two names and the remaining member count for a large conversation', async () => {
+    mocks.store.navigation.rooms = [
+      {
+        id: 'large-conversation',
+        name: '',
+        type: RoomKind.CHANNEL,
+        isConversation: true,
+        isPrivate: true,
+        viewerIsMember: true,
+        memberCount: 12,
+        members: [
+          user('ana', 'ana', 'Ana Example'),
+          user('ben', 'ben', 'Ben Example'),
+          user('pat', 'pat', 'Pat')
+        ]
+      }
+    ] as never;
+
+    const { container } = render(RoomList);
+    const row = q(container, '[href="/chat/-/large-conversation"]')!;
+    const title = 'Ana Example, Ben Example and 9 others';
+    await expect.element(row).toHaveTextContent(title);
+    row.style.width = '240px';
+    const label = row.querySelector<HTMLElement>(`[title="${title}"]`)!;
+    const count = browserPage.getByText('and 9 others', { exact: true }).element();
+    expect(count.getBoundingClientRect().right).toBeLessThanOrEqual(
+      label.getBoundingClientRect().right + 1
+    );
+    expect(label.querySelectorAll('bdi')).toHaveLength(2);
+
+    // At very narrow widths even the count alone can exceed the available space.
+    row.style.width = '100px';
+    expect(count.getBoundingClientRect().width).toBeGreaterThan(label.clientWidth);
+    expect(getComputedStyle(label).overflowX).toBe('hidden');
+  });
+
   it('shows the current account name in a self-DM sidebar row', async () => {
     mocks.store.navigation.rooms = [
       {

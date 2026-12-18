@@ -72,6 +72,11 @@
     "unknown": "Nieznane",
     "deleted_user": "[usunięty użytkownik]",
     "group_conversation": "Rozmowa grupowa",
+    "members_and_others_count": {
+      "one": "{names} i jeszcze {count} osoba",
+      "few": "{names} i jeszcze {count} osoby",
+      "other": "{names} i jeszcze {count} osób"
+    },
     "got_it": "Rozumiem",
     "saved": "Zapisano!",
     "rooms": "Pokoje",

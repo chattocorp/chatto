@@ -53,7 +53,8 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     type UserAvatarUserView
   } from '@chatto/client/timeline/users';
   import { directMessageLabels } from '$lib/render/directMessageLabels';
-  import { roomListName } from '$lib/render/roomName';
+  import { roomDisplayNameParts } from '@chatto/client/server/rooms';
+  import { roomLabels } from '$lib/render/roomName';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import UserMenu from '$lib/components/users/UserMenu.svelte';
   import { UserMenuState } from '$lib/components/users/UserMenuState.svelte';
@@ -758,9 +759,12 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   // Reading the viewer ID from a global auth context here is unsafe — the
   // [serverId] layout intentionally renders children while the per-instance
   // CurrentUserState is still loading.
-  /** The label of a room for the viewer; see `roomListName`. */
+  function roomTitle(room: RoomsListItem) {
+    return roomDisplayNameParts(room, stores.projectionViewerId, roomLabels, getLiveDisplayName);
+  }
+
   function roomName(room: RoomsListItem): string {
-    return roomListName(room, stores.projectionViewerId, getLiveDisplayName);
+    return roomTitle(room).label;
   }
 
   function dmPresentation(room: RoomsListItem) {
@@ -1019,7 +1023,18 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
           </button>
         {/if}
       </span>
-      <span class="flex-1 truncate">{roomName(room)}</span>
+      {@const { label, memberNames, suffix } = roomTitle(room)}
+      {#if memberNames}
+        <span class="flex min-w-0 flex-1 overflow-hidden" title={label}>
+          {#each memberNames as member, index (member.id)}
+            {#if index > 0}<span class="shrink-0">,&nbsp;</span>{/if}
+            <bdi class="truncate">{member.name}</bdi>
+          {/each}
+          <span class="shrink-0 whitespace-pre">{suffix}</span>
+        </span>
+      {:else}
+        <span class="flex-1 truncate">{label}</span>
+      {/if}
     {/if}
     <div class="relative ms-auto flex shrink-0 items-center">
       <div class="flex shrink-0 items-center gap-2">

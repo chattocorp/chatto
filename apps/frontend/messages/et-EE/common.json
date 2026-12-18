@@ -72,6 +72,9 @@
     "unknown": "Tundmatu",
     "deleted_user": "[kustutatud kasutaja]",
     "group_conversation": "Grupivestlus",
+    "members_and_others_count": {
+      "other": "{names} ja veel {count}"
+    },
     "got_it": "Sain aru",
     "saved": "Salvestatud!",
     "rooms": "Toad",

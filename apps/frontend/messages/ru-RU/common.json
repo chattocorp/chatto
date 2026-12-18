@@ -72,6 +72,11 @@
     "unknown": "Неизвестно",
     "deleted_user": "[удаленный пользователь]",
     "group_conversation": "Групповой разговор",
+    "members_and_others_count": {
+      "one": "{names} и ещё {count} человек",
+      "few": "{names} и ещё {count} человека",
+      "other": "{names} и ещё {count} человек"
+    },
     "got_it": "понял",
     "saved": "Спасено!",
     "rooms": "Номера",

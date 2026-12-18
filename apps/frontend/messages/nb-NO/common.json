@@ -72,6 +72,9 @@
     "unknown": "Ukjent",
     "deleted_user": "[slettet bruker]",
     "group_conversation": "Gruppesamtale",
+    "members_and_others_count": {
+      "other": "{names} og {count} til"
+    },
     "got_it": "Skjønner",
     "saved": "Lagret!",
     "rooms": "Rom",

@@ -72,6 +72,9 @@
     "unknown": "不明",
     "deleted_user": "[削除されたユーザー]",
     "group_conversation": "グループ会話",
+    "members_and_others_count": {
+      "other": "{names}ほか{count}人"
+    },
     "got_it": "分かりました",
     "saved": "保存しました!",
     "rooms": "部屋",

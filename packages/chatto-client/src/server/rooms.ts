@@ -6,6 +6,7 @@ import { mapDirectoryRoom, mapRoomGroup } from '../api/roomDirectory.js';
 import {
   buildDirectMessagePresentation,
   deletedDirectMessageParticipant,
+  participantName,
   type DirectMessageLabels,
   type UserAvatarUserView
 } from '../timeline/users.js';
@@ -53,6 +54,8 @@ export type RoomListItem = {
   lastMessageAt?: string | null;
   /** Latest readable DM or conversation root post. Null when unavailable. */
   lastRootMessageAt?: string | null;
+  /** Active members when the viewer belongs to the room or can join it directly, except Universal rooms. */
+  memberCount?: number;
   /**
    * Members that the room label names: the participants of a DM, with a
    * deleted placeholder for each deleted account, or the active members of a
@@ -65,6 +68,8 @@ export type RoomListItem = {
 export type RoomLabels = DirectMessageLabels & {
   /** Names a private room without a name whose members are not known, for example "Group conversation". */
   unnamedRoom: string;
+  /** Formats a short list of names and the number of other members, excluding the viewer. */
+  membersAndOthers?: (names: string, count: number) => string;
 };
 
 /**
@@ -72,26 +77,58 @@ export type RoomLabels = DirectMessageLabels & {
  *
  * A room with a name shows its name. A DM and a private room without a name
  * show the names of their members, as in a DM. A private room leaves out
- * members whose accounts were deleted, because the label names only people
- * who can still take part. When no members are known, for example for an
- * invitee, a DM shows nothing and other rooms show `labels.unnamedRoom`.
+ * members whose accounts were deleted. Above ten members, the server sends
+ * a sample. Show two names and count the remaining people other than the viewer.
+ * When no members are known, for example for an invitee, a DM shows nothing
+ * and other rooms show `labels.unnamedRoom`.
  * `labels` is read only when the room has no name, so callers can pass a
  * function that builds the labels on demand.
  */
-export function roomDisplayName(
-  room: Pick<RoomListItem, 'name' | 'type' | 'members'>,
+export function roomDisplayName(...args: Parameters<typeof roomDisplayNameParts>): string {
+  return roomDisplayNameParts(...args).label;
+}
+
+/** Also return the names in a counted label so a narrow view can truncate just those names. */
+export function roomDisplayNameParts(
+  room: Pick<RoomListItem, 'name' | 'type' | 'members' | 'memberCount'>,
   currentUserId: string | null | undefined,
   labels: RoomLabels | (() => RoomLabels),
   getDisplayName?: (userId: string, fallback: string) => string
-): string {
+): { label: string; memberNames?: { id: string; name: string }[]; suffix?: string } {
   const isDM = room.type === RoomKind.DM;
-  if (!isDM && room.name) return room.name;
+  if (!isDM && room.name) return { label: room.name };
   const resolved = typeof labels === 'function' ? labels() : labels;
   const members = isDM ? room.members : room.members.filter((member) => !member.deleted);
-  if (members.length > 0) {
-    return buildDirectMessagePresentation(members, currentUserId, resolved, getDisplayName).label;
+  if (
+    !isDM &&
+    currentUserId &&
+    room.memberCount != null &&
+    room.memberCount > 10 &&
+    resolved.membersAndOthers
+  ) {
+    const shown = members.filter((member) => member.id !== currentUserId).slice(0, 2);
+    if (!shown.length) return { label: resolved.unnamedRoom };
+    const memberNames = shown.map((person) => ({
+      id: person.id,
+      name: participantName(person, resolved, getDisplayName)
+    }));
+    const names = memberNames.map((member) => member.name).join(', ');
+    // The viewer counts towards the total even when absent from the sample.
+    const label = resolved.membersAndOthers(names, room.memberCount - 1 - shown.length);
+    return label.startsWith(names)
+      ? { label, memberNames, suffix: label.slice(names.length) }
+      : { label };
   }
-  return isDM ? '' : resolved.unnamedRoom;
+  if (members.length > 0) {
+    const { label } = buildDirectMessagePresentation(
+      members,
+      currentUserId,
+      resolved,
+      getDisplayName
+    );
+    return { label };
+  }
+  return { label: isDM ? '' : resolved.unnamedRoom };
 }
 
 /** A room group of the projection, with the viewer's permissions in it. */
@@ -181,6 +218,7 @@ export class RoomListView {
           createdAt: room.createdAt,
           lastMessageAt: room.lastMessageAt,
           lastRootMessageAt: room.lastRootMessageAt,
+          memberCount: room.memberCount,
           members
         }
       ];

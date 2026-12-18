@@ -72,6 +72,9 @@
     "unknown": "Desconocido",
     "deleted_user": "[usuario eliminado]",
     "group_conversation": "Conversación de grupo",
+    "members_and_others_count": {
+      "other": "{names} y {count} más"
+    },
     "got_it": "Entendido",
     "saved": "¡Guardado!",
     "rooms": "Habitaciones",
