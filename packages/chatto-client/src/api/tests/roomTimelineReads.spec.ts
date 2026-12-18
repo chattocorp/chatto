@@ -8,6 +8,7 @@ import {
   RoomMessagePosted,
   RoomTimelineCallEvent,
   RoomTimelineEvent,
+  RoomTimelineInvitationCreatedEvent,
   RoomTimelinePage,
   RoomTimelineRoomEvent,
   RoomTimelineThreadingModeChangedEvent
@@ -151,6 +152,16 @@ describe('room timeline reads', () => {
 });
 
 describe('room timeline mapping', () => {
+  it('skips an unknown timeline variant without losing the paging cursor', () => {
+    // An older schema sees an unknown length-delimited oneof field.
+    const event = RoomTimelineEvent.fromBinary(new Uint8Array([0xfa, 0x07, 0]));
+    const page = roomTimelinePageToEventConnectionPage(
+      new RoomTimelinePage({ events: [event], endCursor: 'next' })
+    );
+    expect(page.events).toEqual([]);
+    expect(page.endCursor).toBe('next');
+  });
+
   it('maps every room and call event kind and drops unknown events', () => {
     const roomEvent = (id: string, event: RoomTimelineEvent['event']): RoomTimelineEvent =>
       new RoomTimelineEvent({ id, actorId: 'U1', event });
@@ -202,7 +213,11 @@ describe('room timeline mapping', () => {
             value: new RoomTimelineRoomEvent({ roomId: 'R1', removedByUserId: 'U2' })
           }),
           roomEvent('11', { case: 'messagePosted', value: new RoomMessagePosted() }),
-          roomEvent('12', { case: undefined })
+          roomEvent('12', { case: undefined }),
+          roomEvent('13', {
+            case: 'roomInvitationCreated',
+            value: new RoomTimelineInvitationCreatedEvent({ roomId: 'R1', recipientId: 'U2' })
+          })
         ]
       })
     );
@@ -217,8 +232,13 @@ describe('room timeline mapping', () => {
       TimelineEventKind.RoomUnarchived,
       TimelineEventKind.RoomThreadingModeChanged,
       TimelineEventKind.UserJoinedRoom,
-      TimelineEventKind.UserLeftRoom
+      TimelineEventKind.UserLeftRoom,
+      TimelineEventKind.RoomInvitationCreated
     ]);
+    expect(page.events[10]).toMatchObject({
+      actorId: 'U1',
+      event: { recipient: { id: 'U2', displayName: 'Bob' } }
+    });
     expect(page.events[1]?.event).toEqual({
       kind: TimelineEventKind.CallEnded,
       roomId: 'R1',

@@ -725,6 +725,46 @@ describe('ServerStateStore disposal', () => {
 });
 
 describe('Pending invitee reconciliation', () => {
+  it.each(['roomInvitationCreated', 'pendingInviteesChanged'] as const)(
+    'refreshes only the loaded root window for %s without an open member panel',
+    async (kind) => {
+      const store = makeStore(new FakeServerConnection([]));
+      store.projection.rooms.set(
+        'R1',
+        new RoomWithViewerState({
+          room: { id: 'R1' },
+          viewerState: {
+            isMember: true,
+            permissions: [{ permission: 'message.read', granted: true }]
+          }
+        })
+      );
+      const room = store.rooms.messages('R1');
+      const thread = store.rooms.thread('R1', 'ROOT');
+      await flushPromises(20);
+      const settled = { hasOlder: false, hasNewer: false, refreshed: true, changed: true };
+      const refresh = vi.spyOn(room, 'refreshCurrentWindow').mockResolvedValue(settled);
+      const other = vi.spyOn(thread, 'refreshCurrentWindow').mockResolvedValue(settled);
+      store.realtimeProjectionHandler(
+        new RealtimeProjectionUpdate({
+          cursor: 'boundary',
+          event: new RealtimeEvent({
+            id: 'creation',
+            event: { case: kind, value: { roomId: 'R1' } } as RealtimeEvent['event']
+          })
+        })
+      );
+      await store.waitForRealtimeReconciliation();
+      expect(refresh).toHaveBeenCalledWith(
+        kind === 'roomInvitationCreated' ? 'creation' : null,
+        false,
+        'boundary',
+        expect.any(Function)
+      );
+      expect(other).not.toHaveBeenCalled();
+    }
+  );
+
   it('uses the cursor for both event shapes and reconnect, and scrubs on room deletion', async () => {
     const store = makeStore(new FakeServerConnection([]));
     const invitees = store.rooms.pendingInvitees('R1');

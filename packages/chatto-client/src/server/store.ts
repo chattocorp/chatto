@@ -2054,6 +2054,19 @@ export class ServerStateStore {
       { eventId?: string; messageEventId?: string; roomId?: string; userId?: string } | undefined;
     const roomId = rawValue?.roomId ?? '';
 
+    if (payload.case === 'roomInvitationCreated' || payload.case === 'pendingInviteesChanged') {
+      const viewer = this.projection.rooms.get(roomId)?.viewerState;
+      if (
+        viewer?.isMember &&
+        viewer.permissions.some((grant) => grant.permission === 'message.read' && grant.granted)
+      ) {
+        this.#timelines.refreshInvitation(
+          roomId,
+          payload.case === 'roomInvitationCreated' ? event.id || null : null
+        );
+      }
+    }
+
     switch (payload.case) {
       case 'roleAssigned':
       case 'roleRevoked': {

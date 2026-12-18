@@ -448,6 +448,12 @@ deletion clears the list. The store removes expired rows on a timer and checks
 again when the document becomes visible. Last release cancels the timer and
 clears the rows. Older servers can return `UNIMPLEMENTED` and the list stays empty.
 
+An invitation creation event or a room-only change also refreshes the loaded
+room timeline with the event cursor, independently of the member list. The
+room-only change loads the latest page because a response has no row. Only a
+timeline read can supply the sender and recipient together. The client hides
+the row if either profile is missing or deleted or membership activity is off.
+
 ## Permission changes
 
 RBAC facts use normal public events in both live delivery and replay. Role

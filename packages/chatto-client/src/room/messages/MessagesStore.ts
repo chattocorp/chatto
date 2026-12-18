@@ -175,6 +175,12 @@ function scrubUserFromEvent(
 ): TimelineEventView {
   const scrubActor = event.actorId === userId || event.actor?.id === userId;
   const payload = event.event;
+  if (
+    payload.kind === TimelineEventKind.RoomInvitationCreated &&
+    payload.recipient?.id === userId
+  ) {
+    return { ...event, event: { ...payload, recipient: null } };
+  }
   if (payload.kind === TimelineEventKind.UserLeftRoom && payload.removedBy?.id === userId) {
     return { ...event, event: { ...payload, removedBy: null } };
   }
@@ -949,6 +955,7 @@ export class MessagesStore {
     }
 
     if (
+      kind === TimelineEventKind.RoomInvitationCreated ||
       kind === TimelineEventKind.UserJoinedRoom ||
       kind === TimelineEventKind.UserLeftRoom ||
       kind === TimelineEventKind.RoomUpdated ||
