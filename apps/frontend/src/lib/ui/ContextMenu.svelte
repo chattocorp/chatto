@@ -7,6 +7,8 @@ click-outside dismissal, Escape key, and scroll dismissal (floating), or swipe-t
 
 Built on top of `FloatingPopover` — the desktop branch is just menu-specific styling and Escape
 handling around the shared positioning primitive.
+Use `MenuSubmenu` inside a section for a child menu. It handles navigation in this panel
+when the menu uses a sheet or there is no space beside the parent.
 
 **Props:**
 - `position` - Viewport coordinates {x, y} for point-based positioning (context menus)
@@ -62,10 +64,20 @@ picker uses it to fill the sheet width.
     presentation === 'sheet' ||
       (presentation === 'auto' && prefersTouchActions() && !supportsHoverActions())
   );
+  let inline = $state.raw<Snippet>();
+  // A floating menu already has its role on the popover. In a dialog or
+  // sheet the commands need their own menu container.
+  const innerMenu = $derived(role === 'menu' ? useSheet : !!inline);
   let dismissSubmenu: (() => void) | undefined;
   provideMenuContext({
     presentation: () => (useSheet ? 'sheet' : 'floating'),
-    containerRole: () => role,
+    containerRole: () => (inline ? 'menu' : role),
+    openInline(panel) {
+      inline = panel;
+      return () => {
+        if (inline === panel) inline = undefined;
+      };
+    },
     registerSubmenu(close) {
       dismissSubmenu?.();
       dismissSubmenu = close;
@@ -77,7 +89,7 @@ picker uses it to fill the sheet width.
   let sheetVisible = $state(true);
 
   function handleKeydown(e: KeyboardEvent) {
-    if (useSheet) return;
+    if (useSheet && !inline) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
@@ -90,22 +102,22 @@ picker uses it to fill the sheet width.
 <!-- Right-click can leave focus in the composer. Consume Escape before it reaches that input. -->
 <svelte:window onkeydowncapture={handleKeydown} />
 
+{#snippet content()}
+  <div
+    class="flex flex-col gap-1"
+    data-menu-presentation={useSheet ? 'sheet' : 'floating'}
+    role={innerMenu ? 'menu' : undefined}
+    aria-label={innerMenu ? ariaLabel : undefined}
+  >
+    <!-- Keep the trigger and the state its snippet reads mounted while the child is visible. -->
+    <div class={inline ? 'hidden' : 'contents'}>{@render children()}</div>
+    {@render inline?.()}
+  </div>
+{/snippet}
+
 {#if useSheet}
   <BottomSheet bind:visible={sheetVisible} {ariaLabel} {onclose}>
-    {#if role === 'menu'}
-      <div
-        class="flex flex-col gap-1"
-        data-menu-presentation="sheet"
-        role="menu"
-        aria-label={ariaLabel}
-      >
-        {@render children()}
-      </div>
-    {:else}
-      <div class="flex flex-col gap-1" data-menu-presentation="sheet">
-        {@render children()}
-      </div>
-    {/if}
+    {@render content()}
   </BottomSheet>
 {:else}
   <FloatingPopover
@@ -119,8 +131,6 @@ picker uses it to fill the sheet width.
     {onmouseenter}
     {onmouseleave}
   >
-    <div class="flex flex-col gap-1" data-menu-presentation="floating">
-      {@render children()}
-    </div>
+    {@render content()}
   </FloatingPopover>
 {/if}

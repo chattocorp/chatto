@@ -1354,6 +1354,37 @@ describe('RoomList', () => {
     vi.useRealTimers();
   });
 
+  it('keeps the room sheet on its submenu while a notification change is saving', async () => {
+    const write = Promise.withResolvers<void>();
+    mocks.roomCommandAPI.updateScopedNotificationPolicy.mockReturnValueOnce(write.promise);
+    vi.useFakeTimers();
+    const { container } = render(RoomList);
+    const row = q(container, '[href="/chat/-/channel-1"]')!;
+    row.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        bubbles: true,
+        pointerId: 1,
+        pointerType: 'touch',
+        isPrimary: true
+      })
+    );
+    await vi.advanceTimersByTimeAsync(500);
+    vi.useRealTimers();
+    const sheet = browserPage.getByRole('dialog');
+    await sheet.getByRole('menuitem', { name: 'Change notifications' }).click();
+    await sheet.getByRole('menuitemradio', { name: 'Off', exact: true }).click();
+    const back = sheet.getByRole('menuitem', { name: 'Back' });
+    await expect.element(back).toBeDisabled();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(back).toBeVisible();
+    write.reject(new Error('offline'));
+    await expect.element(back).toBeEnabled();
+    await back.click();
+    await expect
+      .element(sheet.getByRole('menuitem', { name: 'Change notifications' }))
+      .toHaveFocus();
+  });
+
   it('cancels a pending long-press when touch movement indicates scrolling', async () => {
     vi.useFakeTimers();
     const { container } = render(RoomList);
@@ -1437,6 +1468,39 @@ describe('RoomList', () => {
     await expect.element(menu).toHaveTextContent('@river');
     await userEvent.keyboard('{Escape}');
     await expect.element(next).toHaveFocus();
+  });
+
+  it('navigates within a narrow DM menu and returns focus to the notification command', async ({
+    onTestFinished
+  }) => {
+    const { innerWidth, innerHeight } = window;
+    await browserPage.viewport(360, 540);
+    onTestFinished(() => browserPage.viewport(innerWidth, innerHeight));
+    setDMParticipants([user('teal', 'teal', 'Teal'), user('me', 'me', 'Me')]);
+    const { container } = render(RoomList);
+    const dialog = await openDMMenu(container);
+    const open = browserPage.getByRole('button', { name: 'Change notifications' });
+    const back = browserPage.getByRole('menuitem', { name: 'Back' });
+    const off = browserPage.getByRole('menuitemradio', { name: 'Off', exact: true });
+
+    await open.click();
+    await expect.element(off).toBeVisible();
+    await expect.element(back).toHaveTextContent('Teal');
+    await expect.element(q(dialog, '[data-testid="user-menu-profile"]')).not.toBeVisible();
+    await userEvent.keyboard('{End}{ArrowUp}');
+    await expect.element(off).toHaveFocus();
+    await userEvent.keyboard('{Home}');
+    await expect.element(back).toHaveFocus();
+    await back.click();
+    await expect.element(open).toHaveFocus();
+    await expect.element(off).not.toBeInTheDocument();
+
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(off).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(open).toHaveFocus();
+    await expect.element(dialog).toBeVisible();
+    expect(mocks.roomCommandAPI.updateScopedNotificationPolicy).not.toHaveBeenCalled();
   });
 
   it('keeps the DM choice after a failed write and retries only on request', async ({

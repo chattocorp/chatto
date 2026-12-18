@@ -1388,34 +1388,33 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     ariaLabel={m('room_list.room_actions', { room: contextRoomName })}
     onclose={dismissRoomMenu}
   >
-    <RoomMenuActions room={contextRoom} onClose={dismissRoomMenu}>
-      {#snippet children(notifications)}
-        <RoomContextMenu
-          {notifications}
-          isRoomMember={contextRoom.viewerIsMember === true}
-          canJoin={contextRoom.viewerCanJoinRoom || !!contextRoom.viewerInvitation}
-          joinLabel={contextRoom.viewerInvitation
-            ? m('room.invitation.invited')
-            : m('room.join.action')}
-          canInvite={contextRoom.viewerCanInvite}
-          onInvite={() => {
-            inviteRoom = contextRoom;
-            roomContextMenu = null;
-          }}
-          canMarkRead={roomUnreadStore.roomIsUnread(contextRoom.id) ||
-            contextRoom.viewerNotificationCount > 0}
-          canConfigure={contextRoom.viewerCanManageRoom && contextRoom.type !== RoomKind.DM}
-          canLeave={!contextRoom.isUniversal && contextRoom.type !== RoomKind.DM}
-          onJoin={() => void handleJoinRoom(contextRoom)}
-          onMarkRead={() => handleMarkRoomRead(contextRoom)}
-          onConfigure={() => handleConfigureRoom(contextRoom)}
-          onLeave={() => handleLeaveRoom(contextRoom.id, contextRoomName)}
-          onCopyLink={() => handleCopyRoomLink(contextRoom.id)}
-          onCopyId={() => void handleCopyRoomId(contextRoom.id)}
-          onArchive={() => confirmArchiveRoom(contextRoom)}
-        />
+    <RoomContextMenu
+      isRoomMember={contextRoom.viewerIsMember === true}
+      canJoin={contextRoom.viewerCanJoinRoom || !!contextRoom.viewerInvitation}
+      joinLabel={contextRoom.viewerInvitation
+        ? m('room.invitation.invited')
+        : m('room.join.action')}
+      canInvite={contextRoom.viewerCanInvite}
+      onInvite={() => {
+        inviteRoom = contextRoom;
+        roomContextMenu = null;
+      }}
+      canMarkRead={roomUnreadStore.roomIsUnread(contextRoom.id) ||
+        contextRoom.viewerNotificationCount > 0}
+      canConfigure={contextRoom.viewerCanManageRoom && contextRoom.type !== RoomKind.DM}
+      canLeave={!contextRoom.isUniversal && contextRoom.type !== RoomKind.DM}
+      onJoin={() => void handleJoinRoom(contextRoom)}
+      onMarkRead={() => handleMarkRoomRead(contextRoom)}
+      onConfigure={() => handleConfigureRoom(contextRoom)}
+      onLeave={() => handleLeaveRoom(contextRoom.id, contextRoomName)}
+      onCopyLink={() => handleCopyRoomLink(contextRoom.id)}
+      onCopyId={() => void handleCopyRoomId(contextRoom.id)}
+      onArchive={() => confirmArchiveRoom(contextRoom)}
+    >
+      {#snippet notifications()}
+        <RoomMenuActions room={contextRoom} onClose={dismissRoomMenu} submenu />
       {/snippet}
-    </RoomMenuActions>
+    </RoomContextMenu>
   </ContextMenu>
 {/if}
 
