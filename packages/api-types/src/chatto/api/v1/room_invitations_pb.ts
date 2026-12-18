@@ -154,8 +154,9 @@ export class CreateRoomInvitationRequest extends Message<CreateRoomInvitationReq
   recipientId = "";
 
   /**
-   * In a private room, share conversations from before the recipient joins.
-   * By default, the recipient can read only conversations started after joining.
+   * In a private room, share the full history. By default, the recipient can
+   * read conversations started after the invitation or their last departure,
+   * whichever came later. Access starts when they join.
    * Requires the sender to be able to read the full history.
    * Has no effect in other rooms.
    *

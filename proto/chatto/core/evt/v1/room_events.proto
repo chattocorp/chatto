@@ -141,9 +141,12 @@ message UserJoinedRoomEvent {
   reserved 1;
   reserved "space_id";
   string room_id = 2;
-  // The join sequence is the exclusive lower bound for readable conversations.
+  // Restrict history. Without history_cutoff_seq, use the join sequence.
   // Absent or false preserves full history for legacy memberships.
   bool history_from_join = 3;
+  // Exclusive EVT lower bound for restricted invitations. Set history_from_join
+  // too so older readers restrict history to the join. Zero means absent.
+  optional uint64 history_cutoff_seq = 4;
 }
 
 message UserLeftRoomEvent {

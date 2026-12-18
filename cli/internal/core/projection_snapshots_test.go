@@ -74,11 +74,11 @@ func TestProjectionSnapshotContractsIncludeCurrentSchema(t *testing.T) {
 		{configSnapshotContractID, "v3", &projectionv1.ConfigProjectionSnapshot{}},
 		{contentKeySnapshotContractID, "v1", &projectionv1.ContentKeyProjectionSnapshot{}},
 		{mentionablesSnapshotContractID, "v2", &projectionv1.MentionablesProjectionSnapshot{}},
-		{notificationDecisionSnapshotContractID, "v7", &projectionv1.NotificationDecisionProjectionSnapshot{}},
+		{notificationDecisionSnapshotContractID, "v8", &projectionv1.NotificationDecisionProjectionSnapshot{}},
 		{notificationSnapshotContractID, "v2", &projectionv1.NotificationProjectionSnapshot{}},
 		{rbacSnapshotContractID, "v2", &projectionv1.RBACProjectionSnapshot{}},
 		{reactionSnapshotContractID, "v2", &projectionv1.ReactionProjectionSnapshot{}},
-		{roomDirectorySnapshotContractID, "v4", &projectionv1.RoomDirectoryProjectionSnapshot{}},
+		{roomDirectorySnapshotContractID, "v5", &projectionv1.RoomDirectoryProjectionSnapshot{}},
 		{roomGroupLayoutSnapshotContractID, "v2", &projectionv1.RoomGroupLayoutProjectionSnapshot{}},
 		{roomTimelineSnapshotContractID, "v13", &projectionv1.RoomTimelineProjectionSnapshot{}},
 		{threadSnapshotContractID, "v3", &projectionv1.ThreadProjectionSnapshot{}},
@@ -440,8 +440,8 @@ func TestProjectionSnapshotsRoundTripTransactionally(t *testing.T) {
 	}
 
 	expectedContractPrefix := map[string]string{
-		"room_directory": "v4-", "server_config": "v3-", "room_group_layout": "v2-",
-		"notification_decisions": "v7-", "notifications": "v2-",
+		"room_directory": "v5-", "server_config": "v3-", "room_group_layout": "v2-",
+		"notification_decisions": "v8-", "notifications": "v2-",
 		"room_timeline": "v13-", "threads": "v3-", "call_state": "v2-", "assets": "v3-", "reactions": "v2-",
 		"content_keys": "v1-", "rbac": "v2-", "mentionables": "v2-", "users": "v4-",
 	}

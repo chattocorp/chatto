@@ -80,9 +80,21 @@ func sortedUniqueStrings(values []string) []string {
 	return result
 }
 
+// A delayed worker can see the join before it processes a message from
+// the invitation period. That history is readable, but does not notify.
+func (s *notificationDecisionSnapshot) predatesRestrictedMembership(userID, roomID string, seq uint64) bool {
+	if s.rooms.Membership.historyCutoff(roomID, userID) == 0 {
+		return false
+	}
+	user, _ := s.badges.ids.Lookup(userID)
+	room, _ := s.badges.ids.Lookup(roomID)
+	return seq <= s.badgeMembershipStart(user, room, userID, roomID)
+}
+
 func buildMessageNotificationDecisions(
 	snapshot *notificationDecisionSnapshot,
 	source *evtv1.Event,
+	sourceSeq uint64,
 	parentActorID string,
 ) []notificationRecipientDecision {
 	message := source.GetMessagePosted()
@@ -159,6 +171,9 @@ func buildMessageNotificationDecisions(
 	recipientIDs := sortedMapKeys(signalsByRecipient)
 	decisions := make([]notificationRecipientDecision, 0)
 	for _, userID := range recipientIDs {
+		if snapshot.predatesRestrictedMembership(userID, roomID, sourceSeq) {
+			continue
+		}
 		identities := make([]string, 0, len(signalsByRecipient[userID]))
 		for identity := range signalsByRecipient[userID] {
 			identities = append(identities, identity)

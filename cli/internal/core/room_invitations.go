@@ -287,9 +287,12 @@ func (m *RoomInvitationModel) Respond(ctx context.Context, actorID, id string, a
 			if err != nil {
 				return RoomInvitationState{}, err
 			}
-			facts = append(facts, newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_UserJoinedRoom{
-				UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: v.RoomID, HistoryFromJoin: room.Private && !v.IncludeHistory},
-			}}))
+			join := &evtv1.UserJoinedRoomEvent{RoomId: v.RoomID}
+			if room.Private && !v.IncludeHistory {
+				join.HistoryFromJoin = true
+				join.HistoryCutoffSeq = new(v.historyCutoff)
+			}
+			facts = append(facts, newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: join}}))
 		}
 		if err = m.append(ctx, v.RoomID, seq, facts...); err != nil {
 			if jetstreamutil.IsSequenceConflict(err) {

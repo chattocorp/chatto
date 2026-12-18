@@ -83,7 +83,11 @@ func (p *RoomMembershipProjection) Apply(event *evtv1.Event, seq uint64) error {
 		}
 		var cutoff uint64
 		if e.UserJoinedRoom.GetHistoryFromJoin() {
-			cutoff = seq
+			cutoff = e.UserJoinedRoom.GetHistoryCutoffSeq()
+			if cutoff == 0 {
+				// Manager adds and older restricted joins use their own position.
+				cutoff = seq
+			}
 		}
 		p.addLocked(roomID, userID, cutoff)
 	case *evtv1.Event_UserLeftRoom:

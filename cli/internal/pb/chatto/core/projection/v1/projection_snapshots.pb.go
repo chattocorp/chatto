@@ -1058,7 +1058,7 @@ type RoomMembershipSnapshot struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	RoomId  string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
 	UserIds []string               `protobuf:"bytes,2,rep,name=user_ids,json=userIds,proto3" json:"user_ids,omitempty"`
-	// Exclusive EVT sequence per member with history restricted to their join.
+	// Exclusive EVT lower bound per member with restricted history.
 	HistoryFromJoin map[string]uint64 `protobuf:"bytes,3,rep,name=history_from_join,json=historyFromJoin,proto3" json:"history_from_join,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache

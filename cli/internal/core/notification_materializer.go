@@ -766,7 +766,7 @@ func (m *NotificationMaterializer) materializeMessage(ctx context.Context, event
 	}
 	var decisions []notificationRecipientDecision
 	if err := m.decisions.Projection().withCurrent(evaluatedAt, func(snapshot *notificationDecisionSnapshot) error {
-		decisions = buildMessageNotificationDecisions(snapshot, event, parentActorID)
+		decisions = buildMessageNotificationDecisions(snapshot, event, streamSequence, parentActorID)
 		return nil
 	}); err != nil {
 		return fmt.Errorf("derive current message notification decisions: %w", err)
@@ -804,6 +804,9 @@ func (m *NotificationMaterializer) materializeReaction(ctx context.Context, even
 		recipientID := messageAuthorID(target)
 		_, active := snapshot.activeUsers[recipientID]
 		if recipientID == "" || !active || recipientID == event.GetActorId() || !snapshot.notificationVisibilityExists(recipientID, reaction.GetRoomId()) {
+			return nil
+		}
+		if snapshot.predatesRestrictedMembership(recipientID, reaction.GetRoomId(), streamSequence) {
 			return nil
 		}
 		reference := newNotificationMessageReference(reaction.GetRoomId(), reaction.GetMessageEventId())
