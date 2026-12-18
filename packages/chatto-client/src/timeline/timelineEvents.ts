@@ -14,6 +14,7 @@ export const TimelineEventKind = {
   MessagePosted: 'messagePosted',
   RoomArchived: 'roomArchived',
   RoomCreated: 'roomCreated',
+  RoomInvitationCreated: 'roomInvitationCreated',
   RoomDeleted: 'roomDeleted',
   RoomThreadingModeChanged: 'roomThreadingModeChanged',
   RoomUnarchived: 'roomUnarchived',
@@ -68,6 +69,12 @@ export type TimelineEventPayload =
     }
   | { kind: typeof TimelineEventKind.RoomUnarchived; roomId: string }
   | { kind: typeof TimelineEventKind.RoomUpdated; roomId: string }
+  | {
+      kind: typeof TimelineEventKind.RoomInvitationCreated;
+      roomId: string;
+      /** A missing or deleted recipient hides this activity. */
+      recipient: UserAvatarUserView | null;
+    }
   | { kind: typeof TimelineEventKind.UserJoinedRoom; roomId: string }
   | {
       kind: typeof TimelineEventKind.UserLeftRoom;

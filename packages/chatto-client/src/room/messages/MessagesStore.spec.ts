@@ -496,6 +496,43 @@ describe('MessagesStore — room lifecycle ownership', () => {
     store.dispose();
   });
 
+  it('scrubs both parties of invitation activity on account deletion', () => {
+    const fake = new FakeQueryClient();
+    const store = new MessagesStore(
+      fake as unknown as ServerConnection,
+      () => null,
+      { roomId: 'room-1' },
+      timelineFromFixtures(fake)
+    );
+    const invite: TimelineEventView = {
+      id: 'invite',
+      createdAt: new Date().toISOString(),
+      actorId: 'u1',
+      actor: {
+        id: 'u1',
+        login: 'alice',
+        displayName: 'Alice',
+        presenceStatus: PresenceStatus.ONLINE
+      },
+      event: {
+        kind: TimelineEventKind.RoomInvitationCreated,
+        roomId: 'room-1',
+        recipient: {
+          id: 'u2',
+          login: 'bob',
+          displayName: 'Bob',
+          presenceStatus: PresenceStatus.OFFLINE
+        }
+      }
+    };
+    store.ingestEvent(invite);
+    store.scrubUserReferences('u2');
+    expect(store.events[0]).toMatchObject({ actorId: 'u1', event: { recipient: null } });
+    store.scrubUserReferences('u1');
+    expect(store.events[0]?.actor).toBeNull();
+    store.dispose();
+  });
+
   it('scrubs the remover without turning a removal into a voluntary leave', () => {
     const fake = new FakeQueryClient();
     const store = new MessagesStore(

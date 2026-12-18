@@ -226,11 +226,8 @@ func (c *ChattoCore) PlanRealtimeReplay(ctx context.Context, userID, resumeCurso
 				continue
 			}
 			if sender, recipient, invitation := roomInvitationParticipants(&event); invitation {
-				// Invitation facts are participant-scoped, not membership-scoped.
-				// Only the sender and the recipient get them, as in live delivery
-				// (filterReadyEVTRoomSubjectEvent). Room membership gives no access,
-				// and an invitation changes room visibility for its recipient only.
-				if sender != userID && recipient != userID {
+				// Participants get the private event. Other current members get only a refresh hint.
+				if sender != userID && recipient != userID && c.roomInvitations.requireInviteeListAccess(ctx, userID, roomID) != nil {
 					continue
 				}
 			} else if _, authorized := memberRooms[roomID]; !authorized {

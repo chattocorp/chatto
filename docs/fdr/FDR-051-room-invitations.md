@@ -1,7 +1,7 @@
 # FDR-051: Room Invitations
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-17
+**Last reviewed:** 2026-12-18
 
 ## Overview
 
@@ -22,6 +22,29 @@ channel room. The recipient accepts or declines in the room welcome screen.
 - Invitations expire after seven days. A room and recipient can have one
   pending invitation. Sending it again does not extend its expiry or change
   its history choice.
+- The member list of an active, non-universal channel room shows **Invited**
+  when invitations are pending. This includes conversations and voice rooms.
+  The section order is **Online**, **Bots**, **Invited**, then **Offline**.
+  Empty sections stay hidden. Member search also finds invitees. They do
+  not count as members, affect the room name or appear as room mention
+  candidates. Their cards omit call indicators.
+- Each dimmed invitee card opens the same user menu as a member card.
+  Click, right-click or use the keyboard to open it. The menu omits room
+  removal and moderation actions for invitees.
+- The section omits deleted accounts and current members, including people
+  who joined directly. It removes each person on acceptance, decline or expiry.
+  A pending invitation stays visible if the recipient cannot currently accept it.
+- Each new invitation adds one room activity row that names the sender and
+  recipient. Existing invitations appear at their original time. Sending the
+  same pending invitation again adds no row. A new invitation after decline
+  or expiry adds a new row. Acceptance, decline and expiry do not change the
+  original row or add an invitation outcome. Acceptance can still show a join.
+- The row requires membership and full message read permission for that part
+  of the room history. A restricted join hides invitations sent before the
+  member joined. The membership activity setting applies to current and past
+  rows (FDR-019). The client hides a row if either profile is missing or deleted.
+  The row cannot receive replies or reactions. It adds no unread message or
+  notification.
 - In a private room, the default is to share conversations started after the
   recipient joins. A sender with full history access without privileged mode
   can select **Include previous conversations**. Only the sender can read
@@ -82,6 +105,35 @@ a notification does not change the invitation.
 **Decision:** Invitations bypass only the recipient's join permission.
 **Why:** An invitation must not override an operator's message or call rules.
 **Tradeoff:** A recipient can join a room without permission to read its messages.
+
+### 4. All current members can see pending invitees
+
+**Decision:** Each current member can see the recipient and expiry of every
+pending invitation, including invitations sent before this change. Membership
+alone is sufficient. A preview, an invitation, management rights or privileged
+mode cannot replace it. Only the sender and recipient can read the invitation.
+Only the sender can see the history choice.
+Other members can see the invitation ID in the timeline and in the realtime
+refresh event at creation, so access checks must never rely on its secrecy.
+
+**Why:** Members can see who else has already been invited before they send
+an invitation.
+
+**Tradeoff:** Joining a room reveals outstanding invitations. Other members
+receive a room-only refresh event without the actor, recipient or outcome.
+Expiry needs a client timer. The server derives the list from existing facts
+(ADR-033) and uses the same visibility rules for live delivery and replay
+(ADR-091, ADR-093).
+
+### 5. Show the original invitation in room history
+
+**Decision:** Use the creation fact for the room timeline (ADR-089, ADR-090).
+The sender and recipient appear together only within the reader's history
+access. The row omits the history choice, expiry and status.
+
+**Why:** Members can see who invited someone even after the invitation ends.
+**Tradeoff:** Hiding activity changes display only. A reader with history
+access can still retrieve the event from the timeline API.
 
 ## Gates
 

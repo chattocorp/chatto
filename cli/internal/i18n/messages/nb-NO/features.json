@@ -47,6 +47,10 @@
     "privateRoomHistory": {
       "name": "Historikk i private rom",
       "description": "Nye medlemmer kan lese samtaler som starter etter at de har blitt med."
+    },
+    "pendingInvitees": {
+      "name": "Rominvitasjoner",
+      "description": "Se ventende invitasjoner og hvem som inviterte hvem i romhistorikken."
     }
   }
 }

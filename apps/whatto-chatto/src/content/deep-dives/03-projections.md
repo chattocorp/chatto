@@ -32,7 +32,7 @@ The important part is the apply barrier. For each event, the projector takes an 
 
 Thus all components always show the same position in the log. A reader never sees a new message in a room that does not exist yet in the room directory.
 
-Some state stays outside the Server Content View and has its own projector, for example authentication data, invitations, and notifications. The reasons are privacy or a different lifecycle (ADR-089).
+Some state stays outside the Server Content View and has its own projector, for example authentication data, invitations, and notifications. The reasons are privacy or a different lifecycle (ADR-089). The room timeline only indexes the fact that created an invitation, so room history can show who invited whom (FDR-051).
 
 ## How a writer sees its own write
 

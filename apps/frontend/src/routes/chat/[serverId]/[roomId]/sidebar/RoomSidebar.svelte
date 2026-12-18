@@ -15,8 +15,8 @@ calls, and similar room-specific panels can plug into the same shell. See the
 </script>
 
 <script lang="ts">
+  import type { PendingInviteesStore } from '@chatto/client/room/pendingInvitees';
   import { formatAccountName } from '@chatto/client/timeline/accountName';
-  import AccountName from '$lib/components/users/AccountName.svelte';
   import { untrack } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import { m } from '$lib/i18n/messages';
@@ -98,6 +98,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
     fileGroupingNow,
     onOpenFileMessage,
     onOpenSearchResult,
+    pendingInviteesStore,
     onInviteMember,
     onOpenPin,
     onToggleMaximized,
@@ -137,6 +138,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
     fileGroupingNow?: Date;
     onOpenFileMessage?: (messageEventId: string, threadRootEventId: string | null) => void;
     onOpenSearchResult?: (messageEventId: string, threadRootEventId: string | null) => void;
+    pendingInviteesStore?: PendingInviteesStore;
     /** Opens the invitation dialog when the viewer can invite to this private room. */
     onInviteMember?: () => void;
     onOpenPin?: (messageEventId: string, threadRootEventId: string | null) => void;
@@ -153,6 +155,8 @@ calls, and similar room-specific panels can plug into the same shell. See the
   const isInThisCall = $derived(serverUi(serverScope.store).voiceCall.isInCall(roomId));
 
   const members = $derived(membersStore.filteredMembers);
+  // The pane spreads new props on room updates. Retain again only if the store changes.
+  const inviteesStore = $derived(pendingInviteesStore);
   const allMembers = $derived(membersStore.members);
   const memberCount = $derived(membersStore.totalCount);
   const membersPending = $derived(
@@ -298,9 +302,19 @@ calls, and similar room-specific panels can plug into the same shell. See the
   const onlineMembers = $derived(groupedMembers.online);
   const botMembers = $derived(groupedMembers.bots);
   const offlineMembers = $derived(groupedMembers.offline);
+  type SidebarRow = RoomMember & { invited?: true };
+  const invited = $derived.by(() => {
+    const currentIds = new Set(allMembers.map((member) => member.id));
+    const matches = inviteesStore?.filtered(membersStore.activeSearch) ?? [];
+    return sortByName(matches.filter((user) => !currentIds.has(user.id))).map((user) => ({
+      ...user,
+      invited: true as const
+    }));
+  });
+
   const memberGroups = $derived.by(() => {
-    const groups: VirtualListGroup<RoomMember>[] = [];
-    const addGroup = (id: string, label: string, items: RoomMember[], defaultCollapsed = false) => {
+    const groups: VirtualListGroup<SidebarRow>[] = [];
+    const addGroup = (id: string, label: string, items: SidebarRow[], defaultCollapsed = false) => {
       if (items.length === 0) return;
       groups.push({
         id,
@@ -314,13 +328,13 @@ calls, and similar room-specific panels can plug into the same shell. See the
 
     addGroup('online', m('room.sidebar.online', { count: onlineMembers.length }), onlineMembers);
     addGroup('bots', m('room.sidebar.bots', { count: botMembers.length }), botMembers);
+    addGroup('invited', m('room.sidebar.invited', { count: invited.length }), invited);
     addGroup(
       'offline',
       m('room.sidebar.offline', { count: offlineMembers.length }),
       offlineMembers,
       true
     );
-
     return groups;
   });
 
@@ -330,6 +344,10 @@ calls, and similar room-specific panels can plug into the same shell. See the
   // to avoid Svelte reactivity cycles between the popover's $effect and onlineMembers' $derived)
   const popoverMember = $derived(
     userMenu.target ? (allMembers.find((m) => m.id === userMenu.target) ?? null) : null
+  );
+  // Only a current member can be the target of removal or room moderation.
+  const popoverUser = $derived(
+    popoverMember ?? (userMenu.target ? invited.find((user) => user.id === userMenu.target) : null)
   );
 
   const isOtherMember = $derived(
@@ -471,7 +489,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
       />
     {/key}
   {:else if activePanel === 'members'}
-    <div class="flex min-h-0 flex-1 flex-col">
+    <div class="flex min-h-0 flex-1 flex-col" {@attach () => inviteesStore?.retain()}>
       {#if onInviteMember}
         <div class="shrink-0 p-2">
           <Button size="sm" variant="secondary" fullWidth onclick={onInviteMember}>
@@ -495,7 +513,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
         >
           {#if membersPending}
             <LoadingDots class="m-3 min-h-32 flex-1" label={m('room.sidebar.loading_members')} />
-          {:else if members.length === 0}
+          {:else if memberGroups.length === 0}
             <EmptyState icon="icon-[uil--users-alt]" title={m('room.sidebar.no_members')} />
           {:else}
             <VirtualGroupedList
@@ -521,14 +539,14 @@ calls, and similar room-specific panels can plug into the same shell. See the
         />
       </div>
 
-      {#if popoverMember}
+      {#if popoverUser}
         <UserMenu
           state={userMenu}
-          user={popoverMember}
+          user={popoverUser}
           canSendMessage={canStartDMs}
           canBanFromRoom={isOtherMember && canBanRoomMembers}
           {isConversation}
-          onSendMessage={() => startDMWith(activeServerId, popoverMember!.id)}
+          onSendMessage={() => startDMWith(activeServerId, popoverUser!.id)}
           onRemoveFromConversation={isOtherMember && isConversationMember
             ? () => openRemovalDialog('remove')
             : undefined}
@@ -621,18 +639,25 @@ calls, and similar room-specific panels can plug into the same shell. See the
   {/if}
 {/snippet}
 
-{#snippet memberRow(member: RoomMember)}
+{#snippet deletedName()}
+  <DeletedUserLabel />
+{/snippet}
+
+{#snippet memberRow(member: SidebarRow)}
   {@const isOnline = isOnlineStatus(getPresence(member))}
-  {@const callPresence = member.deleted
-    ? null
-    : activeCallRooms.getParticipantCallPresenceInAnyRoom(member.id)}
+  {@const callPresence =
+    member.deleted || member.invited
+      ? null
+      : activeCallRooms.getParticipantCallPresenceInAnyRoom(member.id)}
   <div {@attach member.deleted ? undefined : userMenu.trigger(() => member.id)}>
     <UserCard
       variant="row"
+      name={member.deleted ? deletedName : member.displayName}
+      identity={member}
       username={member.login}
-      class={!member.isBot && !isOnline ? 'opacity-50' : undefined}
+      dimmed={member.invited || (!member.isBot && !isOnline)}
       secondaryTestId="room-member-login"
-      testId="room-member-card"
+      testId={member.invited ? 'room-invitee-card' : 'room-member-card'}
       menu={member.deleted
         ? undefined
         : {
@@ -646,13 +671,6 @@ calls, and similar room-specific panels can plug into the same shell. See the
     >
       {#snippet avatar()}
         <UserAvatar user={member} presence={getPresence(member)} size="sm" showPresence />
-      {/snippet}
-      {#snippet name()}
-        {#if member.deleted}
-          <DeletedUserLabel />
-        {:else}
-          <AccountName name={member.displayName} identity={member} />
-        {/if}
       {/snippet}
       {#snippet badges()}
         <UserCustomStatusBadge status={member.customStatus} class="shrink-0 text-xs" />

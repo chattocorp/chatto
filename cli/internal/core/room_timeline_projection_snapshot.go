@@ -12,8 +12,8 @@ import (
 	projectionv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
 )
 
-// v12 indexes standalone removals by their original EVT subject.
-var roomTimelineSnapshotContractID = snapshotContractID("v12", &projectionv1.RoomTimelineProjectionSnapshot{})
+// v13 rebuilds the timeline with historical invitation creation rows.
+var roomTimelineSnapshotContractID = snapshotContractID("v13", &projectionv1.RoomTimelineProjectionSnapshot{})
 
 func (*RoomTimelineProjection) SnapshotContractID() string {
 	return roomTimelineSnapshotContractID

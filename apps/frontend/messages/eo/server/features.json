@@ -47,6 +47,10 @@
     "privateRoomHistory": {
       "name": "Historio de privataj ĉambroj",
       "description": "Novaj membroj povas legi konversaciojn komencitajn post sia aliĝo."
+    },
+    "pendingInvitees": {
+      "name": "Invitoj al ĉambro",
+      "description": "Vidu pritraktotajn invitojn kaj kiu invitis kiun en la historio de la ĉambro."
     }
   }
 }

@@ -213,7 +213,8 @@
         "one": "annan",
         "other": "andra"
       },
-      "show_less": "visa mindre"
+      "show_less": "visa mindre",
+      "invited_member": "{sender} bjöd in {recipient} till det här rummet"
     },
     "typing": {
       "one": "{name} skriver",
@@ -285,7 +286,8 @@
       "remove_failed": "Det gick inte att ta bort användaren från rummet",
       "remove_from_conversation": "Vill du ta bort {name} från konversationen? Personen kan bjudas in igen. När medlemsaktivitet visas kan andra se att du tog bort personen.",
       "remove_success": "{name} togs bort från rummet",
-      "search": "Sök"
+      "search": "Sök",
+      "invited": "Inbjudna ({count})"
     },
     "pins": {
       "unseen": "Nya fästa meddelanden",

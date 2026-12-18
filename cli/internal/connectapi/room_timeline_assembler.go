@@ -266,6 +266,14 @@ func (h *timelineHydrator) event(ctx context.Context, event *core.RoomEvent) (*a
 				ThreadingMode: apiRoomThreadingModeChangeValue(change.GetThreadingMode()),
 			},
 		}
+	case *evtv1.Event_RoomInvitationCreated:
+		invite := payload.RoomInvitationCreated
+		h.addUserID(invite.GetRecipientId())
+		apiEvent.Event = &apiv1.RoomTimelineEvent_RoomInvitationCreated{
+			RoomInvitationCreated: &apiv1.RoomTimelineInvitationCreatedEvent{
+				RoomId: invite.GetRoomId(), RecipientId: invite.GetRecipientId(),
+			},
+		}
 	case *evtv1.Event_UserJoinedRoom:
 		apiEvent.Event = &apiv1.RoomTimelineEvent_UserJoinedRoom{UserJoinedRoom: roomEvent(payload.UserJoinedRoom.GetRoomId())}
 	case *evtv1.Event_VoiceCallStarted:

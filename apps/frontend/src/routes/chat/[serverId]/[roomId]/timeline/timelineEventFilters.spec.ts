@@ -38,6 +38,28 @@ describe('filterTimelineActivity', () => {
     expect(filterTimelineActivity(events, false)).toEqual([root]);
   });
 
+  it('filters invitations before grouping when disabled or either profile is unavailable', () => {
+    const invitation = (recipient: TimelineEventView['actor']): TimelineEventView => ({
+      ...join,
+      id: 'invite',
+      event: {
+        kind: TimelineEventKind.RoomInvitationCreated,
+        roomId: 'room-1',
+        recipient: recipient ?? null
+      }
+    });
+    const row = invitation({ ...join.actor!, id: 'recipient' });
+    const rows = [
+      row,
+      { ...row, actor: null },
+      { ...row, actor: { ...join.actor!, deleted: true } },
+      invitation(null),
+      invitation({ ...join.actor!, deleted: true })
+    ];
+    expect(filterTimelineActivity(rows, true)).toEqual([row]);
+    expect(filterTimelineActivity(rows, false)).toEqual([]);
+  });
+
   it('omits room lifecycle events', () => {
     const events = [
       TimelineEventKind.RoomCreated,

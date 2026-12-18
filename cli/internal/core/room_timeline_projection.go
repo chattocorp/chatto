@@ -157,6 +157,7 @@ const (
 	// Hydration verifies the original EVT subject and actor before the
 	// public mapper turns standalone removals into ordinary leave events.
 	timelineRoomMemberRemoved
+	timelineRoomInvitationCreated
 )
 
 func timelineKind(eventType string) timelineEventKind {
@@ -177,6 +178,8 @@ func timelineKind(eventType string) timelineEventKind {
 		return timelineRoomThreadingModeChanged
 	case evtstream.EventUserJoinedRoom:
 		return timelineUserJoinedRoom
+	case evtstream.EventRoomInvitationCreated:
+		return timelineRoomInvitationCreated
 	case evtstream.EventUserLeftRoom:
 		return timelineUserLeftRoom
 	case evtstream.EventRoomMemberRemoved:
@@ -208,6 +211,8 @@ func (k timelineEventKind) eventType() string {
 		return evtstream.EventRoomThreadingModeChanged
 	case timelineUserJoinedRoom:
 		return evtstream.EventUserJoinedRoom
+	case timelineRoomInvitationCreated:
+		return evtstream.EventRoomInvitationCreated
 	case timelineUserLeftRoom:
 		return evtstream.EventUserLeftRoom
 	case timelineRoomMemberRemoved:

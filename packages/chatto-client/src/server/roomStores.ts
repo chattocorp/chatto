@@ -3,6 +3,7 @@ import { MessagesStore } from '../room/messages/MessagesStore.js';
 import { RoomFilesStore } from '../room/files.js';
 import { RoomMembersStore } from '../room/members.js';
 import { RoomPinsStore } from '../room/pins.js';
+import { PendingInviteesStore } from '../room/pendingInvitees.js';
 import { RoomNoticeStore } from '../room/notice.js';
 import { clearRoomPinsSeenMarker } from '../room/pins.js';
 import type { ServerPresence } from './presence.js';
@@ -13,13 +14,14 @@ export type LoadedRoomStores = {
   readonly messages?: MessagesStore;
   readonly files?: RoomFilesStore;
   readonly pins?: RoomPinsStore;
+  readonly pendingInvitees?: PendingInviteesStore;
   readonly notice?: RoomNoticeStore;
   readonly members?: RoomMembersStore;
   /** Thread timelines by thread root event ID. */
   readonly threads: Readonly<Record<string, MessagesStore>>;
 };
 
-type StoreKind = 'messages' | 'files' | 'pins' | 'members' | 'notice';
+type StoreKind = 'messages' | 'files' | 'pins' | 'members' | 'notice' | 'pendingInvitees';
 
 /**
  * The number of most recently used rooms whose stores a registry keeps. The
@@ -65,7 +67,7 @@ type ThreadLocation = { roomId: string; threadRootEventId: string };
 /** The part of {@link RoomStores} that components use: the store accessors. */
 export type RoomStoreAccess = Pick<
   RoomStores,
-  'messages' | 'thread' | 'files' | 'pins' | 'members' | 'notice'
+  'messages' | 'thread' | 'files' | 'pins' | 'members' | 'notice' | 'pendingInvitees'
 >;
 
 /** What {@link RoomStores} needs from its server. */
@@ -210,6 +212,7 @@ export class RoomStores {
       !entry.messages &&
       !entry.files &&
       !entry.pins &&
+      !entry.pendingInvitees &&
       !entry.notice &&
       !entry.members &&
       !Object.keys(entry.threads).length
@@ -230,6 +233,8 @@ export class RoomStores {
     entry.members = undefined;
     entry.notice?.dispose();
     entry.notice = undefined;
+    entry.pendingInvitees?.dispose();
+    entry.pendingInvitees = undefined;
     if (this.#isEmpty(entry)) delete this.#rooms[roomId];
   }
 
@@ -252,6 +257,15 @@ export class RoomStores {
   notice(roomId: string): RoomNoticeStore {
     return (this.#usedRoom(roomId).notice ??= new RoomNoticeStore(
       this.#options.connection,
+      roomId
+    ));
+  }
+
+  /** Pending invitees load only while a consumer retains the list. */
+  pendingInvitees(roomId: string): PendingInviteesStore {
+    return (this.#usedRoom(roomId).pendingInvitees ??= new PendingInviteesStore(
+      this.#options.connection,
+      this.#options.serverId,
       roomId
     ));
   }
@@ -332,6 +346,7 @@ export class RoomStores {
       this.#disposeTimelines(entry);
       entry.files?.dispose();
       entry.notice?.dispose();
+      entry.pendingInvitees?.dispose();
     }
     this.#rooms = Object.create(null);
     this.#recentRooms.clear();

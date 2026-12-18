@@ -213,7 +213,8 @@
         "one": "altro",
         "other": "altri"
       },
-      "show_less": "mostrare di meno"
+      "show_less": "mostrare di meno",
+      "invited_member": "{sender} ha invitato {recipient} in questa stanza"
     },
     "typing": {
       "one": "{name} sta scrivendo",
@@ -285,7 +286,8 @@
       "remove_failed": "Impossibile rimuovere l’utente dalla stanza",
       "remove_from_conversation": "Vuoi rimuovere {name} dalla conversazione? Potrai invitare di nuovo questa persona. Se l’attività dei membri è visibile, gli altri vedranno che hai rimosso questa persona.",
       "remove_success": "{name} è stato rimosso dalla stanza",
-      "search": "Cerca"
+      "search": "Cerca",
+      "invited": "Invitati ({count})"
     },
     "pins": {
       "unseen": "Nuovi messaggi fissati",

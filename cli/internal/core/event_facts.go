@@ -401,7 +401,7 @@ func RoomDepartureOf(event *evtv1.Event) (RoomDeparture, bool) {
 //
 // Visible: root messages, room lifecycle (created/updated/archived/
 // unarchived/deleted), Threading Mode changes, memberships (user_joined /
-// user_left), and voice call lifecycle (started / ended).
+// user_left), invitation creation, and voice call lifecycle (started / ended).
 func isVisibleRoomTimelineEntry(event *evtv1.Event) bool {
 	if event == nil || event.GetImportContext().GetHiddenTimeline() {
 		return false
@@ -420,6 +420,7 @@ func isVisibleRoomTimelineEntry(event *evtv1.Event) bool {
 		*evtv1.Event_RoomThreadingModeChanged,
 		*evtv1.Event_UserJoinedRoom,
 		*evtv1.Event_UserLeftRoom,
+		*evtv1.Event_RoomInvitationCreated,
 		*evtv1.Event_VoiceCallStarted,
 		*evtv1.Event_VoiceCallEnded:
 		return true

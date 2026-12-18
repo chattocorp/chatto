@@ -400,25 +400,10 @@ func (s *MyEventsModel) filterReadyEVTRoomSubjectEvent(ctx context.Context, user
 	}
 
 	_, isMember := memberRooms[roomID]
+	if sender, recipient, invitation := roomInvitationParticipants(event); invitation {
+		return sender == userID || recipient == userID || (isMember && s.core.roomInvitations.requireInviteeListAccess(ctx, userID, roomID) == nil)
+	}
 	switch e := event.Event.(type) {
-	case *evtv1.Event_RoomInvitationCreated:
-		v := e.RoomInvitationCreated
-		if v.RecipientId != userID && event.ActorId != userID {
-			return false
-		}
-		return true
-	case *evtv1.Event_RoomInvitationAccepted:
-		v := e.RoomInvitationAccepted
-		if v.RecipientId != userID && v.SenderId != userID {
-			return false
-		}
-		return true
-	case *evtv1.Event_RoomInvitationDeclined:
-		v := e.RoomInvitationDeclined
-		if v.RecipientId != userID && v.SenderId != userID {
-			return false
-		}
-		return true
 	case *evtv1.Event_RoomCreated:
 		if e.RoomCreated.GetUniversal() {
 			if isEffective, err := s.core.RoomMembershipExists(ctx, KindChannel, userID, roomID); err == nil && isEffective {

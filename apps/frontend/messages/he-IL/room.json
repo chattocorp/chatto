@@ -217,7 +217,8 @@
         "two": "אחרים",
         "other": "אחרים"
       },
-      "show_less": "להראות פחות"
+      "show_less": "להראות פחות",
+      "invited_member": "{sender} הזמין את {recipient} לחדר הזה"
     },
     "typing": {
       "one": "{name} מקליד/ת",
@@ -289,7 +290,8 @@
       "remove_failed": "לא ניתן להסיר את המשתמש מהחדר",
       "remove_from_conversation": "להסיר את {name} מהשיחה? אפשר לשלוח הזמנה נוספת בהמשך. כשפעילות החברים גלויה, אחרים יכולים לראות שאתה הסרת את המשתתף.",
       "remove_success": "{name} הוסר מהחדר",
-      "search": "חיפוש"
+      "search": "חיפוש",
+      "invited": "מוזמנים ({count})"
     },
     "pins": {
       "unseen": "הודעות מוצמדות חדשות",

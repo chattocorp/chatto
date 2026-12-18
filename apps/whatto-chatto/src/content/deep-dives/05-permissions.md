@@ -71,6 +71,15 @@ A person with access to the full history can choose to include it in an
 invitation or when adding a member (FDR-019, FDR-051). A mention or a new
 reply does not give a restricted member access to an older thread (FDR-039).
 
+Each current member of a channel room can see who has a pending invitation
+to it. The member list shows them in **Invited** before **Offline**.
+Invitees do not count as members. A join preview, management rights or
+privileged mode do not give this access. Only the sender and the recipient
+can read the invitation. Only the sender can see its history choice.
+The room history shows who
+invited whom only to a reader who can read that part of the history
+(FDR-051).
+
 A direct message (DM) is a room without a room group. Membership is the privacy boundary: only a participant can find or use a DM. An owner does not bypass this rule.
 
 For permissions, all DMs share one scope named Direct messages. A DM check uses Direct messages first, then Server. All `message.*` permissions apply there, and no `room.*` permission does (ADR-095).

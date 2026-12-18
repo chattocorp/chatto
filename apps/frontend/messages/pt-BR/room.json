@@ -213,7 +213,8 @@
         "one": "outro",
         "other": "outros"
       },
-      "show_less": "mostrar menos"
+      "show_less": "mostrar menos",
+      "invited_member": "{sender} convidou {recipient} para esta sala"
     },
     "typing": {
       "one": "{name} está digitando",
@@ -285,7 +286,8 @@
       "remove_failed": "Não foi possível remover o usuário da sala",
       "remove_from_conversation": "Quer remover {name} da conversa? Você poderá convidar essa pessoa novamente. Quando a atividade dos membros está visível, os outros podem ver que você removeu essa pessoa.",
       "remove_success": "{name} foi removido da sala",
-      "search": "Pesquisar"
+      "search": "Pesquisar",
+      "invited": "Convidados ({count})"
     },
     "pins": {
       "unseen": "Novas mensagens fixadas",

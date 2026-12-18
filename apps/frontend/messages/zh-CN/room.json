@@ -213,7 +213,8 @@
         "one": "其他人",
         "other": "其他人"
       },
-      "show_less": "收起"
+      "show_less": "收起",
+      "invited_member": "{sender} 邀请了 {recipient} 加入此房间"
     },
     "typing": {
       "one": "{name} 正在输入",
@@ -285,7 +286,8 @@
       "remove_failed": "无法将用户移出聊天室",
       "remove_from_conversation": "要将 {name} 移出对话吗？之后可以再次邀请对方。显示成员动态时，其他人可以看到是你移除了此人。",
       "remove_success": "已将 {name} 移出聊天室",
-      "search": "搜索"
+      "search": "搜索",
+      "invited": "已邀请（{count}）"
     },
     "pins": {
       "unseen": "有新的置顶消息",

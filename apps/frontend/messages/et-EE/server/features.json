@@ -47,6 +47,10 @@
     "privateRoomHistory": {
       "name": "Privaatsete ruumide ajalugu",
       "description": "Uued liikmed saavad lugeda pärast nende liitumist alustatud vestlusi."
+    },
+    "pendingInvitees": {
+      "name": "Ruumikutsed",
+      "description": "Vaadake ootel kutseid ja ruumi ajaloost, kes keda kutsus."
     }
   }
 }

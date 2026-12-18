@@ -366,6 +366,12 @@ function timelinePayload(
         roomId: event.event.value.roomId,
         threadingMode: event.event.value.threadingMode
       };
+    case 'roomInvitationCreated':
+      return {
+        kind: TimelineEventKind.RoomInvitationCreated,
+        roomId: event.event.value.roomId,
+        recipient: userView(event.event.value.recipientId, users)
+      };
     case 'userJoinedRoom':
       return {
         kind: TimelineEventKind.UserJoinedRoom,

@@ -213,7 +213,8 @@
         "one": "muud",
         "other": "teised"
       },
-      "show_less": "näita vähem"
+      "show_less": "näita vähem",
+      "invited_member": "{sender} kutsus kasutaja {recipient} sellesse ruumi"
     },
     "typing": {
       "one": "{name} kirjutab",
@@ -285,7 +286,8 @@
       "remove_failed": "Kasutajat ei õnnestunud toast eemaldada",
       "remove_from_conversation": "Kas eemaldada {name} vestlusest? Ta saab hiljem uuesti kutse saada. Kui liikmete tegevus on nähtav, näevad teised, et sina eemaldasid selle liikme.",
       "remove_success": "{name} eemaldati toast",
-      "search": "Otsi"
+      "search": "Otsi",
+      "invited": "Kutsutud ({count})"
     },
     "pins": {
       "unseen": "Uued kinnitatud sõnumid",

@@ -95,6 +95,22 @@ func (p *RoomInvitationProjection) pending(roomID, userID string, now time.Time)
 	v, ok := p.byID[id]
 	return v, ok && v.pending(now)
 }
+
+// pendingInRoom takes one time sample for the entire result, including after cold replay.
+func (p *RoomInvitationProjection) pendingInRoom(roomID string, now time.Time) map[string]time.Time {
+	p.RLock()
+	defer p.RUnlock()
+	deadlines := make(map[string]time.Time)
+	for key, id := range p.pendingByRoomUser {
+		if key[0] == roomID {
+			if v := p.byID[id]; v.pending(now) {
+				deadlines[v.RecipientID] = v.ExpiresAt
+			}
+		}
+	}
+	return deadlines
+}
+
 func (p *RoomInvitationProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
@@ -112,4 +128,14 @@ func roomInvitationParticipants(event *evtv1.Event) (sender, recipient string, o
 		return e.RoomInvitationDeclined.SenderId, e.RoomInvitationDeclined.RecipientId, true
 	}
 	return "", "", false
+}
+
+// PendingInviteesChangedRoom identifies an authorized invitation delivery that
+// must be reduced to a room-only hint before it reaches this viewer.
+func PendingInviteesChangedRoom(event *evtv1.Event, viewerID string) (string, bool) {
+	sender, recipient, ok := roomInvitationParticipants(event)
+	if !ok || sender == viewerID || recipient == viewerID {
+		return "", false
+	}
+	return roomIDOfEvent(event), true
 }

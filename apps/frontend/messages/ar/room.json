@@ -229,7 +229,8 @@
         "many": "آخرون",
         "other": "آخرون"
       },
-      "show_less": "عرض أقل"
+      "show_less": "عرض أقل",
+      "invited_member": "دعا {sender} {recipient} إلى هذه الغرفة"
     },
     "typing": {
       "one": "{name} يكتب",
@@ -301,7 +302,8 @@
       "remove_failed": "تعذرت إزالة المستخدم من الغرفة",
       "remove_from_conversation": "هل تريد إزالة {name} من المحادثة؟ يمكن دعوته مجددًا. عندما يكون نشاط الأعضاء مرئيًا، يمكن للآخرين رؤية أنك أزلت هذا الشخص.",
       "remove_success": "تمت إزالة {name} من الغرفة",
-      "search": "بحث"
+      "search": "بحث",
+      "invited": "المدعوون ({count})"
     },
     "pins": {
       "unseen": "رسائل مثبّتة جديدة",

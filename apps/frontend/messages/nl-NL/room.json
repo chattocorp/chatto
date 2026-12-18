@@ -213,7 +213,8 @@
         "one": "anders",
         "other": "anderen"
       },
-      "show_less": "laten minder zien"
+      "show_less": "laten minder zien",
+      "invited_member": "{sender} heeft {recipient} voor deze kamer uitgenodigd"
     },
     "typing": {
       "one": "{name} is aan het typen",
@@ -285,7 +286,8 @@
       "remove_failed": "Gebruiker kon niet uit de kamer worden verwijderd",
       "remove_from_conversation": "Wil je {name} uit het gesprek verwijderen? Je kunt deze persoon later opnieuw uitnodigen. Als de activiteit van leden zichtbaar is, zien anderen dat jij deze persoon hebt verwijderd.",
       "remove_success": "{name} is uit de kamer verwijderd",
-      "search": "Zoeken"
+      "search": "Zoeken",
+      "invited": "Uitgenodigd ({count})"
     },
     "pins": {
       "unseen": "Nieuwe vastgezette berichten",

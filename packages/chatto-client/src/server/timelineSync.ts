@@ -137,6 +137,13 @@ export class TimelineSync {
     }
   }
 
+  /** Invitation activity appears only in the room. A generic hint can also
+   * refer to a response, which has no timeline row to anchor a read. */
+  refreshInvitation(roomId: string, anchor: string | null): void {
+    const store = this.#options.rooms.loaded(roomId)?.messages;
+    if (store) this.#refreshWindow(store, anchor, false, this.#options.eventCursor());
+  }
+
   /**
    * Read a changed message, and the messages that show it, once for every
    * loaded view of its room, including the file lists of closed threads.

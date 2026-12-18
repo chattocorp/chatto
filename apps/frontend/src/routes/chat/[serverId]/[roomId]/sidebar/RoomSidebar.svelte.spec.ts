@@ -27,6 +27,11 @@ import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import { PRESENCE_GROUPING_DEBOUNCE_MS } from './RoomSidebar.svelte';
 import RoomSidebarTestHarness from './RoomSidebarTestHarness.svelte';
 
+import { RoomInvitationService } from '@chatto/api-types/api/v1/room_invitations_connect';
+import { PendingInviteesStore } from '@chatto/client/room/pendingInvitees';
+import { Timestamp } from '@bufbuild/protobuf';
+
+const invitations = mockService(RoomInvitationService);
 const rooms = mockService(RoomService);
 
 const memberDirectoryMocks = vi.hoisted(() => ({
@@ -326,6 +331,26 @@ function roomData(members: RoomMember[], totalCount: number, hasMore: boolean): 
   };
 }
 
+function mockPendingInvitee() {
+  const connection = server.scope.connection;
+  getUserStore('test-server', connection.queryScope).set(
+    'user-9',
+    userProfileFixture({
+      id: 'user-9',
+      login: 'user9',
+      displayName: 'User 9',
+      deleted: false,
+      avatarUrl: null
+    })
+  );
+  invitations.listPendingInvitees.mockReturnValue({
+    invitees: [
+      { recipientId: 'user-9', expiresAt: Timestamp.fromDate(new Date(Date.now() + 60_000)) }
+    ]
+  });
+  return new PendingInviteesStore(connection, 'test-server', 'room-1');
+}
+
 function mockRoomMembers(members: RoomMember[], totalCount = members.length, hasMore = false) {
   memberDirectoryMocks.listRoomMembers.mockResolvedValue(memberPage(members, totalCount, hasMore));
 }
@@ -424,7 +449,8 @@ describe('RoomSidebar', () => {
     rooms.removeMember.mockReset().mockReturnValue({ removed: true });
     rooms.removeUser.mockReset().mockReturnValue({});
     server = createTestServerScope({
-      routes: (router) => router.service(RoomService, rooms),
+      routes: (router) =>
+        router.service(RoomService, rooms).service(RoomInvitationService, invitations),
       serverId: 'test-server',
       viewer: { id: 'viewer', login: 'viewer' },
       ui: callStore,
@@ -479,6 +505,78 @@ describe('RoomSidebar', () => {
     callStore.activeCallRooms.getParticipantCallPresenceInAnyRoom.mockReturnValue(null);
     callStore.handleVoiceCallJoinFailed.mockClear();
   });
+
+  it.each(['desktop', 'overlay'] as const)(
+    'searches invited people separately from members in the %s pane',
+    async (presentation) => {
+      const { container } = render(RoomSidebarTestHarness, {
+        roomData: roomData([], 0, false),
+        presentation,
+        pendingInviteesStore: mockPendingInvitee()
+      });
+      await expect.element(page.getByTestId('room-invitee-card')).toHaveTextContent('User 9');
+      expect(memberGroupLabels(container)).toEqual(['Online (1)', 'Invited (1)']);
+      expect(renderedMemberTitles(container)).toEqual([
+        'View profile of User 1',
+        'View profile of User 9'
+      ]);
+      const input = container.querySelector('#room-member-search') as HTMLInputElement;
+      input.value = 'user9';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await vi.waitFor(() => expect(memberGroupLabels(container)).toEqual(['Invited (1)']));
+      expect(container.textContent).not.toContain('No members found.');
+      expect(q(container, 'h1')?.textContent).toContain('Members (1)');
+      expect(renderedMemberTitles(container)).toEqual(['View profile of User 9']);
+      input.value = 'user1';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await vi.waitFor(() => expect(memberGroupLabels(container)).toEqual(['Online (1)']));
+    }
+  );
+
+  it.each(['click', 'right-click', 'Enter', 'Space'] as const)(
+    'opens the invitee user menu without member actions on %s',
+    async (activation) => {
+      server.permissions.canStartDMs = true;
+      callStore.activeCallRooms.getParticipantCallPresenceInAnyRoom.mockImplementation(
+        (id: string) => (id === 'user-9' ? 'voice' : null)
+      );
+      const onOpenProfile = vi.fn();
+      const data = roomData([], 0, false);
+      const isConversation = activation === 'click' || activation === 'Enter';
+      const view = render(RoomSidebarTestHarness, {
+        roomData: {
+          ...data,
+          room: { ...data.room, isConversation },
+          isConversationMember: isConversation
+        },
+        canBanRoomMembers: true,
+        pendingInviteesStore: mockPendingInvitee(),
+        onOpenProfile
+      });
+      const card = view.getByRole('group', { name: 'User 9' });
+      const identity = card.getByRole('button', { name: /@user9/ });
+      await expect.element(identity).toHaveAttribute('aria-haspopup', 'dialog');
+      await expect.element(card).not.toHaveClass('opacity-50');
+      await expect.element(identity).toHaveClass('*:opacity-50');
+      await expect.element(card.getByTestId('member-call-presence-voice')).not.toBeInTheDocument();
+      if (activation === 'click') await identity.click();
+      else if (activation === 'right-click') await identity.click({ button: 'right' });
+      else {
+        (view.getByRole('button', { name: 'Invited (1)' }).element() as HTMLElement).focus();
+        await userEvent.tab();
+        await expect.element(identity).toHaveFocus();
+        await userEvent.keyboard(activation === 'Enter' ? '{Enter}' : ' ');
+      }
+      await expect.element(view.getByTestId('user-menu-profile')).toHaveTextContent('User 9');
+      await expect.element(view.getByTestId('copy-user-id')).toBeInTheDocument();
+      await expect.element(view.getByRole('button', { name: 'Open conversation' })).toBeVisible();
+      expect(view.container.textContent).not.toContain('Remove from room');
+      expect(view.container.textContent).not.toContain('Remove from conversation');
+      expect(view.container.textContent).not.toContain('Moderate…');
+      await view.getByRole('button', { name: 'View profile', exact: true }).click();
+      expect(onOpenProfile).toHaveBeenCalledWith('user-9');
+    }
+  );
 
   it.each(['desktop', 'overlay'] as const)(
     'shows the invitation action above the member list in the %s pane',
@@ -783,11 +881,13 @@ describe('RoomSidebar', () => {
     );
     expect(bots.querySelector('[data-testid="bot-badge"]')).not.toBeNull();
     expect(presenceBadge(bots, 'Offline')).toBeFalsy();
-    expect(bots.querySelector('[data-testid="room-member-card"]')).not.toHaveClass('opacity-50');
+    expect(bots.querySelector('[data-testid="room-member-card"] button')).not.toHaveClass(
+      '*:opacity-50'
+    );
     expect(q(container, 'h1')?.textContent).toContain('Members (1)');
   });
 
-  it('orders online people, bots, and offline people without counting bots twice', async () => {
+  it('shows invitees after bots and before collapsed offline members without counting invitees', async () => {
     mockRoomMembers([
       { ...member(1), displayName: 'Zara Human' },
       { ...member(2), displayName: 'Beta Bot', isBot: true },
@@ -801,11 +901,16 @@ describe('RoomSidebar', () => {
     ]);
 
     const { container } = render(RoomSidebarTestHarness, {
-      props: { roomData: roomData([], 0, false) }
+      props: { roomData: roomData([], 0, false), pendingInviteesStore: mockPendingInvitee() }
     });
 
     await vi.waitFor(() => {
-      expect(memberGroupLabels(container)).toEqual(['Online (1)', 'Bots (2)', 'Offline (1)']);
+      expect(memberGroupLabels(container)).toEqual([
+        'Online (1)',
+        'Bots (2)',
+        'Invited (1)',
+        'Offline (1)'
+      ]);
     });
     expect(renderedMemberTitles(memberGroup(container, 'Online (1)'))).toEqual([
       'View profile of Zara Human'
@@ -1971,8 +2076,8 @@ describe('RoomSidebar', () => {
     expect(memberGroupLabels(container)).toEqual(['Online (1)', 'Bots (1)']);
     expect(presenceBadge(memberGroup(container, 'Bots (1)'), 'Offline')).toBeFalsy();
     expect(
-      memberGroup(container, 'Bots (1)').querySelector('[data-testid="room-member-card"]')
-    ).not.toHaveClass('opacity-50');
+      memberGroup(container, 'Bots (1)').querySelector('[data-testid="room-member-card"] button')
+    ).not.toHaveClass('*:opacity-50');
 
     presence.set(bot.id, PresenceStatus.AWAY);
     await tick();

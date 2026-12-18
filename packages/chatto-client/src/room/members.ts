@@ -27,7 +27,8 @@ type MemberSearchCacheEntry = {
 
 type StandaloneProfile = { member: RoomMember; fromRealtime: boolean };
 
-function memberMatchesSearch(member: RoomMember, search: string): boolean {
+/** Match a directory profile against the member panel search. */
+export function memberMatchesSearch(member: RoomMember, search: string): boolean {
   const query = search.trim().toLowerCase();
   if (!query) return true;
   return (

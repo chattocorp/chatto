@@ -28,6 +28,7 @@ Actions are siblings of that button, so controls never nest inside a button.
     menu,
     children,
     variant = 'plain',
+    dimmed = false,
     identityAttributes,
     class: className,
     nameClass,
@@ -63,6 +64,8 @@ Actions are siblings of that button, so controls never nest inside a button.
     children?: Snippet;
     /** Row has sidebar feedback; card uses the bottom-row shell surface. */
     variant?: 'row' | 'card' | 'plain';
+    /** Dim the identity content while keeping the focus outline and actions visible. */
+    dimmed?: boolean;
     /** Override the identity button attributes. Without a menu, omission keeps the identity passive. */
     identityAttributes?: HTMLButtonAttributes;
     class?: ClassValue;
@@ -130,11 +133,14 @@ Actions are siblings of that button, so controls never nest inside a button.
         {...identityButton}
         class={[
           'flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md text-start text-text focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-action',
+          dimmed && '*:opacity-50',
           identityButton.class
         ]}>{@render identityContent()}</button
       >
     {:else}
-      <div class="flex min-w-0 flex-1 items-center gap-2">{@render identityContent()}</div>
+      <div class={['flex min-w-0 flex-1 items-center gap-2', dimmed && 'opacity-50']}>
+        {@render identityContent()}
+      </div>
     {/if}
     {@render actions?.()}
     {#if menu}
