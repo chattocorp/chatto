@@ -31,6 +31,7 @@ three for a text-only entry.
     role,
     checked,
     pressed,
+    menuExpanded,
     ariaLabel,
     title,
     dataTestid,
@@ -48,12 +49,15 @@ three for a text-only entry.
     tone?: MenuItemTone;
     selected?: boolean;
     disabled?: boolean;
+    /** Keep focus while handleClick prevents duplicate submissions. */
     busy?: boolean;
     role?: MenuItemRole;
     /** Checked state for checkbox and radio menu items. */
     checked?: boolean;
     /** Toggle state for a button in a dialog or action sheet; keep its label stable. */
     pressed?: boolean;
+    /** Set for a button that opens a child menu. */
+    menuExpanded?: boolean;
     ariaLabel?: string;
     title?: string;
     dataTestid?: string;
@@ -125,10 +129,13 @@ three for a text-only entry.
     role={effectiveRole}
     aria-checked={checked}
     aria-pressed={pressed}
+    aria-expanded={menuExpanded}
+    aria-haspopup={menuExpanded === undefined ? undefined : 'menu'}
+    aria-disabled={busy || undefined}
     aria-busy={busy || undefined}
     aria-label={ariaLabel}
     {title}
-    disabled={unavailable}
+    {disabled}
     data-testid={dataTestid}
     onclick={handleClick}
   >

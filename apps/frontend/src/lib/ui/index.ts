@@ -61,6 +61,8 @@ export { default as PillButtonGroup } from './PillButtonGroup.svelte';
 export { default as WipeReveal } from './WipeReveal.svelte';
 
 // Context menu and menu presentation helpers
+export { menuKeyboard } from './menuKeyboard';
+export { default as MenuSubmenu } from './MenuSubmenu.svelte';
 export { contextMenuTrigger, type ContextMenuTriggerDetails } from './contextMenuTrigger.svelte';
 export {
   provideMenuContext,
