@@ -1,7 +1,7 @@
 # FDR-001: Roles & Permissions (RBAC)
 
 **Status:** Active
-**Last reviewed:** 2026-11-05
+**Last reviewed:** 2026-12-18
 
 ## Overview
 
@@ -122,6 +122,9 @@ the backend permission catalog. Update both catalogs together.
 - Every authenticated human user belongs to the implicit `everyone` role and may additionally hold one or more named roles. Bots inherit neither `everyone` nor named-role permissions.
 - The system roles are `owner`, `admin`, `moderator`, `everyone`. Role position controls ordering/display and legacy event compatibility; it is not an authorization rank.
 - A role grants or denies named permissions like `message.post`, `room.create`, `admin.view-users`.
+- At every scope, the role must exist before a caller can grant, deny, or
+  clear a permission for it. If the role is missing, the admin API returns
+  `NotFound` and stores no decision for a future role with that name.
 - A permission identifier is an opaque, stable value. Current identifiers use
   punctuation to help developers recognize them, but punctuation does not
   define authority. The permission catalog defines inclusion explicitly.

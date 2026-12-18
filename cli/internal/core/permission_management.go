@@ -224,6 +224,7 @@ func (c *ChattoCore) GetUserPermissionMatrixPage(ctx context.Context, actorID, u
 	return c.buildUserPermissionMatrix(ctx, actorID, user, includeDM, query)
 }
 
+// SetRolePermissionState grants, denies or clears a permission for an existing role.
 func (c *ChattoCore) SetRolePermissionState(ctx context.Context, actorID, roleName string, scope PermissionTargetScope, perm Permission, state PermissionState) error {
 	if roleName == RoleOwner {
 		return fmt.Errorf("%w: owner permissions are granted virtually and cannot be edited", ErrInvalidArgument)
@@ -231,35 +232,31 @@ func (c *ChattoCore) SetRolePermissionState(ctx context.Context, actorID, roleNa
 	if roleName == "" {
 		return fmt.Errorf("%w: role name is required", ErrInvalidArgument)
 	}
+	target, scopeID := ScopeServer, ""
+	authorize := func() error { return c.requireCanManageAdminRoles(ctx, actorID) }
 	switch normalizePermissionScope(scope).Kind {
 	case MatrixScopeDM:
 		if scope.ID != "" {
 			return fmt.Errorf("%w: direct-message scope id must be empty", ErrInvalidArgument)
 		}
-		check := func() error { return c.requireCanManageAdminRoles(ctx, actorID) }
-		if err := check(); err != nil {
-			return err
-		}
-		return c.applyPermissionState(ctx, actorID, ScopeDM, "", rbacRoleSubject, roleName, perm, state, check)
+		target = ScopeDM
 	case MatrixScopeGroup:
 		if scope.ID == "" {
 			return fmt.Errorf("%w: group id is required", ErrInvalidArgument)
 		}
-		check := func() error {
+		target, scopeID = ScopeGroup, scope.ID
+		authorize = func() error {
 			if err := c.roomModel.waitForGroupLayoutCurrent(ctx, c.EventPublisher); err != nil {
 				return fmt.Errorf("wait for room-group projection: %w", err)
 			}
 			return c.requireCanManageRolePermissionsForGroup(ctx, actorID, scope.ID)
 		}
-		if err := check(); err != nil {
-			return err
-		}
-		return c.applyPermissionState(ctx, actorID, ScopeGroup, scope.ID, rbacRoleSubject, roleName, perm, state, check)
 	case MatrixScopeRoom:
 		if scope.ID == "" {
 			return fmt.Errorf("%w: room id is required", ErrInvalidArgument)
 		}
-		check := func() error {
+		target, scopeID = ScopeRoom, scope.ID
+		authorize = func() error {
 			if err := c.roomModel.waitForGroupLayoutCurrent(ctx, c.EventPublisher); err != nil {
 				return fmt.Errorf("wait for room-group projection: %w", err)
 			}
@@ -268,17 +265,22 @@ func (c *ChattoCore) SetRolePermissionState(ctx context.Context, actorID, roleNa
 			}
 			return c.requireCanManageRolePermissionsForRoom(ctx, actorID, scope.ID)
 		}
-		if err := check(); err != nil {
-			return err
-		}
-		return c.applyPermissionState(ctx, actorID, ScopeRoom, scope.ID, rbacRoleSubject, roleName, perm, state, check)
-	default:
-		check := func() error { return c.requireCanManageAdminRoles(ctx, actorID) }
-		if err := check(); err != nil {
-			return err
-		}
-		return c.applyPermissionState(ctx, actorID, ScopeServer, "", rbacRoleSubject, roleName, perm, state, check)
 	}
+	if err := authorize(); err != nil {
+		return err
+	}
+	// Check existence after the projection reaches the RBAC write position
+	// on each attempt. A concurrent deletion invalidates that position.
+	check := func() error {
+		if err := authorize(); err != nil {
+			return err
+		}
+		if !c.rbacModel.roleExists(roleName) {
+			return ErrRoleNotFound
+		}
+		return nil
+	}
+	return c.applyPermissionState(ctx, actorID, target, scopeID, rbacRoleSubject, roleName, perm, state, check)
 }
 
 func (c *ChattoCore) requireCanManageRolePermissionsForGroup(ctx context.Context, actorID, groupID string) error {
