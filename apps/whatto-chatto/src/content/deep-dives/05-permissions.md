@@ -66,7 +66,11 @@ activity is visible. It omits the moderator's name and the reason.
 When the last member leaves, Chatto archives the conversation and keeps
 its history (ADR-134, FDR-019).
 
-By default, new members can read conversations started after they join.
+By default, people who accept an invitation can read conversations that
+started after the invitation. If they left or were removed while the
+invitation was pending, they can read conversations started after their
+last departure. For people a manager adds directly, history starts when
+they join.
 A person with access to the full history can choose to include it in an
 invitation or when adding a member (FDR-019, FDR-051). A mention or a new
 reply does not give a restricted member access to an older thread (FDR-039).

@@ -62,8 +62,9 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
   A three-person icon identifies a conversation. A closed lock identifies a
   private room in a room group, even when it has no name. Call rooms keep
   their phone icon (FDR-016).
-- **Private room history** — members admitted by invitation or a manager add
-  can read conversations started after they join. This is the default.
+- **Private room history** — by default, people who accept an invitation
+  can read conversations started after the invitation. If a manager adds
+  someone directly, they can read conversations started after they join.
   A current member with full history access without privileged mode can
   explicitly include earlier conversations. The new member still needs the
   applicable read permission. See FDR-039 and FDR-051.
@@ -232,16 +233,25 @@ invite them, or an authorized manager can add them.
 
 ### 17. Private room history is part of the current membership
 
-**Decision:** Record the history restriction with the join fact. For a
-restricted membership, the join position is the exclusive lower bound for
-thread roots. Leaving or removal ends the membership. A later restricted
-admission uses the new join position. A duplicate add does not change an
-existing membership. Join facts from before this feature keep their existing
-access.
-**Why:** The join position orders membership and posts from all replicas.
+**Decision:** Record the history restriction with the join fact. A thread
+root must come after the recorded cutoff. For a restricted invitation,
+use the position immediately before the invitation. This includes the
+invitation row. If the recipient left or was removed while the invitation
+was pending, use the position of the last departure instead.
+A restricted manager add uses the join position. A duplicate add or an
+acceptance by a current member does not change their access.
+Existing memberships keep their recorded access. A restricted join without
+an explicit cutoff uses the join position.
+
+**Why:** People who accept at different times can follow a discussion that
+started after they were invited. The event log orders invitations,
+departures and posts across replicas.
 A later edit, reply, mention, or echo cannot reveal a conversation that
 started before the cutoff.
-**Tradeoff:** Older replicas do not apply the cutoff. Upgrade all serving
+
+**Tradeoff:** Replicas that only understand the join restriction hide
+messages from the invitation period. Earlier replicas that do not support
+restricted history can show the full history. Upgrade all serving
 replicas before you rely on it. Roll back only to a version that enforces
 the cutoff after you admit a restricted member.
 

@@ -40,19 +40,25 @@ channel room. The recipient accepts or declines in the room welcome screen.
   or expiry adds a new row. Acceptance, decline and expiry do not change the
   original row or add an invitation outcome. Acceptance can still show a join.
 - The row requires membership and full message read permission for that part
-  of the room history. A restricted join hides invitations sent before the
-  member joined. The membership activity setting applies to current and past
-  rows (FDR-019). The client hides a row if either profile is missing or deleted.
+  of the room history. A restricted invitation includes its own row and
+  later rows. If the recipient left or was removed after the invitation,
+  only rows after the last departure are visible. The membership activity
+  setting applies to current and past rows (FDR-019). The client hides
+  a row if either profile is missing or deleted.
   The row cannot receive replies or reactions. It adds no unread message or
   notification.
-- In a private room, the default is to share conversations started after the
-  recipient joins. A sender with full history access without privileged mode
+- In a private room, recipients can read messages only after they join.
+  By default, they can then read conversations started after their invitation.
+  If they left or were removed while it was pending, history starts after
+  their last departure. Acceptance does not mark these messages as read
+  or send notifications for them. These rules also apply to invitations
+  that were pending at the time of the upgrade.
+  A sender with full history access without privileged mode
   can select **Include previous conversations**. Only the sender can read
   this choice. The server omits it from the recipient's API responses,
   realtime snapshots, and events. The welcome screen gives no indication
   of history access. Acceptance checks the sender's history access
-  again when the invitation includes earlier conversations. Pending private-room
-  invitations from before this feature use the default. See FDR-019.
+  again when the invitation includes earlier conversations. See FDR-019.
 - The sender must be a room member with `room.invite`. In a conversation, a
   private room without a room group, every human member can invite unless a
   decision denies `room.invite` (ADR-134). Acceptance checks that the sender
