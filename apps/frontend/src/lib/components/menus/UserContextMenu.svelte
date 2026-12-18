@@ -125,39 +125,35 @@ both modes.
   class="w-72"
   onclose={() => onClose?.()}
 >
-  <RoomMenuActions room={notificationRoom} onClose={() => onClose?.()}>
-    {#snippet children(notifications)}
-      {@render header?.()}
-      <div class="overflow-hidden inset-content" data-testid="user-menu-profile">
-        <ProfileHeader {user} name={displayName} {login} {presence} {customStatus} />
-      </div>
+  {@render header?.()}
+  <div class="overflow-hidden inset-content" data-testid="user-menu-profile">
+    <ProfileHeader {user} name={displayName} {login} {presence} {customStatus} />
+  </div>
 
-      {@render extraActions?.()}
+  {@render extraActions?.()}
 
-      <!-- Keep destructive commands at the end of the section. -->
-      <MenuSection>
-        {@render notifications?.()}
-        <UserCommands
-          {user}
-          {canSendMessage}
-          {canBanFromRoom}
-          {isConversation}
-          {onSendMessage}
-          {onRemoveFromConversation}
-          {onBanFromRoom}
-          {onOpenProfile}
-          {onClose}
-        />
-      </MenuSection>
+  <!-- Keep destructive commands at the end of the section. -->
+  <MenuSection>
+    <RoomMenuActions room={notificationRoom} onClose={() => onClose?.()} submenu />
+    <UserCommands
+      {user}
+      {canSendMessage}
+      {canBanFromRoom}
+      {isConversation}
+      {onSendMessage}
+      {onRemoveFromConversation}
+      {onBanFromRoom}
+      {onOpenProfile}
+      {onClose}
+    />
+  </MenuSection>
 
-      {#if audioParticipant}
-        <ParticipantAudioControls
-          source={audioSource}
-          settings={voiceCall.getParticipantAudio(audioParticipant.identity)}
-          boostAvailable={voiceCall.audioBoostAvailable}
-          onVolumeChange={(source, value) => voiceCall.setParticipantVolume(user.id, source, value)}
-        />
-      {/if}
-    {/snippet}
-  </RoomMenuActions>
+  {#if audioParticipant}
+    <ParticipantAudioControls
+      source={audioSource}
+      settings={voiceCall.getParticipantAudio(audioParticipant.identity)}
+      boostAvailable={voiceCall.audioBoostAvailable}
+      onVolumeChange={(source, value) => voiceCall.setParticipantVolume(user.id, source, value)}
+    />
+  {/if}
 </ContextMenu>

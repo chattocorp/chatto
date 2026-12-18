@@ -40,6 +40,10 @@
 
 - Tooltips, popovers, context menus, autocompletes, and dropdowns should use
   `FloatingPopover` or a wrapper such as `ContextMenu` or `HelpTooltip`.
+- For a submenu, put `MenuSubmenu` in a `MenuSection` inside `ContextMenu`.
+  Supply the icon, label and child commands. The submenu opens beside the
+  parent when space permits. In a sheet or a narrow window, it shows the
+  commands in the same panel and supplies the Back button.
 - Do not hand-roll floating UI with fixed positioning and z-index; top-layer
   popovers avoid clipping/stacking issues.
 - Use established `.menu`, `menu-section`, `btn`, dialog, toast, and chat overlay

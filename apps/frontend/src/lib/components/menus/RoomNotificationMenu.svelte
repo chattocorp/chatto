@@ -1,7 +1,6 @@
 <!--
 @component
-Room-local delivery choices. The sidebar supplies a back action.
-The header opens the choices directly. Both keep the same popover or sheet.
+Room-local delivery choices. The room header opens this menu directly.
 -->
 <script lang="ts">
   import { onDestroy } from 'svelte';
@@ -44,13 +43,11 @@ The header opens the choices directly. Both keep the same popover or sheet.
   let {
     room,
     group,
-    onClose,
-    onBack
+    onClose
   }: {
     room: RoomsListItem;
     group?: RoomsListGroup;
     onClose: () => void;
-    onBack?: () => void;
   } = $props();
   const scope = useServerScope();
   const host = useMenuContext();
@@ -118,6 +115,17 @@ The header opens the choices directly. Both keep the same popover or sheet.
   let pending = $state<NotificationPreset | null>(null);
   let failure = $state<string | null>(null);
   let active = true;
+
+  /** Show the room title in the parent menu once the picker has loaded. */
+  export function roomName() {
+    return name;
+  }
+
+  /** Keep the picker mounted until the write completes. */
+  export function isSaving() {
+    return !!pending;
+  }
+
   const unsubscribe = registerQueryCacheRemovalListener((id) => {
     if (id !== scope.serverId || !active) return;
     active = false;
@@ -161,24 +169,10 @@ The header opens the choices directly. Both keep the same popover or sheet.
       'flex max-w-full flex-col gap-1 wrap-anywhere',
       host.presentation() === 'sheet' ? 'w-full' : 'w-64'
     ]}
-    role={onBack && host.containerRole() !== 'menu' ? 'menu' : 'group'}
+    role="group"
     aria-label={m('settings.notifications.quick.change') + ' · ' + name}
     {@attach current || policies.error ? menuKeyboard : undefined}
   >
-    {#if onBack}
-      <MenuSection>
-        <MenuItem
-          role="menuitem"
-          icon="icon-[uil--arrow-left]"
-          mirrorIconInRtl
-          ariaLabel={m('common.back')}
-          onclick={onBack}
-          disabled={!!pending}
-        >
-          <span class="block truncate">{name}</span>
-        </MenuItem>
-      </MenuSection>
-    {/if}
     {#if policies.error || (!policies.isPending && (!current || !parent))}
       <MenuSection>
         <Hint tone="danger">{m('settings.notifications.policy.load_failed')}</Hint>

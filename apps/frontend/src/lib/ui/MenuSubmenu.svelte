@@ -2,37 +2,42 @@
 @component
 Opens a child menu beside the current floating menu. Keeping the popover
 inside its parent lets the parent's outside-click handler see both as one.
-Sheets and narrow windows use the host's single-surface navigation instead.
+On a sheet or in a narrow window, the same panel shows the child and a back
+button. Set backLabel to show a title other than the trigger label.
 -->
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
   import { on } from 'svelte/events';
+  import { m } from '$lib/i18n/messages';
   import FloatingPopover from './FloatingPopover.svelte';
   import MenuItem from './MenuItem.svelte';
+  import MenuSection from './MenuSection.svelte';
   import { useMenuContext } from './menuContext.svelte';
+  import { menuKeyboard } from './menuKeyboard';
 
   let {
     icon,
     label,
-    openInline,
-    restoreFocus,
+    backLabel,
+    backDisabled = false,
     children
   }: {
     icon: string;
     label: string;
-    openInline: () => void;
-    restoreFocus: boolean;
+    backLabel?: string;
+    backDisabled?: boolean;
     children: Snippet;
   } = $props();
 
   const host = useMenuContext();
   let anchor = $state.raw<DOMRect | null>(null);
+  let closeInline: (() => void) | undefined;
   let trigger: HTMLButtonElement;
   let timer: ReturnType<typeof setTimeout>;
 
   function open(hover = false) {
     clearTimeout(timer);
-    if (anchor) return;
+    if (anchor || closeInline) return;
     const frame = trigger.closest('[popover]')?.getBoundingClientRect();
     // Allow room for a typical child menu and its frame on at least one side.
     if (
@@ -40,7 +45,7 @@ Sheets and narrow windows use the host's single-surface navigation instead.
       !frame ||
       Math.max(frame.left, window.innerWidth - frame.right) < 280
     ) {
-      if (!hover) openInline();
+      if (!hover) closeInline = host.openInline?.(inlinePanel);
       return;
     }
     const row = trigger.getBoundingClientRect();
@@ -49,23 +54,26 @@ Sheets and narrow windows use the host's single-surface navigation instead.
     anchor = new DOMRect(frame.left, row.top - inset, frame.width, row.height);
   }
 
-  function back() {
+  async function back() {
     clearTimeout(timer);
-    anchor = null;
+    if (closeInline) {
+      if (backDisabled) return;
+      closeInline();
+      closeInline = undefined;
+      await tick();
+    } else {
+      anchor = null;
+    }
     trigger.focus({ preventScroll: true });
   }
 
   function interactions(node: HTMLDivElement) {
     trigger = node.querySelector('button')!;
-    if (restoreFocus) trigger.focus({ preventScroll: true });
     const rtl = getComputedStyle(node).direction === 'rtl';
     const key = on(node, 'keydown', (event) => {
       if (event.key === (rtl ? 'ArrowLeft' : 'ArrowRight') && event.target === trigger) {
         event.preventDefault();
         open();
-      } else if (event.key === (rtl ? 'ArrowRight' : 'ArrowLeft') && anchor) {
-        event.preventDefault();
-        back();
       }
     });
     const enter = on(node, 'pointerenter', (event) => {
@@ -88,16 +96,48 @@ Sheets and narrow windows use the host's single-surface navigation instead.
     });
     return () => {
       clearTimeout(timer);
+      closeInline?.();
+      closeInline = undefined;
       key();
       enter();
       leave();
     };
   }
 
-  function register() {
-    return host.registerSubmenu?.(back);
+  function navigation(node: HTMLDivElement) {
+    const unregister = host.registerSubmenu?.(back);
+    const cleanup = menuKeyboard(node);
+    const rtl = getComputedStyle(node).direction === 'rtl';
+    const off = on(node, 'keydown', (event) => {
+      if (!event.defaultPrevented && event.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) {
+        event.preventDefault();
+        void back();
+      }
+    });
+    return () => {
+      unregister?.();
+      cleanup();
+      off();
+    };
   }
 </script>
+
+{#snippet inlinePanel()}
+  <div class="flex flex-col gap-1" data-submenu {@attach navigation}>
+    <MenuSection>
+      <MenuItem
+        icon="icon-[uil--arrow-left]"
+        mirrorIconInRtl
+        ariaLabel={m('common.back')}
+        onclick={back}
+        disabled={backDisabled}
+      >
+        <span class="block truncate">{backLabel ?? label}</span>
+      </MenuItem>
+    </MenuSection>
+    {@render children()}
+  </div>
+{/snippet}
 
 <div role="none" {@attach interactions}>
   <MenuItem {icon} selected={!!anchor} menuExpanded={!!anchor} onclick={() => open()}>
@@ -115,7 +155,7 @@ Sheets and narrow windows use the host's single-surface navigation instead.
       ariaLabel={label}
       class="min-w-48 overlay-enter menu"
     >
-      <div data-menu-presentation="submenu" {@attach register}>
+      <div data-submenu data-menu-presentation="submenu" {@attach navigation}>
         {@render children()}
       </div>
     </FloatingPopover>
