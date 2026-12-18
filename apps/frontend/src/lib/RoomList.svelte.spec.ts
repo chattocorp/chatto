@@ -1542,7 +1542,12 @@ describe('RoomList', () => {
     await expect.element(off).toBeVisible();
     await expect.element(back).toHaveTextContent('Teal');
     await expect.element(q(dialog, '[data-testid="user-menu-profile"]')).not.toBeVisible();
-    await userEvent.keyboard('{End}{ArrowUp}');
+    // The menu sets its initial focus on the next animation frame.
+    await expect.element(back).toHaveFocus();
+    await expect.element(off).toBeEnabled();
+    await userEvent.keyboard('{End}');
+    await expect.element(browserPage.getByRole('menuitem', { name: 'Open details' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
     await expect.element(off).toHaveFocus();
     await userEvent.keyboard('{Home}');
     await expect.element(back).toHaveFocus();
@@ -1552,6 +1557,7 @@ describe('RoomList', () => {
 
     await userEvent.keyboard('{ArrowRight}');
     await expect.element(off).toBeVisible();
+    await expect.element(back).toHaveFocus();
     await userEvent.keyboard('{Escape}');
     await expect.element(open).toHaveFocus();
     await expect.element(dialog).toBeVisible();
