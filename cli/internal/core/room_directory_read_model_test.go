@@ -57,6 +57,44 @@ func TestRoomDirectoryDMActivityLockOrder(t *testing.T) {
 	require.Equal(t, fixedTime(1), root)
 }
 
+type countingDirectoryMembership struct {
+	roomDirectoryMembership
+	roomID string
+	reads  int
+}
+
+func (m *countingDirectoryMembership) explicitRoomMembers(roomID string) ([]string, []string) {
+	if roomID == m.roomID {
+		m.reads++
+	}
+	return m.roomDirectoryMembership.explicitRoomMembers(roomID)
+}
+
+func TestRoomDirectorySnapshotReadsLabelMembersOnce(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	viewer := mustCreateUser(t, ctx, c, SystemActorID, "label-viewer", "Viewer", "password")
+	groupID := seedLobbyID(t, c)
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, viewer.Id, PermRoomCreate))
+	room, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: viewer.Id, GroupID: groupID, Private: true})
+	require.NoError(t, err)
+
+	reads := *c.RoomDirectoryReads()
+	membership := &countingDirectoryMembership{roomDirectoryMembership: reads.membership, roomID: room.Id}
+	reads.membership = membership
+	rooms, groups, err := reads.ListRoomsAndGroups(ctx, viewer.Id)
+	require.NoError(t, err)
+	require.True(t, directoryRoomsContain(rooms, room.Id))
+	require.Equal(t, 1, membership.reads)
+	for _, group := range groups {
+		if group.Group.Id == groupID {
+			require.True(t, directoryRoomsContain(group.Rooms, room.Id))
+			return
+		}
+	}
+	t.Fatal("snapshot omitted the room group")
+}
+
 func TestRoomDirectoryReadModelVisibilityAndJoinGroup(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)

@@ -15,3 +15,5 @@ Select the bell in a room, direct message or group conversation to change your n
 Each participant can invite people and remove other participants, even the person who started the conversation. **Remove from conversation** shows who removed whom when membership activity is visible. You can invite the person again. Moderators can also choose **Moderate…** to give a reason and optionally suspend the person. The conversation history keeps the moderator and reason private.
 
 Create private rooms in room groups. People join by invitation or when a manager adds them. A closed lock identifies these rooms. The name is optional, and managers can remove it later. Chatto then shows the names of its members. A private room can also use a name that another room has. Public room names stay unique.
+
+Clients can build titles for unnamed private rooms directly from room group responses. Only members of the room receive the IDs for its title.

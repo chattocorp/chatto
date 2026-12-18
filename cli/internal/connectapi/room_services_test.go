@@ -3304,8 +3304,8 @@ func TestRoomDirectoryListsMembersOfUnnamedPrivateRooms(t *testing.T) {
 	ctx := withCaller(env.ctx, env.viewer)
 	groupID := env.defaultRoomGroupID(t)
 	for _, permission := range []core.Permission{core.PermRoomCreate, core.PermRoomManage, core.PermRoomInvite} {
-		if err := env.core.GrantServerPermission(env.ctx, core.SystemActorID, core.RoleEveryone, permission); err != nil {
-			t.Fatalf("GrantServerPermission %s: %v", permission, err)
+		if err := env.core.GrantUserPermission(env.ctx, core.SystemActorID, env.viewer.Id, permission); err != nil {
+			t.Fatalf("GrantUserPermission %s: %v", permission, err)
 		}
 	}
 	newUser := func(login string) *readmodel.User {
@@ -3338,6 +3338,33 @@ func TestRoomDirectoryListsMembersOfUnnamedPrivateRooms(t *testing.T) {
 	}
 	slices.Sort(all)
 
+	readDirectory := func(reader *readmodel.User) map[string][]*apiv1.RoomWithViewerState {
+		t.Helper()
+		ctx := withCaller(env.ctx, reader)
+		group, err := env.directory.GetRoomGroup(ctx, connect.NewRequest(&apiv1.GetRoomGroupRequest{GroupId: groupID}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		list, err := env.directory.ListRoomGroups(ctx, connect.NewRequest(&apiv1.ListRoomGroupsRequest{}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		batch, err := env.directory.BatchGetRoomGroups(ctx, connect.NewRequest(&apiv1.BatchGetRoomGroupsRequest{GroupIds: []string{groupID}}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		snapshot, err := env.api.BuildRealtimeSnapshot(env.ctx, reader.Id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return map[string][]*apiv1.RoomWithViewerState{
+			"GetRoomGroup":       groupedDirectoryRooms(group.Msg.Group),
+			"ListRoomGroups":     groupedDirectoryRooms(findDirectoryGroup(list.Msg.Groups, groupID)),
+			"BatchGetRoomGroups": groupedDirectoryRooms(findDirectoryGroup(batch.Msg.Groups, groupID)),
+			"snapshot groups":    groupedDirectoryRooms(findDirectoryGroup(snapshot.RoomGroups.Groups, groupID)),
+			"snapshot rooms":     snapshot.Rooms.Rooms,
+		}
+	}
 	getRoom := func(ctx context.Context, roomID string) (*apiv1.RoomWithViewerState, error) {
 		resp, err := env.directory.GetRoom(ctx, connect.NewRequest(&apiv1.GetRoomRequest{RoomId: roomID}))
 		if err != nil {
@@ -3345,32 +3372,37 @@ func TestRoomDirectoryListsMembersOfUnnamedPrivateRooms(t *testing.T) {
 		}
 		return resp.Msg.GetRoom(), nil
 	}
-	room, err := getRoom(ctx, unnamed)
-	if err != nil {
-		t.Fatalf("GetRoom: %v", err)
+	reads := readDirectory(env.viewer)
+	for _, id := range []string{unnamed, named} {
+		room, err := getRoom(ctx, id)
+		if err != nil {
+			t.Fatalf("GetRoom: %v", err)
+		}
+		reads["GetRoom"] = append(reads["GetRoom"], room)
 	}
-	snapshot, err := env.api.BuildRealtimeSnapshot(env.ctx, env.viewer.Id)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for source, result := range map[string]*apiv1.RoomWithViewerState{
-		"get":      room,
-		"snapshot": directoryRoomsByID(snapshot.Rooms.Rooms)[unnamed],
-	} {
+	for source, rooms := range reads {
+		byID := directoryRoomsByID(rooms)
+		result := byID[unnamed]
 		if !slices.Equal(result.GetMemberUserIds(), all[:10]) || int(result.GetMemberCount()) != len(all) {
-			t.Fatalf("%s: want first ten sorted IDs and %d members, got %d IDs and %d members", source, len(all), len(result.GetMemberUserIds()), result.GetMemberCount())
+			t.Errorf("%s: want first ten sorted IDs and %d members, got %d IDs and %d members", source, len(all), len(result.GetMemberUserIds()), result.GetMemberCount())
+		}
+		if room := byID[named]; len(room.GetMemberUserIds()) != 0 || int(room.GetMemberCount()) != len(all) {
+			t.Errorf("%s: named private room should have %d members without IDs", source, len(all))
 		}
 	}
-	if room, err := getRoom(ctx, named); err != nil || len(room.GetMemberUserIds()) != 0 || int(room.GetMemberCount()) != len(all) {
-		t.Fatalf("named private room: want no member IDs and %d members, error = %v", len(all), err)
+
+	// Simulate a missing profile after the snapshot captured the room list.
+	// The room and its group entry must still have the same label and count.
+	profiles := make(map[string]*apiv1.User)
+	for _, id := range all[1:] {
+		profiles[id] = &apiv1.User{Id: id}
 	}
-	group, err := env.directory.GetRoomGroup(ctx, connect.NewRequest(&apiv1.GetRoomGroupRequest{GroupId: groupID}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	entry := directoryRoomsByID(groupedDirectoryRooms(group.Msg.Group))[unnamed]
-	if int(entry.GetMemberCount()) != len(all) || len(entry.GetMemberUserIds()) != 0 {
-		t.Fatalf("unnamed private room in group: want %d members without IDs", len(all))
+	filterSnapshotRoomMembers(&apiv1.ListRoomsResponse{Rooms: reads["snapshot rooms"]}, profiles)
+	for _, source := range []string{"snapshot rooms", "snapshot groups"} {
+		room := directoryRoomsByID(reads[source])[unnamed]
+		if !slices.Equal(room.GetMemberUserIds(), all[1:10]) || int(room.GetMemberCount()) != len(all) {
+			t.Errorf("%s: missing profile should remove only its label ID and preserve the count", source)
+		}
 	}
 
 	// Readers who are not members never get member IDs or counts.
@@ -3385,12 +3417,14 @@ func TestRoomDirectoryListsMembersOfUnnamedPrivateRooms(t *testing.T) {
 	}
 	outsider := newUser("label-outsider")
 	for name, reader := range map[string]*readmodel.User{"invitee": invitee, "manager": manager, "outsider": outsider} {
-		snapshot, err := env.api.BuildRealtimeSnapshot(env.ctx, reader.Id)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if entry := directoryRoomsByID(snapshot.Rooms.Rooms)[unnamed]; entry != nil && (len(entry.MemberUserIds) != 0 || entry.MemberCount != nil) {
-			t.Fatalf("%s snapshot contains private member data", name)
+		for source, rooms := range readDirectory(reader) {
+			entry := directoryRoomsByID(rooms)[unnamed]
+			if reader == invitee && entry == nil {
+				t.Errorf("%s: the invitee should see the room", source)
+			}
+			if entry != nil && (len(entry.MemberUserIds) != 0 || entry.MemberCount != nil) {
+				t.Errorf("%s: %s received private member data", source, name)
+			}
 		}
 		room, err := getRoom(withCaller(env.ctx, reader), unnamed)
 		if err != nil {

@@ -44,6 +44,31 @@ describe('createRoomDirectoryAPI', () => {
     expect(room?.memberCount).toBe(memberCount);
   });
 
+  it('preserves the same label IDs in room and room group reads', async () => {
+    const entry = {
+      room: { id: 'private', kind: RoomKind.CHANNEL, private: true, groupId: 'g1' },
+      viewerState: { isMember: true },
+      memberCount: 2,
+      memberUserIds: ['a', 'b']
+    };
+    const group = {
+      id: 'g1',
+      items: [{ item: { case: 'room' as const, value: entry } }]
+    };
+    mocks.getRoom.mockReturnValue({ room: entry });
+    mocks.getRoomGroup.mockReturnValue({ group });
+    mocks.listRoomGroups.mockReturnValue({ groups: [group] });
+    mocks.batchGetRoomGroups.mockReturnValue({ groups: [group] });
+
+    const api = directoryAPI();
+    const labelData = { memberUserIds: ['a', 'b'], memberCount: 2 };
+    const expected = { items: [{ type: 'room', room: labelData }] };
+    await expect(api.getRoom('private')).resolves.toMatchObject(labelData);
+    await expect(api.getRoomGroup('g1')).resolves.toMatchObject(expected);
+    await expect(api.listRoomGroups()).resolves.toMatchObject([expected]);
+    await expect(api.batchGetRoomGroups(['g1'])).resolves.toMatchObject([expected]);
+  });
+
   it('maps creation time and accepts older servers without it', async () => {
     mocks.getRoom.mockReturnValueOnce({
       room: {

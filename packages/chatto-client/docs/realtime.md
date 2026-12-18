@@ -439,8 +439,11 @@ room is empty. Universal rooms and older servers omit the count. An invitation
 alone does not give access to it.
 
 For a private room without a name, only members receive up to 10 sorted
-member IDs. The room list exposes the profiles as `members`. The total
-includes the viewer even when the viewer's ID is outside the first 10.
+active member IDs. Room summaries expose these IDs as `memberUserIds`,
+including in room group entries. If a realtime snapshot lacks a profile,
+both entries omit that ID. The room list exposes the profiles as `members`.
+Use `memberCount` for the total. It includes the viewer even when the
+viewer's ID is outside the first 10.
 For more than 10 members, `roomDisplayName` passes up to two other names and
 the number of remaining people to `RoomLabels.membersAndOthers`. It excludes
 the viewer from both. If the server omits the total or the client omits the
