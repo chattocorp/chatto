@@ -19,6 +19,43 @@ const release = workflow('release.yml');
 const npm = workflow('npm.yml');
 const script = (name) => path.join(root, 'tools/release', name);
 
+/** Evaluate the real mise configuration with only the files needed before tool installation. */
+function developmentVersion(t, manifest) {
+  const cwd = mkdtempSync(path.join(os.tmpdir(), 'chatto-development-version-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  mkdirSync(path.join(cwd, 'tools/release'), { recursive: true });
+  for (const file of ['mise.toml', 'tools/release/development-version.sh']) {
+    writeFileSync(path.join(cwd, file), read(file));
+  }
+  writeFileSync(path.join(cwd, '.sweet.yml'), manifest);
+  const env = execFileSync('mise', ['env', '--json'], {
+    cwd,
+    env: { ...process.env, MISE_TRUSTED_CONFIG_PATHS: cwd },
+    stdio: 'pipe',
+    encoding: 'utf8'
+  });
+  return JSON.parse(env).CHATTO_DEVELOPMENT_VERSION;
+}
+
+for (const [manifest, expected] of [
+  ['version: 0.6.0\nprerelease: beta\n', '0.7.0-dev'],
+  ['version: 0.6.1\n', '0.6.2-dev'],
+  ['version: 0.7.0-beta.3\nprerelease: beta\n', '0.7.0-dev'],
+  ['version: 0.7.0-beta.3\n', '0.7.0-dev'],
+  ['prerelease: beta\nversion: 1.12.4+build.2\n', '1.13.0-dev']
+]) {
+  test(`mise selects ${expected} for ${manifest.trim().replace('\n', ', ')}`, (t) => {
+    assert.equal(developmentVersion(t, manifest), expected);
+  });
+}
+
+test('mise rejects a malformed Sweet version', (t) => {
+  assert.throws(
+    () => developmentVersion(t, 'version: 0.7.0-beta..3\n'),
+    (error) => error.stderr.includes('Missing or invalid version in .sweet.yml')
+  );
+});
+
 test('every Sweet reference uses the same release as mise.toml', () => {
   const [, miseVersion] = read('mise.toml').match(
     /"github:chattocorp\/sweet-release" = "(sweet@[^"]+)"/
