@@ -469,6 +469,37 @@ func TestRoomInvitationHistoryFromCreation(t *testing.T) {
 	require.Equal(t, after.Id, occurrences[0].GetSourceEventId())
 }
 
+func TestRoomInvitationHistoryAfterDecline(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	sender := mustCreateUser(t, ctx, c, SystemActorID, "sender", "Sender", "password123")
+	recipient := mustCreateUser(t, ctx, c, SystemActorID, "recipient", "Recipient", "password123")
+	room, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: sender.Id, Private: true})
+	require.NoError(t, err)
+	first, err := c.RoomInvitations().Create(ctx, sender.Id, room.Id, recipient.Id, false)
+	require.NoError(t, err)
+	_, err = c.RoomInvitations().Respond(ctx, recipient.Id, first.ID, false)
+	require.NoError(t, err)
+	between, err := c.PostMessage(ctx, KindChannel, room.Id, sender.Id, "between invitations", nil, "", "", nil, false)
+	require.NoError(t, err)
+	second, err := c.RoomInvitations().Create(ctx, sender.Id, room.Id, recipient.Id, false)
+	require.NoError(t, err)
+	pending, err := c.PostMessage(ctx, KindChannel, room.Id, sender.Id, "after second invitation", nil, "", "", nil, false)
+	require.NoError(t, err)
+	_, err = c.RoomInvitations().Respond(ctx, recipient.Id, second.ID, true)
+	require.NoError(t, err)
+
+	page, err := c.RoomTimelineReads().GetRoomEvents(ctx, RoomTimelineEventsInput{ActorID: recipient.Id, RoomID: room.Id, Limit: 10})
+	require.NoError(t, err)
+	require.False(t, page.Page.HasOlder)
+	require.GreaterOrEqual(t, len(page.Page.Events), 2)
+	require.Equal(t, second.ID, page.Page.Events[0].Id)
+	require.Equal(t, pending.Id, page.Page.Events[1].Id)
+	allowed, err := c.CanReadMessage(ctx, recipient.Id, KindChannel, room.Id, between.Id)
+	require.NoError(t, err)
+	require.False(t, allowed)
+}
+
 func TestRoomInvitationHistoryAfterDeparture(t *testing.T) {
 	c, _ := setupTestCore(t)
 	ctx := testContext(t)

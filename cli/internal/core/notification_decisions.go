@@ -91,6 +91,15 @@ func (s *notificationDecisionSnapshot) predatesRestrictedMembership(userID, room
 	return seq <= s.badgeMembershipStart(user, room, userID, roomID)
 }
 
+// canNotifyReaction checks the message author's eligibility at delivery time
+// before applying their reaction notification preferences.
+func (s *notificationDecisionSnapshot) canNotifyReaction(authorID, reactorID, roomID string, seq uint64) bool {
+	_, active := s.activeUsers[authorID]
+	return authorID != "" && active && authorID != reactorID &&
+		s.notificationVisibilityExists(authorID, roomID) &&
+		!s.predatesRestrictedMembership(authorID, roomID, seq)
+}
+
 func buildMessageNotificationDecisions(
 	snapshot *notificationDecisionSnapshot,
 	source *evtv1.Event,

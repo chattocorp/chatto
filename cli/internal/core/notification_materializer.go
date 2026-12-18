@@ -802,11 +802,7 @@ func (m *NotificationMaterializer) materializeReaction(ctx context.Context, even
 	var inputs []CreateNotificationOccurrenceInput
 	if err := m.decisions.Projection().withCurrent(evaluatedAt, func(snapshot *notificationDecisionSnapshot) error {
 		recipientID := messageAuthorID(target)
-		_, active := snapshot.activeUsers[recipientID]
-		if recipientID == "" || !active || recipientID == event.GetActorId() || !snapshot.notificationVisibilityExists(recipientID, reaction.GetRoomId()) {
-			return nil
-		}
-		if snapshot.predatesRestrictedMembership(recipientID, reaction.GetRoomId(), streamSequence) {
+		if !snapshot.canNotifyReaction(recipientID, event.GetActorId(), reaction.GetRoomId(), streamSequence) {
 			return nil
 		}
 		reference := newNotificationMessageReference(reaction.GetRoomId(), reaction.GetMessageEventId())
