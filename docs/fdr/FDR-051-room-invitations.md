@@ -26,8 +26,11 @@ channel room. The recipient accepts or declines in the room welcome screen.
   when invitations are pending. This includes conversations and voice rooms.
   The section order is **Online**, **Bots**, **Invited**, then **Offline**.
   Empty sections stay hidden. Member search also finds invitees. They do
-  not count as members, affect the room name, receive member actions or
-  appear as room mention candidates.
+  not count as members, affect the room name or appear as room mention
+  candidates. Their cards omit call indicators.
+- Each dimmed invitee card opens the same user menu as a member card.
+  Click, right-click or use the keyboard to open it. The menu omits room
+  removal and moderation actions for invitees.
 - The section omits deleted accounts and current members, including people
   who joined directly. It removes each person on acceptance, decline or expiry.
   A pending invitation stays visible if the recipient cannot currently accept it.

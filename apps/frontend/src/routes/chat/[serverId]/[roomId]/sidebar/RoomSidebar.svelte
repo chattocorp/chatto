@@ -17,7 +17,6 @@ calls, and similar room-specific panels can plug into the same shell. See the
 <script lang="ts">
   import type { PendingInviteesStore } from '@chatto/client/room/pendingInvitees';
   import { formatAccountName } from '@chatto/client/timeline/accountName';
-  import AccountName from '$lib/components/users/AccountName.svelte';
   import { untrack } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import { m } from '$lib/i18n/messages';
@@ -346,6 +345,10 @@ calls, and similar room-specific panels can plug into the same shell. See the
   const popoverMember = $derived(
     userMenu.target ? (allMembers.find((m) => m.id === userMenu.target) ?? null) : null
   );
+  // Only a current member can be the target of removal or room moderation.
+  const popoverUser = $derived(
+    popoverMember ?? (userMenu.target ? invited.find((user) => user.id === userMenu.target) : null)
+  );
 
   const isOtherMember = $derived(
     !!popoverMember &&
@@ -536,14 +539,14 @@ calls, and similar room-specific panels can plug into the same shell. See the
         />
       </div>
 
-      {#if popoverMember}
+      {#if popoverUser}
         <UserMenu
           state={userMenu}
-          user={popoverMember}
+          user={popoverUser}
           canSendMessage={canStartDMs}
           canBanFromRoom={isOtherMember && canBanRoomMembers}
           {isConversation}
-          onSendMessage={() => startDMWith(activeServerId, popoverMember!.id)}
+          onSendMessage={() => startDMWith(activeServerId, popoverUser!.id)}
           onRemoveFromConversation={isOtherMember && isConversationMember
             ? () => openRemovalDialog('remove')
             : undefined}
@@ -636,20 +639,26 @@ calls, and similar room-specific panels can plug into the same shell. See the
   {/if}
 {/snippet}
 
+{#snippet deletedName()}
+  <DeletedUserLabel />
+{/snippet}
+
 {#snippet memberRow(member: SidebarRow)}
   {@const isOnline = isOnlineStatus(getPresence(member))}
   {@const callPresence =
     member.deleted || member.invited
       ? null
       : activeCallRooms.getParticipantCallPresenceInAnyRoom(member.id)}
-  <div {@attach member.deleted || member.invited ? undefined : userMenu.trigger(() => member.id)}>
+  <div {@attach member.deleted ? undefined : userMenu.trigger(() => member.id)}>
     <UserCard
       variant="row"
+      name={member.deleted ? deletedName : member.displayName}
+      identity={member}
       username={member.login}
-      class={!member.isBot && !isOnline ? 'opacity-50' : undefined}
+      dimmed={member.invited || (!member.isBot && !isOnline)}
       secondaryTestId="room-member-login"
       testId={member.invited ? 'room-invitee-card' : 'room-member-card'}
-      menu={member.deleted || member.invited
+      menu={member.deleted
         ? undefined
         : {
             label: m('room.sidebar.view_profile', {
@@ -662,13 +671,6 @@ calls, and similar room-specific panels can plug into the same shell. See the
     >
       {#snippet avatar()}
         <UserAvatar user={member} presence={getPresence(member)} size="sm" showPresence />
-      {/snippet}
-      {#snippet name()}
-        {#if member.deleted}
-          <DeletedUserLabel />
-        {:else}
-          <AccountName name={member.displayName} identity={member} />
-        {/if}
       {/snippet}
       {#snippet badges()}
         <UserCustomStatusBadge status={member.customStatus} class="shrink-0 text-xs" />

@@ -35,6 +35,7 @@ can exercise pagination wiring without mounting the full chat room.
     onOpenFileMessage,
     onOpenSearchResult,
     pendingInviteesStore,
+    onOpenProfile,
     onInviteMember,
     onToggleMaximized,
     onClose
@@ -55,6 +56,7 @@ can exercise pagination wiring without mounting the full chat room.
     onOpenFileMessage?: (messageEventId: string, threadRootEventId: string | null) => void;
     onOpenSearchResult?: (messageEventId: string, threadRootEventId: string | null) => void;
     pendingInviteesStore?: PendingInviteesStore;
+    onOpenProfile?: (userId: string) => void;
     onInviteMember?: () => void;
     onToggleMaximized?: () => void;
     onClose?: () => void;
@@ -102,6 +104,7 @@ can exercise pagination wiring without mounting the full chat room.
     {onOpenFileMessage}
     {onOpenSearchResult}
     {pendingInviteesStore}
+    {onOpenProfile}
     {onInviteMember}
     {onToggleMaximized}
     {onClose}
