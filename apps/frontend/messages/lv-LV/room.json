@@ -382,6 +382,8 @@
     "history": {
       "include": "Iekļaut iepriekšējās sarunas",
       "include_description": "Atstājiet izvēles rūtiņu neatzīmētu, lai kopīgotu tikai sarunas, kas sāktas pēc jauno dalībnieku pievienošanās.",
+      "invitation_description": "Neatzīmējiet izvēles rūtiņu, lai ar katru personu kopīgotu tikai sarunas, kas sāktas pēc uzaicinājuma nosūtīšanas šai personai.",
+      "invitation_only": "Jaunie dalībnieki var lasīt sarunas, kas sāktas pēc tam, kad nosūtījāt viņiem uzaicinājumu.",
       "new_only": "Jaunie dalībnieki var lasīt sarunas, kas sāktas pēc viņu pievienošanās.",
       "upgrade_required": "Atjauniniet šo serveri, lai pārvaldītu privāto istabu vēsturi."
     },

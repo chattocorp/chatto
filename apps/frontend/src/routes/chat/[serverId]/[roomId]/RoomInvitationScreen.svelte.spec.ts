@@ -91,7 +91,7 @@ describe('Room invitation welcome screen', () => {
       await expect.element(preview).toHaveTextContent('Expires on');
       await expect
         .element(preview)
-        .not.toHaveTextContent('New members can read conversations started after they join.');
+        .not.toHaveTextContent('New members can read conversations started after you invite them.');
       await expect
         .element(preview)
         .not.toHaveTextContent('This invitation includes earlier conversations.');

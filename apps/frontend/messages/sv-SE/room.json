@@ -382,6 +382,8 @@
     "history": {
       "include": "Dela tidigare konversationer",
       "include_description": "Lämna rutan tom för att bara dela konversationer som startar efter att de nya medlemmarna har gått med.",
+      "invitation_description": "Lämna rutan tom för att bara dela konversationer som startar efter att du har bjudit in respektive person.",
+      "invitation_only": "Nya medlemmar kan läsa konversationer som startar efter att du har bjudit in dem.",
       "new_only": "Nya medlemmar kan läsa konversationer som startar efter att de har gått med.",
       "upgrade_required": "Uppdatera servern för att styra historiken i privata rum."
     },

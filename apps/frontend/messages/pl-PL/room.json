@@ -389,6 +389,8 @@
     "history": {
       "include": "Udostępnij wcześniejsze rozmowy",
       "include_description": "Pozostaw to pole niezaznaczone, aby udostępnić tylko rozmowy rozpoczęte po dołączeniu nowych członków.",
+      "invitation_description": "Pozostaw to pole niezaznaczone, aby udostępnić każdej osobie tylko rozmowy rozpoczęte po wysłaniu jej zaproszenia.",
+      "invitation_only": "Nowi członkowie mogą czytać rozmowy rozpoczęte po wysłaniu im zaproszenia.",
       "new_only": "Nowi członkowie mogą czytać rozmowy rozpoczęte po dołączeniu do pokoju.",
       "upgrade_required": "Zaktualizuj ten serwer, aby zarządzać historią prywatnych pokoi."
     },

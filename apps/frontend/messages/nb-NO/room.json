@@ -382,6 +382,8 @@
     "history": {
       "include": "Del tidligere samtaler",
       "include_description": "La boksen stå tom for å dele bare samtaler som starter etter at de nye medlemmene har blitt med.",
+      "invitation_description": "La boksen stå tom for å dele bare samtaler som starter etter at du inviterer hver enkelt.",
+      "invitation_only": "Nye medlemmer kan lese samtaler som starter etter at du inviterer dem.",
       "new_only": "Nye medlemmer kan lese samtaler som starter etter at de har blitt med.",
       "upgrade_required": "Oppdater denne serveren for å styre historikken i private rom."
     },

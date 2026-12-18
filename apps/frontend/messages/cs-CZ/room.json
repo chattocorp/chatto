@@ -382,6 +382,8 @@
     "history": {
       "include": "Zahrnout předchozí konverzace",
       "include_description": "Ponechte políčko nezaškrtnuté, pokud chcete sdílet pouze konverzace zahájené po připojení nových členů.",
+      "invitation_description": "Ponechte políčko nezaškrtnuté, pokud chcete sdílet pouze konverzace zahájené po odeslání pozvánky dané osobě.",
+      "invitation_only": "Noví členové mohou číst konverzace zahájené poté, co jim odešlete pozvánku.",
       "new_only": "Noví členové mohou číst konverzace zahájené po jejich připojení.",
       "upgrade_required": "Aktualizujte tento server, abyste mohli spravovat historii soukromých místností."
     },
