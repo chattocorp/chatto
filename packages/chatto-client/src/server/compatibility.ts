@@ -6,8 +6,9 @@ import type { PublicServerFeature } from '../api/server.js';
 export const PRIVATE_ROOMS_MINIMUM_SERVER_VERSION = '0.7.0-beta.0';
 
 /**
- * Releases must meet the version requirement. Development builds use the
- * previous release number and must advertise private rooms before use.
+ * Releases must meet the version requirement. A development version names
+ * the next release on its branch. The build can lack private rooms even if
+ * that version meets the requirement, so the server must advertise them.
  */
 export function privateRoomCreationSupport(
   version: string

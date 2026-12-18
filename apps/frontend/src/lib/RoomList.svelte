@@ -43,6 +43,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     MenuItem,
     MenuSection,
     contextMenuTrigger,
+    menuKeyboard,
     type ContextMenuTriggerDetails,
     PulseIcon
   } from '$lib/ui';
@@ -70,6 +71,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     type RoomsListGroupItem
   } from '$lib/state/server/navigation';
   import CallParticipantAvatars from '$lib/components/voice/CallParticipantAvatars.svelte';
+  import RoomMenuActions from '$lib/components/menus/RoomMenuActions.svelte';
   import RoomContextMenu from '$lib/components/menus/RoomContextMenu.svelte';
   import { markNavigationRoomAsRead } from '$lib/navigation/readActions';
   import { toast } from '$lib/ui/toast';
@@ -128,7 +130,8 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   let activeRoomId = $derived(
     page.params.roomId ?? userConversationRoomId(stores, page.params.userId)
   );
-  let roomContextMenu = $state<(ContextMenuTriggerDetails & { room: RoomsListItem }) | null>(null);
+  type RoomMenuTarget = { roomId: string; trigger: HTMLElement };
+  let roomContextMenu = $state<(ContextMenuTriggerDetails & RoomMenuTarget) | null>(null);
   let groupContextMenu = $state<(ContextMenuTriggerDetails & { group: RoomsListGroup }) | null>(
     null
   );
@@ -142,7 +145,15 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     position: { x: number; y: number; alignRight: boolean };
   } | null>(null);
 
-  const dmUserMenu = new UserMenuState<string>(closeSidebarMenus);
+  const dmUserMenu = new UserMenuState<RoomMenuTarget>(closeSidebarMenus, () => {
+    dmUserMenu.target?.trigger.focus({ preventScroll: true });
+  });
+
+  function dismissRoomMenu() {
+    const trigger = roomContextMenu?.trigger;
+    roomContextMenu = null;
+    trigger?.focus({ preventScroll: true });
+  }
 
   /** Keep the sidebar's action surfaces mutually exclusive. */
   function closeSidebarMenus(): void {
@@ -180,28 +191,10 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     trigger?.focus({ preventScroll: true });
   }
 
-  /** Focus the first command on mount and support standard menu navigation. */
   const creationMenuKeyboard: Attachment<HTMLDivElement> = (node) => {
-    const items = () => Array.from(node.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
-    // The parent popover must enter the top layer before a command can receive focus.
-    const frame = requestAnimationFrame(() => items()[0]?.focus({ preventScroll: true }));
-    const keydown = (event: KeyboardEvent) => {
-      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-      event.preventDefault();
-      const commands = items();
-      const current = commands.indexOf(document.activeElement as HTMLButtonElement);
-      const index =
-        event.key === 'Home'
-          ? 0
-          : event.key === 'End'
-            ? commands.length - 1
-            : (current + (event.key === 'ArrowDown' ? 1 : -1) + commands.length) % commands.length;
-      commands[index]?.focus({ preventScroll: true });
-    };
-    node.addEventListener('keydown', keydown);
+    const cleanup = menuKeyboard(node);
     return () => {
-      cancelAnimationFrame(frame);
-      node.removeEventListener('keydown', keydown);
+      cleanup();
       // Permission loss also unmounts this menu; do not reopen it on a later grant.
       creationMenu = null;
     };
@@ -229,12 +222,16 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   let itemFinalizeScheduled = false;
   const linkUrlIsValid = $derived(sidebarLinkTarget(linkUrl, activeServerBaseURL).valid);
 
-  function roomMenuTrigger(room: RoomsListItem) {
-    if (dmContextUser(room)) return dmUserMenu.trigger(() => room.id);
-    return contextMenuTrigger((details) => {
-      closeSidebarMenus();
-      roomContextMenu = { ...details, room };
-    });
+  function roomMenuTrigger(room: RoomsListItem): Attachment<HTMLElement> {
+    return (node) => {
+      if (dmContextUser(room)) {
+        return dmUserMenu.trigger(() => ({ roomId: room.id, trigger: node }))(node);
+      }
+      return contextMenuTrigger((details) => {
+        closeSidebarMenus();
+        roomContextMenu = { ...details, roomId: room.id, trigger: node };
+      })(node);
+    };
   }
 
   function groupMenuTrigger(group: RoomsListGroup) {
@@ -596,7 +593,8 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 
   let roomMap = $derived(new Map(navigation.rooms.map((r) => [r.id, r])));
   let channelMap = $derived(new Map(channels.map((r) => [r.id, r])));
-  const dmMenuRoom = $derived(roomMap.get(dmUserMenu.target ?? ''));
+  const contextRoom = $derived(roomMap.get(roomContextMenu?.roomId ?? ''));
+  const dmMenuRoom = $derived(roomMap.get(dmUserMenu.target?.roomId ?? ''));
   const dmMenuUser = $derived(dmMenuRoom ? dmContextUser(dmMenuRoom) : null);
 
   type NavigationSection = {
@@ -1333,6 +1331,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 <UserMenu
   state={dmUserMenu}
   user={dmMenuUser}
+  notificationRoom={dmMenuRoom}
   canSendMessage={stores.permissions.canStartDMs && !!dmMenuUser && !dmMenuUser.deleted}
   onSendMessage={openSelectedDM}
 />
@@ -1381,38 +1380,42 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   </ContextMenu>
 {/if}
 
-{#if roomContextMenu}
-  {@const contextRoom = roomContextMenu.room}
+{#if roomContextMenu && contextRoom}
   {@const contextRoomName = roomName(contextRoom)}
   <ContextMenu
     position={roomContextMenu.position}
     presentation={roomContextMenu.presentation}
     ariaLabel={m('room_list.room_actions', { room: contextRoomName })}
-    onclose={() => (roomContextMenu = null)}
+    onclose={dismissRoomMenu}
   >
-    <RoomContextMenu
-      isRoomMember={contextRoom.viewerIsMember === true}
-      canJoin={contextRoom.viewerCanJoinRoom || !!contextRoom.viewerInvitation}
-      joinLabel={contextRoom.viewerInvitation
-        ? m('room.invitation.invited')
-        : m('room.join.action')}
-      canInvite={contextRoom.viewerCanInvite}
-      onInvite={() => {
-        inviteRoom = contextRoom;
-        roomContextMenu = null;
-      }}
-      canMarkRead={roomUnreadStore.roomIsUnread(contextRoom.id) ||
-        contextRoom.viewerNotificationCount > 0}
-      canConfigure={contextRoom.viewerCanManageRoom && contextRoom.type !== RoomKind.DM}
-      canLeave={!contextRoom.isUniversal && contextRoom.type !== RoomKind.DM}
-      onJoin={() => void handleJoinRoom(contextRoom)}
-      onMarkRead={() => handleMarkRoomRead(contextRoom)}
-      onConfigure={() => handleConfigureRoom(contextRoom)}
-      onLeave={() => handleLeaveRoom(contextRoom.id, contextRoomName)}
-      onCopyLink={() => handleCopyRoomLink(contextRoom.id)}
-      onCopyId={() => void handleCopyRoomId(contextRoom.id)}
-      onArchive={() => confirmArchiveRoom(contextRoom)}
-    />
+    <RoomMenuActions room={contextRoom} onClose={dismissRoomMenu}>
+      {#snippet children(notifications)}
+        <RoomContextMenu
+          {notifications}
+          isRoomMember={contextRoom.viewerIsMember === true}
+          canJoin={contextRoom.viewerCanJoinRoom || !!contextRoom.viewerInvitation}
+          joinLabel={contextRoom.viewerInvitation
+            ? m('room.invitation.invited')
+            : m('room.join.action')}
+          canInvite={contextRoom.viewerCanInvite}
+          onInvite={() => {
+            inviteRoom = contextRoom;
+            roomContextMenu = null;
+          }}
+          canMarkRead={roomUnreadStore.roomIsUnread(contextRoom.id) ||
+            contextRoom.viewerNotificationCount > 0}
+          canConfigure={contextRoom.viewerCanManageRoom && contextRoom.type !== RoomKind.DM}
+          canLeave={!contextRoom.isUniversal && contextRoom.type !== RoomKind.DM}
+          onJoin={() => void handleJoinRoom(contextRoom)}
+          onMarkRead={() => handleMarkRoomRead(contextRoom)}
+          onConfigure={() => handleConfigureRoom(contextRoom)}
+          onLeave={() => handleLeaveRoom(contextRoom.id, contextRoomName)}
+          onCopyLink={() => handleCopyRoomLink(contextRoom.id)}
+          onCopyId={() => void handleCopyRoomId(contextRoom.id)}
+          onArchive={() => confirmArchiveRoom(contextRoom)}
+        />
+      {/snippet}
+    </RoomMenuActions>
   </ContextMenu>
 {/if}
 

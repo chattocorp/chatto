@@ -432,7 +432,7 @@
         },
         "reason_hint": {
           "room_message": "其他成員直接發佈在頻道房間中的根訊息，不包括討論串中的訊息。",
-          "direct_message": "其他成員在私訊對話中傳送的訊息。",
+          "direct_message": "私人訊息和群組對話中討論串以外的新訊息。",
           "direct_mention": "直接提及你的使用者名稱的訊息。",
           "reply": "回覆你某則訊息的訊息。",
           "role_mention": "提及已指派給你的身分組的訊息。",
@@ -444,6 +444,24 @@
           "room_call": "在頻道房間中發起的通話。",
           "room_invitation": "加入房間的邀請。"
         }
+      },
+      "quick": {
+        "change": "變更通知",
+        "inherit": "使用預設值",
+        "all": "所有訊息",
+        "mentions": "提及和回覆",
+        "otherwise": "其他訊息只顯示未讀圓點",
+        "dot": "只顯示未讀圓點",
+        "custom": "自訂",
+        "server": "伺服器",
+        "group": "群組「{group}」",
+        "mixed": "群組和伺服器",
+        "messages": "訊息和反應",
+        "details": "開啟詳細資料",
+        "confirm": "要用「{preset}」取代你為訊息和反應設的自訂規則嗎？",
+        "replace": "取代",
+        "default_mode": "新訊息：{mode}（{source}）",
+        "default_preset": "{preset}（{source}）"
       }
     },
     "account": {

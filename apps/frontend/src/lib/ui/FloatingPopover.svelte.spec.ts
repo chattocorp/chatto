@@ -5,6 +5,26 @@ import { tick } from 'svelte';
 import { testSnippet } from '$lib/test-utils';
 import FloatingPopover from './FloatingPopover.svelte';
 
+it.each(['left', 'right'])('overlaps the parent frame at the %s viewport edge', async (edge) => {
+  const left = edge === 'left' ? 8 : window.innerWidth - 104;
+  const right = left + 96;
+  const { container } = render(FloatingPopover, {
+    props: {
+      anchor: { left, right, top: 40, bottom: 72 },
+      anchorPlacement: 'side',
+      class: 'menu w-32',
+      children: testSnippet('<div>More actions</div>')
+    }
+  });
+  await tick();
+  const box = container.querySelector<HTMLElement>('[popover]')!.getBoundingClientRect();
+  expect(box.top).toBe(40);
+  if (edge === 'left') expect(box.left).toBe(right - 8);
+  else expect(box.right).toBe(left + 8);
+  expect(box.left).toBeGreaterThanOrEqual(8);
+  expect(box.right).toBeLessThanOrEqual(window.innerWidth - 8);
+});
+
 it('keeps the full menu inside the viewport while its entrance is scaled', async () => {
   const { container } = render(FloatingPopover, {
     position: { x: window.innerWidth - 8, y: window.innerHeight - 8 },

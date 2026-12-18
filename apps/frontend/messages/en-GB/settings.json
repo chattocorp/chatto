@@ -432,7 +432,7 @@
         },
         "reason_hint": {
           "room_message": "Root messages that other members post directly to channel rooms, not inside threads.",
-          "direct_message": "Messages that other members send in direct-message conversations.",
+          "direct_message": "Messages in DMs and group conversations, except thread replies.",
           "direct_mention": "Messages that mention your username directly.",
           "reply": "Messages that reply to one of your messages.",
           "role_mention": "Messages that mention a role assigned to you.",
@@ -444,6 +444,24 @@
           "room_call": "Calls started in a channel room.",
           "room_invitation": "Invitations to join rooms."
         }
+      },
+      "quick": {
+        "change": "Change notifications",
+        "inherit": "Use default",
+        "all": "All messages",
+        "mentions": "Mentions and replies",
+        "otherwise": "Otherwise just an unread dot",
+        "dot": "Unread dot only",
+        "custom": "Custom",
+        "server": "Server",
+        "group": "Group “{group}”",
+        "mixed": "Group and server",
+        "messages": "Messages and reactions",
+        "details": "Open details",
+        "confirm": "Replace your custom settings for messages and reactions with “{preset}”?",
+        "replace": "Replace",
+        "default_mode": "New messages – {mode} · {source}",
+        "default_preset": "{preset} · {source}"
       }
     },
     "account": {

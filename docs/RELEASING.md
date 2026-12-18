@@ -124,6 +124,22 @@ To release prereleases of a package, set `prerelease: <label>` in its
 final version. Sweet finalizes a prerelease manifest version that has no label
 on its next bump. The publication workflows accept prerelease versions.
 
+## Chatto development versions
+
+Mise sets `CHATTO_DEVELOPMENT_VERSION` from the root `.sweet.yml`. Pending
+change notes do not affect this value.
+
+- If `version` is a prerelease, keep its major, minor, and patch numbers.
+  For example, `0.7.0-beta.3` becomes `0.7.0-dev`.
+- If `version` is stable and the manifest has a `prerelease` key, increase
+  the minor number by one and set the patch number to zero. On `main`,
+  `0.6.0` becomes `0.7.0-dev`.
+- If `version` is stable and the manifest has no `prerelease` key, increase
+  the patch number by one. On `release-0.6`, `0.6.1` becomes `0.6.2-dev`.
+
+Commit images and manual desktop verification builds append `+` and the
+first 12 characters of the commit SHA to the development version.
+
 ## GitHub Latest release
 
 Only the highest stable Chatto version claims **Latest**. `sweet github release`
@@ -402,8 +418,9 @@ provisioning, protected-environment settings, renewal, and emergency revocation
 are documented in [`apps/desktop/README.md`](../apps/desktop/README.md).
 
 Release desktop builds use the exact shared version for the shell and frontend.
-Manual verification builds retain the checked-in package version for native
-packaging, but identify the frontend as `{development-version}+{commit-sha}`.
+Manual verification builds keep the checked-in package version for native
+packaging. The frontend displays the
+[development version and commit SHA](#chatto-development-versions).
 Matching release versions do not require matching client and server versions;
 the existing client-server compatibility rules still apply. See
 [ADR-118](adr/ADR-118-synchronized-chatto-desktop-releases.md).

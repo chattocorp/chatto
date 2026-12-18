@@ -5,6 +5,8 @@ export type MenuPresentation = 'floating' | 'sheet';
 export type MenuContext = {
   presentation: () => MenuPresentation;
   containerRole: () => string;
+  /** Escape closes the active child before its parent. */
+  registerSubmenu?: (close: () => void) => () => void;
 };
 
 const [getMenuContext, setMenuContext] = createContext<MenuContext>();

@@ -54,5 +54,5 @@ that commands and static rows share one geometry.
 {/if}
 <span class="min-w-0 flex-1">{@render children()}</span>
 {#if trailing}
-  <span class="ms-auto shrink-0" aria-hidden="true">{@render trailing()}</span>
+  <span class="ms-auto flex shrink-0 items-center" aria-hidden="true">{@render trailing()}</span>
 {/if}
