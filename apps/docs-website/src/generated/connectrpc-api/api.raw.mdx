@@ -742,7 +742,7 @@ mask stay unchanged.
 | `threading_mode` | optional [`RoomThreadingMode`](#chatto-api-v1-RoomThreadingMode) | New threading policy. Direct-message rooms cannot set this field, and an explicitly supplied UNSPECIFIED or unknown value is rejected. |
 | `update_mask` | `google.protobuf.FieldMask` | Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, format. Omit to infer populated fields; * selects all editable fields. An explicit empty mask is invalid. Unselected values are ignored. Selected absent values reset the field to its default, subject to field validation. A wildcard preserves format when the request omits its value. |
 | `thread_slow_mode_seconds` | `optional uint32` | Per-user interval within each thread. The root starts its author's timer. Zero disables it. Updating this field does not change the root interval. |
-| `show_membership_events` | `optional bool` | Whether clients show join/leave activity in this channel's history and live timeline. Requires room.manage. Selecting an absent value resets to true. |
+| `show_membership_events` | `optional bool` | Whether clients show invitations, joins and departures in this channel's history and live timeline. Requires room.manage. Selecting an absent value resets to true. |
 | `format` | optional [`RoomFormat`](#chatto-api-v1-RoomFormat) | New channel format. Selecting an absent value resets to CHAT. |
 
 
@@ -6105,6 +6105,7 @@ Clients should inspect the event oneof to choose the renderer for the event.
 | `event.room_threading_mode_changed` | [`RoomTimelineThreadingModeChangedEvent`](#chatto-api-v1-RoomTimelineThreadingModeChangedEvent) | The room's Threading Mode changed. |
 | `event.user_joined_room` | [`RoomTimelineRoomEvent`](#chatto-api-v1-RoomTimelineRoomEvent) | A user joined the room. |
 | `event.user_left_room` | [`RoomTimelineRoomEvent`](#chatto-api-v1-RoomTimelineRoomEvent) | A user left the room. |
+| `event.room_invitation_created` | [`RoomTimelineInvitationCreatedEvent`](#chatto-api-v1-RoomTimelineInvitationCreatedEvent) | A room member sent an invitation. |
 | `event.call_started` | [`RoomTimelineCallEvent`](#chatto-api-v1-RoomTimelineCallEvent) | A voice call started in the room. |
 | `event.call_ended` | [`RoomTimelineCallEvent`](#chatto-api-v1-RoomTimelineCallEvent) | The voice call ended in the room. |
 
@@ -6124,6 +6125,21 @@ includes maps.
 | Field | Type | Description |
 | --- | --- | --- |
 | `users` | map&lt;`string`, [`User`](#chatto-api-v1-User)&gt; | Users keyed by user ID. |
+
+
+
+<a id="chatto-api-v1-RoomTimelineInvitationCreatedEvent"></a>
+
+### RoomTimelineInvitationCreatedEvent
+
+A member sent an invitation. The event actor is the sender. This historical
+row gives no information about the recipient's response or current status.
+Access follows room history. The membership activity setting controls display.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | Room the recipient was invited to. |
+| `recipient_id` | `string` | Account that received the invitation. |
 
 
 
@@ -6209,7 +6225,7 @@ Public room metadata returned by room commands.
 | `threading_mode` | [`RoomThreadingMode`](#chatto-api-v1-RoomThreadingMode) | Effective threading policy for this room. Direct-message rooms always report ENABLED. |
 | `thread_slow_mode_seconds` | `optional uint32` | Per-user interval within each thread, including its root. Zero disables the interval. Absent on servers without independent thread slow mode. |
 | `created_at` | `google.protobuf.Timestamp` | When the room was created. Absent when unavailable on an older server. |
-| `show_membership_events` | `optional bool` | Whether clients show room join/leave activity. Absence on older servers means true. Membership state and event delivery are not affected. |
+| `show_membership_events` | `optional bool` | Whether clients show room invitations, joins and departures. Absence on older servers means true. Membership state and event delivery are not affected. |
 | `private` | `bool` | True when a channel requires an invitation or a manager add for access. This value is fixed at creation. |
 | `format` | [`RoomFormat`](#chatto-api-v1-RoomFormat) | Format of this channel. Direct-message rooms report UNSPECIFIED. |
 

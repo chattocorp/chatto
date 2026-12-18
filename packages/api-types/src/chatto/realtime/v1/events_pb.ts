@@ -937,7 +937,7 @@ export class RoomThreadingModeChangedEvent extends Message<RoomThreadingModeChan
 
 /**
  * RoomMembershipEventsVisibilityChangedEvent changes how clients display room
- * join/leave activity, including history. Clients must still process membership
+ * invitations, joins and departures, including history. Clients must still process membership
  * events when this setting is false.
  * Values come from the source fact, not a current room read.
  * Read RoomDirectoryService for current room metadata and viewer state.

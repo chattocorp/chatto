@@ -130,6 +130,63 @@ func (x *RoomTimelineRoomEvent) GetRemovedByUserId() string {
 	return ""
 }
 
+// A member sent an invitation. The event actor is the sender. This historical
+// row gives no information about the recipient's response or current status.
+// Access follows room history. The membership activity setting controls display.
+type RoomTimelineInvitationCreatedEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Room the recipient was invited to.
+	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Account that received the invitation.
+	RecipientId   string `protobuf:"bytes,2,opt,name=recipient_id,json=recipientId,proto3" json:"recipient_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RoomTimelineInvitationCreatedEvent) Reset() {
+	*x = RoomTimelineInvitationCreatedEvent{}
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RoomTimelineInvitationCreatedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RoomTimelineInvitationCreatedEvent) ProtoMessage() {}
+
+func (x *RoomTimelineInvitationCreatedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RoomTimelineInvitationCreatedEvent.ProtoReflect.Descriptor instead.
+func (*RoomTimelineInvitationCreatedEvent) Descriptor() ([]byte, []int) {
+	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *RoomTimelineInvitationCreatedEvent) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+func (x *RoomTimelineInvitationCreatedEvent) GetRecipientId() string {
+	if x != nil {
+		return x.RecipientId
+	}
+	return ""
+}
+
 // Payload for voice-call lifecycle timeline events.
 type RoomTimelineCallEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -143,7 +200,7 @@ type RoomTimelineCallEvent struct {
 
 func (x *RoomTimelineCallEvent) Reset() {
 	*x = RoomTimelineCallEvent{}
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[2]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -155,7 +212,7 @@ func (x *RoomTimelineCallEvent) String() string {
 func (*RoomTimelineCallEvent) ProtoMessage() {}
 
 func (x *RoomTimelineCallEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[2]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -168,7 +225,7 @@ func (x *RoomTimelineCallEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomTimelineCallEvent.ProtoReflect.Descriptor instead.
 func (*RoomTimelineCallEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{2}
+	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *RoomTimelineCallEvent) GetRoomId() string {
@@ -198,7 +255,7 @@ type RoomTimelineThreadingModeChangedEvent struct {
 
 func (x *RoomTimelineThreadingModeChangedEvent) Reset() {
 	*x = RoomTimelineThreadingModeChangedEvent{}
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[3]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -210,7 +267,7 @@ func (x *RoomTimelineThreadingModeChangedEvent) String() string {
 func (*RoomTimelineThreadingModeChangedEvent) ProtoMessage() {}
 
 func (x *RoomTimelineThreadingModeChangedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[3]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -223,7 +280,7 @@ func (x *RoomTimelineThreadingModeChangedEvent) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use RoomTimelineThreadingModeChangedEvent.ProtoReflect.Descriptor instead.
 func (*RoomTimelineThreadingModeChangedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{3}
+	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *RoomTimelineThreadingModeChangedEvent) GetRoomId() string {
@@ -251,7 +308,7 @@ type RoomMessagePosted struct {
 
 func (x *RoomMessagePosted) Reset() {
 	*x = RoomMessagePosted{}
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[4]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -263,7 +320,7 @@ func (x *RoomMessagePosted) String() string {
 func (*RoomMessagePosted) ProtoMessage() {}
 
 func (x *RoomMessagePosted) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[4]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -276,7 +333,7 @@ func (x *RoomMessagePosted) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomMessagePosted.ProtoReflect.Descriptor instead.
 func (*RoomMessagePosted) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{4}
+	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RoomMessagePosted) GetMessage() *Message {
@@ -310,6 +367,7 @@ type RoomTimelineEvent struct {
 	//	*RoomTimelineEvent_RoomThreadingModeChanged
 	//	*RoomTimelineEvent_UserJoinedRoom
 	//	*RoomTimelineEvent_UserLeftRoom
+	//	*RoomTimelineEvent_RoomInvitationCreated
 	//	*RoomTimelineEvent_CallStarted
 	//	*RoomTimelineEvent_CallEnded
 	Event         isRoomTimelineEvent_Event `protobuf_oneof:"event"`
@@ -319,7 +377,7 @@ type RoomTimelineEvent struct {
 
 func (x *RoomTimelineEvent) Reset() {
 	*x = RoomTimelineEvent{}
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[5]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -331,7 +389,7 @@ func (x *RoomTimelineEvent) String() string {
 func (*RoomTimelineEvent) ProtoMessage() {}
 
 func (x *RoomTimelineEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[5]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -344,7 +402,7 @@ func (x *RoomTimelineEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomTimelineEvent.ProtoReflect.Descriptor instead.
 func (*RoomTimelineEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{5}
+	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *RoomTimelineEvent) GetId() string {
@@ -456,6 +514,15 @@ func (x *RoomTimelineEvent) GetUserLeftRoom() *RoomTimelineRoomEvent {
 	return nil
 }
 
+func (x *RoomTimelineEvent) GetRoomInvitationCreated() *RoomTimelineInvitationCreatedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*RoomTimelineEvent_RoomInvitationCreated); ok {
+			return x.RoomInvitationCreated
+		}
+	}
+	return nil
+}
+
 func (x *RoomTimelineEvent) GetCallStarted() *RoomTimelineCallEvent {
 	if x != nil {
 		if x, ok := x.Event.(*RoomTimelineEvent_CallStarted); ok {
@@ -523,6 +590,11 @@ type RoomTimelineEvent_UserLeftRoom struct {
 	UserLeftRoom *RoomTimelineRoomEvent `protobuf:"bytes,31,opt,name=user_left_room,json=userLeftRoom,proto3,oneof"`
 }
 
+type RoomTimelineEvent_RoomInvitationCreated struct {
+	// A room member sent an invitation.
+	RoomInvitationCreated *RoomTimelineInvitationCreatedEvent `protobuf:"bytes,32,opt,name=room_invitation_created,json=roomInvitationCreated,proto3,oneof"`
+}
+
 type RoomTimelineEvent_CallStarted struct {
 	// A voice call started in the room.
 	CallStarted *RoomTimelineCallEvent `protobuf:"bytes,40,opt,name=call_started,json=callStarted,proto3,oneof"`
@@ -550,6 +622,8 @@ func (*RoomTimelineEvent_RoomThreadingModeChanged) isRoomTimelineEvent_Event() {
 func (*RoomTimelineEvent_UserJoinedRoom) isRoomTimelineEvent_Event() {}
 
 func (*RoomTimelineEvent_UserLeftRoom) isRoomTimelineEvent_Event() {}
+
+func (*RoomTimelineEvent_RoomInvitationCreated) isRoomTimelineEvent_Event() {}
 
 func (*RoomTimelineEvent_CallStarted) isRoomTimelineEvent_Event() {}
 
@@ -584,7 +658,7 @@ type RoomTimelinePage struct {
 
 func (x *RoomTimelinePage) Reset() {
 	*x = RoomTimelinePage{}
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[6]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -596,7 +670,7 @@ func (x *RoomTimelinePage) String() string {
 func (*RoomTimelinePage) ProtoMessage() {}
 
 func (x *RoomTimelinePage) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[6]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -609,7 +683,7 @@ func (x *RoomTimelinePage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomTimelinePage.ProtoReflect.Descriptor instead.
 func (*RoomTimelinePage) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{6}
+	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *RoomTimelinePage) GetEvents() []*RoomTimelineEvent {
@@ -678,7 +752,7 @@ type GetRoomEventsRequest struct {
 
 func (x *GetRoomEventsRequest) Reset() {
 	*x = GetRoomEventsRequest{}
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[7]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -690,7 +764,7 @@ func (x *GetRoomEventsRequest) String() string {
 func (*GetRoomEventsRequest) ProtoMessage() {}
 
 func (x *GetRoomEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[7]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -703,7 +777,7 @@ func (x *GetRoomEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoomEventsRequest.ProtoReflect.Descriptor instead.
 func (*GetRoomEventsRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{7}
+	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetRoomEventsRequest) GetRoomId() string {
@@ -774,7 +848,7 @@ type GetRoomEventsResponse struct {
 
 func (x *GetRoomEventsResponse) Reset() {
 	*x = GetRoomEventsResponse{}
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[8]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -786,7 +860,7 @@ func (x *GetRoomEventsResponse) String() string {
 func (*GetRoomEventsResponse) ProtoMessage() {}
 
 func (x *GetRoomEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[8]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -799,7 +873,7 @@ func (x *GetRoomEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoomEventsResponse.ProtoReflect.Descriptor instead.
 func (*GetRoomEventsResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{8}
+	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetRoomEventsResponse) GetPage() *RoomTimelinePage {
@@ -828,7 +902,7 @@ type GetRoomEventsAroundRequest struct {
 
 func (x *GetRoomEventsAroundRequest) Reset() {
 	*x = GetRoomEventsAroundRequest{}
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[9]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -840,7 +914,7 @@ func (x *GetRoomEventsAroundRequest) String() string {
 func (*GetRoomEventsAroundRequest) ProtoMessage() {}
 
 func (x *GetRoomEventsAroundRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[9]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -853,7 +927,7 @@ func (x *GetRoomEventsAroundRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoomEventsAroundRequest.ProtoReflect.Descriptor instead.
 func (*GetRoomEventsAroundRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{9}
+	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetRoomEventsAroundRequest) GetRoomId() string {
@@ -890,7 +964,7 @@ type GetRoomEventsAroundResponse struct {
 
 func (x *GetRoomEventsAroundResponse) Reset() {
 	*x = GetRoomEventsAroundResponse{}
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[10]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -902,7 +976,7 @@ func (x *GetRoomEventsAroundResponse) String() string {
 func (*GetRoomEventsAroundResponse) ProtoMessage() {}
 
 func (x *GetRoomEventsAroundResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[10]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -915,7 +989,7 @@ func (x *GetRoomEventsAroundResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoomEventsAroundResponse.ProtoReflect.Descriptor instead.
 func (*GetRoomEventsAroundResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{10}
+	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetRoomEventsAroundResponse) GetPage() *RoomTimelinePage {
@@ -960,7 +1034,7 @@ type GetThreadEventsRequest struct {
 
 func (x *GetThreadEventsRequest) Reset() {
 	*x = GetThreadEventsRequest{}
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[11]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -972,7 +1046,7 @@ func (x *GetThreadEventsRequest) String() string {
 func (*GetThreadEventsRequest) ProtoMessage() {}
 
 func (x *GetThreadEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[11]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -985,7 +1059,7 @@ func (x *GetThreadEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetThreadEventsRequest.ProtoReflect.Descriptor instead.
 func (*GetThreadEventsRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{11}
+	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetThreadEventsRequest) GetRoomId() string {
@@ -1065,7 +1139,7 @@ type GetThreadEventsResponse struct {
 
 func (x *GetThreadEventsResponse) Reset() {
 	*x = GetThreadEventsResponse{}
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[12]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1077,7 +1151,7 @@ func (x *GetThreadEventsResponse) String() string {
 func (*GetThreadEventsResponse) ProtoMessage() {}
 
 func (x *GetThreadEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[12]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1090,7 +1164,7 @@ func (x *GetThreadEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetThreadEventsResponse.ProtoReflect.Descriptor instead.
 func (*GetThreadEventsResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{12}
+	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetThreadEventsResponse) GetPage() *RoomTimelinePage {
@@ -1129,7 +1203,7 @@ type GetThreadEventsAroundRequest struct {
 
 func (x *GetThreadEventsAroundRequest) Reset() {
 	*x = GetThreadEventsAroundRequest{}
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[13]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1141,7 +1215,7 @@ func (x *GetThreadEventsAroundRequest) String() string {
 func (*GetThreadEventsAroundRequest) ProtoMessage() {}
 
 func (x *GetThreadEventsAroundRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[13]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1154,7 +1228,7 @@ func (x *GetThreadEventsAroundRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetThreadEventsAroundRequest.ProtoReflect.Descriptor instead.
 func (*GetThreadEventsAroundRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{13}
+	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GetThreadEventsAroundRequest) GetRoomId() string {
@@ -1200,7 +1274,7 @@ type GetThreadEventsAroundResponse struct {
 
 func (x *GetThreadEventsAroundResponse) Reset() {
 	*x = GetThreadEventsAroundResponse{}
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[14]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1212,7 +1286,7 @@ func (x *GetThreadEventsAroundResponse) String() string {
 func (*GetThreadEventsAroundResponse) ProtoMessage() {}
 
 func (x *GetThreadEventsAroundResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[14]
+	mi := &file_chatto_api_v1_room_timeline_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1225,7 +1299,7 @@ func (x *GetThreadEventsAroundResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetThreadEventsAroundResponse.ProtoReflect.Descriptor instead.
 func (*GetThreadEventsAroundResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{14}
+	return file_chatto_api_v1_room_timeline_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetThreadEventsAroundResponse) GetPage() *RoomTimelinePage {
@@ -1262,7 +1336,10 @@ const file_chatto_api_v1_room_timeline_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\v2\x13.chatto.api.v1.UserR\x05value:\x028\x01\"]\n" +
 	"\x15RoomTimelineRoomEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12+\n" +
-	"\x12removed_by_user_id\x18\x02 \x01(\tR\x0fremovedByUserId\"I\n" +
+	"\x12removed_by_user_id\x18\x02 \x01(\tR\x0fremovedByUserId\"`\n" +
+	"\"RoomTimelineInvitationCreatedEvent\x12\x17\n" +
+	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12!\n" +
+	"\frecipient_id\x18\x02 \x01(\tR\vrecipientId\"I\n" +
 	"\x15RoomTimelineCallEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x17\n" +
 	"\acall_id\x18\x02 \x01(\tR\x06callId\"\x89\x01\n" +
@@ -1270,7 +1347,7 @@ const file_chatto_api_v1_room_timeline_proto_rawDesc = "" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12G\n" +
 	"\x0ethreading_mode\x18\x02 \x01(\x0e2 .chatto.api.v1.RoomThreadingModeR\rthreadingMode\"E\n" +
 	"\x11RoomMessagePosted\x120\n" +
-	"\amessage\x18\x01 \x01(\v2\x16.chatto.api.v1.MessageR\amessage\"\xf5\a\n" +
+	"\amessage\x18\x01 \x01(\v2\x16.chatto.api.v1.MessageR\amessage\"\xe2\b\n" +
 	"\x11RoomTimelineEvent\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x129\n" +
 	"\n" +
@@ -1285,7 +1362,8 @@ const file_chatto_api_v1_room_timeline_proto_rawDesc = "" +
 	"\x0froom_unarchived\x18\x18 \x01(\v2$.chatto.api.v1.RoomTimelineRoomEventH\x00R\x0eroomUnarchived\x12u\n" +
 	"\x1broom_threading_mode_changed\x18\x19 \x01(\v24.chatto.api.v1.RoomTimelineThreadingModeChangedEventH\x00R\x18roomThreadingModeChanged\x12P\n" +
 	"\x10user_joined_room\x18\x1e \x01(\v2$.chatto.api.v1.RoomTimelineRoomEventH\x00R\x0euserJoinedRoom\x12L\n" +
-	"\x0euser_left_room\x18\x1f \x01(\v2$.chatto.api.v1.RoomTimelineRoomEventH\x00R\fuserLeftRoom\x12I\n" +
+	"\x0euser_left_room\x18\x1f \x01(\v2$.chatto.api.v1.RoomTimelineRoomEventH\x00R\fuserLeftRoom\x12k\n" +
+	"\x17room_invitation_created\x18  \x01(\v21.chatto.api.v1.RoomTimelineInvitationCreatedEventH\x00R\x15roomInvitationCreated\x12I\n" +
 	"\fcall_started\x18( \x01(\v2$.chatto.api.v1.RoomTimelineCallEventH\x00R\vcallStarted\x12E\n" +
 	"\n" +
 	"call_ended\x18) \x01(\v2$.chatto.api.v1.RoomTimelineCallEventH\x00R\tcallEndedB\a\n" +
@@ -1346,60 +1424,62 @@ func file_chatto_api_v1_room_timeline_proto_rawDescGZIP() []byte {
 	return file_chatto_api_v1_room_timeline_proto_rawDescData
 }
 
-var file_chatto_api_v1_room_timeline_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_chatto_api_v1_room_timeline_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_chatto_api_v1_room_timeline_proto_goTypes = []any{
 	(*RoomTimelineIncludes)(nil),                  // 0: chatto.api.v1.RoomTimelineIncludes
 	(*RoomTimelineRoomEvent)(nil),                 // 1: chatto.api.v1.RoomTimelineRoomEvent
-	(*RoomTimelineCallEvent)(nil),                 // 2: chatto.api.v1.RoomTimelineCallEvent
-	(*RoomTimelineThreadingModeChangedEvent)(nil), // 3: chatto.api.v1.RoomTimelineThreadingModeChangedEvent
-	(*RoomMessagePosted)(nil),                     // 4: chatto.api.v1.RoomMessagePosted
-	(*RoomTimelineEvent)(nil),                     // 5: chatto.api.v1.RoomTimelineEvent
-	(*RoomTimelinePage)(nil),                      // 6: chatto.api.v1.RoomTimelinePage
-	(*GetRoomEventsRequest)(nil),                  // 7: chatto.api.v1.GetRoomEventsRequest
-	(*GetRoomEventsResponse)(nil),                 // 8: chatto.api.v1.GetRoomEventsResponse
-	(*GetRoomEventsAroundRequest)(nil),            // 9: chatto.api.v1.GetRoomEventsAroundRequest
-	(*GetRoomEventsAroundResponse)(nil),           // 10: chatto.api.v1.GetRoomEventsAroundResponse
-	(*GetThreadEventsRequest)(nil),                // 11: chatto.api.v1.GetThreadEventsRequest
-	(*GetThreadEventsResponse)(nil),               // 12: chatto.api.v1.GetThreadEventsResponse
-	(*GetThreadEventsAroundRequest)(nil),          // 13: chatto.api.v1.GetThreadEventsAroundRequest
-	(*GetThreadEventsAroundResponse)(nil),         // 14: chatto.api.v1.GetThreadEventsAroundResponse
-	nil,                                           // 15: chatto.api.v1.RoomTimelineIncludes.UsersEntry
-	(RoomThreadingMode)(0),                        // 16: chatto.api.v1.RoomThreadingMode
-	(*Message)(nil),                               // 17: chatto.api.v1.Message
-	(*timestamppb.Timestamp)(nil),                 // 18: google.protobuf.Timestamp
-	(*ThreadViewerState)(nil),                     // 19: chatto.api.v1.ThreadViewerState
-	(*User)(nil),                                  // 20: chatto.api.v1.User
+	(*RoomTimelineInvitationCreatedEvent)(nil),    // 2: chatto.api.v1.RoomTimelineInvitationCreatedEvent
+	(*RoomTimelineCallEvent)(nil),                 // 3: chatto.api.v1.RoomTimelineCallEvent
+	(*RoomTimelineThreadingModeChangedEvent)(nil), // 4: chatto.api.v1.RoomTimelineThreadingModeChangedEvent
+	(*RoomMessagePosted)(nil),                     // 5: chatto.api.v1.RoomMessagePosted
+	(*RoomTimelineEvent)(nil),                     // 6: chatto.api.v1.RoomTimelineEvent
+	(*RoomTimelinePage)(nil),                      // 7: chatto.api.v1.RoomTimelinePage
+	(*GetRoomEventsRequest)(nil),                  // 8: chatto.api.v1.GetRoomEventsRequest
+	(*GetRoomEventsResponse)(nil),                 // 9: chatto.api.v1.GetRoomEventsResponse
+	(*GetRoomEventsAroundRequest)(nil),            // 10: chatto.api.v1.GetRoomEventsAroundRequest
+	(*GetRoomEventsAroundResponse)(nil),           // 11: chatto.api.v1.GetRoomEventsAroundResponse
+	(*GetThreadEventsRequest)(nil),                // 12: chatto.api.v1.GetThreadEventsRequest
+	(*GetThreadEventsResponse)(nil),               // 13: chatto.api.v1.GetThreadEventsResponse
+	(*GetThreadEventsAroundRequest)(nil),          // 14: chatto.api.v1.GetThreadEventsAroundRequest
+	(*GetThreadEventsAroundResponse)(nil),         // 15: chatto.api.v1.GetThreadEventsAroundResponse
+	nil,                                           // 16: chatto.api.v1.RoomTimelineIncludes.UsersEntry
+	(RoomThreadingMode)(0),                        // 17: chatto.api.v1.RoomThreadingMode
+	(*Message)(nil),                               // 18: chatto.api.v1.Message
+	(*timestamppb.Timestamp)(nil),                 // 19: google.protobuf.Timestamp
+	(*ThreadViewerState)(nil),                     // 20: chatto.api.v1.ThreadViewerState
+	(*User)(nil),                                  // 21: chatto.api.v1.User
 }
 var file_chatto_api_v1_room_timeline_proto_depIdxs = []int32{
-	15, // 0: chatto.api.v1.RoomTimelineIncludes.users:type_name -> chatto.api.v1.RoomTimelineIncludes.UsersEntry
-	16, // 1: chatto.api.v1.RoomTimelineThreadingModeChangedEvent.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
-	17, // 2: chatto.api.v1.RoomMessagePosted.message:type_name -> chatto.api.v1.Message
-	18, // 3: chatto.api.v1.RoomTimelineEvent.created_at:type_name -> google.protobuf.Timestamp
-	4,  // 4: chatto.api.v1.RoomTimelineEvent.message_posted:type_name -> chatto.api.v1.RoomMessagePosted
+	16, // 0: chatto.api.v1.RoomTimelineIncludes.users:type_name -> chatto.api.v1.RoomTimelineIncludes.UsersEntry
+	17, // 1: chatto.api.v1.RoomTimelineThreadingModeChangedEvent.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
+	18, // 2: chatto.api.v1.RoomMessagePosted.message:type_name -> chatto.api.v1.Message
+	19, // 3: chatto.api.v1.RoomTimelineEvent.created_at:type_name -> google.protobuf.Timestamp
+	5,  // 4: chatto.api.v1.RoomTimelineEvent.message_posted:type_name -> chatto.api.v1.RoomMessagePosted
 	1,  // 5: chatto.api.v1.RoomTimelineEvent.room_created:type_name -> chatto.api.v1.RoomTimelineRoomEvent
 	1,  // 6: chatto.api.v1.RoomTimelineEvent.room_updated:type_name -> chatto.api.v1.RoomTimelineRoomEvent
 	1,  // 7: chatto.api.v1.RoomTimelineEvent.room_deleted:type_name -> chatto.api.v1.RoomTimelineRoomEvent
 	1,  // 8: chatto.api.v1.RoomTimelineEvent.room_archived:type_name -> chatto.api.v1.RoomTimelineRoomEvent
 	1,  // 9: chatto.api.v1.RoomTimelineEvent.room_unarchived:type_name -> chatto.api.v1.RoomTimelineRoomEvent
-	3,  // 10: chatto.api.v1.RoomTimelineEvent.room_threading_mode_changed:type_name -> chatto.api.v1.RoomTimelineThreadingModeChangedEvent
+	4,  // 10: chatto.api.v1.RoomTimelineEvent.room_threading_mode_changed:type_name -> chatto.api.v1.RoomTimelineThreadingModeChangedEvent
 	1,  // 11: chatto.api.v1.RoomTimelineEvent.user_joined_room:type_name -> chatto.api.v1.RoomTimelineRoomEvent
 	1,  // 12: chatto.api.v1.RoomTimelineEvent.user_left_room:type_name -> chatto.api.v1.RoomTimelineRoomEvent
-	2,  // 13: chatto.api.v1.RoomTimelineEvent.call_started:type_name -> chatto.api.v1.RoomTimelineCallEvent
-	2,  // 14: chatto.api.v1.RoomTimelineEvent.call_ended:type_name -> chatto.api.v1.RoomTimelineCallEvent
-	5,  // 15: chatto.api.v1.RoomTimelinePage.events:type_name -> chatto.api.v1.RoomTimelineEvent
-	0,  // 16: chatto.api.v1.RoomTimelinePage.includes:type_name -> chatto.api.v1.RoomTimelineIncludes
-	6,  // 17: chatto.api.v1.GetRoomEventsResponse.page:type_name -> chatto.api.v1.RoomTimelinePage
-	6,  // 18: chatto.api.v1.GetRoomEventsAroundResponse.page:type_name -> chatto.api.v1.RoomTimelinePage
-	6,  // 19: chatto.api.v1.GetThreadEventsResponse.page:type_name -> chatto.api.v1.RoomTimelinePage
-	19, // 20: chatto.api.v1.GetThreadEventsResponse.viewer_state:type_name -> chatto.api.v1.ThreadViewerState
-	6,  // 21: chatto.api.v1.GetThreadEventsAroundResponse.page:type_name -> chatto.api.v1.RoomTimelinePage
-	19, // 22: chatto.api.v1.GetThreadEventsAroundResponse.viewer_state:type_name -> chatto.api.v1.ThreadViewerState
-	20, // 23: chatto.api.v1.RoomTimelineIncludes.UsersEntry.value:type_name -> chatto.api.v1.User
-	24, // [24:24] is the sub-list for method output_type
-	24, // [24:24] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	2,  // 13: chatto.api.v1.RoomTimelineEvent.room_invitation_created:type_name -> chatto.api.v1.RoomTimelineInvitationCreatedEvent
+	3,  // 14: chatto.api.v1.RoomTimelineEvent.call_started:type_name -> chatto.api.v1.RoomTimelineCallEvent
+	3,  // 15: chatto.api.v1.RoomTimelineEvent.call_ended:type_name -> chatto.api.v1.RoomTimelineCallEvent
+	6,  // 16: chatto.api.v1.RoomTimelinePage.events:type_name -> chatto.api.v1.RoomTimelineEvent
+	0,  // 17: chatto.api.v1.RoomTimelinePage.includes:type_name -> chatto.api.v1.RoomTimelineIncludes
+	7,  // 18: chatto.api.v1.GetRoomEventsResponse.page:type_name -> chatto.api.v1.RoomTimelinePage
+	7,  // 19: chatto.api.v1.GetRoomEventsAroundResponse.page:type_name -> chatto.api.v1.RoomTimelinePage
+	7,  // 20: chatto.api.v1.GetThreadEventsResponse.page:type_name -> chatto.api.v1.RoomTimelinePage
+	20, // 21: chatto.api.v1.GetThreadEventsResponse.viewer_state:type_name -> chatto.api.v1.ThreadViewerState
+	7,  // 22: chatto.api.v1.GetThreadEventsAroundResponse.page:type_name -> chatto.api.v1.RoomTimelinePage
+	20, // 23: chatto.api.v1.GetThreadEventsAroundResponse.viewer_state:type_name -> chatto.api.v1.ThreadViewerState
+	21, // 24: chatto.api.v1.RoomTimelineIncludes.UsersEntry.value:type_name -> chatto.api.v1.User
+	25, // [25:25] is the sub-list for method output_type
+	25, // [25:25] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_chatto_api_v1_room_timeline_proto_init() }
@@ -1410,7 +1490,7 @@ func file_chatto_api_v1_room_timeline_proto_init() {
 	file_chatto_api_v1_common_proto_init()
 	file_chatto_api_v1_message_types_proto_init()
 	file_chatto_api_v1_users_proto_init()
-	file_chatto_api_v1_room_timeline_proto_msgTypes[5].OneofWrappers = []any{
+	file_chatto_api_v1_room_timeline_proto_msgTypes[6].OneofWrappers = []any{
 		(*RoomTimelineEvent_MessagePosted)(nil),
 		(*RoomTimelineEvent_RoomCreated)(nil),
 		(*RoomTimelineEvent_RoomUpdated)(nil),
@@ -1420,14 +1500,15 @@ func file_chatto_api_v1_room_timeline_proto_init() {
 		(*RoomTimelineEvent_RoomThreadingModeChanged)(nil),
 		(*RoomTimelineEvent_UserJoinedRoom)(nil),
 		(*RoomTimelineEvent_UserLeftRoom)(nil),
+		(*RoomTimelineEvent_RoomInvitationCreated)(nil),
 		(*RoomTimelineEvent_CallStarted)(nil),
 		(*RoomTimelineEvent_CallEnded)(nil),
 	}
-	file_chatto_api_v1_room_timeline_proto_msgTypes[7].OneofWrappers = []any{
+	file_chatto_api_v1_room_timeline_proto_msgTypes[8].OneofWrappers = []any{
 		(*GetRoomEventsRequest_Before)(nil),
 		(*GetRoomEventsRequest_After)(nil),
 	}
-	file_chatto_api_v1_room_timeline_proto_msgTypes[11].OneofWrappers = []any{
+	file_chatto_api_v1_room_timeline_proto_msgTypes[12].OneofWrappers = []any{
 		(*GetThreadEventsRequest_Before)(nil),
 		(*GetThreadEventsRequest_After)(nil),
 	}
@@ -1437,7 +1518,7 @@ func file_chatto_api_v1_room_timeline_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_api_v1_room_timeline_proto_rawDesc), len(file_chatto_api_v1_room_timeline_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

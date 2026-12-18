@@ -49,8 +49,8 @@
       "description": "I nuovi membri possono leggere le conversazioni iniziate dopo il loro ingresso."
     },
     "pendingInvitees": {
-      "name": "Inviti in sospeso",
-      "description": "I membri della stanza possono vedere chi ha un invito in sospeso."
+      "name": "Inviti alla stanza",
+      "description": "Vedi gli inviti in sospeso e chi ha invitato chi nella cronologia della stanza."
     }
   }
 }

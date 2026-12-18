@@ -161,7 +161,7 @@ type Room struct {
 	ThreadSlowModeSeconds *uint32 `protobuf:"varint,10,opt,name=thread_slow_mode_seconds,json=threadSlowModeSeconds,proto3,oneof" json:"thread_slow_mode_seconds,omitempty"`
 	// When the room was created. Absent when unavailable on an older server.
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	// Whether clients show room join/leave activity. Absence on older servers
+	// Whether clients show room invitations, joins and departures. Absence on older servers
 	// means true. Membership state and event delivery are not affected.
 	ShowMembershipEvents *bool `protobuf:"varint,12,opt,name=show_membership_events,json=showMembershipEvents,proto3,oneof" json:"show_membership_events,omitempty"`
 	// True when a channel requires an invitation or a manager add for access.
@@ -933,7 +933,7 @@ type UpdateRoomRequest struct {
 	// Per-user interval within each thread. The root starts its author's timer.
 	// Zero disables it. Updating this field does not change the root interval.
 	ThreadSlowModeSeconds *uint32 `protobuf:"varint,8,opt,name=thread_slow_mode_seconds,json=threadSlowModeSeconds,proto3,oneof" json:"thread_slow_mode_seconds,omitempty"`
-	// Whether clients show join/leave activity in this channel's history and live
+	// Whether clients show invitations, joins and departures in this channel's history and live
 	// timeline. Requires room.manage. Selecting an absent value resets to true.
 	ShowMembershipEvents *bool `protobuf:"varint,9,opt,name=show_membership_events,json=showMembershipEvents,proto3,oneof" json:"show_membership_events,omitempty"`
 	// New channel format. Selecting an absent value resets to CHAT.

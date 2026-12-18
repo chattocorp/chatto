@@ -49,8 +49,8 @@
       "description": "Nya medlemmar kan läsa konversationer som startar efter att de har gått med."
     },
     "pendingInvitees": {
-      "name": "Väntande inbjudningar",
-      "description": "Rumsmedlemmar kan se vilka som har en väntande inbjudan."
+      "name": "Rumsinbjudningar",
+      "description": "Se väntande inbjudningar och vem som bjöd in vem i rummets historik."
     }
   }
 }

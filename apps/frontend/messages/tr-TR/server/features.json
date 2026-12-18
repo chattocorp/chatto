@@ -49,8 +49,8 @@
       "description": "Yeni üyeler, katıldıktan sonra başlayan sohbetleri okuyabilir."
     },
     "pendingInvitees": {
-      "name": "Bekleyen davetler",
-      "description": "Oda üyeleri kimin bekleyen bir daveti olduğunu görebilir."
+      "name": "Oda davetleri",
+      "description": "Bekleyen davetleri ve oda geçmişinde kimin kimi davet ettiğini görün."
     }
   }
 }

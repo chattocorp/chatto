@@ -49,8 +49,8 @@
       "description": "Novaj membroj povas legi konversaciojn komencitajn post sia aliĝo."
     },
     "pendingInvitees": {
-      "name": "Pritraktotaj invitoj",
-      "description": "Ĉambromembroj povas vidi, kiu ankoraŭ ne respondis al invito."
+      "name": "Invitoj al ĉambro",
+      "description": "Vidu pritraktotajn invitojn kaj kiu invitis kiun en la historio de la ĉambro."
     }
   }
 }

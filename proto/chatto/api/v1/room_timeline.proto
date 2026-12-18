@@ -28,6 +28,16 @@ message RoomTimelineRoomEvent {
   string removed_by_user_id = 2;
 }
 
+// A member sent an invitation. The event actor is the sender. This historical
+// row gives no information about the recipient's response or current status.
+// Access follows room history. The membership activity setting controls display.
+message RoomTimelineInvitationCreatedEvent {
+  // Room the recipient was invited to.
+  string room_id = 1;
+  // Account that received the invitation.
+  string recipient_id = 2;
+}
+
 // Payload for voice-call lifecycle timeline events.
 message RoomTimelineCallEvent {
   // Room containing the call.
@@ -81,6 +91,8 @@ message RoomTimelineEvent {
     RoomTimelineRoomEvent user_joined_room = 30;
     // A user left the room.
     RoomTimelineRoomEvent user_left_room = 31;
+    // A room member sent an invitation.
+    RoomTimelineInvitationCreatedEvent room_invitation_created = 32;
     // A voice call started in the room.
     RoomTimelineCallEvent call_started = 40;
     // The voice call ended in the room.

@@ -49,8 +49,8 @@
       "description": "Neue Mitglieder können Unterhaltungen lesen, die nach ihrem Beitritt beginnen."
     },
     "pendingInvitees": {
-      "name": "Offene Einladungen",
-      "description": "Raummitglieder sehen, wer noch nicht auf eine Einladung geantwortet hat."
+      "name": "Raumeinladungen",
+      "description": "Sieh offene Einladungen und im Raumverlauf, wer wen eingeladen hat."
     }
   }
 }

@@ -49,8 +49,8 @@
       "description": "Los nuevos miembros pueden leer las conversaciones que empiecen después de que se unan."
     },
     "pendingInvitees": {
-      "name": "Invitaciones pendientes",
-      "description": "Los miembros de la sala pueden ver quién tiene una invitación pendiente."
+      "name": "Invitaciones a la sala",
+      "description": "Consulta las invitaciones pendientes y quién invitó a quién en el historial de la sala."
     }
   }
 }

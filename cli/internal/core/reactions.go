@@ -229,7 +229,9 @@ func (s *ReactionModel) mutateAuthorizedReaction(ctx context.Context, input Reac
 		if err != nil {
 			return nil, fmt.Errorf("resolve reaction notification target: %w", err)
 		}
-		if target == nil {
+		// An invitation has a timeline ID but cannot receive reactions or trigger
+		// a reaction notification to its sender.
+		if target == nil || target.GetRoomInvitationCreated() != nil {
 			return nil, ErrNotFound
 		}
 		return entries, nil

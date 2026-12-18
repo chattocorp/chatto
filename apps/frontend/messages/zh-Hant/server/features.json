@@ -5,8 +5,8 @@
       "description": "選擇如何接收私聊通話和聊天室通話的通知。"
     },
     "pendingInvitees": {
-      "name": "待回覆的邀請",
-      "description": "房間成員可以查看哪些人尚未回覆邀請。"
+      "name": "房間邀請",
+      "description": "查看待回覆的邀請，並在房間歷史記錄中查看誰邀請了誰。"
     }
   }
 }

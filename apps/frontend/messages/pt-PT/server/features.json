@@ -49,8 +49,8 @@
       "description": "Os novos membros podem ler as conversas iniciadas depois de aderirem à sala."
     },
     "pendingInvitees": {
-      "name": "Convites pendentes",
-      "description": "Os membros da sala podem ver quem tem um convite pendente."
+      "name": "Convites para a sala",
+      "description": "Consulte os convites pendentes e veja quem convidou quem no histórico da sala."
     }
   }
 }

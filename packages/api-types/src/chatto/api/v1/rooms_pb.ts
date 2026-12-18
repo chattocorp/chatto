@@ -169,7 +169,7 @@ export class Room extends Message<Room> {
   createdAt?: Timestamp;
 
   /**
-   * Whether clients show room join/leave activity. Absence on older servers
+   * Whether clients show room invitations, joins and departures. Absence on older servers
    * means true. Membership state and event delivery are not affected.
    *
    * @generated from field: optional bool show_membership_events = 12;
@@ -831,7 +831,7 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
   threadSlowModeSeconds?: number;
 
   /**
-   * Whether clients show join/leave activity in this channel's history and live
+   * Whether clients show invitations, joins and departures in this channel's history and live
    * timeline. Requires room.manage. Selecting an absent value resets to true.
    *
    * @generated from field: optional bool show_membership_events = 9;

@@ -49,8 +49,8 @@
       "description": "Noví členové mohou číst konverzace zahájené po jejich připojení."
     },
     "pendingInvitees": {
-      "name": "Nevyřízené pozvánky",
-      "description": "Členové místnosti vidí, kdo ještě neodpověděl na pozvánku."
+      "name": "Pozvánky do místnosti",
+      "description": "Zobrazte nevyřízené pozvánky a v historii místnosti zjistěte, kdo koho pozval."
     }
   }
 }

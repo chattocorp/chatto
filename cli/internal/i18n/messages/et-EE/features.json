@@ -49,8 +49,8 @@
       "description": "Uued liikmed saavad lugeda pärast nende liitumist alustatud vestlusi."
     },
     "pendingInvitees": {
-      "name": "Ootel kutsed",
-      "description": "Ruumi liikmed näevad, kellel on ootel kutse."
+      "name": "Ruumikutsed",
+      "description": "Vaadake ootel kutseid ja ruumi ajaloost, kes keda kutsus."
     }
   }
 }

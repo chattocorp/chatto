@@ -327,3 +327,66 @@ func TestRoomInvitationRequiresPersistentPermission(t *testing.T) {
 	_, err = c.RoomInvitations().Respond(ctx, recipient.Id, invitation.ID, true)
 	require.NoError(t, err)
 }
+
+func TestRoomInvitationTimelineReplayAndRestore(t *testing.T) {
+	// An old creation whose invitation has expired still belongs in history.
+	p := NewRoomTimelineProjection()
+	created := newEvent("sender", &evtv1.Event{Event: &evtv1.Event_RoomInvitationCreated{RoomInvitationCreated: &evtv1.RoomInvitationCreatedEvent{RoomId: "room", RecipientId: "recipient", ExpiresAt: timestamppb.New(time.Unix(100, 0))}}})
+	created.CreatedAt = timestamppb.New(time.Unix(10, 0))
+	created.GetRoomInvitationCreated().InvitationId = created.Id
+	require.NoError(t, p.Apply(created, 1))
+	data, err := p.Snapshot()
+	require.NoError(t, err)
+	restored := NewRoomTimelineProjection()
+	require.NoError(t, restored.Restore(data))
+	for _, projection := range []*RoomTimelineProjection{p, restored} {
+		entry, ok := projection.LastVisibleRoomEntry("room", 0, nil)
+		require.True(t, ok)
+		require.Equal(t, created.Id, entry.EventID)
+		require.Equal(t, "sender", entry.ActorID)
+		require.True(t, created.CreatedAt.AsTime().Equal(entry.CreatedAt))
+		require.Equal(t, evtstream.EventRoomInvitationCreated, entry.EventType)
+	}
+}
+
+func TestRoomInvitationTimelineActivity(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	sender, recipient, room := invitationNotificationFixture(t, c, ctx)
+	reader, err := c.CreateUser(ctx, SystemActorID, "activity-reader", "Reader", "password123")
+	require.NoError(t, err)
+	_, err = c.JoinRoom(ctx, reader.Id, KindChannel, reader.Id, room)
+	require.NoError(t, err)
+	require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, room, reader.Id, PermMessageRead))
+	var ids []string
+	for _, accept := range []bool{false, true} {
+		v, err := c.RoomInvitations().Create(ctx, sender, room, recipient, false)
+		require.NoError(t, err)
+		ids = append(ids, v.ID)
+		again, err := c.RoomInvitations().Create(ctx, sender, room, recipient, false)
+		require.NoError(t, err)
+		require.Equal(t, v.ID, again.ID)
+		require.Len(t, testNotificationOccurrences(t, c, recipient), 1)
+		added, err := c.ReactionModel().AddReaction(ctx, ReactionMutationInput{ActorID: reader.Id, RoomID: room, MessageEventID: v.ID, Emoji: "thumbsup"})
+		require.ErrorIs(t, err, ErrNotFound)
+		require.False(t, added)
+		_, err = c.RoomInvitations().Respond(ctx, recipient, v.ID, accept)
+		require.NoError(t, err)
+		page, err := c.RoomTimelineReads().GetRoomEvents(ctx, RoomTimelineEventsInput{ActorID: reader.Id, RoomID: room, Limit: 20})
+		require.NoError(t, err)
+		var got []string
+		for _, row := range page.Page.Events {
+			require.Nil(t, row.GetRoomInvitationAccepted())
+			require.Nil(t, row.GetRoomInvitationDeclined())
+			if row.GetRoomInvitationCreated() != nil {
+				got = append(got, row.Id)
+			}
+		}
+		require.Equal(t, ids, got)
+		unread, err := c.HasUnread(ctx, KindChannel, reader.Id, room)
+		require.NoError(t, err)
+		require.False(t, unread)
+		require.Empty(t, testNotificationOccurrences(t, c, reader.Id))
+		require.Empty(t, testNotificationOccurrences(t, c, sender))
+	}
+}
