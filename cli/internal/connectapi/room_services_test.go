@@ -1126,6 +1126,9 @@ func TestRoomDirectoryServiceViewerStateMatchesWritePreconditions(t *testing.T) 
 			}
 		}
 	}
+	if _, err := env.core.JoinRoom(env.ctx, env.viewer.Id, core.KindChannel, env.viewer.Id, visible.Id); err != nil {
+		t.Fatalf("JoinRoom visible: %v", err)
+	}
 	if _, err := env.core.JoinRoom(env.ctx, caller.Id, core.KindChannel, caller.Id, memberArchived.Id); err != nil {
 		t.Fatalf("JoinRoom archived target: %v", err)
 	}
@@ -1149,6 +1152,9 @@ func TestRoomDirectoryServiceViewerStateMatchesWritePreconditions(t *testing.T) 
 	}
 	if !apiRoomPermissionGranted(visibleRoom, core.PermRoomJoin) {
 		t.Fatalf("visible non-member CanJoinRoom = false, want true")
+	}
+	if visibleRoom.GetMemberCount() != 1 || len(visibleRoom.GetMemberUserIds()) != 0 {
+		t.Fatal("joinable room must expose the member count without member IDs")
 	}
 	if apiRoomPermissionGranted(visibleRoom, core.PermMessagePost) ||
 		apiRoomPermissionGranted(visibleRoom, core.PermMessagePostInThread) ||
@@ -1182,6 +1188,9 @@ func TestRoomDirectoryServiceViewerStateMatchesWritePreconditions(t *testing.T) 
 	if !archivedRoom.GetViewerState().GetIsMember() {
 		t.Fatalf("archived room IsMember = false, want true")
 	}
+	if archivedRoom.GetMemberCount() == 0 {
+		t.Fatal("archived room member is missing the member count")
+	}
 	if apiRoomPermissionGranted(archivedRoom, core.PermRoomJoin) ||
 		apiRoomPermissionGranted(archivedRoom, core.PermMessagePost) ||
 		apiRoomPermissionGranted(archivedRoom, core.PermMessagePostInThread) ||
@@ -1193,6 +1202,66 @@ func TestRoomDirectoryServiceViewerStateMatchesWritePreconditions(t *testing.T) 
 	}
 	if !apiRoomPermissionGranted(archivedRoom, core.PermMessageManage) {
 		t.Fatalf("archived room CanManageOthersMessage = false, want true")
+	}
+}
+
+func groupedDirectoryRooms(group *apiv1.RoomGroup) []*apiv1.RoomWithViewerState {
+	var rooms []*apiv1.RoomWithViewerState
+	for _, item := range group.GetItems() {
+		if room := item.GetRoom(); room != nil {
+			rooms = append(rooms, room)
+		}
+	}
+	return rooms
+}
+
+func TestRoomDirectoryMemberCountVisibility(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	ctx := withCaller(env.ctx, env.viewer)
+	groupID := env.defaultRoomGroupID(t)
+	create := func(name string, universal bool) string {
+		t.Helper()
+		room, err := env.core.CreateRoom(env.ctx, core.SystemActorID, core.KindChannel, groupID, name, "", core.WithUniversalRoom(universal))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return room.Id
+	}
+	empty := create("count-empty", false)
+	joined := create("count-joined", false)
+	restricted := create("count-restricted", false)
+	universal := create("count-universal", true)
+	if _, err := env.core.JoinRoom(env.ctx, env.viewer.Id, core.KindChannel, env.viewer.Id, joined); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{joined, restricted} {
+		if err := env.core.DenyUserRoomPermission(env.ctx, core.SystemActorID, id, env.viewer.Id, core.PermRoomJoin); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	snapshot, err := env.api.BuildRealtimeSnapshot(env.ctx, env.viewer.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	group, err := env.directory.GetRoomGroup(ctx, connect.NewRequest(&apiv1.GetRoomGroupRequest{GroupId: groupID}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for source, rooms := range map[string][]*apiv1.RoomWithViewerState{
+		"snapshot": snapshot.Rooms.Rooms,
+		"group":    groupedDirectoryRooms(group.Msg.Group),
+	} {
+		byID := directoryRoomsByID(rooms)
+		for id, want := range map[string]*int32{empty: new(int32(0)), joined: new(int32(1)), restricted: nil, universal: nil} {
+			room := byID[id]
+			if room == nil || (room.MemberCount == nil) != (want == nil) || (want != nil && room.GetMemberCount() != *want) {
+				t.Errorf("%s: wrong member count or presence for %s", source, id)
+			}
+			if len(room.GetMemberUserIds()) != 0 {
+				t.Errorf("%s: unexpected member IDs for %s", source, id)
+			}
+		}
 	}
 }
 
@@ -3180,6 +3249,9 @@ func TestRoomDirectoryDMActivityAcrossReads(t *testing.T) {
 			if room == nil {
 				t.Fatalf("%s missing DM", name)
 			}
+			if got := room.GetMemberCount(); got != 2 {
+				t.Fatalf("%s DM member count = %d, want 2", name, got)
+			}
 			if room.HasMessageHistory == nil || room.GetHasMessageHistory() != (root != nil) {
 				t.Fatalf("%s DM history: present = %v, value = %v, want %v", name, room.HasMessageHistory != nil, room.GetHasMessageHistory(), root != nil)
 			}
@@ -3224,8 +3296,9 @@ func TestRoomDirectoryDMActivityAcrossReads(t *testing.T) {
 }
 
 // TestRoomDirectoryListsMembersOfUnnamedPrivateRooms verifies that members of
-// a private room without a name get up to ten sorted member IDs for a label,
-// and that named rooms, invitees, and managers who are not members get none.
+// a private room without a name get up to ten sorted member IDs and the total.
+// Named rooms only give members the total. Invitees and managers outside
+// the room get neither.
 func TestRoomDirectoryListsMembersOfUnnamedPrivateRooms(t *testing.T) {
 	env := newConnectAPITestEnv(t)
 	ctx := withCaller(env.ctx, env.viewer)
@@ -3276,14 +3349,31 @@ func TestRoomDirectoryListsMembersOfUnnamedPrivateRooms(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetRoom: %v", err)
 	}
-	if got, want := room.GetMemberUserIds(), all[:10]; !slices.Equal(got, want) {
-		t.Fatalf("unnamed private room member IDs = %v, want %v", got, want)
+	snapshot, err := env.api.BuildRealtimeSnapshot(env.ctx, env.viewer.Id)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if room, err := getRoom(ctx, named); err != nil || len(room.GetMemberUserIds()) != 0 {
-		t.Fatalf("named private room member IDs = %v, %v; want none", room.GetMemberUserIds(), err)
+	for source, result := range map[string]*apiv1.RoomWithViewerState{
+		"get":      room,
+		"snapshot": directoryRoomsByID(snapshot.Rooms.Rooms)[unnamed],
+	} {
+		if !slices.Equal(result.GetMemberUserIds(), all[:10]) || int(result.GetMemberCount()) != len(all) {
+			t.Fatalf("%s: want first ten sorted IDs and %d members, got %d IDs and %d members", source, len(all), len(result.GetMemberUserIds()), result.GetMemberCount())
+		}
+	}
+	if room, err := getRoom(ctx, named); err != nil || len(room.GetMemberUserIds()) != 0 || int(room.GetMemberCount()) != len(all) {
+		t.Fatalf("named private room: want no member IDs and %d members, error = %v", len(all), err)
+	}
+	group, err := env.directory.GetRoomGroup(ctx, connect.NewRequest(&apiv1.GetRoomGroupRequest{GroupId: groupID}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := directoryRoomsByID(groupedDirectoryRooms(group.Msg.Group))[unnamed]
+	if int(entry.GetMemberCount()) != len(all) || len(entry.GetMemberUserIds()) != 0 {
+		t.Fatalf("unnamed private room in group: want %d members without IDs", len(all))
 	}
 
-	// Readers who are not members never get member IDs.
+	// Readers who are not members never get member IDs or counts.
 	invitee := newUser("label-invitee")
 	invitations := &roomInvitationService{api: env.api}
 	if _, err := invitations.CreateRoomInvitation(ctx, connect.NewRequest(&apiv1.CreateRoomInvitationRequest{RoomId: unnamed, RecipientId: invitee.Id})); err != nil {
@@ -3295,6 +3385,13 @@ func TestRoomDirectoryListsMembersOfUnnamedPrivateRooms(t *testing.T) {
 	}
 	outsider := newUser("label-outsider")
 	for name, reader := range map[string]*readmodel.User{"invitee": invitee, "manager": manager, "outsider": outsider} {
+		snapshot, err := env.api.BuildRealtimeSnapshot(env.ctx, reader.Id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if entry := directoryRoomsByID(snapshot.Rooms.Rooms)[unnamed]; entry != nil && (len(entry.MemberUserIds) != 0 || entry.MemberCount != nil) {
+			t.Fatalf("%s snapshot contains private member data", name)
+		}
 		room, err := getRoom(withCaller(env.ctx, reader), unnamed)
 		if err != nil {
 			if errorCode(err) != connect.CodePermissionDenied {
@@ -3302,8 +3399,8 @@ func TestRoomDirectoryListsMembersOfUnnamedPrivateRooms(t *testing.T) {
 			}
 			continue
 		}
-		if ids := room.GetMemberUserIds(); len(ids) != 0 {
-			t.Fatalf("%s member IDs = %v, want none", name, ids)
+		if len(room.GetMemberUserIds()) != 0 || room.MemberCount != nil {
+			t.Fatalf("%s GetRoom contains private member data", name)
 		}
 	}
 }
@@ -3321,6 +3418,13 @@ func TestCreateRoomCreatesConversationWithoutGroup(t *testing.T) {
 	room := resp.Msg.GetRoom()
 	if room.GetGroupId() != "" || !room.GetPrivate() || room.GetKind() != apiv1.RoomKind_ROOM_KIND_CHANNEL {
 		t.Fatalf("conversation = %+v, want private channel without a group", room)
+	}
+	get, err := env.directory.GetRoom(ctx, connect.NewRequest(&apiv1.GetRoomRequest{RoomId: room.Id}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count := get.Msg.Room.GetMemberCount(); count != 1 {
+		t.Fatalf("new conversation member count = %d, want 1", count)
 	}
 
 	_, err = env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{Name: "public-without-group"}))

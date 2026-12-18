@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"iter"
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 )
@@ -33,6 +34,21 @@ func (m *UserModel) GetUserByLogin(ctx context.Context, login string) (*readmode
 // activeIDs filters candidates against the current account projection.
 func (m *UserModel) activeIDs(ids []string) []string {
 	return m.users.Projection().ActiveIDs(ids)
+}
+
+// countActiveIDs reads only lifecycle metadata while the caller holds the
+// membership read lock. Do not call back into the room model here.
+func (m *UserModel) countActiveIDs(ids iter.Seq[string]) int {
+	p := m.users.Projection()
+	p.RLock()
+	defer p.RUnlock()
+	count := 0
+	for id := range ids {
+		if p.activeLocked(id) {
+			count++
+		}
+	}
+	return count
 }
 
 // allActiveIDs returns the active accounts used by universal-room membership.

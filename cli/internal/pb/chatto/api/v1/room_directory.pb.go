@@ -268,8 +268,14 @@ type RoomWithViewerState struct {
 	// Creation time of the latest ordinary root message, excluding thread replies.
 	// Uses the same visibility, import, and absence rules as last_message_at.
 	LastRootMessageAt *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=last_root_message_at,json=lastRootMessageAt,proto3" json:"last_root_message_at,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Total active members, including the viewer if they are a member.
+	// Only members and viewers who can join directly receive the count.
+	// A pending invitation alone does not qualify. Deleted DM participants
+	// remain in member_user_ids but do not count. Absent for Universal rooms
+	// and on older servers. Zero means the room has no active members.
+	MemberCount   *int32 `protobuf:"varint,19,opt,name=member_count,json=memberCount,proto3,oneof" json:"member_count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RoomWithViewerState) Reset() {
@@ -342,6 +348,13 @@ func (x *RoomWithViewerState) GetLastRootMessageAt() *timestamppb.Timestamp {
 		return x.LastRootMessageAt
 	}
 	return nil
+}
+
+func (x *RoomWithViewerState) GetMemberCount() int32 {
+	if x != nil && x.MemberCount != nil {
+		return *x.MemberCount
+	}
+	return 0
 }
 
 // Sidebar link metadata for room group navigation.
@@ -1212,15 +1225,17 @@ const file_chatto_api_v1_room_directory_proto_rawDesc = "" +
 	"\n" +
 	"can_rejoin\x18\x06 \x01(\bH\x00R\tcanRejoin\x88\x01\x01\x12*\n" +
 	"\x11can_share_history\x18\a \x01(\bR\x0fcanShareHistoryB\r\n" +
-	"\v_can_rejoin\"\xd3\x04\n" +
+	"\v_can_rejoin\"\x8c\x05\n" +
 	"\x13RoomWithViewerState\x12'\n" +
 	"\x04room\x18\x01 \x01(\v2\x13.chatto.api.v1.RoomR\x04room\x12A\n" +
 	"\fviewer_state\x18\x0e \x01(\v2\x1e.chatto.api.v1.RoomViewerStateR\vviewerState\x12&\n" +
 	"\x0fmember_user_ids\x18\x0f \x03(\tR\rmemberUserIds\x123\n" +
 	"\x13has_message_history\x18\x10 \x01(\bH\x00R\x11hasMessageHistory\x88\x01\x01\x12B\n" +
 	"\x0flast_message_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\rlastMessageAt\x12K\n" +
-	"\x14last_root_message_at\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\x11lastRootMessageAtB\x16\n" +
-	"\x14_has_message_historyJ\x04\b\x02\x10\x0eR\tis_memberR\n" +
+	"\x14last_root_message_at\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\x11lastRootMessageAt\x12&\n" +
+	"\fmember_count\x18\x13 \x01(\x05H\x01R\vmemberCount\x88\x01\x01B\x16\n" +
+	"\x14_has_message_historyB\x0f\n" +
+	"\r_member_countJ\x04\b\x02\x10\x0eR\tis_memberR\n" +
 	"has_unreadR\rcan_list_roomR\rcan_join_roomR\x10can_post_messageR\x12can_post_in_threadR\n" +
 	"can_attachR\tcan_reactR\x10can_echo_messageR\x19can_manage_others_messageR\x0fcan_manage_roomR\x14can_ban_room_members\"E\n" +
 	"\vSidebarLink\x12\x0e\n" +

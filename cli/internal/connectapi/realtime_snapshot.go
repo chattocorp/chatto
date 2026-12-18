@@ -85,10 +85,7 @@ func (a *API) BuildRealtimeSnapshot(ctx context.Context, userID string) (*Realti
 		apiRooms := make([]*apiv1.RoomWithViewerState, 0, len(rooms))
 		referencedUserIDs := map[string]struct{}{userID: {}}
 		for _, room := range rooms {
-			apiRoom, err := a.apiRoomWithViewerState(readCtx, userID, room)
-			if err != nil {
-				return fmt.Errorf("assemble room %q: %w", room.Room.GetId(), err)
-			}
+			apiRoom := apiRoomWithViewerState(room)
 			apiRooms = append(apiRooms, apiRoom)
 			for _, memberUserID := range apiRoom.GetMemberUserIds() {
 				if memberUserID != "" {

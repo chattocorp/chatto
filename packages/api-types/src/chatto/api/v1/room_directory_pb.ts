@@ -247,6 +247,17 @@ export class RoomWithViewerState extends Message<RoomWithViewerState> {
    */
   lastRootMessageAt?: Timestamp;
 
+  /**
+   * Total active members, including the viewer if they are a member.
+   * Only members and viewers who can join directly receive the count.
+   * A pending invitation alone does not qualify. Deleted DM participants
+   * remain in member_user_ids but do not count. Absent for Universal rooms
+   * and on older servers. Zero means the room has no active members.
+   *
+   * @generated from field: optional int32 member_count = 19;
+   */
+  memberCount?: number;
+
   constructor(data?: PartialMessage<RoomWithViewerState>) {
     super();
     proto3.util.initPartial(data, this);
@@ -261,6 +272,7 @@ export class RoomWithViewerState extends Message<RoomWithViewerState> {
     { no: 16, name: "has_message_history", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
     { no: 17, name: "last_message_at", kind: "message", T: Timestamp },
     { no: 18, name: "last_root_message_at", kind: "message", T: Timestamp },
+    { no: 19, name: "member_count", kind: "scalar", T: 5 /* ScalarType.INT32 */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomWithViewerState {

@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"iter"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
@@ -168,6 +169,10 @@ func (m *RoomModel) explicitRoomIDsForUser(userID string) []string {
 
 func (m *RoomModel) explicitRoomMemberIDs(roomID string) []string {
 	return m.directory.Projection().Membership.Members(roomID)
+}
+
+func (m *RoomModel) countExplicitRoomMembers(roomID, viewerID string, count func(iter.Seq[string]) int) (int, bool) {
+	return m.directory.Projection().Membership.countMembers(roomID, viewerID, count)
 }
 
 func (m *RoomModel) roomGroup(groupID string) (*readmodel.RoomGroup, bool) {

@@ -15,6 +15,51 @@ import (
 // Room Membership Tests
 // ============================================================================
 
+func TestExplicitRoomMemberCount(t *testing.T) {
+	directory := NewRoomDirectoryProjection()
+	users := NewUserProjection(nil, nil)
+	for _, id := range []string{"viewer", "peer", "deleted", "shredded", "unknown"} {
+		directory.Membership.addLocked("room", id, 0)
+		if id != "unknown" {
+			users.users[id] = &projectedUser{deleted: id == "deleted", shredded: id == "shredded"}
+		}
+	}
+	m := &RoomMembershipModel{
+		rooms: &RoomModel{directory: detachedTestProjectionHandle(directory)},
+		users: &UserModel{users: detachedTestProjectionHandle(users)},
+	}
+	if count, joined := m.explicitRoomMemberCount("room", "viewer"); count != 2 || !joined {
+		t.Fatalf("member read = (%d, %t), want (2, true)", count, joined)
+	}
+	if err := directory.Membership.Apply(leaveEvent("room", "viewer"), 1); err != nil {
+		t.Fatal(err)
+	}
+	if count, joined := m.explicitRoomMemberCount("room", "viewer"); count != 1 || joined {
+		t.Fatalf("after departure = (%d, %t), want (1, false)", count, joined)
+	}
+}
+
+func BenchmarkRoomDirectoryMemberCount(b *testing.B) {
+	directory := NewRoomDirectoryProjection()
+	users := NewUserProjection(nil, nil)
+	for i := range 5000 {
+		id := fmt.Sprintf("member-%d", i)
+		directory.Membership.addLocked("room", id, 0)
+		users.users[id] = &projectedUser{}
+	}
+	m := &RoomMembershipModel{
+		rooms: &RoomModel{directory: detachedTestProjectionHandle(directory)},
+		users: &UserModel{users: detachedTestProjectionHandle(users)},
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		count, joined := m.explicitRoomMemberCount("room", "member-42")
+		if !joined || count != 5000 {
+			b.Fatal("incorrect membership")
+		}
+	}
+}
+
 func TestListActiveRoomMemberIDsDoesNotReadProfiles(t *testing.T) {
 	for _, universal := range []bool{false, true} {
 		t.Run(fmt.Sprintf("universal=%v", universal), func(t *testing.T) {

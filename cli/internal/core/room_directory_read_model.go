@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"slices"
 	"sort"
 	"time"
 
@@ -80,6 +81,10 @@ type RoomDirectoryGroupOptions struct {
 type DirectoryRoom struct {
 	Room        *readmodel.Room
 	ViewerState DirectoryRoomViewerState
+	// MemberCount excludes deleted accounts. Nil means the count is unavailable.
+	MemberCount *int32
+	// LabelMemberIDs contains only the IDs needed for a member's room label.
+	LabelMemberIDs []string
 	// DM and conversation activity in threads that the member can read.
 	// Zero means no qualifying message or no access to message-derived state.
 	LastMessageAt     time.Time
@@ -238,7 +243,7 @@ func (s *RoomDirectoryReadModel) ListRoomsPage(ctx context.Context, actorID stri
 	selected, total, more := paginateCoreSlice(candidates, limit, offset)
 	result := &RoomDirectoryPage{Rooms: make([]*DirectoryRoom, 0, len(selected)), TotalCount: total, HasMore: more}
 	for _, room := range selected {
-		entry, err := s.directoryRoom(ctx, actorID, room)
+		entry, err := s.directoryRoom(ctx, actorID, room, true)
 		if err != nil {
 			return nil, err
 		}
@@ -352,7 +357,7 @@ func (s *RoomDirectoryReadModel) getRoom(ctx context.Context, actorID, roomID st
 	if !visible {
 		return nil, ErrPermissionDenied
 	}
-	return s.directoryRoom(ctx, actorID, room)
+	return s.directoryRoom(ctx, actorID, room, true)
 }
 
 func (s *RoomDirectoryReadModel) BatchGetRooms(ctx context.Context, actorID string, roomIDs []string) ([]*DirectoryRoom, error) {
@@ -400,7 +405,7 @@ func (s *RoomDirectoryReadModel) visibleChannelRooms(ctx context.Context, actorI
 		if !visible {
 			continue
 		}
-		dirRoom, err := s.directoryRoom(ctx, actorID, room)
+		dirRoom, err := s.directoryRoom(ctx, actorID, room, true)
 		if err != nil {
 			return nil, err
 		}
@@ -437,7 +442,7 @@ func (s *RoomDirectoryReadModel) visibleDMRooms(ctx context.Context, actorID str
 				continue
 			}
 		}
-		dirRoom, err := s.directoryRoom(ctx, actorID, room)
+		dirRoom, err := s.directoryRoom(ctx, actorID, room, true)
 		if err != nil {
 			return nil, err
 		}
@@ -482,16 +487,20 @@ func (s *RoomDirectoryReadModel) directoryGroup(ctx context.Context, actorID str
 		return nil, err
 	}
 	dirGroup := &DirectoryRoomGroup{Group: group, ViewerState: state}
+	// Both views of a room must use the same permission and membership read.
+	roomsByID := make(map[string]*DirectoryRoom, len(group.GetRoomIds()))
 	for _, roomID := range group.GetRoomIds() {
 		room := visibleRooms[roomID]
 		if room == nil {
 			continue
 		}
-		dirRoom, err := s.directoryRoom(ctx, actorID, room)
+		// Group entries carry counts without participant IDs.
+		dirRoom, err := s.directoryRoom(ctx, actorID, room, false)
 		if err != nil {
 			return nil, err
 		}
 		dirGroup.Rooms = append(dirGroup.Rooms, dirRoom)
+		roomsByID[roomID] = dirRoom
 	}
 
 	sidebarLinks := make(map[string]*readmodel.SidebarLink, len(group.GetSidebarLinks()))
@@ -501,13 +510,9 @@ func (s *RoomDirectoryReadModel) directoryGroup(ctx context.Context, actorID str
 	for _, entry := range group.GetEntries() {
 		switch entry.GetKind() {
 		case evtv1.SidebarGroupEntry_ROOM:
-			room := visibleRooms[entry.GetId()]
-			if room == nil {
+			dirRoom := roomsByID[entry.GetId()]
+			if dirRoom == nil {
 				continue
-			}
-			dirRoom, err := s.directoryRoom(ctx, actorID, room)
-			if err != nil {
-				return nil, err
 			}
 			dirGroup.Items = append(dirGroup.Items, DirectoryRoomGroupItem{Room: dirRoom})
 		case evtv1.SidebarGroupEntry_SIDEBAR_LINK:
@@ -536,14 +541,42 @@ func (s *RoomDirectoryReadModel) roomGroupViewerState(ctx context.Context, actor
 	}, nil
 }
 
-func (s *RoomDirectoryReadModel) directoryRoom(ctx context.Context, actorID string, room *readmodel.Room) (*DirectoryRoom, error) {
+func (s *RoomDirectoryReadModel) directoryRoom(ctx context.Context, actorID string, room *readmodel.Room, includeLabelIDs bool) (*DirectoryRoom, error) {
 	state, err := s.roomViewerState(ctx, actorID, room)
 	if err != nil {
 		return nil, err
 	}
 	result := &DirectoryRoom{Room: room, ViewerState: state}
-	if (KindOfRoom(room) == KindDM || isConversation(room)) && state.IsMember && (state.CanReadMessages || state.CanReadInteractions) {
+	isDM := KindOfRoom(room) == KindDM
+	if (isDM || isConversation(room)) && state.IsMember && (state.CanReadMessages || state.CanReadInteractions) {
 		result.LastMessageAt, result.LastRootMessageAt = s.rooms.lastReadablePostedMessageTimes(actorID, room, state.CanReadMessages)
+	}
+	// Universal membership depends on each account's join permission. Do not
+	// resolve the entire server's permissions on each directory read.
+	if room.GetUniversal() || (!state.IsMember && !state.CanJoinRoom) {
+		return result, nil
+	}
+	needsLabels := includeLabelIDs && state.IsMember && (isDM || room.Private && room.GetName() == "")
+	if !needsLabels {
+		count, joined := s.membership.explicitRoomMemberCount(room.Id, actorID)
+		if !state.IsMember || joined {
+			result.MemberCount = new(int32(count))
+		}
+		return result, nil
+	}
+	ids, active := s.membership.explicitRoomMembers(room.Id)
+	// A removal can arrive between the viewer check and the membership read.
+	if !slices.Contains(ids, actorID) {
+		return result, nil
+	}
+	result.MemberCount = new(int32(len(active)))
+	if isDM {
+		// A deleted participant still has a placeholder in a DM.
+		sort.Strings(ids)
+		result.LabelMemberIDs = ids
+	} else {
+		sort.Strings(active)
+		result.LabelMemberIDs = active[:min(len(active), MaxDMParticipants)]
 	}
 	return result, nil
 }
@@ -743,6 +776,8 @@ type roomDirectoryAuthorization interface {
 
 // roomDirectoryMembership supplies membership operations used by the room model.
 type roomDirectoryMembership interface {
+	explicitRoomMemberCount(roomID, viewerID string) (count int, joined bool)
+	explicitRoomMembers(roomID string) (all, active []string)
 	ListMemberRooms(ctx context.Context, kind RoomKind, userID string, opts MemberRoomListOptions) ([]*readmodel.Room, error)
 	RoomMembershipExists(ctx context.Context, kind RoomKind, user_id, room_id string) (bool, error)
 }

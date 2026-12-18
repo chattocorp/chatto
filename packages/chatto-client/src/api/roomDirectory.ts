@@ -36,6 +36,8 @@ export type DirectoryRoomSummary = {
   kind: RoomKind;
   archived: boolean;
   isUniversal: boolean;
+  /** Active members. Absent for Universal rooms, viewers without access, and older servers. */
+  memberCount?: number;
   /** True when access requires explicit membership. */
   isPrivate?: boolean;
   /** True for a private channel room without a room group (ADR-134). */
@@ -250,6 +252,7 @@ export function mapDirectoryRoom(entry: RoomWithViewerState): DirectoryRoomSumma
     kind: entry.room.kind,
     archived: entry.room.archived,
     isUniversal: entry.room.universal,
+    memberCount: entry.memberCount,
     isPrivate: entry.room.private,
     isConversation: isConversationRoom(entry.room),
     slowModeSeconds: entry.room.slowModeSeconds ?? 0,
