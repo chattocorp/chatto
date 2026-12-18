@@ -51,9 +51,9 @@ export type DirectoryRoomSummary = {
   slowModeNextPostAt: string | null;
   isMember: boolean;
   hasUnread: boolean;
-  /** Latest ordinary DM post, including replies; null when unavailable. */
+  /** Latest readable DM or conversation post, including replies. Null when unavailable. */
   lastMessageAt?: string | null;
-  /** Latest ordinary DM root post; null when unavailable. */
+  /** Latest readable DM or conversation root post. Null when unavailable. */
   lastRootMessageAt?: string | null;
   canReadMessages: boolean | null;
   canJoinRoom: boolean;
@@ -214,6 +214,17 @@ export function mapDirectoryRoomDetails(
 /** Conversations are private channels without a group. DMs also have no group. */
 export function isConversationRoom(room: Room): boolean {
   return room.kind === RoomKind.CHANNEL && room.private && !room.groupId;
+}
+
+/** Only members with broad access can advance sidebar activity from a post
+ * alone. For related threads the server resolves the latest readable times. */
+export function roomActivityAccess(entry: RoomWithViewerState): 'broad' | 'interactions' | null {
+  const { room, viewerState } = entry;
+  if (!viewerState?.isMember || !room || (room.kind !== RoomKind.DM && !isConversationRoom(room))) {
+    return null;
+  }
+  if (hasRoomPermission(viewerState, RoomPermission.ReadMessages)) return 'broad';
+  return hasRoomPermission(viewerState, RoomPermission.ReadInteractions) ? 'interactions' : null;
 }
 
 export function mapDirectoryRoom(entry: RoomWithViewerState): DirectoryRoomSummary | null {

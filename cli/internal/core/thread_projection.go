@@ -50,10 +50,10 @@ func (p *ThreadProjection) latestPostAt(timeline *RoomTimelineProjection, roomID
 // the thread read lock before the timeline read lock, as latestPostAt does.
 // The timeline predicate must use the thread lock already held. Calling
 // HasInteraction would try to acquire that lock again.
-func (p *ThreadProjection) lastInteractionPostedMessageTimes(timeline *RoomTimelineProjection, userID, roomID string) (time.Time, time.Time) {
+func (p *ThreadProjection) lastInteractionPostedMessageTimes(timeline *RoomTimelineProjection, userID, roomID string, cutoff uint64) (time.Time, time.Time) {
 	p.RLock()
 	defer p.RUnlock()
-	return timeline.LastPostedMessageTimes(roomID, func(entry *TimelineEntry) bool {
+	return timeline.LastPostedMessageTimes(roomID, cutoff, func(entry *TimelineEntry) bool {
 		return p.hasInteractionLocked(userID, roomID, entry.ThreadRootEventID)
 	})
 }

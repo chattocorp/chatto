@@ -969,28 +969,30 @@ func (p *RoomTimelineProjection) LastRoomMessageEntry(roomID string) (*TimelineE
 // LastPostedMessageTimes returns the creation times of the latest ordinary
 // message and root message in commit order. It reads retained posting facts:
 // edits, retractions, and hidden echoes do not change activity. Historical
-// imports are excluded. A non-nil visible predicate limits both times to
+// imports and threads that started at or before the membership cutoff are
+// excluded. A non-nil visible predicate limits both times to
 // readable threads. It runs under the timeline read lock and must not acquire
 // another projection lock or call back into this projection. Zero means no
 // qualifying post.
-func (p *RoomTimelineProjection) LastPostedMessageTimes(roomID string, visible func(*TimelineEntry) bool) (lastMessage, lastRoot time.Time) {
+func (p *RoomTimelineProjection) LastPostedMessageTimes(roomID string, cutoff uint64, visible func(*TimelineEntry) bool) (time.Time, time.Time) {
 	p.RLock()
 	defer p.RUnlock()
-	for _, index := range slices.Backward(p.messagePostsByRoom[roomID]) {
-		entry := p.entryAtLocked(int(index))
-		if !entry.HistoricalImport && (visible == nil || visible(entry)) {
-			lastMessage = entry.CreatedAt
-			break
+	latest := func(indexes []uint32) time.Time {
+		for _, index := range slices.Backward(indexes) {
+			entry := p.entryAtLocked(int(index))
+			if cutoff != 0 && entry.StreamSeq <= cutoff {
+				break
+			}
+			if !entry.IsMessagePost() || entry.HistoricalImport || !p.historyVisibleLocked(entry, cutoff) {
+				continue
+			}
+			if visible == nil || visible(entry) {
+				return entry.CreatedAt
+			}
 		}
+		return time.Time{}
 	}
-	for _, index := range slices.Backward(p.byRoom[roomID]) {
-		entry := p.entryAtLocked(int(index))
-		if entry.IsMessagePost() && !entry.HistoricalImport && (visible == nil || visible(entry)) {
-			lastRoot = entry.CreatedAt
-			break
-		}
-	}
-	return
+	return latest(p.messagePostsByRoom[roomID]), latest(p.byRoom[roomID])
 }
 
 // LatestRootPostAt returns the latest committed non-echo root message time for

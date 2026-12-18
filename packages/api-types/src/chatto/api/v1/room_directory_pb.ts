@@ -228,10 +228,11 @@ export class RoomWithViewerState extends Message<RoomWithViewerState> {
   hasMessageHistory?: boolean;
 
   /**
-   * Creation time of the latest ordinary DM message that the viewer can read,
-   * including thread replies. Interaction-only access includes related threads.
-   * Edits and retractions do not change this value; historical imports are excluded.
-   * Absent for other room kinds or when no ordinary message is readable.
+   * Creation time of the latest ordinary message the member can read in a DM
+   * or group conversation, including thread replies. Only threads visible in
+   * the member's history count. Interaction-only access limits this to related
+   * threads. Edits, retractions and historical imports do not change the time.
+   * Absent for other rooms, nonmembers or when no ordinary message is readable.
    * Older servers can omit this field. Absence does not prove inactivity.
    *
    * @generated from field: google.protobuf.Timestamp last_message_at = 17;
@@ -239,7 +240,7 @@ export class RoomWithViewerState extends Message<RoomWithViewerState> {
   lastMessageAt?: Timestamp;
 
   /**
-   * Creation time of the latest ordinary DM root message, excluding thread replies.
+   * Creation time of the latest ordinary root message, excluding thread replies.
    * Uses the same visibility, import, and absence rules as last_message_at.
    *
    * @generated from field: google.protobuf.Timestamp last_root_message_at = 18;

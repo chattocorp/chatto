@@ -264,15 +264,7 @@ vi.mock('../api/readState.js', () => ({ createReadStateAPI: () => apiMocks }));
 vi.mock('../api/roomDirectory.js', async (importActual) => {
   const actual = await importActual<typeof import('../api/roomDirectory.js')>();
   return {
-    RoomDirectoryScope: {
-      ALL: 1
-    },
-    RoomKind: {
-      CHANNEL: 1,
-      DM: 2
-    },
-    mapDirectoryRoom: actual.mapDirectoryRoom,
-    mapRoomGroup: actual.mapRoomGroup,
+    ...actual,
     createRoomDirectoryAPI: vi.fn(() => ({
       listRooms: apiMocks.listRooms,
       listRoomGroups: apiMocks.listRoomGroups
@@ -3254,6 +3246,45 @@ describe('ServerStateStore unified realtime resources', () => {
     // The projection and its resume cursor stay: no snapshot is necessary.
     expect(store.realtimeSync.resetGeneration).toBe(resetGeneration);
   });
+
+  it.each([true, false])(
+    'reads conversation activity from the server only for interaction-only access (broad read %s)',
+    async (broad) => {
+      const store = makeStore(new FakeServerConnection([]));
+      const room = new RoomWithViewerState({
+        room: { id: 'R1', kind: RoomKind.CHANNEL, private: true },
+        viewerState: {
+          isMember: true,
+          permissions: [
+            { permission: 'message.read', granted: broad },
+            { permission: 'message.read-interactions', granted: true }
+          ]
+        }
+      });
+      store.projection.rooms.set('R1', room);
+      const createdAt = Timestamp.fromDate(new Date('2026-10-23T12:00:00Z'));
+      if (!broad) {
+        const updated = room.clone();
+        updated.lastMessageAt = createdAt;
+        apiMocks.readRealtimeRooms.mockResolvedValueOnce([roomResource([updated])]);
+      }
+      store.realtimeProjectionHandler(
+        new RealtimeProjectionUpdate({
+          cursor: 'post',
+          event: new RealtimeEvent({
+            id: 'REPLY',
+            createdAt,
+            event: { case: 'messagePosted', value: { roomId: 'R1', threadRootEventId: 'ROOT' } }
+          })
+        })
+      );
+      await store.waitForRealtimeReconciliation();
+      if (broad) expect(apiMocks.readRealtimeRooms).not.toHaveBeenCalled();
+      else
+        expect(apiMocks.readRealtimeRooms).toHaveBeenCalledExactlyOnceWith(new Set(['R1']), 'post');
+      expect(store.projection.rooms.get('R1')?.lastMessageAt).toEqual(createdAt);
+    }
+  );
 
   it('coalesces the resource hints from a post before starting reads', async () => {
     const store = makeStore(new FakeServerConnection([]));

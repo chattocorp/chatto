@@ -558,7 +558,6 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   let channels = $derived(
     navigation.rooms.filter((r) => r.type === RoomKind.CHANNEL && !r.isConversation)
   );
-  // Projection insertion order does not change when an older DM receives a message.
   // Sort by the same posting time as the age label; unknown times stay at the end.
   let dmRooms = $derived(
     navigation.rooms
@@ -1064,9 +1063,10 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
             </span>
             <span class="sr-only">{m('room_list.unread_messages')}</span>
           {/if}
-          {@const activityAge = isDM
-            ? formatCompactElapsedTime(room.lastMessageAt, activityNow)
-            : null}
+          {@const activityAge =
+            isDM || room.isConversation
+              ? formatCompactElapsedTime(room.lastMessageAt, activityNow)
+              : null}
           {#if activityAge && room.lastMessageAt}
             <time
               datetime={room.lastMessageAt}

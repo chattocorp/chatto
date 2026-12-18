@@ -45,12 +45,22 @@ func (m *RoomModel) GetRoomLastMessageAt(ctx context.Context, kind RoomKind, roo
 // state. The caller must verify membership and broad or interaction read
 // permission. Narrow reads acquire the thread lock before the timeline lock,
 // matching latestPostAt, and filter to the account's related threads.
-func (m *RoomModel) lastReadablePostedMessageTimes(userID, roomID string, broad bool) (time.Time, time.Time) {
+func (m *RoomModel) lastReadablePostedMessageTimes(userID string, room *readmodel.Room, broad bool) (time.Time, time.Time) {
+	roomID := room.Id
+	var cutoff uint64
+	if isConversation(room) {
+		// A missing membership also has a zero cutoff. Never interpret it as full history.
+		var member bool
+		cutoff, member = m.directory.Projection().Membership.historyAccess(roomID, userID)
+		if !member {
+			return time.Time{}, time.Time{}
+		}
+	}
 	timeline := m.timeline.Projection()
 	if broad {
-		return timeline.LastPostedMessageTimes(roomID, nil)
+		return timeline.LastPostedMessageTimes(roomID, cutoff, nil)
 	}
-	return m.threads.Projection().lastInteractionPostedMessageTimes(timeline, userID, roomID)
+	return m.threads.Projection().lastInteractionPostedMessageTimes(timeline, userID, roomID, cutoff)
 }
 
 // applyRoomLayout sets the current group on a detached catalog entry. A
