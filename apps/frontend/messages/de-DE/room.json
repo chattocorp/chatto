@@ -285,7 +285,8 @@
       "remove_failed": "Benutzer konnte nicht aus dem Raum entfernt werden",
       "remove_from_conversation": "Möchtest du {name} aus der Konversation entfernen? Du kannst die Person später wieder einladen. Wenn die Mitgliederaktivität sichtbar ist, sehen andere, dass du die Person entfernt hast.",
       "remove_success": "{name} wurde aus dem Raum entfernt",
-      "search": "Suchen"
+      "search": "Suchen",
+      "invited": "Eingeladen ({count})"
     },
     "pins": {
       "unseen": "Neue angeheftete Nachrichten",

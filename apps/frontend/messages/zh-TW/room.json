@@ -285,7 +285,8 @@
       "remove_failed": "無法將使用者移出聊天室",
       "remove_from_conversation": "要將 {name} 移出對話嗎？之後可以再次邀請對方。顯示成員動態時，其他人可以看到是你移除了此人。",
       "remove_success": "已將 {name} 移出聊天室",
-      "search": "搜尋"
+      "search": "搜尋",
+      "invited": "已邀請（{count}）"
     },
     "pins": {
       "unseen": "有新的已釘選訊息",

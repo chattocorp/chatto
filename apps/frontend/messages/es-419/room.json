@@ -285,7 +285,8 @@
       "remove_failed": "No se pudo quitar al usuario de la sala",
       "remove_from_conversation": "¿Quieres eliminar a {name} de la conversación? Puedes volver a invitar a esta persona. Si la actividad de los miembros es visible, los demás podrán ver que tú quitaste a esta persona.",
       "remove_success": "Se quitó a {name} de la sala",
-      "search": "Buscar"
+      "search": "Buscar",
+      "invited": "Personas invitadas ({count})"
     },
     "pins": {
       "unseen": "Nuevos mensajes fijados",

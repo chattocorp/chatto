@@ -285,7 +285,8 @@
       "remove_failed": "Uživatele se nepodařilo odebrat z místnosti",
       "remove_from_conversation": "Chcete odebrat uživatele {name} z konverzace? Později jej můžete znovu pozvat. Pokud je aktivita členů viditelná, ostatní uvidí, že jste tohoto člena odebrali.",
       "remove_success": "{name} byl odebrán z místnosti",
-      "search": "Hledat"
+      "search": "Hledat",
+      "invited": "Pozvaní ({count})"
     },
     "pins": {
       "unseen": "Nové připnuté zprávy",

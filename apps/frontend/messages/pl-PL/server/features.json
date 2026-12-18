@@ -47,6 +47,10 @@
     "privateRoomHistory": {
       "name": "Historia prywatnych pokoi",
       "description": "Nowi członkowie mogą czytać rozmowy rozpoczęte po dołączeniu do pokoju."
+    },
+    "pendingInvitees": {
+      "name": "Oczekujące zaproszenia",
+      "description": "Członkowie pokoju widzą, kto ma oczekujące zaproszenie."
     }
   }
 }

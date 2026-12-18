@@ -128,6 +128,24 @@ the notice. Refresh notices after reconnecting, and discard stored notice
 content when room membership ends. A correction keeps `publication_id`;
 explicit republishing changes it so a dismissed notice becomes visible again.
 
+## Refresh pending room invitees
+
+Servers advertise `pendingInvitees` in `ListFeatures`. As a current room member,
+use `RoomInvitationService.ListPendingInvitees` to read the pending recipients
+and expiry times. Resolve profiles with `UserService.BatchGetUsers`. If the
+server returns `UNIMPLEMENTED`, hide the list.
+
+Refresh the list on `pending_invitees_changed`. The sender and recipient get
+`room_invitation_created`, `room_invitation_accepted` or
+`room_invitation_declined` instead. For each of these events and membership
+changes, use the event cursor as the minimum cursor on every page. The common
+event ID identifies the event and grants no access to the invitation. Refresh
+again after reconnect. Clear the list if you lose membership or the room
+becomes unavailable.
+
+Remove each row at `expires_at`. Expiry sends no event. Set a timer for the
+next expiry, check again on wake and stop the timer when you close the list.
+
 ## Refresh presence and typing
 
 Call `MyAccountService.RefreshPresence` every 30 seconds while your client is

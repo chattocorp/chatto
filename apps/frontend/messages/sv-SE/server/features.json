@@ -47,6 +47,10 @@
     "privateRoomHistory": {
       "name": "Historik i privata rum",
       "description": "Nya medlemmar kan läsa konversationer som startar efter att de har gått med."
+    },
+    "pendingInvitees": {
+      "name": "Väntande inbjudningar",
+      "description": "Rumsmedlemmar kan se vilka som har en väntande inbjudan."
     }
   }
 }

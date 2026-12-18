@@ -285,7 +285,8 @@
       "remove_failed": "Ne eblis forigi uzanton el ĉambro",
       "remove_from_conversation": "Ĉu forigi {name} el la konversacio? Eblas denove inviti tiun personon. Se la agado de membroj estas videbla, aliaj povas vidi, ke vi forigis tiun personon.",
       "remove_success": "{name} estis forigita el ĉambro",
-      "search": "Serĉi"
+      "search": "Serĉi",
+      "invited": "Invititoj ({count})"
     },
     "pins": {
       "unseen": "Novaj alpinglitaj mesaĝoj",

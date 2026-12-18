@@ -285,7 +285,8 @@
       "remove_failed": "Neizdevās noņemt lietotāju no telpas",
       "remove_from_conversation": "Vai noņemt {name} no sarunas? Šo personu var uzaicināt atkārtoti. Ja dalībnieku aktivitātes ir redzamas, citi redzēs, ka jūs noņēmāt šo personu.",
       "remove_success": "{name} noņemts no telpas",
-      "search": "Meklēt"
+      "search": "Meklēt",
+      "invited": "Uzaicinātie ({count})"
     },
     "pins": {
       "unseen": "Jaunas piespraustās ziņas",

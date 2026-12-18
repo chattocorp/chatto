@@ -285,7 +285,8 @@
       "remove_failed": "Kullanıcı odadan çıkarılamadı",
       "remove_from_conversation": "{name} sohbetten çıkarılsın mı? Daha sonra tekrar davet edilebilir. Üye etkinliği görünür olduğunda diğer üyeler bu kişiyi sizin çıkardığınızı görebilir.",
       "remove_success": "{name} odadan çıkarıldı",
-      "search": "Ara"
+      "search": "Ara",
+      "invited": "Davet edilenler ({count})"
     },
     "pins": {
       "unseen": "Yeni sabitlenmiş mesajlar",

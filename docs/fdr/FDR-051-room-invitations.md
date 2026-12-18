@@ -1,7 +1,7 @@
 # FDR-051: Room Invitations
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-17
+**Last reviewed:** 2026-12-18
 
 ## Overview
 
@@ -22,6 +22,14 @@ channel room. The recipient accepts or declines in the room welcome screen.
 - Invitations expire after seven days. A room and recipient can have one
   pending invitation. Sending it again does not extend its expiry or change
   its history choice.
+- The member list of an active, non-universal channel room shows **Invited**
+  below the members when invitations are pending. This includes conversations
+  and voice rooms. Member search also finds invitees. They do not count as
+  members, affect the room name, receive member actions or appear as room
+  mention candidates.
+- The section omits deleted accounts and current members, including people
+  who joined directly. It removes each person on acceptance, decline or expiry.
+  A pending invitation stays visible if the recipient cannot currently accept it.
 - In a private room, the default is to share conversations started after the
   recipient joins. A sender with full history access without privileged mode
   can select **Include previous conversations**. Only the sender can read
@@ -82,6 +90,23 @@ a notification does not change the invitation.
 **Decision:** Invitations bypass only the recipient's join permission.
 **Why:** An invitation must not override an operator's message or call rules.
 **Tradeoff:** A recipient can join a room without permission to read its messages.
+
+### 4. All current members can see pending invitees
+
+**Decision:** Each current member can see the recipient and expiry of every
+pending invitation, including invitations sent before this change. Membership
+alone is sufficient. A preview, an invitation, management rights or privileged
+mode cannot replace it. Only the sender and recipient can read the invitation.
+Only the sender can see the history choice.
+
+**Why:** Members can see who else has already been invited before they send
+an invitation.
+
+**Tradeoff:** Joining a room reveals outstanding invitations. Other members
+receive a room-only refresh event without the actor, recipient or outcome.
+Expiry needs a client timer. The server derives the list from existing facts
+(ADR-033) and uses the same visibility rules for live delivery and replay
+(ADR-091, ADR-093).
 
 ## Gates
 

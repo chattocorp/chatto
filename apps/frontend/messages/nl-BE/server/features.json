@@ -47,6 +47,10 @@
     "privateRoomHistory": {
       "name": "Geschiedenis van privékamers",
       "description": "Nieuwe leden kunnen gesprekken lezen die na hun toetreding beginnen."
+    },
+    "pendingInvitees": {
+      "name": "Openstaande uitnodigingen",
+      "description": "Kamerleden kunnen zien wie een openstaande uitnodiging heeft."
     }
   }
 }

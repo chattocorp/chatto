@@ -47,6 +47,10 @@
     "privateRoomHistory": {
       "name": "Historial de salas privadas",
       "description": "Los nuevos miembros pueden leer las conversaciones que empiecen después de que se unan."
+    },
+    "pendingInvitees": {
+      "name": "Invitaciones pendientes",
+      "description": "Los miembros de la sala pueden ver quién tiene una invitación pendiente."
     }
   }
 }

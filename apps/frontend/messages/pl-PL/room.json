@@ -292,7 +292,8 @@
       "remove_failed": "Nie udało się usunąć użytkownika z pokoju",
       "remove_from_conversation": "Chcesz usunąć użytkownika {name} z rozmowy? Możesz ponownie zaprosić tę osobę. Jeśli aktywność członków jest widoczna, inni zobaczą, że to Ty usuwasz tę osobę.",
       "remove_success": "Usunięto {name} z pokoju",
-      "search": "Szukaj"
+      "search": "Szukaj",
+      "invited": "Zaproszeni ({count})"
     },
     "pins": {
       "unseen": "Nowe przypięte wiadomości",

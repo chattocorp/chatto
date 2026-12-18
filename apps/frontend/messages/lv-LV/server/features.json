@@ -47,6 +47,10 @@
     "privateRoomHistory": {
       "name": "Privāto istabu vēsture",
       "description": "Jaunie dalībnieki var lasīt sarunas, kas sāktas pēc viņu pievienošanās."
+    },
+    "pendingInvitees": {
+      "name": "Neatbildētie uzaicinājumi",
+      "description": "Telpas dalībnieki redz, kas vēl nav atbildējis uz uzaicinājumu."
     }
   }
 }

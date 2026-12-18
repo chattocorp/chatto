@@ -285,7 +285,8 @@
       "remove_failed": "Kunne ikke fjerne brukeren fra rommet",
       "remove_from_conversation": "Vil du fjerne {name} fra samtalen? Personen kan inviteres igjen. Når medlemsaktivitet er synlig, kan andre se at du fjernet personen.",
       "remove_success": "{name} ble fjernet fra rommet",
-      "search": "Søk"
+      "search": "Søk",
+      "invited": "Inviterte ({count})"
     },
     "pins": {
       "unseen": "Nye festede meldinger",

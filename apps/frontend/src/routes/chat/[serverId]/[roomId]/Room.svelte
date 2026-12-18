@@ -150,11 +150,10 @@
   const roomPinsStore = $derived(
     room.roomData && canReadMessages && !room.isDM ? stores.rooms.pins(roomId) : null
   );
-  const roomNoticeStore = $derived(
+  const isChannelMember = $derived(
     room.roomData && !room.isDM && stores.projection.rooms.get(roomId)?.viewerState?.isMember
-      ? stores.rooms.notice(roomId)
-      : null
   );
+  const roomNoticeStore = $derived(isChannelMember ? stores.rooms.notice(roomId) : null);
   const retainNotice: Attachment = () => {
     const notice = roomNoticeStore;
     // The subscription owns its reads; the attachment tracks only its room/store.
@@ -394,6 +393,10 @@
     filesStore: roomFilesStore,
     pinsStore: roomPinsStore ?? undefined,
     noticeStore: roomNoticeStore ?? undefined,
+    pendingInviteesStore:
+      isChannelMember && !room.roomData?.room.isUniversal && !room.roomData?.room.archived
+        ? stores.rooms.pendingInvitees(roomId)
+        : undefined,
     canManageNotice: room.roomData?.canManageNotice ?? false,
     noticeMentions,
     livekitUrl: serverInfo.livekitUrl ?? undefined,

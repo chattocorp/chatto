@@ -285,7 +285,8 @@
       "remove_failed": "Failed to remove user from room",
       "remove_from_conversation": "Remove {name} from the conversation? They can be invited again. When membership activity is visible, others can see that you removed them.",
       "remove_success": "Removed {name} from room",
-      "search": "Search"
+      "search": "Search",
+      "invited": "Invited ({count})"
     },
     "pins": {
       "unseen": "New pinned messages",

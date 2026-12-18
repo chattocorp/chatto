@@ -140,6 +140,12 @@ Grant `room.invite` only to members who can admit other server members to a room
 An accepted invitation bypasses `room.join`, but does not grant message or call
 permissions. Check invitations and current membership when you restrict access.
 
+All current members of an active, non-universal channel room can see who has
+a pending invitation and when it expires. This includes invitations sent before
+the upgrade. Members need no additional permission. A manager must join the
+room to see this list. Only the sender and recipient can read the invitation.
+Only the sender can see the history choice.
+
 ## Where to configure permissions
 
 | Task | Where |

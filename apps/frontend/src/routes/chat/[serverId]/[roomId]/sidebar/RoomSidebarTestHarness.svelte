@@ -6,6 +6,7 @@ the same attachment-driven store lifecycle as the room shell so browser specs
 can exercise pagination wiring without mounting the full chat room.
 -->
 <script lang="ts">
+  import type { PendingInviteesStore } from '@chatto/client/room/pendingInvitees';
   import { untrack } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import type { RoomData } from '$lib/hooks/useRoomData.svelte';
@@ -33,6 +34,7 @@ can exercise pagination wiring without mounting the full chat room.
     fileGroupingNow,
     onOpenFileMessage,
     onOpenSearchResult,
+    pendingInviteesStore,
     onInviteMember,
     onToggleMaximized,
     onClose
@@ -52,6 +54,7 @@ can exercise pagination wiring without mounting the full chat room.
     fileGroupingNow?: Date;
     onOpenFileMessage?: (messageEventId: string, threadRootEventId: string | null) => void;
     onOpenSearchResult?: (messageEventId: string, threadRootEventId: string | null) => void;
+    pendingInviteesStore?: PendingInviteesStore;
     onInviteMember?: () => void;
     onToggleMaximized?: () => void;
     onClose?: () => void;
@@ -98,6 +101,7 @@ can exercise pagination wiring without mounting the full chat room.
     {fileGroupingNow}
     {onOpenFileMessage}
     {onOpenSearchResult}
+    {pendingInviteesStore}
     {onInviteMember}
     {onToggleMaximized}
     {onClose}

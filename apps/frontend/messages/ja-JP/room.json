@@ -285,7 +285,8 @@
       "remove_failed": "ユーザーをルームから退出させられませんでした",
       "remove_from_conversation": "{name} を会話から退出させますか？ 後から再び招待できます。メンバーの活動が表示されている場合、あなたがこの人を退出させたことが他のメンバーに分かります。",
       "remove_success": "{name}をルームから退出させました",
-      "search": "検索"
+      "search": "検索",
+      "invited": "招待中（{count}）"
     },
     "pins": {
       "unseen": "新しいピン留めメッセージ",

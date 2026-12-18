@@ -285,7 +285,8 @@
       "remove_failed": "Kasutajat ei õnnestunud toast eemaldada",
       "remove_from_conversation": "Kas eemaldada {name} vestlusest? Ta saab hiljem uuesti kutse saada. Kui liikmete tegevus on nähtav, näevad teised, et sina eemaldasid selle liikme.",
       "remove_success": "{name} eemaldati toast",
-      "search": "Otsi"
+      "search": "Otsi",
+      "invited": "Kutsutud ({count})"
     },
     "pins": {
       "unseen": "Uued kinnitatud sõnumid",
