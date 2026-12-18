@@ -75,7 +75,7 @@ func TestNotificationDecisionUsesCurrentMembershipAfterSourceEvent(t *testing.T)
 		{Id: "new-join", ActorId: newID, Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: roomID}}},
 		// The invited member can read the source, but it predates their join.
 		{Id: "invited-user", Event: &evtv1.Event_UserAccountCreated{UserAccountCreated: &evtv1.UserAccountCreatedEvent{UserId: invitedID}}},
-		{Id: "invited-join", ActorId: invitedID, Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: roomID, HistoryFromJoin: true, HistoryCutoffSeq: new(uint64(4))}}},
+		{Id: "invited-join", ActorId: invitedID, Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: roomID, HistoryFromJoin: true, HistoryCutoffSeq: 4}}},
 	}
 	applyNotificationDecisionEvents(t, p, events)
 

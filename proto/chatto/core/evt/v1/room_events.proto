@@ -146,7 +146,7 @@ message UserJoinedRoomEvent {
   bool history_from_join = 3;
   // Exclusive EVT lower bound for restricted invitations. Set history_from_join
   // too so older readers restrict history to the join. Zero means absent.
-  optional uint64 history_cutoff_seq = 4;
+  uint64 history_cutoff_seq = 4;
 }
 
 message UserLeftRoomEvent {

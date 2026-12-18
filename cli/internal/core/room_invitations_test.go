@@ -522,7 +522,7 @@ func TestRoomInvitationHistorySnapshot(t *testing.T) {
 	require.NoError(t, directory.Apply(legacy, 10))
 	invited := joinEvent("room", "invited")
 	invited.GetUserJoinedRoom().HistoryFromJoin = true
-	invited.GetUserJoinedRoom().HistoryCutoffSeq = new(uint64(14))
+	invited.GetUserJoinedRoom().HistoryCutoffSeq = 14
 	require.NoError(t, directory.Apply(invited, 20))
 	data, err := directory.Snapshot()
 	require.NoError(t, err)
