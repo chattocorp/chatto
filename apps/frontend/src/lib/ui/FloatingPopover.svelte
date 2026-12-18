@@ -17,8 +17,8 @@ Positioning modes (exactly one is required):
   is placed below the anchor by default, or above when `anchorPlacement`
   is `"top"`, with fallback to the opposite side if there is no room. It
   is horizontally clamped to the viewport. For a submenu use "side" and
-  include the right edge. The popover opens beside its parent and flips
-  to the other side if necessary.
+  include the right edge. The submenu overlaps the parent frame slightly
+  and flips to the other side if necessary.
 - **`position`** — viewport point `{ x, y }`, with optional
   `alignRight` / `centerX` flags. Used for cursor-driven menus.
 
@@ -42,7 +42,8 @@ handling because its dismissal contract varies between tooltips and menus.
   import { COMPACT_MOTION_DURATION_MS } from './motion';
 
   const PADDING = 8; // Min distance from viewport edge.
-  const GAP = 4; // Space between anchor rect and popover (anchor mode).
+  const GAP = 4; // Space above or below the anchor.
+  const SUBMENU_OVERLAP = 8; // Cover the frame, leaving the commands clear.
 
   let {
     position,
@@ -106,13 +107,15 @@ handling because its dismissal contract varies between tooltips and menus.
     let left: number;
 
     if (anchor && anchorPlacement === 'side' && anchor.right !== undefined) {
-      const roomLeft = anchor.left - PADDING - GAP;
-      const roomRight = window.innerWidth - anchor.right - PADDING - GAP;
+      const leftEdge = anchor.left + SUBMENU_OVERLAP;
+      const rightEdge = anchor.right - SUBMENU_OVERLAP;
+      const roomLeft = leftEdge - PADDING;
+      const roomRight = window.innerWidth - rightEdge - PADDING;
       const rtl = getComputedStyle(popover).direction === 'rtl';
       const useLeft = rtl
         ? roomLeft >= width || roomLeft > roomRight
         : roomRight < width && roomLeft > roomRight;
-      const x = useLeft ? anchor.left - GAP - width : anchor.right + GAP;
+      const x = useLeft ? leftEdge - width : rightEdge;
       left = Math.max(PADDING, Math.min(x, window.innerWidth - width - PADDING));
       top = Math.max(PADDING, Math.min(anchor.top, window.innerHeight - height - PADDING));
     } else if (anchor) {

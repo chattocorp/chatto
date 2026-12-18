@@ -75,7 +75,7 @@ Sheets and narrow windows use the host's single-surface navigation instead.
     });
     const leave = on(node, 'pointerleave', (event) => {
       clearTimeout(timer);
-      // Give diagonal pointer movements time to cross the gap between panels.
+      // Allow diagonal movement across other rows on the way to the submenu.
       if (
         anchor &&
         event.relatedTarget instanceof Element &&
