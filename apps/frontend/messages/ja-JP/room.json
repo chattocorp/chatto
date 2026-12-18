@@ -213,7 +213,8 @@
         "one": "その他",
         "other": "他"
       },
-      "show_less": "一部を表示"
+      "show_less": "一部を表示",
+      "invited_member": "{sender}さんが{recipient}さんをこのルームに招待しました"
     },
     "typing": {
       "one": "{name} が入力しています",

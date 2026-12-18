@@ -106,8 +106,8 @@ A bot that responds only to direct mentions checks for a `direct` target with
 
 ### Resource-change events
 
-`RoomMembershipEventsVisibilityChangedEvent` changes a room's join/leave display
-setting. Refresh the room resource or apply `show_membership_events` to its current
+`RoomMembershipEventsVisibilityChangedEvent` controls display of room invitations,
+joins and departures. Refresh the room resource or apply `show_membership_events` to its current
 state. Apply it to history and new timeline rows. Continue to process membership
 events when it is false; the setting does not change membership or delivery.
 
@@ -145,6 +145,20 @@ becomes unavailable.
 
 Remove each row at `expires_at`. Expiry sends no event. Set a timer for the
 next expiry, check again on wake and stop the timer when you close the list.
+
+## Show invitation activity in room history
+
+With `pendingInvitees`, the room timeline also includes `room_invitation_created`.
+Read the sender from `actor_id` and the recipient from `recipient_id`. Use the
+included profiles. The row stays at its original time after acceptance, decline
+or expiry. It requires membership, `message.read` and access to that part of
+the history. Hiding membership activity changes only the display.
+
+Refresh an open room timeline on either `room_invitation_created` or
+`pending_invitees_changed`, even when the member list is closed. Use the event
+cursor with `GetRoomEvents`. A generic change can refer to an invitation
+response, so its ID may have no timeline row. Never construct the row from a
+realtime event. Skip unknown timeline variants and keep the page cursors.
 
 ## Refresh presence and typing
 

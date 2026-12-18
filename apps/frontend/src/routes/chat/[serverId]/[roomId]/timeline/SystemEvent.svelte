@@ -48,6 +48,9 @@
   });
 
   const eventKind = $derived(timelineEventKind(event.event));
+  const recipient = $derived(
+    event.event.kind === TimelineEventKind.RoomInvitationCreated ? event.event.recipient : null
+  );
   const removedBy = $derived(
     event.event.kind === TimelineEventKind.UserLeftRoom ? event.event.removedBy : undefined
   );
@@ -94,6 +97,24 @@
       <span class="iconify icon-[uil--phone-slash] text-base" aria-hidden="true"></span>
     </div>
     <span class="text-sm text-muted">{m('room.system_events.call_ended')}</span>
+  </div>
+{:else if recipient && !recipient.deleted && subject.user}
+  <div class="mt-4 flex items-center gap-4 px-2 desktop-presentation:px-4" data-event-id={event.id}>
+    <div class="flex w-11 shrink-0 items-center justify-center text-muted">
+      <span class="iconify icon-[uil--user-plus] text-base" aria-hidden="true"></span>
+    </div>
+    <span class="text-sm text-muted">
+      <AccountNameTokens
+        text={m('room.system_events.invited_member', {
+          sender: accountNameToken(0),
+          recipient: accountNameToken(1)
+        })}
+        accounts={[
+          { name: subject.name, identity: subject.user },
+          { name: displayName(recipient), identity: recipient }
+        ]}
+      />
+    </span>
   </div>
 {:else if removedBy !== undefined && subject.user}
   <div class="mt-4 flex items-center gap-4 px-2 desktop-presentation:px-4" data-event-id={event.id}>

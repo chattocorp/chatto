@@ -213,7 +213,8 @@
         "one": "autre",
         "other": "autres"
       },
-      "show_less": "afficher moins"
+      "show_less": "afficher moins",
+      "invited_member": "{sender} a invité {recipient} dans ce salon"
     },
     "typing": {
       "one": "{name} est en train d'écrire",

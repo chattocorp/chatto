@@ -213,7 +213,8 @@
         "one": "jiné",
         "other": "ostatní"
       },
-      "show_less": "ukázat méně"
+      "show_less": "ukázat méně",
+      "invited_member": "{sender} zve uživatele {recipient} do této místnosti"
     },
     "typing": {
       "one": "{name} píše",

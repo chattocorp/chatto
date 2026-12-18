@@ -30,6 +30,16 @@ channel room. The recipient accepts or declines in the room welcome screen.
 - The section omits deleted accounts and current members, including people
   who joined directly. It removes each person on acceptance, decline or expiry.
   A pending invitation stays visible if the recipient cannot currently accept it.
+- Each new invitation adds one room activity row that names the sender and
+  recipient. Existing invitations appear at their original time. Sending the
+  same pending invitation again adds no row. A new invitation after decline
+  or expiry adds a new row. Acceptance, decline and expiry do not change the
+  original row or add an invitation outcome. Acceptance can still show a join.
+- The row requires membership and full message read permission for that part
+  of the room history. A restricted join hides invitations sent before the
+  member joined. The membership activity setting applies to current and past
+  rows (FDR-019). The client hides a row if either profile is missing or deleted.
+  The row cannot receive reactions. It adds no unread message or notification.
 - In a private room, the default is to share conversations started after the
   recipient joins. A sender with full history access without privileged mode
   can select **Include previous conversations**. Only the sender can read
@@ -107,6 +117,16 @@ receive a room-only refresh event without the actor, recipient or outcome.
 Expiry needs a client timer. The server derives the list from existing facts
 (ADR-033) and uses the same visibility rules for live delivery and replay
 (ADR-091, ADR-093).
+
+### 5. Show the original invitation in room history
+
+**Decision:** Use the creation fact for the room timeline (ADR-089, ADR-090).
+The sender and recipient appear together only within the reader's history
+access. The row omits the history choice, expiry and status.
+
+**Why:** Members can see who invited someone even after the invitation ends.
+**Tradeoff:** Hiding activity changes display only. A reader with history
+access can still retrieve the event from the timeline API.
 
 ## Gates
 

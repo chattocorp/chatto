@@ -213,7 +213,8 @@
         "one": "cits",
         "other": "citi"
       },
-      "show_less": "rādīt mazāk"
+      "show_less": "rādīt mazāk",
+      "invited_member": "{sender} uzaicināja {recipient} uz šo telpu"
     },
     "typing": {
       "one": "{name} raksta",

@@ -213,7 +213,8 @@
         "one": "anders",
         "other": "anderen"
       },
-      "show_less": "laten minder zien"
+      "show_less": "laten minder zien",
+      "invited_member": "{sender} heeft {recipient} voor deze kamer uitgenodigd"
     },
     "typing": {
       "one": "{name} is aan het typen",

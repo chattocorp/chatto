@@ -287,7 +287,9 @@ describe('room management page identity and realtime authority', () => {
   it('saves and discards only the membership display setting', async () => {
     serveRoom(managedRoom('general', { showMembershipEvents: true }));
     const view = renderSections('general');
-    await expect.element(view.getByLabelText('Show join/leave events')).toBeChecked();
+    await expect
+      .element(view.getByLabelText('Show invitations, joins and departures'))
+      .toBeChecked();
     const checkbox = view.container.querySelector(
       '#room-settings-membership-events'
     ) as HTMLInputElement;
@@ -295,7 +297,9 @@ describe('room management page identity and realtime authority', () => {
     flushSync();
     expect(mocks.updateRoom).not.toHaveBeenCalled();
     formAction(view.container, '#room-settings-membership-events', 'Discard changes').click();
-    await expect.element(view.getByLabelText('Show join/leave events')).toBeChecked();
+    await expect
+      .element(view.getByLabelText('Show invitations, joins and departures'))
+      .toBeChecked();
     checkbox.click();
     submitSection(view.container, '#room-settings-membership-events');
     await vi.waitFor(() =>
@@ -304,7 +308,9 @@ describe('room management page identity and realtime authority', () => {
         showMembershipEvents: false
       })
     );
-    await expect.element(view.getByLabelText('Show join/leave events')).not.toBeChecked();
+    await expect
+      .element(view.getByLabelText('Show invitations, joins and departures'))
+      .not.toBeChecked();
     await vi.waitFor(() =>
       expect(formAction(view.container, '#room-settings-membership-events').disabled).toBe(true)
     );
@@ -313,7 +319,9 @@ describe('room management page identity and realtime authority', () => {
   it('disables membership display editing on older servers', async () => {
     serveRoom(managedRoom('general'));
     const view = renderSections('general');
-    await expect.element(view.getByLabelText('Show join/leave events')).toBeDisabled();
+    await expect
+      .element(view.getByLabelText('Show invitations, joins and departures'))
+      .toBeDisabled();
     await expect
       .element(view.getByText('Update this server to change how membership activity is shown.'))
       .toBeVisible();

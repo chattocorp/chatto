@@ -229,7 +229,8 @@
         "many": "آخرون",
         "other": "آخرون"
       },
-      "show_less": "عرض أقل"
+      "show_less": "عرض أقل",
+      "invited_member": "دعا {sender} {recipient} إلى هذه الغرفة"
     },
     "typing": {
       "one": "{name} يكتب",

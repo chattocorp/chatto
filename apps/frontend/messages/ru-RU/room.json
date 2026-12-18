@@ -213,7 +213,8 @@
         "one": "другой",
         "other": "другие"
       },
-      "show_less": "показывать меньше"
+      "show_less": "показывать меньше",
+      "invited_member": "{sender} приглашает {recipient} в эту комнату"
     },
     "typing": {
       "one": "{name} печатает",

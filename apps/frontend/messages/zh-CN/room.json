@@ -213,7 +213,8 @@
         "one": "其他人",
         "other": "其他人"
       },
-      "show_less": "收起"
+      "show_less": "收起",
+      "invited_member": "{sender} 邀请了 {recipient} 加入此房间"
     },
     "typing": {
       "one": "{name} 正在输入",

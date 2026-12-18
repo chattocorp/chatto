@@ -219,7 +219,8 @@
         "many": "інших людей",
         "other": "інших людей"
       },
-      "show_less": "показувати менше"
+      "show_less": "показувати менше",
+      "invited_member": "{sender} запрошує {recipient} до цієї кімнати"
     },
     "typing": {
       "one": "{name} пише",

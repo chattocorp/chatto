@@ -213,7 +213,8 @@
         "one": "annan",
         "other": "andra"
       },
-      "show_less": "visa mindre"
+      "show_less": "visa mindre",
+      "invited_member": "{sender} bjöd in {recipient} till det här rummet"
     },
     "typing": {
       "one": "{name} skriver",

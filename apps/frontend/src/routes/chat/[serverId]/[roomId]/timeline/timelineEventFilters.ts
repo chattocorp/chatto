@@ -22,6 +22,14 @@ export function filterTimelineActivity(
 ): TimelineEventView[] {
   return events.filter((event) => {
     switch (event.event?.kind) {
+      case TimelineEventKind.RoomInvitationCreated:
+        return (
+          showMembershipEvents &&
+          !!event.actor &&
+          !event.actor.deleted &&
+          !!event.event.recipient &&
+          !event.event.recipient.deleted
+        );
       case TimelineEventKind.UserJoinedRoom:
       case TimelineEventKind.UserLeftRoom:
         // SystemEventGroup omits membership activity without a visible actor.

@@ -219,7 +219,8 @@
         "many": "innych osób",
         "other": "innych osób"
       },
-      "show_less": "pokazuj mniej"
+      "show_less": "pokazuj mniej",
+      "invited_member": "{sender} zaprasza użytkownika {recipient} do tego pokoju"
     },
     "typing": {
       "one": "{name} pisze",

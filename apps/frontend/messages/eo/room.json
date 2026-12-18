@@ -213,7 +213,8 @@
         "one": "alia",
         "other": "aliaj"
       },
-      "show_less": "montri malpli"
+      "show_less": "montri malpli",
+      "invited_member": "{sender} invitis {recipient} al ĉi tiu ĉambro"
     },
     "typing": {
       "one": "{name} skribas",

@@ -213,7 +213,8 @@
         "one": "diğer",
         "other": "diğerleri"
       },
-      "show_less": "daha az göster"
+      "show_less": "daha az göster",
+      "invited_member": "{sender}, {recipient} adlı kullanıcıyı bu odaya davet etti"
     },
     "typing": {
       "one": "{name} yazıyor",

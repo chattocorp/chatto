@@ -213,7 +213,8 @@
         "one": "muud",
         "other": "teised"
       },
-      "show_less": "näita vähem"
+      "show_less": "näita vähem",
+      "invited_member": "{sender} kutsus kasutaja {recipient} sellesse ruumi"
     },
     "typing": {
       "one": "{name} kirjutab",
