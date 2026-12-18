@@ -331,6 +331,26 @@ function roomData(members: RoomMember[], totalCount: number, hasMore: boolean): 
   };
 }
 
+function mockPendingInvitee() {
+  const connection = server.scope.connection;
+  getUserStore('test-server', connection.queryScope).set(
+    'user-9',
+    userProfileFixture({
+      id: 'user-9',
+      login: 'user9',
+      displayName: 'User 9',
+      deleted: false,
+      avatarUrl: null
+    })
+  );
+  invitations.listPendingInvitees.mockReturnValue({
+    invitees: [
+      { recipientId: 'user-9', expiresAt: Timestamp.fromDate(new Date(Date.now() + 60_000)) }
+    ]
+  });
+  return new PendingInviteesStore(connection, 'test-server', 'room-1');
+}
+
 function mockRoomMembers(members: RoomMember[], totalCount = members.length, hasMore = false) {
   memberDirectoryMocks.listRoomMembers.mockResolvedValue(memberPage(members, totalCount, hasMore));
 }
@@ -489,27 +509,10 @@ describe('RoomSidebar', () => {
   it.each(['desktop', 'overlay'] as const)(
     'searches invited people separately from members in the %s pane',
     async (presentation) => {
-      const connection = server.scope.connection;
-      const invitees = new PendingInviteesStore(connection, 'test-server', 'room-1');
-      getUserStore('test-server', connection.queryScope).set(
-        'user-9',
-        userProfileFixture({
-          id: 'user-9',
-          login: 'user9',
-          displayName: 'User 9',
-          deleted: false,
-          avatarUrl: null
-        })
-      );
-      invitations.listPendingInvitees.mockReturnValue({
-        invitees: [
-          { recipientId: 'user-9', expiresAt: Timestamp.fromDate(new Date(Date.now() + 60_000)) }
-        ]
-      });
       const { container } = render(RoomSidebarTestHarness, {
         roomData: roomData([], 0, false),
         presentation,
-        pendingInviteesStore: invitees
+        pendingInviteesStore: mockPendingInvitee()
       });
       await expect.element(page.getByTestId('room-invitee-card')).toHaveTextContent('User 9');
       expect(memberGroupLabels(container)).toEqual(['Online (1)', 'Invited (1)']);
@@ -834,7 +837,7 @@ describe('RoomSidebar', () => {
     expect(q(container, 'h1')?.textContent).toContain('Members (1)');
   });
 
-  it('orders online people, bots, and offline people without counting bots twice', async () => {
+  it('shows invitees after bots and before collapsed offline members without counting invitees', async () => {
     mockRoomMembers([
       { ...member(1), displayName: 'Zara Human' },
       { ...member(2), displayName: 'Beta Bot', isBot: true },
@@ -848,11 +851,16 @@ describe('RoomSidebar', () => {
     ]);
 
     const { container } = render(RoomSidebarTestHarness, {
-      props: { roomData: roomData([], 0, false) }
+      props: { roomData: roomData([], 0, false), pendingInviteesStore: mockPendingInvitee() }
     });
 
     await vi.waitFor(() => {
-      expect(memberGroupLabels(container)).toEqual(['Online (1)', 'Bots (2)', 'Offline (1)']);
+      expect(memberGroupLabels(container)).toEqual([
+        'Online (1)',
+        'Bots (2)',
+        'Invited (1)',
+        'Offline (1)'
+      ]);
     });
     expect(renderedMemberTitles(memberGroup(container, 'Online (1)'))).toEqual([
       'View profile of Zara Human'

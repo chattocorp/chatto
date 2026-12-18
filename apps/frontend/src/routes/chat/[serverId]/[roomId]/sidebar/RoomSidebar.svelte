@@ -329,14 +329,13 @@ calls, and similar room-specific panels can plug into the same shell. See the
 
     addGroup('online', m('room.sidebar.online', { count: onlineMembers.length }), onlineMembers);
     addGroup('bots', m('room.sidebar.bots', { count: botMembers.length }), botMembers);
+    addGroup('invited', m('room.sidebar.invited', { count: invited.length }), invited);
     addGroup(
       'offline',
       m('room.sidebar.offline', { count: offlineMembers.length }),
       offlineMembers,
       true
     );
-
-    addGroup('invited', m('room.sidebar.invited', { count: invited.length }), invited);
     return groups;
   });
 

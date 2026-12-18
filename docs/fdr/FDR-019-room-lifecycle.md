@@ -252,6 +252,6 @@ the cutoff after you admit a restricted member.
 
 Members with `room.invite` can invite human server members. Invited rooms
 appear in the sidebar before membership. Acceptance bypasses `room.join` only.
-Only current members can see pending invitees below the member list. The
+Only current members can see pending invitees in the member list. The
 member preview and management permissions do not grant this access.
 See [FDR-051](FDR-051-room-invitations.md).

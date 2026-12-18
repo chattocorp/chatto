@@ -23,10 +23,11 @@ channel room. The recipient accepts or declines in the room welcome screen.
   pending invitation. Sending it again does not extend its expiry or change
   its history choice.
 - The member list of an active, non-universal channel room shows **Invited**
-  below the members when invitations are pending. This includes conversations
-  and voice rooms. Member search also finds invitees. They do not count as
-  members, affect the room name, receive member actions or appear as room
-  mention candidates.
+  when invitations are pending. This includes conversations and voice rooms.
+  The section order is **Online**, **Bots**, **Invited**, then **Offline**.
+  Empty sections stay hidden. Member search also finds invitees. They do
+  not count as members, affect the room name, receive member actions or
+  appear as room mention candidates.
 - The section omits deleted accounts and current members, including people
   who joined directly. It removes each person on acceptance, decline or expiry.
   A pending invitation stays visible if the recipient cannot currently accept it.

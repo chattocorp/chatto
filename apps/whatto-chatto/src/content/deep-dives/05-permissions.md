@@ -72,10 +72,11 @@ invitation or when adding a member (FDR-019, FDR-051). A mention or a new
 reply does not give a restricted member access to an older thread (FDR-039).
 
 Each current member of a channel room can see who has a pending invitation
-to it. The member list shows these people below the members, but they are
-not members. A join preview, management rights or privileged mode do not give
-this access. Only the sender and the recipient can read the invitation, and
-only the sender can see its history choice. The room history shows who
+to it. The member list shows them in **Invited** before **Offline**.
+Invitees do not count as members. A join preview, management rights or
+privileged mode do not give this access. Only the sender and the recipient
+can read the invitation. Only the sender can see its history choice.
+The room history shows who
 invited whom only to a reader who can read that part of the history
 (FDR-051).
 
