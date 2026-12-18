@@ -156,6 +156,8 @@ calls, and similar room-specific panels can plug into the same shell. See the
   const isInThisCall = $derived(serverUi(serverScope.store).voiceCall.isInCall(roomId));
 
   const members = $derived(membersStore.filteredMembers);
+  // The pane spreads new props on room updates. Retain again only if the store changes.
+  const inviteesStore = $derived(pendingInviteesStore);
   const allMembers = $derived(membersStore.members);
   const memberCount = $derived(membersStore.totalCount);
   const membersPending = $derived(
@@ -304,7 +306,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
   type SidebarRow = RoomMember & { invited?: true };
   const invited = $derived.by(() => {
     const currentIds = new Set(allMembers.map((member) => member.id));
-    const matches = pendingInviteesStore?.filtered(membersStore.activeSearch) ?? [];
+    const matches = inviteesStore?.filtered(membersStore.activeSearch) ?? [];
     return sortByName(matches.filter((user) => !currentIds.has(user.id))).map((user) => ({
       ...user,
       invited: true as const
@@ -485,7 +487,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
       />
     {/key}
   {:else if activePanel === 'members'}
-    <div class="flex min-h-0 flex-1 flex-col" {@attach () => pendingInviteesStore?.retain()}>
+    <div class="flex min-h-0 flex-1 flex-col" {@attach () => inviteesStore?.retain()}>
       {#if onInviteMember}
         <div class="shrink-0 p-2">
           <Button size="sm" variant="secondary" fullWidth onclick={onInviteMember}>

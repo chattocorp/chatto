@@ -1,4 +1,5 @@
 import { RoomDirectoryService } from '@chatto/api-types/api/v1/room_directory_connect';
+import { RoomInvitationService } from '@chatto/api-types/api/v1/room_invitations_connect';
 import {
   fakeServer,
   mockService,
@@ -725,6 +726,47 @@ describe('ServerStateStore disposal', () => {
 });
 
 describe('Pending invitee reconciliation', () => {
+  it.each(['U1', 'U2'])(
+    'keeps the invitee list and room window warm on a post by %s',
+    async (actorId) => {
+      const invitations = mockService(RoomInvitationService);
+      invitations.listPendingInvitees.mockReturnValue({ invitees: [] });
+      const config = fakeServer((router) => router.service(RoomInvitationService, invitations));
+      const connection = new FakeServerConnection([]);
+      connection.getAPI = (factory) => factory(config as never);
+      const store = makeStore(connection);
+      store.projection.rooms.set(
+        'R1',
+        new RoomWithViewerState({
+          room: { id: 'R1' },
+          viewerState: {
+            isMember: true,
+            permissions: [{ permission: 'message.read', granted: true }]
+          }
+        })
+      );
+      const room = store.rooms.messages('R1');
+      const release = store.rooms.pendingInvitees('R1').retain();
+      await vi.waitFor(() => expect(invitations.listPendingInvitees).toHaveBeenCalledOnce());
+      const refresh = vi.spyOn(room, 'refreshCurrentWindow');
+      store.realtimeProjectionHandler(
+        new RealtimeProjectionUpdate({
+          cursor: 'post',
+          event: new RealtimeEvent({
+            id: 'POST',
+            actorId,
+            event: { case: 'messagePosted', value: { roomId: 'R1' } }
+          })
+        })
+      );
+      await store.waitForRealtimeReconciliation();
+      expect(apiMocks.readMessages).toHaveBeenCalledExactlyOnceWith('R1', ['POST'], 'post');
+      expect(invitations.listPendingInvitees).toHaveBeenCalledOnce();
+      expect(refresh).not.toHaveBeenCalled();
+      release();
+    }
+  );
+
   it.each(['roomInvitationCreated', 'pendingInviteesChanged'] as const)(
     'refreshes only the loaded root window for %s without an open member panel',
     async (kind) => {
