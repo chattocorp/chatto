@@ -39,7 +39,8 @@ channel room. The recipient accepts or declines in the room welcome screen.
   of the room history. A restricted join hides invitations sent before the
   member joined. The membership activity setting applies to current and past
   rows (FDR-019). The client hides a row if either profile is missing or deleted.
-  The row cannot receive reactions. It adds no unread message or notification.
+  The row cannot receive replies or reactions. It adds no unread message or
+  notification.
 - In a private room, the default is to share conversations started after the
   recipient joins. A sender with full history access without privileged mode
   can select **Include previous conversations**. Only the sender can read
@@ -108,6 +109,8 @@ pending invitation, including invitations sent before this change. Membership
 alone is sufficient. A preview, an invitation, management rights or privileged
 mode cannot replace it. Only the sender and recipient can read the invitation.
 Only the sender can see the history choice.
+Other members can see the invitation ID in the timeline and in the realtime
+refresh event at creation, so access checks must never rely on its secrecy.
 
 **Why:** Members can see who else has already been invited before they send
 an invitation.

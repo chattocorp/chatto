@@ -133,6 +133,8 @@ func (x *RoomTimelineRoomEvent) GetRemovedByUserId() string {
 // A member sent an invitation. The event actor is the sender. This historical
 // row gives no information about the recipient's response or current status.
 // Access follows room history. The membership activity setting controls display.
+// This row and the realtime refresh event at creation use the invitation ID
+// as their event ID, so access checks must never rely on its secrecy.
 type RoomTimelineInvitationCreatedEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Room the recipient was invited to.

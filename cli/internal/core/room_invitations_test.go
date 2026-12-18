@@ -358,6 +358,7 @@ func TestRoomInvitationTimelineActivity(t *testing.T) {
 	_, err = c.JoinRoom(ctx, reader.Id, KindChannel, reader.Id, room)
 	require.NoError(t, err)
 	require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, room, reader.Id, PermMessageRead))
+	require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, room, reader.Id, PermMessagePost))
 	var ids []string
 	for _, accept := range []bool{false, true} {
 		v, err := c.RoomInvitations().Create(ctx, sender, room, recipient, false)
@@ -370,6 +371,14 @@ func TestRoomInvitationTimelineActivity(t *testing.T) {
 		added, err := c.ReactionModel().AddReaction(ctx, ReactionMutationInput{ActorID: reader.Id, RoomID: room, MessageEventID: v.ID, Emoji: "thumbsup"})
 		require.ErrorIs(t, err, ErrNotFound)
 		require.False(t, added)
+		// Check both public preflight and the underlying write command.
+		_, err = c.Messages().PostMessage(ctx, MessagePostInput{
+			ActorID: reader.Id, RoomID: room, Body: "reply", InReplyTo: v.ID,
+		})
+		require.ErrorIs(t, err, ErrInvalidArgument)
+		reply, err := c.PostMessage(ctx, KindChannel, room, reader.Id, "reply", nil, "", v.ID, nil, false)
+		require.ErrorIs(t, err, ErrNotFound)
+		require.Nil(t, reply)
 		_, err = c.RoomInvitations().Respond(ctx, recipient, v.ID, accept)
 		require.NoError(t, err)
 		page, err := c.RoomTimelineReads().GetRoomEvents(ctx, RoomTimelineEventsInput{ActorID: reader.Id, RoomID: room, Limit: 20})
