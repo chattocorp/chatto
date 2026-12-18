@@ -72,6 +72,11 @@
     "unknown": "Neznámý",
     "deleted_user": "[smazaný uživatel]",
     "group_conversation": "Skupinová konverzace",
+    "members_and_others_count": {
+      "one": "{names} a {count} další",
+      "few": "{names} a {count} další",
+      "other": "{names} a {count} dalších"
+    },
     "got_it": "Rozumím",
     "saved": "Uloženo!",
     "rooms": "Pokoje",

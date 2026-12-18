@@ -72,6 +72,10 @@
     "unknown": "Onbekend",
     "deleted_user": "[verwijderde gebruiker]",
     "group_conversation": "Groepsgesprek",
+    "members_and_others_count": {
+      "one": "{names} en {count} andere",
+      "other": "{names} en {count} anderen"
+    },
     "got_it": "Begrepen",
     "saved": "Opgeslagen!",
     "rooms": "Kamers",

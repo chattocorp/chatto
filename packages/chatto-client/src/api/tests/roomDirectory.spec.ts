@@ -37,6 +37,13 @@ describe('createRoomDirectoryAPI', () => {
     vi.resetAllMocks();
   });
 
+  it.each([undefined, 0, 12])('preserves the optional member count %s', async (memberCount) => {
+    mocks.getRoom.mockReturnValueOnce({ room: { room: { id: 'room' }, memberCount } });
+    const room = await directoryAPI().getRoom('room');
+    expect(room).not.toBeNull();
+    expect(room?.memberCount).toBe(memberCount);
+  });
+
   it('maps creation time and accepts older servers without it', async () => {
     mocks.getRoom.mockReturnValueOnce({
       room: {

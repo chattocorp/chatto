@@ -72,6 +72,9 @@
     "unknown": "Nezināms",
     "deleted_user": "[dzēsts lietotājs]",
     "group_conversation": "Grupas saruna",
+    "members_and_others_count": {
+      "other": "{names} un vēl {count}"
+    },
     "got_it": "Sapratu",
     "saved": "Saglabāts!",
     "rooms": "Istabas",

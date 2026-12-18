@@ -72,6 +72,10 @@
     "unknown": "Unknown",
     "deleted_user": "[deleted user]",
     "group_conversation": "Group conversation",
+    "members_and_others_count": {
+      "one": "{names} and {count} other",
+      "other": "{names} and {count} others"
+    },
     "got_it": "Got it",
     "saved": "Saved!",
     "rooms": "Rooms",

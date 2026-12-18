@@ -72,6 +72,10 @@
     "unknown": "Nekonata",
     "deleted_user": "[forigita uzanto]",
     "group_conversation": "Grupa konversacio",
+    "members_and_others_count": {
+      "one": "{names} kaj {count} alia",
+      "other": "{names} kaj {count} aliaj"
+    },
     "got_it": "Kaptis",
     "saved": "Konservite!",
     "rooms": "Ĉambroj",

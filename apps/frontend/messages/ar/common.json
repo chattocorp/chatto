@@ -72,6 +72,11 @@
     "unknown": "غير معروف",
     "deleted_user": "[مستخدم محذوف]",
     "group_conversation": "محادثة جماعية",
+    "members_and_others_count": {
+      "few": "{names} و{count} آخرين",
+      "many": "{names} و{count} آخرين",
+      "other": "{names} و{count} آخرين"
+    },
     "got_it": "فهمت",
     "saved": "تم الحفظ!",
     "rooms": "الغرف",

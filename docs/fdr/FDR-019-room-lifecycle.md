@@ -42,12 +42,20 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
   A private room stays private for its lifetime. In a room group, its name
   is optional and its managers can remove the name later. Outside a room
   group, the room is a conversation and cannot have a name.
-- **Labels of private rooms without a name** — the room directory gives the
-  members of such a room the sorted IDs of up to 10 active members. This is
-  the same limit as for DM participants. Clients show the names of the other
-  members, in the same form as a DM label. The order of the names stays the
-  same when clients read the room again. Other readers, such as invitees and managers who are not members, do
-  not get the member IDs. Their clients show the label "Group conversation".
+- **Member count** — the room directory, room group entries and realtime
+  snapshots give the active member count to members and people who can join
+  directly. An invitation or management permission alone does not grant
+  access. Zero means the room is empty. Deleted DM participants keep their
+  placeholders and do not count. Universal rooms omit the count because
+  membership depends on each account's current permission to join.
+- **Labels of private rooms without a name** — the room directory gives members
+  up to 10 sorted member IDs for the label. With up
+  to 10 members, the label shows the names of the other members in that order.
+  With more than 10, it shows the first two other names and a count of the
+  remaining people. The label excludes the viewer. For example, a member of
+  a 12-person conversation sees "Ana, Ben and 9 others". Invitees and managers
+  outside the room get neither the IDs nor the total. Their clients show
+  "Group conversation".
   A three-person icon identifies a conversation. A closed lock identifies a
   private room in a room group, even when it has no name. Call rooms keep
   their phone icon (FDR-016).

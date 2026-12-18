@@ -928,6 +928,7 @@ viewer.
 | `has_message_history` | `optional bool` | Whether this DM has an ordinary root message that the viewer can read. Absent for channel rooms. |
 | `last_message_at` | `google.protobuf.Timestamp` | Creation time of the latest ordinary message the member can read in a DM or group conversation, including thread replies. Only threads visible in the member's history count. Interaction-only access limits this to related threads. Edits, retractions and historical imports do not change the time. Absent for other rooms, nonmembers or when no ordinary message is readable. Older servers can omit this field. Absence does not prove inactivity. |
 | `last_root_message_at` | `google.protobuf.Timestamp` | Creation time of the latest ordinary root message, excluding thread replies. Uses the same visibility, import, and absence rules as last_message_at. |
+| `member_count` | `optional int32` | Total active members, including the viewer if they are a member. Only members and viewers who can join directly receive the count. A pending invitation alone does not qualify. Deleted DM participants remain in member_user_ids but do not count. Absent for Universal rooms and on older servers. Zero means the room has no active members. |
 
 <a id="chatto-api-v1-SidebarLink"></a>
 

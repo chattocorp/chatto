@@ -6,7 +6,11 @@ import { directMessageLabels } from './directMessageLabels';
 
 /** Returns the localized labels for rooms without a name of their own. */
 export function roomLabels(): RoomLabels {
-  return { ...directMessageLabels(), unnamedRoom: m('common.group_conversation') };
+  return {
+    ...directMessageLabels(),
+    unnamedRoom: m('common.group_conversation'),
+    membersAndOthers: (names, count) => m('common.members_and_others_count', { names, count })
+  };
 }
 
 /**
@@ -15,7 +19,7 @@ export function roomLabels(): RoomLabels {
  * name. See `roomDisplayName`.
  */
 export function roomListName(
-  room: Pick<RoomListItem, 'name' | 'type' | 'members'>,
+  room: Pick<RoomListItem, 'name' | 'type' | 'members' | 'memberCount'>,
   currentUserId: string | null | undefined,
   getDisplayName?: (userId: string, fallback: string) => string
 ): string {

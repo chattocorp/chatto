@@ -432,10 +432,19 @@ uses the same thread and history limits as the timeline. A reply in a hidden
 thread does not advance either time. The server omits these times for
 nonmembers and when no post qualifies.
 
-A room summary also gives up to 10 sorted member IDs for a private room
-without a name, but only to its members. The snapshot loads their profiles, and the room list
-keeps them as the room's `members`. `roomDisplayName` makes the room label
-from them, as it does for a DM.
+Room summaries include `memberCount` when the viewer belongs to the room
+or can join it directly. The count excludes deleted accounts, even in DMs
+that keep a placeholder for a deleted participant. A zero count means the
+room is empty. Universal rooms and older servers omit the count. An invitation
+alone does not give access to it.
+
+For a private room without a name, only members receive up to 10 sorted
+member IDs. The room list exposes the profiles as `members`. The total
+includes the viewer even when the viewer's ID is outside the first 10.
+For more than 10 members, `roomDisplayName` passes up to two other names and
+the number of remaining people to `RoomLabels.membersAndOthers`. It excludes
+the viewer from both. If the server omits the total or the client omits the
+formatter, the label uses the available names.
 
 ## Pending room invitees
 

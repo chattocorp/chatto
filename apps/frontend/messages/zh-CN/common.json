@@ -72,6 +72,9 @@
     "unknown": "未知",
     "deleted_user": "[已删除的用户]",
     "group_conversation": "群组对话",
+    "members_and_others_count": {
+      "other": "{names}和另外 {count} 人"
+    },
     "got_it": "知道了",
     "saved": "已保存！",
     "rooms": "聊天室",

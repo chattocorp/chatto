@@ -57,6 +57,15 @@ function projectedRoom(
 }
 
 describe('RoomListView', () => {
+  it('keeps the total member count even before the sampled profiles load', () => {
+    const projection = new ServerProjectionStore();
+    const room = projectedRoom('group');
+    room.memberCount = 12;
+    projection.rooms.set('group', room);
+    const { roomList } = roomListFor(projection);
+    expect(roomList.rooms[0]).toMatchObject({ memberCount: 12, members: [] });
+  });
+
   it('exposes authoritative DM activity and keeps unknown activity absent', () => {
     const projection = new ServerProjectionStore();
     const room = projectedRoom('dm', { kind: RoomKind.DM });
@@ -215,7 +224,8 @@ describe('roomDisplayName', () => {
   const labels: RoomLabels = {
     currentUser: 'you',
     deletedUser: 'Deleted user',
-    unnamedRoom: 'Group conversation'
+    unnamedRoom: 'Group conversation',
+    membersAndOthers: (names, count) => `${names} and ${count} others`
   };
   const member = (id: string, displayName: string) => ({
     id,
@@ -235,6 +245,38 @@ describe('roomDisplayName', () => {
     expect(roomDisplayName({ name: '', type: RoomKind.CHANNEL, members }, 'self', labels)).toBe(
       'Ana, Ben'
     );
+  });
+
+  it('counts everyone except the viewer and the displayed names, even if the viewer is outside the sample', () => {
+    const others = Array.from({ length: 8 }, (_, i) => member(String(i), `Other ${i}`));
+    const room = { name: '', type: RoomKind.CHANNEL, memberCount: 12 };
+    for (const sample of [members, members.slice(1)]) {
+      expect(
+        roomDisplayName({ ...room, members: [...sample, ...others].slice(0, 10) }, 'self', labels)
+      ).toBe('Ana, Ben and 9 others');
+    }
+  });
+
+  it('counts people whose profiles are still loading and skips deleted profiles', () => {
+    const room = { name: '', type: RoomKind.CHANNEL, memberCount: 11 };
+    const partial = [members[0], { ...members[1], deleted: true }, members[2]];
+    expect(roomDisplayName({ ...room, members: partial }, 'self', labels)).toBe('Ben and 9 others');
+    expect(roomDisplayName({ ...room, members: [members[0]] }, 'self', labels)).toBe(
+      'Group conversation'
+    );
+  });
+
+  it('preserves the full list at ten members or when an older server sends no count', () => {
+    const sample = [...members, ...Array.from({ length: 7 }, (_, i) => member(String(i), `P${i}`))];
+    for (const memberCount of [10, undefined]) {
+      expect(
+        roomDisplayName(
+          { name: '', type: RoomKind.CHANNEL, members: sample, memberCount },
+          'self',
+          labels
+        )
+      ).toBe('Ana, Ben, P0, P1, P2, P3, P4, P5, P6');
+    }
   });
 
   it('leaves deleted accounts out of the label of a private room', () => {

@@ -72,6 +72,9 @@
     "unknown": "לא ידוע",
     "deleted_user": "[משתמש שנמחק]",
     "group_conversation": "שיחה קבוצתית",
+    "members_and_others_count": {
+      "other": "{names} ועוד {count}"
+    },
     "got_it": "הבנתי",
     "saved": "נשמר!",
     "rooms": "חדרים",

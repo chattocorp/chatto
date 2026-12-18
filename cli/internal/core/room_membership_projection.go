@@ -2,6 +2,8 @@ package core
 
 import (
 	"fmt"
+	"iter"
+	"maps"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -212,6 +214,16 @@ func (p *RoomMembershipProjection) historyAccess(roomID, userID string) (uint64,
 	defer p.RUnlock()
 	cutoff, member := p.byRoom[roomID][userID]
 	return cutoff, member
+}
+
+// countMembers checks the viewer and counts the same membership without
+// copying IDs. count must consume the iterator before the read lock is released.
+func (p *RoomMembershipProjection) countMembers(roomID, viewerID string, count func(iter.Seq[string]) int) (int, bool) {
+	p.RLock()
+	defer p.RUnlock()
+	members := p.byRoom[roomID]
+	_, joined := members[viewerID]
+	return count(maps.Keys(members)), joined
 }
 
 // Members returns the user IDs of the room's current members. The returned

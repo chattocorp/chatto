@@ -712,6 +712,17 @@ func (m *RoomMembershipModel) ListRoomMemberIDsForList(ctx context.Context, acto
 	return m.listRoomMemberIDsForRead(ctx, actorID, roomID, true)
 }
 
+func (m *RoomMembershipModel) explicitRoomMemberCount(roomID, viewerID string) (int, bool) {
+	return m.rooms.countExplicitRoomMembers(roomID, viewerID, m.users.countActiveIDs)
+}
+
+// explicitRoomMembers returns the same membership snapshot with and without
+// inactive IDs. The directory uses it after checking the viewer's access.
+func (m *RoomMembershipModel) explicitRoomMembers(roomID string) (all, active []string) {
+	all = m.rooms.explicitRoomMemberIDs(roomID)
+	return all, m.users.activeIDs(all)
+}
+
 // ListActiveRoomMemberIDs authorizes a membership listing and removes deleted,
 // shredded, and unknown users without reading or decrypting user profiles.
 func (m *RoomMembershipModel) ListActiveRoomMemberIDs(ctx context.Context, actorID, roomID string) ([]string, error) {

@@ -72,6 +72,9 @@
     "unknown": "Bilinmiyor",
     "deleted_user": "[kullanıcı silindi]",
     "group_conversation": "Grup sohbeti",
+    "members_and_others_count": {
+      "other": "{names} ve {count} kişi daha"
+    },
     "got_it": "Anladım",
     "saved": "Kaydedildi!",
     "rooms": "Odalar",
