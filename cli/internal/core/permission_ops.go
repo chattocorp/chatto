@@ -1,25 +1,11 @@
 package core
 
-import (
-	"context"
-	"errors"
-	"fmt"
+import "context"
 
-	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
-)
-
-// ============================================================================
-// Permission Operations
-// ============================================================================
-//
-// These ChattoCore methods append scoped RBAC Grant / Deny / Clear facts.
-// They apply scope-validity checks (PermissionAppliesAtScope) and
-// permission-shape validation (ValidatePermission), then wait for the local
-// RBAC projection to catch up before returning.
-//
-// Subject disambiguation by naming convention:
-//   - Role: lowercase word (e.g., "owner", "admin", "moderator")
-//   - User ID: starts with "U" (e.g., "U9mP2qR5tYz3wK")
+// The Grant, Deny and Clear methods let tests in core and other packages set
+// permissions without authorization. Production changes go through
+// SetRolePermissionState or SetUserPermissionState, which check authorization
+// on each write attempt.
 
 // ----------------------------------------------------------------------------
 // Server-scope role grants
@@ -27,133 +13,59 @@ import (
 
 // GrantServerPermission grants a permission to a role's server-level default.
 func (c *ChattoCore) GrantServerPermission(ctx context.Context, actorID, roleName string, perm Permission) error {
-	if err := ValidatePermission(perm); err != nil {
-		return err
-	}
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionGranted{
-		RbacPermissionGranted: rbacRolePermissionGrantedEvent(ScopeServer, "", roleName, perm),
-	}})
-	_, err := c.appendRBACEvent(ctx, event, func() error {
-		if c.rbacModel.decision(ScopeServer, "", roleName, perm) == DecisionAllow {
-			return errRBACNoop
-		}
-		return nil
-	})
-	if errors.Is(err, errRBACNoop) {
-		return nil
-	}
-	return err
+	return c.applyPermissionState(ctx, actorID, ScopeServer, "", rbacRoleSubject, roleName, perm, PermissionStateAllow, nil)
 }
 
 // DenyServerPermission denies a permission at a role's server-level default.
 func (c *ChattoCore) DenyServerPermission(ctx context.Context, actorID, roleName string, perm Permission) error {
-	if err := ValidatePermission(perm); err != nil {
-		return err
-	}
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionDenied{
-		RbacPermissionDenied: rbacRolePermissionDeniedEvent(ScopeServer, "", roleName, perm),
-	}})
-	_, err := c.appendRBACEvent(ctx, event, nil)
-	return err
+	return c.applyPermissionState(ctx, actorID, ScopeServer, "", rbacRoleSubject, roleName, perm, PermissionStateDeny, nil)
 }
 
 // ClearServerPermissionState clears both grant and denial for a permission.
 func (c *ChattoCore) ClearServerPermissionState(ctx context.Context, actorID, roleName string, perm Permission) error {
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionCleared{
-		RbacPermissionCleared: rbacRolePermissionClearedEvent(ScopeServer, "", roleName, perm),
-	}})
-	_, err := c.appendRBACEvent(ctx, event, nil)
-	return err
+	return c.applyPermissionState(ctx, actorID, ScopeServer, "", rbacRoleSubject, roleName, perm, PermissionStateNone, nil)
 }
 
 // ----------------------------------------------------------------------------
 // User-level overrides
 // ----------------------------------------------------------------------------
-//
-// User-level grants/denies sit alongside role-based decisions in the RBAC
-// projection. The walker consults user-level decisions FIRST (before any role), so an
-// explicit user-deny blocks the action even for owners and an explicit
-// user-grant allows it even when no role grants it.
 
 // GrantUserPermission grants a permission directly to a user at server scope.
 func (c *ChattoCore) GrantUserPermission(ctx context.Context, actorID, userID string, perm Permission) error {
-	if err := ValidatePermission(perm); err != nil {
-		return err
-	}
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionGranted{
-		RbacPermissionGranted: rbacUserPermissionGrantedEvent(ScopeServer, "", userID, perm),
-	}})
-	_, err := c.appendRBACEvent(ctx, event, nil)
-	return err
+	return c.applyPermissionState(ctx, actorID, ScopeServer, "", rbacUserSubject, userID, perm, PermissionStateAllow, nil)
 }
 
 // DenyUserPermission denies a permission directly to a user at server scope.
 func (c *ChattoCore) DenyUserPermission(ctx context.Context, actorID, userID string, perm Permission) error {
-	if err := ValidatePermission(perm); err != nil {
-		return err
-	}
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionDenied{
-		RbacPermissionDenied: rbacUserPermissionDeniedEvent(ScopeServer, "", userID, perm),
-	}})
-	_, err := c.appendRBACEvent(ctx, event, nil)
-	return err
+	return c.applyPermissionState(ctx, actorID, ScopeServer, "", rbacUserSubject, userID, perm, PermissionStateDeny, nil)
 }
 
 // ClearUserPermissionState clears both the grant and denial for a user-level
 // permission at server scope.
 func (c *ChattoCore) ClearUserPermissionState(ctx context.Context, actorID, userID string, perm Permission) error {
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionCleared{
-		RbacPermissionCleared: rbacUserPermissionClearedEvent(ScopeServer, "", userID, perm),
-	}})
-	_, err := c.appendRBACEvent(ctx, event, nil)
-	return err
+	return c.applyPermissionState(ctx, actorID, ScopeServer, "", rbacUserSubject, userID, perm, PermissionStateNone, nil)
 }
 
 // GrantUserRoomPermission grants a permission directly to a user for a specific room.
 func (c *ChattoCore) GrantUserRoomPermission(ctx context.Context, actorID, roomID, userID string, perm Permission) error {
-	if !PermissionAppliesAtScope(perm, ScopeRoom) {
-		return fmt.Errorf("permission %s does not apply at room scope", perm)
-	}
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionGranted{
-		RbacPermissionGranted: rbacUserPermissionGrantedEvent(ScopeRoom, roomID, userID, perm),
-	}})
-	_, err := c.appendRBACEvent(ctx, event, nil)
-	return err
+	return c.applyPermissionState(ctx, actorID, ScopeRoom, roomID, rbacUserSubject, userID, perm, PermissionStateAllow, nil)
 }
 
 // DenyUserRoomPermission denies a permission directly to a user for a specific room.
 func (c *ChattoCore) DenyUserRoomPermission(ctx context.Context, actorID, roomID, userID string, perm Permission) error {
-	if !PermissionAppliesAtScope(perm, ScopeRoom) {
-		return fmt.Errorf("permission %s does not apply at room scope", perm)
-	}
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionDenied{
-		RbacPermissionDenied: rbacUserPermissionDeniedEvent(ScopeRoom, roomID, userID, perm),
-	}})
-	_, err := c.appendRBACEvent(ctx, event, nil)
-	return err
+	return c.applyPermissionState(ctx, actorID, ScopeRoom, roomID, rbacUserSubject, userID, perm, PermissionStateDeny, nil)
 }
 
 // ClearUserRoomPermissionState clears both the grant and denial for a
 // user-level permission for a specific room.
 func (c *ChattoCore) ClearUserRoomPermissionState(ctx context.Context, actorID, roomID, userID string, perm Permission) error {
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionCleared{
-		RbacPermissionCleared: rbacUserPermissionClearedEvent(ScopeRoom, roomID, userID, perm),
-	}})
-	_, err := c.appendRBACEvent(ctx, event, nil)
-	return err
+	return c.applyPermissionState(ctx, actorID, ScopeRoom, roomID, rbacUserSubject, userID, perm, PermissionStateNone, nil)
 }
 
 // GrantUserGroupPermission grants a permission directly to a user at a room
 // group's scope.
 func (c *ChattoCore) GrantUserGroupPermission(ctx context.Context, actorID, groupID, userID string, perm Permission) error {
-	if !PermissionAppliesAtScope(perm, ScopeGroup) && !PermissionAppliesAtScope(perm, ScopeRoom) {
-		return fmt.Errorf("permission %s does not apply at group scope", perm)
-	}
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionGranted{
-		RbacPermissionGranted: rbacUserPermissionGrantedEvent(ScopeGroup, groupID, userID, perm),
-	}})
-	_, err := c.appendRBACEvent(ctx, event, nil)
-	return err
+	return c.applyPermissionState(ctx, actorID, ScopeGroup, groupID, rbacUserSubject, userID, perm, PermissionStateAllow, nil)
 }
 
 // ----------------------------------------------------------------------------
@@ -162,36 +74,37 @@ func (c *ChattoCore) GrantUserGroupPermission(ctx context.Context, actorID, grou
 
 // GrantRoomPermission grants a permission to a role for a specific room.
 func (c *ChattoCore) GrantRoomPermission(ctx context.Context, actorID, roomID, roleName string, perm Permission) error {
-	if !PermissionAppliesAtScope(perm, ScopeRoom) {
-		return fmt.Errorf("permission %s does not apply at room scope", perm)
-	}
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionGranted{
-		RbacPermissionGranted: rbacRolePermissionGrantedEvent(ScopeRoom, roomID, roleName, perm),
-	}})
-	_, err := c.appendRBACEvent(ctx, event, nil)
-	return err
+	return c.applyPermissionState(ctx, actorID, ScopeRoom, roomID, rbacRoleSubject, roleName, perm, PermissionStateAllow, nil)
 }
 
 // DenyRoomPermission denies a permission for a role at a specific room.
 func (c *ChattoCore) DenyRoomPermission(ctx context.Context, actorID, roomID, roleName string, perm Permission) error {
-	if !PermissionAppliesAtScope(perm, ScopeRoom) {
-		return fmt.Errorf("permission %s does not apply at room scope", perm)
-	}
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionDenied{
-		RbacPermissionDenied: rbacRolePermissionDeniedEvent(ScopeRoom, roomID, roleName, perm),
-	}})
-	_, err := c.appendRBACEvent(ctx, event, nil)
-	return err
+	return c.applyPermissionState(ctx, actorID, ScopeRoom, roomID, rbacRoleSubject, roleName, perm, PermissionStateDeny, nil)
 }
 
 // ClearRoomPermissionState removes both grant and denial for a permission at
 // room level.
 func (c *ChattoCore) ClearRoomPermissionState(ctx context.Context, actorID, roomID, roleName string, perm Permission) error {
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionCleared{
-		RbacPermissionCleared: rbacRolePermissionClearedEvent(ScopeRoom, roomID, roleName, perm),
-	}})
-	_, err := c.appendRBACEvent(ctx, event, nil)
-	return err
+	return c.applyPermissionState(ctx, actorID, ScopeRoom, roomID, rbacRoleSubject, roleName, perm, PermissionStateNone, nil)
+}
+
+// ----------------------------------------------------------------------------
+// Group-scope role grants
+// ----------------------------------------------------------------------------
+
+// GrantGroupPermission writes a group-scope grant for a role on a specific room group.
+func (c *ChattoCore) GrantGroupPermission(ctx context.Context, actorID, groupID, roleName string, perm Permission) error {
+	return c.applyPermissionState(ctx, actorID, ScopeGroup, groupID, rbacRoleSubject, roleName, perm, PermissionStateAllow, nil)
+}
+
+// DenyGroupPermission writes a group-scope deny for a role on a specific room group.
+func (c *ChattoCore) DenyGroupPermission(ctx context.Context, actorID, groupID, roleName string, perm Permission) error {
+	return c.applyPermissionState(ctx, actorID, ScopeGroup, groupID, rbacRoleSubject, roleName, perm, PermissionStateDeny, nil)
+}
+
+// ClearGroupPermissionState removes both allow and deny for a role on a room group.
+func (c *ChattoCore) ClearGroupPermissionState(ctx context.Context, actorID, groupID, roleName string, perm Permission) error {
+	return c.applyPermissionState(ctx, actorID, ScopeGroup, groupID, rbacRoleSubject, roleName, perm, PermissionStateNone, nil)
 }
 
 // ----------------------------------------------------------------------------

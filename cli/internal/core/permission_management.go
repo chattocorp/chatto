@@ -240,7 +240,7 @@ func (c *ChattoCore) SetRolePermissionState(ctx context.Context, actorID, roleNa
 		if err := check(); err != nil {
 			return err
 		}
-		return c.applyRolePermissionState(ctx, actorID, ScopeDM, "", roleName, perm, state, check)
+		return c.applyPermissionState(ctx, actorID, ScopeDM, "", rbacRoleSubject, roleName, perm, state, check)
 	case MatrixScopeGroup:
 		if scope.ID == "" {
 			return fmt.Errorf("%w: group id is required", ErrInvalidArgument)
@@ -254,7 +254,7 @@ func (c *ChattoCore) SetRolePermissionState(ctx context.Context, actorID, roleNa
 		if err := check(); err != nil {
 			return err
 		}
-		return c.applyRolePermissionState(ctx, actorID, ScopeGroup, scope.ID, roleName, perm, state, check)
+		return c.applyPermissionState(ctx, actorID, ScopeGroup, scope.ID, rbacRoleSubject, roleName, perm, state, check)
 	case MatrixScopeRoom:
 		if scope.ID == "" {
 			return fmt.Errorf("%w: room id is required", ErrInvalidArgument)
@@ -271,13 +271,13 @@ func (c *ChattoCore) SetRolePermissionState(ctx context.Context, actorID, roleNa
 		if err := check(); err != nil {
 			return err
 		}
-		return c.applyRolePermissionState(ctx, actorID, ScopeRoom, scope.ID, roleName, perm, state, check)
+		return c.applyPermissionState(ctx, actorID, ScopeRoom, scope.ID, rbacRoleSubject, roleName, perm, state, check)
 	default:
 		check := func() error { return c.requireCanManageAdminRoles(ctx, actorID) }
 		if err := check(); err != nil {
 			return err
 		}
-		return c.applyRolePermissionState(ctx, actorID, ScopeServer, "", roleName, perm, state, check)
+		return c.applyPermissionState(ctx, actorID, ScopeServer, "", rbacRoleSubject, roleName, perm, state, check)
 	}
 }
 
@@ -329,19 +329,19 @@ func (c *ChattoCore) SetUserPermissionState(ctx context.Context, actorID, userID
 		if scope.ID != "" {
 			return fmt.Errorf("%w: direct-message scope id must be empty", ErrInvalidArgument)
 		}
-		return c.applyUserPermissionState(ctx, actorID, ScopeDM, "", userID, perm, state, check)
+		return c.applyPermissionState(ctx, actorID, ScopeDM, "", rbacUserSubject, userID, perm, state, check)
 	case MatrixScopeGroup:
 		if scope.ID == "" {
 			return fmt.Errorf("%w: group id is required", ErrInvalidArgument)
 		}
-		return c.applyUserPermissionState(ctx, actorID, ScopeGroup, scope.ID, userID, perm, state, check)
+		return c.applyPermissionState(ctx, actorID, ScopeGroup, scope.ID, rbacUserSubject, userID, perm, state, check)
 	case MatrixScopeRoom:
 		if scope.ID == "" {
 			return fmt.Errorf("%w: room id is required", ErrInvalidArgument)
 		}
-		return c.applyUserPermissionState(ctx, actorID, ScopeRoom, scope.ID, userID, perm, state, check)
+		return c.applyPermissionState(ctx, actorID, ScopeRoom, scope.ID, rbacUserSubject, userID, perm, state, check)
 	default:
-		return c.applyUserPermissionState(ctx, actorID, ScopeServer, "", userID, perm, state, check)
+		return c.applyPermissionState(ctx, actorID, ScopeServer, "", rbacUserSubject, userID, perm, state, check)
 	}
 }
 
@@ -411,7 +411,7 @@ func normalizePermissionScope(scope PermissionTargetScope) PermissionTargetScope
 	return scope
 }
 
-func (c *ChattoCore) applyRolePermissionState(ctx context.Context, actorID string, scope PermissionScope, scopeID, roleName string, perm Permission, state PermissionState, authorize func() error) error {
+func (c *ChattoCore) applyPermissionState(ctx context.Context, actorID string, scope PermissionScope, scopeID string, subjectKind evtv1.RbacPermissionSubjectKind, subjectID string, perm Permission, state PermissionState, authorize func() error) error {
 	if err := ValidatePermission(perm); err != nil {
 		return err
 	}
@@ -429,15 +429,15 @@ func (c *ChattoCore) applyRolePermissionState(ctx context.Context, actorID strin
 	switch state {
 	case PermissionStateAllow:
 		event = newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionGranted{
-			RbacPermissionGranted: rbacRolePermissionGrantedEvent(scope, scopeID, roleName, perm),
+			RbacPermissionGranted: rbacPermissionGrantedEvent(scope, scopeID, subjectKind, subjectID, perm),
 		}})
 	case PermissionStateDeny:
 		event = newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionDenied{
-			RbacPermissionDenied: rbacRolePermissionDeniedEvent(scope, scopeID, roleName, perm),
+			RbacPermissionDenied: rbacPermissionDeniedEvent(scope, scopeID, subjectKind, subjectID, perm),
 		}})
 	case PermissionStateNone:
 		event = newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionCleared{
-			RbacPermissionCleared: rbacRolePermissionClearedEvent(scope, scopeID, roleName, perm),
+			RbacPermissionCleared: rbacPermissionClearedEvent(scope, scopeID, subjectKind, subjectID, perm),
 		}})
 	default:
 		return fmt.Errorf("%w: unknown permission state %q", ErrInvalidArgument, state)
@@ -449,59 +449,7 @@ func (c *ChattoCore) applyRolePermissionState(ctx context.Context, actorID strin
 				return err
 			}
 		}
-		current := c.rbacModel.decision(scope, scopeID, roleName, perm)
-		if (state == PermissionStateAllow && current == DecisionAllow) ||
-			(state == PermissionStateDeny && current == DecisionDeny) ||
-			(state == PermissionStateNone && current == DecisionNone) {
-			return errRBACNoop
-		}
-		return nil
-	})
-	if errors.Is(err, errRBACNoop) {
-		return nil
-	}
-	return err
-}
-
-func (c *ChattoCore) applyUserPermissionState(ctx context.Context, actorID string, scope PermissionScope, scopeID, userID string, perm Permission, state PermissionState, authorize func() error) error {
-	if err := ValidatePermission(perm); err != nil {
-		return err
-	}
-	if scope == ScopeRoom && !PermissionAppliesAtScope(perm, ScopeRoom) {
-		return fmt.Errorf("permission %s does not apply at room scope", perm)
-	}
-	if scope == ScopeGroup && !PermissionAppliesAtScope(perm, ScopeGroup) && !PermissionAppliesAtScope(perm, ScopeRoom) {
-		return fmt.Errorf("permission %s does not apply at group scope", perm)
-	}
-	if scope == ScopeDM && !PermissionAppliesAtScope(perm, ScopeDM) {
-		return fmt.Errorf("permission %s does not apply at direct-message scope", perm)
-	}
-
-	var event *evtv1.Event
-	switch state {
-	case PermissionStateAllow:
-		event = newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionGranted{
-			RbacPermissionGranted: rbacUserPermissionGrantedEvent(scope, scopeID, userID, perm),
-		}})
-	case PermissionStateDeny:
-		event = newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionDenied{
-			RbacPermissionDenied: rbacUserPermissionDeniedEvent(scope, scopeID, userID, perm),
-		}})
-	case PermissionStateNone:
-		event = newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionCleared{
-			RbacPermissionCleared: rbacUserPermissionClearedEvent(scope, scopeID, userID, perm),
-		}})
-	default:
-		return fmt.Errorf("%w: unknown permission state %q", ErrInvalidArgument, state)
-	}
-
-	_, err := c.appendRBACEvent(ctx, event, func() error {
-		if authorize != nil {
-			if err := authorize(); err != nil {
-				return err
-			}
-		}
-		current := c.rbacModel.decision(scope, scopeID, userID, perm)
+		current := c.rbacModel.decision(scope, scopeID, subjectID, perm)
 		if (state == PermissionStateAllow && current == DecisionAllow) ||
 			(state == PermissionStateDeny && current == DecisionDeny) ||
 			(state == PermissionStateNone && current == DecisionNone) {
