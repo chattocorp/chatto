@@ -432,7 +432,7 @@
         },
         "reason_hint": {
           "room_message": "Juursõnumid, mille teised liikmed postitavad otse kanaliruumidesse, mitte lõimedesse.",
-          "direct_message": "Teiste liikmete saadetud sõnumid otsesõnumivestlustes.",
+          "direct_message": "Uued sõnumid väljaspool lõimesid otsesõnumites ja rühmavestlustes.",
           "direct_mention": "Sõnumid, milles mainitakse otseselt sinu kasutajanime.",
           "reply": "Sõnumid, mis vastavad mõnele sinu sõnumile.",
           "role_mention": "Sõnumid, milles mainitakse sulle määratud rolli.",
@@ -444,6 +444,24 @@
           "room_call": "Kanaliruumis alustatud kõned.",
           "room_invitation": "Kutsed ruumidega liitumiseks."
         }
+      },
+      "quick": {
+        "change": "Muutke teavitusi",
+        "inherit": "Kasutage vaikeseadet",
+        "all": "Kõik sõnumid",
+        "mentions": "Mainimised ja vastused",
+        "otherwise": "Muidu ainult lugemata sõnumi täpp",
+        "dot": "Ainult lugemata sõnumi täpp",
+        "custom": "Kohandatud",
+        "server": "Server",
+        "group": "Rühm „{group}“",
+        "mixed": "Rühm ja server",
+        "messages": "Sõnumid ja reaktsioonid",
+        "details": "Avage üksikasjad",
+        "confirm": "Kas asendada teie sõnumite ja reaktsioonide sätted valikuga „{preset}“?",
+        "replace": "Asendage",
+        "default_mode": "Uued sõnumid – {mode} · {source}",
+        "default_preset": "{preset} · {source}"
       }
     },
     "account": {

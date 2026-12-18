@@ -432,7 +432,7 @@
         },
         "reason_hint": {
           "room_message": "Messages racines que d’autres membres publient directement dans des salons, et non dans des fils.",
-          "direct_message": "Messages envoyés par d’autres membres dans des conversations privées.",
+          "direct_message": "Nouveaux messages hors des fils dans les messages directs et les conversations de groupe.",
           "direct_mention": "Messages qui mentionnent directement votre nom d’utilisateur.",
           "reply": "Messages qui répondent à l’un de vos messages.",
           "role_mention": "Messages qui mentionnent un rôle qui vous est attribué.",
@@ -444,6 +444,24 @@
           "room_call": "Appels lancés dans un salon de discussion.",
           "room_invitation": "Invitations à rejoindre des salons."
         }
+      },
+      "quick": {
+        "change": "Modifier les notifications",
+        "inherit": "Utiliser les réglages par défaut",
+        "all": "Tous les messages",
+        "mentions": "Mentions et réponses",
+        "otherwise": "Sinon, un simple point de non-lu",
+        "dot": "Point de non-lu uniquement",
+        "custom": "Personnalisé",
+        "server": "Serveur",
+        "group": "Groupe « {group} »",
+        "mixed": "Groupe et serveur",
+        "messages": "Messages et réactions",
+        "details": "Voir les détails",
+        "confirm": "Remplacer vos réglages de messages et de réactions par « {preset} » ?",
+        "replace": "Remplacer",
+        "default_mode": "Nouveaux messages – {mode} · {source}",
+        "default_preset": "{preset} · {source}"
       }
     },
     "account": {

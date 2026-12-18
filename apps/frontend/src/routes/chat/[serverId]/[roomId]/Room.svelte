@@ -52,7 +52,8 @@
   } from './sidebar/roomSidebarBehavior';
   import { RoomNavigationState } from './roomNavigationState.svelte';
   import { buildRoomPresentation } from './roomPresentation';
-  import { roomNameById } from '$lib/render/roomName';
+  import RoomNotificationButton from '$lib/components/menus/RoomNotificationButton.svelte';
+  import { roomNameById, listedRoom } from '$lib/render/roomName';
   import type { ThreadOpenOptions } from './thread/threadOpenOptions';
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 
@@ -725,6 +726,12 @@
           tone={activeRoomSidebarProfileUserId ? 'active' : 'default'}
           onclick={() => openDirectMessageProfile(directMessageProfileUserId)}
         />
+      {/if}
+      {@const notificationRoom = listedRoom(serverUi(stores).navigation, roomId)}
+      {#if notificationRoom?.viewerIsMember}
+        {#key roomId}
+          <RoomNotificationButton room={notificationRoom} />
+        {/key}
       {/if}
       {#if showLeaveRoom}
         <HeaderIconButton

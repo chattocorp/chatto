@@ -1,7 +1,7 @@
 # FDR-012: Notifications
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-16
+**Last reviewed:** 2026-12-18
 
 ## Overview
 
@@ -279,6 +279,20 @@ modes when the notification has Important attention.
 
 **Tradeoff:** More than one policy dimension exists conceptually, although the
 current product exposes only delivery-mode preferences.
+
+Members can select **Change notifications** in the sidebar menu of a joined room, a DM or a conversation. A right-click or a long press opens this menu. On desktop, the choices open beside the menu. On touch devices and in narrow windows, they use the same panel with a back button. The bell in the room header opens the choices directly. The selection applies only to the current user in that room. It changes the same delivery settings as the matrix.
+
+| Choice               | Main messages | Direct mentions and replies to you | Role mentions, `@here`, `@all` and followed threads | Reactions |
+| -------------------- | ------------- | ---------------------------------- | --------------------------------------------------- | --------- |
+| Use default          | Inherit       | Inherit                            | Inherit                                             | Inherit   |
+| All messages         | Push          | Push                               | Push                                                | In-app    |
+| Mentions and replies | Unread dot    | Push                               | Unread dot                                          | Off       |
+| Unread dot only      | Unread dot    | Unread dot                         | Unread dot                                          | Off       |
+| Off                  | Off           | Off                                | Off                                                 | Off       |
+
+The menu marks the current choice with a check. On desktop, hover over **Use default** to see the source of the default and the inherited preset. If the inherited settings do not match a preset, the hint shows the delivery mode for main messages. **Use default** clears only the room overrides in the table. Calls, invitations and thread subscriptions stay unchanged. An explicit choice stays selected even if it matches the inherited settings.
+
+For a custom combination of room overrides, the check appears on **Open details**. The user must confirm before a choice replaces it. Other choices save immediately. If a save fails, the menu announces the error and keeps keyboard focus on the command. **Open details** opens the matrix for the selected room and its parent scopes. Clearing the filter shows all scopes.
 
 The notification settings page shows the supported causes as matrix rows.
 It shows the server, visible room groups, joined or invited channel rooms, and

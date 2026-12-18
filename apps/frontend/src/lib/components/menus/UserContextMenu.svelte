@@ -26,6 +26,8 @@ both modes.
 - `onClose` - Callback to close the popover/sheet
 -->
 <script lang="ts">
+  import RoomMenuActions from './RoomMenuActions.svelte';
+  import type { RoomsListItem } from '$lib/state/server/navigation';
   import ProfileHeader from '$lib/components/users/ProfileHeader.svelte';
   import UserCommands from './UserCommands.svelte';
   import { serverUi } from '$lib/state/server/serverUi';
@@ -54,6 +56,7 @@ both modes.
     isConversation = false,
     audioSource = 'voiceVolume',
     extraActions,
+    notificationRoom,
     header,
     onSendMessage,
     onRemoveFromConversation,
@@ -84,6 +87,8 @@ both modes.
     audioSource?: ParticipantVolumeControl;
     /** Host-owned actions rendered before profile actions, within this menu's context. */
     extraActions?: Snippet;
+    /** Only the sidebar menu opened from this DM offers room settings. */
+    notificationRoom?: RoomsListItem;
     /** Optional host content before the profile and its actions. */
     header?: Snippet;
     onSendMessage?: () => void;
@@ -120,34 +125,39 @@ both modes.
   class="w-72"
   onclose={() => onClose?.()}
 >
-  {@render header?.()}
-  <div class="overflow-hidden inset-content" data-testid="user-menu-profile">
-    <ProfileHeader {user} name={displayName} {login} {presence} {customStatus} />
-  </div>
+  <RoomMenuActions room={notificationRoom} onClose={() => onClose?.()}>
+    {#snippet children(notifications)}
+      {@render header?.()}
+      <div class="overflow-hidden inset-content" data-testid="user-menu-profile">
+        <ProfileHeader {user} name={displayName} {login} {presence} {customStatus} />
+      </div>
 
-  {@render extraActions?.()}
+      {@render extraActions?.()}
 
-  <!-- Keep destructive commands at the end of the section. -->
-  <MenuSection>
-    <UserCommands
-      {user}
-      {canSendMessage}
-      {canBanFromRoom}
-      {isConversation}
-      {onSendMessage}
-      {onRemoveFromConversation}
-      {onBanFromRoom}
-      {onOpenProfile}
-      {onClose}
-    />
-  </MenuSection>
+      <!-- Keep destructive commands at the end of the section. -->
+      <MenuSection>
+        {@render notifications?.()}
+        <UserCommands
+          {user}
+          {canSendMessage}
+          {canBanFromRoom}
+          {isConversation}
+          {onSendMessage}
+          {onRemoveFromConversation}
+          {onBanFromRoom}
+          {onOpenProfile}
+          {onClose}
+        />
+      </MenuSection>
 
-  {#if audioParticipant}
-    <ParticipantAudioControls
-      source={audioSource}
-      settings={voiceCall.getParticipantAudio(audioParticipant.identity)}
-      boostAvailable={voiceCall.audioBoostAvailable}
-      onVolumeChange={(source, value) => voiceCall.setParticipantVolume(user.id, source, value)}
-    />
-  {/if}
+      {#if audioParticipant}
+        <ParticipantAudioControls
+          source={audioSource}
+          settings={voiceCall.getParticipantAudio(audioParticipant.identity)}
+          boostAvailable={voiceCall.audioBoostAvailable}
+          onVolumeChange={(source, value) => voiceCall.setParticipantVolume(user.id, source, value)}
+        />
+      {/if}
+    {/snippet}
+  </RoomMenuActions>
 </ContextMenu>

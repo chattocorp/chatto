@@ -21,7 +21,11 @@ import {
 import { sidebarNav } from '$lib/state/globals.svelte';
 import '../app.css';
 
-import { NotificationSignalKind } from '@chatto/client/api/notifications';
+import {
+  NotificationDeliveryMode,
+  NotificationSignalKind,
+  type NotificationPolicyScope
+} from '@chatto/client/api/notifications';
 import type { RoomsListGroup, RoomsListItem } from '$lib/state/server/navigation';
 import { getToasts, toast } from '$lib/ui/toast';
 import { getTextDirection } from '$lib/i18n/runtime';
@@ -51,6 +55,8 @@ const { mocks } = vi.hoisted(() => ({
       moveSidebarItem: vi.fn().mockResolvedValue(null)
     },
     roomCommandAPI: {
+      batchGetNotificationPolicies: vi.fn(),
+      updateScopedNotificationPolicy: vi.fn(),
       createRoom: vi.fn().mockResolvedValue(null),
       joinRoom: vi.fn().mockResolvedValue(null),
       archiveRoom: vi.fn().mockResolvedValue(null)
@@ -380,6 +386,27 @@ beforeEach(() => {
   toast.clear();
   localStorage.clear();
   sessionStorage.clear();
+  mocks.roomCommandAPI.batchGetNotificationPolicies.mockImplementation(
+    async (scopes: NotificationPolicyScope[]) =>
+      scopes.map((scope) => ({
+        scope,
+        overrides: {
+          directMessages: null,
+          roomMessages: null,
+          directMentions: null,
+          replies: null,
+          hereMentions: null,
+          allMentions: null,
+          roleMentions: null,
+          reactions: null,
+          followedThreads: null
+        },
+        effective: {
+          roomMessages: NotificationDeliveryMode.UNREAD_BADGE,
+          directMessages: NotificationDeliveryMode.PUSH_NOTIFICATION
+        }
+      }))
+  );
   mocks.activeRoomId = undefined;
   activeRoomRoute.clear();
   sidebarNav.setMobile(false);
@@ -1127,7 +1154,7 @@ describe('RoomList', () => {
           )
         )
       ).toEqual([
-        ['Invite member', 'Mark as read'],
+        ['Invite member', 'Mark as read', 'Change notifications'],
         ['Copy room link', 'Copy room ID'],
         ['Open room settings', 'Archive room', ...(isUniversal ? [] : ['Leave room'])]
       ]);
@@ -1307,10 +1334,9 @@ describe('RoomList', () => {
     );
     await vi.advanceTimersByTimeAsync(500);
 
-    const leave = Array.from(document.querySelectorAll('button')).find(
-      (button) => button.textContent?.trim() === 'Leave room'
-    );
-    await expect.element(leave ?? null).toBeInTheDocument();
+    const sheet = document.querySelector('[data-menu-presentation="sheet"]');
+    expect(sheet?.textContent).toContain('Leave room');
+    expect(sheet?.textContent).toContain('Change notifications');
 
     callIcon.dispatchEvent(
       new PointerEvent('pointerup', {
@@ -1399,6 +1425,63 @@ describe('RoomList', () => {
     await vi.waitFor(() => expect(mocks.writeClipboardText).toHaveBeenCalledWith('teal'));
     await expect.element(menu).not.toBeInTheDocument();
     expect(mocks.goto).not.toHaveBeenCalled();
+  });
+
+  it('restores focus to the latest DM trigger when switching profiles', async () => {
+    const { container } = render(RoomList);
+    const menu = await openDMMenu(container);
+    const next = q(container, '[href="/chat/-/dm-phone-only"]')!;
+    next.dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 44, clientY: 72 })
+    );
+    await expect.element(menu).toHaveTextContent('@river');
+    await userEvent.keyboard('{Escape}');
+    await expect.element(next).toHaveFocus();
+  });
+
+  it('keeps the DM choice after a failed write and retries only on request', async ({
+    onTestFinished
+  }) => {
+    const { innerWidth, innerHeight } = window;
+    await browserPage.viewport(1280, 900);
+    onTestFinished(() => browserPage.viewport(innerWidth, innerHeight));
+    setDMParticipants([user('teal', 'teal', 'Teal'), user('me', 'me', 'Me')]);
+    const { container } = render(RoomList);
+    await openDMMenu(container);
+    const open = browserPage.getByRole('button', { name: /Change notifications/ });
+    await open.click();
+    const inherited = browserPage.getByRole('menuitemradio', { name: /Use default/ });
+    await expect.element(inherited).toHaveAttribute('aria-checked', 'true');
+    await expect.element(inherited).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect.element(open).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(inherited).toHaveFocus();
+    const scope = { kind: 'room', id: 'dm-with-participants' };
+    const write = mocks.roomCommandAPI.updateScopedNotificationPolicy;
+    write
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ scope, overrides: {}, effective: {} });
+    const off = browserPage.getByRole('menuitemradio', { name: 'Off', exact: true });
+    await userEvent.keyboard('{End}{ArrowUp}');
+    await expect.element(off).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect.element(browserPage.getByRole('alert')).toHaveTextContent('offline');
+    await expect.element(off).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    await expect
+      .element(browserPage.getByRole('menuitemradio', { name: 'Unread dot only' }))
+      .toHaveFocus();
+    await expect.element(inherited).toHaveAttribute('aria-checked', 'true');
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write).toHaveBeenCalledWith(
+      scope,
+      expect.objectContaining({ directMessages: NotificationDeliveryMode.OFF })
+    );
+    expect(write.mock.calls[0]?.[1]).not.toHaveProperty('roomMessages');
+    await off.click();
+    await expect.element(off).not.toBeInTheDocument();
+    expect(write).toHaveBeenCalledTimes(2);
   });
 
   it('opens the viewer menu for a self-DM', async () => {

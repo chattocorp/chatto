@@ -432,7 +432,7 @@
         },
         "reason_hint": {
           "room_message": "Wiadomości główne publikowane przez innych członków bezpośrednio w pokojach kanałów, a nie w wątkach.",
-          "direct_message": "Wiadomości wysyłane przez innych członków w rozmowach bezpośrednich.",
+          "direct_message": "Nowe wiadomości poza wątkami w wiadomościach bezpośrednich i rozmowach grupowych.",
           "direct_mention": "Wiadomości, które bezpośrednio wymieniają Twoją nazwę użytkownika.",
           "reply": "Wiadomości będące odpowiedzią na jedną z Twoich wiadomości.",
           "role_mention": "Wiadomości, które wspominają rolę przypisaną do Ciebie.",
@@ -444,6 +444,24 @@
           "room_call": "Połączenia rozpoczęte w pokoju kanału.",
           "room_invitation": "Zaproszenia do dołączenia do pokoi."
         }
+      },
+      "quick": {
+        "change": "Zmień powiadomienia",
+        "inherit": "Użyj ustawień domyślnych",
+        "all": "Wszystkie wiadomości",
+        "mentions": "Wzmianki i odpowiedzi",
+        "otherwise": "W pozostałych przypadkach tylko kropka",
+        "dot": "Tylko kropka nieprzeczytanych",
+        "custom": "Własne",
+        "server": "Serwer",
+        "group": "Grupa „{group}”",
+        "mixed": "Grupa i serwer",
+        "messages": "Wiadomości i reakcje",
+        "details": "Otwórz szczegóły",
+        "confirm": "Zastąpić twoje ustawienia wiadomości i reakcji opcją „{preset}”?",
+        "replace": "Zastąp",
+        "default_mode": "Nowe wiadomości – {mode} · {source}",
+        "default_preset": "{preset} · {source}"
       }
     },
     "account": {

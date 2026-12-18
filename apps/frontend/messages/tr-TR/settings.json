@@ -432,7 +432,7 @@
         },
         "reason_hint": {
           "room_message": "Diğer üyelerin ileti dizilerinin içine değil, doğrudan kanal odalarına gönderdiği kök mesajlar.",
-          "direct_message": "Diğer üyelerin doğrudan mesaj konuşmalarında gönderdiği mesajlar.",
+          "direct_message": "Doğrudan mesajlarda ve grup sohbetlerinde konu dizileri dışındaki yeni mesajlar.",
           "direct_mention": "Kullanıcı adınızdan doğrudan bahseden mesajlar.",
           "reply": "Mesajlarınızdan birine verilen yanıtlar.",
           "role_mention": "Size atanmış bir rolden bahseden mesajlar.",
@@ -444,6 +444,24 @@
           "room_call": "Kanal odasında başlatılan aramalar.",
           "room_invitation": "Odalara katılma davetleri."
         }
+      },
+      "quick": {
+        "change": "Bildirimleri değiştirin",
+        "inherit": "Varsayılanı kullanın",
+        "all": "Tüm mesajlar",
+        "mentions": "Bahsetmeler ve yanıtlar",
+        "otherwise": "Diğerlerinde yalnızca okunmadı noktası",
+        "dot": "Yalnızca okunmadı noktası",
+        "custom": "Özel",
+        "server": "Sunucu",
+        "group": "“{group}” grubu",
+        "mixed": "Grup ve sunucu",
+        "messages": "Mesajlar ve tepkiler",
+        "details": "Ayrıntıları açın",
+        "confirm": "Mesaj ve tepki ayarlarınız “{preset}” ile değiştirilsin mi?",
+        "replace": "Değiştirin",
+        "default_mode": "Yeni mesajlar – {mode} · {source}",
+        "default_preset": "{preset} · {source}"
       }
     },
     "account": {

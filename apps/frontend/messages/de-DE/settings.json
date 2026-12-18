@@ -432,7 +432,7 @@
         },
         "reason_hint": {
           "room_message": "Nachrichten, die andere Mitglieder direkt in Kanalräume und nicht in Threads schreiben.",
-          "direct_message": "Direktnachrichten, die dir andere Mitglieder senden.",
+          "direct_message": "Nachrichten in Einzel- und Gruppenkonversationen außerhalb von Threads.",
           "direct_mention": "Nachrichten, in denen dein Benutzername direkt erwähnt wird.",
           "reply": "Nachrichten, die auf eine deiner Nachrichten antworten.",
           "role_mention": "Nachrichten, die eine dir zugewiesene Rolle erwähnen.",
@@ -444,6 +444,24 @@
           "room_call": "Anrufe in einem Kanalraum.",
           "room_invitation": "Einladungen zum Beitritt zu Räumen."
         }
+      },
+      "quick": {
+        "change": "Benachrichtigungen ändern",
+        "inherit": "Standard verwenden",
+        "all": "Alle Nachrichten",
+        "mentions": "Erwähnungen und Antworten",
+        "otherwise": "Sonst nur ein Ungelesen-Punkt",
+        "dot": "Nur Ungelesen-Punkt",
+        "custom": "Individuell",
+        "server": "Server",
+        "group": "Gruppe „{group}“",
+        "mixed": "Gruppe und Server",
+        "messages": "Nachrichten und Reaktionen",
+        "details": "Details öffnen",
+        "confirm": "Deine eigenen Einstellungen für Nachrichten und Reaktionen durch „{preset}“ ersetzen?",
+        "replace": "Ersetzen",
+        "default_mode": "Neue Nachrichten – {mode} · {source}",
+        "default_preset": "{preset} · {source}"
       }
     },
     "account": {

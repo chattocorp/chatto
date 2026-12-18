@@ -432,7 +432,7 @@
         },
         "reason_hint": {
           "room_message": "其他成员直接发布在频道房间中的根消息，不包括讨论串中的消息。",
-          "direct_message": "其他成员在私信对话中发送的消息。",
+          "direct_message": "私信和群组对话中未在话题内发送的新消息。",
           "direct_mention": "直接提及你的用户名的消息。",
           "reply": "回复你某条消息的消息。",
           "role_mention": "提及已分配给你的身份组的消息。",
@@ -444,6 +444,24 @@
           "room_call": "在频道房间中发起的通话。",
           "room_invitation": "加入房间的邀请。"
         }
+      },
+      "quick": {
+        "change": "更改通知",
+        "inherit": "使用默认设置",
+        "all": "所有消息",
+        "mentions": "提及和回复",
+        "otherwise": "其他消息仅显示未读圆点",
+        "dot": "仅显示未读圆点",
+        "custom": "自定义",
+        "server": "服务器",
+        "group": "分组“{group}”",
+        "mixed": "分组和服务器",
+        "messages": "消息和回应",
+        "details": "打开详情",
+        "confirm": "用“{preset}”替换你为消息和回应设置的自定义规则吗？",
+        "replace": "替换",
+        "default_mode": "新消息：{mode}（{source}）",
+        "default_preset": "{preset}（{source}）"
       }
     },
     "account": {

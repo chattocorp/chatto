@@ -432,7 +432,7 @@
         },
         "reason_hint": {
           "room_message": "Ĉefnivelaj mesaĝoj, kiujn aliaj membroj afiŝas rekte en kanalĉambroj, ne ene de fadenoj.",
-          "direct_message": "Mesaĝoj, kiujn aliaj membroj sendas en rektmesaĝaj konversacioj.",
+          "direct_message": "Novaj mesaĝoj ekster fadenoj en rektaj mesaĝoj kaj grupaj konversacioj.",
           "direct_mention": "Mesaĝoj, kiuj rekte mencias vian uzantnomon.",
           "reply": "Mesaĝoj, kiuj respondas al unu el viaj mesaĝoj.",
           "role_mention": "Mesaĝoj, kiuj mencias rolon atribuitan al vi.",
@@ -444,6 +444,24 @@
           "room_call": "Vokoj komencitaj en kanala ĉambro.",
           "room_invitation": "Invitoj por aliĝi al ĉambroj."
         }
+      },
+      "quick": {
+        "change": "Ŝanĝi sciigojn",
+        "inherit": "Uzi defaŭlton",
+        "all": "Ĉiuj mesaĝoj",
+        "mentions": "Mencioj kaj respondoj",
+        "otherwise": "Alie nur punkto por nelegitaj mesaĝoj",
+        "dot": "Nur punkto por nelegitaj mesaĝoj",
+        "custom": "Propra",
+        "server": "Servilo",
+        "group": "Grupo „{group}“",
+        "mixed": "Grupo kaj servilo",
+        "messages": "Mesaĝoj kaj reagoj",
+        "details": "Malfermi detalojn",
+        "confirm": "Ĉu anstataŭigi viajn agordojn pri mesaĝoj kaj reagoj per „{preset}“?",
+        "replace": "Anstataŭigi",
+        "default_mode": "Novaj mesaĝoj – {mode} · {source}",
+        "default_preset": "{preset} · {source}"
       }
     },
     "account": {

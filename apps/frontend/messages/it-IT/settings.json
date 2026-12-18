@@ -432,7 +432,7 @@
         },
         "reason_hint": {
           "room_message": "Messaggi principali pubblicati da altri membri direttamente nelle stanze dei canali, non nelle discussioni.",
-          "direct_message": "Messaggi inviati da altri membri nelle conversazioni dirette.",
+          "direct_message": "Nuovi messaggi al di fuori dei thread nei messaggi diretti e nelle conversazioni di gruppo.",
           "direct_mention": "Messaggi che menzionano direttamente il tuo nome utente.",
           "reply": "Messaggi in risposta a uno dei tuoi messaggi.",
           "role_mention": "Messaggi che menzionano un ruolo assegnato a te.",
@@ -444,6 +444,24 @@
           "room_call": "Chiamate avviate nella stanza di un canale.",
           "room_invitation": "Inviti a entrare nelle stanze."
         }
+      },
+      "quick": {
+        "change": "Modifica notifiche",
+        "inherit": "Usa impostazioni predefinite",
+        "all": "Tutti i messaggi",
+        "mentions": "Menzioni e risposte",
+        "otherwise": "Altrimenti solo un punto per i non letti",
+        "dot": "Solo punto per i non letti",
+        "custom": "Personalizzato",
+        "server": "Server",
+        "group": "Gruppo «{group}»",
+        "mixed": "Gruppo e server",
+        "messages": "Messaggi e reazioni",
+        "details": "Apri dettagli",
+        "confirm": "Sostituire le tue impostazioni per messaggi e reazioni con «{preset}»?",
+        "replace": "Sostituisci",
+        "default_mode": "Nuovi messaggi – {mode} · {source}",
+        "default_preset": "{preset} · {source}"
       }
     },
     "account": {
