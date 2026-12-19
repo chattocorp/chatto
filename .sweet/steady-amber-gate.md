@@ -1,5 +1,0 @@
----
-type: feature
----
-
-Chatto now limits password logins. From one client network, each login name or email address can try 10 logins, and then one more each minute. From all networks together, it can try 50 logins, and then one more every 10 seconds. Correct and wrong passwords both count. The stricter limit keeps attempts from one client network from using the allowance of another. If you use a reverse proxy, configure it as trusted so Chatto can tell those networks apart. Chatto does not lock accounts. Set `CHATTO_AUTH_REQUEST_RATE_LIMIT_ENABLED=true` to apply a broader limit to authentication requests from each client network: 120 at once, then two each second. A rejected request gets `429 Too Many Requests` with `Retry-After`. The login limits apply to all replicas when all of them run this release. An invalid password-reset link no longer causes password hashing work on the server. The new metric `chatto_rate_limit_decisions_total` counts the allowed, denied, and failed decisions of each limit.
