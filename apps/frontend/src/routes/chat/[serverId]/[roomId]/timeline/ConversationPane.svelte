@@ -68,6 +68,7 @@ thread IDs can change while the pane stays mounted.
   let {
     roomId,
     threadRootEventId = null,
+    threadAvailable = true,
     messageStore,
     threadingMode = RoomThreadingMode.ENABLED,
     canReadMessages = true,
@@ -89,6 +90,8 @@ thread IDs can change while the pane stays mounted.
     roomId: string;
     /** The thread timeline to show, or null for the room timeline. */
     threadRootEventId?: string | null;
+    /** A readable root, including a tombstone, enables the thread composer and read marker. */
+    threadAvailable?: boolean;
     messageStore: MessagesStore;
     threadingMode?: RoomThreadingMode;
     /** False shows the read-denied state instead of the timeline. */
@@ -216,8 +219,7 @@ thread IDs can change while the pane stays mounted.
     ? useUnreadMarker(() => threadRootEventId!, {
         markAsRead: (rootId, upToEventId, signal) =>
           stores.readState.markThreadAsRead(roomId, rootId, { upToEventId, signal }),
-        // The read starts when the viewer is verified, as in the room timeline.
-        canMarkAsRead: () => stores.isAuthenticated,
+        canMarkAsRead: () => threadAvailable && stores.isAuthenticated,
         markerWindowFromReadResult: (result, markedAtMs) =>
           result.previousLastReadAt
             ? { afterTime: result.previousLastReadAt, beforeTime: markedAtMs }
@@ -269,10 +271,17 @@ thread IDs can change while the pane stays mounted.
     if (payload && 'deletedAt' in payload && payload.deletedAt) editState.cancelEdit();
   });
 
+  let isDraggingFiles = $state(false);
   let composerApi = $state<MessageComposerApi | null>(null);
 
   // Apply a quote or reply that another pane requested before this composer existed.
   $effect(() => {
+    if (!threadAvailable) {
+      // Pending input must wait for the next mounted composer.
+      composerApi = null;
+      isDraggingFiles = false;
+      return;
+    }
     const input = composerInput;
     const api = composerApi;
     if (!input || !api) return;
@@ -315,7 +324,6 @@ thread IDs can change while the pane stays mounted.
       unread.markArrivalWhileAway(eventId);
   });
 
-  let isDraggingFiles = $state(false);
   const conversationDropZone = $derived(
     canPost && canAttach && !hasDeactivatedPartner
       ? dropZone({
@@ -412,33 +420,35 @@ thread IDs can change while the pane stays mounted.
     </EmptyState>
   {/if}
 
-  <MessageComposer
-    {...composer}
-    {roomId}
-    inThread={threadRootEventId ?? undefined}
-    {mentionPriorityUserIds}
-    canPost={canPost && !hasDeactivatedPartner}
-    canAttach={canAttach && !hasDeactivatedPartner}
-    onReady={(api) => (composerApi = api)}
-    inputStatus={canReadMessages ? typingStatus : undefined}
-    onTyping={canPost && !hasDeactivatedPartner
-      ? () => typingIndicator.sendTypingIndicator()
-      : undefined}
-    onMessageSent={(event) => {
-      typingIndicator.resetDebounce();
-      if (!event) {
-        void messageStore.refreshCurrentWindow(null);
-        return;
-      }
-      messageStore.ingestEvent(event);
-    }}
-    onThreadMessageSent={composer.onThreadMessageSent
-      ? (rootEventId, event) => {
-          typingIndicator.resetDebounce();
-          composer.onThreadMessageSent?.(rootEventId, event);
+  {#if threadAvailable}
+    <MessageComposer
+      {...composer}
+      {roomId}
+      inThread={threadRootEventId ?? undefined}
+      {mentionPriorityUserIds}
+      canPost={canPost && !hasDeactivatedPartner}
+      canAttach={canAttach && !hasDeactivatedPartner}
+      onReady={(api) => (composerApi = api)}
+      inputStatus={canReadMessages ? typingStatus : undefined}
+      onTyping={canPost && !hasDeactivatedPartner
+        ? () => typingIndicator.sendTypingIndicator()
+        : undefined}
+      onMessageSent={(event) => {
+        typingIndicator.resetDebounce();
+        if (!event) {
+          void messageStore.refreshCurrentWindow(null);
+          return;
         }
-      : undefined}
-  />
+        messageStore.ingestEvent(event);
+      }}
+      onThreadMessageSent={composer.onThreadMessageSent
+        ? (rootEventId, event) => {
+            typingIndicator.resetDebounce();
+            composer.onThreadMessageSent?.(rootEventId, event);
+          }
+        : undefined}
+    />
+  {/if}
 </div>
 
 {#snippet typingStatus()}

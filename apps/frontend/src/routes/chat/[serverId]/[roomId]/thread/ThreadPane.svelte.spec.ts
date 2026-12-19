@@ -1,3 +1,4 @@
+import { Code, ConnectError } from '@chatto/client/api/connect';
 import ConversationTestHarness from '$lib/render/ConversationTestHarness.svelte';
 import type { DMData } from '$lib/hooks/useRoomData.svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -332,8 +333,11 @@ describe('ThreadPane', () => {
     localStorage.clear();
     threadPaneWidth.reset();
     mocks.threadStore = new ThreadPaneTestStore();
+    mocks.threadStore.threadEvents = [participantRoot([])];
     threadStores.clear();
-    threadStores.set('thread-2', new ThreadPaneTestStore());
+    const second = new ThreadPaneTestStore();
+    second.threadEvents = [{ ...participantRoot([]), id: 'thread-2' }];
+    threadStores.set('thread-2', second);
     // Like the real store, scroll only to a message that the thread window contains.
     mocks.storeJumpToMessage.mockImplementation(async (eventId: string) =>
       mocks.threadStore!.threadEvents.some((event) => event.id === eventId)
@@ -585,6 +589,87 @@ describe('ThreadPane', () => {
     } finally {
       await page.viewport(1280, 720);
     }
+  });
+
+  it.each([Code.NotFound, Code.PermissionDenied])(
+    'does not compose or mark a missing thread read (code %s)',
+    async (code) => {
+      mocks.realUnreadLifecycle = true;
+      const store = mocks.threadStore!;
+      store.threadEvents = [];
+      store.isInitialLoading = true;
+      const { container } = render(ThreadPane, { props: threadProps });
+      await tick();
+      expect(container.textContent).not.toContain('Thread not found');
+      expect(mocks.markThreadAsRead).not.toHaveBeenCalled();
+
+      store.loadError = new ConnectError('Unavailable', code);
+      store.isInitialLoading = false;
+      await tick();
+      expect(container.textContent).toContain('Thread not found');
+      expect(container.querySelector('[data-testid="thread-composer-send"]')).toBeNull();
+      expect(mocks.registerReadView).not.toHaveBeenCalled();
+      expect(mocks.markThreadAsRead).not.toHaveBeenCalled();
+    }
+  );
+
+  it('waits for the requested root and keeps replies and reads active for its tombstone', async () => {
+    mocks.realUnreadLifecycle = true;
+    const release = vi.fn();
+    mocks.registerReadView.mockReturnValue(release);
+    const store = mocks.threadStore!;
+    const reply = threadMessage('reply-1');
+    store.threadEvents = [reply];
+    const { container } = render(ThreadPane, { props: threadProps });
+    const send = () =>
+      container.querySelector<HTMLButtonElement>('[data-testid="thread-composer-send"]');
+    await tick();
+    expect(send()).toBeNull();
+    expect(mocks.markThreadAsRead).not.toHaveBeenCalled();
+
+    store.threadEvents = [participantRoot(['Alice']), reply];
+    await tick();
+    expect(send()?.disabled).toBe(false);
+    expect(mocks.markThreadAsRead).toHaveBeenCalledOnce();
+    const mounted = send();
+    store.isInitialLoading = true;
+    await tick();
+    expect(send()).toBe(mounted);
+
+    store.isInitialLoading = false;
+    store.threadEvents = [threadMessage('thread-root', '2026-07-04T12:05:00Z'), reply];
+    await tick();
+    expect(send()).toBe(mounted);
+    expect(send()?.disabled).toBe(false);
+    expect(mocks.registerReadView).toHaveBeenCalledOnce();
+    expect(release).not.toHaveBeenCalled();
+    mocks.appState.isPresent = false;
+    await tick();
+    mocks.appState.isPresent = true;
+    await tick();
+    expect(mocks.markThreadAsRead).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops using a retained root when a refresh denies access', async () => {
+    mocks.realUnreadLifecycle = true;
+    const store = mocks.threadStore!;
+    const release = vi.fn();
+    mocks.registerReadView.mockReturnValue(release);
+    const pane = render(ThreadPane, { props: threadProps });
+    await tick();
+    expect(mocks.markThreadAsRead).toHaveBeenCalledOnce();
+
+    store.loadError = new ConnectError('Access revoked', Code.PermissionDenied);
+    const input = { roomId: 'room-1', threadRootEventId: 'thread-root', quote: 'quoted text' };
+    await pane.rerender({ ...threadProps, composerInput: input });
+    expect(pane.container.querySelector('[data-testid="thread-composer-send"]')).toBeNull();
+    expect(release).toHaveBeenCalledOnce();
+    expect(mocks.requestInsertQuote).not.toHaveBeenCalled();
+    expect(mocks.canMarkThreadAsRead?.()).toBe(false);
+
+    store.loadError = null;
+    await vi.waitFor(() => expect(mocks.requestInsertQuote).toHaveBeenCalledOnce());
+    expect(mocks.markThreadAsRead).toHaveBeenCalledTimes(2);
   });
 
   it('updates the composer when interaction posting is granted and revoked', async () => {
@@ -1009,6 +1094,7 @@ describe('ThreadPane', () => {
   });
 
   it('seeds follow state when the lazy thread root arrives after mount', async () => {
+    mocks.threadStore!.threadEvents = [];
     mocks.threadStore!.isInitialLoading = true;
     const { container } = render(ThreadPane, {
       props: {
