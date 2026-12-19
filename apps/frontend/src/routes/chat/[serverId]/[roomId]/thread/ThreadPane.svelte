@@ -8,6 +8,7 @@
   import { createPanelReveal } from '$lib/dom/panelReveal';
   import { fromInlineEndOffset } from '$lib/i18n/direction';
   import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { Code, isConnectCode } from '@chatto/client/api/connect';
   import { isMessagePostedEvent } from '@chatto/client/timeline/timelineEvents';
   import { m } from '$lib/i18n/messages';
   import type { ThreadPanePresentation } from '$lib/state/userPreferences.svelte';
@@ -86,11 +87,6 @@
     panel: threadRootEventId
   }));
 
-  $effect(() => {
-    if (!stores.currentUser.user) return;
-    return serverUi(stores).readViews.register({ roomId, threadRootId: threadRootEventId });
-  });
-
   const store = $derived(stores.rooms.thread(roomId, threadRootEventId));
 
   // Restore on entry, including after hydration mounts the pane. Departure
@@ -101,14 +97,23 @@
     return () => mountedStore.cancelPendingHistoricalJump();
   });
 
-  const threadMessage = $derived(
-    store.threadEvents.find((entry) => isMessagePostedEvent(entry.event))?.event
-  );
   const rootEntry = $derived(store.threadEvents.find((entry) => entry.id === threadRootEventId));
-  const rootMessage = $derived(rootEntry?.event);
-  const replyAuthors = $derived(
-    isMessagePostedEvent(rootMessage) ? rootMessage.threadParticipants : []
+  const rootMessage = $derived(isMessagePostedEvent(rootEntry?.event) ? rootEntry.event : null);
+  // A reply or a retained tombstone cannot stand in for the requested root.
+  // A jump can be loading while the current root and draft are still usable.
+  const threadAvailable = $derived(
+    !!rootMessage &&
+      !rootMessage.deletedAt &&
+      !isConnectCode(store.loadError, Code.NotFound) &&
+      !isConnectCode(store.loadError, Code.PermissionDenied)
   );
+
+  $effect(() => {
+    if (!threadAvailable || !stores.currentUser.user) return;
+    return serverUi(stores).readViews.register({ roomId, threadRootId: threadRootEventId });
+  });
+
+  const replyAuthors = $derived(rootMessage?.threadParticipants ?? []);
   const rootAuthor = $derived(rootEntry?.actor?.deleted ? undefined : rootEntry?.actor);
   // The server puts the root author first in the reply preview if they replied.
   // Thus absence from this bounded preview means they are not in its count.
@@ -121,7 +126,7 @@
       : replyAuthors
   );
   const participantCount = $derived(
-    isMessagePostedEvent(rootMessage)
+    rootMessage
       ? Math.max(rootMessage.threadParticipantCount ?? 0, replyAuthors.length) +
           Number(addRootAuthor)
       : 0
@@ -177,11 +182,10 @@
       ? participants.find((user) => user.id === participantMenu.target?.userId && !user.deleted)
       : undefined
   );
-  let canPost = $derived(
-    threadingMode !== RoomThreadingMode.DISABLED &&
-      (isMessagePostedEvent(threadMessage)
-        ? (threadMessage.canReplyInThread ?? canPostInThread)
-        : canPostInThread)
+  const canPost = $derived(
+    threadAvailable &&
+      threadingMode !== RoomThreadingMode.DISABLED &&
+      (rootMessage?.canReplyInThread ?? canPostInThread)
   );
 
   // Keep the room in its translated position and let RoomName supply the icon.
@@ -203,10 +207,9 @@
   const threadFollow = new ThreadFollowState({
     getConnection: () => serverScope.connection,
     getSnapshot: () => {
-      const rootEvent = store.threadEvents.find((event) => event.id === threadRootEventId);
       const following =
-        !store.isInitialLoading && isMessagePostedEvent(rootEvent?.event)
-          ? (rootEvent.event.viewerIsFollowingThread ?? false)
+        !store.isInitialLoading && rootMessage
+          ? (rootMessage.viewerIsFollowingThread ?? false)
           : null;
       return { roomId, threadRootEventId, following };
     }
@@ -247,6 +250,7 @@
     data-testid="thread-conversation-pane"
     {roomId}
     {threadRootEventId}
+    {threadAvailable}
     messageStore={store}
     {threadingMode}
     {canPost}
