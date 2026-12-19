@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useRoomWording } from '$lib/render/roomWording';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import AccountNameTokens from '$lib/components/users/AccountNameTokens.svelte';
   import { accountNameToken } from '@chatto/client/timeline/accountName';
@@ -27,6 +28,8 @@
     /** Opens the user context menu for the actor; names stay static when unset. */
     onOpenUser?: (user: UserAvatarUserView, anchorRect: DOMRect) => void;
   } = $props();
+
+  const wording = useRoomWording();
 
   type Subject = {
     id: string;
@@ -63,15 +66,15 @@
   const action = $derived.by(() => {
     switch (eventKind) {
       case TimelineEventKind.UserJoinedRoom:
-        return m('room.system_events.joined_count', { count: 1 });
+        return wording.membership('join');
       case TimelineEventKind.UserLeftRoom:
-        return m('room.system_events.left_count', { count: 1 });
+        return wording.membership('leave');
       case TimelineEventKind.RoomArchived:
-        return m('room.system_events.archived');
+        return wording.archived;
       case TimelineEventKind.RoomUnarchived:
-        return m('room.system_events.unarchived');
+        return wording.unarchived;
       case TimelineEventKind.CallStarted:
-        return m('room.system_events.call_started');
+        return wording.callStarted;
       case TimelineEventKind.RoomThreadingModeChanged:
         return event.event.kind === TimelineEventKind.RoomThreadingModeChanged
           ? m('room.system_events.threading_mode_changed', {
@@ -110,10 +113,7 @@
     </div>
     <span class="text-sm text-muted">
       <AccountNameTokens
-        text={m('room.system_events.invited_member', {
-          sender: accountNameToken(0),
-          recipient: accountNameToken(1)
-        })}
+        text={wording.invitation(accountNameToken(0), accountNameToken(1))}
         accounts={[
           { name: subject.name, identity: subject.user },
           { name: displayName(recipient), identity: recipient }

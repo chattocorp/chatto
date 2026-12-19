@@ -220,7 +220,7 @@
       "room_name_trim": "Rumsnamnet kan inte ha inledande eller efterföljande blanksteg",
       "rename_group": "Byt namn på grupp",
       "unarchive_room": "Ta bort rummet från arkivet",
-      "unarchive_room_prompt": "Är du säker på att du vill avarkivera #{room}? Medlemmar kommer att kunna komma åt den igen.",
+      "unarchive_room_prompt": "Är du säker på att du vill avarkivera {room}? Medlemmar kommer att kunna komma åt den igen.",
       "group_renamed": "Grupp bytt namn",
       "item_moved_one": "Objektet har flyttats",
       "item_moved_many": "{count} objekt flyttade",

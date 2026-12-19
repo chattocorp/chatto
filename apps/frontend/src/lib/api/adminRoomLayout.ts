@@ -21,6 +21,7 @@ export type AdminRoomInfo = {
   isUniversal: boolean;
   /** True when access requires explicit membership. */
   isPrivate?: boolean;
+  isConversation?: boolean;
   slowModeSeconds: number;
   threadSlowModeSeconds?: number;
   threadingMode: RoomThreadingMode;
@@ -31,8 +32,6 @@ export type AdminRoomInfo = {
 };
 
 export type AdminManagedRoom = AdminRoomInfo & {
-  /** Conversations have no editable name. */
-  isConversation?: boolean;
   canManageRoom: boolean;
   canManagePermissions: boolean;
 };
@@ -86,7 +85,6 @@ export function createAdminRoomLayoutAPI(config: ConnectAPIConfig) {
       return response.room
         ? {
             ...mapAdminRoom(response.room),
-            isConversation: isConversationRoom(response.room),
             canManageRoom: response.viewerCanManageRoom,
             canManagePermissions: response.viewerCanManagePermissions
           }
@@ -261,6 +259,7 @@ function mapAdminRoom(room: Room): AdminRoomInfo {
     archived: room.archived ?? false,
     isUniversal: room.universal ?? false,
     isPrivate: room.private,
+    isConversation: isConversationRoom(room),
     slowModeSeconds: room.slowModeSeconds ?? 0,
     threadSlowModeSeconds: room.threadSlowModeSeconds,
     threadingMode: normalizeRoomThreadingMode(RoomKind.CHANNEL, room.threadingMode),

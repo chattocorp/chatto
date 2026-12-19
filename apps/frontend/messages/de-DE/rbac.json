@@ -30,8 +30,8 @@
     "permissions": {
       "membership": {
         "description": "Die Raummitgliedschaft erteilt keine Nachrichtenberechtigungen.",
-        "join": "Account zu #{room} hinzufügen",
-        "leave": "Account aus #{room} entfernen",
+        "join": "Account zu {room} hinzufügen",
+        "leave": "Account aus {room} entfernen",
         "unavailable": "Du kannst diese Mitgliedschaft nicht ändern.",
         "universal_joined": "#{room} ist universell. room.join fügt dieses Konto automatisch hinzu.",
         "universal_not_joined": "#{room} ist universell. Erlaube room.join, um dieses Konto automatisch hinzuzufügen.",

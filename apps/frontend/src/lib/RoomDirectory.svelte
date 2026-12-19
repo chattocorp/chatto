@@ -13,6 +13,7 @@ membership are read through its projection-backed navigation view, while the
 store owns only optimistic join/leave state.
 -->
 <script lang="ts">
+  import { conversationLeavePrompt } from '$lib/render/roomWording';
   import { resolve } from '$app/paths';
   import { toast } from '$lib/ui/toast';
   import { m } from '$lib/i18n/messages';
@@ -138,19 +139,23 @@ store owns only optimistic join/leave state.
 
   async function confirmLeaveRoom() {
     if (!leaveConfirmRoom) return;
-    const roomId = leaveConfirmRoom.id;
+    const { id: roomId, name, isConversation, usesMemberNames } = leaveConfirmRoom;
     leaveConfirmVisible = false;
     leaveConfirmRoom = null;
 
     const result = await directory.leaveRoom(roomId);
     if (result.ok) {
       toast.success(
-        result.room
-          ? m('room.directory.left', { room: result.room.name })
-          : m('room.directory.left_generic')
+        isConversation
+          ? usesMemberNames
+            ? m('room.conversation.left_members', { members: name })
+            : m('room.conversation.left', { room: name })
+          : result.room
+            ? m('room.directory.left', { room: result.room.name })
+            : m('room.directory.left_generic')
       );
     } else {
-      toast.error(m('room.leave.failed'));
+      toast.error(m(isConversation ? 'room.conversation.leave_failed' : 'room.leave.failed'));
       console.error('Error leaving room:', result.error);
     }
   }
@@ -217,7 +222,9 @@ store owns only optimistic join/leave state.
               size="compact"
               loading={leaving}
               disabled={leaving}
-              title={m('room.directory.joined_title', { room: room.name })}
+              title={room.isConversation
+                ? m('room.conversation.leave')
+                : m('room.directory.joined_title', { room: room.name })}
               onclick={() => promptLeaveRoom(room)}
             >
               {#if leaving}
@@ -361,11 +368,15 @@ store owns only optimistic join/leave state.
 
 <ConfirmDialog
   bind:visible={leaveConfirmVisible}
-  title={m('room.leave.title')}
-  actionLabel={m('room.leave.action')}
+  title={m(leaveConfirmRoom?.isConversation ? 'room.conversation.leave' : 'room.leave.title')}
+  actionLabel={m(
+    leaveConfirmRoom?.isConversation ? 'room.conversation.leave' : 'room.leave.action'
+  )}
   actionIcon="iconify icon-[uil--sign-out-alt] rtl:-scale-x-100"
   onconfirm={confirmLeaveRoom}
   onclose={() => (leaveConfirmVisible = false)}
 >
-  {m('room.directory.leave_confirm', { room: leaveConfirmRoom?.name ?? '' })}
+  {leaveConfirmRoom?.isConversation
+    ? conversationLeavePrompt(leaveConfirmRoom.name, leaveConfirmRoom.usesMemberNames)
+    : m('room.directory.leave_confirm', { room: leaveConfirmRoom?.name ?? '' })}
 </ConfirmDialog>

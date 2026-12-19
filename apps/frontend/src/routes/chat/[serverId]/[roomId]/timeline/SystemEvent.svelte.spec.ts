@@ -1,3 +1,4 @@
+import ConversationTestHarness from '$lib/render/ConversationTestHarness.svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -53,6 +54,22 @@ describe('SystemEvent', () => {
   beforeEach(async () => {
     await loadLocaleMessages('en-GB');
     setReactiveLocale('en-GB');
+  });
+
+  it.each([
+    [TimelineEventKind.UserJoinedRoom, 'joined the conversation'],
+    [TimelineEventKind.UserLeftRoom, 'left the conversation'],
+    [TimelineEventKind.RoomArchived, 'archived the conversation'],
+    [TimelineEventKind.CallStarted, 'started a call in this conversation']
+  ] as const)('uses conversation wording for %s', (kind, text) => {
+    const { container } = render(
+      SystemEvent,
+      {
+        props: { event: systemEvent(kind) }
+      },
+      { wrapper: ConversationTestHarness }
+    );
+    expect(container.textContent).toContain(text);
   });
 
   it('renders member join copy with the actor name', () => {

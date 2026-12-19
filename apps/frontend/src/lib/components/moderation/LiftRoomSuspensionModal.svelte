@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { roomReference } from '$lib/render/roomWording';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import type { RoomIconInput } from '$lib/render/roomIcon';
@@ -101,7 +102,7 @@
             truncate
           />
         {:else}
-          {room ? `#${room.name || m('common.group_conversation')}` : roomId}
+          {room ? roomReference(room.name, room.isConversation) : roomId}
         {/if}
       </div>
     </div>

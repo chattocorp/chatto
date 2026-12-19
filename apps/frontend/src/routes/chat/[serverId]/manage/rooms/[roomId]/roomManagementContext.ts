@@ -21,6 +21,8 @@ export interface RoomManagementContext {
   /** Room ID from the current route. */
   readonly roomId: string;
   readonly room: AdminManagedRoom;
+  /** Viewer-facing name, including participants for an unnamed conversation. */
+  readonly roomName: string;
   /** True when the viewer can change the room settings and members. */
   readonly canManageRoom: boolean;
   /** The scroll container of the page, for lists that load more at its edge. */

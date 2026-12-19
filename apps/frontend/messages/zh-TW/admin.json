@@ -220,7 +220,7 @@
       "room_name_trim": "聊天室名稱開頭或結尾不可有空白字元",
       "rename_group": "重新命名群組",
       "unarchive_room": "取消封存聊天室",
-      "unarchive_room_prompt": "確定要取消封存 #{room} 嗎？成員將可再次存取此聊天室。",
+      "unarchive_room_prompt": "確定要取消封存 {room} 嗎？成員將可再次存取此聊天室。",
       "group_renamed": "群組已重新命名",
       "item_moved_one": "項目已移動",
       "item_moved_many": "已移動 {count} 個項目",

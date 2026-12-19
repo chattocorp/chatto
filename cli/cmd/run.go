@@ -740,6 +740,7 @@ func fetchOccurrencePayloadContext(ctx context.Context, chattoCore *core.ChattoC
 				"error", err)
 		} else if room != nil {
 			payloadCtx.RoomName = room.Name
+			payloadCtx.IsConversation = kind == core.KindChannel && room.Private && room.GetGroupId() == ""
 		}
 	}
 

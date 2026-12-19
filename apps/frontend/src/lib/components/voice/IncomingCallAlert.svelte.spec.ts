@@ -15,7 +15,7 @@ vi.mock('$app/navigation', async (original) => ({
 
 vi.mock('$lib/state/server/serverUi', () => ({ serverUi: (store: unknown) => store }));
 
-function fixture() {
+function fixture(isConversation = false) {
   const state = $state({ phase: 'ready', callId: 'original', joined: false });
   const store = {
     projection: { rooms: new Map() },
@@ -29,7 +29,7 @@ function fixture() {
       getCallId: () => state.callId,
       getParticipantCallPresence: () => (state.joined ? 'voice' : null)
     },
-    navigation: { rooms: [{ id: 'room', name: 'Room' }] },
+    navigation: { rooms: [{ id: 'room', name: 'Room', isConversation }] },
     notifications: {
       occurrences: [{ id: 'row', unread: true, actor: { displayName: 'Taylor' } }],
       markOccurrenceRead: mocks.markRead
@@ -61,6 +61,12 @@ describe('incoming call alert', () => {
     expect(mocks.goto).toHaveBeenCalledWith('/chat/-/room');
     expect(close).toHaveBeenCalledOnce();
     expect(mocks.markRead).toHaveBeenCalledWith('row');
+  });
+
+  it('offers to open a conversation for an incoming conversation call', async () => {
+    const { view } = fixture(true);
+    await view.getByRole('button', { name: 'Open conversation' }).click();
+    expect(mocks.goto).toHaveBeenCalledWith('/chat/-/room');
   });
 
   it('dismisses the occurrence without navigating', async () => {

@@ -93,7 +93,7 @@
         });
         if (!current()) return;
         if (!result?.id) {
-          error = m('room.create.failed');
+          error = m(conversation ? 'room.conversation.create_failed' : 'room.create.failed');
           return;
         }
         created = { id: result.id, join, pending };
@@ -109,7 +109,8 @@
         await scope.store.ensureRoomAvailable(saved.id);
       } catch (cause) {
         if (cause instanceof StaleResponseError) throw cause;
-        if (current()) error = m('room.create.open_failed');
+        if (current())
+          error = m(conversation ? 'room.conversation.open_failed' : 'room.create.open_failed');
         return;
       }
       if (!current()) return;
@@ -134,7 +135,9 @@
         close();
         return;
       }
-      const fallback = created ? m('common.action_unavailable') : m('room.create.failed');
+      const fallback = created
+        ? m('common.action_unavailable')
+        : m(conversation ? 'room.conversation.create_failed' : 'room.create.failed');
       error = cause instanceof ConnectError ? errorMessage(cause, fallback) : fallback;
     } finally {
       loading = false;

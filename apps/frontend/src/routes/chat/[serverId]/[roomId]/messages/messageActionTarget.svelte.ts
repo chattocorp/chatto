@@ -1,3 +1,4 @@
+import { useRoomWording } from '$lib/render/roomWording';
 import type { TimelineEventView } from '@chatto/client/timeline/timelineEvents';
 import { isMessagePostedEvent } from '@chatto/client/timeline/timelineEvents';
 import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
@@ -49,6 +50,7 @@ export class MessageActionTarget {
   readonly #scope = useServerScope();
   readonly #stores = this.#scope.store;
   readonly #permissions = useRoomPermissions();
+  readonly #wording = useRoomWording();
   readonly #composer = getComposerContext();
   readonly #actions = useMessageActions();
 
@@ -213,9 +215,7 @@ export class MessageActionTarget {
           ? () => this.openThread()
           : () => this.#openThreadComposer(this.#in.takeReplyQuote())
         : undefined,
-      secondaryReplyInRoomLabel: canSecondaryRoomReply
-        ? m('room.message.actions.reply_room')
-        : undefined,
+      secondaryReplyInRoomLabel: canSecondaryRoomReply ? this.#wording.reply : undefined,
       secondaryReplyInRoom: canSecondaryRoomReply
         ? () => this.#startReplyInCurrentComposer(this.#in.takeReplyQuote())
         : undefined

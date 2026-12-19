@@ -30,8 +30,8 @@
     "permissions": {
       "membership": {
         "description": "Medlemskap i ett rum ger inga meddelandebehörigheter.",
-        "join": "Lägg till konto i #{room}",
-        "leave": "Ta bort konto från #{room}",
+        "join": "Lägg till konto i {room}",
+        "leave": "Ta bort konto från {room}",
         "unavailable": "Du kan inte ändra detta medlemskap.",
         "universal_joined": "#{room} är universellt. room.join lägger till det här kontot automatiskt.",
         "universal_not_joined": "#{room} är universellt. Tillåt room.join för att lägga till det här kontot automatiskt.",

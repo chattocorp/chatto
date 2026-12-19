@@ -220,7 +220,7 @@
       "room_name_trim": "Romnavnet kan ikke ha innledende eller etterfølgende mellomrom",
       "rename_group": "Gi nytt navn til gruppe",
       "unarchive_room": "Fjern rom fra arkiv",
-      "unarchive_room_prompt": "Er du sikker på at du vil fjerne #{room} fra arkivet? Medlemmer vil kunne få tilgang til den igjen.",
+      "unarchive_room_prompt": "Er du sikker på at du vil fjerne {room} fra arkivet? Medlemmer vil kunne få tilgang til den igjen.",
       "group_renamed": "Gruppe endret navn",
       "item_moved_one": "Element flyttet",
       "item_moved_many": "{count} elementer flyttet",

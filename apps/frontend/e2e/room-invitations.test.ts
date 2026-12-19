@@ -399,11 +399,13 @@ test('a conversation participant can remove the creator without a suspension and
     // The last member can leave from the sidebar using the participant-based title.
     await expect(peerLink).toContainText(participant.displayName);
     await peerLink.click({ button: 'right' });
-    await peer.getByRole('menuitem', { name: 'Leave room', exact: true }).click();
+    await peer.getByRole('menuitem', { name: 'Leave conversation', exact: true }).click();
     expect(errors).toEqual([]);
     const leave = peer.getByRole('dialog');
-    await expect(leave).toContainText(participant.displayName);
-    await leave.getByRole('button', { name: 'Leave room', exact: true }).click();
+    await expect(leave).toContainText(
+      `Are you sure you want to leave the conversation with ${participant.displayName} (You)?`
+    );
+    await leave.getByRole('button', { name: 'Leave conversation', exact: true }).click();
     await peer.waitForURL((url) => url.pathname !== href, { timeout: TIMEOUTS.REALTIME_EVENT });
     await expect(peerLink).not.toBeAttached();
     expect(errors).toEqual([]);

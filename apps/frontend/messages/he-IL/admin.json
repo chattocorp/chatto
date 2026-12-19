@@ -220,7 +220,7 @@
       "room_name_trim": "שם החדר לא יכול לכלול רווח לבן מוביל או נגרר",
       "rename_group": "שנה שם קבוצה",
       "unarchive_room": "חדר ביטול ארכיון",
-      "unarchive_room_prompt": "האם אתה בטוח שברצונך להסיר את #{room} מהארכיון? חברים יוכלו לגשת אליו שוב.",
+      "unarchive_room_prompt": "האם אתה בטוח שברצונך להסיר את {room} מהארכיון? חברים יוכלו לגשת אליו שוב.",
       "group_renamed": "שם הקבוצה שונה",
       "item_moved_one": "פריט הועבר",
       "item_moved_many": "{count} פריטים הועברו",

@@ -30,8 +30,8 @@
     "permissions": {
       "membership": {
         "description": "חברות בחדר אינה מעניקה הרשאות להודעות.",
-        "join": "הוספת החשבון אל #{room}",
-        "leave": "הסרת החשבון מ־#{room}",
+        "join": "הוספת החשבון אל {room}",
+        "leave": "הסרת החשבון מ־{room}",
         "unavailable": "אין לך אפשרות לשנות את החברות הזאת.",
         "universal_joined": "#{room} הוא חדר אוניברסלי. room.join מוסיף את החשבון הזה אוטומטית.",
         "universal_not_joined": "#{room} הוא חדר אוניברסלי. אפשר room.join כדי להוסיף את החשבון הזה אוטומטית.",

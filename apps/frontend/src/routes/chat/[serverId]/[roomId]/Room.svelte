@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { provideRoomWording } from '$lib/render/roomWording';
   import { eventChord, shortcutPreferences } from '$lib/state/shortcutPreferences.svelte';
   import RoomCallHeader from '$lib/components/voice/RoomCallHeader.svelte';
   import RoomNoticeBanner from './RoomNoticeBanner.svelte';
@@ -185,6 +186,7 @@
   let composerCanAttach = $derived(room.roomData === undefined ? true : permissions.canAttach);
 
   createRoomPermissions(() => permissions);
+  const wording = provideRoomWording(() => permissions.isConversation);
 
   // roomData === null means the ready projection contains no visible room
   // (deleted, archived, or no access), so reaching this branch is genuine — clear
@@ -409,7 +411,6 @@
     canBanRoomMembers: canBanMembersFromRoomSidebar(room.isDM, room.roomData?.canBanRoomMembers),
     isUniversal: room.roomData?.room.isUniversal ?? false,
     isPrivate: room.roomData?.room.isPrivate ?? false,
-    isConversation: room.roomData?.room.isConversation,
     roomFormat: room.roomData?.room.format,
     currentUserId: stores.viewerId,
     onInviteMember: invitationRoom ? () => (inviteMembersOpen = true) : undefined,
@@ -715,7 +716,7 @@
     subtitle={presentation.description}
     collapseActions="wide"
     hideOnKeyboard
-    actionsLabel={m('room_list.room_actions', { room: roomName })}
+    actionsLabel={wording.actions(roomName)}
   >
     {#snippet actions()}
       {@render roomPanelActions(roomSidebarTogglePanels)}
@@ -743,7 +744,7 @@
       {#if showLeaveRoom}
         <HeaderIconButton
           icon="icon-[uil--sign-out-alt] rtl:-scale-x-100"
-          label={m('room.leave.title')}
+          label={wording.leave}
           disabled={leavingRoom}
           onclick={() =>
             pushState('', {

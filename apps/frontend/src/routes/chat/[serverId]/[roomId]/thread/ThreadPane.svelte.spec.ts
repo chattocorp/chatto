@@ -1,3 +1,4 @@
+import ConversationTestHarness from '$lib/render/ConversationTestHarness.svelte';
 import type { DMData } from '$lib/hooks/useRoomData.svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -521,6 +522,17 @@ describe('ThreadPane', () => {
     expect(
       rendered.container.querySelector('[data-testid="thread-header-participants"]')
     ).toBeNull();
+  });
+
+  it.each([false, true])('formats the thread title with conversation=%s', (isConversation) => {
+    const { container } = render(
+      ThreadPane,
+      { props: threadProps },
+      isConversation ? { wrapper: ConversationTestHarness } : {}
+    );
+    expect(container.textContent).toContain(
+      isConversation ? 'Thread in General' : 'Thread in #General'
+    );
   });
 
   it('keeps a large participant count and header controls inside a narrow pane', async () => {

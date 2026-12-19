@@ -220,7 +220,7 @@
       "room_name_trim": "Ruumi nime ees või lõpus ei tohi olla tühikuid",
       "rename_group": "Nimeta grupp ümber",
       "unarchive_room": "Arhiivi tühistamine",
-      "unarchive_room_prompt": "Kas soovite kindlasti #{room} arhiivist eemaldada? Liikmed pääsevad sellele uuesti juurde.",
+      "unarchive_room_prompt": "Kas soovite kindlasti {room} arhiivist eemaldada? Liikmed pääsevad sellele uuesti juurde.",
       "group_renamed": "Grupp nimetati ümber",
       "item_moved_one": "Üksus teisaldatud",
       "item_moved_many": "{count} üksust teisaldati",

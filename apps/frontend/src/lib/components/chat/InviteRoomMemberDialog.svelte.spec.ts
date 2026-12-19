@@ -158,18 +158,29 @@ describe('Invite room member dialog', () => {
       .element(page.getByText('New members can read conversations started after you invite them.'))
       .toBeVisible();
   });
-  it('shows current room members as unavailable with an explanation', async () => {
-    rooms.batchGetMembers.mockReturnValue({
-      members: [{ user: { id: 'recipient-1', login: 'bob', displayName: 'Bob' } }]
-    });
-    render(InviteRoomMemberDialog, { room, onclose: vi.fn() });
-    await page.getByRole('combobox', { name: 'Members' }).fill('bob');
-    const option = page.getByRole('option');
-    await expect.element(option).toBeDisabled();
-    await expect.element(option).toHaveTextContent('Already in this room');
-    await expect.element(page.getByRole('button', { name: 'Send invitations' })).toBeDisabled();
-    expect(invitations.createRoomInvitation).not.toHaveBeenCalled();
-  });
+  it.each([false, true])(
+    'explains unavailable members with conversation=%s',
+    async (isConversation) => {
+      rooms.batchGetMembers.mockReturnValue({
+        members: [{ user: { id: 'recipient-1', login: 'bob', displayName: 'Bob' } }]
+      });
+      render(InviteRoomMemberDialog, { room: { ...room, isConversation }, onclose: vi.fn() });
+      await page.getByRole('combobox', { name: 'Members' }).fill('bob');
+      const option = page.getByRole('option');
+      await expect.element(option).toBeDisabled();
+      await expect
+        .element(option)
+        .toHaveTextContent(
+          isConversation ? 'Already in this conversation' : 'Already in this room'
+        );
+      await expect
+        .element(
+          page.getByRole('button', { name: isConversation ? 'Add people' : 'Send invitations' })
+        )
+        .toBeDisabled();
+      expect(invitations.createRoomInvitation).not.toHaveBeenCalled();
+    }
+  );
 
   it('keeps failed recipients selected and retries only them', async () => {
     const onclose = vi.fn();

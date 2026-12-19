@@ -361,6 +361,19 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 		}
 	})
 
+	for _, signal := range []notificationTestSignalKind{
+		notificationTestSignalDirectMention, notificationTestSignalReaction, notificationTestSignalReply, notificationTestSignalFollowedThread,
+	} {
+		t.Run("conversation title for "+string(signal), func(t *testing.T) {
+			notif := notificationOccurrenceForTest("notif", "recipient", "actor", "room", "event", "", signal)
+			ctx := &PayloadContext{RoomName: "Weekend trip", IsConversation: true}
+			payload := BuildPayloadFromOccurrenceForSubscription(notif, "Alice", baseURL, nil, ctx)
+			if !strings.HasSuffix(payload.Title, " in Weekend trip") {
+				t.Errorf("unexpected conversation title: %s", payload.Title)
+			}
+		})
+	}
+
 	t.Run("names a conversation in a direct message payload", func(t *testing.T) {
 		notif := notificationOccurrenceForTest("notif-123", "", "", "conversation-room", "event-789", "", notificationTestSignalDirectMessage)
 		ctx := &PayloadContext{MessagePreview: "Hi all", RoomName: "Weekend trip"}

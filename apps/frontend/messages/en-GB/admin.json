@@ -220,7 +220,7 @@
       "room_name_trim": "Room name cannot have leading or trailing whitespace",
       "rename_group": "Rename Group",
       "unarchive_room": "Unarchive Room",
-      "unarchive_room_prompt": "Are you sure you want to unarchive #{room}? Members will be able to access it again.",
+      "unarchive_room_prompt": "Are you sure you want to unarchive {room}? Members will be able to access it again.",
       "group_renamed": "Group renamed",
       "item_moved_one": "Item moved",
       "item_moved_many": "{count} items moved",

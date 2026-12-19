@@ -220,7 +220,7 @@
       "room_name_trim": "Název místnosti nesmí obsahovat mezery na začátku ani na konci",
       "rename_group": "Přejmenovat skupinu",
       "unarchive_room": "Zrušit archivaci místnosti",
-      "unarchive_room_prompt": "Opravdu chcete zrušit archivaci #{room}? Členové k němu budou mít opět přístup.",
+      "unarchive_room_prompt": "Opravdu chcete zrušit archivaci {room}? Členové k němu budou mít opět přístup.",
       "group_renamed": "Skupina přejmenována",
       "item_moved_one": "Položka přesunuta",
       "item_moved_many": "{count} položek přesunuto",

@@ -99,6 +99,7 @@ describe('createAdminRoomLayoutAPI', () => {
             archived: true,
             isUniversal: false,
             isPrivate: false,
+            isConversation: false,
             slowModeSeconds: 0,
             threadingMode: RoomThreadingMode.ENABLED
           }
@@ -114,6 +115,7 @@ describe('createAdminRoomLayoutAPI', () => {
               archived: true,
               isUniversal: false,
               isPrivate: false,
+              isConversation: false,
               slowModeSeconds: 0,
               threadingMode: RoomThreadingMode.ENABLED
             }

@@ -6,6 +6,7 @@ the same attachment-driven store lifecycle as the room shell so browser specs
 can exercise pagination wiring without mounting the full chat room.
 -->
 <script lang="ts">
+  import { provideRoomWording } from '$lib/render/roomWording';
   import type { PendingInviteesStore } from '@chatto/client/room/pendingInvitees';
   import { untrack } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
@@ -62,6 +63,8 @@ can exercise pagination wiring without mounting the full chat room.
     onClose?: () => void;
   } = $props();
 
+  provideRoomWording(() => roomData.room.isConversation);
+
   const serverScope = useServerScope();
   const roomFilesStore = $derived(new RoomFilesStore(serverScope.connection, roomId));
   const roomMembersStore = $derived(
@@ -93,7 +96,6 @@ can exercise pagination wiring without mounting the full chat room.
     {hasActiveCall}
     loading={false}
     {canBanRoomMembers}
-    isConversation={roomData.room.isConversation}
     isConversationMember={roomData.isConversationMember}
     {currentUserId}
     membersStore={roomMembersStore}

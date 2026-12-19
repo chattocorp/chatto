@@ -104,7 +104,9 @@ one form with Save and Discard actions. A successful save resets only this form.
       bind:value={description.value}
       rows={3}
       disabled={saving}
-      placeholder={m('admin.rooms_admin.room_description_placeholder')}
+      placeholder={room.isConversation
+        ? undefined
+        : m('admin.rooms_admin.room_description_placeholder')}
     />
     <div class="flex justify-end gap-2">
       <Button variant="secondary" disabled={saving || !edited} onclick={discard}>

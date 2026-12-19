@@ -30,8 +30,8 @@
     "permissions": {
       "membership": {
         "description": "Medlemskap i et rom gir ikke meldingstillatelser.",
-        "join": "Legg til konto i #{room}",
-        "leave": "Fjern konto fra #{room}",
+        "join": "Legg til konto i {room}",
+        "leave": "Fjern konto fra {room}",
         "unavailable": "Du kan ikke endre dette medlemskapet.",
         "universal_joined": "#{room} er universelt. room.join legger til denne kontoen automatisk.",
         "universal_not_joined": "#{room} er universelt. Tillat room.join for å legge til denne kontoen automatisk.",

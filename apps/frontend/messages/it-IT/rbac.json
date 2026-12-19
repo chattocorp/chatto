@@ -30,8 +30,8 @@
     "permissions": {
       "membership": {
         "description": "L’appartenenza a una stanza non concede permessi sui messaggi.",
-        "join": "Aggiungi l’account a #{room}",
-        "leave": "Rimuovi l’account da #{room}",
+        "join": "Aggiungi l’account a {room}",
+        "leave": "Rimuovi l’account da {room}",
         "unavailable": "Non puoi modificare questa appartenenza.",
         "universal_joined": "#{room} è universale. room.join aggiunge questo account automaticamente.",
         "universal_not_joined": "#{room} è universale. Consenti room.join per aggiungere questo account automaticamente.",

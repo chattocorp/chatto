@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { removeMemberPrompt } from '$lib/render/roomWording';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { accountManagementHref } from '$lib/navigation/accountManagementHref';
   import {
@@ -40,6 +41,8 @@
   let {
     roomId,
     roomName,
+    memberNames = false,
+    isConversation = false,
     isUniversal,
     isPrivate = false,
     archived,
@@ -48,6 +51,8 @@
   }: {
     roomId: string;
     roomName: string;
+    memberNames?: boolean;
+    isConversation?: boolean;
     isUniversal: boolean;
     isPrivate?: boolean;
     archived: boolean;
@@ -282,7 +287,9 @@
       if (!isCurrentTarget(target)) return;
       clearSelectedUser();
       toast.success({
-        text: m('admin.rooms_admin.member_added', { name: accountNameToken(0) }),
+        text: m(isConversation ? 'room.conversation.added' : 'admin.rooms_admin.member_added', {
+          name: accountNameToken(0)
+        }),
         accounts: [
           { name: user.displayName, identity: { isBot: user.isBot, deleted: user.deleted } }
         ]
@@ -308,7 +315,9 @@
       if (!isCurrentTarget(target)) return;
       removeCandidate = null;
       toast.success({
-        text: m('admin.rooms_admin.member_removed', { name: accountNameToken(0) }),
+        text: m(isConversation ? 'room.conversation.removed' : 'admin.rooms_admin.member_removed', {
+          name: accountNameToken(0)
+        }),
         accounts: [
           { name: user.displayName, identity: { isBot: user.isBot, deleted: user.deleted } }
         ]
@@ -341,7 +350,13 @@
     </div>
   {:else if archived}
     <div class="border-b border-border p-5">
-      <Hint>{m('admin.rooms_admin.archived_members_description')}</Hint>
+      <Hint
+        >{m(
+          isConversation
+            ? 'room.conversation.archived_members'
+            : 'admin.rooms_admin.archived_members_description'
+        )}</Hint
+      >
     </div>
   {:else if canManageMembers}
     <form
@@ -407,7 +422,14 @@
     <div class="border-b border-border p-5">
       <Hint tone="danger">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <span>{m('admin.rooms_admin.load_members_failed', { error: loadError })}</span>
+          <span
+            >{m(
+              isConversation
+                ? 'room.conversation.load_members'
+                : 'admin.rooms_admin.load_members_failed',
+              { error: loadError }
+            )}</span
+          >
           <Button variant="secondary" size="sm" onclick={() => void membersQuery.refetch()}>
             {m('common.retry')}
           </Button>
@@ -488,10 +510,7 @@
     onclose={() => (removeCandidate = null)}
   >
     <AccountNameTokens
-      text={m('admin.rooms_admin.remove_member_prompt', {
-        name: accountNameToken(0),
-        room: `#${roomName}`
-      })}
+      text={removeMemberPrompt(accountNameToken(0), roomName, isConversation, memberNames)}
       accounts={[{ name: removeCandidate.displayName, identity: removeCandidate }]}
     />
   </ConfirmDialog>

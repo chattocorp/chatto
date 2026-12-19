@@ -30,8 +30,8 @@
     "permissions": {
       "membership": {
         "description": "ルームへの参加ではメッセージの権限は付与されません。",
-        "join": "アカウントを #{room} に追加",
-        "leave": "アカウントを #{room} から削除",
+        "join": "アカウントを {room} に追加",
+        "leave": "アカウントを {room} から削除",
         "unavailable": "このメンバーシップは変更できません。",
         "universal_joined": "#{room} はユニバーサルルームです。room.join によりこのアカウントは自動的に追加されます。",
         "universal_not_joined": "#{room} はユニバーサルルームです。このアカウントを自動的に追加するには room.join を許可してください。",

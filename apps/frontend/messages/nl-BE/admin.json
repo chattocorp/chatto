@@ -220,7 +220,7 @@
       "room_name_trim": "De naam van de ruimte mag geen witruimte vooraan of achteraan bevatten",
       "rename_group": "Naam van groep wijzigen",
       "unarchive_room": "Kamer uit het archief halen",
-      "unarchive_room_prompt": "Weet u zeker dat u #{room} wilt dearchiveren? Leden kunnen er weer toegang toe krijgen.",
+      "unarchive_room_prompt": "Weet u zeker dat u {room} wilt dearchiveren? Leden kunnen er weer toegang toe krijgen.",
       "group_renamed": "Groep hernoemd",
       "item_moved_one": "Artikel verplaatst",
       "item_moved_many": "{count} items verplaatst",

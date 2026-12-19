@@ -123,6 +123,7 @@ vi.mock('$lib/ui/toast', () => ({
   toast: { success: mocks.success, error: mocks.error }
 }));
 
+import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import RoomManagementTestHarness from './RoomManagementTestHarness.svelte';
 import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
 
@@ -432,7 +433,8 @@ describe('room management page identity and realtime authority', () => {
 
   it('only offers the description field for a conversation', async () => {
     mocks.getRoom.mockResolvedValue({
-      ...managedRoom('', { isPrivate: true }),
+      ...managedRoom('', { isPrivate: true, showMembershipEvents: true }),
+      format: RoomFormat.CHAT,
       isConversation: true
     });
     const { container } = renderSections('general');
@@ -440,6 +442,8 @@ describe('room management page identity and realtime authority', () => {
     expect(container.querySelector('#room-settings-name')).toBeNull();
     expect(container.textContent).toContain('Members can add people directly.');
     expect(container.textContent).toContain('Show joins and departures');
+    expect(container.textContent).toContain('Conversation format');
+    expect(container.textContent).toContain('conversation history');
     expect(container.textContent).not.toContain('invitation');
     expect(container.querySelector('#room-settings-description')).toBeTruthy();
   });

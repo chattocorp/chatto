@@ -35,6 +35,7 @@ through `roomManagementContext`.
   } from '$lib/query/adminInvalidation';
   import { invalidateRoomMemberQueries } from '$lib/query/roomMembers';
   import RoomName from '$lib/components/chat/RoomName.svelte';
+  import { roomListName } from '$lib/render/roomName';
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { m } from '$lib/i18n/messages';
   import { provideRoomManagement, type RoomMutationScope } from './roomManagementContext';
@@ -116,6 +117,9 @@ through `roomManagementContext`.
     get room() {
       return room!;
     },
+    get roomName() {
+      return roomName;
+    },
     get canManageRoom() {
       return canManageRoom;
     },
@@ -189,15 +193,20 @@ through `roomManagementContext`.
     return items;
   });
 
+  const roomName = $derived.by(() => {
+    if (room?.name) return room.name;
+    if (room?.isConversation) {
+      const listed = serverScope.store.roomList?.rooms.find((entry) => entry.id === roomId);
+      if (listed) return roomListName(listed, serverScope.store.projectionViewerId);
+    }
+    return m('common.group_conversation');
+  });
   const isCallRoom = $derived(room?.format === RoomFormat.CALL);
-  const roomTitle = $derived(
-    room
-      ? `${isCallRoom || room.isPrivate ? '' : '#'}${room.name || m('common.group_conversation')}`
-      : null
+  const roomTitle = $derived(room ? `${isCallRoom || room.isPrivate ? '' : '#'}${roomName}` : null);
+  const settingsTitle = $derived(
+    m(room?.isConversation ? 'room.conversation.settings' : 'room_list.room_settings')
   );
-  const pageTitle = $derived(
-    roomTitle ? `${roomTitle} · ${m('room_list.room_settings')}` : m('room_list.room_settings')
-  );
+  const pageTitle = $derived(roomTitle ? `${roomTitle} · ${settingsTitle}` : settingsTitle);
 </script>
 
 <PageTitle title={m('admin.common.server_admin_page_title', { title: pageTitle })} />
@@ -220,16 +229,19 @@ through `roomManagementContext`.
 {:else}
   <div class="pane-page">
     {#snippet roomTitleContent()}
-      {#if room}<RoomName {...room} truncate />{/if}
+      {#if room}<RoomName {...room} name={roomName} truncate />{/if}
     {/snippet}
     <PaneHeader
-      title={roomTitle ?? m('room_list.room_settings')}
+      title={roomTitle ?? settingsTitle}
       titleContent={isCallRoom ? roomTitleContent : undefined}
-      subtitle={m('room_list.room_settings')}
+      subtitle={settingsTitle}
       {backHref}
     >
       {#snippet tabs()}
-        <TabNav label={m('admin.rooms_admin.tabs.label')} items={sectionTabs} />
+        <TabNav
+          label={room?.isConversation ? settingsTitle : m('admin.rooms_admin.tabs.label')}
+          items={sectionTabs}
+        />
       {/snippet}
     </PaneHeader>
 

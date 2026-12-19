@@ -220,7 +220,7 @@
       "room_name_trim": "Nazwa pokoju nie może zawierać początkowych ani końcowych spacji",
       "rename_group": "Zmień nazwę grupy",
       "unarchive_room": "Przywróć pokój",
-      "unarchive_room_prompt": "Czy na pewno chcesz rozpakować #{room}? Członkowie będą mogli ponownie uzyskać do niego dostęp.",
+      "unarchive_room_prompt": "Czy na pewno chcesz rozpakować {room}? Członkowie będą mogli ponownie uzyskać do niego dostęp.",
       "group_renamed": "Zmieniono nazwę grupy",
       "item_moved_one": "Element został przeniesiony",
       "item_moved_many": "Elementy {count} zostały przeniesione",

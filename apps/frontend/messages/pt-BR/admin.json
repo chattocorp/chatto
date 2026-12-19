@@ -220,7 +220,7 @@
       "room_name_trim": "O nome da sala não pode ter espaços em branco no início ou no final",
       "rename_group": "Renomear grupo",
       "unarchive_room": "Desarquivar sala",
-      "unarchive_room_prompt": "Tem certeza de que deseja desarquivar #{room}? Os membros poderão acessá-lo novamente.",
+      "unarchive_room_prompt": "Tem certeza de que deseja desarquivar {room}? Os membros poderão acessá-lo novamente.",
       "group_renamed": "Grupo renomeado",
       "item_moved_one": "Item movido",
       "item_moved_many": "Itens {count} movidos",

@@ -1,5 +1,6 @@
 <!-- @component A member-only notice banner with device-local, revision-scoped dismissal. -->
 <script lang="ts">
+  import { useRoomWording } from '$lib/render/roomWording';
   import type { MarkdownMentionOptions } from '$lib/components/composer/mentionOptions';
   import type { RoomNoticeStore } from '@chatto/client/room/notice';
   import MessageContent from '$lib/components/MessageContent.svelte';
@@ -36,6 +37,8 @@
     mentions?: MarkdownMentionOptions;
     timeSettings?: TimeFormatSettings;
   } = $props();
+
+  const wording = useRoomWording();
   const key = $derived(roomNoticeDismissalKey(serverId, viewerId, store.roomId));
   let dismissed = $derived(readNoticeDismissal(key));
   const notice = $derived(store.notice);
@@ -59,7 +62,7 @@
   {#if notice?.body && dismissed !== notice.publicationId}
     <FadeScale introOnly class="origin-top inset-shadow-[0_-1px_var(--color-border)]">
       <PaneSection
-        label={m('room.notice.title')}
+        label={wording.notice}
         items={[]}
         persistKey={serverStorageKey(
           serverId,

@@ -15,6 +15,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
 </script>
 
 <script lang="ts">
+  import { useRoomWording } from '$lib/render/roomWording';
   import type { PendingInviteesStore } from '@chatto/client/room/pendingInvitees';
   import { formatAccountName } from '@chatto/client/timeline/accountName';
   import { untrack } from 'svelte';
@@ -82,7 +83,6 @@ calls, and similar room-specific panels can plug into the same shell. See the
     isConversationMember = false,
     isUniversal = false,
     isPrivate = false,
-    isConversation = false,
     roomFormat,
     currentUserId = null,
     membersStore,
@@ -121,7 +121,6 @@ calls, and similar room-specific panels can plug into the same shell. See the
     isConversationMember?: boolean;
     isUniversal?: boolean;
     isPrivate?: boolean;
-    isConversation?: boolean;
     roomFormat?: RoomIconInput['format'];
     currentUserId?: string | null;
     membersStore: RoomMembersStore;
@@ -149,6 +148,9 @@ calls, and similar room-specific panels can plug into the same shell. See the
     onClose?: () => void;
   } = $props();
 
+  const wording = useRoomWording();
+  const isConversation = $derived(wording.isConversation);
+
   const serverScope = useServerScope();
   const activeServerId = serverScope.serverId;
   const activeCallRooms = $derived(serverUi(serverScope.store).activeCallRooms);
@@ -170,9 +172,9 @@ calls, and similar room-specific panels can plug into the same shell. See the
         ? m('room.sidebar.members')
         : m('room.sidebar.members_title', { count: memberCount });
     }
-    if (activePanel === 'search') return m('search.in_room');
+    if (activePanel === 'search') return wording.search;
     if (activePanel === 'files') return m('room.sidebar.files');
-    if (activePanel === 'pins') return m('room.information.title');
+    if (activePanel === 'pins') return wording.info;
     return m('room.sidebar.call');
   });
   const showMaximizeButton = $derived(
@@ -425,7 +427,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
       : 'w-full min-w-0 flex-1 overflow-hidden'
   ]}
   style:width={presentation === 'desktop' && !maximized ? `${roomSidebarWidth.value}px` : undefined}
-  aria-label={m('room.sidebar.extras')}
+  aria-label={wording.extras}
 >
   {#if presentation === 'desktop' && !maximized && !isCallFullscreen}
     <ResizeHandle
@@ -436,7 +438,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
       onResize={(w) => roomSidebarWidth.set(w)}
       onReset={() => roomSidebarWidth.reset()}
       edge="start"
-      label={m('room.sidebar.resize')}
+      label={wording.resize}
     />
   {/if}
   <PaneHeader
@@ -450,7 +452,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
       ? m('voice.exit_fullscreen_call')
       : activeProfileUserId && onBackToMembers
         ? m('room.sidebar.members')
-        : m('room.sidebar.hide')}
+        : wording.hide}
   >
     {#snippet actions()}
       {#if showMaximizeButton && !isCallFullscreen}
@@ -471,7 +473,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
       {#if presentation === 'desktop'}
         <HeaderIconButton
           icon="icon-[uil--times]"
-          label={isCallFullscreen ? m('voice.exit_fullscreen_call') : m('room.sidebar.hide')}
+          label={isCallFullscreen ? m('voice.exit_fullscreen_call') : wording.hide}
           iconSize="lg"
           onclick={() => (isCallFullscreen ? void toggleCallFullscreen() : onClose?.())}
         />
@@ -494,7 +496,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
         <div class="shrink-0 p-2">
           <Button size="sm" variant="secondary" fullWidth onclick={onInviteMember}>
             <span class="iconify icon-[uil--user-plus]" aria-hidden="true"></span>
-            {isConversation ? m('room.create.add_people') : m('room.invitation.invite')}
+            {wording.invite}
           </Button>
         </div>
       {/if}
@@ -530,7 +532,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
       <div class="shrink-0 bg-background p-2" data-testid="room-member-search-block">
         <ChatSearchInput
           id="room-member-search"
-          label={m('room.sidebar.search_members')}
+          label={wording.searchMembers}
           placeholder={m('room.sidebar.search_members_placeholder')}
           clearLabel={m('room.sidebar.clear_member_search')}
           bind:value={membersStore.searchInput}
@@ -575,7 +577,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
         {onOpenFileMessage}
       />
     {:else}
-      <EmptyState icon="icon-[mdi--file-outline]" title={m('room.sidebar.no_files')} />
+      <EmptyState icon="icon-[mdi--file-outline]" title={wording.noFiles} />
     {/if}
   {:else if activePanel === 'pins'}
     <RoomInformationPanel
@@ -587,7 +589,6 @@ calls, and similar room-specific panels can plug into the same shell. See the
       memberCount={membersStore.hasFirstPage ? memberCount : null}
       {isUniversal}
       {isPrivate}
-      {isConversation}
       format={roomFormat}
       {pinsStore}
       {noticeStore}

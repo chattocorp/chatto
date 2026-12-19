@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useRoomWording } from '$lib/render/roomWording';
   import { untrack } from 'svelte';
   import { serverUi } from '$lib/state/server/serverUi';
   import { sidebarNav } from '$lib/state/globals.svelte';
@@ -73,6 +74,8 @@
     onHighlightComplete?: (highlight: PendingHighlight) => void;
     onComposerInputConsumed?: (input: PendingComposerInput) => void;
   } = $props();
+
+  const wording = useRoomWording();
 
   const swipeToClose = $derived(sidebarNav.isMobile && presentation === 'overlay');
 
@@ -183,7 +186,7 @@
 
   // Keep the room in its translated position and let RoomName supply the icon.
   const roomPlaceholder = '\uFFFC';
-  const callRoomTitle = $derived(
+  const unprefixedTitle = $derived(
     m('room.thread.title', { room: roomPlaceholder })
       .replace(`#${roomPlaceholder}`, roomPlaceholder)
       .split(roomPlaceholder)
@@ -192,8 +195,8 @@
   const threadTitle = $derived(
     isDirectMessage
       ? roomName
-      : isCallRoom
-        ? callRoomTitle.join(roomName)
+      : isCallRoom || wording.isConversation
+        ? unprefixedTitle.join(roomName)
         : m('room.thread.title', { room: roomName })
   );
 
@@ -267,17 +270,17 @@
   >
     {#snippet header()}
       {#snippet callRoomThreadTitle()}
-        {callRoomTitle[0]}<RoomName
+        {unprefixedTitle[0]}<RoomName
           name={roomName}
           format={roomFormat}
           truncate
-        />{callRoomTitle[1]}
+        />{unprefixedTitle[1]}
       {/snippet}
       <PaneHeader
         title={threadTitle}
         titleContent={isCallRoom ? callRoomThreadTitle : undefined}
         onBack={onClose}
-        backLabel={m('room.thread.back_to_room')}
+        backLabel={wording.back}
       >
         {#snippet actions()}
           {#if participantCount > 0}

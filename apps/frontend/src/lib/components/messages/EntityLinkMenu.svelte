@@ -1,5 +1,6 @@
 <!-- @component Entity actions in the target server's scope. Loaded only when a link menu opens. -->
 <script lang="ts">
+  import { roomActionsLabel, archiveRoomLabel, archiveRoomPrompt } from '$lib/render/roomWording';
   import type { Snippet } from 'svelte';
   import { goto, pushState } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -74,7 +75,7 @@
 
   async function archiveRoom() {
     if (!room) return;
-    if (await archiveRoomFromMenu(scope, room.id)) onclose();
+    if (await archiveRoomFromMenu(scope, room)) onclose();
   }
 
   async function markRead() {
@@ -101,15 +102,16 @@
     header={menu.presentation === 'sheet' && sheetPreview ? previewHeader : undefined}
   />
 {:else if dialog === 'archive' && room}
+  {@const archiveLabel = archiveRoomLabel(room.isConversation)}
   <ConfirmDialog
-    title={m('room.management.archive_room')}
-    actionLabel={m('room.management.archive_room')}
+    title={archiveLabel}
+    actionLabel={archiveLabel}
     actionIcon="iconify icon-[uil--archive]"
     tone="warning"
     onconfirm={archiveRoom}
     {onclose}
   >
-    {m('room.management.archive_room_prompt', { room: name })}
+    {archiveRoomPrompt(room, name)}
   </ConfirmDialog>
 {:else if dialog === 'invite' && room}
   <InviteRoomMemberDialog room={{ ...room, name }} {onclose} />
@@ -119,7 +121,7 @@
     position={menu.position}
     presentation={menu.presentation}
     ariaLabel={room
-      ? m('room_list.room_actions', { room: name })
+      ? roomActionsLabel(name, room.isConversation)
       : m('room_list.server_actions', { server: name })}
     {onclose}
   >

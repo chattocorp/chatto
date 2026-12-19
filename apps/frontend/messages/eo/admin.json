@@ -220,7 +220,7 @@
       "room_name_trim": "Ĉambronomo ne povas havi antaŭan aŭ postan blankspacon",
       "rename_group": "Alinomi Grupon",
       "unarchive_room": "Malarkivo Ĉambro",
-      "unarchive_room_prompt": "Ĉu vi certas, ke vi volas malarkivi #{room}? Membroj povos aliri ĝin denove.",
+      "unarchive_room_prompt": "Ĉu vi certas, ke vi volas malarkivi {room}? Membroj povos aliri ĝin denove.",
       "group_renamed": "Grupo renomita",
       "item_moved_one": "Ero movita",
       "item_moved_many": "{count} eroj movitaj",

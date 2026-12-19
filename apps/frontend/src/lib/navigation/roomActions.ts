@@ -43,17 +43,27 @@ export async function joinRoomFromMenu(
 }
 
 /** Archive after host confirmation. Leave the dialog open on failure; suppress stale feedback. */
-export async function archiveRoomFromMenu(scope: ServerScope, roomId: string): Promise<boolean> {
+export async function archiveRoomFromMenu(
+  scope: ServerScope,
+  { id: roomId, isConversation }: Pick<RoomListItem, 'id' | 'isConversation'>
+): Promise<boolean> {
   try {
     await scope.connection.getAPI(createRoomCommandAPI).archiveRoom(roomId);
     if (!scope.isCurrent()) return false;
-    toast.success(m('room.management.room_archived'));
+    toast.success(
+      m(isConversation ? 'room.conversation.archived_toast' : 'room.management.room_archived')
+    );
     return true;
   } catch (error) {
     if (scope.isCurrent()) {
       toastError(
         error,
-        m('room.management.archive_room_failed', { error: m('common.error.generic') })
+        m(
+          isConversation
+            ? 'room.conversation.archive_failed'
+            : 'room.management.archive_room_failed',
+          { error: m('common.error.generic') }
+        )
       );
     }
     return false;

@@ -30,8 +30,8 @@
     "permissions": {
       "membership": {
         "description": "L’appartenance à un salon n’accorde pas de permissions sur les messages.",
-        "join": "Ajouter le compte à #{room}",
-        "leave": "Retirer le compte de #{room}",
+        "join": "Ajouter le compte à {room}",
+        "leave": "Retirer le compte de {room}",
         "unavailable": "Tu ne peux pas modifier cette appartenance.",
         "universal_joined": "#{room} est universel. room.join ajoute ce compte automatiquement.",
         "universal_not_joined": "#{room} est universel. Autorisez room.join pour ajouter ce compte automatiquement.",

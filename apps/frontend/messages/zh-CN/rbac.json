@@ -30,8 +30,8 @@
     "permissions": {
       "membership": {
         "description": "加入聊天室不会授予消息权限。",
-        "join": "将账户加入 #{room}",
-        "leave": "将账户移出 #{room}",
+        "join": "将账户加入 {room}",
+        "leave": "将账户移出 {room}",
         "unavailable": "你无法更改此成员资格。",
         "universal_joined": "#{room} 是全员聊天室。room.join 会自动加入此账号。",
         "universal_not_joined": "#{room} 是全员聊天室。允许 room.join 即可自动加入此账号。",

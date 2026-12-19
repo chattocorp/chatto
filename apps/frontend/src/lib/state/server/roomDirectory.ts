@@ -14,6 +14,8 @@ export type DirectoryRoom = {
   /** True when access requires explicit membership. */
   isPrivate?: boolean;
   isConversation?: boolean;
+  /** Whether the displayed name lists participants. */
+  usesMemberNames?: boolean;
   /** Default channel experience used to render the room icon. */
   format?: RoomsListItem['format'];
   viewerCanJoinRoom: boolean;
@@ -74,6 +76,8 @@ export class RoomDirectoryStore {
       .map((room) => ({
         id: room.id,
         name: this.nameOf(room),
+        usesMemberNames:
+          !!room.isConversation && !room.name && room.members.some((member) => !member.deleted),
         description: room.description,
         archived: false,
         isUniversal: room.isUniversal,

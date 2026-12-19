@@ -63,6 +63,11 @@ export type QuickSwitcherItem = {
   score: number;
 };
 
+// Sorting and headings must agree even when room and conversation names interleave.
+function section(item: QuickSwitcherItem) {
+  return item.roomIsConversation ? 'conversation' : item.kind;
+}
+
 const SEARCH_DEBOUNCE_MS = 200;
 const MESSAGE_SEARCH_SERVER_TIMEOUT_MS = 3_000;
 
@@ -125,7 +130,8 @@ export class QuickSwitcherModel {
     onDestroy(() => this.deactivate());
   }
 
-  kindLabels = $derived<Record<QuickSwitcherItem['kind'], string>>({
+  kindLabels = $derived<Record<ReturnType<typeof section>, string>>({
+    conversation: m('common.group_conversation'),
     destination: m('quick_switcher.kind.destination'),
     server: m('quick_switcher.kind.server'),
     room: m('quick_switcher.kind.room'),
@@ -152,15 +158,18 @@ export class QuickSwitcherModel {
       recent.sort(
         (a, b) => recentUrls.indexOf(this.#itemUrl(a)!) - recentUrls.indexOf(this.#itemUrl(b)!)
       );
-      const kindOrder: Record<QuickSwitcherItem['kind'], number> = {
+      const kindOrder: Record<ReturnType<typeof section>, number> = {
         destination: 0,
         server: 1,
         room: 2,
-        dm: 3,
-        user: 4,
-        message: 5
+        conversation: 3,
+        dm: 4,
+        user: 5,
+        message: 6
       };
-      rest.sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind] || a.label.localeCompare(b.label));
+      rest.sort(
+        (a, b) => kindOrder[section(a)] - kindOrder[section(b)] || a.label.localeCompare(b.label)
+      );
       return [...recent, ...rest];
     }
 
@@ -295,10 +304,9 @@ export class QuickSwitcherModel {
     const recent = this.#isRecent(item);
     const previousRecent = previous ? this.#isRecent(previous) : false;
 
-    if (!recent && (index === 0 || previousRecent)) return this.kindLabels[item.kind];
-    if (recent && (index === 0 || !previousRecent)) return m('quick_switcher.recent');
-    if (!recent && previous && previous.kind !== item.kind) return this.kindLabels[item.kind];
-    return null;
+    if (recent) return previousRecent ? null : m('quick_switcher.recent');
+    if (previous && !previousRecent && section(previous) === section(item)) return null;
+    return this.kindLabels[section(item)];
   }
 
   /** Track the canonical cross-server navigation inputs and rebuild the local catalog. */
