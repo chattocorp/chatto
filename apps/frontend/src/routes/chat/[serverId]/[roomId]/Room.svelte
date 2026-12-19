@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { roomActionsLabel } from '$lib/render/roomWording';
+  import { provideRoomWording } from '$lib/render/roomWording';
   import { eventChord, shortcutPreferences } from '$lib/state/shortcutPreferences.svelte';
   import RoomCallHeader from '$lib/components/voice/RoomCallHeader.svelte';
   import RoomNoticeBanner from './RoomNoticeBanner.svelte';
@@ -186,6 +186,7 @@
   let composerCanAttach = $derived(room.roomData === undefined ? true : permissions.canAttach);
 
   createRoomPermissions(() => permissions);
+  const wording = provideRoomWording(() => permissions.isConversation);
 
   // roomData === null means the ready projection contains no visible room
   // (deleted, archived, or no access), so reaching this branch is genuine — clear
@@ -410,7 +411,6 @@
     canBanRoomMembers: canBanMembersFromRoomSidebar(room.isDM, room.roomData?.canBanRoomMembers),
     isUniversal: room.roomData?.room.isUniversal ?? false,
     isPrivate: room.roomData?.room.isPrivate ?? false,
-    isConversation: room.roomData?.room.isConversation,
     roomFormat: room.roomData?.room.format,
     currentUserId: stores.viewerId,
     onInviteMember: invitationRoom ? () => (inviteMembersOpen = true) : undefined,
@@ -675,7 +675,6 @@
 {#snippet roomHeader()}
   {#snippet roomPanelActions(panels: RoomSidebarPanel[])}
     <RoomSidebarToggle
-      isConversation={permissions.isConversation}
       mode="mobile"
       activePanel={activeMobileRoomSidebarProfileUserId ? null : mobileRoomSidebarPanel}
       {panels}
@@ -684,7 +683,6 @@
       onToggle={toggleMobileRoomSidebarPanel}
     />
     <RoomSidebarToggle
-      isConversation={permissions.isConversation}
       mode="desktop"
       activePanel={activeRoomSidebarPanel}
       {panels}
@@ -718,7 +716,7 @@
     subtitle={presentation.description}
     collapseActions="wide"
     hideOnKeyboard
-    actionsLabel={roomActionsLabel(roomName, permissions.isConversation)}
+    actionsLabel={wording.actions(roomName)}
   >
     {#snippet actions()}
       {@render roomPanelActions(roomSidebarTogglePanels)}
@@ -746,7 +744,7 @@
       {#if showLeaveRoom}
         <HeaderIconButton
           icon="icon-[uil--sign-out-alt] rtl:-scale-x-100"
-          label={m(permissions.isConversation ? 'room.conversation.leave' : 'room.leave.title')}
+          label={wording.leave}
           disabled={leavingRoom}
           onclick={() =>
             pushState('', {
@@ -774,7 +772,6 @@
   {#if roomNoticeStore && stores.viewerId}
     <div class="flex min-h-0 flex-col" {@attach retainNotice}>
       <RoomNoticeBanner
-        isConversation={permissions.isConversation}
         store={roomNoticeStore}
         serverId={activeServerId}
         viewerId={stores.viewerId}

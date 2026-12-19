@@ -12,12 +12,12 @@ the pane header is at least 80 rem wide, the toggles also show their labels.
 - `mode` - Responsive visibility for the toggle group.
 -->
 <script lang="ts">
+  import { useRoomWording } from '$lib/render/roomWording';
   import { m } from '$lib/i18n/messages';
   import { UnreadDot, PulseIcon } from '$lib/ui';
   import type { RoomSidebarPanel } from './RoomSidebar.svelte';
 
   let {
-    isConversation = false,
     activePanel,
     panels,
     onToggle,
@@ -25,7 +25,6 @@ the pane header is at least 80 rem wide, the toggles also show their labels.
     hasActiveCall = false,
     hasUnseenPins = false
   }: {
-    isConversation?: boolean;
     activePanel: RoomSidebarPanel | null;
     panels?: RoomSidebarPanel[];
     onToggle: (panel: RoomSidebarPanel) => void;
@@ -33,6 +32,8 @@ the pane header is at least 80 rem wide, the toggles also show their labels.
     hasActiveCall?: boolean;
     hasUnseenPins?: boolean;
   } = $props();
+
+  const wording = useRoomWording();
 
   const panelDefinitions = $derived<
     {
@@ -47,14 +48,14 @@ the pane header is at least 80 rem wide, the toggles also show their labels.
     {
       id: 'pins',
       icon: 'icon-[uil--info-circle]',
-      label: m(isConversation ? 'room.conversation.info' : 'room.information.title')
+      label: wording.info
     },
     { id: 'members', icon: 'icon-[uil--users-alt]', label: m('room.sidebar.members') },
     {
       id: 'search',
       icon: 'icon-[uil--search]',
       label: m('room.sidebar.search'),
-      name: m(isConversation ? 'room.conversation.search' : 'search.in_room')
+      name: wording.search
     },
     { id: 'files', icon: 'icon-[uil--paperclip]', label: m('room.sidebar.files') },
     { id: 'call', icon: 'icon-[uil--phone]', label: m('room.sidebar.call') }

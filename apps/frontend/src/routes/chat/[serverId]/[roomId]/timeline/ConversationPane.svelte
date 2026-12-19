@@ -33,6 +33,7 @@ thread IDs can change while the pane stays mounted.
 </script>
 
 <script lang="ts">
+  import { useRoomWording } from '$lib/render/roomWording';
   import { onDestroy, untrack, type Snippet } from 'svelte';
   import type { ClassValue, HTMLAttributes } from 'svelte/elements';
   import { dropZone } from '$lib/dom/dropZone.svelte';
@@ -110,6 +111,8 @@ thread IDs can change while the pane stays mounted.
     header?: Snippet;
     class?: ClassValue;
   } = $props();
+
+  const wording = useRoomWording();
 
   const serverScope = useServerScope();
   const stores = serverScope.store;
@@ -405,17 +408,12 @@ thread IDs can change while the pane stays mounted.
     />
   {:else}
     <EmptyState icon="icon-[uil--eye-slash]">
-      {m(
-        room.roomData?.room.isConversation
-          ? 'room.conversation.read_denied'
-          : 'room.timeline.read_denied'
-      )}
+      {wording.readDenied}
     </EmptyState>
   {/if}
 
   <MessageComposer
     {...composer}
-    isConversation={room.roomData?.room.isConversation}
     {roomId}
     inThread={threadRootEventId ?? undefined}
     {mentionPriorityUserIds}

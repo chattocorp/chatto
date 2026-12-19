@@ -1,5 +1,6 @@
 <!-- @component A member-only notice banner with device-local, revision-scoped dismissal. -->
 <script lang="ts">
+  import { useRoomWording } from '$lib/render/roomWording';
   import type { MarkdownMentionOptions } from '$lib/components/composer/mentionOptions';
   import type { RoomNoticeStore } from '@chatto/client/room/notice';
   import MessageContent from '$lib/components/MessageContent.svelte';
@@ -22,7 +23,6 @@
   } from '$lib/storage/roomNoticeDismissal';
 
   let {
-    isConversation = false,
     store,
     serverId,
     viewerId,
@@ -30,7 +30,6 @@
     mentions,
     timeSettings = timeFormatSettingsFor(undefined)
   }: {
-    isConversation?: boolean;
     store: RoomNoticeStore;
     serverId: string;
     viewerId: string;
@@ -38,6 +37,8 @@
     mentions?: MarkdownMentionOptions;
     timeSettings?: TimeFormatSettings;
   } = $props();
+
+  const wording = useRoomWording();
   const key = $derived(roomNoticeDismissalKey(serverId, viewerId, store.roomId));
   let dismissed = $derived(readNoticeDismissal(key));
   const notice = $derived(store.notice);
@@ -61,7 +62,7 @@
   {#if notice?.body && dismissed !== notice.publicationId}
     <FadeScale introOnly class="origin-top inset-shadow-[0_-1px_var(--color-border)]">
       <PaneSection
-        label={m(isConversation ? 'room.conversation.notice' : 'room.notice.title')}
+        label={wording.notice}
         items={[]}
         persistKey={serverStorageKey(
           serverId,
@@ -108,6 +109,6 @@
 
 <!-- Keep one render path across permission changes so Shield Mode does not
      remount the banner. The editor also outlives remote notice clears. -->
-<RoomNoticePanel {isConversation} {store} {serverId} {canManage} {mentions}>
+<RoomNoticePanel {store} {serverId} {canManage} {mentions}>
   {#snippet trigger(open)}{@render banner(open)}{/snippet}
 </RoomNoticePanel>

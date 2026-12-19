@@ -6,13 +6,13 @@ pointer and keyboard users. The latest-thread suggestion never blocks a send:
 the draft goes to the room unless the user moves it to the thread.
 -->
 <script lang="ts">
+  import { useRoomWording } from '$lib/render/roomWording';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import type { AccountNameIdentity } from '@chatto/client/timeline/accountName';
   import { m } from '$lib/i18n/messages';
   import { CompactActionButton } from '$lib/ui';
 
   let {
-    isConversation = false,
     latestThreadSuggestion = null,
     onopenlatestthread,
     threadsEncouraged = false,
@@ -25,7 +25,6 @@ the draft goes to the room unless the user moves it to the thread.
     oncancelreply,
     oncanceledit
   }: {
-    isConversation?: boolean;
     /** Thread root to suggest for the current room draft, if any. */
     latestThreadSuggestion?: string | null;
     /** Moves the draft into the suggested thread and opens it. */
@@ -42,6 +41,8 @@ the draft goes to the room unless the user moves it to the thread.
     oncancelreply: () => void;
     oncanceledit: () => void;
   } = $props();
+
+  const wording = useRoomWording();
 
   const rowClass = $derived([
     'relative flex min-w-0 items-center gap-2 ps-0.5 text-xs text-muted',
@@ -81,9 +82,7 @@ the draft goes to the room unless the user moves it to the thread.
   </div>
   {#if threadsEncouraged}
     <div data-testid="threads-encouraged-hint" class={rowClass}>
-      <span class="min-w-0 flex-1"
-        >{m(isConversation ? 'room.conversation.threads' : 'composer.threads_encouraged')}</span
-      >
+      <span class="min-w-0 flex-1">{wording.threads}</span>
     </div>
   {/if}
 {/if}

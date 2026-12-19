@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useRoomWording } from '$lib/render/roomWording';
   import { untrack } from 'svelte';
   import { serverUi } from '$lib/state/server/serverUi';
   import { sidebarNav } from '$lib/state/globals.svelte';
@@ -30,7 +31,6 @@
   const paneId = $props.id();
 
   let {
-    isConversation = false,
     roomId,
     roomName,
     roomFormat,
@@ -52,7 +52,6 @@
     onHighlightComplete,
     onComposerInputConsumed
   }: {
-    isConversation?: boolean;
     roomId: string;
     roomName: string;
     roomFormat?: RoomFormat;
@@ -75,6 +74,8 @@
     onHighlightComplete?: (highlight: PendingHighlight) => void;
     onComposerInputConsumed?: (input: PendingComposerInput) => void;
   } = $props();
+
+  const wording = useRoomWording();
 
   const swipeToClose = $derived(sidebarNav.isMobile && presentation === 'overlay');
 
@@ -194,7 +195,7 @@
   const threadTitle = $derived(
     isDirectMessage
       ? roomName
-      : isCallRoom || isConversation
+      : isCallRoom || wording.isConversation
         ? unprefixedTitle.join(roomName)
         : m('room.thread.title', { room: roomName })
   );
@@ -279,7 +280,7 @@
         title={threadTitle}
         titleContent={isCallRoom ? callRoomThreadTitle : undefined}
         onBack={onClose}
-        backLabel={m(isConversation ? 'common.back' : 'room.thread.back_to_room')}
+        backLabel={wording.back}
       >
         {#snippet actions()}
           {#if participantCount > 0}

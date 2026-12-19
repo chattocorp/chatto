@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { membershipActivity } from '$lib/render/roomWording';
+  import { useRoomWording } from '$lib/render/roomWording';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import SystemEventUserTrigger from './SystemEventUserTrigger.svelte';
   import type { TimelineEventView } from '@chatto/client/timeline/timelineEvents';
@@ -10,14 +10,12 @@
   import { m } from '$lib/i18n/messages';
 
   let {
-    isConversation = false,
     events,
     kind,
     expanded,
     onExpandedChange,
     onOpenUser
   }: {
-    isConversation?: boolean;
     events: TimelineEventView[];
     kind: SystemGroupKind;
     expanded: boolean;
@@ -25,6 +23,8 @@
     /** Opens the user context menu for an actor; names stay static when unset. */
     onOpenUser?: (user: UserAvatarUserView, anchorRect: DOMRect) => void;
   } = $props();
+
+  const wording = useRoomWording();
 
   type Actor = {
     id: string;
@@ -65,7 +65,7 @@
 
   const headActors = $derived(actors.slice(0, NAMES_BEFORE_TRUNCATION));
   const extraCount = $derived(Math.max(actors.length - NAMES_BEFORE_TRUNCATION, 0));
-  const action = $derived(membershipActivity(kind, actors.length, isConversation));
+  const action = $derived(wording.membership(kind, actors.length));
 </script>
 
 {#snippet actorName(actor: Actor)}

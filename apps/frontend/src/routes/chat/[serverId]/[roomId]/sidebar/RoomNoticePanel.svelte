@@ -1,5 +1,6 @@
 <!-- @component Current notice and an explicit correction/republish editor. Stale drafts stay visible on conflict. -->
 <script lang="ts">
+  import { useRoomWording } from '$lib/render/roomWording';
   import type { Snippet } from 'svelte';
   import { pushState } from '$app/navigation';
   import { page } from '$app/state';
@@ -17,14 +18,12 @@
   import type { MarkdownMentionOptions } from '$lib/components/composer/mentionOptions';
 
   let {
-    isConversation = false,
     store,
     serverId,
     canManage = false,
     trigger,
     mentions
   }: {
-    isConversation?: boolean;
     store: RoomNoticeStore;
     serverId: string;
     canManage?: boolean;
@@ -32,6 +31,8 @@
     trigger?: Snippet<[open: (() => void) | undefined]>;
     mentions?: MarkdownMentionOptions;
   } = $props();
+
+  const wording = useRoomWording();
   const editorId = $props.id();
   let draft = $state<{ roomId: string; epoch: number; body: string; version: string } | null>(null);
   let saving = $state(false);
@@ -184,9 +185,7 @@
     </FormDialog>
     {#if confirmingClear}
       <ConfirmDialog
-        title={m(
-          isConversation ? 'room.conversation.clear_notice' : 'room.notice.clear_confirm_title'
-        )}
+        title={wording.clearNotice}
         actionLabel={m('room.notice.clear')}
         actionIcon="iconify icon-[uil--trash-alt]"
         onconfirm={() => {
@@ -195,11 +194,7 @@
         }}
         onclose={() => (confirmingClear = false)}
       >
-        {m(
-          isConversation
-            ? 'room.conversation.clear_description'
-            : 'room.notice.clear_confirm_description'
-        )}
+        {wording.clearDescription}
       </ConfirmDialog>
     {/if}
   {/if}

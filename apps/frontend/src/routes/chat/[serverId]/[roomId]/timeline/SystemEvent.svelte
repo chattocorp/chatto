@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { membershipActivity } from '$lib/render/roomWording';
+  import { useRoomWording } from '$lib/render/roomWording';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import AccountNameTokens from '$lib/components/users/AccountNameTokens.svelte';
   import { accountNameToken } from '@chatto/client/timeline/accountName';
@@ -17,19 +17,19 @@
   import { threadingModeLabel } from '$lib/roomThreadingMode';
 
   let {
-    isConversation = false,
     event,
     activeCallId = null,
     onOpenCall,
     onOpenUser
   }: {
-    isConversation?: boolean;
     event: TimelineEventView;
     activeCallId?: string | null;
     onOpenCall?: () => void;
     /** Opens the user context menu for the actor; names stay static when unset. */
     onOpenUser?: (user: UserAvatarUserView, anchorRect: DOMRect) => void;
   } = $props();
+
+  const wording = useRoomWording();
 
   type Subject = {
     id: string;
@@ -66,17 +66,15 @@
   const action = $derived.by(() => {
     switch (eventKind) {
       case TimelineEventKind.UserJoinedRoom:
-        return membershipActivity('join', 1, isConversation);
+        return wording.membership('join');
       case TimelineEventKind.UserLeftRoom:
-        return membershipActivity('leave', 1, isConversation);
+        return wording.membership('leave');
       case TimelineEventKind.RoomArchived:
-        return m(isConversation ? 'room.conversation.archived' : 'room.system_events.archived');
+        return wording.archived;
       case TimelineEventKind.RoomUnarchived:
-        return m(isConversation ? 'room.conversation.unarchived' : 'room.system_events.unarchived');
+        return wording.unarchived;
       case TimelineEventKind.CallStarted:
-        return m(
-          isConversation ? 'room.conversation.call_started' : 'room.system_events.call_started'
-        );
+        return wording.callStarted;
       case TimelineEventKind.RoomThreadingModeChanged:
         return event.event.kind === TimelineEventKind.RoomThreadingModeChanged
           ? m('room.system_events.threading_mode_changed', {
@@ -115,13 +113,7 @@
     </div>
     <span class="text-sm text-muted">
       <AccountNameTokens
-        text={m(
-          isConversation ? 'room.conversation.invited' : 'room.system_events.invited_member',
-          {
-            sender: accountNameToken(0),
-            recipient: accountNameToken(1)
-          }
-        )}
+        text={wording.invitation(accountNameToken(0), accountNameToken(1))}
         accounts={[
           { name: subject.name, identity: subject.user },
           { name: displayName(recipient), identity: recipient }

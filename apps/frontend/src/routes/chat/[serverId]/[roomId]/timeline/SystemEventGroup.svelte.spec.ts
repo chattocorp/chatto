@@ -1,3 +1,4 @@
+import ConversationTestHarness from '$lib/render/ConversationTestHarness.svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -51,15 +52,18 @@ describe('SystemEventGroup', () => {
   });
 
   it('names the conversation for grouped membership activity', () => {
-    const { container } = render(SystemEventGroup, {
-      props: {
-        events: systemEvents(['Alice', 'Bob']),
-        kind: 'join',
-        isConversation: true,
-        expanded: false,
-        onExpandedChange: vi.fn()
-      }
-    });
+    const { container } = render(
+      SystemEventGroup,
+      {
+        props: {
+          events: systemEvents(['Alice', 'Bob']),
+          kind: 'join',
+          expanded: false,
+          onExpandedChange: vi.fn()
+        }
+      },
+      { wrapper: ConversationTestHarness }
+    );
     expect(renderedCopy(container)).toBe('Alice and Bob joined the conversation');
   });
 

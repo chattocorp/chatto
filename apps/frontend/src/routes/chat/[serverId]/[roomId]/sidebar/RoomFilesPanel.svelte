@@ -4,6 +4,7 @@
 Room-scoped file list for the room sidebar.
 -->
 <script lang="ts">
+  import { useRoomWording } from '$lib/render/roomWording';
   import { pushState } from '$app/navigation';
   import { VideoProcessingStatus } from '@chatto/client/timeline/messageAttachments';
   import { useLoadMoreWhenVisible } from '$lib/hooks/useLoadMoreWhenVisible.svelte';
@@ -31,20 +32,20 @@ Room-scoped file list for the room sidebar.
   };
 
   let {
-    isConversation = false,
     store,
     serverId,
     roomId,
     fileGroupingNow,
     onOpenFileMessage
   }: {
-    isConversation?: boolean;
     store: RoomFilesStore;
     serverId: string;
     roomId: string;
     fileGroupingNow?: Date;
     onOpenFileMessage?: (messageEventId: string, threadRootEventId: string | null) => void;
   } = $props();
+
+  const wording = useRoomWording();
 
   const serverScope = useServerScope();
   const userSettings = $derived(
@@ -237,10 +238,7 @@ Room-scoped file list for the room sidebar.
   {#if loading}
     <LoadingDots class="m-3 min-h-32 flex-1" label={m('room.sidebar.loading_files')} />
   {:else if files.length === 0}
-    <EmptyState
-      icon="icon-[mdi--file-outline]"
-      title={m(isConversation ? 'room.conversation.no_files' : 'room.sidebar.no_files')}
-    />
+    <EmptyState icon="icon-[mdi--file-outline]" title={wording.noFiles} />
   {:else}
     <VirtualGroupedList groups={fileSections} item={fileRow} scrollRef={scrollEl} itemSize={58} />
 

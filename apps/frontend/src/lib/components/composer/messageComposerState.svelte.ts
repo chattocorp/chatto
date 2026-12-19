@@ -60,7 +60,6 @@ export type LatestThreadRootCandidate = {
 };
 
 export type MessageComposerProps = {
-  isConversation?: boolean;
   roomId: string;
   inThread?: string;
   placeholder?: string;

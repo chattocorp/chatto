@@ -1,3 +1,4 @@
+import ConversationTestHarness from '$lib/render/ConversationTestHarness.svelte';
 import type { DMData } from '$lib/hooks/useRoomData.svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -524,7 +525,11 @@ describe('ThreadPane', () => {
   });
 
   it.each([false, true])('formats the thread title with conversation=%s', (isConversation) => {
-    const { container } = render(ThreadPane, { props: { ...threadProps, isConversation } });
+    const { container } = render(
+      ThreadPane,
+      { props: threadProps },
+      isConversation ? { wrapper: ConversationTestHarness } : {}
+    );
     expect(container.textContent).toContain(
       isConversation ? 'Thread in General' : 'Thread in #General'
     );

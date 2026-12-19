@@ -13,6 +13,7 @@ Shows matching room members when typing @username in chat input.
 - `onClose` - Callback to close the popup
 -->
 <script lang="ts">
+  import { useRoomWording } from '$lib/render/roomWording';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import type { RoomMember } from '$lib/state/room';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
@@ -22,7 +23,6 @@ Shows matching room members when typing @username in chat input.
   import { m } from '$lib/i18n/messages';
 
   type Props = {
-    isConversation?: boolean;
     query: string;
     members: RoomMember[];
     roles?: MentionRole[];
@@ -32,15 +32,9 @@ Shows matching room members when typing @username in chat input.
     onClose: () => void;
   };
 
-  let {
-    isConversation = false,
-    query,
-    members,
-    roles = [],
-    prioritizedUserIds,
-    onSelect,
-    onClose
-  }: Props = $props();
+  let { query, members, roles = [], prioritizedUserIds, onSelect, onClose }: Props = $props();
+
+  const wording = useRoomWording();
 
   let results = $derived(rankMentionCandidates(query, members, roles, prioritizedUserIds));
 
@@ -79,11 +73,7 @@ Shows matching room members when typing @username in chat input.
         <span aria-hidden="true" class="iconify icon-[uil--megaphone] h-4 w-4"></span>
       </div>
       <bdi class="min-w-0 truncate text-sm text-text">
-        {result.handle === 'all'
-          ? m(
-              isConversation ? 'room.conversation.all_members' : 'composer.mention.all_room_members'
-            )
-          : m('composer.mention.members_here')}
+        {result.handle === 'all' ? wording.allMembers : m('composer.mention.members_here')}
       </bdi>
       <bdi dir="ltr" class="min-w-0 truncate text-sm text-muted">@{result.handle}</bdi>
     {:else}
