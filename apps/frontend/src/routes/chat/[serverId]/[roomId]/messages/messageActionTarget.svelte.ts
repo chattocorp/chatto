@@ -214,7 +214,11 @@ export class MessageActionTarget {
           : () => this.#openThreadComposer(this.#in.takeReplyQuote())
         : undefined,
       secondaryReplyInRoomLabel: canSecondaryRoomReply
-        ? m('room.message.actions.reply_room')
+        ? m(
+            this.permissions.isConversation
+              ? 'room.conversation.reply'
+              : 'room.message.actions.reply_room'
+          )
         : undefined,
       secondaryReplyInRoom: canSecondaryRoomReply
         ? () => this.#startReplyInCurrentComposer(this.#in.takeReplyQuote())

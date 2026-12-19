@@ -17,12 +17,14 @@
   import type { MarkdownMentionOptions } from '$lib/components/composer/mentionOptions';
 
   let {
+    isConversation = false,
     store,
     serverId,
     canManage = false,
     trigger,
     mentions
   }: {
+    isConversation?: boolean;
     store: RoomNoticeStore;
     serverId: string;
     canManage?: boolean;
@@ -182,7 +184,9 @@
     </FormDialog>
     {#if confirmingClear}
       <ConfirmDialog
-        title={m('room.notice.clear_confirm_title')}
+        title={m(
+          isConversation ? 'room.conversation.clear_notice' : 'room.notice.clear_confirm_title'
+        )}
         actionLabel={m('room.notice.clear')}
         actionIcon="iconify icon-[uil--trash-alt]"
         onconfirm={() => {
@@ -191,7 +195,11 @@
         }}
         onclose={() => (confirmingClear = false)}
       >
-        {m('room.notice.clear_confirm_description')}
+        {m(
+          isConversation
+            ? 'room.conversation.clear_description'
+            : 'room.notice.clear_confirm_description'
+        )}
       </ConfirmDialog>
     {/if}
   {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { membershipActivity } from '$lib/render/roomWording';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import SystemEventUserTrigger from './SystemEventUserTrigger.svelte';
   import type { TimelineEventView } from '@chatto/client/timeline/timelineEvents';
@@ -9,12 +10,14 @@
   import { m } from '$lib/i18n/messages';
 
   let {
+    isConversation = false,
     events,
     kind,
     expanded,
     onExpandedChange,
     onOpenUser
   }: {
+    isConversation?: boolean;
     events: TimelineEventView[];
     kind: SystemGroupKind;
     expanded: boolean;
@@ -22,15 +25,6 @@
     /** Opens the user context menu for an actor; names stay static when unset. */
     onOpenUser?: (user: UserAvatarUserView, anchorRect: DOMRect) => void;
   } = $props();
-
-  const actionKind = $derived.by(() => {
-    switch (kind) {
-      case 'join':
-        return 'joined';
-      case 'leave':
-        return 'left';
-    }
-  });
 
   type Actor = {
     id: string;
@@ -71,11 +65,7 @@
 
   const headActors = $derived(actors.slice(0, NAMES_BEFORE_TRUNCATION));
   const extraCount = $derived(Math.max(actors.length - NAMES_BEFORE_TRUNCATION, 0));
-  const action = $derived(
-    actionKind === 'joined'
-      ? m('room.system_events.joined_count', { count: actors.length })
-      : m('room.system_events.left_count', { count: actors.length })
-  );
+  const action = $derived(membershipActivity(kind, actors.length, isConversation));
 </script>
 
 {#snippet actorName(actor: Actor)}

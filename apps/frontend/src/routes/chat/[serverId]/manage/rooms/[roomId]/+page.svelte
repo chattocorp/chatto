@@ -79,14 +79,25 @@ change the settings goes to the Members section instead.
       }
       invalidateAdminRoomLayoutQueries(variables, variables.roomId);
       void serverUi(serverScope.store).adminRoomLayout.refresh();
-      toast.success(m('admin.rooms_admin.room_updated'));
+      toast.success(
+        m(
+          detail.room.isConversation
+            ? 'room.conversation.updated'
+            : 'admin.rooms_admin.room_updated'
+        )
+      );
     },
     onError: (error, variables) => {
       if (!detail.isCurrentRoom(variables)) return;
       toast.error(
-        m('admin.rooms_admin.update_room_failed', {
-          error: errorMessage(error)
-        })
+        m(
+          detail.room.isConversation
+            ? 'room.conversation.update_failed'
+            : 'admin.rooms_admin.update_room_failed',
+          {
+            error: errorMessage(error)
+          }
+        )
       );
     }
   }));
@@ -125,12 +136,19 @@ change the settings goes to the Members section instead.
   {#key detail.room.id}
     <RoomNameSettingsPanel bind:this={nameSection} room={detail.room} onSave={saveSettings} />
     {#if detail.room.format === RoomFormat.CHAT || detail.room.format === RoomFormat.CALL}
-      <Panel title={m('room.format.label')} icon="iconify icon-[uil--setting]">
+      <Panel
+        title={m(detail.room.isConversation ? 'room.conversation.format' : 'room.format.label')}
+        icon="iconify icon-[uil--setting]"
+      >
         <Select
           id="room-format"
-          label={m('room.format.label')}
+          label={m(detail.room.isConversation ? 'room.conversation.format' : 'room.format.label')}
           labelHidden
-          description={m('room.format.description')}
+          description={m(
+            detail.room.isConversation
+              ? 'room.conversation.format_description'
+              : 'room.format.description'
+          )}
           options={formatOptions}
           value={detail.room.format === RoomFormat.CALL ? 'call' : 'chat'}
           onValueChange={async (value) => {

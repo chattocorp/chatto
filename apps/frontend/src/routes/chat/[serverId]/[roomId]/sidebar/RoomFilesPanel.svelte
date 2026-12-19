@@ -31,12 +31,14 @@ Room-scoped file list for the room sidebar.
   };
 
   let {
+    isConversation = false,
     store,
     serverId,
     roomId,
     fileGroupingNow,
     onOpenFileMessage
   }: {
+    isConversation?: boolean;
     store: RoomFilesStore;
     serverId: string;
     roomId: string;
@@ -235,7 +237,10 @@ Room-scoped file list for the room sidebar.
   {#if loading}
     <LoadingDots class="m-3 min-h-32 flex-1" label={m('room.sidebar.loading_files')} />
   {:else if files.length === 0}
-    <EmptyState icon="icon-[mdi--file-outline]" title={m('room.sidebar.no_files')} />
+    <EmptyState
+      icon="icon-[mdi--file-outline]"
+      title={m(isConversation ? 'room.conversation.no_files' : 'room.sidebar.no_files')}
+    />
   {:else}
     <VirtualGroupedList groups={fileSections} item={fileRow} scrollRef={scrollEl} itemSize={58} />
 

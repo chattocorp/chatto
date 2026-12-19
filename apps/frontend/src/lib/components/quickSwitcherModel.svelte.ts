@@ -295,9 +295,17 @@ export class QuickSwitcherModel {
     const recent = this.#isRecent(item);
     const previousRecent = previous ? this.#isRecent(previous) : false;
 
-    if (!recent && (index === 0 || previousRecent)) return this.kindLabels[item.kind];
+    const label = item.roomIsConversation
+      ? m('common.group_conversation')
+      : this.kindLabels[item.kind];
+    if (!recent && (index === 0 || previousRecent)) return label;
     if (recent && (index === 0 || !previousRecent)) return m('quick_switcher.recent');
-    if (!recent && previous && previous.kind !== item.kind) return this.kindLabels[item.kind];
+    if (
+      !recent &&
+      previous &&
+      (previous.kind !== item.kind || !!previous.roomIsConversation !== !!item.roomIsConversation)
+    )
+      return label;
     return null;
   }
 

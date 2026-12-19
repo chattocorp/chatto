@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { membershipActivity } from '$lib/render/roomWording';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import AccountNameTokens from '$lib/components/users/AccountNameTokens.svelte';
   import { accountNameToken } from '@chatto/client/timeline/accountName';
@@ -16,11 +17,13 @@
   import { threadingModeLabel } from '$lib/roomThreadingMode';
 
   let {
+    isConversation = false,
     event,
     activeCallId = null,
     onOpenCall,
     onOpenUser
   }: {
+    isConversation?: boolean;
     event: TimelineEventView;
     activeCallId?: string | null;
     onOpenCall?: () => void;
@@ -63,15 +66,17 @@
   const action = $derived.by(() => {
     switch (eventKind) {
       case TimelineEventKind.UserJoinedRoom:
-        return m('room.system_events.joined_count', { count: 1 });
+        return membershipActivity('join', 1, isConversation);
       case TimelineEventKind.UserLeftRoom:
-        return m('room.system_events.left_count', { count: 1 });
+        return membershipActivity('leave', 1, isConversation);
       case TimelineEventKind.RoomArchived:
-        return m('room.system_events.archived');
+        return m(isConversation ? 'room.conversation.archived' : 'room.system_events.archived');
       case TimelineEventKind.RoomUnarchived:
-        return m('room.system_events.unarchived');
+        return m(isConversation ? 'room.conversation.unarchived' : 'room.system_events.unarchived');
       case TimelineEventKind.CallStarted:
-        return m('room.system_events.call_started');
+        return m(
+          isConversation ? 'room.conversation.call_started' : 'room.system_events.call_started'
+        );
       case TimelineEventKind.RoomThreadingModeChanged:
         return event.event.kind === TimelineEventKind.RoomThreadingModeChanged
           ? m('room.system_events.threading_mode_changed', {
@@ -110,10 +115,13 @@
     </div>
     <span class="text-sm text-muted">
       <AccountNameTokens
-        text={m('room.system_events.invited_member', {
-          sender: accountNameToken(0),
-          recipient: accountNameToken(1)
-        })}
+        text={m(
+          isConversation ? 'room.conversation.invited' : 'room.system_events.invited_member',
+          {
+            sender: accountNameToken(0),
+            recipient: accountNameToken(1)
+          }
+        )}
         accounts={[
           { name: subject.name, identity: subject.user },
           { name: displayName(recipient), identity: recipient }

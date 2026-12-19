@@ -5,6 +5,7 @@ Renders the room list in the server sidebar. When a room layout is configured,
 rooms are organized into collapsible sections. Otherwise, rooms display alphabetically.
 -->
 <script lang="ts">
+  import { roomActionsLabel, archiveRoomLabel, archiveRoomPrompt } from '$lib/render/roomWording';
   import { isPlainClick } from '$lib/navigation/isPlainClick';
   import {
     formatCompactElapsedTime,
@@ -515,7 +516,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 
   async function archiveRoom(): Promise<void> {
     if (!archiveRoomTarget) return;
-    if (await archiveRoomFromMenu(serverScope, archiveRoomTarget.id)) {
+    if (await archiveRoomFromMenu(serverScope, archiveRoomTarget)) {
       archiveRoomDialogVisible = false;
       archiveRoomTarget = null;
     }
@@ -1400,7 +1401,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   <ContextMenu
     position={roomContextMenu.position}
     presentation={roomContextMenu.presentation}
-    ariaLabel={m('room_list.room_actions', { room: contextRoomName })}
+    ariaLabel={roomActionsLabel(contextRoomName, contextRoom.isConversation)}
     onclose={dismissRoomMenu}
   >
     <RoomContextMenu
@@ -1539,10 +1540,11 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 {/if}
 
 {#if archiveRoomDialogVisible && archiveRoomTarget}
+  {@const archiveLabel = archiveRoomLabel(archiveRoomTarget.isConversation)}
   {#await import('$lib/ui').then( ({ ConfirmDialog }) => ({ default: ConfirmDialog }) ) then ConfirmDialogModule}
     <ConfirmDialogModule.default
-      title={m('room.management.archive_room')}
-      actionLabel={m('room.management.archive_room')}
+      title={archiveLabel}
+      actionLabel={archiveLabel}
       actionIcon="iconify icon-[uil--archive]"
       tone="warning"
       onconfirm={archiveRoom}
@@ -1551,7 +1553,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
         archiveRoomTarget = null;
       }}
     >
-      {m('room.management.archive_room_prompt', { room: roomName(archiveRoomTarget) })}
+      {archiveRoomPrompt(roomName(archiveRoomTarget), archiveRoomTarget.isConversation)}
     </ConfirmDialogModule.default>
   {/await}
 {/if}

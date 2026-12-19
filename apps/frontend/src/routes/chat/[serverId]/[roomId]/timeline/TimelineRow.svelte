@@ -14,6 +14,7 @@
   import type { VirtualItem } from './virtualItems';
 
   let {
+    isConversation = false,
     item,
     roomId,
     permalinkThreadRootEventId,
@@ -28,6 +29,7 @@
     isSystemGroupExpanded,
     setSystemGroupExpanded
   }: {
+    isConversation?: boolean;
     item: VirtualItem | undefined;
     roomId: string;
     permalinkThreadRootEventId: string | null;
@@ -62,6 +64,7 @@
   {@const groupKind = item?.kind}
   {#if groupEvents && groupKind && groupEvents.length > 0}
     <SystemEventGroup
+      {isConversation}
       events={groupEvents}
       kind={groupKind}
       expanded={isSystemGroupExpanded(groupEvents)}
@@ -79,6 +82,7 @@
   {@const eventData = item?.event}
   {#if eventData}
     <RoomEvent
+      {isConversation}
       event={eventData}
       compact={!item.isFirstInGroup}
       {roomId}

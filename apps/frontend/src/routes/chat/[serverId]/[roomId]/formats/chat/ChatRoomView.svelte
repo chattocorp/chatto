@@ -133,6 +133,7 @@
 
 {#if threadId && (roomData || realtimeSync.isRecoveringSnapshot) && canReadMessages}
   <ThreadPane
+    isConversation={roomData?.room.isConversation}
     {roomId}
     roomName={roomTitle}
     roomFormat={roomData?.room.format}

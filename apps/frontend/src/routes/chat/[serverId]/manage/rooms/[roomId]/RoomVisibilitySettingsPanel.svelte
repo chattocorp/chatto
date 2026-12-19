@@ -37,13 +37,15 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
 
 <Panel
   title={m('admin.rooms_admin.settings.visibility_title')}
-  subtitle={m('admin.rooms_admin.settings.visibility_subtitle')}
+  subtitle={room.isConversation ? undefined : m('admin.rooms_admin.settings.visibility_subtitle')}
   icon="iconify icon-[uil--eye]"
 >
   {#if room.isPrivate}
-    <p class="font-medium">{m('room.create.private_label')}</p>
+    <p class="font-medium">
+      {m(room.isConversation ? 'common.group_conversation' : 'room.create.private_label')}
+    </p>
     <Hint
-      >{m('room.create.private_permanence')}
+      >{m(room.isConversation ? 'room.conversation.permanence' : 'room.create.private_permanence')}
       {room.isConversation
         ? m('admin.rooms_admin.settings.conversation_access')
         : m('room.create.private_description')}</Hint

@@ -12,6 +12,7 @@ the draft goes to the room unless the user moves it to the thread.
   import { CompactActionButton } from '$lib/ui';
 
   let {
+    isConversation = false,
     latestThreadSuggestion = null,
     onopenlatestthread,
     threadsEncouraged = false,
@@ -24,6 +25,7 @@ the draft goes to the room unless the user moves it to the thread.
     oncancelreply,
     oncanceledit
   }: {
+    isConversation?: boolean;
     /** Thread root to suggest for the current room draft, if any. */
     latestThreadSuggestion?: string | null;
     /** Moves the draft into the suggested thread and opens it. */
@@ -79,7 +81,9 @@ the draft goes to the room unless the user moves it to the thread.
   </div>
   {#if threadsEncouraged}
     <div data-testid="threads-encouraged-hint" class={rowClass}>
-      <span class="min-w-0 flex-1">{m('composer.threads_encouraged')}</span>
+      <span class="min-w-0 flex-1"
+        >{m(isConversation ? 'room.conversation.threads' : 'composer.threads_encouraged')}</span
+      >
     </div>
   {/if}
 {/if}

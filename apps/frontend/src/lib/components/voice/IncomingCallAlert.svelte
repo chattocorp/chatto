@@ -59,7 +59,14 @@
     <Toast
       tone="info"
       message={label}
-      action={{ label: m('voice.open_room'), onClick: openRoom }}
+      action={{
+        label: m(
+          listedRoom(ui.navigation, roomId)?.isConversation
+            ? 'chat.user_menu.send_message'
+            : 'voice.open_room'
+        ),
+        onClick: openRoom
+      }}
       onDismiss={dismiss}
     />
   </div>

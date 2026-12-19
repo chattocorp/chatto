@@ -71,7 +71,9 @@ A change in permissions may hide the dialog, but must never switch the RPC.
       }
     } catch (cause) {
       if (!serverScope.isCurrent()) return;
-      const fallback = m('room.sidebar.remove_failed');
+      const fallback = m(
+        isConversation ? 'room.conversation.remove_failed' : 'room.sidebar.remove_failed'
+      );
       if (moderation) error = errorMessage(cause, fallback);
       else toastError(cause, fallback);
       return;
@@ -80,7 +82,9 @@ A change in permissions may hide the dialog, but must never switch the RPC.
     }
     if (!serverScope.isCurrent()) return;
     toast.success({
-      text: m('room.sidebar.remove_success', { name: accountNameToken(0) }),
+      text: m(isConversation ? 'room.conversation.removed' : 'room.sidebar.remove_success', {
+        name: accountNameToken(0)
+      }),
       accounts: [{ name, identity: { isBot: member.isBot, deleted: member.deleted } }]
     });
     onclose();

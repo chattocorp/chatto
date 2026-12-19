@@ -30,6 +30,7 @@
   const paneId = $props.id();
 
   let {
+    isConversation = false,
     roomId,
     roomName,
     roomFormat,
@@ -51,6 +52,7 @@
     onHighlightComplete,
     onComposerInputConsumed
   }: {
+    isConversation?: boolean;
     roomId: string;
     roomName: string;
     roomFormat?: RoomFormat;
@@ -183,7 +185,7 @@
 
   // Keep the room in its translated position and let RoomName supply the icon.
   const roomPlaceholder = '\uFFFC';
-  const callRoomTitle = $derived(
+  const unprefixedTitle = $derived(
     m('room.thread.title', { room: roomPlaceholder })
       .replace(`#${roomPlaceholder}`, roomPlaceholder)
       .split(roomPlaceholder)
@@ -192,8 +194,8 @@
   const threadTitle = $derived(
     isDirectMessage
       ? roomName
-      : isCallRoom
-        ? callRoomTitle.join(roomName)
+      : isCallRoom || isConversation
+        ? unprefixedTitle.join(roomName)
         : m('room.thread.title', { room: roomName })
   );
 
@@ -267,17 +269,17 @@
   >
     {#snippet header()}
       {#snippet callRoomThreadTitle()}
-        {callRoomTitle[0]}<RoomName
+        {unprefixedTitle[0]}<RoomName
           name={roomName}
           format={roomFormat}
           truncate
-        />{callRoomTitle[1]}
+        />{unprefixedTitle[1]}
       {/snippet}
       <PaneHeader
         title={threadTitle}
         titleContent={isCallRoom ? callRoomThreadTitle : undefined}
         onBack={onClose}
-        backLabel={m('room.thread.back_to_room')}
+        backLabel={m(isConversation ? 'common.back' : 'room.thread.back_to_room')}
       >
         {#snippet actions()}
           {#if participantCount > 0}

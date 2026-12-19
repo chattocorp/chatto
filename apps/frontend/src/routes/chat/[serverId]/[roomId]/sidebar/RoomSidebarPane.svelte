@@ -49,7 +49,7 @@
     <button
       type="button"
       class="absolute inset-0 z-10 bg-transparent lg:hidden"
-      aria-label={m('room.close_extras')}
+      aria-label={m(sidebarProps.isConversation ? 'common.close_sidebar' : 'room.close_extras')}
       onclick={sidebarProps.onClose}
     ></button>
     <div

@@ -22,6 +22,7 @@ Shows matching room members when typing @username in chat input.
   import { m } from '$lib/i18n/messages';
 
   type Props = {
+    isConversation?: boolean;
     query: string;
     members: RoomMember[];
     roles?: MentionRole[];
@@ -31,7 +32,15 @@ Shows matching room members when typing @username in chat input.
     onClose: () => void;
   };
 
-  let { query, members, roles = [], prioritizedUserIds, onSelect, onClose }: Props = $props();
+  let {
+    isConversation = false,
+    query,
+    members,
+    roles = [],
+    prioritizedUserIds,
+    onSelect,
+    onClose
+  }: Props = $props();
 
   let results = $derived(rankMentionCandidates(query, members, roles, prioritizedUserIds));
 
@@ -71,7 +80,9 @@ Shows matching room members when typing @username in chat input.
       </div>
       <bdi class="min-w-0 truncate text-sm text-text">
         {result.handle === 'all'
-          ? m('composer.mention.all_room_members')
+          ? m(
+              isConversation ? 'room.conversation.all_members' : 'composer.mention.all_room_members'
+            )
           : m('composer.mention.members_here')}
       </bdi>
       <bdi dir="ltr" class="min-w-0 truncate text-sm text-muted">@{result.handle}</bdi>

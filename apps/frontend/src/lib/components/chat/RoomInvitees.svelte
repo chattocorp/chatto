@@ -16,6 +16,7 @@
   import { m } from '$lib/i18n/messages';
   import { errorMessage } from '$lib/utils/errorMessage';
   let {
+    isConversation = false,
     roomId = null,
     id,
     label,
@@ -23,6 +24,7 @@
     disabled = false,
     excludeId
   }: {
+    isConversation?: boolean;
     roomId?: string | null;
     id: string;
     label: string;
@@ -102,7 +104,11 @@
     <span class="flex min-w-0 flex-1 flex-col items-start">
       <AccountName name={user.displayName || user.login} identity={user} />
       {#if user.alreadyMember}
-        <span class="text-xs text-muted">{m('room.invitation.already_member')}</span>
+        <span class="text-xs text-muted"
+          >{m(
+            isConversation ? 'room.conversation.already_member' : 'room.invitation.already_member'
+          )}</span
+        >
       {:else}
         <bdi class="max-w-full truncate text-xs text-muted">@{user.login}</bdi>
       {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { roomActionsLabel } from '$lib/render/roomWording';
   import { eventChord, shortcutPreferences } from '$lib/state/shortcutPreferences.svelte';
   import RoomCallHeader from '$lib/components/voice/RoomCallHeader.svelte';
   import RoomNoticeBanner from './RoomNoticeBanner.svelte';
@@ -674,6 +675,7 @@
 {#snippet roomHeader()}
   {#snippet roomPanelActions(panels: RoomSidebarPanel[])}
     <RoomSidebarToggle
+      isConversation={permissions.isConversation}
       mode="mobile"
       activePanel={activeMobileRoomSidebarProfileUserId ? null : mobileRoomSidebarPanel}
       {panels}
@@ -682,6 +684,7 @@
       onToggle={toggleMobileRoomSidebarPanel}
     />
     <RoomSidebarToggle
+      isConversation={permissions.isConversation}
       mode="desktop"
       activePanel={activeRoomSidebarPanel}
       {panels}
@@ -715,7 +718,7 @@
     subtitle={presentation.description}
     collapseActions="wide"
     hideOnKeyboard
-    actionsLabel={m('room_list.room_actions', { room: roomName })}
+    actionsLabel={roomActionsLabel(roomName, permissions.isConversation)}
   >
     {#snippet actions()}
       {@render roomPanelActions(roomSidebarTogglePanels)}
@@ -743,7 +746,7 @@
       {#if showLeaveRoom}
         <HeaderIconButton
           icon="icon-[uil--sign-out-alt] rtl:-scale-x-100"
-          label={m('room.leave.title')}
+          label={m(permissions.isConversation ? 'room.conversation.leave' : 'room.leave.title')}
           disabled={leavingRoom}
           onclick={() =>
             pushState('', {
@@ -771,6 +774,7 @@
   {#if roomNoticeStore && stores.viewerId}
     <div class="flex min-h-0 flex-col" {@attach retainNotice}>
       <RoomNoticeBanner
+        isConversation={permissions.isConversation}
         store={roomNoticeStore}
         serverId={activeServerId}
         viewerId={stores.viewerId}

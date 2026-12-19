@@ -10,6 +10,7 @@
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
 
   let {
+    isConversation = false,
     event,
     compact = false,
     roomId,
@@ -23,6 +24,7 @@
     onPlaybackChange,
     threadingMode = RoomThreadingMode.ENABLED
   }: {
+    isConversation?: boolean;
     event: TimelineEventView;
     compact?: boolean;
     roomId: string;
@@ -55,5 +57,5 @@
     {threadingMode}
   />
 {:else}
-  <SystemEvent {event} {activeCallId} {onOpenCall} {onOpenUser} />
+  <SystemEvent {isConversation} {event} {activeCallId} {onOpenCall} {onOpenUser} />
 {/if}

@@ -13,10 +13,18 @@ Permissions section of a room: the role permissions that apply in the room.
 </script>
 
 <div class="flex min-h-0 flex-1 flex-col gap-4">
-  <Hint>{m('admin.rooms_admin.room_permissions_hint')}</Hint>
+  <Hint
+    >{m(
+      detail.room.isConversation
+        ? 'room.conversation.permissions'
+        : 'admin.rooms_admin.room_permissions_hint'
+    )}</Hint
+  >
   <PermissionMatrix
     roomId={detail.roomId}
-    subtitle={m('admin.rooms_admin.room_permissions_subtitle')}
+    subtitle={detail.room.isConversation
+      ? undefined
+      : m('admin.rooms_admin.room_permissions_subtitle')}
     fillHeight
   />
 </div>

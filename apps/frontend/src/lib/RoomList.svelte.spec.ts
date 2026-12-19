@@ -968,6 +968,16 @@ describe('RoomList', () => {
       'Group conversation'
     );
     expect(section.querySelector('[data-testid="new-conversation-button"]')).not.toBeNull();
+    row!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await expect
+      .element(browserPage.getByTestId('copy-room-id'))
+      .toHaveTextContent('Copy conversation ID');
+    await expect
+      .element(browserPage.getByTestId('copy-room-link'))
+      .toHaveTextContent('Copy conversation link');
+    await expect
+      .element(browserPage.getByRole('menuitem', { name: 'Leave conversation' }))
+      .toBeVisible();
   });
 
   it('waits for the created conversation before navigating to it', async () => {

@@ -523,6 +523,13 @@ describe('ThreadPane', () => {
     ).toBeNull();
   });
 
+  it.each([false, true])('formats the thread title with conversation=%s', (isConversation) => {
+    const { container } = render(ThreadPane, { props: { ...threadProps, isConversation } });
+    expect(container.textContent).toContain(
+      isConversation ? 'Thread in General' : 'Thread in #General'
+    );
+  });
+
   it('keeps a large participant count and header controls inside a narrow pane', async () => {
     await page.viewport(320, 480);
     try {

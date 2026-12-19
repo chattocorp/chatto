@@ -50,6 +50,19 @@ describe('SystemEventGroup', () => {
     setReactiveLocale('en-GB');
   });
 
+  it('names the conversation for grouped membership activity', () => {
+    const { container } = render(SystemEventGroup, {
+      props: {
+        events: systemEvents(['Alice', 'Bob']),
+        kind: 'join',
+        isConversation: true,
+        expanded: false,
+        onExpandedChange: vi.fn()
+      }
+    });
+    expect(renderedCopy(container)).toBe('Alice and Bob joined the conversation');
+  });
+
   it('separates two actors with the localized conjunction', () => {
     const { container } = render(SystemEventGroup, {
       props: {

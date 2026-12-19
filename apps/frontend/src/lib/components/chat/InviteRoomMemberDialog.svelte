@@ -111,6 +111,7 @@
     {room.isConversation ? m('room.create.add_description') : m('room.invitation.description')}
   {/snippet}
   <RoomInvitees
+    isConversation={room.isConversation}
     id="room-invitation-recipient"
     roomId={room.id}
     label={m('room.invitation.members')}

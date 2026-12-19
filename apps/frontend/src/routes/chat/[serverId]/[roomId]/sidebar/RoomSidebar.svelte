@@ -170,9 +170,11 @@ calls, and similar room-specific panels can plug into the same shell. See the
         ? m('room.sidebar.members')
         : m('room.sidebar.members_title', { count: memberCount });
     }
-    if (activePanel === 'search') return m('search.in_room');
+    if (activePanel === 'search')
+      return m(isConversation ? 'room.conversation.search' : 'search.in_room');
     if (activePanel === 'files') return m('room.sidebar.files');
-    if (activePanel === 'pins') return m('room.information.title');
+    if (activePanel === 'pins')
+      return m(isConversation ? 'room.conversation.info' : 'room.information.title');
     return m('room.sidebar.call');
   });
   const showMaximizeButton = $derived(
@@ -425,7 +427,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
       : 'w-full min-w-0 flex-1 overflow-hidden'
   ]}
   style:width={presentation === 'desktop' && !maximized ? `${roomSidebarWidth.value}px` : undefined}
-  aria-label={m('room.sidebar.extras')}
+  aria-label={m(isConversation ? 'room.conversation.extras' : 'room.sidebar.extras')}
 >
   {#if presentation === 'desktop' && !maximized && !isCallFullscreen}
     <ResizeHandle
@@ -436,7 +438,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
       onResize={(w) => roomSidebarWidth.set(w)}
       onReset={() => roomSidebarWidth.reset()}
       edge="start"
-      label={m('room.sidebar.resize')}
+      label={m(isConversation ? 'room.conversation.resize' : 'room.sidebar.resize')}
     />
   {/if}
   <PaneHeader
@@ -450,7 +452,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
       ? m('voice.exit_fullscreen_call')
       : activeProfileUserId && onBackToMembers
         ? m('room.sidebar.members')
-        : m('room.sidebar.hide')}
+        : m(isConversation ? 'common.close_sidebar' : 'room.sidebar.hide')}
   >
     {#snippet actions()}
       {#if showMaximizeButton && !isCallFullscreen}
@@ -471,7 +473,9 @@ calls, and similar room-specific panels can plug into the same shell. See the
       {#if presentation === 'desktop'}
         <HeaderIconButton
           icon="icon-[uil--times]"
-          label={isCallFullscreen ? m('voice.exit_fullscreen_call') : m('room.sidebar.hide')}
+          label={isCallFullscreen
+            ? m('voice.exit_fullscreen_call')
+            : m(isConversation ? 'common.close_sidebar' : 'room.sidebar.hide')}
           iconSize="lg"
           onclick={() => (isCallFullscreen ? void toggleCallFullscreen() : onClose?.())}
         />
@@ -530,7 +534,11 @@ calls, and similar room-specific panels can plug into the same shell. See the
       <div class="shrink-0 bg-background p-2" data-testid="room-member-search-block">
         <ChatSearchInput
           id="room-member-search"
-          label={m('room.sidebar.search_members')}
+          label={m(
+            isConversation
+              ? 'room.sidebar.search_members_placeholder'
+              : 'room.sidebar.search_members'
+          )}
           placeholder={m('room.sidebar.search_members_placeholder')}
           clearLabel={m('room.sidebar.clear_member_search')}
           bind:value={membersStore.searchInput}
@@ -568,6 +576,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
   {:else if activePanel === 'files'}
     {#if filesStore}
       <RoomFilesPanel
+        {isConversation}
         store={filesStore}
         serverId={activeServerId}
         {roomId}
@@ -575,7 +584,10 @@ calls, and similar room-specific panels can plug into the same shell. See the
         {onOpenFileMessage}
       />
     {:else}
-      <EmptyState icon="icon-[mdi--file-outline]" title={m('room.sidebar.no_files')} />
+      <EmptyState
+        icon="icon-[mdi--file-outline]"
+        title={m(isConversation ? 'room.conversation.no_files' : 'room.sidebar.no_files')}
+      />
     {/if}
   {:else if activePanel === 'pins'}
     <RoomInformationPanel

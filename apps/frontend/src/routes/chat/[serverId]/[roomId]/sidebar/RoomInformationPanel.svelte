@@ -144,13 +144,14 @@ The sections share one scroll viewport and retain their disclosure preferences.
   </PaneSection>
   {#if noticeStore?.supported && (canManageNotice || noticeStore.notice?.body)}
     <PaneSection
-      label={m('room.notice.title')}
+      label={m(isConversation ? 'room.conversation.notice' : 'room.notice.title')}
       items={[]}
       persistKey={serverStorageKey(serverId, 'collapsible:room-information:notice')}
       separated
     >
       {#snippet content()}
         <RoomNoticePanel
+          {isConversation}
           {serverId}
           store={noticeStore}
           canManage={canManageNotice}

@@ -48,6 +48,7 @@
 
   let {
     roomId,
+    isConversation = false,
     inThread,
     placeholder,
     canPost = true,
@@ -327,6 +328,7 @@
       class:opacity-50={composer.inputDisabled}
     >
       <ComposerModeIndicators
+        {isConversation}
         {latestThreadSuggestion}
         threadsEncouraged={threadsEncouraged && !inThread}
         onopenlatestthread={(threadRootEventId) => {
@@ -361,6 +363,7 @@
 
         {#if composer.autocomplete.mention}
           <MentionAutocomplete
+            {isConversation}
             bind:this={composer.autocomplete.mentionRef}
             query={composer.autocomplete.mention.query}
             members={composer.mentionCandidates}

@@ -22,6 +22,7 @@
   } from '$lib/storage/roomNoticeDismissal';
 
   let {
+    isConversation = false,
     store,
     serverId,
     viewerId,
@@ -29,6 +30,7 @@
     mentions,
     timeSettings = timeFormatSettingsFor(undefined)
   }: {
+    isConversation?: boolean;
     store: RoomNoticeStore;
     serverId: string;
     viewerId: string;
@@ -59,7 +61,7 @@
   {#if notice?.body && dismissed !== notice.publicationId}
     <FadeScale introOnly class="origin-top inset-shadow-[0_-1px_var(--color-border)]">
       <PaneSection
-        label={m('room.notice.title')}
+        label={m(isConversation ? 'room.conversation.notice' : 'room.notice.title')}
         items={[]}
         persistKey={serverStorageKey(
           serverId,
@@ -106,6 +108,6 @@
 
 <!-- Keep one render path across permission changes so Shield Mode does not
      remount the banner. The editor also outlives remote notice clears. -->
-<RoomNoticePanel {store} {serverId} {canManage} {mentions}>
+<RoomNoticePanel {isConversation} {store} {serverId} {canManage} {mentions}>
   {#snippet trigger(open)}{@render banner(open)}{/snippet}
 </RoomNoticePanel>

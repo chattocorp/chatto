@@ -106,7 +106,11 @@
                 serverId: serverSegment,
                 roomId: managedRoom.id
               }),
-              label: m('room_list.open_room_settings'),
+              label: m(
+                managedRoom.isConversation
+                  ? 'room.conversation.settings'
+                  : 'room_list.open_room_settings'
+              ),
               icon: 'iconify icon-[uil--setting]'
             }
           ]

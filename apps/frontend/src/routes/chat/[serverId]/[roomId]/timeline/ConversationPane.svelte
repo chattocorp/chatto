@@ -405,12 +405,17 @@ thread IDs can change while the pane stays mounted.
     />
   {:else}
     <EmptyState icon="icon-[uil--eye-slash]">
-      {m('room.timeline.read_denied')}
+      {m(
+        room.roomData?.room.isConversation
+          ? 'room.conversation.read_denied'
+          : 'room.timeline.read_denied'
+      )}
     </EmptyState>
   {/if}
 
   <MessageComposer
     {...composer}
+    isConversation={room.roomData?.room.isConversation}
     {roomId}
     inThread={threadRootEventId ?? undefined}
     {mentionPriorityUserIds}

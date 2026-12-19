@@ -405,6 +405,8 @@ describe('ModalContainer leave room modal', () => {
     await vi.waitFor(() =>
       expect(container.textContent).toContain('Another member can add you again.')
     );
+    expect(container.textContent).toContain('Leave conversation');
+    expect(container.textContent).toContain('Are you sure you want to leave General?');
     expect(container.textContent).not.toContain('invitation');
   });
   it.each([true, false, undefined])('explains rejoining with permission=%s', async (canRejoin) => {
@@ -420,6 +422,8 @@ describe('ModalContainer leave room modal', () => {
             : 'You will need a new invitation to join this room.'
       )
     );
+    expect(container.textContent).toContain('Leave room');
+    expect(container.textContent).toContain('Are you sure you want to leave #General?');
     expect(mocks.leaveRoom).not.toHaveBeenCalled();
   });
 

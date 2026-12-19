@@ -989,6 +989,7 @@
         >
           {#snippet children(item: VirtualItem)}
             <TimelineRow
+              isConversation={roomPermissions.isConversation}
               {item}
               {roomId}
               {permalinkThreadRootEventId}
