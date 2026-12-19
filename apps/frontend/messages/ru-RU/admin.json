@@ -257,6 +257,8 @@
         "visibility_title": "Видимость",
         "membership_events_title": "Активность участников",
         "show_membership_events": "Показывать приглашения, входы и выходы",
+        "conversation_access": "Участники могут добавлять людей напрямую.",
+        "show_conversation_events": "Показывать вступления и выходы",
         "membership_events_description": "Это относится и к истории комнаты. Скрытые события не удаляются.",
         "membership_events_unavailable": "Обновите этот сервер, чтобы изменить отображение активности участников.",
         "visibility_subtitle": "Выберите, кто является участником этой комнаты.",

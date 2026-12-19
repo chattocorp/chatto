@@ -257,6 +257,8 @@
         "visibility_title": "Nähtavus",
         "membership_events_title": "Liikmete tegevus",
         "show_membership_events": "Kuva kutsed, liitumised ja lahkumised",
+        "conversation_access": "Liikmed saavad inimesi otse lisada.",
+        "show_conversation_events": "Näita liitumisi ja lahkumisi",
         "membership_events_description": "See kehtib ka ruumi ajaloo kohta. Tegevuse peitmine ei kustuta seda.",
         "membership_events_unavailable": "Liikmete tegevuse kuvamise muutmiseks uuenda seda serverit.",
         "visibility_subtitle": "Valige, kes on selle ruumi liige.",

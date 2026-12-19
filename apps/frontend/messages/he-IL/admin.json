@@ -257,6 +257,8 @@
         "visibility_title": "נראות",
         "membership_events_title": "פעילות חברים",
         "show_membership_events": "הצגת הזמנות, הצטרפויות ועזיבות",
+        "conversation_access": "חברים יכולים להוסיף אנשים ישירות.",
+        "show_conversation_events": "הצגת הצטרפויות ועזיבות",
         "membership_events_description": "ההגדרה חלה גם על היסטוריית החדר. הסתרת הפעילות אינה מוחקת אותה.",
         "membership_events_unavailable": "יש לעדכן את השרת כדי לשנות את אופן הצגת פעילות החברים.",
         "visibility_subtitle": "בחר מי חבר בחדר הזה.",

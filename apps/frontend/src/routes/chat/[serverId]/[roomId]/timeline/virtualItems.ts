@@ -28,6 +28,12 @@ export type VirtualItem =
 function getSystemGroupKind(event: TimelineEventView): SystemGroupKind | null {
   switch (timelineEventKind(event.event)) {
     case TimelineEventKind.UserJoinedRoom:
+      if (
+        event.event.kind === TimelineEventKind.UserJoinedRoom &&
+        event.event.addedBy !== undefined
+      ) {
+        return null;
+      }
       return 'join';
     case TimelineEventKind.UserLeftRoom:
       // An attributed removal needs its own row, even between two leaves.

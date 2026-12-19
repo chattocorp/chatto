@@ -34,7 +34,7 @@
     },
     "privateRooms": {
       "name": "非公開ルーム",
-      "description": "招待を承諾するか、ルームの管理者に追加されると参加できます。"
+      "description": "非公開ルームやグループ会話を作成します。"
     },
     "markServerRead": {
       "name": "サーバーを既読にする",

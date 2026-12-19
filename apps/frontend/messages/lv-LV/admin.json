@@ -257,6 +257,8 @@
         "visibility_title": "Redzamība",
         "membership_events_title": "Dalībnieku aktivitāte",
         "show_membership_events": "Rādīt uzaicinājumus, pievienošanos un aiziešanu",
+        "conversation_access": "Dalībnieki var tieši pievienot cilvēkus.",
+        "show_conversation_events": "Rādīt pievienošanos un aiziešanu",
         "membership_events_description": "Tas attiecas arī uz telpas vēsturi. Paslēpjot aktivitātes, tās netiek izdzēstas.",
         "membership_events_unavailable": "Atjauniniet šo serveri, lai mainītu dalībnieku aktivitātes attēlojumu.",
         "visibility_subtitle": "Izvēlieties, kas ir šīs istabas dalībnieki.",

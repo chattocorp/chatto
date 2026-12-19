@@ -58,14 +58,14 @@
       "access": "Aliro",
       "public": "Publika",
       "private": "Privata",
-      "invite": "Inviti homojn",
       "search_more": "Serĉi pliajn…",
       "start_conversation": "Komenci konversacion",
       "conversation_started": "Konversacio komencita",
       "open_failed": "Ne eblis malfermi la ĉambron. Provu denove.",
-      "retry_invitations": "Resendi invitojn",
       "add_people": "Aldoni homojn",
-      "dm_hint": "Ankaŭ {name} ricevos inviton. Viaj rektaj mesaĝoj restos privataj."
+      "dm_hint": "Ankaŭ {name} aliĝos. Viaj rektaj mesaĝoj restos privataj.",
+      "person_failed": "Ne eblis aldoni {name}: {error}",
+      "add_description": "La elektitaj homoj tuj aliĝos."
     },
     "join": {
       "action": "Aliĝu al Ĉambro",
@@ -89,7 +89,8 @@
       "failed": "Malsukcesis forlasi ĉambron",
       "join_later": "Vi povas denove aliĝi poste.",
       "need_invite": "Vi bezonos novan inviton por aliĝi al ĉi tiu ĉambro.",
-      "rejoin_unknown": "Vi eble bezonos novan inviton por denove aliĝi."
+      "rejoin_unknown": "Vi eble bezonos novan inviton por denove aliĝi.",
+      "conversation": "Alia membro povas aldoni vin denove."
     },
     "directory": {
       "universal_title": "Universalaj ĉambroj estas kunigitaj aŭtomate",
@@ -214,7 +215,8 @@
         "other": "aliaj"
       },
       "show_less": "montri malpli",
-      "invited_member": "{sender} invitis {recipient} al ĉi tiu ĉambro"
+      "invited_member": "{sender} invitis {recipient} al ĉi tiu ĉambro",
+      "added_member": "{sender} aldonis membron {member}"
     },
     "typing": {
       "one": "{name} skribas",
@@ -284,7 +286,7 @@
       "in_voice_call": "En voĉvoko",
       "in_video_call": "En videovoko",
       "remove_failed": "Ne eblis forigi uzanton el ĉambro",
-      "remove_from_conversation": "Ĉu forigi {name} el la konversacio? Eblas denove inviti tiun personon. Se la agado de membroj estas videbla, aliaj povas vidi, ke vi forigis tiun personon.",
+      "remove_from_conversation": "Ĉu forigi {name} el la konversacio? Eblas denove aldoni tiun personon. Se la agado de membroj estas videbla, aliaj povas vidi, ke vi forigis tiun personon.",
       "remove_success": "{name} estis forigita el ĉambro",
       "search": "Serĉi",
       "invited": "Invititoj ({count})"

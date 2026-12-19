@@ -58,14 +58,14 @@
       "access": "גישה",
       "public": "ציבורי",
       "private": "פרטי",
-      "invite": "הזמן אנשים",
       "search_more": "חיפוש נוסף…",
       "start_conversation": "התחל שיחה",
       "conversation_started": "השיחה התחילה",
       "open_failed": "לא ניתן לפתוח את החדר. נסה שוב.",
-      "retry_invitations": "שלח הזמנות שוב",
       "add_people": "הוסף אנשים",
-      "dm_hint": "הזמנה תישלח גם אל {name}. ההודעות הישירות שלכם יישארו פרטיות."
+      "dm_hint": "גם {name} יצטרף לשיחה. ההודעות הישירות שלכם יישארו פרטיות.",
+      "person_failed": "לא ניתן להוסיף את {name}: {error}",
+      "add_description": "האנשים שנבחרו יצטרפו מיד."
     },
     "join": {
       "action": "הצטרף לחדר",
@@ -90,7 +90,8 @@
       "failed": "נכשל ביציאה מהחדר",
       "join_later": "אתה יכול להצטרף שוב מאוחר יותר.",
       "need_invite": "כדי להצטרף לחדר הזה תידרש הזמנה חדשה.",
-      "rejoin_unknown": "ייתכן שתידרש הזמנה חדשה כדי להצטרף שוב."
+      "rejoin_unknown": "ייתכן שתידרש הזמנה חדשה כדי להצטרף שוב.",
+      "conversation": "חבר אחר יכול להוסיף אותך שוב."
     },
     "directory": {
       "universal_title": "חדרים אוניברסליים מצטרפים אוטומטית",
@@ -218,7 +219,8 @@
         "other": "אחרים"
       },
       "show_less": "להראות פחות",
-      "invited_member": "{sender} הזמין את {recipient} לחדר הזה"
+      "invited_member": "{sender} הזמין את {recipient} לחדר הזה",
+      "added_member": "{sender} הוסיף את {member}"
     },
     "typing": {
       "one": "{name} מקליד/ת",
@@ -288,7 +290,7 @@
       "in_voice_call": "בשיחה קולית",
       "in_video_call": "בשיחת וידאו",
       "remove_failed": "לא ניתן להסיר את המשתמש מהחדר",
-      "remove_from_conversation": "להסיר את {name} מהשיחה? אפשר לשלוח הזמנה נוספת בהמשך. כשפעילות החברים גלויה, אחרים יכולים לראות שאתה הסרת את המשתתף.",
+      "remove_from_conversation": "להסיר את {name} מהשיחה? אפשר להוסיף אותו שוב בהמשך. כשפעילות החברים גלויה, אחרים יכולים לראות שאתה הסרת את המשתתף.",
       "remove_success": "{name} הוסר מהחדר",
       "search": "חיפוש",
       "invited": "מוזמנים ({count})"

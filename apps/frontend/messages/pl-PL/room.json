@@ -58,14 +58,14 @@
       "access": "Dostęp",
       "public": "Publiczny",
       "private": "Prywatny",
-      "invite": "Zaproś osoby",
       "search_more": "Szukaj kolejnych osób…",
       "start_conversation": "Rozpocznij rozmowę",
       "conversation_started": "Rozmowa rozpoczęta",
       "open_failed": "Nie udało się otworzyć pokoju. Spróbuj ponownie.",
-      "retry_invitations": "Wyślij zaproszenia ponownie",
       "add_people": "Dodaj osoby",
-      "dm_hint": "{name} też otrzyma zaproszenie. Wasze wiadomości bezpośrednie pozostaną prywatne."
+      "dm_hint": "Dołączy też {name}. Wasze wiadomości bezpośrednie pozostaną prywatne.",
+      "person_failed": "Nie udało się dodać użytkownika {name}: {error}",
+      "add_description": "Wybrane osoby dołączą od razu."
     },
     "join": {
       "action": "Dołącz do pokoju",
@@ -89,7 +89,8 @@
       "failed": "Nie udało się opuścić pokoju",
       "join_later": "Możesz dołączyć później.",
       "need_invite": "Aby dołączyć do tego pokoju, będziesz potrzebować nowego zaproszenia.",
-      "rejoin_unknown": "Do ponownego dołączenia może być potrzebne nowe zaproszenie."
+      "rejoin_unknown": "Do ponownego dołączenia może być potrzebne nowe zaproszenie.",
+      "conversation": "Inny uczestnik może Cię ponownie dodać."
     },
     "directory": {
       "universal_title": "Pokoje uniwersalne łączą się automatycznie",
@@ -220,7 +221,8 @@
         "other": "innych osób"
       },
       "show_less": "pokazuj mniej",
-      "invited_member": "{sender} zaprasza użytkownika {recipient} do tego pokoju"
+      "invited_member": "{sender} zaprasza użytkownika {recipient} do tego pokoju",
+      "added_member": "{sender} dodaje użytkownika {member}"
     },
     "typing": {
       "one": "{name} pisze",
@@ -291,7 +293,7 @@
       "in_voice_call": "Podczas połączenia głosowego",
       "in_video_call": "Podczas rozmowy wideo",
       "remove_failed": "Nie udało się usunąć użytkownika z pokoju",
-      "remove_from_conversation": "Chcesz usunąć użytkownika {name} z rozmowy? Możesz ponownie zaprosić tę osobę. Jeśli aktywność członków jest widoczna, inni zobaczą, że to Ty usuwasz tę osobę.",
+      "remove_from_conversation": "Chcesz usunąć użytkownika {name} z rozmowy? Możesz ponownie dodać tę osobę. Jeśli aktywność członków jest widoczna, inni zobaczą, że to Ty usuwasz tę osobę.",
       "remove_success": "Usunięto {name} z pokoju",
       "search": "Szukaj",
       "invited": "Zaproszeni ({count})"

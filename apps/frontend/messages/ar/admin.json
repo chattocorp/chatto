@@ -257,6 +257,8 @@
         "visibility_title": "الظهور",
         "membership_events_title": "نشاط الأعضاء",
         "show_membership_events": "عرض الدعوات والانضمام والمغادرة",
+        "conversation_access": "يمكن للأعضاء إضافة أشخاص مباشرةً.",
+        "show_conversation_events": "إظهار الانضمام والمغادرة",
         "membership_events_description": "يسري هذا الإعداد أيضًا على سجل الغرفة. إخفاء النشاط لا يحذفه.",
         "membership_events_unavailable": "حدّث هذا الخادم لتغيير طريقة عرض نشاط الأعضاء.",
         "visibility_subtitle": "اختر من هم أعضاء هذه الغرفة.",

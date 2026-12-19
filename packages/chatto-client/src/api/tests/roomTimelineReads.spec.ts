@@ -206,7 +206,7 @@ describe('room timeline mapping', () => {
           }),
           roomEvent('9', {
             case: 'userJoinedRoom',
-            value: new RoomTimelineRoomEvent({ roomId: 'R1' })
+            value: new RoomTimelineRoomEvent({ roomId: 'R1', addedByUserId: 'U2' })
           }),
           roomEvent('10', {
             case: 'userLeftRoom',
@@ -245,6 +245,10 @@ describe('room timeline mapping', () => {
       callId: 'C1'
     });
     expect(page.events[7]?.event).toMatchObject({ threadingMode: RoomThreadingMode.REQUIRED });
+    expect(page.events[8]).toMatchObject({
+      actorId: 'U1',
+      event: { addedBy: { id: 'U2', displayName: 'Bob' } }
+    });
     expect(page.events[9]).toMatchObject({
       actorId: 'U1',
       event: { removedBy: { id: 'U2', displayName: 'Bob' } }

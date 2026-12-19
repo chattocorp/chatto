@@ -34,7 +34,7 @@
     },
     "privateRooms": {
       "name": "私密房间",
-      "description": "接受邀请后即可加入，房间管理员也可以直接添加成员。"
+      "description": "创建私密房间和群组对话。"
     },
     "markServerRead": {
       "name": "将服务器标为已读",

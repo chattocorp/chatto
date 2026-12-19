@@ -58,14 +58,14 @@
       "access": "Accesso",
       "public": "Pubblico",
       "private": "Privato",
-      "invite": "Invita persone",
       "search_more": "Cerca altre persone…",
       "start_conversation": "Avvia conversazione",
       "conversation_started": "Conversazione avviata",
       "open_failed": "Impossibile aprire la stanza. Riprova.",
-      "retry_invitations": "Invia di nuovo gli inviti",
       "add_people": "Aggiungi persone",
-      "dm_hint": "Anche {name} riceverà un invito. I vostri messaggi diretti resteranno privati."
+      "dm_hint": "Anche {name} parteciperà. I vostri messaggi diretti resteranno privati.",
+      "person_failed": "Impossibile aggiungere {name}: {error}",
+      "add_description": "Le persone selezionate si uniranno subito."
     },
     "join": {
       "action": "Unisciti alla stanza",
@@ -89,7 +89,8 @@
       "failed": "Impossibile lasciare la stanza",
       "join_later": "Puoi ricongiungerti più tardi.",
       "need_invite": "Avrai bisogno di un nuovo invito per entrare in questa stanza.",
-      "rejoin_unknown": "Potresti aver bisogno di un nuovo invito per rientrare."
+      "rejoin_unknown": "Potresti aver bisogno di un nuovo invito per rientrare.",
+      "conversation": "Un altro membro può aggiungerti di nuovo."
     },
     "directory": {
       "universal_title": "Le stanze universali vengono unite automaticamente",
@@ -214,7 +215,8 @@
         "other": "altri"
       },
       "show_less": "mostrare di meno",
-      "invited_member": "{sender} ha invitato {recipient} in questa stanza"
+      "invited_member": "{sender} ha invitato {recipient} in questa stanza",
+      "added_member": "{sender} ha aggiunto {member}"
     },
     "typing": {
       "one": "{name} sta scrivendo",
@@ -284,7 +286,7 @@
       "in_voice_call": "In una chiamata vocale",
       "in_video_call": "In una videochiamata",
       "remove_failed": "Impossibile rimuovere l’utente dalla stanza",
-      "remove_from_conversation": "Vuoi rimuovere {name} dalla conversazione? Potrai invitare di nuovo questa persona. Se l’attività dei membri è visibile, gli altri vedranno che hai rimosso questa persona.",
+      "remove_from_conversation": "Vuoi rimuovere {name} dalla conversazione? Potrai aggiungere di nuovo questa persona. Se l’attività dei membri è visibile, gli altri vedranno che hai rimosso questa persona.",
       "remove_success": "{name} è stato rimosso dalla stanza",
       "search": "Cerca",
       "invited": "Invitati ({count})"

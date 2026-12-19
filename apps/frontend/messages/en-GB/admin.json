@@ -257,6 +257,8 @@
         "visibility_title": "Visibility",
         "membership_events_title": "Membership activity",
         "show_membership_events": "Show invitations, joins and departures",
+        "conversation_access": "Members can add people directly.",
+        "show_conversation_events": "Show joins and departures",
         "membership_events_description": "This also applies to the room history. Hiding this activity does not delete it.",
         "membership_events_unavailable": "Update this server to change how membership activity is shown.",
         "visibility_subtitle": "Choose who is a member of this room.",

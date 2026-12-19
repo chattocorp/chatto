@@ -181,6 +181,9 @@ function scrubUserFromEvent(
   ) {
     return { ...event, event: { ...payload, recipient: null } };
   }
+  if (payload.kind === TimelineEventKind.UserJoinedRoom && payload.addedBy?.id === userId) {
+    return { ...event, event: { ...payload, addedBy: null } };
+  }
   if (payload.kind === TimelineEventKind.UserLeftRoom && payload.removedBy?.id === userId) {
     return { ...event, event: { ...payload, removedBy: null } };
   }

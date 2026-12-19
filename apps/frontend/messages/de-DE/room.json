@@ -58,14 +58,14 @@
       "access": "Zugang",
       "public": "Öffentlich",
       "private": "Privat",
-      "invite": "Personen einladen",
       "search_more": "Weitere suchen …",
       "start_conversation": "Konversation starten",
       "conversation_started": "Konversation gestartet",
       "open_failed": "Der Raum lässt sich noch nicht öffnen. Versuch es erneut.",
-      "retry_invitations": "Einladungen erneut senden",
       "add_people": "Personen hinzufügen",
-      "dm_hint": "{name} erhält ebenfalls eine Einladung. Eure Direktnachrichten bleiben privat."
+      "dm_hint": "{name} ist auch dabei. Eure Direktnachrichten bleiben privat.",
+      "person_failed": "{name} konnte nicht hinzugefügt werden: {error}",
+      "add_description": "Die ausgewählten Personen sind sofort dabei."
     },
     "join": {
       "action": "Raum beitreten",
@@ -89,7 +89,8 @@
       "failed": "Raum konnte nicht verlassen werden",
       "join_later": "Du kannst später wieder beitreten.",
       "need_invite": "Du brauchst eine neue Einladung, um diesem Raum beizutreten.",
-      "rejoin_unknown": "Möglicherweise brauchst du eine neue Einladung, um wieder beizutreten."
+      "rejoin_unknown": "Möglicherweise brauchst du eine neue Einladung, um wieder beizutreten.",
+      "conversation": "Ein anderes Mitglied kann dich wieder hinzufügen."
     },
     "directory": {
       "universal_title": "Universelle Räume werden automatisch beigetreten",
@@ -214,7 +215,8 @@
         "other": "weitere"
       },
       "show_less": "weniger anzeigen",
-      "invited_member": "{sender} hat {recipient} in diesen Raum eingeladen"
+      "invited_member": "{sender} hat {recipient} in diesen Raum eingeladen",
+      "added_member": "{sender} hat {member} hinzugefügt"
     },
     "typing": {
       "one": "{name} schreibt",
@@ -284,7 +286,7 @@
       "in_voice_call": "In einem Sprachanruf",
       "in_video_call": "In einem Videoanruf",
       "remove_failed": "Benutzer konnte nicht aus dem Raum entfernt werden",
-      "remove_from_conversation": "Möchtest du {name} aus der Konversation entfernen? Du kannst die Person später wieder einladen. Wenn die Mitgliederaktivität sichtbar ist, sehen andere, dass du die Person entfernt hast.",
+      "remove_from_conversation": "Möchtest du {name} aus der Konversation entfernen? Du kannst die Person später wieder hinzufügen. Wenn die Mitgliederaktivität sichtbar ist, sehen andere, dass du die Person entfernt hast.",
       "remove_success": "{name} wurde aus dem Raum entfernt",
       "search": "Suchen",
       "invited": "Eingeladen ({count})"

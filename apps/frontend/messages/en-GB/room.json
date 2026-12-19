@@ -58,14 +58,14 @@
       "access": "Access",
       "public": "Public",
       "private": "Private",
-      "invite": "Invite people",
       "search_more": "Find more people…",
       "start_conversation": "Start conversation",
       "conversation_started": "Conversation started",
       "open_failed": "Could not open the room. Try again.",
-      "retry_invitations": "Retry invitations",
       "add_people": "Add people",
-      "dm_hint": "{name} will also receive an invitation. Your direct messages stay private."
+      "dm_hint": "{name} will also join. Your direct messages stay private.",
+      "person_failed": "Could not add {name}: {error}",
+      "add_description": "The people you select will join immediately."
     },
     "join": {
       "action": "Join room",
@@ -89,7 +89,8 @@
       "failed": "Failed to leave room",
       "join_later": "You can rejoin later.",
       "need_invite": "You will need a new invitation to join this room.",
-      "rejoin_unknown": "You may need a new invitation to rejoin."
+      "rejoin_unknown": "You may need a new invitation to rejoin.",
+      "conversation": "Another member can add you again."
     },
     "directory": {
       "universal_title": "Universal rooms are joined automatically",
@@ -214,7 +215,8 @@
         "other": "others"
       },
       "show_less": "show less",
-      "invited_member": "{sender} invited {recipient} to this room"
+      "invited_member": "{sender} invited {recipient} to this room",
+      "added_member": "{sender} added {member}"
     },
     "typing": {
       "one": "{name} is typing",
@@ -284,7 +286,7 @@
       "in_voice_call": "In a voice call",
       "in_video_call": "In a video call",
       "remove_failed": "Failed to remove user from room",
-      "remove_from_conversation": "Remove {name} from the conversation? They can be invited again. When membership activity is visible, others can see that you removed them.",
+      "remove_from_conversation": "Remove {name} from the conversation? They can be added again. When membership activity is visible, others can see that you removed them.",
       "remove_success": "Removed {name} from room",
       "search": "Search",
       "invited": "Invited ({count})"

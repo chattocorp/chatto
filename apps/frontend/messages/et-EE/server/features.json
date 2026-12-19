@@ -34,7 +34,7 @@
     },
     "privateRooms": {
       "name": "Privaatsed ruumid",
-      "description": "Ruumiga saab liituda kutsega või siis, kui ruumi haldur sind lisab."
+      "description": "Loo privaatseid tube ja rühmavestlusi."
     },
     "markServerRead": {
       "name": "Märgi server loetuks",

@@ -375,7 +375,10 @@ function timelinePayload(
     case 'userJoinedRoom':
       return {
         kind: TimelineEventKind.UserJoinedRoom,
-        roomId: event.event.value.roomId
+        roomId: event.event.value.roomId,
+        addedBy: event.event.value.addedByUserId
+          ? userView(event.event.value.addedByUserId, users)
+          : undefined
       };
     case 'userLeftRoom':
       return {

@@ -16,7 +16,7 @@ const { mocks } = vi.hoisted(() => ({
     scopeCurrent: true,
     canStartDMs: true,
     listUsers: vi.fn(),
-    createInvitation: vi.fn(),
+    addMember: vi.fn(),
     ensureRoomAvailable: vi.fn(),
     supportsRoomFormats: false,
     supportsPrivateRooms: false
@@ -52,7 +52,8 @@ vi.mock('$lib/state/server/scope.svelte', () => ({
 vi.mock('@chatto/client/api/rooms', () => ({
   createRoomCommandAPI: () => ({
     createRoom: mocks.createRoom,
-    joinRoom: mocks.joinRoom
+    joinRoom: mocks.joinRoom,
+    addMember: mocks.addMember
   })
 }));
 
@@ -60,10 +61,6 @@ vi.mock('@chatto/client/api/memberDirectory', async (original) => ({
   ...(await original<typeof import('@chatto/client/api/memberDirectory')>()),
   createMemberDirectoryAPI: () => ({ listUsers: mocks.listUsers })
 }));
-vi.mock('@chatto/client/api/roomInvitations', () => ({
-  createRoomInvitationAPI: () => ({ createInvitation: mocks.createInvitation })
-}));
-
 const groups = [
   { id: 'group-1', name: 'Lobby' },
   { id: 'group-2', name: 'Community' }
@@ -90,7 +87,7 @@ beforeEach(() => {
   toast.clear();
   mocks.scopeCurrent = true;
   mocks.canStartDMs = true;
-  mocks.createInvitation.mockReset().mockResolvedValue({});
+  mocks.addMember.mockReset().mockResolvedValue({});
   mocks.supportsPrivateRooms = false;
   mocks.supportsRoomFormats = false;
   mocks.listUsers.mockImplementation(async (search: string) => ({
@@ -133,7 +130,7 @@ describe('CreateRoom', () => {
       .element(getByRole('radio', { name: 'Voice room' }))
       .toHaveAccessibleDescription('This server does not support voice rooms.');
     expect(container.querySelectorAll('input[type="radio"]')).toHaveLength(2);
-    expect(container.querySelector('#create-room-invitees')).toBeNull();
+    expect(container.querySelector('#create-room-people')).toBeNull();
 
     await getByRole('button', { name: 'Cancel' }).click();
     await vi.waitFor(() => expect(onclose).toHaveBeenCalled());
@@ -238,12 +235,12 @@ describe('CreateRoom', () => {
       onroomcreated: mocks.onroomcreated
     });
     expect(container.querySelectorAll('input[type="radio"]')).toHaveLength(2);
-    expect(container.querySelector('#create-room-invitees')).toBeNull();
+    expect(container.querySelector('#create-room-people')).toBeNull();
     fillName(container, 'Lounge');
     await getByRole('combobox', { name: 'Room group' }).selectOptions('group-2');
     await getByRole('combobox', { name: 'Access' }).selectOptions('private');
     await getByRole('radio', { name: 'Voice room' }).click();
-    expect(container.querySelector('#create-room-invitees')).toBeNull();
+    expect(container.querySelector('#create-room-people')).toBeNull();
     await getByRole('button', { name: 'Create room' }).click();
     await vi.waitFor(() => expect(mocks.onroomcreated).toHaveBeenCalledWith('room-1'));
     expect(mocks.createRoom).toHaveBeenCalledWith(
@@ -254,7 +251,7 @@ describe('CreateRoom', () => {
         format: RoomFormat.CALL
       })
     );
-    expect(mocks.createInvitation).not.toHaveBeenCalled();
+    expect(mocks.addMember).not.toHaveBeenCalled();
   });
 
   it('disables the room templates if the destination no longer allows creation', async () => {
@@ -358,7 +355,7 @@ describe('CreateConversation', () => {
     mocks.supportsPrivateRooms = true;
     const { container } = render(CreateConversation, { onroomcreated: mocks.onroomcreated });
     expect(container.textContent).toContain('New group conversation');
-    expect(container.querySelector('#create-room-invitees')).not.toBeNull();
+    expect(container.querySelector('#create-room-people')).not.toBeNull();
     expect(container.querySelector('#room-group')).toBeNull();
     expect(container.querySelector('input[type="radio"]')).toBeNull();
     expect(container.querySelector('#room-name')).toBeNull();
@@ -374,7 +371,7 @@ describe('CreateConversation', () => {
       expect.objectContaining({ name: '', private: true })
     );
     expect(mocks.createRoom.mock.calls[0][0].groupId).toBeUndefined();
-    expect(mocks.createInvitation).not.toHaveBeenCalled();
+    expect(mocks.addMember).not.toHaveBeenCalled();
     expect(mocks.joinRoom).not.toHaveBeenCalled();
   });
 
@@ -383,9 +380,33 @@ describe('CreateConversation', () => {
     expect((q(container, 'button[type="submit"]') as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('retries only failed invites in the same private conversation', async () => {
+  it('waits for the directory and stops a series of adds if the session changes', async () => {
     mocks.supportsPrivateRooms = true;
-    mocks.createInvitation
+    const directory = Promise.withResolvers<void>();
+    const adding = Promise.withResolvers<void>();
+    mocks.ensureRoomAvailable.mockReturnValueOnce(directory.promise);
+    mocks.addMember.mockReturnValueOnce(adding.promise);
+    const { getByRole } = render(CreateConversation, { onroomcreated: mocks.onroomcreated });
+    for (const name of ['bob', 'steffi']) {
+      await getByRole('combobox', { name: 'Add people' }).fill(name);
+      await getByRole('option').click();
+    }
+    await getByRole('button', { name: 'Start conversation' }).click();
+    await vi.waitFor(() => expect(mocks.ensureRoomAvailable).toHaveBeenCalledWith('room-1'));
+    expect(mocks.addMember).not.toHaveBeenCalled();
+    expect(mocks.onroomcreated).not.toHaveBeenCalled();
+    directory.resolve();
+    await vi.waitFor(() => expect(mocks.addMember).toHaveBeenCalledOnce());
+    mocks.scopeCurrent = false;
+    adding.resolve();
+    await adding.promise;
+    expect(mocks.addMember).toHaveBeenCalledOnce();
+    expect(mocks.onroomcreated).not.toHaveBeenCalled();
+  });
+
+  it('retries only failed adds in the same private conversation', async () => {
+    mocks.supportsPrivateRooms = true;
+    mocks.addMember
       .mockResolvedValueOnce({})
       .mockRejectedValueOnce(new Error('Unavailable'))
       .mockResolvedValueOnce({});
@@ -393,14 +414,14 @@ describe('CreateConversation', () => {
       onroomcreated: mocks.onroomcreated
     });
     for (const name of ['bob', 'steffi']) {
-      await getByRole('combobox', { name: 'Invite people' }).fill(name);
+      await getByRole('combobox', { name: 'Add people' }).fill(name);
       await getByRole('listbox').getByRole('option').click();
     }
     await expect
-      .element(getByRole('combobox', { name: 'Invite people' }))
+      .element(getByRole('combobox', { name: 'Add people' }))
       .toHaveAttribute('placeholder', 'Find more people…');
     await getByRole('button', { name: 'Start conversation' }).click();
-    await vi.waitFor(() => expect(container.textContent).toContain('Could not invite steffi'));
+    await vi.waitFor(() => expect(container.textContent).toContain('Could not add steffi'));
     expect(container.textContent).toContain('Conversation started');
     expect(container.textContent).not.toContain('Room created');
     expect(container.textContent).not.toContain('Unavailable');
@@ -410,46 +431,46 @@ describe('CreateConversation', () => {
     await vi.waitFor(() => expect(mocks.onroomcreated).toHaveBeenCalledWith('room-1'));
     expect(mocks.createRoom).toHaveBeenCalledOnce();
     expect(mocks.joinRoom).not.toHaveBeenCalled();
-    expect(mocks.createInvitation.mock.calls).toEqual([
-      ['room-1', 'bob'],
-      ['room-1', 'steffi'],
-      ['room-1', 'steffi']
+    expect(mocks.addMember.mock.calls).toEqual([
+      [{ roomId: 'room-1', userId: 'bob', includeHistory: false }],
+      [{ roomId: 'room-1', userId: 'steffi', includeHistory: false }],
+      [{ roomId: 'room-1', userId: 'steffi', includeHistory: false }]
     ]);
   });
 
-  it('lets the sender skip a failed invitation when retrying the others', async () => {
+  it('lets the sender skip a failed add when retrying the others', async () => {
     mocks.supportsPrivateRooms = true;
-    mocks.createInvitation
+    mocks.addMember
       .mockRejectedValueOnce(new Error('first'))
       .mockRejectedValueOnce(new Error('second'));
     const { getByRole, getByText } = render(CreateConversation, {
       onroomcreated: mocks.onroomcreated
     });
     for (const name of ['bob', 'steffi']) {
-      await getByRole('combobox', { name: 'Invite people' }).fill(name);
+      await getByRole('combobox', { name: 'Add people' }).fill(name);
       await getByRole('option').click();
     }
     await getByRole('button', { name: 'Start conversation' }).click();
-    const bob = getByRole('checkbox', { name: /Could not invite bob/ });
-    const steffi = getByRole('checkbox', { name: /Could not invite steffi/ });
+    const bob = getByRole('checkbox', { name: /Could not add bob/ });
+    const steffi = getByRole('checkbox', { name: /Could not add steffi/ });
     await expect.element(bob).toBeChecked();
-    await getByText(/Could not invite bob/).click();
-    await getByText(/Could not invite steffi/).click();
+    await getByText(/Could not add bob/).click();
+    await getByText(/Could not add steffi/).click();
     await expect.element(steffi).not.toBeChecked();
     await expect.element(getByRole('button', { name: 'Try Again' })).toBeDisabled();
     await expect.element(getByRole('button', { name: 'Open conversation' })).toBeEnabled();
-    await getByText(/Could not invite bob/).click();
+    await getByText(/Could not add bob/).click();
     await getByRole('button', { name: 'Try Again' }).click();
     await vi.waitFor(() => expect(mocks.onroomcreated).toHaveBeenCalledWith('room-1'));
     expect(mocks.createRoom).toHaveBeenCalledOnce();
-    expect(mocks.createInvitation.mock.calls).toEqual([
-      ['room-1', 'bob'],
-      ['room-1', 'steffi'],
-      ['room-1', 'bob']
+    expect(mocks.addMember.mock.calls).toEqual([
+      [{ roomId: 'room-1', userId: 'bob', includeHistory: false }],
+      [{ roomId: 'room-1', userId: 'steffi', includeHistory: false }],
+      [{ roomId: 'room-1', userId: 'bob', includeHistory: false }]
     ]);
   });
 
-  it('keeps the DM partner and invites one more person to a separate private conversation', async () => {
+  it('keeps the DM partner and adds one more person to a separate private conversation', async () => {
     mocks.supportsPrivateRooms = true;
     mocks.supportsRoomFormats = true;
     const { getByRole, container } = render(CreateConversation, {
@@ -459,16 +480,16 @@ describe('CreateConversation', () => {
     expect(container.textContent).toContain('Bob');
     expect(container.querySelector('input[type=radio]')).toBeNull();
     await expect.element(getByRole('button', { name: 'Start conversation' })).toBeDisabled();
-    await getByRole('combobox', { name: 'Invite people' }).fill('jill');
+    await getByRole('combobox', { name: 'Add people' }).fill('jill');
     await getByRole('option').click();
     await getByRole('button', { name: 'Start conversation' }).click();
     await vi.waitFor(() => expect(mocks.onroomcreated).toHaveBeenCalledWith('room-1'));
     expect(mocks.createRoom).toHaveBeenCalledWith(
       expect.objectContaining({ private: true, name: '' })
     );
-    expect(mocks.createInvitation.mock.calls).toEqual([
-      ['room-1', 'bob'],
-      ['room-1', 'jill']
+    expect(mocks.addMember.mock.calls).toEqual([
+      [{ roomId: 'room-1', userId: 'bob', includeHistory: false }],
+      [{ roomId: 'room-1', userId: 'jill', includeHistory: false }]
     ]);
   });
 

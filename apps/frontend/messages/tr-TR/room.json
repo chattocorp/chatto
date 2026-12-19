@@ -58,14 +58,14 @@
       "access": "Erişim",
       "public": "Herkese açık",
       "private": "Özel",
-      "invite": "Kişileri davet edin",
       "search_more": "Başka kişiler ara…",
       "start_conversation": "Sohbet başlat",
       "conversation_started": "Sohbet başladı",
       "open_failed": "Oda açılamadı. Tekrar deneyin.",
-      "retry_invitations": "Davetleri yeniden gönderin",
       "add_people": "Kişi ekleyin",
-      "dm_hint": "{name} adlı kişiye de davet gönderilecek. Doğrudan mesajlarınız gizli kalacak."
+      "dm_hint": "{name} da katılacak. Doğrudan mesajlarınız gizli kalacak.",
+      "person_failed": "{name} eklenemedi: {error}",
+      "add_description": "Seçtiğiniz kişiler hemen katılacak."
     },
     "join": {
       "action": "Odaya Katıl",
@@ -89,7 +89,8 @@
       "failed": "Odadan çıkılamadı",
       "join_later": "Daha sonra tekrar katılabilirsiniz.",
       "need_invite": "Bu odaya katılmak için yeni bir davete ihtiyacınız olacak.",
-      "rejoin_unknown": "Yeniden katılmak için yeni bir davete ihtiyacınız olabilir."
+      "rejoin_unknown": "Yeniden katılmak için yeni bir davete ihtiyacınız olabilir.",
+      "conversation": "Başka bir üye sizi tekrar ekleyebilir."
     },
     "directory": {
       "universal_title": "Evrensel odalar otomatik olarak birleştirilir",
@@ -214,7 +215,8 @@
         "other": "diğerleri"
       },
       "show_less": "daha az göster",
-      "invited_member": "{sender}, {recipient} adlı kullanıcıyı bu odaya davet etti"
+      "invited_member": "{sender}, {recipient} adlı kullanıcıyı bu odaya davet etti",
+      "added_member": "{sender}, {member} adlı kişiyi ekledi"
     },
     "typing": {
       "one": "{name} yazıyor",
@@ -284,7 +286,7 @@
       "in_voice_call": "Sesli aramada",
       "in_video_call": "Video görüşmesinde",
       "remove_failed": "Kullanıcı odadan çıkarılamadı",
-      "remove_from_conversation": "{name} sohbetten çıkarılsın mı? Daha sonra tekrar davet edilebilir. Üye etkinliği görünür olduğunda diğer üyeler bu kişiyi sizin çıkardığınızı görebilir.",
+      "remove_from_conversation": "{name} sohbetten çıkarılsın mı? Daha sonra tekrar eklenebilir. Üye etkinliği görünür olduğunda diğer üyeler bu kişiyi sizin çıkardığınızı görebilir.",
       "remove_success": "{name} odadan çıkarıldı",
       "search": "Ara",
       "invited": "Davet edilenler ({count})"

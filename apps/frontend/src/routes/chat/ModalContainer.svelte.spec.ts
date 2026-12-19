@@ -12,7 +12,11 @@ const { mocks } = vi.hoisted(() => ({
     toastSuccess: vi.fn(),
     toastError: vi.fn(),
     leaveRoom: vi.fn(),
-    leaveRoomDirectory: [] as Array<{ id: string; viewerCanRejoin?: boolean }>,
+    leaveRoomDirectory: [] as Array<{
+      id: string;
+      viewerCanRejoin?: boolean;
+      isConversation?: boolean;
+    }>,
     deleteMessage: vi.fn(),
     deleteAttachment: vi.fn(),
     deleteLinkPreview: vi.fn(),
@@ -394,6 +398,15 @@ describe('ModalContainer remove server modal', () => {
 });
 
 describe('ModalContainer leave room modal', () => {
+  it('explains that a member can add you back to a conversation', async () => {
+    mocks.modal = { type: 'leaveRoom', serverId: 'remote', roomId: 'room-1', roomName: 'General' };
+    mocks.leaveRoomDirectory = [{ id: 'room-1', viewerCanRejoin: false, isConversation: true }];
+    const { container } = render(ModalContainer);
+    await vi.waitFor(() =>
+      expect(container.textContent).toContain('Another member can add you again.')
+    );
+    expect(container.textContent).not.toContain('invitation');
+  });
   it.each([true, false, undefined])('explains rejoining with permission=%s', async (canRejoin) => {
     mocks.modal = { type: 'leaveRoom', serverId: 'remote', roomId: 'room-1', roomName: 'General' };
     mocks.leaveRoomDirectory = [{ id: 'room-1', viewerCanRejoin: canRejoin }];

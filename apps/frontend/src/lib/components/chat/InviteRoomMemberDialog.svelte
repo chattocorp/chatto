@@ -1,4 +1,4 @@
-<!-- @component Selects server members and sends independent room invitations. -->
+<!-- @component Add people to a conversation or invite them to a room. -->
 <script lang="ts">
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { createSessionGuard } from '$lib/state/server/sessionGuard.svelte';
@@ -11,13 +11,18 @@
 
   import type { RoomMemberCandidate } from '$lib/query/roomMembers';
   import RoomInvitees from './RoomInvitees.svelte';
-  import { sendRoomInvitations } from './sendRoomInvitations';
+  import { submitRoomMembers } from './submitRoomMembers';
+  import { createRoomCommandAPI } from '@chatto/client/api/rooms';
+  import { createRoomInvitationAPI } from '@chatto/client/api/roomInvitations';
 
   let {
     room,
     onclose
   }: {
-    room: Pick<RoomListItem, 'id' | 'name' | 'isPrivate' | 'viewerCanShareHistory'>;
+    room: Pick<
+      RoomListItem,
+      'id' | 'name' | 'isPrivate' | 'isConversation' | 'viewerCanShareHistory'
+    >;
     onclose: () => void;
   } = $props();
   const scope = useServerScope();
@@ -47,16 +52,29 @@
     const targetRoom = room.id;
     const recipients = [...activeSelected];
     const shareHistory = room.isPrivate && room.viewerCanShareHistory && includeHistory;
-    const current = () => session.isCurrent(snapshot) && targetRoom === room.id;
+    const direct = room.isConversation;
+    const current = () =>
+      session.isCurrent(snapshot) && targetRoom === room.id && direct === room.isConversation;
     sending = true;
     error = null;
     try {
-      const failed = await sendRoomInvitations(
-        scope,
-        targetRoom,
+      const failed = await submitRoomMembers(
         recipients,
         current,
-        shareHistory
+        direct ? 'room.create.person_failed' : 'room.invitation.failed',
+        (userId) => {
+          if (direct) {
+            return scope.connection.getAPI(createRoomCommandAPI).addMember({
+              roomId: targetRoom,
+              userId,
+              includeHistory: shareHistory
+            });
+          }
+          const api = scope.connection.getAPI(createRoomInvitationAPI);
+          return shareHistory
+            ? api.createInvitation(targetRoom, userId, { includeHistory: true })
+            : api.createInvitation(targetRoom, userId);
+        }
       );
       if (!current()) return;
       selected = failed.map((item) => item.recipient);
@@ -69,7 +87,7 @@
       sending = false;
     }
     if (!selected.length) {
-      toast.success(m('room.invitation.sent'));
+      if (!direct) toast.success(m('room.invitation.sent'));
       close();
     }
   }
@@ -77,8 +95,10 @@
 
 <FormDialog
   visible
-  title={m('room.invitation.title', { room: room.name })}
-  submitLabel={m('room.invitation.send')}
+  title={room.isConversation
+    ? m('room.create.add_people')
+    : m('room.invitation.title', { room: room.name })}
+  submitLabel={room.isConversation ? m('room.create.add_people') : m('room.invitation.send')}
   submitIcon="iconify icon-[uil--user-plus]"
   loading={sending}
   disabled={!activeSelected.length || !canSend}
@@ -88,7 +108,7 @@
   onclose={close}
 >
   {#snippet description()}
-    {m('room.invitation.description')}
+    {room.isConversation ? m('room.create.add_description') : m('room.invitation.description')}
   {/snippet}
   <RoomInvitees
     id="room-invitation-recipient"
@@ -100,7 +120,7 @@
   {#if room.isPrivate}
     <PrivateRoomHistoryField
       id="room-invitation-history"
-      invitation
+      invitation={!room.isConversation}
       bind:includeHistory
       supported={supportsHistory}
       canShareHistory={room.viewerCanShareHistory ?? false}

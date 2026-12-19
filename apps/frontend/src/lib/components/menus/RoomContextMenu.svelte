@@ -15,6 +15,7 @@ The parent owns all action behavior so this component stays presentation-only.
     canJoin = false,
     joinLabel = m('room.join.action'),
     canInvite = false,
+    isConversation = false,
     onInvite,
     canMarkRead,
     notifications,
@@ -32,6 +33,7 @@ The parent owns all action behavior so this component stays presentation-only.
     canJoin?: boolean;
     joinLabel?: string;
     canInvite?: boolean;
+    isConversation?: boolean;
     onInvite?: () => void;
     canMarkRead: boolean;
     notifications?: Snippet;
@@ -55,7 +57,7 @@ The parent owns all action behavior so this component stays presentation-only.
   {/if}
   {#if canInvite && onInvite}
     <MenuItem icon="icon-[uil--user-plus]" onclick={onInvite}>
-      {m('room.invitation.invite')}
+      {isConversation ? m('room.create.add_people') : m('room.invitation.invite')}
     </MenuItem>
   {/if}
   {#if isRoomMember}

@@ -34,7 +34,7 @@
     },
     "privateRooms": {
       "name": "Soukromé místnosti",
-      "description": "Do místnosti se lze připojit na pozvání nebo po přidání správcem místnosti."
+      "description": "Vytvářejte soukromé místnosti a skupinové konverzace."
     },
     "markServerRead": {
       "name": "Označit server jako přečtený",
