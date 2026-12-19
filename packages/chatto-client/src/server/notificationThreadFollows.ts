@@ -1,12 +1,39 @@
 /** Resolve follow state for thread notifications outside the loaded room timelines. */
-import { createMessageResourcesAPI } from '../api/messageResources.js';
-import { createRoomTimelineAPI } from '../api/roomTimeline.js';
+import { MessageService } from '@chatto/api-types/api/v1/messages_connect';
+import { ThreadService } from '@chatto/api-types/api/v1/threads_connect';
+import type { CallOptions } from '@connectrpc/connect';
+import {
+  createChattoClient,
+  isNetworkError,
+  skipNetworkRetry,
+  type ConnectAPIConfig
+} from '../api/connect.js';
 import { ReactiveMap, untrack } from '../reactivity/index.js';
-import { TimelineEventKind } from '../timeline/timelineEvents.js';
 import type { ServerStateStore } from './store.js';
 
 type Target = { roomId: string; threadRootId: string };
 type Entry = { roomId: string; following: boolean | null };
+
+// Follow checks need only the root's viewer state, without author hydration.
+function followClients(config: ConnectAPIConfig) {
+  return {
+    messages: createChattoClient(MessageService, config),
+    threads: createChattoClient(ThreadService, config)
+  };
+}
+
+/** End backoff immediately when the lookup loses its owner or access. */
+function waitForRetry(delay: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const finish = () => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    };
+    const timer = setTimeout(finish, delay);
+    signal.addEventListener('abort', finish);
+  });
+}
 
 function key(roomId: string, root: string): string {
   return `${roomId}\u0000${root}`;
@@ -20,6 +47,7 @@ function key(roomId: string, root: string): string {
 export class NotificationThreadFollows {
   readonly #entries = new ReactiveMap<string, Entry>();
   readonly #store: ServerStateStore;
+  readonly #pending = new Map<AbortController, string>();
 
   constructor(store: ServerStateStore) {
     this.#store = store;
@@ -33,17 +61,23 @@ export class NotificationThreadFollows {
       const id = key(roomId, threadRootEventId);
       if (this.#entries.has(id)) this.#entries.set(id, { roomId, following: isFollowing });
     });
-    const reset = this.#store.onReset(() => this.#entries.clear());
-    const lost = this.#store.onRoomAccessLost(({ roomId }) => {
-      for (const [id, entry] of this.#entries)
-        if (entry.roomId === roomId) this.#entries.delete(id);
-    });
+    const reset = this.#store.onReset(() => this.#clear());
+    const lost = this.#store.onRoomAccessLost(({ roomId }) => this.#clear(roomId));
     return () => {
       stop();
       reset();
       lost();
-      this.#entries.clear();
+      this.#clear();
     };
+  }
+
+  #clear(roomId?: string): void {
+    for (const [controller, room] of this.#pending) {
+      if (roomId === undefined || roomId === room) controller.abort();
+    }
+    for (const [id, entry] of this.#entries) {
+      if (roomId === undefined || roomId === entry.roomId) this.#entries.delete(id);
+    }
   }
 
   /** Track only the unloaded roots of the current unread notification window (at most 50). */
@@ -71,48 +105,80 @@ export class NotificationThreadFollows {
     return this.#entries.get(key(roomId, root))?.following === true;
   }
 
+  /** Retry only network failures. Each attempt needs a fresh deadline, including after a timeout. */
+  async #read<T>(
+    roomId: string,
+    read: (options: CallOptions) => Promise<T>
+  ): Promise<T | 'retryLater' | undefined> {
+    const controller = new AbortController();
+    const { signal } = controller;
+    this.#pending.set(controller, roomId);
+    try {
+      for (const delay of [0, 500, 1500]) {
+        if (delay) await waitForRetry(delay, signal);
+        if (signal.aborted) return;
+        try {
+          // The transport's own retries would multiply the attempt limit.
+          return await read({ signal, timeoutMs: 10000, ...skipNetworkRetry() });
+        } catch (error) {
+          if (signal.aborted || !isNetworkError(error)) return;
+        }
+      }
+      // A later notification refresh can start another lookup after a network outage.
+      return 'retryLater';
+    } finally {
+      this.#pending.delete(controller);
+    }
+  }
+
   async #resolve(roomId: string, roots: Map<string, Entry>): Promise<void> {
-    const connection = this.#store.connection;
+    const { messages, threads } = this.#store.connection.getAPI(followClients);
     const apply = (root: string, entry: Entry, following?: boolean | null) => {
       const id = key(roomId, root);
       if (this.#entries.get(id) !== entry) return;
-      // Leave failures eligible for a retry on the next notification refresh.
       if (following == null) this.#entries.delete(id);
       else this.#entries.set(id, { roomId, following });
     };
-    try {
-      const resources = await connection
-        .getAPI(createMessageResourcesAPI)
-        .read(roomId, [...roots.keys()]);
-      for (const { message } of resources) {
-        const entry = roots.get(message.id);
-        if (!entry) continue;
-        apply(message.id, entry, message.thread?.viewerState?.isFollowing);
-        roots.delete(message.id);
-      }
-    } catch {
+    const batch = await this.#read(roomId, (options) =>
+      messages.batchGetMessages({ roomId, eventIds: [...roots.keys()] }, options)
+    );
+    if (!batch) return;
+    if (batch === 'retryLater') {
       for (const [root, entry] of roots) apply(root, entry);
       return;
+    }
+    for (const message of batch.messages) {
+      const entry = roots.get(message.id);
+      if (!entry) continue;
+      apply(message.id, entry, message.thread?.viewerState?.isFollowing);
+      roots.delete(message.id);
     }
     // BatchGetMessages omits deleted roots. A thread with visible replies still has a root.
     for (const [root, entry] of roots) {
       if (this.#entries.get(key(roomId, root)) !== entry) continue;
-      try {
-        const page = await connection.getAPI(createRoomTimelineAPI).getThreadEventsAround({
-          roomId,
-          threadRootEventId: root,
-          eventId: root,
-          limit: 1
-        });
-        const event = page.events.find((row) => row.id === root)?.event;
-        apply(
-          root,
-          entry,
-          event?.kind === TimelineEventKind.MessagePosted ? event.viewerIsFollowingThread : null
-        );
-      } catch {
-        apply(root, entry);
-      }
+      const response = await this.#read(roomId, (options) =>
+        threads.getThreadEventsAround(
+          {
+            roomId,
+            threadRootEventId: root,
+            eventId: root,
+            limit: 1
+          },
+          options
+        )
+      );
+      if (!response) continue;
+      const event =
+        response === 'retryLater'
+          ? undefined
+          : response.page?.events.find((row) => row.id === root)?.event;
+      apply(
+        root,
+        entry,
+        event?.case === 'messagePosted'
+          ? event.value.message?.thread?.viewerState?.isFollowing
+          : null
+      );
     }
   }
 }

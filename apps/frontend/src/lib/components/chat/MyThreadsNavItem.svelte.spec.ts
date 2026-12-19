@@ -5,6 +5,7 @@ import {
 } from '@chatto/client/api/notifications';
 import { ThreadService } from '@chatto/api-types/api/v1/threads_connect';
 import { MessageService } from '@chatto/api-types/api/v1/messages_connect';
+import { UserService } from '@chatto/api-types/api/v1/user_service_connect';
 import { mockService } from '@chatto/client/testing/fakeServer';
 import { render } from 'vitest-browser-svelte';
 import { loadLocaleMessages } from '$lib/i18n/messages';
@@ -13,6 +14,7 @@ import { createTestServerScope } from '$lib/test-utils/serverScope.svelte';
 
 const messages = mockService(MessageService);
 const threads = mockService(ThreadService);
+const users = mockService(UserService);
 const mocks = {
   unreadOccurrences: [] as ReturnType<typeof occurrence>[],
   threadFollowStates: new Map<string, boolean>()
@@ -36,8 +38,14 @@ describe('MyThreadsNavItem', () => {
     mocks.unreadOccurrences = [];
     mocks.threadFollowStates.clear();
     messages.batchGetMessages.mockReset();
+    threads.getThreadEventsAround.mockReset();
+    users.batchGetUsers.mockReset().mockReturnValue({});
     createTestServerScope({
-      routes: (router) => router.service(MessageService, messages).service(ThreadService, threads),
+      routes: (router) =>
+        router
+          .service(MessageService, messages)
+          .service(ThreadService, threads)
+          .service(UserService, users),
       store: {
         loadedThreadFollowState: (roomId: string, threadRootEventId: string) =>
           mocks.threadFollowStates.get(`${roomId}\u0000${threadRootEventId}`) ?? null
@@ -140,6 +148,7 @@ describe('MyThreadsNavItem', () => {
         { id: 'out', roomId: 'room-1', thread: { viewerState: { isFollowing: false } } },
         {
           id: 'in',
+          actorId: 'writer',
           roomId: 'room-1',
           thread: { viewerState: { isFollowing: true, hasUnreadReplies: false } }
         }
@@ -172,31 +181,35 @@ describe('MyThreadsNavItem', () => {
     expect(badge.textContent).toBe('2');
     expect(badge.classList).toContain('bg-text');
     expect(messages.batchGetMessages).toHaveBeenCalledTimes(1);
+    expect(users.batchGetUsers).not.toHaveBeenCalled();
   });
 
   it('checks a deleted root through its thread when the room omits it', async () => {
     messages.batchGetMessages.mockReturnValue({});
-    threads.getThreadEventsAround.mockReturnValue({
+    threads.getThreadEventsAround.mockImplementation(({ threadRootEventId }) => ({
       page: {
         events: [
           {
-            id: 'deleted',
+            id: threadRootEventId,
             event: {
               case: 'messagePosted',
               value: {
                 message: {
-                  id: 'deleted',
+                  id: threadRootEventId,
                   roomId: 'room-1',
                   deletedAt: { seconds: 1n },
-                  thread: { viewerState: { isFollowing: true } }
+                  thread: { viewerState: { isFollowing: threadRootEventId === 'followed' } }
                 }
               }
             }
           }
         ]
       }
-    });
-    mocks.unreadOccurrences = [occurrence('reply', 'deleted', NotificationAttentionLevel.AMBIENT)];
+    }));
+    mocks.unreadOccurrences = [
+      occurrence('reply-a', 'unfollowed', NotificationAttentionLevel.IMPORTANT),
+      occurrence('reply-b', 'followed', NotificationAttentionLevel.AMBIENT)
+    ];
     const { container } = render(MyThreadsNavItem, { props: { active: false } });
     const badge = await waitForTestId(container, 'my-threads-notification-badge');
     expect(badge.textContent).toBe('1');

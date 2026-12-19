@@ -373,9 +373,13 @@ and snapshot recovery still use their collection APIs. Message updates do not
 replace pagination cursors or imply that a gap in a loaded window is complete.
 The Threads indicator checks the current viewer's follow state for each loaded
 unread message notification in a thread. For roots outside the room timeline,
-it batches message reads by room. It reads an omitted root through the thread
-timeline because a deleted root can still have visible replies. A viewer-state
-event supersedes a pending read. These checks do not advance a read cursor.
+it batches message reads by room without fetching user profiles. It reads
+an omitted root through the thread timeline because a deleted root can still
+have visible replies. Each read gets up to three attempts for network errors
+and timeouts, with a fresh deadline for each attempt. A viewer-state event
+supersedes a pending read. Unmounting the indicator, resetting the store or
+losing room access cancels the affected reads and retries. These checks do
+not advance a read cursor.
 
 After a successful thread-read acknowledgement, the root message also uses
 this queue. Acknowledgements that arrive during an active read can require a
