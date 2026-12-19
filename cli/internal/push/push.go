@@ -212,8 +212,10 @@ type PayloadContext struct {
 	PreviewTimezone string
 	// PreviewHour12 requests a 12-hour clock. The default is 24-hour time.
 	PreviewHour12 bool
-	// RoomName is the name of the room (for mentions)
+	// RoomName is the unformatted name, if the channel has one.
 	RoomName string
+	// IsConversation suppresses the channel prefix for group conversations (ADR-134).
+	IsConversation bool
 }
 
 // maxPreviewLength is the maximum number of Unicode code points in a message
@@ -679,6 +681,9 @@ func buildPayloadFromOccurrence(
 	if payloadCtx != nil {
 		preview = truncatePreview(formatPreviewTimestamps(payloadCtx.MessagePreview, payloadCtx.PreviewTimezone, payloadCtx.PreviewHour12))
 		roomName = payloadCtx.RoomName
+		if roomName != "" && !payloadCtx.IsConversation && occurrence.GetSignal().GetDirectMessageReceived() == nil {
+			roomName = "#" + roomName
+		}
 	}
 
 	if call := occurrence.GetSignal().GetIncomingCall(); call != nil {
@@ -691,7 +696,7 @@ func buildPayloadFromOccurrence(
 	if invitation := occurrence.GetSignal().GetRoomInvitationReceived(); invitation != nil {
 		payload.Title = fmt.Sprintf("%s invited you to a room", actorDisplayName)
 		if roomName != "" {
-			payload.Title = fmt.Sprintf("%s invited you to #%s", actorDisplayName, roomName)
+			payload.Title = fmt.Sprintf("%s invited you to %s", actorDisplayName, roomName)
 		}
 		payload.Body = "Open the room to accept or decline the invitation."
 		payload.Tag = OccurrenceTag(occurrence)
@@ -722,7 +727,7 @@ func buildPayloadFromOccurrence(
 
 	case occurrenceHasMentionReason(occurrence):
 		if roomName != "" {
-			payload.Title = fmt.Sprintf("@%s mentioned you in #%s", actorDisplayName, roomName)
+			payload.Title = fmt.Sprintf("@%s mentioned you in %s", actorDisplayName, roomName)
 		} else {
 			payload.Title = fmt.Sprintf("@%s mentioned you", actorDisplayName)
 		}
@@ -732,7 +737,7 @@ func buildPayloadFromOccurrence(
 
 	case occurrence.GetSignal().GetReactionReceived() != nil:
 		if roomName != "" {
-			payload.Title = fmt.Sprintf("@%s reacted to your message in #%s", actorDisplayName, roomName)
+			payload.Title = fmt.Sprintf("@%s reacted to your message in %s", actorDisplayName, roomName)
 		} else {
 			payload.Title = fmt.Sprintf("@%s reacted to your message", actorDisplayName)
 		}
@@ -748,7 +753,7 @@ func buildPayloadFromOccurrence(
 
 	case occurrence.GetSignal().GetReplyReceived() != nil:
 		if roomName != "" {
-			payload.Title = fmt.Sprintf("@%s replied to you in #%s", actorDisplayName, roomName)
+			payload.Title = fmt.Sprintf("@%s replied to you in %s", actorDisplayName, roomName)
 		} else {
 			payload.Title = fmt.Sprintf("@%s replied to you", actorDisplayName)
 		}
@@ -758,7 +763,7 @@ func buildPayloadFromOccurrence(
 
 	default:
 		if roomName != "" {
-			payload.Title = fmt.Sprintf("@%s posted in #%s", actorDisplayName, roomName)
+			payload.Title = fmt.Sprintf("@%s posted in %s", actorDisplayName, roomName)
 		} else {
 			payload.Title = fmt.Sprintf("@%s posted a message", actorDisplayName)
 		}
