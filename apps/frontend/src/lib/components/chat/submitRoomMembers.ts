@@ -1,35 +1,31 @@
-/** Shared delivery and per-person error messages for both invitation forms. */
-import { createRoomInvitationAPI } from '@chatto/client/api/roomInvitations';
+/** Submit a people selection and keep each failed person available for retry. */
 import { StaleResponseError } from '@chatto/client/api/connect';
 import { ConnectError } from '@connectrpc/connect';
 import { m } from '$lib/i18n/messages';
-import type { ServerScope } from '$lib/state/server/scope.svelte';
 import { errorMessage } from '$lib/utils/errorMessage';
 
-export type Invitee = { id: string; displayName: string; login: string };
+export type SelectedPerson = { id: string; displayName: string; login: string };
 
 /** Send one request at a time. Only failed recipients belong in a retry. */
-export async function sendRoomInvitations<T extends Invitee>(
-  scope: ServerScope,
-  roomId: string,
+export async function submitRoomMembers<T extends SelectedPerson>(
   recipients: readonly T[],
   current: () => boolean,
-  includeHistory = false
+  failure: 'room.create.person_failed' | 'room.invitation.failed',
+  submit: (userId: string) => Promise<unknown>
 ) {
   const failed: { recipient: T; message: string }[] = [];
-  const api = scope.connection.getAPI(createRoomInvitationAPI);
+
   for (const recipient of recipients) {
     if (!current()) break;
     try {
-      if (includeHistory) await api.createInvitation(roomId, recipient.id, { includeHistory });
-      else await api.createInvitation(roomId, recipient.id);
+      await submit(recipient.id);
     } catch (cause) {
       if (!current()) break;
       if (cause instanceof StaleResponseError) throw cause;
       const fallback = m('common.action_unavailable');
       failed.push({
         recipient,
-        message: m('room.invitation.failed', {
+        message: m(failure, {
           name: recipient.displayName || recipient.login,
           error: cause instanceof ConnectError ? errorMessage(cause, fallback) : fallback
         })

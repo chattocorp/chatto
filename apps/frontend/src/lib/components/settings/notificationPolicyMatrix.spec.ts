@@ -104,7 +104,7 @@ describe('notificationPolicyColumns', () => {
     }
   );
 
-  it('gives a conversation the direct-message row and keeps its calls and invitations', () => {
+  it('gives a conversation the direct-message row and calls without invitations', () => {
     const withConversation = [
       ...rooms,
       {
@@ -124,6 +124,6 @@ describe('notificationPolicyColumns', () => {
     expect(notificationPolicyCellApplicable('roomMessages', conversation)).toBe(false);
     expect(notificationPolicyCellApplicable('directCalls', conversation)).toBe(false);
     expect(notificationPolicyCellApplicable('roomCalls', conversation)).toBe(true);
-    expect(notificationPolicyCellApplicable('roomInvitations', conversation)).toBe(true);
+    expect(notificationPolicyCellApplicable('roomInvitations', conversation)).toBe(false);
   });
 });

@@ -264,6 +264,19 @@ describe('buildVirtualItems', () => {
       ]);
     });
 
+    it('keeps attributed joins separate when the sender is missing', () => {
+      const add = makeSystemEvent(TimelineEventKind.UserJoinedRoom, { id: 'added' });
+      add.event = { kind: TimelineEventKind.UserJoinedRoom, roomId: 'r_test', addedBy: null };
+      const events = [
+        makeSystemEvent(TimelineEventKind.UserJoinedRoom, { id: 'j1' }),
+        add,
+        makeSystemEvent(TimelineEventKind.UserJoinedRoom, { id: 'j2' })
+      ];
+      const items = buildVirtualItems(meta(events), null, false);
+      expect(items.filter((item) => item.type === 'system-group')).toHaveLength(2);
+      expect(items).toContainEqual(expect.objectContaining({ type: 'event', event: add }));
+    });
+
     it('keeps removals separate from voluntary departures even if the remover was deleted', () => {
       const removal = makeSystemEvent(TimelineEventKind.UserLeftRoom, { id: 'removal' });
       removal.event = { kind: TimelineEventKind.UserLeftRoom, roomId: 'r_test', removedBy: null };

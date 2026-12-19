@@ -156,7 +156,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
 
   const members = $derived(membersStore.filteredMembers);
   // The pane spreads new props on room updates. Retain again only if the store changes.
-  const inviteesStore = $derived(pendingInviteesStore);
+  const inviteesStore = $derived(isConversation ? undefined : pendingInviteesStore);
   const allMembers = $derived(membersStore.members);
   const memberCount = $derived(membersStore.totalCount);
   const membersPending = $derived(
@@ -494,7 +494,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
         <div class="shrink-0 p-2">
           <Button size="sm" variant="secondary" fullWidth onclick={onInviteMember}>
             <span class="iconify icon-[uil--user-plus]" aria-hidden="true"></span>
-            {m('room.invitation.invite')}
+            {isConversation ? m('room.create.add_people') : m('room.invitation.invite')}
           </Button>
         </div>
       {/if}

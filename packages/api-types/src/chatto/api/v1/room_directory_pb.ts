@@ -117,6 +117,7 @@ export class RoomViewerState extends Message<RoomViewerState> {
 
   /**
    * Effective room-scoped permission decisions after room state constraints.
+   * room.invite permits direct additions in conversations and invitations in grouped rooms.
    *
    * @generated from field: repeated chatto.api.v1.PermissionGrant permissions = 3;
    */

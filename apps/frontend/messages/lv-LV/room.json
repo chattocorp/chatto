@@ -58,14 +58,14 @@
       "access": "Piekļuve",
       "public": "Publiska",
       "private": "Privāta",
-      "invite": "Uzaicināt cilvēkus",
       "search_more": "Meklēt citus…",
       "start_conversation": "Sākt sarunu",
       "conversation_started": "Saruna sākta",
       "open_failed": "Neizdevās atvērt telpu. Mēģiniet vēlreiz.",
-      "retry_invitations": "Nosūtīt uzaicinājumus vēlreiz",
       "add_people": "Pievienot cilvēkus",
-      "dm_hint": "Arī {name} saņems uzaicinājumu. Jūsu tiešās ziņas paliks privātas."
+      "dm_hint": "Pievienosies arī {name}. Jūsu tiešās ziņas paliks privātas.",
+      "person_failed": "Neizdevās pievienot {name}: {error}",
+      "add_description": "Atlasītās personas pievienosies uzreiz."
     },
     "join": {
       "action": "Pievienojieties telpai",
@@ -89,7 +89,8 @@
       "failed": "Neizdevās atstāt telpu",
       "join_later": "Varat pievienoties vēlāk.",
       "need_invite": "Lai pievienotos šai istabai, būs vajadzīgs jauns uzaicinājums.",
-      "rejoin_unknown": "Lai pievienotos vēlreiz, iespējams, būs vajadzīgs jauns uzaicinājums."
+      "rejoin_unknown": "Lai pievienotos vēlreiz, iespējams, būs vajadzīgs jauns uzaicinājums.",
+      "conversation": "Cits dalībnieks var jūs pievienot vēlreiz."
     },
     "directory": {
       "universal_title": "Universālās telpas tiek apvienotas automātiski",
@@ -214,7 +215,8 @@
         "other": "citi"
       },
       "show_less": "rādīt mazāk",
-      "invited_member": "{sender} uzaicināja {recipient} uz šo telpu"
+      "invited_member": "{sender} uzaicināja {recipient} uz šo telpu",
+      "added_member": "{sender} pievienoja dalībnieku {member}"
     },
     "typing": {
       "one": "{name} raksta",
@@ -284,7 +286,7 @@
       "in_voice_call": "Balss zvanā",
       "in_video_call": "Videozvanā",
       "remove_failed": "Neizdevās noņemt lietotāju no telpas",
-      "remove_from_conversation": "Vai noņemt {name} no sarunas? Šo personu var uzaicināt atkārtoti. Ja dalībnieku aktivitātes ir redzamas, citi redzēs, ka jūs noņēmāt šo personu.",
+      "remove_from_conversation": "Vai noņemt {name} no sarunas? Šo personu var pievienot atkārtoti. Ja dalībnieku aktivitātes ir redzamas, citi redzēs, ka jūs noņēmāt šo personu.",
       "remove_success": "{name} noņemts no telpas",
       "search": "Meklēt",
       "invited": "Uzaicinātie ({count})"

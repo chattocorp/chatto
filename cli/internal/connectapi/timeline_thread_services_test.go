@@ -1631,7 +1631,7 @@ func TestRoomTimelineDeparturePrivacy(t *testing.T) {
 	env.grantRoomManage(t, room.Id, moderator.Id)
 	require.NoError(t, env.core.GrantUserRoomPermission(ctx, core.SystemActorID, room.Id, moderator.Id, core.PermRoomMemberRemove))
 	for _, action := range []string{"manage", "moderate", "suspend"} {
-		_, err = env.core.JoinRoom(ctx, target.Id, core.KindChannel, target.Id, room.Id)
+		_, err = env.core.RoomCommands().AddMember(ctx, core.RoomUserInput{ActorID: moderator.Id, RoomID: room.Id, UserID: target.Id})
 		require.NoError(t, err)
 		if action == "manage" {
 			_, err = env.core.RoomCommands().RemoveMember(ctx, core.RoomUserInput{ActorID: moderator.Id, RoomID: room.Id, UserID: target.Id})
@@ -1643,10 +1643,13 @@ func TestRoomTimelineDeparturePrivacy(t *testing.T) {
 	page := read(room.Id)
 	var leaves int
 	for _, event := range page.GetEvents() {
+		if joined := event.GetUserJoinedRoom(); joined != nil {
+			require.Nil(t, joined.AddedByUserId)
+		}
 		if left := event.GetUserLeftRoom(); left != nil {
 			leaves++
 			require.Equal(t, target.Id, event.GetActorId())
-			require.Empty(t, left.GetRemovedByUserId())
+			require.Nil(t, left.RemovedByUserId)
 		}
 	}
 	require.Equal(t, 3, leaves)
@@ -1663,7 +1666,7 @@ func TestRoomTimelineDeparturePrivacy(t *testing.T) {
 	// A later group move must not erase the original peer attribution.
 	conversation, err := env.core.RoomCommands().CreateRoom(ctx, core.RoomCreateInput{ActorID: env.viewer.Id, Private: true})
 	require.NoError(t, err)
-	_, err = env.core.AddMember(ctx, core.SystemActorID, core.KindChannel, conversation.Id, target.Id)
+	_, err = env.core.RoomCommands().AddMember(ctx, core.RoomUserInput{ActorID: env.viewer.Id, RoomID: conversation.Id, UserID: target.Id})
 	require.NoError(t, err)
 	removed, err := env.core.RoomCommands().RemoveMember(ctx, core.RoomUserInput{ActorID: env.viewer.Id, RoomID: conversation.Id, UserID: target.Id})
 	require.NoError(t, err)
@@ -1672,6 +1675,18 @@ func TestRoomTimelineDeparturePrivacy(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, groups)
 	require.NoError(t, env.core.RoomLayout().MoveRoomToGroup(ctx, core.SystemActorID, conversation.Id, groups[0].Id))
+	for range 2 {
+		page := read(conversation.Id)
+		var adds int
+		for _, row := range page.GetEvents() {
+			if row.GetUserJoinedRoom() != nil && row.GetActorId() == target.Id {
+				adds++
+				require.Equal(t, env.viewer.Id, row.GetUserJoinedRoom().GetAddedByUserId())
+			}
+		}
+		require.Equal(t, 1, adds)
+		require.Contains(t, page.GetIncludes().GetUsers(), env.viewer.Id)
+	}
 	rows := read(conversation.Id).GetEvents()
 	require.NotEmpty(t, rows)
 	last := rows[len(rows)-1]

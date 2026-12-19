@@ -173,7 +173,11 @@ type RoomServiceClient interface {
 	// Gets effective member rows for the requested accounts. Uses the same
 	// authorization as GetMember; omits unknown accounts and nonmembers.
 	BatchGetMembers(context.Context, *connect.Request[v1.BatchGetMembersRequest]) (*connect.Response[v1.BatchGetMembersResponse], error)
-	// Adds an account as an explicit channel-room member. room.manage for this
+	// Adds an account immediately. In a conversation, active human members
+	// can add other active humans unless room.invite is denied. This takes
+	// precedence over manager access and names the participant in history.
+	// Adding a current member does not change their history access.
+	// For other channel-room adds, room.manage for this
 	// room or user.manage-accounts overrides the target's missing room.join.
 	// Bot owners and bot.manage holders may also add bots, but without either
 	// override the acting human needs effective room.join. The bot's own
@@ -684,7 +688,11 @@ type RoomServiceHandler interface {
 	// Gets effective member rows for the requested accounts. Uses the same
 	// authorization as GetMember; omits unknown accounts and nonmembers.
 	BatchGetMembers(context.Context, *connect.Request[v1.BatchGetMembersRequest]) (*connect.Response[v1.BatchGetMembersResponse], error)
-	// Adds an account as an explicit channel-room member. room.manage for this
+	// Adds an account immediately. In a conversation, active human members
+	// can add other active humans unless room.invite is denied. This takes
+	// precedence over manager access and names the participant in history.
+	// Adding a current member does not change their history access.
+	// For other channel-room adds, room.manage for this
 	// room or user.manage-accounts overrides the target's missing room.join.
 	// Bot owners and bot.manage holders may also add bots, but without either
 	// override the acting human needs effective room.join. The bot's own

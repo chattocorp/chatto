@@ -34,7 +34,7 @@
     },
     "privateRooms": {
       "name": "Privātas telpas",
-      "description": "Telpai var pievienoties ar uzaicinājumu vai tad, ja telpas pārvaldnieks jūs pievieno."
+      "description": "Izveidojiet privātas telpas un grupu sarunas."
     },
     "markServerRead": {
       "name": "Atzīmēt serveri kā lasītu",

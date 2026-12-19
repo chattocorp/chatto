@@ -58,14 +58,14 @@
       "access": "公開範囲",
       "public": "公開",
       "private": "非公開",
-      "invite": "メンバーを招待",
       "search_more": "さらに検索…",
       "start_conversation": "会話を始める",
       "conversation_started": "会話を開始しました",
       "open_failed": "ルームを開けませんでした。もう一度お試しください。",
-      "retry_invitations": "招待を再送する",
       "add_people": "メンバーを追加",
-      "dm_hint": "{name} さんにも招待を送ります。お二人のダイレクトメッセージは非公開のままです。"
+      "dm_hint": "{name} さんも参加します。お二人のダイレクトメッセージは非公開のままです。",
+      "person_failed": "{name} さんを追加できませんでした：{error}",
+      "add_description": "選択した人はすぐに参加します。"
     },
     "join": {
       "action": "ルームに参加",
@@ -89,7 +89,8 @@
       "failed": "ルームから退出できませんでした",
       "join_later": "後で再参加できます。",
       "need_invite": "このルームに参加するには、新しい招待が必要になります。",
-      "rejoin_unknown": "再参加には新しい招待が必要になる場合があります。"
+      "rejoin_unknown": "再参加には新しい招待が必要になる場合があります。",
+      "conversation": "他のメンバーがあなたを再び追加できます。"
     },
     "directory": {
       "universal_title": "ユニバーサルルームは自動的に参加します",
@@ -214,7 +215,8 @@
         "other": "他"
       },
       "show_less": "一部を表示",
-      "invited_member": "{sender}さんが{recipient}さんをこのルームに招待しました"
+      "invited_member": "{sender}さんが{recipient}さんをこのルームに招待しました",
+      "added_member": "{sender} さんが {member} さんを追加しました"
     },
     "typing": {
       "one": "{name} が入力しています",
@@ -284,7 +286,7 @@
       "in_voice_call": "音声通話中",
       "in_video_call": "ビデオ通話中",
       "remove_failed": "ユーザーをルームから退出させられませんでした",
-      "remove_from_conversation": "{name} を会話から退出させますか？ 後から再び招待できます。メンバーの活動が表示されている場合、あなたがこの人を退出させたことが他のメンバーに分かります。",
+      "remove_from_conversation": "{name} を会話から退出させますか？ 後から再び追加できます。メンバーの活動が表示されている場合、あなたがこの人を退出させたことが他のメンバーに分かります。",
       "remove_success": "{name}をルームから退出させました",
       "search": "検索",
       "invited": "招待中（{count}）"

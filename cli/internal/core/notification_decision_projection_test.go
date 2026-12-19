@@ -76,7 +76,7 @@ func TestNotificationDecisionUsesCurrentMembershipAfterSourceEvent(t *testing.T)
 		{Id: "new-join", ActorId: newID, Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: roomID}}},
 		// The invited member can read the source, but it predates their join.
 		{Id: "invited-user", Event: &evtv1.Event_UserAccountCreated{UserAccountCreated: &evtv1.UserAccountCreatedEvent{UserId: invitedID}}},
-		{Id: "invited-join", ActorId: invitedID, Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: roomID, HistoryFromJoin: true, HistoryCutoffSeq: 4}}},
+		{Id: "invited-join", ActorId: invitedID, Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: roomID, HistoryCutoffSeq: 4}}},
 	}
 	applyNotificationDecisionEvents(t, p, events)
 
@@ -104,7 +104,6 @@ func TestRestrictedMembershipNotificationDecisions(t *testing.T) {
 	f.post("pending", "U2", "")
 	earlierReaction := react("earlier")
 	join := joinEvent("R1", "U1")
-	join.GetUserJoinedRoom().HistoryFromJoin = true
 	join.GetUserJoinedRoom().HistoryCutoffSeq = cutoff
 	f.apply(join)
 	require.False(t, f.unread("U1", ""), "a message before the join gives no badge")

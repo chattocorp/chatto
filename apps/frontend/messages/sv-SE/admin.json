@@ -257,6 +257,8 @@
         "visibility_title": "Synlighet",
         "membership_events_title": "Medlemsaktivitet",
         "show_membership_events": "Visa inbjudningar och när personer går med eller lämnar",
+        "conversation_access": "Medlemmar kan lägga till personer direkt.",
+        "show_conversation_events": "Visa vilka som går med och lämnar",
         "membership_events_description": "Det gäller även rummets historik. Dold aktivitet raderas inte.",
         "membership_events_unavailable": "Uppdatera servern för att ändra hur medlemsaktivitet visas.",
         "visibility_subtitle": "Välj vem som är medlem i det här rummet.",

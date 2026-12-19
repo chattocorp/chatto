@@ -1410,6 +1410,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
         ? m('room.invitation.invited')
         : m('room.join.action')}
       canInvite={contextRoom.viewerCanInvite}
+      isConversation={contextRoom.isConversation}
       onInvite={() => {
         inviteRoom = contextRoom;
         roomContextMenu = null;

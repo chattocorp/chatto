@@ -58,14 +58,14 @@
       "access": "Tilgang",
       "public": "Offentlig",
       "private": "Privat",
-      "invite": "Inviter personer",
       "search_more": "Søk etter flere…",
       "start_conversation": "Start samtale",
       "conversation_started": "Samtalen er startet",
       "open_failed": "Kunne ikke åpne rommet. Prøv igjen.",
-      "retry_invitations": "Send invitasjoner på nytt",
       "add_people": "Legg til personer",
-      "dm_hint": "{name} får også en invitasjon. Direktemeldingene deres forblir private."
+      "dm_hint": "{name} blir også med. Direktemeldingene deres forblir private.",
+      "person_failed": "Kunne ikke legge til {name}: {error}",
+      "add_description": "Personene du velger, blir med umiddelbart."
     },
     "join": {
       "action": "Bli med i rommet",
@@ -89,7 +89,8 @@
       "failed": "Kunne ikke forlate rommet",
       "join_later": "Du kan bli med igjen senere.",
       "need_invite": "Du trenger en ny invitasjon for å bli med i dette rommet.",
-      "rejoin_unknown": "Du kan trenge en ny invitasjon for å bli med igjen."
+      "rejoin_unknown": "Du kan trenge en ny invitasjon for å bli med igjen.",
+      "conversation": "Et annet medlem kan legge deg til igjen."
     },
     "directory": {
       "universal_title": "Universalrom slås sammen automatisk",
@@ -214,7 +215,8 @@
         "other": "andre"
       },
       "show_less": "vis mindre",
-      "invited_member": "{sender} inviterte {recipient} til dette rommet"
+      "invited_member": "{sender} inviterte {recipient} til dette rommet",
+      "added_member": "{sender} la til {member}"
     },
     "typing": {
       "one": "{name} skriver",
@@ -284,7 +286,7 @@
       "in_voice_call": "I et taleanrop",
       "in_video_call": "I en videosamtale",
       "remove_failed": "Kunne ikke fjerne brukeren fra rommet",
-      "remove_from_conversation": "Vil du fjerne {name} fra samtalen? Personen kan inviteres igjen. Når medlemsaktivitet er synlig, kan andre se at du fjernet personen.",
+      "remove_from_conversation": "Vil du fjerne {name} fra samtalen? Personen kan legges til igjen. Når medlemsaktivitet er synlig, kan andre se at du fjernet personen.",
       "remove_success": "{name} ble fjernet fra rommet",
       "search": "Søk",
       "invited": "Inviterte ({count})"

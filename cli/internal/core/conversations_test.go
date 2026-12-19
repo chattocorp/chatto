@@ -1,6 +1,7 @@
 package core
 
 import (
+	"context"
 	"sync"
 	"testing"
 
@@ -16,12 +17,11 @@ import (
 // a group until a manager moves it into one.
 func TestConversations(t *testing.T) {
 	c, _ := setupTestCore(t)
-	ctx := testContext(t)
 	commands := c.RoomCommands()
 	lobbyID := seedLobbyID(t, c)
-	member := mustCreateUser(t, ctx, c, SystemActorID, "conversation-member", "Member", "password123")
+	member := mustCreateUser(t, testContext(t), c, SystemActorID, "conversation-member", "Member", "password123")
 
-	createConversation := func(actorID string) (string, error) {
+	createConversation := func(ctx context.Context, actorID string) (string, error) {
 		room, err := commands.CreateRoom(ctx, RoomCreateInput{ActorID: actorID, Private: true})
 		if err != nil {
 			return "", err
@@ -30,7 +30,8 @@ func TestConversations(t *testing.T) {
 	}
 
 	t.Run("a member who can start DMs creates a conversation without a group", func(t *testing.T) {
-		roomID, err := createConversation(member.Id)
+		ctx := testContext(t)
+		roomID, err := createConversation(ctx, member.Id)
 		require.NoError(t, err)
 		room, err := c.GetRoom(ctx, KindChannel, roomID)
 		require.NoError(t, err)
@@ -48,9 +49,10 @@ func TestConversations(t *testing.T) {
 	})
 
 	t.Run("only a move into a group enables naming", func(t *testing.T) {
+		ctx := testContext(t)
 		_, err := commands.CreateRoom(ctx, RoomCreateInput{ActorID: member.Id, Private: true, Name: "Friends"})
 		require.ErrorIs(t, err, ErrInvalidArgument)
-		roomID, err := createConversation(member.Id)
+		roomID, err := createConversation(ctx, member.Id)
 		require.NoError(t, err)
 		managerID := newRoomManagerForTest(t, ctx, c, "conversation-name-manager", roomID)
 		rename := RoomUpdateInput{ActorID: managerID, RoomID: roomID, Name: new("Friends")}
@@ -72,18 +74,14 @@ func TestConversations(t *testing.T) {
 	})
 
 	t.Run("the last departure archives once and does not name a remover", func(t *testing.T) {
-		roomID, err := createConversation(member.Id)
-		require.NoError(t, err)
-		guest := mustCreateUser(t, ctx, c, SystemActorID, "pending-peer", "Guest", "password123")
-		invite, err := c.roomInvitations.Create(ctx, member.Id, roomID, guest.Id, false)
+		ctx := testContext(t)
+		roomID, err := createConversation(ctx, member.Id)
 		require.NoError(t, err)
 		require.NoError(t, commands.LeaveRoom(ctx, RoomIDInput{ActorID: member.Id, RoomID: roomID}))
 		room, err := c.GetRoom(ctx, KindChannel, roomID)
 		require.NoError(t, err)
 		require.True(t, room.Archived)
 		require.Empty(t, c.roomModel.explicitRoomMemberIDs(roomID))
-		_, err = c.roomInvitations.Respond(ctx, guest.Id, invite.ID, true)
-		require.ErrorIs(t, err, ErrRoomArchived)
 		require.NoError(t, commands.LeaveRoom(ctx, RoomIDInput{ActorID: member.Id, RoomID: roomID}))
 		leaves, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.RoomAggregate(roomID).Subject(evtstream.EventUserLeftRoom))
 		require.NoError(t, err)
@@ -97,7 +95,8 @@ func TestConversations(t *testing.T) {
 	})
 
 	t.Run("leaving a private room after a move into a group keeps it active", func(t *testing.T) {
-		roomID, err := createConversation(member.Id)
+		ctx := testContext(t)
+		roomID, err := createConversation(ctx, member.Id)
 		require.NoError(t, err)
 		require.NoError(t, c.roomLayout.MoveRoomToGroup(ctx, SystemActorID, roomID, lobbyID))
 		require.NoError(t, commands.LeaveRoom(ctx, RoomIDInput{ActorID: member.Id, RoomID: roomID}))
@@ -107,8 +106,9 @@ func TestConversations(t *testing.T) {
 	})
 
 	t.Run("deleting the last member's account archives the conversation", func(t *testing.T) {
+		ctx := testContext(t)
 		user := mustCreateUser(t, ctx, c, SystemActorID, "last-member", "Last member", "password123")
-		roomID, err := createConversation(user.Id)
+		roomID, err := createConversation(ctx, user.Id)
 		require.NoError(t, err)
 		require.NoError(t, c.DeleteUser(ctx, user.Id, user.Id))
 		room, err := c.GetRoom(ctx, KindChannel, roomID)
@@ -117,7 +117,8 @@ func TestConversations(t *testing.T) {
 	})
 
 	t.Run("removing the last member archives only the empty conversation", func(t *testing.T) {
-		roomID, err := createConversation(member.Id)
+		ctx := testContext(t)
+		roomID, err := createConversation(ctx, member.Id)
 		require.NoError(t, err)
 		guest := mustCreateUser(t, ctx, c, SystemActorID, "remaining-peer", "Guest", "password123")
 		_, err = c.AddMember(ctx, SystemActorID, KindChannel, roomID, guest.Id)
@@ -136,16 +137,15 @@ func TestConversations(t *testing.T) {
 		require.True(t, room.Archived)
 	})
 
-	t.Run("members can remove even the creator but cannot suspend or add", func(t *testing.T) {
-		roomID, err := createConversation(member.Id)
+	t.Run("members can remove and re-add the creator but cannot suspend", func(t *testing.T) {
+		ctx := testContext(t)
+		roomID, err := createConversation(ctx, member.Id)
 		require.NoError(t, err)
 		guest := mustCreateUser(t, ctx, c, SystemActorID, "conversation-peer", "Peer", "password123")
 		removeCreator := RoomUserInput{ActorID: guest.Id, RoomID: roomID, UserID: member.Id}
-		invite, err := c.roomInvitations.Create(ctx, member.Id, roomID, guest.Id, false)
-		require.NoError(t, err)
 		_, err = commands.RemoveMember(ctx, removeCreator)
 		require.ErrorIs(t, err, ErrPermissionDenied)
-		_, err = c.roomInvitations.Respond(ctx, guest.Id, invite.ID, true)
+		_, err = commands.AddMember(ctx, RoomUserInput{ActorID: member.Id, RoomID: roomID, UserID: guest.Id})
 		require.NoError(t, err)
 		_, err = commands.RemoveMember(ctx, RoomUserInput{ActorID: guest.Id, RoomID: roomID, UserID: guest.Id})
 		require.ErrorIs(t, err, ErrPermissionDenied)
@@ -171,10 +171,6 @@ func TestConversations(t *testing.T) {
 		_, err = commands.RemoveMember(ctx, RoomUserInput{ActorID: member.Id, RoomID: roomID, UserID: guest.Id})
 		require.ErrorIs(t, err, ErrPermissionDenied)
 		_, err = commands.AddMember(ctx, removeCreator)
-		require.ErrorIs(t, err, ErrPermissionDenied)
-		invite, err = c.roomInvitations.Create(ctx, guest.Id, roomID, member.Id, false)
-		require.NoError(t, err)
-		_, err = c.roomInvitations.Respond(ctx, member.Id, invite.ID, true)
 		require.NoError(t, err)
 
 		managerID := newRoomManagerForTest(t, ctx, c, "conversation-move-manager", roomID)
@@ -186,13 +182,16 @@ func TestConversations(t *testing.T) {
 	})
 
 	t.Run("archived conversations do not allow removal by peers", func(t *testing.T) {
-		roomID, err := createConversation(member.Id)
+		ctx := testContext(t)
+		roomID, err := createConversation(ctx, member.Id)
 		require.NoError(t, err)
 		guest := mustCreateUser(t, ctx, c, SystemActorID, "archived-peer", "Peer", "password123")
 		_, err = c.AddMember(ctx, SystemActorID, KindChannel, roomID, guest.Id)
 		require.NoError(t, err)
 		_, err = c.ArchiveRoom(ctx, SystemActorID, KindChannel, roomID)
 		require.NoError(t, err)
+		_, err = commands.AddMember(ctx, RoomUserInput{ActorID: member.Id, RoomID: roomID, UserID: guest.Id})
+		require.Error(t, err)
 		_, err = commands.RemoveMember(ctx, RoomUserInput{ActorID: member.Id, RoomID: roomID, UserID: guest.Id})
 		require.ErrorIs(t, err, ErrPermissionDenied)
 		require.NoError(t, commands.LeaveRoom(ctx, RoomIDInput{ActorID: member.Id, RoomID: roomID}))
@@ -203,33 +202,37 @@ func TestConversations(t *testing.T) {
 	})
 
 	t.Run("a public room needs a group", func(t *testing.T) {
+		ctx := testContext(t)
 		_, err := commands.CreateRoom(ctx, RoomCreateInput{ActorID: member.Id, Name: "Open room"})
 		require.ErrorIs(t, err, ErrInvalidArgument)
 	})
 
 	t.Run("a private room in a group still needs room.create", func(t *testing.T) {
+		ctx := testContext(t)
 		_, err := commands.CreateRoom(ctx, RoomCreateInput{ActorID: member.Id, GroupID: lobbyID, Private: true})
 		require.ErrorIs(t, err, ErrPermissionDenied)
 	})
 
 	t.Run("without the DM permission, no conversation", func(t *testing.T) {
+		ctx := testContext(t)
 		blocked := mustCreateUser(t, ctx, c, SystemActorID, "conversation-blocked", "Blocked", "password123")
 		_, err := c.CreateServerRole(ctx, SystemActorID, "conversation-blocked-role", "Blocked", "")
 		require.NoError(t, err)
 		require.NoError(t, c.DenyServerPermission(ctx, SystemActorID, "conversation-blocked-role", PermMessagePost))
 		require.NoError(t, c.AssignServerRole(ctx, SystemActorID, blocked.Id, "conversation-blocked-role"))
-		_, err = createConversation(blocked.Id)
+		_, err = createConversation(ctx, blocked.Id)
 		require.ErrorIs(t, err, ErrPermissionDenied)
 	})
 
 	t.Run("bots cannot create conversations or remove members as peers", func(t *testing.T) {
+		ctx := testContext(t)
 		allowBotCreation(t, ctx, c, member.Id)
 		bot, err := c.CreateBot(ctx, member.Id, "conversation_bot", "Bot")
 		require.NoError(t, err)
-		_, err = createConversation(bot.User.GetId())
+		_, err = createConversation(ctx, bot.User.GetId())
 		require.ErrorIs(t, err, ErrPermissionDenied)
 
-		roomID, err := createConversation(member.Id)
+		roomID, err := createConversation(ctx, member.Id)
 		require.NoError(t, err)
 		_, err = c.AddMember(ctx, SystemActorID, KindChannel, roomID, bot.User.Id)
 		require.NoError(t, err)
@@ -237,16 +240,17 @@ func TestConversations(t *testing.T) {
 		require.ErrorIs(t, err, ErrPermissionDenied)
 	})
 
-	t.Run("members of a conversation can invite unless room.invite is denied", func(t *testing.T) {
-		roomID, err := createConversation(member.Id)
+	t.Run("members of a conversation can add people unless room.invite is denied", func(t *testing.T) {
+		ctx := testContext(t)
+		roomID, err := createConversation(ctx, member.Id)
 		require.NoError(t, err)
 		guest := mustCreateUser(t, ctx, c, SystemActorID, "conversation-guest", "Guest", "password123")
-		_, err = c.roomInvitations.Create(ctx, member.Id, roomID, guest.Id, false)
+		_, err = commands.AddMember(ctx, RoomUserInput{ActorID: member.Id, RoomID: roomID, UserID: guest.Id})
 		require.NoError(t, err)
 
 		second := mustCreateUser(t, ctx, c, SystemActorID, "conversation-second", "Second", "password123")
 		require.NoError(t, c.DenyUserRoomPermission(ctx, SystemActorID, roomID, member.Id, PermRoomInvite))
-		_, err = c.roomInvitations.Create(ctx, member.Id, roomID, second.Id, false)
+		_, err = commands.AddMember(ctx, RoomUserInput{ActorID: member.Id, RoomID: roomID, UserID: second.Id})
 		require.ErrorIs(t, err, ErrPermissionDenied)
 
 		// A private room in a group keeps the normal rule: room.invite needs an allow.
@@ -255,28 +259,33 @@ func TestConversations(t *testing.T) {
 		require.NoError(t, err)
 		_, err = c.roomInvitations.Create(ctx, member.Id, grouped.GetId(), second.Id, false)
 		require.ErrorIs(t, err, ErrPermissionDenied)
+		require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, grouped.Id, member.Id, PermRoomInvite))
+		_, err = commands.AddMember(ctx, RoomUserInput{ActorID: member.Id, RoomID: grouped.Id, UserID: second.Id})
+		require.ErrorIs(t, err, ErrPermissionDenied)
 	})
 
-	t.Run("an admin without privileged mode can invite as a member", func(t *testing.T) {
+	t.Run("an admin without privileged mode can add people as a member", func(t *testing.T) {
+		ctx := testContext(t)
 		admin := mustCreateUser(t, ctx, c, SystemActorID, "conversation-admin", "Admin", "password123")
 		require.NoError(t, c.AssignServerRole(ctx, SystemActorID, admin.Id, RoleAdmin))
-		roomID, err := createConversation(admin.Id)
+		roomID, err := createConversation(ctx, admin.Id)
 		require.NoError(t, err)
 		guest := mustCreateUser(t, ctx, c, SystemActorID, "conversation-admin-guest", "Admin Guest", "password123")
-		// Invitations resolve without privileged mode. The admin grant of
+		// Participant adds resolve without privileged mode. The admin grant of
 		// room.invite needs it, but that is not a deny decision.
-		_, err = c.roomInvitations.Create(ctx, admin.Id, roomID, guest.Id, false)
+		_, err = commands.AddMember(withPrivilegedModeEvaluation(ctx, admin.Id, false), RoomUserInput{ActorID: admin.Id, RoomID: roomID, UserID: guest.Id})
 		require.NoError(t, err)
 
 		// An explicit deny still blocks the admin.
 		other := mustCreateUser(t, ctx, c, SystemActorID, "conversation-admin-other", "Admin Other", "password123")
 		require.NoError(t, c.DenyUserRoomPermission(ctx, SystemActorID, roomID, admin.Id, PermRoomInvite))
-		_, err = c.roomInvitations.Create(ctx, admin.Id, roomID, other.Id, false)
+		_, err = commands.AddMember(withPrivilegedModeEvaluation(ctx, admin.Id, false), RoomUserInput{ActorID: admin.Id, RoomID: roomID, UserID: other.Id})
 		require.ErrorIs(t, err, ErrPermissionDenied)
 	})
 
 	t.Run("moving into a group needs room.manage in the room and the group", func(t *testing.T) {
-		roomID, err := createConversation(member.Id)
+		ctx := testContext(t)
+		roomID, err := createConversation(ctx, member.Id)
 		require.NoError(t, err)
 		groupManager := mustCreateUser(t, ctx, c, SystemActorID, "conversation-group-manager", "Group Manager", "password123")
 		require.NoError(t, c.GrantUserGroupPermission(ctx, SystemActorID, lobbyID, groupManager.Id, PermRoomManage))
@@ -342,10 +351,20 @@ func TestConversationRootMessagesUseDirectMessagePolicy(t *testing.T) {
 	require.NoError(t, c.GrantGroupPermission(ctx, SystemActorID, lobbyID, RoleEveryone, PermRoomCreate))
 	grouped, err := commands.CreateRoom(ctx, RoomCreateInput{ActorID: author.Id, GroupID: lobbyID, Private: true})
 	require.NoError(t, err)
-	for _, roomID := range []string{conversation.GetId(), grouped.GetId()} {
-		_, err := c.AddMember(ctx, SystemActorID, KindChannel, roomID, recipient.Id)
-		require.NoError(t, err)
-	}
+	history, err := c.PostMessage(ctx, KindChannel, conversation.Id, author.Id, "earlier history", nil, "", "", nil, false)
+	require.NoError(t, err)
+	_, err = commands.AddMember(ctx, RoomUserInput{ActorID: author.Id, RoomID: conversation.Id, UserID: recipient.Id, IncludeHistory: true})
+	require.NoError(t, err)
+	readable, err := c.CanReadMessage(ctx, recipient.Id, KindChannel, conversation.Id, history.Id)
+	require.NoError(t, err)
+	require.True(t, readable)
+	_, err = c.AddMember(ctx, SystemActorID, KindChannel, grouped.Id, recipient.Id)
+	require.NoError(t, err)
+	require.NoError(t, c.notificationMaterializer.WaitCurrent(ctx))
+	require.Empty(t, testNotificationOccurrences(t, c, recipient.Id))
+	badge, err := c.HasUnread(ctx, KindChannel, recipient.Id, conversation.Id)
+	require.NoError(t, err)
+	require.False(t, badge)
 	// The Room messages row must not control conversations.
 	_, err = c.NotificationPolicy().SetServerNotificationMode(ctx, recipient.Id, notificationTestSignalRoomMessage, evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_OFF)
 	require.NoError(t, err)
@@ -374,4 +393,258 @@ func TestConversationRootMessagesUseDirectMessagePolicy(t *testing.T) {
 	unread, err := c.HasUnread(ctx, KindChannel, recipient.Id, conversation.GetId())
 	require.NoError(t, err)
 	require.True(t, unread)
+}
+
+func TestConversationAddRequiresActiveHumanMembers(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	actor := createGenerationZeroPasswordUser(t, c, "participant")
+	target := createGenerationZeroPasswordUser(t, c, "candidate")
+	manager := createGenerationZeroPasswordUser(t, c, "accountmanager")
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, manager, PermUserManageAccounts))
+	room, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: actor, Private: true})
+	require.NoError(t, err)
+	reject := func(from, to, roomID string) {
+		t.Helper()
+		_, err := c.RoomCommands().AddMember(ctx, RoomUserInput{ActorID: from, UserID: to, RoomID: roomID})
+		require.Error(t, err)
+	}
+	for _, id := range []string{actor, target} {
+		require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, room.Id, id, PermRoomInvite))
+	}
+	reject(target, manager, room.Id)
+	reject(actor, actor, room.Id)
+	dm, _, err := c.FindOrCreateDM(ctx, actor, []string{manager})
+	require.NoError(t, err)
+	reject(actor, target, dm.Id)
+	universal, err := c.CreateRoom(ctx, SystemActorID, KindChannel, "", "universal", "", WithUniversalRoom(true))
+	require.NoError(t, err)
+	reject(actor, target, universal.Id)
+	allowBotCreation(t, ctx, c, manager)
+	bot, err := c.CreateBot(ctx, manager, "another_bot", "Another Bot")
+	require.NoError(t, err)
+	reject(actor, bot.User.Id, room.Id)
+	_, err = c.AddMember(ctx, SystemActorID, KindChannel, room.Id, bot.User.Id)
+	require.NoError(t, err)
+	require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, room.Id, bot.User.Id, PermRoomInvite))
+	reject(bot.User.Id, target, room.Id)
+	for _, id := range []string{actor, target} {
+		require.NoError(t, c.SetUserDeactivated(ctx, manager, id, true))
+		reject(actor, target, room.Id)
+		require.NoError(t, c.SetUserDeactivated(ctx, manager, id, false))
+	}
+	require.NoError(t, c.DeleteUser(ctx, target, target))
+	reject(actor, target, room.Id)
+	require.NoError(t, c.DeleteUser(ctx, actor, actor))
+	reject(actor, manager, room.Id)
+}
+
+func TestConversationAddReauthorizesAfterConflict(t *testing.T) {
+	for _, change := range []string{"leave", "archive", "deny", "history", "move", "suspend", "suspend actor"} {
+		t.Run(change, func(t *testing.T) {
+			c, _ := setupTestCore(t)
+			ctx := testContext(t)
+			actor := createGenerationZeroPasswordUser(t, c, "participant")
+			target := createGenerationZeroPasswordUser(t, c, "candidate")
+			commands := c.RoomCommands()
+			room, err := commands.CreateRoom(ctx, RoomCreateInput{ActorID: actor, Private: true})
+			require.NoError(t, err)
+			if change != "archive" {
+				other := createGenerationZeroPasswordUser(t, c, "other")
+				_, err = commands.AddMember(ctx, RoomUserInput{ActorID: actor, UserID: other, RoomID: room.Id})
+				require.NoError(t, err)
+			}
+			input := RoomUserInput{ActorID: actor, RoomID: room.Id, UserID: target, IncludeHistory: change == "history"}
+			calls := 0
+			_, err = c.roomMemberships.addMember(ctx, actor, KindChannel, room.Id, target, input.IncludeHistory, func() (bool, error) {
+				calls++
+				switch calls {
+				case 2:
+					// Advance the room tail after catch-up to force an OCC retry.
+					_, err := c.PostMessage(ctx, KindChannel, room.Id, actor, "conflict", nil, "", "", nil, false)
+					require.NoError(t, err)
+				case 3:
+					switch change {
+					case "leave", "archive":
+						require.NoError(t, commands.LeaveRoom(ctx, RoomIDInput{ActorID: actor, RoomID: room.Id}))
+					case "deny":
+						require.NoError(t, c.DenyUserRoomPermission(ctx, SystemActorID, room.Id, actor, PermRoomInvite))
+					case "history":
+						require.NoError(t, c.DenyUserRoomPermission(ctx, SystemActorID, room.Id, actor, PermMessageRead))
+					case "move":
+						require.NoError(t, c.RoomLayout().MoveRoomToGroup(ctx, SystemActorID, room.Id, seedLobbyID(t, c)))
+					case "suspend", "suspend actor":
+						id := target
+						if change == "suspend actor" {
+							id = actor
+						} else {
+							_, err := commands.AddMember(ctx, input)
+							require.NoError(t, err)
+						}
+						_, err := c.roomMemberships.BanMember(ctx, SystemActorID, KindChannel, room.Id, id, "reason", nil)
+						require.NoError(t, err)
+					}
+				}
+				return commands.authorizeMemberAdd(ctx, input)
+			})
+			require.GreaterOrEqual(t, calls, 3)
+			require.Error(t, err)
+			require.False(t, c.roomModel.hasExplicitRoomMembership(room.Id, target))
+		})
+	}
+}
+
+func TestConversationConcurrentAddsAndRejoin(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	c := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	actor := createGenerationZeroPasswordUser(t, c, "participant")
+	target := createGenerationZeroPasswordUser(t, c, "candidate")
+	room, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: actor, Private: true})
+	require.NoError(t, err)
+	old, err := c.PostMessage(ctx, KindChannel, room.Id, actor, "old", nil, "", "", nil, false)
+	require.NoError(t, err)
+	// A member who is also a manager still acts as a participant.
+	require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, room.Id, actor, PermRoomManage))
+	input := RoomUserInput{ActorID: actor, RoomID: room.Id, UserID: target}
+	full := input
+	full.IncludeHistory = true
+	results := make(chan error, 2)
+	for _, choice := range []RoomUserInput{input, full} {
+		go func() {
+			_, err := c.RoomCommands().AddMember(ctx, choice)
+			results <- err
+		}()
+	}
+	require.NoError(t, <-results)
+	require.NoError(t, <-results)
+	agg := evtstream.RoomAggregate(room.Id)
+	joins, _, err := c.EventPublisher.SubjectEvents(ctx, agg.Subject(evtstream.EventUserJoinedRoom))
+	require.NoError(t, err)
+	var adds int
+	for _, event := range joins {
+		if event.GetActorId() != target {
+			continue
+		}
+		adds++
+		join := event.GetUserJoinedRoom()
+		require.Equal(t, actor, join.GetAddedByUserId())
+		require.Equal(t, join.GetHistoryCutoffSeq(), c.roomModel.roomHistoryCutoff(room.Id, target))
+	}
+	require.Equal(t, 1, adds)
+	audits, _, err := c.EventPublisher.SubjectEvents(ctx, agg.Subject(evtstream.EventRoomMemberAdded))
+	require.NoError(t, err)
+	require.Empty(t, audits)
+	for _, leave := range []bool{true, false} {
+		if leave {
+			require.NoError(t, c.RoomCommands().LeaveRoom(ctx, RoomIDInput{ActorID: target, RoomID: room.Id}))
+		} else {
+			removed, err := c.RoomCommands().RemoveMember(ctx, input)
+			require.NoError(t, err)
+			require.True(t, removed)
+		}
+		file := uploadRoomAttachment(t, c, ctx, actor, room.Id, "gap.png")
+		gap, err := c.PostMessage(ctx, KindChannel, room.Id, actor, "gap", []string{file.Id}, "", "", nil, false)
+		require.NoError(t, err)
+		tail, err := c.EventPublisher.LastSubjectSeq(ctx, agg.AllEventsFilter())
+		require.NoError(t, err)
+		_, err = c.RoomCommands().AddMember(ctx, input)
+		require.NoError(t, err)
+		require.Equal(t, tail, c.roomModel.roomHistoryCutoff(room.Id, target))
+		_, err = c.RoomCommands().AddMember(ctx, full)
+		require.NoError(t, err)
+		reply, err := c.PostMessage(ctx, KindChannel, room.Id, actor, "hidden reply", nil, gap.Id, "", nil, false)
+		require.NoError(t, err)
+		batch, err := c.RoomTimelineReads().BatchGetMessages(ctx, target, room.Id, []string{old.Id, gap.Id, reply.Id})
+		require.NoError(t, err)
+		require.Empty(t, batch.Events)
+		files, err := c.ListRoomAttachments(ctx, ListRoomAttachmentsInput{ActorID: target, RoomID: room.Id})
+		require.NoError(t, err)
+		require.Empty(t, files.Items)
+		canRead, err := c.CanReadRoomAsset(ctx, target, KindChannel, room.Id, file.Id)
+		require.NoError(t, err)
+		require.False(t, canRead)
+		scope, err := c.MessageSearchReads().ResolveScope(ctx, MessageSearchScopeInput{ActorID: target, RoomID: room.Id})
+		require.NoError(t, err)
+		require.Contains(t, scope.RoomIDs, room.Id)
+		var hits []MessageSearchHit
+		for _, id := range []string{gap.Id, reply.Id} {
+			body, _, ok := c.roomModel.latestBodyReference(id)
+			require.True(t, ok)
+			hits = append(hits, MessageSearchHit{MessageID: id, RoomID: room.Id, BodyEventID: body.BodyEventID})
+		}
+		results, err := c.MessageSearchReads().HydrateHits(ctx, target, scope, hits)
+		require.NoError(t, err)
+		require.Empty(t, results)
+		page, err := c.RoomTimelineReads().GetRoomEvents(ctx, RoomTimelineEventsInput{ActorID: target, RoomID: room.Id, AfterSeq: new(uint64(0)), Limit: 20})
+		require.NoError(t, err)
+		require.Len(t, page.Page.Events, 1)
+		require.Equal(t, actor, page.Page.Events[0].GetUserJoinedRoom().GetAddedByUserId())
+	}
+	replayed := startReplica(t, ns, c.config)
+	require.NotZero(t, c.roomModel.roomHistoryCutoff(room.Id, target))
+	require.Equal(t, c.roomModel.roomHistoryCutoff(room.Id, target), replayed.roomModel.roomHistoryCutoff(room.Id, target))
+}
+
+// TestDirectAddHistoryUsesGuardedTail verifies the EVT positions on both
+// admission paths, including a concurrent root in the room being changed.
+func TestDirectAddHistoryUsesGuardedTail(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	actor := createGenerationZeroPasswordUser(t, c, "participant")
+	other, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: actor, Private: true})
+	require.NoError(t, err)
+	for _, path := range []string{"participant", "manager"} {
+		t.Run(path, func(t *testing.T) {
+			room, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: actor, Private: true})
+			require.NoError(t, err)
+			target := createGenerationZeroPasswordUser(t, c, "candidate"+path)
+			input := RoomUserInput{ActorID: actor, RoomID: room.Id, UserID: target}
+			if path == "manager" {
+				input.ActorID = newRoomManagerForTest(t, ctx, c, "external-manager", room.Id)
+			}
+			agg := evtstream.RoomAggregate(room.Id)
+			var before string
+			var tail uint64
+			calls := 0
+			_, err = c.roomMemberships.addMember(ctx, input.ActorID, KindChannel, room.Id, target, false, func() (bool, error) {
+				calls++
+				switch calls {
+				case 2:
+					// This root invalidates the first room guard.
+					post, err := c.PostMessage(ctx, KindChannel, room.Id, actor, "before retry", nil, "", "", nil, false)
+					require.NoError(t, err)
+					before = post.Id
+					tail, err = c.EventPublisher.LastSubjectSeq(ctx, agg.AllEventsFilter())
+					require.NoError(t, err)
+				case 3:
+					// A different room advances EVT without invalidating this guard.
+					_, err := c.PostMessage(ctx, KindChannel, other.Id, actor, "unrelated", nil, "", "", nil, false)
+					require.NoError(t, err)
+				}
+				return c.RoomCommands().authorizeMemberAdd(ctx, input)
+			})
+			require.NoError(t, err)
+			require.Equal(t, 3, calls)
+			joins, seq, err := c.EventPublisher.SubjectEvents(ctx, agg.Subject(evtstream.EventUserJoinedRoom))
+			require.NoError(t, err)
+			require.Greater(t, seq, tail+1)
+			require.Equal(t, tail, joins[len(joins)-1].GetUserJoinedRoom().GetHistoryCutoffSeq())
+			require.Equal(t, tail, c.roomModel.roomHistoryCutoff(room.Id, target))
+			allowed, err := c.CanReadMessage(ctx, target, KindChannel, room.Id, before)
+			require.NoError(t, err)
+			require.False(t, allowed)
+			page, err := c.RoomTimelineReads().GetRoomEvents(ctx, RoomTimelineEventsInput{ActorID: target, RoomID: room.Id, Limit: 10})
+			require.NoError(t, err)
+			require.Len(t, page.Page.Events, 1)
+			require.Equal(t, target, page.Page.Events[0].ActorId)
+			join := page.Page.Events[0].GetUserJoinedRoom()
+			require.NotNil(t, join)
+			if path == "manager" {
+				require.Nil(t, join.AddedByUserId)
+			} else {
+				require.Equal(t, actor, join.GetAddedByUserId())
+			}
+		})
+	}
 }

@@ -19,10 +19,10 @@
   } = $props();
 
   let leaving = $state(false);
-  const canRejoin = $derived(
+  const room = $derived(
     serverRegistry
       .tryGetStore(modal.serverId)
-      ?.roomList.rooms.find((room) => room.id === modal.roomId)?.viewerCanRejoin
+      ?.roomList.rooms.find((room) => room.id === modal.roomId)
   );
 
   async function leaveRoom() {
@@ -55,11 +55,13 @@
   <p>{m('room.leave.prompt', { room: modal.roomName })}</p>
   <p class="mt-2">
     {m(
-      canRejoin === undefined
-        ? 'room.leave.rejoin_unknown'
-        : canRejoin
-          ? 'room.leave.join_later'
-          : 'room.leave.need_invite'
+      room?.isConversation
+        ? 'room.leave.conversation'
+        : room?.viewerCanRejoin === undefined
+          ? 'room.leave.rejoin_unknown'
+          : room.viewerCanRejoin
+            ? 'room.leave.join_later'
+            : 'room.leave.need_invite'
     )}
   </p>
 </ConfirmDialog>

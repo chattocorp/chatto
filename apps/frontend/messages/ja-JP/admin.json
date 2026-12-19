@@ -257,6 +257,8 @@
         "visibility_title": "表示範囲",
         "membership_events_title": "メンバーの活動",
         "show_membership_events": "招待、参加、退出を表示",
+        "conversation_access": "メンバーは他の人を直接追加できます。",
+        "show_conversation_events": "参加と退出を表示",
         "membership_events_description": "ルームの履歴にも適用されます。非表示にしてもアクティビティは削除されません。",
         "membership_events_unavailable": "メンバーの活動の表示方法を変更するには、このサーバーを更新してください。",
         "visibility_subtitle": "このルームのメンバーを選択します。",

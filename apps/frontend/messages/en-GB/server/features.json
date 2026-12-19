@@ -34,7 +34,7 @@
     },
     "privateRooms": {
       "name": "Private rooms",
-      "description": "Create rooms that require an invitation or a manager add."
+      "description": "Create private rooms and group conversations."
     },
     "markServerRead": {
       "name": "Mark server as read",

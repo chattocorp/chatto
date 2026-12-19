@@ -438,6 +438,9 @@ describe('room management page identity and realtime authority', () => {
     const { container } = renderSections('general');
     await settle();
     expect(container.querySelector('#room-settings-name')).toBeNull();
+    expect(container.textContent).toContain('Members can add people directly.');
+    expect(container.textContent).toContain('Show joins and departures');
+    expect(container.textContent).not.toContain('invitation');
     expect(container.querySelector('#room-settings-description')).toBeTruthy();
   });
 

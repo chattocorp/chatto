@@ -58,14 +58,14 @@
       "access": "Åtkomst",
       "public": "Offentlig",
       "private": "Privat",
-      "invite": "Bjud in personer",
       "search_more": "Sök efter fler…",
       "start_conversation": "Starta samtal",
       "conversation_started": "Samtalet har startat",
       "open_failed": "Det gick inte att öppna rummet. Försök igen.",
-      "retry_invitations": "Skicka inbjudningar igen",
       "add_people": "Lägg till personer",
-      "dm_hint": "Även {name} får en inbjudan. Era direktmeddelanden förblir privata."
+      "dm_hint": "Även {name} går med. Era direktmeddelanden förblir privata.",
+      "person_failed": "Det gick inte att lägga till {name}: {error}",
+      "add_description": "Personerna du väljer går med direkt."
     },
     "join": {
       "action": "Gå med i rummet",
@@ -89,7 +89,8 @@
       "failed": "Det gick inte att lämna rummet",
       "join_later": "Du kan gå med igen senare.",
       "need_invite": "Du behöver en ny inbjudan för att gå med i det här rummet.",
-      "rejoin_unknown": "Du kan behöva en ny inbjudan för att gå med igen."
+      "rejoin_unknown": "Du kan behöva en ny inbjudan för att gå med igen.",
+      "conversation": "En annan medlem kan lägga till dig igen."
     },
     "directory": {
       "universal_title": "Universalrum ansluts automatiskt",
@@ -214,7 +215,8 @@
         "other": "andra"
       },
       "show_less": "visa mindre",
-      "invited_member": "{sender} bjöd in {recipient} till det här rummet"
+      "invited_member": "{sender} bjöd in {recipient} till det här rummet",
+      "added_member": "{sender} lade till {member}"
     },
     "typing": {
       "one": "{name} skriver",
@@ -284,7 +286,7 @@
       "in_voice_call": "I ett röstsamtal",
       "in_video_call": "I ett videosamtal",
       "remove_failed": "Det gick inte att ta bort användaren från rummet",
-      "remove_from_conversation": "Vill du ta bort {name} från konversationen? Personen kan bjudas in igen. När medlemsaktivitet visas kan andra se att du tog bort personen.",
+      "remove_from_conversation": "Vill du ta bort {name} från konversationen? Personen kan läggas till igen. När medlemsaktivitet visas kan andra se att du tog bort personen.",
       "remove_success": "{name} togs bort från rummet",
       "search": "Sök",
       "invited": "Inbjudna ({count})"

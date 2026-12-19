@@ -34,7 +34,7 @@
     },
     "privateRooms": {
       "name": "Pokoje prywatne",
-      "description": "Możesz dołączyć z zaproszeniem lub gdy doda Cię osoba zarządzająca pokojem."
+      "description": "Twórz prywatne pokoje i rozmowy grupowe."
     },
     "markServerRead": {
       "name": "Oznacz serwer jako przeczytany",

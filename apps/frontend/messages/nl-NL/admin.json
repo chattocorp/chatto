@@ -257,6 +257,8 @@
         "visibility_title": "Zichtbaarheid",
         "membership_events_title": "Ledenactiviteit",
         "show_membership_events": "Uitnodigingen, deelname en vertrek tonen",
+        "conversation_access": "Leden kunnen mensen rechtstreeks toevoegen.",
+        "show_conversation_events": "Toon wie deelneemt en vertrekt",
         "membership_events_description": "Dit geldt ook voor de kamergeschiedenis. Als je deze activiteit verbergt, wordt ze niet verwijderd.",
         "membership_events_unavailable": "Werk deze server bij om te wijzigen hoe ledenactiviteit wordt weergegeven.",
         "visibility_subtitle": "Kies wie lid is van deze kamer.",

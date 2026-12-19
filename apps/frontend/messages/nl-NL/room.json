@@ -58,14 +58,14 @@
       "access": "Toegang",
       "public": "Openbaar",
       "private": "Privé",
-      "invite": "Mensen uitnodigen",
       "search_more": "Meer mensen zoeken…",
       "start_conversation": "Gesprek starten",
       "conversation_started": "Gesprek gestart",
       "open_failed": "Kan de kamer niet openen. Probeer het opnieuw.",
-      "retry_invitations": "Uitnodigingen opnieuw verzenden",
       "add_people": "Mensen toevoegen",
-      "dm_hint": "Ook {name} krijgt een uitnodiging. Jullie privéberichten blijven privé."
+      "dm_hint": "Ook {name} doet mee. Jullie privéberichten blijven privé.",
+      "person_failed": "Kan {name} niet toevoegen: {error}",
+      "add_description": "De geselecteerde personen nemen meteen deel."
     },
     "join": {
       "action": "Sluit je aan bij een ruimte",
@@ -89,7 +89,8 @@
       "failed": "Kan de kamer niet verlaten",
       "join_later": "Je kunt later weer meedoen.",
       "need_invite": "Je hebt een nieuwe uitnodiging nodig om aan deze kamer deel te nemen.",
-      "rejoin_unknown": "Je hebt mogelijk een nieuwe uitnodiging nodig om weer deel te nemen."
+      "rejoin_unknown": "Je hebt mogelijk een nieuwe uitnodiging nodig om weer deel te nemen.",
+      "conversation": "Een ander lid kan je opnieuw toevoegen."
     },
     "directory": {
       "universal_title": "Universele kamers worden automatisch samengevoegd",
@@ -214,7 +215,8 @@
         "other": "anderen"
       },
       "show_less": "laten minder zien",
-      "invited_member": "{sender} heeft {recipient} voor deze kamer uitgenodigd"
+      "invited_member": "{sender} heeft {recipient} voor deze kamer uitgenodigd",
+      "added_member": "{sender} heeft {member} toegevoegd"
     },
     "typing": {
       "one": "{name} is aan het typen",
@@ -284,7 +286,7 @@
       "in_voice_call": "In een spraakoproep",
       "in_video_call": "In een videogesprek",
       "remove_failed": "Gebruiker kon niet uit de kamer worden verwijderd",
-      "remove_from_conversation": "Wil je {name} uit het gesprek verwijderen? Je kunt deze persoon later opnieuw uitnodigen. Als de activiteit van leden zichtbaar is, zien anderen dat jij deze persoon hebt verwijderd.",
+      "remove_from_conversation": "Wil je {name} uit het gesprek verwijderen? Je kunt deze persoon later opnieuw toevoegen. Als de activiteit van leden zichtbaar is, zien anderen dat jij deze persoon hebt verwijderd.",
       "remove_success": "{name} is uit de kamer verwijderd",
       "search": "Zoeken",
       "invited": "Uitgenodigd ({count})"

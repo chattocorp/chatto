@@ -28,7 +28,7 @@
     label: string;
     selected?: RoomMemberCandidate[];
     disabled?: boolean;
-    /** A DM partner already included in the invitation. */
+    /** A DM partner already included in the new conversation. */
     excludeId?: string;
   } = $props();
 

@@ -45,10 +45,10 @@ func (p *RoomDirectoryProjection) Snapshot() ([]byte, error) {
 		membership := &projectionv1.RoomMembershipSnapshot{RoomId: roomID, UserIds: sortedMapKeys(users)}
 		for userID, cutoff := range users {
 			if cutoff != 0 {
-				if membership.HistoryFromJoin == nil {
-					membership.HistoryFromJoin = make(map[string]uint64)
+				if membership.HistoryCutoffSeq == nil {
+					membership.HistoryCutoffSeq = make(map[string]uint64)
 				}
-				membership.HistoryFromJoin[userID] = cutoff
+				membership.HistoryCutoffSeq[userID] = cutoff
 			}
 		}
 		snapshot.Memberships = append(snapshot.Memberships, membership)
@@ -118,13 +118,13 @@ func (p *RoomDirectoryProjection) Restore(data []byte) error {
 			if _, duplicate := users[userID]; duplicate {
 				return fmt.Errorf("room directory snapshot repeats member %q in room %q", userID, roomID)
 			}
-			users[userID] = membership.GetHistoryFromJoin()[userID]
+			users[userID] = membership.GetHistoryCutoffSeq()[userID]
 			if byUser[userID] == nil {
 				byUser[userID] = make(map[string]struct{})
 			}
 			byUser[userID][roomID] = struct{}{}
 		}
-		for userID, cutoff := range membership.GetHistoryFromJoin() {
+		for userID, cutoff := range membership.GetHistoryCutoffSeq() {
 			if _, ok := users[userID]; !ok || cutoff == 0 {
 				return fmt.Errorf("room directory snapshot has invalid history cutoff in room %q", roomID)
 			}

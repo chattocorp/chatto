@@ -130,6 +130,7 @@
         canJoin={room.viewerCanJoinRoom || !!room.viewerInvitation}
         joinLabel={room.viewerInvitation ? m('room.invitation.invited') : m('room.join.action')}
         canInvite={room.viewerCanInvite}
+        isConversation={room.isConversation}
         onInvite={() => (dialog = 'invite')}
         canMarkRead={unread.roomIsUnread(room.id) ||
           (store.notifications.roomUnreadCounts[room.id] ?? 0) > 0}

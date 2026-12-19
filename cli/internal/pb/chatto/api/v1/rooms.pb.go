@@ -164,7 +164,7 @@ type Room struct {
 	// Whether clients show room invitations, joins and departures. Absence on older servers
 	// means true. Membership state and event delivery are not affected.
 	ShowMembershipEvents *bool `protobuf:"varint,12,opt,name=show_membership_events,json=showMembershipEvents,proto3,oneof" json:"show_membership_events,omitempty"`
-	// True when a channel requires an invitation or a manager add for access.
+	// True when a channel does not permit self-service joins.
 	// This value is fixed at creation.
 	Private bool `protobuf:"varint,13,opt,name=private,proto3" json:"private,omitempty"`
 	// Format of this channel. Direct-message rooms report UNSPECIFIED.

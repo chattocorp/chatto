@@ -1,7 +1,7 @@
 # FDR-012: Notifications
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-18
+**Last reviewed:** 2026-12-19
 
 ## Overview
 
@@ -334,8 +334,11 @@ rooms, and to individual conversations ([ADR-134](../adr/ADR-134-conversations-a
 and the cells of other channel rooms are not applicable and cannot be changed.
 Room-message policy applies at server, room-group, and channel-room scope. Its
 direct-message-room and conversation cells are not applicable and cannot be
-changed. Calls and invitations in a conversation stay room activity: the Room
-calls and Room invitations rows apply to it, and the Direct calls row does not.
+changed. The Room calls row applies to conversations. The Direct calls and
+Room invitations rows do not. Saved invitation settings have no effect
+while the room is a conversation. Adding a person and sharing earlier
+history do not create a notification, unread dot or push. The next root
+message follows the Direct messages setting.
 
 A room uses the group that contains it when the durable notification
 materializer processes the source activity. Deleting a group leaves its saved user preferences
