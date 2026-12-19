@@ -6069,20 +6069,28 @@ describe('ServerStateStore loaded thread state', () => {
 
   it.each([
     [Code.Unavailable, 3],
+    [Code.Internal, 1],
+    [Code.ResourceExhausted, 1],
+    [Code.Aborted, 1],
     [Code.NotFound, 1],
     [Code.PermissionDenied, 1]
-  ])('bounds follow lookup attempts for error %s', async (code, attempts) => {
-    const { follows, stop, batch } = setupFollows();
-    batch.mockRejectedValue(new ConnectError('failed', code));
-    follows.sync([target]);
-    await vi.advanceTimersByTimeAsync(60000);
-    expect(batch).toHaveBeenCalledTimes(attempts);
-    expect(follows.follows('R1', 'root')).toBe(false);
-    follows.sync([target]);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(batch).toHaveBeenCalledTimes(code === Code.Unavailable ? attempts + 1 : attempts);
-    stop();
-  });
+  ])(
+    'bounds follow attempts for error %s and recovers on the next sync',
+    async (code, attempts) => {
+      const { follows, stop, batch } = setupFollows();
+      batch.mockRejectedValue(new ConnectError('failed', code));
+      follows.sync([target]);
+      await vi.advanceTimersByTimeAsync(60000);
+      expect(batch).toHaveBeenCalledTimes(attempts);
+      expect(follows.follows('R1', 'root')).toBe(false);
+      batch.mockReturnValue({ messages: [root] });
+      follows.sync([target]);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(batch).toHaveBeenCalledTimes(attempts + 1);
+      expect(follows.follows('R1', 'root')).toBe(true);
+      stop();
+    }
+  );
 
   it.each(['unmount', 'reset', 'access loss'])('stops follow retries on %s', async (boundary) => {
     const { store, follows, stop, batch } = setupFollows();
@@ -6144,6 +6152,27 @@ describe('ServerStateStore loaded thread state', () => {
     follows.sync([target]);
     await vi.advanceTimersByTimeAsync(5000);
     expect(batch).toHaveBeenCalledOnce();
+    expect(around).toHaveBeenCalledTimes(2);
+    expect(follows.follows('R1', 'root')).toBe(true);
+    stop();
+  });
+
+  it('releases an omitted root after a server error so the next sync can resolve it', async () => {
+    const { follows, stop, batch, around } = setupFollows();
+    batch.mockReturnValue({ messages: [] });
+    around.mockRejectedValue(new ConnectError('failed', Code.Internal));
+    follows.sync([target]);
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(around).toHaveBeenCalledOnce();
+    expect(follows.follows('R1', 'root')).toBe(false);
+
+    around.mockReturnValue({
+      page: {
+        events: [{ id: 'root', event: { case: 'messagePosted', value: { message: root } } }]
+      }
+    });
+    follows.sync([target]);
+    await vi.advanceTimersByTimeAsync(0);
     expect(around).toHaveBeenCalledTimes(2);
     expect(follows.follows('R1', 'root')).toBe(true);
     stop();

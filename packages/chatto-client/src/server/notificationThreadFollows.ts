@@ -13,6 +13,7 @@ import type { ServerStateStore } from './store.js';
 
 type Target = { roomId: string; threadRootId: string };
 type Entry = { roomId: string; following: boolean | null };
+type FollowRead<T extends object> = T | 'retryLater' | 'aborted';
 
 // Follow checks need only the root's viewer state, without author hydration.
 function followClients(config: ConnectAPIConfig) {
@@ -106,25 +107,26 @@ export class NotificationThreadFollows {
   }
 
   /** Retry only network failures. Each attempt needs a fresh deadline, including after a timeout. */
-  async #read<T>(
+  async #read<T extends object>(
     roomId: string,
     read: (options: CallOptions) => Promise<T>
-  ): Promise<T | 'retryLater' | undefined> {
+  ): Promise<FollowRead<T>> {
     const controller = new AbortController();
     const { signal } = controller;
     this.#pending.set(controller, roomId);
     try {
       for (const delay of [0, 500, 1500]) {
         if (delay) await waitForRetry(delay, signal);
-        if (signal.aborted) return;
+        if (signal.aborted) return 'aborted';
         try {
           // The transport's own retries would multiply the attempt limit.
           return await read({ signal, timeoutMs: 10000, ...skipNetworkRetry() });
         } catch (error) {
-          if (signal.aborted || !isNetworkError(error)) return;
+          if (signal.aborted) return 'aborted';
+          if (!isNetworkError(error)) break;
         }
       }
-      // A later notification refresh can start another lookup after a network outage.
+      // #clear removes canceled entries. Release other failed lookups for the next sync.
       return 'retryLater';
     } finally {
       this.#pending.delete(controller);
@@ -142,7 +144,7 @@ export class NotificationThreadFollows {
     const batch = await this.#read(roomId, (options) =>
       messages.batchGetMessages({ roomId, eventIds: [...roots.keys()] }, options)
     );
-    if (!batch) return;
+    if (batch === 'aborted') return;
     if (batch === 'retryLater') {
       for (const [root, entry] of roots) apply(root, entry);
       return;
@@ -167,7 +169,7 @@ export class NotificationThreadFollows {
           options
         )
       );
-      if (!response) continue;
+      if (response === 'aborted') continue;
       const event =
         response === 'retryLater'
           ? undefined

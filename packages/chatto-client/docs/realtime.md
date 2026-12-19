@@ -376,8 +376,9 @@ unread message notification in a thread. For roots outside the room timeline,
 it batches message reads by room without fetching user profiles. It reads
 an omitted root through the thread timeline because a deleted root can still
 have visible replies. Each read gets up to three attempts for network errors
-and timeouts, with a fresh deadline for each attempt. A viewer-state event
-supersedes a pending read. Unmounting the indicator, resetting the store or
+and timeouts, with a fresh deadline for each attempt. If all attempts fail or
+the server returns a different error, the next refresh checks the root again.
+A viewer-state event supersedes a pending read. Unmounting the indicator, resetting the store or
 losing room access cancels the affected reads and retries. These checks do
 not advance a read cursor.
 
