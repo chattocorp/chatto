@@ -47,17 +47,20 @@ Privileged mode belongs to one session and has a fixed 15-minute deadline (ADR-0
 
 ## Private rooms, direct messages, and the permission to read
 
-A private channel room admits people by invitation or when a manager adds
+In a room group, a private channel room admits people by invitation or when a manager adds
 them (FDR-019). Members and people with a pending invitation can find it in
 the room directory. Permission grants, including the owner override,
 cannot let a person join it on their own. A private room stays private for its
 lifetime.
 
 In a conversation, the creator has the same rights as other members.
-Each human member can invite people unless a decision denies `room.invite`.
+Conversations have no invitations. Each active human member can add
+another active human immediately unless a decision denies `room.invite`
+or the person has a room suspension.
 Each human member can remove another member from an active conversation,
 even the creator. When membership activity is visible, the conversation
-shows who removed whom. The person can accept another invitation.
+shows who added or removed each person. A member can add the person
+again after removal or departure.
 Open the person's menu from the member list or from a message they wrote.
 Members with `room.remove-member` can also choose **Moderate…** in this menu.
 A moderator must give a reason and can suspend the person.
@@ -69,13 +72,13 @@ its history (ADR-134, FDR-019).
 By default, people who accept an invitation can read conversations that
 started after the invitation. If they left or were removed while the
 invitation was pending, they can read conversations started after their
-last departure. For people a manager adds directly, history starts when
+last departure. For people a member or manager adds directly, history starts when
 they join.
 A person with access to the full history can choose to include it in an
 invitation or when adding a member (FDR-019, FDR-051). A mention or a new
 reply does not give a restricted member access to an older thread (FDR-039).
 
-Each current member of a channel room can see who has a pending invitation
+Each current member of a grouped room can see who has a pending invitation
 to it. The member list shows them in **Invited** before **Offline**.
 Invitees do not count as members. A join preview, management rights or
 privileged mode do not give this access. Only the sender and the recipient

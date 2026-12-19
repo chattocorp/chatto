@@ -26,7 +26,7 @@ Names for visible surfaces and component groupings. When a name here disagrees w
 
 **Server Menu** — Menu of actions on one server, such as Server information, Mark as read, and Sign out. Right-click or long-press a Server Gutter icon, or select the server name in the Server Sidebar header, to open it. Implemented in `apps/frontend/src/lib/components/ServerActionsMenu.svelte`.
 
-**Room invitation** — A request for an existing human server member to join a channel room. It appears in the room list and welcome screen, expires after seven days, and grants membership only after acceptance. All current room members can see pending invitees and their invitation expiry. Only the sender and recipient can read the invitation. It is distinct from a server invite link. See [FDR-051](fdr/FDR-051-room-invitations.md).
+**Room invitation** — A request for an existing human server member to join a channel room in a room group. It appears in the room list and welcome screen, expires after seven days, and grants membership only after acceptance. All current room members can see pending invitees and their invitation expiry. Only the sender and recipient can read the invitation. It is distinct from a server invite link. See [FDR-051](fdr/FDR-051-room-invitations.md).
 
 **Room View** — The main central area showing the current room: message list plus the composer at the bottom. Not "the chat area" — _Room View_ is the canonical name.
 
@@ -125,7 +125,7 @@ another address does not change the selection. See
 
 **Private room** — Channel room that stays private for its lifetime. A person joins by accepting an invitation or when a manager adds them. Room discovery shows it to members and recipients with a pending invitation. By default, members can read conversations started after their invitation or, for a direct manager add, after they join. A current member with full history access can share earlier conversations. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 
-**Conversation** — Private room without a room group, for a few people. A person who can start DMs can create one. The creator has no special rights. Human members can invite people and remove other members. The sidebar lists conversations with the DMs. A conversation has no name. Its title comes from the names of its members. Elsewhere, "conversation" can also mean a message and its thread. See [ADR-134](adr/ADR-134-conversations-are-private-rooms-without-a-group.md).
+**Conversation** — Private room without a room group, for a few people. A person who can start DMs can create one. The creator has no special rights. Human members can add people immediately and remove other members. Conversations have no invitations. The sidebar lists conversations with the DMs. A conversation has no name. Its title comes from the names of its members. Elsewhere, "conversation" can also mean a message and its thread. See [ADR-134](adr/ADR-134-conversations-are-private-rooms-without-a-group.md).
 
 **Room removal** — A moderator removes a current user from a channel room and records a reason. The user can rejoin when normal room permissions allow it, unless the moderator also applies a suspension. Universal rooms require a suspension. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 

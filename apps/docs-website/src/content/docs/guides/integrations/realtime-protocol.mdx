@@ -128,9 +128,18 @@ the notice. Refresh notices after reconnecting, and discard stored notice
 content when room membership ends. A correction keeps `publication_id`;
 explicit republishing changes it so a dismissed notice becomes visible again.
 
+## Add people to a conversation
+
+For a private channel room without a group, use `RoomService.AddMember`.
+A successful add takes effect immediately. Do not send an invitation or
+request pending invitees. On `user_joined_room`, refresh the room and its
+timeline. The event actor is the new member. If the timeline join contains
+`added_by_user_id`, show who added the member in that row. Respect the
+room's membership activity setting.
+
 ## Refresh pending room invitees
 
-Servers advertise `pendingInvitees` in `ListFeatures`. As a current room member,
+Servers advertise `pendingInvitees` in `ListFeatures`. As a current member of a grouped room,
 use `RoomInvitationService.ListPendingInvitees` to read the pending recipients
 and expiry times. Resolve profiles with `UserService.BatchGetUsers`. If the
 server returns `UNIMPLEMENTED`, hide the list.

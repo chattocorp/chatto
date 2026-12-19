@@ -1,7 +1,7 @@
 # FDR-007: Direct Messages
 
 **Status:** Active
-**Last reviewed:** 2026-12-18
+**Last reviewed:** 2026-12-19
 
 ## Overview
 
@@ -17,7 +17,7 @@ its own DM scope. Chatto does not have a cross-server DM inbox.
 - A DM is started from user context menus inside the chat UI (member list clicks, @mention clicks, message author clicks, and clicks on user names in system events such as joins, leaves, and call starts, and on the avatar of a single-user system event).
 - A user's page at `/chat/<server>/user/<userId>` shows their profile and the viewing user's direct conversation with them. Opening the page finds or creates that conversation. The URL keeps the target user's ID, including after account deletion.
 - Thread and message links use the same user-page prefix. Old DM entry links and one-to-one room links redirect to the user page and preserve their destinations.
-- In a one-to-one DM with another active human, **Add people** opens **New group conversation** (ADR-134). The other participant is included in the invitation list. The sender selects at least one more person. Each person can accept or decline. The original DM keeps its participants and messages. Chatto copies no messages into the new conversation. This action requires permission to start DMs and server support for private room invitations.
+- In a one-to-one DM with another active human, **Add people** opens **New group conversation** (ADR-134). Select at least one more person. Chatto creates a separate conversation and adds the other DM participant and each selected person immediately. The original DM keeps its participants and messages. Chatto copies no messages into the new conversation. This action requires permission to start DMs and server support for private rooms and restricted history.
 - Human and bot users can start a DM with themselves. New DMs have at most two distinct participants, including the caller. The API rejects new group DMs. Existing group conversations remain accessible through room URLs.
 - Bots use the same DM creation and lookup rules as humans. Creation needs
   an explicit DM-scoped `message.post` grant within the owner's authority.
@@ -82,7 +82,7 @@ its own DM scope. Chatto does not have a cross-server DM inbox.
   `message.read` or `message.read-interactions` with a relationship. Readable
   DMs and group conversations include `last_message_at` for roots and replies
   and `last_root_message_at` for roots only. Both times apply only to threads
-  the member can read. The server omits them for pending invitations. Both exclude
+  the member can read. Both exclude
   historical imports and remain unchanged by edits and retractions. Servers
   without these fields remain connectable; clients do not interpret absent
   times as old activity.
