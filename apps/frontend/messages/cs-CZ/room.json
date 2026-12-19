@@ -112,7 +112,7 @@
       "joined_group_many": "Připojil se k {count} místnostem v {group}",
       "join_group_failed": "Připojení ke skupině se nezdařilo",
       "left": "Opustili jste místnost #{room}",
-      "left_generic": "Levý pokoj",
+      "left_generic": "Opustili jste místnost",
       "leave_confirm": "Opravdu chcete opustit #{room}?",
       "invited": "Pozván(a)",
       "filter_label": "Zobrazit místnosti",

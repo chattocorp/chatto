@@ -112,7 +112,7 @@
       "joined_group_many": "Liitusid {count} ruumiga {group}",
       "join_group_failed": "Grupiga liitumine ebaõnnestus",
       "left": "Lahkusite ruumist #{room}",
-      "left_generic": "Vasak tuba",
+      "left_generic": "Lahkusite ruumist",
       "leave_confirm": "Kas soovite kindlasti #{room} lahkuda?",
       "invited": "Kutsutud",
       "filter_label": "Näita ruume",

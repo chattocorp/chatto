@@ -112,7 +112,7 @@
       "joined_group_many": "Pievienojās {count} telpām {group}",
       "join_group_failed": "Neizdevās pievienoties grupai",
       "left": "Jūs pametāt istabu #{room}",
-      "left_generic": "Kreisā istaba",
+      "left_generic": "Jūs pametāt istabu",
       "leave_confirm": "Vai tiešām vēlaties atstāt #{room}?",
       "invited": "Uzaicināts",
       "filter_label": "Rādīt telpas",

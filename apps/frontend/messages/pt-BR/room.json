@@ -112,7 +112,7 @@
       "joined_group_many": "Ingressou nas salas {count} em {group}",
       "join_group_failed": "Falha ao entrar no grupo",
       "left": "Saiu de #{room}",
-      "left_generic": "Esquerda da sala",
+      "left_generic": "Saiu da sala",
       "leave_confirm": "Tem certeza de que deseja sair de #{room}?",
       "invited": "Convidado",
       "filter_label": "Mostrar salas",

@@ -112,7 +112,7 @@
       "joined_group_many": "{group} konumunda {count} odaya katıldı",
       "join_group_failed": "Gruba katılma başarısız oldu",
       "left": "#{room} odasından ayrıldınız",
-      "left_generic": "Sol oda",
+      "left_generic": "Odadan ayrıldınız",
       "leave_confirm": "#{room}'den ayrılmak istediğinizden emin misiniz?",
       "invited": "Davet edildi",
       "filter_label": "Odaları gösterin",
