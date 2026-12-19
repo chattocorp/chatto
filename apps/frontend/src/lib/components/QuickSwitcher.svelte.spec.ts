@@ -71,6 +71,7 @@ const mocks = vi.hoisted(() => ({
         name: string;
         type: RoomKind;
         viewerIsMember: boolean;
+        isConversation?: boolean;
         hasMessageHistory?: boolean | null;
         members: User[];
       }>,
@@ -381,6 +382,28 @@ describe('QuickSwitcher', () => {
     expect(input(container)).toBe(document.activeElement);
     expect(mocks.listRooms).not.toHaveBeenCalled();
     expect(mocks.listRoomMembers).not.toHaveBeenCalled();
+  });
+
+  it('keeps an unnamed conversation apart from alphabetically adjacent rooms', async () => {
+    mocks.store.navigation.rooms.push({
+      id: 'group',
+      name: '',
+      type: RoomKind.CHANNEL,
+      viewerIsMember: true,
+      isConversation: true,
+      members: [currentUser, teammate]
+    });
+    const { container } = await renderOpenSwitcher();
+    const headings = Array.from(container.querySelectorAll('.command-palette-heading'), (node) =>
+      node.textContent?.trim()
+    );
+    expect(headings.filter((label) => label === 'Room' || label === 'Group conversation')).toEqual([
+      'Room',
+      'Group conversation'
+    ]);
+    expect(container.textContent).toMatch(
+      /general.*xylophone-chat.*Group conversation.*River Teammate/s
+    );
   });
 
   it('fuzzy-filters rooms and shows no results for misses', async () => {
