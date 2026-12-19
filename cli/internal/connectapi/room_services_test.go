@@ -3510,15 +3510,19 @@ func TestRoomServiceUniversalPermissions(t *testing.T) {
 	}
 	roomID := create("regular", false, false)
 	privateID := create("private", true, false)
-	rejectUpdate := func(req *apiv1.UpdateRoomRequest, code connect.Code) {
+	rejectUpdate := func(ctx context.Context, req *apiv1.UpdateRoomRequest, code connect.Code) {
 		t.Helper()
 		before := tail()
 		_, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(req))
 		require.Equal(t, code, errorCode(err))
 		require.Equal(t, before, tail())
 	}
-	rejectUpdate(&apiv1.UpdateRoomRequest{RoomId: privateID, Universal: new(true)}, connect.CodeInvalidArgument)
-	rejectUpdate(&apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true), Name: new("rejected"), Description: new("rejected")}, connect.CodePermissionDenied)
+	before := tail()
+	_, err = env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(false)}))
+	require.NoError(t, err)
+	require.Equal(t, before, tail())
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{RoomId: privateID, Universal: new(true)}, connect.CodeInvalidArgument)
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true), Name: new("rejected"), Description: new("rejected")}, connect.CodePermissionDenied)
 	res, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{
 		RoomId: roomID, Universal: new(true), Description: new("allowed"), UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"description"}},
 	}))
@@ -3530,7 +3534,7 @@ func TestRoomServiceUniversalPermissions(t *testing.T) {
 	// Even a group manager who can create and manage this room needs server.manage.
 	require.NoError(t, c.GrantGroupPermission(ctx, core.SystemActorID, groupID, core.RoleEveryone, core.PermRoomManage))
 	rejectCreate(ctx, false, connect.CodePermissionDenied)
-	rejectUpdate(&apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
 	require.NoError(t, c.ClearGroupPermissionState(ctx, core.SystemActorID, groupID, core.RoleEveryone, core.PermRoomManage))
 
 	require.NoError(t, c.GrantUserPermission(ctx, core.SystemActorID, actorID, core.PermServerManage))
@@ -3539,13 +3543,13 @@ func TestRoomServiceUniversalPermissions(t *testing.T) {
 	require.NoError(t, c.AssignServerRole(ctx, core.SystemActorID, actorID, "restricted"))
 	require.NoError(t, c.DenyServerPermission(ctx, core.SystemActorID, "restricted", core.PermServerManage))
 	rejectCreate(ctx, false, connect.CodePermissionDenied)
-	rejectUpdate(&apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
 	require.NoError(t, c.ClearServerPermissionState(ctx, core.SystemActorID, "restricted", core.PermServerManage))
 	create("universal", false, true)
 	require.NoError(t, c.ClearUserRoomPermissionState(ctx, core.SystemActorID, roomID, actorID, core.PermRoomManage))
-	rejectUpdate(&apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
 	require.NoError(t, c.DenyUserRoomPermission(ctx, core.SystemActorID, roomID, actorID, core.PermRoomManage))
-	rejectUpdate(&apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
 	require.NoError(t, c.GrantUserRoomPermission(ctx, core.SystemActorID, roomID, actorID, core.PermRoomManage))
 	set := func(value bool) {
 		t.Helper()
@@ -3566,9 +3570,31 @@ func TestRoomServiceUniversalPermissions(t *testing.T) {
 	set(false)
 	set(true)
 	require.NoError(t, c.ClearUserPermissionState(ctx, core.SystemActorID, actorID, core.PermServerManage))
-	before := tail()
+	before = tail()
 	set(true)
 	require.Equal(t, before, tail())
-	set(false)
-	rejectUpdate(&apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
+	disable := &apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(false)}
+	rejectUpdate(ctx, disable, connect.CodePermissionDenied)
+	rejectUpdate(withCaller(env.ctx, manager), disable, connect.CodePermissionDenied)
+	// Explicitly selecting an absent scalar requests its default, false.
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{
+		RoomId: roomID, UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"universal"}},
+	}, connect.CodePermissionDenied)
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{
+		RoomId: roomID, Name: new("rejected"), Description: new("rejected"), Universal: new(false),
+	}, connect.CodePermissionDenied)
+
+	res, err = env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{
+		RoomId: roomID, Name: new("renamed"), Universal: new(true),
+	}))
+	require.NoError(t, err)
+	require.True(t, res.Msg.Room.Universal)
+	require.Equal(t, "renamed", res.Msg.Room.Name)
+	require.Equal(t, "allowed", res.Msg.Room.Description)
+	res, err = env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{
+		RoomId: roomID, Description: new("edited"),
+	}))
+	require.NoError(t, err)
+	require.True(t, res.Msg.Room.Universal)
+	require.Equal(t, "edited", res.Msg.Room.Description)
 }

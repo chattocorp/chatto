@@ -257,6 +257,7 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 			return nil, err
 		}
 		var room *readmodel.Room
+		var changeUniversal bool
 		if err := s.authorization.authorizeAtStableInputs(ctx, func() error {
 			if _, err := s.authorizeRoomManage(ctx, input.ActorID, input.RoomID); err != nil {
 				return err
@@ -265,11 +266,12 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 			if err != nil {
 				return err
 			}
-			wantUniversal := input.Universal != nil && *input.Universal
-			if wantUniversal && room.Private {
+			if input.Universal != nil && *input.Universal && room.Private {
 				return invalidArgument("private rooms cannot be universal")
 			}
-			if wantUniversal && !room.Universal {
+			// A retry can turn an unchanged value into a membership change.
+			changeUniversal = input.Universal != nil && *input.Universal != room.Universal
+			if changeUniversal {
 				return s.authorizeUniversal(ctx, input.ActorID)
 			}
 			return nil
@@ -300,7 +302,7 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 		if name != room.GetName() || description != room.GetDescription() {
 			add(&evtv1.Event{Event: &evtv1.Event_RoomUpdated{RoomUpdated: &evtv1.RoomUpdatedEvent{RoomId: input.RoomID, Name: name, Description: description}}})
 		}
-		if input.Universal != nil && *input.Universal != room.GetUniversal() {
+		if changeUniversal {
 			add(&evtv1.Event{Event: &evtv1.Event_RoomUniversalChanged{RoomUniversalChanged: &evtv1.RoomUniversalChangedEvent{RoomId: input.RoomID, Universal: *input.Universal}}})
 		}
 		if input.SlowModeSeconds != nil || input.ThreadSlowModeSeconds != nil {

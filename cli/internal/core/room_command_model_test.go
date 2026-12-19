@@ -31,12 +31,82 @@ func grantUniversalManagementForTest(t *testing.T, ctx context.Context, c *Chatt
 }
 
 // setRoomUniversalForTest changes the universal flag through the production
-// room command path. Enabling also requires server.manage.
+// room command path. Changing the value requires server.manage.
 func setRoomUniversalForTest(t *testing.T, ctx context.Context, c *ChattoCore, actorID, roomID string, universal bool) *readmodel.Room {
 	t.Helper()
 	room, err := c.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{ActorID: actorID, RoomID: roomID, Universal: &universal})
 	require.NoError(t, err)
 	return room
+}
+
+func TestRoomCommandModelDisableUniversal(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	room, err := c.CreateRoom(ctx, SystemActorID, KindChannel, "", "universal", "original", WithUniversalRoom(true))
+	require.NoError(t, err)
+	manager := newRoomManagerForTest(t, ctx, c, "manager", room.Id)
+	commands := c.RoomCommands()
+	disable := RoomUpdateInput{ActorID: manager, RoomID: room.Id, Universal: new(false)}
+	before, err := c.EventPublisher.LastStreamSeq(ctx)
+	require.NoError(t, err)
+	_, err = commands.UpdateRoom(ctx, disable)
+	require.ErrorIs(t, err, ErrPermissionDenied)
+	mixed := disable
+	mixed.Name = new("rejected")
+	mixed.Description = new("rejected")
+	_, err = commands.UpdateRoom(ctx, mixed)
+	require.ErrorIs(t, err, ErrPermissionDenied)
+	after, err := c.EventPublisher.LastStreamSeq(ctx)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+
+	updated, err := commands.UpdateRoom(ctx, RoomUpdateInput{
+		ActorID: manager, RoomID: room.Id, Name: new("renamed"), Universal: new(true),
+	})
+	require.NoError(t, err)
+	require.True(t, updated.Universal)
+	require.Equal(t, "renamed", updated.Name)
+	require.Equal(t, "original", updated.Description)
+	updated, err = commands.UpdateRoom(ctx, RoomUpdateInput{
+		ActorID: manager, RoomID: room.Id, Description: new("edited"),
+	})
+	require.NoError(t, err)
+	require.True(t, updated.Universal)
+	require.Equal(t, "edited", updated.Description)
+
+	require.NoError(t, c.GrantUserGroupPermission(ctx, SystemActorID, room.GroupId, manager, PermRoomManage))
+	_, err = commands.UpdateRoom(ctx, disable)
+	require.ErrorIs(t, err, ErrPermissionDenied)
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, manager, PermServerManage))
+	updated, err = commands.UpdateRoom(ctx, disable)
+	require.NoError(t, err)
+	require.False(t, updated.Universal)
+}
+
+func TestRoomCommandModelRechecksUnchangedUniversalOnRetry(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	room := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, seedLobbyID(t, c), "before", "")
+	manager := newRoomManagerForTest(t, ctx, c, "manager", room.Id)
+	admin := newRoomManagerForTest(t, ctx, c, "admin-manager", room.Id)
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, admin, PermServerManage))
+
+	// The manager resubmits the current value with a rename. A concurrent
+	// enable turns that same patch into a request to disable Universal.
+	attempts := 0
+	_, err := c.RoomCommands().updateRoom(ctx, RoomUpdateInput{
+		ActorID: manager, RoomID: room.Id, Name: new("after"), Universal: new(false),
+	}, func(ctx context.Context) error {
+		attempts++
+		setRoomUniversalForTest(t, ctx, c, admin, room.Id, true)
+		return nil
+	})
+	require.ErrorIs(t, err, ErrPermissionDenied)
+	require.Equal(t, 1, attempts)
+	current, err := c.GetRoom(ctx, KindChannel, room.Id)
+	require.NoError(t, err)
+	require.True(t, current.Universal)
+	require.Equal(t, "before", current.Name)
 }
 
 func TestRoomCommandModelAuthorization(t *testing.T) {
@@ -783,4 +853,8 @@ func TestGroupedRoomCreatorPermissions(t *testing.T) {
 	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, creator.Id, PermServerManage))
 	_, err = c.RoomCommands().UpdateRoom(ctx, enable)
 	require.NoError(t, err)
+
+	require.NoError(t, c.ClearUserPermissionState(ctx, SystemActorID, creator.Id, PermServerManage))
+	_, err = c.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{ActorID: bot.User.Id, RoomID: room.Id, Universal: new(false)})
+	require.ErrorIs(t, err, ErrPermissionDenied)
 }

@@ -787,8 +787,8 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
   description?: string;
 
   /**
-   * Only public rooms can be Universal. Enabling Universal also requires
-   * server.manage.
+   * Only public rooms can be Universal. Turning Universal on or off also
+   * requires server.manage.
    *
    * @generated from field: optional bool universal = 4;
    */

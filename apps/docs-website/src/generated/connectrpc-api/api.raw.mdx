@@ -721,8 +721,8 @@ Result of creating a room.
 ### UpdateRoom
 
 Updates the selected fields together. The caller needs room.manage
-on the room. Changing Universal from false to true also requires
-server.manage.
+on the room. Turning Universal on or off also requires server.manage.
+A patch that leaves Universal unchanged needs no extra permission.
 
 ```http
 POST /api/connect/chatto.api.v1.RoomService/UpdateRoom
@@ -741,7 +741,7 @@ mask stay unchanged.
 | `room_id` | `string` | Required. Room to update. |
 | `name` | `optional string` | New visible 1–30-code-point Unicode room name, when changing it. The server trims and stores it in NFC form. Control characters and Unicode line or paragraph separators are rejected. An empty value removes the name of a private room in a group. Conversations cannot have a name. A public room requires a name. CreateRoomRequest.name describes the uniqueness rule. |
 | `description` | `optional string` | New room description, when changing it. Empty clears the description. |
-| `universal` | `optional bool` | Only public rooms can be Universal. Enabling Universal also requires server.manage. |
+| `universal` | `optional bool` | Only public rooms can be Universal. Turning Universal on or off also requires server.manage. |
 | `slow_mode_seconds` | `optional uint32` | New per-user root posting interval in seconds. Zero disables slow mode. The maximum supported interval is six hours. Direct-message rooms cannot use slow mode. |
 | `threading_mode` | optional [`RoomThreadingMode`](#chatto-api-v1-RoomThreadingMode) | New threading policy. Direct-message rooms cannot set this field, and an explicitly supplied UNSPECIFIED or unknown value is rejected. |
 | `update_mask` | `google.protobuf.FieldMask` | Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, format. Omit to infer populated fields; * selects all editable fields. An explicit empty mask is invalid. Unselected values are ignored. Selected absent values reset the field to its default, subject to field validation. A wildcard preserves format when the request omits its value. |

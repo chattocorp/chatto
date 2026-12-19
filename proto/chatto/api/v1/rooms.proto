@@ -177,8 +177,8 @@ message UpdateRoomRequest {
   optional string name = 2 [(buf.validate.field).string.max_len = 30];
   // New room description, when changing it. Empty clears the description.
   optional string description = 3 [(buf.validate.field).string.max_len = 500];
-  // Only public rooms can be Universal. Enabling Universal also requires
-  // server.manage.
+  // Only public rooms can be Universal. Turning Universal on or off also
+  // requires server.manage.
   optional bool universal = 4;
   // New per-user root posting interval in seconds. Zero disables slow mode. The
   // maximum supported interval is six hours. Direct-message rooms cannot use
@@ -532,8 +532,8 @@ service RoomService {
   // Bots cannot create conversations. Servers before Chatto 0.7.0 require a group.
   rpc CreateRoom(CreateRoomRequest) returns (CreateRoomResponse);
   // Updates the selected fields together. The caller needs room.manage
-  // on the room. Changing Universal from false to true also requires
-  // server.manage.
+  // on the room. Turning Universal on or off also requires server.manage.
+  // A patch that leaves Universal unchanged needs no extra permission.
   rpc UpdateRoom(UpdateRoomRequest) returns (UpdateRoomResponse);
   // Archives a room so it is hidden from active room lists. The caller must be
   // allowed to manage rooms.

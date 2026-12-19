@@ -72,20 +72,21 @@ func TestCompoundRoomUpdateRejectsEveryPartialBatch(t *testing.T) {
 }
 
 func TestCompoundRoomUpdateRetriesAcrossReplicas(t *testing.T) {
-	for _, scenario := range []string{"omitted-name", "name-collision", "permission-revoked", "server-manage-revoked"} {
+	for _, scenario := range []string{"omitted-name", "name-collision", "permission-revoked", "server-manage-revoked", "disable-server-manage-revoked"} {
 		t.Run(scenario, func(t *testing.T) {
 			ns, _ := testutil.StartNATS(t)
 			first := startReplica(t, ns, testCoreConfig())
 			ctx := testContext(t)
 			actor, err := first.CreateUser(ctx, SystemActorID, "compound-manager", "Manager", "password123")
 			require.NoError(t, err)
-			room, err := first.CreateRoom(ctx, SystemActorID, KindChannel, "", "before", "before")
+			wasUniversal := scenario == "disable-server-manage-revoked"
+			room, err := first.CreateRoom(ctx, SystemActorID, KindChannel, "", "before", "before", WithUniversalRoom(wasUniversal))
 			require.NoError(t, err)
 			grantUniversalManagementForTest(t, ctx, first, actor.Id, room.Id)
 			concurrentManagerID := newRoomManagerForTest(t, ctx, first, "compound-concurrent-manager", room.Id)
 			second := startReplica(t, ns, first.config)
 			input := RoomUpdateInput{ActorID: actor.Id, RoomID: room.Id, Description: new("after"),
-				Universal: new(true), SlowModeSeconds: proto.Uint32(30),
+				Universal: new(!wasUniversal), SlowModeSeconds: proto.Uint32(30),
 				ShowMembershipEvents: new(false),
 				ThreadingMode:        evtv1.RoomThreadingMode_ROOM_THREADING_MODE_REQUIRED.Enum()}
 			if scenario == "name-collision" {
@@ -101,7 +102,7 @@ func TestCompoundRoomUpdateRetriesAcrossReplicas(t *testing.T) {
 					_, err := second.CreateRoom(ctx, SystemActorID, KindChannel, "", "claimed", "")
 					return err
 				}
-				if scenario == "server-manage-revoked" {
+				if scenario == "server-manage-revoked" || scenario == "disable-server-manage-revoked" {
 					if err := second.ClearUserPermissionState(ctx, SystemActorID, actor.Id, PermServerManage); err != nil {
 						return err
 					}
@@ -150,7 +151,7 @@ func TestCompoundRoomUpdateRetriesAcrossReplicas(t *testing.T) {
 			unchanged, err := first.GetRoom(ctx, KindChannel, room.Id)
 			require.NoError(t, err)
 			require.Equal(t, "before", unchanged.Description)
-			require.False(t, unchanged.Universal)
+			require.Equal(t, wasUniversal, unchanged.Universal)
 			require.True(t, unchanged.ShowMembershipEvents)
 			require.Zero(t, unchanged.SlowModeSeconds)
 			require.Equal(t, evtv1.RoomThreadingMode_ROOM_THREADING_MODE_ENABLED, unchanged.ThreadingMode)

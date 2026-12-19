@@ -914,8 +914,8 @@ type UpdateRoomRequest struct {
 	Name *string `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
 	// New room description, when changing it. Empty clears the description.
 	Description *string `protobuf:"bytes,3,opt,name=description,proto3,oneof" json:"description,omitempty"`
-	// Only public rooms can be Universal. Enabling Universal also requires
-	// server.manage.
+	// Only public rooms can be Universal. Turning Universal on or off also
+	// requires server.manage.
 	Universal *bool `protobuf:"varint,4,opt,name=universal,proto3,oneof" json:"universal,omitempty"`
 	// New per-user root posting interval in seconds. Zero disables slow mode. The
 	// maximum supported interval is six hours. Direct-message rooms cannot use
