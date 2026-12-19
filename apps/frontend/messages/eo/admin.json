@@ -257,6 +257,8 @@
         "visibility_title": "Videbleco",
         "membership_events_title": "Agado de membroj",
         "show_membership_events": "Montri invitojn, aliĝojn kaj forirojn",
+        "conversation_access": "Membroj povas rekte aldoni homojn.",
+        "show_conversation_events": "Montri aliĝojn kaj forirojn",
         "membership_events_description": "Tio validas ankaŭ por la historio de la ĉambro. Kaŝi la agadon ne forigas ĝin.",
         "membership_events_unavailable": "Ĝisdatigu ĉi tiun servilon por ŝanĝi la montradon de membra agado.",
         "visibility_subtitle": "Elektu, kiu estas membro de ĉi tiu ĉambro.",

@@ -34,7 +34,7 @@
     },
     "privateRooms": {
       "name": "Private Räume",
-      "description": "Nur eingeladene Personen können selbst beitreten. Wer den Raum verwalten darf, kann Personen direkt hinzufügen."
+      "description": "Private Räume und Gruppenkonversationen erstellen."
     },
     "markServerRead": {
       "name": "Server als gelesen markieren",

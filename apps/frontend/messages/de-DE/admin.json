@@ -257,6 +257,8 @@
         "visibility_title": "Sichtbarkeit",
         "membership_events_title": "Mitgliedschaftsaktivität",
         "show_membership_events": "Einladungen, Beitritte und Austritte anzeigen",
+        "conversation_access": "Mitglieder können Personen direkt hinzufügen.",
+        "show_conversation_events": "Beitritte und Austritte anzeigen",
         "membership_events_description": "Das gilt auch für den Raumverlauf. Ausgeblendete Aktivitäten werden nicht gelöscht.",
         "membership_events_unavailable": "Aktualisiere diesen Server, um die Anzeige der Mitgliedschaftsaktivität zu ändern.",
         "visibility_subtitle": "Lege fest, wer Mitglied dieses Raums ist.",

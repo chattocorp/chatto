@@ -340,7 +340,7 @@ test('a conversation participant can remove the creator without a suspension and
     await expect(create.getByRole('radio')).toHaveCount(0);
     await expect(create.getByRole('combobox')).toHaveCount(1);
     await expect(create.getByRole('textbox', { name: 'Room Name' })).not.toBeAttached();
-    await create.getByRole('combobox', { name: 'Invite people' }).fill(participant.login);
+    await create.getByRole('combobox', { name: 'Add people' }).fill(participant.login);
     await create.getByRole('option').click();
     await create.getByRole('button', { name: 'Start conversation' }).click();
     await expect(new RoomPage(page).messageInput).toBeVisible();
@@ -349,7 +349,13 @@ test('a conversation participant can remove the creator without a suspension and
     const creatorLink = page.getByTestId('server-sidebar').locator(link);
     const peerLink = peer.getByTestId('server-sidebar').locator(link);
     await peerLink.click();
-    await peer.getByRole('button', { name: 'Accept invitation' }).click();
+    await expect(peer.getByTestId('room-invitation-preview')).not.toBeAttached();
+    const addition = page
+      .locator('[data-event-id]')
+      .filter({ hasText: `${creator.displayName} added ${participant.displayName}` });
+    await expect(addition).toHaveCount(1);
+    await page.reload();
+    await expect(addition).toHaveCount(1);
     await expect(peerLink).toContainText(creator.displayName);
     await expect(creatorLink).toContainText(participant.displayName);
 
@@ -377,7 +383,7 @@ test('a conversation participant can remove the creator without a suspension and
     await expect(moderate).not.toBeAttached();
     await remove.click();
     const confirm = peer.getByRole('dialog', { name: 'Remove from conversation' });
-    await expect(confirm).toContainText('They can be invited again.');
+    await expect(confirm).toContainText('They can be added again.');
     await confirm.getByRole('button', { name: 'Remove from conversation' }).click();
     await expect(room.getMember(creator.login)).not.toBeAttached();
     await expect(creatorLink).not.toBeAttached();
@@ -406,7 +412,7 @@ test('a conversation participant can remove the creator without a suspension and
   }
 });
 
-test('adding people from a DM invites both people and leaves the original DM intact', async ({
+test('adding people from a DM adds both people and leaves the original DM intact', async ({
   page,
   browser,
   serverURL
@@ -427,7 +433,7 @@ test('adding people from a DM invites both people and leaves the original DM int
       await expect(dialog).not.toBeVisible();
       await expect(page).toHaveURL(original);
       await (await roomHeaderAction(page, 'Add people')).click();
-      await dialog.getByRole('combobox', { name: 'Invite people' }).fill(third.login);
+      await dialog.getByRole('combobox', { name: 'Add people' }).fill(third.login);
       await dialog.getByRole('option').click();
       await dialog.getByRole('button', { name: 'Start conversation' }).click();
       await expect(page).not.toHaveURL(original);
@@ -435,7 +441,7 @@ test('adding people from a DM invites both people and leaves the original DM int
       const path = new URL(page.url()).pathname;
       for (const recipient of [partnerPage, thirdPage]) {
         await recipient.getByTestId('server-sidebar').locator(`a[href="${path}"]`).click();
-        await recipient.getByRole('button', { name: 'Accept invitation' }).click();
+        await expect(recipient.getByTestId('room-invitation-preview')).not.toBeAttached();
         await expect(new RoomPage(recipient).messageInput).toBeVisible();
         await expect(recipient.getByText(privateText)).not.toBeAttached();
       }

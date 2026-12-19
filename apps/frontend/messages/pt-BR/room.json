@@ -58,14 +58,14 @@
       "access": "Acesso",
       "public": "Público",
       "private": "Privado",
-      "invite": "Convidar pessoas",
       "search_more": "Buscar mais pessoas…",
       "start_conversation": "Iniciar conversa",
       "conversation_started": "Conversa iniciada",
       "open_failed": "Não foi possível abrir a sala. Tente novamente.",
-      "retry_invitations": "Reenviar convites",
       "add_people": "Adicionar pessoas",
-      "dm_hint": "{name} também receberá um convite. Suas mensagens diretas continuarão privadas."
+      "dm_hint": "{name} também vai participar. Suas mensagens diretas continuarão privadas.",
+      "person_failed": "Não foi possível adicionar {name}: {error}",
+      "add_description": "As pessoas selecionadas entrarão imediatamente."
     },
     "join": {
       "action": "Entrar na sala",
@@ -89,7 +89,8 @@
       "failed": "Falha ao sair da sala",
       "join_later": "Você pode voltar mais tarde.",
       "need_invite": "Você precisará de um novo convite para entrar nesta sala.",
-      "rejoin_unknown": "Você pode precisar de um novo convite para voltar."
+      "rejoin_unknown": "Você pode precisar de um novo convite para voltar.",
+      "conversation": "Outro membro pode adicionar você novamente."
     },
     "directory": {
       "universal_title": "As salas universais são unidas automaticamente",
@@ -214,7 +215,8 @@
         "other": "outros"
       },
       "show_less": "mostrar menos",
-      "invited_member": "{sender} convidou {recipient} para esta sala"
+      "invited_member": "{sender} convidou {recipient} para esta sala",
+      "added_member": "{sender} adicionou {member}"
     },
     "typing": {
       "one": "{name} está digitando",
@@ -284,7 +286,7 @@
       "in_voice_call": "Em uma chamada de voz",
       "in_video_call": "Em uma videochamada",
       "remove_failed": "Não foi possível remover o usuário da sala",
-      "remove_from_conversation": "Quer remover {name} da conversa? Você poderá convidar essa pessoa novamente. Quando a atividade dos membros está visível, os outros podem ver que você removeu essa pessoa.",
+      "remove_from_conversation": "Quer remover {name} da conversa? Você poderá adicionar essa pessoa novamente. Quando a atividade dos membros está visível, os outros podem ver que você removeu essa pessoa.",
       "remove_success": "{name} foi removido da sala",
       "search": "Pesquisar",
       "invited": "Convidados ({count})"

@@ -98,7 +98,7 @@ messages value, the Server setting applies.
 
 ## Check room access
 
-Private rooms require an invitation or a manager add. The room directory
+In a room group, private rooms require an invitation or a manager add. The room directory
 shows a private room to its members and to people with a pending invitation.
 Upgrade all serving replicas to Chatto 0.7.0-beta.0 or later before you create
 a private room. An earlier replica reads the room as an ordinary channel and
@@ -136,11 +136,16 @@ not a federation or data-replication setting.
 
 ## Room invitations
 
-Grant `room.invite` only to members who can admit other server members to a room.
+A conversation is a private channel room without a group. Each active human
+member can add other active people immediately unless a room suspension
+or a `room.invite` deny prevents it. To restrict this action, set an explicit
+deny. Removing an allow alone does not prevent it.
+
+In a room group, grant `room.invite` only to members who can admit other server members to a room.
 An accepted invitation bypasses `room.join`, but does not grant message or call
 permissions. Check invitations and current membership when you restrict access.
 
-All current members of an active, non-universal channel room can see who has
+All current members of an active, non-universal grouped room can see who has
 a pending invitation and when it expires. This includes invitations sent before
 the upgrade. Members need no additional permission. A manager must join the
 room to see this list. Only the sender and recipient can read the invitation.

@@ -375,15 +375,14 @@ function timelinePayload(
     case 'userJoinedRoom':
       return {
         kind: TimelineEventKind.UserJoinedRoom,
-        roomId: event.event.value.roomId
+        roomId: event.event.value.roomId,
+        addedBy: optionalUserView(event.event.value.addedByUserId, users)
       };
     case 'userLeftRoom':
       return {
         kind: TimelineEventKind.UserLeftRoom,
         roomId: event.event.value.roomId,
-        removedBy: event.event.value.removedByUserId
-          ? userView(event.event.value.removedByUserId, users)
-          : undefined
+        removedBy: optionalUserView(event.event.value.removedByUserId, users)
       };
     default:
       return null;
@@ -435,6 +434,10 @@ export function messagePostedPayload(
         .filter((user): user is NonNullable<ReturnType<typeof userView>> => user !== null)
     }))
   };
+}
+
+function optionalUserView(userId: string | undefined, users: Record<string, User>) {
+  return userId ? userView(userId, users) : undefined;
 }
 
 function userView(userId: string, users: Record<string, User>) {

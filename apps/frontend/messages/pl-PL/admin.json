@@ -257,6 +257,8 @@
         "visibility_title": "Widoczność",
         "membership_events_title": "Aktywność członków",
         "show_membership_events": "Pokaż zaproszenia, dołączenia i wyjścia",
+        "conversation_access": "Uczestnicy mogą dodawać osoby bezpośrednio.",
+        "show_conversation_events": "Pokazuj dołączenia i odejścia",
         "membership_events_description": "Dotyczy to również historii pokoju. Ukrycie aktywności jej nie usuwa.",
         "membership_events_unavailable": "Zaktualizuj ten serwer, aby zmienić sposób wyświetlania aktywności członków.",
         "visibility_subtitle": "Wybierz, kto jest członkiem tego pokoju.",

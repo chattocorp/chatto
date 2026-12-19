@@ -139,6 +139,7 @@
       id: data.room.id,
       name: roomName,
       isPrivate: true,
+      isConversation: data.room.isConversation,
       viewerCanShareHistory: data.canShareHistory
     };
   });
@@ -395,7 +396,10 @@
     pinsStore: roomPinsStore ?? undefined,
     noticeStore: roomNoticeStore ?? undefined,
     pendingInviteesStore:
-      isChannelMember && !room.roomData?.room.isUniversal && !room.roomData?.room.archived
+      isChannelMember &&
+      !room.roomData?.room.isConversation &&
+      !room.roomData?.room.isUniversal &&
+      !room.roomData?.room.archived
         ? stores.rooms.pendingInvitees(roomId)
         : undefined,
     canManageNotice: room.roomData?.canManageNotice ?? false,

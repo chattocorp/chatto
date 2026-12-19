@@ -57,7 +57,7 @@
     }
   },
   "projections": {
-    "reviewed": "2026-12-18",
+    "reviewed": "2026-12-19",
     "records": {
       "ADR-033": "19fea2d157b5",
       "ADR-050": "9b5f53227427",
@@ -67,7 +67,7 @@
       "ADR-089": "985d342e46de",
       "ADR-090": "41116f3c536d",
       "ADR-110": "679773a26a72",
-      "FDR-051": "df5f083aa108"
+      "FDR-051": "5e24410df6a0"
     }
   },
   "realtime": {
@@ -86,7 +86,7 @@
     }
   },
   "permissions": {
-    "reviewed": "2026-12-18",
+    "reviewed": "2026-12-19",
     "records": {
       "ADR-031": "17f7af00b5e3",
       "ADR-040": "47495860e72f",
@@ -97,11 +97,11 @@
       "ADR-096": "4def42baf5d6",
       "ADR-105": "c035d911f442",
       "ADR-115": "574a52d763f5",
-      "ADR-134": "9ab2cdab9afb",
-      "FDR-001": "3f9ddb225bab",
-      "FDR-019": "bf75a8c0d8d1",
-      "FDR-039": "1fa144b78c67",
-      "FDR-051": "df5f083aa108"
+      "ADR-134": "5789a2815602",
+      "FDR-001": "e88f47eb9f1e",
+      "FDR-019": "e914d6d2c940",
+      "FDR-039": "e008a3eb1ab3",
+      "FDR-051": "5e24410df6a0"
     }
   },
   "encryption-and-deletion": {

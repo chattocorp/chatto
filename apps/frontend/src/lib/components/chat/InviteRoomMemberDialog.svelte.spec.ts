@@ -116,6 +116,39 @@ describe('Invite room member dialog', () => {
       });
     }
   );
+  it.each([false, true])(
+    'adds a conversation member directly with includeHistory %s',
+    async (includeHistory) => {
+      rooms.addMember.mockReturnValue({});
+      const onclose = vi.fn();
+      render(InviteRoomMemberDialog, {
+        room: { ...room, isConversation: true, isPrivate: true, viewerCanShareHistory: true },
+        onclose
+      });
+      const checkbox = page.getByRole('checkbox', { name: /Include previous conversations/ });
+      await expect.element(checkbox).not.toBeChecked();
+      await expect
+        .element(
+          page.getByText(
+            'Leave unchecked to share only conversations started after each person joins.'
+          )
+        )
+        .toBeVisible();
+      await page.getByRole('combobox', { name: 'Members' }).fill('bob');
+      await page.getByRole('option').click();
+      if (includeHistory)
+        await page.getByText('Include previous conversations', { exact: true }).click();
+      await page.getByRole('button', { name: 'Add people', exact: true }).click();
+      await vi.waitFor(() => expect(onclose).toHaveBeenCalledOnce());
+      expect(receivedRequest(rooms.addMember)).toMatchObject({
+        roomId: 'room-1',
+        userId: 'recipient-1',
+        includeHistory
+      });
+      expect(invitations.createRoomInvitation).not.toHaveBeenCalled();
+    }
+  );
+
   it('explains invitation history when the sender cannot share earlier conversations', async () => {
     render(InviteRoomMemberDialog, {
       room: { ...room, isPrivate: true, viewerCanShareHistory: false },

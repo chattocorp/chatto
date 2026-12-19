@@ -34,7 +34,7 @@
     },
     "privateRooms": {
       "name": "Salas privadas",
-      "description": "Puedes unirte con una invitación o si te añade alguien que administra la sala."
+      "description": "Crea salas privadas y conversaciones en grupo."
     },
     "markServerRead": {
       "name": "Marcar servidor como leído",

@@ -51,8 +51,13 @@
   const recipient = $derived(
     event.event.kind === TimelineEventKind.RoomInvitationCreated ? event.event.recipient : null
   );
-  const removedBy = $derived(
-    event.event.kind === TimelineEventKind.UserLeftRoom ? event.event.removedBy : undefined
+  const added = $derived(event.event.kind === TimelineEventKind.UserJoinedRoom);
+  const changedBy = $derived(
+    event.event.kind === TimelineEventKind.UserJoinedRoom
+      ? event.event.addedBy
+      : event.event.kind === TimelineEventKind.UserLeftRoom
+        ? event.event.removedBy
+        : undefined
   );
 
   const action = $derived.by(() => {
@@ -116,22 +121,30 @@
       />
     </span>
   </div>
-{:else if removedBy !== undefined && subject.user}
+{:else if changedBy !== undefined && (added || subject.user)}
   <div class="mt-4 flex items-center gap-4 px-2 desktop-presentation:px-4" data-event-id={event.id}>
     <div class="flex w-11 shrink-0 items-center justify-center text-muted">
-      <span class="iconify icon-[uil--user-minus] text-base" aria-hidden="true"></span>
+      <span
+        class={['iconify text-base', added ? 'icon-[uil--user-plus]' : 'icon-[uil--user-minus]']}
+        aria-hidden="true"
+      ></span>
     </div>
     <span class="text-sm text-muted">
       <AccountNameTokens
-        text={m('room.system_events.removed_member', {
-          remover: accountNameToken(0),
-          member: accountNameToken(1)
-        })}
+        text={added
+          ? m('room.system_events.added_member', {
+              sender: accountNameToken(0),
+              member: accountNameToken(1)
+            })
+          : m('room.system_events.removed_member', {
+              remover: accountNameToken(0),
+              member: accountNameToken(1)
+            })}
         accounts={[
           {
             name:
-              removedBy && !removedBy.deleted ? displayName(removedBy) : m('common.unknown_user'),
-            identity: removedBy
+              changedBy && !changedBy.deleted ? displayName(changedBy) : m('common.unknown_user'),
+            identity: changedBy
           },
           { name: subject.name, identity: subject.user }
         ]}

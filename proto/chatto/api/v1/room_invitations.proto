@@ -96,6 +96,7 @@ message DeclineRoomInvitationResponse {
 }
 // Invitations grant membership only after the recipient accepts them.
 service RoomInvitationService {
+  // Conversations do not support invitations. Use RoomService.AddMember instead.
   // Requires room membership and room.invite. A duplicate from the same sender returns the pending invitation.
   // A pending invitation from a different sender returns INVALID_ARGUMENT.
   rpc CreateRoomInvitation(CreateRoomInvitationRequest) returns (CreateRoomInvitationResponse);
@@ -106,7 +107,7 @@ service RoomInvitationService {
   // Lists the caller's received or sent invitations, newest first. Default 50, maximum 100.
   rpc ListRoomInvitations(ListRoomInvitationsRequest) returns (ListRoomInvitationsResponse);
   // Lists unexpired pending invitees by recipient ID. Default 50, maximum 100.
-  // Requires membership in an active, non-universal channel room. Omits
+  // Requires membership in an active, non-universal room in a group. Omits
   // deleted accounts and current members, regardless of acceptance eligibility.
   // While displaying the list, refresh on invitation and membership events.
   // Remove rows at expires_at locally. Expiry sends no event. Check again on

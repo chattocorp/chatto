@@ -610,7 +610,7 @@ func (s *NotificationPolicyModel) checkRoomAccess(ctx context.Context, actorID, 
 	if err := s.core.roomInvitations.projection.Projector().WaitFor(ctx, roomPosition); err != nil {
 		return err
 	}
-	if _, pending := s.core.roomInvitations.projection.Projection().pending(roomID, actorID, time.Now()); pending {
+	if _, pending := s.core.roomInvitations.projection.Projection().pending(roomID, actorID, time.Now()); pending && s.core.roomInvitations.invitationsEnabled(ctx, roomID) {
 		if _, err := s.core.GetUser(ctx, actorID); err != nil {
 			return err
 		}

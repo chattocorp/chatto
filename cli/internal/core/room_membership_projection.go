@@ -61,7 +61,7 @@ func (p *RoomMembershipProjection) Subjects() []string {
 // Apply implements evtstream.Projection. Apply runs from a single
 // goroutine in stream order, so the write path locks only to publish
 // state to concurrent readers.
-func (p *RoomMembershipProjection) Apply(event *evtv1.Event, seq uint64) error {
+func (p *RoomMembershipProjection) Apply(event *evtv1.Event, _ uint64) error {
 	if event == nil {
 		return nil
 	}
@@ -81,15 +81,7 @@ func (p *RoomMembershipProjection) Apply(event *evtv1.Event, seq uint64) error {
 		if roomID == "" || userID == "" {
 			return fmt.Errorf("UserJoinedRoom missing roomID or userID")
 		}
-		var cutoff uint64
-		if e.UserJoinedRoom.GetHistoryFromJoin() {
-			cutoff = e.UserJoinedRoom.GetHistoryCutoffSeq()
-			if cutoff == 0 {
-				// Manager adds and older restricted joins use their own position.
-				cutoff = seq
-			}
-		}
-		p.addLocked(roomID, userID, cutoff)
+		p.addLocked(roomID, userID, e.UserJoinedRoom.GetHistoryCutoffSeq())
 	case *evtv1.Event_UserLeftRoom:
 		roomID := e.UserLeftRoom.GetRoomId()
 		userID := event.GetActorId()

@@ -257,6 +257,8 @@
         "visibility_title": "Synlighet",
         "membership_events_title": "Medlemsaktivitet",
         "show_membership_events": "Vis invitasjoner, innmeldinger og utmeldinger",
+        "conversation_access": "Medlemmer kan legge til personer direkte.",
+        "show_conversation_events": "Vis hvem som blir med og forlater samtalen",
         "membership_events_description": "Dette gjelder også romhistorikken. Aktiviteten slettes ikke når du skjuler den.",
         "membership_events_unavailable": "Oppdater serveren for å endre hvordan medlemsaktivitet vises.",
         "visibility_subtitle": "Velg hvem som er medlem av dette rommet.",

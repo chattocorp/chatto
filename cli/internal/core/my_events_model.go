@@ -401,6 +401,9 @@ func (s *MyEventsModel) filterReadyEVTRoomSubjectEvent(ctx context.Context, user
 
 	_, isMember := memberRooms[roomID]
 	if sender, recipient, invitation := roomInvitationParticipants(event); invitation {
+		if !s.core.roomInvitations.invitationsEnabled(ctx, roomID) {
+			return false
+		}
 		return sender == userID || recipient == userID || (isMember && s.core.roomInvitations.requireInviteeListAccess(ctx, userID, roomID) == nil)
 	}
 	switch e := event.Event.(type) {

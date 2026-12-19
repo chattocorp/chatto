@@ -2,7 +2,7 @@
 <script lang="ts">
   import RoomCreationForm from '$lib/components/chat/RoomCreationForm.svelte';
   import RoomInvitees from '$lib/components/chat/RoomInvitees.svelte';
-  import type { Invitee } from '$lib/components/chat/sendRoomInvitations';
+  import type { SelectedPerson } from '$lib/components/chat/submitRoomMembers';
   import { m } from '$lib/i18n/messages';
   import type { RoomMemberCandidate } from '$lib/query/roomMembers';
   import { useServerScope } from '$lib/state/server/scope.svelte';
@@ -15,8 +15,8 @@
     onclose,
     onroomcreated
   }: {
-    /** Add people from a DM includes the original partner in the new invitation list. */
-    dmPartner?: Invitee;
+    /** Add people from a DM includes the original partner in the new conversation. */
+    dmPartner?: SelectedPerson;
     visible?: boolean;
     onclose?: () => void;
     onroomcreated?: (roomId: string) => void;
@@ -26,7 +26,7 @@
   const info = $derived(scope.store.serverInfo);
   const title = $derived(m('room.create.conversation_title'));
   let selected = $state<RoomMemberCandidate[]>([]);
-  const invitees = $derived([
+  const people = $derived([
     ...(dmPartner ? [dmPartner] : []),
     ...selected.filter(
       (user) => user.id !== dmPartner?.id && user.id !== scope.store.projectionViewerId
@@ -35,8 +35,8 @@
   const valid = $derived(
     !!info?.supportsPrivateRooms &&
       scope.store.permissions.canStartDMs &&
-      (!dmPartner || invitees.length > 1) &&
-      (!invitees.length || info.supportsPrivateRoomHistory)
+      (!dmPartner || people.length > 1) &&
+      (!people.length || info.supportsPrivateRoomHistory)
   );
 </script>
 
@@ -46,7 +46,7 @@
   submitLabel={m('room.create.start_conversation')}
   submitIcon="iconify icon-[uil--user-plus]"
   room={{ name: '', private: true }}
-  {invitees}
+  {people}
   {valid}
   {onclose}
   onroomcreated={(id) => {
@@ -62,8 +62,8 @@
   {/snippet}
   {#snippet children(loading)}
     <RoomInvitees
-      id="create-room-invitees"
-      label={m('room.create.invite')}
+      id="create-room-people"
+      label={m('room.create.add_people')}
       bind:selected
       excludeId={dmPartner?.id}
       disabled={loading || !info?.supportsPrivateRoomHistory}

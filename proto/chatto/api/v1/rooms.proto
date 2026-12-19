@@ -66,7 +66,7 @@ message Room {
   // Whether clients show room invitations, joins and departures. Absence on older servers
   // means true. Membership state and event delivery are not affected.
   optional bool show_membership_events = 12;
-  // True when a channel requires an invitation or a manager add for access.
+  // True when a channel does not permit self-service joins.
   // This value is fixed at creation.
   bool private = 13;
   // Format of this channel. Direct-message rooms report UNSPECIFIED.
@@ -566,7 +566,11 @@ service RoomService {
   // Gets effective member rows for the requested accounts. Uses the same
   // authorization as GetMember; omits unknown accounts and nonmembers.
   rpc BatchGetMembers(BatchGetMembersRequest) returns (BatchGetMembersResponse);
-  // Adds an account as an explicit channel-room member. room.manage for this
+  // Adds an account immediately. In a conversation, active human members
+  // can add other active humans unless room.invite is denied. This takes
+  // precedence over manager access and names the participant in history.
+  // Adding a current member does not change their history access.
+  // For other channel-room adds, room.manage for this
   // room or user.manage-accounts overrides the target's missing room.join.
   // Bot owners and bot.manage holders may also add bots, but without either
   // override the acting human needs effective room.join. The bot's own

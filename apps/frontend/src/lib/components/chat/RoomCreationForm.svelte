@@ -1,11 +1,11 @@
-<!-- @component Run the room creation steps once and resume failed joins or invitations in the same room. -->
+<!-- @component Run the room creation steps once and resume failed membership changes in the same room. -->
 <script lang="ts">
   import { onDestroy, type Snippet } from 'svelte';
   import { StaleResponseError } from '@chatto/client/api/connect';
   import { ConnectError } from '@connectrpc/connect';
   import { createRoomCommandAPI, type RoomCommandAPI } from '@chatto/client/api/rooms';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
-  import { sendRoomInvitations, type Invitee } from './sendRoomInvitations';
+  import { submitRoomMembers, type SelectedPerson } from './submitRoomMembers';
   import { m } from '$lib/i18n/messages';
   import { registerServerQueryCacheRemovalListener } from '$lib/query/cacheRegistry';
   import { useServerScope } from '$lib/state/server/scope.svelte';
@@ -20,7 +20,7 @@
     submitLabel,
     submitIcon,
     room,
-    invitees = [],
+    people = [],
     valid,
     visible = $bindable(true),
     onclose,
@@ -32,7 +32,7 @@
     submitLabel: string;
     submitIcon: string;
     room: Parameters<RoomCommandAPI['createRoom']>[0];
-    invitees?: readonly Invitee[];
+    people?: readonly SelectedPerson[];
     valid: boolean;
     visible?: boolean;
     onclose?: () => void;
@@ -49,11 +49,11 @@
   let created = $state<{
     id: string;
     join: boolean;
-    pending: { recipient: Invitee; retry: boolean; message?: string }[];
+    pending: { recipient: SelectedPerson; retry: boolean; message?: string }[];
   } | null>(null);
-  const hasFailedInvites = $derived(created?.pending.some((item) => item.message) ?? false);
+  const hasFailedAdds = $derived(created?.pending.some((item) => item.message) ?? false);
   const canSubmit = $derived(
-    created ? !hasFailedInvites || created.pending.some((item) => item.retry) : valid
+    created ? !hasFailedAdds || created.pending.some((item) => item.retry) : valid
   );
 
   // A reset can discard a successful create response. Dismiss this submission
@@ -83,7 +83,7 @@
     error = null;
     try {
       if (!created) {
-        const pending = invitees.map((recipient) => ({ recipient, retry: true }));
+        const pending = people.map((recipient) => ({ recipient, retry: true }));
         const join = !room.private;
         const result = await api.createRoom({
           description: null,
@@ -115,7 +115,12 @@
       if (!current()) return;
       if (saved.pending.length) {
         const recipients = saved.pending.filter((item) => item.retry).map((item) => item.recipient);
-        const failed = await sendRoomInvitations(scope, saved.id, recipients, current);
+        const failed = await submitRoomMembers(
+          recipients,
+          current,
+          'room.create.person_failed',
+          (userId) => api.addMember({ roomId: saved.id, userId, includeHistory: false })
+        );
         if (!current()) return;
         if (failed.length) {
           saved.pending = failed.map((item) => ({ ...item, retry: true }));
@@ -152,23 +157,23 @@
   onclose={close}
 >
   {#snippet secondaryActions()}
-    {#if created && hasFailedInvites && !loading && !error}
+    {#if created && hasFailedAdds && !loading && !error}
       {@const result = created}
       <Button type="button" variant="secondary" onclick={() => onroomcreated?.(result.id)}
         >{m('chat.user_menu.send_message')}</Button
       >
     {/if}
   {/snippet}
-  {#if created && (error || hasFailedInvites)}
+  {#if created && (error || hasFailedAdds)}
     <p role="status">
       {conversation ? m('room.create.conversation_started') : m('room.management.room_created')}
     </p>
-    {#if hasFailedInvites}
+    {#if hasFailedAdds}
       <fieldset class="flex min-w-0 flex-col gap-2" disabled={loading}>
-        <legend class="mb-2 font-medium">{m('room.create.retry_invitations')}</legend>
+        <legend class="mb-2 font-medium">{m('room.create.add_people')}</legend>
         {#each created.pending as item (item.recipient.id)}
           <Checkbox
-            id={`retry-invitation-${item.recipient.id}`}
+            id={`retry-add-${item.recipient.id}`}
             bind:checked={item.retry}
             label={item.message}
           />

@@ -34,7 +34,7 @@
     },
     "privateRooms": {
       "name": "Stanze private",
-      "description": "Puoi entrare su invito o se un amministratore della stanza ti aggiunge."
+      "description": "Crea stanze private e conversazioni di gruppo."
     },
     "markServerRead": {
       "name": "Segna il server come letto",

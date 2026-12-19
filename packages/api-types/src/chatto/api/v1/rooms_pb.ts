@@ -177,7 +177,7 @@ export class Room extends Message<Room> {
   showMembershipEvents?: boolean;
 
   /**
-   * True when a channel requires an invitation or a manager add for access.
+   * True when a channel does not permit self-service joins.
    * This value is fixed at creation.
    *
    * @generated from field: bool private = 13;

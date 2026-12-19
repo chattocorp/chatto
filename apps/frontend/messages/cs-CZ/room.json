@@ -58,14 +58,14 @@
       "access": "Přístup",
       "public": "Veřejná",
       "private": "Soukromá",
-      "invite": "Pozvat lidi",
       "search_more": "Hledat další…",
       "start_conversation": "Zahájit konverzaci",
       "conversation_started": "Konverzace zahájena",
       "open_failed": "Místnost se nepodařilo otevřít. Zkuste to znovu.",
-      "retry_invitations": "Znovu odeslat pozvánky",
       "add_people": "Přidat lidi",
-      "dm_hint": "Pozvánku dostane i {name}. Vaše přímé zprávy zůstanou soukromé."
+      "dm_hint": "Připojí se také {name}. Vaše přímé zprávy zůstanou soukromé.",
+      "person_failed": "Uživatele {name} nelze přidat: {error}",
+      "add_description": "Vybraní lidé se připojí ihned."
     },
     "join": {
       "action": "Připojte se k místnosti",
@@ -89,7 +89,8 @@
       "failed": "Nepodařilo se opustit místnost",
       "join_later": "Můžete se znovu připojit později.",
       "need_invite": "Pro připojení k této místnosti budete potřebovat novou pozvánku.",
-      "rejoin_unknown": "K opětovnému připojení možná budete potřebovat novou pozvánku."
+      "rejoin_unknown": "K opětovnému připojení možná budete potřebovat novou pozvánku.",
+      "conversation": "Jiný člen vás může znovu přidat."
     },
     "directory": {
       "universal_title": "Univerzální místnosti se spojují automaticky",
@@ -214,7 +215,8 @@
         "other": "ostatní"
       },
       "show_less": "ukázat méně",
-      "invited_member": "{sender} zve uživatele {recipient} do této místnosti"
+      "invited_member": "{sender} zve uživatele {recipient} do této místnosti",
+      "added_member": "{sender} přidal uživatele {member}"
     },
     "typing": {
       "one": "{name} píše",
@@ -284,7 +286,7 @@
       "in_voice_call": "V hlasovém hovoru",
       "in_video_call": "Ve videohovoru",
       "remove_failed": "Uživatele se nepodařilo odebrat z místnosti",
-      "remove_from_conversation": "Chcete odebrat uživatele {name} z konverzace? Později jej můžete znovu pozvat. Pokud je aktivita členů viditelná, ostatní uvidí, že jste tohoto člena odebrali.",
+      "remove_from_conversation": "Chcete odebrat uživatele {name} z konverzace? Později jej můžete znovu přidat. Pokud je aktivita členů viditelná, ostatní uvidí, že jste tohoto člena odebrali.",
       "remove_success": "{name} byl odebrán z místnosti",
       "search": "Hledat",
       "invited": "Pozvaní ({count})"

@@ -104,8 +104,8 @@ function column(
 
 /**
  * Direct-message activity has server and per-DM controls. Root messages in a
- * conversation (ADR-134) also use the direct-message policy, but calls and
- * invitations in a conversation stay room activity. Root room messages have
+ * conversation (ADR-134) also use the direct-message policy, but calls stay
+ * room activity. Conversations have no invitations. Root room messages have
  * server, group, and channel-room controls. Inapplicable cells cannot produce
  * the corresponding signal.
  */
@@ -119,14 +119,14 @@ export function notificationPolicyCellApplicable(
   if (field === 'directCalls') {
     return column.kind === 'server' || column.roomKind === RoomKind.DM;
   }
-  if (field === 'roomMessages') {
+  if (field === 'roomMessages' || field === 'roomInvitations') {
     return (
       column.kind === 'server' ||
       column.kind === 'roomGroup' ||
       (column.roomKind === RoomKind.CHANNEL && !column.isConversation)
     );
   }
-  if (field === 'roomInvitations' || field === 'roomCalls') {
+  if (field === 'roomCalls') {
     return (
       column.kind === 'server' ||
       column.kind === 'roomGroup' ||

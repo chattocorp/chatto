@@ -58,14 +58,14 @@
       "access": "Juurdepääs",
       "public": "Avalik",
       "private": "Privaatne",
-      "invite": "Kutsuge inimesi",
       "search_more": "Otsi teisi…",
       "start_conversation": "Alusta vestlust",
       "conversation_started": "Vestlus algas",
       "open_failed": "Ruumi ei saanud avada. Proovige uuesti.",
-      "retry_invitations": "Saada kutsed uuesti",
       "add_people": "Lisage inimesi",
-      "dm_hint": "Kutse saab ka {name}. Teie otsesõnumid jäävad privaatseks."
+      "dm_hint": "Liitub ka {name}. Teie otsesõnumid jäävad privaatseks.",
+      "person_failed": "Kasutajat {name} ei saanud lisada: {error}",
+      "add_description": "Valitud inimesed liituvad kohe."
     },
     "join": {
       "action": "Liituge ruumiga",
@@ -89,7 +89,8 @@
       "failed": "Ruumi lahkumine ebaõnnestus",
       "join_later": "Saate hiljem uuesti liituda.",
       "need_invite": "Selle ruumiga liitumiseks vajad uut kutset.",
-      "rejoin_unknown": "Uuesti liitumiseks võid vajada uut kutset."
+      "rejoin_unknown": "Uuesti liitumiseks võid vajada uut kutset.",
+      "conversation": "Teine liige saab sind uuesti lisada."
     },
     "directory": {
       "universal_title": "Universaalsed ruumid liidetakse automaatselt",
@@ -214,7 +215,8 @@
         "other": "teised"
       },
       "show_less": "näita vähem",
-      "invited_member": "{sender} kutsus kasutaja {recipient} sellesse ruumi"
+      "invited_member": "{sender} kutsus kasutaja {recipient} sellesse ruumi",
+      "added_member": "{sender} lisas kasutaja {member}"
     },
     "typing": {
       "one": "{name} kirjutab",
@@ -284,7 +286,7 @@
       "in_voice_call": "Häälkõnes",
       "in_video_call": "Videokõnes",
       "remove_failed": "Kasutajat ei õnnestunud toast eemaldada",
-      "remove_from_conversation": "Kas eemaldada {name} vestlusest? Ta saab hiljem uuesti kutse saada. Kui liikmete tegevus on nähtav, näevad teised, et sina eemaldasid selle liikme.",
+      "remove_from_conversation": "Kas eemaldada {name} vestlusest? Ta saab hiljem uuesti lisada. Kui liikmete tegevus on nähtav, näevad teised, et sina eemaldasid selle liikme.",
       "remove_success": "{name} eemaldati toast",
       "search": "Otsi",
       "invited": "Kutsutud ({count})"

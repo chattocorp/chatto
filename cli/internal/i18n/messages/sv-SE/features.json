@@ -34,7 +34,7 @@
     },
     "privateRooms": {
       "name": "Privata rum",
-      "description": "Du kan gå med via en inbjudan eller när en rumsansvarig lägger till dig."
+      "description": "Skapa privata rum och gruppkonversationer."
     },
     "markServerRead": {
       "name": "Markera servern som läst",

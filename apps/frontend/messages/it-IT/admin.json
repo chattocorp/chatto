@@ -257,6 +257,8 @@
         "visibility_title": "Visibilità",
         "membership_events_title": "Attività dei membri",
         "show_membership_events": "Mostra inviti, ingressi e uscite",
+        "conversation_access": "I membri possono aggiungere persone direttamente.",
+        "show_conversation_events": "Mostra ingressi e uscite",
         "membership_events_description": "Si applica anche alla cronologia della stanza. Nascondere questa attività non la elimina.",
         "membership_events_unavailable": "Aggiorna questo server per modificare la visualizzazione dell’attività dei membri.",
         "visibility_subtitle": "Scegli chi è membro di questa stanza.",

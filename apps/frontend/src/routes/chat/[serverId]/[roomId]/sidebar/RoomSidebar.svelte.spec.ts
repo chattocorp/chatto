@@ -542,13 +542,8 @@ describe('RoomSidebar', () => {
       );
       const onOpenProfile = vi.fn();
       const data = roomData([], 0, false);
-      const isConversation = activation === 'click' || activation === 'Enter';
       const view = render(RoomSidebarTestHarness, {
-        roomData: {
-          ...data,
-          room: { ...data.room, isConversation },
-          isConversationMember: isConversation
-        },
+        roomData: data,
         canBanRoomMembers: true,
         pendingInviteesStore: mockPendingInvitee(),
         onOpenProfile
@@ -577,6 +572,26 @@ describe('RoomSidebar', () => {
       expect(onOpenProfile).toHaveBeenCalledWith('user-9');
     }
   );
+
+  it('shows Add people without requesting invitees for a conversation', async () => {
+    const data = roomData([], 0, false);
+    const onInviteMember = vi.fn();
+    const pendingInviteesStore = mockPendingInvitee();
+    const retain = vi.spyOn(pendingInviteesStore, 'retain');
+    const view = render(RoomSidebarTestHarness, {
+      roomData: {
+        ...data,
+        room: { ...data.room, isConversation: true },
+        isConversationMember: true
+      },
+      pendingInviteesStore,
+      onInviteMember
+    });
+    await view.getByRole('button', { name: 'Add people', exact: true }).click();
+    expect(onInviteMember).toHaveBeenCalledOnce();
+    expect(retain).not.toHaveBeenCalled();
+    expect(view.container.textContent).not.toContain('Invited');
+  });
 
   it.each(['desktop', 'overlay'] as const)(
     'shows the invitation action above the member list in the %s pane',
@@ -2883,7 +2898,7 @@ describe('RoomSidebar', () => {
       expect(!!buttonByText(container, 'Moderate…')).toBe(canModerate);
       await getByRole('button', { name: 'Remove from conversation' }).click();
       const confirm = getByRole('dialog', { name: 'Remove from conversation' });
-      await expect.element(confirm).toHaveTextContent('They can be invited again.');
+      await expect.element(confirm).toHaveTextContent('They can be added again.');
       await expect.element(confirm).toHaveTextContent('others can see that you removed them');
       expect(container.querySelector('#remove-room-user-reason')).toBeNull();
       expect(container.querySelector('#remove-room-user-suspension')).toBeNull();

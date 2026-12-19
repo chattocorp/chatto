@@ -34,7 +34,7 @@
     },
     "privateRooms": {
       "name": "Private rom",
-      "description": "Du kan bli med via en invitasjon eller når en romadministrator legger deg til."
+      "description": "Opprett private rom og gruppesamtaler."
     },
     "markServerRead": {
       "name": "Merk serveren som lest",

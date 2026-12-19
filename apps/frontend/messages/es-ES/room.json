@@ -58,14 +58,14 @@
       "access": "Acceso",
       "public": "Pública",
       "private": "Privada",
-      "invite": "Invitar a personas",
       "search_more": "Buscar a más personas…",
       "start_conversation": "Iniciar conversación",
       "conversation_started": "Conversación iniciada",
       "open_failed": "No se ha podido abrir la sala. Vuelve a intentarlo.",
-      "retry_invitations": "Reenviar invitaciones",
       "add_people": "Añadir personas",
-      "dm_hint": "{name} también recibirá una invitación. Vuestros mensajes directos seguirán siendo privados."
+      "dm_hint": "{name} también se unirá. Vuestros mensajes directos seguirán siendo privados.",
+      "person_failed": "No se pudo añadir a {name}: {error}",
+      "add_description": "Las personas seleccionadas se unirán de inmediato."
     },
     "join": {
       "action": "Unirse a la sala",
@@ -89,7 +89,8 @@
       "failed": "No se pudo salir de la habitación",
       "join_later": "Puedes volver a unirte más tarde.",
       "need_invite": "Necesitarás una nueva invitación para unirte a esta sala.",
-      "rejoin_unknown": "Es posible que necesites una nueva invitación para volver a unirte."
+      "rejoin_unknown": "Es posible que necesites una nueva invitación para volver a unirte.",
+      "conversation": "Otro miembro puede volver a añadirte."
     },
     "directory": {
       "universal_title": "Las salas universales se unen automáticamente",
@@ -214,7 +215,8 @@
         "other": "otros"
       },
       "show_less": "mostrar menos",
-      "invited_member": "{sender} invitó a {recipient} a esta sala"
+      "invited_member": "{sender} invitó a {recipient} a esta sala",
+      "added_member": "{sender} añadió a {member}"
     },
     "typing": {
       "one": "{name} está escribiendo",
@@ -284,7 +286,7 @@
       "in_voice_call": "En una llamada de voz",
       "in_video_call": "En una videollamada",
       "remove_failed": "No se pudo eliminar al usuario de la sala",
-      "remove_from_conversation": "¿Quieres eliminar a {name} de la conversación? Puedes volver a invitar a esta persona. Si la actividad de los miembros es visible, los demás podrán ver que tú eliminaste a esta persona.",
+      "remove_from_conversation": "¿Quieres eliminar a {name} de la conversación? Puedes volver a añadir a esta persona. Si la actividad de los miembros es visible, los demás podrán ver que tú eliminaste a esta persona.",
       "remove_success": "Se eliminó a {name} de la sala",
       "search": "Buscar",
       "invited": "Personas invitadas ({count})"

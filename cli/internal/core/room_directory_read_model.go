@@ -720,7 +720,7 @@ func (s *RoomDirectoryReadModel) roomViewerState(ctx context.Context, actorID st
 
 	var invitation *RoomInvitationState
 	canAccept := false
-	if !isMember && s.invitations != nil && !room.GetArchived() && !room.GetUniversal() {
+	if !isMember && s.invitations != nil && !isConversation(room) && !room.GetArchived() && !room.GetUniversal() {
 		if v, ok := s.invitations.projection.Projection().pending(room.Id, actorID, time.Now()); ok {
 			invitation = &v
 			hasUnread, err = s.unread.HasUnread(ctx, kind, actorID, room.Id)
@@ -734,7 +734,7 @@ func (s *RoomDirectoryReadModel) roomViewerState(ctx context.Context, actorID st
 		}
 	}
 	canInvite := false
-	if kind == KindChannel {
+	if kind == KindChannel && (!isConversation(room) || s.permissions.users.activeHuman(actorID)) {
 		canInvite, err = s.permissions.CanInviteToRoom(withPrivilegedModeEvaluation(ctx, actorID, false), actorID, room.Id, isMember)
 	}
 	if err != nil {
@@ -785,7 +785,7 @@ func (s *RoomDirectoryReadModel) canSeeRoom(ctx context.Context, actorID string,
 	if err != nil {
 		return false, err
 	}
-	if room.GetArchived() || room.GetUniversal() {
+	if isConversation(room) || room.GetArchived() || room.GetUniversal() {
 		return false, nil
 	}
 	_, invited := s.invitations.projection.Projection().pending(roomID, actorID, time.Now())

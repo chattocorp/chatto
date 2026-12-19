@@ -34,7 +34,7 @@
     },
     "privateRooms": {
       "name": "Salas privadas",
-      "description": "Você pode entrar por convite ou quando alguém que gerencia a sala adiciona você."
+      "description": "Crie salas privadas e conversas de grupo."
     },
     "markServerRead": {
       "name": "Marcar servidor como lido",

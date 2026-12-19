@@ -257,6 +257,8 @@
         "visibility_title": "Görünürlük",
         "membership_events_title": "Üye etkinliği",
         "show_membership_events": "Davetleri, katılımları ve ayrılmaları göster",
+        "conversation_access": "Üyeler doğrudan kişi ekleyebilir.",
+        "show_conversation_events": "Katılmaları ve ayrılmaları göster",
         "membership_events_description": "Bu ayar oda geçmişi için de geçerlidir. Etkinliği gizlemek onu silmez.",
         "membership_events_unavailable": "Üye etkinliğinin gösterimini değiştirmek için bu sunucuyu güncelleyin.",
         "visibility_subtitle": "Bu odanın üyelerini seçin.",

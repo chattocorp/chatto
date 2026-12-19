@@ -44,9 +44,13 @@ then uses room and server decisions only.
    conversations. A room in a group still requires `room.create`
    in that group.
 3. **Permissions.** A conversation resolves room-scope permissions from room
-   and server decisions. Room-group decisions do not apply. The private-room
-   rules of FDR-019 apply unchanged: membership only by invitation or a
-   manager add, no discovery, and no self-service join.
+   and server decisions. Room-group decisions do not apply. A conversation has no
+   invitations, discovery or self-service join. Use `RoomService.AddMember`
+   to add people immediately. `CreateRoomInvitation` rejects the request
+   so a caller cannot add someone when it expects a choice to accept.
+   A pending invitation has no effect while the room is a conversation.
+   If a manager moves the room into a group before expiry, the invitation
+   can become active again. Historical invitation rows stay in the timeline.
 4. **Move.** A manager can move a conversation into a room group. It then
    becomes a private room in that group. The manager needs `room.manage` in
    the room and in the target group. A room in a group cannot move out of its
@@ -60,11 +64,20 @@ then uses room and server decisions only.
 7. **Sidebar.** Clients show the conversations of a member together with the
    DMs, not in a room-group section.
 8. **Members have equal rights.** The creator is the first member and has no
-   special rights. Each human member can invite people unless a decision
-   denies `room.invite`. Each human member of an active conversation can use
+   special rights. In an active conversation, each active human member
+   can add another active human unless a decision denies `room.invite` or
+   the target has a room suspension. Check without privileged mode. The
+   target does not need `room.join`. A participant add writes one join fact
+   with the new member as actor and the participant in `added_by_user_id`.
+   Use participant attribution if the actor also qualifies as a manager.
+   Independent manager adds keep their audit record and anonymous join.
+   A restricted add uses the last EVT position in the room before
+   the add. The room guard protects that position (FDR-019).
+   Each human member of an active conversation can use
    `RemoveMember` to remove any other member, including the creator. This
    ends membership only. Membership activity shows who removed whom.
-   A member can invite the person again. Suspension
+   A member can add a person again after they leave or are removed.
+   A future version can let people block further adds. Suspension
    still requires `room.remove-member`. These rules need no stored grants.
    They stop when the conversation moves into a room group.
 9. **Notifications.** Root messages in a conversation are direct messages for

@@ -34,7 +34,7 @@
     },
     "privateRooms": {
       "name": "Salons privés",
-      "description": "Vous pouvez rejoindre le salon sur invitation ou si un responsable du salon vous ajoute."
+      "description": "Créez des salons privés et des conversations de groupe."
     },
     "markServerRead": {
       "name": "Marquer le serveur comme lu",

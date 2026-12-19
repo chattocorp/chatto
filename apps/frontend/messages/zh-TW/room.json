@@ -58,14 +58,14 @@
       "access": "存取權限",
       "public": "公開",
       "private": "私人",
-      "invite": "邀請成員",
       "search_more": "尋找更多人…",
       "start_conversation": "開始對話",
       "conversation_started": "交談已開始",
       "open_failed": "無法開啟房間。請再試一次。",
-      "retry_invitations": "重新傳送邀請",
       "add_people": "新增成員",
-      "dm_hint": "{name} 也會收到邀請。你們的私訊仍會保密。"
+      "dm_hint": "{name} 也會加入。你們的私訊仍會保密。",
+      "person_failed": "無法新增 {name}：{error}",
+      "add_description": "所選人員會立即加入。"
     },
     "join": {
       "action": "加入聊天室",
@@ -89,7 +89,8 @@
       "failed": "無法離開聊天室",
       "join_later": "之後仍可重新加入。",
       "need_invite": "你需要新的邀請才能加入此房間。",
-      "rejoin_unknown": "你可能需要新的邀請才能重新加入。"
+      "rejoin_unknown": "你可能需要新的邀請才能重新加入。",
+      "conversation": "其他成員可以再次新增你。"
     },
     "directory": {
       "universal_title": "全員聊天室會自動加入",
@@ -214,7 +215,8 @@
         "other": "其他人"
       },
       "show_less": "顯示較少",
-      "invited_member": "{sender} 邀請了 {recipient} 加入此房間"
+      "invited_member": "{sender} 邀請了 {recipient} 加入此房間",
+      "added_member": "{sender} 新增了 {member}"
     },
     "typing": {
       "one": "{name} 正在輸入",
@@ -284,7 +286,7 @@
       "in_voice_call": "正在語音通話",
       "in_video_call": "正在視訊通話",
       "remove_failed": "無法將使用者移出聊天室",
-      "remove_from_conversation": "要將 {name} 移出對話嗎？之後可以再次邀請對方。顯示成員動態時，其他人可以看到是你移除了此人。",
+      "remove_from_conversation": "要將 {name} 移出對話嗎？之後可以再次新增對方。顯示成員動態時，其他人可以看到是你移除了此人。",
       "remove_success": "已將 {name} 移出聊天室",
       "search": "搜尋",
       "invited": "已邀請（{count}）"

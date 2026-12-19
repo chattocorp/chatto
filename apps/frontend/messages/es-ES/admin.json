@@ -257,6 +257,8 @@
         "visibility_title": "Visibilidad",
         "membership_events_title": "Actividad de miembros",
         "show_membership_events": "Mostrar invitaciones, entradas y salidas",
+        "conversation_access": "Los miembros pueden añadir personas directamente.",
+        "show_conversation_events": "Mostrar entradas y salidas",
         "membership_events_description": "También se aplica al historial de la sala. Ocultar esta actividad no la elimina.",
         "membership_events_unavailable": "Actualiza este servidor para cambiar cómo se muestra la actividad de miembros.",
         "visibility_subtitle": "Elige quién es miembro de esta sala.",

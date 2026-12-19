@@ -15,6 +15,7 @@ export const RoomInvitationService = {
   typeName: "chatto.api.v1.RoomInvitationService",
   methods: {
     /**
+     * Conversations do not support invitations. Use RoomService.AddMember instead.
      * Requires room membership and room.invite. A duplicate from the same sender returns the pending invitation.
      * A pending invitation from a different sender returns INVALID_ARGUMENT.
      *
@@ -61,7 +62,7 @@ export const RoomInvitationService = {
     },
     /**
      * Lists unexpired pending invitees by recipient ID. Default 50, maximum 100.
-     * Requires membership in an active, non-universal channel room. Omits
+     * Requires membership in an active, non-universal room in a group. Omits
      * deleted accounts and current members, regardless of acceptance eligibility.
      * While displaying the list, refresh on invitation and membership events.
      * Remove rows at expires_at locally. Expiry sends no event. Check again on

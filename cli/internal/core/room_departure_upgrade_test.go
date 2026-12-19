@@ -147,9 +147,9 @@ func TestRoomDepartureUpgradeSnapshots(t *testing.T) {
 
 	// A rejoins after the upgrade. The removal is now the only leave.
 	rejoin := newEvent("A", joinEvent("R", "A"))
-	rejoin.GetUserJoinedRoom().HistoryFromJoin = true
+	rejoin.GetUserJoinedRoom().HistoryCutoffSeq = seq
 	apply(rejoin)
-	require.Equal(t, seq, directory.Membership.historyCutoff("R", "A"))
+	require.Equal(t, seq-1, directory.Membership.historyCutoff("R", "A"))
 	removal := newRoomRemovalEvent("M", "R", "A", evtv1.RoomMemberRemovalKind_ROOM_MEMBER_REMOVAL_KIND_MODERATION, "")
 	apply(removal)
 	require.Zero(t, directory.Membership.historyCutoff("R", "A"))

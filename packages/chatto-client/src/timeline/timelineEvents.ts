@@ -75,7 +75,12 @@ export type TimelineEventPayload =
       /** A missing or deleted recipient hides this activity. */
       recipient: UserAvatarUserView | null;
     }
-  | { kind: typeof TimelineEventKind.UserJoinedRoom; roomId: string }
+  | {
+      kind: typeof TimelineEventKind.UserJoinedRoom;
+      roomId: string;
+      /** Null for an unavailable profile. Omitted for an unattributed join. */
+      addedBy?: UserAvatarUserView | null;
+    }
   | {
       kind: typeof TimelineEventKind.UserLeftRoom;
       roomId: string;

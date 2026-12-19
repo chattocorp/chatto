@@ -17,6 +17,7 @@ message RoomViewerState {
   // This state is independent of the user's last-read message cursor.
   bool has_unread = 2;
   // Effective room-scoped permission decisions after room state constraints.
+  // room.invite permits direct additions in conversations and invitations in grouped rooms.
   repeated PermissionGrant permissions = 3;
   // Earliest time the current user may create another root message. Absent when
   // slow mode is disabled, expired, or bypassed by moderation permissions.

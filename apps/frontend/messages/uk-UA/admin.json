@@ -257,6 +257,8 @@
         "visibility_title": "Видимість",
         "membership_events_title": "Активність учасників",
         "show_membership_events": "Показувати запрошення, приєднання й виходи",
+        "conversation_access": "Учасники можуть додавати людей напряму.",
+        "show_conversation_events": "Показувати приєднання та виходи",
         "membership_events_description": "Це стосується й історії кімнати. Приховані події не видаляються.",
         "membership_events_unavailable": "Оновіть цей сервер, щоб змінити відображення активності учасників.",
         "visibility_subtitle": "Виберіть, хто є учасником цієї кімнати.",

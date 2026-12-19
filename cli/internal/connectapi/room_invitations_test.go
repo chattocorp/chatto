@@ -306,7 +306,7 @@ func TestPrivateRoomHistoryAdmission(t *testing.T) {
 	require.Equal(t, connect.CodePermissionDenied, errorCode(err))
 }
 
-func TestConversationActivityRespectsInvitationHistory(t *testing.T) {
+func TestConversationActivityRespectsAddHistory(t *testing.T) {
 	env := newConnectAPITestEnv(t)
 	creator := withCaller(env.ctx, env.viewer)
 	member, err := env.core.CreateUser(env.ctx, core.SystemActorID, "activity-member", "Activity Member", "password")
@@ -329,27 +329,18 @@ func TestConversationActivityRespectsInvitationHistory(t *testing.T) {
 		}
 	}
 
-	hidden, err := env.core.PostMessage(env.ctx, core.KindChannel, roomID, env.viewer.Id, "before invitation", nil, "", "", nil, false)
+	hidden, err := env.core.PostMessage(env.ctx, core.KindChannel, roomID, env.viewer.Id, "before add", nil, "", "", nil, false)
 	require.NoError(t, err)
-	invitations := &roomInvitationService{api: env.api}
-	invited, err := invitations.CreateRoomInvitation(creator, connect.NewRequest(&apiv1.CreateRoomInvitationRequest{
-		RoomId: roomID, RecipientId: member.Id, IncludeHistory: false,
-	}))
+	_, err = env.rooms.AddMember(creator, connect.NewRequest(&apiv1.AddMemberRequest{RoomId: roomID, UserId: member.Id}))
 	require.NoError(t, err)
-	pending := env.post(roomID, env.viewer.Id, "while pending", "")
 	check(nil, nil)
-	_, err = invitations.AcceptRoomInvitation(recipient, connect.NewRequest(&apiv1.AcceptRoomInvitationRequest{
-		InvitationId: invited.Msg.Invitation.Id,
-	}))
-	require.NoError(t, err)
-	check(pending.CreatedAt, pending.CreatedAt)
 
 	root, err := env.core.PostMessage(env.ctx, core.KindChannel, roomID, member.Id, "visible", nil, "", "", nil, false)
 	require.NoError(t, err)
 	check(root.CreatedAt, root.CreatedAt)
 	reply, err := env.core.PostMessage(env.ctx, core.KindChannel, roomID, env.viewer.Id, "reply", nil, root.Id, "", nil, false)
 	require.NoError(t, err)
-	// A later reply in a thread from before the invitation is still hidden.
+	// A later reply in a thread from before the add is still hidden.
 	_, err = env.core.PostMessage(env.ctx, core.KindChannel, roomID, env.viewer.Id, "hidden reply", nil, hidden.Id, "", nil, false)
 	require.NoError(t, err)
 	check(reply.CreatedAt, root.CreatedAt)

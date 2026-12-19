@@ -252,6 +252,7 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
       return true;
     },
 
+    /** Add a member immediately. Conversation members can add other people. */
     async addMember(input: {
       roomId: string;
       userId: string;

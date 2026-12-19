@@ -1,17 +1,24 @@
 # FDR-051: Room Invitations
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-18
+**Last reviewed:** 2026-12-19
 
 ## Overview
 
 Room members with `room.invite` can invite existing human server members to a
-channel room. The recipient accepts or declines in the room welcome screen.
+channel room in a room group. The recipient accepts or declines in the room welcome screen.
 
 ## Behavior
 
-- **New group conversation** lets the sender choose people to invite. Chatto first creates a private conversation with the sender as its first member. It then sends an invitation to each selected person. If any invitations fail, the sender can choose which ones to retry or open the conversation without retrying. A retry uses the same conversation. For a chat or voice room in a room group, send invitations after creation. Permission to create a room does not grant permission to invite.
-- In a private room, members with invitation permission can open the invitation
+- Conversations have no invitations. Use **Add people** or
+  `RoomService.AddMember` for immediate membership (ADR-134, FDR-019).
+  `CreateRoomInvitation` rejects conversation requests. Pending invitations
+  to a conversation cannot be answered and give no directory access,
+  list entry, attention or notification. A move into a group can make an
+  unexpired invitation active again. Earlier invitation rows stay in history.
+- In a room group, send invitations after room creation. Permission to
+  create a room does not grant permission to invite. In a private room in
+  a group, members with invitation permission can open the invitation
   dialog from the top of the member list.
 - The invitation dialog names the room and explains the seven-day response
   period. Senders can select several members as removable pills before sending.
@@ -23,7 +30,7 @@ channel room. The recipient accepts or declines in the room welcome screen.
   pending invitation. Sending it again does not extend its expiry or change
   its history choice.
 - The member list of an active, non-universal channel room shows **Invited**
-  when invitations are pending. This includes conversations and voice rooms.
+  when invitations are pending. This includes chat and voice rooms in a group.
   The section order is **Online**, **Bots**, **Invited**, then **Offline**.
   Empty sections stay hidden. Member search also finds invitees. They do
   not count as members, affect the room name or appear as room mention
@@ -60,9 +67,8 @@ channel room. The recipient accepts or declines in the room welcome screen.
   realtime snapshots, and events. The welcome screen gives no indication
   of history access. Acceptance checks the sender's history access
   again when the invitation includes earlier conversations. See FDR-019.
-- The sender must be a room member with `room.invite`. In a conversation, a
-  private room without a room group, every human member can invite unless a
-  decision denies `room.invite` (ADR-134). Acceptance checks that the sender
+- The sender must be a room member with `room.invite`. Acceptance
+  checks that the sender
   still meets these conditions. Suspensions prevent acceptance.
 - Acceptance grants membership without `room.join`. It does not grant message,
   attachment, or call permissions. A repeated acceptance does not join again
@@ -81,7 +87,7 @@ channel room. The recipient accepts or declines in the room welcome screen.
 - Decline and expiry remove the invitation entry. Ordinary room visibility
   rules still apply. A group with no visible content disappears.
 - Invitations apply to human accounts in active, non-universal channel rooms.
-  They do not apply to DMs, bot accounts, the sender, or existing members.
+  They do not apply to conversations, DMs, bot accounts, the sender, or existing members.
 - Invitations use Push notification by default. Recipients can select
   Push notification, In-app notification, Unread dot, or Off at server, group,
   or room scope. Device permission and Do Not Disturb still apply.

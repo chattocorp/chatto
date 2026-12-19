@@ -34,6 +34,13 @@ export function isReviewedStorageChange(diagnostic) {
       diagnostic.type === 'FIELD_NO_DELETE' &&
       diagnostic.message ===
         'Previously present field "2" with name "max_uses" on message "InvitationCreatedEvent" was deleted.') ||
+    // No release or prerelease contains history_from_join (#4001). The operator
+    // of the only main-based server accepted full history on replay for its
+    // single group conversation. Number 3 and the field name remain reserved.
+    (diagnostic.path === 'chatto/core/evt/v1/room_events.proto' &&
+      diagnostic.type === 'FIELD_NO_DELETE' &&
+      diagnostic.message ===
+        'Previously present field "3" with name "history_from_join" on message "UserJoinedRoomEvent" was deleted.') ||
     (diagnostic.path === 'chatto/core/runtime_state/v1/email_delivery.proto' &&
       diagnostic.type === 'FIELD_NO_DELETE' &&
       reviewedEmailDeliveryRemovals.has(diagnostic.message))

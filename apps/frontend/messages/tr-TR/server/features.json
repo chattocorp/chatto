@@ -34,7 +34,7 @@
     },
     "privateRooms": {
       "name": "Özel odalar",
-      "description": "Davetle veya bir oda yöneticisi seni eklediğinde katılabilirsin."
+      "description": "Özel odalar ve grup sohbetleri oluşturun."
     },
     "markServerRead": {
       "name": "Sunucuyu okundu olarak işaretle",

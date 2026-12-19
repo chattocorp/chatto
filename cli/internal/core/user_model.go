@@ -447,3 +447,9 @@ func (m *UserModel) activeHumanIDs() []string {
 	}
 	return result
 }
+
+// activeHuman checks account status without loading profile data.
+func (m *UserModel) activeHuman(userID string) bool {
+	bot, _, exists := m.isBotAndOwner(userID)
+	return exists && !bot && !m.deactivated(userID)
+}

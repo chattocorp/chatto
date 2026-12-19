@@ -82,6 +82,17 @@ describe('SystemEvent', () => {
     expect(container.textContent).toContain('Alice invited Bob to this room');
   });
 
+  it('shows who added whom in a conversation', () => {
+    const event = systemEvent(TimelineEventKind.UserJoinedRoom, 'Alice');
+    event.event = {
+      kind: TimelineEventKind.UserJoinedRoom,
+      roomId: 'room-1',
+      addedBy: { ...event.actor!, id: 'user-2', login: 'bob', displayName: 'Bob' }
+    };
+    const { container } = render(SystemEvent, { props: { event } });
+    expect(container.textContent).toContain('Bob added Alice');
+  });
+
   it('shows who removed whom in a conversation', async () => {
     await loadLocaleMessages('de-DE');
     setReactiveLocale('de-DE');
