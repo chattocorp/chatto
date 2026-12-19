@@ -60,8 +60,8 @@ func (c *ChattoCore) DeleteAttachmentFromStorage(ctx context.Context, attachment
 	return c.mediaModel.DeleteAttachmentFromStorage(ctx, attachment)
 }
 
-func (c *ChattoCore) TryPresignedAttachmentURL(ctx context.Context, attachment *evtv1.Attachment, ttl time.Duration, contentDisposition string) (string, error) {
-	return c.mediaModel.TryPresignedAttachmentURL(ctx, attachment, ttl, contentDisposition)
+func (c *ChattoCore) TryPresignedAttachmentURL(ctx context.Context, attachment *evtv1.Attachment, ttl time.Duration) (string, error) {
+	return c.mediaModel.TryPresignedAttachmentURL(ctx, attachment, ttl)
 }
 
 func (c *ChattoCore) GetStableAttachmentAssetURL(assetID, userID string) StableAssetURL {
