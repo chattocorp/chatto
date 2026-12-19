@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { preloadPublicLocaleMessages } from '$lib/i18n/messages';
-import { setLocale } from '$lib/i18n/runtime';
+import { preloadPublicLocaleMessages, switchLocaleMessages } from '$lib/i18n/messages';
+import { getLocale } from '$lib/i18n/runtime';
 import LoginPage from './+page.svelte';
 
 const mocks = vi.hoisted(() => ({
@@ -275,9 +275,11 @@ describe('origin sign-in page', () => {
       .element(getByRole('link', { name: 'Create an account with email', exact: true }))
       .toHaveAttribute('href', '/register?method=email&redirect=%2Fchat%2Fabc');
 
-    onTestFinished(() => setLocale('en-GB'));
+    // Only switch the messages. Persisting a locale affects other specs in this browser.
     await preloadPublicLocaleMessages();
-    await setLocale('de-DE');
+    const previousLocale = getLocale();
+    onTestFinished(() => switchLocaleMessages(previousLocale));
+    await switchLocaleMessages('de-DE');
     await expect
       .element(getByRole('heading', { name: 'Melde dich an oder erstelle ein Konto' }))
       .toBeVisible();
