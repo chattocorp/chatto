@@ -371,6 +371,12 @@ posts leave file rows unchanged. File and pin updates preserve loaded pages;
 they do not restart the lists. Initial loads, pagination, system-event rows,
 and snapshot recovery still use their collection APIs. Message updates do not
 replace pagination cursors or imply that a gap in a loaded window is complete.
+The Threads indicator checks the current viewer's follow state for each loaded
+unread message notification in a thread. For roots outside the room timeline,
+it batches message reads by room. It reads an omitted root through the thread
+timeline because a deleted root can still have visible replies. A viewer-state
+event supersedes a pending read. These checks do not advance a read cursor.
+
 After a successful thread-read acknowledgement, the root message also uses
 this queue. Acknowledgements that arrive during an active read can require a
 follow-up batch; they do not refresh the timeline window.

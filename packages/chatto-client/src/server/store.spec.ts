@@ -91,6 +91,7 @@ import {
   RealtimeSubscribe
 } from '@chatto/api-types/realtime/v1/realtime_pb';
 import type { RoomAccessLoss } from './storeEvents.js';
+import { NotificationThreadFollows } from './notificationThreadFollows.js';
 import { effect, effectRoot } from '../reactivity/index.js';
 const { apiMocks, eventMocks } = vi.hoisted(() => ({
   eventMocks: {
@@ -5967,6 +5968,83 @@ describe('ServerStateStore realtime resource hints', () => {
 });
 
 describe('ServerStateStore loaded thread state', () => {
+  const target = { roomId: 'R1', threadRootId: 'root' };
+  const root = new Message({
+    id: 'root',
+    roomId: 'R1',
+    thread: { viewerState: { isFollowing: true } }
+  });
+  const resource = { message: root, timeline: messageToTimelineEvent(root, {}) };
+  function changeFollow(store: ServerStateStore, isFollowing: boolean) {
+    store.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        event: new RealtimeEvent({
+          event: {
+            case: 'threadViewerStateChanged',
+            value: {
+              roomId: 'R1',
+              threadRootEventId: 'root',
+              isFollowing
+            }
+          }
+        })
+      })
+    );
+  }
+
+  it('does not use a stale off-window message preview as canonical follow state', async () => {
+    const store = makeStore(new FakeServerConnection([]));
+    const messages = store.rooms.messages('R1');
+    const api: ReturnType<typeof createRoomTimelineAPI> = vi
+      .mocked(createRoomTimelineAPI)
+      .mock.results.at(-1)!.value;
+    vi.mocked(api.getMessage).mockResolvedValue(resource.timeline);
+    await messages.ensureEvent('root');
+    expect(messages.getEventById('root')).toBeTruthy();
+    changeFollow(store, false);
+    expect(store.loadedThreadFollowState('R1', 'root')).toBeNull();
+    await store.waitForRealtimeReconciliation();
+  });
+
+  it('keeps realtime follow changes ahead of a late notification lookup', async () => {
+    const store = makeStore(new FakeServerConnection([]));
+    const follows = new NotificationThreadFollows(store);
+    const stop = follows.connect();
+    const pending = deferred<MessageResource[]>();
+    apiMocks.readMessages.mockReturnValueOnce(pending.promise);
+    follows.sync([target, target]);
+    expect(apiMocks.readMessages).toHaveBeenCalledExactlyOnceWith('R1', ['root']);
+    changeFollow(store, false);
+    pending.resolve([resource]);
+    await flushPromises();
+    expect(follows.follows('R1', 'root')).toBe(false);
+    changeFollow(store, true);
+    expect(follows.follows('R1', 'root')).toBe(true);
+    follows.sync([]);
+    expect(follows.follows('R1', 'root')).toBe(false);
+    stop();
+    await store.waitForRealtimeReconciliation();
+  });
+
+  it('retries failed notification lookups and discards reads after reset', async () => {
+    const store = makeStore(new FakeServerConnection([]));
+    const follows = new NotificationThreadFollows(store);
+    const stop = follows.connect();
+    apiMocks.readMessages.mockRejectedValueOnce(new Error('offline')).mockResolvedValue([resource]);
+    follows.sync([target]);
+    await flushPromises();
+    expect(follows.follows('R1', 'root')).toBe(false);
+    follows.sync([target]);
+    await flushPromises();
+    expect(follows.follows('R1', 'root')).toBe(true);
+    follows.sync([]);
+    follows.sync([target]);
+    store.realtimeProjectionHandler(new RealtimeProjectionUpdate({ reset: true }));
+    await flushPromises();
+    expect(follows.follows('R1', 'root')).toBe(false);
+    stop();
+  });
+
   it('reads follow state from loaded room timelines', async () => {
     const store = makeStore(new FakeServerConnection([]));
     const messages = store.rooms.messages('R1');
