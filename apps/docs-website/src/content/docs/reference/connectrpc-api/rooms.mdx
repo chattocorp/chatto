@@ -201,10 +201,12 @@ Accessible room read states in first-seen request order.
 
 ### CreateRoom
 
-Creates a new channel room. A room in a room group requires permission to
-create rooms in that group. A private room without a group is a
-conversation: a human who can start DMs can create it. Bots cannot create
-conversations. Servers before Chatto 0.7.0 require a group.
+Creates a channel room. In a group, the caller needs room.create and,
+for a Universal room, room.manage in that group. The creator receives
+direct room.manage and room.invite grants for the new room only.
+Invitations also require membership. A human who can start DMs can
+create a private conversation without a group or creator grants.
+Bots cannot create conversations. Servers before Chatto 0.7.0 require a group.
 
 ```http
 POST /api/connect/chatto.api.v1.RoomService/CreateRoom
@@ -221,7 +223,7 @@ Request to create a channel room.
 | `name` | `string` | Visible 1–30-code-point Unicode name of the new channel room. The server trims and stores it in NFC form. Control characters and Unicode line or paragraph separators are rejected. A public room requires a name, and ALREADY_EXISTS reports a public room with an equivalent name. A private room in a group can have an empty or shared name. Leave the name empty for a conversation. Clients show the names of the members instead. |
 | `description` | `string` | Optional room description. |
 | `group_id` | `string` | Room group that should contain the new channel. Required for a public room. Leave it empty with `private` set to create a conversation. |
-| `universal` | `bool` | Whether the new channel should grant effective membership to eligible server members. |
+| `universal` | `bool` | Whether the new channel should grant effective membership to eligible server members. Requires a public room and room.manage in the group. |
 | `threading_mode` | [`RoomThreadingMode`](/reference/connectrpc-api/types/#chatto-api-v1-RoomThreadingMode) | Threading policy for the new channel. UNSPECIFIED selects ENABLED. |
 | `private` | `bool` | Create a private channel and add the caller as its first member. Requires Chatto 0.7.0-beta.0 or later. A private room stays private for its lifetime and cannot be universal. |
 | `format` | [`RoomFormat`](/reference/connectrpc-api/types/#chatto-api-v1-RoomFormat) | Format of the new channel. UNSPECIFIED selects CHAT. |
@@ -242,8 +244,9 @@ Result of creating a room.
 
 ### UpdateRoom
 
-Updates a room's editable metadata. The caller must be allowed to manage
-rooms. Direct-message rooms cannot be universal.
+Updates the selected fields together. The caller needs room.manage
+on the room. Changing Universal from false to true also requires
+room.manage in the room's current group.
 
 ```http
 POST /api/connect/chatto.api.v1.RoomService/UpdateRoom
@@ -262,7 +265,7 @@ mask stay unchanged.
 | `room_id` | `string` | Required. Room to update. |
 | `name` | `optional string` | New visible 1–30-code-point Unicode room name, when changing it. The server trims and stores it in NFC form. Control characters and Unicode line or paragraph separators are rejected. An empty value removes the name of a private room in a group. Conversations cannot have a name. A public room requires a name. CreateRoomRequest.name describes the uniqueness rule. |
 | `description` | `optional string` | New room description, when changing it. Empty clears the description. |
-| `universal` | `optional bool` | New universal membership state, when changing it. Direct-message rooms cannot be universal. |
+| `universal` | `optional bool` | Only public rooms can be Universal. Enabling Universal also requires room.manage in the current group. |
 | `slow_mode_seconds` | `optional uint32` | New per-user root posting interval in seconds. Zero disables slow mode. The maximum supported interval is six hours. Direct-message rooms cannot use slow mode. |
 | `threading_mode` | optional [`RoomThreadingMode`](/reference/connectrpc-api/types/#chatto-api-v1-RoomThreadingMode) | New threading policy. Direct-message rooms cannot set this field, and an explicitly supplied UNSPECIFIED or unknown value is rejected. |
 | `update_mask` | `google.protobuf.FieldMask` | Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, format. Omit to infer populated fields; * selects all editable fields. An explicit empty mask is invalid. Unselected values are ignored. Selected absent values reset the field to its default, subject to field validation. A wildcard preserves format when the request omits its value. |
