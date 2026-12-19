@@ -120,9 +120,9 @@ A universal room adds members according to `room.join`. Members cannot leave it;
 to remove access, change the relevant permissions or suspend the member in that
 room. Archiving hides a room from active lists but does not erase its data.
 
-To make a room universal, a person needs `room.manage` for the room and
+To turn universal on or off, a person needs `room.manage` for the room and
 `server.manage`. `room.manage` alone, for the room or its room group, does not
-permit it. To turn universal off, `room.manage` for the room is sufficient.
+permit it. Other room settings, such as the name, need only `room.manage`.
 
 ## Let members create rooms
 

@@ -124,8 +124,9 @@ Temporary user-targeted restrictions ("mute", "timeout", "suspend") build on the
   allows for the creator at room scope (FDR-019 Decision 18). Rooms from
   bootstrap, seeds, imports and system actors store no creator grants.
   Conversations store none, also after a move into a group (ADR-134).
-- Creating or enabling a Universal room needs `server.manage`, because it
-  adds every eligible member of the server. `room.manage` at room or group
+- Creating a Universal room, or turning Universal on or off, needs
+  `server.manage`, because it adds or removes every eligible member of the
+  server. `room.manage` at room or group
   scope is not sufficient (FDR-019 Decision 19).
 - Fresh `announcements` rooms store an `everyone.message.post` deny and an
   `admin.message.post` allow. Existing rooms are not backfilled when defaults

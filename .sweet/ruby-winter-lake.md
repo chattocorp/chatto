@@ -18,7 +18,7 @@ Create private rooms in room groups. People join by invitation or when a manager
 
 When you create a public or private room in a room group, you can manage it and invite people to it. Chatto gives you these permissions for your new room only. Administrators can remove them. Conversations and rooms that existed before the upgrade do not get them. To let members create and manage their own rooms, allow `room.create` in a room group.
 
-To make a room universal, you now need permission to manage the server as well as the room. Turn it on in the room settings after you create the room. The `RoomService.CreateRoom` and `UpdateRoom` APIs apply the same rule.
+To turn universal on or off, you now need permission to manage the server as well as the room. Change it in the room settings after you create the room. The `RoomService.CreateRoom` and `UpdateRoom` APIs apply the same rule.
 
 Clients can build titles for unnamed private rooms directly from room group responses. Only members of the room receive the IDs for its title.
 
