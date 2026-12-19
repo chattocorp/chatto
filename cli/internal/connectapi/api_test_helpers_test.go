@@ -282,7 +282,7 @@ func (e *connectAPITestEnv) newRoomManager(t testing.TB, login, roomID string) s
 }
 
 // updateRoom applies input through RoomCommands().UpdateRoom and fails the
-// test on error. Enabling Universal also requires room.manage in the group.
+// test on error. Enabling Universal also requires server.manage.
 func (e *connectAPITestEnv) updateRoom(t testing.TB, input core.RoomUpdateInput) {
 	t.Helper()
 	if _, err := e.core.RoomCommands().UpdateRoom(e.ctx, input); err != nil {

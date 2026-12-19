@@ -85,8 +85,8 @@ export const RoomService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Creates a channel room. In a group, the caller needs room.create and,
-     * for a Universal room, room.manage in that group. The creator receives
+     * Creates a channel room. The caller needs room.create in the target
+     * group and, for a Universal room, server.manage. The creator receives
      * direct room.manage and room.invite grants for the new room only.
      * Invitations also require membership. A human who can start DMs can
      * create a private conversation without a group or creator grants.
@@ -103,7 +103,7 @@ export const RoomService = {
     /**
      * Updates the selected fields together. The caller needs room.manage
      * on the room. Changing Universal from false to true also requires
-     * room.manage in the room's current group.
+     * server.manage.
      *
      * @generated from rpc chatto.api.v1.RoomService.UpdateRoom
      */

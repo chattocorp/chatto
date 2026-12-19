@@ -24,8 +24,14 @@ func newRoomManagerForTest(t *testing.T, ctx context.Context, c *ChattoCore, log
 	return manager.Id
 }
 
+func grantUniversalManagementForTest(t *testing.T, ctx context.Context, c *ChattoCore, actorID, roomID string) {
+	t.Helper()
+	require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, roomID, actorID, PermRoomManage))
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, actorID, PermServerManage))
+}
+
 // setRoomUniversalForTest changes the universal flag through the production
-// room command path. actorID needs room.manage on the room and, to enable, its group.
+// room command path. Enabling also requires server.manage.
 func setRoomUniversalForTest(t *testing.T, ctx context.Context, c *ChattoCore, actorID, roomID string, universal bool) *readmodel.Room {
 	t.Helper()
 	room, err := c.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{ActorID: actorID, RoomID: roomID, Universal: &universal})
@@ -79,7 +85,7 @@ func TestRoomCommandModelAuthorization(t *testing.T) {
 	enable := RoomUpdateInput{ActorID: actor.Id, RoomID: room.Id, Universal: new(true)}
 	_, err = commands.UpdateRoom(ctx, enable)
 	require.ErrorIs(t, err, ErrPermissionDenied)
-	require.NoError(t, core.GrantUserGroupPermission(ctx, SystemActorID, groupID, actor.Id, PermRoomManage))
+	require.NoError(t, core.GrantUserPermission(ctx, SystemActorID, actor.Id, PermServerManage))
 	updated, err = commands.UpdateRoom(ctx, enable)
 	require.NoError(t, err)
 	require.True(t, updated.Universal)
@@ -600,7 +606,7 @@ func TestRoomRemovalRejectsUniversalChangeDuringRetry(t *testing.T) {
 	room, err := c.CreateRoom(ctx, SystemActorID, KindChannel, "", "removal-race", "")
 	require.NoError(t, err)
 	roomManagerID := newRoomManagerForTest(t, ctx, c, "removal-race-room-manager", room.Id)
-	require.NoError(t, c.GrantUserGroupPermission(ctx, SystemActorID, room.GroupId, roomManagerID, PermRoomManage))
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, roomManagerID, PermServerManage))
 	_, err = c.JoinRoom(ctx, target.Id, KindChannel, target.Id, room.Id)
 	require.NoError(t, err)
 
@@ -764,4 +770,17 @@ func TestGroupedRoomCreatorPermissions(t *testing.T) {
 	requireCreatorDecisions(t, ctx, c, room.Id, creator.Id, DecisionNone)
 	check(bot.User.Id, room.Id, PermRoomManage, false)
 	check(bot.User.Id, room.Id, PermRoomInvite, false)
+
+	// The bot's server.manage grant is also capped by its owner's permissions.
+	require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, room.Id, creator.Id, PermRoomManage))
+	check(bot.User.Id, room.Id, PermRoomManage, true)
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, bot.User.Id, PermServerManage))
+	_, err = c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: bot.User.Id, GroupID: groupID, Name: "bot universal", Universal: true})
+	require.ErrorIs(t, err, ErrPermissionDenied)
+	enable := RoomUpdateInput{ActorID: bot.User.Id, RoomID: room.Id, Universal: new(true)}
+	_, err = c.RoomCommands().UpdateRoom(ctx, enable)
+	require.ErrorIs(t, err, ErrPermissionDenied)
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, creator.Id, PermServerManage))
+	_, err = c.RoomCommands().UpdateRoom(ctx, enable)
+	require.NoError(t, err)
 }

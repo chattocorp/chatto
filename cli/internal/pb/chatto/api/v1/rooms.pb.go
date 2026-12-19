@@ -759,7 +759,7 @@ type CreateRoomRequest struct {
 	// room. Leave it empty with `private` set to create a conversation.
 	GroupId string `protobuf:"bytes,3,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	// Whether the new channel should grant effective membership to eligible
-	// server members. Requires a public room and room.manage in the group.
+	// server members. Requires a public room and server.manage.
 	Universal bool `protobuf:"varint,4,opt,name=universal,proto3" json:"universal,omitempty"`
 	// Threading policy for the new channel. UNSPECIFIED selects ENABLED.
 	ThreadingMode RoomThreadingMode `protobuf:"varint,5,opt,name=threading_mode,json=threadingMode,proto3,enum=chatto.api.v1.RoomThreadingMode" json:"threading_mode,omitempty"`
@@ -915,7 +915,7 @@ type UpdateRoomRequest struct {
 	// New room description, when changing it. Empty clears the description.
 	Description *string `protobuf:"bytes,3,opt,name=description,proto3,oneof" json:"description,omitempty"`
 	// Only public rooms can be Universal. Enabling Universal also requires
-	// room.manage in the current group.
+	// server.manage.
 	Universal *bool `protobuf:"varint,4,opt,name=universal,proto3,oneof" json:"universal,omitempty"`
 	// New per-user root posting interval in seconds. Zero disables slow mode. The
 	// maximum supported interval is six hours. Direct-message rooms cannot use

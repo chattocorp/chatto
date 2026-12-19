@@ -131,8 +131,8 @@ type RoomServiceClient interface {
 	// Reads up to 100 states under the same authorization as GetRoomReadState.
 	// Missing and inaccessible resources are omitted; duplicates use first-seen order.
 	BatchGetRoomReadStates(context.Context, *connect.Request[v1.BatchGetRoomReadStatesRequest]) (*connect.Response[v1.BatchGetRoomReadStatesResponse], error)
-	// Creates a channel room. In a group, the caller needs room.create and,
-	// for a Universal room, room.manage in that group. The creator receives
+	// Creates a channel room. The caller needs room.create in the target
+	// group and, for a Universal room, server.manage. The creator receives
 	// direct room.manage and room.invite grants for the new room only.
 	// Invitations also require membership. A human who can start DMs can
 	// create a private conversation without a group or creator grants.
@@ -140,7 +140,7 @@ type RoomServiceClient interface {
 	CreateRoom(context.Context, *connect.Request[v1.CreateRoomRequest]) (*connect.Response[v1.CreateRoomResponse], error)
 	// Updates the selected fields together. The caller needs room.manage
 	// on the room. Changing Universal from false to true also requires
-	// room.manage in the room's current group.
+	// server.manage.
 	UpdateRoom(context.Context, *connect.Request[v1.UpdateRoomRequest]) (*connect.Response[v1.UpdateRoomResponse], error)
 	// Archives a room so it is hidden from active room lists. The caller must be
 	// allowed to manage rooms.
@@ -649,8 +649,8 @@ type RoomServiceHandler interface {
 	// Reads up to 100 states under the same authorization as GetRoomReadState.
 	// Missing and inaccessible resources are omitted; duplicates use first-seen order.
 	BatchGetRoomReadStates(context.Context, *connect.Request[v1.BatchGetRoomReadStatesRequest]) (*connect.Response[v1.BatchGetRoomReadStatesResponse], error)
-	// Creates a channel room. In a group, the caller needs room.create and,
-	// for a Universal room, room.manage in that group. The creator receives
+	// Creates a channel room. The caller needs room.create in the target
+	// group and, for a Universal room, server.manage. The creator receives
 	// direct room.manage and room.invite grants for the new room only.
 	// Invitations also require membership. A human who can start DMs can
 	// create a private conversation without a group or creator grants.
@@ -658,7 +658,7 @@ type RoomServiceHandler interface {
 	CreateRoom(context.Context, *connect.Request[v1.CreateRoomRequest]) (*connect.Response[v1.CreateRoomResponse], error)
 	// Updates the selected fields together. The caller needs room.manage
 	// on the room. Changing Universal from false to true also requires
-	// room.manage in the room's current group.
+	// server.manage.
 	UpdateRoom(context.Context, *connect.Request[v1.UpdateRoomRequest]) (*connect.Response[v1.UpdateRoomResponse], error)
 	// Archives a room so it is hidden from active room lists. The caller must be
 	// allowed to manage rooms.

@@ -42,7 +42,7 @@ func TestCompoundRoomUpdateRejectsEveryPartialBatch(t *testing.T) {
 			require.NoError(t, err)
 			room, err := core.CreateRoom(ctx, SystemActorID, KindChannel, "", "before", "before")
 			require.NoError(t, err)
-			require.NoError(t, core.GrantUserGroupPermission(ctx, SystemActorID, room.GroupId, actor.Id, PermRoomManage))
+			grantUniversalManagementForTest(t, ctx, core, actor.Id, room.Id)
 			before, err := core.GetRoom(ctx, KindChannel, room.Id)
 			require.NoError(t, err)
 			filter := evtstream.RoomAggregate(room.Id).AllEventsFilter()
@@ -72,7 +72,7 @@ func TestCompoundRoomUpdateRejectsEveryPartialBatch(t *testing.T) {
 }
 
 func TestCompoundRoomUpdateRetriesAcrossReplicas(t *testing.T) {
-	for _, scenario := range []string{"omitted-name", "name-collision", "permission-revoked"} {
+	for _, scenario := range []string{"omitted-name", "name-collision", "permission-revoked", "server-manage-revoked"} {
 		t.Run(scenario, func(t *testing.T) {
 			ns, _ := testutil.StartNATS(t)
 			first := startReplica(t, ns, testCoreConfig())
@@ -81,7 +81,7 @@ func TestCompoundRoomUpdateRetriesAcrossReplicas(t *testing.T) {
 			require.NoError(t, err)
 			room, err := first.CreateRoom(ctx, SystemActorID, KindChannel, "", "before", "before")
 			require.NoError(t, err)
-			require.NoError(t, first.GrantUserGroupPermission(ctx, SystemActorID, room.GroupId, actor.Id, PermRoomManage))
+			grantUniversalManagementForTest(t, ctx, first, actor.Id, room.Id)
 			concurrentManagerID := newRoomManagerForTest(t, ctx, first, "compound-concurrent-manager", room.Id)
 			second := startReplica(t, ns, first.config)
 			input := RoomUpdateInput{ActorID: actor.Id, RoomID: room.Id, Description: new("after"),
@@ -100,6 +100,11 @@ func TestCompoundRoomUpdateRetriesAcrossReplicas(t *testing.T) {
 				if scenario == "name-collision" {
 					_, err := second.CreateRoom(ctx, SystemActorID, KindChannel, "", "claimed", "")
 					return err
+				}
+				if scenario == "server-manage-revoked" {
+					if err := second.ClearUserPermissionState(ctx, SystemActorID, actor.Id, PermServerManage); err != nil {
+						return err
+					}
 				}
 				if scenario == "permission-revoked" {
 					if err := second.DenyUserRoomPermission(ctx, SystemActorID, room.Id, actor.Id, PermRoomManage); err != nil {
@@ -339,66 +344,6 @@ func TestCompoundRoomCreation(t *testing.T) {
 	}
 }
 
-func TestUniversalEnableRetriesGroupMove(t *testing.T) {
-	for _, compound := range []bool{false, true} {
-		for _, allowed := range []bool{false, true} {
-			t.Run(fmt.Sprintf("compound=%t/allowed=%t", compound, allowed), func(t *testing.T) {
-				ns, _ := testutil.StartNATS(t)
-				first := startReplica(t, ns, testCoreConfig())
-				ctx := testContext(t)
-				target := mustCreateRoomGroup(t, ctx, first, SystemActorID, "target", "")
-				room := mustCreateRoom(t, ctx, first, SystemActorID, KindChannel, seedLobbyID(t, first), "before", "before")
-				manager := newRoomManagerForTest(t, ctx, first, "manager", room.Id)
-				require.NoError(t, first.GrantUserGroupPermission(ctx, SystemActorID, room.GroupId, manager, PermRoomManage))
-				if allowed {
-					require.NoError(t, first.GrantUserGroupPermission(ctx, SystemActorID, target.Id, manager, PermRoomManage))
-				}
-				room, err := first.GetRoom(ctx, KindChannel, room.Id)
-				require.NoError(t, err)
-				second := startReplica(t, ns, first.config)
-				filter := evtstream.RoomAggregate(room.Id).AllEventsFilter()
-				before, err := first.EventPublisher.LastSubjectSeq(ctx, filter)
-				require.NoError(t, err)
-				input := RoomUpdateInput{ActorID: manager, RoomID: room.Id, Universal: new(true)}
-				if compound {
-					input.Name = new("after")
-					input.Description = new("after")
-					input.SlowModeSeconds = new(uint32(30))
-				}
-				attempts := 0
-				updated, err := first.RoomCommands().updateRoom(ctx, input, func(ctx context.Context) error {
-					attempts++
-					if attempts == 1 {
-						return second.RoomLayout().MoveRoomToGroup(ctx, SystemActorID, room.Id, target.Id)
-					}
-					return nil
-				})
-				if allowed {
-					require.NoError(t, err)
-					require.Equal(t, 2, attempts)
-					require.True(t, updated.Universal)
-					require.Equal(t, target.Id, updated.GroupId)
-					if compound {
-						require.Equal(t, "after", updated.Name)
-						require.Equal(t, "after", updated.Description)
-						require.EqualValues(t, 30, updated.SlowModeSeconds)
-					}
-					return
-				}
-				require.ErrorIs(t, err, ErrPermissionDenied)
-				require.Equal(t, 1, attempts)
-				after, err := first.EventPublisher.LastSubjectSeq(ctx, filter)
-				require.NoError(t, err)
-				require.Equal(t, before, after)
-				current, err := first.GetRoom(ctx, KindChannel, room.Id)
-				require.NoError(t, err)
-				room.GroupId = target.Id
-				require.Equal(t, room, current)
-			})
-		}
-	}
-}
-
 func TestRoomCreatorGrantsReplay(t *testing.T) {
 	ns, _ := testutil.StartNATS(t)
 	c := startReplica(t, ns, testCoreConfig())
@@ -458,19 +403,22 @@ func (a *afterCreateAuthorization) authorizeAtStableInputs(ctx context.Context, 
 }
 
 func TestCompoundRoomCreationRechecksPermissions(t *testing.T) {
-	for _, revoked := range []Permission{PermRoomCreate, PermRoomManage} {
+	for _, revoked := range []Permission{PermRoomCreate, PermServerManage} {
 		t.Run(string(revoked), func(t *testing.T) {
 			c, _ := setupTestCore(t)
 			ctx := testContext(t)
 			actor := mustCreateUser(t, ctx, c, SystemActorID, "creator", "Creator", "password123")
 			groupID := seedLobbyID(t, c)
-			for _, perm := range []Permission{PermRoomCreate, PermRoomManage} {
-				require.NoError(t, c.GrantGroupPermission(ctx, SystemActorID, groupID, RoleEveryone, perm))
-			}
+			require.NoError(t, c.GrantGroupPermission(ctx, SystemActorID, groupID, RoleEveryone, PermRoomCreate))
+			require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, actor.Id, PermServerManage))
 			commands := *c.RoomCommands()
 			var conflictSeq uint64
 			commands.authorization = &afterCreateAuthorization{commands.authorization, func() {
-				require.NoError(t, c.ClearGroupPermissionState(ctx, SystemActorID, groupID, RoleEveryone, revoked))
+				if revoked == PermRoomCreate {
+					require.NoError(t, c.ClearGroupPermissionState(ctx, SystemActorID, groupID, RoleEveryone, revoked))
+				} else {
+					require.NoError(t, c.ClearUserPermissionState(ctx, SystemActorID, actor.Id, revoked))
+				}
 				// Force a layout conflict without changing any rooms.
 				mustCreateRoomGroup(t, ctx, c, SystemActorID, "concurrent", "")
 				seq, err := c.EventPublisher.LastStreamSeq(ctx)

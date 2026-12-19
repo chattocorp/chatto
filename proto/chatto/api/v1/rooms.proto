@@ -144,7 +144,7 @@ message CreateRoomRequest {
   // room. Leave it empty with `private` set to create a conversation.
   string group_id = 3;
   // Whether the new channel should grant effective membership to eligible
-  // server members. Requires a public room and room.manage in the group.
+  // server members. Requires a public room and server.manage.
   bool universal = 4;
   // Threading policy for the new channel. UNSPECIFIED selects ENABLED.
   RoomThreadingMode threading_mode = 5;
@@ -178,7 +178,7 @@ message UpdateRoomRequest {
   // New room description, when changing it. Empty clears the description.
   optional string description = 3 [(buf.validate.field).string.max_len = 500];
   // Only public rooms can be Universal. Enabling Universal also requires
-  // room.manage in the current group.
+  // server.manage.
   optional bool universal = 4;
   // New per-user root posting interval in seconds. Zero disables slow mode. The
   // maximum supported interval is six hours. Direct-message rooms cannot use
@@ -524,8 +524,8 @@ service RoomService {
   // Missing and inaccessible resources are omitted; duplicates use first-seen order.
   rpc BatchGetRoomReadStates(BatchGetRoomReadStatesRequest) returns (BatchGetRoomReadStatesResponse);
 
-  // Creates a channel room. In a group, the caller needs room.create and,
-  // for a Universal room, room.manage in that group. The creator receives
+  // Creates a channel room. The caller needs room.create in the target
+  // group and, for a Universal room, server.manage. The creator receives
   // direct room.manage and room.invite grants for the new room only.
   // Invitations also require membership. A human who can start DMs can
   // create a private conversation without a group or creator grants.
@@ -533,7 +533,7 @@ service RoomService {
   rpc CreateRoom(CreateRoomRequest) returns (CreateRoomResponse);
   // Updates the selected fields together. The caller needs room.manage
   // on the room. Changing Universal from false to true also requires
-  // room.manage in the room's current group.
+  // server.manage.
   rpc UpdateRoom(UpdateRoomRequest) returns (UpdateRoomResponse);
   // Archives a room so it is hidden from active room lists. The caller must be
   // allowed to manage rooms.

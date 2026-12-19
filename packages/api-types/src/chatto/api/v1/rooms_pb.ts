@@ -648,7 +648,7 @@ export class CreateRoomRequest extends Message<CreateRoomRequest> {
 
   /**
    * Whether the new channel should grant effective membership to eligible
-   * server members. Requires a public room and room.manage in the group.
+   * server members. Requires a public room and server.manage.
    *
    * @generated from field: bool universal = 4;
    */
@@ -788,7 +788,7 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
 
   /**
    * Only public rooms can be Universal. Enabling Universal also requires
-   * room.manage in the current group.
+   * server.manage.
    *
    * @generated from field: optional bool universal = 4;
    */

@@ -71,6 +71,7 @@ func TestRoomServiceLifecycleCommands(t *testing.T) {
 		t.Fatalf("GrantServerPermission manage: %v", err)
 	}
 
+	require.NoError(t, env.core.GrantUserPermission(env.ctx, core.SystemActorID, env.viewer.Id, core.PermServerManage))
 	createResp, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{
 		Name:          "Connect room 💬",
 		Description:   "created through ConnectRPC",
@@ -584,7 +585,7 @@ func TestRoomServiceMembershipAndModerationCommands(t *testing.T) {
 		time.Sleep(25 * time.Millisecond)
 	}
 	managerID := env.newRoomManager(t, "suspension-room-manager", room.Id)
-	require.NoError(t, env.core.GrantUserGroupPermission(env.ctx, core.SystemActorID, room.GroupId, managerID, core.PermRoomManage))
+	require.NoError(t, env.core.GrantUserPermission(env.ctx, core.SystemActorID, managerID, core.PermServerManage))
 	env.updateRoom(t, core.RoomUpdateInput{
 		ActorID: managerID, RoomID: room.Id, Universal: new(true),
 	})
@@ -2236,7 +2237,8 @@ func TestNotificationServiceDeleteRejectsOccurrenceAfterAccessLoss(t *testing.T)
 	if err != nil {
 		t.Fatalf("CreateRoom: %v", err)
 	}
-	require.NoError(t, env.core.GrantUserGroupPermission(env.ctx, core.SystemActorID, room.GroupId, actor.Id, core.PermRoomManage))
+	require.NoError(t, env.core.GrantUserRoomPermission(env.ctx, core.SystemActorID, room.Id, actor.Id, core.PermRoomManage))
+	require.NoError(t, env.core.GrantUserPermission(env.ctx, core.SystemActorID, actor.Id, core.PermServerManage))
 	env.updateRoom(t, core.RoomUpdateInput{ActorID: actor.Id, RoomID: room.Id, Universal: new(true)})
 	posted, err := env.core.PostMessage(env.ctx, core.KindChannel, room.Id, actor.Id, "access loss target", nil, "", "", nil, false)
 	if err != nil {
@@ -2395,7 +2397,8 @@ func TestNotificationServiceSummaryExcludesImplicitMembershipLossOutsidePage(t *
 	if err != nil {
 		t.Fatalf("CreateRoom implicit: %v", err)
 	}
-	require.NoError(t, env.core.GrantUserGroupPermission(env.ctx, core.SystemActorID, implicitRoom.GroupId, actor.Id, core.PermRoomManage))
+	require.NoError(t, env.core.GrantUserRoomPermission(env.ctx, core.SystemActorID, implicitRoom.Id, actor.Id, core.PermRoomManage))
+	require.NoError(t, env.core.GrantUserPermission(env.ctx, core.SystemActorID, actor.Id, core.PermServerManage))
 	env.updateRoom(t, core.RoomUpdateInput{ActorID: actor.Id, RoomID: implicitRoom.Id, Universal: new(true)})
 	stale := createOccurrence(implicitRoom, "implicit-old-source", baseTime)
 
@@ -3492,7 +3495,9 @@ func TestRoomServiceUniversalPermissions(t *testing.T) {
 	manager, err := c.CreateUser(ctx, core.SystemActorID, "group-manager", "Manager", "password")
 	require.NoError(t, err)
 	require.NoError(t, c.GrantUserGroupPermission(ctx, core.SystemActorID, groupID, manager.Id, core.PermRoomManage))
+	require.NoError(t, c.GrantUserPermission(ctx, core.SystemActorID, manager.Id, core.PermServerManage))
 	rejectCreate(withCaller(env.ctx, manager), false, connect.CodePermissionDenied)
+	require.NoError(t, c.ClearUserPermissionState(ctx, core.SystemActorID, manager.Id, core.PermServerManage))
 	require.NoError(t, c.GrantUserGroupPermission(ctx, core.SystemActorID, groupID, actorID, core.PermRoomCreate))
 	rejectCreate(ctx, false, connect.CodePermissionDenied)
 	rejectCreate(ctx, true, connect.CodeInvalidArgument)
@@ -3521,8 +3526,24 @@ func TestRoomServiceUniversalPermissions(t *testing.T) {
 	require.False(t, res.Msg.Room.Universal)
 	require.Equal(t, "regular", res.Msg.Room.Name)
 	require.Equal(t, "allowed", res.Msg.Room.Description)
-	require.NoError(t, c.GrantUserGroupPermission(ctx, core.SystemActorID, groupID, actorID, core.PermRoomManage))
+
+	// Even a group manager who can create and manage this room needs server.manage.
+	require.NoError(t, c.GrantGroupPermission(ctx, core.SystemActorID, groupID, core.RoleEveryone, core.PermRoomManage))
+	rejectCreate(ctx, false, connect.CodePermissionDenied)
+	rejectUpdate(&apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
+	require.NoError(t, c.ClearGroupPermissionState(ctx, core.SystemActorID, groupID, core.RoleEveryone, core.PermRoomManage))
+
+	require.NoError(t, c.GrantUserPermission(ctx, core.SystemActorID, actorID, core.PermServerManage))
+	_, err = c.CreateServerRole(ctx, core.SystemActorID, "restricted", "Restricted", "")
+	require.NoError(t, err)
+	require.NoError(t, c.AssignServerRole(ctx, core.SystemActorID, actorID, "restricted"))
+	require.NoError(t, c.DenyServerPermission(ctx, core.SystemActorID, "restricted", core.PermServerManage))
+	rejectCreate(ctx, false, connect.CodePermissionDenied)
+	rejectUpdate(&apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
+	require.NoError(t, c.ClearServerPermissionState(ctx, core.SystemActorID, "restricted", core.PermServerManage))
 	create("universal", false, true)
+	require.NoError(t, c.ClearUserRoomPermissionState(ctx, core.SystemActorID, roomID, actorID, core.PermRoomManage))
+	rejectUpdate(&apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
 	require.NoError(t, c.DenyUserRoomPermission(ctx, core.SystemActorID, roomID, actorID, core.PermRoomManage))
 	rejectUpdate(&apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
 	require.NoError(t, c.GrantUserRoomPermission(ctx, core.SystemActorID, roomID, actorID, core.PermRoomManage))
@@ -3533,12 +3554,18 @@ func TestRoomServiceUniversalPermissions(t *testing.T) {
 		require.Equal(t, value, res.Msg.Room.Universal)
 	}
 	set(true)
+
+	// A group manager can move the Universal room. Its creator still has both
+	// permissions to enable it, even without authority over the destination.
 	target, err := c.RoomLayout().CreateRoomGroup(ctx, core.SystemActorID, "destination", "")
 	require.NoError(t, err)
 	require.NoError(t, c.GrantUserGroupPermission(ctx, core.SystemActorID, target.Id, manager.Id, core.PermRoomManage))
 	moved, err := c.RoomLayout().AdminMoveRoomToGroup(ctx, manager.Id, roomID, target.Id)
 	require.NoError(t, err)
 	require.True(t, moved.Universal)
+	set(false)
+	set(true)
+	require.NoError(t, c.ClearUserPermissionState(ctx, core.SystemActorID, actorID, core.PermServerManage))
 	before := tail()
 	set(true)
 	require.Equal(t, before, tail())
