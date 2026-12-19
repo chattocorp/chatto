@@ -33,8 +33,9 @@
     class={[
       'fixed inset-x-0 mobile-sidebar-insets z-40 touch-none bg-black/50 md:hidden',
       !dragging &&
-        'transition-opacity duration-[var(--motion-duration-pane)] ease-[var(--ease-out-expo)] motion-reduce:duration-0',
-      mobileClosed && 'pointer-events-none'
+        'duration-[var(--motion-duration-pane)] ease-[var(--ease-out-expo)] motion-reduce:duration-0',
+      // The panels become inert immediately. Keep blocking taps until the fade ends.
+      mobileClosed ? 'invisible transition-[opacity,visibility]' : !dragging && 'transition-opacity'
     ]}
     style:opacity={progress}
     disabled={mobileClosed}
