@@ -22,15 +22,7 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
   } = $props();
 
   const { store } = useServerScope();
-  const canEnable = $derived.by(() => {
-    const groups = store.roomList.roomGroups;
-    // A move can reach the directory before the management query refreshes.
-    // Rooms outside the directory still have a group on the management read.
-    const group =
-      groups.find((entry) => entry.roomIds.includes(room.id)) ??
-      groups.find((entry) => entry.id === room.groupId);
-    return group?.viewerCanManageGroup === true;
-  });
+  const canEnable = $derived(store.permissions.loaded && store.permissions.canManageServer);
   const original = $derived(room.isUniversal);
   const editable = $derived(original || canEnable);
   // Drop a pending enable when authority changes. A room manager can always disable.
@@ -79,7 +71,7 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
           label={m('admin.rooms_admin.universal_room')}
           description={editable
             ? m('admin.rooms_admin.settings.universal_description')
-            : m('admin.rooms_admin.settings.universal_group_permission')}
+            : m('admin.rooms_admin.settings.universal_server_permission')}
         />
         <Hint>{m('admin.rooms_admin.settings.visibility_help')}</Hint>
       {/snippet}

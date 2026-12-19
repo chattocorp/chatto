@@ -263,7 +263,7 @@
         "membership_events_unavailable": "Ĝisdatigu ĉi tiun servilon por ŝanĝi la montradon de membra agado.",
         "visibility_subtitle": "Elektu, kiu estas membro de ĉi tiu ĉambro.",
         "universal_description": "Ĉiu membro, kiu povas aliĝi al ĉi tiu ĉambro, estas aŭtomate membro.",
-        "universal_group_permission": "Nur tiuj, kiuj rajtas administri ĉi tiun grupon de ĉambroj, povas fari la ĉambron universala.",
+        "universal_server_permission": "Nur tiuj, kiuj rajtas administri la servilon, povas fari la ĉambron universala.",
         "visibility_help": "Uzu universalan ĉambron por novaĵoj, kiujn ĉiuj membroj devas ricevi, ekzemple anoncoj. Membroj ne povas forlasi universalan ĉambron, sed ili povas silentigi ĝin. Se vi malŝaltas la universalan reĝimon, la membroj, kiuj aliĝis antaŭe, restas en la ĉambro.",
         "slow_mode_subtitle": "Limigu, kiom ofte ĉiu membro povas afiŝi en ĉi tiu ĉambro.",
         "slow_mode_interval": "Minimuma tempo inter afiŝoj",

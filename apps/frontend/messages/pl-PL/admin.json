@@ -263,7 +263,7 @@
         "membership_events_unavailable": "Zaktualizuj ten serwer, aby zmienić sposób wyświetlania aktywności członków.",
         "visibility_subtitle": "Wybierz, kto jest członkiem tego pokoju.",
         "universal_description": "Każdy członek, który może dołączyć do tego pokoju, jest jego członkiem automatycznie.",
-        "universal_group_permission": "Tylko osoby z uprawnieniami do zarządzania tą grupą pokoi mogą ustawić pokój jako uniwersalny.",
+        "universal_server_permission": "Tylko osoby z uprawnieniami do zarządzania serwerem mogą ustawić pokój jako uniwersalny.",
         "visibility_help": "Używaj pokoju uniwersalnego do wiadomości, które muszą dotrzeć do wszystkich członków, na przykład ogłoszeń. Członkowie nie mogą opuścić pokoju uniwersalnego, ale mogą go wyciszyć. Jeśli wyłączysz tryb uniwersalny, członkowie, którzy dołączyli wcześniej, pozostaną w pokoju.",
         "slow_mode_subtitle": "Ogranicz, jak często każdy członek może pisać w tym pokoju.",
         "slow_mode_interval": "Minimalny czas między wpisami",

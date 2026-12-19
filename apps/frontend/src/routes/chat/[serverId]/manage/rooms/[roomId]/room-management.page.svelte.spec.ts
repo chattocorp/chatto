@@ -79,10 +79,6 @@ vi.mock(
 );
 
 let server: TestServerScope;
-const roomList = $state({
-  rooms: [],
-  roomGroups: [] as { id: string; roomIds: string[]; viewerCanManageGroup: boolean }[]
-});
 let routeId = '/chat/[serverId]/manage/rooms/[roomId]';
 
 type Section = 'general' | 'members' | 'permissions';
@@ -146,7 +142,6 @@ function managedRoom(
 ) {
   return {
     id: 'shared-room',
-    groupId: 'lobby',
     name,
     description: null,
     archived: overrides.archived ?? false,
@@ -338,12 +333,11 @@ describe('room management page identity and realtime authority', () => {
     queryClient.clear();
     vi.clearAllMocks();
     mocks.projectionHandlers = [];
-    roomList.roomGroups = [{ id: 'lobby', roomIds: ['shared-room'], viewerCanManageGroup: true }];
     server = createTestServerScope({
       serverId: 'server-a',
-      permissions: { canManageRooms: true, canAdminManageRoles: true },
+      permissions: { canManageRooms: true, canAdminManageRoles: true, canManageServer: true },
       serverInfo: { limitedFeatures: ['independentSlowMode'] },
-      store: { roomList, adminRoomLayout: { refresh: mocks.refreshLayout } }
+      store: { roomList: { rooms: [] }, adminRoomLayout: { refresh: mocks.refreshLayout } }
     });
     mocks.refreshLayout.mockResolvedValue(undefined);
     mocks.goto.mockResolvedValue(undefined);
@@ -804,20 +798,21 @@ describe('room management page identity and realtime authority', () => {
       )
     );
   });
-  it('blocks enabling Universal without current group authority and drops a stale draft', async () => {
+  it('blocks enabling Universal without server.manage and drops a stale draft', async () => {
     serveRoom(managedRoom('general'));
-    roomList.roomGroups = [];
+    server.permissions.loaded = false;
     const { container } = renderSections('general');
     await settle();
     const checkbox = container.querySelector('#room-settings-universal') as HTMLInputElement;
     expect(checkbox.disabled).toBe(true);
-    roomList.roomGroups = [{ id: 'lobby', roomIds: [], viewerCanManageGroup: false }];
+    server.permissions.loaded = true;
+    server.permissions.canManageServer = false;
     flushSync();
     expect(checkbox.disabled).toBe(true);
     expect(checkbox).toHaveAccessibleDescription(
-      'Only people who can manage this room group can make the room Universal.'
+      'Only people who can manage the server can make a room Universal.'
     );
-    roomList.roomGroups[0].viewerCanManageGroup = true;
+    server.permissions.canManageServer = true;
     flushSync();
     expect(checkbox).toHaveAccessibleDescription(
       'Every member who can join this room is a member automatically.'
@@ -825,11 +820,7 @@ describe('room management page identity and realtime authority', () => {
     checkbox.click();
     flushSync();
     expect(checkbox.checked).toBe(true);
-    roomList.roomGroups.push({
-      id: 'destination',
-      roomIds: ['shared-room'],
-      viewerCanManageGroup: false
-    });
+    server.permissions.canManageServer = false;
     flushSync();
     expect(checkbox.disabled).toBe(true);
     expect(checkbox.checked).toBe(false);
@@ -837,20 +828,14 @@ describe('room management page identity and realtime authority', () => {
     checkbox.form?.requestSubmit();
     await settle();
     expect(mocks.updateRoom).not.toHaveBeenCalled();
-    roomList.roomGroups[1].viewerCanManageGroup = true;
+    server.permissions.canManageServer = true;
     flushSync();
     expect(checkbox.disabled).toBe(false);
     expect(checkbox.checked).toBe(false);
-    checkbox.click();
-    flushSync();
-    roomList.roomGroups[1].viewerCanManageGroup = false;
-    flushSync();
-    expect(checkbox.checked).toBe(false);
-    expect(checkbox.disabled).toBe(true);
   });
 
-  it('lets a room manager disable Universal without group authority', async () => {
-    roomList.roomGroups = [];
+  it('lets a room manager disable Universal without server.manage', async () => {
+    server.permissions.canManageServer = false;
     serveRoom(managedRoom('general', { isUniversal: true }));
     const { container } = renderSections('general');
     await settle();
@@ -865,7 +850,7 @@ describe('room management page identity and realtime authority', () => {
     expect(checkbox.checked).toBe(false);
   });
 
-  it('omits Universal for private rooms even with group authority', async () => {
+  it('omits Universal for private rooms even with server.manage', async () => {
     serveRoom(managedRoom('private', { isPrivate: true }));
     const { container } = renderSections('general');
     await settle();

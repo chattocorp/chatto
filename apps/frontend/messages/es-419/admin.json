@@ -263,7 +263,7 @@
         "membership_events_unavailable": "Actualiza este servidor para cambiar cómo se muestra la actividad de miembros.",
         "visibility_subtitle": "Elige quién es miembro de esta sala.",
         "universal_description": "Todos los miembros que pueden unirse a esta sala son miembros automáticamente.",
-        "universal_group_permission": "Solo quienes pueden administrar este grupo de salas pueden hacer que la sala sea universal.",
+        "universal_server_permission": "Solo quienes pueden administrar el servidor pueden hacer que la sala sea universal.",
         "visibility_help": "Usa una sala universal para noticias que deben recibir todos los miembros, como los anuncios. Los miembros no pueden salir de una sala universal, pero sí pueden silenciarla. Si desactivas la opción universal, los miembros que se unieron antes siguen en la sala.",
         "slow_mode_subtitle": "Limita la frecuencia con la que cada miembro puede publicar en esta sala.",
         "slow_mode_interval": "Tiempo mínimo entre publicaciones",

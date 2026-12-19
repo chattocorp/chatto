@@ -263,7 +263,7 @@
         "membership_events_unavailable": "Liikmete tegevuse kuvamise muutmiseks uuenda seda serverit.",
         "visibility_subtitle": "Valige, kes on selle ruumi liige.",
         "universal_description": "Iga liige, kes saab selle ruumiga liituda, on automaatselt selle liige.",
-        "universal_group_permission": "Toa saavad universaalseks muuta ainult need, kellel on õigus seda tubade rühma hallata.",
+        "universal_server_permission": "Toa saavad universaalseks muuta ainult need, kellel on õigus serverit hallata.",
         "visibility_help": "Kasutage universaalset tuba uudiste jaoks, mis peavad jõudma kõigi liikmeteni, näiteks teadaanded. Liikmed ei saa universaalsest toast lahkuda, kuid nad saavad selle vaigistada. Kui lülitate universaalsuse välja, jäävad varem liitunud liikmed ruumi.",
         "slow_mode_subtitle": "Piirake, kui sageli iga liige saab selles ruumis postitada.",
         "slow_mode_interval": "Minimaalne aeg postituste vahel",
