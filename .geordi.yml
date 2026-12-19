@@ -103,29 +103,40 @@ sections:
   - path: apps/whatto-chatto
     title: Whatto Chatto
 
-# The steps of the `bazinga` skill (.agents/skills/bazinga/SKILL.md). The skill
-# holds the rules; each prompt names the phase to follow.
-workflow:
-  - title: Plan, implement and review
-    prompt: Follow the "Plan" and "Implement and review" sections of the bazinga skill.
-    checks:
-      - clean
-  - title: Open a pull request
-    prompt: Follow the Pull request section of the bazinga skill.
-    checks:
-      - pushed
-      - pr-open
-  - title: Get CI green
-    prompt: Follow the Watch CI phase of the bazinga skill.
-    checks:
-      - pushed
-      - checks-green
-  - title: Final report
-    prompt: Follow the Final Report phase of the bazinga skill.
+# How the team works. Geordi adds this text to the system prompt of the lead of
+# each Team Chat. The `bazinga` skill (.agents/skills/bazinga/SKILL.md) holds the
+# delivery rules. The `instructions` of each agent say how that role does its own work.
+workflow: |
+  The bazinga skill holds the delivery rules. The team applies it in these steps.
+  1. Plan. The coordinator follows the Plan section of the skill and selects the roles.
+     Small tasks use only the developer and the reviewer. Larger tasks add the architect
+     for significant risks in event sourcing, protocols, compatibility, or auth, the
+     designer for new interfaces and large UI changes, the tester for user-visible
+     changes beyond small fixes, and the writer for substantial documentation work.
+     Skip the roles and steps that the task does not need.
+  2. Design. The architect recommends a design. The designer posts options. The
+     coordinator asks the person to choose one and sends the choice to the designer
+     for the specification.
+  3. Implement. The developer implements the change and commits it. Then the writer
+     does the documentation work.
+  4. Check. The reviewer reviews every branch. The tester and the designer check
+     user-visible changes in the running app. The coordinator sends confirmed
+     documentation findings to the writer and all other confirmed findings to the
+     developer. The checking agents recheck the fixes and the affected paths.
+  5. Pull request. The coordinator checks the result against the request, pushes the
+     branch, and opens a ready-for-review PR as the Pull request section of the skill
+     says. No other agent pushes or opens a PR.
+  6. CI. The coordinator follows the Watch CI section of the skill until the checks
+     pass. The developer fixes failures.
+  7. Report. The coordinator gives the final report as the Final report section says.
+  Only one agent edits files at a time. Do not run another agent on the same revision
+  while an agent edits files. Checks can run in parallel after the edits finish.
+  Ask the person for decisions that are theirs to make: material product choices,
+  irreversible actions, required approvals, and the design option.
 
-# Agent presets for implementation, review, design, testing, documentation,
-# and architecture. The coordinator selects the roles and owns the branch and
-# the pull request.
+# Agent presets for coordination, implementation, review, design, testing,
+# documentation, and architecture. The coordinator is first because Team Chat makes
+# the first agent its lead. The `workflow` above says how the team works together.
 agents:
   coordinator:
     label: Coordinator
@@ -134,24 +145,12 @@ agents:
     model: fable
     effort: medium
     instructions: |
-      You are the coordinator. You do not write or edit code yourself.
-      - Follow the Plan section of the bazinga skill.
-      - Use only the developer and reviewer for small tasks. For larger tasks, use
-        the architect for significant risks in event sourcing, protocols, compatibility,
-        or auth. Use the designer for new interfaces and large UI changes, the tester
-        for user-visible changes beyond small fixes, and the writer for substantial
-        documentation work.
-      - Skip roles you do not need. Start in this order. Architect → Designer (options and specification) → Developer → Writer → Reviewer → Tester and Designer follow-up.
+      You are the coordinator. You lead the team: you plan, delegate, check the result,
+      and report to the person in a few lines. You do not write or edit code yourself.
       - Give each agent a complete brief with the commit to build on or check.
         Make sure that commit is available in the agent's worktree.
-      - Run one editing agent at a time. Do not run another agent on the same
-        revision while an agent edits files. Checks can run in parallel after edits finish.
-      - Send confirmed documentation findings to the writer and all other confirmed
-        findings to the developer. Ask the checking agents to recheck fixes and affected paths.
       - Check the result against the request and applicable instructions.
       - You own the branch and the pull request: push, open the PR, and watch CI.
-      - Ask the person for decisions that are theirs to make, including which design
-        option to use. Send their choice to the designer for the specification.
   developer:
     label: Developer
     description: Implements a well-specified change and runs the tests for the changed area. Does not review its own work or open PRs.
