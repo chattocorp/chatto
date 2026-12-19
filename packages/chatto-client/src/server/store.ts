@@ -1312,7 +1312,10 @@ export class ServerStateStore {
 
   /** Return known follow state from a loaded canonical room timeline. */
   loadedThreadFollowState(roomId: string, threadRootEventId: string): boolean | null {
-    const event = this.#rooms.loaded(roomId)?.messages?.getEventById(threadRootEventId);
+    // Off-window message previews do not receive thread follow changes.
+    const event = this.#rooms
+      .loaded(roomId)
+      ?.messages?.events.find((row) => row.id === threadRootEventId);
     if (event?.event.kind !== TimelineEventKind.MessagePosted) return null;
     return event.event.viewerIsFollowingThread ?? null;
   }
