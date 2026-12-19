@@ -111,7 +111,7 @@
       "joined_group_one": "Dołączył do 1 pokoju w {group}",
       "joined_group_many": "Dołączono do pokoi {count} w {group}",
       "join_group_failed": "Nie udało się dołączyć do grupy",
-      "left": "W lewo #{room}",
+      "left": "Opuszczono pokój #{room}",
       "left_generic": "Opuścił pokój",
       "leave_confirm": "Czy na pewno chcesz opuścić #{room}?",
       "invited": "Zaproszono",

@@ -111,7 +111,7 @@
       "joined_group_one": "Ti sei unito a 1 stanza in {group}",
       "joined_group_many": "Ti sei iscritto alle {count} stanze in {group}",
       "join_group_failed": "Impossibile unirsi al gruppo",
-      "left": "A sinistra #{room}",
+      "left": "Hai lasciato #{room}",
       "left_generic": "Stanza di sinistra",
       "leave_confirm": "Sei sicuro di voler lasciare #{room}?",
       "invited": "Invitato",

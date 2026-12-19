@@ -111,7 +111,7 @@
       "joined_group_one": "Ble med 1 rom i {group}",
       "joined_group_many": "Ble med {count} rom i {group}",
       "join_group_failed": "Kunne ikke bli med i gruppen",
-      "left": "Venstre #{room}",
+      "left": "Du forlot #{room}",
       "left_generic": "Venstre rom",
       "leave_confirm": "Er du sikker på at du vil forlate #{room}?",
       "invited": "Invitert",

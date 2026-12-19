@@ -111,7 +111,7 @@
       "joined_group_one": "Se unió a 1 sala en {group}",
       "joined_group_many": "Se unió a salas {count} en {group}",
       "join_group_failed": "No se pudo unir al grupo",
-      "left": "Izquierda #{room}",
+      "left": "Has salido de #{room}",
       "left_generic": "Sala izquierda",
       "leave_confirm": "¿Estás seguro de que quieres salir de #{room}?",
       "invited": "Invitado",

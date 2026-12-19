@@ -111,7 +111,7 @@
       "joined_group_one": "Pievienojās 1 telpai {group}",
       "joined_group_many": "Pievienojās {count} telpām {group}",
       "join_group_failed": "Neizdevās pievienoties grupai",
-      "left": "Pa kreisi #{room}",
+      "left": "Jūs pametāt istabu #{room}",
       "left_generic": "Kreisā istaba",
       "leave_confirm": "Vai tiešām vēlaties atstāt #{room}?",
       "invited": "Uzaicināts",

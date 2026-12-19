@@ -111,7 +111,7 @@
       "joined_group_one": "{group} の 1 ルームに参加しました",
       "joined_group_many": "{group} の {count} ルームに参加しました",
       "join_group_failed": "グループに参加できませんでした",
-      "left": "左 #{room}",
+      "left": "#{room}から退出しました",
       "left_generic": "部屋を出ました",
       "leave_confirm": "#{room} を退会してもよろしいですか?",
       "invited": "招待済み",

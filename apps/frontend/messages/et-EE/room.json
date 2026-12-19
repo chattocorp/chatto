@@ -111,7 +111,7 @@
       "joined_group_one": "Liitus 1 ruumiga {group}",
       "joined_group_many": "Liitusid {count} ruumiga {group}",
       "join_group_failed": "Grupiga liitumine ebaõnnestus",
-      "left": "Vasak number {room}",
+      "left": "Lahkusite ruumist #{room}",
       "left_generic": "Vasak tuba",
       "leave_confirm": "Kas soovite kindlasti #{room} lahkuda?",
       "invited": "Kutsutud",

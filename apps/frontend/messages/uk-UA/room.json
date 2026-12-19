@@ -111,7 +111,7 @@
       "joined_group_one": "Приєднався до 1 кімнати в {group}",
       "joined_group_many": "Приєднався до кімнат {count} у {group}",
       "join_group_failed": "Не вдалося приєднатися до групи",
-      "left": "Ліворуч #{room}",
+      "left": "Ви залишили кімнату #{room}",
       "left_generic": "Вийшов з кімнати",
       "leave_confirm": "Ви впевнені, що хочете залишити #{room}?",
       "invited": "Запрошено",

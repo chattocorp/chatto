@@ -111,7 +111,7 @@
       "joined_group_one": "Anslöt sig till ett rum i {group}",
       "joined_group_many": "Anslöt sig till {count} rum i {group}",
       "join_group_failed": "Det gick inte att gå med i gruppen",
-      "left": "Vänster #{room}",
+      "left": "Du lämnade #{room}",
       "left_generic": "Vänster rummet",
       "leave_confirm": "Är du säker på att du vill lämna #{room}?",
       "invited": "Inbjuden",
