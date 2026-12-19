@@ -120,6 +120,31 @@ A universal room adds members according to `room.join`. Members cannot leave it;
 to remove access, change the relevant permissions or suspend the member in that
 room. Archiving hides a room from active lists but does not erase its data.
 
+To make a room universal, a person needs `room.manage` for the room and for its
+current room group. A room-level `room.manage` alone does not permit it. To turn
+universal off, `room.manage` for the room is sufficient.
+
+## Let members create rooms
+
+Allow `room.create` in a room group to let members create rooms there. When a
+person creates a public or private room in a group, Chatto grants them
+`room.manage` and `room.invite` directly for that room. They can manage and
+invite people to their own room, but not to other rooms in the group. They
+must be a member of the room to invite people. They cannot remove members
+with a reason or suspend them, because Chatto does not grant
+`room.remove-member`.
+
+- The creator's `room.manage` also lets them change the room's role
+  permissions and its member list.
+- You can remove each grant in the creator's permissions for that room, or
+  grant the same permissions to other people. Removing the creator's grant does
+  not remove allows that the creator gets from a role. To stop an action, also
+  check the role settings, or set a deny.
+- Rooms that existed before the upgrade get no creator grants. Conversations
+  and rooms that Chatto creates for the server get none.
+- To create a universal room, a person needs `room.create` and `room.manage` in
+  the room group.
+
 ## Threading Mode
 
 A room's Threading Mode controls whether threads are required, encouraged,

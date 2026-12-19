@@ -16,8 +16,12 @@ channel room in a room group. The recipient accepts or declines in the room welc
   to a conversation cannot be answered and give no directory access,
   list entry, attention or notification. A move into a group can make an
   unexpired invitation active again. Earlier invitation rows stay in history.
-- In a room group, send invitations after room creation. Permission to
-  create a room does not grant permission to invite. In a private room in
+- In a room group, send invitations after room creation. A user who
+  creates a room in a group gets a direct `room.invite` grant on that room
+  only (FDR-019 Decision 18). The creator must still be a member to invite.
+  An administrator can revoke the grant. `room.create` alone grants no
+  invitation permission in other rooms. Conversations and their creators
+  get no grant, also after a move into a group. In a private room in
   a group, members with invitation permission can open the invitation
   dialog from the top of the member list.
 - The invitation dialog names the room and explains the seven-day response
@@ -156,12 +160,14 @@ access can still retrieve the event from the timeline API.
   the sending session.
 - Fresh servers grant it to the default admin role only. Existing servers need
   an explicit grant. `room.manage` does not include it.
+- A new grouped room created by a user stores a direct `room.invite` allow
+  for its creator at room scope. Existing rooms get no grant on upgrade.
 
 ## Related
 
 - **ADRs:** ADR-033, ADR-087, ADR-111, ADR-113, ADR-134
 - **FDRs:** FDR-001, FDR-012, FDR-017, FDR-019
-- **Issue:** [#1013](https://github.com/chattocorp/chatto/issues/1013)
+- **Issues:** [#1013](https://github.com/chattocorp/chatto/issues/1013), [#4090](https://github.com/chattocorp/chatto/issues/4090)
 
 ## Notification rollout
 
