@@ -435,7 +435,6 @@ func TestRoomInvitationHistoryFromCreation(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, joins)
 	join := joins[len(joins)-1].GetUserJoinedRoom()
-	require.True(t, join.HistoryFromJoin)
 	require.Equal(t, inviteSeq-1, join.GetHistoryCutoffSeq())
 	for _, input := range []RoomTimelineEventsInput{
 		{ActorID: recipient.Id, RoomID: room.Id, BeforeSeq: &joinSeq, Limit: 10},
@@ -560,14 +559,12 @@ func TestRoomInvitationHistoryAfterDeparture(t *testing.T) {
 func TestRoomInvitationHistorySnapshot(t *testing.T) {
 	directory := NewRoomDirectoryProjection()
 	legacy := joinEvent("room", "legacy")
-	legacy.GetUserJoinedRoom().HistoryFromJoin = true
 	require.NoError(t, directory.Apply(legacy, 10))
 	invited := joinEvent("room", "invited")
-	invited.GetUserJoinedRoom().HistoryFromJoin = true
 	invited.GetUserJoinedRoom().HistoryCutoffSeq = 14
 	require.NoError(t, directory.Apply(invited, 20))
 	added := joinEvent("room", "added")
-	added.GetUserJoinedRoom().HistoryFromJoin = true
+	added.GetUserJoinedRoom().HistoryCutoffSeq = 23
 	added.GetUserJoinedRoom().AddedByUserId = new("sender")
 	require.NoError(t, directory.Apply(added, 25))
 	data, err := directory.Snapshot()
@@ -575,9 +572,9 @@ func TestRoomInvitationHistorySnapshot(t *testing.T) {
 	restored := NewRoomDirectoryProjection()
 	require.NoError(t, restored.Restore(data))
 	for _, p := range []*RoomDirectoryProjection{directory, restored} {
-		require.Equal(t, uint64(10), p.Membership.historyCutoff("room", "legacy"))
+		require.Zero(t, p.Membership.historyCutoff("room", "legacy"))
 		require.Equal(t, uint64(14), p.Membership.historyCutoff("room", "invited"))
-		require.Equal(t, uint64(25), p.Membership.historyCutoff("room", "added"))
+		require.Equal(t, uint64(23), p.Membership.historyCutoff("room", "added"))
 	}
 }
 

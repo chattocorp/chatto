@@ -208,7 +208,15 @@ func (m *RoomMembershipModel) addMember(ctx context.Context, actorID string, kin
 			return nil, ErrPermissionDenied
 		}
 
-		join := &evtv1.UserJoinedRoomEvent{RoomId: roomID, HistoryFromJoin: room.Private && !includeHistory}
+		join := &evtv1.UserJoinedRoomEvent{RoomId: roomID}
+		if room.Private && !includeHistory {
+			// The wildcard OCC guard covers every room fact, including posts.
+			// A concurrent room write forces a retry with a new EVT cutoff.
+			if expectedSeq == 0 {
+				return nil, stopRetry(fmt.Errorf("missing room history boundary"))
+			}
+			join.HistoryCutoffSeq = expectedSeq
+		}
 		var facts []*evtv1.Event
 		if asParticipant {
 			join.AddedByUserId = new(actorID)

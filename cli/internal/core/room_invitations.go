@@ -302,7 +302,6 @@ func (m *RoomInvitationModel) Respond(ctx context.Context, actorID, id string, a
 			}
 			join := &evtv1.UserJoinedRoomEvent{RoomId: v.RoomID}
 			if room.Private && !v.IncludeHistory {
-				join.HistoryFromJoin = true
 				join.HistoryCutoffSeq = v.historyCutoff
 			}
 			facts = append(facts, newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: join}}))

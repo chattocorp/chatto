@@ -32,7 +32,8 @@ permissions. Room membership remains a separate requirement.
 - The private-room history cutoff applies before both read modes. A restricted
   member can read a conversation only if its root was posted after the cutoff.
   For an invitation, this is the invitation or the last departure, whichever
-  came later. For a direct add by a member or manager, it is the join.
+  came later. For a direct add, it is the last event in the room before
+  the member or manager adds the person.
   A new reply, edit, echo, or mention does not open an older thread. Historical
   imports do not start a new conversation for this rule. The same cutoff applies
   to search, pins, files, notifications, and realtime. See FDR-019.

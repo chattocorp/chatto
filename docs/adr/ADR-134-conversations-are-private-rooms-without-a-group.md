@@ -71,7 +71,8 @@ then uses room and server decisions only.
    with the new member as actor and the participant in `added_by_user_id`.
    Use participant attribution if the actor also qualifies as a manager.
    Independent manager adds keep their audit record and anonymous join.
-   A restricted add uses the new join position (FDR-019).
+   A restricted add uses the last EVT position in the room before
+   the add. The room guard protects that position (FDR-019).
    Each human member of an active conversation can use
    `RemoveMember` to remove any other member, including the creator. This
    ends membership only. Membership activity shows who removed whom.

@@ -504,7 +504,7 @@ func TestConversationConcurrentAddsAndRejoin(t *testing.T) {
 	require.NoError(t, <-results)
 	require.NoError(t, <-results)
 	agg := evtstream.RoomAggregate(room.Id)
-	joins, seq, err := c.EventPublisher.SubjectEvents(ctx, agg.Subject(evtstream.EventUserJoinedRoom))
+	joins, _, err := c.EventPublisher.SubjectEvents(ctx, agg.Subject(evtstream.EventUserJoinedRoom))
 	require.NoError(t, err)
 	var adds int
 	for _, event := range joins {
@@ -514,12 +514,7 @@ func TestConversationConcurrentAddsAndRejoin(t *testing.T) {
 		adds++
 		join := event.GetUserJoinedRoom()
 		require.Equal(t, actor, join.GetAddedByUserId())
-		require.Zero(t, join.GetHistoryCutoffSeq())
-		expected := uint64(0)
-		if join.GetHistoryFromJoin() {
-			expected = seq
-		}
-		require.Equal(t, expected, c.roomModel.roomHistoryCutoff(room.Id, target))
+		require.Equal(t, join.GetHistoryCutoffSeq(), c.roomModel.roomHistoryCutoff(room.Id, target))
 	}
 	require.Equal(t, 1, adds)
 	audits, _, err := c.EventPublisher.SubjectEvents(ctx, agg.Subject(evtstream.EventRoomMemberAdded))
@@ -536,8 +531,11 @@ func TestConversationConcurrentAddsAndRejoin(t *testing.T) {
 		file := uploadRoomAttachment(t, c, ctx, actor, room.Id, "gap.png")
 		gap, err := c.PostMessage(ctx, KindChannel, room.Id, actor, "gap", []string{file.Id}, "", "", nil, false)
 		require.NoError(t, err)
+		tail, err := c.EventPublisher.LastSubjectSeq(ctx, agg.AllEventsFilter())
+		require.NoError(t, err)
 		_, err = c.RoomCommands().AddMember(ctx, input)
 		require.NoError(t, err)
+		require.Equal(t, tail, c.roomModel.roomHistoryCutoff(room.Id, target))
 		_, err = c.RoomCommands().AddMember(ctx, full)
 		require.NoError(t, err)
 		reply, err := c.PostMessage(ctx, KindChannel, room.Id, actor, "hidden reply", nil, gap.Id, "", nil, false)
@@ -565,9 +563,73 @@ func TestConversationConcurrentAddsAndRejoin(t *testing.T) {
 		require.Empty(t, results)
 		page, err := c.RoomTimelineReads().GetRoomEvents(ctx, RoomTimelineEventsInput{ActorID: target, RoomID: room.Id, AfterSeq: new(uint64(0)), Limit: 20})
 		require.NoError(t, err)
-		require.Empty(t, page.Page.Events)
+		require.Len(t, page.Page.Events, 1)
+		require.Equal(t, actor, page.Page.Events[0].GetUserJoinedRoom().GetAddedByUserId())
 	}
 	replayed := startReplica(t, ns, c.config)
 	require.NotZero(t, c.roomModel.roomHistoryCutoff(room.Id, target))
 	require.Equal(t, c.roomModel.roomHistoryCutoff(room.Id, target), replayed.roomModel.roomHistoryCutoff(room.Id, target))
+}
+
+// TestDirectAddHistoryUsesGuardedTail verifies the EVT positions on both
+// admission paths, including a concurrent root in the room being changed.
+func TestDirectAddHistoryUsesGuardedTail(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	actor := createGenerationZeroPasswordUser(t, c, "participant")
+	other, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: actor, Private: true})
+	require.NoError(t, err)
+	for _, path := range []string{"participant", "manager"} {
+		t.Run(path, func(t *testing.T) {
+			room, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: actor, Private: true})
+			require.NoError(t, err)
+			target := createGenerationZeroPasswordUser(t, c, "candidate"+path)
+			input := RoomUserInput{ActorID: actor, RoomID: room.Id, UserID: target}
+			if path == "manager" {
+				input.ActorID = newRoomManagerForTest(t, ctx, c, "external-manager", room.Id)
+			}
+			agg := evtstream.RoomAggregate(room.Id)
+			var before string
+			var tail uint64
+			calls := 0
+			_, err = c.roomMemberships.addMember(ctx, input.ActorID, KindChannel, room.Id, target, false, func() (bool, error) {
+				calls++
+				switch calls {
+				case 2:
+					// This root invalidates the first room guard.
+					post, err := c.PostMessage(ctx, KindChannel, room.Id, actor, "before retry", nil, "", "", nil, false)
+					require.NoError(t, err)
+					before = post.Id
+					tail, err = c.EventPublisher.LastSubjectSeq(ctx, agg.AllEventsFilter())
+					require.NoError(t, err)
+				case 3:
+					// A different room advances EVT without invalidating this guard.
+					_, err := c.PostMessage(ctx, KindChannel, other.Id, actor, "unrelated", nil, "", "", nil, false)
+					require.NoError(t, err)
+				}
+				return c.RoomCommands().authorizeMemberAdd(ctx, input)
+			})
+			require.NoError(t, err)
+			require.Equal(t, 3, calls)
+			joins, seq, err := c.EventPublisher.SubjectEvents(ctx, agg.Subject(evtstream.EventUserJoinedRoom))
+			require.NoError(t, err)
+			require.Greater(t, seq, tail+1)
+			require.Equal(t, tail, joins[len(joins)-1].GetUserJoinedRoom().GetHistoryCutoffSeq())
+			require.Equal(t, tail, c.roomModel.roomHistoryCutoff(room.Id, target))
+			allowed, err := c.CanReadMessage(ctx, target, KindChannel, room.Id, before)
+			require.NoError(t, err)
+			require.False(t, allowed)
+			page, err := c.RoomTimelineReads().GetRoomEvents(ctx, RoomTimelineEventsInput{ActorID: target, RoomID: room.Id, Limit: 10})
+			require.NoError(t, err)
+			require.Len(t, page.Page.Events, 1)
+			require.Equal(t, target, page.Page.Events[0].ActorId)
+			join := page.Page.Events[0].GetUserJoinedRoom()
+			require.NotNil(t, join)
+			if path == "manager" {
+				require.Nil(t, join.AddedByUserId)
+			} else {
+				require.Equal(t, actor, join.GetAddedByUserId())
+			}
+		})
+	}
 }

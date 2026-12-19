@@ -238,18 +238,26 @@ manager can add them in either case.
 
 ### 17. Private room history is part of the current membership
 
-**Decision:** Record the history restriction with the join fact. A thread
-root must come after the recorded cutoff. For a restricted invitation,
-use the position immediately before the invitation. This includes the
+**Decision:** Store one exclusive EVT lower bound, `history_cutoff_seq`,
+on the join fact. A missing or zero value permits full history. For a
+restricted membership, the thread root must come after this position.
+
+For a restricted invitation, use the position immediately before the
+invitation. This includes the
 invitation row. If the recipient left or was removed while the invitation
 was pending, use the position of the last departure instead.
-A restricted direct add uses the join position, even on re-entry. Never
-reuse a pending invitation's history choice or cutoff. To share all
-history, the actor must choose it, have a zero cutoff and have broad
+
+For a restricted direct add by a participant or manager, use the last EVT
+sequence for the room before the add, even on re-entry. The server checks
+this position when it writes the batch. A concurrent post in this room
+forces a retry with a new cutoff. Events in other rooms and the manager
+audit fact cannot introduce an earlier thread. The new member can see
+their join row when membership activity is visible. Never reuse a pending
+invitation's history choice or cutoff.
+
+To share all history, the actor must choose it, have a zero cutoff and have broad
 `message.read` access without privileged mode. A duplicate add or an
 acceptance by a current member does not change their access.
-Existing memberships keep their recorded access. A restricted join without
-an explicit cutoff uses the join position.
 
 **Why:** People who accept at different times can follow a discussion that
 started after they were invited. The event log orders invitations,
@@ -257,11 +265,10 @@ departures and posts across replicas.
 A later edit, reply, mention, or echo cannot reveal a conversation that
 started before the cutoff.
 
-**Tradeoff:** Replicas that only understand the join restriction hide
-messages from the invitation period. Earlier replicas that do not support
-restricted history can show the full history. Upgrade all serving
-replicas before you rely on it. Roll back only to a version that enforces
-the cutoff after you admit a restricted member.
+**Tradeoff:** A development build wrote some restricted joins with only a
+flag. Replaying a join without a cutoff gives full history. No release
+contains that flag. Use only replicas that enforce the recorded cutoff
+after you admit a restricted member.
 
 ## Permissions
 
