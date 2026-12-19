@@ -685,7 +685,7 @@ func (c *MediaModel) deleteAttachmentBinaryByID(ctx context.Context, attachmentI
 // layouts. See `GetAttachmentReader` for why this exists.
 //
 // Authorization is the caller's responsibility.
-func (c *MediaModel) TryPresignedAttachmentURL(ctx context.Context, attachment *evtv1.Attachment, ttl time.Duration) (string, error) {
+func (c *MediaModel) TryPresignedAttachmentURL(ctx context.Context, attachment *evtv1.Attachment, ttl time.Duration, contentDisposition string) (string, error) {
 	if c.s3Client == nil {
 		return "", fmt.Errorf("S3 not configured")
 	}
@@ -696,13 +696,13 @@ func (c *MediaModel) TryPresignedAttachmentURL(ctx context.Context, attachment *
 		return "", fmt.Errorf("presigned URL TTL must be positive")
 	}
 	if attachment.Storage == nil {
-		return c.probePresignedAttachmentURL(ctx, attachment.Id, ttl)
+		return c.probePresignedAttachmentURL(ctx, attachment.Id, ttl, contentDisposition)
 	}
 	s3, ok := attachment.Storage.Asset.(*evtv1.DeprecatedAsset_S3)
 	if !ok {
 		return "", fmt.Errorf("attachment %s is not stored in S3", attachment.Id)
 	}
-	presignedURL, err := c.s3Client.PresignedGetURL(ctx, s3.S3.Key, ttl)
+	presignedURL, err := c.s3Client.PresignedGetURL(ctx, s3.S3.Key, ttl, contentDisposition)
 	if err != nil {
 		return "", fmt.Errorf("failed to generate presigned URL: %w", err)
 	}
@@ -712,12 +712,12 @@ func (c *MediaModel) TryPresignedAttachmentURL(ctx context.Context, attachment *
 // probePresignedAttachmentURL is the fallback when an Attachment's
 // `Storage` field isn't populated and the binary might live in S3.
 // Stats the known key layouts; presigns the first hit.
-func (c *MediaModel) probePresignedAttachmentURL(ctx context.Context, attachmentID string, ttl time.Duration) (string, error) {
+func (c *MediaModel) probePresignedAttachmentURL(ctx context.Context, attachmentID string, ttl time.Duration, contentDisposition string) (string, error) {
 	for _, s3Key := range legacyAttachmentS3KeyCandidates(attachmentID) {
 		if _, err := c.s3Client.StatObject(ctx, s3Key); err != nil {
 			continue
 		}
-		presignedURL, err := c.s3Client.PresignedGetURL(ctx, s3Key, ttl)
+		presignedURL, err := c.s3Client.PresignedGetURL(ctx, s3Key, ttl, contentDisposition)
 		if err != nil {
 			return "", fmt.Errorf("failed to generate presigned URL: %w", err)
 		}

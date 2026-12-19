@@ -102,11 +102,13 @@ describe('MobileSidebarChrome', () => {
       });
       expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(true);
       await expect.poll(() => document.documentElement.dataset.motion).toBe('reduced');
-      const { panels } = renderDrawer();
+      const { container, panels } = renderDrawer();
+      const backdrop = q(container, '[data-testid="mobile-sidebar-backdrop"]')!;
       for (const open of [true, false, true, false]) {
         if (open) sidebarNav.toggle();
         else sidebarNav.close();
         flushSync();
+        expect(getComputedStyle(backdrop).visibility).toBe(open ? 'visible' : 'hidden');
         for (const panel of panels) {
           expect(getComputedStyle(panel).visibility).toBe(open ? 'visible' : 'hidden');
           expect(translation(panel)).toBe(open ? 0 : touch ? -390 : -300);
@@ -148,6 +150,45 @@ describe('MobileSidebarChrome', () => {
       expect(document.activeElement).toBe(field);
     }
   );
+
+  it('blocks a second tap on the visible drawer until it finishes closing', async () => {
+    await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    const { container, panels } = renderDrawer();
+    const backdrop = q(container, '[data-testid="mobile-sidebar-backdrop"]')!;
+    const action = document.createElement('button');
+    action.style.cssText = 'position: fixed; inset: 0';
+    const events: string[] = [];
+    for (const type of ['pointerdown', 'click']) {
+      action.addEventListener(type, () => events.push(type));
+    }
+    q(container, '[data-testid="sidebar-child"]')!.append(action);
+
+    sidebarNav.toggle();
+    flushSync();
+    await expect.poll(() => translation(panels[1])).toBe(0);
+    sidebarNav.close();
+    flushSync();
+    // Freeze the first frames after navigation, while a row is still visible.
+    const transitions = [...panels, backdrop].flatMap((node) => node.getAnimations());
+    for (const transition of transitions) {
+      transition.pause();
+      transition.currentTime = 16;
+    }
+    const { right } = panels[1].getBoundingClientRect();
+    expect(right).toBeGreaterThan(0);
+    const tap = async () => {
+      await cdp().send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x: right / 2, y: 200 }]
+      });
+      await cdp().send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    await tap();
+    expect(events).toEqual([]);
+    for (const transition of transitions) transition.finish();
+    await tap();
+    expect(events).toEqual(['pointerdown', 'click']);
+  });
 
   it('preserves an active drag through capability changes and cancels it at the pane breakpoint', async () => {
     const stopTracking = sidebarNav.initViewportTracking();

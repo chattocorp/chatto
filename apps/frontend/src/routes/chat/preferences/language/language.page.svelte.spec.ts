@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { flushSync } from 'svelte';
+import { localeStorageKey } from '$lib/i18n/locales';
 import { setLocale } from '$lib/i18n/runtime';
 import LanguagePage from './+page.svelte';
 
@@ -15,12 +16,12 @@ async function settle() {
 
 describe('App Preferences language page', () => {
   beforeEach(async () => {
-    localStorage.clear();
     await setLocale('en-GB');
   });
 
   afterEach(async () => {
     await setLocale('en-GB');
+    localStorage.removeItem(localeStorageKey);
   });
 
   it('changes and persists the app language', async () => {
