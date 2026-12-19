@@ -16,7 +16,7 @@ import (
 // a group until a manager moves it into one.
 func TestConversations(t *testing.T) {
 	c, _ := setupTestCore(t)
-	ctx := testContext(t)
+	ctx := t.Context()
 	commands := c.RoomCommands()
 	lobbyID := seedLobbyID(t, c)
 	member := mustCreateUser(t, ctx, c, SystemActorID, "conversation-member", "Member", "password123")
@@ -336,8 +336,13 @@ func TestConversationRootMessagesUseDirectMessagePolicy(t *testing.T) {
 	require.NoError(t, c.GrantGroupPermission(ctx, SystemActorID, lobbyID, RoleEveryone, PermRoomCreate))
 	grouped, err := commands.CreateRoom(ctx, RoomCreateInput{ActorID: author.Id, GroupID: lobbyID, Private: true})
 	require.NoError(t, err)
-	_, err = commands.AddMember(ctx, RoomUserInput{ActorID: author.Id, RoomID: conversation.Id, UserID: recipient.Id})
+	history, err := c.PostMessage(ctx, KindChannel, conversation.Id, author.Id, "earlier history", nil, "", "", nil, false)
 	require.NoError(t, err)
+	_, err = commands.AddMember(ctx, RoomUserInput{ActorID: author.Id, RoomID: conversation.Id, UserID: recipient.Id, IncludeHistory: true})
+	require.NoError(t, err)
+	readable, err := c.CanReadMessage(ctx, recipient.Id, KindChannel, conversation.Id, history.Id)
+	require.NoError(t, err)
+	require.True(t, readable)
 	_, err = c.AddMember(ctx, SystemActorID, KindChannel, grouped.Id, recipient.Id)
 	require.NoError(t, err)
 	require.NoError(t, c.notificationMaterializer.WaitCurrent(ctx))
@@ -484,6 +489,8 @@ func TestConversationConcurrentAddsAndRejoin(t *testing.T) {
 	require.NoError(t, err)
 	old, err := c.PostMessage(ctx, KindChannel, room.Id, actor, "old", nil, "", "", nil, false)
 	require.NoError(t, err)
+	// A member who is also a manager still acts as a participant.
+	require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, room.Id, actor, PermRoomManage))
 	input := RoomUserInput{ActorID: actor, RoomID: room.Id, UserID: target}
 	full := input
 	full.IncludeHistory = true
@@ -526,7 +533,8 @@ func TestConversationConcurrentAddsAndRejoin(t *testing.T) {
 			require.NoError(t, err)
 			require.True(t, removed)
 		}
-		gap, err := c.PostMessage(ctx, KindChannel, room.Id, actor, "gap", nil, "", "", nil, false)
+		file := uploadRoomAttachment(t, c, ctx, actor, room.Id, "gap.png")
+		gap, err := c.PostMessage(ctx, KindChannel, room.Id, actor, "gap", []string{file.Id}, "", "", nil, false)
 		require.NoError(t, err)
 		_, err = c.RoomCommands().AddMember(ctx, input)
 		require.NoError(t, err)
@@ -537,6 +545,24 @@ func TestConversationConcurrentAddsAndRejoin(t *testing.T) {
 		batch, err := c.RoomTimelineReads().BatchGetMessages(ctx, target, room.Id, []string{old.Id, gap.Id, reply.Id})
 		require.NoError(t, err)
 		require.Empty(t, batch.Events)
+		files, err := c.ListRoomAttachments(ctx, ListRoomAttachmentsInput{ActorID: target, RoomID: room.Id})
+		require.NoError(t, err)
+		require.Empty(t, files.Items)
+		canRead, err := c.CanReadRoomAsset(ctx, target, KindChannel, room.Id, file.Id)
+		require.NoError(t, err)
+		require.False(t, canRead)
+		scope, err := c.MessageSearchReads().ResolveScope(ctx, MessageSearchScopeInput{ActorID: target, RoomID: room.Id})
+		require.NoError(t, err)
+		require.Contains(t, scope.RoomIDs, room.Id)
+		var hits []MessageSearchHit
+		for _, id := range []string{gap.Id, reply.Id} {
+			body, _, ok := c.roomModel.latestBodyReference(id)
+			require.True(t, ok)
+			hits = append(hits, MessageSearchHit{MessageID: id, RoomID: room.Id, BodyEventID: body.BodyEventID})
+		}
+		results, err := c.MessageSearchReads().HydrateHits(ctx, target, scope, hits)
+		require.NoError(t, err)
+		require.Empty(t, results)
 		page, err := c.RoomTimelineReads().GetRoomEvents(ctx, RoomTimelineEventsInput{ActorID: target, RoomID: room.Id, AfterSeq: new(uint64(0)), Limit: 20})
 		require.NoError(t, err)
 		require.Empty(t, page.Page.Events)

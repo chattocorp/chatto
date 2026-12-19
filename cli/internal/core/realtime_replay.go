@@ -226,6 +226,9 @@ func (c *ChattoCore) PlanRealtimeReplay(ctx context.Context, userID, resumeCurso
 				continue
 			}
 			if sender, recipient, invitation := roomInvitationParticipants(&event); invitation {
+				if !c.roomInvitations.invitationsEnabled(ctx, roomID) {
+					continue
+				}
 				// Participants get the private event. Other current members get only a refresh hint.
 				if sender != userID && recipient != userID && c.roomInvitations.requireInviteeListAccess(ctx, userID, roomID) != nil {
 					continue

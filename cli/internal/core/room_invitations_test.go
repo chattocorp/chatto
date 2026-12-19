@@ -406,7 +406,10 @@ func TestRoomInvitationHistoryFromCreation(t *testing.T) {
 	ctx := testContext(t)
 	sender := mustCreateUser(t, ctx, c, SystemActorID, "sender", "Sender", "password123")
 	recipient := mustCreateUser(t, ctx, c, SystemActorID, "recipient", "Recipient", "password123")
-	room, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: sender.Id, Private: true})
+	groupID := seedLobbyID(t, c)
+	require.NoError(t, c.GrantGroupPermission(ctx, SystemActorID, groupID, RoleEveryone, PermRoomCreate))
+	require.NoError(t, c.GrantGroupPermission(ctx, SystemActorID, groupID, RoleEveryone, PermRoomInvite))
+	room, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: sender.Id, GroupID: groupID, Private: true})
 	require.NoError(t, err)
 	old, err := c.PostMessage(ctx, KindChannel, room.Id, sender.Id, "before", nil, "", "", nil, false)
 	require.NoError(t, err)
@@ -462,6 +465,8 @@ func TestRoomInvitationHistoryFromCreation(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, read)
 	require.Equal(t, pending.Id, read.EventID)
+	_, err = c.NotificationPolicy().SetServerNotificationMode(ctx, recipient.Id, notificationTestSignalRoomMessage, evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_PUSH_NOTIFICATION)
+	require.NoError(t, err)
 	after, err := c.PostMessage(ctx, KindChannel, room.Id, sender.Id, "after", nil, "", "", nil, false)
 	require.NoError(t, err)
 	occurrences := testNotificationOccurrences(t, c, recipient.Id)
@@ -474,7 +479,10 @@ func TestRoomInvitationHistoryAfterDecline(t *testing.T) {
 	ctx := testContext(t)
 	sender := mustCreateUser(t, ctx, c, SystemActorID, "sender", "Sender", "password123")
 	recipient := mustCreateUser(t, ctx, c, SystemActorID, "recipient", "Recipient", "password123")
-	room, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: sender.Id, Private: true})
+	groupID := seedLobbyID(t, c)
+	require.NoError(t, c.GrantGroupPermission(ctx, SystemActorID, groupID, RoleEveryone, PermRoomCreate))
+	require.NoError(t, c.GrantGroupPermission(ctx, SystemActorID, groupID, RoleEveryone, PermRoomInvite))
+	room, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: sender.Id, GroupID: groupID, Private: true})
 	require.NoError(t, err)
 	first, err := c.RoomInvitations().Create(ctx, sender.Id, room.Id, recipient.Id, false)
 	require.NoError(t, err)
@@ -507,7 +515,10 @@ func TestRoomInvitationHistoryAfterDeparture(t *testing.T) {
 	recipient := mustCreateUser(t, ctx, c, SystemActorID, "recipient", "Recipient", "password123")
 	for _, departure := range []string{"leave", "remove", "suspend"} {
 		t.Run(departure, func(t *testing.T) {
-			room, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: sender.Id, Private: true})
+			groupID := seedLobbyID(t, c)
+			require.NoError(t, c.GrantGroupPermission(ctx, SystemActorID, groupID, RoleEveryone, PermRoomCreate))
+			require.NoError(t, c.GrantGroupPermission(ctx, SystemActorID, groupID, RoleEveryone, PermRoomInvite))
+			room, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: sender.Id, GroupID: groupID, Private: true})
 			require.NoError(t, err)
 			invite, err := c.RoomInvitations().Create(ctx, sender.Id, room.Id, recipient.Id, false)
 			require.NoError(t, err)
@@ -524,7 +535,7 @@ func TestRoomInvitationHistoryAfterDeparture(t *testing.T) {
 			case "leave":
 				require.NoError(t, c.LeaveRoom(ctx, recipient.Id, KindChannel, recipient.Id, room.Id))
 			case "remove":
-				removed, err := c.RoomCommands().RemoveMember(ctx, RoomUserInput{ActorID: sender.Id, RoomID: room.Id, UserID: recipient.Id})
+				removed, err := c.roomMemberships.RemoveMember(ctx, SystemActorID, KindChannel, room.Id, recipient.Id)
 				require.NoError(t, err)
 				require.True(t, removed)
 			case "suspend":
@@ -555,6 +566,10 @@ func TestRoomInvitationHistorySnapshot(t *testing.T) {
 	invited.GetUserJoinedRoom().HistoryFromJoin = true
 	invited.GetUserJoinedRoom().HistoryCutoffSeq = 14
 	require.NoError(t, directory.Apply(invited, 20))
+	added := joinEvent("room", "added")
+	added.GetUserJoinedRoom().HistoryFromJoin = true
+	added.GetUserJoinedRoom().AddedByUserId = new("sender")
+	require.NoError(t, directory.Apply(added, 25))
 	data, err := directory.Snapshot()
 	require.NoError(t, err)
 	restored := NewRoomDirectoryProjection()
@@ -562,5 +577,62 @@ func TestRoomInvitationHistorySnapshot(t *testing.T) {
 	for _, p := range []*RoomDirectoryProjection{directory, restored} {
 		require.Equal(t, uint64(10), p.Membership.historyCutoff("room", "legacy"))
 		require.Equal(t, uint64(14), p.Membership.historyCutoff("room", "invited"))
+		require.Equal(t, uint64(25), p.Membership.historyCutoff("room", "added"))
 	}
+}
+
+func TestConversationPendingInvitationIsInert(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	first := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	actor := createGenerationZeroPasswordUser(t, first, "participant")
+	target := createGenerationZeroPasswordUser(t, first, "candidate")
+	room, err := first.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: actor, Private: true})
+	require.NoError(t, err)
+	_, err = first.RoomInvitations().Create(ctx, actor, room.Id, target, true)
+	require.ErrorContains(t, err, "RoomService.AddMember")
+	// Simulate a pending invitation written by a development build.
+	seq, err := first.RoomInvitations().catchUp(ctx, room.Id)
+	require.NoError(t, err)
+	invitation := &evtv1.RoomInvitationCreatedEvent{RoomId: room.Id, RecipientId: target, IncludeHistory: true, ExpiresAt: timestamppb.New(time.Now().Add(time.Hour))}
+	fact := newEvent(actor, &evtv1.Event{Event: &evtv1.Event_RoomInvitationCreated{RoomInvitationCreated: invitation}})
+	invitation.InvitationId = fact.Id
+	require.NoError(t, first.RoomInvitations().append(ctx, room.Id, seq, fact))
+	message, err := first.PostMessage(ctx, KindChannel, room.Id, actor, "private", nil, "", "", nil, false)
+	require.NoError(t, err)
+	c := startReplica(t, ns, first.config)
+	for _, accept := range []bool{false, true} {
+		_, err := c.RoomInvitations().Respond(ctx, target, fact.Id, accept)
+		require.ErrorIs(t, err, ErrNotFound)
+	}
+	for _, user := range []string{actor, target} {
+		list, err := c.RoomInvitations().List(ctx, user, user == actor, false)
+		require.NoError(t, err)
+		require.Empty(t, list)
+	}
+	_, err = c.RoomInvitations().ListPendingInvitees(ctx, actor, room.Id)
+	require.ErrorIs(t, err, ErrNotFound)
+	_, err = c.RoomDirectoryReads().GetRoom(ctx, target, room.Id)
+	require.Error(t, err)
+	require.NoError(t, c.notificationMaterializer.WaitCurrent(ctx))
+	require.Empty(t, testNotificationOccurrences(t, c, target))
+	page, err := c.RoomTimelineReads().GetRoomEvents(ctx, RoomTimelineEventsInput{ActorID: actor, RoomID: room.Id, Limit: 20})
+	require.NoError(t, err)
+	var rows int
+	for _, row := range page.Page.Events {
+		if row.Id == fact.Id {
+			rows++
+		}
+	}
+	require.Equal(t, 1, rows)
+	_, err = c.RoomCommands().AddMember(ctx, RoomUserInput{ActorID: actor, RoomID: room.Id, UserID: target})
+	require.NoError(t, err)
+	allowed, err := c.CanReadMessage(ctx, target, KindChannel, room.Id, message.Id)
+	require.NoError(t, err)
+	require.False(t, allowed)
+	require.NoError(t, c.RoomCommands().LeaveRoom(ctx, RoomIDInput{ActorID: target, RoomID: room.Id}))
+	require.NoError(t, c.RoomLayout().MoveRoomToGroup(ctx, SystemActorID, room.Id, seedLobbyID(t, c)))
+	require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, room.Id, actor, PermRoomInvite))
+	_, err = c.RoomInvitations().Respond(ctx, target, fact.Id, true)
+	require.NoError(t, err, "current group assignment determines whether invitations are active")
 }

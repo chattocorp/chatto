@@ -1631,7 +1631,7 @@ func TestRoomTimelineDeparturePrivacy(t *testing.T) {
 	env.grantRoomManage(t, room.Id, moderator.Id)
 	require.NoError(t, env.core.GrantUserRoomPermission(ctx, core.SystemActorID, room.Id, moderator.Id, core.PermRoomMemberRemove))
 	for _, action := range []string{"manage", "moderate", "suspend"} {
-		_, err = env.core.JoinRoom(ctx, target.Id, core.KindChannel, target.Id, room.Id)
+		_, err = env.core.RoomCommands().AddMember(ctx, core.RoomUserInput{ActorID: moderator.Id, RoomID: room.Id, UserID: target.Id})
 		require.NoError(t, err)
 		if action == "manage" {
 			_, err = env.core.RoomCommands().RemoveMember(ctx, core.RoomUserInput{ActorID: moderator.Id, RoomID: room.Id, UserID: target.Id})
@@ -1643,6 +1643,9 @@ func TestRoomTimelineDeparturePrivacy(t *testing.T) {
 	page := read(room.Id)
 	var leaves int
 	for _, event := range page.GetEvents() {
+		if joined := event.GetUserJoinedRoom(); joined != nil {
+			require.Nil(t, joined.AddedByUserId)
+		}
 		if left := event.GetUserLeftRoom(); left != nil {
 			leaves++
 			require.Equal(t, target.Id, event.GetActorId())
