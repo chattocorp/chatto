@@ -263,7 +263,7 @@
         "membership_events_unavailable": "Werk deze server bij om te wijzigen hoe ledenactiviteit wordt weergegeven.",
         "visibility_subtitle": "Kies wie lid is van deze kamer.",
         "universal_description": "Elk lid dat deze kamer kan betreden, is automatisch lid.",
-        "universal_server_permission": "Alleen mensen die de server mogen beheren, kunnen de kamer universeel maken.",
+        "universal_server_permission": "Alleen mensen die de server mogen beheren, kunnen deze instelling wijzigen.",
         "visibility_help": "Gebruik een universele kamer voor nieuws dat alle leden moeten krijgen, zoals aankondigingen. Leden kunnen een universele kamer niet verlaten, maar ze kunnen de kamer dempen. Als je universeel uitzet, blijven de leden die eerder lid werden in de kamer.",
         "slow_mode_subtitle": "Beperk hoe vaak elk lid in deze kamer kan posten.",
         "slow_mode_interval": "Minimale tijd tussen berichten",

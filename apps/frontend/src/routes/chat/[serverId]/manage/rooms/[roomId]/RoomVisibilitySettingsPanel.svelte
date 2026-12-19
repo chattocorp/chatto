@@ -22,11 +22,11 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
   } = $props();
 
   const { store } = useServerScope();
-  const canEnable = $derived(store.permissions.loaded && store.permissions.canManageServer);
+  const editable = $derived(store.permissions.loaded && store.permissions.canManageServer);
   const original = $derived(room.isUniversal);
-  const editable = $derived(original || canEnable);
-  // Drop a pending enable when authority changes. A room manager can always disable.
-  let universal = $derived(editable && original);
+  // Drop the draft on permission loss and keep showing the saved value.
+  let draft = $derived(editable ? original : undefined);
+  const universal = $derived(draft ?? original);
   let form = $state<RoomSettingsForm>();
   const changed = $derived(editable && universal !== original);
 
@@ -36,7 +36,7 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
   }
 
   function discard(): void {
-    universal = original;
+    draft = original;
   }
 </script>
 
@@ -66,7 +66,7 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
       {#snippet children(saving: boolean)}
         <Checkbox
           id="room-settings-universal"
-          bind:checked={universal}
+          bind:checked={() => universal, (value) => (draft = value)}
           disabled={saving || !editable}
           label={m('admin.rooms_admin.universal_room')}
           description={editable
