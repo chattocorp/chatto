@@ -613,8 +613,10 @@ describe('ThreadPane', () => {
     }
   );
 
-  it('waits for the requested root and stops composing and reading when it is deleted', async () => {
+  it('waits for the requested root and keeps replies and reads active for its tombstone', async () => {
     mocks.realUnreadLifecycle = true;
+    const release = vi.fn();
+    mocks.registerReadView.mockReturnValue(release);
     const store = mocks.threadStore!;
     const reply = threadMessage('reply-1');
     store.threadEvents = [reply];
@@ -637,12 +639,15 @@ describe('ThreadPane', () => {
     store.isInitialLoading = false;
     store.threadEvents = [threadMessage('thread-root', '2026-07-04T12:05:00Z'), reply];
     await tick();
-    expect(send()).toBeNull();
+    expect(send()).toBe(mounted);
+    expect(send()?.disabled).toBe(false);
+    expect(mocks.registerReadView).toHaveBeenCalledOnce();
+    expect(release).not.toHaveBeenCalled();
     mocks.appState.isPresent = false;
     await tick();
     mocks.appState.isPresent = true;
     await tick();
-    expect(mocks.markThreadAsRead).toHaveBeenCalledOnce();
+    expect(mocks.markThreadAsRead).toHaveBeenCalledTimes(2);
   });
 
   it('stops using a retained root when a refresh denies access', async () => {

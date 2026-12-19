@@ -99,11 +99,10 @@
 
   const rootEntry = $derived(store.threadEvents.find((entry) => entry.id === threadRootEventId));
   const rootMessage = $derived(isMessagePostedEvent(rootEntry?.event) ? rootEntry.event : null);
-  // A reply or a retained tombstone cannot stand in for the requested root.
+  // A root tombstone still identifies the thread. A reply alone does not.
   // A jump can be loading while the current root and draft are still usable.
   const threadAvailable = $derived(
     !!rootMessage &&
-      !rootMessage.deletedAt &&
       !isConnectCode(store.loadError, Code.NotFound) &&
       !isConnectCode(store.loadError, Code.PermissionDenied)
   );

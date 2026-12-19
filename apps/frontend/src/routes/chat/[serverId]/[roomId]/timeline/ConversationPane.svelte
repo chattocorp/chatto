@@ -90,7 +90,7 @@ thread IDs can change while the pane stays mounted.
     roomId: string;
     /** The thread timeline to show, or null for the room timeline. */
     threadRootEventId?: string | null;
-    /** A thread needs a readable, live root before its composer or read marker can run. */
+    /** A readable root, including a tombstone, enables the thread composer and read marker. */
     threadAvailable?: boolean;
     messageStore: MessagesStore;
     threadingMode?: RoomThreadingMode;
