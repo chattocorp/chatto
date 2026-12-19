@@ -215,32 +215,25 @@ func TestPrivateRoomHistoryAdmission(t *testing.T) {
 			page, err := env.rooms.GetRoomEvents(recipient, pageReq)
 			require.NoError(t, err)
 			around, err := env.rooms.GetRoomEventsAround(recipient, aroundReq)
-			if !test.includeHistory {
-				require.Equal(t, connect.CodePermissionDenied, errorCode(err))
-				for _, row := range page.Msg.Page.Events {
-					require.NotEqual(t, id, row.Id)
-				}
-			} else {
-				require.NoError(t, err)
-				require.Equal(t, id, around.Msg.Page.Events[around.Msg.TargetIndex].Id)
-				for _, result := range []*apiv1.RoomTimelinePage{page.Msg.Page, around.Msg.Page} {
-					require.Contains(t, result.Includes.Users, creator)
-					require.Contains(t, result.Includes.Users, user.Id)
-					found := false
-					for _, row := range result.Events {
-						if row.Id != id {
-							continue
-						}
-						found = true
-						require.Equal(t, creator, row.ActorId)
-						require.True(t, invited.Msg.Invitation.CreatedAt.AsTime().Equal(row.CreatedAt.AsTime()))
-						payload := row.GetRoomInvitationCreated()
-						require.Equal(t, roomID, payload.GetRoomId())
-						require.Equal(t, user.Id, payload.GetRecipientId())
-						require.Equal(t, 2, payload.ProtoReflect().Descriptor().Fields().Len())
+			require.NoError(t, err)
+			require.Equal(t, id, around.Msg.Page.Events[around.Msg.TargetIndex].Id)
+			for _, result := range []*apiv1.RoomTimelinePage{page.Msg.Page, around.Msg.Page} {
+				require.Contains(t, result.Includes.Users, creator)
+				require.Contains(t, result.Includes.Users, user.Id)
+				found := false
+				for _, row := range result.Events {
+					if row.Id != id {
+						continue
 					}
-					require.True(t, found)
+					found = true
+					require.Equal(t, creator, row.ActorId)
+					require.True(t, invited.Msg.Invitation.CreatedAt.AsTime().Equal(row.CreatedAt.AsTime()))
+					payload := row.GetRoomInvitationCreated()
+					require.Equal(t, roomID, payload.GetRoomId())
+					require.Equal(t, user.Id, payload.GetRecipientId())
+					require.Equal(t, 2, payload.ProtoReflect().Descriptor().Fields().Len())
 				}
+				require.True(t, found)
 			}
 		} else {
 			_, err := env.rooms.AddMember(creatorContext, connect.NewRequest(&apiv1.AddMemberRequest{
@@ -273,7 +266,7 @@ func TestPrivateRoomHistoryAdmission(t *testing.T) {
 			require.NotContains(t, posts, oldRoot.GetId())
 		}
 		if member.pendingPostID != "" {
-			require.Equal(t, member.includeHistory, slices.Contains(posts, member.pendingPostID))
+			require.Contains(t, posts, member.pendingPostID)
 		}
 		batch, err := reads.BatchGetMessages(env.ctx, member.id, roomID, []string{oldRoot.GetId(), oldThreadReply.GetId(), newRoot.GetId()})
 		require.NoError(t, err)
@@ -336,26 +329,27 @@ func TestConversationActivityRespectsInvitationHistory(t *testing.T) {
 		}
 	}
 
-	hidden, err := env.core.PostMessage(env.ctx, core.KindChannel, roomID, env.viewer.Id, "before join", nil, "", "", nil, false)
+	hidden, err := env.core.PostMessage(env.ctx, core.KindChannel, roomID, env.viewer.Id, "before invitation", nil, "", "", nil, false)
 	require.NoError(t, err)
 	invitations := &roomInvitationService{api: env.api}
 	invited, err := invitations.CreateRoomInvitation(creator, connect.NewRequest(&apiv1.CreateRoomInvitationRequest{
 		RoomId: roomID, RecipientId: member.Id, IncludeHistory: false,
 	}))
 	require.NoError(t, err)
+	pending := env.post(roomID, env.viewer.Id, "while pending", "")
 	check(nil, nil)
 	_, err = invitations.AcceptRoomInvitation(recipient, connect.NewRequest(&apiv1.AcceptRoomInvitationRequest{
 		InvitationId: invited.Msg.Invitation.Id,
 	}))
 	require.NoError(t, err)
-	check(nil, nil)
+	check(pending.CreatedAt, pending.CreatedAt)
 
 	root, err := env.core.PostMessage(env.ctx, core.KindChannel, roomID, member.Id, "visible", nil, "", "", nil, false)
 	require.NoError(t, err)
 	check(root.CreatedAt, root.CreatedAt)
 	reply, err := env.core.PostMessage(env.ctx, core.KindChannel, roomID, env.viewer.Id, "reply", nil, root.Id, "", nil, false)
 	require.NoError(t, err)
-	// A later reply in a thread from before admission is still hidden.
+	// A later reply in a thread from before the invitation is still hidden.
 	_, err = env.core.PostMessage(env.ctx, core.KindChannel, roomID, env.viewer.Id, "hidden reply", nil, hidden.Id, "", nil, false)
 	require.NoError(t, err)
 	check(reply.CreatedAt, root.CreatedAt)
@@ -425,7 +419,7 @@ func TestPrivateRoomHistoryResetsOnRejoin(t *testing.T) {
 		}
 		want := allPosts
 		if !admission.includeHistory {
-			want = []string{after.GetId()}
+			want = []string{before.GetId(), after.GetId()}
 		}
 		require.ElementsMatch(t, want, visiblePosts, "visible posts after %s", admission.name)
 	}

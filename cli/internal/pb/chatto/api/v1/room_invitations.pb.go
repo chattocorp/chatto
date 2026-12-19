@@ -195,8 +195,9 @@ type CreateRoomInvitationRequest struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	RoomId      string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
 	RecipientId string                 `protobuf:"bytes,2,opt,name=recipient_id,json=recipientId,proto3" json:"recipient_id,omitempty"`
-	// In a private room, share conversations from before the recipient joins.
-	// By default, the recipient can read only conversations started after joining.
+	// In a private room, share the full history. By default, the recipient can
+	// read conversations started after the invitation or their last departure,
+	// whichever came later. Access starts when they join.
 	// Requires the sender to be able to read the full history.
 	// Has no effect in other rooms.
 	IncludeHistory bool `protobuf:"varint,3,opt,name=include_history,json=includeHistory,proto3" json:"include_history,omitempty"`

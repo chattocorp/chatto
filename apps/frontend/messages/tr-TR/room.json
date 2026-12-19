@@ -382,6 +382,8 @@
     "history": {
       "include": "Önceki sohbetleri paylaş",
       "include_description": "Yalnızca yeni üyeler katıldıktan sonra başlayan sohbetleri paylaşmak için kutuyu boş bırakın.",
+      "invitation_description": "Her kişiyle yalnızca o kişiyi davet ettikten sonra başlayan sohbetleri paylaşmak için kutuyu boş bırakın.",
+      "invitation_only": "Yeni üyeler, onları davet ettikten sonra başlayan sohbetleri okuyabilir.",
       "new_only": "Yeni üyeler, katıldıktan sonra başlayan sohbetleri okuyabilir.",
       "upgrade_required": "Özel odaların sohbet geçmişini yönetmek için bu sunucuyu güncelleyin."
     },

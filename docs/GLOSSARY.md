@@ -123,7 +123,7 @@ another address does not change the selection. See
 
 **Universal room** — Channel room that behaves as joined for every server member currently eligible to join it, without writing per-user membership events. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 
-**Private room** — Channel room that stays private for its lifetime. A person joins by accepting an invitation or when a manager adds them. Room discovery shows it to members and recipients with a pending invitation. New members can read conversations started after they join unless a current member explicitly shares earlier conversations. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
+**Private room** — Channel room that stays private for its lifetime. A person joins by accepting an invitation or when a manager adds them. Room discovery shows it to members and recipients with a pending invitation. By default, members can read conversations started after their invitation or, for a direct manager add, after they join. A current member with full history access can share earlier conversations. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 
 **Conversation** — Private room without a room group, for a few people. A person who can start DMs can create one. The creator has no special rights. Human members can invite people and remove other members. The sidebar lists conversations with the DMs. A conversation has no name. Its title comes from the names of its members. Elsewhere, "conversation" can also mean a message and its thread. See [ADR-134](adr/ADR-134-conversations-are-private-rooms-without-a-group.md).
 

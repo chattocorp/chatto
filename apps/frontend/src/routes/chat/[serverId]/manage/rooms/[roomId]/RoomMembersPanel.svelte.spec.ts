@@ -314,6 +314,9 @@ describe('RoomMembersPanel', () => {
 
     await selectRecipient('Bob');
     const history = container.querySelector<HTMLInputElement>('#room-add-member-history')!;
+    expect(container.textContent).toContain(
+      'Leave unchecked to share only conversations started after each person joins.'
+    );
     expect(history.checked).toBe(false);
     history.click();
     flushSync();

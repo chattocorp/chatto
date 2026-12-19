@@ -106,15 +106,16 @@ func TestRoomInvitationProjectionExpiryAndReplay(t *testing.T) {
 	now := time.Now()
 	p := NewRoomInvitationProjection()
 	event := newEvent("sender", &evtv1.Event{Event: &evtv1.Event_RoomInvitationCreated{RoomInvitationCreated: &evtv1.RoomInvitationCreatedEvent{RoomId: "room", InvitationId: "invitation", RecipientId: "recipient", ExpiresAt: timestamppb.New(now.Add(time.Hour))}}})
-	require.NoError(t, p.Apply(event, 1))
+	require.NoError(t, p.Apply(event, 42))
 	require.Len(t, p.pendingInRoom("room", now), 1)
 	require.Empty(t, p.pendingInRoom("room", now.Add(time.Hour)))
 	v, ok := p.pending("room", "recipient", now)
 	require.True(t, ok)
 	require.Equal(t, "sender", v.SenderID)
+	require.Equal(t, uint64(41), v.historyCutoff)
 	_, ok = p.pending("room", "recipient", now.Add(time.Hour))
 	require.False(t, ok)
-	require.NoError(t, p.Apply(newEvent("recipient", &evtv1.Event{Event: &evtv1.Event_RoomInvitationDeclined{RoomInvitationDeclined: &evtv1.RoomInvitationDeclinedEvent{RoomId: "room", InvitationId: "invitation", RecipientId: "recipient", SenderId: "sender"}}}), 2))
+	require.NoError(t, p.Apply(newEvent("recipient", &evtv1.Event{Event: &evtv1.Event_RoomInvitationDeclined{RoomInvitationDeclined: &evtv1.RoomInvitationDeclinedEvent{RoomId: "room", InvitationId: "invitation", RecipientId: "recipient", SenderId: "sender"}}}), 43))
 	v, ok = p.get("invitation")
 	require.True(t, ok)
 	require.Equal(t, "declined", v.Status)
@@ -397,5 +398,169 @@ func TestRoomInvitationTimelineActivity(t *testing.T) {
 		require.False(t, unread)
 		require.Empty(t, testNotificationOccurrences(t, c, reader.Id))
 		require.Empty(t, testNotificationOccurrences(t, c, sender))
+	}
+}
+
+func TestRoomInvitationHistoryFromCreation(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	sender := mustCreateUser(t, ctx, c, SystemActorID, "sender", "Sender", "password123")
+	recipient := mustCreateUser(t, ctx, c, SystemActorID, "recipient", "Recipient", "password123")
+	room, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: sender.Id, Private: true})
+	require.NoError(t, err)
+	old, err := c.PostMessage(ctx, KindChannel, room.Id, sender.Id, "before", nil, "", "", nil, false)
+	require.NoError(t, err)
+	invitation, err := c.RoomInvitations().Create(ctx, sender.Id, room.Id, recipient.Id, false)
+	require.NoError(t, err)
+	pending, err := c.PostMessage(ctx, KindChannel, room.Id, sender.Id, "while pending", nil, "", "", nil, false)
+	require.NoError(t, err)
+	require.NoError(t, c.EditMessage(ctx, sender.Id, KindChannel, room.Id, old.Id, "edited while pending"))
+	reply, err := c.PostMessage(ctx, KindChannel, room.Id, sender.Id, "older thread", nil, old.Id, "", nil, false)
+	require.NoError(t, err)
+	_, err = c.RoomInvitations().Respond(ctx, recipient.Id, invitation.ID, true)
+	require.NoError(t, err)
+
+	reads := c.RoomTimelineReads()
+	batch, err := reads.BatchGetMessages(ctx, recipient.Id, room.Id, []string{old.Id, pending.Id, reply.Id})
+	require.NoError(t, err)
+	require.Len(t, batch.Events, 1)
+	require.Equal(t, pending.Id, batch.Events[0].Id)
+	agg := evtstream.RoomAggregate(room.Id)
+	inviteSeq, err := c.EventPublisher.LastSubjectSeq(ctx, agg.Subject(evtstream.EventRoomInvitationCreated))
+	require.NoError(t, err)
+	joins, joinSeq, err := c.EventPublisher.SubjectEvents(ctx, agg.Subject(evtstream.EventUserJoinedRoom))
+	require.NoError(t, err)
+	require.NotEmpty(t, joins)
+	join := joins[len(joins)-1].GetUserJoinedRoom()
+	require.True(t, join.HistoryFromJoin)
+	require.Equal(t, inviteSeq-1, join.GetHistoryCutoffSeq())
+	for _, input := range []RoomTimelineEventsInput{
+		{ActorID: recipient.Id, RoomID: room.Id, BeforeSeq: &joinSeq, Limit: 10},
+		{ActorID: recipient.Id, RoomID: room.Id, AfterSeq: new(uint64(0)), Limit: 10},
+	} {
+		result, err := reads.GetRoomEvents(ctx, input)
+		require.NoError(t, err)
+		require.False(t, result.Page.HasOlder)
+		require.GreaterOrEqual(t, len(result.Page.Events), 2)
+		require.Equal(t, invitation.ID, result.Page.Events[0].Id)
+		require.Equal(t, pending.Id, result.Page.Events[1].Id)
+	}
+
+	// The message is new to the reader. It has no retroactive notification.
+	marker, exists, err := c.ReadState().PeekLastReadEventID(ctx, recipient.Id, room.Id)
+	require.NoError(t, err)
+	require.True(t, exists)
+	require.Empty(t, marker)
+	last, _, exists, err := c.ReadState().GetRoomLastReadableEvent(ctx, KindChannel, recipient.Id, room.Id)
+	require.NoError(t, err)
+	require.True(t, exists)
+	require.Equal(t, pending.Id, last)
+	require.Empty(t, testNotificationOccurrences(t, c, recipient.Id))
+	_, err = c.ReadState().MarkRoomAsRead(ctx, recipient.Id, room.Id, pending.Id, false)
+	require.NoError(t, err)
+	read, err := c.ReadState().GetRoomReadMarker(ctx, recipient.Id, room.Id)
+	require.NoError(t, err)
+	require.NotNil(t, read)
+	require.Equal(t, pending.Id, read.EventID)
+	after, err := c.PostMessage(ctx, KindChannel, room.Id, sender.Id, "after", nil, "", "", nil, false)
+	require.NoError(t, err)
+	occurrences := testNotificationOccurrences(t, c, recipient.Id)
+	require.Len(t, occurrences, 1)
+	require.Equal(t, after.Id, occurrences[0].GetSourceEventId())
+}
+
+func TestRoomInvitationHistoryAfterDecline(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	sender := mustCreateUser(t, ctx, c, SystemActorID, "sender", "Sender", "password123")
+	recipient := mustCreateUser(t, ctx, c, SystemActorID, "recipient", "Recipient", "password123")
+	room, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: sender.Id, Private: true})
+	require.NoError(t, err)
+	first, err := c.RoomInvitations().Create(ctx, sender.Id, room.Id, recipient.Id, false)
+	require.NoError(t, err)
+	_, err = c.RoomInvitations().Respond(ctx, recipient.Id, first.ID, false)
+	require.NoError(t, err)
+	between, err := c.PostMessage(ctx, KindChannel, room.Id, sender.Id, "between invitations", nil, "", "", nil, false)
+	require.NoError(t, err)
+	second, err := c.RoomInvitations().Create(ctx, sender.Id, room.Id, recipient.Id, false)
+	require.NoError(t, err)
+	pending, err := c.PostMessage(ctx, KindChannel, room.Id, sender.Id, "after second invitation", nil, "", "", nil, false)
+	require.NoError(t, err)
+	_, err = c.RoomInvitations().Respond(ctx, recipient.Id, second.ID, true)
+	require.NoError(t, err)
+
+	page, err := c.RoomTimelineReads().GetRoomEvents(ctx, RoomTimelineEventsInput{ActorID: recipient.Id, RoomID: room.Id, Limit: 10})
+	require.NoError(t, err)
+	require.False(t, page.Page.HasOlder)
+	require.GreaterOrEqual(t, len(page.Page.Events), 2)
+	require.Equal(t, second.ID, page.Page.Events[0].Id)
+	require.Equal(t, pending.Id, page.Page.Events[1].Id)
+	allowed, err := c.CanReadMessage(ctx, recipient.Id, KindChannel, room.Id, between.Id)
+	require.NoError(t, err)
+	require.False(t, allowed)
+}
+
+func TestRoomInvitationHistoryAfterDeparture(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	sender := mustCreateUser(t, ctx, c, SystemActorID, "sender", "Sender", "password123")
+	recipient := mustCreateUser(t, ctx, c, SystemActorID, "recipient", "Recipient", "password123")
+	for _, departure := range []string{"leave", "remove", "suspend"} {
+		t.Run(departure, func(t *testing.T) {
+			room, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: sender.Id, Private: true})
+			require.NoError(t, err)
+			invite, err := c.RoomInvitations().Create(ctx, sender.Id, room.Id, recipient.Id, false)
+			require.NoError(t, err)
+			before, err := c.PostMessage(ctx, KindChannel, room.Id, sender.Id, "before add", nil, "", "", nil, false)
+			require.NoError(t, err)
+			_, err = c.AddMember(ctx, SystemActorID, KindChannel, room.Id, recipient.Id)
+			require.NoError(t, err)
+			allowed, err := c.CanReadMessage(ctx, recipient.Id, KindChannel, room.Id, before.Id)
+			require.NoError(t, err)
+			require.False(t, allowed, "manager add uses the join even with an invitation")
+			during, err := c.PostMessage(ctx, KindChannel, room.Id, sender.Id, "previous membership", nil, "", "", nil, false)
+			require.NoError(t, err)
+			switch departure {
+			case "leave":
+				require.NoError(t, c.LeaveRoom(ctx, recipient.Id, KindChannel, recipient.Id, room.Id))
+			case "remove":
+				removed, err := c.RoomCommands().RemoveMember(ctx, RoomUserInput{ActorID: sender.Id, RoomID: room.Id, UserID: recipient.Id})
+				require.NoError(t, err)
+				require.True(t, removed)
+			case "suspend":
+				_, err = c.roomMemberships.BanMember(ctx, SystemActorID, KindChannel, room.Id, recipient.Id, "reason", nil)
+				require.NoError(t, err)
+				_, err = c.RoomInvitations().Respond(ctx, recipient.Id, invite.ID, true)
+				require.ErrorIs(t, err, ErrPermissionDenied)
+				require.NoError(t, c.roomMemberships.UnbanMember(ctx, SystemActorID, KindChannel, room.Id, recipient.Id, "lift"))
+			}
+			after, err := c.PostMessage(ctx, KindChannel, room.Id, sender.Id, "after departure", nil, "", "", nil, false)
+			require.NoError(t, err)
+			_, err = c.RoomInvitations().Respond(ctx, recipient.Id, invite.ID, true)
+			require.NoError(t, err)
+			batch, err := c.RoomTimelineReads().BatchGetMessages(ctx, recipient.Id, room.Id, []string{before.Id, during.Id, after.Id})
+			require.NoError(t, err)
+			require.Len(t, batch.Events, 1)
+			require.Equal(t, after.Id, batch.Events[0].Id)
+		})
+	}
+}
+
+func TestRoomInvitationHistorySnapshot(t *testing.T) {
+	directory := NewRoomDirectoryProjection()
+	legacy := joinEvent("room", "legacy")
+	legacy.GetUserJoinedRoom().HistoryFromJoin = true
+	require.NoError(t, directory.Apply(legacy, 10))
+	invited := joinEvent("room", "invited")
+	invited.GetUserJoinedRoom().HistoryFromJoin = true
+	invited.GetUserJoinedRoom().HistoryCutoffSeq = 14
+	require.NoError(t, directory.Apply(invited, 20))
+	data, err := directory.Snapshot()
+	require.NoError(t, err)
+	restored := NewRoomDirectoryProjection()
+	require.NoError(t, restored.Restore(data))
+	for _, p := range []*RoomDirectoryProjection{directory, restored} {
+		require.Equal(t, uint64(10), p.Membership.historyCutoff("room", "legacy"))
+		require.Equal(t, uint64(14), p.Membership.historyCutoff("room", "invited"))
 	}
 }

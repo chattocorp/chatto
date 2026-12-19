@@ -11,7 +11,8 @@ import (
 )
 
 // v4 ends membership on standalone removals.
-var roomDirectorySnapshotContractID = snapshotContractID("v4", &projectionv1.RoomDirectoryProjectionSnapshot{})
+// v5 honors invitation cutoffs recorded on restricted joins.
+var roomDirectorySnapshotContractID = snapshotContractID("v5", &projectionv1.RoomDirectoryProjectionSnapshot{})
 
 func (*RoomDirectoryProjection) SnapshotContractID() string {
 	return roomDirectorySnapshotContractID

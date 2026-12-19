@@ -382,6 +382,8 @@
     "history": {
       "include": "Include previous conversations",
       "include_description": "Leave unchecked to share only conversations started after each person joins.",
+      "invitation_description": "Leave unchecked to share only conversations started after you invite each person.",
+      "invitation_only": "New members can read conversations started after you invite them.",
       "new_only": "New members can read conversations started after they join.",
       "upgrade_required": "Upgrade this server to control private room history."
     },

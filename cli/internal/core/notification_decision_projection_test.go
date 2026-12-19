@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -45,7 +46,7 @@ func TestNotificationDecisionUsesCurrentPolicyAfterSourceEvent(t *testing.T) {
 
 	var decisions []notificationRecipientDecision
 	if err := p.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
-		decisions = buildMessageNotificationDecisions(snapshot, source, "")
+		decisions = buildMessageNotificationDecisions(snapshot, source, 6, "")
 		return nil
 	}); err != nil {
 		t.Fatalf("withCurrent: %v", err)
@@ -58,9 +59,10 @@ func TestNotificationDecisionUsesCurrentPolicyAfterSourceEvent(t *testing.T) {
 func TestNotificationDecisionUsesCurrentMembershipAfterSourceEvent(t *testing.T) {
 	p := NewNotificationDecisionProjection()
 	const (
-		roomID = "R1"
-		oldID  = "old-member"
-		newID  = "new-member"
+		roomID    = "R1"
+		oldID     = "old-member"
+		newID     = "new-member"
+		invitedID = "late-invitee"
 	)
 	source := &evtv1.Event{Id: "source", ActorId: "author", CreatedAt: timestamppb.Now(), Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: roomID}}}
 	events := []*evtv1.Event{
@@ -72,12 +74,15 @@ func TestNotificationDecisionUsesCurrentMembershipAfterSourceEvent(t *testing.T)
 		source,
 		{Id: "old-leave", ActorId: oldID, Event: &evtv1.Event_UserLeftRoom{UserLeftRoom: &evtv1.UserLeftRoomEvent{RoomId: roomID}}},
 		{Id: "new-join", ActorId: newID, Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: roomID}}},
+		// The invited member can read the source, but it predates their join.
+		{Id: "invited-user", Event: &evtv1.Event_UserAccountCreated{UserAccountCreated: &evtv1.UserAccountCreatedEvent{UserId: invitedID}}},
+		{Id: "invited-join", ActorId: invitedID, Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: roomID, HistoryFromJoin: true, HistoryCutoffSeq: 4}}},
 	}
 	applyNotificationDecisionEvents(t, p, events)
 
 	var decisions []notificationRecipientDecision
 	if err := p.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
-		decisions = buildMessageNotificationDecisions(snapshot, source, "")
+		decisions = buildMessageNotificationDecisions(snapshot, source, 6, "")
 		return nil
 	}); err != nil {
 		t.Fatalf("withCurrent: %v", err)
@@ -85,6 +90,43 @@ func TestNotificationDecisionUsesCurrentMembershipAfterSourceEvent(t *testing.T)
 	if len(decisions) != 1 || decisions[0].recipientID != newID || notificationSignalIdentity(decisions[0].signal) != string(notificationTestSignalRoomMessage) {
 		t.Fatalf("decisions = %+v, want only current member %q", decisions, newID)
 	}
+}
+
+func TestRestrictedMembershipNotificationDecisions(t *testing.T) {
+	f := newBadgeTestFixture(t)
+	react := func(target string) uint64 {
+		return f.apply(&evtv1.Event{ActorId: "U2", Event: &evtv1.Event_ReactionAdded{
+			ReactionAdded: &evtv1.ReactionAddedEvent{RoomId: "R1", MessageEventId: target, Emoji: "star"},
+		}})
+	}
+	f.post("earlier", "U1", "")
+	cutoff := f.apply(leaveEvent("R1", "U1"))
+	f.post("pending", "U2", "")
+	earlierReaction := react("earlier")
+	join := joinEvent("R1", "U1")
+	join.GetUserJoinedRoom().HistoryFromJoin = true
+	join.GetUserJoinedRoom().HistoryCutoffSeq = cutoff
+	f.apply(join)
+	require.False(t, f.unread("U1", ""), "a message before the join gives no badge")
+
+	f.post("current", "U1", "")
+	currentReaction := react("current")
+	mode := evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_IN_APP_NOTIFICATION
+	f.setMode("U1", &evtv1.NotificationDeliveryModes{RoomMessages: mode.Enum()})
+	post := &evtv1.Event{Id: "after", ActorId: "U2", Event: &evtv1.Event_MessagePosted{
+		MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R1"},
+	}}
+	after := f.apply(post)
+	require.NoError(t, f.p.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
+		require.False(t, snapshot.canNotifyReaction("U1", "U2", "R1", earlierReaction))
+		require.True(t, snapshot.canNotifyReaction("U1", "U2", "R1", currentReaction))
+		decisions := buildMessageNotificationDecisions(snapshot, post, after, "")
+		require.Len(t, decisions, 1)
+		require.Equal(t, "U1", decisions[0].recipientID)
+		require.Equal(t, mode, decisions[0].mode)
+		require.Equal(t, string(notificationTestSignalRoomMessage), notificationSignalIdentity(decisions[0].signal))
+		return nil
+	}))
 }
 
 func TestLegacyMessageMentionIDsDoNotGuessRichMentionCause(t *testing.T) {
@@ -107,7 +149,7 @@ func TestLegacyMessageMentionIDsDoNotGuessRichMentionCause(t *testing.T) {
 
 	var decisions []notificationRecipientDecision
 	if err := p.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
-		decisions = buildMessageNotificationDecisions(snapshot, source, "")
+		decisions = buildMessageNotificationDecisions(snapshot, source, 5, "")
 		return nil
 	}); err != nil {
 		t.Fatalf("withCurrent: %v", err)
@@ -143,7 +185,7 @@ func TestDirectMentionAllowsCurrentInteractionScopedVisibility(t *testing.T) {
 
 	var decisions []notificationRecipientDecision
 	if err := p.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
-		decisions = buildMessageNotificationDecisions(snapshot, source, "")
+		decisions = buildMessageNotificationDecisions(snapshot, source, 5, "")
 		return nil
 	}); err != nil {
 		t.Fatalf("withCurrent: %v", err)
@@ -166,7 +208,7 @@ func TestThreadMessageDoesNotProduceRoomMessageSignal(t *testing.T) {
 
 	var decisions []notificationRecipientDecision
 	if err := p.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
-		decisions = buildMessageNotificationDecisions(snapshot, source, "")
+		decisions = buildMessageNotificationDecisions(snapshot, source, 5, "")
 		return nil
 	}); err != nil {
 		t.Fatalf("withCurrent: %v", err)
@@ -254,7 +296,7 @@ func TestNotificationDecisionDoesNotApplyOwnerOverride(t *testing.T) {
 
 	var decisions []notificationRecipientDecision
 	if err := p.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
-		decisions = buildMessageNotificationDecisions(snapshot, source, "")
+		decisions = buildMessageNotificationDecisions(snapshot, source, 10, "")
 		return nil
 	}); err != nil {
 		t.Fatalf("withCurrent: %v", err)
@@ -321,7 +363,7 @@ func TestThreadReplyDecisionsDoNotDependOnLaterFacts(t *testing.T) {
 			applyNotificationDecisionEvents(t, p, append(slices.Clone(history), tc.later...))
 			var got []string
 			if err := p.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
-				for _, decision := range buildMessageNotificationDecisions(snapshot, source, "") {
+				for _, decision := range buildMessageNotificationDecisions(snapshot, source, uint64(len(history)), "") {
 					got = append(got, decision.recipientID+"/"+notificationSignalIdentity(decision.signal))
 				}
 				return nil

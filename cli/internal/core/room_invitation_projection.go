@@ -17,6 +17,9 @@ type RoomInvitationState struct {
 	Status string
 	// IncludeHistory is the sender’s explicit choice to share prior private-room conversations.
 	IncludeHistory bool
+	// historyCutoff is the exclusive EVT lower bound for a restricted acceptance.
+	// It advances if another admission ends while this invitation is pending.
+	historyCutoff uint64
 }
 
 func (s RoomInvitationState) pending(now time.Time) bool {
@@ -37,14 +40,28 @@ func NewRoomInvitationProjection() *RoomInvitationProjection {
 func (p *RoomInvitationProjection) Subjects() []string {
 	return []string{evtstream.RoomSubjectFilter()}
 }
-func (p *RoomInvitationProjection) Apply(event *evtv1.Event, _ uint64) error {
+func (p *RoomInvitationProjection) Apply(event *evtv1.Event, seq uint64) error {
 	p.Lock()
 	defer p.Unlock()
 	switch e := event.GetEvent().(type) {
 	case *evtv1.Event_RoomInvitationCreated:
 		v := e.RoomInvitationCreated
 		p.pendingByRoomUser[[2]string{v.RoomId, v.RecipientId}] = v.InvitationId
-		p.byID[v.InvitationId] = RoomInvitationState{ID: v.InvitationId, RoomID: v.RoomId, SenderID: event.ActorId, RecipientID: v.RecipientId, CreatedAt: event.CreatedAt.AsTime(), ExpiresAt: v.ExpiresAt.AsTime(), Status: "pending", IncludeHistory: v.GetIncludeHistory()}
+		// Include the invitation activity itself. The room always exists
+		// before the invitation, so this cannot produce the full-history sentinel.
+		p.byID[v.InvitationId] = RoomInvitationState{
+			ID: v.InvitationId, RoomID: v.RoomId, SenderID: event.ActorId, RecipientID: v.RecipientId,
+			CreatedAt: event.CreatedAt.AsTime(), ExpiresAt: v.ExpiresAt.AsTime(), Status: "pending",
+			IncludeHistory: v.GetIncludeHistory(), historyCutoff: seq - 1,
+		}
+	case *evtv1.Event_UserLeftRoom, *evtv1.Event_RoomMemberRemoved:
+		if left, ok := RoomDepartureOf(event); ok {
+			id := p.pendingByRoomUser[[2]string{left.RoomID, left.UserID}]
+			if v, ok := p.byID[id]; ok && v.Status == "pending" {
+				v.historyCutoff = seq
+				p.byID[id] = v
+			}
+		}
 	case *evtv1.Event_RoomInvitationAccepted:
 		v, ok := p.byID[e.RoomInvitationAccepted.InvitationId]
 		if ok {

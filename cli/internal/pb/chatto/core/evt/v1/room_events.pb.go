@@ -751,11 +751,14 @@ func (x *RoomFormatChangedEvent) GetFormat() RoomFormat {
 type UserJoinedRoomEvent struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	RoomId string                 `protobuf:"bytes,2,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	// The join sequence is the exclusive lower bound for readable conversations.
+	// Restrict history. Without history_cutoff_seq, use the join sequence.
 	// Absent or false preserves full history for legacy memberships.
 	HistoryFromJoin bool `protobuf:"varint,3,opt,name=history_from_join,json=historyFromJoin,proto3" json:"history_from_join,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Exclusive EVT lower bound for restricted invitations. Set history_from_join
+	// too so older readers restrict history to the join. Zero means absent.
+	HistoryCutoffSeq uint64 `protobuf:"varint,4,opt,name=history_cutoff_seq,json=historyCutoffSeq,proto3" json:"history_cutoff_seq,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *UserJoinedRoomEvent) Reset() {
@@ -800,6 +803,13 @@ func (x *UserJoinedRoomEvent) GetHistoryFromJoin() bool {
 		return x.HistoryFromJoin
 	}
 	return false
+}
+
+func (x *UserJoinedRoomEvent) GetHistoryCutoffSeq() uint64 {
+	if x != nil {
+		return x.HistoryCutoffSeq
+	}
+	return 0
 }
 
 type UserLeftRoomEvent struct {
@@ -1424,10 +1434,11 @@ const file_chatto_core_evt_v1_room_events_proto_rawDesc = "" +
 	"\x16show_membership_events\x18\x02 \x01(\bR\x14showMembershipEvents\"i\n" +
 	"\x16RoomFormatChangedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x126\n" +
-	"\x06format\x18\x02 \x01(\x0e2\x1e.chatto.core.evt.v1.RoomFormatR\x06format\"j\n" +
+	"\x06format\x18\x02 \x01(\x0e2\x1e.chatto.core.evt.v1.RoomFormatR\x06format\"\x98\x01\n" +
 	"\x13UserJoinedRoomEvent\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12*\n" +
-	"\x11history_from_join\x18\x03 \x01(\bR\x0fhistoryFromJoinJ\x04\b\x01\x10\x02R\bspace_id\"<\n" +
+	"\x11history_from_join\x18\x03 \x01(\bR\x0fhistoryFromJoin\x12,\n" +
+	"\x12history_cutoff_seq\x18\x04 \x01(\x04R\x10historyCutoffSeqJ\x04\b\x01\x10\x02R\bspace_id\"<\n" +
 	"\x11UserLeftRoomEvent\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomIdJ\x04\b\x01\x10\x02R\bspace_id\"C\n" +
 	"\x18ServerMemberDeletedEvent\x12\x17\n" +

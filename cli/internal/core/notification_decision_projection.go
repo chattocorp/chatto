@@ -17,7 +17,8 @@ import (
 
 // v6: reactions no longer populate the Badge source index.
 // v7 ends notification and badge membership on standalone removals.
-var notificationDecisionSnapshotContractID = snapshotContractID("v7", &projectionv1.NotificationDecisionProjectionSnapshot{})
+// v8 honors invitation cutoffs recorded on restricted joins.
+var notificationDecisionSnapshotContractID = snapshotContractID("v8", &projectionv1.NotificationDecisionProjectionSnapshot{})
 
 // NotificationDecisionProjection keeps the compact current state needed to
 // derive notification recipients and policy while enforcing persistent

@@ -382,6 +382,8 @@
     "history": {
       "include": "Eerdere gesprekken delen",
       "include_description": "Laat dit vakje leeg om alleen gesprekken te delen die na de toetreding van nieuwe leden beginnen.",
+      "invitation_description": "Laat dit vakje leeg om met elke persoon alleen gesprekken te delen die beginnen nadat je die persoon hebt uitgenodigd.",
+      "invitation_only": "Nieuwe leden kunnen gesprekken lezen die beginnen nadat je ze hebt uitgenodigd.",
       "new_only": "Nieuwe leden kunnen gesprekken lezen die na hun toetreding beginnen.",
       "upgrade_required": "Werk deze server bij om de geschiedenis van privékamers te beheren."
     },

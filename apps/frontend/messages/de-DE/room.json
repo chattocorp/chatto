@@ -382,6 +382,8 @@
     "history": {
       "include": "Frühere Unterhaltungen teilen",
       "include_description": "Sonst nur Unterhaltungen, die nach dem Beitritt beginnen.",
+      "invitation_description": "Lass das Kästchen leer, um nur Unterhaltungen zu teilen, die nach der jeweiligen Einladung beginnen.",
+      "invitation_only": "Neue Mitglieder können Unterhaltungen lesen, die nach ihrer Einladung beginnen.",
       "new_only": "Neue Mitglieder sehen nur Unterhaltungen, die nach ihrem Beitritt beginnen.",
       "upgrade_required": "Aktualisiere diesen Server, um den Verlauf privater Räume zu verwalten."
     },

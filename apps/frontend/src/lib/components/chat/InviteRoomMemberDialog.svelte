@@ -100,6 +100,7 @@
   {#if room.isPrivate}
     <PrivateRoomHistoryField
       id="room-invitation-history"
+      invitation
       bind:includeHistory
       supported={supportsHistory}
       canShareHistory={room.viewerCanShareHistory ?? false}
