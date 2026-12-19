@@ -2,12 +2,7 @@
 import { MessageService } from '@chatto/api-types/api/v1/messages_connect';
 import { ThreadService } from '@chatto/api-types/api/v1/threads_connect';
 import type { CallOptions } from '@connectrpc/connect';
-import {
-  createChattoClient,
-  isNetworkError,
-  skipNetworkRetry,
-  type ConnectAPIConfig
-} from '../api/connect.js';
+import { createChattoClient, type ConnectAPIConfig } from '../api/connect.js';
 import { ReactiveMap, untrack } from '../reactivity/index.js';
 import type { ServerStateStore } from './store.js';
 
@@ -21,19 +16,6 @@ function followClients(config: ConnectAPIConfig) {
     messages: createChattoClient(MessageService, config),
     threads: createChattoClient(ThreadService, config)
   };
-}
-
-/** End backoff immediately when the lookup loses its owner or access. */
-function waitForRetry(delay: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const finish = () => {
-      clearTimeout(timer);
-      signal.removeEventListener('abort', finish);
-      resolve();
-    };
-    const timer = setTimeout(finish, delay);
-    signal.addEventListener('abort', finish);
-  });
 }
 
 function key(roomId: string, root: string): string {
@@ -106,7 +88,7 @@ export class NotificationThreadFollows {
     return this.#entries.get(key(roomId, root))?.following === true;
   }
 
-  /** Retry only network failures. Each attempt needs a fresh deadline, including after a timeout. */
+  /** The transport handles network retries within the read deadline. */
   async #read<T extends object>(
     roomId: string,
     read: (options: CallOptions) => Promise<T>
@@ -115,19 +97,10 @@ export class NotificationThreadFollows {
     const { signal } = controller;
     this.#pending.set(controller, roomId);
     try {
-      for (const delay of [0, 500, 1500]) {
-        if (delay) await waitForRetry(delay, signal);
-        if (signal.aborted) return 'aborted';
-        try {
-          // The transport's own retries would multiply the attempt limit.
-          return await read({ signal, timeoutMs: 10000, ...skipNetworkRetry() });
-        } catch (error) {
-          if (signal.aborted) return 'aborted';
-          if (!isNetworkError(error)) break;
-        }
-      }
+      return await read({ signal, timeoutMs: 10000 });
+    } catch {
       // #clear removes canceled entries. Release other failed lookups for the next sync.
-      return 'retryLater';
+      return signal.aborted ? 'aborted' : 'retryLater';
     } finally {
       this.#pending.delete(controller);
     }

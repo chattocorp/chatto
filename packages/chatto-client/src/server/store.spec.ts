@@ -6028,25 +6028,16 @@ describe('ServerStateStore loaded thread state', () => {
     };
   }
 
-  it('reads each room once and retries only a failed room without a notification refresh', async () => {
+  it('batches distinct notification roots once per room', async () => {
     const { follows, stop, batch } = setupFollows();
-    let first = true;
-    batch.mockImplementation(({ roomId, eventIds }, { signal }) => {
-      if (roomId === 'R1' && first) {
-        first = false;
-        return new Promise((_, reject) =>
-          signal.addEventListener('abort', () => reject(signal.reason))
-        );
-      }
-      return {
-        messages: eventIds.map((id) => ({
-          id,
-          roomId,
-          actorId: 'writer',
-          thread: { viewerState: { isFollowing: true } }
-        }))
-      };
-    });
+    batch.mockImplementation(({ roomId, eventIds }) => ({
+      messages: eventIds.map((id) => ({
+        id,
+        roomId,
+        actorId: 'writer',
+        thread: { viewerState: { isFollowing: true } }
+      }))
+    }));
     follows.sync([
       target,
       target,
@@ -6055,77 +6046,94 @@ describe('ServerStateStore loaded thread state', () => {
     ]);
     await vi.advanceTimersByTimeAsync(0);
     expect(batch).toHaveBeenCalledTimes(2);
-    expect(receivedRequest(batch)?.eventIds).toEqual(['root', 'other']);
+    expect(receivedRequest(batch)).toMatchObject({ roomId: 'R1', eventIds: ['root', 'other'] });
+    expect(receivedRequest(batch, 1)).toMatchObject({ roomId: 'R2', eventIds: ['root'] });
     expect(follows.follows('R2', 'root')).toBe(true);
-    expect(follows.follows('R1', 'root')).toBe(false);
-    await vi.advanceTimersByTimeAsync(10000);
-    expect(batch).toHaveBeenCalledTimes(2);
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(batch).toHaveBeenCalledTimes(3);
     expect(follows.follows('R1', 'root')).toBe(true);
     expect(follows.follows('R1', 'other')).toBe(true);
     stop();
   });
 
   it.each([
-    [Code.Unavailable, 3],
-    [Code.Internal, 1],
-    [Code.ResourceExhausted, 1],
-    [Code.Aborted, 1],
-    [Code.NotFound, 1],
-    [Code.PermissionDenied, 1]
-  ])(
-    'bounds follow attempts for error %s and recovers on the next sync',
-    async (code, attempts) => {
-      const { follows, stop, batch } = setupFollows();
-      batch.mockRejectedValue(new ConnectError('failed', code));
-      follows.sync([target]);
-      await vi.advanceTimersByTimeAsync(60000);
-      expect(batch).toHaveBeenCalledTimes(attempts);
-      expect(follows.follows('R1', 'root')).toBe(false);
-      batch.mockReturnValue({ messages: [root] });
+    Code.Unavailable,
+    Code.Internal,
+    Code.ResourceExhausted,
+    Code.Aborted,
+    Code.NotFound,
+    Code.PermissionDenied
+  ])('releases a failed follow lookup for the next sync after error %s', async (code) => {
+    const { follows, stop, batch } = setupFollows();
+    batch.mockRejectedValue(new ConnectError('failed', code));
+    follows.sync([target]);
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(batch).toHaveBeenCalled();
+    expect(follows.follows('R1', 'root')).toBe(false);
+    batch.mockReset().mockReturnValue({ messages: [root] });
+    follows.sync([target]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(batch).toHaveBeenCalledOnce();
+    expect(follows.follows('R1', 'root')).toBe(true);
+    stop();
+  });
+
+  function waitForAbort(signal: AbortSignal): Promise<never> {
+    return new Promise((_, reject) =>
+      signal.addEventListener('abort', () => reject(signal.reason))
+    );
+  }
+
+  it('waits for the next sync after the transport deadline expires', async () => {
+    const { follows, stop, batch } = setupFollows();
+    batch.mockImplementation((_, { signal }) => waitForAbort(signal));
+    follows.sync([target]);
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(batch).toHaveBeenCalledOnce();
+    expect(follows.follows('R1', 'root')).toBe(false);
+
+    batch.mockReturnValue({ messages: [root] });
+    follows.sync([target]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(follows.follows('R1', 'root')).toBe(true);
+    stop();
+  });
+
+  it.each(['unmount', 'reset', 'access loss'])(
+    'aborts pending follow reads on %s',
+    async (boundary) => {
+      const { store, follows, stop, batch } = setupFollows();
+      batch.mockImplementation((_, { signal }) => waitForAbort(signal));
       follows.sync([target]);
       await vi.advanceTimersByTimeAsync(0);
-      expect(batch).toHaveBeenCalledTimes(attempts + 1);
-      expect(follows.follows('R1', 'root')).toBe(true);
+      const signal = receivedContext(batch)?.signal;
+      expect(signal?.aborted).toBe(false);
+      if (boundary === 'unmount') stop();
+      if (boundary === 'reset')
+        store.realtimeProjectionHandler(new RealtimeProjectionUpdate({ reset: true }));
+      if (boundary === 'access loss') {
+        store.projection.rooms.set(
+          'R1',
+          new RoomWithViewerState({ room: { id: 'R1' }, viewerState: { isMember: true } })
+        );
+        store.realtimeProjectionHandler(
+          new RealtimeProjectionUpdate({
+            event: new RealtimeEvent({ event: { case: 'roomDeleted', value: { roomId: 'R1' } } })
+          })
+        );
+      }
+      await vi.advanceTimersByTimeAsync(0);
+      expect(signal?.aborted).toBe(true);
+      expect(batch).toHaveBeenCalledOnce();
       stop();
     }
   );
 
-  it.each(['unmount', 'reset', 'access loss'])('stops follow retries on %s', async (boundary) => {
+  it('keeps realtime follow changes ahead of a late response', async () => {
     const { store, follows, stop, batch } = setupFollows();
-    batch.mockRejectedValue(new ConnectError('offline', Code.Unavailable));
+    const pending = deferred<{ messages: Message[] }>();
+    batch.mockReturnValueOnce(pending.promise);
     follows.sync([target]);
     await vi.advanceTimersByTimeAsync(0);
     expect(batch).toHaveBeenCalledOnce();
-    if (boundary === 'unmount') stop();
-    if (boundary === 'reset')
-      store.realtimeProjectionHandler(new RealtimeProjectionUpdate({ reset: true }));
-    if (boundary === 'access loss') {
-      store.projection.rooms.set(
-        'R1',
-        new RoomWithViewerState({ room: { id: 'R1' }, viewerState: { isMember: true } })
-      );
-      store.realtimeProjectionHandler(
-        new RealtimeProjectionUpdate({
-          event: new RealtimeEvent({ event: { case: 'roomDeleted', value: { roomId: 'R1' } } })
-        })
-      );
-    }
-    await vi.advanceTimersByTimeAsync(60000);
-    expect(batch).toHaveBeenCalledOnce();
-    stop();
-  });
-
-  it('keeps realtime follow changes ahead of a late retry', async () => {
-    const { store, follows, stop, batch } = setupFollows();
-    const pending = deferred<{ messages: Message[] }>();
-    batch
-      .mockRejectedValueOnce(new ConnectError('offline', Code.Unavailable))
-      .mockReturnValueOnce(pending.promise);
-    follows.sync([target]);
-    await vi.advanceTimersByTimeAsync(2000);
-    expect(batch).toHaveBeenCalledTimes(2);
     changeFollow(store, false);
     pending.resolve({ messages: [root] });
     await vi.advanceTimersByTimeAsync(100);
@@ -6139,20 +6147,17 @@ describe('ServerStateStore loaded thread state', () => {
     await store.waitForRealtimeReconciliation();
   });
 
-  it('retries an omitted root without repeating the batch', async () => {
+  it('lets the transport recover both reads for a deleted root without another sync', async () => {
     const { follows, stop, batch, around } = setupFollows();
-    batch.mockReturnValue({ messages: [] });
-    around
-      .mockRejectedValueOnce(new ConnectError('timeout', Code.DeadlineExceeded))
-      .mockReturnValue({
-        page: {
-          events: [{ id: 'root', event: { case: 'messagePosted', value: { message: root } } }]
-        }
-      });
+    const offline = new ConnectError('offline', Code.Unavailable);
+    batch.mockRejectedValueOnce(offline).mockReturnValue({ messages: [] });
+    around.mockRejectedValueOnce(offline).mockReturnValue({
+      page: {
+        events: [{ id: 'root', event: { case: 'messagePosted', value: { message: root } } }]
+      }
+    });
     follows.sync([target]);
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(batch).toHaveBeenCalledOnce();
-    expect(around).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(60000);
     expect(follows.follows('R1', 'root')).toBe(true);
     stop();
   });
