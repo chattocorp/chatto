@@ -30,8 +30,8 @@
     "permissions": {
       "membership": {
         "description": "Oda üyeliği mesaj izinleri vermez.",
-        "join": "Hesabı #{room} odasına ekle",
-        "leave": "Hesabı #{room} odasından çıkar",
+        "join": "Hesabı {room} odasına ekle",
+        "leave": "Hesabı {room} odasından çıkar",
         "unavailable": "Bu üyeliği değiştiremezsin.",
         "universal_joined": "#{room} evrensel bir odadır. room.join bu hesabı otomatik olarak ekler.",
         "universal_not_joined": "#{room} evrensel bir odadır. Bu hesabı otomatik olarak eklemek için room.join iznini verin.",

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { roomReference } from '$lib/render/roomWording';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import AccountName from '$lib/components/users/AccountName.svelte';
@@ -198,7 +199,7 @@
                     truncate
                   />
                 {:else}
-                  {ban.room ? `#${ban.room.name || m('common.group_conversation')}` : ban.roomId}
+                  {ban.room ? roomReference(ban.room.name, ban.room.isConversation) : ban.roomId}
                 {/if}
               </div>
             </td>

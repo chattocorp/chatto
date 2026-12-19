@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { conversationLeavePrompt, usesMemberNames } from '$lib/render/roomWording';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import type { LeaveRoomModalState } from '$lib/modal';
@@ -53,9 +54,9 @@
   {onclose}
 >
   <p>
-    {m(room?.isConversation ? 'room.conversation.leave_prompt' : 'room.leave.prompt', {
-      room: modal.roomName
-    })}
+    {room?.isConversation
+      ? conversationLeavePrompt(modal.roomName, usesMemberNames(room, modal.roomName))
+      : m('room.leave.prompt', { room: modal.roomName })}
   </p>
   <p class="mt-2">
     {m(

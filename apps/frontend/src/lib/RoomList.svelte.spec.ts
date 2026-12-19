@@ -1780,6 +1780,28 @@ describe('RoomList', () => {
     expect(mocks.goto).toHaveBeenCalledWith('/chat/-/manage/rooms/channel-1');
   });
 
+  it('names the conversation when confirming an archive with a member list', async () => {
+    mocks.store.navigation.rooms = [
+      {
+        id: 'conversation',
+        name: '',
+        type: RoomKind.CHANNEL,
+        isConversation: true,
+        isPrivate: true,
+        viewerIsMember: true,
+        viewerCanManageRoom: true,
+        members: [user('ana', 'ana', 'Ana'), user('ben', 'ben', 'Ben')]
+      }
+    ] as never;
+    const { container } = render(RoomList);
+    const row = q(container, '[href="/chat/-/conversation"]')!;
+    row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await browserPage.getByRole('menuitem', { name: 'Archive conversation' }).click();
+    await expect
+      .element(browserPage.getByRole('dialog'))
+      .toHaveTextContent('Are you sure you want to archive the conversation with Ana, Ben?');
+  });
+
   it('archives a managed room through the lazily loaded sidebar confirmation', async () => {
     const { container } = render(RoomList);
     const row = q(container, '[href="/chat/-/channel-1"]') as HTMLAnchorElement;

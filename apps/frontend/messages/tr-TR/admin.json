@@ -220,7 +220,7 @@
       "room_name_trim": "Oda adının başında veya sonunda boşluk olamaz",
       "rename_group": "Grubu Yeniden Adlandır",
       "unarchive_room": "Arşivden Çıkar Oda",
-      "unarchive_room_prompt": "#{room} dosyasını arşivden çıkarmak istediğinizden emin misiniz? Üyeler tekrar erişebilecek.",
+      "unarchive_room_prompt": "{room} dosyasını arşivden çıkarmak istediğinizden emin misiniz? Üyeler tekrar erişebilecek.",
       "group_renamed": "Grup yeniden adlandırıldı",
       "item_moved_one": "Öğe taşındı",
       "item_moved_many": "{count} öğe taşındı",

@@ -30,8 +30,8 @@
     "permissions": {
       "membership": {
         "description": "Membreco en ĉambro ne donas permesojn pri mesaĝoj.",
-        "join": "Aldoni konton al #{room}",
-        "leave": "Forigi konton el #{room}",
+        "join": "Aldoni konton al {room}",
+        "leave": "Forigi konton el {room}",
         "unavailable": "Vi ne povas ŝanĝi ĉi tiun membrecon.",
         "universal_joined": "#{room} estas universala. room.join aŭtomate aldonas ĉi tiun konton.",
         "universal_not_joined": "#{room} estas universala. Permesu room.join por aŭtomate aldoni ĉi tiun konton.",

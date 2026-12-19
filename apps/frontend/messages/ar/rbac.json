@@ -30,8 +30,8 @@
     "permissions": {
       "membership": {
         "description": "العضوية في الغرفة لا تمنح أذونات الرسائل.",
-        "join": "إضافة الحساب إلى #{room}",
-        "leave": "إزالة الحساب من #{room}",
+        "join": "إضافة الحساب إلى {room}",
+        "leave": "إزالة الحساب من {room}",
         "unavailable": "لا يمكنك تغيير هذه العضوية.",
         "universal_joined": "#{room} غرفة عامة. يضيف room.join هذا الحساب تلقائيًا.",
         "universal_not_joined": "#{room} غرفة عامة. اسمح بـ room.join لإضافة هذا الحساب تلقائيًا.",

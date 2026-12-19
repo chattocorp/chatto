@@ -13,6 +13,7 @@ membership are read through its projection-backed navigation view, while the
 store owns only optimistic join/leave state.
 -->
 <script lang="ts">
+  import { conversationLeavePrompt } from '$lib/render/roomWording';
   import { resolve } from '$app/paths';
   import { toast } from '$lib/ui/toast';
   import { m } from '$lib/i18n/messages';
@@ -138,7 +139,7 @@ store owns only optimistic join/leave state.
 
   async function confirmLeaveRoom() {
     if (!leaveConfirmRoom) return;
-    const { id: roomId, name, isConversation } = leaveConfirmRoom;
+    const { id: roomId, name, isConversation, usesMemberNames } = leaveConfirmRoom;
     leaveConfirmVisible = false;
     leaveConfirmRoom = null;
 
@@ -146,7 +147,9 @@ store owns only optimistic join/leave state.
     if (result.ok) {
       toast.success(
         isConversation
-          ? m('room.conversation.left', { room: name })
+          ? usesMemberNames
+            ? m('room.conversation.left_members', { members: name })
+            : m('room.conversation.left', { room: name })
           : result.room
             ? m('room.directory.left', { room: result.room.name })
             : m('room.directory.left_generic')
@@ -373,10 +376,7 @@ store owns only optimistic join/leave state.
   onconfirm={confirmLeaveRoom}
   onclose={() => (leaveConfirmVisible = false)}
 >
-  {m(
-    leaveConfirmRoom?.isConversation
-      ? 'room.conversation.leave_prompt'
-      : 'room.directory.leave_confirm',
-    { room: leaveConfirmRoom?.name ?? '' }
-  )}
+  {leaveConfirmRoom?.isConversation
+    ? conversationLeavePrompt(leaveConfirmRoom.name, leaveConfirmRoom.usesMemberNames)
+    : m('room.directory.leave_confirm', { room: leaveConfirmRoom?.name ?? '' })}
 </ConfirmDialog>

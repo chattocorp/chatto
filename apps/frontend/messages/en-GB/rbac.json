@@ -30,8 +30,8 @@
     "permissions": {
       "membership": {
         "description": "Room membership does not grant message permissions.",
-        "join": "Add account to #{room}",
-        "leave": "Remove account from #{room}",
+        "join": "Add account to {room}",
+        "leave": "Remove account from {room}",
         "unavailable": "You cannot change this membership.",
         "universal_joined": "#{room} is Universal. room.join adds this account automatically.",
         "universal_not_joined": "#{room} is Universal. Allow room.join to add this account automatically.",

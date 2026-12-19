@@ -111,7 +111,7 @@
     onconfirm={archiveRoom}
     {onclose}
   >
-    {archiveRoomPrompt(name, room.isConversation)}
+    {archiveRoomPrompt(room, name)}
   </ConfirmDialog>
 {:else if dialog === 'invite' && room}
   <InviteRoomMemberDialog room={{ ...room, name }} {onclose} />

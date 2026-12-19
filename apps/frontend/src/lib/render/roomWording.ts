@@ -10,7 +10,51 @@ export function archiveRoomLabel(isConversation = false): string {
   return m(isConversation ? 'room.conversation.archive' : 'room.management.archive_room');
 }
 
-export function archiveRoomPrompt(room: string, isConversation = false): string {
+type RoomTarget = { name: string; isConversation?: boolean };
+
+/** A plain-text reference for actions with no room icon. */
+export function roomReference(name: string, isConversation = false): string {
+  if (!name) return m('common.group_conversation');
+  return isConversation ? name : `#${name}`;
+}
+
+/** Keep account actions identical in the permission cell and confirmation. */
+export function accountMembershipLabel(join: boolean, name: string, isConversation = false) {
+  return m(join ? 'rbac.permissions.membership.join' : 'rbac.permissions.membership.leave', {
+    room: roomReference(name, isConversation)
+  });
+}
+
+/** Describe a list of people as the participants, never as the object of "leave". */
+export function usesMemberNames(target: RoomTarget | undefined, label: string) {
+  return (
+    !!target?.isConversation && !target.name && !!label && label !== m('common.group_conversation')
+  );
+}
+
+export function conversationLeavePrompt(room: string, memberNames = false): string {
+  return memberNames
+    ? m('room.conversation.leave_members_prompt', { members: room })
+    : m('room.conversation.leave_prompt', { room });
+}
+
+export function removeMemberPrompt(
+  name: string,
+  room: string,
+  isConversation: boolean,
+  memberNames: boolean
+): string {
+  if (memberNames) return m('room.conversation.remove_members_prompt', { name, members: room });
+  return m(
+    isConversation ? 'room.conversation.remove_prompt' : 'admin.rooms_admin.remove_member_prompt',
+    { name, room: roomReference(room, isConversation) }
+  );
+}
+
+export function archiveRoomPrompt(target: RoomTarget, room: string): string {
+  if (usesMemberNames(target, room))
+    return m('room.conversation.archive_members_prompt', { members: room });
+  const isConversation = target.isConversation;
   return m(
     isConversation ? 'room.conversation.archive_prompt' : 'room.management.archive_room_prompt',
     { room }
@@ -85,6 +129,9 @@ function roomWording(isConversation: () => boolean | undefined) {
           ? 'room.conversation.clear_description'
           : 'room.notice.clear_confirm_description'
       );
+    },
+    get reply() {
+      return m(isConversation() ? 'room.conversation.reply' : 'room.message.actions.reply_room');
     },
     get back() {
       return m(isConversation() ? 'common.back' : 'room.thread.back_to_room');

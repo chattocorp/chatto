@@ -169,6 +169,7 @@ function renderPanel(
     serverId: string;
     roomId: string;
     isUniversal: boolean;
+    memberNames: boolean;
     isPrivate: boolean;
     archived: boolean;
     canManageMembers: boolean;
@@ -178,7 +179,9 @@ function renderPanel(
   return render(RoomMembersPanel, {
     props: {
       roomId: overrides.roomId ?? 'room-1',
-      roomName: 'general',
+      roomName: overrides.memberNames ? 'Alice, Bob' : 'general',
+      memberNames: overrides.memberNames,
+      isConversation: overrides.memberNames,
       isUniversal: overrides.isUniversal ?? false,
       isPrivate: overrides.isPrivate ?? false,
       archived: overrides.archived ?? false,
@@ -325,6 +328,17 @@ describe('RoomMembersPanel', () => {
     buttonByText(container, 'Add member').click();
     await settle();
     expect(addMember).toHaveBeenCalledWith({ roomId: 'room-1', userId: 'carol' });
+  });
+
+  it('names the conversation when confirming removal from an unnamed conversation', async () => {
+    setup();
+    const { container } = renderPanel({ memberNames: true, isPrivate: true });
+    await settle();
+    buttonByText(container, 'Remove member').click();
+    flushSync();
+    expect(document.querySelector('dialog')?.textContent).toContain(
+      'Remove Alice from the conversation with Alice, Bob?'
+    );
   });
 
   it('requires confirmation before removing a member', async () => {

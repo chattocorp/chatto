@@ -30,8 +30,8 @@
     "permissions": {
       "membership": {
         "description": "Členství v místnosti neuděluje oprávnění ke zprávám.",
-        "join": "Přidat účet do #{room}",
-        "leave": "Odebrat účet z #{room}",
+        "join": "Přidat účet do {room}",
+        "leave": "Odebrat účet z {room}",
         "unavailable": "Toto členství nemůžeš změnit.",
         "universal_joined": "#{room} je univerzální místnost. room.join tento účet přidá automaticky.",
         "universal_not_joined": "#{room} je univerzální místnost. Povolte room.join, aby se tento účet přidal automaticky.",

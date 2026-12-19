@@ -403,7 +403,7 @@ test('a conversation participant can remove the creator without a suspension and
     expect(errors).toEqual([]);
     const leave = peer.getByRole('dialog');
     await expect(leave).toContainText(
-      `Are you sure you want to leave ${participant.displayName} (You)?`
+      `Are you sure you want to leave the conversation with ${participant.displayName} (You)?`
     );
     await leave.getByRole('button', { name: 'Leave conversation', exact: true }).click();
     await peer.waitForURL((url) => url.pathname !== href, { timeout: TIMEOUTS.REALTIME_EVENT });

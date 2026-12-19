@@ -220,7 +220,7 @@
       "room_name_trim": "Telpas nosaukumā nedrīkst būt atstarpes sākumā vai beigās",
       "rename_group": "Pārdēvēt grupu",
       "unarchive_room": "Istaba arhivēt",
-      "unarchive_room_prompt": "Vai tiešām vēlaties izņemt #{room} arhivēšanu? Dalībnieki tam atkal varēs piekļūt.",
+      "unarchive_room_prompt": "Vai tiešām vēlaties izņemt {room} arhivēšanu? Dalībnieki tam atkal varēs piekļūt.",
       "group_renamed": "Grupa pārdēvēta",
       "item_moved_one": "Vienums ir pārvietots",
       "item_moved_many": "{count} vienumi ir pārvietoti",

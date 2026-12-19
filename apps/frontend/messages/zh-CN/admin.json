@@ -220,7 +220,7 @@
       "room_name_trim": "聊天室名称开头或结尾不能有空白字符",
       "rename_group": "重命名群组",
       "unarchive_room": "取消归档聊天室",
-      "unarchive_room_prompt": "确定要取消归档 #{room} 吗？成员将可以再次访问此聊天室。",
+      "unarchive_room_prompt": "确定要取消归档 {room} 吗？成员将可以再次访问此聊天室。",
       "group_renamed": "群组已重命名",
       "item_moved_one": "项目已移动",
       "item_moved_many": "已移动 {count} 个项目",

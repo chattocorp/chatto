@@ -220,7 +220,7 @@
       "room_name_trim": "Il nome della stanza non può contenere spazi iniziali o finali",
       "rename_group": "Rinomina gruppo",
       "unarchive_room": "Stanza di estrazione dall'archivio",
-      "unarchive_room_prompt": "Sei sicuro di voler annullare l'archiviazione di #{room}? I membri potranno accedervi nuovamente.",
+      "unarchive_room_prompt": "Sei sicuro di voler annullare l'archiviazione di {room}? I membri potranno accedervi nuovamente.",
       "group_renamed": "Gruppo rinominato",
       "item_moved_one": "Articolo spostato",
       "item_moved_many": "{count} elementi spostati",

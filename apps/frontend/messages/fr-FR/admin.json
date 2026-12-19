@@ -220,7 +220,7 @@
       "room_name_trim": "Le nom de la salle ne peut pas comporter d'espaces de début ou de fin.",
       "rename_group": "Renommer le groupe",
       "unarchive_room": "Désarchiver la salle",
-      "unarchive_room_prompt": "Êtes-vous sûr de vouloir désarchiver #{room} ? Les membres pourront à nouveau y accéder.",
+      "unarchive_room_prompt": "Êtes-vous sûr de vouloir désarchiver {room} ? Les membres pourront à nouveau y accéder.",
       "group_renamed": "Groupe renommé",
       "item_moved_one": "Élément déplacé",
       "item_moved_many": "Éléments {count} déplacés",

@@ -30,8 +30,8 @@
     "permissions": {
       "membership": {
         "description": "Ruumis osalemine ei anna sõnumiõigusi.",
-        "join": "Lisa konto ruumi #{room}",
-        "leave": "Eemalda konto ruumist #{room}",
+        "join": "Lisa konto ruumi {room}",
+        "leave": "Eemalda konto ruumist {room}",
         "unavailable": "Sa ei saa seda liikmesust muuta.",
         "universal_joined": "#{room} on universaalne. room.join lisab selle konto automaatselt.",
         "universal_not_joined": "#{room} on universaalne. Lubage room.join, et see konto automaatselt lisada.",

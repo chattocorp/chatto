@@ -1553,7 +1553,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
         archiveRoomTarget = null;
       }}
     >
-      {archiveRoomPrompt(roomName(archiveRoomTarget), archiveRoomTarget.isConversation)}
+      {archiveRoomPrompt(archiveRoomTarget, roomName(archiveRoomTarget))}
     </ConfirmDialogModule.default>
   {/await}
 {/if}

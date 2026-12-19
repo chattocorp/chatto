@@ -30,8 +30,8 @@
     "permissions": {
       "membership": {
         "description": "Członkostwo w pokoju nie nadaje uprawnień do wiadomości.",
-        "join": "Dodaj konto do #{room}",
-        "leave": "Usuń konto z #{room}",
+        "join": "Dodaj konto do {room}",
+        "leave": "Usuń konto z {room}",
         "unavailable": "Nie możesz zmienić tego członkostwa.",
         "universal_joined": "#{room} jest uniwersalny. room.join automatycznie dodaje to konto.",
         "universal_not_joined": "#{room} jest uniwersalny. Zezwól na room.join, aby automatycznie dodać to konto.",

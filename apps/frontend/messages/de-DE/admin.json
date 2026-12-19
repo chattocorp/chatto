@@ -220,7 +220,7 @@
       "room_name_trim": "Raumname darf keine Leerzeichen am Anfang oder Ende enthalten",
       "rename_group": "Gruppe umbenennen",
       "unarchive_room": "Raum wiederherstellen",
-      "unarchive_room_prompt": "Bist du sicher, dass du #{room} wiederherstellen möchtest? Mitglieder können wieder darauf zugreifen.",
+      "unarchive_room_prompt": "Bist du sicher, dass du {room} wiederherstellen möchtest? Mitglieder können wieder darauf zugreifen.",
       "group_renamed": "Gruppe umbenannt",
       "item_moved_one": "Element verschoben",
       "item_moved_many": "{count} Elemente verschoben",

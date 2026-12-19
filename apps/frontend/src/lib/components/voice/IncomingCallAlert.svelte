@@ -62,7 +62,7 @@
       action={{
         label: m(
           listedRoom(ui.navigation, roomId)?.isConversation
-            ? 'chat.user_menu.send_message'
+            ? 'room.conversation.open'
             : 'voice.open_room'
         ),
         onClick: openRoom

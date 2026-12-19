@@ -220,7 +220,7 @@
       "room_name_trim": "ルーム名の先頭または末尾に空白を含めることはできません",
       "rename_group": "グループ名の変更",
       "unarchive_room": "ルームのアーカイブを解除",
-      "unarchive_room_prompt": "#{room} を解凍してもよろしいですか?会員は再びアクセスできるようになります。",
+      "unarchive_room_prompt": "{room} を解凍してもよろしいですか?会員は再びアクセスできるようになります。",
       "group_renamed": "グループの名前が変更されました",
       "item_moved_one": "アイテムが移動されました",
       "item_moved_many": "{count} アイテムが移動されました",

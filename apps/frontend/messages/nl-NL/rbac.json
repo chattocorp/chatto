@@ -30,8 +30,8 @@
     "permissions": {
       "membership": {
         "description": "Lidmaatschap van een ruimte geeft geen berichtrechten.",
-        "join": "Account toevoegen aan #{room}",
-        "leave": "Account verwijderen uit #{room}",
+        "join": "Account toevoegen aan {room}",
+        "leave": "Account verwijderen uit {room}",
         "unavailable": "Je kunt dit lidmaatschap niet wijzigen.",
         "universal_joined": "#{room} is universeel. room.join voegt dit account automatisch toe.",
         "universal_not_joined": "#{room} is universeel. Sta room.join toe om dit account automatisch toe te voegen.",

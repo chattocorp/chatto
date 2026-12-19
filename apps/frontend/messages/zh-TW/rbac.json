@@ -30,8 +30,8 @@
     "permissions": {
       "membership": {
         "description": "加入聊天室不會授予訊息權限。",
-        "join": "將帳號加入 #{room}",
-        "leave": "將帳號移出 #{room}",
+        "join": "將帳號加入 {room}",
+        "leave": "將帳號移出 {room}",
         "unavailable": "你無法變更此成員資格。",
         "universal_joined": "#{room} 是全員聊天室。room.join 會自動加入此帳號。",
         "universal_not_joined": "#{room} 是全員聊天室。允許 room.join 即可自動加入此帳號。",

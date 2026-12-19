@@ -30,8 +30,8 @@
     "permissions": {
       "membership": {
         "description": "Pertenecer a una sala no concede permisos sobre los mensajes.",
-        "join": "Añadir la cuenta a #{room}",
-        "leave": "Quitar la cuenta de #{room}",
+        "join": "Añadir la cuenta a {room}",
+        "leave": "Quitar la cuenta de {room}",
         "unavailable": "No puedes cambiar esta pertenencia.",
         "universal_joined": "#{room} es universal. room.join añade esta cuenta automáticamente.",
         "universal_not_joined": "#{room} es universal. Permite room.join para añadir esta cuenta automáticamente.",

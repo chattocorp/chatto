@@ -17,10 +17,12 @@ its permission row and scope column. With `fillHeight`, the matrix fills its
 parent and scrolls internally with a sticky column header.
 -->
 <script lang="ts">
+  import { accountMembershipLabel } from '$lib/render/roomWording';
   import type { Attachment } from 'svelte/attachments';
   /** Client view of membership, loaded through the room APIs. */
   export type AccountRoomMembership = {
     joined: boolean;
+    isConversation?: boolean;
     automatic: boolean;
     canJoin: boolean;
     canLeave: boolean;
@@ -325,11 +327,10 @@ parent and scrolls internally with a sticky column header.
             {@const cell = cellFor(scope.id, permission)}
             {#if permission === membershipRow && scope.membership}
               {@const membership = scope.membership}
-              {@const action = m(
-                membership.joined
-                  ? 'rbac.permissions.membership.leave'
-                  : 'rbac.permissions.membership.join',
-                { room: scope.label }
+              {@const action = accountMembershipLabel(
+                !membership.joined,
+                scope.label,
+                membership.isConversation
               )}
               <MatrixCell
                 override={membership.joined ? 'allow' : 'neutral'}

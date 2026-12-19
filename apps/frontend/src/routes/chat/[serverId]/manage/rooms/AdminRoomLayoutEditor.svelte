@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { roomReference, archiveRoomLabel, archiveRoomPrompt } from '$lib/render/roomWording';
   import { userPreferences } from '$lib/state/userPreferences.svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -168,9 +169,9 @@
   // --- Room archiving ---
 
   let unarchiveConfirmDialogVisible = $state(false);
-  let unarchiveConfirmRoom = $state<{ id: string; name: string } | null>(null);
+  let unarchiveConfirmRoom = $state<RoomInfo | null>(null);
 
-  function confirmUnarchiveRoom(room: { id: string; name: string }) {
+  function confirmUnarchiveRoom(room: RoomInfo) {
     unarchiveConfirmRoom = room;
     unarchiveConfirmDialogVisible = true;
   }
@@ -197,9 +198,9 @@
   }
 
   let archiveConfirmDialogVisible = $state(false);
-  let archiveConfirmRoom = $state<{ id: string; name: string } | null>(null);
+  let archiveConfirmRoom = $state<RoomInfo | null>(null);
 
-  function confirmArchiveRoom(room: { id: string; name: string }) {
+  function confirmArchiveRoom(room: RoomInfo) {
     archiveConfirmRoom = room;
     archiveConfirmDialogVisible = true;
   }
@@ -377,7 +378,7 @@
     {:else}
       {@render iconButton({
         icon: 'icon-[uil--archive]',
-        title: m('room.management.archive_room'),
+        title: archiveRoomLabel(roomInfo.isConversation),
         tone: 'warning',
         disabled: layout.archivingRoomId === roomInfo.id,
         onclick: () => confirmArchiveRoom(roomInfo)
@@ -662,17 +663,18 @@
 
 {#if archiveConfirmDialogVisible && archiveConfirmRoom}
   <ConfirmDialog
-    title={m('room.management.archive_room')}
+    title={archiveRoomLabel(archiveConfirmRoom.isConversation)}
     tone="warning"
-    actionLabel={m('room.management.archive_room')}
+    actionLabel={archiveRoomLabel(archiveConfirmRoom.isConversation)}
     actionIcon="iconify icon-[uil--archive]"
     loading={!!layout.archivingRoomId}
     onconfirm={archiveRoom}
     onclose={cancelArchive}
   >
-    {m('room.management.archive_room_prompt', {
-      room: archiveConfirmRoom.name || m('common.group_conversation')
-    })}
+    {archiveRoomPrompt(
+      archiveConfirmRoom,
+      archiveConfirmRoom.name || m('common.group_conversation')
+    )}
   </ConfirmDialog>
 {/if}
 
@@ -687,7 +689,7 @@
     onclose={cancelUnarchive}
   >
     {m('admin.rooms_admin.unarchive_room_prompt', {
-      room: unarchiveConfirmRoom.name || m('common.group_conversation')
+      room: roomReference(unarchiveConfirmRoom.name, unarchiveConfirmRoom.isConversation)
     })}
   </ConfirmDialog>
 {/if}
