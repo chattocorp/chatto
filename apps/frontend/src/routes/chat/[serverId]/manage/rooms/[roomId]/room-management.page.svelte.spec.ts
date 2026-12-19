@@ -79,6 +79,10 @@ vi.mock(
 );
 
 let server: TestServerScope;
+const roomList = $state({
+  rooms: [],
+  roomGroups: [] as { id: string; roomIds: string[]; viewerCanManageGroup: boolean }[]
+});
 let routeId = '/chat/[serverId]/manage/rooms/[roomId]';
 
 type Section = 'general' | 'members' | 'permissions';
@@ -142,6 +146,7 @@ function managedRoom(
 ) {
   return {
     id: 'shared-room',
+    groupId: 'lobby',
     name,
     description: null,
     archived: overrides.archived ?? false,
@@ -333,11 +338,12 @@ describe('room management page identity and realtime authority', () => {
     queryClient.clear();
     vi.clearAllMocks();
     mocks.projectionHandlers = [];
+    roomList.roomGroups = [{ id: 'lobby', roomIds: ['shared-room'], viewerCanManageGroup: true }];
     server = createTestServerScope({
       serverId: 'server-a',
       permissions: { canManageRooms: true, canAdminManageRoles: true },
       serverInfo: { limitedFeatures: ['independentSlowMode'] },
-      store: { adminRoomLayout: { refresh: mocks.refreshLayout } }
+      store: { roomList, adminRoomLayout: { refresh: mocks.refreshLayout } }
     });
     mocks.refreshLayout.mockResolvedValue(undefined);
     mocks.goto.mockResolvedValue(undefined);
@@ -798,6 +804,69 @@ describe('room management page identity and realtime authority', () => {
       )
     );
   });
+  it('blocks enabling Universal without current group authority and drops a stale draft', async () => {
+    serveRoom(managedRoom('general'));
+    roomList.roomGroups = [];
+    const { container } = renderSections('general');
+    await settle();
+    const checkbox = container.querySelector('#room-settings-universal') as HTMLInputElement;
+    expect(checkbox.disabled).toBe(true);
+    roomList.roomGroups = [{ id: 'lobby', roomIds: [], viewerCanManageGroup: false }];
+    flushSync();
+    expect(checkbox.disabled).toBe(true);
+    roomList.roomGroups[0].viewerCanManageGroup = true;
+    flushSync();
+    checkbox.click();
+    flushSync();
+    expect(checkbox.checked).toBe(true);
+    roomList.roomGroups.push({
+      id: 'destination',
+      roomIds: ['shared-room'],
+      viewerCanManageGroup: false
+    });
+    flushSync();
+    expect(checkbox.disabled).toBe(true);
+    expect(checkbox.checked).toBe(false);
+    expect(formAction(container, '#room-settings-universal').disabled).toBe(true);
+    checkbox.form?.requestSubmit();
+    await settle();
+    expect(mocks.updateRoom).not.toHaveBeenCalled();
+    roomList.roomGroups[1].viewerCanManageGroup = true;
+    flushSync();
+    expect(checkbox.disabled).toBe(false);
+    expect(checkbox.checked).toBe(false);
+    checkbox.click();
+    flushSync();
+    roomList.roomGroups[1].viewerCanManageGroup = false;
+    flushSync();
+    expect(checkbox.checked).toBe(false);
+    expect(checkbox.disabled).toBe(true);
+  });
+
+  it('lets a room manager disable Universal without group authority', async () => {
+    roomList.roomGroups = [];
+    serveRoom(managedRoom('general', { isUniversal: true }));
+    const { container } = renderSections('general');
+    await settle();
+    const checkbox = container.querySelector('#room-settings-universal') as HTMLInputElement;
+    expect(checkbox.checked).toBe(true);
+    checkbox.click();
+    submitSection(container, '#room-settings-universal');
+    await vi.waitFor(() =>
+      expect(mocks.updateRoom).toHaveBeenCalledWith({ roomId: 'shared-room', universal: false })
+    );
+    await vi.waitFor(() => expect(checkbox.disabled).toBe(true));
+    expect(checkbox.checked).toBe(false);
+  });
+
+  it('omits Universal for private rooms even with group authority', async () => {
+    serveRoom(managedRoom('private', { isPrivate: true }));
+    const { container } = renderSections('general');
+    await settle();
+    expect(container.querySelector('#room-settings-name')).not.toBeNull();
+    expect(container.querySelector('#room-settings-universal')).toBeNull();
+  });
+
   it('submits Universal without resetting a dirty name draft', async () => {
     serveRoom(managedRoom('general'));
     const { container } = renderSections('general');

@@ -4,7 +4,7 @@
 Visibility of a room. The checkbox edits a local draft until the form submits.
 -->
 <script lang="ts">
-  import { DraftField } from '$lib/components/settings/DraftField.svelte';
+  import { useServerScope } from '$lib/state/server/scope.svelte';
   import type { AdminManagedRoom } from '$lib/api/adminRoomLayout';
   import { Hint, Panel } from '$lib/ui';
   import { Checkbox } from '$lib/ui/form';
@@ -21,9 +21,22 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
     onSave: (patch: RoomSettingsPatch) => Promise<boolean>;
   } = $props();
 
-  const universal = new DraftField(() => room.isUniversal);
+  const { store } = useServerScope();
+  const canEnable = $derived.by(() => {
+    const groups = store.roomList.roomGroups;
+    // A move can reach the directory before the management query refreshes.
+    // Rooms outside the directory still have a group on the management read.
+    const group =
+      groups.find((entry) => entry.roomIds.includes(room.id)) ??
+      groups.find((entry) => entry.id === room.groupId);
+    return group?.viewerCanManageGroup === true;
+  });
+  const original = $derived(room.isUniversal);
+  const editable = $derived(original || canEnable);
+  // Drop a pending enable when authority changes. A room manager can always disable.
+  let universal = $derived(editable && original);
   let form = $state<RoomSettingsForm>();
-  const changed = $derived(universal.value !== universal.original);
+  const changed = $derived(editable && universal !== original);
 
   /** Lets the page guard navigation without copying the section's draft state. */
   export function hasChanges(): boolean {
@@ -31,7 +44,7 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
   }
 
   function discard(): void {
-    universal.value = room.isUniversal;
+    universal = original;
   }
 </script>
 
@@ -54,14 +67,15 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
     <RoomSettingsForm
       bind:this={form}
       {changed}
-      onSave={() => onSave({ universal: universal.value })}
+      disabled={!editable}
+      onSave={() => onSave({ universal })}
       onDiscard={discard}
     >
       {#snippet children(saving: boolean)}
         <Checkbox
           id="room-settings-universal"
-          bind:checked={universal.value}
-          disabled={saving}
+          bind:checked={universal}
+          disabled={saving || !editable}
           label={m('admin.rooms_admin.universal_room')}
           description={m('admin.rooms_admin.settings.universal_description')}
         />

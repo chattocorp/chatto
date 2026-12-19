@@ -15,6 +15,8 @@ import {
 
 export type AdminRoomInfo = {
   id: string;
+  /** Current group for management, including rooms outside the viewer's directory. */
+  groupId?: string;
   name: string;
   description?: string | null;
   archived: boolean;
@@ -254,6 +256,7 @@ function mapAdminRoomLayoutItem(item: APIAdminRoomLayoutItem): AdminSidebarItem 
 function mapAdminRoom(room: Room): AdminRoomInfo {
   return {
     id: room.id,
+    groupId: room.groupId || undefined,
     name: room.name,
     description: room.description || null,
     archived: room.archived ?? false,

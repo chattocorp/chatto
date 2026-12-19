@@ -136,13 +136,15 @@ describe('CreateRoom', () => {
     await vi.waitFor(() => expect(onclose).toHaveBeenCalled());
   });
 
-  it('creates a normal room through ConnectRPC and joins it', async () => {
-    const { container } = render(CreateRoom, {
+  it('creates a normal room after changing groups and joins it', async () => {
+    const { container, getByRole } = render(CreateRoom, {
       groupId: 'group-1',
       groups,
       onroomcreated: mocks.onroomcreated
     });
 
+    await getByRole('combobox', { name: 'Room group' }).selectOptions('group-2');
+    expect(container.querySelector('#room-universal')).toBeNull();
     await fillNameAndSubmit(container);
 
     await vi.waitFor(() => {
@@ -151,7 +153,7 @@ describe('CreateRoom', () => {
     expect(mocks.createRoom).toHaveBeenCalledWith({
       name: 'general',
       description: null,
-      groupId: 'group-1',
+      groupId: 'group-2',
       universal: false,
       private: false,
       threadingMode: RoomThreadingMode.ENABLED

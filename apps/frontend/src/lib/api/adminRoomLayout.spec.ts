@@ -20,7 +20,7 @@ describe('createAdminRoomLayoutAPI', () => {
 
   it('reads layout and sends group, room, link, and reorder commands through Connect', async () => {
     mocks.getRoom.mockReturnValue({
-      room: { id: 'r2', name: 'Private project', private: true },
+      room: { id: 'r2', groupId: 'g1', name: 'Private project', private: true },
       viewerCanManageRoom: false,
       viewerCanManagePermissions: true
     });
@@ -74,6 +74,7 @@ describe('createAdminRoomLayoutAPI', () => {
 
     await expect(api.getRoom('r2')).resolves.toMatchObject({
       id: 'r2',
+      groupId: 'g1',
       name: 'Private project',
       isPrivate: true,
       canManageRoom: false,
