@@ -444,7 +444,7 @@ func TestUserProjection_ReadErrorsDoNotBecomeAbsenceOrTombstones(t *testing.T) {
 			UserId:      "U1",
 			Issuer:      "https://issuer.example",
 			Subject:     "subject-1",
-			SubjectHash: externalIdentityHash("https://issuer.example", "subject-1"),
+			SubjectHash: ExternalIdentityHash("https://issuer.example", "subject-1"),
 		}},
 	}, 4))
 
@@ -614,7 +614,7 @@ func TestUserProjection_VerifiedEmailAvatarOIDCAndDelete(t *testing.T) {
 		Id: "E5c",
 		Event: &evtv1.Event_UserExternalIdentityUnlinked{UserExternalIdentityUnlinked: &evtv1.UserExternalIdentityUnlinkedEvent{
 			UserId:      "U1",
-			SubjectHash: externalIdentityHash("github-main", "12345"),
+			SubjectHash: ExternalIdentityHash("github-main", "12345"),
 		}},
 	}, 5))
 	_, ok = p.GetByExternalIdentity("github-main", "12345")
