@@ -25,7 +25,7 @@ func newRoomManagerForTest(t *testing.T, ctx context.Context, c *ChattoCore, log
 }
 
 // setRoomUniversalForTest changes the universal flag through the production
-// room command path. actorID must hold room.manage on roomID.
+// room command path. actorID needs room.manage on the room and, to enable, its group.
 func setRoomUniversalForTest(t *testing.T, ctx context.Context, c *ChattoCore, actorID, roomID string, universal bool) *readmodel.Room {
 	t.Helper()
 	room, err := c.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{ActorID: actorID, RoomID: roomID, Universal: &universal})
@@ -71,36 +71,18 @@ func TestRoomCommandModelAuthorization(t *testing.T) {
 		t.Fatalf("CreateRoom with group-scoped room.create: %v", err)
 	}
 
-	if _, err := commands.UpdateRoom(ctx, RoomUpdateInput{
-		ActorID: actor.Id,
-		RoomID:  room.Id,
-		Name:    new("room-command-renamed"),
-	}); !errors.Is(err, ErrPermissionDenied) {
-		t.Fatalf("UpdateRoom without room.manage error = %v, want ErrPermissionDenied", err)
-	}
-
-	if err := core.GrantRoomPermission(ctx, SystemActorID, room.Id, RoleEveryone, PermRoomManage); err != nil {
-		t.Fatalf("GrantRoomPermission room.manage: %v", err)
-	}
-	if _, err := commands.UpdateRoom(ctx, RoomUpdateInput{
-		ActorID: actor.Id,
-		RoomID:  room.Id,
-		Name:    new("room-command-renamed"),
-	}); err != nil {
-		t.Fatalf("UpdateRoom with room-scoped room.manage: %v", err)
-	}
-	universal := true
-	updatedRoom, err := commands.UpdateRoom(ctx, RoomUpdateInput{
-		ActorID:   actor.Id,
-		RoomID:    room.Id,
-		Universal: &universal,
+	updated, err := commands.UpdateRoom(ctx, RoomUpdateInput{
+		ActorID: actor.Id, RoomID: room.Id, Name: new("room-command-renamed"),
 	})
-	if err != nil {
-		t.Fatalf("UpdateRoom universal with room-scoped room.manage: %v", err)
-	}
-	if !updatedRoom.GetUniversal() {
-		t.Fatal("UpdateRoom universal = false, want true")
-	}
+	require.NoError(t, err)
+	require.Equal(t, "room-command-renamed", updated.Name)
+	enable := RoomUpdateInput{ActorID: actor.Id, RoomID: room.Id, Universal: new(true)}
+	_, err = commands.UpdateRoom(ctx, enable)
+	require.ErrorIs(t, err, ErrPermissionDenied)
+	require.NoError(t, core.GrantUserGroupPermission(ctx, SystemActorID, groupID, actor.Id, PermRoomManage))
+	updated, err = commands.UpdateRoom(ctx, enable)
+	require.NoError(t, err)
+	require.True(t, updated.Universal)
 
 	dmParticipant, err := core.CreateUser(ctx, SystemActorID, "room-command-dm-participant", "Room Command DM Participant", "password")
 	if err != nil {
@@ -117,6 +99,7 @@ func TestRoomCommandModelAuthorization(t *testing.T) {
 		t.Fatalf("StartDM result created=%v kind=%v, want created DM", created, KindOfRoom(dm))
 	}
 
+	requireCreatorDecisions(t, ctx, core, dm.Id, actor.Id, DecisionNone)
 	blocked, err := core.CreateUser(ctx, SystemActorID, "room-command-dm-blocked", "Room Command DM Blocked", "password")
 	if err != nil {
 		t.Fatalf("CreateUser blocked: %v", err)
@@ -617,6 +600,7 @@ func TestRoomRemovalRejectsUniversalChangeDuringRetry(t *testing.T) {
 	room, err := c.CreateRoom(ctx, SystemActorID, KindChannel, "", "removal-race", "")
 	require.NoError(t, err)
 	roomManagerID := newRoomManagerForTest(t, ctx, c, "removal-race-room-manager", room.Id)
+	require.NoError(t, c.GrantUserGroupPermission(ctx, SystemActorID, room.GroupId, roomManagerID, PermRoomManage))
 	_, err = c.JoinRoom(ctx, target.Id, KindChannel, target.Id, room.Id)
 	require.NoError(t, err)
 
@@ -706,4 +690,78 @@ func TestAccountMembershipManagerOverridesJoinPermission(t *testing.T) {
 			})
 		}
 	}
+}
+
+func requireCreatorDecisions(t *testing.T, ctx context.Context, c *ChattoCore, roomID, actorID string, want DecisionKind) {
+	t.Helper()
+	for _, perm := range []Permission{PermRoomManage, PermRoomInvite} {
+		got, err := c.GetUserExplicitRoomOverride(ctx, roomID, actorID, perm)
+		require.NoError(t, err)
+		require.Equal(t, want, got, "direct %s", perm)
+	}
+}
+
+func TestGroupedRoomCreatorPermissions(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	creator := mustCreateUser(t, ctx, c, SystemActorID, "creator", "Creator", "password123")
+	other := mustCreateUser(t, ctx, c, SystemActorID, "peer", "Peer", "password123")
+	groupID := seedLobbyID(t, c)
+	require.NoError(t, c.GrantUserGroupPermission(ctx, SystemActorID, groupID, creator.Id, PermRoomCreate))
+	sibling := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, groupID, "sibling", "")
+	_, err := c.CreateServerRole(ctx, SystemActorID, "restricted", "Restricted", "")
+	require.NoError(t, err)
+	require.NoError(t, c.AssignServerRole(ctx, SystemActorID, creator.Id, "restricted"))
+	check := func(userID, roomID string, perm Permission, want bool) {
+		t.Helper()
+		got, err := c.PermResolver().HasRoomPermission(ctx, userID, KindChannel, roomID, perm)
+		require.NoError(t, err)
+		require.Equal(t, want, got, "effective %s", perm)
+	}
+	for _, private := range []bool{false, true} {
+		room, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: creator.Id, GroupID: groupID, Name: "project", Private: private})
+		require.NoError(t, err)
+		requireCreatorDecisions(t, ctx, c, room.Id, creator.Id, DecisionAllow)
+		requireCreatorDecisions(t, ctx, c, room.Id, other.Id, DecisionNone)
+		requireCreatorDecisions(t, ctx, c, sibling.Id, creator.Id, DecisionNone)
+		for _, perm := range []Permission{PermRoomManage, PermRoomInvite} {
+			check(creator.Id, room.Id, perm, true)
+			check(other.Id, room.Id, perm, false)
+			check(creator.Id, sibling.Id, perm, false)
+			group, err := c.GetUserExplicitGroupOverride(ctx, groupID, creator.Id, perm)
+			require.NoError(t, err)
+			require.Equal(t, DecisionNone, group)
+		}
+		check(creator.Id, room.Id, PermRoomMemberRemove, false)
+		require.NoError(t, c.DenyRoomPermission(ctx, SystemActorID, room.Id, "restricted", PermRoomManage))
+		check(creator.Id, room.Id, PermRoomManage, false)
+		requireCreatorDecisions(t, ctx, c, room.Id, creator.Id, DecisionAllow)
+		require.NoError(t, c.ClearRoomPermissionState(ctx, SystemActorID, room.Id, "restricted", PermRoomManage))
+		if !private {
+			_, err = c.RoomInvitations().Create(ctx, creator.Id, room.Id, other.Id, false)
+			require.ErrorIs(t, err, ErrPermissionDenied)
+			_, err = c.JoinRoom(ctx, creator.Id, KindChannel, creator.Id, room.Id)
+			require.NoError(t, err)
+		}
+		invitation, err := c.RoomInvitations().Create(ctx, creator.Id, room.Id, other.Id, false)
+		require.NoError(t, err)
+		require.NoError(t, c.ClearUserRoomPermissionState(ctx, SystemActorID, room.Id, creator.Id, PermRoomInvite))
+		check(creator.Id, room.Id, PermRoomInvite, false)
+		check(creator.Id, room.Id, PermRoomManage, true)
+		_, err = c.RoomInvitations().Respond(ctx, other.Id, invitation.ID, true)
+		require.ErrorIs(t, err, ErrPermissionDenied)
+		require.NoError(t, c.ClearUserRoomPermissionState(ctx, SystemActorID, room.Id, creator.Id, PermRoomManage))
+		check(creator.Id, room.Id, PermRoomManage, false)
+		requireCreatorDecisions(t, ctx, c, room.Id, creator.Id, DecisionNone)
+	}
+	allowBotCreation(t, ctx, c, creator.Id)
+	bot, err := c.CreateBot(ctx, creator.Id, "creator_bot", "Bot")
+	require.NoError(t, err)
+	require.NoError(t, c.GrantUserGroupPermission(ctx, SystemActorID, groupID, bot.User.Id, PermRoomCreate))
+	room, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: bot.User.Id, GroupID: groupID, Name: "bot project"})
+	require.NoError(t, err)
+	requireCreatorDecisions(t, ctx, c, room.Id, bot.User.Id, DecisionAllow)
+	requireCreatorDecisions(t, ctx, c, room.Id, creator.Id, DecisionNone)
+	check(bot.User.Id, room.Id, PermRoomManage, false)
+	check(bot.User.Id, room.Id, PermRoomInvite, false)
 }

@@ -241,8 +241,8 @@ func TestStreamMyEvents_DeliversRBACChangeWithoutClosingLegacyStream(t *testing.
 	if _, err := core.JoinRoom(ctx, author.Id, KindChannel, author.Id, room.Id); err != nil {
 		t.Fatalf("JoinRoom author: %v", err)
 	}
-	if err := core.GrantUserRoomPermission(ctx, SystemActorID, room.Id, author.Id, PermRoomManage); err != nil {
-		t.Fatalf("GrantUserRoomPermission room.manage: %v", err)
+	if err := core.GrantUserGroupPermission(ctx, SystemActorID, room.GroupId, author.Id, PermRoomManage); err != nil {
+		t.Fatalf("GrantUserGroupPermission room.manage: %v", err)
 	}
 	setRoomUniversalForTest(t, ctx, core, author.Id, room.Id, true)
 
@@ -451,8 +451,8 @@ func TestMyEventsFilter_DeliversUniversalDisableToPriorEffectiveMember(t *testin
 	if err != nil {
 		t.Fatalf("CreateRoom: %v", err)
 	}
-	if err := core.GrantUserRoomPermission(ctx, SystemActorID, room.Id, actor.Id, PermRoomManage); err != nil {
-		t.Fatalf("GrantUserRoomPermission room.manage: %v", err)
+	if err := core.GrantUserGroupPermission(ctx, SystemActorID, room.GroupId, actor.Id, PermRoomManage); err != nil {
+		t.Fatalf("GrantUserGroupPermission room.manage: %v", err)
 	}
 	setRoomUniversalForTest(t, ctx, core, actor.Id, room.Id, true)
 	if exists, err := core.RoomMembershipExists(ctx, KindChannel, viewer.Id, room.Id); err != nil || !exists {

@@ -105,6 +105,9 @@ func ValidateRoomDescription(description string) error {
 const maxRoomNameClaimRetries = 5
 
 type createRoomOptions struct {
+	// Only the public grouped channel command supplies this check. It opts
+	// the creator into room grants and runs again on each commit attempt.
+	authorizeCreator           func() error
 	universal                  bool
 	private                    bool
 	threadingMode              evtv1.RoomThreadingMode
@@ -216,8 +219,9 @@ func collectCreateRoomOptions(opts []CreateRoomOption) createRoomOptions {
 	return options
 }
 
-// CreateRoom creates a new room.
-// Authorization: Caller must verify CanCreateRoom before calling.
+// CreateRoom creates a room for trusted callers without granting the actor
+// creator permissions. Callers own authorization. Use RoomCommands().CreateRoom
+// for user requests.
 //
 // groupID identifies the RoomGroup the room belongs to. DM rooms pass
 // empty. For channel rooms an empty groupID auto-routes to the first

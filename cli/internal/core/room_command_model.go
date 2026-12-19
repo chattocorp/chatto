@@ -132,6 +132,8 @@ type RoomBanListInput struct {
 	RoomID  *string
 }
 
+// CreateRoom grants the creator management and invitation permissions only
+// in the new grouped room. Conversation participants have equal rights.
 func (s *RoomCommandModel) CreateRoom(ctx context.Context, input RoomCreateInput) (*readmodel.Room, error) {
 	if err := requireAuthenticatedActor(input.ActorID); err != nil {
 		return nil, err
@@ -146,8 +148,7 @@ func (s *RoomCommandModel) CreateRoom(ctx context.Context, input RoomCreateInput
 	if conversation && !input.Private {
 		return nil, invalidArgument("a public room requires a room group")
 	}
-	var can bool
-	var err error
+	var authorizeCreator func() error
 	if conversation {
 		isBot, _, accountExists := s.users.isBotAndOwner(input.ActorID)
 		if !accountExists {
@@ -156,15 +157,31 @@ func (s *RoomCommandModel) CreateRoom(ctx context.Context, input RoomCreateInput
 		if isBot {
 			return nil, ErrPermissionDenied
 		}
-		can, err = s.authorization.CanStartDM(ctx, input.ActorID)
+		can, err := s.authorization.CanStartDM(ctx, input.ActorID)
+		if err != nil {
+			return nil, err
+		}
+		if !can {
+			return nil, ErrPermissionDenied
+		}
 	} else {
-		can, err = s.authorization.CanCreateRoom(ctx, input.ActorID, KindChannel, input.GroupID)
-	}
-	if err != nil {
-		return nil, err
-	}
-	if !can {
-		return nil, ErrPermissionDenied
+		authorizeCreator = func() error {
+			can, err := s.authorization.CanCreateRoom(ctx, input.ActorID, KindChannel, input.GroupID)
+			if err != nil {
+				return err
+			}
+			if !can {
+				return ErrPermissionDenied
+			}
+			if input.Universal && !input.Private {
+				return s.authorizeUniversal(ctx, input.ActorID, input.GroupID)
+			}
+			return nil
+		}
+		// Check before disclosing group existence or name conflicts.
+		if err := authorizeCreator(); err != nil {
+			return nil, err
+		}
 	}
 	if input.ThreadingMode != evtv1.RoomThreadingMode_ROOM_THREADING_MODE_UNSPECIFIED && !IsValidRoomThreadingMode(input.ThreadingMode) {
 		return nil, invalidArgument("invalid room threading mode")
@@ -172,9 +189,24 @@ func (s *RoomCommandModel) CreateRoom(ctx context.Context, input RoomCreateInput
 	return s.createRoom(ctx, input.ActorID, KindChannel, input.GroupID, input.Name, input.Description,
 		WithUniversalRoom(input.Universal), WithRoomThreadingMode(input.ThreadingMode), WithRoomFormat(input.Format),
 		func(options *createRoomOptions) {
+			options.authorizeCreator = authorizeCreator
 			options.private = input.Private
 			options.conversation = conversation
 		})
+}
+
+func (s *RoomCommandModel) authorizeUniversal(ctx context.Context, actorID, groupID string) error {
+	if groupID == "" {
+		return ErrPermissionDenied
+	}
+	can, err := s.authorization.CanManageRoomGroup(ctx, actorID, groupID)
+	if err != nil {
+		return err
+	}
+	if !can {
+		return ErrPermissionDenied
+	}
+	return nil
 }
 
 // UpdateRoom commits all supplied fields atomically. Omitted fields retain
@@ -185,7 +217,8 @@ func (s *RoomCommandModel) UpdateRoom(ctx context.Context, input RoomUpdateInput
 
 // updateRoom rebuilds the complete sparse patch after each OCC conflict. A
 // public room's name patch guards the room catalog for uniqueness; other
-// patches guard only the target room. attemptPrepared is a test seam immediately before commit.
+// patches guard the target room. Enabling Universal also guards the layout.
+// attemptPrepared is a test seam immediately before commit.
 func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput, attemptPrepared func(context.Context) error) (*readmodel.Room, error) {
 	kind, err := s.authorizeRoomManage(ctx, input.ActorID, input.RoomID)
 	if err != nil {
@@ -226,18 +259,34 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 		if err := s.rooms.waitForDirectory(ctx, position); err != nil {
 			return nil, err
 		}
+		// A move writes only group events. Capture the EVT position
+		// before checking the current group so a concurrent move forces a retry.
+		wantUniversal := input.Universal != nil && *input.Universal
+		var streamSeq uint64
+		if wantUniversal {
+			streamSeq, err = s.publisher.LastStreamSeq(ctx)
+			if err != nil {
+				return nil, err
+			}
+		}
+		var room *readmodel.Room
 		if err := s.authorization.authorizeAtStableInputs(ctx, func() error {
-			_, err := s.authorizeRoomManage(ctx, input.ActorID, input.RoomID)
-			return err
+			if _, err := s.authorizeRoomManage(ctx, input.ActorID, input.RoomID); err != nil {
+				return err
+			}
+			room, err = s.rooms.GetRoom(ctx, kind, input.RoomID)
+			if err != nil {
+				return err
+			}
+			if wantUniversal && room.Private {
+				return invalidArgument("private rooms cannot be universal")
+			}
+			if wantUniversal && !room.Universal {
+				return s.authorizeUniversal(ctx, input.ActorID, room.GroupId)
+			}
+			return nil
 		}); err != nil {
 			return nil, err
-		}
-		room, err := s.rooms.GetRoom(ctx, kind, input.RoomID)
-		if err != nil {
-			return nil, err
-		}
-		if room.Private && input.Universal != nil && *input.Universal {
-			return nil, invalidArgument("private rooms cannot be universal")
 		}
 		name, description := room.GetName(), room.GetDescription()
 		if input.Name != nil {
@@ -298,6 +347,9 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 			return room, nil
 		}
 		entries[0].Expect = events.ExpectFilterSeq(filter, position.Seq)
+		if wantUniversal && !room.Universal {
+			entries[0].Expect = entries[0].Expect.AndStreamSeq(streamSeq)
+		}
 		if attemptPrepared != nil {
 			if err := attemptPrepared(ctx); err != nil {
 				return nil, err
@@ -665,6 +717,7 @@ func validateRoomRemovalReason(reason string) error {
 type roomCommandAuthorization interface {
 	requireRoomMember(context.Context, string, string) (*readmodel.Room, RoomKind, error)
 	CanReadMessage(context.Context, string, RoomKind, string, string) (bool, error)
+	CanManageRoomGroup(ctx context.Context, userID, groupID string) (bool, error)
 	CanCreateRoom(ctx context.Context, userID string, kind RoomKind, groupID string) (bool, error)
 	authorizeAtStableInputs(ctx context.Context, check func() error) error
 	CanJoinRoomAt(ctx context.Context, userID string, kind RoomKind, roomID string) (bool, error)

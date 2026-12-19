@@ -474,8 +474,8 @@ func TestUniversalRoomsGrantEffectiveMembershipWithoutChangingExplicitMembership
 		t.Fatalf("JoinRoom user1: %v", err)
 	}
 
-	if err := core.GrantUserRoomPermission(ctx, SystemActorID, room.Id, user1.Id, PermRoomManage); err != nil {
-		t.Fatalf("GrantUserRoomPermission room.manage: %v", err)
+	if err := core.GrantUserGroupPermission(ctx, SystemActorID, room.GroupId, user1.Id, PermRoomManage); err != nil {
+		t.Fatalf("GrantUserGroupPermission room.manage: %v", err)
 	}
 	updated := setRoomUniversalForTest(t, ctx, core, user1.Id, room.Id, true)
 	if !updated.GetUniversal() {
