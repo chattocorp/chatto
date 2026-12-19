@@ -291,10 +291,6 @@ the sandbox. With S3 storage, only files of passive types can redirect to S3.
 Chatto streams all other files itself, including large archives. This keeps the
 sandbox headers in place.
 
-When Chatto redirects an inline preview to S3, your storage provider sees
-the viewer's IP address. The signed URL includes the original filename,
-which can appear in the provider's access logs.
-
 See [Environment Variables](/reference/environment-variables/#assets) for all
 asset settings.
 

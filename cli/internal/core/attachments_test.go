@@ -9,6 +9,7 @@ import (
 	"image/png"
 	"io"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -432,12 +433,15 @@ func TestChattoCore_S3PathPrefixCanMoveBasePathWithoutChangingStoredKey(t *testi
 		t.Fatalf("content type = %q, want text/plain", info.ContentType)
 	}
 
-	presignedURL, err := core.TryPresignedAttachmentURL(ctx, attachment, S3AssetRedirectTTL, "inline")
+	presignedURL, err := core.TryPresignedAttachmentURL(ctx, attachment, S3AssetRedirectTTL)
 	if err != nil {
 		t.Fatalf("TryPresignedAttachmentURL after prefix change: %v", err)
 	}
 	if !bytes.Contains([]byte(presignedURL), []byte("tenant-b/chatto/"+storedKey)) {
-		t.Fatalf("presigned URL %q does not contain new physical prefix", presignedURL)
+		t.Fatal("presigned URL does not contain new physical prefix")
+	}
+	if strings.Contains(presignedURL, attachment.GetFilename()) {
+		t.Fatal("presigned URL contains the original filename")
 	}
 }
 

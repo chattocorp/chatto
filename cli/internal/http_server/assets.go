@@ -268,9 +268,9 @@ func serveServerVideoRange(c *gin.Context, contentType string, size int64, reade
 //	/assets/files/{assetID}
 //
 // The URL identifies the binary, while the access ticket (or, for API clients,
-// the request's cookie/bearer token) authorizes access. Native viewers use the
-// inline filename for display and Save. download=1 forces a download through
-// Chatto, including when storage is on S3.
+// the request's cookie/bearer token) authorizes access. Only Chatto streams
+// include the filename so it stays out of signed S3 URLs. download=1 always
+// streams the original through Chatto.
 func (s *HTTPServer) serveStableAttachment(c *gin.Context) {
 	ctx := c.Request.Context()
 	assetID := c.Param("assetID")
@@ -281,15 +281,8 @@ func (s *HTTPServer) serveStableAttachment(c *gin.Context) {
 	}
 
 	download := c.Query("download") == "1"
-	disposition := "inline"
-	if download {
-		disposition = "attachment"
-	}
-	contentDisposition := mime.FormatMediaType(disposition, map[string]string{
-		"filename": attachmentDownloadFilename(attachment.GetFilename()),
-	})
 	if !download && protectedAssetDeliveryMode(attachment) == deliveryS3Redirect {
-		if presignedURL, err := s.core.TryPresignedAttachmentURL(ctx, attachment, core.S3AssetRedirectTTL, contentDisposition); err == nil {
+		if presignedURL, err := s.core.TryPresignedAttachmentURL(ctx, attachment, core.S3AssetRedirectTTL); err == nil {
 			c.Header("Cache-Control", protectedAssetCacheControl)
 			c.Redirect(http.StatusFound, presignedURL)
 			return
@@ -307,7 +300,13 @@ func (s *HTTPServer) serveStableAttachment(c *gin.Context) {
 	}
 
 	contentType := setOriginalAttachmentSecurityHeaders(c, info.ContentType)
-	c.Header("Content-Disposition", contentDisposition)
+	disposition := "inline"
+	if download {
+		disposition = "attachment"
+	}
+	c.Header("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{
+		"filename": attachmentDownloadFilename(attachment.GetFilename()),
+	}))
 
 	c.Header("Cache-Control", protectedAssetCacheControl)
 	c.Header("ETag", fmt.Sprintf("\"%s\"", assetID))

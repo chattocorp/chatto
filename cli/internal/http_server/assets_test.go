@@ -994,6 +994,7 @@ func TestAsset_OriginalDownload(t *testing.T) {
 				if resp.StatusCode != http.StatusOK || !bytes.Equal(got, body) || resp.Header.Get("Location") != "" {
 					t.Fatal("explicit S3 download did not stream original bytes")
 				}
+				assertAttachmentDisposition(t, resp.Header.Get("Content-Disposition"), "attachment", "recording.mp3")
 			}
 		})
 	}
@@ -1102,7 +1103,19 @@ func TestAsset_StableS3ImageStreamsThroughChattoByDefault(t *testing.T) {
 	}
 }
 
+func assertS3RedirectWithoutFilename(t *testing.T, resp *http.Response, filename string) {
+	t.Helper()
+	location, err := resp.Location()
+	if err != nil || location.Query().Get("X-Amz-Expires") != "300" {
+		t.Fatal("expected a short-lived presigned S3 Location")
+	}
+	if location.Query().Has("response-content-disposition") || strings.Contains(location.String(), filename) {
+		t.Fatal("S3 redirect exposed a disposition override or the original filename")
+	}
+}
+
 func TestAsset_StableS3VideoRedirectsUnlessProxyForcesStream(t *testing.T) {
+	const filename = "s3-video.mp4"
 	env := setupAssetTestServerWithS3AndVideo(t)
 
 	user, err := env.core.CreateUser(env.ctx, "system", "s3videouser", "S3 Video User", "password123")
@@ -1123,7 +1136,7 @@ func TestAsset_StableS3VideoRedirectsUnlessProxyForcesStream(t *testing.T) {
 		room.Id,
 		"s3 video",
 		[]byte("fake-video-bytes"),
-		"S3 Grüße.mp4",
+		filename,
 		"video/mp4",
 	)
 	attachmentURL := attachment.GetAssetUrl().GetUrl()
@@ -1147,14 +1160,11 @@ func TestAsset_StableS3VideoRedirectsUnlessProxyForcesStream(t *testing.T) {
 	if got := redirectResp.Header.Get("Cache-Control"); got != protectedAssetCacheControl {
 		t.Fatalf("Redirect Cache-Control = %q, want %q", got, protectedAssetCacheControl)
 	}
-	location, err := redirectResp.Location()
-	if err != nil || location.Query().Get("X-Amz-Expires") != "300" {
-		t.Fatal("expected a short-lived presigned S3 Location")
-	}
-	assertAttachmentDisposition(t, location.Query().Get("response-content-disposition"), "inline", "S3 Grüße.mp4")
+	assertS3RedirectWithoutFilename(t, redirectResp, filename)
 }
 
 func TestAsset_StableNilStorageS3VideoRedirectsViaProbe(t *testing.T) {
+	const filename = "s3-legacy-video.mp4"
 	env := setupAssetTestServerWithS3AndVideo(t)
 
 	user, err := env.core.CreateUser(env.ctx, "system", "s3legacyvideouser", "S3 Legacy Video User", "password123")
@@ -1176,7 +1186,7 @@ func TestAsset_StableNilStorageS3VideoRedirectsViaProbe(t *testing.T) {
 		room.Id,
 		"s3 legacy video",
 		videoBytes,
-		"s3-legacy-video.mp4",
+		filename,
 		"video/mp4",
 	)
 	attachmentURL := attachment.GetAssetUrl().GetUrl()
@@ -1192,7 +1202,7 @@ func TestAsset_StableNilStorageS3VideoRedirectsViaProbe(t *testing.T) {
 				RoomId:                  room.Id,
 				Asset: &evtv1.AssetRecord{
 					Id:          attachment.GetId(),
-					Filename:    "s3-legacy-video.mp4",
+					Filename:    filename,
 					ContentType: "video/mp4",
 					Size:        int64(len(videoBytes)),
 				},
@@ -1213,11 +1223,7 @@ func TestAsset_StableNilStorageS3VideoRedirectsViaProbe(t *testing.T) {
 	if redirectResp.StatusCode != http.StatusFound {
 		t.Fatalf("Expected storage-less S3 video to redirect with 302, got %d", redirectResp.StatusCode)
 	}
-	location, err := redirectResp.Location()
-	if err != nil || location.Query().Get("X-Amz-Expires") != "300" {
-		t.Fatal("expected a short-lived presigned S3 Location")
-	}
-	assertAttachmentDisposition(t, location.Query().Get("response-content-disposition"), "inline", "s3-legacy-video.mp4")
+	assertS3RedirectWithoutFilename(t, redirectResp, filename)
 }
 
 func TestOriginalAttachmentResponseType(t *testing.T) {
