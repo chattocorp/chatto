@@ -173,6 +173,7 @@ Invitations grant membership only after the recipient accepts them.
 
 ### CreateRoomInvitation
 
+Conversations do not support invitations. Use RoomService.AddMember instead.
 Requires room membership and room.invite. A duplicate from the same sender returns the pending invitation.
 A pending invitation from a different sender returns INVALID_ARGUMENT.
 
@@ -308,7 +309,7 @@ No message description provided.
 ### ListPendingInvitees
 
 Lists unexpired pending invitees by recipient ID. Default 50, maximum 100.
-Requires membership in an active, non-universal channel room. Omits
+Requires membership in an active, non-universal room in a group. Omits
 deleted accounts and current members, regardless of acceptance eligibility.
 While displaying the list, refresh on invitation and membership events.
 Remove rows at expires_at locally. Expiry sends no event. Check again on
@@ -1074,7 +1075,11 @@ Batch room member response.
 
 ### AddMember
 
-Adds an account as an explicit channel-room member. room.manage for this
+Adds an account immediately. In a conversation, active human members
+can add other active humans unless room.invite is denied. This takes
+precedence over manager access and names the participant in history.
+Adding a current member does not change their history access.
+For other channel-room adds, room.manage for this
 room or user.manage-accounts overrides the target's missing room.join.
 Bot owners and bot.manage holders may also add bots, but without either
 override the acting human needs effective room.join. The bot's own
@@ -6180,6 +6185,7 @@ Payload for room lifecycle and membership timeline events.
 | --- | --- | --- |
 | `room_id` | `string` | Room affected by the event. |
 | `removed_by_user_id` | `string` | On user_left_room, the conversation member who removed the actor. Empty for voluntary departures, moderation actions and older events. |
+| `added_by_user_id` | `optional string` | On user_joined_room, the conversation participant who added the actor. Absent for manager adds, other joins and older events. |
 
 
 
@@ -6228,7 +6234,7 @@ Public room metadata returned by room commands.
 | `thread_slow_mode_seconds` | `optional uint32` | Per-user interval within each thread, including its root. Zero disables the interval. Absent on servers without independent thread slow mode. |
 | `created_at` | `google.protobuf.Timestamp` | When the room was created. Absent when unavailable on an older server. |
 | `show_membership_events` | `optional bool` | Whether clients show room invitations, joins and departures. Absence on older servers means true. Membership state and event delivery are not affected. |
-| `private` | `bool` | True when a channel requires an invitation or a manager add for access. This value is fixed at creation. |
+| `private` | `bool` | True when a channel does not permit self-service joins. This value is fixed at creation. |
 | `format` | [`RoomFormat`](#chatto-api-v1-RoomFormat) | Format of this channel. Direct-message rooms report UNSPECIFIED. |
 
 
@@ -6334,7 +6340,7 @@ Viewer-specific state and permission decisions for one room.
 | --- | --- | --- |
 | `is_member` | `bool` | True when the current user is an effective room member. |
 | `has_unread` | `bool` | True when the room has neutral Badge attention for the current user. This state is independent of the user's last-read message cursor. |
-| `permissions` | repeated [`PermissionGrant`](#chatto-api-v1-PermissionGrant) | Effective room-scoped permission decisions after room state constraints. |
+| `permissions` | repeated [`PermissionGrant`](#chatto-api-v1-PermissionGrant) | Effective room-scoped permission decisions after room state constraints. room.invite permits direct additions in conversations and invitations in grouped rooms. |
 | `slow_mode_next_post_at` | `google.protobuf.Timestamp` | Earliest time the current user may create another root message. Absent when slow mode is disabled, expired, or bypassed by moderation permissions. |
 | `invitation` | [`RoomInvitation`](#chatto-api-v1-RoomInvitation) | Pending invitation for this viewer; does not grant access to room content. |
 | `can_rejoin` | `optional bool` | Whether current permissions and room state allow joining without an invitation, even if already a member. Absent on servers that do not report this decision. |

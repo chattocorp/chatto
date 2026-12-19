@@ -146,6 +146,7 @@ type RoomViewerState struct {
 	// This state is independent of the user's last-read message cursor.
 	HasUnread bool `protobuf:"varint,2,opt,name=has_unread,json=hasUnread,proto3" json:"has_unread,omitempty"`
 	// Effective room-scoped permission decisions after room state constraints.
+	// room.invite permits direct additions in conversations and invitations in grouped rooms.
 	Permissions []*PermissionGrant `protobuf:"bytes,3,rep,name=permissions,proto3" json:"permissions,omitempty"`
 	// Earliest time the current user may create another root message. Absent when
 	// slow mode is disabled, expired, or bypassed by moderation permissions.

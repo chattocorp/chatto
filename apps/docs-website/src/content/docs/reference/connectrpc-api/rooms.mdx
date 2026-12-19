@@ -599,7 +599,11 @@ Batch room member response.
 
 ### AddMember
 
-Adds an account as an explicit channel-room member. room.manage for this
+Adds an account immediately. In a conversation, active human members
+can add other active humans unless room.invite is denied. This takes
+precedence over manager access and names the participant in history.
+Adding a current member does not change their history access.
+For other channel-room adds, room.manage for this
 room or user.manage-accounts overrides the target's missing room.join.
 Bot owners and bot.manage holders may also add bots, but without either
 override the acting human needs effective room.join. The bot's own

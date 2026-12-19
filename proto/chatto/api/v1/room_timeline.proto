@@ -26,6 +26,9 @@ message RoomTimelineRoomEvent {
   // On user_left_room, the conversation member who removed the actor.
   // Empty for voluntary departures, moderation actions and older events.
   string removed_by_user_id = 2;
+  // On user_joined_room, the conversation participant who added the actor.
+  // Absent for manager adds, other joins and older events.
+  optional string added_by_user_id = 3;
 }
 
 // A member sent an invitation. The event actor is the sender. This historical

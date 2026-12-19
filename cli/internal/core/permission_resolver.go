@@ -375,12 +375,12 @@ func (r *PermissionResolver) HasRoomPermission(ctx context.Context, userID strin
 }
 
 // CanInviteToRoom decides room.invite in a channel room. In a conversation, a
-// private room without a room group (ADR-134), every human member can invite
+// private room without a room group (ADR-134), every human member can add people
 // unless a decision denies room.invite. Other rooms need an allow. isMember
 // tells whether userID is a member of the room.
 //
 // A grant that needs an inactive privileged mode is not a deny decision. A
-// member with such a grant, for example an admin, can still invite as a
+// member with such a grant, for example an admin, can still add people as a
 // member of a conversation.
 func (r *PermissionResolver) CanInviteToRoom(ctx context.Context, userID, roomID string, isMember bool) (bool, error) {
 	decision := DecisionNone

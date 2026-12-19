@@ -131,8 +131,17 @@ func (m *RoomMembershipModel) AddMember(ctx context.Context, actorID string, kin
 }
 
 // addMember rechecks command authorization after each room aggregate catch-up.
-func (m *RoomMembershipModel) addMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, includeHistory bool, authorize func() error) (*readmodel.RoomMembership, error) {
-	if err := m.policy.authorizeAtStableInputs(ctx, authorize); err != nil {
+func (m *RoomMembershipModel) addMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, includeHistory bool, authorize authorizeMembershipChange) (*readmodel.RoomMembership, error) {
+	var asParticipant bool
+	check := func() error {
+		if authorize == nil {
+			return nil
+		}
+		var err error
+		asParticipant, err = authorize()
+		return err
+	}
+	if err := m.policy.authorizeAtStableInputs(ctx, check); err != nil {
 		return nil, err
 	}
 	if kind == KindDM {
@@ -170,10 +179,8 @@ func (m *RoomMembershipModel) addMember(ctx context.Context, actorID string, kin
 			}
 		}
 		if err := m.policy.authorizeAtStableInputs(ctx, func() error {
-			if authorize != nil {
-				if err := authorize(); err != nil {
-					return err
-				}
+			if err := check(); err != nil {
+				return err
 			}
 			if room.Private && includeHistory && !m.rooms.hasExplicitRoomMembership(roomID, targetUserID) {
 				return m.policy.requireRoomHistorySharing(withPrivilegedModeEvaluation(ctx, actorID, false), actorID, roomID)
@@ -201,23 +208,17 @@ func (m *RoomMembershipModel) addMember(ctx context.Context, actorID string, kin
 			return nil, ErrPermissionDenied
 		}
 
-		auditEvent := newEvent(actorID, &evtv1.Event{
-			Event: &evtv1.Event_RoomMemberAdded{
-				RoomMemberAdded: &evtv1.RoomMemberAddedEvent{
-					RoomId: roomID,
-					UserId: targetUserID,
-				},
-			},
-		})
-		joinEvent := newEvent(targetUserID, &evtv1.Event{
-			Event: &evtv1.Event_UserJoinedRoom{
-				UserJoinedRoom: &evtv1.UserJoinedRoomEvent{
-					RoomId: roomID, HistoryFromJoin: room.Private && !includeHistory,
-				},
-			},
-		})
-
-		if err := m.appendRoomMembershipAuditBatch(ctx, roomID, expectedSeq, auditEvent, joinEvent); err != nil {
+		join := &evtv1.UserJoinedRoomEvent{RoomId: roomID, HistoryFromJoin: room.Private && !includeHistory}
+		var facts []*evtv1.Event
+		if asParticipant {
+			join.AddedByUserId = new(actorID)
+		} else {
+			facts = append(facts, newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RoomMemberAdded{
+				RoomMemberAdded: &evtv1.RoomMemberAddedEvent{RoomId: roomID, UserId: targetUserID},
+			}}))
+		}
+		facts = append(facts, newEvent(targetUserID, &evtv1.Event{Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: join}}))
+		if err := m.appendMemberAdd(ctx, roomID, expectedSeq, facts); err != nil {
 			return nil, err
 		}
 		m.initializeRoomReadMarker(ctx, kind, targetUserID, roomID)
@@ -283,12 +284,12 @@ func (m *RoomMembershipModel) RemoveMember(ctx context.Context, actorID string, 
 	return m.removeMember(ctx, actorID, kind, roomID, targetUserID, nil)
 }
 
-// authorizeRoomRemoval reports whether the actor acts as a conversation
-// member. A manager can also remove a user without that public attribution.
-type authorizeRoomRemoval func() (asParticipant bool, err error)
+// authorizeMembershipChange reports whether the actor acts as a conversation
+// member. Only participant actions are attributed in room history.
+type authorizeMembershipChange func() (asParticipant bool, err error)
 
 // removeMember rechecks command authorization after each room aggregate catch-up.
-func (m *RoomMembershipModel) removeMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, authorize authorizeRoomRemoval) (bool, error) {
+func (m *RoomMembershipModel) removeMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, authorize authorizeMembershipChange) (bool, error) {
 	var asParticipant bool
 	var check func() error
 	if authorize != nil {
@@ -483,24 +484,16 @@ func (m *RoomMembershipModel) removeLiveKitParticipantAfterRoomLeave(ctx context
 	}
 }
 
-func (m *RoomMembershipModel) appendRoomMembershipAuditBatch(ctx context.Context, roomID string, expectedSeq uint64, auditEvent, membershipEvent *evtv1.Event) error {
+func (m *RoomMembershipModel) appendMemberAdd(ctx context.Context, roomID string, expectedSeq uint64, facts []*evtv1.Event) error {
 	agg := evtstream.RoomAggregate(roomID)
-	filter := agg.AllEventsFilter()
-
-	entries := []evtstream.BatchEntry{
-		{
-			Subject: agg.SubjectFor(auditEvent),
-			Event:   auditEvent,
-			Expect:  events.ExpectFilterSeq(filter, expectedSeq),
-		},
-		{
-			Subject: agg.SubjectFor(membershipEvent),
-			Event:   membershipEvent,
-		},
+	entries := make([]evtstream.BatchEntry, len(facts))
+	for i, fact := range facts {
+		entries[i] = evtstream.BatchEntry{Subject: agg.SubjectFor(fact), Event: fact}
 	}
+	entries[0].Expect = events.ExpectFilterSeq(agg.AllEventsFilter(), expectedSeq)
 	seqs, err := m.publisher.AppendBatch(ctx, entries)
 	if err != nil {
-		return fmt.Errorf("publish room membership audit batch: %w", err)
+		return fmt.Errorf("publish room member add: %w", err)
 	}
 
 	lastSubject := entries[len(entries)-1].Subject

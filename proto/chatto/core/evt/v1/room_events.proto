@@ -147,6 +147,8 @@ message UserJoinedRoomEvent {
   // Exclusive EVT lower bound for restricted invitations. Set history_from_join
   // too so older readers restrict history to the join. Zero means absent.
   uint64 history_cutoff_seq = 4;
+  // Only for a direct add by a conversation participant. The actor is the new member.
+  optional string added_by_user_id = 5;
 }
 
 message UserLeftRoomEvent {

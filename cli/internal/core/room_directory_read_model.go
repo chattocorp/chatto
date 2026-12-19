@@ -734,7 +734,7 @@ func (s *RoomDirectoryReadModel) roomViewerState(ctx context.Context, actorID st
 		}
 	}
 	canInvite := false
-	if kind == KindChannel {
+	if kind == KindChannel && (!isConversation(room) || s.permissions.users.activeHuman(actorID)) {
 		canInvite, err = s.permissions.CanInviteToRoom(withPrivilegedModeEvaluation(ctx, actorID, false), actorID, room.Id, isMember)
 	}
 	if err != nil {

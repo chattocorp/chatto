@@ -370,7 +370,8 @@ func (s *RoomCommandModel) LeaveRoom(ctx context.Context, input RoomIDInput) err
 	return s.memberships.LeaveRoom(ctx, input.ActorID, kind, input.ActorID, input.RoomID)
 }
 
-// AddMember permits account and room managers to add members without room.join.
+// AddMember prefers attributed participant adds in conversations. Account
+// and room managers can independently add members without room.join.
 // Bot managers without either override need their own effective room.join.
 // The bot's join grant applies only to self-service joins. Bans and room
 // lifecycle restrictions still apply.
@@ -382,9 +383,27 @@ func (s *RoomCommandModel) AddMember(ctx context.Context, input RoomUserInput) (
 	if err != nil {
 		return nil, err
 	}
-	return s.memberships.addMember(ctx, input.ActorID, kind, input.RoomID, input.UserID, input.IncludeHistory, func() error {
-		return s.authorizeMembershipChange(ctx, input, true)
+	return s.memberships.addMember(ctx, input.ActorID, kind, input.RoomID, input.UserID, input.IncludeHistory, func() (bool, error) {
+		return s.authorizeMemberAdd(ctx, input)
 	})
+}
+
+// authorizeMemberAdd decides attribution on each retry. A room.invite grant
+// alone is insufficient, including when the resolver finds an explicit allow.
+func (s *RoomCommandModel) authorizeMemberAdd(ctx context.Context, input RoomUserInput) (bool, error) {
+	room, err := s.rooms.FindRoomByID(ctx, input.RoomID)
+	if err != nil {
+		return false, err
+	}
+	if isConversation(room) && !room.GetUniversal() && !room.GetArchived() &&
+		input.ActorID != input.UserID && s.rooms.hasExplicitRoomMembership(input.RoomID, input.ActorID) &&
+		s.users.activeHuman(input.ActorID) && s.users.activeHuman(input.UserID) {
+		allowed, err := s.permissions.CanInviteToRoom(withPrivilegedModeEvaluation(ctx, input.ActorID, false), input.ActorID, input.RoomID, true)
+		if err != nil || allowed {
+			return allowed, err
+		}
+	}
+	return false, s.authorizeMembershipChange(ctx, input, true)
 }
 
 // RemoveMember also lets human conversation members remove each other.
@@ -658,8 +677,8 @@ type roomCommandAuthorization interface {
 // roomCommandMemberships supplies membership operations used by the room model.
 type roomCommandMemberships interface {
 	RoomMembershipExists(context.Context, RoomKind, string, string) (bool, error)
-	addMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, includeHistory bool, authorize func() error) (*readmodel.RoomMembership, error)
-	removeMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, authorize authorizeRoomRemoval) (bool, error)
+	addMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, includeHistory bool, authorize authorizeMembershipChange) (*readmodel.RoomMembership, error)
+	removeMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, authorize authorizeMembershipChange) (bool, error)
 	banMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string, expiresAt *time.Time, authorize func() error) (*RoomBan, error)
 	removeUserWithoutSuspension(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string, authorize func() error) error
 	UnbanMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID, reason string) error

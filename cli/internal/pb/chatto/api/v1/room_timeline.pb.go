@@ -82,8 +82,11 @@ type RoomTimelineRoomEvent struct {
 	// On user_left_room, the conversation member who removed the actor.
 	// Empty for voluntary departures, moderation actions and older events.
 	RemovedByUserId string `protobuf:"bytes,2,opt,name=removed_by_user_id,json=removedByUserId,proto3" json:"removed_by_user_id,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// On user_joined_room, the conversation participant who added the actor.
+	// Absent for manager adds, other joins and older events.
+	AddedByUserId *string `protobuf:"bytes,3,opt,name=added_by_user_id,json=addedByUserId,proto3,oneof" json:"added_by_user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RoomTimelineRoomEvent) Reset() {
@@ -126,6 +129,13 @@ func (x *RoomTimelineRoomEvent) GetRoomId() string {
 func (x *RoomTimelineRoomEvent) GetRemovedByUserId() string {
 	if x != nil {
 		return x.RemovedByUserId
+	}
+	return ""
+}
+
+func (x *RoomTimelineRoomEvent) GetAddedByUserId() string {
+	if x != nil && x.AddedByUserId != nil {
+		return *x.AddedByUserId
 	}
 	return ""
 }
@@ -1335,10 +1345,12 @@ const file_chatto_api_v1_room_timeline_proto_rawDesc = "" +
 	"\n" +
 	"UsersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12)\n" +
-	"\x05value\x18\x02 \x01(\v2\x13.chatto.api.v1.UserR\x05value:\x028\x01\"]\n" +
+	"\x05value\x18\x02 \x01(\v2\x13.chatto.api.v1.UserR\x05value:\x028\x01\"\xa0\x01\n" +
 	"\x15RoomTimelineRoomEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12+\n" +
-	"\x12removed_by_user_id\x18\x02 \x01(\tR\x0fremovedByUserId\"`\n" +
+	"\x12removed_by_user_id\x18\x02 \x01(\tR\x0fremovedByUserId\x12,\n" +
+	"\x10added_by_user_id\x18\x03 \x01(\tH\x00R\raddedByUserId\x88\x01\x01B\x13\n" +
+	"\x11_added_by_user_id\"`\n" +
 	"\"RoomTimelineInvitationCreatedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12!\n" +
 	"\frecipient_id\x18\x02 \x01(\tR\vrecipientId\"I\n" +
@@ -1492,6 +1504,7 @@ func file_chatto_api_v1_room_timeline_proto_init() {
 	file_chatto_api_v1_common_proto_init()
 	file_chatto_api_v1_message_types_proto_init()
 	file_chatto_api_v1_users_proto_init()
+	file_chatto_api_v1_room_timeline_proto_msgTypes[1].OneofWrappers = []any{}
 	file_chatto_api_v1_room_timeline_proto_msgTypes[6].OneofWrappers = []any{
 		(*RoomTimelineEvent_MessagePosted)(nil),
 		(*RoomTimelineEvent_RoomCreated)(nil),

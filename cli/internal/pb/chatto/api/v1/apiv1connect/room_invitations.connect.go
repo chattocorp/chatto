@@ -58,6 +58,7 @@ const (
 
 // RoomInvitationServiceClient is a client for the chatto.api.v1.RoomInvitationService service.
 type RoomInvitationServiceClient interface {
+	// Conversations do not support invitations. Use RoomService.AddMember instead.
 	// Requires room membership and room.invite. A duplicate from the same sender returns the pending invitation.
 	// A pending invitation from a different sender returns INVALID_ARGUMENT.
 	CreateRoomInvitation(context.Context, *connect.Request[v1.CreateRoomInvitationRequest]) (*connect.Response[v1.CreateRoomInvitationResponse], error)
@@ -68,7 +69,7 @@ type RoomInvitationServiceClient interface {
 	// Lists the caller's received or sent invitations, newest first. Default 50, maximum 100.
 	ListRoomInvitations(context.Context, *connect.Request[v1.ListRoomInvitationsRequest]) (*connect.Response[v1.ListRoomInvitationsResponse], error)
 	// Lists unexpired pending invitees by recipient ID. Default 50, maximum 100.
-	// Requires membership in an active, non-universal channel room. Omits
+	// Requires membership in an active, non-universal room in a group. Omits
 	// deleted accounts and current members, regardless of acceptance eligibility.
 	// While displaying the list, refresh on invitation and membership events.
 	// Remove rows at expires_at locally. Expiry sends no event. Check again on
@@ -186,6 +187,7 @@ func (c *roomInvitationServiceClient) DeclineRoomInvitation(ctx context.Context,
 // RoomInvitationServiceHandler is an implementation of the chatto.api.v1.RoomInvitationService
 // service.
 type RoomInvitationServiceHandler interface {
+	// Conversations do not support invitations. Use RoomService.AddMember instead.
 	// Requires room membership and room.invite. A duplicate from the same sender returns the pending invitation.
 	// A pending invitation from a different sender returns INVALID_ARGUMENT.
 	CreateRoomInvitation(context.Context, *connect.Request[v1.CreateRoomInvitationRequest]) (*connect.Response[v1.CreateRoomInvitationResponse], error)
@@ -196,7 +198,7 @@ type RoomInvitationServiceHandler interface {
 	// Lists the caller's received or sent invitations, newest first. Default 50, maximum 100.
 	ListRoomInvitations(context.Context, *connect.Request[v1.ListRoomInvitationsRequest]) (*connect.Response[v1.ListRoomInvitationsResponse], error)
 	// Lists unexpired pending invitees by recipient ID. Default 50, maximum 100.
-	// Requires membership in an active, non-universal channel room. Omits
+	// Requires membership in an active, non-universal room in a group. Omits
 	// deleted accounts and current members, regardless of acceptance eligibility.
 	// While displaying the list, refresh on invitation and membership events.
 	// Remove rows at expires_at locally. Expiry sends no event. Check again on

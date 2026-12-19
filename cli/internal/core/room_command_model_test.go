@@ -587,18 +587,18 @@ func TestBotManagerMembershipAndAuthorizationRetry(t *testing.T) {
 	// The second authorization call follows room catch-up. Change that room's
 	// tail to force OCC failure, then reject the next authorization decision.
 	calls := 0
-	_, err = c.roomMemberships.addMember(ctx, manager.Id, KindChannel, room.Id, bot.User.Id, false, func() error {
+	_, err = c.roomMemberships.addMember(ctx, manager.Id, KindChannel, room.Id, bot.User.Id, false, func() (bool, error) {
 		calls++
 		if calls > 2 {
-			return ErrPermissionDenied
+			return false, ErrPermissionDenied
 		}
 		if calls == 2 {
 			_, err := c.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{
 				ActorID: roomManagerID, RoomID: room.Id, Description: new("concurrent change"),
 			})
-			return err
+			return false, err
 		}
-		return c.RoomCommands().authorizeMembershipChange(ctx, input, true)
+		return false, c.RoomCommands().authorizeMembershipChange(ctx, input, true)
 	})
 	require.ErrorIs(t, err, ErrPermissionDenied)
 	require.Equal(t, 3, calls, "authorization must be repeated after OCC conflict")
