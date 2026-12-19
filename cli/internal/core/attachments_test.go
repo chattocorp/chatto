@@ -432,7 +432,7 @@ func TestChattoCore_S3PathPrefixCanMoveBasePathWithoutChangingStoredKey(t *testi
 		t.Fatalf("content type = %q, want text/plain", info.ContentType)
 	}
 
-	presignedURL, err := core.TryPresignedAttachmentURL(ctx, attachment, S3AssetRedirectTTL)
+	presignedURL, err := core.TryPresignedAttachmentURL(ctx, attachment, S3AssetRedirectTTL, "inline")
 	if err != nil {
 		t.Fatalf("TryPresignedAttachmentURL after prefix change: %v", err)
 	}
