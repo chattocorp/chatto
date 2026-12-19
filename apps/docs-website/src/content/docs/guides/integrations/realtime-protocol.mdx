@@ -133,9 +133,13 @@ explicit republishing changes it so a dismissed notice becomes visible again.
 For a private channel room without a group, use `RoomService.AddMember`.
 A successful add takes effect immediately. Do not send an invitation or
 request pending invitees. On `user_joined_room`, refresh the room and its
-timeline. The event actor is the new member. If the timeline join contains
-`added_by_user_id`, show who added the member in that row. Respect the
-room's membership activity setting.
+timeline. The event actor is the new member.
+
+In the timeline, use `RoomTimelineUserJoinedEvent.added_by_user_id` and
+`RoomTimelineUserLeftEvent.removed_by_user_id` to show who added or removed
+a member. Show these names only when the corresponding field is set.
+Respect the room's membership activity setting. The realtime events do
+not include these fields.
 
 ## Refresh pending room invitees
 

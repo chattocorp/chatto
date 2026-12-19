@@ -1649,7 +1649,7 @@ func TestRoomTimelineDeparturePrivacy(t *testing.T) {
 		if left := event.GetUserLeftRoom(); left != nil {
 			leaves++
 			require.Equal(t, target.Id, event.GetActorId())
-			require.Empty(t, left.GetRemovedByUserId())
+			require.Nil(t, left.RemovedByUserId)
 		}
 	}
 	require.Equal(t, 3, leaves)

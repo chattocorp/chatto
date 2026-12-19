@@ -230,10 +230,12 @@ func (h *timelineHydrator) event(ctx context.Context, event *core.RoomEvent) (*a
 	if left, ok := core.RoomDepartureOf(event.Event); ok {
 		apiEvent.ActorId = left.UserID
 		h.addUserID(left.UserID)
-		h.addUserID(left.RemovedByUserID)
-		room := roomEvent(left.RoomID)
-		room.RemovedByUserId = left.RemovedByUserID
-		apiEvent.Event = &apiv1.RoomTimelineEvent_UserLeftRoom{UserLeftRoom: room}
+		departure := &apiv1.RoomTimelineUserLeftEvent{RoomId: left.RoomID}
+		if left.RemovedByUserID != "" {
+			h.addUserID(left.RemovedByUserID)
+			departure.RemovedByUserId = new(left.RemovedByUserID)
+		}
+		apiEvent.Event = &apiv1.RoomTimelineEvent_UserLeftRoom{UserLeftRoom: departure}
 		return apiEvent, nil
 	}
 	apiEvent.ActorId = core.MessageAuthorID(event.Event)
@@ -275,7 +277,7 @@ func (h *timelineHydrator) event(ctx context.Context, event *core.RoomEvent) (*a
 			},
 		}
 	case *evtv1.Event_UserJoinedRoom:
-		joined := roomEvent(payload.UserJoinedRoom.GetRoomId())
+		joined := &apiv1.RoomTimelineUserJoinedEvent{RoomId: payload.UserJoinedRoom.GetRoomId()}
 		if addedBy := payload.UserJoinedRoom.GetAddedByUserId(); addedBy != "" {
 			h.addUserID(addedBy)
 			joined.AddedByUserId = new(addedBy)

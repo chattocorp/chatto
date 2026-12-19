@@ -9,7 +9,7 @@ import {
   RoomTimelineEvent,
   RoomTimelinePage,
   RoomTimelineCallEvent,
-  RoomTimelineRoomEvent,
+  RoomTimelineUserJoinedEvent,
   RoomMessagePosted
 } from '@chatto/api-types/api/v1/room_timeline_pb';
 import {
@@ -421,7 +421,7 @@ describe('roomTimelinePageToEventConnectionPage', () => {
           actorId: 'u2',
           event: {
             case: 'userJoinedRoom',
-            value: new RoomTimelineRoomEvent({ roomId: 'room-1' })
+            value: new RoomTimelineUserJoinedEvent({ roomId: 'room-1' })
           }
         }),
         new RoomTimelineEvent({

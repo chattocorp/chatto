@@ -19,3 +19,5 @@ Create private rooms in room groups. People join by invitation or when a manager
 Clients can build titles for unnamed private rooms directly from room group responses. Only members of the room receive the IDs for its title.
 
 For integrations, use `RoomService.AddMember` to add people to a conversation. `CreateRoomInvitation` only works for rooms in a group. Read `added_by_user_id` on timeline joins to show who added a person.
+
+If you regenerate API clients, use `RoomTimelineUserJoinedEvent` for `user_joined_room` and `RoomTimelineUserLeftEvent` for `user_left_room`. These fields previously used `RoomTimelineRoomEvent`. The binary wire format remains compatible with existing clients and servers.

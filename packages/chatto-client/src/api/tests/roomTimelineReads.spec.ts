@@ -11,7 +11,9 @@ import {
   RoomTimelineInvitationCreatedEvent,
   RoomTimelinePage,
   RoomTimelineRoomEvent,
-  RoomTimelineThreadingModeChangedEvent
+  RoomTimelineThreadingModeChangedEvent,
+  RoomTimelineUserJoinedEvent,
+  RoomTimelineUserLeftEvent
 } from '@chatto/api-types/api/v1/room_timeline_pb';
 import { RoomService } from '@chatto/api-types/api/v1/rooms_connect';
 import { ThreadService } from '@chatto/api-types/api/v1/threads_connect';
@@ -162,6 +164,25 @@ describe('room timeline mapping', () => {
     expect(page.endCursor).toBe('next');
   });
 
+  it('distinguishes anonymous membership changes from missing participant profiles', () => {
+    const page = roomTimelinePageToEventConnectionPage(
+      new RoomTimelinePage({
+        events: [
+          { event: { case: 'userJoinedRoom', value: { roomId: 'R1' } } },
+          { event: { case: 'userLeftRoom', value: { roomId: 'R1' } } },
+          { event: { case: 'userJoinedRoom', value: { roomId: 'R1', addedByUserId: 'U2' } } },
+          { event: { case: 'userLeftRoom', value: { roomId: 'R1', removedByUserId: 'U2' } } }
+        ]
+      })
+    );
+    expect(page.events.map(({ event }) => event)).toMatchObject([
+      { kind: TimelineEventKind.UserJoinedRoom, addedBy: undefined },
+      { kind: TimelineEventKind.UserLeftRoom, removedBy: undefined },
+      { kind: TimelineEventKind.UserJoinedRoom, addedBy: null },
+      { kind: TimelineEventKind.UserLeftRoom, removedBy: null }
+    ]);
+  });
+
   it('maps every room and call event kind and drops unknown events', () => {
     const roomEvent = (id: string, event: RoomTimelineEvent['event']): RoomTimelineEvent =>
       new RoomTimelineEvent({ id, actorId: 'U1', event });
@@ -206,11 +227,11 @@ describe('room timeline mapping', () => {
           }),
           roomEvent('9', {
             case: 'userJoinedRoom',
-            value: new RoomTimelineRoomEvent({ roomId: 'R1', addedByUserId: 'U2' })
+            value: new RoomTimelineUserJoinedEvent({ roomId: 'R1', addedByUserId: 'U2' })
           }),
           roomEvent('10', {
             case: 'userLeftRoom',
-            value: new RoomTimelineRoomEvent({ roomId: 'R1', removedByUserId: 'U2' })
+            value: new RoomTimelineUserLeftEvent({ roomId: 'R1', removedByUserId: 'U2' })
           }),
           roomEvent('11', { case: 'messagePosted', value: new RoomMessagePosted() }),
           roomEvent('12', { case: undefined }),

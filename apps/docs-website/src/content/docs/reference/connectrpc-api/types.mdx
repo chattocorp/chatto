@@ -704,8 +704,8 @@ Clients should inspect the event oneof to choose the renderer for the event.
 | `event.room_archived` | [`RoomTimelineRoomEvent`](#chatto-api-v1-RoomTimelineRoomEvent) | The room was archived. |
 | `event.room_unarchived` | [`RoomTimelineRoomEvent`](#chatto-api-v1-RoomTimelineRoomEvent) | The room was unarchived. |
 | `event.room_threading_mode_changed` | [`RoomTimelineThreadingModeChangedEvent`](#chatto-api-v1-RoomTimelineThreadingModeChangedEvent) | The room's Threading Mode changed. |
-| `event.user_joined_room` | [`RoomTimelineRoomEvent`](#chatto-api-v1-RoomTimelineRoomEvent) | A user joined the room. |
-| `event.user_left_room` | [`RoomTimelineRoomEvent`](#chatto-api-v1-RoomTimelineRoomEvent) | A user left the room. |
+| `event.user_joined_room` | [`RoomTimelineUserJoinedEvent`](#chatto-api-v1-RoomTimelineUserJoinedEvent) | A user joined the room. |
+| `event.user_left_room` | [`RoomTimelineUserLeftEvent`](#chatto-api-v1-RoomTimelineUserLeftEvent) | A user left the room. |
 | `event.room_invitation_created` | [`RoomTimelineInvitationCreatedEvent`](#chatto-api-v1-RoomTimelineInvitationCreatedEvent) | A room member sent an invitation. |
 | `event.call_started` | [`RoomTimelineCallEvent`](#chatto-api-v1-RoomTimelineCallEvent) | A voice call started in the room. |
 | `event.call_ended` | [`RoomTimelineCallEvent`](#chatto-api-v1-RoomTimelineCallEvent) | The voice call ended in the room. |
@@ -767,13 +767,11 @@ window.
 
 ### RoomTimelineRoomEvent
 
-Payload for room lifecycle and membership timeline events.
+Payload for room lifecycle events.
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `room_id` | `string` | Room affected by the event. |
-| `removed_by_user_id` | `string` | On user_left_room, the conversation member who removed the actor. Empty for voluntary departures, moderation actions and older events. |
-| `added_by_user_id` | `optional string` | On user_joined_room, the conversation participant who added the actor. Absent for manager adds, other joins and older events. |
 
 <a id="chatto-api-v1-RoomTimelineThreadingModeChangedEvent"></a>
 
@@ -785,6 +783,28 @@ Payload for a room Threading Mode change shown in the room timeline.
 | --- | --- | --- |
 | `room_id` | `string` | Room whose Threading Mode changed. |
 | `threading_mode` | [`RoomThreadingMode`](#chatto-api-v1-RoomThreadingMode) | Newly configured Threading Mode. |
+
+<a id="chatto-api-v1-RoomTimelineUserJoinedEvent"></a>
+
+### RoomTimelineUserJoinedEvent
+
+The event actor joined the room.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | Room the actor joined. |
+| `added_by_user_id` | `optional string` | Set only when a conversation participant added the actor as a peer. Absent for manager-only adds, other joins and older events. |
+
+<a id="chatto-api-v1-RoomTimelineUserLeftEvent"></a>
+
+### RoomTimelineUserLeftEvent
+
+The event actor left the room or was removed.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | Room the actor left. |
+| `removed_by_user_id` | `optional string` | Set only when a conversation participant removed the actor as a peer. Absent for voluntary departures, management or moderation actions and older events. |
 
 <a id="chatto-api-v1-PinnedMessage"></a>
 
