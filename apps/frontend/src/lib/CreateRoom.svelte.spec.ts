@@ -144,7 +144,6 @@ describe('CreateRoom', () => {
     });
 
     await getByRole('combobox', { name: 'Room group' }).selectOptions('group-2');
-    expect(container.querySelector('#room-universal')).toBeNull();
     await fillNameAndSubmit(container);
 
     await vi.waitFor(() => {

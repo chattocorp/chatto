@@ -263,6 +263,7 @@
         "membership_events_unavailable": "Mettez ce serveur à jour pour modifier l’affichage de l’activité des membres.",
         "visibility_subtitle": "Choisissez qui est membre de cette salle.",
         "universal_description": "Chaque membre qui peut rejoindre cette salle en est automatiquement membre.",
+        "universal_group_permission": "Seules les personnes autorisées à gérer ce groupe de salles peuvent rendre la salle universelle.",
         "visibility_help": "Utilisez une salle universelle pour les nouvelles que tous les membres doivent recevoir, comme les annonces. Les membres ne peuvent pas quitter une salle universelle, mais ils peuvent la mettre en sourdine. Si vous désactivez l’option universelle, les membres qui l’ont rejointe auparavant y restent.",
         "slow_mode_subtitle": "Limitez la fréquence à laquelle chaque membre peut publier dans cette salle.",
         "slow_mode_interval": "Délai minimal entre deux publications",

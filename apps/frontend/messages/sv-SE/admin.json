@@ -263,6 +263,7 @@
         "membership_events_unavailable": "Uppdatera servern för att ändra hur medlemsaktivitet visas.",
         "visibility_subtitle": "Välj vem som är medlem i det här rummet.",
         "universal_description": "Alla medlemmar som kan gå med i det här rummet är automatiskt medlemmar.",
+        "universal_group_permission": "Bara personer som får hantera den här rumsgruppen kan göra rummet universellt.",
         "visibility_help": "Använd ett universellt rum för nyheter som alla medlemmar måste få, till exempel tillkännagivanden. Medlemmar kan inte lämna ett universellt rum, men de kan tysta det. Om du stänger av universellt stannar medlemmarna som gick med tidigare kvar i rummet.",
         "slow_mode_subtitle": "Begränsa hur ofta varje medlem kan skriva i det här rummet.",
         "slow_mode_interval": "Minsta tid mellan inlägg",

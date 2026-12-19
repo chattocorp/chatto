@@ -77,7 +77,9 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
           bind:checked={universal}
           disabled={saving || !editable}
           label={m('admin.rooms_admin.universal_room')}
-          description={m('admin.rooms_admin.settings.universal_description')}
+          description={editable
+            ? m('admin.rooms_admin.settings.universal_description')
+            : m('admin.rooms_admin.settings.universal_group_permission')}
         />
         <Hint>{m('admin.rooms_admin.settings.visibility_help')}</Hint>
       {/snippet}

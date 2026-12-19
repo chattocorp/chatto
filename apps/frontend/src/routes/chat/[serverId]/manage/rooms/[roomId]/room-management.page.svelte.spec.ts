@@ -814,8 +814,14 @@ describe('room management page identity and realtime authority', () => {
     roomList.roomGroups = [{ id: 'lobby', roomIds: [], viewerCanManageGroup: false }];
     flushSync();
     expect(checkbox.disabled).toBe(true);
+    expect(checkbox).toHaveAccessibleDescription(
+      'Only people who can manage this room group can make the room Universal.'
+    );
     roomList.roomGroups[0].viewerCanManageGroup = true;
     flushSync();
+    expect(checkbox).toHaveAccessibleDescription(
+      'Every member who can join this room is a member automatically.'
+    );
     checkbox.click();
     flushSync();
     expect(checkbox.checked).toBe(true);

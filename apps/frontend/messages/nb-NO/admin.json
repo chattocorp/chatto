@@ -263,6 +263,7 @@
         "membership_events_unavailable": "Oppdater serveren for å endre hvordan medlemsaktivitet vises.",
         "visibility_subtitle": "Velg hvem som er medlem av dette rommet.",
         "universal_description": "Alle medlemmer som kan bli med i dette rommet, er automatisk medlemmer.",
+        "universal_group_permission": "Bare de som kan administrere denne romgruppen, kan gjøre rommet universelt.",
         "visibility_help": "Bruk et universelt rom for nyheter som alle medlemmer må få, for eksempel kunngjøringer. Medlemmer kan ikke forlate et universelt rom, men de kan dempe det. Hvis du slår av universell, blir medlemmene som ble med tidligere, værende i rommet.",
         "slow_mode_subtitle": "Begrens hvor ofte hvert medlem kan poste i dette rommet.",
         "slow_mode_interval": "Minste tid mellom innlegg",

@@ -263,6 +263,7 @@
         "membership_events_unavailable": "Chcete-li změnit zobrazení aktivity členů, aktualizujte tento server.",
         "visibility_subtitle": "Určete, kdo je členem této místnosti.",
         "universal_description": "Každý člen, který se může připojit k této místnosti, je automaticky jejím členem.",
+        "universal_group_permission": "Místnost mohou nastavit jako univerzální jen ti, kdo mají oprávnění spravovat tuto skupinu místností.",
         "visibility_help": "Univerzální místnost použijte pro zprávy, které musí dostat všichni členové, například oznámení. Členové nemohou univerzální místnost opustit, ale mohou ji ztlumit. Pokud univerzální režim vypnete, členové, kteří se připojili dříve, v místnosti zůstanou.",
         "slow_mode_subtitle": "Omezte, jak často může každý člen v této místnosti psát.",
         "slow_mode_interval": "Minimální doba mezi příspěvky",

@@ -263,6 +263,7 @@
         "membership_events_unavailable": "Atjauniniet šo serveri, lai mainītu dalībnieku aktivitātes attēlojumu.",
         "visibility_subtitle": "Izvēlieties, kas ir šīs istabas dalībnieki.",
         "universal_description": "Katrs dalībnieks, kurš var pievienoties šai istabai, automātiski ir tās dalībnieks.",
+        "universal_group_permission": "Tikai tie, kam ir tiesības pārvaldīt šo istabu grupu, var padarīt istabu universālu.",
         "visibility_help": "Izmantojiet universālu istabu ziņām, kas jāsaņem visiem dalībniekiem, piemēram, paziņojumiem. Dalībnieki nevar pamest universālu istabu, taču viņi to var apklusināt. Ja izslēgsiet universālo režīmu, dalībnieki, kuri pievienojās iepriekš, paliks istabā.",
         "slow_mode_subtitle": "Ierobežojiet, cik bieži katrs dalībnieks var publicēt šajā istabā.",
         "slow_mode_interval": "Minimālais laiks starp publikācijām",
