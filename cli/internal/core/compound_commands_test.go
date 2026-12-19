@@ -330,9 +330,7 @@ func TestCompoundRoomCreation(t *testing.T) {
 				for i, fact := range facts {
 					require.Equal(t, before+uint64(i)+1, fact.Sequence)
 					require.Equal(t, want[i], fact.Subject)
-					if i >= size-2 {
-						require.Equal(t, SystemActorID, fact.Event.ActorId)
-					}
+					require.Equal(t, actor.Id, fact.Event.ActorId)
 				}
 				requireCreatorDecisions(t, ctx, c, room.Id, actor.Id, DecisionAllow)
 				require.Equal(t, private, c.roomModel.hasExplicitRoomMembership(room.Id, actor.Id))

@@ -103,10 +103,14 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 	if options.authorizeCreator != nil && actorID != SystemActorID {
 		// The room ID is fresh. Both grants are creation facts and need no
 		// read of existing RBAC state.
-		defaultPermissionEntries = rbacSeedEntries(nil, nil, []rbacSeedDecision{
-			{scope: ScopeRoom, scopeID: room_id, subjectKind: rbacUserSubject, subject: actorID, permission: PermRoomManage, decision: DecisionAllow},
-			{scope: ScopeRoom, scopeID: room_id, subjectKind: rbacUserSubject, subject: actorID, permission: PermRoomInvite, decision: DecisionAllow},
-		})
+		for _, perm := range []Permission{PermRoomInvite, PermRoomManage} {
+			grant := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionGranted{
+				RbacPermissionGranted: rbacPermissionGrantedEvent(ScopeRoom, room_id, rbacUserSubject, actorID, perm),
+			}})
+			defaultPermissionEntries = append(defaultPermissionEntries, evtstream.BatchEntry{
+				Subject: rbacSubjectForEvent(grant), Event: grant,
+			})
+		}
 	}
 	var creatorEntry *evtstream.BatchEntry
 	if options.private {
