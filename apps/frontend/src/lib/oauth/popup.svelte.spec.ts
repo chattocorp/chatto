@@ -7,6 +7,14 @@ vi.mock('./authorizationWindow', () => ({
   authorizationWindowFeatures: () => 'popup'
 }));
 
+function openPopup(state: string) {
+  return openOAuthPopup({
+    state,
+    origin: 'https://remote.example',
+    redirectUri: 'https://app.example/servers/callback?mode=popup'
+  });
+}
+
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -15,9 +23,55 @@ afterEach(() => {
 describe('provider popup outcomes', () => {
   it('identifies a blocked window', () => {
     mocks.open.mockReturnValue(null);
-    expect(() => openOAuthPopup('blocked')).toThrowError(
-      expect.objectContaining({ reason: 'blocked' })
-    );
+    expect(() => openPopup('blocked')).toThrowError(expect.objectContaining({ reason: 'blocked' }));
+  });
+
+  it('polls only its own window for the expected callback and stops after delivery', async () => {
+    vi.useFakeTimers();
+    const callback =
+      'https://app.example/servers/callback?mode=popup&state=test.poll&iss=https://remote.example&error=access_denied';
+    let href: string | undefined;
+    const source = {
+      get location() {
+        if (!href) throw new DOMException('Cross-origin window', 'SecurityError');
+        return { href };
+      }
+    };
+    const close = vi.fn();
+    const isClosed = vi.fn().mockResolvedValue(false);
+    mocks.open.mockReturnValue({
+      messageSource: source,
+      detachOpener: vi.fn(),
+      navigate: vi.fn(),
+      close,
+      isClosed
+    });
+    const popup = openPopup('test.poll');
+    await popup.navigate('https://remote.example/oauth/authorize');
+    await vi.advanceTimersByTimeAsync(250);
+
+    for (href of [
+      callback.replace('app.example', 'other.example'),
+      callback.replace('/callback', '/other'),
+      callback.replace('mode=popup', 'mode=other'),
+      callback.replace('test.poll', 'other.poll'),
+      callback.replace('remote.example', 'other.example'),
+      callback + '&state=other'
+    ]) {
+      await vi.advanceTimersByTimeAsync(250);
+      expect(close).not.toHaveBeenCalled();
+    }
+
+    href = callback;
+    await vi.advanceTimersByTimeAsync(250);
+    await expect(popup.response).resolves.toMatchObject({
+      state: 'test.poll',
+      error: 'access_denied'
+    });
+    expect(close).toHaveBeenCalledOnce();
+    isClosed.mockClear();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(isClosed).not.toHaveBeenCalled();
   });
 
   it('without a channel, identifies a closed window as cancellation and stops polling', async () => {
@@ -31,7 +85,7 @@ describe('provider popup outcomes', () => {
       messageSource: null
     };
     mocks.open.mockReturnValue(popupWindow);
-    const popup = openOAuthPopup('cancelled');
+    const popup = openPopup('cancelled');
     const result = expect(popup.response).rejects.toMatchObject({ reason: 'cancelled' });
     await vi.advanceTimersByTimeAsync(250);
     await result;
@@ -47,7 +101,7 @@ describe('provider popup outcomes', () => {
       close: vi.fn(),
       isClosed: async () => true
     });
-    const popup = openOAuthPopup('launch');
+    const popup = openPopup('launch');
     const result = expect(popup.response).rejects.toMatchObject({ reason: 'cancelled' });
     await vi.advanceTimersByTimeAsync(250);
     await result;
@@ -66,7 +120,7 @@ describe('provider popup outcomes', () => {
       navigate: vi.fn(),
       isClosed
     });
-    const popup = openOAuthPopup('desktop');
+    const popup = openPopup('desktop');
     const result = expect(popup.response).rejects.toMatchObject({ reason: 'cancelled' });
     await vi.advanceTimersByTimeAsync(500);
     expect(isClosed).not.toHaveBeenCalled();
@@ -86,7 +140,7 @@ describe('provider popup outcomes', () => {
     const close = vi.fn();
     mocks.open.mockReturnValue({ detachOpener: vi.fn(), close });
     const state = 'completed';
-    const popup = openOAuthPopup(state);
+    const popup = openPopup(state);
     const channel = new BroadcastChannel(oauthPopupChannelName(state));
     try {
       const response = { type: OAUTH_POPUP_RESPONSE_TYPE, state, completed: true };
@@ -108,7 +162,7 @@ describe('provider popup outcomes', () => {
     }));
     const close = vi.fn();
     mocks.open.mockReturnValue({ detachOpener: vi.fn(), close, isClosed: async () => true });
-    const popup = openOAuthPopup('standalone');
+    const popup = openPopup('standalone');
     const result = expect(popup.response).rejects.toMatchObject({ reason: 'cancelled' });
     await vi.advanceTimersByTimeAsync(500);
     expect(close).not.toHaveBeenCalled();
@@ -127,7 +181,7 @@ describe('provider popup outcomes', () => {
       messageSource: null
     };
     mocks.open.mockReturnValue(popupWindow);
-    const popup = openOAuthPopup('severed');
+    const popup = openPopup('severed');
     await popup.navigate('https://provider.example/');
     let settled = false;
     popup.response.then(

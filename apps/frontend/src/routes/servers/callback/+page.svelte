@@ -3,16 +3,25 @@
   import { resolve } from '$app/paths';
   import { onMount } from 'svelte';
   import {
+    POPUP_TIMEOUT_MS,
+    isPolledPopup,
     oauthPopupChannelName,
     oauthPopupResponseFromURL,
     type OAuthPopupResponse
   } from '$lib/oauth/popup';
+  import Deadline from '$lib/lifecycle/Deadline.svelte';
   import { m } from '$lib/i18n/messages';
   import { EmptyState, LoadingPage, PageTitle } from '$lib/ui';
   import { Button } from '$lib/ui/form';
 
+  const deadline = Date.now() + POPUP_TIMEOUT_MS;
   let status = $state<'loading' | 'complete' | 'error'>('loading');
   let errorMessage = $state('');
+
+  function missingFlow() {
+    status = 'error';
+    errorMessage = m('auth.callback.missing_flow');
+  }
 
   function returnToOpeningClient(response: OAuthPopupResponse) {
     let delivered = false;
@@ -51,10 +60,10 @@
       errorMessage = m('auth.callback.no_code');
       return;
     }
-    if (!returnToOpeningClient(popupResponse)) {
-      status = 'error';
-      errorMessage = m('auth.callback.missing_flow');
-    }
+    // A cross-site frame cannot receive this window's broadcast. Leave the
+    // URL intact until that client reads the result and closes its window.
+    if (isPolledPopup(popupResponse.state)) return;
+    if (!returnToOpeningClient(popupResponse)) missingFlow();
   });
 </script>
 
@@ -62,6 +71,7 @@
 
 <div class="flex min-h-0 flex-1 flex-col p-8">
   {#if status === 'loading'}
+    <Deadline at={deadline} onreached={missingFlow} />
     <LoadingPage message={m('auth.callback.completing')} />
   {:else if status === 'complete'}
     <EmptyState icon="icon-[uil--check-circle]" title={m('auth.callback.complete_title')}>

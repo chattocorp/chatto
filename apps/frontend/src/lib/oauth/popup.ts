@@ -1,3 +1,4 @@
+import { isOAuthCallback, randomOAuthValue, type OAuthFlow } from '@chatto/client/auth/oauth';
 import { OAuthPopupError } from '$lib/oauth/popupError';
 import {
   authorizationWindowFeatures,
@@ -9,7 +10,27 @@ export const OAUTH_POPUP_RESPONSE_TYPE = 'chatto:oauth-popup-response';
 
 const OAUTH_POPUP_CHANNEL_PREFIX = 'chatto:oauth-popup:';
 const POPUP_POLL_INTERVAL_MS = 250;
-const POPUP_TIMEOUT_MS = 5 * 60 * 1000;
+/** Bound the wait on both sides if the browser severs the window handle. */
+export const POPUP_TIMEOUT_MS = 5 * 60 * 1000;
+
+type PopupFlow = Pick<OAuthFlow, 'origin' | 'redirectUri' | 'state'>;
+
+// A dot cannot occur in a random base64url state. The suffix tells the
+// callback to leave the window open without changing the registered URI.
+const POLL_SUFFIX = '.poll';
+
+/** Keep the full random state for both callback delivery methods. */
+export function oauthPopupState(): string {
+  const state = randomOAuthValue(32);
+  return window.self !== window.top || typeof BroadcastChannel === 'undefined'
+    ? state + POLL_SUFFIX
+    : state;
+}
+
+/** The opening client reads this callback and owns closing the popup. */
+export function isPolledPopup(state: string): boolean {
+  return state.endsWith(POLL_SUFFIX);
+}
 
 export type OAuthPopupResponse = {
   type: typeof OAUTH_POPUP_RESPONSE_TYPE;
@@ -71,37 +92,52 @@ export type OAuthPopup = {
 
 /**
  * Open an OAuth popup while a user gesture is active, and wait for the
- * callback response of the transaction `state`. Call it before any `await`,
+ * callback response of the transaction `flow`. Call it before any `await`,
  * or the browser can block the window.
  *
  * @throws OAuthPopupError with reason `blocked` when the browser blocks the window.
  */
-export function openOAuthPopup(state: string): OAuthPopup {
+export function openOAuthPopup(flow: PopupFlow): OAuthPopup {
+  const { state } = flow;
+  const poll = isPolledPopup(state);
   const frameName = `chatto-oauth-${state.slice(0, 12)}`;
   const authorizationWindow = openAuthorizationWindow(
     frameName,
-    authorizationWindowFeatures(window)
+    authorizationWindowFeatures(window),
+    poll ? 'direct' : 'storage'
   );
   if (!authorizationWindow)
     throw new OAuthPopupError('The sign-in window could not be opened.', 'blocked');
 
+  // The remote server must never have a handle to the client or its parent.
+  authorizationWindow.detachOpener();
   const channel =
-    typeof BroadcastChannel === 'undefined'
+    poll || typeof BroadcastChannel === 'undefined'
       ? null
       : new BroadcastChannel(oauthPopupChannelName(state));
-  // The callback returns through BroadcastChannel, so the untrusted remote
-  // page does not need a reference capable of navigating the main client.
-  if (channel) authorizationWindow.detachOpener();
 
-  return waitForPopupResponse(authorizationWindow, state, channel, frameName);
+  return waitForPopupResponse(authorizationWindow, flow, channel, frameName);
+}
+
+/** Only inspect the window we opened. Its location is unreadable on remote pages. */
+function readPopupCallback(popup: Window, flow: PopupFlow): OAuthPopupResponse | null {
+  let href: string;
+  try {
+    href = popup.location.href;
+  } catch {
+    return null;
+  }
+  if (!isOAuthCallback(flow, href)) return null;
+  return oauthPopupResponseFromURL(new URL(href));
 }
 
 function waitForPopupResponse(
   authorizationWindow: AuthorizationWindow,
-  state: string,
+  flow: PopupFlow,
   channel: BroadcastChannel | null,
   frameName: string
 ): OAuthPopup {
+  const { state } = flow;
   // An installed web app can launch an independent browser tab. Its window
   // handle can report closed even while the launch page is still visible.
   const standalone = window.matchMedia?.('(display-mode: standalone)').matches;
@@ -144,8 +180,8 @@ function waitForPopupResponse(
       if (isOAuthPopupResponse(event.data)) settle(event.data);
     };
 
-    window.addEventListener('message', handleWindowMessage);
     if (channel) {
+      window.addEventListener('message', handleWindowMessage);
       channel.onmessage = (event) => {
         if (isOAuthPopupResponse(event.data)) settle(event.data);
       };
@@ -164,7 +200,13 @@ function waitForPopupResponse(
           if (polling || settled) return;
           polling = true;
           try {
-            if (!(await authorizationWindow.isClosed())) return;
+            if (!(await authorizationWindow.isClosed())) {
+              if (!channel && navigationStarted && authorizationWindow.messageSource) {
+                const callback = readPopupCallback(authorizationWindow.messageSource, flow);
+                if (callback) settle(callback);
+              }
+              return;
+            }
             if (channel && (navigationStarted || standalone)) {
               // A provider page with `Cross-Origin-Opener-Policy: same-origin`, such as
               // Bluesky's, cuts the link to this window. The window handle then reports

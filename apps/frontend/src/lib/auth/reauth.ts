@@ -3,7 +3,12 @@ import { OAuthPopupError } from '$lib/oauth/popupError';
 import { goto, invalidateAll } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { getPublicServerInfo, type PublicServerInfo } from '@chatto/client/api/server';
-import { openOAuthPopup, type OAuthPopup, type OAuthPopupResponse } from '$lib/oauth/popup';
+import {
+  oauthPopupState,
+  openOAuthPopup,
+  type OAuthPopup,
+  type OAuthPopupResponse
+} from '$lib/oauth/popup';
 import { serverRegistry } from '$lib/client';
 import { findServerByUrl } from '$lib/serverCatalogue';
 import { getActiveServer } from '$lib/state/activeServer.svelte';
@@ -52,8 +57,8 @@ async function runServerOAuthFlow(
   loginHint?: string
 ): Promise<void> {
   const verifier = randomOAuthValue(64);
-  const state = randomOAuthValue(32);
   if (hasNativeAuthorization()) {
+    const state = randomOAuthValue(32);
     const info = await serverInfo;
     if (!info.authorizeUrl) throw new Error('This server does not support OAuth sign-in.');
     const challenge = await pkceCodeChallenge(verifier);
@@ -91,6 +96,7 @@ async function runServerOAuthFlow(
     await openSignedInServer(serverId);
     return;
   }
+  const state = oauthPopupState();
   const desktop = desktopBrowserAuthorization(serverUrl, state);
   const redirectUri = desktop
     ? DESKTOP_CALLBACK
@@ -103,7 +109,7 @@ async function runServerOAuthFlow(
   // otherwise browsers may treat the secondary window as an unsolicited popup.
   let popup: OAuthPopup;
   try {
-    popup = desktop ?? openOAuthPopup(state);
+    popup = desktop ?? openOAuthPopup({ state, origin: serverUrl, redirectUri });
   } catch (error) {
     // The blocked window replaces any later server-data error.
     serverInfo.catch(() => {});

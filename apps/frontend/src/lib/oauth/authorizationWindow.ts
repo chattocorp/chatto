@@ -43,7 +43,8 @@ export function authorizationLaunchStorageKey(launchId: string): string {
  * Custom Tab with the URL known at open time, and the returned `Window` does
  * not control that tab. `navigate` therefore gives the target to the launch
  * page through `localStorage`, which the separate tab shares. If storage is
- * unavailable, `navigate` sets the window's location directly.
+ * unavailable, or the client selects direct navigation because it cannot
+ * share storage with the popup, `navigate` sets the window's location directly.
  *
  * The record stays until `close`, because more than one launch page can read
  * it; see `readAuthorizationLaunchTarget`. Opening a window also removes
@@ -54,7 +55,8 @@ export function authorizationLaunchStorageKey(launchId: string): string {
  */
 export function openAuthorizationWindow(
   target: string,
-  features: string
+  features: string,
+  navigation: 'storage' | 'direct' = 'storage'
 ): AuthorizationWindow | null {
   const launchId = randomOAuthValue(32);
   const launchUrl = `${window.location.origin}${resolve(AUTHORIZATION_LAUNCH_PATH)}#${launchId}`;
@@ -83,12 +85,18 @@ export function openAuthorizationWindow(
     },
     isClosed: async () => (unsubscribeClosed ? nativeClosed : popup.closed),
     navigate: async (url) => {
-      const record: AuthorizationLaunchRecord = { url, createdAt: Date.now() };
-      try {
-        localStorage.setItem(key, JSON.stringify(record));
-      } catch {
-        popup.location.replace(url);
+      const href = authorizationTarget(url);
+      if (navigation === 'storage') {
+        const record: AuthorizationLaunchRecord = { url: href, createdAt: Date.now() };
+        try {
+          localStorage.setItem(key, JSON.stringify(record));
+          return;
+        } catch {
+          // Fall back to the handle when storage is unavailable.
+        }
       }
+      // A user can close the window during discovery. Let the poll report cancellation.
+      if (!popup.closed) popup.location.replace(href);
     },
     detachOpener: () => {
       popup.opener = null;
@@ -135,7 +143,11 @@ function parseLaunchTarget(raw: string | null, now: number): string | null {
   if (now - record.createdAt > AUTHORIZATION_LAUNCH_TTL_MS) {
     throw new Error('Expired authorization launch record.');
   }
-  const url = new URL(record.url);
+  return authorizationTarget(record.url);
+}
+
+function authorizationTarget(value: string): string {
+  const url = new URL(value);
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
     throw new Error('Unsupported authorization launch URL.');
   }

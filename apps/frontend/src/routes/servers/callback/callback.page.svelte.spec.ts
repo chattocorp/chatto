@@ -61,6 +61,24 @@ describe('server OAuth callback page', () => {
     channel.close();
   });
 
+  it('leaves a polled callback open without broadcasting the result', async () => {
+    pageState.url = 'https://app.example/servers/callback?mode=popup&code=example&state=state.poll';
+    const close = vi.spyOn(window, 'close').mockImplementation(() => {});
+    const broadcast = vi.spyOn(BroadcastChannel.prototype, 'postMessage');
+    vi.useFakeTimers();
+    try {
+      render(CallbackPage);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(close).not.toHaveBeenCalled();
+      expect(broadcast).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
+      await expect.element(browserPage.getByRole('link', { name: 'Try Again' })).toBeVisible();
+      expect(completeServerOAuthFlowMock).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('asks the user to close a window that the browser keeps open', async () => {
     pageState.url =
       'https://app.example/servers/callback?mode=popup&code=cht_ACcode&state=state-open';

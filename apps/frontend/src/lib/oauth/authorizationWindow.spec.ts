@@ -121,6 +121,18 @@ describe('authorization window', () => {
     expect(localStorage.getItem('chatto:locale')).toBe('en-GB');
   });
 
+  it('direct navigation only allows HTTP(S) and leaves no launch record', async () => {
+    const popup = fakePopup();
+    const open = stubOpen(popup);
+    const auth = openAuthorizationWindow('chatto-oauth', 'popup', 'direct')!;
+
+    await expect(auth.navigate('javascript:alert(1)')).rejects.toThrow();
+    expect(popup.location.replace).not.toHaveBeenCalled();
+    await auth.navigate('https://remote.example/oauth/authorize');
+    expect(popup.location.replace).toHaveBeenCalledWith('https://remote.example/oauth/authorize');
+    expect(authorizationLaunchTarget(open)).toBeNull();
+  });
+
   it('navigates the window directly when storage is unavailable', async () => {
     const popup = fakePopup();
     stubOpen(popup);
