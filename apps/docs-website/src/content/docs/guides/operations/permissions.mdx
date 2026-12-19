@@ -120,9 +120,9 @@ A universal room adds members according to `room.join`. Members cannot leave it;
 to remove access, change the relevant permissions or suspend the member in that
 room. Archiving hides a room from active lists but does not erase its data.
 
-To make a room universal, a person needs `room.manage` for the room and for its
-current room group. A room-level `room.manage` alone does not permit it. To turn
-universal off, `room.manage` for the room is sufficient.
+To make a room universal, a person needs `room.manage` for the room and
+`server.manage`. `room.manage` alone, for the room or its room group, does not
+permit it. To turn universal off, `room.manage` for the room is sufficient.
 
 ## Let members create rooms
 
@@ -142,8 +142,8 @@ with a reason or suspend them, because Chatto does not grant
   check the role settings, or set a deny.
 - Rooms that existed before the upgrade get no creator grants. Conversations
   and rooms that Chatto creates for the server get none.
-- To create a universal room, a person needs `room.create` and `room.manage` in
-  the room group.
+- To create a universal room, a person needs `room.create` in the room group
+  and `server.manage`.
 
 ## Threading Mode
 

@@ -13,11 +13,11 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
 - **New room** — open this dialog from a room group in the sidebar or the server room editor. Enter the room name at the top. Choose **Chat room** (the default) or **Voice room** (Call format). Each choice has an icon and a short description. The dialog keeps the name, room group and access setting when you switch formats. When you select **Private**, the dialog marks the name as optional and explains that the room will stay private. Invite people after creation.
 - **Create in a group** — select a group where you have `room.create`. A chat or voice room in a group is public by default. Select **Private** to limit access. A public room needs a visible name of 1–30 Unicode code points. Public room names are unique across the server after Unicode compatibility normalization and full case folding. A private room in a group can have no name or share a name with another room (Decision 1). Threading is enabled by default. Managers can change the description and threading in the room settings.
 - **Creator permissions** — when a user creates a public or private room in a group, the server grants the creator `room.manage` and `room.invite` directly on that room (Decision 18). The grants do not apply to other rooms or to the group. The creator does not get `room.remove-member`. Invitations still need membership (FDR-051). A bot's grants stay below its owner's permissions. Administrators can revoke each grant or give it to other people. Conversations, default and system rooms, bootstrap, seeds, and operator or historical imports get no creator grants. A conversation that moves into a group also gets none (ADR-134). Existing rooms get no grants on upgrade or replay.
-- **Universal at creation** — the API can create a public Universal room in a group. The creator needs `room.create` and `room.manage` in that group. The **New room** dialog has no Universal control. Enable Universal in the room settings after creation.
+- **Universal at creation** — the API can create a public Universal room in a group. The creator needs `room.create` in that group and `server.manage` (Decision 19). The **New room** dialog has no Universal control. Enable Universal in the room settings after creation.
 - **New group conversation** — open this dialog from Direct Messages. Select people to add immediately. Chatto creates the room and calls `AddMember` once for each selected person. If some adds fail, retry any of those people in the same room or open the conversation. The dialog has no name, format, group or access fields. Canceling before you submit creates nothing.
-- **Retry after creation** — once the server returns a room ID, a retry resumes the failed step for that room. If the client loses its permission to use the pending response during a reset, it closes the submitted dialog. Closing the dialog does not undo the room or any successful adds.
-- **Edit** — `room.manage` holders can change the name, description, group, Universal setting, Threading Mode, and explicit member set of an existing channel room. A conversation cannot have a name, and a private room cannot be Universal.
-- **Enable Universal** — to change Universal from off to on, a manager needs `room.manage` on the room and in its current group. A room-level grant alone, such as a creator grant, never enables Universal. Disabling Universal, saving an unchanged on value, and other edits need only `room.manage` on the room. The room settings show the Universal control as editable only when the viewer can manage the room's current group or the room is already Universal. The control follows group moves and permission changes. Without a known group or permission, it stays read-only.
+- **Retry after creation** — once the server returns a room ID, a retry resumes the failed step for that room. The creator grants can refresh the client's permissions before the create response arrives. This refresh does not stop a grouped room: the dialog continues, joins and opens the new room. A conversation dialog closes on a refresh because it shows private recipients. A full reset discards each pending submission and closes the dialog. Closing the dialog does not undo the room or any successful adds.
+- **Edit** — `room.manage` holders can change the name, description, group, Universal setting, Threading Mode, and explicit member set of an existing channel room. Enabling Universal also needs `server.manage`. A conversation cannot have a name, and a private room cannot be Universal.
+- **Enable Universal** — to change Universal from off to on, a manager needs `room.manage` on the room and `server.manage` (Decision 19). `room.manage` alone, at room or group scope, never enables Universal. A group move does not change who can enable it. Disabling Universal, saving an unchanged on value, and other edits need only `room.manage` on the room. The room settings show the Universal control as editable only when the viewer has `server.manage` or the room is already Universal. The control follows permission changes. Until the client loads the permissions, it stays read-only. A read-only control shows a hint that only server managers can make a room Universal.
 - **Room Format** — the creator or a room manager selects Chat or Call for a
   channel room. Chat opens the timeline. Call opens the wide call pane and
   keeps the timeline available. Existing rooms use Chat. Changing the
@@ -216,11 +216,7 @@ detection against current state before the command can commit.
 request has been stored. Retrying a sparse patch must preserve concurrent
 changes to fields the manager did not supply.
 **Tradeoff:** A supplied name requires a server-wide room-name concurrency
-guard. Other settings need only the target room's guard. Enabling Universal
-also expects the last EVT stream sequence that the server read before it
-checked the current group. A group move writes only room-group events, so
-the room's guard cannot detect it. Any concurrent EVT write forces a retry
-with fresh authorization. Concurrent edits to
+guard. Other settings need only the target room's guard. Concurrent edits to
 the same supplied field can still replace each other because the request does
 not contain a client revision.
 
@@ -283,22 +279,39 @@ after you admit a restricted member.
 direct user allows for `room.manage` and `room.invite` at the new room's
 scope. The batch that creates the room, its group assignment and, for a
 private room, the creator's membership also contains both grants. The server
-checks `room.create` again on each commit attempt. Universal needs
-`room.manage` in the group because it adds every eligible member to the room.
+checks `room.create` again on each commit attempt.
 **Why:** An operator can let members create and manage their own rooms
 without access to other rooms in the group. Ordinary grants use the
 existing resolver, revocation, audit and bot ceiling. A failed creation
 leaves no room and no grants. Replay gives the same result.
 **Tradeoff:** A room-level `room.manage` also permits room role edits and
 member management. Revoking a creator's grant does not remove allows from
-roles. An older replica writes no creator grants and accepts a room-level
-grant alone to enable Universal. Stop old replicas before you start this
-version. Creator grants are not an ownership record.
+roles. An older replica writes no creator grants. Stop old replicas before
+you start this version. Creator grants are not an ownership record.
+
+### 19. Universal is a server decision
+
+**Decision:** Creating a Universal room or enabling Universal on an existing
+room needs `server.manage`, in addition to `room.create` in the group or
+`room.manage` on the room. Disabling Universal and other edits keep the
+room-level rule. The check runs again with stable authorization inputs on
+each commit attempt.
+**Why:** Universal makes each eligible member of the server a member of the
+room. Members cannot leave it. This affects the whole server, not only one
+room or group.
+**Rejected alternatives:** `room.manage` in the room's group lets a group
+manager add the whole server to a room. A dedicated permission is deferred
+until a use case needs it
+([#3384](https://github.com/chattocorp/chatto/issues/3384)).
+**Tradeoff:** A person who could enable Universal with `room.manage` in a
+group or on a room now also needs `server.manage`. An older replica still
+applies its earlier rule. Stop old replicas before you start this version.
 
 ## Permissions
 
 - `room.create` — create a new channel room in a group. The creator then gets direct `room.manage` and `room.invite` grants on that room (Decision 18). Configurable per group.
-- `room.manage` — edit, archive, unarchive, delete, change Universal and Threading Mode state, and list, inspect, add, or remove members for a channel room. Configurable per group and per room. Enabling Universal also needs `room.manage` in the room's current group.
+- `room.manage` — edit, archive, unarchive, delete, change Universal and Threading Mode state, and list, inspect, add, or remove members for a channel room. Configurable per group and per room. Enabling Universal also needs `server.manage`.
+- `server.manage` — also needed to create a Universal room or to enable Universal on an existing room (Decision 19). Checked at server scope.
 - `role.manage` — configure role permission decisions at room scope without granting general room-management authority.
 - `room.remove-member` — remove a current channel-room member with a reason and optional suspension. Configurable per group and per room.
 - `room.join` — gates self-service joins to unarchived rooms and implicit membership in Universal rooms. Private rooms require an accepted invitation or a direct add. Configurable per group and per room.
