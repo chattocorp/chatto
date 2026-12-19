@@ -883,6 +883,14 @@ func TestAsset_ActiveAttachment_UsesSandboxHeaders(t *testing.T) {
 	}
 }
 
+func assertAttachmentDisposition(t *testing.T, header, wantDisposition, wantFilename string) {
+	t.Helper()
+	disposition, params, err := mime.ParseMediaType(header)
+	if err != nil || disposition != wantDisposition || params["filename"] != wantFilename {
+		t.Fatalf("Content-Disposition = %q, want %s with filename %q", header, wantDisposition, wantFilename)
+	}
+}
+
 func TestAsset_OriginalDownload(t *testing.T) {
 	for _, backend := range []string{"embedded", "s3"} {
 		t.Run(backend, func(t *testing.T) {
@@ -905,6 +913,19 @@ func TestAsset_OriginalDownload(t *testing.T) {
 			}
 			env.login(t, "downloaduser", "password123")
 			client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+			t.Run("inline PDF", func(t *testing.T) {
+				const filename = "Bericht ü.pdf"
+				_, attachment := env.postAssetMessageWithAttachmentContentType(t, room.Id, "preview", []byte("%PDF-1.4"), filename, "application/pdf")
+				resp, err := client.Get(env.url(attachment.GetAssetUrl().GetUrl()))
+				if err != nil {
+					t.Fatal(err)
+				}
+				resp.Body.Close()
+				if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "application/pdf" || resp.Header.Get("Content-Security-Policy") != "" {
+					t.Fatal("expected an unsandboxed inline PDF")
+				}
+				assertAttachmentDisposition(t, resp.Header.Get("Content-Disposition"), "inline", filename)
+			})
 			for _, filename := range []string{"report.html", "Bericht ü.html", `report; "final".html`} {
 				t.Run(filename, func(t *testing.T) {
 					body := []byte("<!doctype html><h1>Shared document</h1><script>window.__ran=true</script>")
@@ -933,14 +954,11 @@ func TestAsset_OriginalDownload(t *testing.T) {
 						if resp.Header.Get("Cache-Control") != protectedAssetCacheControl {
 							t.Fatal("download lost private cache policy")
 						}
+						want := "inline"
 						if mode == "1" {
-							disposition, params, err := mime.ParseMediaType(resp.Header.Get("Content-Disposition"))
-							if err != nil || disposition != "attachment" || params["filename"] != filename {
-								t.Fatalf("invalid download disposition: %q (%v)", resp.Header.Get("Content-Disposition"), err)
-							}
-						} else if resp.Header.Get("Content-Disposition") != "" {
-							t.Fatal("inline response forced a download")
+							want = "attachment"
 						}
+						assertAttachmentDisposition(t, resp.Header.Get("Content-Disposition"), want, filename)
 					}
 					for _, ticket := range []string{"", "invalid"} {
 						query := assetURL.Query()
@@ -1105,7 +1123,7 @@ func TestAsset_StableS3VideoRedirectsUnlessProxyForcesStream(t *testing.T) {
 		room.Id,
 		"s3 video",
 		[]byte("fake-video-bytes"),
-		"s3-video.mp4",
+		"S3 Grüße.mp4",
 		"video/mp4",
 	)
 	attachmentURL := attachment.GetAssetUrl().GetUrl()
@@ -1129,10 +1147,11 @@ func TestAsset_StableS3VideoRedirectsUnlessProxyForcesStream(t *testing.T) {
 	if got := redirectResp.Header.Get("Cache-Control"); got != protectedAssetCacheControl {
 		t.Fatalf("Redirect Cache-Control = %q, want %q", got, protectedAssetCacheControl)
 	}
-	if got := redirectResp.Header.Get("Location"); got == "" || !strings.Contains(got, "X-Amz-Expires=300") {
-		t.Fatalf("Expected short-lived presigned S3 Location, got %q", got)
+	location, err := redirectResp.Location()
+	if err != nil || location.Query().Get("X-Amz-Expires") != "300" {
+		t.Fatal("expected a short-lived presigned S3 Location")
 	}
-
+	assertAttachmentDisposition(t, location.Query().Get("response-content-disposition"), "inline", "S3 Grüße.mp4")
 }
 
 func TestAsset_StableNilStorageS3VideoRedirectsViaProbe(t *testing.T) {
@@ -1194,9 +1213,11 @@ func TestAsset_StableNilStorageS3VideoRedirectsViaProbe(t *testing.T) {
 	if redirectResp.StatusCode != http.StatusFound {
 		t.Fatalf("Expected storage-less S3 video to redirect with 302, got %d", redirectResp.StatusCode)
 	}
-	if got := redirectResp.Header.Get("Location"); got == "" || !strings.Contains(got, "X-Amz-Expires=300") {
-		t.Fatalf("Expected probed short-lived presigned S3 Location, got %q", got)
+	location, err := redirectResp.Location()
+	if err != nil || location.Query().Get("X-Amz-Expires") != "300" {
+		t.Fatal("expected a short-lived presigned S3 Location")
 	}
+	assertAttachmentDisposition(t, location.Query().Get("response-content-disposition"), "inline", "s3-legacy-video.mp4")
 }
 
 func TestOriginalAttachmentResponseType(t *testing.T) {
