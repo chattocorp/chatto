@@ -31,6 +31,7 @@ vi.mock('$lib/state/server/scope.svelte', () => ({
     store: {
       onRoomAccessLost: () => () => {},
       serverInfo: { supportsPrivateRooms: false },
+      permissions: { canManageServer: true },
       ensureRoomAvailable: vi.fn()
     },
     connection: {
@@ -263,6 +264,7 @@ describe('AdminRoomLayoutEditor', () => {
         threadingMode: RoomThreadingMode.ENABLED
       });
       expect(container.textContent).toContain('#Design systems is ready');
+      expect(container.textContent).not.toContain('Server admins can change these permissions.');
     });
     expect(goto).not.toHaveBeenCalled();
     expect(buttonByText(container, 'Open room settings')).toBeEnabled();
