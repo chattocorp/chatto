@@ -339,7 +339,7 @@ test('a conversation participant can remove the creator without a suspension and
     const create = page.getByRole('dialog', { name: 'New group conversation' });
     await expect(create.getByRole('radio')).toHaveCount(0);
     await expect(create.getByRole('combobox')).toHaveCount(1);
-    await expect(create.getByRole('textbox', { name: 'Room Name' })).not.toBeAttached();
+    await expect(create.getByRole('textbox', { name: 'Room name' })).not.toBeAttached();
     await create.getByRole('combobox', { name: 'Add people' }).fill(participant.login);
     await create.getByRole('option').click();
     await create.getByRole('button', { name: 'Start conversation' }).click();

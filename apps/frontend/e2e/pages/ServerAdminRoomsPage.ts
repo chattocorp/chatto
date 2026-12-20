@@ -20,9 +20,9 @@ export class ServerAdminRoomsPage {
     return this.page.getByRole('button', { name: 'New Group' });
   }
 
-  /** The "Create room" button on a specific group's header. */
+  /** The "New room" button on a specific group's header. */
   newRoomButton(groupName: string): Locator {
-    return this.groupHeaderRow(groupName).getByRole('button', { name: 'Create room' });
+    return this.groupHeaderRow(groupName).getByRole('button', { name: 'New room' });
   }
 
   /** The dialog element (used for create/edit/archive/delete modals) */
@@ -190,14 +190,19 @@ export class ServerAdminRoomsPage {
 
   // --- Room Creation ---
 
-  /** Create a room, verify its settings handoff, then return to the rooms overview. */
+  /** Create a room, open it from the success step, then return to the rooms overview. */
   async createRoom(groupName: string, name: string): Promise<void> {
     await this.newRoomButton(groupName).click();
     await expect(this.dialog).toBeVisible();
-    await this.dialog.getByLabel('Room Name').fill(name);
+    await this.dialog.getByLabel('Room name').fill(name);
     await this.dialog.getByRole('button', { name: 'Create room' }).click();
-    await expect(this.dialog).not.toBeVisible();
-    await expect(this.roomSettingsNameInput).toHaveValue(name);
+    await expect(this.dialog).toHaveAccessibleName(`#${name} is ready`);
+    await this.dialog.getByRole('button', { name: 'Open room', exact: true }).click();
+    await expect(
+      this.page
+        .getByTestId('room-main-pane')
+        .getByRole('heading', { name: `# ${name}`, exact: true })
+    ).toBeVisible();
     await this.returnToOverview();
   }
 

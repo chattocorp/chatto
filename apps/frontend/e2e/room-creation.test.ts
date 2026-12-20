@@ -7,6 +7,45 @@ import { connectPost } from './fixtures/connectHelpers';
 import { withBootstrapAdminRequest } from './fixtures/adminRequest';
 import * as routes from './routes';
 
+test('a member can discover an empty group and create its first room', async ({
+  page,
+  serverURL,
+  chatPage
+}) => {
+  const member = await createAndLoginTestUser(page);
+  await withBootstrapAdminRequest(serverURL, async (admin) => {
+    const { group } = await connectPost<{ group: { id: string } }>(
+      admin,
+      'chatto.admin.v1.AdminRoomLayoutService/CreateRoomGroup',
+      { name: 'Projects' }
+    );
+    await connectPost(admin, 'chatto.admin.v1.AdminPermissionService/SetUserPermission', {
+      userId: member.id,
+      permission: 'room.create',
+      decision: 'PERMISSION_DECISION_ALLOW',
+      scope: { kind: 'PERMISSION_SCOPE_KIND_GROUP', id: group.id }
+    });
+  });
+  await page.goto(routes.serverOverview);
+  const sidebar = page.getByTestId('server-sidebar');
+  await sidebar.getByRole('link', { name: 'Rooms', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Rooms', exact: true, level: 1 })).toBeVisible();
+  await expect(sidebar.getByText('Projects', { exact: true })).not.toBeAttached();
+  await page.getByPlaceholder('Search rooms...').fill('  board-night  ');
+  const tile = page.getByRole('button', { name: 'New room in Projects' });
+  await expect(tile).toHaveAccessibleDescription('Name: “board-night”');
+  await tile.press('Enter');
+  await expect(chatPage.roomNameInput).toHaveValue('board-night');
+  await expect(chatPage.roomNameInput).toBeFocused();
+  await chatPage.roomFormSubmitButton.click();
+  const ready = page.getByRole('dialog', { name: '#board-night is ready' });
+  await expect(ready.getByRole('combobox')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await chatPage.expectRoomHeaderVisible('board-night');
+  await expect(page.getByText('This is the beginning of this room.')).toBeVisible();
+  await expect(sidebar.getByRole('button', { name: 'New room in Projects' })).toBeVisible();
+});
+
 test('creates a private room with a lock and shows it to a new member only after admission', async ({
   page,
   chatPage,
@@ -29,15 +68,16 @@ test('creates a private room with a lock and shows it to a new member only after
     const chat = dialog.getByRole('radio', { name: 'Chat room' });
     const voice = dialog.getByRole('radio', { name: 'Voice room' });
     await expect(chat).toBeChecked();
-    await expect(dialog.getByRole('radio')).toHaveCount(2);
+    await expect(dialog.getByRole('radio')).toHaveCount(4);
     await expect(dialog.getByRole('combobox', { name: 'Invite people' })).not.toBeAttached();
     await chat.press('ArrowRight');
     await expect(voice).toBeChecked();
     await voice.press('ArrowLeft');
     await expect(chat).toBeChecked();
     await chatPage.roomNameInput.fill(roomName);
-    await page.getByRole('combobox', { name: 'Access' }).selectOption('private');
+    await dialog.getByRole('radio', { name: /^Private/ }).click();
     await chatPage.roomFormSubmitButton.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Open room settings' }).click();
     await expect(serverAdminRoomsPage.roomSettingsNameInput).toHaveValue(roomName);
     const response = await connectPost<{ rooms: { room: { id: string; name: string } }[] }>(
       page,
@@ -86,6 +126,7 @@ test('creates and renames a flexible Unicode room name', async ({
   await chatPage.openCreateRoomModal();
   await chatPage.roomNameInput.fill(roomName);
   await chatPage.roomFormSubmitButton.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Open room settings' }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: TIMEOUTS.REALTIME_EVENT });
   await expect(serverAdminRoomsPage.roomSettingsNameInput).toHaveValue(roomName, {
     timeout: TIMEOUTS.REALTIME_EVENT
@@ -152,6 +193,7 @@ test('room settings reject a description exceeding the maximum length', async ({
   await chatPage.openCreateRoomModal();
   await chatPage.roomNameInput.fill('valid-room-name');
   await chatPage.roomFormSubmitButton.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Open room settings' }).click();
   await expect(serverAdminRoomsPage.roomSettingsNameInput).toHaveValue('valid-room-name', {
     timeout: TIMEOUTS.REALTIME_EVENT
   });
@@ -234,8 +276,9 @@ test('create room form resets after creating a room', async ({
   await chatPage.openCreateRoomModal();
   await chatPage.roomNameInput.fill('first-room');
   await chatPage.roomFormSubmitButton.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Open room settings' }).click();
 
-  // Creation closes the dialog and opens the new room's settings.
+  // Opening settings from the success step closes the dialog.
   await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: TIMEOUTS.REALTIME_EVENT });
   await expect(serverAdminRoomsPage.roomSettingsNameInput).toHaveValue('first-room', {
     timeout: TIMEOUTS.REALTIME_EVENT

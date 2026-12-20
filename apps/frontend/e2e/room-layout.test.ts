@@ -663,7 +663,7 @@ test.describe('Room Layout', () => {
       const main = sidebarGroup(page, 'Main');
       const projects = sidebarGroup(page, 'Projects');
       await main.getByRole('button', { name: 'Main', exact: true }).click({ button: 'right' });
-      await page.getByRole('menuitem', { name: 'Create link', exact: true }).click();
+      await page.getByRole('menuitem', { name: 'New link', exact: true }).click();
 
       const dialog = page.getByRole('dialog', { name: 'Create link' });
       await dialog.getByLabel('Label').fill('Docs');

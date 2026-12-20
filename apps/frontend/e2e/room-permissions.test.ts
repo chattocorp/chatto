@@ -329,9 +329,7 @@ test.describe('Room-Level Permission Overrides', () => {
 
         await memberPage.goto(routes.room(roomId));
         await expect(memberPage.getByText('No conversations you can read yet.')).toBeVisible();
-        await expect(
-          memberPage.getByText('This is the beginning of this conversation.')
-        ).toHaveCount(0);
+        await expect(memberPage.getByText('This is the beginning of this room.')).toHaveCount(0);
 
         const mentionSuffix = `interaction access ${Date.now()}`;
         const mentionBody = `@${member.login} ${mentionSuffix}`;
