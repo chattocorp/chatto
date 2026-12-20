@@ -15,6 +15,7 @@
     canCreate = true,
     visible = $bindable(true),
     onclose,
+    onready,
     onopenroom,
     onopensettings
   }: {
@@ -23,6 +24,7 @@
     canCreate?: boolean;
     visible?: boolean;
     onclose?: () => void;
+    onready?: () => void;
     onopenroom: (roomId: string) => void;
     onopensettings: (roomId: string) => void;
   } = $props();
@@ -64,6 +66,7 @@
   {valid}
   onnameconflict={() => (nameTaken = true)}
   {onclose}
+  {onready}
   {onopenroom}
   {onopensettings}
 >

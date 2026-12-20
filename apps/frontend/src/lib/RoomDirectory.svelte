@@ -47,7 +47,6 @@ store owns only optimistic join/leave state.
   }
   function openCreatedRoom(roomId: string, settings = false) {
     creation = null;
-    searchQuery = '';
     const params = { serverId: serverSegment, roomId };
     void goto(
       settings
@@ -428,6 +427,7 @@ store owns only optimistic join/leave state.
       initialName={creation.name}
       canCreate={roomGroups.some((g) => g.id === creation?.group.id && g.viewerCanCreateRoom)}
       onclose={() => (creation = null)}
+      onready={() => (searchQuery = '')}
       onopenroom={openCreatedRoom}
       onopensettings={(id) => openCreatedRoom(id, true)}
     />

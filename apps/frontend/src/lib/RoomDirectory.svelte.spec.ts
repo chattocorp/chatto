@@ -93,7 +93,10 @@ describe('RoomDirectory', () => {
     const dialog = getByRole('dialog', { name: 'New room in Art' });
     await expect.element(dialog.getByRole('textbox')).toHaveValue('board');
     await dialog.getByRole('button', { name: 'Create room' }).click();
-    await getByRole('button', { name: 'Open room', exact: true }).click();
+    const open = getByRole('button', { name: 'Open room', exact: true });
+    await expect.element(open).toBeVisible();
+    await expect.element(page.getByPlaceholder('Search rooms...')).toHaveValue('');
+    await open.click();
     expect(createRoom).toHaveBeenCalledWith(
       expect.objectContaining({ groupId: 'a', name: 'board' })
     );

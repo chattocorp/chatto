@@ -33,6 +33,7 @@
     visible = $bindable(true),
     onnameconflict,
     onclose,
+    onready,
     onopenroom,
     onopensettings,
     children
@@ -47,6 +48,7 @@
     visible?: boolean;
     onnameconflict?: () => void;
     onclose?: () => void;
+    onready?: () => void;
     onopensettings?: (roomId: string) => void;
     onopenroom?: (roomId: string) => void;
     children: Snippet<[loading: boolean, clearError: () => void]>;
@@ -191,6 +193,7 @@
         onopenroom?.(saved.id);
       } else {
         ready = true;
+        onready?.();
         loading = false;
         await tick();
         if (current() && shouldAutoFocus()) document.getElementById('new-room-invitees')?.focus();
