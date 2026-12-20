@@ -10,6 +10,7 @@
     ELIGIBLE_ROOM_MEMBER_LIMIT,
     type RoomMemberCandidate
   } from '$lib/query/roomMembers';
+  import { isActiveCandidate } from './submitRoomMembers';
   import { Combobox } from '$lib/ui/form';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import AccountName from '$lib/components/users/AccountName.svelte';
@@ -68,10 +69,7 @@
       enabled: querySearch.length > 0
     };
   });
-  const candidates = $derived((query.data ?? []).filter(isActive));
-  function isActive(user: RoomMemberCandidate): boolean {
-    return !(scope.store.projection.users.get(user.id)?.user?.deactivated ?? user.deactivated);
-  }
+  const candidates = $derived((query.data ?? []).filter((user) => isActiveCandidate(scope, user)));
 </script>
 
 <Combobox

@@ -5,9 +5,9 @@
   import { ConnectError } from '@connectrpc/connect';
   import { createRoomCommandAPI, type RoomCommandAPI } from '@chatto/client/api/rooms';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
-  import { submitRoomMembers, type SelectedPerson } from './submitRoomMembers';
+  import { sendRoomInvitations, submitRoomMembers, type SelectedPerson } from './submitRoomMembers';
   import RoomInvitees from './RoomInvitees.svelte';
-  import { createRoomInvitationAPI } from '@chatto/client/api/roomInvitations';
+  import { shouldAutoFocus } from '$lib/utils/shouldAutoFocus';
   import type { RoomMemberCandidate } from '$lib/query/roomMembers';
   import { toast } from '$lib/ui/toast';
   import { m } from '$lib/i18n/messages';
@@ -59,11 +59,6 @@
   } | null>(null);
   let ready = $state(false);
   let selected = $state<RoomMemberCandidate[]>([]);
-  const recipients = $derived(
-    selected.filter(
-      (user) => !(scope.store.projection.users.get(user.id)?.user?.deactivated ?? user.deactivated)
-    )
-  );
   const readyTitle = $derived(
     room.name
       ? m('room.create.ready_title', { room: room.name })
@@ -89,7 +84,7 @@
         }
         return;
       }
-      close();
+      if (reason !== 'refresh' || loading || created || ready) close();
     })
   );
 
@@ -126,18 +121,12 @@
     try {
       if (ready && created) {
         const roomId = created.id;
-        if (recipients.length) {
-          const invitations = scope.connection.getAPI(createRoomInvitationAPI);
-          const failed = await submitRoomMembers(
-            recipients,
-            current,
-            'room.invitation.failed',
-            (userId) => invitations.createInvitation(roomId, userId)
-          );
+        if (selected.length) {
+          const result = await sendRoomInvitations(scope, roomId, selected, current);
           if (!current()) return;
-          if (failed.length) {
-            selected = failed.map((item) => item.recipient);
-            error = failed.map((item) => item.message).join(' ');
+          if (result.error) {
+            selected = result.selected;
+            error = result.error;
             return;
           }
           toast.success(m('room.invitation.sent'));
@@ -198,7 +187,7 @@
         ready = true;
         loading = false;
         await tick();
-        if (current()) document.getElementById('new-room-invitees')?.focus();
+        if (current() && shouldAutoFocus()) document.getElementById('new-room-invitees')?.focus();
       }
     } catch (cause) {
       if (!current()) return;
@@ -230,16 +219,16 @@
   size="md"
   title={ready ? readyTitle : title}
   titleContent={ready ? readyHeading : titleContent}
-  cancelLabel={ready ? m('ui.close') : undefined}
+  hideCancel={ready}
   submitLabel={ready
-    ? recipients.length
+    ? selected.length
       ? m('room.create.invite_and_open')
       : m('room.create.open_room')
     : created
       ? m(conversation ? 'common.retry' : 'room.create.retry')
       : submitLabel}
   submitIcon={ready
-    ? recipients.length
+    ? selected.length
       ? 'iconify icon-[uil--user-plus]'
       : 'iconify icon-[uil--arrow-right] rtl:-scale-x-100'
     : created

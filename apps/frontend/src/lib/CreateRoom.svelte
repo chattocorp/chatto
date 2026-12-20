@@ -6,6 +6,7 @@
   import { m } from '$lib/i18n/messages';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { ChoiceRow, Hint, SegmentedControl } from '$lib/ui';
+  import { shouldAutoFocus } from '$lib/utils/shouldAutoFocus';
   import { TextInput } from '$lib/ui/form';
 
   let {
@@ -73,7 +74,7 @@
     <div class="flex flex-col gap-3 sm:gap-5">
       <TextInput
         id="room-name"
-        autofocus
+        autofocus={shouldAutoFocus()}
         label={isPrivate ? m('room.create.optional_name_label') : m('room.create.name_label')}
         prominent
         bind:value={name}
@@ -111,7 +112,7 @@
         </div>
       {/if}
       <div class="flex flex-col gap-1">
-        <span class="font-medium">{m('room.format.label')}</span>
+        <span aria-hidden="true" class="font-medium">{m('room.format.label')}</span>
         <div class="segmented-control-group max-md:w-full">
           <SegmentedControl
             label={m('room.format.label')}

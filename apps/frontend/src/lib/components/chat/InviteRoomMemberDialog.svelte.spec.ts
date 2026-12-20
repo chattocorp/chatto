@@ -68,6 +68,23 @@ describe('Invite room member dialog', () => {
     profiles.setDeactivated('recipient-1', false);
     await expect.element(page.getByRole('option')).toBeVisible();
   });
+  it('retains a deactivated recipient until removed or retried', async () => {
+    const onclose = vi.fn();
+    render(InviteRoomMemberDialog, { room, onclose });
+    await page.getByRole('combobox').fill('bob');
+    await page.getByRole('option').click();
+    profiles.set('recipient-1', new DirectoryMember({ user: { id: 'recipient-1', login: 'bob' } }));
+    profiles.setDeactivated('recipient-1', true);
+    const send = page.getByRole('button', { name: 'Send invitations' });
+    await send.click();
+    await expect.element(page.getByRole('alert')).toHaveTextContent('Bob');
+    expect(invitations.createRoomInvitation).not.toHaveBeenCalled();
+    expect(onclose).not.toHaveBeenCalled();
+    profiles.setDeactivated('recipient-1', false);
+    await send.click();
+    await vi.waitFor(() => expect(onclose).toHaveBeenCalledOnce());
+  });
+
   it('searches existing members and submits the selected recipient', async () => {
     const onclose = vi.fn();
     render(InviteRoomMemberDialog, { room, onclose });

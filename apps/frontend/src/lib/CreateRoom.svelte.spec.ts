@@ -17,6 +17,7 @@ const { mocks } = vi.hoisted(() => ({
     joinRoom: vi.fn(),
     onroomcreated: vi.fn(),
     scopeCurrent: true,
+    users: new Map(),
     canStartDMs: true,
     listUsers: vi.fn(),
     addMember: vi.fn(),
@@ -35,7 +36,7 @@ vi.mock('$lib/state/server/scope.svelte', () => ({
       onRoomAccessLost: mocks.accessLost,
       permissions: { canStartDMs: mocks.canStartDMs },
       projectionViewerId: 'viewer',
-      projection: { users: new Map() },
+      projection: { users: mocks.users },
       ensureRoomAvailable: mocks.ensureRoomAvailable,
       get serverInfo() {
         return {
@@ -99,6 +100,7 @@ beforeEach(() => {
   mocks.accessLost.mockReturnValue(() => {});
   toast.clear();
   mocks.scopeCurrent = true;
+  mocks.users.clear();
   mocks.canStartDMs = true;
   mocks.addMember.mockReset().mockResolvedValue({});
   mocks.supportsPrivateRooms = false;
@@ -146,6 +148,7 @@ describe('CreateRoom', () => {
 
     await expect.element(getByRole('dialog', { name: '#general is ready' })).toBeVisible();
     await expect.element(getByRole('combobox')).toHaveFocus();
+    expect(container.querySelectorAll('footer button')).toHaveLength(2);
     expect(mocks.onroomcreated).not.toHaveBeenCalled();
     await getByRole('button', { name: 'Open room', exact: true }).click();
     await vi.waitFor(() => {
@@ -214,7 +217,7 @@ describe('CreateRoom', () => {
     expect(mocks.createRoom).not.toHaveBeenCalled();
   });
 
-  it('keeps the name, access and selected group when switching to voice', async () => {
+  it('keeps the name, access and fixed group when switching to voice', async () => {
     mocks.supportsPrivateRooms = true;
     mocks.supportsRoomFormats = true;
     const { getByRole, container } = render(CreateRoom, { ...defaults });
@@ -277,6 +280,15 @@ describe('CreateRoom', () => {
     expect(mocks.ensureRoomAvailable).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps an idle room draft during a permission refresh', async () => {
+    const onclose = vi.fn();
+    const { container, getByRole } = render(CreateRoom, { ...defaults, onclose });
+    fillName(container, 'Keep me');
+    await refreshRegisteredServerQueries('origin');
+    await expect.element(getByRole('textbox')).toHaveValue('Keep me');
+    expect(onclose).not.toHaveBeenCalled();
+  });
+
   it('finishes creation when creator grants refresh permissions before the response', async () => {
     const pending = Promise.withResolvers<{ id: string }>();
     mocks.createRoom.mockReturnValueOnce(pending.promise);
@@ -290,6 +302,20 @@ describe('CreateRoom', () => {
     expect(onclose).not.toHaveBeenCalled();
     expect(mocks.joinRoom).toHaveBeenCalledWith('room-1');
     expect(mocks.ensureRoomAvailable).toHaveBeenCalledWith('room-1');
+  });
+
+  it('keeps a deactivated invitee and reports the failure instead of opening the room', async () => {
+    const { container, getByRole } = render(CreateRoom, defaults);
+    await fillNameAndSubmit(container);
+    await getByRole('combobox').fill('sam');
+    await getByRole('option').click();
+    mocks.users.set('sam', { user: { deactivated: true } });
+    const send = getByRole('button', { name: 'Send invitations and open room' });
+    await send.click();
+    await expect.element(getByRole('alert')).toHaveTextContent('sam');
+    await expect.element(send).toBeEnabled();
+    expect(mocks.invite).not.toHaveBeenCalled();
+    expect(mocks.onroomcreated).not.toHaveBeenCalled();
   });
 
   it('keeps only failed invitations for retry and opens once', async () => {
@@ -382,6 +408,23 @@ describe('CreateRoom', () => {
 });
 
 describe('CreateConversation', () => {
+  it('keeps selected people in an idle conversation during a permission refresh', async () => {
+    mocks.supportsPrivateRooms = true;
+    const onclose = vi.fn();
+    const { getByRole } = render(CreateConversation, {
+      onclose,
+      onroomcreated: mocks.onroomcreated
+    });
+    await getByRole('combobox').fill('sam');
+    await getByRole('option').click();
+    await refreshRegisteredServerQueries('origin');
+    expect(onclose).not.toHaveBeenCalled();
+    await getByRole('button', { name: 'Start conversation' }).click();
+    await vi.waitFor(() =>
+      expect(mocks.addMember).toHaveBeenCalledWith(expect.objectContaining({ userId: 'sam' }))
+    );
+  });
+
   it('still dismisses a pending conversation when permissions refresh', async () => {
     mocks.supportsPrivateRooms = true;
     const pending = Promise.withResolvers<{ id: string }>();
