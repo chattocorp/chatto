@@ -188,11 +188,11 @@ the migration steps in [Local Chatto Data](#local-chatto-data).
 
 ### Curated Seed Data
 
-`mise dev` adds a curated dataset on its first start: a server logo and banner,
-profiles for `alice` and `bob`, 24 fictional people with photos, bios, shared
-time zones, and some custom statuses, plus five channels
-with conversations from the last five days. The conversations include threads,
-reactions, Markdown, and mentions. The dataset is in
+On its first start, `mise dev` adds a server logo and banner, profiles for
+`alice` and `bob`, and 24 fictional people with photos, bios, shared time zones,
+and some custom statuses. It also creates six channel rooms and one Call room.
+Five of the six channels have conversations from the last five days, including
+threads, reactions, Markdown, and mentions. The dataset is in
 `tools/fixtures/dev-seed/seed.yaml`, and `[bootstrap].fixture` in
 `cli/chatto.toml` selects it. Chatto applies it once, also to existing
 development data, and skips it when its first login already exists. To apply
