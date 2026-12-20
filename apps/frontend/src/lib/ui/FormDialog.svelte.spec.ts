@@ -5,6 +5,23 @@ import FormDialog from './FormDialog.svelte';
 import { page, userEvent } from 'vitest/browser';
 
 describe('FormDialog', () => {
+  it('hides only the footer Cancel action and keeps Escape dismissal', async () => {
+    const onclose = vi.fn();
+    const { container } = render(FormDialog, {
+      visible: true,
+      title: 'Ready',
+      hideCancel: true,
+      children: testSnippet('<p>Done</p>'),
+      onsubmit: vi.fn(),
+      onclose
+    });
+    expect(container.querySelectorAll('footer button')).toHaveLength(1);
+    await expect.element(page.getByRole('button', { name: 'Save' })).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(onclose).toHaveBeenCalledOnce());
+  });
+
   it('announces cancellation before invoking the close callback', async () => {
     const calls: string[] = [];
     render(FormDialog, {
