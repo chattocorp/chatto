@@ -1,8 +1,12 @@
 <!-- @component Run the room creation steps once and resume failed membership changes in the same room. -->
+<script module lang="ts">
+  export { isolatedTitle };
+</script>
+
 <script lang="ts">
   import { onDestroy, tick, type Snippet } from 'svelte';
   import { StaleResponseError } from '@chatto/client/api/connect';
-  import { ConnectError } from '@connectrpc/connect';
+  import { Code, ConnectError } from '@connectrpc/connect';
   import { createRoomCommandAPI, type RoomCommandAPI } from '@chatto/client/api/rooms';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
   import { sendRoomInvitations, submitRoomMembers, type SelectedPerson } from './submitRoomMembers';
@@ -27,6 +31,7 @@
     people = [],
     valid,
     visible = $bindable(true),
+    onnameconflict,
     onclose,
     onopenroom,
     onopensettings,
@@ -40,6 +45,7 @@
     people?: readonly SelectedPerson[];
     valid: boolean;
     visible?: boolean;
+    onnameconflict?: () => void;
     onclose?: () => void;
     onopensettings?: (roomId: string) => void;
     onopenroom?: (roomId: string) => void;
@@ -195,6 +201,16 @@
         close();
         return;
       }
+      if (
+        !created &&
+        !room.private &&
+        onnameconflict &&
+        cause instanceof ConnectError &&
+        cause.code === Code.AlreadyExists
+      ) {
+        onnameconflict();
+        return;
+      }
       const fallback = created
         ? m('common.action_unavailable')
         : m(conversation ? 'room.conversation.create_failed' : 'room.create.failed');
@@ -205,10 +221,14 @@
   }
 </script>
 
+{#snippet isolatedTitle(template: string, value: string)}
+  {@const [before, after] = template.split('{name}')}
+  {before}<bdi>{value}</bdi>{after}
+{/snippet}
+
 {#snippet readyHeading()}
   {#if room.name}
-    {@const [before, after] = m('room.create.ready_title', { room: '{room}' }).split('{room}')}
-    {before}<bdi>{room.name}</bdi>{after}
+    {@render isolatedTitle(m('room.create.ready_title', { room: '{name}' }), room.name)}
   {:else}
     {readyTitle}
   {/if}
@@ -261,6 +281,9 @@
   {#if ready && created}
     <p role="status">
       {room.private ? m('room.create.ready_private') : m('room.create.ready_public')}
+      {#if !scope.store.permissions.canManageServer}
+        {m('room.create.ready_permissions')}
+      {/if}
     </p>
     <RoomInvitees
       roomId={created.id}

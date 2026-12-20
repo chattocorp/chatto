@@ -2,7 +2,7 @@
 <script lang="ts">
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { normalizeRoomName, roomNameValidationError } from '@chatto/client/util/roomName';
-  import RoomCreationForm from '$lib/components/chat/RoomCreationForm.svelte';
+  import RoomCreationForm, { isolatedTitle } from '$lib/components/chat/RoomCreationForm.svelte';
   import { m } from '$lib/i18n/messages';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { ChoiceRow, Hint, SegmentedControl } from '$lib/ui';
@@ -34,7 +34,9 @@
   let isPrivate = $state(false);
   let name = $derived(initialName);
   let touched = $state(false);
+  let nameTaken = $state(false);
   const nameError = $derived.by(() => {
+    if (!isPrivate && nameTaken) return m('room.create.name_taken');
     const issue = roomNameValidationError(name, { private: isPrivate });
     if (issue === 'empty') return m('room.create.name_required');
     if (issue === 'too_long') return m('room.management.room_name_too_long');
@@ -60,18 +62,19 @@
     format: template === 'call' ? RoomFormat.CALL : undefined
   }}
   {valid}
+  onnameconflict={() => (nameTaken = true)}
   {onclose}
   {onopenroom}
   {onopensettings}
 >
   {#snippet titleContent()}
-    {@const [before, after] = m('room.create.title_in_group', { group: '{group}' }).split(
-      '{group}'
-    )}
-    {before}<bdi>{group.name}</bdi>{after}
+    {@render isolatedTitle(m('room.create.title_in_group', { group: '{name}' }), group.name)}
   {/snippet}
   {#snippet children(loading, clearError)}
     <div class="flex flex-col gap-3 sm:gap-5">
+      {#if !canCreate}
+        <Hint tone="warning">{m('room.create.permission_revoked')}</Hint>
+      {/if}
       <TextInput
         id="room-name"
         autofocus={shouldAutoFocus()}
@@ -80,6 +83,7 @@
         bind:value={name}
         error={touched || initialName ? nameError : undefined}
         oninput={() => {
+          nameTaken = false;
           touched = true;
           clearError();
         }}

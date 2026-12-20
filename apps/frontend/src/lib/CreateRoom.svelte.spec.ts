@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Code, ConnectError } from '@connectrpc/connect';
 import { flushSync } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { q } from '$lib/test-utils';
@@ -18,6 +19,7 @@ const { mocks } = vi.hoisted(() => ({
     onroomcreated: vi.fn(),
     scopeCurrent: true,
     users: new Map(),
+    canManageServer: false,
     canStartDMs: true,
     listUsers: vi.fn(),
     addMember: vi.fn(),
@@ -34,7 +36,7 @@ vi.mock('$lib/state/server/scope.svelte', () => ({
     serverId: 'origin',
     store: {
       onRoomAccessLost: mocks.accessLost,
-      permissions: { canStartDMs: mocks.canStartDMs },
+      permissions: { canStartDMs: mocks.canStartDMs, canManageServer: mocks.canManageServer },
       projectionViewerId: 'viewer',
       projection: { users: mocks.users },
       ensureRoomAvailable: mocks.ensureRoomAvailable,
@@ -101,6 +103,7 @@ beforeEach(() => {
   toast.clear();
   mocks.scopeCurrent = true;
   mocks.users.clear();
+  mocks.canManageServer = false;
   mocks.canStartDMs = true;
   mocks.addMember.mockReset().mockResolvedValue({});
   mocks.supportsPrivateRooms = false;
@@ -149,6 +152,7 @@ describe('CreateRoom', () => {
     await expect.element(getByRole('dialog', { name: '#general is ready' })).toBeVisible();
     await expect.element(getByRole('combobox')).toHaveFocus();
     expect(container.querySelectorAll('footer button')).toHaveLength(2);
+    expect(container.textContent).toContain('Server admins can change these permissions.');
     expect(mocks.onroomcreated).not.toHaveBeenCalled();
     await getByRole('button', { name: 'Open room', exact: true }).click();
     await vi.waitFor(() => {
@@ -240,11 +244,34 @@ describe('CreateRoom', () => {
     expect(mocks.addMember).not.toHaveBeenCalled();
   });
 
+  it('omits the permission warning for a server manager', async () => {
+    mocks.canManageServer = true;
+    const { container, getByRole } = render(CreateRoom, defaults);
+    await fillNameAndSubmit(container);
+    await expect.element(getByRole('dialog', { name: '#general is ready' })).toBeVisible();
+    expect(container.textContent).not.toContain('Server admins');
+  });
+
+  it('localises a duplicate public name on the field and clears it on edit', async () => {
+    mocks.createRoom.mockRejectedValueOnce(new ConnectError('raw error', Code.AlreadyExists));
+    const { container, getByRole } = render(CreateRoom, defaults);
+    await fillNameAndSubmit(container);
+    await expect.element(getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
+    expect(container.textContent).toContain('A public room with this name already exists.');
+    expect(container.textContent).not.toContain('raw error');
+    const submit = getByRole('button', { name: 'Create room' });
+    await expect.element(submit).toBeDisabled();
+    fillName(container, 'different');
+    await expect.element(getByRole('textbox')).not.toHaveAttribute('aria-invalid');
+    await expect.element(submit).toBeEnabled();
+  });
+
   it('disables the room templates if the destination no longer allows creation', async () => {
     mocks.supportsPrivateRooms = true;
     mocks.supportsRoomFormats = true;
     const { getByRole, container } = render(CreateRoom, { ...defaults, canCreate: false });
     fillName(container, 'Lounge');
+    expect(container.textContent).toContain('You can no longer create rooms in this group.');
     await expect.element(getByRole('radio', { name: 'Chat room' })).toBeDisabled();
     await expect.element(getByRole('radio', { name: 'Voice room' })).toBeDisabled();
     await expect.element(getByRole('button', { name: 'Create room' })).toBeDisabled();
