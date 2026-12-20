@@ -196,8 +196,14 @@ reactions, Markdown, and mentions. The dataset is in
 `tools/fixtures/dev-seed/seed.yaml`, and `[bootstrap].fixture` in
 `cli/chatto.toml` selects it. Chatto applies it once, also to existing
 development data, and skips it when its first login already exists. To apply
-it again, stop the stack and run `mise reset`. Seeded people have no password.
-Sign in as `alice` to browse.
+it again, stop the stack and run `mise reset`. The 24 fictional people have
+no password.
+
+To test room creation as a member, sign in as `bob`. Both `alice` and `bob`
+join the public `community-chat` room so **Community Rooms** appears in their
+sidebar. Select **+** beside the group, then **Create room**. The `everyone`
+role has `room.create` in this group only. Members can manage their own new
+rooms but cannot manage the group or change the Universal setting.
 
 To change the dataset, edit `seed.yaml` and see
 `tools/fixtures/dev-seed/README.md`. Seeding happens before the server accepts

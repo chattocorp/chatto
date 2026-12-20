@@ -71,6 +71,62 @@ func TestApplySeedFixtureAddsCallRoomToExistingDevelopmentData(t *testing.T) {
 	}
 }
 
+func TestApplySeedFixtureCommunityGroup(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	member, err := c.CreateUser(ctx, SystemActorID, "bob", "Bob", "password123")
+	require.NoError(t, err)
+	fixture := &SeedFixture{
+		Users: []SeedFixtureUser{{Login: "maya", DisplayName: "Maya"}},
+		Rooms: []SeedFixtureRoom{
+			{Name: "community-chat", CommunityGroup: "Community Rooms", Members: []string{"bob"}},
+			{Name: "projects", CommunityGroup: "Community Rooms"},
+			{Name: "design"},
+		},
+	}
+	for i := range 2 {
+		applied, err := c.ApplySeedFixture(ctx, fixture, nil, time.Now())
+		require.NoError(t, err)
+		require.Equal(t, i == 0, applied)
+	}
+
+	groups, err := c.ListRoomGroupsOrdered(ctx, KindChannel)
+	require.NoError(t, err)
+	require.Len(t, groups, 2)
+	community := groups[1]
+	require.Equal(t, "Community Rooms", community.Name)
+	grants, denials, err := c.GetGroupRolePermissions(ctx, community.Id, RoleEveryone)
+	require.NoError(t, err)
+	require.Equal(t, []Permission{PermRoomCreate}, grants)
+	require.Empty(t, denials)
+	canCreate, err := c.CanCreateRoom(ctx, member.Id, KindChannel, community.Id)
+	require.NoError(t, err)
+	require.True(t, canCreate)
+	canManage, err := c.CanManageRoomGroup(ctx, member.Id, community.Id)
+	require.NoError(t, err)
+	require.False(t, canManage)
+	lobbyID := seedLobbyID(t, c)
+	canCreate, err = c.CanCreateRoom(ctx, member.Id, KindChannel, lobbyID)
+	require.NoError(t, err)
+	require.False(t, canCreate)
+
+	rooms, err := c.ListRooms(ctx, KindChannel)
+	require.NoError(t, err)
+	require.Len(t, rooms, 3)
+	for _, room := range rooms {
+		if room.Name == "design" {
+			require.Equal(t, lobbyID, room.GroupId)
+			continue
+		}
+		require.Equal(t, community.Id, room.GroupId)
+		require.False(t, room.Private)
+		require.False(t, room.Universal)
+		joined, err := c.RoomMembershipExists(ctx, KindChannel, member.Id, room.Id)
+		require.NoError(t, err)
+		require.Equal(t, room.Name == "community-chat", joined)
+	}
+}
+
 func TestSeedFixtureValidateRejectsMalformedData(t *testing.T) {
 	valid := func() SeedFixture {
 		return SeedFixture{
@@ -86,6 +142,7 @@ func TestSeedFixtureValidateRejectsMalformedData(t *testing.T) {
 		"duplicate user":    func(f *SeedFixture) { f.Users = append(f.Users, f.Users[0]) },
 		"bad timezone":      func(f *SeedFixture) { f.Users[0].Timezone = "Not/AZone" },
 		"incomplete status": func(f *SeedFixture) { f.Users[0].Status = &SeedFixtureUserStatus{Emoji: "🌴"} },
+		"blank group":       func(f *SeedFixture) { f.Rooms[0].CommunityGroup = " " },
 		"duplicate room":    func(f *SeedFixture) { f.Rooms = append(f.Rooms, f.Rooms[0]) },
 		"bad ago":           func(f *SeedFixture) { f.Rooms[0].Conversations[0].Ago = "soon" },
 		"empty message":     func(f *SeedFixture) { f.Rooms[0].Conversations[0].Messages[0].Text = " " },
