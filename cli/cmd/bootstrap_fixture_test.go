@@ -16,10 +16,17 @@ func TestDevelopmentSeedFixtureLoads(t *testing.T) {
 	fixture, avatars, err := loadBootstrapFixture(path)
 	require.NoError(t, err)
 	require.NotEmpty(t, fixture.Users)
-	require.NotEmpty(t, fixture.Rooms)
 	for _, avatar := range fixture.ImagePaths() {
 		require.NotEmpty(t, avatars[avatar], avatar)
 	}
+	for _, room := range fixture.Rooms {
+		if room.Name == "community-chat" {
+			require.Equal(t, "Community Rooms", room.CommunityGroup)
+			require.Contains(t, room.Members, "bob")
+			return
+		}
+	}
+	t.Fatal("development fixture is missing community-chat")
 }
 
 func TestLoadBootstrapFixtureReportsMissingAvatar(t *testing.T) {

@@ -13,6 +13,8 @@ If a room already has that name, it keeps its settings.
 The first login in `users` marks the curated dataset as applied. Chatto skips
 that dataset on later starts once the account exists. To apply a changed
 dataset, stop the stack and run `mise reset`, or change the first login.
+This also applies to Community Rooms. A restart does not add the group to
+an already seeded server or overwrite later permission changes.
 
 A failure is logged and does not stop the server. Writes before the failure
 stay in place. The first login is created early, so the next start skips the
@@ -36,6 +38,10 @@ users:
     status: { emoji: '🌴', text: 'On holiday' }
 
 rooms:
+  - name: community-chat
+    community_group: Community Rooms
+    members: [alice, bob]
+
   - name: design # a numeric suffix is added if the name exists
     description: Design talk
     members: [alice, maya] # missing existing accounts are skipped
@@ -52,6 +58,11 @@ rooms:
             after: 5m # gap to the previous message (default 1m)
             text: Second message
 ```
+
+Rooms with the same `community_group` share a new group. The fixture grants
+`everyone` only `room.create` in that group. Rooms without this field use the
+default group. Include `bob` in `members` so this ordinary member sees the
+group in the sidebar and can use **+** to create a room.
 
 Message authors and reactors join the room automatically. Members join a few
 minutes before the first conversation, so the room timeline starts with the
