@@ -809,7 +809,17 @@ describe('EventList jump completion', () => {
 });
 
 describe('EventList localisation', () => {
-  it('localises the beginning-of-conversation marker', async () => {
+  it.each([
+    ['', 'Dies ist der Anfang dieser Unterhaltung.'],
+    ['group-1', 'Hier beginnt dieser Raum.']
+  ])('localises the timeline start for group ID "%s"', async (groupId, expected) => {
+    const rooms = new Map([
+      ['room-1', new RoomWithViewerState({ room: new Room({ id: 'room-1', groupId }) })]
+    ]);
+    createTestServerScope({
+      store: { projection: { rooms }, realtimeSync: { isRecoveringSnapshot: false } },
+      ui: { activeCallRooms: { getCallId: () => null } }
+    });
     await loadLocaleMessages('de-DE');
     setReactiveLocale('de-DE');
     setVirtualizerForcedRenderedIndex(0);
@@ -823,9 +833,7 @@ describe('EventList localisation', () => {
         }
       });
 
-      await expect
-        .element(page.getByText('Dies ist der Anfang dieser Unterhaltung.'))
-        .toBeVisible();
+      await expect.element(page.getByText(expected)).toBeVisible();
     } finally {
       setVirtualizerForcedRenderedIndex(null);
       await loadLocaleMessages('en-GB');

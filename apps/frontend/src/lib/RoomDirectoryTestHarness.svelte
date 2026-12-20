@@ -13,11 +13,9 @@ a fixture navigation view so component tests do not need a realtime transport.
   let {
     initialRooms,
     joinedRooms = [],
-    roomGroups = null,
-    oncreateroom
+    roomGroups = null
   }: {
     initialRooms: DirectoryRoom[];
-    oncreateroom?: (group: { id: string; name: string }, name: string) => void;
     joinedRooms?: RoomsListItem[];
     roomGroups?: RoomsListGroup[] | null;
   } = $props();
@@ -61,4 +59,4 @@ a fixture navigation view so component tests do not need a realtime transport.
   const directory = new RoomDirectoryStore(navigation, stubMemberDirectoryAPI, stubRoomAPI);
 </script>
 
-<RoomDirectory {oncreateroom} {directory} serverSegment="-" />
+<RoomDirectory {directory} serverSegment="-" />

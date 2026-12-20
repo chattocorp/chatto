@@ -33,23 +33,21 @@ store owns only optimistic join/leave state.
 
   let {
     directory,
-    serverSegment,
-    oncreateroom
+    serverSegment
   }: {
     directory: RoomDirectoryStore;
     serverSegment: string;
-    oncreateroom?: (group: { id: string; name: string }, name: string) => void;
   } = $props();
 
   const searchInputId = $props.id();
   let creation = $state<{ group: { id: string; name: string }; name: string } | null>(null);
   function openCreateRoom(group: { id: string; name: string }) {
     const name = searchQuery.trim();
-    if (oncreateroom) oncreateroom(group, name);
-    else creation = { group: { id: group.id, name: group.name }, name };
+    creation = { group: { id: group.id, name: group.name }, name };
   }
   function openCreatedRoom(roomId: string, settings = false) {
     creation = null;
+    searchQuery = '';
     const params = { serverId: serverSegment, roomId };
     void goto(
       settings

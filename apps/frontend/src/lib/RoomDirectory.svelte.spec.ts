@@ -4,10 +4,21 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { flushSync } from 'svelte';
 import { render } from 'vitest-browser-svelte';
+import { goto } from '$app/navigation';
+import { createTestServerScope } from '$lib/test-utils/serverScope.svelte';
 import Harness from './RoomDirectoryTestHarness.svelte';
 import { loadLocaleMessages } from '$lib/i18n/messages';
 import { RoomDirectoryStore, type DirectoryRoom } from '$lib/state/server/roomDirectory';
 import type { RoomsListItem } from '$lib/state/server/navigation';
+
+vi.mock('$app/navigation', async (original) => ({
+  ...(await original<typeof import('$app/navigation')>()),
+  goto: vi.fn()
+}));
+vi.mock(
+  '$lib/state/server/scope.svelte',
+  async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
+);
 
 const room = (id: string, overrides: Partial<DirectoryRoom> = {}): DirectoryRoom => ({
   id,
@@ -46,10 +57,13 @@ describe('RoomDirectory', () => {
   });
 
   it('keeps an empty creatable group through search and membership filters', async () => {
-    const oncreateroom = vi.fn();
+    const createRoom = vi.fn().mockResolvedValue({ id: 'new-room' });
+    createTestServerScope({
+      api: { createRoom, joinRoom: vi.fn() },
+      store: { ensureRoomAvailable: vi.fn() }
+    });
     const { getByRole } = render(Harness, {
       initialRooms: [],
-      oncreateroom,
       roomGroups: [
         {
           id: 'a',
@@ -76,7 +90,16 @@ describe('RoomDirectory', () => {
         .toHaveAccessibleDescription('Name: “board”');
     }
     await getByRole('button', { name: 'New room in Art' }).click();
-    expect(oncreateroom).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), 'board');
+    const dialog = getByRole('dialog', { name: 'New room in Art' });
+    await expect.element(dialog.getByRole('textbox')).toHaveValue('board');
+    await dialog.getByRole('button', { name: 'Create room' }).click();
+    await getByRole('button', { name: 'Open room', exact: true }).click();
+    expect(createRoom).toHaveBeenCalledWith(
+      expect.objectContaining({ groupId: 'a', name: 'board' })
+    );
+    expect(goto).toHaveBeenCalledWith('/chat/-/new-room');
+    await expect.element(getByRole('textbox')).toHaveValue('');
+    await expect.element(getByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('renders a row per non-archived room with a Join button when not joined', () => {
