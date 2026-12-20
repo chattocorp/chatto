@@ -257,6 +257,9 @@ func TestConversations(t *testing.T) {
 		require.NoError(t, c.GrantGroupPermission(ctx, SystemActorID, lobbyID, RoleEveryone, PermRoomCreate))
 		grouped, err := commands.CreateRoom(ctx, RoomCreateInput{ActorID: member.Id, GroupID: lobbyID, Private: true})
 		require.NoError(t, err)
+		for _, perm := range []Permission{PermRoomInvite, PermRoomManage} {
+			require.NoError(t, c.ClearUserRoomPermissionState(ctx, SystemActorID, grouped.Id, member.Id, perm))
+		}
 		_, err = c.roomInvitations.Create(ctx, member.Id, grouped.GetId(), second.Id, false)
 		require.ErrorIs(t, err, ErrPermissionDenied)
 		require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, grouped.Id, member.Id, PermRoomInvite))
@@ -287,6 +290,7 @@ func TestConversations(t *testing.T) {
 		ctx := testContext(t)
 		roomID, err := createConversation(ctx, member.Id)
 		require.NoError(t, err)
+		requireCreatorDecisions(t, ctx, c, roomID, member.Id, DecisionNone)
 		groupManager := mustCreateUser(t, ctx, c, SystemActorID, "conversation-group-manager", "Group Manager", "password123")
 		require.NoError(t, c.GrantUserGroupPermission(ctx, SystemActorID, lobbyID, groupManager.Id, PermRoomManage))
 
@@ -296,6 +300,7 @@ func TestConversations(t *testing.T) {
 		require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, roomID, groupManager.Id, PermRoomManage))
 		room, err := c.roomLayout.AdminMoveRoomToGroup(ctx, groupManager.Id, roomID, lobbyID)
 		require.NoError(t, err)
+		requireCreatorDecisions(t, ctx, c, roomID, member.Id, DecisionNone)
 		require.Equal(t, lobbyID, room.GetGroupId())
 		require.True(t, room.Private)
 	})

@@ -131,13 +131,16 @@ type RoomServiceClient interface {
 	// Reads up to 100 states under the same authorization as GetRoomReadState.
 	// Missing and inaccessible resources are omitted; duplicates use first-seen order.
 	BatchGetRoomReadStates(context.Context, *connect.Request[v1.BatchGetRoomReadStatesRequest]) (*connect.Response[v1.BatchGetRoomReadStatesResponse], error)
-	// Creates a new channel room. A room in a room group requires permission to
-	// create rooms in that group. A private room without a group is a
-	// conversation: a human who can start DMs can create it. Bots cannot create
-	// conversations. Servers before Chatto 0.7.0 require a group.
+	// Creates a channel room. The caller needs room.create in the target
+	// group and, for a Universal room, server.manage. The creator receives
+	// direct room.manage and room.invite grants for the new room only.
+	// Invitations also require membership. A human who can start DMs can
+	// create a private conversation without a group or creator grants.
+	// Bots cannot create conversations. Servers before Chatto 0.7.0 require a group.
 	CreateRoom(context.Context, *connect.Request[v1.CreateRoomRequest]) (*connect.Response[v1.CreateRoomResponse], error)
-	// Updates a room's editable metadata. The caller must be allowed to manage
-	// rooms. Direct-message rooms cannot be universal.
+	// Updates the selected fields together. The caller needs room.manage
+	// on the room. Turning Universal on or off also requires server.manage.
+	// A patch that leaves Universal unchanged needs no extra permission.
 	UpdateRoom(context.Context, *connect.Request[v1.UpdateRoomRequest]) (*connect.Response[v1.UpdateRoomResponse], error)
 	// Archives a room so it is hidden from active room lists. The caller must be
 	// allowed to manage rooms.
@@ -646,13 +649,16 @@ type RoomServiceHandler interface {
 	// Reads up to 100 states under the same authorization as GetRoomReadState.
 	// Missing and inaccessible resources are omitted; duplicates use first-seen order.
 	BatchGetRoomReadStates(context.Context, *connect.Request[v1.BatchGetRoomReadStatesRequest]) (*connect.Response[v1.BatchGetRoomReadStatesResponse], error)
-	// Creates a new channel room. A room in a room group requires permission to
-	// create rooms in that group. A private room without a group is a
-	// conversation: a human who can start DMs can create it. Bots cannot create
-	// conversations. Servers before Chatto 0.7.0 require a group.
+	// Creates a channel room. The caller needs room.create in the target
+	// group and, for a Universal room, server.manage. The creator receives
+	// direct room.manage and room.invite grants for the new room only.
+	// Invitations also require membership. A human who can start DMs can
+	// create a private conversation without a group or creator grants.
+	// Bots cannot create conversations. Servers before Chatto 0.7.0 require a group.
 	CreateRoom(context.Context, *connect.Request[v1.CreateRoomRequest]) (*connect.Response[v1.CreateRoomResponse], error)
-	// Updates a room's editable metadata. The caller must be allowed to manage
-	// rooms. Direct-message rooms cannot be universal.
+	// Updates the selected fields together. The caller needs room.manage
+	// on the room. Turning Universal on or off also requires server.manage.
+	// A patch that leaves Universal unchanged needs no extra permission.
 	UpdateRoom(context.Context, *connect.Request[v1.UpdateRoomRequest]) (*connect.Response[v1.UpdateRoomResponse], error)
 	// Archives a room so it is hidden from active room lists. The caller must be
 	// allowed to manage rooms.

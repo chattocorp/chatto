@@ -41,7 +41,7 @@
   } = $props();
 
   const scope = useServerScope();
-  const session = createSessionGuard(scope, 'server-session');
+  const session = createSessionGuard(scope, 'privacy-reset');
   let loading = $state(false);
   let error = $state<string | null>(null);
   const conversation = $derived(!room.groupId);
@@ -59,7 +59,10 @@
   // A reset can discard a successful create response. Dismiss this submission
   // instead of offering a second create or keeping private recipients on screen.
   onDestroy(
-    registerServerQueryCacheRemovalListener((serverId) => {
+    registerServerQueryCacheRemovalListener((serverId, reason) => {
+      // Creator grants can refresh permissions before CreateRoom returns.
+      // Only conversations hold private recipients that must be cleared on refresh.
+      if (reason === 'refresh' && !conversation) return;
       if (serverId === scope.serverId && (loading || created)) close();
     })
   );

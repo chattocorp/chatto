@@ -85,10 +85,12 @@ export const RoomService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Creates a new channel room. A room in a room group requires permission to
-     * create rooms in that group. A private room without a group is a
-     * conversation: a human who can start DMs can create it. Bots cannot create
-     * conversations. Servers before Chatto 0.7.0 require a group.
+     * Creates a channel room. The caller needs room.create in the target
+     * group and, for a Universal room, server.manage. The creator receives
+     * direct room.manage and room.invite grants for the new room only.
+     * Invitations also require membership. A human who can start DMs can
+     * create a private conversation without a group or creator grants.
+     * Bots cannot create conversations. Servers before Chatto 0.7.0 require a group.
      *
      * @generated from rpc chatto.api.v1.RoomService.CreateRoom
      */
@@ -99,8 +101,9 @@ export const RoomService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Updates a room's editable metadata. The caller must be allowed to manage
-     * rooms. Direct-message rooms cannot be universal.
+     * Updates the selected fields together. The caller needs room.manage
+     * on the room. Turning Universal on or off also requires server.manage.
+     * A patch that leaves Universal unchanged needs no extra permission.
      *
      * @generated from rpc chatto.api.v1.RoomService.UpdateRoom
      */

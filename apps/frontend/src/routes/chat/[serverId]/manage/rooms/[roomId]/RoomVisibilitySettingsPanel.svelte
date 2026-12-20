@@ -4,7 +4,7 @@
 Visibility of a room. The checkbox edits a local draft until the form submits.
 -->
 <script lang="ts">
-  import { DraftField } from '$lib/components/settings/DraftField.svelte';
+  import { useServerScope } from '$lib/state/server/scope.svelte';
   import type { AdminManagedRoom } from '$lib/api/adminRoomLayout';
   import { Hint, Panel } from '$lib/ui';
   import { Checkbox } from '$lib/ui/form';
@@ -21,9 +21,14 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
     onSave: (patch: RoomSettingsPatch) => Promise<boolean>;
   } = $props();
 
-  const universal = new DraftField(() => room.isUniversal);
+  const { store } = useServerScope();
+  const editable = $derived(store.permissions.loaded && store.permissions.canManageServer);
+  const original = $derived(room.isUniversal);
+  // Drop the draft on permission loss and keep showing the saved value.
+  let draft = $derived(editable ? original : undefined);
+  const universal = $derived(draft ?? original);
   let form = $state<RoomSettingsForm>();
-  const changed = $derived(universal.value !== universal.original);
+  const changed = $derived(editable && universal !== original);
 
   /** Lets the page guard navigation without copying the section's draft state. */
   export function hasChanges(): boolean {
@@ -31,7 +36,7 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
   }
 
   function discard(): void {
-    universal.value = room.isUniversal;
+    draft = original;
   }
 </script>
 
@@ -54,16 +59,19 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
     <RoomSettingsForm
       bind:this={form}
       {changed}
-      onSave={() => onSave({ universal: universal.value })}
+      disabled={!editable}
+      onSave={() => onSave({ universal })}
       onDiscard={discard}
     >
       {#snippet children(saving: boolean)}
         <Checkbox
           id="room-settings-universal"
-          bind:checked={universal.value}
-          disabled={saving}
+          bind:checked={() => universal, (value) => (draft = value)}
+          disabled={saving || !editable}
           label={m('admin.rooms_admin.universal_room')}
-          description={m('admin.rooms_admin.settings.universal_description')}
+          description={editable
+            ? m('admin.rooms_admin.settings.universal_description')
+            : m('admin.rooms_admin.settings.universal_server_permission')}
         />
         <Hint>{m('admin.rooms_admin.settings.visibility_help')}</Hint>
       {/snippet}

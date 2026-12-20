@@ -100,6 +100,18 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 	if kind == KindChannel && options.applyAnnouncementsDefaults {
 		defaultPermissionEntries = rbacSeedEntries(nil, nil, defaultAnnouncementsRoomDecisions(room_id))
 	}
+	if options.authorizeCreator != nil && actorID != SystemActorID {
+		// The room ID is fresh. Both grants are creation facts and need no
+		// read of existing RBAC state.
+		for _, perm := range []Permission{PermRoomInvite, PermRoomManage} {
+			grant := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionGranted{
+				RbacPermissionGranted: rbacPermissionGrantedEvent(ScopeRoom, room_id, rbacUserSubject, actorID, perm),
+			}})
+			defaultPermissionEntries = append(defaultPermissionEntries, evtstream.BatchEntry{
+				Subject: rbacSubjectForEvent(grant), Event: grant,
+			})
+		}
+	}
 	var creatorEntry *evtstream.BatchEntry
 	if options.private {
 		// Commit the creator's membership with the room so a retry or a failed
@@ -123,6 +135,11 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 			}
 			if _, ok := s.rooms.roomGroup(groupID); !ok {
 				return nil, ErrRoomGroupNotFound
+			}
+			if options.authorizeCreator != nil {
+				if err := s.authorization.authorizeAtStableInputs(ctx, options.authorizeCreator); err != nil {
+					return nil, err
+				}
 			}
 			added := newEvent(actorID, &evtv1.Event{
 				Event: &evtv1.Event_RoomAddedToGroup{

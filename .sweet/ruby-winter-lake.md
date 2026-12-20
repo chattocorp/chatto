@@ -16,6 +16,10 @@ Participants can use **Add people** above the member list and remove other parti
 
 Create private rooms in room groups. People join by invitation or when a manager adds them. A closed lock identifies these rooms. The name is optional, and managers can remove it later. Chatto then shows the names of its members. A private room can also use a name that another room has. Public room names stay unique.
 
+When you create a public or private room in a room group, you can manage it and invite people to it. Chatto gives you these permissions for your new room only. Administrators can remove them. Conversations and rooms that existed before the upgrade do not get them. To let members create and manage their own rooms, allow `room.create` in a room group.
+
+To turn universal on or off, you now need permission to manage the server as well as the room. Change it in the room settings after you create the room. The `RoomService.CreateRoom` and `UpdateRoom` APIs apply the same rule.
+
 Clients can build titles for unnamed private rooms directly from room group responses. Only members of the room receive the IDs for its title.
 
 For integrations, use `RoomService.AddMember` to add people to a conversation. `CreateRoomInvitation` only works for rooms in a group. Read `added_by_user_id` on timeline joins to show who added a person.

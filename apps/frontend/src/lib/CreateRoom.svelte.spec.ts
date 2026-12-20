@@ -5,7 +5,10 @@ import { q } from '$lib/test-utils';
 import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import { StaleResponseError } from '@chatto/client/api/connect';
 import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
-import { removeRegisteredServerQueries } from '$lib/query/cacheRegistry';
+import {
+  refreshRegisteredServerQueries,
+  removeRegisteredServerQueries
+} from '$lib/query/cacheRegistry';
 import { toast } from '$lib/ui/toast';
 
 const { mocks } = vi.hoisted(() => ({
@@ -136,13 +139,14 @@ describe('CreateRoom', () => {
     await vi.waitFor(() => expect(onclose).toHaveBeenCalled());
   });
 
-  it('creates a normal room through ConnectRPC and joins it', async () => {
-    const { container } = render(CreateRoom, {
+  it('creates a normal room after changing groups and joins it', async () => {
+    const { container, getByRole } = render(CreateRoom, {
       groupId: 'group-1',
       groups,
       onroomcreated: mocks.onroomcreated
     });
 
+    await getByRole('combobox', { name: 'Room group' }).selectOptions('group-2');
     await fillNameAndSubmit(container);
 
     await vi.waitFor(() => {
@@ -151,7 +155,7 @@ describe('CreateRoom', () => {
     expect(mocks.createRoom).toHaveBeenCalledWith({
       name: 'general',
       description: null,
-      groupId: 'group-1',
+      groupId: 'group-2',
       universal: false,
       private: false,
       threadingMode: RoomThreadingMode.ENABLED
@@ -302,6 +306,26 @@ describe('CreateRoom', () => {
     expect(mocks.ensureRoomAvailable).toHaveBeenCalledTimes(2);
   });
 
+  it('finishes creation when creator grants refresh permissions before the response', async () => {
+    const pending = Promise.withResolvers<{ id: string }>();
+    mocks.createRoom.mockReturnValueOnce(pending.promise);
+    const onclose = vi.fn();
+    const { container } = render(CreateRoom, {
+      groups,
+      groupId: 'group-1',
+      onclose,
+      onroomcreated: mocks.onroomcreated
+    });
+    await fillNameAndSubmit(container);
+    expect(mocks.createRoom).toHaveBeenCalledOnce();
+    await refreshRegisteredServerQueries('origin');
+    pending.resolve({ id: 'room-1' });
+    await vi.waitFor(() => expect(mocks.onroomcreated).toHaveBeenCalledWith('room-1'));
+    expect(onclose).not.toHaveBeenCalled();
+    expect(mocks.joinRoom).toHaveBeenCalledWith('room-1');
+    expect(mocks.ensureRoomAvailable).toHaveBeenCalledWith('room-1');
+  });
+
   it('dismisses the submitted form on a reset and ignores a late create response', async () => {
     const pending = Promise.withResolvers<{ id: string }>();
     mocks.createRoom.mockReturnValueOnce(pending.promise);
@@ -351,6 +375,28 @@ describe('CreateRoom', () => {
 });
 
 describe('CreateConversation', () => {
+  it('still dismisses a pending conversation when permissions refresh', async () => {
+    mocks.supportsPrivateRooms = true;
+    const pending = Promise.withResolvers<{ id: string }>();
+    mocks.createRoom.mockReturnValueOnce(pending.promise);
+    const onclose = vi.fn();
+    const { getByRole } = render(CreateConversation, {
+      onclose,
+      onroomcreated: mocks.onroomcreated
+    });
+    await getByRole('combobox', { name: 'Add people' }).fill('bob');
+    await getByRole('option').click();
+    await getByRole('button', { name: 'Start conversation' }).click();
+    expect(mocks.createRoom).toHaveBeenCalledOnce();
+    await refreshRegisteredServerQueries('origin');
+    expect(onclose).toHaveBeenCalledOnce();
+    pending.resolve({ id: 'room-1' });
+    await pending.promise;
+    expect(mocks.ensureRoomAvailable).not.toHaveBeenCalled();
+    expect(mocks.addMember).not.toHaveBeenCalled();
+    expect(mocks.onroomcreated).not.toHaveBeenCalled();
+  });
+
   it('creates a conversation without a group, a name, or a private option', async () => {
     mocks.supportsPrivateRooms = true;
     const { container } = render(CreateConversation, { onroomcreated: mocks.onroomcreated });

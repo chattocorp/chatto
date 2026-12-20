@@ -142,6 +142,11 @@ func TestApplyBootstrap_CreatesUsersAndServer(t *testing.T) {
 	gotRooms := map[string]bool{}
 	for _, r := range rooms {
 		gotRooms[r.Name] = true
+		for _, perm := range []core.Permission{core.PermRoomManage, core.PermRoomInvite} {
+			if got, err := c.GetUserExplicitRoomOverride(ctx, r.Id, alice.Id, perm); err != nil || got != core.DecisionNone {
+				t.Errorf("bootstrap owner %s in %s = %v, %v", perm, r.Name, got, err)
+			}
+		}
 	}
 	for _, want := range []string{"random", "qa"} {
 		if !gotRooms[want] {

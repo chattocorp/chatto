@@ -119,8 +119,15 @@ Temporary user-targeted restrictions ("mute", "timeout", "suspend") build on the
 - Fresh server-role defaults are written only when the RBAC event history is
   empty. Startup never backfills a cleared or missing decision.
 - Channel-room creation commits the room, its initial group membership, and its
-  exceptional permission facts in one atomic EVT batch. Ordinary rooms store no
-  default overrides. See ADR-086.
+  exceptional permission facts in one atomic EVT batch. See ADR-086. A room
+  that a user creates in a group stores direct `room.manage` and `room.invite`
+  allows for the creator at room scope (FDR-019 Decision 18). Rooms from
+  bootstrap, seeds, imports and system actors store no creator grants.
+  Conversations store none, also after a move into a group (ADR-134).
+- Creating a Universal room, or turning Universal on or off, needs
+  `server.manage`, because it adds or removes every eligible member of the
+  server. `room.manage` at room or group
+  scope is not sufficient (FDR-019 Decision 19).
 - Fresh `announcements` rooms store an `everyone.message.post` deny and an
   `admin.message.post` allow. Existing rooms are not backfilled when defaults
   change.

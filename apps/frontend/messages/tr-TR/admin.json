@@ -263,6 +263,7 @@
         "membership_events_unavailable": "Üye etkinliğinin gösterimini değiştirmek için bu sunucuyu güncelleyin.",
         "visibility_subtitle": "Bu odanın üyelerini seçin.",
         "universal_description": "Bu odaya katılabilen her üye otomatik olarak odanın üyesidir.",
+        "universal_server_permission": "Yalnızca sunucuyu yönetme izni olanlar bu ayarı değiştirebilir.",
         "visibility_help": "Tüm üyelerin alması gereken haberler, örneğin duyurular için evrensel oda kullanın. Üyeler evrensel bir odadan ayrılamaz, ancak odayı sessize alabilir. Evrensel seçeneğini kapatırsanız, daha önce katılan üyeler odada kalır.",
         "slow_mode_subtitle": "Her üyenin bu odada ne sıklıkla gönderi paylaşabileceğini sınırlayın.",
         "slow_mode_interval": "Gönderiler arasındaki en kısa süre",

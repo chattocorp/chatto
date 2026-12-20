@@ -21,6 +21,7 @@ func TestSeedDefaultRooms(t *testing.T) {
 		names := map[string]string{}
 		universal := map[string]bool{}
 		for _, r := range rooms {
+			requireCreatorDecisions(t, ctx, c, r.Id, SystemActorID, DecisionNone)
 			names[r.Name] = r.GroupId
 			universal[r.Name] = r.GetUniversal()
 		}

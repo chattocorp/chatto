@@ -12,6 +12,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 
 	"connectrpc.com/connect"
+	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -70,6 +71,7 @@ func TestRoomServiceLifecycleCommands(t *testing.T) {
 		t.Fatalf("GrantServerPermission manage: %v", err)
 	}
 
+	require.NoError(t, env.core.GrantUserPermission(env.ctx, core.SystemActorID, env.viewer.Id, core.PermServerManage))
 	createResp, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{
 		Name:          "Connect room 💬",
 		Description:   "created through ConnectRPC",
@@ -582,8 +584,10 @@ func TestRoomServiceMembershipAndModerationCommands(t *testing.T) {
 		}
 		time.Sleep(25 * time.Millisecond)
 	}
+	managerID := env.newRoomManager(t, "suspension-room-manager", room.Id)
+	require.NoError(t, env.core.GrantUserPermission(env.ctx, core.SystemActorID, managerID, core.PermServerManage))
 	env.updateRoom(t, core.RoomUpdateInput{
-		ActorID: env.newRoomManager(t, "suspension-room-manager", room.Id), RoomID: room.Id, Universal: new(true),
+		ActorID: managerID, RoomID: room.Id, Universal: new(true),
 	})
 	if _, err := env.rooms.RemoveUser(ctx, connect.NewRequest(&apiv1.RemoveUserRequest{
 		RoomId: room.Id,
@@ -2233,7 +2237,8 @@ func TestNotificationServiceDeleteRejectsOccurrenceAfterAccessLoss(t *testing.T)
 	if err != nil {
 		t.Fatalf("CreateRoom: %v", err)
 	}
-	env.grantRoomManage(t, room.Id, actor.Id)
+	require.NoError(t, env.core.GrantUserRoomPermission(env.ctx, core.SystemActorID, room.Id, actor.Id, core.PermRoomManage))
+	require.NoError(t, env.core.GrantUserPermission(env.ctx, core.SystemActorID, actor.Id, core.PermServerManage))
 	env.updateRoom(t, core.RoomUpdateInput{ActorID: actor.Id, RoomID: room.Id, Universal: new(true)})
 	posted, err := env.core.PostMessage(env.ctx, core.KindChannel, room.Id, actor.Id, "access loss target", nil, "", "", nil, false)
 	if err != nil {
@@ -2392,7 +2397,8 @@ func TestNotificationServiceSummaryExcludesImplicitMembershipLossOutsidePage(t *
 	if err != nil {
 		t.Fatalf("CreateRoom implicit: %v", err)
 	}
-	env.grantRoomManage(t, implicitRoom.Id, actor.Id)
+	require.NoError(t, env.core.GrantUserRoomPermission(env.ctx, core.SystemActorID, implicitRoom.Id, actor.Id, core.PermRoomManage))
+	require.NoError(t, env.core.GrantUserPermission(env.ctx, core.SystemActorID, actor.Id, core.PermServerManage))
 	env.updateRoom(t, core.RoomUpdateInput{ActorID: actor.Id, RoomID: implicitRoom.Id, Universal: new(true)})
 	stale := createOccurrence(implicitRoom, "implicit-old-source", baseTime)
 
@@ -3465,4 +3471,130 @@ func TestCreateRoomCreatesConversationWithoutGroup(t *testing.T) {
 	if errorCode(err) != connect.CodeInvalidArgument {
 		t.Fatalf("CreateRoom public without group code = %v, want InvalidArgument (err %v)", errorCode(err), err)
 	}
+}
+
+func TestRoomServiceUniversalPermissions(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	ctx := withCaller(env.ctx, env.viewer)
+	c := env.core
+	groupID := env.defaultRoomGroupID(t)
+	actorID := env.viewer.Id
+	tail := func() uint64 {
+		t.Helper()
+		seq, err := c.EventPublisher.LastStreamSeq(ctx)
+		require.NoError(t, err)
+		return seq
+	}
+	rejectCreate := func(ctx context.Context, private bool, code connect.Code) {
+		t.Helper()
+		before := tail()
+		_, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{GroupId: groupID, Name: "universal", Universal: true, Private: private}))
+		require.Equal(t, code, errorCode(err))
+		require.Equal(t, before, tail())
+	}
+	manager, err := c.CreateUser(ctx, core.SystemActorID, "group-manager", "Manager", "password")
+	require.NoError(t, err)
+	require.NoError(t, c.GrantUserGroupPermission(ctx, core.SystemActorID, groupID, manager.Id, core.PermRoomManage))
+	require.NoError(t, c.GrantUserPermission(ctx, core.SystemActorID, manager.Id, core.PermServerManage))
+	rejectCreate(withCaller(env.ctx, manager), false, connect.CodePermissionDenied)
+	require.NoError(t, c.ClearUserPermissionState(ctx, core.SystemActorID, manager.Id, core.PermServerManage))
+	require.NoError(t, c.GrantUserGroupPermission(ctx, core.SystemActorID, groupID, actorID, core.PermRoomCreate))
+	rejectCreate(ctx, false, connect.CodePermissionDenied)
+	rejectCreate(ctx, true, connect.CodeInvalidArgument)
+	create := func(name string, private, universal bool) string {
+		t.Helper()
+		res, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{GroupId: groupID, Name: name, Private: private, Universal: universal}))
+		require.NoError(t, err)
+		require.Equal(t, universal, res.Msg.Room.Universal)
+		return res.Msg.Room.Id
+	}
+	roomID := create("regular", false, false)
+	privateID := create("private", true, false)
+	rejectUpdate := func(ctx context.Context, req *apiv1.UpdateRoomRequest, code connect.Code) {
+		t.Helper()
+		before := tail()
+		_, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(req))
+		require.Equal(t, code, errorCode(err))
+		require.Equal(t, before, tail())
+	}
+	before := tail()
+	_, err = env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(false)}))
+	require.NoError(t, err)
+	require.Equal(t, before, tail())
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{RoomId: privateID, Universal: new(true)}, connect.CodeInvalidArgument)
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true), Name: new("rejected"), Description: new("rejected")}, connect.CodePermissionDenied)
+	res, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{
+		RoomId: roomID, Universal: new(true), Description: new("allowed"), UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"description"}},
+	}))
+	require.NoError(t, err)
+	require.False(t, res.Msg.Room.Universal)
+	require.Equal(t, "regular", res.Msg.Room.Name)
+	require.Equal(t, "allowed", res.Msg.Room.Description)
+
+	// Even a group manager who can create and manage this room needs server.manage.
+	require.NoError(t, c.GrantGroupPermission(ctx, core.SystemActorID, groupID, core.RoleEveryone, core.PermRoomManage))
+	rejectCreate(ctx, false, connect.CodePermissionDenied)
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
+	require.NoError(t, c.ClearGroupPermissionState(ctx, core.SystemActorID, groupID, core.RoleEveryone, core.PermRoomManage))
+
+	require.NoError(t, c.GrantUserPermission(ctx, core.SystemActorID, actorID, core.PermServerManage))
+	_, err = c.CreateServerRole(ctx, core.SystemActorID, "restricted", "Restricted", "")
+	require.NoError(t, err)
+	require.NoError(t, c.AssignServerRole(ctx, core.SystemActorID, actorID, "restricted"))
+	require.NoError(t, c.DenyServerPermission(ctx, core.SystemActorID, "restricted", core.PermServerManage))
+	rejectCreate(ctx, false, connect.CodePermissionDenied)
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
+	require.NoError(t, c.ClearServerPermissionState(ctx, core.SystemActorID, "restricted", core.PermServerManage))
+	create("universal", false, true)
+	require.NoError(t, c.ClearUserRoomPermissionState(ctx, core.SystemActorID, roomID, actorID, core.PermRoomManage))
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
+	require.NoError(t, c.DenyUserRoomPermission(ctx, core.SystemActorID, roomID, actorID, core.PermRoomManage))
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(true)}, connect.CodePermissionDenied)
+	require.NoError(t, c.GrantUserRoomPermission(ctx, core.SystemActorID, roomID, actorID, core.PermRoomManage))
+	set := func(value bool) {
+		t.Helper()
+		res, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{RoomId: roomID, Universal: &value}))
+		require.NoError(t, err)
+		require.Equal(t, value, res.Msg.Room.Universal)
+	}
+	set(true)
+
+	// A group manager can move the Universal room. Its creator still has both
+	// permissions to enable it, even without authority over the destination.
+	target, err := c.RoomLayout().CreateRoomGroup(ctx, core.SystemActorID, "destination", "")
+	require.NoError(t, err)
+	require.NoError(t, c.GrantUserGroupPermission(ctx, core.SystemActorID, target.Id, manager.Id, core.PermRoomManage))
+	moved, err := c.RoomLayout().AdminMoveRoomToGroup(ctx, manager.Id, roomID, target.Id)
+	require.NoError(t, err)
+	require.True(t, moved.Universal)
+	set(false)
+	set(true)
+	require.NoError(t, c.ClearUserPermissionState(ctx, core.SystemActorID, actorID, core.PermServerManage))
+	before = tail()
+	set(true)
+	require.Equal(t, before, tail())
+	disable := &apiv1.UpdateRoomRequest{RoomId: roomID, Universal: new(false)}
+	rejectUpdate(ctx, disable, connect.CodePermissionDenied)
+	rejectUpdate(withCaller(env.ctx, manager), disable, connect.CodePermissionDenied)
+	// Explicitly selecting an absent scalar requests its default, false.
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{
+		RoomId: roomID, UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"universal"}},
+	}, connect.CodePermissionDenied)
+	rejectUpdate(ctx, &apiv1.UpdateRoomRequest{
+		RoomId: roomID, Name: new("rejected"), Description: new("rejected"), Universal: new(false),
+	}, connect.CodePermissionDenied)
+
+	res, err = env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{
+		RoomId: roomID, Name: new("renamed"), Universal: new(true),
+	}))
+	require.NoError(t, err)
+	require.True(t, res.Msg.Room.Universal)
+	require.Equal(t, "renamed", res.Msg.Room.Name)
+	require.Equal(t, "allowed", res.Msg.Room.Description)
+	res, err = env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{
+		RoomId: roomID, Description: new("edited"),
+	}))
+	require.NoError(t, err)
+	require.True(t, res.Msg.Room.Universal)
+	require.Equal(t, "edited", res.Msg.Room.Description)
 }
