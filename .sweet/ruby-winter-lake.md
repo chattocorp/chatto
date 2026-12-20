@@ -2,7 +2,9 @@
 type: feature
 ---
 
-In **New room**, enter the name and choose **Chat room** or **Voice room**. You can change the room group and access before you create the room.
+The sidebar now has a **Rooms** entry below **Overview**. It opens the room directory, where you can find and join rooms. If you can create rooms in a room group, the directory shows a **New room** tile in that group, also when the group is not in your sidebar. Text that you search for becomes the proposed room name.
+
+**New room** now names its room group. Enter the room name, choose who can join (public or private) and choose **Chat room** or **Voice room**. After you create the room, you can invite people before it opens. If a room group in the sidebar offers only **New room**, its **+** opens the dialog directly.
 
 If you can start direct messages, select **New conversation** in Direct Messages to start a private group conversation. The people you select join immediately. If you cannot add someone, retry in the same conversation. In a one-to-one direct message, choose **Add people** to start a separate group conversation. Your direct messages stay private.
 

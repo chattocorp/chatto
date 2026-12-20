@@ -1,7 +1,7 @@
 # FDR-017: Room Groups & Sidebar Layout
 
 **Status:** Active
-**Last reviewed:** 2026-12-11
+**Last reviewed:** 2026-12-20
 
 ## Overview
 
@@ -24,9 +24,10 @@ Channel rooms are organized into **room groups** — named, ordered containers t
   drag-enabled rows and footer controls. Highlighted rows remain visible when
   required. Reduced-motion preferences disable spatial animation.
 
-- The sidebar shows `room.list`-visible channel rooms and sidebar links grouped under their group's name in operator-defined order. Groups can be collapsed or expanded. A group is a sidebar section only when the viewer has something in it: a joined room, a room invitation, the current room, or a sidebar link. A viewer with effective group `room.manage` sees the group and its actions also when it is empty for them. A group where the viewer can only create rooms is not a section until the viewer joins one of its rooms.
+- The sidebar shows `room.list`-visible channel rooms and sidebar links grouped under their group's name in operator-defined order. Groups can be collapsed or expanded. A group is a sidebar section only when the viewer has something in it: a joined room, a room invitation, the current room, or a sidebar link. A viewer with effective group `room.manage` sees the group and its actions also when it is empty for them. A group where the viewer can only create rooms is not a section until the viewer joins one of its rooms. The room directory shows that group (see below).
+- **Rooms** — the sidebar has a permanent **Rooms** entry under **Overview**. It opens the room directory at `/chat/{server}/rooms` ([#4026](https://github.com/chattocorp/chatto/issues/4026)). The server Overview keeps its own room directory (FDR-061). The room directory lists the visible rooms of each room group, with search. It shows a group when the group has rooms that match, or when the viewer has `room.create` in the group. Thus a member can create a room in a group that is not a sidebar section for them. Each group where the viewer has `room.create` ends with a **New room** tile. The tile opens the **New room** dialog for that group, with the search text as the proposed name (FDR-019). A viewer without `room.create` in any group sees no tiles.
 - Authorized viewers manage the layout where they use it. Group headers provide actions to create rooms and links, open group settings, or delete an empty group. Room and link rows provide their applicable settings, edit, archive, and delete actions. Server-wide room managers can create a group from a compact control after the last room group.
-- A group header shows a permanent **+** button when the viewer can create a room or manage the group. It opens a small menu with **New Room** (`room.create`) and **New Link** (group `room.manage`), showing only permitted actions. The button also works when the group is collapsed. The controls and open creation menu update when group permissions change, including when privileged mode is enabled or disabled. Each action creates its entry in that group. The header context menu keeps the creation and management actions.
+- A group header shows a permanent **+** button when the viewer can create a room or manage the group. When only one action is permitted, the button starts it directly: **New room** (`room.create`) or **New link** (group `room.manage`). When both are permitted, it opens a small menu with both actions. The button also works when the group is collapsed. The controls and open creation menu update when group permissions change, including when privileged mode is enabled or disabled. Each action creates its entry in that group. The header context menu keeps the creation and management actions.
 - Explicit drag handles let authorized viewers reorder groups and move room or link entries within or between groups. Each drag handle fades in over the leading row icon on hover or focus. Touch-only devices have a coarse pointer and no hover input. These devices show no drag handles in the sidebar. A swipe that starts on a row icon scrolls the list. A tap on a group chevron collapses or expands the group. On these devices, server-wide room managers reorder the layout in **Server Admin → Rooms**.
 - Configured room groups, the alphabetical fallback used before a layout exists, and the Direct Messages section share the same sidebar heading, spacing, and collapse/expand interaction. This presentation does not make Direct Messages an operator-managed room group.
 - When a channel room or DM becomes current, its sidebar row scrolls into view
@@ -126,7 +127,7 @@ Channel rooms are organized into **room groups** — named, ordered containers t
 
 **Decision:** Channel-room sidebar entries are based on `room.list` visibility and room-group layout, while membership controls which rooms appear before the viewer selects "+ N more". A group becomes a section only when the viewer has a joined room, an invitation, the current room, or a sidebar link in it, or manages the group.
 **Why:** Operators configure the sidebar through room groups. The count keeps rooms discoverable before users join them and keeps the default sidebar short. A group where every member can create rooms would otherwise show every member all public rooms in it. Membership-based sections need no group setting; per-member sidebar customization can later replace this default.
-**Tradeoff:** The sidebar can show rooms the viewer cannot enter yet. Those rows need clear affordances so discovery does not look like broken navigation. Rooms in a group where the viewer has joined no room are not in the sidebar. The viewer finds them in the room directory on the server Overview page, and the sidebar empty state links to it.
+**Tradeoff:** The sidebar can show rooms the viewer cannot enter yet. Those rows need clear affordances so discovery does not look like broken navigation. Rooms in a group where the viewer has joined no room are not in the sidebar. The viewer finds them in the room directory, and the sidebar empty state links to it.
 
 ### 9. Room directory reads are available over ConnectRPC
 
@@ -174,4 +175,4 @@ ADR-086 and ADR-087.
 ## Related
 
 - **ADRs:** ADR-031 (room-group-centric ACL), ADR-132 (room-group assignments as replacements), ADR-037 (DM access via membership), ADR-040 (permission-only RBAC with owner override), ADR-052 (subject-specific RBAC with an everyone baseline), ADR-086 (atomic room-layout structural mutations), ADR-087 (request-time authorization with aggregate OCC), [ADR-115](../adr/ADR-115-in-process-domain-services.md) (in-process domain services), ADR-134 (conversations without a room group)
-- **FDRs:** FDR-001 (Roles & Permissions), FDR-007 (Direct Messages), FDR-019 (Room Lifecycle)
+- **FDRs:** FDR-001 (Roles & Permissions), FDR-007 (Direct Messages), FDR-019 (Room Lifecycle), FDR-061 (Server Overview)

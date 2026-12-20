@@ -26,9 +26,9 @@ See [`.agents/skills/fdr/SKILL.md`](../../.agents/skills/fdr/SKILL.md) for the F
 | [FDR-014](FDR-014-jump-to-present.md)                       | Jump to Present                       | Active       | 2026-11-25    |
 | [FDR-015](FDR-015-quick-switcher.md)                        | Quick Switcher (Cmd-K)                | Active       | 2026-10-28    |
 | [FDR-016](FDR-016-voice-calls.md)                           | Voice Calls                           | Active       | 2026-12-11    |
-| [FDR-017](FDR-017-room-groups-and-sidebar-layout.md)        | Room Groups & Sidebar Layout          | Active       | 2026-11-01    |
+| [FDR-017](FDR-017-room-groups-and-sidebar-layout.md)        | Room Groups & Sidebar Layout          | Active       | 2026-12-20    |
 | [FDR-018](FDR-018-account-lifecycle.md)                     | Account Lifecycle                     | Active       | 2026-10-27    |
-| [FDR-019](FDR-019-room-lifecycle.md)                        | Room Lifecycle                        | Active       | 2026-12-19    |
+| [FDR-019](FDR-019-room-lifecycle.md)                        | Room Lifecycle                        | Active       | 2026-12-20    |
 | [FDR-020](FDR-020-server-branding-and-configuration.md)     | Server Branding & Configuration       | Active       | 2026-09-18    |
 | [FDR-021](FDR-021-admin-dashboard.md)                       | Admin Dashboard & System Monitoring   | Active       | 2026-11-01    |
 | [FDR-022](FDR-022-user-profile.md)                          | User Profile                          | Active       | 2026-11-17    |
@@ -70,7 +70,7 @@ See [`.agents/skills/fdr/SKILL.md`](../../.agents/skills/fdr/SKILL.md) for the F
 | [FDR-058](FDR-058-atproto-sign-in.md)                       | AT Protocol Sign-In                   | Experimental | 2026-11-12    |
 | [FDR-059](FDR-059-client-experimental-features.md)          | Client Experimental Features          | Active       | 2026-11-19    |
 | [FDR-060](FDR-060-release-highlights.md)                    | Release Highlights and Changelog      | Active       | 2026-11-22    |
-| [FDR-061](FDR-061-server-overview.md)                       | Server Overview                       | Active       | 2026-11-26    |
+| [FDR-061](FDR-061-server-overview.md)                       | Server Overview                       | Active       | 2026-12-20    |
 | [FDR-062](FDR-062-hidden-messages-and-threads.md)           | Hidden Messages and Threads           | Proposed     | 2026-12-02    |
 | [FDR-063](FDR-063-user-muting.md)                           | User Muting                           | Proposed     | 2026-12-02    |
 | [FDR-064](FDR-064-user-blocking.md)                         | User Blocking                         | Proposed     | 2026-12-02    |
