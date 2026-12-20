@@ -49,7 +49,7 @@
   {people}
   {valid}
   {onclose}
-  onroomcreated={(id) => {
+  onopenroom={(id) => {
     toast.success(m('room.create.conversation_started'));
     onroomcreated?.(id);
   }}

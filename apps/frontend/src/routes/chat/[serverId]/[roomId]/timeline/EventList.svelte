@@ -162,6 +162,7 @@
   const serverInfo = $derived(stores.serverInfo);
   const roomMembers = $derived(getRoomMentionMembers());
   const userInteractions = new MessageUserInteractionState(() => roomMembers);
+  const grouped = $derived(!!stores.projection?.rooms?.get(roomId)?.room?.groupId);
   const isUniversal = $derived(stores.projection?.rooms?.get(roomId)?.room?.universal ?? false);
   const showMembershipEvents = $derived(
     stores.projection?.rooms?.get(roomId)?.room?.showMembershipEvents ?? true
@@ -989,6 +990,7 @@
         >
           {#snippet children(item: VirtualItem)}
             <TimelineRow
+              {grouped}
               {item}
               {roomId}
               {permalinkThreadRootEventId}

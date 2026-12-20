@@ -28,7 +28,11 @@ const { roomCreationMocks } = vi.hoisted(() => ({
 
 vi.mock('$lib/state/server/scope.svelte', () => ({
   useServerScope: () => ({
-    store: { serverInfo: { supportsPrivateRooms: false }, ensureRoomAvailable: vi.fn() },
+    store: {
+      onRoomAccessLost: () => () => {},
+      serverInfo: { supportsPrivateRooms: false },
+      ensureRoomAvailable: vi.fn()
+    },
     connection: {
       getAPI: (factory: (config: never) => unknown) => factory({} as never)
     },
@@ -238,13 +242,13 @@ describe('AdminRoomLayoutEditor', () => {
     expect(container.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it('opens the new room settings after creating a room with defaults', async () => {
+  it('offers settings and opens the new room on request', async () => {
     const layout = makeLayout();
     layout.initialized = true;
     layout.groups = [group('g1', [], 'Lobby')];
     const { container } = renderEditor(layout);
 
-    buttonByText(container, 'Create room').click();
+    buttonByText(container, 'New room').click();
     flushSync();
     fill(q(container, '#room-name') as HTMLInputElement, 'Design systems');
     (q(container, 'button[type=submit]') as HTMLButtonElement).click();
@@ -258,8 +262,12 @@ describe('AdminRoomLayoutEditor', () => {
         private: false,
         threadingMode: RoomThreadingMode.ENABLED
       });
-      expect(goto).toHaveBeenCalledWith('/chat/-/manage/rooms/new-room');
+      expect(container.textContent).toContain('#Design systems is ready');
     });
+    expect(goto).not.toHaveBeenCalled();
+    expect(buttonByText(container, 'Open room settings')).toBeEnabled();
+    (q(container, 'button[type=submit]') as HTMLButtonElement).click();
+    expect(goto).toHaveBeenCalledWith('/chat/-/new-room');
   });
 
   it('opens the room-group edit page from the group edit action without showing a dialog', async () => {

@@ -247,25 +247,17 @@
 
   // --- Room creation modal ---
 
-  let createRoomDialogVisible = $state(false);
-  let createRoomGroupId = $state<string | null>(null);
+  let destination = $state<{ id: string; name: string } | null>(null);
 
-  function openCreateRoom(group: GroupState) {
-    createRoomGroupId = group.id;
-    createRoomDialogVisible = true;
-  }
-
-  function handleRoomCreated(roomId: string) {
-    createRoomDialogVisible = false;
-    createRoomGroupId = null;
-    toast.success(m('room.management.room_created'));
+  function handleRoomCreated(roomId: string, settings = false) {
+    destination = null;
     layout.handleRoomCreated();
     onroomcreated?.();
+    const params = { serverId: serverSegment, roomId };
     void goto(
-      resolve('/chat/[serverId]/manage/rooms/[roomId]', {
-        serverId: serverSegment,
-        roomId
-      })
+      settings
+        ? resolve('/chat/[serverId]/manage/rooms/[roomId]', params)
+        : resolve('/chat/[serverId]/[roomId]', params)
     );
   }
 
@@ -451,7 +443,11 @@
 
               <div class="flex items-center gap-2">
                 {#if group.canCreateRoom}
-                  <Button variant="secondary" size="sm" onclick={() => openCreateRoom(group)}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onclick={() => (destination = { id: group.id, name: group.name })}
+                  >
                     <span aria-hidden="true" class="iconify icon-[uil--plus]"></span>
                     {m('room.management.new_room')}
                   </Button>
@@ -583,13 +579,13 @@
   </div>
 </div>
 
-{#if createRoomDialogVisible && createRoomGroupId}
+{#if destination}
   <CreateRoom
-    bind:visible={createRoomDialogVisible}
-    groupId={createRoomGroupId}
-    groups={layout.groups.filter((group) => group.canCreateRoom)}
-    onclose={() => (createRoomGroupId = null)}
-    onroomcreated={handleRoomCreated}
+    group={destination}
+    canCreate={layout.groups.some((g) => g.id === destination?.id && g.canCreateRoom)}
+    onclose={() => (destination = null)}
+    onopenroom={handleRoomCreated}
+    onopensettings={(id) => handleRoomCreated(id, true)}
   />
 {/if}
 

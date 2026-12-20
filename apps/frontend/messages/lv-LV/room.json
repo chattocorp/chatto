@@ -48,14 +48,11 @@
       "conversation_title": "Jauna grupas saruna",
       "failed": "Neizdevās izveidot telpu",
       "creating": "Notiek izveide...",
-      "title": "Jauna istaba",
       "chat": "Tērzētava",
       "chat_hint": "Tērzēšana jūsu komandai vai par kādu tēmu.",
       "call": "Balss istaba",
       "call_hint": "Runājiet un rakstiet vienlaikus.",
       "call_unsupported": "Šis serveris neatbalsta balss istabas.",
-      "group": "Istabu grupa",
-      "access": "Piekļuve",
       "public": "Publiska",
       "private": "Privāta",
       "search_more": "Meklēt citus…",
@@ -65,7 +62,19 @@
       "add_people": "Pievienot cilvēkus",
       "dm_hint": "Pievienosies arī {name}. Jūsu tiešās ziņas paliks privātas.",
       "person_failed": "Neizdevās pievienot {name}: {error}",
-      "add_description": "Atlasītās personas pievienosies uzreiz."
+      "add_description": "Atlasītās personas pievienosies uzreiz.",
+      "title_in_group": "Jauna telpa grupā {group}",
+      "access_label": "Kas var pievienoties?",
+      "public_hint": "Šī servera dalībnieki var atrast telpu un tai pievienoties.",
+      "private_hint": "Var pievienoties tikai jūsu uzaicinātie cilvēki. Telpa paliks privāta.",
+      "ready_title": "Telpa #{room} ir gatava",
+      "ready_title_unnamed": "Jūsu privātā telpa ir gatava",
+      "ready_public": "Jūs pievienojāties telpai. Varat mainīt iestatījumus un uzaicināt cilvēkus. Servera administratori var mainīt šīs atļaujas.",
+      "ready_private": "Jūs esat telpas pirmais dalībnieks. Varat mainīt iestatījumus un uzaicināt cilvēkus. Servera administratori var mainīt šīs atļaujas.",
+      "invite_label": "Uzaicināt cilvēkus (neobligāti)",
+      "open_room": "Atvērt telpu",
+      "invite_and_open": "Nosūtīt uzaicinājumus un atvērt telpu",
+      "retry": "Mēģiniet vēlreiz"
     },
     "join": {
       "action": "Pievienojieties telpai",
@@ -120,7 +129,13 @@
       "filter_not_joined": "Nepievienotās",
       "empty_joined": "Jūs vēl neesat pievienojies nevienai telpai.",
       "empty_not_joined": "Jūs esat pievienojies visām pieejamajām telpām.",
-      "new": "Jauna"
+      "new": "Jauna",
+      "title_subtitle": "Atrodiet telpu, kurai pievienoties, vai izveidojiet jaunu.",
+      "title_subtitle_join": "Atrodiet telpu, kurai pievienoties.",
+      "new_room": "Jauna telpa",
+      "new_room_in_group": "Jauna telpa grupā {group}",
+      "new_room_hint": "Izveidojiet telpu šajā grupā.",
+      "new_room_named": "Nosaukums: “{name}”"
     },
     "server": {
       "remove_title": "Noņemt serveri",
@@ -135,7 +150,8 @@
       "read_denied": "Jums nav atļaujas lasīt ziņojumus šajā telpā.",
       "limited_empty": "Vēl nav sarunu, kuras vari lasīt.",
       "loading": "Ielādē ziņas...",
-      "load_failed": "Neizdevās ielādēt ziņas."
+      "load_failed": "Neizdevās ielādēt ziņas.",
+      "beginning_room": "Šis ir telpas sākums."
     },
     "message": {
       "empty": "Vēl nav ziņojumu",
@@ -342,8 +358,8 @@
       "drag_room": "Velciet, lai pārkārtotu telpu",
       "drag_link": "Velciet, lai pārkārtotu saiti",
       "drag_group": "Velciet, lai pārkārtotu grupu",
-      "new_room": "Izveidojiet istabu",
-      "new_link": "Izveidojiet saiti",
+      "new_room": "Jauna telpa",
+      "new_link": "Jauna saite",
       "delete_group": "Dzēst grupu",
       "edit_link": "Rediģēt saiti",
       "delete_link": "Dzēst saiti",

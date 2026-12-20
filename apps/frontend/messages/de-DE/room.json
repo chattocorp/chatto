@@ -48,14 +48,11 @@
       "conversation_title": "Neue Gruppenkonversation",
       "failed": "Raum konnte nicht erstellt werden",
       "creating": "Wird erstellt...",
-      "title": "Neuer Raum",
       "chat": "Chatraum",
       "chat_hint": "Ein Chat für euer Team oder ein Thema.",
       "call": "Sprachraum",
       "call_hint": "Hier könnt ihr sprechen und nebenbei schreiben.",
       "call_unsupported": "Dieser Server unterstützt keine Sprachräume.",
-      "group": "Raumgruppe",
-      "access": "Zugang",
       "public": "Öffentlich",
       "private": "Privat",
       "search_more": "Weitere suchen …",
@@ -65,7 +62,19 @@
       "add_people": "Personen hinzufügen",
       "dm_hint": "{name} ist auch dabei. Eure Direktnachrichten bleiben privat.",
       "person_failed": "{name} konnte nicht hinzugefügt werden: {error}",
-      "add_description": "Die ausgewählten Personen sind sofort dabei."
+      "add_description": "Die ausgewählten Personen sind sofort dabei.",
+      "title_in_group": "Neuer Raum in {group}",
+      "access_label": "Wer kann beitreten?",
+      "public_hint": "Alle auf diesem Server können den Raum finden und beitreten.",
+      "private_hint": "Nur von dir eingeladene Personen können beitreten. Der Raum bleibt privat.",
+      "ready_title": "#{room} ist bereit",
+      "ready_title_unnamed": "Dein privater Raum ist bereit",
+      "ready_public": "Du bist beigetreten. Du kannst die Einstellungen ändern und Personen einladen. Serveradmins können diese Rechte ändern.",
+      "ready_private": "Du bist das erste Mitglied. Du kannst die Einstellungen ändern und Personen einladen. Serveradmins können diese Rechte ändern.",
+      "invite_label": "Personen einladen (optional)",
+      "open_room": "Raum öffnen",
+      "invite_and_open": "Einladungen senden und Raum öffnen",
+      "retry": "Erneut versuchen"
     },
     "join": {
       "action": "Raum beitreten",
@@ -120,7 +129,13 @@
       "filter_not_joined": "Nicht beigetreten",
       "empty_joined": "Du bist noch keinem Raum beigetreten.",
       "empty_not_joined": "Du bist allen Räumen beigetreten, denen du beitreten kannst.",
-      "new": "Neu"
+      "new": "Neu",
+      "title_subtitle": "Finde einen Raum zum Beitreten oder erstelle einen neuen.",
+      "title_subtitle_join": "Finde einen Raum zum Beitreten.",
+      "new_room": "Neuer Raum",
+      "new_room_in_group": "Neuer Raum in {group}",
+      "new_room_hint": "Erstelle einen Raum in dieser Gruppe.",
+      "new_room_named": "Name: „{name}“"
     },
     "server": {
       "remove_title": "Server entfernen",
@@ -135,7 +150,8 @@
       "read_denied": "Du hast keine Berechtigung, Nachrichten in diesem Raum zu lesen.",
       "limited_empty": "Noch keine Gespräche, die du lesen kannst.",
       "loading": "Nachrichten werden geladen...",
-      "load_failed": "Nachrichten konnten nicht geladen werden."
+      "load_failed": "Nachrichten konnten nicht geladen werden.",
+      "beginning_room": "Hier beginnt dieser Raum."
     },
     "message": {
       "empty": "Noch keine Nachrichten",
@@ -342,8 +358,8 @@
       "drag_room": "Raum per Ziehen neu anordnen",
       "drag_link": "Link per Ziehen neu anordnen",
       "drag_group": "Gruppe per Ziehen neu anordnen",
-      "new_room": "Raum erstellen",
-      "new_link": "Link erstellen",
+      "new_room": "Neuer Raum",
+      "new_link": "Neuer Link",
       "delete_group": "Gruppe löschen",
       "edit_link": "Link bearbeiten",
       "delete_link": "Link löschen",

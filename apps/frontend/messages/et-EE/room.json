@@ -48,14 +48,11 @@
       "conversation_title": "Uus grupivestlus",
       "failed": "Ruumi loomine ebaõnnestus",
       "creating": "Loomine...",
-      "title": "Uus ruum",
       "chat": "Vestlusruum",
       "chat_hint": "Vestlus teie tiimile või kindlal teemal.",
       "call": "Häälvestlusruum",
       "call_hint": "Rääkige ja kirjutage samal ajal.",
       "call_unsupported": "See server ei toeta häälvestlusruume.",
-      "group": "Ruumide rühm",
-      "access": "Juurdepääs",
       "public": "Avalik",
       "private": "Privaatne",
       "search_more": "Otsi teisi…",
@@ -65,7 +62,19 @@
       "add_people": "Lisage inimesi",
       "dm_hint": "Liitub ka {name}. Teie otsesõnumid jäävad privaatseks.",
       "person_failed": "Kasutajat {name} ei saanud lisada: {error}",
-      "add_description": "Valitud inimesed liituvad kohe."
+      "add_description": "Valitud inimesed liituvad kohe.",
+      "title_in_group": "Uus ruum rühmas {group}",
+      "access_label": "Kes saab liituda?",
+      "public_hint": "Kõik selle serveri liikmed saavad ruumi leida ja sellega liituda.",
+      "private_hint": "Liituda saavad ainult teie kutsutud inimesed. Ruum jääb privaatseks.",
+      "ready_title": "Ruum #{room} on valmis",
+      "ready_title_unnamed": "Teie privaatne ruum on valmis",
+      "ready_public": "Liitusite ruumiga. Saate muuta seadeid ja kutsuda inimesi. Serveri administraatorid saavad neid õigusi muuta.",
+      "ready_private": "Olete ruumi esimene liige. Saate muuta seadeid ja kutsuda inimesi. Serveri administraatorid saavad neid õigusi muuta.",
+      "invite_label": "Kutsuge inimesi (valikuline)",
+      "open_room": "Ava ruum",
+      "invite_and_open": "Saada kutsed ja ava ruum",
+      "retry": "Proovige uuesti"
     },
     "join": {
       "action": "Liituge ruumiga",
@@ -120,7 +129,13 @@
       "filter_not_joined": "Liitumata",
       "empty_joined": "Te pole veel ühegi ruumiga liitunud.",
       "empty_not_joined": "Olete liitunud kõigi ruumidega, millega saate liituda.",
-      "new": "Uus"
+      "new": "Uus",
+      "title_subtitle": "Leidke ruum, millega liituda, või looge uus.",
+      "title_subtitle_join": "Leidke ruum, millega liituda.",
+      "new_room": "Uus ruum",
+      "new_room_in_group": "Uus ruum rühmas {group}",
+      "new_room_hint": "Looge selles rühmas ruum.",
+      "new_room_named": "Nimi: „{name}“"
     },
     "server": {
       "remove_title": "Eemalda server",
@@ -135,7 +150,8 @@
       "read_denied": "Sul pole õigust selles ruumis sõnumeid lugeda.",
       "limited_empty": "Veel pole vestlusi, mida saad lugeda.",
       "loading": "Sõnumite laadimine...",
-      "load_failed": "Sõnumeid ei õnnestunud laadida."
+      "load_failed": "Sõnumeid ei õnnestunud laadida.",
+      "beginning_room": "Siit algab see ruum."
     },
     "message": {
       "empty": "Sõnumeid pole veel",
@@ -342,8 +358,8 @@
       "drag_room": "Lohistage ruumi ümberjärjestamiseks",
       "drag_link": "Lohistage lingi ümberjärjestamiseks",
       "drag_group": "Lohistage rühma ümberkorraldamiseks",
-      "new_room": "Looge ruum",
-      "new_link": "Looge link",
+      "new_room": "Uus ruum",
+      "new_link": "Uus link",
       "delete_group": "Kustuta grupp",
       "edit_link": "Redigeeri linki",
       "delete_link": "Kustuta link",

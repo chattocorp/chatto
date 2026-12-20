@@ -48,14 +48,11 @@
       "conversation_title": "Nouvelle conversation de groupe",
       "failed": "Échec de la création du salon",
       "creating": "Création...",
-      "title": "Nouvelle salle",
       "chat": "Salle de clavardage",
       "chat_hint": "Un espace pour votre équipe ou un sujet.",
       "call": "Salle vocale",
       "call_hint": "Parlez et écrivez en même temps.",
       "call_unsupported": "Ce serveur ne prend pas en charge les salles vocales.",
-      "group": "Groupe de salles",
-      "access": "Accès",
       "public": "Public",
       "private": "Privé",
       "search_more": "Chercher d’autres personnes…",
@@ -65,7 +62,19 @@
       "add_people": "Ajouter des personnes",
       "dm_hint": "{name} participera aussi. Vos messages directs resteront privés.",
       "person_failed": "Impossible d’ajouter {name} : {error}",
-      "add_description": "Les personnes sélectionnées rejoindront immédiatement la conversation."
+      "add_description": "Les personnes sélectionnées rejoindront immédiatement la conversation.",
+      "title_in_group": "Nouvelle salle dans {group}",
+      "access_label": "Qui peut rejoindre la salle ?",
+      "public_hint": "Les membres de ce serveur peuvent la trouver et la rejoindre.",
+      "private_hint": "Seules les personnes que vous invitez peuvent la rejoindre. Elle restera privée.",
+      "ready_title": "La salle #{room} est prête",
+      "ready_title_unnamed": "Votre salle privée est prête",
+      "ready_public": "Vous avez rejoint la salle. Vous pouvez modifier ses paramètres et inviter des personnes. Les administrateurs du serveur peuvent modifier ces droits.",
+      "ready_private": "Vous en êtes le premier membre. Vous pouvez modifier ses paramètres et inviter des personnes. Les administrateurs du serveur peuvent modifier ces droits.",
+      "invite_label": "Inviter des personnes (facultatif)",
+      "open_room": "Ouvrir la salle",
+      "invite_and_open": "Envoyer les invitations et ouvrir la salle",
+      "retry": "Réessayez"
     },
     "join": {
       "action": "Se joindre à la salle",
@@ -120,7 +129,13 @@
       "filter_not_joined": "Non rejointes",
       "empty_joined": "Vous n’avez encore rejoint aucune salle.",
       "empty_not_joined": "Vous avez rejoint toutes les salles accessibles.",
-      "new": "Nouvelle"
+      "new": "Nouvelle",
+      "title_subtitle": "Trouvez une salle à rejoindre ou créez-en une.",
+      "title_subtitle_join": "Trouvez une salle à rejoindre.",
+      "new_room": "Nouvelle salle",
+      "new_room_in_group": "Nouvelle salle dans {group}",
+      "new_room_hint": "Créez une salle dans ce groupe.",
+      "new_room_named": "Nom : « {name} »"
     },
     "server": {
       "remove_title": "Retirer le serveur",
@@ -135,7 +150,8 @@
       "read_denied": "Vous n’avez pas l’autorisation de lire les messages dans ce salon.",
       "limited_empty": "Aucune conversation que tu peux lire pour le moment.",
       "loading": "Chargement des messages...",
-      "load_failed": "Impossible de charger les messages."
+      "load_failed": "Impossible de charger les messages.",
+      "beginning_room": "Voici le début de cette salle."
     },
     "message": {
       "empty": "Aucun message pour l'instant",
@@ -342,8 +358,8 @@
       "drag_room": "Faites glisser pour réorganiser le salon",
       "drag_link": "Faites glisser pour réorganiser le lien",
       "drag_group": "Faites glisser pour réorganiser le groupe",
-      "new_room": "Créer une salle",
-      "new_link": "Créer un lien",
+      "new_room": "Nouvelle salle",
+      "new_link": "Nouveau lien",
       "delete_group": "Supprimer le groupe",
       "edit_link": "Modifier le lien",
       "delete_link": "Supprimer le lien",

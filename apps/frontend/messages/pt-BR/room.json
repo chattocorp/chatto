@@ -48,14 +48,11 @@
       "conversation_title": "Nova conversa em grupo",
       "failed": "Falha ao criar sala",
       "creating": "Criando...",
-      "title": "Nova sala",
       "chat": "Sala de bate-papo",
       "chat_hint": "Uma conversa para sua equipe ou sobre um assunto.",
       "call": "Sala de voz",
       "call_hint": "Fale e escreva ao mesmo tempo.",
       "call_unsupported": "Este servidor não oferece suporte a salas de voz.",
-      "group": "Grupo de salas",
-      "access": "Acesso",
       "public": "Público",
       "private": "Privado",
       "search_more": "Buscar mais pessoas…",
@@ -65,7 +62,19 @@
       "add_people": "Adicionar pessoas",
       "dm_hint": "{name} também vai participar. Suas mensagens diretas continuarão privadas.",
       "person_failed": "Não foi possível adicionar {name}: {error}",
-      "add_description": "As pessoas selecionadas entrarão imediatamente."
+      "add_description": "As pessoas selecionadas entrarão imediatamente.",
+      "title_in_group": "Nova sala em {group}",
+      "access_label": "Quem pode entrar",
+      "public_hint": "As pessoas neste servidor podem encontrar a sala e entrar.",
+      "private_hint": "Só as pessoas que você convidar podem entrar. A sala continuará privada.",
+      "ready_title": "A sala #{room} está pronta",
+      "ready_title_unnamed": "Sua sala privada está pronta",
+      "ready_public": "Você entrou na sala. Você pode alterar as configurações e convidar pessoas. Os administradores do servidor podem alterar essas permissões.",
+      "ready_private": "Você é o primeiro membro. Você pode alterar as configurações e convidar pessoas. Os administradores do servidor podem alterar essas permissões.",
+      "invite_label": "Convidar pessoas (opcional)",
+      "open_room": "Abrir sala",
+      "invite_and_open": "Enviar convites e abrir sala",
+      "retry": "Tente novamente"
     },
     "join": {
       "action": "Entrar na sala",
@@ -120,7 +129,13 @@
       "filter_not_joined": "Não participando",
       "empty_joined": "Você ainda não entrou em nenhuma sala.",
       "empty_not_joined": "Você entrou em todas as salas disponíveis.",
-      "new": "Nova"
+      "new": "Nova",
+      "title_subtitle": "Encontre uma sala para entrar ou crie uma nova.",
+      "title_subtitle_join": "Encontre uma sala para entrar.",
+      "new_room": "Nova sala",
+      "new_room_in_group": "Nova sala em {group}",
+      "new_room_hint": "Crie uma sala neste grupo.",
+      "new_room_named": "Nome: “{name}”"
     },
     "server": {
       "remove_title": "Remover servidor",
@@ -135,7 +150,8 @@
       "read_denied": "Você não tem permissão para ler mensagens nesta sala.",
       "limited_empty": "Ainda não há conversas que você possa ler.",
       "loading": "Carregando mensagens...",
-      "load_failed": "Não foi possível carregar as mensagens."
+      "load_failed": "Não foi possível carregar as mensagens.",
+      "beginning_room": "Este é o início desta sala."
     },
     "message": {
       "empty": "Nenhuma mensagem ainda",
@@ -342,8 +358,8 @@
       "drag_room": "Arraste para reordenar a sala",
       "drag_link": "Arraste para reordenar o link",
       "drag_group": "Arraste para reordenar o grupo",
-      "new_room": "Criar sala",
-      "new_link": "Criar link",
+      "new_room": "Nova sala",
+      "new_link": "Novo link",
       "delete_group": "Excluir grupo",
       "edit_link": "Editar link",
       "delete_link": "Excluir link",

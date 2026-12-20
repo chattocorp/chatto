@@ -1,11 +1,15 @@
 <!-- @component Run the room creation steps once and resume failed membership changes in the same room. -->
 <script lang="ts">
-  import { onDestroy, type Snippet } from 'svelte';
+  import { onDestroy, tick, type Snippet } from 'svelte';
   import { StaleResponseError } from '@chatto/client/api/connect';
   import { ConnectError } from '@connectrpc/connect';
   import { createRoomCommandAPI, type RoomCommandAPI } from '@chatto/client/api/rooms';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
   import { submitRoomMembers, type SelectedPerson } from './submitRoomMembers';
+  import RoomInvitees from './RoomInvitees.svelte';
+  import { createRoomInvitationAPI } from '@chatto/client/api/roomInvitations';
+  import type { RoomMemberCandidate } from '$lib/query/roomMembers';
+  import { toast } from '$lib/ui/toast';
   import { m } from '$lib/i18n/messages';
   import { registerServerQueryCacheRemovalListener } from '$lib/query/cacheRegistry';
   import { useServerScope } from '$lib/state/server/scope.svelte';
@@ -24,7 +28,8 @@
     valid,
     visible = $bindable(true),
     onclose,
-    onroomcreated,
+    onopenroom,
+    onopensettings,
     children
   }: {
     title: string;
@@ -36,7 +41,8 @@
     valid: boolean;
     visible?: boolean;
     onclose?: () => void;
-    onroomcreated?: (roomId: string) => void;
+    onopensettings?: (roomId: string) => void;
+    onopenroom?: (roomId: string) => void;
     children: Snippet<[loading: boolean, clearError: () => void]>;
   } = $props();
 
@@ -51,6 +57,18 @@
     join: boolean;
     pending: { recipient: SelectedPerson; retry: boolean; message?: string }[];
   } | null>(null);
+  let ready = $state(false);
+  let selected = $state<RoomMemberCandidate[]>([]);
+  const recipients = $derived(
+    selected.filter(
+      (user) => !(scope.store.projection.users.get(user.id)?.user?.deactivated ?? user.deactivated)
+    )
+  );
+  const readyTitle = $derived(
+    room.name
+      ? m('room.create.ready_title', { room: room.name })
+      : m('room.create.ready_title_unnamed')
+  );
   const hasFailedAdds = $derived(created?.pending.some((item) => item.message) ?? false);
   const canSubmit = $derived(
     created ? !hasFailedAdds || created.pending.some((item) => item.retry) : valid
@@ -61,11 +79,30 @@
   onDestroy(
     registerServerQueryCacheRemovalListener((serverId, reason) => {
       // Creator grants can refresh permissions before CreateRoom returns.
-      // Only conversations hold private recipients that must be cleared on refresh.
-      if (reason === 'refresh' && !conversation) return;
-      if (serverId === scope.serverId && (loading || created)) close();
+      // Discard any private recipient selection without losing a grouped creation.
+      if (serverId !== scope.serverId) return;
+      if (reason === 'refresh' && !conversation) {
+        if (ready) {
+          session.invalidate();
+          selected = [];
+          clearError();
+        }
+        return;
+      }
+      close();
     })
   );
+
+  onDestroy(
+    scope.store.onRoomAccessLost(({ roomId, messagesOnly }) => {
+      if (created?.id === roomId && !messagesOnly && ready) close();
+    })
+  );
+
+  function dismiss() {
+    if (ready && created && scope.isCurrent()) onopenroom?.(created.id);
+    else close();
+  }
 
   function clearError() {
     error = null;
@@ -73,6 +110,8 @@
 
   function close() {
     session.invalidate();
+    ready = false;
+    selected = [];
     visible = false;
     onclose?.();
   }
@@ -81,10 +120,32 @@
     if (loading || !canSubmit) return;
     const snapshot = session.snapshot();
     const current = () => session.isCurrent(snapshot);
-    const api = scope.connection.getAPI(createRoomCommandAPI);
+
     loading = true;
     error = null;
     try {
+      if (ready && created) {
+        const roomId = created.id;
+        if (recipients.length) {
+          const invitations = scope.connection.getAPI(createRoomInvitationAPI);
+          const failed = await submitRoomMembers(
+            recipients,
+            current,
+            'room.invitation.failed',
+            (userId) => invitations.createInvitation(roomId, userId)
+          );
+          if (!current()) return;
+          if (failed.length) {
+            selected = failed.map((item) => item.recipient);
+            error = failed.map((item) => item.message).join(' ');
+            return;
+          }
+          toast.success(m('room.invitation.sent'));
+        }
+        onopenroom?.(roomId);
+        return;
+      }
+      const api = scope.connection.getAPI(createRoomCommandAPI);
       if (!created) {
         const pending = people.map((recipient) => ({ recipient, retry: true }));
         const join = !room.private;
@@ -131,7 +192,14 @@
           return;
         }
       }
-      onroomcreated?.(saved.id);
+      if (conversation) {
+        onopenroom?.(saved.id);
+      } else {
+        ready = true;
+        loading = false;
+        await tick();
+        if (current()) document.getElementById('new-room-invitees')?.focus();
+      }
     } catch (cause) {
       if (!current()) return;
       if (cause instanceof StaleResponseError) {
@@ -148,29 +216,71 @@
   }
 </script>
 
+{#snippet readyHeading()}
+  {#if room.name}
+    {@const [before, after] = m('room.create.ready_title', { room: '{room}' }).split('{room}')}
+    {before}<bdi>{room.name}</bdi>{after}
+  {:else}
+    {readyTitle}
+  {/if}
+{/snippet}
+
 <FormDialog
   bind:visible
-  {title}
-  {titleContent}
-  submitLabel={created ? m('common.retry') : submitLabel}
-  submitIcon={created ? 'iconify icon-[uil--redo] rtl:-scale-x-100' : submitIcon}
+  size="md"
+  title={ready ? readyTitle : title}
+  titleContent={ready ? readyHeading : titleContent}
+  cancelLabel={ready ? m('ui.close') : undefined}
+  submitLabel={ready
+    ? recipients.length
+      ? m('room.create.invite_and_open')
+      : m('room.create.open_room')
+    : created
+      ? m(conversation ? 'common.retry' : 'room.create.retry')
+      : submitLabel}
+  submitIcon={ready
+    ? recipients.length
+      ? 'iconify icon-[uil--user-plus]'
+      : 'iconify icon-[uil--arrow-right] rtl:-scale-x-100'
+    : created
+      ? 'iconify icon-[uil--redo] rtl:-scale-x-100'
+      : submitIcon}
   submitLoadingText={created ? m('common.loading') : m('room.create.creating')}
   {loading}
   disabled={!canSubmit}
   {error}
   onsubmit={submit}
   oncloserequest={() => session.invalidate()}
-  onclose={close}
+  onclose={dismiss}
 >
   {#snippet secondaryActions()}
-    {#if created && hasFailedAdds && !loading && !error}
+    {#if ready && created && onopensettings}
+      {@const id = created.id}
+      <Button
+        type="button"
+        variant="secondary"
+        disabled={loading}
+        onclick={() => onopensettings?.(id)}>{m('room_list.open_room_settings')}</Button
+      >
+    {:else if created && hasFailedAdds && !loading && !error}
       {@const result = created}
-      <Button type="button" variant="secondary" onclick={() => onroomcreated?.(result.id)}
+      <Button type="button" variant="secondary" onclick={() => onopenroom?.(result.id)}
         >{m('chat.user_menu.send_message')}</Button
       >
     {/if}
   {/snippet}
-  {#if created && (error || hasFailedAdds)}
+  {#if ready && created}
+    <p role="status">
+      {room.private ? m('room.create.ready_private') : m('room.create.ready_public')}
+    </p>
+    <RoomInvitees
+      roomId={created.id}
+      id="new-room-invitees"
+      label={m('room.create.invite_label')}
+      bind:selected
+      disabled={loading}
+    />
+  {:else if created && (error || hasFailedAdds)}
     <p role="status">
       {conversation ? m('room.create.conversation_started') : m('room.management.room_created')}
     </p>

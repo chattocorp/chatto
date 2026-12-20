@@ -51,6 +51,20 @@
           <p class="line-clamp-2 h-10 ps-6 text-sm text-muted">{room.description}</p>
         </li>
       {/each}
+      <li class="relative flex min-w-0 flex-col gap-1 tile tile-interactive px-3 py-2.5">
+        <button
+          type="button"
+          class="flex min-h-6 items-center gap-2 text-start font-semibold text-action after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-action"
+          aria-label="New room in Outdoors"
+          aria-describedby="hint"
+        >
+          <span aria-hidden="true" class="iconify icon-[uil--plus] w-4 shrink-0 text-action"></span>
+          New room
+        </button>
+        <p id="hint" class="line-clamp-2 h-10 ps-6 text-sm wrap-anywhere text-muted">
+          Start a room in this group.
+        </p>
+      </li>
     </ul>
   </section>
 </Story>

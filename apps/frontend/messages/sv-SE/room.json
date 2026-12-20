@@ -48,14 +48,11 @@
       "conversation_title": "Nytt gruppsamtal",
       "failed": "Det gick inte att skapa rum",
       "creating": "Skapar...",
-      "title": "Nytt rum",
       "chat": "Chattrum",
       "chat_hint": "En chatt för ditt team eller ett ämne.",
       "call": "Röstrum",
       "call_hint": "Prata och skriv samtidigt.",
       "call_unsupported": "Den här servern har inte stöd för röstrum.",
-      "group": "Rumsgrupp",
-      "access": "Åtkomst",
       "public": "Offentlig",
       "private": "Privat",
       "search_more": "Sök efter fler…",
@@ -65,7 +62,19 @@
       "add_people": "Lägg till personer",
       "dm_hint": "Även {name} går med. Era direktmeddelanden förblir privata.",
       "person_failed": "Det gick inte att lägga till {name}: {error}",
-      "add_description": "Personerna du väljer går med direkt."
+      "add_description": "Personerna du väljer går med direkt.",
+      "title_in_group": "Nytt rum i {group}",
+      "access_label": "Vem kan gå med?",
+      "public_hint": "Alla på servern kan hitta rummet och gå med.",
+      "private_hint": "Bara de du bjuder in kan gå med. Rummet förblir privat.",
+      "ready_title": "#{room} är klart",
+      "ready_title_unnamed": "Ditt privata rum är klart",
+      "ready_public": "Du har gått med. Du kan ändra inställningarna och bjuda in personer. Serveradministratörer kan ändra dina behörigheter.",
+      "ready_private": "Du är den första medlemmen. Du kan ändra inställningarna och bjuda in personer. Serveradministratörer kan ändra dina behörigheter.",
+      "invite_label": "Bjud in personer (valfritt)",
+      "open_room": "Öppna rum",
+      "invite_and_open": "Skicka inbjudningar och öppna rummet",
+      "retry": "Försök igen"
     },
     "join": {
       "action": "Gå med i rummet",
@@ -120,7 +129,13 @@
       "filter_not_joined": "Inte med",
       "empty_joined": "Du har inte gått med i något rum än.",
       "empty_not_joined": "Du har gått med i alla rum som du kan gå med i.",
-      "new": "Ny"
+      "new": "Ny",
+      "title_subtitle": "Hitta ett rum att gå med i eller skapa ett nytt.",
+      "title_subtitle_join": "Hitta ett rum att gå med i.",
+      "new_room": "Nytt rum",
+      "new_room_in_group": "Nytt rum i {group}",
+      "new_room_hint": "Skapa ett rum i den här gruppen.",
+      "new_room_named": "Namn: ”{name}”"
     },
     "server": {
       "remove_title": "Ta bort server",
@@ -135,7 +150,8 @@
       "read_denied": "Du har inte behörighet att läsa meddelanden i det här rummet.",
       "limited_empty": "Det finns inga konversationer du kan läsa ännu.",
       "loading": "Läser in meddelanden...",
-      "load_failed": "Det gick inte att läsa in meddelanden."
+      "load_failed": "Det gick inte att läsa in meddelanden.",
+      "beginning_room": "Här börjar rummet."
     },
     "message": {
       "empty": "Inga meddelanden än",
@@ -342,8 +358,8 @@
       "drag_room": "Dra för att ändra ordning på rummet",
       "drag_link": "Dra för att ändra ordning på länken",
       "drag_group": "Dra för att ändra ordning på gruppen",
-      "new_room": "Skapa rum",
-      "new_link": "Skapa länk",
+      "new_room": "Nytt rum",
+      "new_link": "Ny länk",
       "delete_group": "Ta bort grupp",
       "edit_link": "Redigera länk",
       "delete_link": "Ta bort länk",

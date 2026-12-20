@@ -14,6 +14,7 @@ store owns only optimistic join/leave state.
 -->
 <script lang="ts">
   import { conversationLeavePrompt } from '$lib/render/roomWording';
+  import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { toast } from '$lib/ui/toast';
   import { m } from '$lib/i18n/messages';
@@ -32,13 +33,30 @@ store owns only optimistic join/leave state.
 
   let {
     directory,
-    serverSegment
+    serverSegment,
+    oncreateroom
   }: {
     directory: RoomDirectoryStore;
     serverSegment: string;
+    oncreateroom?: (group: { id: string; name: string }, name: string) => void;
   } = $props();
 
   const searchInputId = $props.id();
+  let creation = $state<{ group: { id: string; name: string }; name: string } | null>(null);
+  function openCreateRoom(group: { id: string; name: string }) {
+    const name = searchQuery.trim();
+    if (oncreateroom) oncreateroom(group, name);
+    else creation = { group: { id: group.id, name: group.name }, name };
+  }
+  function openCreatedRoom(roomId: string, settings = false) {
+    creation = null;
+    const params = { serverId: serverSegment, roomId };
+    void goto(
+      settings
+        ? resolve('/chat/[serverId]/manage/rooms/[roomId]', params)
+        : resolve('/chat/[serverId]/[roomId]', params)
+    );
+  }
   let searchQuery = $state('');
   /** Membership filter. Rows stay in "All" when the viewer joins or leaves them. */
   let membershipFilter = $state<'all' | 'joined' | 'not_joined'>('all');
@@ -56,7 +74,7 @@ store owns only optimistic join/leave state.
       if (joined !== (membershipFilter === 'joined')) return false;
     }
     if (!searchQuery.trim()) return true;
-    const query = searchQuery.toLowerCase();
+    const query = searchQuery.trim().toLowerCase();
     return (
       room.name.toLowerCase().includes(query) ||
       (room.description?.toLowerCase().includes(query) ?? false)
@@ -77,7 +95,7 @@ store owns only optimistic join/leave state.
 
   const visibleSets = $derived.by(() => {
     if (!roomGroups) return [];
-    return roomGroups.filter((s) => getSetRooms(s).length > 0);
+    return roomGroups.filter((s) => s.viewerCanCreateRoom || getSetRooms(s).length > 0);
   });
 
   const hasLayout = $derived(roomGroups !== null && roomGroups.length > 0);
@@ -288,7 +306,10 @@ store owns only optimistic join/leave state.
   </li>
 {/snippet}
 
-{#snippet group(set: { id: string; name: string; roomIds: string[] }, rooms: DirectoryRoom[])}
+{#snippet group(
+  set: { id: string; name: string; roomIds: string[]; viewerCanCreateRoom?: boolean },
+  rooms: DirectoryRoom[]
+)}
   {@const joining = directory.joiningGroupIds.has(set.id)}
   {@const canJoinAll = canJoinAllInGroup(rooms)}
   <section class="flex flex-col gap-2" aria-label={set.name}>
@@ -318,6 +339,27 @@ store owns only optimistic join/leave state.
       {#each rooms as room (room.id)}
         {@render roomTile(room)}
       {/each}
+      {#if set.viewerCanCreateRoom}
+        {@const hintId = `${searchInputId}-create-${set.id}`}
+        <li class="relative flex min-w-0 flex-col gap-1 tile tile-interactive px-3 py-2.5">
+          <button
+            type="button"
+            class="flex min-h-6 items-center gap-2 text-start font-semibold text-action after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-action"
+            aria-label={m('room.directory.new_room_in_group', { group: set.name })}
+            aria-describedby={hintId}
+            onclick={() => openCreateRoom(set)}
+          >
+            <span aria-hidden="true" class="iconify icon-[uil--plus] w-4 shrink-0 text-action"
+            ></span>
+            {m('room.directory.new_room')}
+          </button>
+          <p id={hintId} class="line-clamp-2 h-10 ps-6 text-sm wrap-anywhere text-muted">
+            {searchQuery.trim()
+              ? m('room.directory.new_room_named', { name: searchQuery.trim() })
+              : m('room.directory.new_room_hint')}
+          </p>
+        </li>
+      {/if}
     </ul>
   </section>
 {/snippet}
@@ -345,7 +387,7 @@ store owns only optimistic join/leave state.
   />
 </div>
 
-{#if visibleRooms.length === 0}
+{#if !hasVisibleResults && visibleRooms.length === 0}
   <EmptyState icon="icon-[uil--comments]" title={m('room.directory.empty')} />
 {:else if !hasVisibleResults && !searchQuery.trim() && membershipFilter === 'joined'}
   <EmptyState icon="icon-[uil--comments]" title={m('room.directory.empty_joined')} />
@@ -380,3 +422,16 @@ store owns only optimistic join/leave state.
     ? conversationLeavePrompt(leaveConfirmRoom.name, leaveConfirmRoom.usesMemberNames)
     : m('room.directory.leave_confirm', { room: leaveConfirmRoom?.name ?? '' })}
 </ConfirmDialog>
+
+{#if creation}
+  {#await import('$lib/CreateRoom.svelte') then CreateRoom}
+    <CreateRoom.default
+      group={creation.group}
+      initialName={creation.name}
+      canCreate={roomGroups.some((g) => g.id === creation?.group.id && g.viewerCanCreateRoom)}
+      onclose={() => (creation = null)}
+      onopenroom={openCreatedRoom}
+      onopensettings={(id) => openCreatedRoom(id, true)}
+    />
+  {/await}
+{/if}

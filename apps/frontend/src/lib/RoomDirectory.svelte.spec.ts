@@ -45,6 +45,40 @@ describe('RoomDirectory', () => {
     vi.restoreAllMocks();
   });
 
+  it('keeps an empty creatable group through search and membership filters', async () => {
+    const oncreateroom = vi.fn();
+    const { getByRole } = render(Harness, {
+      initialRooms: [],
+      oncreateroom,
+      roomGroups: [
+        {
+          id: 'a',
+          name: 'Art',
+          roomIds: [],
+          viewerCanManageGroup: false,
+          viewerCanCreateRoom: true
+        },
+        {
+          id: 'b',
+          name: 'Lobby',
+          roomIds: [],
+          viewerCanManageGroup: true,
+          viewerCanCreateRoom: false
+        }
+      ]
+    });
+    await expect.element(getByRole('region', { name: 'Lobby' })).not.toBeInTheDocument();
+    await getByRole('textbox').fill('  board  ');
+    for (const name of ['Joined', 'Not joined', 'All']) {
+      await getByRole('radio', { name, exact: true }).click();
+      await expect
+        .element(getByRole('button', { name: 'New room in Art' }))
+        .toHaveAccessibleDescription('Name: “board”');
+    }
+    await getByRole('button', { name: 'New room in Art' }).click();
+    expect(oncreateroom).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), 'board');
+  });
+
   it('renders a row per non-archived room with a Join button when not joined', () => {
     const { container } = render(Harness, {
       props: {

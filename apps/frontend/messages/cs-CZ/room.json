@@ -48,14 +48,11 @@
       "conversation_title": "Nová skupinová konverzace",
       "failed": "Místnost se nepodařilo vytvořit",
       "creating": "Vytváření...",
-      "title": "Nová místnost",
       "chat": "Chatovací místnost",
       "chat_hint": "Chat pro váš tým nebo určité téma.",
       "call": "Hlasová místnost",
       "call_hint": "Mluvte a pište si zároveň.",
       "call_unsupported": "Tento server nepodporuje hlasové místnosti.",
-      "group": "Skupina místností",
-      "access": "Přístup",
       "public": "Veřejná",
       "private": "Soukromá",
       "search_more": "Hledat další…",
@@ -65,7 +62,19 @@
       "add_people": "Přidat lidi",
       "dm_hint": "Připojí se také {name}. Vaše přímé zprávy zůstanou soukromé.",
       "person_failed": "Uživatele {name} nelze přidat: {error}",
-      "add_description": "Vybraní lidé se připojí ihned."
+      "add_description": "Vybraní lidé se připojí ihned.",
+      "title_in_group": "Nová místnost ve skupině {group}",
+      "access_label": "Kdo se může připojit",
+      "public_hint": "Lidé na tomto serveru mohou místnost najít a připojit se.",
+      "private_hint": "Připojit se mohou jen lidé, které pozvete. Místnost zůstane soukromá.",
+      "ready_title": "Místnost #{room} je připravena",
+      "ready_title_unnamed": "Vaše soukromá místnost je připravena",
+      "ready_public": "Nyní jste členem místnosti. Můžete měnit nastavení a zvát lidi. Správci serveru mohou tato oprávnění změnit.",
+      "ready_private": "Jste prvním členem místnosti. Můžete měnit nastavení a zvát lidi. Správci serveru mohou tato oprávnění změnit.",
+      "invite_label": "Pozvat lidi (nepovinné)",
+      "open_room": "Otevřít místnost",
+      "invite_and_open": "Odeslat pozvánky a otevřít místnost",
+      "retry": "Zkuste to znovu"
     },
     "join": {
       "action": "Připojte se k místnosti",
@@ -120,7 +129,13 @@
       "filter_not_joined": "Nepřipojené",
       "empty_joined": "Zatím jste se nepřipojili k žádné místnosti.",
       "empty_not_joined": "Připojili jste se ke všem místnostem, ke kterým se můžete připojit.",
-      "new": "Nová"
+      "new": "Nová",
+      "title_subtitle": "Najděte místnost, ke které se chcete připojit, nebo vytvořte novou.",
+      "title_subtitle_join": "Najděte místnost, ke které se chcete připojit.",
+      "new_room": "Nová místnost",
+      "new_room_in_group": "Nová místnost ve skupině {group}",
+      "new_room_hint": "Vytvořte místnost v této skupině.",
+      "new_room_named": "Název: „{name}“"
     },
     "server": {
       "remove_title": "Odebrat server",
@@ -135,7 +150,8 @@
       "read_denied": "Nemáte oprávnění číst zprávy v této místnosti.",
       "limited_empty": "Zatím žádné konverzace, které můžete číst.",
       "loading": "Načítání zpráv...",
-      "load_failed": "Zprávy nelze načíst."
+      "load_failed": "Zprávy nelze načíst.",
+      "beginning_room": "Toto je začátek místnosti."
     },
     "message": {
       "empty": "Zatím žádné zprávy",
@@ -342,8 +358,8 @@
       "drag_room": "Přetažením změníte pořadí místnosti",
       "drag_link": "Přetažením změníte pořadí odkazu",
       "drag_group": "Přetažením změníte pořadí skupiny",
-      "new_room": "Vytvořit místnost",
-      "new_link": "Vytvořit odkaz",
+      "new_room": "Nová místnost",
+      "new_link": "Nový odkaz",
       "delete_group": "Smazat skupinu",
       "edit_link": "Upravit odkaz",
       "delete_link": "Smazat odkaz",

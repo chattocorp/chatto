@@ -70,6 +70,7 @@ const { mocks } = vi.hoisted(() => ({
     },
     store: {
       ensureRoomAvailable: vi.fn(),
+      onRoomAccessLost: () => () => {},
       currentUser: { user: { id: 'me' } },
       accountId: 'me',
       permissions: {
@@ -2520,9 +2521,9 @@ describe('RoomList', () => {
   });
 
   it.each([
-    [true, true, ['Create room', 'Create link']],
-    [true, false, ['Create room']],
-    [false, true, ['Create link']],
+    [true, true, ['New room', 'New link']],
+    [true, false, ['New room']],
+    [false, true, ['New link']],
     [false, false, []]
   ] as const)(
     'gates the creation menu with room=%s and manage=%s',
@@ -2550,6 +2551,15 @@ describe('RoomList', () => {
       const menu = document.querySelector<HTMLElement>(
         '[role="menu"][aria-label="Add to Projects"]'
       );
+      if (labels.length === 1) {
+        expect(menu).toBeNull();
+        expect(trigger).not.toHaveAttribute('aria-haspopup');
+        expect(trigger).not.toHaveAttribute('aria-expanded');
+        await vi.waitFor(() =>
+          expect(document.querySelector(room ? '#room-name' : '#sidebar-link-url')).not.toBeNull()
+        );
+        return;
+      }
       await expect.element(menu).toBeVisible();
       expect(
         Array.from(menu!.querySelectorAll('[role="menuitem"]')).map((item) =>
@@ -2605,7 +2615,7 @@ describe('RoomList', () => {
           Array.from(document.querySelectorAll('[role="menuitem"]')).map((item) =>
             item.textContent?.trim()
           )
-        ).toEqual(['Create link'])
+        ).toEqual(['New link'])
       );
       setPermissions(false, false);
       await vi.waitFor(() => {
@@ -2672,7 +2682,7 @@ describe('RoomList', () => {
     await userEvent.click(trigger);
     const newRoom = Array.from(
       document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')
-    ).find((item) => item.textContent?.trim() === 'Create room')!;
+    ).find((item) => item.textContent?.trim() === 'New room')!;
     await userEvent.click(newRoom);
     await vi.waitFor(() => expect(document.querySelector('#room-name')).not.toBeNull());
     const input = document.querySelector<HTMLInputElement>('#room-name')!;
@@ -2690,6 +2700,8 @@ describe('RoomList', () => {
       )
     );
     expect(mocks.roomCommandAPI.joinRoom).toHaveBeenCalledWith('created-room');
+    await vi.waitFor(() => expect(submit.textContent).toContain('Open room'));
+    await userEvent.click(submit);
     expect(mocks.goto).toHaveBeenCalledWith('/chat/-/created-room');
     expect(document.querySelector('[role="menu"]')).toBeNull();
   });
@@ -2702,6 +2714,7 @@ describe('RoomList', () => {
         {
           id: 'resources',
           name: 'Resources',
+          viewerCanCreateRoom: true,
           viewerCanManageGroup: true,
           roomIds: [],
           items: []
@@ -2733,7 +2746,7 @@ describe('RoomList', () => {
         );
       }
       const newLink = Array.from(document.querySelectorAll('button')).find(
-        (button) => button.textContent?.trim() === 'Create link'
+        (button) => button.textContent?.trim() === 'New link'
       );
       newLink!.click();
 
@@ -3162,7 +3175,7 @@ describe('RoomList', () => {
 
     const { container } = render(RoomList);
 
-    await expect.element(q(container, 'a[href$="/overview"]')).toBeInTheDocument();
+    await expect.element(q(container, 'a[href$="/rooms"]')).toBeInTheDocument();
     expect(container.querySelector('[data-testid="pane-section"]')).toBeNull();
   });
 
