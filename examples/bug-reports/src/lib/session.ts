@@ -1,9 +1,6 @@
-/** Each authorization owns one in-memory Chatto client and one public report room. */
+/** Open the report room and resolve the selected thread after authentication. */
 import '@chatto/client/svelte';
-import { createClient, type Server } from '@chatto/client';
-import { emptyServerSession } from '@chatto/client/server/sessions';
-import { persistedBearerSession } from '@chatto/client/auth/bearerSession';
-import { signOutServer } from '@chatto/client/auth/signOut';
+import type { Server } from '@chatto/client';
 import { Code, isConnectCode } from '@chatto/client/api/connect';
 import { createMemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
 import { createRoomDirectoryAPI, RoomDirectoryScope } from '@chatto/client/api/roomDirectory';
@@ -11,44 +8,8 @@ import { createRoomCommandAPI } from '@chatto/client/api/rooms';
 import { createRoomTimelineAPI } from '@chatto/client/api/roomTimeline';
 import { createThreadAPI, ThreadRootAuthorFilter } from '@chatto/client/api/threads';
 import { effect } from '@chatto/client/reactivity';
-import type { Login } from './signIn';
-import { serverOrigin, roomName, botName } from './config';
+import { roomName, botName } from './config';
 import { ReportError, reportRoot, selectRoom, threadKey, savedRoot, forbidden } from './reports';
-
-/** The session owns realtime and renewal until the page closes or signs out. */
-export function connect({ info, user, credentials }: Login) {
-  const client = createClient();
-  const id = crypto.randomUUID();
-  client.start();
-  client.registry.addServer(
-    { id, url: serverOrigin, name: info.name, iconUrl: null, addedAt: Date.now() },
-    {
-      ...emptyServerSession(),
-      ...persistedBearerSession(credentials),
-      userId: user.id,
-      userLogin: user.login,
-      userDisplayName: user.displayName,
-      userAvatarUrl: user.avatarUrl
-    },
-    { serverInfo: info }
-  );
-  const server = client.server(id);
-  if (!server) {
-    client.close();
-    throw new ReportError('We couldn’t open your conversation.');
-  }
-  return {
-    server,
-    user,
-    close(revoke = false) {
-      const entry = client.registry.getServer(id);
-      // Always release local credentials, even when remote revocation is offline.
-      if (revoke && entry) void signOutServer(entry, false).catch(() => undefined);
-      client.stop();
-      client.close();
-    }
-  };
-}
 
 /** Wait for the SDK's live state without polling or leaving a subscription behind. */
 async function waitForProjection(signal: AbortSignal, matches: () => boolean) {

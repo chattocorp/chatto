@@ -1,23 +1,20 @@
 <script lang="ts">
   import '../app.css';
-  import { onDestroy, tick } from 'svelte';
+  import { onMount, onDestroy, tick } from 'svelte';
   import Star from '$lib/Star.svelte';
   import SignIn from '$lib/SignIn.svelte';
   import Account from '$lib/Account.svelte';
   import Conversation from '$lib/Conversation.svelte';
   import { botName } from '$lib/config';
-  import {
-    connect,
-    openRoom,
-    resume,
-    earlierReports,
-    type ReportRoom,
-    type Report
-  } from '$lib/session';
+  import { openRoom, resume, earlierReports, type ReportRoom, type Report } from '$lib/session';
   import type { Login } from '$lib/signIn';
   import { remember, ReportError, unavailable } from '$lib/reports';
 
-  let session = $state.raw<ReturnType<typeof connect>>();
+  import { deviceSession, type DeviceSession } from '$lib/device';
+
+  let restoring = $state(true);
+  let revokeFailed = $state(false);
+  let session = $state.raw<DeviceSession>();
   let room = $state.raw<ReportRoom>();
   let choices = $state.raw<Report[]>([]);
   let rootId = $state<string | null>(null);
@@ -28,24 +25,36 @@
   let errorPanel = $state<HTMLDivElement>();
   let draft = $state('');
   let previousDraft: { key: string; rootId: string | null; text: string } | undefined;
-  let storageKey: string | undefined;
+
   let request: AbortController;
   let release: (() => void)[] = [];
   const viewer = $derived(session?.server.viewerUser ?? session?.user);
   const name = $derived(viewer?.displayName || viewer?.login || 'Account');
 
-  function accept(login: Login) {
-    const current = connect(login);
+  onMount(() => {
+    accept();
+    restoring = false;
+  });
+
+  function accept(login?: Login) {
+    const current = deviceSession(login);
+    if (typeof current === 'string') {
+      expired = current === 'expired';
+      return;
+    }
+    revokeFailed = false;
     session = current;
     expired = false;
     signedOut = false;
+    const expiredSession = () => {
+      // The registry can replace a store when a session is revoked.
+      queueMicrotask(() => {
+        if (session === current) leave(true);
+      });
+    };
     release = [
-      current.server.onSessionEnded(() => {
-        // Finish the SDK's session transition before disposing its registry.
-        queueMicrotask(() => {
-          if (session === current) leave(true);
-        });
-      }),
+      current.server.onSessionEnded(expiredSession),
+      current.server.onDispose(expiredSession),
       current.server.onRoomAccessLost((loss) => {
         if (loss.roomId === room?.roomId) fail(unavailable);
       }),
@@ -66,7 +75,7 @@
       const destination = await openRoom(session.server, signal);
       signal.throwIfAborted();
       room = destination;
-      storageKey = room.key;
+
       const result = await resume(destination, signal);
       signal.throwIfAborted();
       choices = result.choices;
@@ -124,10 +133,11 @@
     for (const unsubscribe of release) unsubscribe();
     release = [];
     previousDraft = sessionExpired && room ? { key: room.key, rootId, text: draft } : undefined;
-    if (!sessionExpired && storageKey) remember(storageKey, null);
-    storageKey = undefined;
+
     clear();
-    session?.close(!sessionExpired);
+    void session?.signOut(!sessionExpired).then((ok) => {
+      if (!session) revokeFailed = !ok;
+    });
     session = undefined;
     failure = '';
     expired = sessionExpired;
@@ -163,7 +173,12 @@
       />
     {/if}
   </header>
-  {#if !session}
+  {#if restoring}
+    <p role="status" class="mt-auto">Opening your conversation</p>
+  {:else if !session}
+    {#if revokeFailed}<p role="alert" class="notice">
+        Signed out on this device. We couldn’t confirm sign-out on Chatto.
+      </p>{/if}
     <SignIn {accept} {expired} {signedOut} />
   {:else if failure}
     <div role="alert" tabindex="-1" bind:this={errorPanel} class="notice mt-auto">

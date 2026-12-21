@@ -6,6 +6,7 @@ import ts from 'typescript-eslint';
 import svelteConfig from './svelte.config.js';
 
 export default [
+  { files: ['*.config.js'], languageOptions: { globals: globals.node } },
   { ignores: ['.svelte-kit/', 'build/'] },
   js.configs.recommended,
   ...ts.configs.recommended,

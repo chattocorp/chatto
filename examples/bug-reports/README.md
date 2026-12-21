@@ -36,13 +36,14 @@ Replace the example origin with the address of the site.
 PUBLIC_APP_ORIGIN=https://reports.example mise x -- pnpm --filter @chatto/bug-reports build
 ```
 
-Serve `examples/bug-reports/build/` at the origin root. No application server or client secret is necessary. Serve `/oauth/client-metadata.json` directly with status 200 and type `application/json`. Its client ID must match its public URL. Serve `/servers/callback?mode=popup` from `servers/callback.html` without a redirect. Keep the query in the browser. Exclude query strings from access logs. See [ADR-071](../../docs/adr/ADR-071-cimd-identified-open-oauth-clients.md).
+Serve `examples/bug-reports/build/` at the root of a dedicated origin. Set the HTTP response header `Content-Security-Policy: frame-ancestors 'none'` on all pages. Browsers ignore this directive in the static page’s metadata. SvelteKit includes the other policy directives and hashes in the files. No application server or client secret is necessary. Serve `/oauth/client-metadata.json` directly with status 200 and type `application/json`. Its client ID must match its public URL. Serve `/servers/callback?mode=popup` from `servers/callback.html` without a redirect. Keep the query in the browser. Exclude query strings from access logs. See [ADR-071](../../docs/adr/ADR-071-cimd-identified-open-oauth-clients.md).
 
 ## Privacy and recovery
 
 - The static host sees your IP address and the callback request. Chatto receives your handle, account details, messages and IP address.
 - Chatto contacts your handle domain, the PLC directory or your DID web host, and your personal data server (PDS). They see the Chatto server address. The PDS provides your public profile and avatar. Its authorization service sees your IP address when you approve sign-in.
 - ChattoBot is an AI assistant. Its AI provider processes messages that it answers. External links open only when you follow them. The destination sees your IP address.
-- Credentials and drafts stay in memory. Reloading requires sign-in. SvelteKit keeps scroll and navigation state in tab storage. The app saves the thread ID under a key for the server, viewer, room and bot. **Sign out** and **New conversation** forget that ID. They leave the thread in Chatto.
+- This browser stores the Chatto session and current conversation ID in local storage. The session includes the server address, account summary and renewable credentials. Scripts on this origin can read them. SvelteKit keeps scroll and navigation state in tab storage. Drafts stay in memory.
+- Reloading restores the session. A rejected renewal requires sign-in again. A loopback session lasts at most 24 hours. **Sign out** requests revocation and clears the local session and conversation ID even if the request fails. It leaves the thread and the separate Chatto browser session on the server.
 - Without a saved ID, the app looks for followed threads that you started with the bot mention. It opens a single match or shows up to three choices. Unfollowed threads and simultaneous starts on other devices can lead to separate conversations.
 - **Try again** reuses the same send for up to 30 minutes. If a response is lost, check Chatto before you remove the message or start a separate send.

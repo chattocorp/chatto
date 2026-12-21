@@ -66,17 +66,6 @@ export function threadKey(viewerId: string, roomId: string, botId: string) {
   return prefix + JSON.stringify([viewerId, roomId, botId]);
 }
 
-/** A storage failure only disables the shortcut. Sign-in still works. */
-export function returningVisitor() {
-  try {
-    return Object.keys(localStorage).some(
-      (key) => key.startsWith(prefix) && localStorage.getItem(key)
-    );
-  } catch {
-    return false;
-  }
-}
-
 export function savedRoot(key: string) {
   try {
     return localStorage.getItem(key);
