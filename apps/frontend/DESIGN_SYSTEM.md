@@ -185,44 +185,44 @@ rows without handles, for example for archived rooms.
 
 ## Choosing A Primitive
 
-| Need                                        | Use                                                                                    | Avoid                                                         |
-| ------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Committed text action or button-like link   | `Button` from `$lib/ui/form`                                                           | Rebuilding `btn-*` recipes in feature code                    |
-| Form field                                  | `TextInput`, `TextArea`, `Select`, `Combobox`, `Checkbox`, or `RangeField`             | Raw controls unless the interaction is genuinely specialized  |
-| Short, visible settings choice list         | `ChoiceRow` inside a `radiogroup`                                                      | Repeating indicator and selected-state markup                 |
-| Compact choice from a long or variable list | `Select`                                                                               | Expanding every device or option into a separate row          |
-| Compact one-of-many mode                    | `SegmentedControl`                                                                     | Separate buttons or independently styled chips                |
-| Sections of one resource page               | `TabNav` in the `tabs` snippet of `PaneHeader`, with one route for each section        | `SegmentedControl` or buttons that switch content in place    |
-| Selectable non-table collection             | `selectable-list` and `selectable-list-item`                                           | Feature-local hover recipes                                   |
-| Newest-first activity record                | `ActivityListRow` inside `selectable-list`                                             | Repeating row, unread, pending, and action-shell recipes      |
-| List whose order users change               | `SortableRow`                                                                          | A second drag, keyboard or move-menu implementation           |
-| Modal form                                  | `FormDialog`                                                                           | A dialog containing an unrelated hand-rolled form footer      |
-| Confirmation                                | `ConfirmDialog`                                                                        | A custom destructive modal                                    |
-| General dialog                              | `Dialog`; `BottomSheet` for touch-specific presentation                                | Fixed-position modal shells                                   |
-| Floating menu or tooltip                    | `ContextMenu`, `HelpTooltip`, or `FloatingPopover`                                     | Hand-written fixed positioning and z-index                    |
-| Context-menu command                        | `MenuItem` inside `MenuSection`                                                        | `sidebar-item` or repeated icon and state markup              |
-| Static fact with an icon, beside commands   | `InfoRow` inside `info-row-list`                                                       | Hand-built icon rows or local spacing beside menu entries     |
-| Standard pane page                          | `PageTitle`, `PaneHeader`, `PaneContent`, and titled `Panel` sections                  | Hand-rolled page widths, scrolling, and section cards         |
-| Pane title and toolbar                      | `PaneHeader` with `HeaderIconButton` actions                                           | Textual primary actions in the pane header                    |
-| Named panel toggles in a pane header        | `pane-header-label-button`; show the label with a `pane-header` query                  | Labels that push the title out of a narrow header             |
-| Inline icon action with standard hit area   | `icon-action`                                                                          | Repeating hit-area, hover, and pressed classes                |
-| Destructive inline icon action              | `icon-action icon-action-danger`                                                       | A local `hover:text-danger`, which the shared hover overrides |
-| Icon-only committed action                  | `Button size="icon"` with `label`                                                      | `btn-*` recipes on a raw square button                        |
-| Mini icon action directly beside a value    | `mini-icon-action`                                                                     | Adding padding, a background fill, or press scaling           |
-| Icon action inside a text field             | `TextInput` `leading` or `trailing` snippet with a `field-action` button               | A borderless input inside a hand-built frame                  |
-| Global app-header icon                      | `app-header-icon`                                                                      | `icon-action` with compensating margins                       |
-| Durable content container                   | `Panel` or `panel-shell`                                                               | Ad hoc card borders, radius, and elevation                    |
-| Compact nested row                          | `surface-box`                                                                          | A panel nested inside another panel                           |
-| Name for a group of items                   | `section-label` with a text colour                                                     | Repeating `text-xs` uppercase recipes                         |
-| Status or scope label                       | `Pill`; `ToggleChip` when independently interactive                                    | One-off colored badges                                        |
-| Inline contextual notice                    | `Hint`                                                                                 | A panel used as an alert                                      |
-| Short note below a form or action           | `Hint` with `plain`                                                                    | A boxed `Hint` or hand-styled muted paragraph                 |
-| Transient feedback                          | `toast`                                                                                | Persistent inline copy that disappears automatically          |
-| Empty collection or search result           | `EmptyState`                                                                           | Bespoke centered placeholder markup                           |
-| Loading content                             | `LoadingDots` sized to the content area                                                | Rows shaped like future content; `LoadingFog` on non-media    |
-| Loading conversation timeline               | `LoadingDots` at the bottom of the timeline                                            | A fixed-height placeholder block                              |
-| Loading image                               | A stable image frame with `LoadingFog` until load, then the existing fallback on error | An image with no reserved size                                |
-| Part or its data failed to load             | `LoadRetry` in place of the part                                                       | A hand-built message and Retry button                         |
+| Need                                        | Use                                                                             | Avoid                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Committed text action or button-like link   | `Button` from `$lib/ui/form`                                                    | Rebuilding `btn-*` recipes in feature code                   |
+| Form field                                  | `TextInput`, `TextArea`, `Select`, `Combobox`, `Checkbox`, or `RangeField`      | Raw controls unless the interaction is genuinely specialized |
+| Short, visible settings choice list         | `ChoiceRow` inside a `radiogroup`                                               | Repeating indicator and selected-state markup                |
+| Compact choice from a long or variable list | `Select`                                                                        | Expanding every device or option into a separate row         |
+| Compact one-of-many mode                    | `SegmentedControl`                                                              | Separate buttons or independently styled chips               |
+| Sections of one resource page               | `TabNav` in the `tabs` snippet of `PaneHeader`, with one route for each section | `SegmentedControl` or buttons that switch content in place   |
+| Selectable non-table collection             | `selectable-list` and `selectable-list-item`                                    | Feature-local hover recipes                                  |
+| List whose order users change               | `SortableRow`                                                              | A second drag, keyboard or move-menu implementation           |
+| Newest-first activity record                | `ActivityListRow` inside `selectable-list`                                      | Repeating row, unread, pending, and action-shell recipes     |
+| Modal form                                  | `FormDialog`                                                                    | A dialog containing an unrelated hand-rolled form footer     |
+| Confirmation                                | `ConfirmDialog`                                                                 | A custom destructive modal                                   |
+| General dialog                              | `Dialog`; `BottomSheet` for touch-specific presentation                         | Fixed-position modal shells                                  |
+| Floating menu or tooltip                    | `ContextMenu`, `HelpTooltip`, or `FloatingPopover`                              | Hand-written fixed positioning and z-index                   |
+| Context-menu command                        | `MenuItem` inside `MenuSection`                                                 | `sidebar-item` or repeated icon and state markup             |
+| Static fact with an icon, beside commands   | `InfoRow` inside `info-row-list`                                                | Hand-built icon rows or local spacing beside menu entries    |
+| Standard pane page                          | `PageTitle`, `PaneHeader`, `PaneContent`, and titled `Panel` sections           | Hand-rolled page widths, scrolling, and section cards        |
+| Pane title and toolbar                      | `PaneHeader` with `IconButton size="header"` actions                            | Textual primary actions in the pane header                   |
+| Named panel toggles in a pane header        | `pane-header-label-button`; show the label with a `pane-header` query           | Labels that push the title out of a narrow header            |
+| Quiet icon-only action                      | `IconButton`; `tone="danger"` for a destructive action                          | A raw button with `icon-action` or local hover colours       |
+| Icon-only committed action                  | `Button size="icon"` with `label`                                               | `btn-*` recipes on a raw square button                       |
+| Mini icon action directly beside a value    | `mini-icon-action`                                                              | Adding padding, a background fill, or press scaling          |
+| Icon action inside a text field             | `TextInput` `leading` or `trailing` snippet with `IconButton size="sm"`         | A borderless input inside a hand-built frame                 |
+| Global app-header icon                      | `app-header-icon`                                                               | `IconButton` with compensating margins                       |
+| Durable content container                   | `Panel` or `panel-shell`                                                        | Ad hoc card borders, radius, and elevation                   |
+| Compact nested row                          | `surface-box`                                                                   | A panel nested inside another panel                          |
+
+| Name for a group of items | `section-label` with a text colour | Repeating `text-xs` uppercase recipes |
+| Status or scope label | `Pill`; `ToggleChip` when independently interactive | One-off colored badges |
+| Inline contextual notice | `Hint` | A panel used as an alert |
+| Short note below a form or action | `Hint` with `plain` | A boxed `Hint` or hand-styled muted paragraph |
+| Transient feedback | `toast` | Persistent inline copy that disappears automatically |
+| Empty collection or search result | `EmptyState` | Bespoke centered placeholder markup |
+| Loading content | `LoadingDots` sized to the content area | Rows shaped like future content; `LoadingFog` on non-media |
+| Loading conversation timeline | `LoadingDots` at the bottom of the timeline | A fixed-height placeholder block |
+| Loading image | A stable image frame with `LoadingFog` until load, then the existing fallback on error | An image with no reserved size |
+| Part or its data failed to load | `LoadRetry` in place of the part | A hand-built message and Retry button |
 
 `LoadRetry` also retries without the user while the tab is visible. Set
 `autoRetry` to false when another attempt cannot repair the failure, such as

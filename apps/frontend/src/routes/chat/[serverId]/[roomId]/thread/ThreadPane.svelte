@@ -14,7 +14,7 @@
   import type { ThreadPanePresentation } from '$lib/state/userPreferences.svelte';
   import { threadPaneWidth } from '$lib/state/threadPaneWidth.svelte';
   import { THREAD_PANE_MAX_WIDTH, THREAD_PANE_MIN_WIDTH } from '$lib/storage/threadPaneWidth';
-  import { PaneHeader, HeaderIconButton, FloatingPopover } from '$lib/ui';
+  import { PaneHeader, IconButton, FloatingPopover } from '$lib/ui';
   import { expoOutTransition } from '$lib/ui/motion';
   import ResizeHandle from '$lib/components/ResizeHandle.svelte';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
@@ -328,14 +328,16 @@
               {/if}
             </div>
           {/if}
-          <HeaderIconButton
+          <IconButton
+            size="header"
             icon={threadFollow.following ? 'icon-[uil--bell]' : 'icon-[uil--bell-slash]'}
             label={threadFollow.following ? m('room.thread.unfollow') : m('room.thread.follow')}
             onclick={() => void threadFollow.toggle()}
             disabled={threadFollow.pending}
           />
           <div class="hidden lg:contents">
-            <HeaderIconButton
+            <IconButton
+              size="header"
               icon="icon-[uil--times]"
               label={m('room.thread.close')}
               onclick={onClose}

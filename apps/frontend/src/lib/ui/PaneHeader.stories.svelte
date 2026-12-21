@@ -2,7 +2,7 @@
   import AccountName from '$lib/components/users/AccountName.svelte';
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import PaneHeader from './PaneHeader.svelte';
-  import HeaderIconButton from './HeaderIconButton.svelte';
+  import IconButton from './IconButton.svelte';
 
   const componentDescription = `
     Use PaneHeader for the top bar of a pane, detail view, or narrow workflow. It owns title,
@@ -45,8 +45,8 @@
   <div class="w-[480px] rounded-md border border-border">
     <PaneHeader title="Thread in #pico-8" onBack={() => {}} backLabel="Back to room">
       {#snippet actions()}
-        <HeaderIconButton icon="icon-[uil--bell]" label="Unfollow thread" />
-        <HeaderIconButton icon="icon-[uil--times]" label="Close thread" />
+        <IconButton size="header" icon="icon-[uil--bell]" label="Unfollow thread" />
+        <IconButton size="header" icon="icon-[uil--times]" label="Close thread" />
       {/snippet}
     </PaneHeader>
   </div>
@@ -56,9 +56,9 @@
   <div class="w-[480px] rounded-md border border-border">
     <PaneHeader title="#general" subtitle="Public · 142 members">
       {#snippet actions()}
-        <HeaderIconButton icon="icon-[uil--bell]" label="Notifications" />
-        <HeaderIconButton icon="icon-[uil--sign-out-alt]" label="Leave room" />
-        <HeaderIconButton icon="icon-[uil--cog]" label="Room settings" />
+        <IconButton size="header" icon="icon-[uil--bell]" label="Notifications" />
+        <IconButton size="header" icon="icon-[uil--sign-out-alt]" label="Leave room" />
+        <IconButton size="header" icon="icon-[uil--cog]" label="Room settings" />
       {/snippet}
     </PaneHeader>
   </div>
@@ -76,13 +76,13 @@
   <div class="w-[390px] max-w-full resize-x overflow-auto rounded-md border border-border">
     <PaneHeader title="#general-discussion" collapseActions>
       {#snippet actions()}
-        <HeaderIconButton icon="icon-[uil--users-alt]" label="Hide members" tone="active" />
-        <HeaderIconButton icon="icon-[uil--search]" label="Search" />
-        <HeaderIconButton icon="icon-[uil--phone]" label="Call" />
-        <HeaderIconButton icon="icon-[uil--sign-out-alt]" label="Leave room" />
+        <IconButton size="header" icon="icon-[uil--users-alt]" label="Hide members" tone="active" />
+        <IconButton size="header" icon="icon-[uil--search]" label="Search" />
+        <IconButton size="header" icon="icon-[uil--phone]" label="Call" />
+        <IconButton size="header" icon="icon-[uil--sign-out-alt]" label="Leave room" />
       {/snippet}
       {#snippet collapsedActions()}
-        <HeaderIconButton icon="icon-[uil--phone]" label="Call" />
+        <IconButton size="header" icon="icon-[uil--phone]" label="Call" />
       {/snippet}
     </PaneHeader>
   </div>

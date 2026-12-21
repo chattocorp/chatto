@@ -25,7 +25,7 @@ and exposes a typed API for text manipulation (mentions, emoji, drafts).
   import { Plugin, PluginKey } from '@tiptap/pm/state';
   import { CODE_LANGUAGE_OPTIONS, ensureCodeLanguagesLoaded } from '$lib/codeHighlighting';
   import { m } from '$lib/i18n/messages';
-  import { ScrollFader } from '$lib/ui';
+  import { IconButton, ScrollFader } from '$lib/ui';
   import type {
     ComposerEditorApi,
     ComposerEditorProps,
@@ -653,26 +653,18 @@ and exposes a typed API for text manipulation (mentions, emoji, drafts).
           onblur={applyLinkHref}
           class="input w-48 min-w-0 px-2 text-xs"
         />
-        <button
-          type="button"
-          aria-label={m('composer.open_link')}
-          title={m('composer.open_link')}
+        <IconButton
+          icon="icon-[uil--external-link-alt]"
+          label={m('composer.open_link')}
           disabled={!activeLinkHref}
           onclick={openActiveLink}
-          class="icon-action"
-        >
-          <span aria-hidden="true" class="iconify icon-[uil--external-link-alt] text-base"></span>
-        </button>
-        <button
-          type="button"
-          aria-label={m('composer.remove_link')}
-          title={m('composer.remove_link')}
+        />
+        <IconButton
+          icon="icon-[uil--link-broken]"
+          label={m('composer.remove_link')}
           disabled={!editable || readOnly}
           onclick={removeLink}
-          class="icon-action"
-        >
-          <span aria-hidden="true" class="iconify icon-[uil--link-broken] text-base"></span>
-        </button>
+        />
       </div>
     </div>
   {/if}
