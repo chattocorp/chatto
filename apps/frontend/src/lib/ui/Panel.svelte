@@ -31,7 +31,7 @@ their frames.
     count?: number;
     children: Snippet;
     actions?: Snippet;
-    /** Let short titles use their natural width so actions stay alongside them when they fit. */
+    /** Use the natural title width and keep actions end-aligned, even if they wrap. */
     compactActions?: boolean;
     noPadding?: boolean;
     /** Let a dense child, such as a matrix, fill a flex page's remaining height. */
@@ -87,7 +87,7 @@ their frames.
         {/if}
       </div>
       {#if actions}
-        <div class="flex items-center gap-2">
+        <div class={['flex items-center gap-2', compactActions && 'ms-auto']}>
           {@render actions()}
         </div>
       {/if}

@@ -340,6 +340,11 @@
 /* Header-line action; does not increase a panel title row's height. */
 @utility btn-compact {
   @apply min-h-6 min-w-0 rounded-md px-2 py-0.5 text-xs;
+
+  /* Panel header links and commands share a quiet surface on interaction. */
+  &.btn-ghost {
+    @apply hover:bg-surface-emphasized hover:text-text-top active:bg-surface-strong;
+  }
 }
 
 @utility btn-lg {

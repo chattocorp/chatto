@@ -44,6 +44,20 @@ describe('ServerOverviewRooms', () => {
     await expect.element(page.getByText('No rooms in this server yet.')).not.toBeInTheDocument();
   });
 
+  it('aligns the header link with the row action in both directions', () => {
+    const { container, getByRole } = preview([room('design')]);
+    const link = getByRole('link', { name: 'Show all rooms' }).element();
+    const join = getByRole('button', { name: 'Join design' }).element();
+    for (const inPane of [false, true]) {
+      container.classList.toggle('pane-content', inPane);
+      for (const dir of ['ltr', 'rtl']) {
+        container.dir = dir;
+        const end = dir === 'rtl' ? 'left' : 'right';
+        expect(link.getBoundingClientRect()[end]).toBeCloseTo(join.getBoundingClientRect()[end]);
+      }
+    }
+  });
+
   it('keeps the Overview link in the empty panel after joining every room', async () => {
     const { getByRole } = preview([room('general', { viewerIsMember: true })]);
     await expect

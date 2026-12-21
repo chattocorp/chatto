@@ -99,7 +99,7 @@
 
 <li
   data-press-surface
-  class="relative grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 selectable-list-item px-2 py-2 @min-[40rem]:h-10 @min-[40rem]:grid-cols-[1.25rem_minmax(0,14rem)_minmax(0,1fr)_4rem_6.5rem] @min-[40rem]:py-1"
+  class="relative grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 selectable-list-item py-2 ps-2 pe-4 max-md:in-[.pane-content]:pe-3 @min-[40rem]:h-10 @min-[40rem]:grid-cols-[1.25rem_minmax(0,14rem)_minmax(0,1fr)_4rem_6.5rem] @min-[40rem]:py-1"
 >
   <span class="flex size-5 items-center justify-center text-muted/70">
     {#if joined && activeCall && room.format === RoomFormat.CALL}

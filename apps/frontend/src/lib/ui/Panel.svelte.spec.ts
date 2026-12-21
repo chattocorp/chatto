@@ -89,8 +89,12 @@ describe('Panel inset structure', () => {
     expect(sameLine()).toBe(false);
     await rerender({ compactActions: true });
     expect(sameLine()).toBe(true);
+    const endGap = () =>
+      container.getBoundingClientRect().right - action.getBoundingClientRect().right;
+    const inlineGap = endGap();
     container.style.width = '150px';
     expect(sameLine()).toBe(false);
+    expect(endGap()).toBeCloseTo(inlineGap);
   });
 
   it('flattens page panels on narrow touch and mouse screens while standalone panels keep their frames', async () => {
