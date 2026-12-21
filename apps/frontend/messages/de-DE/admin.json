@@ -623,6 +623,7 @@
       "to_group": "In Gruppe verschieben…",
       "move": "{name} verschieben",
       "destination": "Zielgruppe",
+      "select_group": "Gruppe auswählen",
       "room_warning": "Der Raum kommt ans Ende der Gruppe. Die Berechtigungen der neuen Gruppe gelten. Andere Personen können den Raum dann eventuell sehen oder ihm beitreten.",
       "link_warning": "Der Link kommt ans Ende der Gruppe.",
       "move_room": "Raum verschieben",

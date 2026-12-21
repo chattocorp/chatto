@@ -647,6 +647,7 @@
       "to_group": "Przenieś do grupy…",
       "move": "Przenieś {name}",
       "destination": "Grupa docelowa",
+      "select_group": "Wybierz grupę",
       "room_warning": "Pokój trafi na koniec grupy. Zaczną obowiązywać uprawnienia nowej grupy, więc inne osoby mogą zobaczyć pokój lub do niego dołączyć.",
       "link_warning": "Link trafi na koniec grupy.",
       "move_room": "Przenieś pokój",

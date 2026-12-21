@@ -623,6 +623,7 @@
       "to_group": "Movi al grupo…",
       "move": "Movi {name}",
       "destination": "Celgrupo",
+      "select_group": "Elektu grupon",
       "room_warning": "La ĉambro moviĝos al la fino de la grupo. La permesoj de la nova grupo validos, do aliaj homoj eble povos vidi la ĉambron aŭ aliĝi al ĝi.",
       "link_warning": "La ligilo moviĝos al la fino de la grupo.",
       "move_room": "Movi ĉambron",

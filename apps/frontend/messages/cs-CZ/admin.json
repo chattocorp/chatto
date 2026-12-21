@@ -647,6 +647,7 @@
       "to_group": "Přesunout do skupiny…",
       "move": "Přesunout {name}",
       "destination": "Cílová skupina",
+      "select_group": "Vyberte skupinu",
       "room_warning": "Místnost se přesune na konec skupiny. Použijí se oprávnění nové skupiny, takže místnost mohou vidět nebo se k ní připojit i jiní lidé.",
       "link_warning": "Odkaz se přesune na konec skupiny.",
       "move_room": "Přesunout místnost",

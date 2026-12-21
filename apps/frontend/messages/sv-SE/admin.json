@@ -623,6 +623,7 @@
       "to_group": "Flytta till grupp…",
       "move": "Flytta {name}",
       "destination": "Målgrupp",
+      "select_group": "Välj en grupp",
       "room_warning": "Rummet hamnar sist i gruppen. Den nya gruppens behörigheter gäller, så andra personer kan få se eller gå med i rummet.",
       "link_warning": "Länken hamnar sist i gruppen.",
       "move_room": "Flytta rum",

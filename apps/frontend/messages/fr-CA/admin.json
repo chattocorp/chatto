@@ -623,6 +623,7 @@
       "to_group": "Déplacer vers un groupe…",
       "move": "Déplacer {name}",
       "destination": "Groupe de destination",
+      "select_group": "Sélectionnez un groupe",
       "room_warning": "La salle sera placée à la fin du groupe. Les permissions du nouveau groupe s’appliqueront. D’autres personnes pourront donc voir ou rejoindre la salle.",
       "link_warning": "Le lien sera placé à la fin du groupe.",
       "move_room": "Déplacer la salle",

@@ -623,6 +623,7 @@
       "to_group": "Sposta nel gruppo…",
       "move": "Sposta {name}",
       "destination": "Gruppo di destinazione",
+      "select_group": "Seleziona un gruppo",
       "room_warning": "La stanza andrà in fondo al gruppo. Verranno applicati i permessi del nuovo gruppo, quindi altre persone potrebbero vederla o accedervi.",
       "link_warning": "Il link andrà in fondo al gruppo.",
       "move_room": "Sposta stanza",

@@ -298,7 +298,9 @@
               size="compact"
               onclick={() => (dialog = { kind: 'unarchive', id: item.id, archived: true })}
               ><span aria-hidden="true" class="iconify icon-[uil--history] rtl:-scale-x-100"
-              ></span>{m('admin.rooms_admin.unarchive_room')}</Button
+              ></span><span class="hidden @min-[40rem]:inline"
+                >{m('admin.rooms_admin.unarchive_room')}</span
+              ></Button
             >
           {/if}
         {/snippet}
@@ -343,7 +345,7 @@
       <Select
         id="destination-group"
         label={m('admin.layout.destination')}
-        placeholder={m('admin.layout.destination')}
+        placeholder={m('admin.layout.select_group')}
         bind:value={destination}
         options={destinations}
       />

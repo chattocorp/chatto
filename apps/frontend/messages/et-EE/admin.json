@@ -623,6 +623,7 @@
       "to_group": "Teisalda rühma…",
       "move": "Teisalda {name}",
       "destination": "Sihtrühm",
+      "select_group": "Vali rühm",
       "room_warning": "Ruum liigub rühma lõppu. Kehtima hakkavad uue rühma õigused, mistõttu võivad teised inimesed ruumi näha või sellega liituda.",
       "link_warning": "Link liigub rühma lõppu.",
       "move_room": "Teisalda ruumi",

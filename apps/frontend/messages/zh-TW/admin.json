@@ -611,6 +611,7 @@
       "to_group": "移至群組…",
       "move": "移動 {name}",
       "destination": "目的地群組",
+      "select_group": "選取群組",
       "room_warning": "聊天室將移至群組末端。新群組的權限將生效，因此其他人可能可以查看或加入此聊天室。",
       "link_warning": "連結將移至群組末端。",
       "move_room": "移動聊天室",

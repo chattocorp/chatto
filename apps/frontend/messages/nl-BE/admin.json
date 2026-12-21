@@ -623,6 +623,7 @@
       "to_group": "Naar groep verplaatsen…",
       "move": "{name} verplaatsen",
       "destination": "Doelgroep",
+      "select_group": "Selecteer een groep",
       "room_warning": "De kamer komt onderaan de groep. De rechten van de nieuwe groep gelden, waardoor andere mensen de kamer mogelijk kunnen zien of betreden.",
       "link_warning": "De link komt onderaan de groep.",
       "move_room": "Kamer verplaatsen",

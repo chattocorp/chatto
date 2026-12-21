@@ -623,6 +623,7 @@
       "to_group": "Gruba taşı…",
       "move": "{name} öğesini taşı",
       "destination": "Hedef grup",
+      "select_group": "Bir grup seçin",
       "room_warning": "Oda grubun sonuna taşınır. Yeni grubun izinleri geçerli olur. Bu nedenle başka kişiler odayı görebilir veya odaya katılabilir.",
       "link_warning": "Bağlantı grubun sonuna taşınır.",
       "move_room": "Odayı taşı",

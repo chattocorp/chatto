@@ -611,6 +611,7 @@
       "to_group": "移至群组…",
       "move": "移动 {name}",
       "destination": "目标群组",
+      "select_group": "选择群组",
       "room_warning": "聊天室将移至群组末尾。新群组的权限将生效，因此其他人可能可以查看或加入此聊天室。",
       "link_warning": "链接将移至群组末尾。",
       "move_room": "移动聊天室",

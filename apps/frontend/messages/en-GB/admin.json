@@ -623,6 +623,7 @@
       "to_group": "Move to group…",
       "move": "Move {name}",
       "destination": "Destination group",
+      "select_group": "Select a group",
       "room_warning": "The room goes to the end of the group. The permissions of the new group apply, so different people may be able to see or join it.",
       "link_warning": "The link goes to the end of the group.",
       "move_room": "Move room",

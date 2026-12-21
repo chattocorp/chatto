@@ -597,6 +597,9 @@ test.describe('Room Layout', () => {
       });
       await expect(handle('Docs')).toBeVisible();
       await dragWithPointer(page, handle('Docs'), editor.roomRow('general'), 0.2);
+      const floating = page.locator('#dnd-action-dragged-el');
+      await expect(floating).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(floating.locator(':scope > div').first()).toHaveCSS('display', 'grid');
       await expect(page.locator('ul > li[data-sort-id]').last()).toContainText('general');
       await page.mouse.up();
       await expect.poll(() => requests.length).toBe(1);
@@ -612,6 +615,9 @@ test.describe('Room Layout', () => {
         ]);
         await editor.menu('Docs');
         await page.getByRole('menuitem', { name: 'Move to group…' }).click();
+        await expect(page.getByLabel('Destination group').locator('option:checked')).toHaveText(
+          'Select a group'
+        );
         await page.locator('#destination-group').selectOption({ label: 'Projects' });
         await editor.dialog.getByRole('button', { name: 'Move link' }).click();
         await expect(sidebarGroup(member, 'Projects').getByText('Docs')).toBeVisible();

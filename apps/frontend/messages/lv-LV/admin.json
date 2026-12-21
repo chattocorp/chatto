@@ -635,6 +635,7 @@
       "to_group": "Pārvietot uz grupu…",
       "move": "Pārvietot {name}",
       "destination": "Mērķa grupa",
+      "select_group": "Atlasiet grupu",
       "room_warning": "Telpa tiks pārvietota uz grupas beigām. Būs spēkā jaunās grupas atļaujas, tāpēc citi cilvēki varēs redzēt telpu vai tai pievienoties.",
       "link_warning": "Saite tiks pārvietota uz grupas beigām.",
       "move_room": "Pārvietot telpu",
