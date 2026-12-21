@@ -167,3 +167,28 @@ it('ignores a move response after access to the snapshot ends', async () => {
   await saving;
   expect(store.groups).toEqual([]);
 });
+
+it('waits for the replacing projection refresh before completing a create', async () => {
+  const first = Promise.withResolvers<AdminRoomGroup[]>();
+  const latest = Promise.withResolvers<AdminRoomGroup[]>();
+  const created = group('new', []);
+  const { client } = makeClient();
+  client.createRoomGroup = vi.fn().mockResolvedValue(created);
+  client.listRoomGroups = vi
+    .fn()
+    .mockReturnValueOnce(first.promise)
+    .mockReturnValueOnce(latest.promise);
+  const store = new AdminRoomLayoutStore(client);
+  const complete = vi.fn();
+  const creating = store.createGroup('new').then(complete);
+  await settle();
+  const refreshing = store.refresh();
+  first.resolve([]);
+  await settle();
+  await settle();
+  expect(complete).not.toHaveBeenCalled();
+  latest.resolve([created]);
+  await Promise.all([creating, refreshing]);
+  expect(store.groups).toEqual([created]);
+  expect(complete).toHaveBeenCalledWith(created);
+});

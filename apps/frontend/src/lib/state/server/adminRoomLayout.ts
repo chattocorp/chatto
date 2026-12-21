@@ -35,6 +35,7 @@ export class AdminRoomLayoutStore {
   }
 
   #loadId = 0;
+  #latest?: Promise<void>;
   #generation = 0;
   #timer: ReturnType<typeof setTimeout> | undefined;
   constructor(private readonly api: AdminRoomLayoutAPI) {}
@@ -50,23 +51,29 @@ export class AdminRoomLayoutStore {
   async refreshPermissions() {
     await this.refresh(true);
   }
-  async refresh(reauthorize = false) {
-    const id = ++this.#loadId;
+  /** Superseded readers also wait for the snapshot that will be displayed. */
+  refresh(reauthorize = false): Promise<void> {
+    this.#latest = this.#load(++this.#loadId, reauthorize);
+    return this.#latest;
+  }
+  async #load(id: number, reauthorize: boolean): Promise<void> {
     this.isRefreshing = true;
     try {
       const groups = await this.api.listRoomGroups();
-      if (id !== this.#loadId) return;
+      if (id !== this.#loadId) return this.#latest;
       this.groups = groups;
       this.initialized = true;
       this.error = null;
     } catch (error) {
-      if (id !== this.#loadId) return;
+      if (id !== this.#loadId) return this.#latest;
       if (
         reauthorize ||
         isConnectCode(error, Code.PermissionDenied) ||
         isConnectCode(error, Code.NotFound)
-      )
+      ) {
         this.groups = [];
+        this.initialized = false;
+      }
       this.error = error;
     } finally {
       if (id === this.#loadId) this.isRefreshing = false;
@@ -79,6 +86,7 @@ export class AdminRoomLayoutStore {
   deactivateProjectionRefresh() {
     clearTimeout(this.#timer);
     this.#loadId++;
+    this.#latest = undefined;
     this.#generation++;
     this.isRefreshing = false;
   }
@@ -87,6 +95,7 @@ export class AdminRoomLayoutStore {
     const groups = await this.api.moveRoomGroup({ groupId, beforeGroupId });
     if (generation !== this.#generation) return;
     this.#loadId++;
+    this.#latest = undefined;
     this.isRefreshing = false;
     this.groups = groups;
   }
