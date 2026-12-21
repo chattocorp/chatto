@@ -1141,9 +1141,8 @@ test.describe('Room Layout', () => {
 
       // User B opens the server
       await withServerUser(browser!, serverURL, async ({ page: page2 }) => {
-        // Navigate to the Overview page (where the room directory now lives)
-        await page2.goto(routes.serverOverview);
-        await expect(page2.getByRole('heading', { name: 'Overview' })).toBeVisible();
+        await page2.goto(routes.serverRooms);
+        await expect(page2.getByRole('heading', { name: 'Rooms', level: 1 })).toBeVisible();
 
         // The non-archived room should be visible in the directory (not yet
         // joined by User B). Scope to the directory list because the sidebar
@@ -1284,7 +1283,7 @@ test.describe('Room Layout', () => {
     });
   });
 
-  test.describe('Overview — Join all (group)', () => {
+  test.describe('Rooms — Join all (group)', () => {
     test('one click joins every joinable room in the group', async ({
       page,
       browser,
@@ -1304,9 +1303,8 @@ test.describe('Room Layout', () => {
         browser!,
         serverURL,
         async ({ page: page2 }) => {
-          // Go to the server Overview (which hosts the room directory).
-          await page2.goto(routes.serverOverview);
-          await expect(page2.getByRole('heading', { name: 'Overview' })).toBeVisible({
+          await page2.goto(routes.serverRooms);
+          await expect(page2.getByRole('heading', { name: 'Rooms', level: 1 })).toBeVisible({
             timeout: TIMEOUTS.UI_STANDARD
           });
 
@@ -1314,19 +1312,8 @@ test.describe('Room Layout', () => {
           const joinAll = page2.getByRole('button', { name: 'Join all' }).first();
           await expect(joinAll).toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
           await joinAll.click();
-          // Move the cursor off the group card so no row stays in :hover
-          // (which would swap a freshly-joined row's button label from
-          // "Joined" to "Leave" and break the regex below).
-          await page2.mouse.move(0, 0);
-
-          // After the bulk join finishes, the rows for all three rooms
-          // should render the "Joined" pill in the directory. The
-          // button's accessible name resolves to its visible text
-          // ("Joined" when off-hover, "Leave" on hover); we matched the
-          // hover away above so the off-hover label is stable.
           for (const name of ['alpha', 'bravo', 'charlie']) {
-            const row = page2.locator('li', { hasText: `# ${name}` });
-            await expect(row.getByRole('button', { name: 'Joined' })).toBeVisible({
+            await expect(page2.getByRole('button', { name: `Joined: leave ${name}` })).toBeVisible({
               timeout: TIMEOUTS.REALTIME_EVENT
             });
           }

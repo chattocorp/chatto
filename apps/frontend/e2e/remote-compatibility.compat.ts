@@ -97,8 +97,11 @@ test.describe('supported release baseline', () => {
       ).toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
 
       // Exercise the current room directory and join flow against the released server.
-      const generalRoom = page.getByRole('listitem').filter({ hasText: '# general' });
-      await generalRoom.getByRole('button', { name: 'Join' }).click();
+      await page
+        .getByTestId('server-sidebar')
+        .getByRole('link', { name: 'Rooms', exact: true })
+        .click();
+      await page.getByRole('button', { name: 'Join general', exact: true }).click();
       await expect(chatPage.roomList.getByRole('link', { name: '# general' })).toBeVisible({
         timeout: TIMEOUTS.REALTIME_EVENT
       });

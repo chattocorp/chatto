@@ -23,10 +23,10 @@ test.describe('Browse Rooms direct navigation', () => {
 
     // Navigate directly to the Browse Rooms page by URL
     // This is the key test - direct navigation should work
-    await page.goto(routes.serverOverview);
+    await page.goto(routes.serverRooms);
 
     // Should show the Browse Rooms heading, NOT "Access Denied"
-    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Rooms', exact: true })).toBeVisible();
     await expect(page.getByText('Access Denied')).not.toBeVisible();
   });
 
@@ -36,13 +36,14 @@ test.describe('Browse Rooms direct navigation', () => {
 
     // Create account
 
-    // Click the Overview link in the sidebar (which hosts the room
-    // directory now that Browse Rooms has been folded in).
-    await page.getByRole('link', { name: 'Overview' }).click();
-    await page.waitForURL(/\/chat\/-\/overview$/);
+    await page
+      .getByTestId('server-sidebar')
+      .getByRole('link', { name: 'Rooms', exact: true })
+      .click();
+    await page.waitForURL(/\/chat\/-\/rooms$/);
 
     // Should show the Browse Rooms heading
-    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Rooms', exact: true })).toBeVisible();
     await expect(page.getByText('Access Denied')).not.toBeVisible();
   });
 
@@ -51,14 +52,17 @@ test.describe('Browse Rooms direct navigation', () => {
     await chatPage.goto();
 
     // Create account and navigate to Browse Rooms via link
-    await page.getByRole('link', { name: 'Overview' }).click();
-    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+    await page
+      .getByTestId('server-sidebar')
+      .getByRole('link', { name: 'Rooms', exact: true })
+      .click();
+    await expect(page.getByRole('heading', { name: 'Rooms', exact: true })).toBeVisible();
 
     // Refresh the page - should still work
     await page.reload();
 
     // Should still show the Browse Rooms heading after refresh
-    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Rooms', exact: true })).toBeVisible();
     await expect(page.getByText('Access Denied')).not.toBeVisible();
   });
 });

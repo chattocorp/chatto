@@ -3,7 +3,7 @@ import { test } from './setup';
 import { ChatPage, DMPage, NotificationsPage } from './pages';
 import { createAndLoginTestUser, loginAsAdmin, loginTestUser } from './fixtures/testUser';
 import {
-  joinRoomFromOverview,
+  joinRoomFromDirectory,
   postMentionFromServerUser,
   postRoomReplyFromServerUser,
   postThreadReplyFromServerUser,
@@ -464,7 +464,7 @@ test.describe('Notification Page Display', () => {
     // Using separate rooms so notifications aren't deduplicated
     await withServerUser(browser!, serverURL, async ({ page: page2, chatPage, roomPage }) => {
       // Join the second room via Browse Rooms (User B doesn't have room.create)
-      await joinRoomFromOverview(page2, secondRoomName);
+      await joinRoomFromDirectory(page2, secondRoomName);
 
       // Navigate to the room via sidebar (Browse Rooms no longer auto-navigates)
       await chatPage.enterRoom(secondRoomName);
@@ -713,7 +713,7 @@ test.describe('Notification dismissal', () => {
     // Using separate rooms so notifications aren't deduplicated
     await withServerUser(browser!, serverURL, async ({ page: page2, chatPage, roomPage }) => {
       // Join the second room via Browse Rooms (User B doesn't have room.create)
-      await joinRoomFromOverview(page2, secondRoomName);
+      await joinRoomFromDirectory(page2, secondRoomName);
 
       // Navigate to the room via sidebar (Browse Rooms no longer auto-navigates)
       await chatPage.enterRoom(secondRoomName);
@@ -1229,7 +1229,7 @@ test.describe('Page Title Notification Count', () => {
     // Using separate rooms so notifications aren't deduplicated
     await withServerUser(browser!, serverURL, async ({ page: page2, chatPage, roomPage }) => {
       // Join the second room via Browse Rooms (User B doesn't have room.create)
-      await joinRoomFromOverview(page2, secondRoomName);
+      await joinRoomFromDirectory(page2, secondRoomName);
 
       // Navigate to the room via sidebar (Browse Rooms no longer auto-navigates)
       await chatPage.enterRoom(secondRoomName);
@@ -1303,7 +1303,7 @@ test.describe('Page Title Notification Count', () => {
     // Using separate rooms so notifications aren't deduplicated
     await withServerUser(browser!, serverURL, async ({ page: page2, chatPage, roomPage }) => {
       // Join the second room via Browse Rooms (User B doesn't have room.create)
-      await joinRoomFromOverview(page2, secondRoomName);
+      await joinRoomFromDirectory(page2, secondRoomName);
 
       // Navigate to the room via sidebar (Browse Rooms no longer auto-navigates)
       await chatPage.enterRoom(secondRoomName);

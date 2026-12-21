@@ -26,13 +26,16 @@ async function createMemberWithGroups(page: Page, serverURL: string, names: stri
   });
 }
 
-test('a member can choose a group and create a room from the Overview toolbar', async ({
+test('a member can choose a group and create a room from the directory toolbar', async ({
   page,
   serverURL,
   chatPage
 }) => {
   await createMemberWithGroups(page, serverURL, ['Projects', 'Games']);
   await page.goto(routes.serverOverview);
+  await expect(page.getByPlaceholder('Search rooms...')).not.toBeAttached();
+  await page.getByRole('link', { name: 'Show all rooms' }).click();
+  await expect(page).toHaveURL(routes.serverRooms);
   const search = page.getByPlaceholder('Search rooms...');
   await search.fill('  board-games  ');
   await page.getByRole('button', { name: 'New room', exact: true }).click();
@@ -59,9 +62,11 @@ test('a member can discover an empty group and create its first room', async ({
   await expect(page.getByRole('heading', { name: 'Rooms', exact: true, level: 1 })).toBeVisible();
   await expect(sidebar.getByText('Projects', { exact: true })).not.toBeAttached();
   await page.getByPlaceholder('Search rooms...').fill('  board-night  ');
-  const tile = page.getByRole('button', { name: 'New room in Projects' });
-  await expect(tile).toHaveAccessibleDescription('Name: “board-night”');
-  await tile.press('Enter');
+  const create = page.getByRole('button', { name: 'New room in Projects' });
+  await expect(create).toHaveAccessibleDescription(
+    'No rooms match. New room uses “board-night” as the name.'
+  );
+  await create.press('Enter');
   await expect(chatPage.roomNameInput).toHaveValue('board-night');
   await expect(chatPage.roomNameInput).toBeFocused();
   await chatPage.roomFormSubmitButton.click();
@@ -311,9 +316,9 @@ test('create room form resets after creating a room', async ({
     timeout: TIMEOUTS.REALTIME_EVENT
   });
 
-  // Return to the overview and open a fresh dialog.
-  await serverAdminRoomsPage.returnToOverview();
-  await serverAdminRoomsPage.newRoomButton('Lobby').click();
+  // Open a fresh dialog from the directory.
+  await page.goto(routes.serverRooms);
+  await page.locator('[data-panel]').getByRole('button', { name: 'New room in Lobby' }).click();
   await expect(chatPage.roomNameInput).toHaveValue('');
 });
 

@@ -147,14 +147,15 @@ export function serverNotificationBadge(page: Page) {
     .getByTestId('server-notification-badge');
 }
 
-export async function joinRoomFromOverview(page: Page, roomName: string): Promise<void> {
-  await page.getByRole('link', { name: 'Overview' }).click();
-  const roomItem = page.locator('li', { hasText: `# ${roomName}` });
-  await roomItem.getByRole('button', { name: 'Join' }).click();
-  // The Joined button swaps visible text to "Leave" on hover, and Playwright
-  // leaves the cursor on the button it just clicked. Asserting on `title` is
-  // stable across hover state.
-  await expect(roomItem.locator('button[title^="Joined "]')).toBeVisible({
+export async function joinRoomFromDirectory(page: Page, roomName: string): Promise<void> {
+  await page
+    .getByTestId('server-sidebar')
+    .getByRole('link', { name: 'Rooms', exact: true })
+    .click();
+  await page.getByRole('button', { name: `Join ${roomName}`, exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: `Joined: leave ${roomName}`, exact: true })
+  ).toBeVisible({
     timeout: TIMEOUTS.UI_STANDARD
   });
 }
