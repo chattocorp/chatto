@@ -26,7 +26,7 @@ mise x -- pnpm install
 mise x -- pnpm --filter @chatto/bug-reports dev --port "${GEORDI_PORT:-4174}"
 ```
 
-Open the localhost URL. Allow the sign-in popup. The server must enable `auth.loopback_client_enabled` for `chatto://loopback`. Otherwise, deploy a public HTTPS preview with its own origin. If you close the popup, select **Cancel**. A provider can prevent the browser from reporting that the window closed.
+Open the localhost URL. Allow site data and the sign-in popup. The server must enable `auth.loopback_client_enabled` for `chatto://loopback`. Otherwise, deploy a public HTTPS preview with its own origin. If you close the popup, select **Cancel**. A provider can prevent the browser from reporting that the window closed.
 
 ## Static deployment
 
@@ -44,6 +44,6 @@ Serve `examples/bug-reports/build/` at the root of a dedicated origin. Set the H
 - Chatto contacts your handle domain, the PLC directory or your DID web host, and your personal data server (PDS). They see the Chatto server address. The PDS provides your public profile and avatar. Its authorization service sees your IP address when you approve sign-in.
 - ChattoBot is an AI assistant. Its AI provider processes messages that it answers. External links open only when you follow them. The destination sees your IP address.
 - This browser stores the Chatto session and current conversation ID in local storage. The session includes the server address, account summary and renewable credentials. Scripts on this origin can read them. SvelteKit keeps scroll and navigation state in tab storage. Drafts stay in memory.
-- Reloading restores the session. If the server rejects renewal, the app removes the session. Sign in with the same account to reopen the selected conversation. A loopback session lasts at most 24 hours. **Sign out** requests revocation and clears the local session and conversation ID even if the request fails. It leaves the thread and the separate Chatto browser session on the server.
+- Reloading restores the session. The tabs on this origin share one session. A new sign-in requests revocation of the previous session and signs the other tabs out. If the server rejects renewal, the app removes the session. Sign in with the same account to reopen the selected conversation. A loopback session lasts at most 24 hours. **Sign out** requests revocation and clears the local session and conversation ID even if the request fails. It leaves the thread and the separate Chatto browser session on the server.
 - Open **Conversations** to switch threads or start a new one. The list includes only threads you still follow that you started with the bot mention in this room. See [FDR-044](../../docs/fdr/FDR-044-my-threads.md). Without a saved ID, the app opens the most recently active match. Starting a new conversation does not post a message until you send one.
 - **Try again** reuses the same send for up to 30 minutes. If a response is lost, check Chatto before you remove the message or start a separate send.

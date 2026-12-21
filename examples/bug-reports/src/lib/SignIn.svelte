@@ -183,7 +183,7 @@
       A window opens. It asks only for what is still needed.
       {#if !attempt}<button
           type="button"
-          class="action ms-2"
+          class="action block!"
           onclick={async () => {
             another = true;
             error = '';

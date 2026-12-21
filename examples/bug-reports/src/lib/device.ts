@@ -1,5 +1,6 @@
 /** Device lifetime of the single Chatto registration. The SDK owns token storage and renewal. */
 import '@chatto/client/svelte';
+import { restorePersistedServerState } from '@chatto/client/server/registry';
 import { createClient, type ChattoClient } from '@chatto/client';
 import { emptyServerSession, type RegisteredServer } from '@chatto/client/server/sessions';
 import { persistedBearerSession } from '@chatto/client/auth/bearerSession';
@@ -25,19 +26,26 @@ export function restoreState(records: RegisteredServer[], clientId: string) {
   return record;
 }
 
-/** Release credentials through the registry before removing its empty sign-out markers. */
-function forget(client: ChattoClient, explicitSignOut: boolean) {
-  const ids = client.registry.registrations.map((item) => item.id);
-  client.registry.removeAll();
+const catalogue = 'chatto:instances';
+
+/** An expired tab must never persist its old catalogue over a newer sign-in. */
+function forget(
+  client: ChattoClient,
+  explicitSignOut: boolean,
+  ids = client.registry.registrations.map((item) => item.id)
+) {
   try {
-    if (localStorage.getItem('chatto:instances') === '[]') {
-      localStorage.removeItem('chatto:instances');
-      for (const id of ids) localStorage.removeItem(serverStorageKey(id, 'authentication'));
+    const stored = restorePersistedServerState().registrations;
+    if (explicitSignOut || (stored.length > 0 && stored.every((item) => ids.includes(item.id)))) {
+      client.registry.removeAll();
+      if (localStorage.getItem(catalogue) === '[]') localStorage.removeItem(catalogue);
     }
-    // Reauthentication can reopen the same conversation only for the same viewer.
+    for (const id of ids) localStorage.removeItem(serverStorageKey(id, 'authentication'));
     if (explicitSignOut) {
+      // A previous tab may have left credentials without a registration.
       for (const key of Object.keys(localStorage))
-        if (key.startsWith('report:')) localStorage.removeItem(key);
+        if (key.startsWith('report:') || /^chatto:i:.*:authentication$/.test(key))
+          localStorage.removeItem(key);
     }
     sessionStorage.removeItem('sveltekit:snapshot');
     sessionStorage.removeItem('sveltekit:scroll');
@@ -46,13 +54,29 @@ function forget(client: ChattoClient, explicitSignOut: boolean) {
   }
 }
 
+function revokeSession(record: RegisteredServer) {
+  return signOutServer(record, false).then(
+    () => true,
+    () => false
+  );
+}
+
 /** Only initialize a restored server after checking the exact configured origin and client ID. */
 export function deviceSession(login?: Login) {
+  // The SDK tolerates unavailable storage, but this page requires a renewable session.
+  localStorage.setItem('report:probe', '1');
+  localStorage.removeItem('report:probe');
   const client = createClient({ storage: 'device' });
   try {
     let id: string;
     if (login) {
-      if (client.registry.registrations.length) forget(client, false);
+      if (client.registry.registrations.length) {
+        // A second tab could have signed in while the popup was open.
+        for (const record of client.registry.servers)
+          if (record.url === serverOrigin && (record.token || record.refreshToken))
+            void revokeSession(record);
+        forget(client, false);
+      }
       id = crypto.randomUUID();
       const { info, user, credentials } = login;
       client.registry.addServer(
@@ -91,6 +115,12 @@ export function deviceSession(login?: Login) {
         displayName: entry.userDisplayName,
         avatarUrl: entry.userAvatarUrl
       },
+      replaced(event: StorageEvent) {
+        return (
+          (event.key === catalogue || event.key === null) &&
+          !restorePersistedServerState().registrations.some((item) => item.id === id)
+        );
+      },
       close() {
         client.stop();
         client.close();
@@ -98,15 +128,9 @@ export function deviceSession(login?: Login) {
       /** Start revocation before local removal. A network failure must not retain credentials. */
       signOut(revoke: boolean) {
         const current = client.registry.getServer(id);
-        const result =
-          revoke && current
-            ? signOutServer(current, false).then(
-                () => true,
-                () => false
-              )
-            : Promise.resolve(true);
+        const result = revoke && current ? revokeSession(current) : Promise.resolve(true);
         client.stop();
-        forget(client, revoke);
+        forget(client, revoke, [id]);
         client.close();
         return result;
       }

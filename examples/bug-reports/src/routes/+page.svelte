@@ -45,13 +45,23 @@
   const viewer = $derived(session?.server.viewerUser ?? session?.user);
   const name = $derived(viewer?.displayName || viewer?.login || 'Account');
 
+  let storageBlocked = $state(false);
   onMount(() => {
-    accept();
-    restoring = false;
+    try {
+      accept();
+    } finally {
+      restoring = false;
+    }
   });
 
   function accept(login?: Login) {
-    const current = deviceSession(login);
+    let current: ReturnType<typeof deviceSession>;
+    try {
+      current = deviceSession(login);
+    } catch {
+      storageBlocked = true;
+      return;
+    }
     if (typeof current === 'string') {
       expired = current === 'expired';
       return;
@@ -143,15 +153,17 @@
     conversation++;
   }
 
-  function leave(sessionExpired = false) {
+  function leave(sessionExpired = false, replaced = false) {
     for (const unsubscribe of release) unsubscribe();
     release = [];
     previousDraft = sessionExpired && room ? { key: room.key, rootId, text: draft } : undefined;
 
     clear();
-    void session?.signOut(!sessionExpired).then((ok) => {
-      if (!session) revokeFailed = !ok;
-    });
+    if (replaced) session?.close();
+    else
+      void session?.signOut(!sessionExpired).then((ok) => {
+        if (!session) revokeFailed = !ok;
+      });
     session = undefined;
     failure = '';
     curtain(false);
@@ -167,6 +179,11 @@
   });
 </script>
 
+<svelte:window
+  onstorage={(event) => {
+    if (session?.replaced(event)) leave(false, true);
+  }}
+/>
 <svelte:head><title>Talk to {botName}</title></svelte:head>
 <div
   aria-hidden="true"
@@ -198,6 +215,10 @@
   </header>
   {#if restoring}
     <p role="status" class="mt-auto">Opening your conversation</p>
+  {:else if storageBlocked}
+    <p class="notice mt-auto" role="alert">
+      This page needs browser storage. Allow site data, then reload the page.
+    </p>
   {:else if !session}
     {#if revokeFailed}<p role="alert" class="notice">
         Signed out on this device. We couldn’t confirm sign-out on Chatto.
