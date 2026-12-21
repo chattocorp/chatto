@@ -3,7 +3,7 @@ import * as routes from '../routes';
 
 /**
  * Page object for the Rooms management page (/chat/{serverId}/manage/rooms).
- * Covers room listing, archiving/unarchiving, global-room toggle, groups, and CRUD.
+ * Opens each group’s Layout tab for room and link commands.
  */
 export class ServerAdminRoomsPage {
   constructor(readonly page: Page) {}
@@ -15,14 +15,9 @@ export class ServerAdminRoomsPage {
     return this.page.locator('h1', { hasText: 'Rooms' });
   }
 
-  /** The "New Group" button (page-level). */
+  /** The "New group" button (page-level). */
   get newGroupButton(): Locator {
-    return this.page.getByRole('button', { name: 'New Group' });
-  }
-
-  /** The "New room" button on a specific group's header. */
-  newRoomButton(groupName: string): Locator {
-    return this.groupHeaderRow(groupName).getByRole('button', { name: 'New room' });
+    return this.page.getByRole('button', { name: 'New group' });
   }
 
   /** The dialog element (used for create/edit/archive/delete modals) */
@@ -49,34 +44,19 @@ export class ServerAdminRoomsPage {
 
   // --- Room Row Helpers ---
 
-  /**
-   * Get the room row locator for a given room name.
-   * Targets the draggable row div that contains the room name.
-   */
-  roomRow(name: string): Locator {
-    return this.page.locator('.cursor-grab', { hasText: name });
+  roomRow(name: string) {
+    return this.page.locator('li[data-sort-id]').filter({ hasText: name });
   }
-
-  /**
-   * Get a group header locator by name.
-   * Targets the `h2` that renders group names.
-   */
-  groupHeader(name: string): Locator {
-    return this.page.locator('h2', { hasText: name });
+  groupHeader(name: string) {
+    return this.page.getByRole('link', { name, exact: true });
   }
-
-  /**
-   * Get the full group-header row for a given group name. Scopes the
-   * per-group Rename / Delete buttons so they don't collide with the
-   * seed "Lobby" group's buttons (post-ADR-031 there is always at
-   * least one group present).
-   */
-  groupHeaderRow(name: string): Locator {
-    return this.page.locator('.group-header', {
-      has: this.page.locator('h2', { hasText: name })
-    });
+  async openLayout(name = 'Lobby') {
+    await this.groupHeader(name).click();
+    await expect(this.page.getByRole('heading', { name: /Rooms and links/ })).toBeVisible();
   }
-
+  async menu(name: string) {
+    await this.page.getByRole('button', { name: 'Actions for ' + name, exact: true }).click();
+  }
   // --- Navigation ---
 
   /** Navigate directly to the rooms admin page. */
@@ -94,8 +74,9 @@ export class ServerAdminRoomsPage {
 
   /** Click the Archive button on a room row (opens confirmation dialog). */
   async clickArchive(roomName: string): Promise<void> {
-    const row = this.roomRow(roomName);
-    await row.getByTitle('Archive room').click();
+    await this.openLayout();
+    await this.menu(roomName);
+    await this.page.getByRole('menuitem', { name: 'Archive room' }).click();
     await expect(this.dialog).toBeVisible();
   }
 
@@ -107,8 +88,8 @@ export class ServerAdminRoomsPage {
 
   /** Click the Unarchive button on an archived room row (opens confirmation dialog). */
   async clickUnarchive(roomName: string): Promise<void> {
-    const row = this.roomRow(roomName);
-    await row.getByTitle('Unarchive room').click();
+    await this.openLayout();
+    await this.roomRow(roomName).getByRole('button', { name: 'Unarchive Room' }).click();
     await expect(this.dialog).toBeVisible();
   }
 
@@ -120,8 +101,9 @@ export class ServerAdminRoomsPage {
 
   /** Click the Edit button on a room row and open its settings page. */
   async clickEdit(roomName: string): Promise<void> {
-    const row = this.roomRow(roomName);
-    await row.getByTitle('Edit room').click();
+    await this.openLayout();
+    await this.menu(roomName);
+    await this.page.getByRole('menuitem', { name: 'Edit room' }).click();
     await expect(this.roomSettingsNameInput).toBeVisible();
     await expect(this.dialog).not.toBeVisible();
   }
@@ -151,7 +133,7 @@ export class ServerAdminRoomsPage {
 
   // --- Group Actions ---
 
-  /** Create a new group via the New Group modal. */
+  /** Create a new group via the New group modal. */
   async createGroup(name: string): Promise<void> {
     await this.newGroupButton.click();
     await expect(this.dialog).toBeVisible();
@@ -159,13 +141,13 @@ export class ServerAdminRoomsPage {
     await this.dialog.getByRole('button', { name: 'Create Group' }).click();
   }
 
-  /**
-   * Rename a group on its settings page, then return to the rooms overview.
-   * The action is scoped to `currentName` because the seed "Lobby" group
-   * always has its own Rename button.
-   */
+  /** Rename a group on its General tab, then return to the rooms overview. */
   async renameGroup(currentName: string, newName: string): Promise<void> {
-    await this.groupHeaderRow(currentName).getByTitle('Rename group').click();
+    await this.openLayout(currentName);
+    await this.page
+      .getByRole('navigation', { name: 'Manage group' })
+      .getByRole('link', { name: 'General', exact: true })
+      .click();
     await expect(this.page.locator('#room-group-settings-name')).toBeVisible();
     await expect(this.dialog).not.toBeVisible();
     await this.page.locator('#room-group-settings-name').clear();
@@ -176,14 +158,10 @@ export class ServerAdminRoomsPage {
     await expect(this.pageHeading).toBeVisible();
   }
 
-  /**
-   * Delete a group: clicks the delete icon on the named group's header
-   * row, confirms the dialog. Scoped to `groupName` for the same reason
-   * as renameGroup. The button is disabled while the group still has
-   * rooms, so callers must move rooms out first.
-   */
+  /** Delete an empty group from its row menu. */
   async deleteGroup(groupName: string): Promise<void> {
-    await this.groupHeaderRow(groupName).getByTitle('Delete group').click();
+    await this.menu(groupName);
+    await this.page.getByRole('menuitem', { name: 'Delete group' }).click();
     await expect(this.dialog).toBeVisible();
     await this.dialog.getByRole('button', { name: 'Delete group' }).click();
   }
@@ -192,7 +170,8 @@ export class ServerAdminRoomsPage {
 
   /** Create a room, open it from the success step, then return to the rooms overview. */
   async createRoom(groupName: string, name: string): Promise<void> {
-    await this.newRoomButton(groupName).click();
+    await this.openLayout(groupName);
+    await this.page.getByRole('button', { name: 'New room', exact: true }).click();
     await expect(this.dialog).toBeVisible();
     await this.dialog.getByLabel('Room name').fill(name);
     await this.dialog.getByRole('button', { name: 'Create room' }).click();
@@ -204,6 +183,7 @@ export class ServerAdminRoomsPage {
         .getByRole('heading', { name: `# ${name}`, exact: true })
     ).toBeVisible();
     await this.returnToOverview();
+    await this.openLayout(groupName);
   }
 
   // --- Dialog Actions ---
@@ -224,6 +204,7 @@ export class ServerAdminRoomsPage {
 
   /** Assert a room is visible on the admin page. */
   async expectRoomVisible(name: string, timeout?: number): Promise<void> {
+    if (this.page.url().endsWith('/manage/rooms')) await this.openLayout();
     await expect(this.roomRow(name)).toBeVisible({ timeout });
   }
 
