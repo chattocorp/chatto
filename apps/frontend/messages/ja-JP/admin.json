@@ -215,6 +215,7 @@
       "room_name_empty": "ルーム名を空にすることはできません",
       "room_name_trim": "ルーム名の先頭または末尾に空白を含めることはできません",
       "unarchive_room": "ルームのアーカイブを解除",
+      "unarchive_named": "ルーム「{room}」のアーカイブを解除",
       "unarchive_room_prompt": "{room} を解凍してもよろしいですか?会員は再びアクセスできるようになります。",
       "group_renamed": "グループの名前が変更されました",
       "room_updated": "ルームを更新しました",

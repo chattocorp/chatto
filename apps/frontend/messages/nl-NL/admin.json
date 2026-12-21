@@ -215,6 +215,7 @@
       "room_name_empty": "Kamernaam mag niet leeg zijn",
       "room_name_trim": "De naam van de ruimte mag geen witruimte vooraan of achteraan bevatten",
       "unarchive_room": "Kamer uit het archief halen",
+      "unarchive_named": "Kamer uit het archief halen {room}",
       "unarchive_room_prompt": "Weet u zeker dat u {room} wilt dearchiveren? Leden kunnen er weer toegang toe krijgen.",
       "group_renamed": "Groep hernoemd",
       "room_updated": "Kamer bijgewerkt",

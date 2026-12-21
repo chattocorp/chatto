@@ -215,6 +215,7 @@
       "room_name_empty": "聊天室名稱不可為空白",
       "room_name_trim": "聊天室名稱開頭或結尾不可有空白字元",
       "unarchive_room": "取消封存聊天室",
+      "unarchive_named": "取消封存聊天室{room}",
       "unarchive_room_prompt": "確定要取消封存 {room} 嗎？成員將可再次存取此聊天室。",
       "group_renamed": "群組已重新命名",
       "room_updated": "聊天室已更新",

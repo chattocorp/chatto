@@ -33,6 +33,7 @@
     items,
     label,
     move,
+    canSave,
     commands,
     extra,
     fallback
@@ -41,6 +42,8 @@
     label: string;
     /** Resolve after the server order has been reconciled. Reject to discard dependent moves. */
     move?: (item: T, before?: T) => Promise<void>;
+    /** Check the original session and authority before each queued request, even after navigation. */
+    canSave?: () => boolean;
     commands?: Snippet<[T, () => void]>;
     extra?: Snippet<[T]>;
     fallback?: () => void;
@@ -56,28 +59,33 @@
   } | null>(null);
   let message = $state('');
   let drag = $state.raw<{ id: string; keyboard: boolean; rows: T[]; start: number } | null>(null);
+  let removed = $state(false);
   let keyboardDrop = false;
   let pending = $state.raw<string[] | null>(null);
   const ordered = $derived(pending ? orderVisibleItems(items, pending) : items);
   const rows = $derived(drag?.rows ?? ordered);
   const selected = $derived(items.find((row) => row.id === menu?.id));
   const menuIndex = $derived(rows.findIndex((row) => row.id === menu?.id));
-  const queue: { item: T; before?: T; save: NonNullable<typeof move> }[] = [];
+  const queue: { item: T; before?: T; save: NonNullable<typeof move>; allowed?: () => boolean }[] =
+    [];
   let disposed = false;
   onDestroy(() => {
+    // Accepted drops outlive this view. Only the unfinished drag is cancelled.
     disposed = true;
-    queue.length = 0;
   });
   async function drain() {
     while (queue.length) {
-      const { save, item, before } = queue[0];
+      const { save, item, before, allowed } = queue[0];
+      if (allowed && !allowed()) {
+        queue.length = 0;
+        break;
+      }
       try {
         await save(item, before);
       } catch {
         queue.length = 0;
         break;
       }
-      if (disposed) return;
       queue.shift();
     }
     if (disposed) return;
@@ -97,7 +105,7 @@
     const index = next.findIndex((row) => row.id === id);
     if (!move || index < 0 || index === start) return;
     pending = next.map((row) => row.id);
-    queue.push({ item: next[index], before: next[index + 1], save: move });
+    queue.push({ item: next[index], before: next[index + 1], save: move, allowed: canSave });
     if (queue.length === 1) void drain();
   }
   function shift(delta: number) {
@@ -112,6 +120,9 @@
   }
   function button(index: number, selector = '[data-handle]') {
     return list?.children[index]?.querySelector<HTMLElement>(selector) ?? undefined;
+  }
+  export function focusHandle(id: string) {
+    button(rows.findIndex((row) => row.id === id))?.focus();
   }
   export function focusLink(id: string) {
     button(
@@ -149,6 +160,7 @@
     const id = String(info.id);
     const keyboard = info.source === SOURCES.KEYBOARD;
     if (info.trigger === TRIGGERS.DRAG_STARTED) {
+      removed = false;
       keyboardDrop = false;
       const start = ordered.findIndex((item) => item.id === id);
       drag = { id, keyboard, start, rows: next };
@@ -165,37 +177,60 @@
     }
     const start = drag.start;
     drag = null;
-    if ((keyboard && !keyboardDrop) || index < 0 || !items.some((item) => item.id === id))
+    if (
+      removed ||
+      (keyboard && !keyboardDrop) ||
+      index < 0 ||
+      !items.some((item) => item.id === id)
+    )
       message = m('admin.layout.cancelled');
     else {
       commit(next, id, start);
       announce(next[index], index);
     }
-    if (keyboard)
+    if (removed) recoverFocus(start);
+    else if (keyboard)
       void tick().then(() => {
         if (!disposed) button(rows.findIndex((r) => r.id === id))?.focus({ preventScroll: true });
       });
   }
-  const zone = fromAction(dragHandleZone, () => ({
-    items: rows,
-    type,
-    flipDurationMs: duration,
-    dropAnimationDisabled: !duration,
-    dropFromOthersDisabled: true,
-    useCursorForDetection: true,
-    autoAriaDisabled: true,
-    zoneTabIndex: -1,
-    zoneItemTabIndex: -1,
-    dropTargetStyle: {},
-    transformDraggedElement: (el?: HTMLElement) =>
-      el?.classList.add('bg-background', 'shadow-lg', 'ring-1', 'ring-action/30', 'cursor-grabbing')
-  }));
+  // Releasing the keyboard zone cancels the library’s active keyboard drag
+  // before its click handler can pick up a second row.
+  function pointerDown() {
+    if (!drag?.keyboard) return;
+    drag = null;
+    keyboardDrop = false;
+    zone = makeZone();
+    message = m('admin.layout.cancelled');
+  }
+  const makeZone = () =>
+    fromAction(dragHandleZone, () => ({
+      items: rows,
+      type,
+      flipDurationMs: duration,
+      dropAnimationDisabled: removed || !duration,
+      dropFromOthersDisabled: true,
+      useCursorForDetection: true,
+      autoAriaDisabled: true,
+      zoneTabIndex: -1,
+      zoneItemTabIndex: -1,
+      dropTargetStyle: {},
+      transformDraggedElement: (el?: HTMLElement) =>
+        el?.classList.add(
+          'bg-background',
+          'shadow-lg',
+          'ring-1',
+          'ring-action/30',
+          'cursor-grabbing'
+        )
+    }));
+  let zone = $state.raw(makeZone());
   // Keep the focus position before Svelte removes the keyed row. A dialog or
   // menu can own focus in the meantime, so only restore it if it was lost.
   let focusedRow: { id: string; index: number } | undefined;
-  // Watch the source independently of the frozen drag order.
   function watchItems() {
-    const ids = items.map((item) => item.id);
+    if (drag) return;
+    const ids = rows.map((item) => item.id);
     if (focusedRow) {
       const index = ids.indexOf(focusedRow.id);
       if (index >= 0) focusedRow.index = index;
@@ -204,15 +239,24 @@
         focusedRow = undefined;
       }
     }
+  }
+  // reactive-escape-hatch: report a concurrent removal once and let the drag library release its own placeholder.
+  $effect(() => {
     const lost = drag?.id ?? menu?.id;
-    if (lost && !ids.includes(lost)) {
+    if (lost && !items.some((row) => row.id === lost) && !(drag && removed)) {
       const index = drag?.start ?? menu?.index ?? 0;
-      drag = null;
+      // Pointer finalization reads the shadow row's bounds. Keep it in
+      // the frozen list until release, even if the source item is gone.
+      if (drag && !drag.keyboard) removed = true;
+      else if (drag) {
+        drag = null;
+        zone = makeZone();
+      }
       menu = null;
-      recoverFocus(index);
+      if (!drag) recoverFocus(index);
       toast.error(m('admin.layout.gone'));
     }
-  }
+  });
   function recoverFocus(index: number) {
     void tick().then(() => {
       if (!disposed) focusIfLost(button(Math.min(index, rows.length - 1)), fallback);
@@ -220,7 +264,7 @@
   }
 </script>
 
-<svelte:window onkeydowncapture={keys} />
+<svelte:window onpointerdowncapture={pointerDown} onkeydowncapture={keys} />
 <div class="sr-only" role="status" aria-live="polite">{message}</div>
 <ul
   bind:this={list}

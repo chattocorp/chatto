@@ -15,7 +15,7 @@
   import { m } from '$lib/i18n/messages';
   import {
     ConfirmDialog,
-    EmptyState,
+    LoadRetry,
     FormDialog,
     LoadingDots,
     MenuSection,
@@ -32,6 +32,8 @@
   const serverId = serverIdToSegment(scope.serverId);
   const detail = useRoomGroupManagement();
   const layout = detail.layout;
+  // The parent keys this page by group. Pending moves keep their original destination.
+  const sourceId = detail.groupId;
   const api = scope.connection.getAPI(createAdminRoomLayoutAPI);
   const roomApi = scope.connection.getAPI(createRoomCommandAPI);
   function row(entry: LayoutEntry) {
@@ -74,29 +76,48 @@
     (dialog?.archived ? archived : active).find((item) => item.id === dialog?.id)
   );
   const selected = $derived(destinations.find((g) => g.value === destination));
+  const available = $derived(
+    target &&
+      (dialog?.kind === 'move'
+        ? destinations.length > 0
+        : target.entry.kind === 'link' || target.entry.manageable)
+  );
+  let activeList = $state<{ focusHandle(id: string): void }>();
+  const archivedButtons = $state<Record<string, HTMLAnchorElement | HTMLButtonElement | undefined>>(
+    {}
+  );
+  let restoring = $state<{ id: string; index: number }>();
+  // reactive-escape-hatch: focus the next archive or the restored handle when its live row arrives.
+  $effect(() => {
+    if (!restoring || archived.some((row) => row.id === restoring?.id)) return;
+    const { index, id } = restoring;
+    const next = archived
+      .slice(index)
+      .concat(archived.slice(0, index).reverse())
+      .find((row) => archivedButtons[row.id]);
+    if (!next && !active.some((row) => row.id === id)) return;
+    restoring = undefined;
+    focusIfLost(next ? archivedButtons[next.id] : undefined, () => activeList?.focusHandle(id));
+  });
   function fallback() {
     add?.focus({ preventScroll: true });
   }
   function close() {
-    if (dialog && !target) void tick().then(() => focusIfLost(undefined, fallback));
+    if (dialog && !target && !restoring) void tick().then(() => focusIfLost(undefined, fallback));
     dialog = undefined;
     destination = '';
   }
-  function validateDialog() {
+  // reactive-escape-hatch: invalidate stale dialog actions and announce a concurrent removal once.
+  $effect(() => {
     if (!dialog || saving) return;
-    if (!target) {
+    if (!available) {
+      if (!target) toast.error(m('admin.layout.gone'));
       close();
-      toast.error(m('admin.layout.gone'));
-      return;
-    }
-    if (dialog.kind === 'move') {
-      if (!destinations.length) close();
-      else if (!selected) destination = '';
-    } else if (target.entry.kind === 'room' && !target.entry.manageable) close();
-  }
+    } else if (destination && !selected) destination = '';
+  });
   async function move(item: Row, before?: Row) {
     try {
-      await layout.move(item.entry, before?.entry);
+      await layout.move(sourceId, item.entry, before?.entry);
     } catch (error) {
       toast.error(m('admin.rooms_admin.reorder_rooms_failed', { error: errorMessage(error) }));
       throw error;
@@ -114,6 +135,8 @@
     if (!target || !dialog || saving) return;
     const { entry } = target;
     const kind = dialog.kind;
+    const trigger = document.activeElement;
+    const archiveIndex = archived.findIndex((item) => item.id === target?.id);
     saving = true;
     try {
       if (kind === 'move' && selected) {
@@ -129,6 +152,7 @@
           toast.success(m('room.management.room_archived'));
         } else if (kind === 'unarchive') {
           await roomApi.unarchiveRoom(entry.room.id);
+          restoring = { id: entry.id, index: archiveIndex };
           toast.success(m('admin.rooms_admin.room_unarchived'));
         }
       }
@@ -149,6 +173,10 @@
       );
     } finally {
       saving = false;
+      if (dialog && trigger instanceof HTMLElement) {
+        await tick();
+        focusIfLost(trigger);
+      }
     }
   }
 </script>
@@ -204,13 +232,10 @@
     </MenuSection>
   {/if}
 {/snippet}
-{#if layout.error}<EmptyState title={errorMessage(layout.error)}
-    ><Button variant="secondary" onclick={() => void layout.retry()}>{m('common.retry')}</Button
-    ></EmptyState
-  >
+{#if layout.error}<LoadRetry message={errorMessage(layout.error)} onretry={layout.retry} />
 {:else if layout.loading}<LoadingDots class="h-48" label={m('admin.rooms_admin.loading')} />
 {:else}
-  <p class="text-sm text-muted" {@attach validateDialog}>{m('admin.layout.hint')}</p>
+  <p class="text-sm text-muted">{m('admin.layout.hint')}</p>
   <Panel title={m('admin.layout.items')} count={active.length} noPadding compactActions>
     {#snippet actions()}
       <Button
@@ -232,25 +257,30 @@
         >{/if}
     {/snippet}
     {#if !active.length}<p class="p-4 text-sm text-muted">{m('admin.layout.empty')}</p>{/if}
-    <SortableRow items={active} label={m('admin.layout.items')} {move} {fallback}>
+    <SortableRow
+      bind:this={activeList}
+      items={active}
+      label={m('admin.layout.items')}
+      {move}
+      canSave={() => layout.canSave(sourceId)}
+      {fallback}
+    >
       {#snippet commands(item, done)}{@render rowActions(item, done, false)}{/snippet}
     </SortableRow>
   </Panel>
   {#if layout.loadingArchives}<LoadingDots class="h-12" />
   {:else if layout.archiveError}
     <Panel title={m('admin.rooms_admin.archived')}
-      ><EmptyState title={m('admin.layout.archive_error')}
-        ><Button variant="secondary" onclick={() => void layout.retryArchives()}
-          >{m('common.retry')}</Button
-        ></EmptyState
-      ></Panel
+      ><LoadRetry message={m('admin.layout.archive_error')} onretry={layout.retryArchives} /></Panel
     >
   {:else if archived.length}
     <Panel title={m('admin.rooms_admin.archived')} count={archived.length} noPadding>
-      <SortableRow items={archived} label={m('admin.rooms_admin.archived')} {fallback}>
+      <SortableRow items={archived} label={m('admin.rooms_admin.archived')}>
         {#snippet extra(item)}
           {#if item.entry.kind === 'room' && item.entry.manageable}
             <Button
+              bind:element={archivedButtons[item.id]}
+              label={m('admin.rooms_admin.unarchive_named', { room: roomReference(item.name) })}
               variant="ghost"
               size="compact"
               onclick={() => (dialog = { kind: 'unarchive', id: item.id, archived: true })}
@@ -280,7 +310,7 @@
       void tick().then(fallback);
     }}
   />
-{:else if target && dialog}
+{:else if target && dialog && available}
   {@const entry = target.entry}
   {#if dialog.kind === 'edit' && entry.kind === 'link'}
     <SidebarLinkDialog groupId={detail.groupId} link={entry.link} onclose={close} />

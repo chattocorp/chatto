@@ -215,6 +215,7 @@
       "room_name_empty": "Rumsnamnet får inte vara tomt",
       "room_name_trim": "Rumsnamnet kan inte ha inledande eller efterföljande blanksteg",
       "unarchive_room": "Ta bort rummet från arkivet",
+      "unarchive_named": "Ta bort rummet från arkivet {room}",
       "unarchive_room_prompt": "Är du säker på att du vill avarkivera {room}? Medlemmar kommer att kunna komma åt den igen.",
       "group_renamed": "Grupp bytt namn",
       "room_updated": "Rum uppdaterat",

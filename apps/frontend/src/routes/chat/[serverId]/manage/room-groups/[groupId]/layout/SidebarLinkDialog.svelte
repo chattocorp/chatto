@@ -16,15 +16,18 @@
   }: { groupId: string; link?: AdminSidebarLinkInfo; onclose: () => void } = $props();
   const scope = useServerScope();
   const api = scope.connection.getAPI(createAdminRoomLayoutAPI);
-  let label = $derived(link?.label ?? '');
-  let url = $derived(link?.url ?? '');
+  // Snapshot the initial fields once. A live layout refresh replaces the link object.
+  function initialDraft() {
+    return { label: link?.label ?? '', url: link?.url ?? '' };
+  }
+  const draft = $state(initialDraft());
   let saving = $state(false);
   const valid = $derived(
-    sidebarLinkTarget(url, serverRegistry.getServer(scope.serverId)?.url).valid
+    sidebarLinkTarget(draft.url, serverRegistry.getServer(scope.serverId)?.url).valid
   );
   async function save() {
     saving = true;
-    const input = { label: label.trim(), url: normalizeSidebarLinkURL(url) };
+    const input = { label: draft.label.trim(), url: normalizeSidebarLinkURL(draft.url) };
     try {
       if (link) await api.updateSidebarLink({ ...input, linkId: link.id });
       else await api.createSidebarLink({ ...input, groupId });
@@ -44,16 +47,16 @@
   size="sm"
   submitLabel={link ? m('common.save') : m('room.management.create_link')}
   submitIcon={link ? undefined : 'iconify icon-[uil--plus]'}
-  disabled={!label.trim() || !valid}
+  disabled={!draft.label.trim() || !valid}
   loading={saving}
   onsubmit={save}
   {onclose}
 >
-  <TextInput id="sidebar-link-label" label={m('room.management.label')} bind:value={label} />
+  <TextInput id="sidebar-link-label" label={m('room.management.label')} bind:value={draft.label} />
   <TextInput
     id="sidebar-link-url"
     label={m('room.management.url')}
-    bind:value={url}
+    bind:value={draft.url}
     placeholder={m('room.management.link_url_placeholder')}
   />
 </FormDialog>

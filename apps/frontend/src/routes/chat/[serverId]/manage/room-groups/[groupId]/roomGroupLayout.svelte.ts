@@ -1,3 +1,4 @@
+import { onDestroy } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { orderVisibleItems } from '$lib/utils/orderVisibleItems';
 import {
@@ -31,11 +32,19 @@ export function reference(entry: LayoutEntry) {
 
 /** Group managers only see rooms in their own directory. Never install an admin mutation response in that view. */
 export function roomGroupLayout(scope: ServerScope, groupId: () => string, enabled: () => boolean) {
+  let mounted = true;
+  onDestroy(() => {
+    mounted = false;
+  });
   const ui = serverUi(scope.store);
   const session = createSessionGuard(scope);
   const admin = $derived(scope.store.permissions.canManageRooms);
   const navigation = ui.navigation;
   const store = ui.adminRoomLayout;
+  // reactive-escape-hatch: subscribe to the server-wide projection only while this editor needs it.
+  $effect(() => {
+    if (admin && enabled()) return ui.activateAdminRoomLayout();
+  });
   const directory = scope.connection.getAPI(createRoomDirectoryAPI);
   const api = scope.connection.getAPI(createAdminRoomLayoutAPI);
   const group = $derived(navigation.roomGroups.find((g) => g.id === groupId()));
@@ -100,7 +109,8 @@ export function roomGroupLayout(scope: ServerScope, groupId: () => string, enabl
     const snapshot = session.snapshot(),
       id = groupId(),
       source = group;
-    const current = await directory.getRoomGroup(id);
+    // A follow-up read is best effort. The projection still supplies the order.
+    const current = await directory.getRoomGroup(id).catch(() => null);
     if (session.isCurrent(snapshot) && group === source && id === groupId() && current)
       order = { source, ids: current.items.map((item) => item.id) };
   }
@@ -115,7 +125,7 @@ export function roomGroupLayout(scope: ServerScope, groupId: () => string, enabl
       return admin ? !store.initialized && !store.error : navigation.isInitialLoading;
     },
     get error() {
-      return admin ? store.error : null;
+      return admin && !store.initialized ? store.error : null;
     },
     get loadingArchives() {
       return !admin && archives.isPending;
@@ -129,13 +139,15 @@ export function roomGroupLayout(scope: ServerScope, groupId: () => string, enabl
     get destinations() {
       return navigation.roomGroups.filter((g) => g.id !== groupId() && g.viewerCanManageGroup);
     },
-    activate() {
-      if (admin && enabled()) return ui.activateAdminRoomLayout();
-    },
     retry: () => store.refresh(),
     retryArchives: () => archives.refetch(),
-    async move(item: LayoutEntry, before?: LayoutEntry) {
-      const id = groupId();
+    canSave(id: string) {
+      return (
+        scope.isCurrent() &&
+        navigation.roomGroups.some((g) => g.id === id && g.viewerCanManageGroup)
+      );
+    },
+    async move(id: string, item: LayoutEntry, before?: LayoutEntry) {
       try {
         await api.moveSidebarItem({
           item: reference(item),
@@ -143,7 +155,7 @@ export function roomGroupLayout(scope: ServerScope, groupId: () => string, enabl
           groupId: id
         });
       } finally {
-        if (scope.isCurrent() && enabled() && groupId() === id) await refreshOrder();
+        if (mounted && scope.isCurrent() && enabled() && groupId() === id) await refreshOrder();
       }
     },
     refreshArchives() {

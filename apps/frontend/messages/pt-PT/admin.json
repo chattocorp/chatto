@@ -215,6 +215,7 @@
       "room_name_empty": "O nome da sala não pode estar vazio",
       "room_name_trim": "O nome da sala não pode ter espaços em branco no início ou no fim",
       "unarchive_room": "Desarquivar sala",
+      "unarchive_named": "Desarquivar sala {room}",
       "unarchive_room_prompt": "Tem a certeza que pretende desarquivar {room}? Os membros poderão aceder novamente.",
       "group_renamed": "Grupo renomeado",
       "room_updated": "Sala atualizada",

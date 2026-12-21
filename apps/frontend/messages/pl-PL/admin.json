@@ -215,6 +215,7 @@
       "room_name_empty": "Nazwa pokoju nie może być pusta",
       "room_name_trim": "Nazwa pokoju nie może zawierać początkowych ani końcowych spacji",
       "unarchive_room": "Przywróć pokój",
+      "unarchive_named": "Przywróć pokój {room}",
       "unarchive_room_prompt": "Czy na pewno chcesz rozpakować {room}? Członkowie będą mogli ponownie uzyskać do niego dostęp.",
       "group_renamed": "Zmieniono nazwę grupy",
       "room_updated": "Pokój zaktualizowany",

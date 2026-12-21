@@ -215,6 +215,7 @@
       "room_name_empty": "Název místnosti nemůže být prázdný",
       "room_name_trim": "Název místnosti nesmí obsahovat mezery na začátku ani na konci",
       "unarchive_room": "Zrušit archivaci místnosti",
+      "unarchive_named": "Zrušit archivaci místnosti {room}",
       "unarchive_room_prompt": "Opravdu chcete zrušit archivaci {room}? Členové k němu budou mít opět přístup.",
       "group_renamed": "Skupina přejmenována",
       "room_updated": "Místnost aktualizována",

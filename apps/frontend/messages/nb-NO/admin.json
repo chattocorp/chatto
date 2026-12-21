@@ -215,6 +215,7 @@
       "room_name_empty": "Romnavnet kan ikke være tomt",
       "room_name_trim": "Romnavnet kan ikke ha innledende eller etterfølgende mellomrom",
       "unarchive_room": "Fjern rom fra arkiv",
+      "unarchive_named": "Fjern rom fra arkiv {room}",
       "unarchive_room_prompt": "Er du sikker på at du vil fjerne {room} fra arkivet? Medlemmer vil kunne få tilgang til den igjen.",
       "group_renamed": "Gruppe endret navn",
       "room_updated": "Rom oppdatert",

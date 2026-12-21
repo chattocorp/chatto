@@ -1,5 +1,6 @@
 <!-- @component Manage the server's group order. Each group links to its own layout. -->
 <script lang="ts">
+  import { Code, isConnectCode } from '@chatto/client/api/connect';
   import { tick } from 'svelte';
   import { resolve } from '$app/paths';
   import {
@@ -20,7 +21,11 @@
   import { toast } from '$lib/ui/toast';
   import { m } from '$lib/i18n/messages';
   import { errorMessage } from '$lib/utils/errorMessage';
-  let { layout, serverSegment }: { layout: AdminRoomLayoutStore; serverSegment: string } = $props();
+  let {
+    layout,
+    serverSegment,
+    canSave
+  }: { layout: AdminRoomLayoutStore; serverSegment: string; canSave?: () => boolean } = $props();
   let createGroupDialogVisible = $state(false);
   let newGroupName = $state('');
   let deleting = $state<string>();
@@ -69,6 +74,7 @@
       const group = await layout.createGroup(newGroupName.trim());
       createGroupDialogVisible = false;
       toast.success(m('room.management.group_created'));
+      // Unmount the dialog before moving focus so native close cannot return it to New group.
       await tick();
       if (group) list?.focusLink(group.id);
     } catch (error) {
@@ -85,7 +91,11 @@
       deleting = undefined;
       toast.success(m('room.management.group_deleted'));
     } catch (error) {
-      toast.error(m('room.management.delete_group_failed', { error: errorMessage(error) }));
+      toast.error(
+        isConnectCode(error, Code.FailedPrecondition)
+          ? m('admin.layout.blocked')
+          : m('room.management.delete_group_failed', { error: errorMessage(error) })
+      );
     } finally {
       saving = false;
     }
@@ -110,7 +120,7 @@
   <PaneHeader title={m('admin.rooms_admin.title')} subtitle={m('admin.rooms_admin.subtitle')} />
   <PaneContent>
     <div class="flex flex-col gap-6">
-      {#if layout.error}<EmptyState title={errorMessage(layout.error)}
+      {#if layout.error && !layout.initialized}<EmptyState title={errorMessage(layout.error)}
           ><Button variant="secondary" onclick={() => void layout.refresh()}
             >{m('common.retry')}</Button
           ></EmptyState
@@ -136,6 +146,7 @@
             label={m('admin.layout.groups')}
             items={rows}
             {move}
+            {canSave}
             fallback={() => add?.focus({ preventScroll: true })}
           >
             {#snippet commands(row, close)}
@@ -172,21 +183,23 @@
     >{m('room.management.delete_group_prompt', { name: target.name })}</ConfirmDialog
   >
 {/if}
-<FormDialog
-  bind:visible={createGroupDialogVisible}
-  title={m('room.management.create_group')}
-  size="sm"
-  loading={saving}
-  submitLabel={m('room.management.create_group')}
-  submitIcon="iconify icon-[uil--plus]"
-  disabled={!newGroupName.trim()}
-  onsubmit={handleCreateGroupSubmit}
-  onclose={() => (createGroupDialogVisible = false)}
->
-  <TextInput
-    id="new-group-name"
-    label={m('room.management.group_name')}
-    bind:value={newGroupName}
-    placeholder={m('room.management.group_name_placeholder')}
-  />
-</FormDialog>
+{#if createGroupDialogVisible}
+  <FormDialog
+    visible
+    title={m('room.management.create_group')}
+    size="sm"
+    loading={saving}
+    submitLabel={m('room.management.create_group')}
+    submitIcon="iconify icon-[uil--plus]"
+    disabled={!newGroupName.trim()}
+    onsubmit={handleCreateGroupSubmit}
+    onclose={() => (createGroupDialogVisible = false)}
+  >
+    <TextInput
+      id="new-group-name"
+      label={m('room.management.group_name')}
+      bind:value={newGroupName}
+      placeholder={m('room.management.group_name_placeholder')}
+    />
+  </FormDialog>
+{/if}

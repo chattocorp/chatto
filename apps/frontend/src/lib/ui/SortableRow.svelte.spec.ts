@@ -34,7 +34,9 @@ it('discards queued moves after a failure and allows a new move', async () => {
   const { getByRole, container } = render(SortableRow, { items, move, label: 'Rooms' });
   const handle = getByRole('button', { name: 'Reorder One' });
   (handle.element() as HTMLElement).focus();
-  await userEvent.keyboard(' {ArrowDown}  {ArrowDown} ');
+  await userEvent.keyboard(' {ArrowDown} ');
+  await expect.element(handle).toHaveFocus();
+  await userEvent.keyboard(' {ArrowDown} ');
   expect(move).toHaveBeenCalledTimes(1);
   expect(container.querySelectorAll('li')[2].textContent).toContain('One');
   first.reject(new Error('save failed'));
@@ -55,4 +57,34 @@ it('does not save a keyboard drag when access to the editor ends', async () => {
   expect(view.container.querySelector('li')?.textContent).toContain('Two');
   view.unmount();
   expect(move).not.toHaveBeenCalled();
+});
+it.each([true, false])(
+  'finishes committed drops after navigation only with continuing access (%s)',
+  async (allowed) => {
+    const first = Promise.withResolvers<void>();
+    const move = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValue(undefined);
+    let current = true;
+    const view = render(SortableRow, { items, move, label: 'Rooms', canSave: () => current });
+    for (let index = 1; index <= 3; index++) {
+      await view.getByRole('button', { name: 'Actions for One' }).click();
+      await view.getByRole('menuitem', { name: 'Move down' }).click();
+      expect(view.container.querySelectorAll('li')[index].textContent).toContain('One');
+    }
+    expect(move).toHaveBeenCalledTimes(1);
+    view.unmount();
+    current = allowed;
+    first.resolve();
+    await vi.waitFor(() => expect(move).toHaveBeenCalledTimes(allowed ? 3 : 1));
+  }
+);
+it('cancels a keyboard pickup when pressing another row', async () => {
+  const move = vi.fn();
+  const view = render(SortableRow, { items, move, label: 'Rooms' });
+  (view.getByRole('button', { name: 'Reorder One' }).element() as HTMLElement).focus();
+  await userEvent.keyboard(' {ArrowDown}');
+  await view.getByText('Three', { exact: true }).click();
+  await userEvent.keyboard('{ArrowDown}');
+  expect(view.container.querySelector('li')?.textContent).toContain('One');
+  expect(move).not.toHaveBeenCalled();
+  await expect.element(view.getByRole('status')).toHaveTextContent('Move cancelled.');
 });

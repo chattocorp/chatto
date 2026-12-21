@@ -160,7 +160,12 @@
     () => groupId,
     () => canManageGroup && !isPermissionsSection
   );
-  function permissionsOnly() {
+  const permissionsOnly = $derived(
+    group && canManagePermissions && !canManageGroup && !isPermissionsSection
+  );
+  // reactive-escape-hatch: redirect an open editor when the viewer only has permission access.
+  $effect(() => {
+    if (!permissionsOnly) return;
     void goto(
       resolve('/chat/[serverId]/manage/room-groups/[groupId]/permissions', {
         serverId: serverSegment,
@@ -168,7 +173,7 @@
       }),
       { replaceState: true }
     );
-  }
+  });
   provideRoomGroupManagement({
     layout,
     get backHref() {
@@ -242,25 +247,20 @@
     backLabel={m('chat.management_nav.back_to_server')}
   />
 {:else}
-  <div class="pane-page" {@attach layout.activate}>
+  <div class="pane-page">
     <PaneHeader
       title={group?.name ?? m('room_list.open_group_settings')}
       subtitle={m('room_list.open_group_settings')}
       {backHref}
       backLabel={m('admin.rooms_admin.back_to_rooms')}
     >
-      {#snippet titleContent()}<bdi class="wrap-anywhere"
-          >{group?.name ?? m('room_list.open_group_settings')}</bdi
-        >{/snippet}
       {#snippet tabs()}
         <TabNav label={m('room_list.open_group_settings')} items={sectionTabs} />
       {/snippet}
     </PaneHeader>
     <PaneContent fillHeight={isPermissionsSection}>
       <div class={['flex flex-col gap-6', isPermissionsSection && 'min-h-0 flex-1']}>
-        {#if group && !canManageGroup && !isPermissionsSection}<div
-            {@attach permissionsOnly}
-          ></div>{:else if group}
+        {#if group && !permissionsOnly}
           {#key groupId}{@render children()}{/key}
         {:else}
           <LoadingDots class="h-40 w-full" />
