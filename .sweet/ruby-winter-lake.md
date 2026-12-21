@@ -2,7 +2,7 @@
 type: feature
 ---
 
-The sidebar now has a **Rooms** entry below **Overview**. It opens the room directory, where you can find and join rooms. If you can create rooms in a room group, the directory shows a **New room** tile in that group, also when the group is not in your sidebar. Text that you search for becomes the proposed room name.
+The sidebar now has a **Rooms** entry below **Overview**. It opens the room directory, where you can find and join rooms. If you can create rooms in a room group, the directory shows a **New room** tile in that group, also when the group is not in your sidebar. The **New room** button above the room list opens the dialog directly when you can create rooms in one group. Otherwise, it shows a menu of those groups. Text that you search for becomes the proposed room name.
 
 **New room** now names its room group. Enter the room name, choose who can join (public or private) and choose **Chat room** or **Voice room**. After you create the room, you can invite people before it opens. If a room group in the sidebar offers only **New room**, its **+** opens the dialog directly.
 
