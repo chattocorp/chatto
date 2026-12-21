@@ -92,7 +92,9 @@
     onSetAnchor?: (eventId: string | null) => void;
     /** Called when the timeline clears the store's anchor. */
     onClearAnchor?: () => void;
+    /** Supplies a newer page for pagination tests. */
     onLoadNewer?: MessagesStore['loadNewer'];
+    /** Supplies an older page for pagination tests. */
     onLoadMore?: () => Promise<void>;
   } = $props();
 
