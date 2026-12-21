@@ -64,8 +64,12 @@ function revokeSession(record: RegisteredServer) {
 /** Only initialize a restored server after checking the exact configured origin and client ID. */
 export function deviceSession(login?: Login) {
   // The SDK tolerates unavailable storage, but this page requires a renewable session.
-  localStorage.setItem('report:probe', '1');
-  localStorage.removeItem('report:probe');
+  try {
+    localStorage.setItem('report:probe', '1');
+    localStorage.removeItem('report:probe');
+  } catch {
+    return 'storageBlocked' as const;
+  }
   const client = createClient({ storage: 'device' });
   try {
     let id: string;
@@ -115,11 +119,12 @@ export function deviceSession(login?: Login) {
         displayName: entry.userDisplayName,
         avatarUrl: entry.userAvatarUrl
       },
-      replaced(event: StorageEvent) {
-        return (
-          (event.key === catalogue || event.key === null) &&
-          !restorePersistedServerState().registrations.some((item) => item.id === id)
-        );
+      onStorage(event: Pick<StorageEvent, 'key'>, leave: (reason: 'expiredElsewhere') => void) {
+        if (event.key !== catalogue && event.key !== null) return;
+        // The catalogue does not say why the other tab removed our session.
+        // Preserve drafts until the next viewer and destination are known.
+        if (!restorePersistedServerState().registrations.some((item) => item.id === id))
+          leave('expiredElsewhere');
       },
       close() {
         client.stop();

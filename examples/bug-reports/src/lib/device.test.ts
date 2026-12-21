@@ -101,6 +101,30 @@ describe('device session cleanup', () => {
     if (typeof session === 'string') throw new Error('Expected a session');
     return session;
   }
+  it('treats a shared session removed in another tab as expiry so the page keeps drafts', () => {
+    const session = open(login());
+    const leave = vi.fn();
+    try {
+      session.onStorage({ key: 'chatto:instances' }, leave);
+      storage.removeItem('chatto:instances');
+      session.onStorage({ key: 'report:example' }, leave);
+      expect(leave).not.toHaveBeenCalled();
+      session.onStorage({ key: 'chatto:instances' }, leave);
+      expect(leave).toHaveBeenCalledExactlyOnceWith('expiredElsewhere');
+    } finally {
+      session.close();
+    }
+  });
+
+  it('distinguishes a blocked storage probe from a session setup error', () => {
+    vi.spyOn(storage, 'setItem').mockImplementationOnce(() => {
+      throw new Error('Storage disabled');
+    });
+    expect(deviceSession()).toBe('storageBlocked');
+    vi.stubGlobal('location', { origin: 'invalid' });
+    expect(() => deviceSession()).toThrow();
+  });
+
   it('leaves a newer sign-in intact when an old tab expires', async () => {
     open(login()).close();
     const older = storage;

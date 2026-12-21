@@ -56,14 +56,16 @@
   });
 
   function accept(login?: Login) {
+    failure = '';
     let current: ReturnType<typeof deviceSession>;
     try {
       current = deviceSession(login);
     } catch {
-      storageBlocked = true;
+      fail('We couldn’t open your session.');
       return;
     }
     if (typeof current === 'string') {
+      storageBlocked = current === 'storageBlocked';
       expired = current === 'expired';
       return;
     }
@@ -75,7 +77,7 @@
     const expiredSession = () => {
       // The registry can replace a store when a session is revoked.
       queueMicrotask(() => {
-        if (session === current) leave(true);
+        if (session === current) leave('expired');
       });
     };
     release = [
@@ -167,12 +169,13 @@
     conversation++;
   }
 
-  function leave(sessionExpired = false, replaced = false) {
+  function leave(reason: 'signOut' | 'expired' | 'expiredElsewhere' = 'signOut') {
+    const sessionExpired = reason !== 'signOut';
     for (const unsubscribe of release) unsubscribe();
     release = [];
     clear();
     if (!sessionExpired) drafts.clear();
-    if (replaced) session?.close();
+    if (reason === 'expiredElsewhere') session?.close();
     else
       void session?.signOut(!sessionExpired).then((ok) => {
         if (!session) revokeFailed = !ok;
@@ -192,11 +195,7 @@
   });
 </script>
 
-<svelte:window
-  onstorage={(event) => {
-    if (session?.replaced(event)) leave(false, true);
-  }}
-/>
+<svelte:window onstorage={(event) => session?.onStorage(event, leave)} />
 <svelte:head><title>Talk to {botName}</title></svelte:head>
 <div
   aria-hidden="true"
@@ -232,20 +231,20 @@
     <p class="notice mt-auto" role="alert">
       This page needs browser storage. Allow site data, then reload the page.
     </p>
-  {:else if !session}
-    {#if revokeFailed}<p role="alert" class="notice">
-        Signed out on this device. We couldn’t confirm sign-out on Chatto.
-      </p>{/if}
-    <SignIn {accept} {expired} {signedOut} />
   {:else if failure}
     <div role="alert" tabindex="-1" bind:this={errorPanel} class="notice mt-auto">
       <span class="text-danger"
         ><span class="icon-[lucide--circle-alert]" aria-hidden="true"></span> {failure}</span
       >
-      <button class="action" onclick={open}
+      <button class="action" onclick={() => (session ? open() : accept())}
         ><span class="icon-[lucide--rotate-cw]" aria-hidden="true"></span>Try again</button
       >
     </div>
+  {:else if !session}
+    {#if revokeFailed}<p role="alert" class="notice">
+        Signed out on this device. We couldn’t confirm sign-out on Chatto.
+      </p>{/if}
+    <SignIn {accept} {expired} {signedOut} />
   {:else if room && ready}
     {#key conversation}<Conversation
         {room}
