@@ -6,17 +6,29 @@
 :root {
   color-scheme: light dark;
   --bg: light-dark(#fafafa, #131313);
-  --raised: light-dark(#fff, #1b1b1b);
+  --raised: light-dark(#ffffff, #1b1b1b);
   --panel: light-dark(#f0f0f0, #252525);
   --ink: light-dark(#171717, #ededed);
   --soft: light-dark(#404040, #c8c8c8);
-  --dim: light-dark(#666, #9a9a9a);
+  --dim: light-dark(#666666, #9a9a9a);
   --rule: light-dark(#0000001a, #ffffff1a);
-  --field: light-dark(#8a8a8a, #777);
-  --accent: light-dark(#0273b0, #38bdf8);
-  --accent-hover: light-dark(#025e91, #7dd3fc);
-  --on-accent: light-dark(#fff, #08202d);
+  --field: light-dark(#8a8a8a, #777777);
   --danger: light-dark(#b42318, #ff8a80);
+  --wash: light-dark(#c6f24e, #1f2a08);
+  --on-wash: light-dark(#1a2600, #c6f24e);
+  --on-wash-soft: light-dark(#364a08, #dbe6bd);
+  --lime: #c6f24e;
+  --lime-hover: #d6fa6e;
+  --on-lime: #1a2600;
+  --star: light-dark(#f0257e, #c2105a);
+  --pink: light-dark(#c2105a, #ff7ab6);
+  --on-pink: light-dark(#ffffff, #2a0815);
+  --bot: light-dark(#ffe6ef, #2e1622);
+  --dock: light-dark(#171717, #252525);
+  --on-dock: #c8c8c8;
+  --on-dock-strong: #ededed;
+  --dock-line: #8a8a8a;
+  --dock-danger: #ff8a80;
 }
 @theme inline {
   --font-sans: 'IBM Plex Sans Variable', system-ui, sans-serif;
@@ -29,99 +41,258 @@
   --color-dim: var(--dim);
   --color-rule: var(--rule);
   --color-field: var(--field);
-  --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-on-accent: var(--on-accent);
   --color-danger: var(--danger);
+  --color-wash: var(--wash);
+  --color-on-wash: var(--on-wash);
+  --color-on-wash-soft: var(--on-wash-soft);
+  --color-lime: var(--lime);
+  --color-lime-hover: var(--lime-hover);
+  --color-on-lime: var(--on-lime);
+  --color-star: var(--star);
+  --color-pink: var(--pink);
+  --color-on-pink: var(--on-pink);
+  --color-bot: var(--bot);
+  --color-dock: var(--dock);
+  --color-on-dock: var(--on-dock);
+  --color-on-dock-strong: var(--on-dock-strong);
+  --color-dock-line: var(--dock-line);
+  --color-dock-danger: var(--dock-danger);
 }
 @layer base {
   body {
     @apply bg-bg text-ink font-sans antialiased;
   }
+  body > div {
+    overflow-x: clip;
+  }
   button,
   summary {
     @apply cursor-pointer;
   }
+  button:disabled {
+    cursor: default;
+  }
   a,
   button,
   summary {
-    @apply min-h-[44px] min-w-[44px] motion-safe:transition-colors duration-100;
+    @apply min-h-[44px] min-w-[44px] motion-safe:transition-colors motion-safe:duration-100;
   }
   a {
-    @apply text-accent hover:underline;
+    @apply hover:underline;
   }
   :focus-visible {
-    @apply outline-2 outline-accent outline-offset-2;
-  }
-  [class*='icon-['] {
-    @apply size-[1.2em] shrink-0;
-    vertical-align: -0.2em;
+    @apply outline-2 outline-offset-2;
+    outline-color: var(--focus, var(--ink));
   }
   input,
   textarea {
     @apply text-ink placeholder:text-dim;
     font-size: max(16px, 1rem);
   }
+  dialog,
+  [popover] {
+    --focus: var(--ink);
+  }
+}
+
+[class*='icon-['] {
+  @apply size-[1.2em] shrink-0;
+  vertical-align: -0.2em;
 }
 @layer components {
+  .wash {
+    @apply pointer-events-none fixed inset-0 -z-10 bg-wash;
+    clip-path: inset(0);
+  }
+  .band {
+    clip-path: inset(0 0 calc(100% - 68px));
+  }
+  .on-wash {
+    @apply text-on-wash;
+    --focus: var(--on-wash);
+  }
+  .hero {
+    isolation: isolate;
+    position: relative;
+  }
   .headline {
-    @apply text-[2.0625rem] wide:text-[2.75rem] font-semibold leading-[1.08] tracking-[-0.025em] text-balance;
+    @apply font-bold leading-[0.92] tracking-[-0.045em];
+    font-size: clamp(2.75rem, 15.5vw, 6.25rem);
+  }
+  .hero-star {
+    @apply absolute -z-10 size-[300px] text-star;
+    inset-inline-start: 200px;
+    bottom: 40px;
+    transform: rotate(14deg);
+  }
+  .first-star {
+    @apply ms-auto me-4 mb-1.5 size-[170px] wide:size-[230px] text-star;
+    transform: rotate(20deg);
+  }
+  @media (max-height: 639px) {
+    .first-star {
+      display: none;
+    }
   }
   .lead {
-    @apply mt-3 max-w-[52ch] wide:text-lg text-soft;
+    @apply mt-4 max-w-[44ch] text-[1.0625rem] wide:text-[1.1875rem] leading-normal;
   }
   .dock {
-    @apply rounded-[18px] bg-panel p-2.5;
+    @apply rounded-[22px] bg-dock p-2.5 text-on-dock;
+    --focus: var(--lime);
     margin-block-end: calc(16px + env(safe-area-inset-bottom));
   }
   @media (min-width: 600px) {
     .dock {
       margin-block-end: 22px;
     }
+    .hero-star {
+      width: 540px;
+      height: 540px;
+      inset-inline-start: 425px;
+      bottom: -36px;
+    }
   }
   .helper {
-    @apply mt-2 px-1.5 pb-0.5 text-sm leading-normal text-dim;
+    @apply mt-2 px-2 pb-1 text-sm leading-normal;
   }
   .field {
-    @apply min-h-12 min-w-0 rounded-[10px] border border-field bg-raised px-3.5 focus-within:border-accent focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent;
+    @apply min-h-[52px] min-w-0 rounded-[14px] border border-field bg-raised px-3.5 focus-within:border-lime focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-lime;
+  }
+  .primary,
+  .secondary {
+    @apply inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] px-4 wide:px-6 font-bold;
   }
   .primary {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-[10px] bg-accent px-5 font-semibold whitespace-nowrap text-on-accent enabled:hover:bg-accent-hover disabled:cursor-default disabled:border disabled:border-field disabled:bg-panel disabled:text-dim;
+    @apply bg-lime text-on-lime enabled:hover:bg-lime-hover disabled:border disabled:border-field disabled:bg-transparent disabled:text-dim;
+  }
+  .secondary {
+    @apply border border-dock-line text-on-dock-strong hover:underline;
+  }
+  .dock .primary:disabled {
+    @apply border-dock-line text-on-dock;
   }
   .action {
-    @apply inline-flex items-center gap-1 font-semibold text-accent hover:underline;
+    @apply inline-flex items-center gap-1 font-semibold text-ink underline underline-offset-3;
+  }
+  .dock .action {
+    @apply text-on-dock-strong;
   }
   .notice {
     @apply flex flex-wrap items-center gap-x-3 rounded-[10px] bg-panel px-3 py-2 text-sm mb-3;
   }
-  .dots {
-    @apply inline-flex gap-1 items-center;
+  .message a {
+    @apply underline decoration-2 decoration-pink underline-offset-3 hover:decoration-[3px];
   }
-  .dots i {
-    @apply rounded-full bg-dim size-1.5;
+  .step {
+    @apply flex items-center gap-1.5;
   }
-  @media (prefers-reduced-motion: no-preference) {
-    .dots i {
-      animation: pulse 1.2s ease-in-out infinite;
-    }
-    .dots i:nth-child(2) {
-      animation-delay: 150ms;
-    }
-    .dots i:nth-child(3) {
-      animation-delay: 300ms;
-    }
-    .message {
-      animation: appear 150ms ease-out;
+  .step span {
+    @apply grid place-items-center rounded-full size-5 shrink-0 bg-lime text-on-lime text-xs font-bold;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wash.moving {
+    transition: clip-path 350ms cubic-bezier(0.7, 0, 0.2, 1);
+  }
+  .wash.moving.band {
+    transition-duration: 500ms;
+  }
+  .entering > :not(header) {
+    animation: fade 200ms 300ms backwards;
+  }
+  .hero-star,
+  .first-star {
+    animation: settle 800ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .hero-star.waiting {
+    animation: turn 8s linear infinite;
+  }
+  .progress-star {
+    animation: turn 1.6s linear infinite;
+  }
+  .working-star {
+    animation: working 4.8s linear infinite;
+  }
+  .new-message {
+    animation: arrive 200ms ease-out;
+  }
+  .history[open] {
+    animation: sheet 200ms ease-out;
+  }
+  @media (min-width: 600px) {
+    .history[open] {
+      animation: panel 150ms ease-out;
     }
   }
-  @keyframes pulse {
-    50% {
-      opacity: 0.3;
-    }
+}
+@keyframes settle {
+  from {
+    transform: rotate(-40deg);
   }
-  @keyframes appear {
-    from {
-      opacity: 0;
-    }
+}
+@keyframes turn {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes sheet {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes panel {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes working {
+  0% {
+    rotate: 0deg;
+  }
+  5.2%,
+  12.5% {
+    rotate: 45deg;
+  }
+  17.7%,
+  25% {
+    rotate: 90deg;
+  }
+  30.2%,
+  37.5% {
+    rotate: 135deg;
+  }
+  42.7%,
+  50% {
+    rotate: 180deg;
+  }
+  55.2%,
+  62.5% {
+    rotate: 225deg;
+  }
+  67.7%,
+  75% {
+    rotate: 270deg;
+  }
+  80.2%,
+  87.5% {
+    rotate: 315deg;
+  }
+  92.7%,
+  100% {
+    rotate: 360deg;
   }
 }

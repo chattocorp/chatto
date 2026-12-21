@@ -6,6 +6,7 @@
   import { botName, roomName, serverName } from './config';
   import { messageBody } from './reports';
   import type { ReportRoom } from './session';
+  import Star from './Star.svelte';
   import Message from './Message.svelte';
   import Avatar from './Avatar.svelte';
 
@@ -140,6 +141,7 @@
   }
 
   // Track only the tail, so loading history never announces old messages.
+  let fresh = $state.raw<string[]>([]);
   let tail: string | undefined;
   let catchingUp = false;
   $effect.pre(() => {
@@ -156,6 +158,7 @@
       if (!current) catchingUp = true;
       const index = messages.findIndex((row) => row.id === tail);
       const added = index < 0 ? [] : messages.slice(index + 1);
+      if (added.length && !catchingUp) fresh = added.map((row) => row.id);
       const mine = added.some((row) => row.actorId === room.viewerId);
       const other = added.filter((row) => row.actorId !== room.viewerId);
       if (other.length) {
@@ -237,7 +240,7 @@
 </script>
 
 <main
-  class="flex flex-col flex-1 min-h-0 overflow-y-auto pb-[18px] wide:pb-[22px]"
+  class="flex flex-col flex-1 min-h-0 overflow-y-auto pb-[18px] wide:pb-5"
   role="region"
   aria-label="Conversation"
   bind:this={content}
@@ -245,26 +248,37 @@
 >
   <div class="mt-auto">
     {#if !rootId && !pending}
-      <h2 class="headline" bind:this={headline} tabindex="-1">What went wrong?</h2>
+      <div class="first-star"><Star /></div>
+      <h2
+        class="text-[clamp(2.75rem,15.5vw,5rem)] font-bold leading-[0.94] tracking-[-0.04em]"
+        bind:this={headline}
+        tabindex="-1"
+      >
+        What went <em class="text-pink">wrong?</em>
+      </h2>
       {#if gone}<p class="mt-3">
           Your earlier conversation is no longer available. You can start a new one.
         </p>{/if}
-      <p class="lead">
+      <p class="lead text-soft">
         Say what you did, what you expected and what happened instead. {botName} asks if it needs more.
       </p>
-      <p class="mt-4 max-w-[52ch] italic text-soft">
-        For example: “Voice messages stop after ten seconds when I lock my phone. I use the iOS
-        app.”
+      <p class="lead">
+        <span class="sr-only">For example: </span><em
+          class="box-decoration-clone rounded bg-lime text-on-lime px-1"
+          >“Voice messages stop after ten seconds when I lock my phone. I use the iOS app.”</em
+        >
       </p>
       <p class="mt-4 text-sm text-dim">Signed in as <bdi>{name}</bdi></p>
     {/if}
     <ol>
       {#each rows as row, i (row.id)}
-        <Message {row} previous={rows[i - 1]} {room} />
+        <Message fresh={fresh.includes(row.id)} {row} previous={rows[i - 1]} {room} />
       {/each}
       {#if pending}
-        <li class="message mt-[18px] wide:mt-[22px] grid grid-cols-[36px_minmax(0,1fr)] gap-3">
-          <Avatar {name} src={room.server.viewerUser?.avatarUrl} />
+        <li
+          class="new-message message mt-[18px] wide:mt-5 grid grid-cols-[36px_minmax(0,1fr)] gap-3"
+        >
+          <Avatar own {name} src={room.server.viewerUser?.avatarUrl} />
           <div class="max-w-[60ch]">
             <strong dir="auto" class="font-semibold">{name}</strong>
             {#if !failed && slow}<span class="ms-2 text-[0.8125rem] text-dim">Sending</span>{/if}
@@ -295,10 +309,17 @@
           ><span class="icon-[lucide--rotate-cw]" aria-hidden="true"></span>Try again</button
         >
       </div>
-    {:else if working || thread?.isInitialLoading}
-      <div class="flex gap-2 ms-12 mt-3 items-center text-sm text-dim">
-        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>{working}
+    {:else if thread?.isInitialLoading}
+      <div class="mt-4 flex gap-3 items-center text-pink">
+        <span class="size-[42px] progress-star"><Star /></span>Loading messages
       </div>
+    {:else if working === botName + ' is working'}
+      <div class="mt-5 grid grid-cols-[36px_minmax(0,1fr)] items-center gap-3 text-pink">
+        <span class="size-[42px] -ms-[3px] working-star"><Star /></span>
+        <span class="text-[1.1875rem] font-semibold italic leading-[1.3]">{working}</span>
+      </div>
+    {:else if working}
+      <p class="mt-3 ms-12 text-sm text-dim">{working}</p>
     {/if}
   </div>
 </main>
@@ -306,7 +327,11 @@
   {#each log as line, i (i + line)}<p>{line}</p>{/each}
 </div>
 <div class="sr-only" role="status">
-  {disconnected ? 'Connection lost. Reconnecting.' : working || status}
+  {disconnected
+    ? 'Connection lost. Reconnecting.'
+    : thread?.isInitialLoading
+      ? 'Loading messages'
+      : working || status}
 </div>
 {#if disconnected}
   <div class="notice">
@@ -322,7 +347,7 @@
 {#if more}
   <div class="relative">
     <button
-      class="absolute bottom-3 start-1/2 -translate-x-1/2 flex whitespace-nowrap items-center gap-2 rounded-full border border-rule bg-raised px-4 shadow-sm"
+      class="absolute bottom-3 start-1/2 -translate-x-1/2 flex whitespace-nowrap items-center gap-2 rounded-full font-bold bg-lime text-on-lime px-4 shadow-sm"
       onclick={bottom}
     >
       <span class="icon-[lucide--arrow-down]" aria-hidden="true"></span>New messages
@@ -340,7 +365,7 @@
     <textarea
       bind:this={field}
       bind:value={draft}
-      class="field flex-1 resize-none py-[11px] leading-6 max-h-[calc(9rem+24px)]"
+      class="field flex-1 resize-none py-[13px] leading-6 max-h-[calc(9rem+28px)]"
       rows="1"
       dir="auto"
       aria-label="Write a message"
@@ -360,7 +385,7 @@
       }}
     ></textarea>
     <button
-      class="primary !px-0 w-12"
+      class="primary px-0! w-[52px]"
       aria-label="Send"
       disabled={!ready || !!pending || !draft.trim() || tooLong}
     >
@@ -368,7 +393,7 @@
     </button>
   </div>
   <div id="visibility" class="helper">
-    {#if tooLong}<p role="alert" class="text-danger">
+    {#if tooLong}<p role="alert" class="text-dock-danger">
         This message is too long. Shorten it or send it in parts.
       </p>{/if}
     Everyone in #{roomName} can read this.

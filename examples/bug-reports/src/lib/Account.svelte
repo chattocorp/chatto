@@ -7,7 +7,6 @@
     avatar,
     roomId,
     rootId,
-
     signOut
   }: {
     name: string;
@@ -15,7 +14,6 @@
     avatar?: string | null;
     roomId?: string;
     rootId: string | null;
-
     signOut: () => void;
   } = $props();
   const href = $derived(
@@ -35,7 +33,7 @@
 
 <svelte:window onresize={position} />
 <a
-  class="flex items-center justify-center gap-1.5 text-[0.9375rem]"
+  class="flex items-center justify-center gap-1.5 text-[0.9375rem] font-semibold"
   {href}
   target="_blank"
   rel="external noopener noreferrer"
@@ -46,19 +44,19 @@
   ></span><span class="sr-only">opens in a new tab</span>
 </a>
 <button
-  class="grid place-items-center ms-1.5 rounded-full"
+  class="grid place-items-center -me-1 rounded-full"
   bind:this={trigger}
   popovertarget="account"
   aria-label={'Account: ' + name}
   onclick={position}
 >
-  <Avatar {name} src={avatar} />
+  <Avatar header {name} src={avatar} />
 </button>
 <div
   id="account"
   popover="auto"
   bind:this={menu}
-  class="fixed inset-auto w-[260px] max-w-[90vw] rounded-xl border border-rule bg-raised text-ink p-2 shadow-lg"
+  class="fixed inset-auto w-[260px] max-w-[90vw] rounded-[14px] border border-rule bg-raised text-ink p-2 shadow-lg"
 >
   <div class="px-2 py-1.5 wrap-anywhere">
     <p class="font-semibold" dir="auto">{name}</p>

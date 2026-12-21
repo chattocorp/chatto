@@ -7,14 +7,25 @@
   import Conversations from '$lib/Conversations.svelte';
   import Account from '$lib/Account.svelte';
   import Conversation from '$lib/Conversation.svelte';
-  import { botName } from '$lib/config';
+  import { botName, serverName } from '$lib/config';
   import { openRoom, resume, type ReportRoom } from '$lib/session';
   import type { Login } from '$lib/signIn';
   import { remember, ReportError, unavailable } from '$lib/reports';
-
   import { deviceSession, type DeviceSession } from '$lib/device';
 
   let restoring = $state(true);
+  let moving = $state(false);
+  let entering = $state(false);
+  let transitionTimer: ReturnType<typeof setTimeout>;
+  function curtain(signingIn: boolean) {
+    clearTimeout(transitionTimer);
+    moving = true;
+    entering = signingIn;
+    transitionTimer = setTimeout(() => {
+      moving = false;
+      entering = false;
+    }, 500);
+  }
   let revokeFailed = $state(false);
   let session = $state.raw<DeviceSession>();
   let room = $state.raw<ReportRoom>();
@@ -45,6 +56,7 @@
       expired = current === 'expired';
       return;
     }
+    if (login) curtain(true);
     revokeFailed = false;
     session = current;
     expired = false;
@@ -142,11 +154,13 @@
     });
     session = undefined;
     failure = '';
+    curtain(false);
     expired = sessionExpired;
     signedOut = !sessionExpired;
   }
 
   onDestroy(() => {
+    clearTimeout(transitionTimer);
     request?.abort();
     for (const unsubscribe of release) unsubscribe();
     session?.close();
@@ -155,24 +169,31 @@
 
 <svelte:head><title>Talk to {botName}</title></svelte:head>
 <div
+  aria-hidden="true"
+  class={['wash', (session || restoring) && 'band', moving && 'moving']}
+></div>
+<div
   class={[
     'mx-auto flex max-w-[720px] flex-col px-4 wide:px-6 wrap-anywhere',
-    session ? 'h-dvh' : 'min-h-dvh'
+    session ? 'h-dvh' : 'min-h-dvh',
+    entering && 'entering'
   ]}
 >
-  <header class="flex h-[68px] shrink-0 items-center gap-2.5">
+  <header class="on-wash flex h-[68px] shrink-0 items-center gap-2.5">
     <span class="size-7 shrink-0"><Star /></span>
     <h1 class={['font-semibold', session && 'max-wide:sr-only']}>Talk to {botName}</h1>
     {#if session}
-      {#if room && ready}<Conversations {room} {rootId} {busy} {switchTo} />{/if}
-      <Account
-        {name}
-        login={viewer?.login || ''}
-        avatar={viewer?.avatarUrl}
-        roomId={room?.roomId}
-        {rootId}
-        signOut={() => leave()}
-      />
+      <div class="ms-auto flex items-center gap-4 wide:gap-[18px]">
+        {#if room && ready}<Conversations {room} {rootId} {busy} {switchTo} />{/if}
+        <Account
+          {name}
+          login={viewer?.login || ''}
+          avatar={viewer?.avatarUrl}
+          roomId={room?.roomId}
+          {rootId}
+          signOut={() => leave()}
+        />
+      </div>
     {/if}
   </header>
   {#if restoring}
@@ -201,10 +222,25 @@
         {select}
         bind:draft
       />{/key}
+  {:else if session.server.connection.realtimeConnectionFailed}
+    <div class="notice mt-auto" role="alert">
+      <span class="icon-[lucide--wifi-off]" aria-hidden="true"></span>We can’t reach {serverName}.
+      <button
+        class="action"
+        onclick={() => {
+          session?.server.connection.retry();
+          void open();
+        }}>Try again</button
+      >
+    </div>
   {:else}
-    <div class="dock mt-auto flex gap-2 items-center" role="status">
-      <span class="icon-[lucide--loader-circle] motion-safe:animate-spin" aria-hidden="true"
-      ></span>Opening your conversation
+    <div
+      class={['mt-auto flex gap-3 items-center', entering ? 'dock' : 'mb-6 text-soft']}
+      role="status"
+    >
+      <span class={['progress-star', entering ? 'size-7 text-lime' : 'size-16 text-pink']}
+        ><Star /></span
+      >Opening your conversation
     </div>
   {/if}
 </div>

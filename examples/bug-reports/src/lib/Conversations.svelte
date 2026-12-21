@@ -83,6 +83,7 @@
   class="history bg-bg text-ink wide:bg-raised"
   aria-labelledby="history-title"
   onclose={() => {
+    if (dialog.open) return;
     request.abort();
     reports = [];
   }}
@@ -99,7 +100,11 @@
       ><span class="icon-[lucide--x]" aria-hidden="true"></span></button
     >
   </div>
-  <button class="primary w-full" bind:this={create} disabled={busy} onclick={() => choose(null)}
+  <button
+    class="primary shrink-0 w-full"
+    bind:this={create}
+    disabled={busy}
+    onclick={() => choose(null)}
     ><span class="icon-[lucide--message-square-plus]" aria-hidden="true"></span>New conversation</button
   >
   <div class="mt-3 min-h-0 overflow-y-auto p-1 -mx-1">
@@ -116,8 +121,8 @@
               >{item.title || 'Untitled conversation'}</span
             >
             <span class="flex gap-2 items-center text-[0.8125rem] text-dim mt-1">
-              {#if item.id === rootId}<span class="rounded-full bg-ink px-2 font-semibold text-bg"
-                  >Current</span
+              {#if item.id === rootId}<span
+                  class="rounded-full bg-lime px-2 font-semibold text-on-lime">Current</span
                 >{/if}
               <time datetime={item.date}>{activity(item.date)}</time>
             </span>
@@ -126,7 +131,7 @@
       {/each}
     </ul>
     {#if loading}<p class="flex items-center gap-2 p-2" role="status">
-        <span class="size-7 progress-star"><Star /></span>Loading your conversations
+        <span class="size-7 progress-star text-pink"><Star /></span>Loading your conversations
       </p>
     {:else if failed}
       <p class="text-danger" role="alert">We couldn’t load your conversations.</p>
