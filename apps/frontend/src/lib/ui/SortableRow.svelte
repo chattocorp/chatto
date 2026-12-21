@@ -23,6 +23,7 @@
   import { focusIfLost } from '$lib/utils/focusIfLost';
   import { m } from '$lib/i18n/messages';
   import ContextMenu from './ContextMenu.svelte';
+  import IconButton from './IconButton.svelte';
   import Pill from './Pill.svelte';
   import MenuSection from './MenuSection.svelte';
   import MenuItem from './MenuItem.svelte';
@@ -221,14 +222,12 @@
       zoneTabIndex: -1,
       zoneItemTabIndex: -1,
       dropTargetStyle: {},
-      transformDraggedElement: (el?: HTMLElement) =>
-        el?.classList.add(
-          'bg-background',
-          'shadow-lg',
-          'ring-1',
-          'ring-action/30',
-          'cursor-grabbing'
-        )
+      transformDraggedElement: (el?: HTMLElement) => {
+        if (!el) return;
+        // The library copies the row's transparent background into the clone's inline style.
+        el.style.backgroundColor = 'var(--color-background)';
+        el.classList.add('shadow-lg', 'ring-1', 'ring-action/30', 'cursor-grabbing');
+      }
     }));
   let zone = $state.raw(makeZone());
   // Keep the focus position before Svelte removes the keyed row. A dialog or
@@ -276,7 +275,7 @@
   bind:this={list}
   aria-label={label}
   aria-busy={!!pending}
-  class="@container selectable-list"
+  class="selectable-list"
   {@attach watchItems}
   {@attach move ? zone : undefined}
   {@attach events}
@@ -290,7 +289,7 @@
         focusedRow = { id: row.id, index };
       }}
       class={[
-        'relative flex min-h-14 items-center gap-2 selectable-list-item px-1 @min-[40rem]:min-h-10',
+        '@container relative flex items-center gap-2 selectable-list-item px-1',
         picked && 'ring-1 ring-action/30 outline-2 outline-action'
       ]}
     >
@@ -314,10 +313,10 @@
           aria-hidden="true">{row.icon.text}</span
         >{/if}
       <div
-        class="min-w-0 flex-1 @min-[40rem]:grid @min-[40rem]:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] @min-[40rem]:items-center @min-[40rem]:gap-3"
+        class="flex min-h-14 min-w-0 flex-1 flex-col justify-center @min-[40rem]:grid @min-[40rem]:min-h-10 @min-[40rem]:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] @min-[40rem]:items-center @min-[40rem]:gap-3"
       >
         {#if row.href}<a
-            class="block truncate font-semibold text-text-top after:absolute after:inset-0"
+            class="block truncate font-semibold text-text-top after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-action"
             href={row.href}
             title={row.name}><bdi>{row.name}</bdi></a
           >
@@ -340,12 +339,11 @@
         ></span>{/if}
       {@render extra?.(row)}
       {#if !row.hideMenu}
-        <button
-          type="button"
-          class="relative z-10 icon-action h-11 w-10 shrink-0 focus-visible:outline-2 focus-visible:outline-action aria-expanded:bg-surface-strong @min-[40rem]:compact-input:size-8"
-          aria-haspopup="menu"
-          aria-expanded={menu?.id === row.id}
-          aria-label={m('admin.layout.actions', { name: row.name })}
+        <IconButton
+          class="relative z-10 h-11 w-10 shrink-0 aria-expanded:bg-surface-strong @min-[40rem]:compact-input:size-8"
+          icon="icon-[uil--ellipsis-v]"
+          menuExpanded={menu?.id === row.id}
+          label={m('admin.layout.actions', { name: row.name })}
           onclick={(e) => {
             menu = {
               id: row.id,
@@ -353,8 +351,8 @@
               trigger: e.currentTarget,
               anchor: e.currentTarget.getBoundingClientRect()
             };
-          }}><span aria-hidden="true" class="iconify icon-[uil--ellipsis-v]"></span></button
-        >
+          }}
+        />
       {/if}
     </li>
   {/each}

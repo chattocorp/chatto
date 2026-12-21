@@ -88,3 +88,16 @@ it('cancels a keyboard pickup when pressing another row', async () => {
   expect(move).not.toHaveBeenCalled();
   await expect.element(view.getByRole('status')).toHaveTextContent('Move cancelled.');
 });
+
+it('exposes a single named menu trigger and marks it expanded while open', async () => {
+  const view = render(SortableRow, { items, move: vi.fn(), label: 'Groups' });
+  const trigger = view.getByRole('button', { name: 'Actions for One', exact: true });
+  await expect.element(trigger).toHaveAttribute('aria-haspopup', 'menu');
+  await expect.element(trigger).toHaveAttribute('title', 'Actions for One');
+  await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
+  await trigger.click();
+  await expect.element(trigger).toHaveAttribute('aria-expanded', 'true');
+  await userEvent.keyboard('{Escape}');
+  await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect.element(trigger).toHaveFocus();
+});
