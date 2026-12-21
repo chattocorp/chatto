@@ -21,17 +21,22 @@ Channel rooms are organized into **room groups** — named, ordered containers t
   selection easier without larger text or icons. Mouse-only devices keep
   compact rows. Long lists scroll so all rooms remain reachable.
 - Collapsible sidebar sections slide their content in and out, including
-  drag-enabled rows and footer controls. Highlighted rows remain visible when
+  footer controls. Highlighted rows remain visible when
   required. Reduced-motion preferences disable spatial animation.
 
-- The sidebar shows `room.list`-visible channel rooms and sidebar links grouped under their group's name in operator-defined order. Groups can be collapsed or expanded. A group is a sidebar section only when the viewer has something in it: a joined room, a room invitation, the current room, or a sidebar link. A viewer with effective group `room.manage` sees the group and its actions also when it is empty for them. A group where the viewer can only create rooms is not a section until the viewer joins one of its rooms. The room directory shows that group (see below).
+- The sidebar shows `room.list`-visible channel rooms and sidebar links grouped under their group's name in operator-defined order. Groups can be collapsed or expanded. A group is a sidebar section only when the viewer has something in it: a joined room, a room invitation, the current room, or a sidebar link. The same rule applies to all viewers: a permission to manage a group or to create rooms in it does not make the group a section. The room directory shows that group (see below).
 - **Rooms** — the sidebar has a permanent **Rooms** entry under **Overview**. It opens the room directory at `/chat/{server}/rooms` ([#4026](https://github.com/chattocorp/chatto/issues/4026)). The server Overview shows a short list of rooms to join and links to the room directory (FDR-061). The room directory lists the visible rooms of each room group, with search and a membership filter: **All** (the default), **Joined** or **Not joined**. With the filter, a room stays in place in the **All** view when the viewer joins or leaves it.
-- **Group panels** — each room group is a panel. The panel header shows the group name, the number of rooms that match, **Join all** when the group has a room that the viewer can join and has not joined, and **New room** when the viewer has `room.create` in the group. The directory shows a group when it has rooms that match. A group where the viewer has `room.create` also shows with an empty panel under **All** and **Not joined**, so a member can create a room in a group that is not a sidebar section for them. Under **Joined**, that empty panel is hidden. An empty panel says that the group has no rooms yet. With search text that is a valid room name, it says that **New room** uses the search text as the room name. With other search text, it says that no rooms match. While the directory loads, it shows a loading indicator, not the empty text.
+- **Group panels** — each room group is a panel. The panel header shows the group name, the number of rooms that match, a **Manage group** button when the viewer has `room.manage` in the group, **Join all** when the group has a room that the viewer can join and has not joined, and **New room** when the viewer has `room.create` in the group. The directory shows a group when it has rooms that match. A group where the viewer has `room.create` or `room.manage` also shows with an empty panel under **All** and **Not joined**. Thus a viewer can create rooms in a group, or manage it, when it is not a sidebar section for them. Under **Joined**, that empty panel is hidden. An empty panel says that the group has no rooms yet. With search text that is a valid room name, it tells a viewer with `room.create` that **New room** uses the search text as the room name. With other search text, it says that no rooms match. While the directory loads, it shows a loading indicator, not the empty text.
 - **Room rows** — each room is a row with its icon, its name, a **New** dot for a room created in the last seven days that the viewer has not joined, its description, its member count and its status. A Universal room shows "Everyone" in place of a count. A row without a known count shows none. A click or Enter on any row opens the room. Opening does not join the room or a call. A non-member sees the join preview, or the access-denied state when `room.join` is denied ([FDR-019](FDR-019-room-lifecycle.md)). A row with an invitation opens the invitation screen. **Join** in the row joins in place and does not open the room. The status control and the restricted-access help are separate controls from the row link. A joined row shows **Joined**, which turns into **Leave** on hover or focus. A Universal room shows a static **Joined**, because members cannot leave it. After a confirmed **Leave**, focus returns to the row's **Join**. If the row is gone, focus moves to the search field. Rows are sorted by name.
 - **New room in the directory** — the group panel's **New room** opens the dialog for that group (FDR-019). The directory toolbar also has a **New room** button. With one group where the viewer has `room.create`, the button opens the dialog for that group. With more than one, it opens a menu with one item for each group, in directory order. Both use the search text as the proposed name if it is a valid room name. Otherwise, the dialog opens with an empty name and shows no error. A viewer without `room.create` in any group sees no **New room** action.
-- Authorized viewers manage the layout where they use it. Group headers provide actions to create rooms and links, open group settings, or delete an empty group. Room and link rows provide their applicable settings, edit, archive, and delete actions. Server-wide room managers can create a group from a compact control after the last room group.
-- A group header shows a permanent **+** button when the viewer can create a room or manage the group. When only one action is permitted, the button starts it directly: **New room** (`room.create`) or **New link** (group `room.manage`). When both are permitted, it opens a small menu with both actions. The button also works when the group is collapsed. The controls and open creation menu update when group permissions change, including when privileged mode is enabled or disabled. Each action creates its entry in that group. The header context menu keeps the creation and management actions.
-- Explicit drag handles let authorized viewers reorder groups and move room or link entries within or between groups. Each drag handle fades in over the leading row icon on hover or focus. Touch-only devices have a coarse pointer and no hover input. These devices show no drag handles in the sidebar. A swipe that starts on a row icon scrolls the list. A tap on a group chevron collapses or expands the group. On these devices, server-wide room managers reorder the layout in **Server Admin → Rooms**.
+- **Layout tab** — viewers with `room.manage` in a group edit its layout on the **Layout** tab of the group settings, at `/chat/{server}/manage/room-groups/{group}/layout`. The panel **Rooms and links** shows the group's active rooms and sidebar links in sidebar order. Its actions are **New link** and, with `room.create`, **New room**. The row menu has **Move up**, **Move down** and **Move to group…**. It also has edit and archive commands for a room that the viewer can manage, and edit and delete commands for a link.
+- **Order and moves** — each row has a drag handle that works with a mouse or touch. A swipe outside the handle scrolls the page. With the keyboard, Space or Enter on the handle picks up the row, the up and down arrows move it, Space or Enter drops it, and Escape cancels. Each change saves immediately. One drop sends one move, relative to the next visible row. If a save fails, the tab shows the server's order again and an error.
+- **Move to group…** — the dialog lists only other groups where the viewer has `room.manage`. Without such a group, the command does not show. The item goes to the end of the new group. For a room, the dialog says that the permissions of the new group apply, so different people may be able to see or join it.
+- **Archived rooms** — the Layout tab has an **Archived** panel only when it can show archived rooms of the group. A viewer who can manage a room unarchives it there. Archived rooms can also move to a different group.
+- **Rooms that the manager cannot see** — a server-wide holder of `room.manage` sees all rooms of the group in the Layout tab. A viewer who has `room.manage` only in the group sees the rooms that their own room list shows. Private rooms that they are not a member of or invited to do not appear, also not as a placeholder or in a count.
+- **Server Admin → Rooms** — server-wide holders of `room.manage` change the order of the groups here, create groups and delete empty groups. The list uses the same handle, keyboard and menu commands as the Layout tab, and saves immediately. Each row shows the number of rooms, links and archived rooms, and opens the group's Layout tab.
+- **No layout tools in the sidebar** — the sidebar has no drag handles, no **New group** and no commands to edit links. The menu of a group header contains only **Manage group**, for viewers with `room.manage` in the group. It opens the General tab. Room rows keep their settings and archive commands.
+- A group header shows a permanent **+** button when the viewer has `room.create` in the group. It opens the **New room** dialog for that group, also when the group is collapsed. The button follows permission changes, including when privileged mode is enabled or disabled.
 - Configured room groups, the alphabetical fallback used before a layout exists, and the Direct Messages section share the same sidebar heading, spacing, and collapse/expand interaction. This presentation does not make Direct Messages an operator-managed room group.
 - When a channel room or DM becomes current, its sidebar row scrolls into view
   if the row exists. An already visible row stays in place. A closed sidebar
@@ -54,11 +59,11 @@ Channel rooms are organized into **room groups** — named, ordered containers t
   not grant access or join the recipient to the room. When selected in a
   message, a link to a known server opens in the current client. Unknown
   servers open externally; the client does not probe them or add them.
-- The room-layout overview remains available as a management fallback while the sidebar gains feature parity. Resource settings pages remain the place for group metadata and permission matrices.
-- Room-group settings use General and Permissions tabs with separate URLs.
-  General contains the name and description form. Permissions contains the
-  group permission matrix. Viewers who can manage permissions but cannot
-  change group settings go directly to Permissions and do not see General.
+- Room-group settings use General, Layout and Permissions tabs with separate
+  URLs. General contains the name and description form and **Delete group**.
+  Permissions contains the group permission matrix. General and Layout require
+  `room.manage` in the group. Viewers who have only `role.manage` go directly
+  to Permissions and do not see the other tabs.
   Leaving General with unsaved changes requires confirmation, including when
   switching tabs. Cancelling navigation keeps the draft.
 - Group names are limited to 80 bytes; group descriptions are limited to 500 bytes.
@@ -76,11 +81,11 @@ Channel rooms are organized into **room groups** — named, ordered containers t
   search, settings, and other Chatto routes.
 - A freshly bootstrapped server has a group named "Lobby" containing the auto-created `announcements` and `general` rooms. Operators can rename, reorder, or replace it like any other group. When an operator deletes all groups, the server creates "Lobby" again.
 - Conversations are private rooms without a room group (ADR-134). The sidebar lists them with the DMs, not in a group section. A member who can start DMs sees a **New conversation** action in the header of that section.
-- Deleting a group is rejected while rooms or sidebar links still live in it. Operators move or delete its contents first.
+- Deleting a group is rejected while rooms, also archived rooms, or sidebar links still live in it. Operators move or delete its contents first. **Delete group** is in the General tab and in **Server Admin → Rooms**. It is disabled while the viewer can see an item in the group. If only items that the viewer cannot see remain, the server rejects the deletion. The General tab then says that some items may not be visible to the viewer.
 - Moving a room between groups requires `room.manage` in both the source and the target group (the room's effective ACL changes overnight).
 - Creating, editing, moving, deleting, or reordering sidebar links requires `room.manage` for the affected group. Moving a sidebar link between groups requires `room.manage` in both the source and target groups, matching room moves.
 - Room-scope permissions (`message.post`, `room.join`, `message.react`, etc.) can be configured per group, with per-room overrides on top.
-- Management-authorized group metadata reads are distinct from the user-facing room directory: `room.manage` and `role.manage` holders can load the selected group's settings even when they do not otherwise have room visibility. This read omits the group's ordered room/link entries so role permission managers do not gain private-room visibility through the settings page.
+- Management-authorized group metadata reads are distinct from the user-facing room directory: `room.manage` and `role.manage` holders can load the selected group's settings even when they do not otherwise have room visibility. This read omits the group's ordered room/link entries so role permission managers do not gain private-room visibility through the settings page. `room.manage` in a group includes the metadata of all rooms in the group, also private and archived rooms, through the management API.
 
 ## Design Decisions
 
@@ -110,9 +115,9 @@ Channel rooms are organized into **room groups** — named, ordered containers t
 
 ### 5. Moves require authorization in both ends
 
-**Decision:** Moving a room or sidebar link from group A to group B requires `room.manage` in _both_ A and B. The UI previews affected users before confirming room moves.
+**Decision:** Moving a room or sidebar link from group A to group B requires `room.manage` in _both_ A and B. Before a room move, the UI says that the permissions of the new group apply. It does not list the affected users.
 **Why:** Moving across groups changes the effective permission set for everyone using the room. An admin authorized only in A shouldn't be able to dump rooms into B and grant a different audience access. Requiring both ends makes the privilege boundary symmetric.
-**Tradeoff:** Operators with split responsibilities (group-of-groups admins) can't unilaterally rebalance — they need authorization on both sides. Considered correct: the operation is consequential. The write path uses a room-group projection snapshot plus `evt.group.>` OCC so concurrent moves retry from the current source group before appending the remove/add batch. User-authorized group and layout mutations validate stable request-time authorization inputs before the domain append.
+**Tradeoff:** Operators with split responsibilities (group-of-groups admins) can't unilaterally rebalance — they need authorization on both sides. Considered correct: the operation is consequential. The manager must know the permissions of the target group, because the UI does not show who gains or loses access. The write path uses a room-group projection snapshot plus `evt.group.>` OCC so concurrent moves retry from the current source group before appending the remove/add batch. User-authorized group and layout mutations validate stable request-time authorization inputs before the domain append.
 
 ### 6. Sidebar links extend the existing group aggregate
 
@@ -128,9 +133,9 @@ Channel rooms are organized into **room groups** — named, ordered containers t
 
 ### 8. Sidebar entries follow room.list; sections follow membership
 
-**Decision:** Channel-room sidebar entries are based on `room.list` visibility and room-group layout, while membership controls which rooms appear before the viewer selects "+ N more". A group becomes a section only when the viewer has a joined room, an invitation, the current room, or a sidebar link in it, or manages the group.
-**Why:** Operators configure the sidebar through room groups. The count keeps rooms discoverable before users join them and keeps the default sidebar short. A group where every member can create rooms would otherwise show every member all public rooms in it. Membership-based sections need no group setting; per-member sidebar customization can later replace this default.
-**Tradeoff:** The sidebar can show rooms the viewer cannot enter yet. Those rows need clear affordances so discovery does not look like broken navigation. Rooms in a group where the viewer has joined no room are not in the sidebar. The viewer finds them in the room directory, and the sidebar empty state links to it.
+**Decision:** Channel-room sidebar entries are based on `room.list` visibility and room-group layout, while membership controls which rooms appear before the viewer selects "+ N more". A group becomes a section only when the viewer has a joined room, an invitation, the current room, or a sidebar link in it. Managing a group does not make it a section.
+**Why:** Operators configure the sidebar through room groups. The count keeps rooms discoverable before users join them and keeps the default sidebar short. A group where every member can create rooms would otherwise show every member all public rooms in it. Membership-based sections need no group setting; per-member sidebar customization can later replace this default. The sidebar is the member's own view, so managers and members follow the same rule.
+**Tradeoff:** The sidebar can show rooms the viewer cannot enter yet. Those rows need clear affordances so discovery does not look like broken navigation. Rooms in a group where the viewer has joined no room are not in the sidebar. The viewer finds them in the room directory, and the sidebar empty state links to it. The same applies to a manager of an empty group: **Manage group** in the room directory opens its settings.
 
 ### 9. Room directory reads are available over ConnectRPC
 
@@ -138,11 +143,11 @@ Channel rooms are organized into **room groups** — named, ordered containers t
 **Why:** Clients need room/sidebar data around lifecycle commands. Keeping the directory read model in ConnectRPC lets clients render navigation and action affordances through one protobuf API surface.
 **Tradeoff:** The service owns the room/sidebar visibility contract directly, so changes to room visibility must update the ConnectRPC mapping and tests.
 
-### 10. Lightweight layout management stays in the sidebar
+### 10. Managers edit the layout on the group's page, not in the sidebar
 
-**Decision:** Creation, removal, and ordering actions live next to the affected room group, room, or sidebar link. Detailed metadata and permission settings remain on resource pages in the management area. The room-layout overview remains available during the transition.
-**Why:** Operators can adjust the navigation structure without leaving the navigation context. The split also keeps complex forms out of the narrow sidebar.
-**Tradeoff:** The permanent creation button uses space in each group header so users can find it. Drag handles appear on hover or focus. Touch-only devices have no drag handles in the sidebar. The drag library blocks scrolling for each touch that starts on a handle, and each managed row has a handle. Relative move commands preserve entries that the caller cannot see, so a filtered sidebar cannot remove hidden rooms from the authoritative layout.
+**Decision:** The Layout tab of a room group owns the order, creation and moves of its rooms and links. **Server Admin → Rooms** owns the order, creation and deletion of groups. The sidebar has no layout tools. Order and structure save immediately, as relative moves.
+**Why:** The sidebar is the member's own view, and per-member customization can follow. A drag in the sidebar must not mean "for me" and "for everyone". A manager must also not edit the layout from a view that members do not see. The Layout tab works for managers without server-wide `room.manage` and on touch-only devices. A relative move keeps the position of rooms that the manager cannot see, so a filtered list cannot remove them from the layout.
+**Tradeoff:** Managers leave the sidebar to change it. A manager of a group that is not a section in their sidebar must open it from the room directory. Because one drop saves at once, there is no draft of a new order to review or discard.
 
 ### 11. Structural changes commit all authoritative facts together
 
@@ -172,8 +177,6 @@ ADR-086 and ADR-087.
 ## Open Questions
 
 - A later group design can give the panel header of a room group a banner, an icon and an accent color, and can show a custom room icon in the fixed icon slot of each row. These places are reserved. The UI shows nothing for them now.
-
-- Touch-only devices have no sidebar drag handles. A viewer with group `room.manage` but not server-wide `room.manage` cannot open **Server Admin → Rooms**. This viewer cannot reorder the layout on a touch-only device. Move commands in the row and group context menus can close this gap.
 
 ## Related
 

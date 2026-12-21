@@ -129,7 +129,7 @@ permit it. Other room settings, such as the name, need only `room.manage`.
 Allow `room.create` in a room group to let members create rooms there. Members
 select **Rooms** in the sidebar and then **New room** above the list or in the
 panel of the group.
-The tile also shows when the group is not in their sidebar. When a
+The panel also shows when the group is not in their sidebar. When a
 person creates a public or private room in a group, Chatto grants them
 `room.manage` and `room.invite` directly for that room. They can manage and
 invite people to their own room, but not to other rooms in the group. They
@@ -179,6 +179,20 @@ the upgrade. Members need no additional permission. A manager must join the
 room to see this list. Only the sender and recipient can read the invitation.
 Only the sender can see the history choice.
 
+## Delegate a room group
+
+Allow `room.manage` in a room group to let a person manage that group without
+access to the other groups. They select **Rooms** in the sidebar and then the
+settings button of the group. On the **Layout** tab, they change the order of
+rooms and links, add links, and move items to other groups that they manage.
+To let them create rooms there, also allow `room.create`.
+
+`room.manage` in a group includes the metadata of all its rooms, also private
+and archived rooms, through the management API. The **Layout** tab shows them
+only the rooms in their own room list. A server-wide `room.manage` shows all
+rooms. When a room moves, the permissions of the new group apply. Chatto does
+not list who gains or loses access, so check the new group first.
+
 ## Where to configure permissions
 
 | Task | Where |
@@ -191,7 +205,9 @@ Only the sender can see the history choice.
 | Set permissions for one user | Server Administration → **Members** → member → **Permissions** |
 | Set permissions for one bot | Server Administration → **Bots** → bot → **Permissions** |
 | Set room permissions | The room's settings → **Permissions** |
-| Set room-group permissions | The room group's settings |
+| Set room-group permissions | The room group's settings → **Permissions** |
+| Arrange the rooms and links of a group | The room group's settings → **Layout** |
+| Create, delete, and order room groups | Server Administration → **Rooms** |
 | Set recovery owners | `owners.emails` in `chatto.toml` |
 
 To add an account to a room or remove it, use the **Joined** row in the
