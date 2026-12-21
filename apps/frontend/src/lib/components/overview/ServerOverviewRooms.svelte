@@ -54,7 +54,7 @@
   });
 </script>
 
-<Panel title={m('chat.overview.rooms_to_join')} count={candidates.length} noPadding>
+<Panel title={m('chat.overview.rooms_to_join')} count={candidates.length} compactActions noPadding>
   {#snippet actions()}
     <Button
       variant="ghost"

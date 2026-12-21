@@ -71,6 +71,7 @@ preview hides itself when it has nothing to show.
 
   const directMessages = $derived(recentDirectMessages(ui.navigation.rooms));
 
+  const hasWelcome = $derived(!!profile?.welcomeMessage?.trim());
   const motd = $derived(stores.projection.serverState?.motd?.trim() || null);
   /** The side column shows only when it has content; otherwise the main column takes the width. */
   const hasAside = $derived(
@@ -121,17 +122,22 @@ preview hides itself when it has nothing to show.
       <div
         class={[
           'grid gap-8',
-          hasAside &&
-            '@min-[54rem]:grid-cols-[minmax(0,1fr)_22rem] @min-[54rem]:grid-rows-[auto_1fr]'
+          hasAside && '@min-[54rem]:grid-cols-[minmax(0,1fr)_22rem]',
+          hasAside && hasWelcome && '@min-[54rem]:grid-rows-[auto_1fr]'
         ]}
       >
-        <div class="min-w-0 empty:hidden @min-[54rem]:col-start-1 @min-[54rem]:row-start-1">
-          <ServerOverviewWelcome welcomeMessage={profile?.welcomeMessage} />
-        </div>
+        {#if hasWelcome}
+          <div class="min-w-0 @min-[54rem]:col-start-1">
+            <ServerOverviewWelcome welcomeMessage={profile?.welcomeMessage} />
+          </div>
+        {/if}
 
         {#if hasAside}
           <aside
-            class="flex min-w-0 flex-col gap-6 @min-[54rem]:col-start-2 @min-[54rem]:row-span-2 @min-[54rem]:row-start-1"
+            class={[
+              'flex min-w-0 flex-col gap-6 @min-[54rem]:col-start-2 @min-[54rem]:row-start-1',
+              hasWelcome && '@min-[54rem]:row-span-2'
+            ]}
           >
             {#if motd}
               <Panel title={m('common.message_of_the_day')}>
@@ -156,10 +162,7 @@ preview hides itself when it has nothing to show.
           </aside>
         {/if}
 
-        <!-- Let the compact preview title share a line with the link when both fit. -->
-        <div
-          class="min-w-0 @min-[54rem]:col-start-1 @min-[54rem]:row-start-2 max-md:[&_.panel-header]:gap-x-1 max-md:[&_.panel-header>div:first-child]:basis-auto"
-        >
+        <div class="min-w-0 @min-[54rem]:col-start-1">
           {#key ui.roomDirectory}
             <ServerOverviewRooms
               directory={ui.roomDirectory}

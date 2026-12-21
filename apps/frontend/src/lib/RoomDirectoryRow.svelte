@@ -119,7 +119,7 @@
         ><bdi>{room.name}</bdi></a
       >
     {:else}
-      <span title={room.name} class="min-w-0 truncate font-semibold text-text"
+      <span title={room.name} class="min-w-0 truncate font-semibold text-text-top"
         ><bdi>{room.name}</bdi></span
       >
     {/if}
@@ -160,9 +160,8 @@
       {/if}
       {#if room.description}
         <span
-          dir="auto"
           class="min-w-0 flex-1 truncate @min-[40rem]:col-start-3 @min-[40rem]:row-start-1"
-          title={room.description}>{room.description}</span
+          title={room.description}><bdi>{room.description}</bdi></span
         >
       {/if}
     </div>
@@ -171,7 +170,8 @@
     class="col-start-3 row-span-2 row-start-1 flex items-center justify-end gap-1 whitespace-nowrap @min-[40rem]:col-start-5 @min-[40rem]:row-span-1"
   >
     {#if joined && room.isUniversal}
-      <span class="inline-flex items-center gap-1 text-xs text-muted"
+      <span
+        class="inline-flex h-8 items-center gap-1 border border-transparent px-3 text-xs font-medium text-muted"
         ><span aria-hidden="true" class="iconify icon-[uil--check]"></span>{m(
           'room.directory.joined'
         )}</span

@@ -1,6 +1,5 @@
 <!-- @component Search and filter room groups, change membership and create rooms. -->
 <script lang="ts">
-  import { on } from 'svelte/events';
   import RoomDirectoryRow from './RoomDirectoryRow.svelte';
   import { getLocale } from '$lib/i18n/runtime';
   import type { ActiveCallRoomsState } from '$lib/state/server/activeCallRooms';
@@ -31,18 +30,6 @@
     activeCallRooms?: Pick<ActiveCallRoomsState, 'has'>;
     serverSegment: string;
   } = $props();
-
-  // If a focused creation action disappears, keep keyboard focus in the directory.
-  function creationIcon(icon: HTMLElement) {
-    const button = icon.closest('button');
-    if (!button) return;
-    return on(button, 'blur', () => {
-      queueMicrotask(() => {
-        if (!button.isConnected && document.activeElement === document.body)
-          document.getElementById(searchInputId)?.focus({ preventScroll: true });
-      });
-    });
-  }
 
   const searchInputId = $props.id();
   let creation = $state<{ group: { id: string; name: string }; name: string } | null>(null);
@@ -120,17 +107,18 @@
     trigger?.focus({ preventScroll: true });
   }
 
-  function groupMenuKeyboard(node: HTMLElement) {
-    const cleanup = menuKeyboard(node);
+  // Watch the eligible groups once for the toolbar, panel actions and open menu.
+  // Wait until removed controls have left the DOM before checking focus.
+  function recoverCreationFocus(toolbar: HTMLElement) {
+    const previousIds = creationGroups.map((group) => group.id);
     return () => {
-      cleanup();
-      const trigger = groupMenu?.trigger;
-      groupMenu = null;
-      if (!trigger) return;
-      // Permission loss can remove both menu and trigger. Let the toolbar update first.
       queueMicrotask(() => {
+        if (!toolbar.isConnected) return;
+        const trigger = groupMenu?.trigger;
+        if (creationGroups.length < 2) groupMenu = null;
         if (document.activeElement !== document.body) return;
-        const target = trigger.isConnected ? trigger : document.getElementById(searchInputId);
+        if (!previousIds.some((id) => !creationGroups.some((group) => group.id === id))) return;
+        const target = trigger?.isConnected ? trigger : document.getElementById(searchInputId);
         target?.focus({ preventScroll: true });
       });
     };
@@ -182,7 +170,7 @@
   {@const joining = directory.joiningGroupIds.has(set.id)}
   {@const canJoinAll = canJoinAllInGroup(rooms)}
   {@const hintId = `${searchInputId}-create-${set.id}`}
-  <Panel title={set.name} count={rooms.length} noPadding>
+  <Panel title={set.name} count={rooms.length} compactActions noPadding>
     {#snippet titleContent()}<bdi class="wrap-anywhere">{set.name}</bdi>{/snippet}
     {#snippet actions()}
       {#if canJoinAll || joining}
@@ -210,7 +198,7 @@
           describedBy={rooms.length ? undefined : hintId}
           onclick={() => openCreateRoom(set)}
         >
-          <span {@attach creationIcon} aria-hidden="true" class="iconify icon-[uil--plus]"></span>
+          <span aria-hidden="true" class="iconify icon-[uil--plus]"></span>
           {m('room.directory.new_room')}
         </Button>
       {/if}
@@ -241,7 +229,7 @@
   </Panel>
 {/snippet}
 
-<div class="mb-6 flex flex-wrap items-center gap-3">
+<div {@attach recoverCreationFocus} class="mb-6 flex flex-wrap items-center gap-3">
   <div class="min-w-[min(100%,16rem)] flex-1">
     <TextInput
       id={searchInputId}
@@ -268,7 +256,7 @@
       menuExpanded={creationGroups.length > 1 ? !!groupMenu : undefined}
       onclick={startCreation}
     >
-      <span {@attach creationIcon} class="iconify icon-[uil--plus]" aria-hidden="true"></span>
+      <span class="iconify icon-[uil--plus]" aria-hidden="true"></span>
       {m('room.directory.new_room')}
     </Button>
   {/if}
@@ -281,7 +269,7 @@
     ariaLabel={m('room.directory.new_room')}
     onclose={closeGroupMenu}
   >
-    <div {@attach groupMenuKeyboard}>
+    <div {@attach menuKeyboard}>
       <MenuSection>
         {#each creationGroups as group (group.id)}
           <MenuItem onclick={() => openCreateRoom(group)}><bdi>{group.name}</bdi></MenuItem>

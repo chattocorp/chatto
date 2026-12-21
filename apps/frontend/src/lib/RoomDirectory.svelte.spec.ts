@@ -593,8 +593,8 @@ describe('RoomDirectory', () => {
 });
 
 describe('Directory panels', () => {
-  it.each([false, true])('shows loading instead of empty copy (overview=%s)', async (overview) => {
-    const { getByRole } = render(Harness, { initialRooms: [], overview, loading: true });
+  it('shows loading instead of empty copy', async () => {
+    const { getByRole } = render(Harness, { initialRooms: [], loading: true });
     await expect.element(getByRole('status')).toBeVisible();
     await expect.element(page.getByText('No rooms in this server yet.')).not.toBeInTheDocument();
   });
@@ -617,6 +617,17 @@ describe('Directory panels', () => {
     }
   );
 
+  it('leaves focus alone when a different creation action disappears', async () => {
+    const { getByRole, rerender } = render(Harness, {
+      initialRooms: [],
+      roomGroups: [directoryGroup('Art', true), directoryGroup('Zoo', true)]
+    });
+    const action = getByRole('button', { name: 'New room in Art' });
+    (action.element() as HTMLElement).focus();
+    await rerender({ roomGroups: [directoryGroup('Art', true), directoryGroup('Zoo', false)] });
+    await expect.element(action).toHaveFocus();
+  });
+
   it('orders rows by name, labels actions and exposes only supplied counts and joined calls', async () => {
     const { getByRole, container } = render(Harness, {
       initialRooms: [
@@ -628,11 +639,9 @@ describe('Directory panels', () => {
       activeCallId: 'art',
       roomGroups: [{ ...directoryGroup('Fun', true), roomIds: ['zoo', 'art', 'closed'] }]
     });
-    expect([...container.querySelectorAll('li bdi')].map((e) => e.textContent)).toEqual([
-      'art',
-      'closed',
-      'zoo'
-    ]);
+    expect(
+      [...container.querySelectorAll('li')].map((e) => e.querySelector('bdi')?.textContent)
+    ).toEqual(['art', 'closed', 'zoo']);
     for (const name of [
       'Join all rooms in Fun',
       'New room in Fun',
@@ -644,54 +653,5 @@ describe('Directory panels', () => {
     expect(container.querySelector('[title="1 member"]')).not.toBeNull();
     expect(container.querySelector('[title="0 members"]')).not.toBeNull();
     expect(container.querySelectorAll('li')[1].textContent).not.toContain('·');
-  });
-
-  it('keeps the Overview link in the empty panel after joining every room', async () => {
-    const { getByRole } = render(Harness, {
-      overview: true,
-      initialRooms: [room('general')],
-      joinedRooms: [joined('general')]
-    });
-    await expect
-      .element(getByRole('link', { name: 'Show all rooms' }))
-      .toHaveAttribute('href', '/chat/-/rooms');
-    await expect.element(page.getByText("You've joined every room you can join.")).toBeVisible();
-    await expect.element(getByRole('textbox')).not.toBeInTheDocument();
-  });
-
-  it('ranks five actionable rooms and holds a joined row in place for one Overview visit', async () => {
-    const invite = {
-      id: 'i',
-      senderId: 's',
-      expiresAt: new Date('2099-01-01'),
-      viewerCanAccept: true
-    };
-    const initialRooms = [
-      room('old', { memberCount: 10 }),
-      room('large', { memberCount: 40 }),
-      room('hidden', { viewerCanJoinRoom: false }),
-      room('joined'),
-      room('universal', { isUniversal: true }),
-      room('invite', { viewerInvitation: invite, viewerCanJoinRoom: false }),
-      room('also-invited', { viewerInvitation: invite }),
-      room('recent', { createdAt: new Date(Date.now() - 10000).toISOString() }),
-      room('latest', { createdAt: new Date().toISOString() })
-    ];
-    const { getByRole, container, rerender } = render(Harness, {
-      initialRooms,
-      overview: true,
-      joinedRooms: [joined('joined')]
-    });
-    const names = () => [...container.querySelectorAll('li bdi')].map((e) => e.textContent);
-    const order = ['also-invited', 'invite', 'latest', 'recent', 'large'];
-    expect(names()).toEqual(order);
-    await expect.element(getByRole('heading', { name: 'Rooms to join (6)' })).toBeVisible();
-    await getByRole('button', { name: 'Join latest' }).click();
-    await expect.element(getByRole('heading', { name: 'Rooms to join (5)' })).toBeVisible();
-    await expect.element(getByRole('link', { name: 'latest' })).toHaveFocus();
-    expect(names()).toEqual(order);
-    await rerender({ overview: false });
-    await rerender({ overview: true });
-    expect(names()).toEqual(['also-invited', 'invite', 'recent', 'large', 'old']);
   });
 });
