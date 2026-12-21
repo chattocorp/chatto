@@ -1,8 +1,10 @@
+import type { TimelineEventView } from '@chatto/client/timeline/timelineEvents';
 import { describe, expect, it } from 'vitest';
 import { RoomKind } from '@chatto/client/api/roomDirectory';
 import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
 import {
   selectRoom,
+  reportRoot,
   messageBody,
   threadKey,
   splitLinks,
@@ -57,4 +59,35 @@ it('links only parsed web URLs and keeps the original text', () => {
     'https://example.com/a?q=b',
     'http://example.org/'
   ]);
+});
+
+it('resumes only a live root posted by this viewer in this room to this bot', () => {
+  const row: TimelineEventView = {
+    id: 'root',
+    actorId: 'viewer',
+    createdAt: '2026-01-03T10:00:00Z',
+    event: {
+      kind: 'messagePosted',
+      roomId: 'room',
+      body: '@Bot First line\nmore',
+      threadExists: true,
+      attachments: [],
+      reactions: [],
+      threadParticipants: [],
+      replyCount: 0
+    }
+  };
+  const lookup = (event: TimelineEventView) => reportRoot(event, 'room', 'viewer', 'Bot');
+  expect(lookup(row)).toEqual({ id: 'root', title: 'First line', date: row.createdAt });
+  expect(lookup({ ...row, actorId: 'someone-else' })).toBeNull();
+  if (row.event.kind !== 'messagePosted') throw new Error();
+  for (const change of [
+    { roomId: 'different' },
+    { threadRootEventId: 'another' },
+    { body: '@Bot2 First line' },
+    { deletedAt: row.createdAt },
+    { threadExists: false }
+  ]) {
+    expect(lookup({ ...row, event: { ...row.event, ...change } })).toBeNull();
+  }
 });

@@ -50,12 +50,12 @@ export function connect({ info, user, credentials }: Login) {
   };
 }
 
-/** A join can return before the membership reaches the realtime projection. */
-async function waitForMembership(server: Server, roomId: string, signal: AbortSignal) {
+/** Wait for the SDK's live state without polling or leaving a subscription behind. */
+async function waitForProjection(signal: AbortSignal, matches: () => boolean) {
   signal.throwIfAborted();
   const ready = Promise.withResolvers<void>();
   const stop = effect(() => {
-    if (server.projection.rooms.get(roomId)?.viewerState?.isMember) ready.resolve();
+    if (matches()) ready.resolve();
   });
   const abort = () => ready.reject(signal.reason);
   signal.addEventListener('abort', abort);
@@ -70,6 +70,9 @@ async function waitForMembership(server: Server, roomId: string, signal: AbortSi
 /** Resolve IDs from current authority before accessing any remembered thread. */
 export async function openRoom(server: Server, cancel: AbortSignal) {
   const signal = AbortSignal.any([cancel, AbortSignal.timeout(30000)]);
+  // The initial snapshot can invalidate viewer and directory reads that
+  // started before it arrived. Wait for catch-up before checking the viewer.
+  await waitForProjection(signal, () => server.realtimeSync.phase === 'ready');
   const { viewerId } = await server.ready({ signal });
   const connection = server.connection;
   const rooms = await connection
@@ -85,7 +88,11 @@ export async function openRoom(server: Server, cancel: AbortSignal) {
       throw error;
     }
   }
-  await waitForMembership(server, room.id, signal);
+  // Join can return before membership reaches the realtime projection.
+  await waitForProjection(
+    signal,
+    () => server.projection.rooms.get(room.id)?.viewerState?.isMember === true
+  );
   const members = connection.getAPI(createMemberDirectoryAPI);
   const bot = await members.getUserByLogin(botName);
   if (

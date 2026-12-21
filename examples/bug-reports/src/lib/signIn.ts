@@ -48,9 +48,12 @@ export function signIn(handle?: string) {
       const response = await new Promise<unknown>((resolve, reject) => {
         receiver.onmessage = (e) => resolve(e.data);
         signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+        // A provider can sever the opener with COOP. A live popup then
+        // reports closed. After navigation only Cancel or timeout can decide.
+        if (popup.closed) return cancel();
+        clearInterval(closed);
         popup.location.replace(url);
       });
-      clearInterval(closed);
       const callback = callbackCode(flow, response);
       if (callback === 'denied') throw new SignInError(cancelled);
       if (!callback) throw new SignInError('We couldn’t verify the sign-in response. Try again.');
@@ -73,7 +76,13 @@ export function signIn(handle?: string) {
       clearTimeout(timeout);
       clearInterval(closed);
       channel?.close();
-      popup.close();
+      // A detached cross-origin window cannot be closed by this page.
+      // The callback closes itself. Cancel also invalidates any late result.
+      try {
+        if (!popup.closed && popup.document) popup.close();
+      } catch {
+        // The user must close a remote sign-in page in its own window.
+      }
     }
   })();
   return { result, cancel, focus: () => popup.focus() };

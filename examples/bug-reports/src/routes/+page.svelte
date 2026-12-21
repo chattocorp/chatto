@@ -1,0 +1,193 @@
+<script lang="ts">
+  import '../app.css';
+  import { onDestroy, tick } from 'svelte';
+  import Star from '$lib/Star.svelte';
+  import SignIn from '$lib/SignIn.svelte';
+  import Account from '$lib/Account.svelte';
+  import Conversation from '$lib/Conversation.svelte';
+  import { botName } from '$lib/config';
+  import {
+    connect,
+    openRoom,
+    resume,
+    earlierReports,
+    type ReportRoom,
+    type Report
+  } from '$lib/session';
+  import type { Login } from '$lib/signIn';
+  import { remember, ReportError, unavailable } from '$lib/reports';
+
+  let session = $state.raw<ReturnType<typeof connect>>();
+  let room = $state.raw<ReportRoom>();
+  let choices = $state.raw<Report[]>([]);
+  let rootId = $state<string | null>(null);
+  let gone = $state(false);
+  let expired = $state(false);
+  let signedOut = $state(false);
+  let failure = $state('');
+  let errorPanel = $state<HTMLDivElement>();
+  let draft = $state('');
+  let previousDraft: { key: string; rootId: string | null; text: string } | undefined;
+  let storageKey: string | undefined;
+  let request: AbortController;
+  let release: (() => void)[] = [];
+  const viewer = $derived(session?.server.viewerUser ?? session?.user);
+  const name = $derived(viewer?.displayName || viewer?.login || 'Account');
+
+  function accept(login: Login) {
+    const current = connect(login);
+    session = current;
+    expired = false;
+    signedOut = false;
+    release = [
+      current.server.onSessionEnded(() => {
+        // Finish the SDK's session transition before disposing its registry.
+        queueMicrotask(() => {
+          if (session === current) leave(true);
+        });
+      }),
+      current.server.onRoomAccessLost((loss) => {
+        if (loss.roomId === room?.roomId) fail(unavailable);
+      }),
+      current.server.onReset((reset) => {
+        if (room && !reset.retainView) fail('We couldn’t open your conversation.');
+      })
+    ];
+    void open();
+  }
+
+  async function open() {
+    if (!session) return;
+    failure = '';
+    request?.abort();
+    request = new AbortController();
+    const { signal } = request;
+    try {
+      const destination = await openRoom(session.server, signal);
+      signal.throwIfAborted();
+      room = destination;
+      storageKey = room.key;
+      const result = await resume(destination, signal);
+      signal.throwIfAborted();
+      choices = result.choices;
+      gone = result.gone;
+      select(result.rootId);
+      if (previousDraft?.key === room.key && previousDraft.rootId === rootId)
+        draft = previousDraft.text;
+      previousDraft = undefined;
+      ready = true;
+    } catch (error) {
+      if (!signal.aborted)
+        fail(error instanceof ReportError ? error.message : 'We couldn’t open your conversation.');
+    }
+  }
+
+  let ready = $state(false);
+  let conversation = $state(0);
+  function clear() {
+    request?.abort();
+    ready = false;
+    room = undefined;
+    draft = '';
+    choices = [];
+    rootId = null;
+    gone = false;
+  }
+
+  function fail(message: string) {
+    clear();
+    failure = message;
+    void tick().then(() => errorPanel?.focus());
+  }
+
+  function select(id: string | null) {
+    if (!room) return;
+    remember(room.key, id);
+    rootId = id;
+    if (id) {
+      gone = false;
+      choices = [];
+    }
+  }
+
+  async function startNew() {
+    if (!room) return;
+    conversation++;
+    select(null);
+    draft = '';
+    const { signal } = request;
+    const reports = await earlierReports(room, signal).catch(() => []);
+    if (!signal.aborted && !rootId) choices = reports;
+  }
+
+  function leave(sessionExpired = false) {
+    for (const unsubscribe of release) unsubscribe();
+    release = [];
+    previousDraft = sessionExpired && room ? { key: room.key, rootId, text: draft } : undefined;
+    if (!sessionExpired && storageKey) remember(storageKey, null);
+    storageKey = undefined;
+    clear();
+    session?.close(!sessionExpired);
+    session = undefined;
+    failure = '';
+    expired = sessionExpired;
+    signedOut = !sessionExpired;
+  }
+
+  onDestroy(() => {
+    request?.abort();
+    for (const unsubscribe of release) unsubscribe();
+    session?.close();
+  });
+</script>
+
+<svelte:head><title>Talk to {botName}</title></svelte:head>
+<div
+  class={[
+    'mx-auto flex max-w-[720px] flex-col px-4 wide:px-6 wrap-anywhere',
+    session ? 'h-dvh' : 'min-h-dvh'
+  ]}
+>
+  <header class="flex h-[68px] shrink-0 items-center gap-2.5">
+    <span class="size-7 shrink-0"><Star /></span>
+    <h1 class={['font-semibold', session && 'max-wide:sr-only']}>Talk to {botName}</h1>
+    {#if session}
+      <Account
+        {name}
+        login={viewer?.login || ''}
+        avatar={viewer?.avatarUrl}
+        roomId={room?.roomId}
+        {rootId}
+        {startNew}
+        signOut={() => leave()}
+      />
+    {/if}
+  </header>
+  {#if !session}
+    <SignIn {accept} {expired} {signedOut} />
+  {:else if failure}
+    <div role="alert" tabindex="-1" bind:this={errorPanel} class="notice mt-auto">
+      <span class="text-danger"
+        ><span class="icon-[lucide--circle-alert]" aria-hidden="true"></span> {failure}</span
+      >
+      <button class="action" onclick={open}
+        ><span class="icon-[lucide--rotate-cw]" aria-hidden="true"></span>Try again</button
+      >
+    </div>
+  {:else if room && ready}
+    {#key conversation}<Conversation
+        {room}
+        {name}
+        {rootId}
+        {gone}
+        {choices}
+        {select}
+        bind:draft
+      />{/key}
+  {:else}
+    <div class="dock mt-auto flex gap-2 items-center" role="status">
+      <span class="icon-[lucide--loader-circle] motion-safe:animate-spin" aria-hidden="true"
+      ></span>Opening your conversation
+    </div>
+  {/if}
+</div>

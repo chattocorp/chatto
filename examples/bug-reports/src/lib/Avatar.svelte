@@ -1,0 +1,31 @@
+<script lang="ts">
+  import Star from './Star.svelte';
+  import { serverOrigin } from './config';
+  let { name, src, bot = false }: { name: string; src?: string | null; bot?: boolean } = $props();
+  let failed = $state('');
+  // Do not leak the reader's IP to profile-controlled third-party hosts.
+  const url = $derived.by(() => {
+    if (!src || !URL.canParse(src, serverOrigin)) return;
+    const image = new URL(src, serverOrigin);
+    if (image.origin === serverOrigin && image.href !== failed) return image.href;
+  });
+</script>
+
+<span
+  aria-hidden="true"
+  class={[
+    'grid size-9 shrink-0 place-items-center overflow-hidden rounded-full font-semibold text-sm',
+    bot ? 'bg-ink text-bg' : 'bg-[#bfe3f7] text-[#0b3a55]'
+  ]}
+>
+  {#if url}<img
+      src={url}
+      alt=""
+      width="36"
+      height="36"
+      referrerpolicy="no-referrer"
+      onerror={() => (failed = url ?? '')}
+    />
+  {:else if bot}<span class="size-5"><Star /></span>
+  {:else}{Array.from(name)[0]?.toUpperCase()}{/if}
+</span>
