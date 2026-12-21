@@ -134,9 +134,26 @@ describe('RoomDirectory', () => {
     await expect.element(menu).toBeVisible();
     await rerender({ roomGroups: [directoryGroup('Art', true)] });
     await expect.element(menu).not.toBeInTheDocument();
+    await expect.element(trigger).toHaveFocus();
     await expect.element(trigger).not.toHaveAttribute('aria-haspopup');
     await rerender({ roomGroups: [directoryGroup('Zoo', true), directoryGroup('Art', true)] });
     await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('focuses search when creation access is lost while the group menu is open', async () => {
+    const { getByRole, rerender } = render(Harness, {
+      initialRooms: [],
+      roomGroups: [directoryGroup('Zoo', true), directoryGroup('Art', true)]
+    });
+    const trigger = getByRole('button', { name: 'New room', exact: true });
+    await trigger.click();
+    const menu = getByRole('menu', { name: 'New room' });
+    await expect.element(menu.getByRole('menuitem', { name: 'Zoo' })).toHaveFocus();
+
+    await rerender({ roomGroups: [directoryGroup('Zoo', false), directoryGroup('Art', false)] });
+    await expect.element(menu).not.toBeInTheDocument();
+    await expect.element(trigger).not.toBeInTheDocument();
+    await expect.element(getByRole('textbox')).toHaveFocus();
   });
 
   it('keeps an empty creatable group through search and membership filters', async () => {

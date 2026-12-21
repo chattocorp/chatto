@@ -112,16 +112,24 @@ store owns only optimistic join/leave state.
   }
 
   function closeGroupMenu() {
-    groupMenu?.trigger.focus({ preventScroll: true });
+    const trigger = groupMenu?.trigger;
     groupMenu = null;
+    trigger?.focus({ preventScroll: true });
   }
 
   function groupMenuKeyboard(node: HTMLElement) {
     const cleanup = menuKeyboard(node);
     return () => {
       cleanup();
-      // A permission change can remove the menu without a dismissal event.
-      closeGroupMenu();
+      const trigger = groupMenu?.trigger;
+      groupMenu = null;
+      if (!trigger) return;
+      // Permission loss can remove both menu and trigger. Let the toolbar update first.
+      queueMicrotask(() => {
+        if (document.activeElement !== document.body) return;
+        const target = trigger.isConnected ? trigger : document.getElementById(searchInputId);
+        target?.focus({ preventScroll: true });
+      });
     };
   }
 
