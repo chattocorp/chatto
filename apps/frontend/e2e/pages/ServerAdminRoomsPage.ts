@@ -89,14 +89,14 @@ export class ServerAdminRoomsPage {
   /** Click the Unarchive button on an archived room row (opens confirmation dialog). */
   async clickUnarchive(roomName: string): Promise<void> {
     await this.openLayout();
-    await this.roomRow(roomName).getByRole('button', { name: 'Unarchive Room' }).click();
+    await this.roomRow(roomName).getByRole('button', { name: 'Unarchive room' }).click();
     await expect(this.dialog).toBeVisible();
   }
 
   /** Unarchive a room via admin UI: clicks Unarchive, then confirms the dialog. */
   async unarchiveRoom(roomName: string): Promise<void> {
     await this.clickUnarchive(roomName);
-    await this.dialog.getByRole('button', { name: 'Unarchive Room' }).click();
+    await this.dialog.getByRole('button', { name: 'Unarchive room' }).click();
   }
 
   /** Click the Edit button on a room row and open its settings page. */

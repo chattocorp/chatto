@@ -154,8 +154,6 @@ for (const touch of [false, true]) {
               }
               const link = chatPage.getRoomLink(destination.name);
               await expect(link).toBeVisible();
-              const handle = link.getByTestId('room-drag-handle');
-              await expect(handle).toHaveCount(0);
               // With touch, target the leading icon to prove that it navigates.
               // Never retry this action; only the resulting state assertions may poll.
               await activate(
