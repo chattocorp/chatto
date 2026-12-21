@@ -469,6 +469,11 @@ text and align with the title's baseline. When the available width is too
 small, the subtitle wraps below the title. This depends on the panel's actual
 width, not a viewport breakpoint, and applies to both text and rich subtitles.
 
+By default, `Panel` reserves 18rem for the title before header actions wrap.
+Use `compactActions` for a short title and small actions. The title then uses
+its natural width, and the horizontal gap narrows below 768px. Actions wrap
+below the title when they no longer fit.
+
 Use `Button size="compact"` for actions that must fit a panel's 24 px title
 line without increasing the header height. This is a header-specific size;
 toast actions and dismiss controls keep `btn-xs` with a 32 px minimum height.
