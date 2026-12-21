@@ -7,6 +7,7 @@
   import { roomIcon } from '$lib/render/roomIcon';
   import { toast } from '$lib/ui/toast';
   import { m } from '$lib/i18n/messages';
+  import { focusIfLost } from '$lib/utils/focusIfLost';
   import { formatNumber } from '$lib/utils/formatNumber';
   import { isNewRoom } from '$lib/serverOverview';
   import { ConfirmDialog, HelpTooltip, Pill, PulseIcon, UnreadDot } from '$lib/ui';
@@ -65,9 +66,7 @@
 
     // The disabled Join button loses focus. Do not disturb a viewer who moved on.
     await tick();
-    if (restoreFocus && document.activeElement === document.body) {
-      (joined ? roomLink : statusControl)?.focus({ preventScroll: true });
-    }
+    if (restoreFocus) focusIfLost(joined ? roomLink : statusControl);
   }
 
   async function confirmLeaveRoom() {
@@ -91,9 +90,7 @@
 
     // The dialog's trigger was disabled during Leave and may have been replaced.
     await tick();
-    if (document.activeElement !== document.body) return;
-    if (statusControl?.isConnected) statusControl.focus({ preventScroll: true });
-    else focusFallback();
+    focusIfLost(statusControl, focusFallback);
   }
 </script>
 

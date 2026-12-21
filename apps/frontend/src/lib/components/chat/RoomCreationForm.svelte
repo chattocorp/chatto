@@ -1,8 +1,4 @@
 <!-- @component Run the room creation steps once and resume failed membership changes in the same room. -->
-<script module lang="ts">
-  export { isolatedTitle };
-</script>
-
 <script lang="ts">
   import { onDestroy, tick, type Snippet } from 'svelte';
   import { StaleResponseError } from '@chatto/client/api/connect';
@@ -10,6 +6,7 @@
   import { createRoomCommandAPI, type RoomCommandAPI } from '@chatto/client/api/rooms';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
   import { sendRoomInvitations, submitRoomMembers, type SelectedPerson } from './submitRoomMembers';
+  import IsolatedText from '$lib/i18n/IsolatedText.svelte';
   import RoomInvitees from './RoomInvitees.svelte';
   import { shouldAutoFocus } from '$lib/utils/shouldAutoFocus';
   import type { RoomMemberCandidate } from '$lib/query/roomMembers';
@@ -63,9 +60,9 @@
   let created = $state<{
     id: string;
     join: boolean;
+    ready: boolean;
     pending: { recipient: SelectedPerson; retry: boolean; message?: string }[];
   } | null>(null);
-  let ready = $state(false);
   let selected = $state<RoomMemberCandidate[]>([]);
   const readyTitle = $derived(
     room.name
@@ -85,25 +82,25 @@
       // Discard any private recipient selection without losing a grouped creation.
       if (serverId !== scope.serverId) return;
       if (reason === 'refresh' && !conversation) {
-        if (ready) {
+        if (created?.ready) {
           session.invalidate();
           selected = [];
           clearError();
         }
         return;
       }
-      if (reason !== 'refresh' || loading || created || ready) close();
+      if (reason !== 'refresh' || loading || created) close();
     })
   );
 
   onDestroy(
     scope.store.onRoomAccessLost(({ roomId, messagesOnly }) => {
-      if (created?.id === roomId && !messagesOnly && ready) close();
+      if (created?.ready && created.id === roomId && !messagesOnly) close();
     })
   );
 
   function dismiss() {
-    if (ready && created && scope.isCurrent()) onopenroom?.(created.id);
+    if (created?.ready && scope.isCurrent()) onopenroom?.(created.id);
     else close();
   }
 
@@ -113,7 +110,7 @@
 
   function close() {
     session.invalidate();
-    ready = false;
+    if (created) created.ready = false;
     selected = [];
     visible = false;
     onclose?.();
@@ -127,7 +124,7 @@
     loading = true;
     error = null;
     try {
-      if (ready && created) {
+      if (created?.ready) {
         const roomId = created.id;
         if (selected.length) {
           const result = await sendRoomInvitations(scope, roomId, selected, current);
@@ -157,7 +154,7 @@
           error = m(conversation ? 'room.conversation.create_failed' : 'room.create.failed');
           return;
         }
-        created = { id: result.id, join, pending };
+        created = { id: result.id, join, ready: false, pending };
       }
       const saved = created;
       if (saved.join) {
@@ -192,7 +189,7 @@
       if (conversation) {
         onopenroom?.(saved.id);
       } else {
-        ready = true;
+        saved.ready = true;
         onready?.();
         loading = false;
         await tick();
@@ -224,14 +221,9 @@
   }
 </script>
 
-{#snippet isolatedTitle(template: string, value: string)}
-  {@const [before, after] = template.split('{name}')}
-  {before}<bdi>{value}</bdi>{after}
-{/snippet}
-
 {#snippet readyHeading()}
   {#if room.name}
-    {@render isolatedTitle(m('room.create.ready_title', { room: '{name}' }), room.name)}
+    <IsolatedText text={m('room.create.ready_title', { room: '{name}' })} name={room.name} />
   {:else}
     {readyTitle}
   {/if}
@@ -240,17 +232,17 @@
 <FormDialog
   bind:visible
   size="md"
-  title={ready ? readyTitle : title}
-  titleContent={ready ? readyHeading : titleContent}
-  hideCancel={ready}
-  submitLabel={ready
+  title={created?.ready ? readyTitle : title}
+  titleContent={created?.ready ? readyHeading : titleContent}
+  hideCancel={created?.ready}
+  submitLabel={created?.ready
     ? selected.length
       ? m('room.create.invite_and_open')
       : m('room.create.open_room')
     : created
       ? m(conversation ? 'common.retry' : 'room.create.retry')
       : submitLabel}
-  submitIcon={ready
+  submitIcon={created?.ready
     ? selected.length
       ? 'iconify icon-[uil--user-plus]'
       : 'iconify icon-[uil--arrow-right] rtl:-scale-x-100'
@@ -266,7 +258,7 @@
   onclose={dismiss}
 >
   {#snippet secondaryActions()}
-    {#if ready && created && onopensettings}
+    {#if created?.ready && onopensettings}
       {@const id = created.id}
       <Button
         type="button"
@@ -281,7 +273,7 @@
       >
     {/if}
   {/snippet}
-  {#if ready && created}
+  {#if created?.ready}
     <p role="status">
       {room.private ? m('room.create.ready_private') : m('room.create.ready_public')}
       {#if !scope.store.permissions.canManageServer}

@@ -2,7 +2,8 @@
 <script lang="ts">
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { normalizeRoomName, roomNameValidationError } from '@chatto/client/util/roomName';
-  import RoomCreationForm, { isolatedTitle } from '$lib/components/chat/RoomCreationForm.svelte';
+  import IsolatedText from '$lib/i18n/IsolatedText.svelte';
+  import RoomCreationForm from '$lib/components/chat/RoomCreationForm.svelte';
   import { m } from '$lib/i18n/messages';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { ChoiceRow, Hint, SegmentedControl } from '$lib/ui';
@@ -32,7 +33,7 @@
   const scope = useServerScope();
   const info = $derived(scope.store.serverInfo);
   const accessLabel = $props.id();
-  let template = $state<'chat' | 'call'>('chat');
+  let format = $state<'chat' | 'call'>('chat');
   let isPrivate = $state(false);
   let name = $derived(initialName);
   let touched = $state(false);
@@ -46,7 +47,7 @@
   });
   const valid = $derived(
     canCreate &&
-      (template === 'chat' || !!info?.supportsRoomFormats) &&
+      (format === 'chat' || !!info?.supportsRoomFormats) &&
       (!isPrivate || !!info?.supportsPrivateRooms) &&
       !nameError
   );
@@ -61,7 +62,7 @@
     name: normalizeRoomName(name),
     groupId: group.id,
     private: isPrivate,
-    format: template === 'call' ? RoomFormat.CALL : undefined
+    format: format === 'call' ? RoomFormat.CALL : undefined
   }}
   {valid}
   onnameconflict={() => (nameTaken = true)}
@@ -71,7 +72,7 @@
   {onopensettings}
 >
   {#snippet titleContent()}
-    {@render isolatedTitle(m('room.create.title_in_group', { group: '{name}' }), group.name)}
+    <IsolatedText text={m('room.create.title_in_group', { group: '{name}' })} name={group.name} />
   {/snippet}
   {#snippet children(loading, clearError)}
     <div class="flex flex-col gap-3 sm:gap-5">
@@ -127,10 +128,10 @@
               { value: 'chat', label: m('room.create.chat') },
               { value: 'call', label: m('room.create.call'), disabled: !info?.supportsRoomFormats }
             ] as const}
-            value={template}
+            value={format}
             disabled={loading || !canCreate}
             onchange={(value) => {
-              template = value;
+              format = value;
               clearError();
             }}
           />
@@ -138,7 +139,7 @@
         <Hint plain
           >{!info?.supportsRoomFormats
             ? m('room.create.call_unsupported')
-            : template === 'call'
+            : format === 'call'
               ? m('room.create.call_hint')
               : m('room.create.chat_hint')}</Hint
         >

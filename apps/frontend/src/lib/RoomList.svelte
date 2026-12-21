@@ -411,7 +411,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     creation = 'conversation';
   }
 
-  function handleRoomCreated(roomId: string): void {
+  function openRoom(roomId: string): void {
     creation = null;
     void goto(resolve('/chat/[serverId]/[roomId]', { serverId: serverSegment, roomId }));
   }
@@ -1468,7 +1468,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 
 {#if creation === 'conversation'}
   {#await import('$lib/CreateConversation.svelte') then { default: CreateConversation }}
-    <CreateConversation onclose={() => (creation = null)} onroomcreated={handleRoomCreated} />
+    <CreateConversation onclose={() => (creation = null)} onroomcreated={openRoom} />
   {/await}
 {:else if creation}
   {@const group = creation}
@@ -1477,7 +1477,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
       {group}
       canCreate={navigation.roomGroups.some((g) => g.id === group.id && g.viewerCanCreateRoom)}
       onclose={() => (creation = null)}
-      onopenroom={handleRoomCreated}
+      onopenroom={openRoom}
       onopensettings={(id) => {
         creation = null;
         openRoomSettings(activeServerId, id);

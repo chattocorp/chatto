@@ -1,6 +1,8 @@
 <!-- @component Search and filter room groups, change membership and create rooms. -->
 <script lang="ts">
   import { roomNameValidationError } from '@chatto/client/util/roomName';
+  import IsolatedText from '$lib/i18n/IsolatedText.svelte';
+  import { focusIfLost } from '$lib/utils/focusIfLost';
   import RoomDirectoryRow from './RoomDirectoryRow.svelte';
   import { getLocale } from '$lib/i18n/runtime';
   import type { ActiveCallRoomsState } from '$lib/state/server/activeCallRooms';
@@ -76,19 +78,19 @@
     return collator.compare(a.name, b.name);
   }
 
-  const visibleSets = $derived.by(() => {
+  const visibleGroups = $derived.by(() => {
     const matches = new Map(filteredRooms.map((room) => [room.id, room]));
     return roomGroups
-      .map((set) => ({
-        set,
-        rooms: set.roomIds
+      .map((group) => ({
+        group,
+        rooms: group.roomIds
           .map((id) => matches.get(id))
           .filter((room) => room !== undefined)
           .sort(byName)
       }))
       .filter(
-        ({ set, rooms }) =>
-          rooms.length || (membershipFilter !== 'joined' && set.viewerCanCreateRoom)
+        ({ group, rooms }) =>
+          rooms.length || (membershipFilter !== 'joined' && group.viewerCanCreateRoom)
       );
   });
 
@@ -118,16 +120,16 @@
         if (!toolbar.isConnected) return;
         const trigger = groupMenu?.trigger;
         if (creationGroups.length < 2) groupMenu = null;
-        if (document.activeElement !== document.body) return;
         if (!previousIds.some((id) => !creationGroups.some((group) => group.id === id))) return;
-        const target = trigger?.isConnected ? trigger : searchInput;
-        target?.focus({ preventScroll: true });
+        focusIfLost(trigger?.isConnected ? trigger : searchInput);
       });
     };
   }
 
   const hasLayout = $derived(roomGroups.length > 0);
-  const hasVisibleResults = $derived(hasLayout ? visibleSets.length > 0 : filteredRooms.length > 0);
+  const hasVisibleResults = $derived(
+    hasLayout ? visibleGroups.length > 0 : filteredRooms.length > 0
+  );
 
   // --- Actions ---
 
@@ -165,15 +167,15 @@
   }
 </script>
 
-{#snippet group(
-  set: { id: string; name: string; viewerCanCreateRoom?: boolean },
+{#snippet groupPanel(
+  group: { id: string; name: string; viewerCanCreateRoom?: boolean },
   rooms: DirectoryRoom[]
 )}
-  {@const joining = directory.joiningGroupIds.has(set.id)}
+  {@const joining = directory.joiningGroupIds.has(group.id)}
   {@const canJoinAll = canJoinAllInGroup(rooms)}
-  {@const hintId = `${searchInputId}-create-${set.id}`}
-  <Panel title={set.name} count={rooms.length} compactActions noPadding>
-    {#snippet titleContent()}<bdi class="wrap-anywhere">{set.name}</bdi>{/snippet}
+  {@const hintId = `${searchInputId}-create-${group.id}`}
+  <Panel title={group.name} count={rooms.length} compactActions noPadding>
+    {#snippet titleContent()}<bdi class="wrap-anywhere">{group.name}</bdi>{/snippet}
     {#snippet actions()}
       {#if canJoinAll || joining}
         <Button
@@ -181,8 +183,8 @@
           size="compact"
           loading={joining}
           disabled={joining}
-          label={m('room.directory.join_all_in_group', { group: set.name })}
-          onclick={() => handleJoinGroup(set)}
+          label={m('room.directory.join_all_in_group', { group: group.name })}
+          onclick={() => handleJoinGroup(group)}
         >
           {#if joining}
             {m('room.directory.joining')}
@@ -192,13 +194,13 @@
           {/if}
         </Button>
       {/if}
-      {#if set.viewerCanCreateRoom}
+      {#if group.viewerCanCreateRoom}
         <Button
           variant="ghost"
           size="compact"
-          label={m('room.directory.new_room_in_group', { group: set.name })}
+          label={m('room.directory.new_room_in_group', { group: group.name })}
           describedBy={rooms.length ? undefined : hintId}
-          onclick={() => openCreateRoom(set)}
+          onclick={() => openCreateRoom(group)}
         >
           <span aria-hidden="true" class="iconify icon-[uil--plus]"></span>
           {m('room.directory.new_room')}
@@ -206,13 +208,13 @@
       {/if}
     {/snippet}
     {#if rooms.length}
-      <ul class="@container selectable-list" aria-label={set.name}>
+      <ul class="@container selectable-list" aria-label={group.name}>
         {#each rooms as room (room.id)}
           <RoomDirectoryRow
             {room}
             {directory}
             {serverSegment}
-            focusFallback={() => searchInput?.focus()}
+            focusFallback={() => searchInput?.focus({ preventScroll: true })}
             activeCall={activeCallRooms?.has(room.id)}
           />
         {/each}
@@ -220,10 +222,10 @@
     {:else}
       <p id={hintId} class="px-4 py-3 text-sm wrap-anywhere text-muted">
         {#if proposedName}
-          {@const [before, after] = m('room.directory.group_no_match_named', {
-            name: '{name}'
-          }).split('{name}')}
-          {before}<bdi>{proposedName}</bdi>{after}
+          <IsolatedText
+            text={m('room.directory.group_no_match_named', { name: '{name}' })}
+            name={proposedName}
+          />
         {:else if searchQuery.trim()}
           {m('room.directory.no_results')}
         {:else}
@@ -297,12 +299,12 @@
   <EmptyState icon="icon-[uil--search-minus]" title={m('room.directory.no_results')} />
 {:else if hasLayout}
   <div class="flex flex-col gap-6">
-    {#each visibleSets as { set, rooms } (set.id)}
-      {@render group(set, rooms)}
+    {#each visibleGroups as { group, rooms } (group.id)}
+      {@render groupPanel(group, rooms)}
     {/each}
   </div>
 {:else}
-  {@render group({ id: 'all', name: m('common.rooms') }, [...filteredRooms].sort(byName))}
+  {@render groupPanel({ id: 'all', name: m('common.rooms') }, [...filteredRooms].sort(byName))}
 {/if}
 
 {#if creation}

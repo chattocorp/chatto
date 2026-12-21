@@ -78,7 +78,7 @@
           {directory}
           {serverSegment}
           activeCall={activeCallRooms?.has(room.id)}
-          focusFallback={() => showAllLink?.focus()}
+          focusFallback={() => showAllLink?.focus({ preventScroll: true })}
           onjoin={() => positions.set(room.id, index)}
         />
       {/each}
