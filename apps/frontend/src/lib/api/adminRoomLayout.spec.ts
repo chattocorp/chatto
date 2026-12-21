@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminRoomLayoutService } from '@chatto/api-types/admin/v1/room_layout_connect';
 import { createAdminRoomLayoutAPI } from './adminRoomLayout';
 import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
-import { fakeServer, mockService, receivedRequest } from '@chatto/client/testing/fakeServer';
+import {
+  fakeServer,
+  mockService,
+  receivedContext,
+  receivedRequest
+} from '@chatto/client/testing/fakeServer';
 
 const mocks = mockService(AdminRoomLayoutService);
 
@@ -157,6 +162,7 @@ describe('createAdminRoomLayoutAPI', () => {
       groupId: 'g2',
       beforeGroupId: 'g1'
     });
+    expect(receivedContext(mocks.moveSidebarItem)?.timeoutMs()).toBeGreaterThan(9_000);
     expect(receivedRequest(mocks.moveSidebarItem)).toMatchObject({
       item: { item: { case: 'roomId', value: 'room-1' } },
       groupId: 'g2',

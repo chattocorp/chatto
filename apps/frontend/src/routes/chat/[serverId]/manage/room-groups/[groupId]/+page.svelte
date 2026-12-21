@@ -24,19 +24,19 @@
   let deleteHint = $state<HTMLParagraphElement>();
   let deleting = $state(false);
   let deleted = $state(false);
+  const hasItems = $derived(!!detail.layout.items.length || !!detail.layout.archived.length);
   const blocked = $derived(
     detail.layout.loading ||
       detail.layout.loadingArchives ||
       !!detail.layout.error ||
       !!detail.layout.archiveError ||
-      !!detail.layout.items.length ||
-      !!detail.layout.archived.length
+      hasItems
   );
   // reactive-escape-hatch: announce when a live update invalidates an open confirmation and restore focus.
   $effect(() => {
     if (!confirm || !blocked || deleting) return;
     confirm = false;
-    toast.error(m('admin.layout.blocked'));
+    if (hasItems) toast.error(m('admin.layout.blocked'));
     void tick().then(() => focusIfLost(deleteHint));
   });
   async function remove() {

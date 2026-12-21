@@ -157,11 +157,15 @@ export function createAdminRoomLayoutAPI(config: ConnectAPIConfig) {
       groupId: string;
       before?: AdminRoomLayoutItemMutationInput;
     }): Promise<void> {
-      await layout.moveSidebarItem({
-        item: adminRoomLayoutItemInput(input.item),
-        groupId: input.groupId,
-        before: input.before ? adminRoomLayoutItemInput(input.before) : undefined
-      });
+      // A reopened Layout tab waits for this queue to finish. Bound each write.
+      await layout.moveSidebarItem(
+        {
+          item: adminRoomLayoutItemInput(input.item),
+          groupId: input.groupId,
+          before: input.before ? adminRoomLayoutItemInput(input.before) : undefined
+        },
+        { timeoutMs: 10_000 }
+      );
     },
 
     async createSidebarLink(input: {

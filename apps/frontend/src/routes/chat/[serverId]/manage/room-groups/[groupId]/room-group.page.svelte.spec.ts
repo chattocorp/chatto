@@ -356,6 +356,24 @@ describe('room-group management query lifecycle', () => {
     await expect.element(action).not.toBeInTheDocument();
   });
 
+  it('does not claim the group has items when its layout resets during confirmation', async () => {
+    const navigation = $state({ rooms: [], roomGroups: [], isInitialLoading: false });
+    createTestServerScope({
+      serverId: 'server-a',
+      store: {
+        navigation,
+        adminRoomLayout: { refresh: mocks.refreshLayout, pendingMoves: new Map() }
+      }
+    });
+    const view = render(RoomGroupPage);
+    await view.getByRole('button', { name: 'Delete group' }).click();
+    await expect.element(view.getByRole('dialog')).toBeVisible();
+    navigation.isInitialLoading = true;
+    await expect.element(view.getByRole('dialog')).not.toBeInTheDocument();
+    await expect.element(view.getByRole('button', { name: 'Delete group' })).toBeDisabled();
+    expect(mocks.error).not.toHaveBeenCalled();
+  });
+
   it('explains why an open delete confirmation closed when a link arrives', async () => {
     const navigation = $state({
       rooms: [],
