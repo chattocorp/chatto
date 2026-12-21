@@ -169,6 +169,11 @@ rows without handles, for example for archived rooms.
   scope and permission before each request. When it returns `false`, for example
   after a change to a different server, the component drops the moves that wait.
   Bind `move` and `canSave` to the original list, not to the current route.
+- If the user can open the same list again while drops still save, supply
+  `onqueue`. It receives one promise for each queue. The promise also covers
+  drops that the user adds before the queue is empty. Keep it outside the page
+  and show `LoadingDots` in place of the reopened list until it resolves. Do not
+  block the list that started the queue.
 - `move` receives the item and the next visible row, or no row at the end. Save
   a relative move, so rows that the viewer cannot see keep their place. Resolve
   it after the server order is current. Reject it after a failure: the
