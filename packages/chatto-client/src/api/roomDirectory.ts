@@ -8,7 +8,7 @@ import type {
   RoomViewerState,
   RoomWithViewerState
 } from '@chatto/api-types/api/v1/room_directory_pb';
-import { RoomDirectoryScope } from '@chatto/api-types/api/v1/room_directory_pb';
+import { RoomArchiveFilter, RoomDirectoryScope } from '@chatto/api-types/api/v1/room_directory_pb';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import { normalizeRoomThreadingMode, type RoomThreadingMode } from '../util/roomThreading.js';
 import type { Room, RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
@@ -28,6 +28,8 @@ export type DirectoryRoomSummary = {
   canInvite?: boolean;
   /** Whether the viewer has durable authority to share the complete private-room history. */
   canShareHistory?: boolean;
+  /** Owning group, including for archived channels outside the active layout. */
+  groupId?: string;
   id: string;
   name: string;
   description: string | null;
@@ -108,7 +110,7 @@ export type DirectoryRoomGroup = {
   items: DirectoryRoomGroupItem[];
 };
 
-export { RoomDirectoryScope };
+export { RoomArchiveFilter, RoomDirectoryScope };
 export { RoomKind };
 
 const RoomPermission = {
@@ -133,10 +135,13 @@ export function createRoomDirectoryAPI(config: ConnectAPIConfig) {
   return {
     async listRooms(
       scope: RoomDirectoryScope,
-      options: { signal?: AbortSignal } = {}
+      options: { archiveFilter?: RoomArchiveFilter; signal?: AbortSignal } = {}
     ): Promise<DirectoryRoomSummary[]> {
       const rooms = await listAllDirectoryRooms((page) =>
-        directory.listRooms({ scope, page }, { signal: options.signal })
+        directory.listRooms(
+          { scope, page, archiveFilter: options.archiveFilter },
+          { signal: options.signal }
+        )
       );
       return rooms.flatMap((entry) => mapDirectoryRoom(entry) ?? []);
     },
@@ -248,6 +253,7 @@ export function mapDirectoryRoom(entry: RoomWithViewerState): DirectoryRoomSumma
     canShareHistory: entry.viewerState?.canShareHistory ?? false,
     canManageNotice: hasRoomPermission(entry.viewerState, 'room.manage-notice'),
     id: entry.room.id,
+    groupId: entry.room.groupId || undefined,
     name: entry.room.name,
     description: entry.room.description || null,
     createdAt: entry.room.createdAt?.toDate().toISOString() ?? null,

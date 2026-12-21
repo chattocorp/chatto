@@ -1,6 +1,6 @@
 import { Code, ConnectError } from '@connectrpc/connect';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { RoomDirectoryScope } from '@chatto/api-types/api/v1/room_directory_pb';
+import { RoomArchiveFilter, RoomDirectoryScope } from '@chatto/api-types/api/v1/room_directory_pb';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import { createRoomDirectoryAPI } from '../roomDirectory.js';
 import { RoomDirectoryService } from '@chatto/api-types/api/v1/room_directory_connect';
@@ -124,6 +124,17 @@ describe('createRoomDirectoryAPI', () => {
     expect(await api.listRooms(RoomDirectoryScope.DMS)).toMatchObject([expected]);
     expect(await api.getRoom('dm')).toMatchObject(expected);
     expect(await api.batchGetRooms(['dm'])).toMatchObject([expected]);
+  });
+
+  it('requests archived channels and keeps their owning group', async () => {
+    mocks.listRooms.mockReturnValue({
+      rooms: [{ room: { id: 'r', groupId: 'g', archived: true } }]
+    });
+    const rooms = await directoryAPI().listRooms(RoomDirectoryScope.CHANNELS, {
+      archiveFilter: RoomArchiveFilter.ARCHIVED
+    });
+    expect(mocks.listRooms.mock.calls[0][0].archiveFilter).toBe(RoomArchiveFilter.ARCHIVED);
+    expect(rooms).toMatchObject([{ id: 'r', groupId: 'g', archived: true }]);
   });
 
   it('collects all directory pages with the same scope and cancels with the caller signal', async () => {
