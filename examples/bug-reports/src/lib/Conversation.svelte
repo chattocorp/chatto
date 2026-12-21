@@ -14,7 +14,8 @@
     room,
     name,
     rootId,
-    busy = $bindable(),
+    pendingText = $bindable(),
+    uncertain = $bindable(),
     gone,
     select,
     draft = $bindable()
@@ -22,7 +23,8 @@
     room: ReportRoom;
     name: string;
     rootId: string | null;
-    busy: boolean;
+    pendingText: string;
+    uncertain: boolean;
     gone: boolean;
     select: (id: string) => void;
     draft: string;
@@ -187,13 +189,14 @@
     field.style.height = field.scrollHeight + 2 + 'px';
   }
   function submit() {
-    if (busy || !ready || !draft.trim() || tooLong) return;
+    if (pending || !ready || !draft.trim() || tooLong) return;
     const operation = connection.getAPI(createMessageAPI).prepareMessage({
       roomId: room.roomId,
       body,
       ...(rootId ? { threadRootEventId: rootId } : { createThread: true })
     });
-    busy = true;
+    pendingText = draft;
+    uncertain = false;
     pending = { operation, text: draft.trim(), root: rootId };
     draft = '';
     field.focus();
@@ -212,12 +215,14 @@
     const timer = setTimeout(() => (slow = true), 500);
     try {
       // Retry the same UUID. The server checks its original result atomically.
-      const { event } = await item.operation.send({ signal: lifetime.signal });
+      const { event } = await item.operation.send({
+        signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(30000)])
+      });
       if (!event) throw new Error();
       if (lifetime.signal.aborted || rootId !== item.root) return;
       if (!item.root) select(event.id);
       pending = undefined;
-      busy = false;
+      pendingText = '';
       status = 'Message sent';
     } catch (error) {
       retryable = !(
@@ -229,9 +234,12 @@
     }
   }
   async function remove() {
-    if (!draft && pending) draft = pending.text;
+    if (!draft && pending) {
+      draft = pendingText;
+      uncertain = true;
+    }
     pending = undefined;
-    busy = false;
+    pendingText = '';
     failed = false;
     await tick();
     resize();
@@ -287,12 +295,14 @@
               {@const item = pending}
               <div class="flex flex-wrap items-center gap-x-3 text-sm">
                 <span role="alert" class="text-danger"
-                  ><span class="icon-[lucide--circle-alert]" aria-hidden="true"></span> Not sent</span
+                  ><span class="icon-[lucide--circle-alert]" aria-hidden="true"></span> We couldn’t confirm
+                  that this was sent.</span
                 >
+                <p>Check in Chatto before sending again.</p>
                 {#if retryable}<button class="action" disabled={!ready} onclick={() => send(item)}
                     ><span class="icon-[lucide--rotate-cw]" aria-hidden="true"></span>Try again</button
                   >
-                {:else}<p>Check in Chatto before sending again.</p>{/if}
+                {/if}
                 <button class="action" onclick={remove}>Remove</button>
               </div>
             {/if}
@@ -371,7 +381,10 @@
       aria-label="Write a message"
       aria-describedby="visibility"
       placeholder="Write a message"
-      oninput={resize}
+      oninput={(event) => {
+        if (!event.currentTarget.value) uncertain = false;
+        resize();
+      }}
       onkeydown={(e) => {
         if (
           e.key === 'Enter' &&
@@ -393,6 +406,9 @@
     </button>
   </div>
   <div id="visibility" class="helper">
+    {#if uncertain && draft}<p role="alert" class="text-dock-danger">
+        We couldn’t confirm that this was sent. Check in Chatto before sending again.
+      </p>{/if}
     {#if tooLong}<p role="alert" class="text-dock-danger">
         This message is too long. Shorten it or send it in parts.
       </p>{/if}

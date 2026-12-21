@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { SvelteMap } from 'svelte/reactivity';
+  import { Drafts } from '$lib/drafts';
   import '../app.css';
   import { onMount, onDestroy, tick } from 'svelte';
   import Star from '$lib/Star.svelte';
@@ -29,8 +29,9 @@
   let revokeFailed = $state(false);
   let session = $state.raw<DeviceSession>();
   let room = $state.raw<ReportRoom>();
-  let busy = $state(false);
-  const drafts = new SvelteMap<string | null, string>();
+  let pendingText = $state('');
+  const busy = $derived(!!pendingText);
+  const drafts = new Drafts();
   let rootId = $state<string | null>(null);
   let gone = $state(false);
   let expired = $state(false);
@@ -38,7 +39,7 @@
   let failure = $state('');
   let errorPanel = $state<HTMLDivElement>();
   let draft = $state('');
-  let previousDraft: { key: string; rootId: string | null; text: string } | undefined;
+  let uncertain = $state(false);
 
   let request: AbortController;
   let release: (() => void)[] = [];
@@ -84,7 +85,18 @@
         if (loss.roomId === room?.roomId) fail(unavailable);
       }),
       current.server.onReset((reset) => {
-        if (room && !reset.retainView) fail('We couldn’t open your conversation.');
+        if (room && !reset.retainView) {
+          clear();
+          // Let the transport finish processing the reset. Respect a scheduled
+          // reconnect, but recover a closed stream still marked connected.
+          queueMicrotask(() => {
+            if (session !== current) return;
+            const { connection, realtimeSync } = current.server;
+            if (realtimeSync.phase === 'empty' && connection.isConnected)
+              connection.forceReconnect('report conversation reset');
+            void open();
+          });
+        }
       })
     ];
     void open();
@@ -105,10 +117,7 @@
       signal.throwIfAborted();
 
       gone = result.gone;
-      select(result.rootId);
-      if (previousDraft?.key === room.key && previousDraft.rootId === rootId)
-        draft = previousDraft.text;
-      previousDraft = undefined;
+      restoreDraft(drafts.resume(room.key, result.rootId));
       ready = true;
     } catch (error) {
       if (!signal.aborted)
@@ -120,11 +129,12 @@
   let conversation = $state(0);
   function clear() {
     request?.abort();
+    if (ready) drafts.save(rootId, draft, pendingText, uncertain);
     ready = false;
     room = undefined;
     draft = '';
-    drafts.clear();
-    busy = false;
+    uncertain = false;
+    pendingText = '';
     rootId = null;
     gone = false;
   }
@@ -137,28 +147,31 @@
 
   function select(id: string | null) {
     if (!room) return;
-    if (busy && id && !rootId) drafts.delete(null);
     remember(room.key, id);
     rootId = id;
     if (id) gone = false;
   }
 
+  function restoreDraft(id: string | null) {
+    select(id);
+    const saved = drafts.take(id);
+    draft = saved.text;
+    uncertain = saved.uncertain;
+  }
+
   function switchTo(id: string | null) {
     if (busy || (id && id === rootId)) return;
-    if (draft) drafts.set(rootId, draft);
-    else drafts.delete(rootId);
-    select(id);
+    drafts.save(rootId, draft, pendingText, uncertain);
+    restoreDraft(id);
     gone = false;
-    draft = drafts.get(id) ?? '';
     conversation++;
   }
 
   function leave(sessionExpired = false, replaced = false) {
     for (const unsubscribe of release) unsubscribe();
     release = [];
-    previousDraft = sessionExpired && room ? { key: room.key, rootId, text: draft } : undefined;
-
     clear();
+    if (!sessionExpired) drafts.clear();
     if (replaced) session?.close();
     else
       void session?.signOut(!sessionExpired).then((ok) => {
@@ -239,7 +252,8 @@
         {name}
         {rootId}
         {gone}
-        bind:busy
+        bind:pendingText
+        bind:uncertain
         {select}
         bind:draft
       />{/key}
