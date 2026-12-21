@@ -15,7 +15,7 @@ Consumes both flags and preserves other URL and page state values.
   import Deadline from '$lib/lifecycle/Deadline.svelte';
   import { page } from '$app/state';
   import { m } from '$lib/i18n/messages';
-  import { Hint } from '$lib/ui';
+  import { Hint, IconButton } from '$lib/ui';
 
   let showWelcome = $state(
     page.url.searchParams.get('welcome') === 'true' || page.state.welcome === true
@@ -52,15 +52,12 @@ Consumes both flags and preserves other URL and page state values.
     <Hint tone="success">
       <div class="flex items-start justify-between gap-3">
         <span>{m('welcome.verified')}</span>
-        <button
-          type="button"
-          class="-m-1 icon-action"
+        <IconButton
+          icon="icon-[uil--times]"
+          class="-m-1"
           onclick={() => (showWelcome = false)}
-          aria-label={m('common.dismiss')}
-          title={m('common.dismiss')}
-        >
-          <span aria-hidden="true" class="iconify icon-[uil--times]"></span>
-        </button>
+          label={m('common.dismiss')}
+        />
       </div>
     </Hint>
   </div>

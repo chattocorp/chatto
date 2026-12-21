@@ -57,13 +57,13 @@
     trailingText?: string;
     /**
      * Interactive content inside the field at the inline start, such as an
-     * emoji picker trigger. Use one `field-action` button; the input reserves
+     * emoji picker trigger. Use one `IconButton size="sm"`; the input reserves
      * its width.
      */
     leading?: Snippet;
     /**
      * Interactive content inside the field at the inline end, such as a clear
-     * button. Use one `field-action` button; the input reserves its width.
+     * button. Use one `IconButton size="sm"`; the input reserves its width.
      */
     trailing?: Snippet;
     onkeydown?: (e: KeyboardEvent) => void;

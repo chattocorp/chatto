@@ -6,7 +6,7 @@
   import MessageContent from '$lib/components/MessageContent.svelte';
   import PaneSection from '$lib/components/chat/PaneSection.svelte';
   import { serverStorageKey } from '@chatto/client/storage/serverStorage';
-  import { FadeScale, HeaderIconButton } from '$lib/ui';
+  import { FadeScale, IconButton } from '$lib/ui';
   import RoomNoticePanel from './sidebar/RoomNoticePanel.svelte';
   import { m } from '$lib/i18n/messages';
   import { getReactiveLocale } from '$lib/i18n/state.svelte';
@@ -82,9 +82,15 @@
             </time>
           {/if}
           {#if open}
-            <HeaderIconButton icon="icon-[uil--pen]" label={m('common.edit')} onclick={open} />
+            <IconButton
+              size="header"
+              icon="icon-[uil--pen]"
+              label={m('common.edit')}
+              onclick={open}
+            />
           {/if}
-          <HeaderIconButton
+          <IconButton
+            size="header"
             icon="icon-[uil--times]"
             label={m('room.notice.dismiss')}
             onclick={dismiss}

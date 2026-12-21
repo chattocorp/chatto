@@ -5,6 +5,7 @@
   import FloatingPopover from '$lib/ui/FloatingPopover.svelte';
   import LoadingDots from '$lib/ui/LoadingDots.svelte';
   import FormField from './FormField.svelte';
+  import IconButton from '../IconButton.svelte';
 
   let {
     id,
@@ -276,16 +277,7 @@
         ></span>
       {/if}
       {#if text}
-        <button
-          type="button"
-          class="icon-action"
-          aria-label={clearLabel}
-          title={clearLabel}
-          {disabled}
-          onclick={clear}
-        >
-          <span class="iconify icon-[uil--times] pane-header-icon-glyph" aria-hidden="true"></span>
-        </button>
+        <IconButton icon="icon-[uil--times]" label={clearLabel} {disabled} onclick={clear} />
       {/if}
     </div>
     {#if value && selectionDescription}

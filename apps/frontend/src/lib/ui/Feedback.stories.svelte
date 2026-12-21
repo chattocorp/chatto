@@ -7,6 +7,7 @@
   import UserCard from './UserCard.svelte';
   import ActivityListRow from './ActivityListRow.svelte';
   import CompactActionButton from './CompactActionButton.svelte';
+  import IconButton from './IconButton.svelte';
 
   const { Story } = defineMeta({ title: 'Design System/Feedback' });
 </script>
@@ -79,8 +80,6 @@
         </CompactActionButton>
       {/snippet}
     </ActivityListRow>
-    <button class="icon-action self-start" aria-label="More actions">
-      <span class="iconify icon-[uil--ellipsis-v]" aria-hidden="true"></span>
-    </button>
+    <IconButton icon="icon-[uil--ellipsis-v]" class="self-start" label="More actions" />
   </div>
 </Story>

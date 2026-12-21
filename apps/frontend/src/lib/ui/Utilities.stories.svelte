@@ -1,5 +1,6 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf';
+  import IconButton from './IconButton.svelte';
 
   const componentDescription = `
   Shared Tailwind utilities that are part of Chatto's visual system but are not
@@ -125,13 +126,9 @@
     </div>
 
     <div class="flex min-h-12 items-center gap-3 rounded-xl bg-surface px-3">
-      <button type="button" class="icon-action" aria-label="إرسال">
-        <span class="iconify icon-[uil--message] rtl:-scale-x-100" aria-hidden="true"></span>
-      </button>
+      <IconButton icon="icon-[uil--message]" mirrorInRtl label="إرسال" />
       <span class="min-w-0 flex-1 text-start text-muted" dir="auto">اكتب رسالة…</span>
-      <button type="button" class="icon-action" aria-label="إرفاق ملف">
-        <span class="iconify icon-[uil--paperclip]" aria-hidden="true"></span>
-      </button>
+      <IconButton icon="icon-[uil--paperclip]" label="إرفاق ملف" />
     </div>
   </div>
 </Story>
@@ -353,28 +350,19 @@
     </p>
     <div class="flex items-center gap-2 surface-box p-3">
       <span class="text-muted">Active filter</span>
-      <button type="button" class="ml-auto icon-action" title="Dismiss" aria-label="Dismiss">
-        <span class="iconify icon-[uil--times]"></span>
-      </button>
+      <IconButton icon="icon-[uil--times]" class="ml-auto" label="Dismiss" />
     </div>
     <div class="flex items-center gap-2 rounded-lg bg-background p-3">
-      <button type="button" class="icon-action" aria-label="Close">
-        <span class="iconify icon-[uil--times] text-xl" aria-hidden="true"></span>
-      </button>
-      <button type="button" class="icon-action" aria-label="Clear" disabled>
-        <span class="iconify icon-[uil--times] text-xl" aria-hidden="true"></span>
-      </button>
-      <button type="button" class="icon-action icon-action-danger" aria-label="Delete">
-        <span class="iconify icon-[uil--trash-alt] text-xl" aria-hidden="true"></span>
-      </button>
-      <button
-        type="button"
-        class="pane-header-icon-button pane-header-icon-button-active"
-        aria-label="Call sidebar"
+      <IconButton icon="icon-[uil--times]" iconSize="xl" label="Close" />
+      <IconButton icon="icon-[uil--times]" iconSize="xl" label="Clear" disabled />
+      <IconButton icon="icon-[uil--trash-alt]" iconSize="xl" tone="danger" label="Delete" />
+      <IconButton
+        size="header"
+        icon="icon-[uil--phone]"
+        tone="active"
+        label="Call sidebar"
         aria-pressed="true"
-      >
-        <span class="iconify icon-[uil--phone]" aria-hidden="true"></span>
-      </button>
+      />
     </div>
   </div>
 </Story>

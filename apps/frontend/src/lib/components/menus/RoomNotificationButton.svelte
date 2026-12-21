@@ -4,7 +4,7 @@ Open the same picker directly from the room header, including the compact toolba
 -->
 <script lang="ts">
   import { m } from '$lib/i18n/messages';
-  import { ContextMenu, HeaderIconButton } from '$lib/ui';
+  import { ContextMenu, IconButton } from '$lib/ui';
   import type { RoomsListItem } from '$lib/state/server/navigation';
   import RoomMenuActions from './RoomMenuActions.svelte';
 
@@ -20,7 +20,8 @@ Open the same picker directly from the room header, including the compact toolba
   }
 </script>
 
-<HeaderIconButton
+<IconButton
+  size="header"
   icon="icon-[uil--bell]"
   label={m('settings.notifications.quick.change')}
   menuExpanded={!!opener}

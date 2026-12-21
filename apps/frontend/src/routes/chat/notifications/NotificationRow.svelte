@@ -2,7 +2,7 @@
 <script lang="ts">
   import type { AccountNameIdentity } from '@chatto/client/timeline/accountName';
   import { NotificationSignalKind, type NotificationActor } from '@chatto/client/api/notifications';
-  import { ActivityListRow } from '$lib/ui';
+  import { ActivityListRow, IconButton } from '$lib/ui';
   import ActivityRowText from '$lib/components/ActivityRowText.svelte';
   import ActivityAvatar, { type ActivityServer } from '$lib/components/ActivityAvatar.svelte';
   import AccountNameTokens from '$lib/components/users/AccountNameTokens.svelte';
@@ -155,15 +155,11 @@
     {/snippet}
   </ActivityRowText>
   {#snippet actions()}
-    <button
-      type="button"
-      class="icon-action"
+    <IconButton
+      icon="icon-[uil--trash-alt]"
       disabled={pending}
-      aria-label={m('common.delete')}
-      title={m('common.delete')}
+      label={m('common.delete')}
       onclick={ondismiss}
-    >
-      <span class="iconify icon-[uil--trash-alt] text-base" aria-hidden="true"></span>
-    </button>
+    />
   {/snippet}
 </ActivityListRow>

@@ -245,9 +245,9 @@
   }
 }
 
-/* Compact inline icon-only action for row/input affordances such as dismiss
- * and clear. Larger toolbar icons should use HeaderIconButton or
- * pane-header-icon-button instead.
+/* Sizes of `IconButton`: `icon-action` (md), `field-action` (sm), and
+ * `pane-header-icon-button` (header). Render the component instead of
+ * applying these utilities to a raw button.
  */
 @utility icon-action {
   @apply inline-flex h-10 w-10 cursor-pointer items-center justify-center icon-action-feedback;
@@ -267,20 +267,20 @@
   @apply bg-warning/15 control-raised text-warning hover:bg-warning/25 hover:text-warning;
 }
 
-/* Destructive tone for icon-action and field-action. Hover and keyboard focus
+/* Destructive tone for `IconButton`. Hover and keyboard focus
  * show the danger colour instead of the neutral emphasis. Scoping the rule to
  * the base utilities gives it a higher specificity than their shared hover
  * colour, independent of rule order.
  */
 @utility icon-action-danger {
   @media (hover: hover) {
-    &:is(.icon-action, .field-action):not(:disabled):hover {
+    &:is(.icon-action, .field-action, .pane-header-icon-button):not(:disabled):hover {
       color: var(--color-danger);
     }
   }
 
   @variant keyboard-modality {
-    &:is(.icon-action, .field-action):focus-visible {
+    &:is(.icon-action, .field-action, .pane-header-icon-button):focus-visible {
       color: var(--color-danger);
     }
   }
