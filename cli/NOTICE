@@ -151,6 +151,8 @@ Frontend, Examples, and Documentation Components:
   their respective owners. The mu.social wordmark is supplied by Stichting Modal
   and its licensors under separate brand terms. See
   https://github.com/eurosky-social/mu-brand-book and LICENSES/LicenseRef-Eurosky-Mu-Brand.txt.
+- Lucide icons (https://github.com/lucide-icons/lucide), bundled in the
+  bug reports example - ISC License, with MIT License for Feather icons
 - Iconify packages (https://iconify.design/) - MIT License
 - js-sha256 (https://github.com/emn178/js-sha256) - MIT License
 - linkify-it (https://github.com/markdown-it/linkify-it) - MIT License

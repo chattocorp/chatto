@@ -8,12 +8,12 @@ The app joins the public channel and checks that the bot is a member. The first 
 
 Set these public values before you build. Do not put secrets in them.
 
-| Variable | Default | Use |
-| --- | --- | --- |
-| `PUBLIC_APP_ORIGIN` | `http://localhost` | Set this to the deployed HTTPS origin without a path or trailing slash. |
-| `PUBLIC_CHATTO_SERVER` | `https://chat.chatto.run` | Chatto server origin |
-| `PUBLIC_CHATTO_ROOM` | `bug-reports` | Exact public channel name without `#` |
-| `PUBLIC_CHATTO_BOT` | `ChattoBot` | Bot login without `@` |
+| Variable               | Default                   | Use                                                                     |
+| ---------------------- | ------------------------- | ----------------------------------------------------------------------- |
+| `PUBLIC_APP_ORIGIN`    | `http://localhost`        | Set this to the deployed HTTPS origin without a path or trailing slash. |
+| `PUBLIC_CHATTO_SERVER` | `https://chat.chatto.run` | Chatto server origin                                                    |
+| `PUBLIC_CHATTO_ROOM`   | `bug-reports`             | Exact public channel name without `#`                                   |
+| `PUBLIC_CHATTO_BOT`    | `ChattoBot`               | Bot login without `@`                                                   |
 
 The server must support AT Protocol sign-in, public OAuth clients and message creation with an idempotency key. The account needs permission to list, join, read and post in the channel and its threads. Enable threads and run a bot that answers mentions.
 
