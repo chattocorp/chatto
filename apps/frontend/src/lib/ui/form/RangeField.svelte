@@ -66,7 +66,7 @@ pointer positions match the drawn grip while keyboard behaviour stays native.
     <span class="shrink-0 text-muted tabular-nums">{displayValue}</span>
   </span>
   <span class="range-track" style:--range-progress={progress}>
-    <span class="range-travel" aria-hidden="true">
+    <span class="pointer-events-none absolute inset-0" aria-hidden="true">
       <span class="range-fill"></span>
       {#each ticks ?? [] as tick (tick)}
         <span

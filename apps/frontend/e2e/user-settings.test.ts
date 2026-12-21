@@ -389,8 +389,7 @@ test.describe('App and User Preferences', () => {
     // The selected option has a filled radio indicator
     const twentyFourHourOption = page.getByRole('radio', { name: '24-hour' });
     await expect(twentyFourHourOption).toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
-    // Verify it has the shared selected-row styling.
-    await expect(twentyFourHourOption).toHaveClass(/choice-row-selected/, {
+    await expect(twentyFourHourOption).toBeChecked({
       timeout: TIMEOUTS.UI_STANDARD
     });
   });

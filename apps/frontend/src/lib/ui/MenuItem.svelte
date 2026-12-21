@@ -78,7 +78,7 @@ three for a text-only entry.
   const itemClasses = $derived([
     'menu-entry',
     isSheet && 'menu-entry-sheet',
-    selected && 'menu-entry-selected',
+    selected && 'menu-item-active',
     tone === 'danger' && 'text-danger hover:text-danger',
     className
   ]);
@@ -94,14 +94,7 @@ three for a text-only entry.
 </script>
 
 {#snippet content()}
-  <MenuEntryContent
-    {icon}
-    {mirrorIconInRtl}
-    sheet={isSheet}
-    mutedLeading={tone !== 'danger'}
-    {leading}
-    {trailing}
-  >
+  <MenuEntryContent {icon} {mirrorIconInRtl} mutedLeading={tone !== 'danger'} {leading} {trailing}>
     {@render children()}
   </MenuEntryContent>
 {/snippet}

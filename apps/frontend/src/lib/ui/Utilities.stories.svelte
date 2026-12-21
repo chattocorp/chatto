@@ -219,46 +219,6 @@
 </Story>
 
 <Story
-  name="choice row"
-  asChild
-  parameters={{
-    docs: {
-      description: {
-        story:
-          '`choice-row` is the settings radio-row pattern for one-of-many choices. Pair it with `choice-indicator` for the leading dot.'
-      }
-    }
-  }}
->
-  <div class="flex max-w-md flex-col gap-3">
-    <p class="max-w-prose text-sm text-muted">
-      Use this utility family for settings lists where each row selects one value and carries a
-      label plus optional helper text.
-    </p>
-
-    <div class="flex flex-col gap-2" role="radiogroup" aria-label="Display theme">
-      <button type="button" class="choice-row choice-row-selected" role="radio" aria-checked="true">
-        <span class="choice-indicator choice-indicator-selected">
-          <span class="choice-indicator-dot"></span>
-        </span>
-        <span>
-          <span class="font-medium">System</span>
-          <span class="block text-sm text-muted">Follow this device.</span>
-        </span>
-      </button>
-
-      <button type="button" class="choice-row" role="radio" aria-checked="false">
-        <span class="choice-indicator"></span>
-        <span>
-          <span>Dark</span>
-          <span class="block text-sm text-muted">Use the dark theme.</span>
-        </span>
-      </button>
-    </div>
-  </div>
-</Story>
-
-<Story
   name="surface box"
   asChild
   parameters={{
@@ -443,7 +403,7 @@
     </nav>
     <div class="menu">
       <div class="menu-section">
-        <button type="button" class="menu-entry menu-entry-selected" aria-pressed="true">
+        <button type="button" class="menu-entry menu-item-active" aria-pressed="true">
           <span class="iconify menu-entry-leading icon-[uil--check]" aria-hidden="true"></span>
           Show all rooms
         </button>

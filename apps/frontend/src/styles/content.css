@@ -242,8 +242,9 @@
   @apply attachment-media-frame max-w-full min-w-0;
 }
 
+/* Hit area for an unread or mention marker. */
 @utility notification-dot {
-  @apply transition-colors;
+  @apply flex h-6 min-w-6 cursor-pointer items-center justify-center transition-colors;
 }
 
 /* Lift a surface directly, or when its enclosing hover-lift-group is hovered. */

@@ -482,7 +482,7 @@ describe('Bot detail page', () => {
     buttonByText(container, 'Save changes').click();
 
     await vi.waitFor(() =>
-      expect(container.querySelector('.form-error')?.textContent).toContain(
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain(
         'The username of this bot can change again in'
       )
     );

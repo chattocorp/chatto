@@ -258,10 +258,6 @@
   @apply px-2 pt-2 pb-0.5 text-xs font-medium text-muted uppercase comfortable-density:px-3;
 }
 
-@utility command-palette-result-active {
-  @apply bg-surface text-text-top;
-}
-
 @utility keycap {
   @apply inline-flex shrink-0 items-center justify-center rounded border border-text/10 px-1.5 py-0.5 text-xs text-muted;
 }
@@ -318,20 +314,9 @@
   @apply min-h-11 gap-3 px-3 py-2.5 text-base;
 }
 
-@utility menu-entry-selected {
-  @apply bg-surface;
-}
-
+/* Stays on the first line of a wrapped label. */
 @utility menu-entry-leading {
-  @apply flex h-5 w-5 shrink-0 items-center justify-center text-base;
-}
-
-@utility menu-entry-leading-floating {
-  @apply mt-0.5;
-}
-
-@utility menu-entry-leading-sheet {
-  @apply mt-0.5;
+  @apply mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center self-start text-base;
 }
 
 /* Fixed mobile drawers cover the browser content down to the viewport edge.

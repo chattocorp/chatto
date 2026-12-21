@@ -14,7 +14,6 @@ that commands and static rows share one geometry.
   let {
     icon,
     mirrorIconInRtl = false,
-    sheet = false,
     mutedLeading = true,
     leading,
     trailing,
@@ -23,8 +22,6 @@ that commands and static rows share one geometry.
     /** Iconify utility class, for example `icon-[uil--copy]`. */
     icon?: string;
     mirrorIconInRtl?: boolean;
-    /** Use the spacing of a menu shown as a bottom sheet. */
-    sheet?: boolean;
     /**
      * Mute the leading icon, so the label carries the emphasis. Pass false when
      * the entry's tone colours the icon too, such as a danger command.
@@ -36,12 +33,7 @@ that commands and static rows share one geometry.
     children: Snippet;
   } = $props();
 
-  const leadingClasses = $derived([
-    'menu-entry-leading',
-    'self-start',
-    sheet ? 'menu-entry-leading-sheet' : 'menu-entry-leading-floating',
-    mutedLeading && 'text-muted'
-  ]);
+  const leadingClasses = $derived(['menu-entry-leading', mutedLeading && 'text-muted']);
 </script>
 
 {#if icon}

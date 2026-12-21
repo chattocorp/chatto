@@ -33,11 +33,18 @@ disabled state, and typography.
   aria-checked={selected}
   {disabled}
   {onclick}
-  class={['choice-row', selected && 'choice-row-selected', className]}
+  class={[
+    'option-row disabled:cursor-not-allowed disabled:opacity-50',
+    selected && 'option-row-selected',
+    className
+  ]}
 >
-  <span class={['choice-indicator', selected && 'choice-indicator-selected']} aria-hidden="true">
+  <span
+    class={['option-indicator rounded-full', selected && 'option-indicator-selected']}
+    aria-hidden="true"
+  >
     {#if selected}
-      <span class="choice-indicator-dot"></span>
+      <span class="h-2 w-2 rounded-full bg-on-action"></span>
     {/if}
   </span>
   <span class="min-w-0">

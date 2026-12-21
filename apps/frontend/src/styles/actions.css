@@ -11,23 +11,15 @@
   box-shadow: calc(-4px * var(--inline-direction)) 0 12px rgb(0 0 0 / 0.15);
 }
 
-@utility message-row-footer {
-  @apply pb-0.5;
-}
-
 @utility message-content-stack {
   @apply min-w-0 flex-1 space-y-1;
 }
 
-/* Shared foreground feedback for quiet and filled icon controls. */
-@utility icon-action-emphasis {
-  @apply not-disabled:hover:text-text-top not-disabled:focus-visible:text-text-top;
-}
-
 /* Quiet icon feedback follows the surface beneath it instead of adding a solid tile. */
 @utility icon-action-feedback {
-  @apply rounded-lg icon-action-emphasis text-muted transition-[background-color,color] feedback-quick;
-  @apply not-disabled:hover:bg-text/5 not-disabled:active:bg-text/10;
+  @apply rounded-lg text-muted transition-[background-color,color] feedback-quick;
+  @apply not-disabled:hover:bg-text/5 not-disabled:hover:text-text-top not-disabled:active:bg-text/10;
+  @apply not-disabled:focus-visible:text-text-top;
   @apply focus-visible:bg-text/5 focus-visible:outline-2 focus-visible:outline-action;
 }
 
