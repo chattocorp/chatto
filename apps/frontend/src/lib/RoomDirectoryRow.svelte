@@ -1,4 +1,4 @@
-<!-- @component A room in a directory or Overview list. Only joined and invited rows navigate. -->
+<!-- @component A room in a directory or Overview list. The row opens the room. Membership changes use a separate button. -->
 <script lang="ts">
   import { tick } from 'svelte';
   import { resolve } from '$app/paths';
@@ -40,7 +40,6 @@
   const invited = $derived(!!room.viewerInvitation);
   const joining = $derived(directory.joiningIds.has(room.id));
   const leaving = $derived(directory.leavingIds.has(room.id));
-  const linked = $derived(joined || invited);
   const members = $derived(
     room.isUniversal
       ? m('room.directory.everyone')
@@ -67,7 +66,7 @@
     // The disabled Join button loses focus. Do not disturb a viewer who moved on.
     await tick();
     if (restoreFocus && document.activeElement === document.body) {
-      (roomLink ?? statusControl)?.focus({ preventScroll: true });
+      (joined ? roomLink : statusControl)?.focus({ preventScroll: true });
     }
   }
 
@@ -99,10 +98,8 @@
 </script>
 
 <li
-  class={[
-    'relative grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 px-2 py-2 @min-[40rem]:h-10 @min-[40rem]:grid-cols-[1.25rem_minmax(0,14rem)_minmax(0,1fr)_4rem_6.5rem] @min-[40rem]:py-1',
-    linked ? 'selectable-list-item' : 'rounded-md'
-  ]}
+  data-press-surface
+  class="relative grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 selectable-list-item px-2 py-2 @min-[40rem]:h-10 @min-[40rem]:grid-cols-[1.25rem_minmax(0,14rem)_minmax(0,1fr)_4rem_6.5rem] @min-[40rem]:py-1"
 >
   <span class="flex size-5 items-center justify-center text-muted/70">
     {#if joined && activeCall && room.format === RoomFormat.CALL}
@@ -120,19 +117,14 @@
     {/if}
   </span>
   <div class="flex min-w-0 flex-1 items-center gap-1.5">
-    {#if linked}
-      <a
-        bind:this={roomLink}
-        title={room.name}
-        href={resolve('/chat/[serverId]/[roomId]', { serverId: serverSegment, roomId: room.id })}
-        class="min-w-0 truncate font-semibold text-text-top after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-action"
-        ><bdi>{room.name}</bdi></a
-      >
-    {:else}
-      <span title={room.name} class="min-w-0 truncate font-semibold text-text-top"
-        ><bdi>{room.name}</bdi></span
-      >
-    {/if}
+    <a
+      bind:this={roomLink}
+      data-press-feedback="surface"
+      title={room.name}
+      href={resolve('/chat/[serverId]/[roomId]', { serverId: serverSegment, roomId: room.id })}
+      class="min-w-0 truncate font-semibold text-text-top after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-action"
+      ><bdi>{room.name}</bdi></a
+    >
     {#if !joined && isNewRoom(room.createdAt)}
       <!-- Only rooms to discover: a joined room is already known. The dot names itself New. -->
       <span
@@ -227,28 +219,32 @@
         {m('room.directory.invited')}
       </Pill>
     {:else if room.viewerCanJoinRoom || joining}
-      <Button
-        bind:element={statusControl}
-        variant="secondary"
-        size="xs"
-        loading={joining}
-        disabled={joining}
-        label={m('room.directory.join_room', { room: room.name })}
-        onclick={handleJoin}
-      >
-        {#if joining}
-          {m('room.directory.joining')}
-        {:else}
-          <span aria-hidden="true" class="iconify icon-[uil--plus]"></span>
-          {m('room.directory.join')}
-        {/if}
-      </Button>
+      <div class="relative z-10">
+        <Button
+          bind:element={statusControl}
+          variant="secondary"
+          size="xs"
+          loading={joining}
+          disabled={joining}
+          label={m('room.directory.join_room', { room: room.name })}
+          onclick={handleJoin}
+        >
+          {#if joining}
+            {m('room.directory.joining')}
+          {:else}
+            <span aria-hidden="true" class="iconify icon-[uil--plus]"></span>
+            {m('room.directory.join')}
+          {/if}
+        </Button>
+      </div>
     {:else}
       <Pill tone="muted" class="inline-flex items-center gap-1">
         <span aria-hidden="true" class="iconify icon-[uil--lock]"></span>
         {m('room.directory.restricted')}
       </Pill>
-      <HelpTooltip>{m('room.directory.restricted_title')}</HelpTooltip>
+      <span class="relative z-10 inline-flex">
+        <HelpTooltip>{m('room.directory.restricted_title')}</HelpTooltip>
+      </span>
     {/if}
   </div>
   {#if leaveConfirmVisible}

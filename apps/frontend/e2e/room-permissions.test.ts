@@ -731,7 +731,9 @@ test.describe('Permission-only Resolution', () => {
       await loginUser(page, member.login, member.password);
       await page.goto(routes.chat);
 
-      const roomLink = page.locator(`a[href="${routes.room(roomId)}"]`).first();
+      const roomLink = page
+        .getByTestId('server-sidebar')
+        .locator(`a[href="${routes.room(roomId)}"]`);
       await expect(roomLink).toHaveCount(0);
       await page.getByTestId('room-group-more').click();
       await expect(roomLink).toBeVisible();
@@ -1061,6 +1063,9 @@ test.describe('Permission-only Resolution', () => {
       // substring).
       await expect(row.getByText('Restricted', { exact: true })).toBeVisible();
       await expect(row.getByRole('button', { name: 'Join' })).toHaveCount(0);
+      await row.getByRole('link', { name: /restricted-/ }).press('Enter');
+      await expect(page).toHaveURL(routes.room(roomId));
+      await expect(page.getByText('You do not have permission to join this room.')).toBeVisible();
     });
 
     test('restricted room direct links render inline access denial instead of a modal', async ({

@@ -1,5 +1,8 @@
 import { expect } from '@playwright/test';
+import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import { test } from './setup';
+import { withBootstrapAdminRequest } from './fixtures/adminRequest';
+import { connectPost, getDefaultRoomGroupIdViaConnect } from './fixtures/connectHelpers';
 import { createAndLoginTestUser } from './fixtures/testUser';
 import * as routes from './routes';
 
@@ -66,3 +69,51 @@ test.describe('Browse Rooms direct navigation', () => {
     await expect(page.getByText('Access Denied')).not.toBeVisible();
   });
 });
+
+for (const [path, name, format, touch] of [
+  [routes.serverRooms, 'design', RoomFormat.CHAT, false],
+  [routes.serverOverview, 'voice-lounge', RoomFormat.CALL, true]
+] as const) {
+  test.describe(`Browse ${name}`, () => {
+    test.use({ hasTouch: touch, viewport: { width: touch ? 390 : 1280, height: 844 } });
+
+    test('opening a row previews the room and only Join changes membership', async ({
+      page,
+      serverURL
+    }) => {
+      await createAndLoginTestUser(page);
+      const { room } = await withBootstrapAdminRequest(serverURL, async (admin) =>
+        connectPost<{ room: { id: string } }>(admin, 'chatto.api.v1.RoomService/CreateRoom', {
+          name,
+          format,
+          groupId: await getDefaultRoomGroupIdViaConnect(admin)
+        })
+      );
+      const requests: string[] = [];
+      page.on('request', (request) => {
+        const method = new URL(request.url()).pathname.split('/').at(-1);
+        if (method === 'JoinRoom' || method === 'JoinCall' || method === 'CreateCallToken')
+          requests.push(method);
+      });
+
+      await page.goto(path);
+      const row = page
+        .locator('[data-panel] li')
+        .filter({ has: page.getByRole('link', { name, exact: true }) });
+      // The stretched link must still cover the icon during touch press feedback.
+      if (touch) await row.tap({ position: { x: 16, y: 16 } });
+      else await row.click();
+      await expect(page).toHaveURL(routes.room(room.id));
+      await expect(page.getByTestId('room-join-preview')).toBeVisible();
+      expect(requests).toEqual([]);
+
+      await page.goBack();
+      const join = row.getByRole('button', { name: `Join ${name}`, exact: true });
+      if (touch) await join.tap();
+      else await join.click();
+      await expect(row.getByRole('button', { name: `Joined: leave ${name}` })).toBeVisible();
+      await expect(page).toHaveURL(path);
+      expect(requests).toEqual(['JoinRoom']);
+    });
+  });
+}

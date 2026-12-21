@@ -249,12 +249,6 @@ describe('RoomDirectory', () => {
     // so we look for either via textContent.
     expect(container.textContent).toContain('Joined');
     expect(container.textContent).toContain('Join');
-
-    const joinedRow = [...container.querySelectorAll('li')].find((item) =>
-      item.textContent?.includes('r1')
-    ) as HTMLElement;
-    // A joined row opens the room, so it shows the interactive surface.
-    expect(joinedRow.className).toContain('selectable-list-item');
   });
 
   it('renders universal joined rooms without a leave action', () => {
@@ -292,28 +286,21 @@ describe('RoomDirectory', () => {
     expect(findButton(container, 'Join')).toBeDefined();
   });
 
-  it('links joined rooms to their room route and leaves non-joined rooms as non-links', () => {
-    const { container } = render(Harness, {
-      props: {
-        initialRooms: [room('r1'), room('r2')],
-        joinedRooms: [joined('r1')],
-        roomGroups: null
-      }
+  it('links every room by name and keeps its membership action separate', async () => {
+    const { getByRole } = render(Harness, {
+      initialRooms: [room('design'), room('voice-lounge', { format: RoomFormat.CALL })],
+      joinedRooms: [joined('design')]
     });
-    flushSync();
 
-    const items = [...container.querySelectorAll('li')];
-    const joinedItem = items.find((li) => li.textContent?.includes('r1'))!;
-    const unjoinedItem = items.find((li) => li.textContent?.includes('r2'))!;
-
-    // Joined row: name is rendered inside an <a> pointing at the room route.
-    const link = joinedItem.querySelector('a');
-    expect(link).not.toBeNull();
-    expect(link!.getAttribute('href')).toBe('/chat/-/r1');
-    expect(link!.textContent).toContain('r1');
-
-    // Non-joined row: no link wrapping the label.
-    expect(unjoinedItem.querySelector('a')).toBeNull();
+    for (const name of ['design', 'voice-lounge']) {
+      const link = getByRole('link', { name, exact: true });
+      await expect.element(link).toHaveAttribute('href', `/chat/-/${name}`);
+      await expect.element(link.element().closest('li')).toHaveClass('selectable-list-item');
+      expect(link.element().querySelector('button')).toBeNull();
+    }
+    (getByRole('link', { name: 'voice-lounge' }).element() as HTMLElement).focus();
+    await userEvent.keyboard('{Tab}');
+    await expect.element(getByRole('button', { name: 'Join voice-lounge' })).toHaveFocus();
   });
 
   it('opens invited restricted rooms and returns to restricted when the invitation is cleared', async () => {
@@ -334,7 +321,7 @@ describe('RoomDirectory', () => {
     // Canonical expiry or handling removes the invitation from the room view.
     await rerender({ initialRooms: [room('private', { viewerCanJoinRoom: false })] });
     await expect.element(page.getByText('Restricted', { exact: true })).toBeVisible();
-    expect(container.querySelector('a')).toBeNull();
+    expect(container.querySelector('a')).toBe(link);
     expect(container.textContent).not.toContain('Invited');
   });
 

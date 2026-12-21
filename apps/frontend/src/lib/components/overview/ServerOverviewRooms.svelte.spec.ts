@@ -105,9 +105,11 @@ describe('ServerOverviewRooms', () => {
     const order = ['also-invited', 'invite', 'latest', 'recent', 'large'];
     expect(names(container)).toEqual(order);
     await expect.element(getByRole('heading', { name: 'Rooms to join (6)' })).toBeVisible();
+    const latest = getByRole('link', { name: 'latest' });
+    await expect.element(latest).toHaveAttribute('href', '/chat/-/latest');
     await getByRole('button', { name: 'Join latest' }).click();
     await expect.element(getByRole('heading', { name: 'Rooms to join (5)' })).toBeVisible();
-    await expect.element(getByRole('link', { name: 'latest' })).toHaveFocus();
+    await expect.element(latest).toHaveFocus();
     expect(names(container)).toEqual(order);
     // Acknowledgement clears the optimistic overlay before the next visit.
     initialRooms.find((room) => room.id === 'latest')!.viewerIsMember = true;
