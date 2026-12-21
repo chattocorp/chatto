@@ -5021,6 +5021,44 @@ describe('MessagesStore — load errors and current windows', () => {
     store.dispose();
   });
 
+  it('tracks a historical window independently of a pending jump or reload', async () => {
+    const around = deferred<EventConnectionPage>();
+    const reload = deferred<EventConnectionPage>();
+    const getThreadEvents = vi
+      .fn<RoomTimelineAPI['getThreadEvents']>()
+      .mockResolvedValueOnce(threadPage('t1', 'latest'))
+      .mockResolvedValueOnce(threadPage('latest'))
+      .mockReturnValueOnce(reload.promise);
+    const { store } = threadStore(getThreadEvents, {
+      getThreadEventsAround: vi.fn(() => around.promise)
+    });
+    await settle();
+    const changes: boolean[] = [];
+    const stop = effect(() => {
+      changes.push(store.needsLatestWindow);
+    });
+    const jump = store.jumpToMessage('old');
+    expect(store.isCurrent).toBe(false);
+    expect(store.needsLatestWindow).toBe(false);
+    around.resolve({ ...threadPage('t1', 'old'), hasNewer: true });
+    await jump;
+    expect(store.needsLatestWindow).toBe(true);
+    await store.loadNewer();
+    expect(store.needsLatestWindow).toBe(false);
+    expect(store.canLoadNewer).toBe(true);
+
+    const hydration = store.hydrateRealtimeProjection('cursor', () => true, true);
+    expect(store.isCurrent).toBe(false);
+    expect(store.isInitialLoading).toBe(false);
+    expect(store.needsLatestWindow).toBe(false);
+    reload.resolve(threadPage('t1', 'latest', 'new'));
+    await hydration;
+    expect(store.isCurrent).toBe(true);
+    expect(changes).toEqual([false, true, false]);
+    stop();
+    store.dispose();
+  });
+
   it('reports a failed first read and reads again on restoreLatestWindow', async () => {
     const failure = new Error('offline');
     const getThreadEvents = vi
@@ -5034,6 +5072,7 @@ describe('MessagesStore — load errors and current windows', () => {
 
     expect(store.loadError).toBe(failure);
     expect(store.isCurrent).toBe(false);
+    expect(store.needsLatestWindow).toBe(true);
     expect(store.isInitialLoading).toBe(false);
     expect(values).not.toContain(true);
 

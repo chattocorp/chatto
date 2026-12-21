@@ -236,7 +236,7 @@
     "untrack": 6
   },
   "src/routes/chat/[serverId]/[roomId]/timeline/EventListTestHarness.svelte": {
-    "effect": 3,
+    "effect": 2,
     "untrack": 1
   },
   "src/routes/chat/[serverId]/manage/room-groups/[groupId]/+page.svelte": {

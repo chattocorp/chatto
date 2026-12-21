@@ -390,6 +390,15 @@ export class MessagesStore {
     return this.#loadErrorSignal.get();
   }
 
+  /**
+   * True when the retained window is historical or its latest read failed.
+   * A pending jump or reconnect read alone does not change this value.
+   * Use {@link isCurrent} to wait until the latest window is ready. Reactive.
+   */
+  get needsLatestWindow(): boolean {
+    return this.#needsLatestWindowSignal.get();
+  }
+
   readonly #isCurrent = computed(
     () =>
       !this.#disposedSignal.get() &&
@@ -397,7 +406,7 @@ export class MessagesStore {
       this.loadError === null &&
       this.#pendingAuthoritativeLoadIdSignal.get() === null &&
       this.#pendingJumpIdSignal.get() === null &&
-      !this.#needsLatestWindowSignal.get() &&
+      !this.needsLatestWindow &&
       !this.#projectionAccessRevokedSignal.get()
   );
   /**

@@ -1,7 +1,7 @@
 # FDR-014: Jump to Present
 
 **Status:** Active
-**Last reviewed:** 2026-11-27
+**Last reviewed:** 2026-12-21
 
 ## Overview
 
@@ -41,11 +41,11 @@ When a user is reading older messages in a room — either because they scrolled
 **Why:** It's a stronger affordance than the badge-and-counter pattern: the same button the user was going to click anyway now carries an urgency signal. Reduces UI surface.
 **Tradeoff:** Users who don't realize "New messages" is the same button as "Jump to Present" might be briefly confused. The button position and date display stay constant, which mitigates this.
 
-### 4. Jumped-mode exit reloads from the server
+### 4. Reload only when the latest window is unavailable
 
-**Decision:** Clicking the button in jumped mode doesn't scroll — it reloads the latest page of messages from the server.
-**Why:** In jumped mode the loaded message window is a slice around the target message, with no guarantee that it extends to "now". Scrolling to the bottom of the loaded window would land somewhere arbitrary; the user actually wants to leave jumped mode entirely.
-**Tradeoff:** The click triggers a network request. In practice the latest page is usually small and the round-trip is fast.
+**Decision:** If the loaded window reaches the latest message, the button scrolls to it. This also applies after the user loads the last page of newer messages. If a reconnect keeps the latest rows visible, the button waits for that read to finish. If the window is still in history or a jump has replaced the list with a loading indicator, the button cancels the jump and loads the latest page from the server.
+**Why:** The last row of a historical page can be far from the latest message. A failed jump to another message can leave that page in view.
+**Tradeoff:** The user waits for a network request when the current window cannot show the latest messages.
 
 ### 5. Scroll-up lock against virtua corrections
 
