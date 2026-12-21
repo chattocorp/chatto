@@ -5,7 +5,7 @@
   import { createMessageAPI } from '@chatto/client/api/messages';
   import { botName, roomName, serverName } from './config';
   import { messageBody } from './reports';
-  import type { ReportRoom, Report } from './session';
+  import type { ReportRoom } from './session';
   import Message from './Message.svelte';
   import Avatar from './Avatar.svelte';
 
@@ -13,7 +13,7 @@
     room,
     name,
     rootId,
-    choices,
+    busy = $bindable(),
     gone,
     select,
     draft = $bindable()
@@ -21,7 +21,7 @@
     room: ReportRoom;
     name: string;
     rootId: string | null;
-    choices: Report[];
+    busy: boolean;
     gone: boolean;
     select: (id: string) => void;
     draft: string;
@@ -184,12 +184,13 @@
     field.style.height = field.scrollHeight + 2 + 'px';
   }
   function submit() {
-    if (pending || !ready || !draft.trim() || tooLong) return;
+    if (busy || !ready || !draft.trim() || tooLong) return;
     const operation = connection.getAPI(createMessageAPI).prepareMessage({
       roomId: room.roomId,
       body,
       ...(rootId ? { threadRootEventId: rootId } : { createThread: true })
     });
+    busy = true;
     pending = { operation, text: draft.trim(), root: rootId };
     draft = '';
     field.focus();
@@ -213,6 +214,7 @@
       if (lifetime.signal.aborted || rootId !== item.root) return;
       if (!item.root) select(event.id);
       pending = undefined;
+      busy = false;
       status = 'Message sent';
     } catch (error) {
       retryable = !(
@@ -226,6 +228,7 @@
   async function remove() {
     if (!draft && pending) draft = pending.text;
     pending = undefined;
+    busy = false;
     failed = false;
     await tick();
     resize();
@@ -254,23 +257,6 @@
         app.”
       </p>
       <p class="mt-4 text-sm text-dim">Signed in as <bdi>{name}</bdi></p>
-      {#if choices.length}
-        <h3 class="mt-5 font-semibold">Or continue an earlier conversation</h3>
-        {#each choices as choice (choice.id)}
-          <button
-            class="flex items-center w-full text-start gap-3 text-accent hover:underline"
-            onclick={() => {
-              select(choice.id);
-              focusComposer();
-            }}
-          >
-            <span class="flex-1 truncate" dir="auto">{choice.title}</span>
-            <time class="text-sm text-dim" datetime={choice.date}
-              >{new Date(choice.date).toLocaleDateString()}</time
-            >
-          </button>
-        {/each}
-      {/if}
     {/if}
     <ol>
       {#each rows as row, i (row.id)}

@@ -6,10 +6,18 @@ import { createMemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
 import { createRoomDirectoryAPI, RoomDirectoryScope } from '@chatto/client/api/roomDirectory';
 import { createRoomCommandAPI } from '@chatto/client/api/rooms';
 import { createRoomTimelineAPI } from '@chatto/client/api/roomTimeline';
-import { createThreadAPI, ThreadRootAuthorFilter } from '@chatto/client/api/threads';
+import { createThreadAPI, ThreadRootAuthorFilter, ThreadOrder } from '@chatto/client/api/threads';
 import { effect } from '@chatto/client/reactivity';
 import { roomName, botName } from './config';
-import { ReportError, reportRoot, selectRoom, threadKey, savedRoot, forbidden } from './reports';
+import {
+  ReportError,
+  reportRoot,
+  reportList,
+  selectRoom,
+  threadKey,
+  savedRoot,
+  forbidden
+} from './reports';
 
 /** Wait for the SDK's live state without polling or leaving a subscription behind. */
 async function waitForProjection(signal: AbortSignal, matches: () => boolean) {
@@ -69,31 +77,29 @@ export async function openRoom(server: Server, cancel: AbortSignal) {
   return { server, roomId: room.id, viewerId, bot, key };
 }
 export type ReportRoom = Awaited<ReturnType<typeof openRoom>>;
-export type Report = NonNullable<ReturnType<typeof reportRoot>>;
-
-/** Scan the viewer's followed roots until there are three choices or no more pages. */
-export async function earlierReports(
+/** Read in server activity order. Skip pages with no reports for this room and bot. */
+export async function listReports(
   { server, roomId, viewerId, bot }: ReportRoom,
-  signal: AbortSignal
+  signal: AbortSignal,
+  offset = 0
 ) {
-  const threads = server.connection.getAPI(createThreadAPI);
-  const matches = new Map<string, Report>();
-  let offset = 0;
-  while (matches.size < 3) {
-    const page = await threads.listFollowedThreads(
-      { rootAuthorFilter: ThreadRootAuthorFilter.VIEWER, limit: 50, offset },
+  const api = server.connection.getAPI(createThreadAPI);
+  for (;;) {
+    const page = await api.listFollowedThreads(
+      {
+        rootAuthorFilter: ThreadRootAuthorFilter.VIEWER,
+        order: ThreadOrder.ACTIVITY,
+        limit: 50,
+        offset
+      },
       { signal }
     );
-    for (const thread of page.threads) {
-      if (thread.roomId !== roomId) continue;
-      const root = reportRoot(thread.rootMessage, roomId, viewerId, bot.login);
-      if (root && root.id === thread.threadRootEventId) matches.set(root.id, root);
-      if (matches.size === 3) break;
-    }
-    if (!page.hasMore || !page.threads.length) break;
+    signal.throwIfAborted();
+    const items = reportList(page.threads, roomId, viewerId, bot.login);
     offset += page.threads.length;
+    const more = page.hasMore && page.threads.length > 0;
+    if (items.length || !more) return { items, next: more ? offset : null };
   }
-  return [...matches.values()];
 }
 
 /** Only an authoritative absence invalidates a stored pointer. */
@@ -109,12 +115,9 @@ export async function resume(room: ReportRoom, signal: AbortSignal) {
         throw error;
       });
     const root = reportRoot(row, roomId, viewerId, bot.login);
-    if (root && root.id === eventId) return { rootId: eventId, choices: [], gone: false };
+    if (root && root.id === eventId) return { rootId: eventId, gone: false };
   }
-  const choices = await earlierReports(room, signal).catch(() => []);
-  return {
-    rootId: !eventId && choices.length === 1 ? choices[0].id : null,
-    choices,
-    gone: !!eventId
-  };
+  if (eventId) return { rootId: null, gone: true };
+  const page = await listReports(room, signal);
+  return { rootId: page.items[0]?.id ?? null, gone: false };
 }

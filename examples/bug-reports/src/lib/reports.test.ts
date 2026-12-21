@@ -5,6 +5,7 @@ import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
 import {
   selectRoom,
   reportRoot,
+  reportList,
   messageBody,
   threadKey,
   splitLinks,
@@ -90,4 +91,40 @@ it('resumes only a live root posted by this viewer in this room to this bot', ()
   ]) {
     expect(lookup({ ...row, event: { ...row.event, ...change } })).toBeNull();
   }
+});
+
+it('lists only matching viewer reports by newest activity, including replies', () => {
+  function thread(id: string, actorId = 'viewer', body = '@Bot Help\nMore', roomId = 'bugs') {
+    const rootMessage: TimelineEventView = {
+      id,
+      actorId,
+      createdAt: '2026-03-04T10:00:00Z',
+      event: {
+        roomId,
+        threadExists: true,
+        kind: 'messagePosted',
+        body,
+        attachments: [],
+        reactions: [],
+        threadParticipants: [],
+        replyCount: 0
+      }
+    };
+    return { roomId, threadRootEventId: id, rootMessage, lastReplyAt: null, latestReply: null };
+  }
+  const matches = reportList(
+    [
+      thread('older'),
+      thread('other', 'someone'),
+      thread('different', 'viewer', '@Other hello'),
+      thread('elsewhere', 'viewer', '@Bot hi', 'other-room'),
+      { ...thread('active'), lastReplyAt: '2026-05-04T10:00:00Z' },
+      { ...thread('another'), lastReplyAt: '2026-04-04T10:00:00Z' }
+    ],
+    'bugs',
+    'viewer',
+    'Bot'
+  );
+  expect(matches.map((item) => item.id)).toEqual(['active', 'another', 'older']);
+  expect(matches[0]).toMatchObject({ title: 'Help', date: '2026-05-04T10:00:00Z' });
 });

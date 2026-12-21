@@ -1,12 +1,14 @@
 <script lang="ts">
+  import { SvelteMap } from 'svelte/reactivity';
   import '../app.css';
   import { onMount, onDestroy, tick } from 'svelte';
   import Star from '$lib/Star.svelte';
   import SignIn from '$lib/SignIn.svelte';
+  import Conversations from '$lib/Conversations.svelte';
   import Account from '$lib/Account.svelte';
   import Conversation from '$lib/Conversation.svelte';
   import { botName } from '$lib/config';
-  import { openRoom, resume, earlierReports, type ReportRoom, type Report } from '$lib/session';
+  import { openRoom, resume, type ReportRoom } from '$lib/session';
   import type { Login } from '$lib/signIn';
   import { remember, ReportError, unavailable } from '$lib/reports';
 
@@ -16,7 +18,8 @@
   let revokeFailed = $state(false);
   let session = $state.raw<DeviceSession>();
   let room = $state.raw<ReportRoom>();
-  let choices = $state.raw<Report[]>([]);
+  let busy = $state(false);
+  const drafts = new SvelteMap<string | null, string>();
   let rootId = $state<string | null>(null);
   let gone = $state(false);
   let expired = $state(false);
@@ -78,7 +81,7 @@
 
       const result = await resume(destination, signal);
       signal.throwIfAborted();
-      choices = result.choices;
+
       gone = result.gone;
       select(result.rootId);
       if (previousDraft?.key === room.key && previousDraft.rootId === rootId)
@@ -98,7 +101,8 @@
     ready = false;
     room = undefined;
     draft = '';
-    choices = [];
+    drafts.clear();
+    busy = false;
     rootId = null;
     gone = false;
   }
@@ -111,22 +115,20 @@
 
   function select(id: string | null) {
     if (!room) return;
+    if (busy && id && !rootId) drafts.delete(null);
     remember(room.key, id);
     rootId = id;
-    if (id) {
-      gone = false;
-      choices = [];
-    }
+    if (id) gone = false;
   }
 
-  async function startNew() {
-    if (!room) return;
+  function switchTo(id: string | null) {
+    if (busy || (id && id === rootId)) return;
+    if (draft) drafts.set(rootId, draft);
+    else drafts.delete(rootId);
+    select(id);
+    gone = false;
+    draft = drafts.get(id) ?? '';
     conversation++;
-    select(null);
-    draft = '';
-    const { signal } = request;
-    const reports = await earlierReports(room, signal).catch(() => []);
-    if (!signal.aborted && !rootId) choices = reports;
   }
 
   function leave(sessionExpired = false) {
@@ -162,13 +164,13 @@
     <span class="size-7 shrink-0"><Star /></span>
     <h1 class={['font-semibold', session && 'max-wide:sr-only']}>Talk to {botName}</h1>
     {#if session}
+      {#if room && ready}<Conversations {room} {rootId} {busy} {switchTo} />{/if}
       <Account
         {name}
         login={viewer?.login || ''}
         avatar={viewer?.avatarUrl}
         roomId={room?.roomId}
         {rootId}
-        {startNew}
         signOut={() => leave()}
       />
     {/if}
@@ -195,7 +197,7 @@
         {name}
         {rootId}
         {gone}
-        {choices}
+        bind:busy
         {select}
         bind:draft
       />{/key}

@@ -7,7 +7,7 @@
     avatar,
     roomId,
     rootId,
-    startNew,
+
     signOut
   }: {
     name: string;
@@ -15,7 +15,7 @@
     avatar?: string | null;
     roomId?: string;
     rootId: string | null;
-    startNew: () => void;
+
     signOut: () => void;
   } = $props();
   const href = $derived(
@@ -35,14 +35,15 @@
 
 <svelte:window onresize={position} />
 <a
-  class="ms-auto flex items-center gap-1.5 text-[0.9375rem]"
+  class="flex items-center justify-center gap-1.5 text-[0.9375rem]"
   {href}
   target="_blank"
   rel="external noopener noreferrer"
 >
-  Open in Chatto<span class="icon-[lucide--external-link]" aria-hidden="true"></span><span
-    class="sr-only">opens in a new tab</span
-  >
+  <span class="max-wide:sr-only">Open in Chatto</span><span
+    class="icon-[lucide--external-link]"
+    aria-hidden="true"
+  ></span><span class="sr-only">opens in a new tab</span>
 </a>
 <button
   class="grid place-items-center ms-1.5 rounded-full"
@@ -63,17 +64,7 @@
     <p class="font-semibold" dir="auto">{name}</p>
     <p class="text-dim text-sm">@{login}</p>
   </div>
-  {#if rootId}
-    <button
-      class="flex w-full rounded-lg items-center gap-2 px-2 hover:bg-panel"
-      onclick={() => {
-        menu.hidePopover();
-        startNew();
-      }}
-    >
-      <span aria-hidden="true" class="icon-[lucide--message-square-plus]"></span>New conversation
-    </button>
-  {/if}
+
   <button class="flex w-full rounded-lg items-center gap-2 px-2 hover:bg-panel" onclick={signOut}>
     <span aria-hidden="true" class="icon-[lucide--log-out]"></span>Sign out
   </button>

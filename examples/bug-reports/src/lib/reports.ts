@@ -1,3 +1,4 @@
+import type { FollowedThread } from '@chatto/client/api/threads';
 /** Selection and formatting rules for this one public support channel. */
 import { RoomKind, type DirectoryRoomSummary } from '@chatto/client/api/roomDirectory';
 import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
@@ -58,6 +59,28 @@ export function reportRoot(
   )
     return null;
   return { id: row.id, title: ownText(login, event.body).split('\n')[0], date: row.createdAt };
+}
+
+export type Report = NonNullable<ReturnType<typeof reportRoot>>;
+
+/** FDR-044. A reply updates a thread's activity without changing its title. */
+export function reportList(
+  threads: Pick<
+    FollowedThread,
+    'roomId' | 'threadRootEventId' | 'rootMessage' | 'lastReplyAt' | 'latestReply'
+  >[],
+  roomId: string,
+  viewerId: string,
+  login: string
+): Report[] {
+  return threads
+    .flatMap((thread) => {
+      if (thread.roomId !== roomId) return [];
+      const root = reportRoot(thread.rootMessage, roomId, viewerId, login);
+      if (!root || root.id !== thread.threadRootEventId) return [];
+      return [{ ...root, date: thread.lastReplyAt || thread.latestReply?.createdAt || root.date }];
+    })
+    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
 }
 
 const prefix = 'report:' + serverOrigin + ':';
