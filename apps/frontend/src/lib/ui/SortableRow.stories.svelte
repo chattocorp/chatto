@@ -1,10 +1,12 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { fn } from 'storybook/test';
   import SortableRow from './SortableRow.svelte';
   const { Story } = defineMeta({ title: 'Lists/SortableRow' });
 </script>
 
 <script lang="ts">
+  const onqueue = fn();
   let items = $state([
     { id: '1', name: 'General', description: 'Community chat', pill: 'Universal' },
     { id: '2', name: 'Design', description: 'Share your work' },
@@ -18,4 +20,6 @@
   }
 </script>
 
-<Story name="Rooms and links" asChild><SortableRow label="Rooms and links" {items} {move} /></Story>
+<Story name="Rooms and links" asChild
+  ><SortableRow label="Rooms and links" {items} {move} {onqueue} /></Story
+>

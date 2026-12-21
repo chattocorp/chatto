@@ -146,7 +146,7 @@ describe('room-group management query lifecycle', () => {
       serverId: 'server-a',
       store: {
         navigation: { rooms: [], roomGroups: [] },
-        adminRoomLayout: { refresh: mocks.refreshLayout }
+        adminRoomLayout: { refresh: mocks.refreshLayout, pendingMoves: new Map() }
       }
     });
     mocks.listRooms.mockResolvedValue([]);
@@ -197,7 +197,10 @@ describe('room-group management query lifecycle', () => {
     });
     createTestServerScope({
       serverId: 'server-a',
-      store: { navigation, adminRoomLayout: { refresh: mocks.refreshLayout } }
+      store: {
+        navigation,
+        adminRoomLayout: { refresh: mocks.refreshLayout, pendingMoves: new Map() }
+      }
     });
     const view = render(RoomGroupPage);
     return {
@@ -244,6 +247,45 @@ describe('room-group management query lifecycle', () => {
     expect(first()).toBe('link:docs');
     refresh();
     await vi.waitFor(() => expect(first()).toBe('room:one'));
+  });
+
+  it('waits for all previous drops before accepting another move after a tab switch', async () => {
+    const first = Promise.withResolvers<void>();
+    const second = Promise.withResolvers<void>();
+    mocks.move
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise)
+      .mockResolvedValue(undefined);
+    mocks.getOrder
+      .mockResolvedValueOnce({ items: [{ id: 'link:docs' }, { id: 'room:one' }] })
+      .mockResolvedValueOnce({ items: [{ id: 'room:one' }, { id: 'link:docs' }] })
+      .mockResolvedValueOnce({ items: [{ id: 'link:docs' }, { id: 'room:one' }] });
+    const { view } = openLayout();
+    const actions = view.getByRole('button', { name: 'Actions for Docs' });
+    const move = async (name: string) => {
+      await actions.click();
+      await view.getByRole('menuitem', { name }).click();
+    };
+    await move('Move up');
+    await move('Move down');
+    expect(mocks.move).toHaveBeenCalledOnce();
+    routeId = routeId.replace('/layout', '');
+    await expect.element(view.getByRole('button', { name: 'Delete group' })).toBeInTheDocument();
+    routeId += '/layout';
+    await settle();
+    expect(view.container.querySelector('[data-sort-id]')).toBeNull();
+    first.resolve();
+    await vi.waitFor(() => expect(mocks.move).toHaveBeenCalledTimes(2));
+    expect(view.container.querySelector('[data-sort-id]')).toBeNull();
+    second.resolve();
+    await move('Move up');
+    expect(mocks.move).toHaveBeenCalledTimes(3);
+    await expect
+      .element(view.getByRole('list', { name: 'Rooms and links' }))
+      .toHaveAttribute('aria-busy', 'false');
+    expect(view.container.querySelector('[data-sort-id]')?.getAttribute('data-sort-id')).toBe(
+      'link:docs'
+    );
   });
 
   it('does not report a saved move as failed when only the follow-up read fails', async () => {
@@ -331,7 +373,10 @@ describe('room-group management query lifecycle', () => {
     });
     createTestServerScope({
       serverId: 'server-a',
-      store: { navigation, adminRoomLayout: { refresh: mocks.refreshLayout } }
+      store: {
+        navigation,
+        adminRoomLayout: { refresh: mocks.refreshLayout, pendingMoves: new Map() }
+      }
     });
     const view = render(RoomGroupPage);
     const button = view.getByRole('button', { name: 'Delete group' });

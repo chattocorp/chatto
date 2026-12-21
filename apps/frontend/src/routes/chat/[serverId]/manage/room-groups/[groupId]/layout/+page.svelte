@@ -34,6 +34,16 @@
   const layout = detail.layout;
   // The parent keys this page by group. Pending moves keep their original destination.
   const sourceId = detail.groupId;
+  // Wait only on re-entry. The list that started the queue still accepts quick moves.
+  const previous = layout.pendingMoves.get(sourceId);
+  let waiting = $state(!!previous);
+  void previous?.then(() => (waiting = false));
+  function trackMoves(drained: Promise<void>) {
+    layout.pendingMoves.set(sourceId, drained);
+    void drained.then(() => {
+      if (layout.pendingMoves.get(sourceId) === drained) layout.pendingMoves.delete(sourceId);
+    });
+  }
   const api = scope.connection.getAPI(createAdminRoomLayoutAPI);
   const roomApi = scope.connection.getAPI(createRoomCommandAPI);
   function row(entry: LayoutEntry) {
@@ -230,7 +240,10 @@
   {/if}
 {/snippet}
 {#if layout.error}<LoadRetry message={errorMessage(layout.error)} onretry={layout.retry} />
-{:else if layout.loading}<LoadingDots class="h-48" label={m('admin.rooms_admin.loading')} />
+{:else if layout.loading || waiting}<LoadingDots
+    class="h-48"
+    label={m('admin.rooms_admin.loading')}
+  />
 {:else}
   <p class="text-sm text-muted">{m('admin.layout.hint')}</p>
   <Panel title={m('admin.layout.items')} count={active.length} noPadding compactActions>
@@ -260,6 +273,7 @@
       label={m('admin.layout.items')}
       {move}
       canSave={() => layout.canSave(sourceId)}
+      onqueue={trackMoves}
       {fallback}
     >
       {#snippet commands(item, done)}{@render rowActions(item, done, false)}{/snippet}

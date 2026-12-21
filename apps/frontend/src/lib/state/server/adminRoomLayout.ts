@@ -34,6 +34,9 @@ export class AdminRoomLayoutStore {
     this.#errorSignal.set(value);
   }
 
+  /** In-flight row queues by group, shared across editor mounts in this server session. */
+  readonly pendingMoves = new Map<string, Promise<void>>();
+
   #loadId = 0;
   #latest?: Promise<void>;
   #generation = 0;

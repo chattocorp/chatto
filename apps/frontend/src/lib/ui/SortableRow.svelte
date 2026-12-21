@@ -34,6 +34,7 @@
     label,
     move,
     canSave,
+    onqueue,
     commands,
     extra,
     fallback
@@ -44,6 +45,8 @@
     move?: (item: T, before?: T) => Promise<void>;
     /** Check the original session and authority before each queued request, even after navigation. */
     canSave?: () => boolean;
+    /** Report when the current batch will finish, including moves queued before it drains. */
+    onqueue?: (drained: Promise<void>) => void;
     commands?: Snippet<[T, () => void]>;
     extra?: Snippet<[T]>;
     fallback?: () => void;
@@ -106,7 +109,10 @@
     if (!move || index < 0 || index === start) return;
     pending = next.map((row) => row.id);
     queue.push({ item: next[index], before: next[index + 1], save: move, allowed: canSave });
-    if (queue.length === 1) void drain();
+    if (queue.length === 1) {
+      const drained = drain();
+      onqueue?.(drained);
+    }
   }
   function shift(delta: number) {
     const index = menuIndex;

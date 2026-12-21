@@ -623,6 +623,51 @@ test.describe('Room Layout', () => {
       });
     });
 
+    test('waits for queued moves before editing the same group again', async ({
+      page,
+      serverAdminRoomsPage: editor
+    }) => {
+      await loginAsAdminAndUsePrimaryServer(page);
+      await createRoomViaAPI(page, 'last');
+      await editor.returnToOverview();
+      await editor.openLayout();
+      const rows = page.locator('ul > li[data-sort-id]');
+      const tabs = page.getByRole('navigation', { name: 'Manage group' });
+      const move = async (direction: string) => {
+        await editor.menu('announcements');
+        await page.getByRole('menuitem', { name: direction }).click();
+      };
+      const hold = Promise.withResolvers<void>();
+      await page.route(
+        '**/MoveSidebarItem',
+        async (route) => {
+          await hold.promise;
+          await route.continue();
+        },
+        { times: 1 }
+      );
+      try {
+        await move('Move down');
+        await move('Move down');
+        await expect(rows.last()).toContainText('announcements');
+        await tabs.getByRole('link', { name: 'General', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Delete group' })).toBeVisible();
+        await tabs.getByRole('link', { name: 'Layout' }).click();
+        await expect(page.getByRole('status', { name: 'Loading rooms...' })).toBeVisible();
+        await expect(rows).toHaveCount(0);
+      } finally {
+        hold.resolve();
+      }
+      await expect(rows).toHaveText([/general/, /last/, /announcements/]);
+      await move('Move up');
+      await expect(page.getByRole('list', { name: 'Rooms and links' })).toHaveAttribute(
+        'aria-busy',
+        'false'
+      );
+      await page.reload();
+      await expect(rows).toHaveText([/general/, /announcements/, /last/]);
+    });
+
     test('keeps long group titles on one line beside the tabs', async ({
       page,
       serverAdminRoomsPage: editor

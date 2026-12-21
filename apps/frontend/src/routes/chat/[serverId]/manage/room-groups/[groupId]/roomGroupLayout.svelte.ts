@@ -141,6 +141,7 @@ export function roomGroupLayout(scope: ServerScope, groupId: () => string, enabl
     },
     retry: () => store.refresh(),
     retryArchives: () => archives.refetch(),
+    pendingMoves: store.pendingMoves,
     canSave(id: string) {
       return (
         scope.isCurrent() &&
