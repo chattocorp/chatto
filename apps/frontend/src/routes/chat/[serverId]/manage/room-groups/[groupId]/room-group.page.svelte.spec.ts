@@ -11,6 +11,7 @@ import { createTestServerScope } from '$lib/test-utils/serverScope.svelte';
 
 const mocks = vi.hoisted(() => ({
   getRoomGroup: vi.fn(),
+  listRooms: vi.fn(),
   updateRoomGroup: vi.fn(),
   refreshLayout: vi.fn(),
   projectionHandlers: [] as Array<(event: RealtimeProjectionUpdate) => void>,
@@ -56,6 +57,11 @@ vi.mock(
   '$lib/state/server/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
+
+vi.mock('@chatto/client/api/roomDirectory', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@chatto/client/api/roomDirectory')>()),
+  createRoomDirectoryAPI: () => ({ listRooms: mocks.listRooms })
+}));
 
 vi.mock('$lib/api/adminRoomLayout', () => ({
   createAdminRoomLayoutAPI: ({ serverId }: { serverId: string }) => ({
@@ -132,8 +138,12 @@ describe('room-group management query lifecycle', () => {
     routeId = '/chat/[serverId]/manage/room-groups/[groupId]';
     createTestServerScope({
       serverId: 'server-a',
-      store: { adminRoomLayout: { refresh: mocks.refreshLayout } }
+      store: {
+        navigation: { rooms: [], roomGroups: [] },
+        adminRoomLayout: { refresh: mocks.refreshLayout }
+      }
     });
+    mocks.listRooms.mockResolvedValue([]);
     mocks.getRoomGroup.mockResolvedValue(managedGroup('Lobby'));
     mocks.updateRoomGroup.mockResolvedValue(managedGroup('Projects').group);
     mocks.refreshLayout.mockResolvedValue(undefined);
@@ -159,6 +169,48 @@ describe('room-group management query lifecycle', () => {
     expect(mocks.getRoomGroup).toHaveBeenCalledOnce();
   });
 
+  it('opens Layout for group managers without loading the server-wide layout', async () => {
+    routeId += '/layout';
+    const { container } = render(RoomGroupPage);
+    await settle();
+    expect(container.querySelector('nav [aria-current]')?.textContent).toContain('Layout');
+    expect(container.textContent).toContain('New link');
+    expect(container.textContent).not.toContain('New room');
+    expect(mocks.refreshLayout).not.toHaveBeenCalled();
+  });
+  it('shows only this group’s visible archives and respects room overrides', async () => {
+    routeId += '/layout';
+    mocks.listRooms.mockResolvedValue([
+      { id: 'other', name: 'Other group', groupId: 'group-b', canManageRoom: true },
+      { id: 'denied', name: 'Read only', groupId: 'group-a', canManageRoom: false },
+      { id: 'allowed', name: 'Manageable', groupId: 'group-a', canManageRoom: true }
+    ]);
+    const { getByRole, container } = render(RoomGroupPage);
+    await expect.element(getByRole('button', { name: 'Unarchive Room' })).toBeVisible();
+    expect(container.textContent).not.toContain('Other group');
+    expect(container.textContent).toContain('Read only');
+    expect(container.querySelectorAll('[data-handle]')).toHaveLength(0);
+    expect(mocks.refreshLayout).not.toHaveBeenCalled();
+  });
+
+  it('redirects a permission manager away from Layout', async () => {
+    routeId += '/layout';
+    mocks.getRoomGroup.mockResolvedValue({ ...managedGroup('Lobby'), canManageGroup: false });
+    const { container } = render(RoomGroupPage);
+    await settle();
+    expect(container.textContent).not.toContain('Layout');
+    expect(mocks.goto).toHaveBeenCalledWith(expect.stringContaining('/permissions'), {
+      replaceState: true
+    });
+  });
+  it('denies Layout without group access', async () => {
+    routeId += '/layout';
+    mocks.getRoomGroup.mockResolvedValue(null);
+    const { container } = render(RoomGroupPage);
+    await settle();
+    expect(container.textContent).not.toContain('New link');
+    expect(container.querySelector('nav')).toBeNull();
+  });
   it('opens the permissions section directly', async () => {
     routeId += '/permissions';
     const { container } = render(RoomGroupPage);
@@ -267,9 +319,7 @@ describe('room-group management query lifecycle', () => {
     mocks.getRoomGroup.mockResolvedValue({ ...managedGroup('Lobby'), canManageGroup: false });
     dispatchGroups(['group-a']);
     await vi.waitFor(() => expect(container.querySelector('#room-group-settings-name')).toBeNull());
-    const cancel = vi.fn();
-    mocks.beforeNavigate.mock.calls.at(-1)![0]({ type: 'goto', cancel });
-    expect(cancel).not.toHaveBeenCalled();
+    // The guard unmounts with General. Its old beforeNavigate callback is no longer registered.
     expect(mocks.goto).toHaveBeenCalledWith(expect.stringContaining('/permissions'), {
       replaceState: true
     });
@@ -363,7 +413,7 @@ describe('room-group management query lifecycle', () => {
     await vi.waitFor(() => expect(mocks.updateRoomGroup).toHaveBeenCalledOnce());
     await settle();
     expect(mocks.success).toHaveBeenCalledOnce();
-    expect(mocks.refreshLayout).toHaveBeenCalledOnce();
+    expect(mocks.refreshLayout).not.toHaveBeenCalled();
     expect((container.querySelector('#room-group-settings-name') as HTMLInputElement).value).toBe(
       'Projects'
     );

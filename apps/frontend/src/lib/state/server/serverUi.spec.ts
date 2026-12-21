@@ -34,6 +34,7 @@ function fakeStore() {
   const projection = new ServerProjectionStore();
   const store = {
     serverId: 'server',
+    permissions: { canManageRooms: true },
     isAuthenticated: true,
     projectionViewerId: 'U1',
     viewerId: 'U1',

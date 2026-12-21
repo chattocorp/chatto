@@ -90,7 +90,9 @@
       }))
       .filter(
         ({ group, rooms }) =>
-          rooms.length || (membershipFilter !== 'joined' && group.viewerCanCreateRoom)
+          rooms.length ||
+          (membershipFilter !== 'joined' &&
+            (group.viewerCanCreateRoom || group.viewerCanManageGroup))
       );
   });
 
@@ -168,7 +170,12 @@
 </script>
 
 {#snippet groupPanel(
-  group: { id: string; name: string; viewerCanCreateRoom?: boolean },
+  group: {
+    id: string;
+    name: string;
+    viewerCanCreateRoom?: boolean;
+    viewerCanManageGroup?: boolean;
+  },
   rooms: DirectoryRoom[]
 )}
   {@const joining = directory.joiningGroupIds.has(group.id)}
@@ -177,6 +184,17 @@
   <Panel title={group.name} count={rooms.length} compactActions noPadding>
     {#snippet titleContent()}<bdi class="wrap-anywhere">{group.name}</bdi>{/snippet}
     {#snippet actions()}
+      {#if group.viewerCanManageGroup}
+        <Button
+          size="compact"
+          variant="secondary"
+          label={m('room_list.manage_group', { group: group.name })}
+          href={resolve('/chat/[serverId]/manage/room-groups/[groupId]', {
+            serverId: serverSegment,
+            groupId: group.id
+          })}><span aria-hidden="true" class="iconify icon-[uil--setting]"></span></Button
+        >
+      {/if}
       {#if canJoinAll || joining}
         <Button
           variant="secondary"
@@ -221,7 +239,7 @@
       </ul>
     {:else}
       <p id={hintId} class="px-4 py-3 text-sm wrap-anywhere text-muted">
-        {#if proposedName}
+        {#if proposedName && group.viewerCanCreateRoom}
           <IsolatedText
             text={m('room.directory.group_no_match_named', { name: '{name}' })}
             name={proposedName}

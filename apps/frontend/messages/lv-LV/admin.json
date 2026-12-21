@@ -191,7 +191,7 @@
     },
     "rooms_admin": {
       "title": "Istabas",
-      "subtitle": "Izveidojiet, rediģējiet, kārtojiet un arhivējiet telpas",
+      "subtitle": "Kārtojiet, izveidojiet un dzēsiet telpu grupas",
       "group_permissions_subtitle": "Atļauju piešķiršana un atteikumi katrai grupai",
       "room_permissions_subtitle": "Katrai telpai piešķirtās ignorēšanas atļaujas (novietotas virs telpas grupas)",
       "back_to_rooms": "Atpakaļ uz istabām",
@@ -199,14 +199,10 @@
       "room_permissions_hint": "Šie iestatījumi attiecas tikai uz šo istabu. Tie aizstāj istabu grupas un servera iestatījumus tai pašai lomai vai lietotājam. Lai šeit kaut ko atļautu tikai dažām lomām, iestatiet Aizliegt lomai everyone un Atļaut šīm lomām.",
       "loading": "Notiek telpu ielāde...",
       "empty_groups": "Vēl nav telpu grupu",
-      "empty_groups_body": "Izveidojiet komplektu, lai sāktu kārtot telpas.",
-      "drag_hint": "Velciet telpas starp grupām, lai tās sakārtotu. Velciet grupu galvenes, lai pārkārtotu grupas. Arhivētās telpas paliek savā komplektā, bet ir paslēptas no dalībniekiem.",
-      "rename_group_action": "Pārdēvēt grupu",
-      "delete_group_blocked": "Pirms dzēšanas pārvietojiet visus vienumus no šīs grupas",
+      "empty_groups_body": "Lai sakārtotu telpas, izveidojiet grupu.",
       "universal_room": "Universāla istaba",
       "universal": "Universāls",
       "archived": "Arhivēts",
-      "drop_rooms": "Atmetiet telpas šeit",
       "edit_room_action": "Rediģēt istabu",
       "room_description_placeholder": "Šīs telpas apraksts pēc izvēles",
       "slow_mode": "Lēnais režīms",
@@ -218,12 +214,9 @@
       "threading_mode_disabled_description": "Pavedieni nav pieejami.",
       "room_name_empty": "Telpas nosaukuma lauks nedrīkst būt tukšs",
       "room_name_trim": "Telpas nosaukumā nedrīkst būt atstarpes sākumā vai beigās",
-      "rename_group": "Pārdēvēt grupu",
       "unarchive_room": "Istaba arhivēt",
       "unarchive_room_prompt": "Vai tiešām vēlaties izņemt {room} arhivēšanu? Dalībnieki tam atkal varēs piekļūt.",
       "group_renamed": "Grupa pārdēvēta",
-      "item_moved_one": "Vienums ir pārvietots",
-      "item_moved_many": "{count} vienumi ir pārvietoti",
       "room_updated": "Numurs atjaunināts",
       "room_unarchived": "Telpa ir atarhivēta",
       "rename_group_failed": "Neizdevās pārdēvēt grupu: {error}",
@@ -631,6 +624,48 @@
       "detail_subtitle": "Šī uzdevuma statuss, mēģinājumi un pēdējais kļūmes iemesls.",
       "not_found": "Šis uzdevums vairs nepastāv.",
       "all": "Visi"
+    },
+    "layout": {
+      "tab": "Izkārtojums",
+      "items": "Telpas un saites",
+      "hint": "Šī secība ir redzama sānjoslā. Izmaiņas tiek saglabātas uzreiz.",
+      "empty": "Šajā grupā vēl nav telpu vai saišu.",
+      "link": "Saite",
+      "to_group": "Pārvietot uz grupu…",
+      "move": "Pārvietot {name}",
+      "destination": "Mērķa grupa",
+      "room_warning": "Telpa tiks pārvietota uz grupas beigām. Būs spēkā jaunās grupas atļaujas, tāpēc citi cilvēki varēs redzēt telpu vai tai pievienoties.",
+      "link_warning": "Saite tiks pārvietota uz grupas beigām.",
+      "move_room": "Pārvietot telpu",
+      "move_link": "Pārvietot saiti",
+      "moved": "Pārvietots uz grupu {group}.",
+      "reorder": "Mainīt {name} pozīciju",
+      "pickup": "Izvēlēts {name}. Pozīcija {position} no {count}. Pārvietojiet ar bulttaustiņiem, nometiet ar atstarpes taustiņu un atceliet ar Esc.",
+      "position": "{name}, pozīcija {position} no {count}.",
+      "cancelled": "Pārvietošana atcelta.",
+      "gone": "Šī vienuma vairs nav grupā.",
+      "archive_error": "Neizdevās ielādēt arhivētās telpas.",
+      "delete_hint": "Varat dzēst tikai grupu bez telpām un saitēm.",
+      "blocked": "Grupā vēl ir telpas vai saites. Dažas no tām jums var nebūt redzamas.",
+      "groups": "Telpu grupas",
+      "groups_hint": "Atveriet grupu, lai sakārtotu telpas un saites. Izmaiņas tiek saglabātas uzreiz.",
+      "empty_group": "Tukša",
+      "actions": "Darbības {name}",
+      "rooms_count": {
+        "zero": "{count} telpu",
+        "one": "{count} telpa",
+        "other": "{count} telpas"
+      },
+      "links_count": {
+        "zero": "{count} saišu",
+        "one": "{count} saite",
+        "other": "{count} saites"
+      },
+      "archived_count": {
+        "zero": "{count} arhivētu",
+        "one": "{count} arhivēta",
+        "other": "{count} arhivētas"
+      }
     }
   }
 }

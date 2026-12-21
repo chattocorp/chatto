@@ -4,7 +4,6 @@ import { RealtimeEvent } from '@chatto/api-types/realtime/v1/realtime_pb';
 import { ServerProjectionStore } from '@chatto/client/server/projection';
 import { NavigationStore } from '$lib/state/server/navigation';
 import { RoomListView } from '@chatto/client/server/rooms';
-import { RoomGroup, RoomGroupViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
 import { PermissionGrant } from '@chatto/api-types/api/v1/permissions_pb';
 import { Room, RoomKind, RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import { RoomWithViewerState, RoomViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
@@ -34,7 +33,6 @@ import { getToasts, toast } from '$lib/ui/toast';
 import { getTextDirection } from '$lib/i18n/runtime';
 import { selectableLocales } from '$lib/i18n/locales';
 import { setReactiveLocale } from '$lib/i18n/state.svelte';
-import { TOUCH_ONLY_QUERY } from '$lib/utils/inputMediaQueries';
 
 const { mocks } = vi.hoisted(() => ({
   mocks: {
@@ -47,16 +45,6 @@ const { mocks } = vi.hoisted(() => ({
     markNavigationRoomAsRead: vi.fn().mockResolvedValue(true),
     pushState: vi.fn(),
     goto: vi.fn(),
-    layoutAPI: {
-      createRoomGroup: vi.fn().mockResolvedValue(null),
-      updateRoomGroup: vi.fn().mockResolvedValue(null),
-      deleteRoomGroup: vi.fn().mockResolvedValue(true),
-      createSidebarLink: vi.fn().mockResolvedValue(null),
-      updateSidebarLink: vi.fn().mockResolvedValue(null),
-      deleteSidebarLink: vi.fn().mockResolvedValue(true),
-      moveRoomGroup: vi.fn().mockResolvedValue([]),
-      moveSidebarItem: vi.fn().mockResolvedValue(null)
-    },
     roomCommandAPI: {
       batchGetNotificationPolicies: vi.fn(),
       updateScopedNotificationPolicy: vi.fn(),
@@ -208,9 +196,7 @@ vi.mock('$lib/state/server/scope.svelte', () => ({
     serverId: 'origin',
     store: mocks.store,
     connection: {
-      getAPI: vi.fn((factory: { name?: string }) =>
-        factory.name === 'createAdminRoomLayoutAPI' ? mocks.layoutAPI : mocks.roomCommandAPI
-      )
+      getAPI: vi.fn(() => mocks.roomCommandAPI)
     },
     isCurrent: () => true
   })
@@ -2520,170 +2506,18 @@ describe('RoomList', () => {
     expect(link.getAttribute('rel')).toBe('noopener noreferrer');
   });
 
-  it.each([
-    [true, true, ['New room', 'New link']],
-    [true, false, ['New room']],
-    [false, true, ['New link']],
-    [false, false, []]
-  ] as const)(
-    'gates the creation menu with room=%s and manage=%s',
-    async (room, manage, labels) => {
-      mocks.store.navigation.roomGroups = [
-        {
-          id: 'creation-permissions',
-          name: 'Projects',
-          roomIds: ['channel-1'],
-          viewerCanCreateRoom: room,
-          viewerCanManageGroup: manage
-        }
-      ];
-      const { container } = render(RoomList);
-      const trigger = container.querySelector<HTMLButtonElement>(
-        '[data-testid="room-group-create-button"]'
-      );
-      if (labels.length === 0) {
-        expect(trigger).toBeNull();
-        return;
-      }
-      await expect.element(trigger).toBeVisible();
-      expect(getComputedStyle(trigger!).opacity).toBe('1');
-      await userEvent.click(trigger!);
-      const menu = document.querySelector<HTMLElement>(
-        '[role="menu"][aria-label="Add to Projects"]'
-      );
-      if (labels.length === 1) {
-        expect(menu).toBeNull();
-        expect(trigger).not.toHaveAttribute('aria-haspopup');
-        expect(trigger).not.toHaveAttribute('aria-expanded');
-        await vi.waitFor(() =>
-          expect(document.querySelector(room ? '#room-name' : '#sidebar-link-url')).not.toBeNull()
-        );
-        return;
-      }
-      await expect.element(menu).toBeVisible();
-      expect(
-        Array.from(menu!.querySelectorAll('[role="menuitem"]')).map((item) =>
-          item.textContent?.trim()
-        )
-      ).toEqual(labels);
-      await expect.element(trigger).toHaveAttribute('aria-expanded', 'true');
-    }
-  );
-
-  it('updates creation controls and an open menu when projected group permissions change', async () => {
-    const originalNavigation = mocks.store.navigation;
-    const projection = new ServerProjectionStore();
-    const setPermissions = (create: boolean, manage: boolean) => {
-      projection.roomGroups = [
-        new RoomGroup({
-          id: 'reactive-group',
-          name: 'Projects',
-          viewerState: new RoomGroupViewerState({
-            permissions: [
-              new PermissionGrant({ permission: 'room.create', granted: create }),
-              new PermissionGrant({ permission: 'room.manage', granted: manage })
-            ]
-          })
-        })
-      ];
-    };
-    mocks.store.navigation = new NavigationStore(
-      new RoomListView(projection, { hasUsableProjection: true }),
-      () => ({
-        unreadNotificationCount: 0,
-        importantUnreadNotificationCount: 0,
-        roomUnreadCounts: {},
-        roomImportantUnreadCounts: {}
-      })
-    ) as unknown as typeof originalNavigation;
-    try {
-      setPermissions(false, false);
-      const { container } = render(RoomList);
-      expect(container.querySelector('[data-testid="room-group-create-button"]')).toBeNull();
-      setPermissions(true, true);
-      await vi.waitFor(() =>
-        expect(container.querySelector('[data-testid="room-group-create-button"]')).not.toBeNull()
-      );
-      const trigger = q(container, '[data-testid="room-group-create-button"]') as HTMLButtonElement;
-      expect(getComputedStyle(trigger).backgroundColor).toBe('rgba(0, 0, 0, 0)');
-      expect(trigger.getBoundingClientRect().height).toBeLessThanOrEqual(24);
-      await userEvent.click(trigger);
-      await expect.element(document.querySelector<HTMLElement>('[role="menu"]')).toBeVisible();
-      setPermissions(false, true);
-      await vi.waitFor(() =>
-        expect(
-          Array.from(document.querySelectorAll('[role="menuitem"]')).map((item) =>
-            item.textContent?.trim()
-          )
-        ).toEqual(['New link'])
-      );
-      setPermissions(false, false);
-      await vi.waitFor(() => {
-        expect(document.querySelector('[role="menu"]')).toBeNull();
-        expect(container.querySelector('[data-testid="room-group-create-button"]')).toBeNull();
-      });
-      setPermissions(true, true);
-      await vi.waitFor(() =>
-        expect(container.querySelector('[data-testid="room-group-create-button"]')).not.toBeNull()
-      );
-      expect(document.querySelector('[role="menu"]')).toBeNull();
-    } finally {
-      mocks.store.navigation = originalNavigation;
-    }
-  });
-
-  it('opens the creation menu by keyboard in a collapsed group and restores focus on dismissal', async () => {
-    mocks.store.navigation.roomGroups = [
-      {
-        id: 'creation-keyboard',
-        name: 'Projects',
-        roomIds: ['channel-1'],
-        viewerCanCreateRoom: true,
-        viewerCanManageGroup: true
-      }
-    ];
-    const { container } = render(RoomList, { props: { canReorderGroups: true } });
-    const header = q(container, '[data-testid="pane-section"] button') as HTMLButtonElement;
-    await userEvent.click(header);
-    await expect.element(header).toHaveAttribute('aria-expanded', 'false');
-    const trigger = q(container, '[data-testid="room-group-create-button"]') as HTMLButtonElement;
-    await expect.element(trigger).toBeVisible();
-    trigger.focus();
-    await userEvent.keyboard('{Enter}');
-    const menu = document.querySelector<HTMLElement>('[role="menu"][aria-label="Add to Projects"]');
-    await expect.element(menu).toBeVisible();
-    const items = menu!.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
-    await expect.element(items[0]).toHaveFocus();
-    await userEvent.keyboard('{ArrowDown}');
-    await expect.element(items[1]).toHaveFocus();
-    await userEvent.keyboard('{Escape}');
-    await expect.element(trigger).toHaveFocus();
-    await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
-    expect(document.querySelector('[role="menu"]')).toBeNull();
-    await userEvent.keyboard(' ');
-    await expect.element(document.querySelector<HTMLElement>('[role="menu"]')).toBeVisible();
-    await userEvent.click(header);
-    expect(document.querySelector('[role="menu"]')).toBeNull();
-    expect(mocks.layoutAPI.moveRoomGroup).not.toHaveBeenCalled();
-    expect(mocks.layoutAPI.moveSidebarItem).not.toHaveBeenCalled();
-  });
-
-  it('creates and joins a room in the group selected through the creation menu', async () => {
+  it('creates and joins a room in the group selected directly', async () => {
     mocks.roomCommandAPI.createRoom.mockResolvedValueOnce({ id: 'created-room' });
     mocks.store.navigation.roomGroups = ['first', 'second'].map((id) => ({
       id,
       name: id,
-      roomIds: [],
+      roomIds: id === 'second' ? ['channel-1'] : [],
       viewerCanCreateRoom: true,
       viewerCanManageGroup: true
     }));
     const { container } = render(RoomList);
-    const trigger = q(container, '[aria-label="Add to second"]') as HTMLButtonElement;
+    const trigger = q(container, '[aria-label="New room in second"]') as HTMLButtonElement;
     await userEvent.click(trigger);
-    const newRoom = Array.from(
-      document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')
-    ).find((item) => item.textContent?.trim() === 'New room')!;
-    await userEvent.click(newRoom);
     await vi.waitFor(() => expect(document.querySelector('#room-name')).not.toBeNull());
     const input = document.querySelector<HTMLInputElement>('#room-name')!;
     input.value = 'new-project';
@@ -2706,83 +2540,13 @@ describe('RoomList', () => {
     expect(document.querySelector('[role="menu"]')).toBeNull();
   });
 
-  it.each(['context menu', 'creation menu'])(
-    'adds HTTPS to a new sidebar link from the %s',
-    async (entry) => {
-      mocks.store.navigation.rooms = [];
-      mocks.store.navigation.roomGroups = [
-        {
-          id: 'resources',
-          name: 'Resources',
-          viewerCanCreateRoom: true,
-          viewerCanManageGroup: true,
-          roomIds: [],
-          items: []
-        }
-      ];
-
-      const { container } = render(RoomList);
-      if (entry === 'creation menu') {
-        await userEvent.click(
-          q(container, '[data-testid="room-group-create-button"]') as HTMLButtonElement
-        );
-      } else {
-        const groupHeader = Array.from(container.querySelectorAll('button')).find((button) =>
-          button.textContent?.includes('Resources')
-        );
-        groupHeader!.dispatchEvent(
-          new MouseEvent('contextmenu', {
-            bubbles: true,
-            cancelable: true,
-            clientX: 40,
-            clientY: 60
-          })
-        );
-
-        await vi.waitFor(() =>
-          expect(
-            document.querySelector('[role="menu"][aria-label="Settings for Resources"]')
-          ).not.toBeNull()
-        );
-      }
-      const newLink = Array.from(document.querySelectorAll('button')).find(
-        (button) => button.textContent?.trim() === 'New link'
-      );
-      newLink!.click();
-
-      await vi.waitFor(() => expect(document.querySelector('#sidebar-link-url')).not.toBeNull());
-      const label = document.querySelector<HTMLInputElement>('#sidebar-link-label')!;
-      const url = document.querySelector<HTMLInputElement>('#sidebar-link-url')!;
-      label.value = 'Docs';
-      label.dispatchEvent(new Event('input', { bubbles: true }));
-      url.value = 'docs.example.test/guide';
-      url.dispatchEvent(new Event('input', { bubbles: true }));
-
-      const submit = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(
-        (button) => button.type === 'submit' && button.textContent?.trim() === 'Create link'
-      );
-      await expect.element(submit ?? null).toBeEnabled();
-      submit!.click();
-
-      await vi.waitFor(() =>
-        expect(mocks.layoutAPI.createSidebarLink).toHaveBeenCalledWith({
-          groupId: 'resources',
-          label: 'Docs',
-          url: 'https://docs.example.test/guide'
-        })
-      );
-    }
-  );
-
-  it('keeps an empty manageable group visible and opens its settings from a context menu', async () => {
-    mocks.store.navigation.rooms = [];
+  it('opens its settings from a context menu', async () => {
     mocks.store.navigation.roomGroups = [
       {
         id: 'private-group',
         name: 'Private Group',
         viewerCanManageGroup: true,
-        roomIds: [],
-        items: []
+        roomIds: ['channel-1']
       }
     ];
 
@@ -2804,359 +2568,12 @@ describe('RoomList', () => {
     );
 
     const settings = Array.from(document.querySelectorAll('button')).find(
-      (button) => button.textContent?.trim() === 'Open group settings'
+      (button) => button.textContent?.trim() === 'Manage group'
     );
     await expect.element(settings ?? null).toBeInTheDocument();
-    await expect
-      .element(
-        Array.from(document.querySelectorAll('button')).find(
-          (button) => button.textContent?.trim() === 'Delete group'
-        ) ?? null
-      )
-      .toBeInTheDocument();
-
+    expect(document.querySelectorAll('[role=menuitem]')).toHaveLength(1);
     settings!.click();
     expect(mocks.goto).toHaveBeenCalledWith('/chat/-/manage/room-groups/private-group');
-  });
-
-  it('disables deletion for a room group that contains a sidebar link', async () => {
-    mocks.store.navigation.rooms = [];
-    mocks.store.navigation.roomGroups = [
-      {
-        id: 'resources',
-        name: 'Resources',
-        viewerCanManageGroup: true,
-        roomIds: [],
-        items: [
-          {
-            id: 'link:docs',
-            type: 'link',
-            link: { id: 'docs', label: 'Docs', url: '/docs' }
-          }
-        ]
-      }
-    ];
-
-    const { container } = render(RoomList);
-    const groupHeader = Array.from(container.querySelectorAll('button')).find((button) =>
-      button.textContent?.includes('Resources')
-    );
-    groupHeader!.dispatchEvent(
-      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 60 })
-    );
-
-    await vi.waitFor(() =>
-      expect(
-        document.querySelector('[role="menu"][aria-label="Settings for Resources"]')
-      ).not.toBeNull()
-    );
-    const deleteGroup = Array.from(document.querySelectorAll('button')).find(
-      (button) => button.textContent?.trim() === 'Delete group'
-    );
-    await expect.element(deleteGroup ?? null).toBeDisabled();
-    deleteGroup!.click();
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-  });
-
-  it('disables deletion for a room group that contains a legacy room entry', async () => {
-    mocks.store.navigation.rooms = [];
-    mocks.store.navigation.roomGroups = [
-      {
-        id: 'private-rooms',
-        name: 'Private Rooms',
-        viewerCanManageGroup: true,
-        roomIds: ['hidden-room']
-      }
-    ];
-
-    const { container } = render(RoomList);
-    const groupHeader = Array.from(container.querySelectorAll('button')).find((button) =>
-      button.textContent?.includes('Private Rooms')
-    );
-    groupHeader!.dispatchEvent(
-      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 60 })
-    );
-
-    await vi.waitFor(() =>
-      expect(
-        document.querySelector('[role="menu"][aria-label="Settings for Private Rooms"]')
-      ).not.toBeNull()
-    );
-    const deleteGroup = Array.from(document.querySelectorAll('button')).find(
-      (button) => button.textContent?.trim() === 'Delete group'
-    );
-    await expect.element(deleteGroup ?? null).toBeDisabled();
-  });
-
-  it.each([
-    { name: 'without reorder permission', canReorderGroups: false },
-    { name: 'with reorder permission', canReorderGroups: true }
-  ])('keeps a room group indicator visible $name', async ({ name, canReorderGroups }) => {
-    mocks.store.navigation.roomGroups = [
-      {
-        id: `indicator-${name}`,
-        name: 'Projects',
-        viewerCanManageGroup: canReorderGroups,
-        viewerCanCreateRoom: canReorderGroups,
-        roomIds: ['channel-1']
-      }
-    ];
-
-    const { container, getByRole } = render(RoomList, { props: { canReorderGroups } });
-    const heading = getByRole('button', { name: 'Projects', exact: true });
-    const icon = q(container, '[data-testid="pane-section-disclosure-icon"]')!;
-    const handle = q(container, '[data-testid="room-group-drag-handle"]');
-    const hasOverlay = canReorderGroups;
-
-    expect(Boolean(handle)).toBe(hasOverlay);
-    await userEvent.unhover(heading);
-    await expect.poll(() => getComputedStyle(icon).opacity).toBe('1');
-    // Wait for the header's hover transition before sampling its resting colour.
-    await Promise.all(
-      heading
-        .element()
-        .parentElement!.getAnimations({ subtree: true })
-        .map((animation) => animation.finished)
-    );
-    const mutedColour = getComputedStyle(heading.element()).color;
-
-    for (const expanded of [true, false]) {
-      await expect.element(heading).toHaveAttribute('aria-expanded', String(expanded));
-      await userEvent.hover(heading);
-      await expect.poll(() => getComputedStyle(heading.element()).color).not.toBe(mutedColour);
-      await expect.poll(() => getComputedStyle(icon).opacity).toBe(hasOverlay ? '0' : '1');
-      if (handle) await expect.poll(() => getComputedStyle(handle).opacity).toBe('1');
-
-      await userEvent.unhover(heading);
-      heading.element().focus();
-      await userEvent.tab();
-      await userEvent.tab({ shift: true });
-      await expect.element(heading).toHaveFocus();
-      await expect.poll(() => getComputedStyle(heading.element()).color).not.toBe(mutedColour);
-      await expect.poll(() => getComputedStyle(icon).opacity).toBe(hasOverlay ? '0' : '1');
-      if (handle) await expect.poll(() => getComputedStyle(handle).opacity).toBe('1');
-
-      await userEvent.keyboard(' ');
-      await expect.element(heading).toHaveAttribute('aria-expanded', String(!expanded));
-      heading.element().blur();
-    }
-
-    await userEvent.click(heading);
-    await userEvent.unhover(heading);
-    await expect.element(heading).toHaveFocus();
-    await expect.poll(() => getComputedStyle(heading.element()).color).toBe(mutedColour);
-  });
-
-  it('shows permission-gated drag and creation controls without room or group menu buttons', async () => {
-    const channel = mocks.store.navigation.rooms.find(
-      (room: { id: string }) => room.id === 'channel-1'
-    );
-    mocks.store.navigation.rooms = [channel] as never;
-    mocks.store.navigation.roomGroups = [
-      {
-        id: 'projects',
-        name: 'Projects',
-        viewerCanManageGroup: true,
-        viewerCanCreateRoom: true,
-        roomIds: ['channel-1'],
-        items: [
-          { id: 'room:channel-1', type: 'room', roomId: 'channel-1' },
-          {
-            id: 'link:docs',
-            type: 'link',
-            link: { id: 'docs', label: 'Docs', url: '/docs' }
-          }
-        ]
-      }
-    ];
-
-    const { container } = render(RoomList, { props: { canReorderGroups: true } });
-
-    await expect
-      .element(q(container, '[data-testid="room-group-create-button"]'))
-      .toBeInTheDocument();
-    await expect
-      .element(q(container, '[data-testid="room-group-drag-handle"]'))
-      .toBeInTheDocument();
-    expect(container.querySelector('[data-testid="room-group-actions-button"]')).toBeNull();
-    await expect.element(q(container, '[data-testid="room-drag-handle"]')).toBeInTheDocument();
-    expect(container.querySelector('[data-testid="room-actions-button"]')).toBeNull();
-    await expect
-      .element(q(container, '[data-testid="sidebar-link-drag-handle"]'))
-      .toBeInTheDocument();
-    expect(container.querySelector('[data-testid="sidebar-link-actions-button"]')).toBeNull();
-    const linkLeadingIcon = q(container, '[data-testid="sidebar-link-leading-icon"]');
-    expect(q(container, '[data-testid="sidebar-link-drag-handle"]')?.parentElement).toBe(
-      linkLeadingIcon
-    );
-  });
-
-  it('places the new-group control directly after managed groups and before direct messages', () => {
-    mocks.store.navigation.roomGroups = [
-      {
-        id: 'projects',
-        name: 'Projects',
-        viewerCanManageGroup: true,
-        viewerCanCreateRoom: true,
-        roomIds: ['channel-1'],
-        items: [{ id: 'room:channel-1', type: 'room', roomId: 'channel-1' }]
-      }
-    ];
-
-    const { container } = render(RoomList, { props: { canReorderGroups: true } });
-    const control = q(container, '[data-testid="create-room-group-control"]');
-    if (!control) throw new Error('Expected the new-group control');
-
-    expect(control.previousElementSibling?.getAttribute('data-testid')).toBe(
-      'room-groups-dropzone'
-    );
-    expect(control.previousElementSibling?.classList).toContain('sidebar-drop-target');
-    expect(control.nextElementSibling?.getAttribute('data-testid')).toBe('pane-section');
-  });
-
-  it('starts room-group dragging only from the group drag handle', async () => {
-    mocks.store.navigation.rooms = [];
-    mocks.store.navigation.roomGroups = [
-      {
-        id: 'projects',
-        name: 'Projects',
-        viewerCanManageGroup: true,
-        roomIds: [],
-        items: []
-      },
-      {
-        id: 'operations',
-        name: 'Operations',
-        viewerCanManageGroup: true,
-        roomIds: [],
-        items: []
-      }
-    ];
-    const { container } = render(RoomList, { props: { canReorderGroups: true } });
-    const header = Array.from(
-      container.querySelectorAll<HTMLButtonElement>(
-        'button[aria-expanded]:not([data-testid="room-group-more"])'
-      )
-    ).find((button) => button.textContent?.trim() === 'Projects');
-    const title = header?.querySelector(':scope > span:last-child');
-    expect(title).not.toBeNull();
-
-    title!.dispatchEvent(
-      new MouseEvent('mousedown', {
-        bubbles: true,
-        cancelable: true,
-        button: 0,
-        clientX: 20,
-        clientY: 20
-      })
-    );
-    window.dispatchEvent(
-      new MouseEvent('mousemove', {
-        bubbles: true,
-        cancelable: true,
-        button: 0,
-        clientX: 50,
-        clientY: 50
-      })
-    );
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-    expect(document.querySelector('#dnd-action-dragged-el')).toBeNull();
-    window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0 }));
-  });
-
-  it('keeps room groups mounted while a room drag updates its drop zones', async () => {
-    const channel = mocks.store.navigation.rooms.find(
-      (room: { id: string }) => room.id === 'channel-1'
-    );
-    mocks.store.navigation.rooms = [channel] as never;
-    mocks.store.navigation.roomGroups = [
-      {
-        id: 'projects',
-        name: 'Projects',
-        viewerCanManageGroup: true,
-        roomIds: ['channel-1'],
-        items: [{ id: 'room:channel-1', type: 'room', roomId: 'channel-1' }]
-      },
-      {
-        id: 'operations',
-        name: 'Operations',
-        viewerCanManageGroup: true,
-        roomIds: [],
-        items: []
-      }
-    ];
-    const { container } = render(RoomList, { props: { canReorderGroups: true } });
-    const handle = q(container, '[data-testid="room-drag-handle"]') as HTMLButtonElement;
-    const target = handle.querySelector('span') ?? handle;
-
-    target.dispatchEvent(
-      new MouseEvent('mousedown', {
-        bubbles: true,
-        cancelable: true,
-        button: 0,
-        clientX: 20,
-        clientY: 20
-      })
-    );
-    window.dispatchEvent(
-      new MouseEvent('mousemove', {
-        bubbles: true,
-        cancelable: true,
-        button: 0,
-        clientX: 50,
-        clientY: 50
-      })
-    );
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-    expect(document.querySelector('#dnd-action-dragged-el')).not.toBeNull();
-    expect(container.querySelectorAll('[data-testid="pane-section"]')).toHaveLength(2);
-    expect(container.textContent).toContain('Projects');
-    expect(container.textContent).toContain('Operations');
-
-    window.dispatchEvent(
-      new MouseEvent('mouseup', { bubbles: true, button: 0, clientX: 50, clientY: 50 })
-    );
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  });
-
-  it('does not treat bubbling room drag events as room-group drag events', async () => {
-    const channel = mocks.store.navigation.rooms.find(
-      (room: { id: string }) => room.id === 'channel-1'
-    );
-    mocks.store.navigation.rooms = [channel] as never;
-    const roomItem = { id: 'room:channel-1', type: 'room' as const, roomId: 'channel-1' };
-    mocks.store.navigation.roomGroups = [
-      {
-        id: 'projects',
-        name: 'Projects',
-        viewerCanManageGroup: true,
-        roomIds: ['channel-1'],
-        items: [roomItem]
-      },
-      {
-        id: 'operations',
-        name: 'Operations',
-        viewerCanManageGroup: true,
-        roomIds: [],
-        items: []
-      }
-    ];
-    const { container } = render(RoomList, { props: { canReorderGroups: true } });
-    const itemDropzone = q(container, '[data-testid="pane-section-items-dropzone"]') as HTMLElement;
-
-    itemDropzone.dispatchEvent(
-      new CustomEvent('consider', {
-        bubbles: true,
-        detail: { items: [roomItem], info: { id: roomItem.id } }
-      })
-    );
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-    expect(container.querySelectorAll('[data-testid="pane-section"]')).toHaveLength(2);
-    expect(container.textContent).toContain('Projects');
-    expect(container.textContent).toContain('Operations');
   });
 
   it('shows the empty state when every group is hidden from the viewer', async () => {
@@ -3179,7 +2596,7 @@ describe('RoomList', () => {
     expect(container.querySelector('[data-testid="pane-section"]')).toBeNull();
   });
 
-  it('shows a group only when the viewer joined one of its rooms or manages it', async () => {
+  it('shows a group only when the viewer joined one of its rooms even for managers', async () => {
     mocks.store.navigation.roomGroups = [
       {
         id: 'conversations',
@@ -3209,156 +2626,8 @@ describe('RoomList', () => {
         section.textContent?.includes(name)
       );
     await vi.waitFor(() => expect(shows('Joined')).toBe(true));
-    expect(shows('Managed')).toBe(true);
+    expect(shows('Managed')).toBe(false);
     expect(shows('Conversations')).toBe(false);
-  });
-
-  it('omits drag handles and zones on touch-only devices so touches reach the rows', async () => {
-    const matchMedia = window.matchMedia.bind(window);
-    const spy = vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-      query === TOUCH_ONLY_QUERY
-        ? ({
-            matches: true,
-            media: query,
-            onchange: null,
-            addEventListener: () => {},
-            removeEventListener: () => {},
-            addListener: () => {},
-            removeListener: () => {},
-            dispatchEvent: () => false
-          } satisfies MediaQueryList)
-        : matchMedia(query)
-    );
-    try {
-      mocks.store.navigation.roomGroups = [
-        {
-          id: 'projects',
-          name: 'Projects',
-          viewerCanManageGroup: true,
-          viewerCanCreateRoom: true,
-          roomIds: ['channel-1'],
-          items: [
-            { id: 'room:channel-1', type: 'room', roomId: 'channel-1' },
-            {
-              id: 'link:docs',
-              type: 'link',
-              link: { id: 'docs', label: 'Docs', url: '/docs' }
-            }
-          ]
-        }
-      ];
-
-      const { container } = render(RoomList, { props: { canReorderGroups: true } });
-
-      await expect
-        .element(q(container, '[data-testid="pane-section-disclosure-icon"]'))
-        .toBeInTheDocument();
-      expect(container.querySelector('[data-testid="room-group-drag-handle"]')).toBeNull();
-      expect(container.querySelector('[data-testid="room-drag-handle"]')).toBeNull();
-      expect(container.querySelector('[data-testid="sidebar-link-drag-handle"]')).toBeNull();
-      expect(container.querySelector('[data-testid="pane-section-items-dropzone"]')).toBeNull();
-      expect(container.querySelector('[data-testid="room-groups-dropzone"]')).toBeNull();
-
-      // Without drag zones, touches on rows must still reach app-shell gestures
-      // such as the mobile sidebar swipe.
-      const reachedContainer = vi.fn();
-      container.addEventListener('touchstart', reachedContainer);
-      q(container, '[data-testid="sidebar-link-leading-icon"]')?.dispatchEvent(
-        new Event('touchstart', { bubbles: true })
-      );
-      expect(reachedContainer).toHaveBeenCalledOnce();
-    } finally {
-      spy.mockRestore();
-    }
-  });
-
-  it('persists a relative sidebar-item placement after a handled drop', async () => {
-    const channel = mocks.store.navigation.rooms.find(
-      (room: { id: string }) => room.id === 'channel-1'
-    );
-    mocks.store.navigation.rooms = [channel] as never;
-    const roomItem = { id: 'room:channel-1', type: 'room' as const, roomId: 'channel-1' };
-    const linkItem = {
-      id: 'link:docs',
-      type: 'link' as const,
-      link: { id: 'docs', label: 'Docs', url: '/docs' }
-    };
-    mocks.store.navigation.roomGroups = [
-      {
-        id: 'projects',
-        name: 'Projects',
-        viewerCanManageGroup: true,
-        roomIds: ['channel-1'],
-        items: [roomItem, linkItem]
-      }
-    ];
-    const { container } = render(RoomList);
-    const dropzone = q(container, '[data-testid="pane-section-items-dropzone"]') as HTMLElement;
-
-    dropzone.dispatchEvent(
-      new CustomEvent('finalize', {
-        detail: { items: [linkItem, roomItem], info: { id: linkItem.id } }
-      })
-    );
-
-    await vi.waitFor(() => {
-      expect(mocks.layoutAPI.moveSidebarItem).toHaveBeenCalledWith({
-        item: { kind: 'link', id: 'docs' },
-        groupId: 'projects',
-        before: { kind: 'room', id: 'channel-1' }
-      });
-    });
-  });
-
-  it('persists a relative room-group placement after a handled drop', async () => {
-    mocks.store.navigation.rooms = [];
-    const first = {
-      id: 'first',
-      name: 'First',
-      viewerCanManageGroup: true,
-      roomIds: [],
-      items: []
-    };
-    const second = {
-      id: 'second',
-      name: 'Second',
-      viewerCanManageGroup: true,
-      roomIds: [],
-      items: []
-    };
-    mocks.store.navigation.roomGroups = [first, second];
-    const { container } = render(RoomList, { props: { canReorderGroups: true } });
-    const dropzone = q(container, '[data-testid="room-groups-dropzone"]') as HTMLElement;
-    const keepVisibleWhenCollapsed = () => false;
-    const movedSection = {
-      id: 'group:second',
-      label: second.name,
-      items: [],
-      persistKey: 'second',
-      keepVisibleWhenCollapsed,
-      group: second
-    };
-    const nextSection = {
-      id: 'group:first',
-      label: first.name,
-      items: [],
-      persistKey: 'first',
-      keepVisibleWhenCollapsed,
-      group: first
-    };
-
-    dropzone.dispatchEvent(
-      new CustomEvent('finalize', {
-        detail: { items: [movedSection, nextSection], info: { id: movedSection.id } }
-      })
-    );
-
-    await vi.waitFor(() => {
-      expect(mocks.layoutAPI.moveRoomGroup).toHaveBeenCalledWith({
-        groupId: 'second',
-        beforeGroupId: 'first'
-      });
-    });
   });
 
   it('rewrites remote conversation sidebar links and navigates locally', async () => {

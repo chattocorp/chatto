@@ -191,7 +191,7 @@
     },
     "rooms_admin": {
       "title": "Räume",
-      "subtitle": "Räume erstellen, bearbeiten, organisieren und archivieren",
+      "subtitle": "Raumgruppen anordnen, erstellen und löschen",
       "group_permissions_subtitle": "Rollenberechtigungen pro Gruppe erlauben und verweigern",
       "room_permissions_subtitle": "Berechtigungsüberschreibungen pro Raum (auf der Raumgruppe aufbauend)",
       "back_to_rooms": "Zurück zu Räumen",
@@ -199,14 +199,10 @@
       "room_permissions_hint": "Diese Einstellungen gelten nur in diesem Raum. Sie ersetzen für dieselbe Rolle oder denselben Benutzer die Einstellungen der Raumgruppe und des Servers. Wenn hier nur bestimmte Rollen etwas tun dürfen, setze Verweigern für everyone und Erlauben für diese Rollen.",
       "loading": "Räume werden geladen...",
       "empty_groups": "Noch keine Raumgruppen",
-      "empty_groups_body": "Erstelle ein Set, um Räume zu organisieren.",
-      "drag_hint": "Ziehe Räume zwischen Gruppen, um sie zu organisieren. Ziehe Gruppenüberschriften, um Gruppen neu anzuordnen. Archivierte Räume bleiben in ihrem Set, sind aber für Mitglieder ausgeblendet.",
-      "rename_group_action": "Gruppe umbenennen",
-      "delete_group_blocked": "Verschiebe alle Elemente aus dieser Gruppe, bevor du sie löschst",
+      "empty_groups_body": "Erstelle eine Gruppe, um Räume zu organisieren.",
       "universal_room": "Universeller Raum",
       "universal": "Universell",
       "archived": "Archiviert",
-      "drop_rooms": "Räume hier ablegen",
       "edit_room_action": "Raum bearbeiten",
       "room_description_placeholder": "Optionale Beschreibung für diesen Raum",
       "slow_mode": "Langsamer Modus",
@@ -218,12 +214,9 @@
       "threading_mode_disabled_description": "Threads sind nicht verfügbar.",
       "room_name_empty": "Raumname darf nicht leer sein",
       "room_name_trim": "Raumname darf keine Leerzeichen am Anfang oder Ende enthalten",
-      "rename_group": "Gruppe umbenennen",
       "unarchive_room": "Raum wiederherstellen",
       "unarchive_room_prompt": "Bist du sicher, dass du {room} wiederherstellen möchtest? Mitglieder können wieder darauf zugreifen.",
       "group_renamed": "Gruppe umbenannt",
-      "item_moved_one": "Element verschoben",
-      "item_moved_many": "{count} Elemente verschoben",
       "room_updated": "Raum aktualisiert",
       "room_unarchived": "Raum wiederhergestellt",
       "rename_group_failed": "Gruppe konnte nicht umbenannt werden: {error}",
@@ -619,6 +612,45 @@
       "detail_subtitle": "Status, Versuche und letzter Fehlergrund dieses Auftrags.",
       "not_found": "Dieser Auftrag existiert nicht mehr.",
       "all": "Alle"
+    },
+    "layout": {
+      "tab": "Layout",
+      "items": "Räume und Links",
+      "hint": "Diese Reihenfolge gilt für die Seitenleiste. Änderungen werden sofort gespeichert.",
+      "empty": "Noch keine Räume oder Links in dieser Gruppe.",
+      "link": "Link",
+      "to_group": "In Gruppe verschieben…",
+      "move": "{name} verschieben",
+      "destination": "Zielgruppe",
+      "room_warning": "Der Raum kommt ans Ende der Gruppe. Die Berechtigungen der neuen Gruppe gelten. Andere Personen können den Raum dann eventuell sehen oder ihm beitreten.",
+      "link_warning": "Der Link kommt ans Ende der Gruppe.",
+      "move_room": "Raum verschieben",
+      "move_link": "Link verschieben",
+      "moved": "Nach {group} verschoben.",
+      "reorder": "{name} neu anordnen",
+      "pickup": "{name} aufgenommen. Position {position} von {count}. Mit den Pfeiltasten verschieben, mit der Leertaste ablegen, mit Escape abbrechen.",
+      "position": "{name}, Position {position} von {count}.",
+      "cancelled": "Verschieben abgebrochen.",
+      "gone": "Dieser Eintrag ist nicht mehr in der Gruppe.",
+      "archive_error": "Archivierte Räume konnten nicht geladen werden.",
+      "delete_hint": "Du kannst eine Gruppe nur löschen, wenn sie keine Räume oder Links enthält.",
+      "blocked": "Diese Gruppe enthält noch Räume oder Links. Manche sind für dich möglicherweise nicht sichtbar.",
+      "groups": "Raumgruppen",
+      "groups_hint": "Öffne eine Gruppe, um Räume und Links anzuordnen. Änderungen werden sofort gespeichert.",
+      "empty_group": "Leer",
+      "actions": "Aktionen für {name}",
+      "rooms_count": {
+        "one": "{count} Raum",
+        "other": "{count} Räume"
+      },
+      "links_count": {
+        "one": "{count} Link",
+        "other": "{count} Links"
+      },
+      "archived_count": {
+        "one": "{count} archiviert",
+        "other": "{count} archiviert"
+      }
     }
   }
 }

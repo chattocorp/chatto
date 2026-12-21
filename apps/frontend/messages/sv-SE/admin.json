@@ -191,7 +191,7 @@
     },
     "rooms_admin": {
       "title": "Rum",
-      "subtitle": "Skapa, redigera, organisera och arkivera rum",
+      "subtitle": "Ordna, skapa och ta bort rumsgrupper",
       "group_permissions_subtitle": "Beviljande och avslag på behörigheter per grupp",
       "room_permissions_subtitle": "Åsidosättningsbehörigheter per rum (lagrat ovanpå rummets grupp)",
       "back_to_rooms": "Tillbaka till rummen",
@@ -199,14 +199,10 @@
       "room_permissions_hint": "De här inställningarna gäller bara i det här rummet. De ersätter inställningarna för rumsgruppen och servern för samma roll eller användare. Om bara vissa roller ska kunna göra något här väljer du Neka för everyone och Tillåt för de rollerna.",
       "loading": "Laddar rum...",
       "empty_groups": "Inga rumsgrupper än",
-      "empty_groups_body": "Skapa en uppsättning för att börja organisera rum.",
-      "drag_hint": "Dra rum mellan grupper för att organisera dem. Dra grupprubriker för att ändra ordning på grupper. Arkiverade rum stannar i sin uppsättning men är dolda för medlemmarna.",
-      "rename_group_action": "Byt namn på grupp",
-      "delete_group_blocked": "Flytta alla objekt från den här gruppen innan du tar bort",
+      "empty_groups_body": "Skapa en grupp för att börja ordna rum.",
       "universal_room": "Universellt rum",
       "universal": "Universal",
       "archived": "Arkiverad",
-      "drop_rooms": "Släpp rum här",
       "edit_room_action": "Redigera rum",
       "room_description_placeholder": "Valfri beskrivning för detta rum",
       "slow_mode": "Långsamt läge",
@@ -218,12 +214,9 @@
       "threading_mode_disabled_description": "Trådar är inte tillgängliga.",
       "room_name_empty": "Rumsnamnet får inte vara tomt",
       "room_name_trim": "Rumsnamnet kan inte ha inledande eller efterföljande blanksteg",
-      "rename_group": "Byt namn på grupp",
       "unarchive_room": "Ta bort rummet från arkivet",
       "unarchive_room_prompt": "Är du säker på att du vill avarkivera {room}? Medlemmar kommer att kunna komma åt den igen.",
       "group_renamed": "Grupp bytt namn",
-      "item_moved_one": "Objektet har flyttats",
-      "item_moved_many": "{count} objekt flyttade",
       "room_updated": "Rum uppdaterat",
       "room_unarchived": "Rum har tagits bort från arkivet",
       "rename_group_failed": "Det gick inte att byta namn på gruppen: {error}",
@@ -619,6 +612,45 @@
       "detail_subtitle": "Status, försök och senaste felorsak för det här jobbet.",
       "not_found": "Det här jobbet finns inte längre.",
       "all": "Alla"
+    },
+    "layout": {
+      "tab": "Layout",
+      "items": "Rum och länkar",
+      "hint": "Ordningen används i sidofältet. Ändringar sparas direkt.",
+      "empty": "Det finns inga rum eller länkar i gruppen ännu.",
+      "link": "Länk",
+      "to_group": "Flytta till grupp…",
+      "move": "Flytta {name}",
+      "destination": "Målgrupp",
+      "room_warning": "Rummet hamnar sist i gruppen. Den nya gruppens behörigheter gäller, så andra personer kan få se eller gå med i rummet.",
+      "link_warning": "Länken hamnar sist i gruppen.",
+      "move_room": "Flytta rum",
+      "move_link": "Flytta länk",
+      "moved": "Flyttat till {group}.",
+      "reorder": "Ändra ordning för {name}",
+      "pickup": "Du har lyft {name}. Plats {position} av {count}. Flytta med piltangenterna, släpp med mellanslag och avbryt med Escape.",
+      "position": "{name}, plats {position} av {count}.",
+      "cancelled": "Flytten avbröts.",
+      "gone": "Objektet finns inte längre i gruppen.",
+      "archive_error": "Det gick inte att läsa in arkiverade rum.",
+      "delete_hint": "Du kan bara ta bort grupper utan rum eller länkar.",
+      "blocked": "Gruppen har fortfarande rum eller länkar. Du kanske inte kan se alla.",
+      "groups": "Rumsgrupper",
+      "groups_hint": "Öppna en grupp för att ordna rum och länkar. Ändringar sparas direkt.",
+      "empty_group": "Tom",
+      "actions": "Åtgärder för {name}",
+      "rooms_count": {
+        "one": "{count} rum",
+        "other": "{count} rum"
+      },
+      "links_count": {
+        "one": "{count} länk",
+        "other": "{count} länkar"
+      },
+      "archived_count": {
+        "one": "{count} arkiverat",
+        "other": "{count} arkiverade"
+      }
     }
   }
 }

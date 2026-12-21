@@ -191,7 +191,7 @@
     },
     "rooms_admin": {
       "title": "Rooms",
-      "subtitle": "Create, edit, organise, and archive rooms",
+      "subtitle": "Order, create, and delete room groups",
       "group_permissions_subtitle": "Per-group role permission grants and denials",
       "room_permissions_subtitle": "Per-room override permissions (layered on top of the room's group)",
       "back_to_rooms": "Back to rooms",
@@ -199,14 +199,10 @@
       "room_permissions_hint": "These settings apply only in this room. They replace the room group and server settings for the same role or user. To let only some roles do something here, set Deny for everyone and Allow for those roles.",
       "loading": "Loading rooms...",
       "empty_groups": "No room groups yet",
-      "empty_groups_body": "Create a set to start organising rooms.",
-      "drag_hint": "Drag rooms between groups to organise them. Drag group headers to reorder groups. Archived rooms stay in their set but are hidden from members.",
-      "rename_group_action": "Rename group",
-      "delete_group_blocked": "Move all items out of this group before deleting",
+      "empty_groups_body": "Create a group to start organising rooms.",
       "universal_room": "Universal room",
       "universal": "Universal",
       "archived": "Archived",
-      "drop_rooms": "Drop rooms here",
       "edit_room_action": "Edit room",
       "room_description_placeholder": "Optional description for this room",
       "slow_mode": "Slow Mode",
@@ -218,12 +214,9 @@
       "threading_mode_disabled_description": "Threads are not available.",
       "room_name_empty": "Room name cannot be empty",
       "room_name_trim": "Room name cannot have leading or trailing whitespace",
-      "rename_group": "Rename Group",
       "unarchive_room": "Unarchive Room",
       "unarchive_room_prompt": "Are you sure you want to unarchive {room}? Members will be able to access it again.",
       "group_renamed": "Group renamed",
-      "item_moved_one": "Item moved",
-      "item_moved_many": "{count} items moved",
       "room_updated": "Room updated",
       "room_unarchived": "Room unarchived",
       "rename_group_failed": "Failed to rename group: {error}",
@@ -619,6 +612,45 @@
       "detail_subtitle": "Status, attempts, and the last failure reason of this job.",
       "not_found": "This job no longer exists.",
       "all": "All"
+    },
+    "layout": {
+      "tab": "Layout",
+      "items": "Rooms and links",
+      "hint": "This order is used in the sidebar. Changes save immediately.",
+      "empty": "No rooms or links in this group yet.",
+      "link": "Link",
+      "to_group": "Move to group…",
+      "move": "Move {name}",
+      "destination": "Destination group",
+      "room_warning": "The room goes to the end of the group. The permissions of the new group apply, so different people may be able to see or join it.",
+      "link_warning": "The link goes to the end of the group.",
+      "move_room": "Move room",
+      "move_link": "Move link",
+      "moved": "Moved to {group}.",
+      "reorder": "Reorder {name}",
+      "pickup": "{name} picked up. Position {position} of {count}. Use the arrow keys to move, Space to drop, Escape to cancel.",
+      "position": "{name}, position {position} of {count}.",
+      "cancelled": "Move cancelled.",
+      "gone": "This item is no longer in the group.",
+      "archive_error": "Could not load archived rooms.",
+      "delete_hint": "You can delete a group only when it has no rooms or links.",
+      "blocked": "This group still has rooms or links. Some of them may not be visible to you.",
+      "groups": "Room groups",
+      "groups_hint": "Open a group to arrange its rooms and links. Changes save immediately.",
+      "empty_group": "Empty",
+      "actions": "Actions for {name}",
+      "rooms_count": {
+        "one": "{count} room",
+        "other": "{count} rooms"
+      },
+      "links_count": {
+        "one": "{count} link",
+        "other": "{count} links"
+      },
+      "archived_count": {
+        "one": "{count} archived",
+        "other": "{count} archived"
+      }
     }
   }
 }

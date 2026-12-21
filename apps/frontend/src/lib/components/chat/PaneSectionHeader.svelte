@@ -17,27 +17,17 @@ surrounding padding, and the section divider.
     ontoggle: () => void;
     /** Optional controls aligned to the end of the heading. */
     headerActions?: Snippet;
-    /** Optional action that replaces the disclosure icon on hover or focus. */
-    leadingOverlay?: Snippet;
     /** Optional right-click/long-press behavior for the heading. */
     contextMenuTrigger?: Attachment<HTMLElement>;
     /** Optional stable selector for the disclosure button. */
     testid?: string;
   }
 
-  let {
-    label,
-    collapsed,
-    ontoggle,
-    headerActions,
-    leadingOverlay,
-    contextMenuTrigger,
-    testid
-  }: Props = $props();
+  let { label, collapsed, ontoggle, headerActions, contextMenuTrigger, testid }: Props = $props();
 </script>
 
 <div
-  class="group/section-header relative flex min-h-8 w-full min-w-0 shrink-0 items-center rounded-md text-muted transition-colors feedback-quick hover:text-text"
+  class="flex min-h-8 w-full min-w-0 shrink-0 items-center rounded-md text-muted transition-colors feedback-quick hover:text-text"
   {@attach contextMenuTrigger}
 >
   <button
@@ -51,9 +41,6 @@ surrounding padding, and the section divider.
       <span
         class={[
           'iconify icon-[uil--angle-right-b] transition-transform',
-          leadingOverlay
-            ? 'group-focus-within/section-header:opacity-0 group-hover/section-header:opacity-0'
-            : '',
           collapsed ? 'rtl:-scale-x-100' : 'rotate-90'
         ]}
         aria-hidden="true"
@@ -62,11 +49,6 @@ surrounding padding, and the section divider.
     </span>
     <span class="min-w-0 flex-1 truncate">{label}</span>
   </button>
-  {#if leadingOverlay}
-    <span class="pointer-events-none absolute start-0.5 top-1 h-6 w-6">
-      {@render leadingOverlay()}
-    </span>
-  {/if}
   {#if headerActions}
     <div class="flex shrink-0 items-center gap-0.5">
       {@render headerActions()}

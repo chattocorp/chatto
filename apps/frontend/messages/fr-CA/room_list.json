@@ -25,14 +25,14 @@
     "copy_room_id": "Copier l’identifiant du salon",
     "copy_server_hostname": "Copier le nom d’hôte du serveur",
     "room_settings": "Paramètres du salon",
-    "add_to_group": "Ajouter à {group}",
     "group_settings": "Paramètres de {group}",
     "server_actions": "Actions pour {server}",
     "room_actions": "Actions pour #{room}",
-    "open_group_settings": "Ouvrir les paramètres du groupe",
+    "open_group_settings": "Gérer le groupe",
     "open_room_settings": "Ouvrir les paramètres de la salle",
     "activity_now": "maintenant",
     "show_older_conversations": "Afficher les anciennes ({count})",
-    "show_fewer_conversations": "Afficher moins"
+    "show_fewer_conversations": "Afficher moins",
+    "manage_group": "Gérer {group}"
   }
 }

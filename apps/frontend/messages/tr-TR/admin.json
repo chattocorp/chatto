@@ -191,7 +191,7 @@
     },
     "rooms_admin": {
       "title": "Odalar",
-      "subtitle": "Odaları oluşturun, düzenleyin, organize edin ve arşivleyin",
+      "subtitle": "Oda gruplarını sıralayın, oluşturun ve silin",
       "group_permissions_subtitle": "Grup başına rol izni verme ve reddetme",
       "room_permissions_subtitle": "Oda başına geçersiz kılma izinleri (oda grubunun üstüne yerleştirilmiş)",
       "back_to_rooms": "Odalara geri dön",
@@ -199,14 +199,10 @@
       "room_permissions_hint": "Bu ayarlar yalnızca bu odada geçerlidir. Aynı rol veya kullanıcı için oda grubunun ve sunucunun ayarlarının yerini alır. Burada yalnızca bazı rollerin bir işlem yapabilmesi için everyone için Reddet, bu roller için İzin ver ayarlayın.",
       "loading": "Odalar yükleniyor...",
       "empty_groups": "Henüz oda grubu yok",
-      "empty_groups_body": "Odaları düzenlemeye başlamak için bir set oluşturun.",
-      "drag_hint": "Organize etmek için odaları gruplar arasında sürükleyin. Grupları yeniden sıralamak için grup başlıklarını sürükleyin. Arşivlenen odalar kendi setlerinde kalır ancak üyelerden gizlenir.",
-      "rename_group_action": "Grubu yeniden adlandır",
-      "delete_group_blocked": "Silmeden önce tüm öğeleri bu grubun dışına taşıyın",
+      "empty_groups_body": "Odaları düzenlemek için bir grup oluşturun.",
       "universal_room": "Evrensel oda",
       "universal": "Evrensel",
       "archived": "Arşivlendi",
-      "drop_rooms": "Odaları buraya bırakın",
       "edit_room_action": "Odayı düzenle",
       "room_description_placeholder": "Bu oda için isteğe bağlı açıklama",
       "slow_mode": "Yavaş mod",
@@ -218,12 +214,9 @@
       "threading_mode_disabled_description": "İleti dizileri kullanılamaz.",
       "room_name_empty": "Oda adı boş olamaz",
       "room_name_trim": "Oda adının başında veya sonunda boşluk olamaz",
-      "rename_group": "Grubu Yeniden Adlandır",
       "unarchive_room": "Arşivden Çıkar Oda",
       "unarchive_room_prompt": "{room} dosyasını arşivden çıkarmak istediğinizden emin misiniz? Üyeler tekrar erişebilecek.",
       "group_renamed": "Grup yeniden adlandırıldı",
-      "item_moved_one": "Öğe taşındı",
-      "item_moved_many": "{count} öğe taşındı",
       "room_updated": "Oda güncellendi",
       "room_unarchived": "Oda arşivden çıkarıldı",
       "rename_group_failed": "Grup yeniden adlandırılamadı: {error}",
@@ -619,6 +612,45 @@
       "detail_subtitle": "Bu işin durumu, denemeleri ve son hata nedeni.",
       "not_found": "Bu iş artık mevcut değil.",
       "all": "Tümü"
+    },
+    "layout": {
+      "tab": "Düzen",
+      "items": "Odalar ve bağlantılar",
+      "hint": "Kenar çubuğunda bu sıra kullanılır. Değişiklikler hemen kaydedilir.",
+      "empty": "Bu grupta henüz oda veya bağlantı yok.",
+      "link": "Bağlantı",
+      "to_group": "Gruba taşı…",
+      "move": "{name} öğesini taşı",
+      "destination": "Hedef grup",
+      "room_warning": "Oda grubun sonuna taşınır. Yeni grubun izinleri geçerli olur. Bu nedenle başka kişiler odayı görebilir veya odaya katılabilir.",
+      "link_warning": "Bağlantı grubun sonuna taşınır.",
+      "move_room": "Odayı taşı",
+      "move_link": "Bağlantıyı taşı",
+      "moved": "{group} grubuna taşındı.",
+      "reorder": "{name} öğesinin sırasını değiştir",
+      "pickup": "{name} alındı. Konum {position}/{count}. Taşımak için ok tuşlarını, bırakmak için boşluk tuşunu, iptal için Esc tuşunu kullanın.",
+      "position": "{name}, konum {position}/{count}.",
+      "cancelled": "Taşıma iptal edildi.",
+      "gone": "Bu öğe artık grupta değil.",
+      "archive_error": "Arşivlenmiş odalar yüklenemedi.",
+      "delete_hint": "Yalnızca oda veya bağlantı içermeyen grupları silebilirsiniz.",
+      "blocked": "Bu grupta hâlâ odalar veya bağlantılar var. Bazılarını göremeyebilirsiniz.",
+      "groups": "Oda grupları",
+      "groups_hint": "Odaları ve bağlantıları sıralamak için bir grup açın. Değişiklikler hemen kaydedilir.",
+      "empty_group": "Boş",
+      "actions": "{name} için eylemler",
+      "rooms_count": {
+        "one": "{count} oda",
+        "other": "{count} oda"
+      },
+      "links_count": {
+        "one": "{count} bağlantı",
+        "other": "{count} bağlantı"
+      },
+      "archived_count": {
+        "one": "{count} arşivlenmiş",
+        "other": "{count} arşivlenmiş"
+      }
     }
   }
 }

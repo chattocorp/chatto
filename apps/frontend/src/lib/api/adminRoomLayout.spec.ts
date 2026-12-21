@@ -56,10 +56,7 @@ describe('createAdminRoomLayoutAPI', () => {
     });
     mocks.updateRoomGroup.mockReturnValue({ group: { id: 'g2', name: 'Renamed', items: [] } });
     mocks.deleteRoomGroup.mockReturnValue({});
-    mocks.reorderRoomGroups.mockReturnValue({ groups: [] });
     mocks.moveRoomGroup.mockReturnValue({ groups: [] });
-    mocks.moveRoomToGroup.mockReturnValue({});
-    mocks.reorderSidebarItemsInGroup.mockReturnValue({ group: undefined });
     mocks.moveSidebarItem.mockReturnValue({ group: undefined });
     mocks.createSidebarLink.mockReturnValue({
       sidebarLink: { id: 'docs', label: 'Docs', url: '/docs' }
@@ -68,7 +65,6 @@ describe('createAdminRoomLayoutAPI', () => {
       sidebarLink: { id: 'docs', label: 'Docs', url: '/help' }
     });
     mocks.deleteSidebarLink.mockReturnValue({});
-    mocks.moveSidebarLinkToGroup.mockReturnValue({});
 
     const api = roomLayoutAPI();
 
@@ -133,16 +129,7 @@ describe('createAdminRoomLayoutAPI', () => {
     });
     await api.updateRoomGroup({ groupId: 'g2', name: 'Renamed' });
     await api.deleteRoomGroup('g2');
-    await api.reorderRoomGroups(['g2', 'g1']);
     await api.moveRoomGroup({ groupId: 'g2', beforeGroupId: 'g1' });
-    await api.moveRoomToGroup({ roomId: 'room-1', groupId: 'g2' });
-    await api.reorderSidebarItemsInGroup({
-      groupId: 'g2',
-      items: [
-        { kind: 'room', id: 'room-1' },
-        { kind: 'link', id: 'docs' }
-      ]
-    });
     await api.moveSidebarItem({
       item: { kind: 'room', id: 'room-1' },
       groupId: 'g2',
@@ -151,7 +138,6 @@ describe('createAdminRoomLayoutAPI', () => {
     await api.createSidebarLink({ groupId: 'g2', label: 'Docs', url: '/docs' });
     await api.updateSidebarLink({ linkId: 'docs', label: 'Docs', url: '/help' });
     await api.deleteSidebarLink('docs');
-    await api.moveSidebarLinkToGroup({ linkId: 'docs', groupId: 'g1' });
 
     expect(receivedRequest(mocks.getRoom)).toMatchObject({ roomId: 'r2' });
     expect(receivedRequest(mocks.getRoomGroup)).toMatchObject({ groupId: 'g1' });
@@ -167,23 +153,9 @@ describe('createAdminRoomLayoutAPI', () => {
       updateMask: { paths: ['name'] }
     });
     expect(receivedRequest(mocks.deleteRoomGroup)).toMatchObject({ groupId: 'g2' });
-    expect(receivedRequest(mocks.reorderRoomGroups)).toMatchObject({
-      orderedGroupIds: ['g2', 'g1']
-    });
     expect(receivedRequest(mocks.moveRoomGroup)).toMatchObject({
       groupId: 'g2',
       beforeGroupId: 'g1'
-    });
-    expect(receivedRequest(mocks.moveRoomToGroup)).toMatchObject({
-      roomId: 'room-1',
-      groupId: 'g2'
-    });
-    expect(receivedRequest(mocks.reorderSidebarItemsInGroup)).toMatchObject({
-      groupId: 'g2',
-      items: [
-        { item: { case: 'roomId', value: 'room-1' } },
-        { item: { case: 'sidebarLinkId', value: 'docs' } }
-      ]
     });
     expect(receivedRequest(mocks.moveSidebarItem)).toMatchObject({
       item: { item: { case: 'roomId', value: 'room-1' } },
@@ -202,10 +174,6 @@ describe('createAdminRoomLayoutAPI', () => {
       updateMask: { paths: ['label', 'url'] }
     });
     expect(receivedRequest(mocks.deleteSidebarLink)).toMatchObject({ linkId: 'docs' });
-    expect(receivedRequest(mocks.moveSidebarLinkToGroup)).toMatchObject({
-      linkId: 'docs',
-      groupId: 'g1'
-    });
   });
 
   it('forwards cancellation signals for room detail snapshots', async () => {

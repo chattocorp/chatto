@@ -191,7 +191,7 @@
     },
     "rooms_admin": {
       "title": "Ĉambroj",
-      "subtitle": "Krei, redakti, organizi kaj arkivi ĉambrojn",
+      "subtitle": "Ordigi, krei kaj forigi ĉambrogrupojn",
       "group_permissions_subtitle": "Per-grupaj rolaj permesoj kaj rifuzoj",
       "room_permissions_subtitle": "Per-ĉambraj anstataŭigaj permesoj (tavoligitaj sur la grupo de la ĉambro)",
       "back_to_rooms": "Reen al ĉambroj",
@@ -199,14 +199,10 @@
       "room_permissions_hint": "Ĉi tiuj agordoj validas nur en ĉi tiu ĉambro. Ili anstataŭas la agordojn de la ĉambrogrupo kaj de la servilo por la sama rolo aŭ uzanto. Por permesi ion ĉi tie nur al kelkaj roloj, agordu Rifuzi por everyone kaj Permesi por tiuj roloj.",
       "loading": "Ŝarĝante ĉambrojn...",
       "empty_groups": "Ankoraŭ neniuj ĉambrogrupoj",
-      "empty_groups_body": "Kreu aron por komenci organizi ĉambrojn.",
-      "drag_hint": "Trenu ĉambrojn inter grupoj por organizi ilin. Trenu grupkapojn por reordigi grupojn. Arkivitaj ĉambroj restas en sia aro sed estas kaŝitaj de membroj.",
-      "rename_group_action": "Alinomi grupon",
-      "delete_group_blocked": "Movu ĉiujn erojn el ĉi tiu grupo antaŭ ol forigi",
+      "empty_groups_body": "Kreu grupon por komenci organizi ĉambrojn.",
       "universal_room": "Universala ĉambro",
       "universal": "Universala",
       "archived": "Arkivita",
-      "drop_rooms": "Forigu ĉambrojn ĉi tie",
       "edit_room_action": "Redaktu ĉambron",
       "room_description_placeholder": "Laŭvola priskribo por ĉi tiu ĉambro",
       "slow_mode": "Malrapida reĝimo",
@@ -218,12 +214,9 @@
       "threading_mode_disabled_description": "Fadenoj ne estas disponeblaj.",
       "room_name_empty": "La nomo de la ĉambro ne povas esti malplena",
       "room_name_trim": "Ĉambronomo ne povas havi antaŭan aŭ postan blankspacon",
-      "rename_group": "Alinomi Grupon",
       "unarchive_room": "Malarkivo Ĉambro",
       "unarchive_room_prompt": "Ĉu vi certas, ke vi volas malarkivi {room}? Membroj povos aliri ĝin denove.",
       "group_renamed": "Grupo renomita",
-      "item_moved_one": "Ero movita",
-      "item_moved_many": "{count} eroj movitaj",
       "room_updated": "Ĉambro ĝisdatigita",
       "room_unarchived": "Ĉambro malarkivita",
       "rename_group_failed": "Malsukcesis renomi grupon: {error}",
@@ -619,6 +612,45 @@
       "detail_subtitle": "Stato, provoj kaj lasta kialo de malsukceso de ĉi tiu tasko.",
       "not_found": "Ĉi tiu tasko ne plu ekzistas.",
       "all": "Ĉiuj"
+    },
+    "layout": {
+      "tab": "Aranĝo",
+      "items": "Ĉambroj kaj ligiloj",
+      "hint": "La flanka breto uzas ĉi tiun ordon. Ŝanĝoj tuj konserviĝas.",
+      "empty": "Ĉi tiu grupo ankoraŭ ne havas ĉambrojn aŭ ligilojn.",
+      "link": "Ligilo",
+      "to_group": "Movi al grupo…",
+      "move": "Movi {name}",
+      "destination": "Celgrupo",
+      "room_warning": "La ĉambro moviĝos al la fino de la grupo. La permesoj de la nova grupo validos, do aliaj homoj eble povos vidi la ĉambron aŭ aliĝi al ĝi.",
+      "link_warning": "La ligilo moviĝos al la fino de la grupo.",
+      "move_room": "Movi ĉambron",
+      "move_link": "Movi ligilon",
+      "moved": "Movita al {group}.",
+      "reorder": "Reordigi {name}",
+      "pickup": "Vi prenis {name}. Pozicio {position} el {count}. Movu per la sagoklavoj, metu per la spaceto kaj nuligu per Eskapo.",
+      "position": "{name}, pozicio {position} el {count}.",
+      "cancelled": "Movado nuligita.",
+      "gone": "Ĉi tiu ero ne plu estas en la grupo.",
+      "archive_error": "Ne eblis ŝargi arkivitajn ĉambrojn.",
+      "delete_hint": "Vi povas forigi grupon nur se ĝi enhavas nek ĉambrojn nek ligilojn.",
+      "blocked": "Ĉi tiu grupo ankoraŭ enhavas ĉambrojn aŭ ligilojn. Kelkaj eble ne estas videblaj al vi.",
+      "groups": "Ĉambrogrupoj",
+      "groups_hint": "Malfermu grupon por ordigi ĝiajn ĉambrojn kaj ligilojn. Ŝanĝoj tuj konserviĝas.",
+      "empty_group": "Malplena",
+      "actions": "Agoj por {name}",
+      "rooms_count": {
+        "one": "{count} ĉambro",
+        "other": "{count} ĉambroj"
+      },
+      "links_count": {
+        "one": "{count} ligilo",
+        "other": "{count} ligiloj"
+      },
+      "archived_count": {
+        "one": "{count} arkivita",
+        "other": "{count} arkivitaj"
+      }
     }
   }
 }

@@ -191,7 +191,7 @@
     },
     "rooms_admin": {
       "title": "Quartos",
-      "subtitle": "Criar, editar, organizar e arquivar salas",
+      "subtitle": "Ordenar, criar e eliminar grupos de salas",
       "group_permissions_subtitle": "Concessões e negações de permissões de funções por grupo",
       "room_permissions_subtitle": "Permissões de substituição por sala (colocadas no topo do grupo da sala)",
       "back_to_rooms": "Voltar às salas",
@@ -199,14 +199,10 @@
       "room_permissions_hint": "Estas definições aplicam-se apenas nesta sala. Substituem as definições do grupo de salas e do servidor para a mesma função ou o mesmo utilizador. Para que só algumas funções possam fazer algo aqui, defina Negar para everyone e Permitir para essas funções.",
       "loading": "A carregar salas...",
       "empty_groups": "Ainda não existem grupos de salas",
-      "empty_groups_body": "Crie um conjunto para começar a organizar as salas.",
-      "drag_hint": "Arraste as salas entre grupos para os organizar. Arraste os cabeçalhos dos grupos para reordenar os grupos. As salas arquivadas permanecem no seu conjunto, mas estão ocultas dos membros.",
-      "rename_group_action": "Renomear grupo",
-      "delete_group_blocked": "Mover todos os itens deste grupo antes de eliminar",
+      "empty_groups_body": "Crie um grupo para começar a organizar as salas.",
       "universal_room": "Sala universal",
       "universal": "Universal",
       "archived": "Arquivado",
-      "drop_rooms": "Deixe aqui as salas",
       "edit_room_action": "Editar sala",
       "room_description_placeholder": "Descrição opcional para este quarto",
       "slow_mode": "Modo lento",
@@ -218,12 +214,9 @@
       "threading_mode_disabled_description": "Os tópicos não estão disponíveis.",
       "room_name_empty": "O nome da sala não pode estar vazio",
       "room_name_trim": "O nome da sala não pode ter espaços em branco no início ou no fim",
-      "rename_group": "Renomear grupo",
       "unarchive_room": "Desarquivar sala",
       "unarchive_room_prompt": "Tem a certeza que pretende desarquivar {room}? Os membros poderão aceder novamente.",
       "group_renamed": "Grupo renomeado",
-      "item_moved_one": "Artigo movido",
-      "item_moved_many": "{count} artigos movidos",
       "room_updated": "Sala atualizada",
       "room_unarchived": "Sala desarquivada",
       "rename_group_failed": "Falha ao renomear o grupo: {error}",
@@ -619,6 +612,48 @@
       "detail_subtitle": "Estado, tentativas e último motivo de falha desta tarefa.",
       "not_found": "Esta tarefa já não existe.",
       "all": "Todas"
+    },
+    "layout": {
+      "tab": "Disposição",
+      "items": "Salas e ligações",
+      "hint": "A barra lateral usa esta ordem. As alterações são guardadas de imediato.",
+      "empty": "Este grupo ainda não tem salas nem ligações.",
+      "link": "Ligação",
+      "to_group": "Mover para grupo…",
+      "move": "Mover {name}",
+      "destination": "Grupo de destino",
+      "room_warning": "A sala passa para o fim do grupo. Aplicam-se as permissões do novo grupo, pelo que outras pessoas poderão ver a sala ou entrar nela.",
+      "link_warning": "A ligação passa para o fim do grupo.",
+      "move_room": "Mover sala",
+      "move_link": "Mover ligação",
+      "moved": "Movido para {group}.",
+      "reorder": "Reordenar {name}",
+      "pickup": "Selecionou {name}. Posição {position} de {count}. Use as setas para mover, espaço para largar e Esc para cancelar.",
+      "position": "{name}, posição {position} de {count}.",
+      "cancelled": "Movimento cancelado.",
+      "gone": "Este item já não pertence ao grupo.",
+      "archive_error": "Não foi possível carregar as salas arquivadas.",
+      "delete_hint": "Só pode eliminar grupos sem salas nem ligações.",
+      "blocked": "Este grupo ainda tem salas ou ligações. Algumas podem não estar visíveis para si.",
+      "groups": "Grupos de salas",
+      "groups_hint": "Abra um grupo para ordenar as salas e as ligações. As alterações são guardadas de imediato.",
+      "empty_group": "Vazio",
+      "actions": "Ações para {name}",
+      "rooms_count": {
+        "one": "{count} sala",
+        "many": "{count} salas",
+        "other": "{count} salas"
+      },
+      "links_count": {
+        "one": "{count} ligação",
+        "many": "{count} ligações",
+        "other": "{count} ligações"
+      },
+      "archived_count": {
+        "one": "{count} arquivada",
+        "many": "{count} arquivadas",
+        "other": "{count} arquivadas"
+      }
     }
   }
 }

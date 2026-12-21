@@ -140,11 +140,6 @@ export function createAdminRoomLayoutAPI(config: ConnectAPIConfig) {
       return true;
     },
 
-    async reorderRoomGroups(orderedGroupIds: string[]): Promise<AdminRoomGroup[]> {
-      const response = await layout.reorderRoomGroups({ orderedGroupIds });
-      return response.groups.map(mapAdminRoomLayoutGroup);
-    },
-
     async moveRoomGroup(input: {
       groupId: string;
       beforeGroupId?: string;
@@ -156,32 +151,17 @@ export function createAdminRoomLayoutAPI(config: ConnectAPIConfig) {
       return response.groups.map(mapAdminRoomLayoutGroup);
     },
 
-    async moveRoomToGroup(input: { roomId: string; groupId: string }): Promise<void> {
-      await layout.moveRoomToGroup(input);
-    },
-
-    async reorderSidebarItemsInGroup(input: {
-      groupId: string;
-      items: AdminRoomLayoutItemMutationInput[];
-    }): Promise<AdminRoomGroup | null> {
-      const response = await layout.reorderSidebarItemsInGroup({
-        groupId: input.groupId,
-        items: input.items.map(adminRoomLayoutItemInput)
-      });
-      return response.group ? mapAdminRoomLayoutGroup(response.group) : null;
-    },
-
+    /** The returned admin snapshot can include rows outside the viewer’s directory. Discard it. */
     async moveSidebarItem(input: {
       item: AdminRoomLayoutItemMutationInput;
       groupId: string;
       before?: AdminRoomLayoutItemMutationInput;
-    }): Promise<AdminRoomGroup | null> {
-      const response = await layout.moveSidebarItem({
+    }): Promise<void> {
+      await layout.moveSidebarItem({
         item: adminRoomLayoutItemInput(input.item),
         groupId: input.groupId,
         before: input.before ? adminRoomLayoutItemInput(input.before) : undefined
       });
-      return response.group ? mapAdminRoomLayoutGroup(response.group) : null;
     },
 
     async createSidebarLink(input: {
@@ -208,10 +188,6 @@ export function createAdminRoomLayoutAPI(config: ConnectAPIConfig) {
     async deleteSidebarLink(linkId: string): Promise<boolean> {
       await layout.deleteSidebarLink({ linkId });
       return true;
-    },
-
-    async moveSidebarLinkToGroup(input: { linkId: string; groupId: string }): Promise<void> {
-      await layout.moveSidebarLinkToGroup(input);
     }
   };
 }

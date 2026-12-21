@@ -72,3 +72,4 @@ export {
 } from './menuContext.svelte';
 
 export { default as AttachmentActions } from './AttachmentActions.svelte';
+export { default as SortableRow } from './SortableRow.svelte';

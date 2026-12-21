@@ -191,7 +191,7 @@
     },
     "rooms_admin": {
       "title": "聊天室",
-      "subtitle": "创建、编辑、整理和归档聊天室",
+      "subtitle": "排列、创建和删除聊天室群组",
       "group_permissions_subtitle": "各群组的角色权限允许和拒绝项",
       "room_permissions_subtitle": "各聊天室的覆盖权限（叠加在聊天室所属群组之上）",
       "back_to_rooms": "返回聊天室",
@@ -199,14 +199,10 @@
       "room_permissions_hint": "这些设置仅在此聊天室中生效。对于同一角色或用户，它们会取代聊天室分组和服务器的设置。如果只想让部分角色在这里执行某项操作，请为 everyone 设置“拒绝”，并为这些角色设置“允许”。",
       "loading": "正在加载聊天室...",
       "empty_groups": "暂无聊天室群组",
-      "empty_groups_body": "创建一个群组以开始整理聊天室。",
-      "drag_hint": "拖动聊天室可将其移至不同群组。拖动群组标题可调整群组顺序。已归档的聊天室仍会留在原群组中，但成员看不到。",
-      "rename_group_action": "重命名群组",
-      "delete_group_blocked": "删除前请先移出此群组中的所有项目",
+      "empty_groups_body": "创建群组以整理聊天室。",
       "universal_room": "全员聊天室",
       "universal": "全员",
       "archived": "已归档",
-      "drop_rooms": "将聊天室拖放到这里",
       "edit_room_action": "编辑聊天室",
       "room_description_placeholder": "此聊天室的可选说明",
       "slow_mode": "慢速模式",
@@ -218,12 +214,9 @@
       "threading_mode_disabled_description": "话题不可用。",
       "room_name_empty": "聊天室名称不能为空",
       "room_name_trim": "聊天室名称开头或结尾不能有空白字符",
-      "rename_group": "重命名群组",
       "unarchive_room": "取消归档聊天室",
       "unarchive_room_prompt": "确定要取消归档 {room} 吗？成员将可以再次访问此聊天室。",
       "group_renamed": "群组已重命名",
-      "item_moved_one": "项目已移动",
-      "item_moved_many": "已移动 {count} 个项目",
       "room_updated": "聊天室已更新",
       "room_unarchived": "已取消归档聊天室",
       "rename_group_failed": "重命名群组失败：{error}",
@@ -607,6 +600,42 @@
       "detail_subtitle": "此任务的状态、尝试次数和最近一次失败原因。",
       "not_found": "此任务已不存在。",
       "all": "全部"
+    },
+    "layout": {
+      "tab": "布局",
+      "items": "聊天室和链接",
+      "hint": "侧边栏按此顺序显示。更改会立即保存。",
+      "empty": "此群组中还没有聊天室或链接。",
+      "link": "链接",
+      "to_group": "移至群组…",
+      "move": "移动 {name}",
+      "destination": "目标群组",
+      "room_warning": "聊天室将移至群组末尾。新群组的权限将生效，因此其他人可能可以查看或加入此聊天室。",
+      "link_warning": "链接将移至群组末尾。",
+      "move_room": "移动聊天室",
+      "move_link": "移动链接",
+      "moved": "已移至 {group}。",
+      "reorder": "调整 {name} 的顺序",
+      "pickup": "已选中 {name}。第 {position} 项，共 {count} 项。使用方向键移动，空格键放下，Esc 键取消。",
+      "position": "{name}，第 {position} 项，共 {count} 项。",
+      "cancelled": "已取消移动。",
+      "gone": "此项目已不在该群组中。",
+      "archive_error": "无法加载已归档的聊天室。",
+      "delete_hint": "只能删除不含聊天室和链接的群组。",
+      "blocked": "此群组仍有聊天室或链接，你可能看不到其中一些。",
+      "groups": "聊天室群组",
+      "groups_hint": "打开群组以排列聊天室和链接。更改会立即保存。",
+      "empty_group": "空",
+      "actions": "{name} 的操作",
+      "rooms_count": {
+        "other": "{count} 个聊天室"
+      },
+      "links_count": {
+        "other": "{count} 个链接"
+      },
+      "archived_count": {
+        "other": "{count} 个已归档"
+      }
     }
   }
 }

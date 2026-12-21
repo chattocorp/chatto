@@ -25,14 +25,14 @@
     "copy_room_id": "העתק מזהה חדר",
     "copy_server_hostname": "העתק שם מארח של השרת",
     "room_settings": "הגדרות החדר",
-    "add_to_group": "הוספה אל {group}",
     "group_settings": "הגדרות עבור {group}",
     "server_actions": "פעולות עבור {server}",
     "room_actions": "פעולות עבור #{room}",
-    "open_group_settings": "פתח את הגדרות הקבוצה",
+    "open_group_settings": "נהל קבוצה",
     "open_room_settings": "פתח את הגדרות החדר",
     "activity_now": "עכשיו",
     "show_older_conversations": "הצג ישנות יותר ({count})",
-    "show_fewer_conversations": "הצג פחות"
+    "show_fewer_conversations": "הצג פחות",
+    "manage_group": "נהל את {group}"
   }
 }
