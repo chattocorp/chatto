@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { RoomKind } from '@chatto/client/api/roomDirectory';
+import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
+import {
+  selectRoom,
+  messageBody,
+  threadKey,
+  splitLinks,
+  ownText,
+  forbidden,
+  unavailable
+} from './reports';
+
+describe('report destination', () => {
+  const room = {
+    name: 'bugs',
+    kind: RoomKind.CHANNEL,
+    isPrivate: false,
+    archived: false,
+    isMember: false,
+    canJoinRoom: true,
+    threadingMode: RoomThreadingMode.ENABLED
+  };
+  it('requires exactly one active public channel by exact name', () => {
+    const others = [
+      { ...room, archived: true },
+      { ...room, name: 'Bugs' },
+      { ...room, isPrivate: true },
+      { ...room, kind: RoomKind.DM }
+    ];
+    expect(selectRoom([...others, room], 'bugs')).toBe(room);
+    expect(() => selectRoom(others, 'bugs')).toThrow(unavailable);
+    expect(() => selectRoom([room, room], 'bugs')).toThrow(unavailable);
+  });
+  it('requires join permission only before joining', () => {
+    const closed = { ...room, canJoinRoom: false };
+    expect(() => selectRoom([closed], 'bugs')).toThrow(forbidden);
+    expect(selectRoom([{ ...closed, isMember: true }], 'bugs').isMember).toBe(true);
+  });
+  it('scopes each pointer to an unambiguous tuple', () => {
+    const key = threadKey('a', 'b:c', 'd');
+    expect(key).not.toBe(threadKey('a:b', 'c', 'd'));
+    expect(key).not.toBe(threadKey('a', 'b:c', 'e'));
+  });
+  it('addresses the canonical login once and preserves internal line breaks', () => {
+    const body = messageBody('Bot', '  first\nsecond @Bot ');
+    expect(body).toBe('@Bot first\nsecond @Bot');
+    expect(ownText('Bot', body)).toBe('first\nsecond @Bot');
+  });
+});
+it('links only parsed web URLs and keeps the original text', () => {
+  const body =
+    'a\nhttps://example.com/a?q=b <script> http://[bad javascript:alert(1) ftp://bad.test HTTP://example.org';
+  const parts = splitLinks(body);
+  expect(parts.map((p) => p.text).join('')).toBe(body);
+  expect(parts.flatMap((p) => (p.href ? [p.href] : []))).toEqual([
+    'https://example.com/a?q=b',
+    'http://example.org/'
+  ]);
+});

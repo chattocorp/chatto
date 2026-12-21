@@ -102,6 +102,10 @@ export default {
       entry: ['src/**/*.spec.ts', 'test/**/*.ts'],
       project: ['src/**/*.ts', 'test/**/*.ts']
     },
+    'examples/bug-reports': {
+      // CSS loads the Lucide collection through Iconify.
+      ignoreDependencies: ['@iconify-json/lucide']
+    },
     'examples/botto': {
       entry: ['runling.config.ts']
     },
