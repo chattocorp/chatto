@@ -161,14 +161,22 @@ rows without handles, for example for archived rooms.
 - On the handle, Space or Enter picks up the row and the up and down arrows move
   it. Space or Enter drops the row and Escape cancels.
 - Only an explicit drop saves. For the keyboard, this is Space or Enter. Arrow
-  steps change the local order only. Escape, the removal of the row, or the
-  removal of the list during a drag must not save.
+  steps change the local order only. Escape, a pointer press during a keyboard
+  drag, the removal of the row, or the removal of the list during a drag must
+  not save.
+- Accepted drops continue to save after the list is removed, for example after
+  navigation in the same server. Supply `canSave` to check the original server
+  scope and permission before each request. When it returns `false`, for example
+  after a change to a different server, the component drops the moves that wait.
+  Bind `move` and `canSave` to the original list, not to the current route.
 - `move` receives the item and the next visible row, or no row at the end. Save
   a relative move, so rows that the viewer cannot see keep their place. Resolve
   it after the server order is current. Reject it after a failure: the
   component then drops the moves that wait.
 - The component announces each move and keeps focus on the moved row. Supply
-  `fallback` to focus a control outside the list when no row remains.
+  `fallback` to focus a control outside the list when no row remains. Call
+  `focusHandle(id)` to focus a row that returns to the list, for example after
+  **Unarchive**.
 
 ## Choosing A Primitive
 
