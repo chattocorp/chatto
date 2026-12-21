@@ -66,6 +66,8 @@
   let slow = $state(false);
 
   onMount(() => {
+    // The scroll region must be keyboard accessible even without links.
+    content.tabIndex = 0;
     resize();
     focusComposer();
   });
@@ -226,7 +228,13 @@
       retryable = !(
         error instanceof MessageSendExpiredError || error instanceof StaleResponseError
       );
+      if (lifetime.signal.aborted) return;
+      const follow = nearEnd();
       failed = true;
+      if (follow) {
+        await tick();
+        if (!lifetime.signal.aborted) bottom();
+      }
     } finally {
       clearTimeout(timer);
     }
@@ -246,7 +254,6 @@
 </script>
 
 <main
-  tabindex="-1"
   class="relative flex flex-col flex-1 min-h-0 overflow-y-auto pb-[18px] wide:pb-5"
   role="region"
   aria-label="Conversation"
