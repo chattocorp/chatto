@@ -115,6 +115,9 @@ does not read the thread again for each change.
 
 - `isCurrent` is true when the latest page loaded and no read or reconnect
   reload is pending. `events` then has the latest messages.
+- `needsLatestWindow` is true when the timeline shows history or the latest
+  read failed. A pending jump or reconnect read can make `isCurrent` false
+  while `needsLatestWindow` stays false and the latest rows remain visible.
 - `loadError` has the error of a failed read, or of lost room access. Call
   `restoreLatestWindow()` to read again after a failed read.
 - By default, the client keeps the stores of the 10 most recently used rooms

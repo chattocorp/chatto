@@ -32,7 +32,8 @@
     isLoading = false,
     isLoadingMore = false,
     loadError = null,
-    isCurrent = true,
+    needsLatestWindow = false,
+    readPending = false,
     onJumpToPresent,
     onPresentRequested,
     pendingHighlightId = null,
@@ -44,6 +45,7 @@
     onStoreRead,
     onReadPosition,
     onReachedBottom,
+    onSetAnchor,
     onClearAnchor,
     onLoadNewer,
     onLoadMore
@@ -73,7 +75,9 @@
     isLoading?: boolean;
     isLoadingMore?: boolean;
     loadError?: unknown;
-    isCurrent?: boolean;
+    needsLatestWindow?: boolean;
+    /** A window read that keeps the existing rows visible. */
+    readPending?: boolean;
     onJumpToPresent?: () => Promise<boolean>;
     onPresentRequested?: () => void;
     pendingHighlightId?: string | null;
@@ -85,9 +89,9 @@
     onStoreRead?: () => void;
     onReadPosition?: (position: TimelineReadPosition) => void;
     onReachedBottom?: () => void;
+    onSetAnchor?: (eventId: string | null) => void;
     /** Called when the timeline clears the store's anchor. */
     onClearAnchor?: () => void;
-    /** Supplies an older page for pagination tests. */
     onLoadNewer?: MessagesStore['loadNewer'];
     onLoadMore?: () => Promise<void>;
   } = $props();
@@ -181,7 +185,10 @@
     },
     isDisposed: false,
     get isCurrent() {
-      return isCurrent && !isLoading && !loadError;
+      return !needsLatestWindow && !readPending && !isLoading && !loadError;
+    },
+    get needsLatestWindow() {
+      return needsLatestWindow || !!loadError;
     },
     jumpToMessage: async () => ({ status: 'missing' }),
     get isInitialLoading() {
@@ -203,6 +210,7 @@
       return !!onLoadNewer;
     },
     loadNewer: (accept: () => boolean) => onLoadNewer?.(accept),
+    cancelPendingHistoricalJump: () => {},
     jumpToLatest: async () => (await onJumpToPresent?.()) ?? false,
     get recoveryAnchor() {
       onStoreRead?.();
@@ -215,7 +223,10 @@
       recoveryViewport = null;
       onClearAnchor?.();
     },
-    setAnchor: () => true,
+    setAnchor: (eventId: string | null) => {
+      onSetAnchor?.(eventId);
+      return true;
+    },
     refreshCurrentWindow: async () => ({
       hasOlder: false,
       hasNewer: false,

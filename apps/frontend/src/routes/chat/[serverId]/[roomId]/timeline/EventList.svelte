@@ -152,7 +152,8 @@
   // Includes the settling frame so pagination cannot start another page too early.
   const isLoadingMore = $derived(isLoadingOlder(messageStore));
   const hasReachedStart = $derived(messageStore.hasReachedStart);
-  // A page cursor alone does not say whether this window reaches the present.
+  // A reconnect can keep the latest rows visible while isCurrent is false.
+  const needsLatestWindow = $derived(messageStore.needsLatestWindow);
   const isCurrent = $derived(messageStore.isCurrent);
   const scrollToEventId = $derived(jumpState.scrollToEventId);
   const serverScope = useServerScope();
@@ -290,7 +291,7 @@
     // Hidden membership activity does not announce new messages. Keep deleted
     // placeholders in this boundary, even when their rows have no visible context.
     // A newer page of history is not a new arrival.
-    const newestId = isCurrent ? (activityFilteredEvents.at(-1)?.id ?? null) : null;
+    const newestId = needsLatestWindow ? null : (activityFilteredEvents.at(-1)?.id ?? null);
     untrack(() => {
       const entered = viewport.enterRoom(currentTimelineKey);
       if (entered || loading) forwardLoad = undefined;
@@ -300,7 +301,8 @@
       }
       // Comparing the newest ID rather than the count keeps prepended
       // pagination rows from looking like newly arrived messages.
-      viewport.observeNewestEvent(newestId);
+      // A reset can briefly clear the rows before it reloads the same window.
+      if (!loading || newestId) viewport.observeNewestEvent(newestId);
     });
   });
 
@@ -671,7 +673,10 @@
     jumpState.reset();
     clearTimelineViewport(messageStore);
     onReachedBottom?.();
-    if (isCurrent) {
+    if (!needsLatestWindow && !isLoading) {
+      // A reconnect can overlap a jump. Cancel the jump without replacing
+      // the retained rows or interrupting the reconnect read.
+      if (!isCurrent) messageStore.cancelPendingHistoricalJump();
       viewport.requestBottom();
       void requestBottomScroll();
       return;
@@ -743,15 +748,15 @@
   async function loadNewerAndMaybeFollow(): Promise<void> {
     if (forwardLoad || !messageStore.canLoadNewer) return;
     const store = messageStore;
-    const page = store.loadNewer(() => !destroyed && messageStore === store && !isCurrent);
+    const page = store.loadNewer(() => !destroyed && messageStore === store && needsLatestWindow);
     forwardLoad = page;
+    const canFollow = () => !destroyed && forwardLoad === page && isCurrent;
     try {
       const result = await page;
-      if (result.status !== 'loaded' || forwardLoad !== page || destroyed || !isCurrent) return;
+      if (result.status !== 'loaded' || !canFollow()) return;
       await tick();
       await new Promise((resolve) => requestAnimationFrame(resolve));
-      if (destroyed || forwardLoad !== page || !isCurrent || scrollToEventId || pendingHighlightId)
-        return;
+      if (!canFollow() || scrollToEventId || pendingHighlightId) return;
 
       const distance = distanceFromBottom();
       if (distance !== null && distance < 50 && !viewport.shouldScrollToBottom) {
@@ -866,7 +871,7 @@
     const anchor = findViewportAnchor(virtualItems, index);
     setTimelineViewport(
       messageStore,
-      (!isCurrent || !viewport.shouldScrollToBottom) && anchor
+      (needsLatestWindow || !viewport.shouldScrollToBottom) && anchor
         ? {
             eventId: anchor.event.id,
             offset: offset - virtualizerHandle.getItemOffset(anchor.index)
@@ -887,7 +892,7 @@
       void loadOlder(messageStore);
     }
 
-    if (!isCurrent && !loadError && distanceFromBottom < viewportSize * 3) {
+    if (needsLatestWindow && !loadError && distanceFromBottom < viewportSize * 3) {
       void loadNewerAndMaybeFollow();
     }
 
@@ -990,9 +995,10 @@
   </ScrollFader>
 
   <JumpToPresentButton
-    visible={!viewport.shouldScrollToBottom || (!isCurrent && !isLoading && events.length > 0)}
+    visible={!viewport.shouldScrollToBottom ||
+      (needsLatestWindow && !isLoading && events.length > 0)}
     {firstVisibleDate}
-    hasNewMessages={isCurrent && viewport.hasNewMessages}
+    hasNewMessages={!needsLatestWindow && viewport.hasNewMessages}
     onclick={handleJumpToPresentClick}
   />
 

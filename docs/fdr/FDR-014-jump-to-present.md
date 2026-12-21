@@ -43,7 +43,7 @@ When a user is reading older messages in a room — either because they scrolled
 
 ### 4. Reload only when the latest window is unavailable
 
-**Decision:** If the loaded window reaches the latest message, the button scrolls to it. This also applies after the user loads the last page of newer messages. If the window is still in history or a jump to an older message is loading, the button cancels that jump and loads the latest page from the server.
+**Decision:** If the loaded window reaches the latest message, the button scrolls to it. This also applies after the user loads the last page of newer messages. If a reconnect keeps the latest rows visible, the button waits for that read to finish. If the window is still in history or a jump has replaced the list with a loading indicator, the button cancels the jump and loads the latest page from the server.
 **Why:** The last row of a historical page can be far from the latest message. A failed jump to another message can leave that page in view.
 **Tradeoff:** The user waits for a network request when the current window cannot show the latest messages.
 

@@ -299,7 +299,7 @@ describe('EventList read position', () => {
         props: {
           eventIds: ['msg-a', 'msg-b'],
           scrollToEventId: null,
-          isCurrent: false,
+          needsLatestWindow: true,
           onReadPosition
         }
       });
@@ -375,7 +375,7 @@ describe('EventList jump completion', () => {
       props: {
         eventIds: ['old'],
         scrollToEventId: null,
-        isCurrent: false,
+        needsLatestWindow: true,
         onLoadNewer
       }
     });
@@ -684,7 +684,7 @@ describe('EventList jump completion', () => {
       props: {
         eventIds: ['old'],
         scrollToEventId: 'old',
-        isCurrent: false,
+        needsLatestWindow: true,
         onJumpToPresent: loadLatest,
         onComposerReady: (context) => {
           jumpState = context.jumpState;
@@ -722,7 +722,7 @@ describe('EventList jump completion', () => {
       props: {
         eventIds: ['old'],
         scrollToEventId: 'old',
-        isCurrent: false,
+        needsLatestWindow: true,
         onComplete: completed
       }
     });
@@ -746,7 +746,7 @@ describe('EventList jump completion', () => {
           eventIds: ['old'],
           scrollToEventId: null,
           recoveryViewport: { eventId: 'old', offset: 0 },
-          isCurrent: false,
+          needsLatestWindow: true,
           onReachedBottom,
           onLoadNewer
         }
@@ -756,7 +756,7 @@ describe('EventList jump completion', () => {
       );
       page.getByTestId('virtualizer-scroll-index').element().dispatchEvent(new Event('scroll'));
       expect(onLoadNewer).toHaveBeenCalledOnce();
-      await view.rerender({ eventIds: ['old', 'latest'], isCurrent: true });
+      await view.rerender({ eventIds: ['old', 'latest'], needsLatestWindow: false });
       pending.resolve({ status: 'loaded', hasNewer: false });
       await tick();
       await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -767,6 +767,70 @@ describe('EventList jump completion', () => {
     } finally {
       setVirtualizerScrollOffset(700);
     }
+  });
+
+  it.each([
+    ['reconnect', { readPending: true }],
+    ['projection reset', { isLoading: true, eventIds: [] as string[] }],
+    ['pending jump', { isLoading: true }]
+  ] as const)('announces new messages after a %s', async (_reason, pending) => {
+    const view = render(EventListTestHarness, {
+      props: {
+        eventIds: ['old'],
+        scrollToEventId: null,
+        recoveryViewport: { eventId: 'old', offset: 0 }
+      }
+    });
+    const button = page.getByTestId('jump-to-present');
+    await expect.element(button).toHaveTextContent(m('room.jump_to_present'));
+    await view.rerender({ ...pending, recoveryViewport: null });
+    await view.rerender({ eventIds: ['old', 'new'], isLoading: false, readPending: false });
+    expect(button.element()).toHaveTextContent(m('room.unread_separator'));
+  });
+
+  it('keeps the button hidden at the bottom during a pending read with retained rows', async () => {
+    const view = render(EventListTestHarness, {
+      props: { eventIds: ['old'], scrollToEventId: null }
+    });
+    await view.rerender({ readPending: true });
+    expect(page.getByTestId('jump-to-present').query()).toBeNull();
+  });
+
+  it('does not page forward or save a history anchor while refreshing the latest window', async () => {
+    const onSetAnchor = vi.fn();
+    const onLoadNewer = vi.fn(async () => ({ status: 'declined' as const }));
+    render(EventListTestHarness, {
+      props: {
+        eventIds: ['old'],
+        scrollToEventId: null,
+        readPending: true,
+        hasReachedStart: true,
+        onSetAnchor,
+        onLoadNewer
+      }
+    });
+    page.getByTestId('virtualizer-scroll-index').element().dispatchEvent(new Event('scroll'));
+    expect(onSetAnchor).toHaveBeenCalledWith(null);
+    expect(onLoadNewer).not.toHaveBeenCalled();
+  });
+
+  it('waits for the pending read instead of replacing its retained window on click', async () => {
+    const reload = vi.fn(async () => true);
+    const view = render(EventListTestHarness, {
+      props: {
+        eventIds: ['old'],
+        scrollToEventId: null,
+        recoveryViewport: { eventId: 'old', offset: 0 },
+        onJumpToPresent: reload
+      }
+    });
+    const button = page.getByTestId('jump-to-present');
+    await expect.element(button).toBeVisible();
+    await view.rerender({ readPending: true, recoveryViewport: null });
+    (button.element() as HTMLButtonElement).click();
+    expect(reload).not.toHaveBeenCalled();
+    await view.rerender({ eventIds: ['old', 'new'], readPending: false, recoveryViewport: null });
+    await expect.element(button).not.toBeInTheDocument();
   });
 
   it('retries the bottom scroll when a snapshot finishes with the same rows', async () => {
@@ -814,7 +878,7 @@ describe('EventList jump completion', () => {
       props: {
         eventIds: ['msg-target'],
         scrollToEventId: 'msg-target',
-        isCurrent: false,
+        needsLatestWindow: true,
         onJumpToPresent,
         onPresentRequested,
         pendingHighlightId: 'suppress-normal-auto-scroll'
@@ -847,7 +911,7 @@ describe('EventList jump completion', () => {
     scroller.dispatchEvent(new WheelEvent('wheel'));
     expect(scrollToBottom).not.toHaveBeenCalled();
     finishLoading?.(true);
-    await rendered.rerender({ eventIds: ['latest'], isLoading: false, isCurrent: true });
+    await rendered.rerender({ eventIds: ['latest'], isLoading: false, needsLatestWindow: false });
     await vi.waitFor(() => expect(scrollToBottom).toHaveBeenCalledWith(scroller.scrollHeight));
     scrollToBottom.mockRestore();
   });
