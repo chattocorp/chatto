@@ -159,6 +159,25 @@ describe('RoomDirectory', () => {
     await expect.element(getByRole('textbox')).toHaveFocus();
   });
 
+  it.each([
+    ['a'.repeat(31), 'New room'],
+    ['bad\u0007name', 'New room in Art']
+  ])('does not propose the invalid search %s as a name', async (query, action) => {
+    createTestServerScope();
+    const { getByRole } = render(Harness, {
+      initialRooms: [],
+      roomGroups: [directoryGroup('Art', true)]
+    });
+    await getByRole('textbox').fill(query);
+    await expect
+      .element(getByRole('button', { name: 'New room in Art' }))
+      .toHaveAccessibleDescription('No rooms match your filter.');
+    await getByRole('button', { name: action, exact: true }).click();
+    const name = getByRole('dialog').getByRole('textbox');
+    await expect.element(name).toHaveValue('');
+    await expect.element(name).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
   it('shows empty creatable groups except under Joined and proposes the search as the name', async () => {
     const createRoom = vi.fn().mockResolvedValue({ id: 'new-room' });
     createTestServerScope({

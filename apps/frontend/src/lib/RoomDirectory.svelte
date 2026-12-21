@@ -1,5 +1,6 @@
 <!-- @component Search and filter room groups, change membership and create rooms. -->
 <script lang="ts">
+  import { roomNameValidationError } from '@chatto/client/util/roomName';
   import RoomDirectoryRow from './RoomDirectoryRow.svelte';
   import { getLocale } from '$lib/i18n/runtime';
   import type { ActiveCallRoomsState } from '$lib/state/server/activeCallRooms';
@@ -36,8 +37,7 @@
   let creation = $state<{ group: { id: string; name: string }; name: string } | null>(null);
   function openCreateRoom(group: { id: string; name: string }) {
     closeGroupMenu();
-    const name = searchQuery.trim();
-    creation = { group: { id: group.id, name: group.name }, name };
+    creation = { group: { id: group.id, name: group.name }, name: proposedName };
   }
   function openCreatedRoom(roomId: string, settings = false) {
     creation = null;
@@ -49,6 +49,7 @@
     );
   }
   let searchQuery = $state('');
+  const proposedName = $derived(roomNameValidationError(searchQuery) ? '' : searchQuery.trim());
   /** Membership filter. Rows stay in "All" when the viewer joins or leaves them. */
   let membershipFilter = $state<'all' | 'joined' | 'not_joined'>('all');
   // --- Derived data ---
@@ -218,11 +219,13 @@
       </ul>
     {:else}
       <p id={hintId} class="px-4 py-3 text-sm wrap-anywhere text-muted">
-        {#if searchQuery.trim()}
+        {#if proposedName}
           {@const [before, after] = m('room.directory.group_no_match_named', {
             name: '{name}'
           }).split('{name}')}
-          {before}<bdi>{searchQuery.trim()}</bdi>{after}
+          {before}<bdi>{proposedName}</bdi>{after}
+        {:else if searchQuery.trim()}
+          {m('room.directory.no_results')}
         {:else}
           {m('room.directory.group_empty')}
         {/if}
