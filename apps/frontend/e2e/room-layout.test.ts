@@ -810,6 +810,14 @@ test.describe('Room Layout', () => {
           await page.reload();
           await expect(rows).toHaveText([/Second/, /workshop/]);
           expect(await order(other.id)).toEqual(['First']);
+          await page.getByRole('button', { name: 'Actions for workshop' }).tap();
+          await sheet.getByText('Move to group…').tap();
+          await page.locator('#destination-group').selectOption({ label: 'Other' });
+          await Promise.all([moved(), page.getByRole('button', { name: 'Move room' }).tap()]);
+          await page.reload();
+          await expect(rows).toHaveText([/Second/]);
+          expect(await order(group.id)).toEqual(['invisible', 'Second']);
+          expect(await order(other.id)).toEqual(['First', 'workshop']);
         });
       });
     });

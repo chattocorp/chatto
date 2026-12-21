@@ -1,7 +1,7 @@
 <!-- @component Immediate relative moves for the rooms and links visible to this group manager. -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { focusIfLost } from '$lib/utils/focusIfLost';
+  import { focusIfLost, rememberActionFocus } from '$lib/utils/focusIfLost';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { serverIdToSegment } from '$lib/navigation';
@@ -135,7 +135,7 @@
     if (!target || !dialog || saving) return;
     const { entry } = target;
     const kind = dialog.kind;
-    const trigger = document.activeElement;
+    const restoreFocus = rememberActionFocus();
     const archiveIndex = archived.findIndex((item) => item.id === target?.id);
     saving = true;
     try {
@@ -173,10 +173,7 @@
       );
     } finally {
       saving = false;
-      if (dialog && trigger instanceof HTMLElement) {
-        await tick();
-        focusIfLost(trigger);
-      }
+      await restoreFocus();
     }
   }
 </script>
@@ -280,7 +277,9 @@
           {#if item.entry.kind === 'room' && item.entry.manageable}
             <Button
               bind:element={archivedButtons[item.id]}
-              label={m('admin.rooms_admin.unarchive_named', { room: roomReference(item.name) })}
+              label={m('admin.rooms_admin.unarchive_named', {
+                room: roomReference(item.entry.room.name)
+              })}
               variant="ghost"
               size="compact"
               onclick={() => (dialog = { kind: 'unarchive', id: item.id, archived: true })}

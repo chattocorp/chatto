@@ -2,12 +2,14 @@
 <script lang="ts">
   import { Code, isConnectCode } from '@chatto/client/api/connect';
   import { tick } from 'svelte';
+  import { rememberActionFocus } from '$lib/utils/focusIfLost';
   import { resolve } from '$app/paths';
   import {
     ConfirmDialog,
     EmptyState,
     FormDialog,
     LoadingDots,
+    LoadRetry,
     PaneHeader,
     PaneContent,
     Panel,
@@ -85,6 +87,7 @@
   }
   async function deleteGroup() {
     if (!target) return;
+    const restoreFocus = rememberActionFocus();
     saving = true;
     try {
       await layout.deleteGroup(target.id);
@@ -98,6 +101,7 @@
       );
     } finally {
       saving = false;
+      await restoreFocus();
     }
   }
 </script>
@@ -120,11 +124,10 @@
   <PaneHeader title={m('admin.rooms_admin.title')} subtitle={m('admin.rooms_admin.subtitle')} />
   <PaneContent>
     <div class="flex flex-col gap-6">
-      {#if layout.error && !layout.initialized}<EmptyState title={errorMessage(layout.error)}
-          ><Button variant="secondary" onclick={() => void layout.refresh()}
-            >{m('common.retry')}</Button
-          ></EmptyState
-        >
+      {#if layout.error && !layout.initialized}<LoadRetry
+          message={errorMessage(layout.error)}
+          onretry={() => layout.refresh()}
+        />
       {:else if !layout.initialized}<LoadingDots
           class="h-48"
           label={m('admin.rooms_admin.loading')}

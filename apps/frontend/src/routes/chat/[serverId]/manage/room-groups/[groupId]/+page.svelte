@@ -9,6 +9,7 @@
   import { toast } from '$lib/ui/toast';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { tick } from 'svelte';
+  import { focusIfLost, rememberActionFocus } from '$lib/utils/focusIfLost';
 
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import UnsavedChangesGuard from '$lib/components/UnsavedChangesGuard.svelte';
@@ -20,6 +21,7 @@
   type SettingsSection = { hasChanges(): boolean };
   let generalSection = $state<SettingsSection>();
   let confirm = $state(false);
+  let deleteHint = $state<HTMLParagraphElement>();
   let deleting = $state(false);
   let deleted = $state(false);
   const blocked = $derived(
@@ -30,8 +32,16 @@
       !!detail.layout.items.length ||
       !!detail.layout.archived.length
   );
+  // reactive-escape-hatch: announce when a live update invalidates an open confirmation and restore focus.
+  $effect(() => {
+    if (!confirm || !blocked || deleting) return;
+    confirm = false;
+    toast.error(m('admin.layout.blocked'));
+    void tick().then(() => focusIfLost(deleteHint));
+  });
   async function remove() {
     if (blocked) return;
+    const restoreFocus = rememberActionFocus();
     const href = detail.backHref;
     deleting = true;
     try {
@@ -51,6 +61,7 @@
       );
     } finally {
       deleting = false;
+      await restoreFocus();
     }
   }
 </script>
@@ -72,14 +83,16 @@
 {/if}
 
 <Panel title={m('room.management.delete_group')}>
-  <p class="mb-4 text-sm text-muted">{m('admin.layout.delete_hint')}</p>
+  <p bind:this={deleteHint} tabindex="-1" class="mb-4 text-sm text-muted">
+    {m('admin.layout.delete_hint')}
+  </p>
   <Button
     disabled={blocked || detail.saving}
     variant="danger-secondary"
     onclick={() => (confirm = true)}>{m('room.management.delete_group')}</Button
   >
 </Panel>
-{#if confirm && !blocked}<ConfirmDialog
+{#if confirm}<ConfirmDialog
     title={m('room.management.delete_group')}
     actionLabel={m('room.management.delete_group')}
     loading={deleting}

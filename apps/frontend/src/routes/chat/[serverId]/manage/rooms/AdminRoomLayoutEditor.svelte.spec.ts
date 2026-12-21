@@ -32,16 +32,32 @@ it('links to group layouts and saves a relative group move', async () => {
 it('explains a nonempty group rejection even when the last snapshot looked empty', async () => {
   await loadLocaleMessages('en-GB');
   const error = vi.spyOn(toast, 'error').mockReturnValue('error');
-  const deleteRoomGroup = vi
-    .fn()
-    .mockRejectedValue(new ConnectError('nonempty', Code.FailedPrecondition));
+  const pending = Promise.withResolvers<void>();
+  const deleteRoomGroup = vi.fn().mockReturnValue(pending.promise);
   const layout = new AdminRoomLayoutStore({ deleteRoomGroup } as unknown as AdminRoomLayoutAPI);
   layout.initialized = true;
   layout.groups = [{ id: 'team', name: 'Team', items: [], rooms: [], canCreateRoom: true }];
   const view = render(Editor, { layout, serverSegment: '-' });
   await view.getByRole('button', { name: 'Actions for Team' }).click();
   await view.getByRole('menuitem', { name: 'Delete group' }).click();
-  await view.getByRole('button', { name: 'Delete group' }).click();
+  const action = view.getByRole('button', { name: 'Delete group' });
+  await action.click();
+  await expect.element(action).toBeDisabled();
+  pending.reject(new ConnectError('nonempty', Code.FailedPrecondition));
+  await expect.element(action).toHaveFocus();
   expect(error).toHaveBeenCalledWith(expect.stringContaining('may not be visible to you'));
   error.mockRestore();
+});
+
+it('retries the initial load from the shared load error state', async () => {
+  await loadLocaleMessages('en-GB');
+  const listRoomGroups = vi
+    .fn()
+    .mockResolvedValue([{ id: 'team', name: 'Team', items: [], rooms: [] }]);
+  const layout = new AdminRoomLayoutStore({ listRoomGroups } as unknown as AdminRoomLayoutAPI);
+  layout.error = new Error('offline');
+  const view = render(Editor, { layout, serverSegment: '-' });
+  await view.getByRole('alert').getByRole('button', { name: 'Try Again' }).click();
+  await expect.element(view.getByRole('link', { name: 'Team' })).toBeVisible();
+  expect(listRoomGroups).toHaveBeenCalledOnce();
 });

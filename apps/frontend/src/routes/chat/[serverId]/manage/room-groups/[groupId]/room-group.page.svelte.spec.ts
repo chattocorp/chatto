@@ -1,3 +1,4 @@
+import { Code, ConnectError } from '@connectrpc/connect';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RealtimeProjectionUpdate } from '@chatto/client/realtime/eventBus';
 import { flushSync } from 'svelte';
@@ -281,6 +282,77 @@ describe('room-group management query lifecycle', () => {
     expect(container.textContent).toContain('Read only');
     expect(container.querySelectorAll('[data-handle]')).toHaveLength(0);
     expect(mocks.refreshLayout).not.toHaveBeenCalled();
+  });
+
+  it('uses the unnamed private room reference without a channel prefix', async () => {
+    routeId += '/layout';
+    mocks.listRooms.mockResolvedValue([
+      { id: 'private', name: '', isPrivate: true, groupId: 'group-a', canManageRoom: true }
+    ]);
+    const view = render(RoomGroupPage);
+    await expect
+      .element(view.getByRole('button', { name: 'Unarchive room Group conversation', exact: true }))
+      .toBeVisible();
+  });
+
+  it('keeps visible archives after a failed background read but clears them on access loss', async () => {
+    routeId += '/layout';
+    mocks.listRooms.mockResolvedValue([
+      { id: 'old', name: 'Old', groupId: 'group-a', canManageRoom: true }
+    ]);
+    const view = render(RoomGroupPage);
+    const action = view.getByRole('button', { name: 'Unarchive room #Old' });
+    await expect.element(action).toBeVisible();
+    mocks.listRooms.mockRejectedValueOnce(new ConnectError('not ready', Code.FailedPrecondition));
+    dispatchGroups(['group-a']);
+    await vi.waitFor(() => expect(mocks.listRooms).toHaveBeenCalledTimes(2));
+    await settle();
+    await expect.element(action).toBeVisible();
+    mocks.listRooms.mockRejectedValueOnce(new ConnectError('denied', Code.PermissionDenied));
+    dispatchGroups(['group-a']);
+    await expect.element(view.getByText('Could not load archived rooms.')).toBeVisible();
+    await expect.element(action).not.toBeInTheDocument();
+  });
+
+  it('explains why an open delete confirmation closed when a link arrives', async () => {
+    const navigation = $state({
+      rooms: [],
+      roomGroups: [
+        {
+          id: 'group-a',
+          viewerCanManageGroup: true,
+          items: [] as {
+            id: string;
+            type: string;
+            link: { id: string; label: string; url: string };
+          }[]
+        }
+      ]
+    });
+    createTestServerScope({
+      serverId: 'server-a',
+      store: { navigation, adminRoomLayout: { refresh: mocks.refreshLayout } }
+    });
+    const view = render(RoomGroupPage);
+    const button = view.getByRole('button', { name: 'Delete group' });
+    await button.click();
+    await expect.element(view.getByRole('dialog')).toBeVisible();
+    navigation.roomGroups[0].items.push({
+      id: 'link:docs',
+      type: 'link',
+      link: { id: 'docs', label: 'Docs', url: '/docs' }
+    });
+    await expect.element(view.getByRole('dialog')).not.toBeInTheDocument();
+    await expect.element(button).toBeDisabled();
+    await expect
+      .element(view.getByText('You can delete a group only when it has no rooms or links.'))
+      .toHaveFocus();
+    expect(mocks.error).toHaveBeenCalledWith(
+      expect.stringContaining('This group still has rooms or links.')
+    );
+    navigation.roomGroups[0].items = [];
+    await expect.element(button).toBeEnabled();
+    await expect.element(view.getByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('redirects a permission manager away from Layout', async () => {

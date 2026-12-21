@@ -131,7 +131,7 @@ export function roomGroupLayout(scope: ServerScope, groupId: () => string, enabl
       return !admin && archives.isPending;
     },
     get archiveError() {
-      return !admin && archives.error;
+      return !admin && archives.data === undefined && archives.error;
     },
     get canCreate() {
       return !!group?.viewerCanCreateRoom;
