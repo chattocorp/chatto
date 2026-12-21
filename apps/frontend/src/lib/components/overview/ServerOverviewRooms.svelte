@@ -21,6 +21,8 @@
     activeCallRooms?: Pick<ActiveCallRoomsState, 'has'>;
   } = $props();
 
+  let showAllLink = $state<HTMLButtonElement | HTMLAnchorElement>();
+
   // isJoined includes justJoinedIds, but the projection clears that overlay on
   // acknowledgement. Keep only positions for this visit, never copies of rooms.
   const positions = new SvelteMap<string, number>();
@@ -57,6 +59,7 @@
 <Panel title={m('chat.overview.rooms_to_join')} count={candidates.length} compactActions noPadding>
   {#snippet actions()}
     <Button
+      bind:element={showAllLink}
       variant="ghost"
       size="compact"
       href={resolve('/chat/[serverId]/rooms', { serverId: serverSegment })}
@@ -75,6 +78,7 @@
           {directory}
           {serverSegment}
           activeCall={activeCallRooms?.has(room.id)}
+          focusFallback={() => showAllLink?.focus()}
           onjoin={() => positions.set(room.id, index)}
         />
       {/each}

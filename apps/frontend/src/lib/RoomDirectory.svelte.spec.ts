@@ -384,6 +384,26 @@ describe('RoomDirectory', () => {
     await expect.poll(visibleLabel).toEqual(['Leave']);
   });
 
+  it.each(['All', 'Joined'])('restores focus after confirming Leave under %s', async (filter) => {
+    const { getByRole } = render(Harness, {
+      initialRooms: [room('design')],
+      joinedRooms: [joined('design')]
+    });
+    if (filter === 'Joined') await getByRole('radio', { name: filter, exact: true }).click();
+    (getByRole('link', { name: 'design' }).element() as HTMLElement).focus();
+    await userEvent.keyboard('{Tab}');
+    await expect.element(getByRole('button', { name: 'Joined: leave design' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect.element(getByRole('button', { name: 'Leave room' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect.element(getByRole('dialog')).not.toBeInTheDocument();
+    await expect
+      .element(
+        filter === 'Joined' ? getByRole('textbox') : getByRole('button', { name: 'Join design' })
+      )
+      .toHaveFocus();
+  });
+
   it('widens the status column for long translations instead of overflowing', async () => {
     await loadLocaleMessages('ru-RU');
     try {

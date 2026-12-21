@@ -86,7 +86,11 @@ export class RoomDirectoryStore {
         isPrivate: room.isPrivate,
         isConversation: room.isConversation,
         format: room.format,
-        viewerCanJoinRoom: room.viewerCanJoinRoom,
+        // A projected member has canJoinRoom=false. Bridge a confirmed leave
+        // until its membership update arrives using the server's rejoin decision.
+        viewerCanJoinRoom:
+          room.viewerCanJoinRoom ||
+          (room.viewerCanRejoin === true && this.justLeftIds.has(room.id)),
         viewerInvitation: room.viewerInvitation,
         createdAt: room.createdAt
       }));

@@ -18,16 +18,21 @@
     directory,
     serverSegment,
     activeCall = false,
+    focusFallback,
     onjoin
   }: {
     room: DirectoryRoom;
     directory: RoomDirectoryStore;
     serverSegment: string;
     activeCall?: boolean;
+    /** Return focus to the list owner if leaving removes the row or its action. */
+    focusFallback: () => void;
     /** Reserve this row's position before membership updates arrive. */
     onjoin?: () => void;
   } = $props();
 
+  let statusControl = $state<HTMLButtonElement | HTMLAnchorElement>();
+  let roomLink = $state<HTMLAnchorElement>();
   let leaveConfirmVisible = $state(false);
   const icon = $derived(roomIcon(room));
   const iconLabel = $derived(icon.labelKey ? m(icon.labelKey) : undefined);
@@ -44,10 +49,8 @@
         : undefined
   );
 
-  async function handleJoin(event: MouseEvent) {
-    const button = event.currentTarget as HTMLButtonElement;
-    const row = button.closest('li');
-    const restoreFocus = document.activeElement === button;
+  async function handleJoin() {
+    const restoreFocus = document.activeElement === statusControl;
     onjoin?.();
     const result = await directory.joinRoom(room.id);
     if (result.ok) {
@@ -64,7 +67,7 @@
     // The disabled Join button loses focus. Do not disturb a viewer who moved on.
     await tick();
     if (restoreFocus && document.activeElement === document.body) {
-      row?.querySelector<HTMLElement>('a,button')?.focus({ preventScroll: true });
+      (roomLink ?? statusControl)?.focus({ preventScroll: true });
     }
   }
 
@@ -86,6 +89,12 @@
       toast.error(m(isConversation ? 'room.conversation.leave_failed' : 'room.leave.failed'));
       console.error('Error leaving room:', result.error);
     }
+
+    // The dialog's trigger was disabled during Leave and may have been replaced.
+    await tick();
+    if (document.activeElement !== document.body) return;
+    if (statusControl?.isConnected) statusControl.focus({ preventScroll: true });
+    else focusFallback();
   }
 </script>
 
@@ -113,6 +122,7 @@
   <div class="flex min-w-0 flex-1 items-center gap-1.5">
     {#if linked}
       <a
+        bind:this={roomLink}
         title={room.name}
         href={resolve('/chat/[serverId]/[roomId]', { serverId: serverSegment, roomId: room.id })}
         class="min-w-0 truncate font-semibold text-text-top after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-action"
@@ -179,6 +189,7 @@
     {:else if joined}
       <div class="group/leave relative z-10">
         <Button
+          bind:element={statusControl}
           variant="danger-ghost"
           size="xs"
           loading={leaving}
@@ -217,6 +228,7 @@
       </Pill>
     {:else if room.viewerCanJoinRoom || joining}
       <Button
+        bind:element={statusControl}
         variant="secondary"
         size="xs"
         loading={joining}

@@ -1,6 +1,6 @@
 import '../../../app.css';
 import { describe, it, expect, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { RoomKind } from '@chatto/client/api/roomDirectory';
 import type { RoomsListItem } from '$lib/state/server/navigation';
@@ -52,6 +52,34 @@ describe('ServerOverviewRooms', () => {
     await expect.element(page.getByText("You've joined every room you can join.")).toBeVisible();
     await expect.element(getByRole('textbox')).not.toBeInTheDocument();
   });
+
+  it.each([true, false])(
+    'restores focus after leaving a held row (can rejoin: %s)',
+    async (canRejoin) => {
+      const design = $state(room('design'));
+      const { getByRole, directory } = preview([design]);
+      await getByRole('button', { name: 'Join design' }).click();
+      await expect.element(getByRole('link', { name: 'design' })).toHaveFocus();
+      // The projected member cannot join again until the leave is confirmed.
+      design.viewerIsMember = true;
+      design.viewerCanJoinRoom = false;
+      design.viewerCanRejoin = canRejoin;
+      directory.acknowledgeMembership('design', true);
+      await userEvent.keyboard('{Tab}');
+      await expect.element(getByRole('button', { name: 'Joined: leave design' })).toHaveFocus();
+      await userEvent.keyboard('{Enter}');
+      await expect.element(getByRole('button', { name: 'Leave room' })).toHaveFocus();
+      await userEvent.keyboard('{Enter}');
+      await expect.element(getByRole('dialog')).not.toBeInTheDocument();
+      await expect
+        .element(
+          canRejoin
+            ? getByRole('button', { name: 'Join design' })
+            : getByRole('link', { name: 'Show all rooms' })
+        )
+        .toHaveFocus();
+    }
+  );
 
   it('ranks five actionable rooms and holds a joined row in place for one Overview visit', async () => {
     const invite = {

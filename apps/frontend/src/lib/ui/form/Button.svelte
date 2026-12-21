@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
 
   let {
+    element = $bindable(),
     type = 'button',
     variant = 'action',
     size = 'md',
@@ -21,6 +22,8 @@
     title,
     children
   }: {
+    /** The rendered control, for callers that manage focus. */
+    element?: HTMLButtonElement | HTMLAnchorElement;
     type?: 'button' | 'submit' | 'reset';
     /**
      * `danger-ghost` rests like a quiet ghost button and turns danger on hover,
@@ -112,6 +115,7 @@
 {#if href}
   <!-- eslint-disable svelte/no-navigation-without-resolve -- href is a prop; callers pass resolved app paths or external URLs -->
   <a
+    bind:this={element}
     {href}
     {download}
     target={opensInNewTab ? '_blank' : undefined}
@@ -144,6 +148,7 @@
   <!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
   <button
+    bind:this={element}
     {type}
     {form}
     onclick={handleClick}

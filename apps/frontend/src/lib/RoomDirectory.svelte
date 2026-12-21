@@ -31,6 +31,7 @@
     serverSegment: string;
   } = $props();
 
+  let searchInput = $state<HTMLInputElement>();
   const searchInputId = $props.id();
   let creation = $state<{ group: { id: string; name: string }; name: string } | null>(null);
   function openCreateRoom(group: { id: string; name: string }) {
@@ -118,7 +119,7 @@
         if (creationGroups.length < 2) groupMenu = null;
         if (document.activeElement !== document.body) return;
         if (!previousIds.some((id) => !creationGroups.some((group) => group.id === id))) return;
-        const target = trigger?.isConnected ? trigger : document.getElementById(searchInputId);
+        const target = trigger?.isConnected ? trigger : searchInput;
         target?.focus({ preventScroll: true });
       });
     };
@@ -210,6 +211,7 @@
             {room}
             {directory}
             {serverSegment}
+            focusFallback={() => searchInput?.focus()}
             activeCall={activeCallRooms?.has(room.id)}
           />
         {/each}
@@ -232,6 +234,7 @@
 <div {@attach recoverCreationFocus} class="mb-6 flex flex-wrap items-center gap-3">
   <div class="min-w-[min(100%,16rem)] flex-1">
     <TextInput
+      bind:element={searchInput}
       id={searchInputId}
       label={m('room.directory.search_placeholder')}
       labelHidden
