@@ -66,8 +66,4 @@
 
 <Story name="Room rows" asChild><Harness {...props} /></Story>
 <Story name="Narrow rows" asChild><div class="max-w-sm"><Harness {...props} /></div></Story>
-<Story name="Rooms to join" asChild
-  ><div class="max-w-lg"><Harness {...props} overview /></div></Story
->
-<Story name="Empty preview" asChild><Harness initialRooms={[]} overview /></Story>
 <Story name="Loading" asChild><Harness initialRooms={[]} loading /></Story>

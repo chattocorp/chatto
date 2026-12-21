@@ -1,40 +1,29 @@
 <!--
 @component
 
-Fixture for the directory and its Overview preview. Constructs a real command store over
+Fixture for the room directory. Constructs a real command store over
 a fixture navigation view so component tests do not need a realtime transport.
 -->
 <script lang="ts">
   import { RoomKind } from '@chatto/client/api/roomDirectory';
   import type { RoomsListItem, RoomsListGroup } from '$lib/state/server/navigation';
-  import { RoomDirectoryStore, type DirectoryRoom } from '$lib/state/server/roomDirectory';
-  import ServerOverviewRooms from './components/overview/ServerOverviewRooms.svelte';
+  import type { DirectoryRoom } from '$lib/state/server/roomDirectory';
+  import { createTestRoomDirectory } from '$lib/test-utils/roomDirectory';
   import RoomDirectory from './RoomDirectory.svelte';
 
   let {
     initialRooms,
-    overview = false,
     loading = false,
     activeCallId,
     joinedRooms = [],
     roomGroups = null
   }: {
     initialRooms: DirectoryRoom[];
-    overview?: boolean;
     loading?: boolean;
     activeCallId?: string;
     joinedRooms?: RoomsListItem[];
     roomGroups?: RoomsListGroup[] | null;
   } = $props();
-
-  const stubRoomAPI = {
-    joinRoom: async () => null,
-    leaveRoom: async () => true,
-    joinGroup: async () => []
-  };
-  const stubMemberDirectoryAPI = {
-    listRoomMembers: async () => ({ members: [], totalCount: 0, hasMore: false })
-  };
 
   const navigation = {
     get rooms() {
@@ -66,11 +55,7 @@ a fixture navigation view so component tests do not need a realtime transport.
     }
   };
   const activeCallRooms = { has: (id: string) => activeCallId === id };
-  const directory = new RoomDirectoryStore(navigation, stubMemberDirectoryAPI, stubRoomAPI);
+  const directory = createTestRoomDirectory(navigation);
 </script>
 
-{#if overview}
-  <ServerOverviewRooms {directory} {activeCallRooms} serverSegment="-" />
-{:else}
-  <RoomDirectory {directory} {activeCallRooms} serverSegment="-" />
-{/if}
+<RoomDirectory {directory} {activeCallRooms} serverSegment="-" />

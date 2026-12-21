@@ -1,39 +1,13 @@
 import '../../../app.css';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { RoomKind } from '@chatto/client/api/roomDirectory';
 import type { RoomsListItem } from '$lib/state/server/navigation';
-import { RoomDirectoryStore } from '$lib/state/server/roomDirectory';
+import { previewDirectory, previewRoom as room } from '$lib/test-utils/roomDirectory';
 import ServerOverviewRooms from './ServerOverviewRooms.svelte';
 
-function room(id: string, overrides: Partial<RoomsListItem> = {}): RoomsListItem {
-  return {
-    id,
-    name: id,
-    type: RoomKind.CHANNEL,
-    isUniversal: false,
-    viewerCanJoinRoom: true,
-    viewerIsMember: false,
-    viewerCanManageRoom: false,
-    viewerNotificationCount: 0,
-    viewerImportantNotificationCount: 0,
-    members: [],
-    ...overrides
-  };
-}
-
 function preview(rooms: RoomsListItem[], isInitialLoading = false) {
-  const directory = new RoomDirectoryStore(
-    {
-      rooms,
-      roomGroups: [],
-      isInitialLoading,
-      isRoomMember: (id) => rooms.some((room) => room.id === id && room.viewerIsMember)
-    },
-    { listRoomMembers: vi.fn() },
-    { joinRoom: vi.fn().mockResolvedValue(null), leaveRoom: vi.fn(), joinGroup: vi.fn() }
-  );
+  const directory = previewDirectory(rooms, isInitialLoading);
   return { directory, ...render(ServerOverviewRooms, { directory, serverSegment: '-' }) };
 }
 
