@@ -13,7 +13,7 @@ import { loadLocaleMessages, m } from '$lib/i18n/messages';
 import { setReactiveLocale } from '$lib/i18n/state.svelte';
 import type { JumpToMessageState } from '$lib/state/room';
 import { createTestServerScope } from '$lib/test-utils/serverScope.svelte';
-import { ReactiveMap } from '@chatto/client/reactivity';
+import { ReactiveMap, signal } from '@chatto/client/reactivity';
 import { Room } from '@chatto/api-types/api/v1/rooms_pb';
 import { RoomWithViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
 
@@ -299,7 +299,7 @@ describe('EventList read position', () => {
         props: {
           eventIds: ['msg-a', 'msg-b'],
           scrollToEventId: null,
-          isJumpedMode: true,
+          isCurrent: false,
           onReadPosition
         }
       });
@@ -368,28 +368,34 @@ describe('EventList jump completion', () => {
       requestFrame.mockRestore();
     }
   });
-  it('releases interrupted forward pagination when the snapshot viewport is restored', async () => {
-    let jumpState!: JumpToMessageState;
+  it('can page again after recovery supersedes a forward read', async () => {
+    const pending = Promise.withResolvers<{ status: 'superseded' }>();
+    const onLoadNewer = vi.fn(() => pending.promise);
     const rendered = render(EventListTestHarness, {
       props: {
-        eventIds: [],
+        eventIds: ['old'],
         scrollToEventId: null,
-        isLoading: true,
-        recoveryViewport: { eventId: 'msg-anchor', offset: 17, hasNewer: true },
-        onComposerReady: (context) => {
-          jumpState = context.jumpState;
-          jumpState.isJumpedMode = true;
-          // Snapshot invalidation prevents the old request's finally block
-          // from changing pagination state for the replacement window.
-          jumpState.isLoadingNewer = true;
-        }
+        isCurrent: false,
+        onLoadNewer
       }
     });
+    const scroll = () =>
+      page.getByTestId('virtualizer-scroll-index').element().dispatchEvent(new Event('scroll'));
+    scroll();
+    scroll();
+    expect(onLoadNewer).toHaveBeenCalledOnce();
+    await rendered.rerender({
+      eventIds: [],
+      isLoading: true,
+      recoveryViewport: { eventId: 'msg-anchor', offset: 17 }
+    });
     await rendered.rerender({ eventIds: ['msg-anchor'], isLoading: false });
-    await expect.element(page.getByTestId('virtualizer-scroll-offset')).toHaveTextContent('17');
-    expect(jumpState.isLoadingNewer).toBe(false);
-    expect(jumpState.isJumpedMode).toBe(true);
-    expect(jumpState.hasReachedEnd).toBe(false);
+    await vi.waitFor(() =>
+      expect(page.getByTestId('recovery-anchor').element().textContent).toBe('')
+    );
+    scroll();
+    expect(onLoadNewer).toHaveBeenCalledTimes(2);
+    pending.resolve({ status: 'superseded' });
   });
   it('shows the loading indicator until the first page arrives', async () => {
     const rendered = render(EventListTestHarness, {
@@ -482,14 +488,14 @@ describe('EventList jump completion', () => {
         eventIds: [],
         scrollToEventId: null,
         isLoading: true,
-        recoveryViewport: { eventId: 'msg-anchor', offset: 17, hasNewer: true }
+        recoveryViewport: { eventId: 'msg-anchor', offset: 17 }
       }
     });
     await rendered.rerender({
       eventIds: ['msg-before', 'msg-anchor', 'msg-after'],
       scrollToEventId: null,
       isLoading: false,
-      recoveryViewport: { eventId: 'msg-anchor', offset: 17, hasNewer: true }
+      recoveryViewport: { eventId: 'msg-anchor', offset: 17 }
     });
     await expect.element(page.getByText('msg-anchor', { exact: true })).toBeVisible();
     await expect
@@ -671,6 +677,132 @@ describe('EventList jump completion', () => {
     expect(loadLatest).not.toHaveBeenCalled();
   });
 
+  it('reloads history after a second jump misses its target', async () => {
+    let jumpState!: JumpToMessageState;
+    const loadLatest = vi.fn(async () => true);
+    render(EventListTestHarness, {
+      props: {
+        eventIds: ['old'],
+        scrollToEventId: 'old',
+        isCurrent: false,
+        onJumpToPresent: loadLatest,
+        onComposerReady: (context) => {
+          jumpState = context.jumpState;
+        }
+      }
+    });
+    const button = page.getByTestId('jump-to-present');
+    await expect.element(button).toBeVisible();
+    await expect(jumpState.jumpToMessage('missing')).resolves.toBe(false);
+    await tick();
+    (button.element() as HTMLButtonElement).click();
+    expect(loadLatest).toHaveBeenCalledOnce();
+  });
+
+  it('supersedes a pending historical read when the reader returns to present', async () => {
+    const loadLatest = vi.fn(async () => true);
+    const view = render(EventListTestHarness, {
+      props: {
+        eventIds: ['latest'],
+        scrollToEventId: 'latest',
+        onJumpToPresent: loadLatest
+      }
+    });
+    const button = page.getByTestId('jump-to-present');
+    await expect.element(button).toBeVisible();
+    // A second jump has started but its page has not arrived yet.
+    await view.rerender({ isLoading: true, scrollToEventId: null });
+    (button.element() as HTMLButtonElement).click();
+    expect(loadLatest).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the button at the bottom of a historical window', async () => {
+    const completed = vi.fn();
+    render(EventListTestHarness, {
+      props: {
+        eventIds: ['old'],
+        scrollToEventId: 'old',
+        isCurrent: false,
+        onComplete: completed
+      }
+    });
+    const button = page.getByTestId('jump-to-present');
+    await expect.element(button).toBeVisible();
+    const element = button.element();
+    await vi.waitFor(() => expect(completed).toHaveBeenCalledWith(true, 'old', null));
+    // A button that is fading out is still visible but no longer clickable.
+    expect(element).not.toHaveAttribute('inert');
+    await expect.element(button).toBeVisible();
+  });
+
+  it('keeps the reader in place when the last newer page extends past the viewport', async () => {
+    const onReachedBottom = vi.fn();
+    const pending = Promise.withResolvers<{ status: 'loaded'; hasNewer: boolean }>();
+    const onLoadNewer = vi.fn(() => pending.promise);
+    setVirtualizerScrollOffset(400);
+    try {
+      const view = render(EventListTestHarness, {
+        props: {
+          eventIds: ['old'],
+          scrollToEventId: null,
+          recoveryViewport: { eventId: 'old', offset: 0 },
+          isCurrent: false,
+          onReachedBottom,
+          onLoadNewer
+        }
+      });
+      await vi.waitFor(() =>
+        expect(page.getByTestId('recovery-anchor').element().textContent).toBe('')
+      );
+      page.getByTestId('virtualizer-scroll-index').element().dispatchEvent(new Event('scroll'));
+      expect(onLoadNewer).toHaveBeenCalledOnce();
+      await view.rerender({ eventIds: ['old', 'latest'], isCurrent: true });
+      pending.resolve({ status: 'loaded', hasNewer: false });
+      await tick();
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      expect(onReachedBottom).not.toHaveBeenCalled();
+      await expect
+        .element(page.getByTestId('jump-to-present'))
+        .toHaveTextContent(m('room.jump_to_present'));
+    } finally {
+      setVirtualizerScrollOffset(700);
+    }
+  });
+
+  it('retries the bottom scroll when a snapshot finishes with the same rows', async () => {
+    const recovering = signal(false);
+    createTestServerScope({
+      store: {
+        realtimeSync: {
+          get isRecoveringSnapshot() {
+            return recovering.get();
+          }
+        }
+      },
+      ui: { activeCallRooms: { getCallId: () => null } }
+    });
+    const view = render(EventListTestHarness, {
+      props: { eventIds: ['msg'], scrollToEventId: 'msg' }
+    });
+    const button = page.getByTestId('jump-to-present');
+    await expect.element(button).toBeVisible();
+    recovering.set(true);
+    await tick();
+    const scroller = view.container.querySelector<HTMLElement>(
+      '[data-testid="messages-container"]'
+    )!;
+    const bottom = vi.spyOn(scroller, 'scrollTop', 'set');
+    try {
+      (button.element() as HTMLButtonElement).click();
+      await tick();
+      expect(bottom).not.toHaveBeenCalled();
+      recovering.set(false);
+      await vi.waitFor(() => expect(bottom).toHaveBeenCalledWith(scroller.scrollHeight));
+    } finally {
+      bottom.mockRestore();
+    }
+  });
+
   it('scrolls to present after the latest window finishes loading', async () => {
     let finishLoading: ((loaded: boolean) => void) | undefined;
     const latestLoaded = new Promise<boolean>((resolve) => {
@@ -682,7 +814,7 @@ describe('EventList jump completion', () => {
       props: {
         eventIds: ['msg-target'],
         scrollToEventId: 'msg-target',
-        isJumpedMode: true,
+        isCurrent: false,
         onJumpToPresent,
         onPresentRequested,
         pendingHighlightId: 'suppress-normal-auto-scroll'
@@ -705,14 +837,17 @@ describe('EventList jump completion', () => {
       .element(page.getByTestId('virtualizer-scroll-alignment'))
       .toHaveTextContent('center');
 
-    finishLoading?.(true);
+    // The pane releases the highlight and the store clears its rows for the read.
     await rendered.rerender({
-      eventIds: ['msg-target'],
+      eventIds: [],
+      isLoading: true,
       scrollToEventId: null,
-      isJumpedMode: false,
-      onJumpToPresent,
-      pendingHighlightId: 'suppress-normal-auto-scroll'
+      pendingHighlightId: null
     });
+    scroller.dispatchEvent(new WheelEvent('wheel'));
+    expect(scrollToBottom).not.toHaveBeenCalled();
+    finishLoading?.(true);
+    await rendered.rerender({ eventIds: ['latest'], isLoading: false, isCurrent: true });
     await vi.waitFor(() => expect(scrollToBottom).toHaveBeenCalledWith(scroller.scrollHeight));
     scrollToBottom.mockRestore();
   });

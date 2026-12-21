@@ -32,7 +32,7 @@
     isLoading = false,
     isLoadingMore = false,
     loadError = null,
-    isJumpedMode = false,
+    isCurrent = true,
     onJumpToPresent,
     onPresentRequested,
     pendingHighlightId = null,
@@ -45,6 +45,7 @@
     onReadPosition,
     onReachedBottom,
     onClearAnchor,
+    onLoadNewer,
     onLoadMore
   }: {
     eventIds: string[];
@@ -72,13 +73,13 @@
     isLoading?: boolean;
     isLoadingMore?: boolean;
     loadError?: unknown;
-    isJumpedMode?: boolean;
+    isCurrent?: boolean;
     onJumpToPresent?: () => Promise<boolean>;
     onPresentRequested?: () => void;
     pendingHighlightId?: string | null;
     highlightRequest?: PendingHighlight | null;
     hasReachedStart?: boolean;
-    recoveryViewport?: { eventId: string; offset: number; hasNewer?: boolean } | null;
+    recoveryViewport?: { eventId: string; offset: number } | null;
     unreadAfterEventId?: string | null;
     onComposerReady?: (context: ComposerContext) => void;
     onStoreRead?: () => void;
@@ -87,15 +88,13 @@
     /** Called when the timeline clears the store's anchor. */
     onClearAnchor?: () => void;
     /** Supplies an older page for pagination tests. */
+    onLoadNewer?: MessagesStore['loadNewer'];
     onLoadMore?: () => Promise<void>;
   } = $props();
 
   const composerContext = createComposerContext();
   onMount(() => onComposerReady?.(composerContext));
-  // Production panes drive these through the shared jump state.
-  $effect.pre(() => {
-    composerContext.jumpState.isJumpedMode = isJumpedMode;
-  });
+  // Production panes drive the target through the shared jump state.
   $effect.pre(() => {
     composerContext.jumpState.scrollToEventId = scrollToEventId;
   });
@@ -181,6 +180,10 @@
       return timelineRows.get();
     },
     isDisposed: false,
+    get isCurrent() {
+      return isCurrent && !isLoading && !loadError;
+    },
+    jumpToMessage: async () => ({ status: 'missing' }),
     get isInitialLoading() {
       return isLoading;
     },
@@ -196,14 +199,14 @@
     loadMore: async () => {
       await onLoadMore?.();
     },
-    canLoadNewer: false,
-    loadNewer: async () => ({ status: 'declined' }),
+    get canLoadNewer() {
+      return !!onLoadNewer;
+    },
+    loadNewer: (accept: () => boolean) => onLoadNewer?.(accept),
     jumpToLatest: async () => (await onJumpToPresent?.()) ?? false,
     get recoveryAnchor() {
       onStoreRead?.();
-      return recoveryViewport
-        ? { eventId: recoveryViewport.eventId, hasNewer: recoveryViewport.hasNewer }
-        : null;
+      return recoveryViewport ? { eventId: recoveryViewport.eventId } : null;
     },
     completeRecovery: () => {
       recoveryViewport = null;
@@ -220,6 +223,9 @@
       changed: false
     })
   });
+  composerContext.jumpState.setJumpHandler((id) =>
+    composerContext.jumpState.show(messageStore as unknown as MessagesStore, id)
+  );
   // Keep the recovery offset where the room view keeps it.
   untrack(() => {
     if (recoveryViewport) {

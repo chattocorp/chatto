@@ -152,12 +152,14 @@
   // Includes the settling frame so pagination cannot start another page too early.
   const isLoadingMore = $derived(isLoadingOlder(messageStore));
   const hasReachedStart = $derived(messageStore.hasReachedStart);
-  const isJumpedMode = $derived(jumpState.isJumpedMode);
-  const isLoadingNewer = $derived(jumpState.isLoadingNewer);
-  const hasReachedEnd = $derived(jumpState.hasReachedEnd);
+  // A page cursor alone does not say whether this window reaches the present.
+  const isCurrent = $derived(messageStore.isCurrent);
   const scrollToEventId = $derived(jumpState.scrollToEventId);
   const serverScope = useServerScope();
   const stores = serverScope.store;
+  const canScrollToBottom = $derived(
+    isCurrent && !stores.realtimeSync.isRecoveringSnapshot && !recoveryViewport(messageStore)
+  );
   const currentUser = $derived(stores.currentUser);
   const serverInfo = $derived(stores.serverInfo);
   const roomMembers = $derived(getRoomMentionMembers());
@@ -271,6 +273,10 @@
     });
   });
 
+  // A new conversation or a replacement window can page immediately, even
+  // if the superseded request has not settled yet.
+  let forwardLoad: ReturnType<MessagesStore['loadNewer']> | undefined;
+
   // Feed projection/component inputs into the controller in one ordered
   // transition. DOM and virtualizer state are deliberately excluded.
   // A thread pane keeps this component when the user opens another thread.
@@ -280,16 +286,18 @@
 
   $effect(() => {
     const currentTimelineKey = timelineKey;
-    const jumped = isJumpedMode;
+    const loading = isLoading;
     // Hidden membership activity does not announce new messages. Keep deleted
     // placeholders in this boundary, even when their rows have no visible context.
-    const newestId = activityFilteredEvents.at(-1)?.id ?? null;
+    // A newer page of history is not a new arrival.
+    const newestId = isCurrent ? (activityFilteredEvents.at(-1)?.id ?? null) : null;
     untrack(() => {
-      if (viewport.enterRoom(currentTimelineKey)) {
+      const entered = viewport.enterRoom(currentTimelineKey);
+      if (entered || loading) forwardLoad = undefined;
+      if (entered) {
         expandedSystemEventIds.clear();
         lastReadPosition = null;
       }
-      viewport.observeJumpedMode(jumped);
       // Comparing the newest ID rather than the count keeps prepended
       // pagination rows from looking like newly arrived messages.
       viewport.observeNewestEvent(newestId);
@@ -307,7 +315,7 @@
    */
   function currentReadPosition(): TimelineReadPosition | null {
     if (virtualItems.length === 0) return null;
-    const latest = !isJumpedMode && viewport.shouldScrollToBottom;
+    const latest = isCurrent && viewport.shouldScrollToBottom;
     let index = virtualItems.length - 1;
     if (!latest) {
       if (!virtualizerHandle) return null;
@@ -340,7 +348,7 @@
   // position without a scroll event, for example in a short timeline.
   $effect(() => {
     void virtualItems;
-    void isJumpedMode;
+    void isCurrent;
     void viewport.shouldScrollToBottom;
     void isLoading;
     void stores.realtimeSync.isRecoveringSnapshot;
@@ -433,7 +441,7 @@
           if (!eventIsVisible(target)) continue;
           const distance = distanceFromBottom();
           if (distance === null) return;
-          viewport.settleJump(distance);
+          if (isCurrent) viewport.settleJump(distance);
           reportReadPosition();
           onScrollToEventComplete?.(true, targetId, request);
           return;
@@ -506,7 +514,7 @@
   // shows the first message that arrived while away.
   const unreadEntryLanding = $derived.by(() => {
     if (scrollToEventId || pendingHighlightId) return { timelineKey, skip: true };
-    if (!effectiveUnreadAfterEventId || isJumpedMode) return null;
+    if (!effectiveUnreadAfterEventId || !isCurrent) return null;
     if (!appState.isPresent) return null;
     if (!virtualizerHandle || virtualItems.length === 0) return null;
     if (recoveryViewport(messageStore) || stores.realtimeSync.isRecoveringSnapshot) return null;
@@ -538,10 +546,6 @@
         const { position, index, store } = target;
         if (index >= 0) {
           viewport.beginJump();
-          // Requests for the discarded window cannot release this flag.
-          jumpState.isLoadingNewer = false;
-          jumpState.isJumpedMode = position.hasNewer ?? false;
-          jumpState.hasReachedEnd = !position.hasNewer;
           safeScrollToIndex(index, { align: 'start', offset: position.offset });
           store.completeRecovery();
         } else {
@@ -570,8 +574,7 @@
   }
 
   function requestBottomScroll(): Promise<boolean> | undefined {
-    if (stores.realtimeSync.isRecoveringSnapshot || recoveryViewport(messageStore))
-      return undefined;
+    if (!canScrollToBottom) return undefined;
     if (!scrollContainer || !virtualizerHandle || virtualItems.length === 0) return undefined;
 
     const token = viewport.beginBottomScroll(roomId);
@@ -579,9 +582,7 @@
       continueWhile: () =>
         // Check lifetime before reading derived props from the old room.
         !destroyed &&
-        !stores.realtimeSync.isRecoveringSnapshot &&
-        !recoveryViewport(messageStore) &&
-        viewport.canContinueBottomScroll(token, roomId, isJumpedMode) &&
+        viewport.canContinueBottomScroll(token, roomId, canScrollToBottom) &&
         Boolean(scrollContainer && virtualizerHandle),
       waitForFrame: async () => {
         await tick();
@@ -614,7 +615,7 @@
   // newest visible messages in view. Restores, jumps, and unread landings own
   // the position while they run.
   const anchorTimelineBottom = anchorBottomOnResize({
-    followsBottom: () => viewport.shouldScrollToBottom,
+    followsBottom: () => isCurrent && viewport.shouldScrollToBottom,
     isPaused: () =>
       Boolean(scrollToEventId) ||
       viewport.isUnreadEntryLandingRunning ||
@@ -626,7 +627,7 @@
     // the scroll container. Reuse the cancellable convergence loop for them.
     if (
       viewport.shouldScrollToBottom &&
-      !isJumpedMode &&
+      isCurrent &&
       !isLoadingMore &&
       !scrollToEventId &&
       !pendingHighlightId &&
@@ -645,8 +646,9 @@
   $effect(() => {
     void events.length;
 
-    if (isJumpedMode) return;
-    if (pendingHighlightId) return;
+    // Track recovery even while scrolled up. A click during recovery needs
+    // another attempt when the snapshot settles with unchanged rows.
+    if (!canScrollToBottom || pendingHighlightId) return;
 
     if (virtualItems.length > 0 && virtualizerHandle) {
       const shouldScroll = untrack(() => viewport.shouldScrollToBottom);
@@ -659,31 +661,26 @@
   /** Read the latest window again after a failed read left the timeline empty. */
   function retryLoad() {
     viewport.retryEntry();
-    void jumpState.returnToLatest(messageStore);
+    clearTimelineViewport(messageStore);
+    jumpState.reset();
+    void messageStore.jumpToLatest();
   }
 
-  async function handleJumpToPresentClick() {
+  function handleJumpToPresentClick() {
     onJumpToPresent?.();
-    if (!isJumpedMode) {
-      // The target can already be in the latest window. Cancel its pending
-      // scroll retries before scrolling to the bottom of that same window.
-      jumpState.scrollToEventId = null;
+    jumpState.reset();
+    clearTimelineViewport(messageStore);
+    onReachedBottom?.();
+    if (isCurrent) {
       viewport.requestBottom();
-      onReachedBottom?.();
       void requestBottomScroll();
       return;
     }
-    // The replacement latest window must perform a fresh initial-style bottom
-    // scroll. Virtua otherwise preserves the historical window's offset when
-    // the keyed data is replaced and can leave the user stranded mid-window.
+
+    // This also supersedes an unfinished historical read. The auto-scroll
+    // effect above waits for a current window and a mounted virtualizer.
     viewport.prepareJumpToPresent();
-    onReachedBottom?.();
-    const requestedRoomId = roomId;
-    const intentRevision = viewport.captureIntentRevision();
-    if (!(await jumpState.returnToLatest(messageStore))) return;
-    await tick();
-    if (roomId !== requestedRoomId || !viewport.hasIntentRevision(intentRevision)) return;
-    void requestBottomScroll();
+    void messageStore.jumpToLatest();
   }
 
   // Timestamp of the most recent user-driven scroll signal (wheel or touchmove).
@@ -740,39 +737,29 @@
     if (distance !== null) viewport.reconcileAfterTabResume(distance);
   });
 
-  let forwardLoadInFlight = false;
   let underfilledBackfillInFlight = false;
 
-  function exitJumpedModeAtPresent(bottomDistance: number): boolean {
-    if (scrollToEventId || pendingHighlightId) return false;
-    if (!isJumpedMode || !hasReachedEnd || bottomDistance >= 50) return false;
-
-    viewport.followBottom();
-    onReachedBottom?.();
-    console.debug('[room-refresh] reached present after forward pagination', {
-      roomId,
-      bottomDistance,
-      itemCount: virtualItems.length
-    });
-    jumpState.reset();
-    return true;
-  }
-
-  async function loadNewerAndMaybeExitAtPresent(): Promise<void> {
-    if (forwardLoadInFlight) return;
-
-    forwardLoadInFlight = true;
+  /** Only resume following if the last page left the reader at the bottom. */
+  async function loadNewerAndMaybeFollow(): Promise<void> {
+    if (forwardLoad || !messageStore.canLoadNewer) return;
+    const store = messageStore;
+    const page = store.loadNewer(() => !destroyed && messageStore === store && !isCurrent);
+    forwardLoad = page;
     try {
-      await jumpState.loadNewer(messageStore);
+      const result = await page;
+      if (result.status !== 'loaded' || forwardLoad !== page || destroyed || !isCurrent) return;
       await tick();
       await new Promise((resolve) => requestAnimationFrame(resolve));
+      if (destroyed || forwardLoad !== page || !isCurrent || scrollToEventId || pendingHighlightId)
+        return;
 
-      const nextBottomDistance = distanceFromBottom();
-      if (nextBottomDistance !== null) {
-        exitJumpedModeAtPresent(nextBottomDistance);
+      const distance = distanceFromBottom();
+      if (distance !== null && distance < 50 && !viewport.shouldScrollToBottom) {
+        viewport.followBottom();
+        onReachedBottom?.();
       }
     } finally {
-      forwardLoadInFlight = false;
+      if (forwardLoad === page) forwardLoad = undefined;
     }
   }
 
@@ -783,7 +770,7 @@
       isLoading ||
       isLoadingMore ||
       hasReachedStart ||
-      isJumpedMode ||
+      !isCurrent ||
       underfilledBackfillInFlight
     ) {
       return;
@@ -810,7 +797,7 @@
         isLoading ||
         isLoadingMore ||
         hasReachedStart ||
-        isJumpedMode ||
+        !isCurrent ||
         virtualItems.length === 0
       ) {
         return;
@@ -844,7 +831,7 @@
     void isLoading;
     void isLoadingMore;
     void hasReachedStart;
-    void isJumpedMode;
+    void isCurrent;
     void virtualizerHandle;
 
     void loadOlderIfTimelineNeedsBackfill();
@@ -865,18 +852,21 @@
     const scrollSize = virtualizerHandle.getScrollSize();
     const viewportSize = virtualizerHandle.getViewportSize();
     const index = virtualizerHandle.findItemIndex(offset);
-    const scrollResult = viewport.observeScroll({
-      offset,
-      scrollSize,
-      viewportSize,
-      firstVisibleAt: findFirstVisibleDate(virtualItems, index),
-      now: Date.now()
-    });
+    const scrollResult = viewport.observeScroll(
+      {
+        offset,
+        scrollSize,
+        viewportSize,
+        firstVisibleAt: findFirstVisibleDate(virtualItems, index),
+        now: Date.now()
+      },
+      isCurrent
+    );
     const { distanceFromBottom } = scrollResult;
     const anchor = findViewportAnchor(virtualItems, index);
     setTimelineViewport(
       messageStore,
-      !viewport.shouldScrollToBottom && anchor
+      (!isCurrent || !viewport.shouldScrollToBottom) && anchor
         ? {
             eventId: anchor.event.id,
             offset: offset - virtualizerHandle.getItemOffset(anchor.index)
@@ -897,19 +887,9 @@
       void loadOlder(messageStore);
     }
 
-    // Forward pagination when near bottom in jumped mode
-    if (
-      isJumpedMode &&
-      distanceFromBottom < viewportSize * 3 &&
-      !isLoadingNewer &&
-      !forwardLoadInFlight &&
-      !hasReachedEnd
-    ) {
-      void loadNewerAndMaybeExitAtPresent();
+    if (!isCurrent && !loadError && distanceFromBottom < viewportSize * 3) {
+      void loadNewerAndMaybeFollow();
     }
-
-    // Exit jumped mode when user has scrolled to bottom and all content is loaded
-    if (hasReachedEnd) exitJumpedModeAtPresent(distanceFromBottom);
 
     reportReadPosition();
   }
@@ -1010,9 +990,9 @@
   </ScrollFader>
 
   <JumpToPresentButton
-    visible={!viewport.shouldScrollToBottom}
+    visible={!viewport.shouldScrollToBottom || (!isCurrent && !isLoading && events.length > 0)}
     {firstVisibleDate}
-    hasNewMessages={!isJumpedMode && viewport.hasNewMessages}
+    hasNewMessages={isCurrent && viewport.hasNewMessages}
     onclick={handleJumpToPresentClick}
   />
 
