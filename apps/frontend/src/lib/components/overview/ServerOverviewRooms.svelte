@@ -60,7 +60,7 @@
   {#snippet actions()}
     <Button
       bind:element={showAllLink}
-      variant="ghost"
+      variant="secondary"
       size="compact"
       href={resolve('/chat/[serverId]/rooms', { serverId: serverSegment })}
     >

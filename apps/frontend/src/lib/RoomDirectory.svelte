@@ -179,7 +179,7 @@
     {#snippet actions()}
       {#if canJoinAll || joining}
         <Button
-          variant="ghost"
+          variant="secondary"
           size="compact"
           loading={joining}
           disabled={joining}
@@ -196,7 +196,7 @@
       {/if}
       {#if group.viewerCanCreateRoom}
         <Button
-          variant="ghost"
+          variant="secondary"
           size="compact"
           label={m('room.directory.new_room_in_group', { group: group.name })}
           describedBy={rooms.length ? undefined : hintId}

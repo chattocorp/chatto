@@ -94,6 +94,7 @@
   }
 </script>
 
+<!-- Row end padding plus list and panel frame padding matches the header gutter (24 px framed, 16 px flat). -->
 <li
   data-press-surface
   class="relative grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 selectable-list-item py-2 ps-2 pe-4 max-md:in-[.pane-content]:pe-3 @min-[40rem]:h-10 @min-[40rem]:grid-cols-[1.25rem_minmax(0,14rem)_minmax(0,1fr)_4rem_6.5rem] @min-[40rem]:py-1"
