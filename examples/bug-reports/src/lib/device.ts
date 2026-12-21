@@ -26,7 +26,7 @@ export function restoreState(records: RegisteredServer[], clientId: string) {
 }
 
 /** Release credentials through the registry before removing its empty sign-out markers. */
-function forget(client: ChattoClient) {
+function forget(client: ChattoClient, explicitSignOut: boolean) {
   const ids = client.registry.registrations.map((item) => item.id);
   client.registry.removeAll();
   try {
@@ -34,8 +34,11 @@ function forget(client: ChattoClient) {
       localStorage.removeItem('chatto:instances');
       for (const id of ids) localStorage.removeItem(serverStorageKey(id, 'authentication'));
     }
-    for (const key of Object.keys(localStorage))
-      if (key.startsWith('report:')) localStorage.removeItem(key);
+    // Reauthentication can reopen the same conversation only for the same viewer.
+    if (explicitSignOut) {
+      for (const key of Object.keys(localStorage))
+        if (key.startsWith('report:')) localStorage.removeItem(key);
+    }
     sessionStorage.removeItem('sveltekit:snapshot');
     sessionStorage.removeItem('sveltekit:scroll');
   } catch {
@@ -49,7 +52,7 @@ export function deviceSession(login?: Login) {
   try {
     let id: string;
     if (login) {
-      if (client.registry.registrations.length) forget(client);
+      if (client.registry.registrations.length) forget(client, false);
       id = crypto.randomUUID();
       const { info, user, credentials } = login;
       client.registry.addServer(
@@ -70,7 +73,7 @@ export function deviceSession(login?: Login) {
         clientIdentity(location.origin).clientId
       );
       if (typeof restored === 'string') {
-        if (restored === 'expired') forget(client);
+        if (restored === 'expired') forget(client, false);
         client.close();
         return restored;
       }
@@ -103,7 +106,7 @@ export function deviceSession(login?: Login) {
               )
             : Promise.resolve(true);
         client.stop();
-        forget(client);
+        forget(client, revoke);
         client.close();
         return result;
       }
