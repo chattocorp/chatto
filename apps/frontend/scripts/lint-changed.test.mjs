@@ -9,12 +9,21 @@ import { fileURLToPath } from 'node:url';
 const script = fileURLToPath(new URL('./lint-changed.mjs', import.meta.url));
 const scratch = fileURLToPath(new URL('../../../.context', import.meta.url));
 
+// Git hooks export variables such as GIT_DIR, which would redirect the fixture
+// to the caller's repository. User settings, such as signing, can break commits.
+const cleanEnv = {
+  ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'))),
+  GIT_CONFIG_GLOBAL: '/dev/null',
+  GIT_CONFIG_NOSYSTEM: '1'
+};
+
 test('lints exactly the changed files that ESLint covers', (t) => {
   mkdirSync(scratch, { recursive: true });
   const root = mkdtempSync(path.join(scratch, 'lint-changed-test-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const app = path.join(root, 'app');
-  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+  const git = (...args) =>
+    execFileSync('git', args, { cwd: root, encoding: 'utf8', env: cleanEnv }).trim();
   const write = (file, content) => {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     writeFileSync(path.join(root, file), content);
@@ -37,7 +46,7 @@ test('lints exactly the changed files that ESLint covers', (t) => {
     spawnSync(process.execPath, [script], {
       cwd: app,
       encoding: 'utf8',
-      env: { ...process.env, GEORDI_BASE_SHA: base }
+      env: { ...cleanEnv, GEORDI_BASE_SHA: base }
     });
 
   const empty = run();

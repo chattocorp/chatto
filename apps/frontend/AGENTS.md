@@ -199,13 +199,16 @@ Use `chatto-i18n-hygiene` for audits.
 - Run SvelteKit sync, checks, builds, tests and Playwright sequentially in
   one checkout. They share generated state. Lint can run separately.
 - Run `mise x -- pnpm run check:frontend` for types and
-  `mise lint-frontend-changed` for lint. CI lints all files. Run the slow
+  `mise eslint-frontend-changed` for lint. CI lints all files. Run the slow
   `mise lint-frontend` locally only after changes that can affect unchanged
   files: the ESLint configuration, custom rules or shared types.
+  In a workspace that starts from a feature branch, `$GEORDI_BASE_SHA` is on
+  that branch, so the task does not lint that branch's earlier changes.
 - During implementation and fixes, run only the affected specs with
   `mise test-frontend-focused -- <spec>`. Run the full suite with
-  `mise test-frontend` once, on the reviewed revision before the PR. Later
-  fixes need only focused tests, because CI runs the full suite.
+  `mise test-frontend` once, on the reviewed revision before the PR. In a
+  team, only the developer runs it. Later fixes need only focused tests,
+  because CI runs the full suite.
 - Unit and component specs live next to source. Route specs should not start
   with `+`; use descriptive names such as `members.page.svelte.spec.ts`.
 - Pure functions/classes can use Node Vitest. Mounted Svelte components,
