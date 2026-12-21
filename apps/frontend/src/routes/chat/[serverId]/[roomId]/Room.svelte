@@ -35,7 +35,7 @@
   import { serverIdToSegment } from '$lib/navigation';
   import { clearLastRoom, setLastRoom } from '$lib/storage/lastRoom';
   import type { RoomSidebarPanel } from '$lib/storage/roomSidebarPanel';
-  import { PageTitle, PaneHeader, HeaderIconButton } from '$lib/ui';
+  import { PageTitle, PaneHeader, IconButton } from '$lib/ui';
   import { tick } from 'svelte';
   import ChatRoomView from './formats/chat/ChatRoomView.svelte';
   import { roomFormatView } from './formats/roomFormatView';
@@ -721,14 +721,16 @@
     {#snippet actions()}
       {@render roomPanelActions(roomSidebarTogglePanels)}
       {#if dmPartner}
-        <HeaderIconButton
+        <IconButton
+          size="header"
           icon="icon-[uil--user-plus]"
           label={m('room.create.add_people')}
           onclick={() => (inviteFromDM = roomId)}
         />
       {/if}
       {#if room.isDM && directMessageProfileUserId}
-        <HeaderIconButton
+        <IconButton
+          size="header"
           icon="icon-[uil--info-circle]"
           label={m('chat.profile.title')}
           tone={activeRoomSidebarProfileUserId ? 'active' : 'default'}
@@ -742,7 +744,8 @@
         {/key}
       {/if}
       {#if showLeaveRoom}
-        <HeaderIconButton
+        <IconButton
+          size="header"
           icon="icon-[uil--sign-out-alt] rtl:-scale-x-100"
           label={wording.leave}
           disabled={leavingRoom}

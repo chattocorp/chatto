@@ -18,7 +18,7 @@ its section explains reports a warning or a problem.
   import { createQuery } from '$lib/query/client';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import {
-    HeaderIconButton,
+    IconButton,
     Hint,
     LoadingDots,
     PageTitle,
@@ -106,7 +106,8 @@ its section explains reports a warning or a problem.
 <div class="pane-page">
   <PaneHeader title={m('admin.system.title')} subtitle={m('admin.system.subtitle')}>
     {#snippet actions()}
-      <HeaderIconButton
+      <IconButton
+        size="header"
         icon="icon-[uil--sync]"
         label={m('admin.system.refresh')}
         disabled={systemInfoQuery.isFetching}

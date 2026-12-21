@@ -11,6 +11,7 @@ The compact form expands in place and submits with Enter.
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { TextInput } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
+  import { IconButton } from '$lib/ui';
 
   const serverScope = useServerScope();
   const roomLayoutAPI = serverScope.connection.getAPI(createAdminRoomLayoutAPI);
@@ -74,23 +75,20 @@ The compact form expands in place and submits with Enter.
           onkeydown={handleKeydown}
         />
       </div>
-      <button
+      <IconButton
+        icon="icon-[uil--check]"
         type="submit"
-        class="icon-action h-9 w-9"
-        aria-label={m('room.management.create_group')}
+        class="h-9 w-9"
+        label={m('room.management.create_group')}
         disabled={!name.trim() || saving}
-      >
-        <span class="iconify icon-[uil--check]" aria-hidden="true"></span>
-      </button>
-      <button
-        type="button"
-        class="icon-action h-9 w-9"
-        aria-label={m('common.cancel')}
+      />
+      <IconButton
+        icon="icon-[uil--times]"
+        class="h-9 w-9"
+        label={m('common.cancel')}
         disabled={saving}
         onclick={close}
-      >
-        <span class="iconify icon-[uil--times]" aria-hidden="true"></span>
-      </button>
+      />
     </form>
   {:else}
     <button type="button" class="sidebar-item text-muted" onclick={open}>

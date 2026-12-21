@@ -24,14 +24,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
   import { Button } from '$lib/ui/form';
   import { startDMWith } from '$lib/dm/startDM';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
-  import {
-    UserCard,
-    EmptyState,
-    LoadingDots,
-    ScrollFader,
-    PaneHeader,
-    HeaderIconButton
-  } from '$lib/ui';
+  import { UserCard, EmptyState, LoadingDots, ScrollFader, PaneHeader, IconButton } from '$lib/ui';
   import DeletedUserLabel from '$lib/components/DeletedUserLabel.svelte';
   import UserCustomStatusBadge from '$lib/components/UserCustomStatusBadge.svelte';
   import UserMenu from '$lib/components/users/UserMenu.svelte';
@@ -456,7 +449,8 @@ calls, and similar room-specific panels can plug into the same shell. See the
   >
     {#snippet actions()}
       {#if showMaximizeButton && !isCallFullscreen}
-        <HeaderIconButton
+        <IconButton
+          size="header"
           icon={maximized ? 'icon-[mdi--arrow-collapse-right]' : 'icon-[mdi--arrow-expand-left]'}
           mirrorInRtl
           label={maximized ? m('room.sidebar.minimize_call') : m('room.sidebar.maximize_call')}
@@ -464,14 +458,16 @@ calls, and similar room-specific panels can plug into the same shell. See the
         />
       {/if}
       {#if showCallFullscreenButton && !isCallFullscreen}
-        <HeaderIconButton
+        <IconButton
+          size="header"
           icon="icon-[mdi--monitor-share]"
           label={m('voice.fullscreen_call')}
           onclick={() => void toggleCallFullscreen()}
         />
       {/if}
       {#if presentation === 'desktop'}
-        <HeaderIconButton
+        <IconButton
+          size="header"
           icon="icon-[uil--times]"
           label={isCallFullscreen ? m('voice.exit_fullscreen_call') : wording.hide}
           iconSize="lg"
