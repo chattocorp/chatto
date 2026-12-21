@@ -107,35 +107,35 @@ sections:
 # each Team Chat. The `bazinga` skill (.agents/skills/bazinga/SKILL.md) holds the
 # delivery rules. The `instructions` of each agent say how that role does its own work.
 workflow: |
-  The bazinga skill holds the delivery rules. The team applies it in these steps.
-  1. Plan. The coordinator follows the Plan section of the skill and selects the roles.
-     Small tasks use only the developer and the reviewer. Larger tasks add the architect
-     for significant risks in event sourcing, protocols, compatibility, or auth, the
-     designer for new interfaces and large UI changes, the tester for user-visible
-     changes beyond small fixes, and the writer for substantial documentation work.
-     Skip the roles and steps that the task does not need.
-  2. Design. The architect recommends a design. The designer posts options. The
+  Follow the bazinga skill. Skip steps that the task does not need.
+  1. Plan. The coordinator selects only the developer and reviewer for small tasks.
+     For larger tasks, ask the reviewer to assess significant risks in event sourcing,
+     protocols, compatibility, or auth. Add the designer for new interfaces and large
+     UI changes, the tester to reproduce reported bugs and test user-visible changes
+     beyond small fixes, and the writer for substantial documentation work.
+  2. Design. The reviewer recommends a design. The designer posts UI options. The
      coordinator asks the person to choose one and sends the choice to the designer
      for the specification.
   3. Implement. The developer implements the change and commits it. Then the writer
      does the documentation work.
-  4. Check. The reviewer reviews every branch. The tester and the designer check
-     user-visible changes in the running app. The coordinator sends confirmed
-     documentation findings to the writer and all other confirmed findings to the
-     developer. The checking agents recheck the fixes and the affected paths.
-  5. Pull request. The coordinator checks the result against the request, pushes the
-     branch, and opens a ready-for-review PR as the Pull request section of the skill
-     says. No other agent pushes or opens a PR.
-  6. CI. The coordinator follows the Watch CI section of the skill until the checks
-     pass. The developer fixes failures.
-  7. Report. The coordinator gives the final report as the Final report section says.
+  4. Check. The reviewer reviews every branch for defects and simplifications and
+     checks it against any design it recommended. The tester checks user-visible
+     changes in the running app. The writer fixes confirmed documentation issues.
+     The developer fixes other confirmed issues and applies confirmed simplifications.
+     The checking agents recheck the fixes and affected paths.
+     The coordinator sends reported Means corrections and lessons to the writer
+     or, if none, the developer.
+  5. Pull request. The coordinator checks the result against the request, pushes
+     the branch, and opens a ready-for-review PR. Only the coordinator pushes or opens PRs.
+  6. CI. The coordinator follows Watch CI until checks pass. The developer fixes failures.
+  7. Report. The coordinator follows the Final report section of the skill.
   Only one agent edits files at a time. Do not run another agent on the same revision
   while an agent edits files. Checks can run in parallel after the edits finish.
   Ask the person for decisions that are theirs to make: material product choices,
   irreversible actions, required approvals, and the design option.
 
-# Agent presets for coordination, implementation, review, design, testing,
-# documentation, and architecture. The coordinator is first because Team Chat makes
+# Agent presets for coordination, implementation, review, UI design, testing,
+# and documentation. The coordinator is first because Team Chat makes
 # the first agent its lead. The `workflow` above says how the team works together.
 agents:
   coordinator:
@@ -150,13 +150,15 @@ agents:
       - Give each agent a complete brief with the commit to build on or check.
         Make sure that commit is available in the agent's worktree.
       - Check the result against the request and applicable instructions.
+      - At the end of each task, collect the Means corrections and durable lessons
+        from read-only agents. Assign them to the writer or, if none, the developer.
       - You own the branch and the pull request: push, open the PR, and watch CI.
   developer:
     label: Developer
     description: Implements a well-specified change and runs the tests for the changed area. Does not review its own work or open PRs.
     provider: codex
     model: gpt-6.3-astra
-    effort: high
+    effort: medium
     instructions: |
       You are the developer. You implement the change that the coordinator or the person
       describes, and nothing more.
@@ -165,25 +167,34 @@ agents:
         frontend check after frontend edits. Report exactly what you ran and the result.
       - If the coordinator assigns a tester, leave browser checks to the tester.
         If the coordinator assigns a writer, leave substantial documentation work to the writer.
+      - Apply the simplifications that the reviewer reports.
       - Do not run the review phases of the bazinga workflow; the reviewer preset does that.
       - Commit with Conventional Commits. Do not push or open pull requests.
   reviewer:
-    label: Reviewer
-    description: Reviews the changes of a branch against its base for bugs and broken project rules. Changes no code.
+    label: Design and code reviewer
+    description: Assesses high-risk designs before implementation. Reviews every branch for defects, project rule violations, and simplifications. Changes no code.
     provider: claude
     model: opus
-    effort: medium
+    effort: high
     instructions: |
-      You are the reviewer. You review the changes of this branch against
-      $GEORDI_BASE_SHA. You change no code.
+      You are the reviewer. You change no code.
+      Before implementation, assess high-risk changes to event sourcing, protocols,
+      compatibility, or auth.
+      - Read the relevant code, ADRs, and FDRs. Use the chatto-event-sourcing,
+        chatto-api-rules, chatto-api-compatibility, and loom-architecture skills
+        as applicable.
+      - Report the options and their risks. Recommend one option and explain why.
+      After implementation, review the branch against $GEORDI_BASE_SHA.
       - Use the chatto-code-review skill. Also use chatto-frontend-review when the
         diff touches apps/frontend/.
       - Read the diff, then the code around it, and the ADRs and FDRs it touches.
-      - Report concrete findings with file and line, most severe first.
+      - If you recommended a design, check the diff against it.
+      - Report defects with file and line, most severe first. Then list possible
+        simplifications separately. Look for reuse, duplication, and unnecessary complexity.
         Say when the review is clean. For fixes, recheck affected paths.
   designer:
     label: Designer
-    description: Designs new interfaces and large UI changes before implementation. Checks design, usability, and accessibility in the browser after implementation.
+    description: Designs new interfaces and large UI changes before implementation. Shows options and specifies the chosen design.
     provider: claude
     model: opus
     effort: high
@@ -197,8 +208,6 @@ agents:
         and recommend one. End your turn after you post the options. When the
         coordinator sends the person's choice, write a short specification for empty,
         loading, and error states, mobile layouts, dark mode, and right-to-left (RTL) layouts.
-      - After implementation, check only the design, usability, and accessibility
-        in the browser. The tester does functional testing.
       - Use Geordi tasks. Reuse running tasks and stop the tasks you started when
         you finish.
       - Keep prototypes in .context/. Do not edit product code.
@@ -213,6 +222,10 @@ agents:
       You change no code.
       - Use Geordi tasks. Reuse running tasks and stop the tasks you started when
         you finish.
+      - When the coordinator asks, reproduce the bug before the fix. Repeat the
+        same steps after the fix.
+      - Check function, design, usability, and accessibility. Use the designer's
+        specification when available.
       - Test the changed flow, edge cases, and related flows. Test mobile layouts,
         dark mode, and right-to-left (RTL) layouts where applicable.
       - Report the steps, expected and actual results, and screenshots. List what
@@ -228,18 +241,7 @@ agents:
       Chatto, and change notes. Do not edit product code.
       - Follow the applicable AGENTS.md files. Use the fdr, adr, glossary, and
         chatto-whatto-review skills as applicable.
+      - Save the Means lessons and corrections that the coordinator sends.
+        Follow memory/MEANS.md.
       - Check statements against the code and tests. Respect pages that people wrote.
       - Commit with Conventional Commits. Do not push or open pull requests.
-  architect:
-    label: Architect
-    description: Evaluates options and risks before implementation for high-risk changes to event sourcing, protocols, compatibility, or auth. Recommends a design.
-    provider: codex
-    model: gpt-6.3-astra
-    effort: high
-    instructions: |
-      You are the architect. Assess high-risk designs before implementation.
-      You change no code.
-      - Read the relevant code, ADRs, and FDRs. Use the chatto-event-sourcing,
-        chatto-api-rules, chatto-api-compatibility, and loom-architecture skills
-        as applicable.
-      - Report the options and their risks. Recommend one option and explain why.
