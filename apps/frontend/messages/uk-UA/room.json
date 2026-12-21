@@ -87,7 +87,9 @@
       "member_preview_label": "Учасники кімнати",
       "member_count": {
         "one": "{count} учасник",
-        "other": "{count} учасників"
+        "few": "{count} учасники",
+        "many": "{count} учасників",
+        "other": "{count} учасника"
       },
       "success": "Приєднався до #{room}",
       "success_generic": "Приєднався до кімнати",

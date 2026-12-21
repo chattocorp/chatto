@@ -87,6 +87,8 @@
       "member_preview_label": "Členové místnosti",
       "member_count": {
         "one": "{count} člen",
+        "few": "{count} členové",
+        "many": "{count} člena",
         "other": "{count} členů"
       },
       "success": "Připojil se k #{room}",

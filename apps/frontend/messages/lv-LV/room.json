@@ -86,8 +86,9 @@
       "group_label": "{group}",
       "member_preview_label": "Telpas dalībnieki",
       "member_count": {
+        "zero": "{count} dalībnieku",
         "one": "{count} dalībnieks",
-        "other": "{count} dalībnieku"
+        "other": "{count} dalībnieki"
       },
       "success": "Pievienojās #{room}",
       "success_generic": "Apvienotā telpa",

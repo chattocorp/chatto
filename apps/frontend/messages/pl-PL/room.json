@@ -87,6 +87,8 @@
       "member_preview_label": "Członkowie pokoju",
       "member_count": {
         "one": "{count} członek",
+        "few": "{count} członkowie",
+        "many": "{count} członków",
         "other": "{count} członków"
       },
       "success": "Dołączył do #{room}",

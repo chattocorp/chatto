@@ -87,6 +87,7 @@
       "member_preview_label": "Membres de la salle",
       "member_count": {
         "one": "{count} membre",
+        "many": "{count} membres",
         "other": "{count} membres"
       },
       "success": "S'est joint à #{room}",

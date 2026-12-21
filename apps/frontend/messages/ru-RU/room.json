@@ -87,7 +87,9 @@
       "member_preview_label": "Участники комнаты",
       "member_count": {
         "one": "{count} участник",
-        "other": "{count} участников"
+        "few": "{count} участника",
+        "many": "{count} участников",
+        "other": "{count} участника"
       },
       "success": "Присоединился к #{room}",
       "success_generic": "Присоединенная комната",
