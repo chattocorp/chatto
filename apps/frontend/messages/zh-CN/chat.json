@@ -68,7 +68,9 @@
           "description": "描述",
           "welcome_message": "欢迎消息"
         }
-      }
+      },
+      "rooms_to_join": "可加入的聊天室",
+      "show_all_rooms": "显示所有聊天室"
     },
     "server_nav": {
       "back_to_server": "返回服务器"

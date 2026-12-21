@@ -49,6 +49,7 @@ The submit button's color follows `submitTone` (`action` by default; use
     submitLoadingText,
     cancelLabel = m('common.cancel'),
     cancelIcon = '',
+    hideCancel = false,
     loading = false,
     disabled = false,
     error,
@@ -86,6 +87,8 @@ The submit button's color follows `submitTone` (`action` by default; use
     submitIcon?: string;
     /** Optional override for the submit button label while `loading`. */
     submitLoadingText?: string;
+    /** Hide the footer Cancel action while keeping normal dialog dismissal. */
+    hideCancel?: boolean;
     cancelLabel?: string;
     /** Optional Iconify class for the cancel button. The quiet default has no icon. */
     cancelIcon?: string;
@@ -124,7 +127,15 @@ The submit button's color follows `submitTone` (`action` by default; use
   const descriptionId = `${formDialogId}-description`;
 </script>
 
+{#snippet dismissAction()}
+  <Button type="button" variant="secondary" onclick={cancel} disabled={loading}>
+    {#if cancelIcon}<span aria-hidden="true" class={cancelIcon}></span>{/if}
+    {cancelLabel}
+  </Button>
+{/snippet}
+
 <Dialog
+  dismissAction={hideCancel ? undefined : dismissAction}
   bind:visible
   {title}
   {titleContent}
@@ -149,12 +160,6 @@ The submit button's color follows `submitTone` (`action` by default; use
   </form>
   {@render overlays?.()}
 
-  {#snippet dismissAction()}
-    <Button type="button" variant="secondary" onclick={cancel} disabled={loading}>
-      {#if cancelIcon}<span aria-hidden="true" class={cancelIcon}></span>{/if}
-      {cancelLabel}
-    </Button>
-  {/snippet}
   {#snippet primaryAction()}
     <Button
       type="submit"

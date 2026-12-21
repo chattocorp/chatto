@@ -131,7 +131,7 @@ export class ChatPage {
 
   /** The room name input field in the admin room creation modal */
   get roomNameInput(): Locator {
-    return this.page.getByLabel('Room Name');
+    return this.page.getByLabel('Room name');
   }
 
   /** The submit button in the room creation dialog footer. */
@@ -150,7 +150,7 @@ export class ChatPage {
 
   /**
    * Open the room creation modal on the admin rooms page.
-   * Navigates to the admin rooms page and clicks "Create room".
+   * Navigates to the admin rooms page and clicks "New room".
    *
    * Issue #330 / ADR-027: with auto-join, the test user lands as a regular
    * member of the bootstrap server and the admin route 403s. Logout then
@@ -164,7 +164,7 @@ export class ChatPage {
     await this.page.goto(routes.serverAdminRooms);
     await expect(this.page).toHaveURL(/\/manage\/rooms/);
     // Fresh servers have more than one seed group; use the first group's button.
-    await this.page.getByRole('button', { name: 'Create room' }).first().click();
+    await this.page.getByRole('button', { name: 'New room' }).first().click();
     await expect(this.roomNameInput).toBeVisible();
   }
 

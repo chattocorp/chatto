@@ -69,7 +69,9 @@
           "description": "priskribo",
           "welcome_message": "bonvena mesaĝo"
         }
-      }
+      },
+      "rooms_to_join": "Ĉambroj por aliĝi",
+      "show_all_rooms": "Montru ĉiujn ĉambrojn"
     },
     "server_nav": {
       "back_to_server": "Reen al Servilo"

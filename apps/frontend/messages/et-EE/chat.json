@@ -69,7 +69,9 @@
           "description": "kirjeldus",
           "welcome_message": "tervitussõnum"
         }
-      }
+      },
+      "rooms_to_join": "Ruumid, millega liituda",
+      "show_all_rooms": "Kuva kõik ruumid"
     },
     "server_nav": {
       "back_to_server": "Tagasi serverisse"

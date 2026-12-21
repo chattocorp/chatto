@@ -69,7 +69,9 @@
           "description": "説明",
           "welcome_message": "ウェルカムメッセージ"
         }
-      }
+      },
+      "rooms_to_join": "参加できるルーム",
+      "show_all_rooms": "すべてのルームを表示"
     },
     "server_nav": {
       "back_to_server": "サーバーに戻る"

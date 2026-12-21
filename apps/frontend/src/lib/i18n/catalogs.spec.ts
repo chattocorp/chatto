@@ -172,6 +172,18 @@ describe('translated message catalogs', () => {
     }
   });
 
+  it('defines every cardinal category for room directory member counts', () => {
+    for (const locale of selectableLocales.filter((locale) => !sparseLocales.has(locale))) {
+      const catalog = JSON.parse(readFileSync(join(messagesRoot, locale, 'room.json'), 'utf8'));
+      const forms = catalog.room.join.member_count;
+      for (const category of new Intl.PluralRules(locale).resolvedOptions().pluralCategories) {
+        expect(forms[category], `${locale}.room.join.member_count.${category}`).toBeTypeOf(
+          'string'
+        );
+      }
+    }
+  });
+
   it('keeps every complete locale structurally aligned with the source catalog', () => {
     const sourceFiles = readdirSync(join(messagesRoot, baseLocale))
       .filter((filename) => filename.endsWith('.json'))

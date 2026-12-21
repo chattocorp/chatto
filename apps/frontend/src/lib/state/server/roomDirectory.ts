@@ -9,6 +9,7 @@ export type DirectoryRoom = {
   id: string;
   name: string;
   description?: string | null;
+  memberCount?: number;
   archived: boolean;
   isUniversal: boolean;
   /** True when access requires explicit membership. */
@@ -80,11 +81,16 @@ export class RoomDirectoryStore {
           !!room.isConversation && !room.name && room.members.some((member) => !member.deleted),
         description: room.description,
         archived: false,
+        memberCount: room.memberCount,
         isUniversal: room.isUniversal,
         isPrivate: room.isPrivate,
         isConversation: room.isConversation,
         format: room.format,
-        viewerCanJoinRoom: room.viewerCanJoinRoom,
+        // A projected member has canJoinRoom=false. Bridge a confirmed leave
+        // until its membership update arrives using the server's rejoin decision.
+        viewerCanJoinRoom:
+          room.viewerCanJoinRoom ||
+          (room.viewerCanRejoin === true && this.justLeftIds.has(room.id)),
         viewerInvitation: room.viewerInvitation,
         createdAt: room.createdAt
       }));

@@ -16,7 +16,7 @@ ordinary content has a 16px gutter and Panel sections extend to the page edges.
     children: Snippet;
     /** Let a single primary child consume the available page height. */
     fillHeight?: boolean;
-    /** Allow `max-w-pane-wide` for browsing grids, such as the room directory masonry. */
+    /** Allow `max-w-pane-wide` for browsing grids, such as the room directory. */
     wide?: boolean;
     /** Let a responsive browsing grid use the complete available pane width. */
     fluid?: boolean;

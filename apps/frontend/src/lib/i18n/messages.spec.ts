@@ -106,6 +106,18 @@ describe('regional translated messages', () => {
     expect(m('room.system_events.joined_count', { count: 5 })).toBe(many);
   });
 
+  it.each([
+    ['pl-PL', '2 członkowie', '5 członków'],
+    ['cs-CZ', '2 členové', '5 členů'],
+    ['ru-RU', '2 участника', '5 участников'],
+    ['uk-UA', '2 учасники', '5 учасників'],
+    ['lv-LV', '2 dalībnieki', '5 dalībnieki']
+  ] as const)('uses the right member count forms in %s', async (locale, two, five) => {
+    await selectLocale(locale);
+    expect(m('room.join.member_count', { count: 2 })).toBe(two);
+    expect(m('room.join.member_count', { count: 5 })).toBe(five);
+  });
+
   it('uses every Arabic plural category', async () => {
     await selectLocale('ar');
 

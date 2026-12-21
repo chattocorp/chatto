@@ -15,6 +15,7 @@
 
   let {
     item,
+    grouped,
     roomId,
     permalinkThreadRootEventId,
     messageStore,
@@ -28,6 +29,7 @@
     isSystemGroupExpanded,
     setSystemGroupExpanded
   }: {
+    grouped: boolean;
     item: VirtualItem | undefined;
     roomId: string;
     permalinkThreadRootEventId: string | null;
@@ -48,7 +50,7 @@
   <!-- Stale virtualizer index during data transition, skip -->
 {:else if item.type === 'start-marker'}
   <div class="pt-10 pb-2 text-center text-sm text-muted">
-    {m('room.timeline.beginning')}
+    {m(grouped ? 'room.timeline.beginning_room' : 'room.timeline.beginning')}
   </div>
 {:else if item.type === 'day-separator'}
   <DaySeparator label={item.label} />

@@ -69,7 +69,9 @@
           "description": "descripción",
           "welcome_message": "mensaje de bienvenida"
         }
-      }
+      },
+      "rooms_to_join": "Salas a las que puedes unirte",
+      "show_all_rooms": "Mostrar todas las salas"
     },
     "server_nav": {
       "back_to_server": "Volver al servidor"

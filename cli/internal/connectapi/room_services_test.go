@@ -1269,6 +1269,23 @@ func TestRoomDirectoryMemberCountVisibility(t *testing.T) {
 	}
 }
 
+func TestRoomDirectoryServiceListRoomGroupsIncludesEmptyCreatableGroup(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	member, err := env.core.CreateUser(env.ctx, core.SystemActorID, "creator", "Creator", "password")
+	require.NoError(t, err)
+	group, err := env.core.RoomLayout().CreateRoomGroup(env.ctx, env.viewer.Id, "Projects", "")
+	require.NoError(t, err)
+	require.NoError(t, env.core.GrantUserGroupPermission(env.ctx, core.SystemActorID, group.Id, member.Id, core.PermRoomCreate))
+
+	resp, err := env.directory.ListRoomGroups(withCaller(env.ctx, member), connect.NewRequest(&apiv1.ListRoomGroupsRequest{}))
+	require.NoError(t, err)
+	got := findDirectoryGroup(resp.Msg.GetGroups(), group.Id)
+	require.NotNil(t, got)
+	require.Empty(t, got.GetItems())
+	require.True(t, apiRoomGroupPermissionGranted(got, core.PermRoomCreate))
+	require.False(t, apiRoomGroupPermissionGranted(got, core.PermRoomManage))
+}
+
 func TestRoomDirectoryServiceListRoomGroupsFiltersHiddenRoomsAndKeepsLinks(t *testing.T) {
 	env := newConnectAPITestEnv(t)
 

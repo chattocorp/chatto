@@ -69,7 +69,9 @@
           "description": "açıklama",
           "welcome_message": "karşılama mesajı"
         }
-      }
+      },
+      "rooms_to_join": "Katılabileceğiniz odalar",
+      "show_all_rooms": "Tüm odaları göster"
     },
     "server_nav": {
       "back_to_server": "Sunucuya Geri Dön"

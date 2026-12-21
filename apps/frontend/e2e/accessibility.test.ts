@@ -316,6 +316,7 @@ test.describe('Route accessibility', () => {
       ['threads list', routes.threads],
       ['notifications', routes.notifications],
       ['server overview', routes.serverOverview],
+      ['room directory', routes.serverRooms],
       ['server information', '/chat/-/info'],
       ['server directory', '/chat/servers'],
       ['search', '/chat/-/search?q=scan'],

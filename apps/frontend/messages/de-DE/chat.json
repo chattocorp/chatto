@@ -69,7 +69,9 @@
           "description": "Beschreibung",
           "welcome_message": "Willkommensnachricht"
         }
-      }
+      },
+      "rooms_to_join": "Räume entdecken",
+      "show_all_rooms": "Alle Räume anzeigen"
     },
     "server_nav": {
       "back_to_server": "Zurück zum Server"

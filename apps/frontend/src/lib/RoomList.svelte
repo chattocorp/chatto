@@ -177,6 +177,8 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 
   function openCreationMenu(event: MouseEvent, group: RoomsListGroup): void {
     event.stopPropagation();
+    if (!group.viewerCanManageGroup) return openCreateRoom(group);
+    if (!group.viewerCanCreateRoom) return openCreateLink(group);
     const trigger = event.currentTarget as HTMLButtonElement;
     const rect = trigger.getBoundingClientRect();
     closeSidebarMenus();
@@ -204,7 +206,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 
   let inviteRoom = $state<RoomsListItem | null>(null);
 
-  let creation = $state<{ groupId: string } | 'conversation' | null>(null);
+  let creation = $state<{ id: string; name: string } | 'conversation' | null>(null);
   let linkDialogVisible = $state(false);
   let linkGroupId = $state<string | null>(null);
   let editingLinkId = $state<string | null>(null);
@@ -397,7 +399,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   function openCreateRoom(group: RoomsListGroup): void {
     closeCreationMenu();
     groupContextMenu = null;
-    creation = { groupId: group.id };
+    creation = { id: group.id, name: group.name };
   }
 
   /** A member who can start DMs can start a conversation (ADR-134). */
@@ -409,8 +411,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     creation = 'conversation';
   }
 
-  function handleRoomCreated(roomId: string): void {
-    if (creation !== 'conversation') toast.success(m('room.management.room_created'));
+  function openRoom(roomId: string): void {
     creation = null;
     void goto(resolve('/chat/[serverId]/[roomId]', { serverId: serverSegment, roomId }));
   }
@@ -1226,12 +1227,17 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 
 {#snippet groupHeaderActions(group: RoomsListGroup)}
   {#if group.viewerCanCreateRoom || group.viewerCanManageGroup}
+    {@const menu = group.viewerCanCreateRoom && group.viewerCanManageGroup}
     <button
       type="button"
       class="mini-icon-action h-6 w-6 items-center justify-center"
-      aria-label={m('room_list.add_to_group', { group: group.name })}
-      aria-haspopup="menu"
-      aria-expanded={canShowCreationMenu && creationGroup?.id === group.id}
+      aria-label={menu
+        ? m('room_list.add_to_group', { group: group.name })
+        : group.viewerCanCreateRoom
+          ? m('room.directory.new_room_in_group', { group: group.name })
+          : m('room.management.new_link')}
+      aria-haspopup={menu ? 'menu' : undefined}
+      aria-expanded={menu ? canShowCreationMenu && creationGroup?.id === group.id : undefined}
       onclick={(event) => openCreationMenu(event, group)}
       onpointerdown={(event) => event.stopPropagation()}
       data-sidebar-swipe-ignore
@@ -1259,12 +1265,12 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 
 <Interval milliseconds={60000} ontick={() => (activityNow = Date.now())} />
 
-<!-- Listable rooms in hidden groups do not count: the viewer finds them in the Overview directory. -->
+<!-- Listable rooms in hidden groups do not count: the viewer finds them in the Rooms directory. -->
 {#if navigationSections.length === 0 && !navigation.isInitialLoading}
   <EmptyState icon="icon-[uil--comments]" title={m('room_list.empty_title')}>
     {m('room_list.empty_prefix')}
-    <a href={resolve('/chat/[serverId]/overview', { serverId: serverSegment })} class="link"
-      >{m('room_list.empty_overview')}</a
+    <a href={resolve('/chat/[serverId]/rooms', { serverId: serverSegment })} class="link"
+      >{m('common.rooms')}</a
     >
     {m('room_list.empty_suffix')}
   </EmptyState>
@@ -1462,16 +1468,20 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
 
 {#if creation === 'conversation'}
   {#await import('$lib/CreateConversation.svelte') then { default: CreateConversation }}
-    <CreateConversation onclose={() => (creation = null)} onroomcreated={handleRoomCreated} />
+    <CreateConversation onclose={() => (creation = null)} onroomcreated={openRoom} />
   {/await}
 {:else if creation}
-  {@const groupId = creation.groupId}
+  {@const group = creation}
   {#await import('$lib/CreateRoom.svelte') then CreateRoomModule}
     <CreateRoomModule.default
-      {groupId}
-      groups={navigation.roomGroups.filter((group) => group.viewerCanCreateRoom)}
+      {group}
+      canCreate={navigation.roomGroups.some((g) => g.id === group.id && g.viewerCanCreateRoom)}
       onclose={() => (creation = null)}
-      onroomcreated={handleRoomCreated}
+      onopenroom={openRoom}
+      onopensettings={(id) => {
+        creation = null;
+        openRoomSettings(activeServerId, id);
+      }}
     />
   {/await}
 {/if}

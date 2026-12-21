@@ -11,9 +11,7 @@
 
   import type { RoomMemberCandidate } from '$lib/query/roomMembers';
   import RoomInvitees from './RoomInvitees.svelte';
-  import { submitRoomMembers } from './submitRoomMembers';
-  import { createRoomCommandAPI } from '@chatto/client/api/rooms';
-  import { createRoomInvitationAPI } from '@chatto/client/api/roomInvitations';
+  import { sendRoomInvitations } from './submitRoomMembers';
 
   let {
     room,
@@ -33,11 +31,6 @@
   let selected = $state<RoomMemberCandidate[]>([]);
   let sending = $state(false);
   let error = $state<string | null>(null);
-  const activeSelected = $derived(selected.filter(isActive));
-
-  function isActive(user: RoomMemberCandidate): boolean {
-    return !(scope.store.projection.users.get(user.id)?.user?.deactivated ?? user.deactivated);
-  }
 
   /** Invalidate pending sends before the parent clears the dialog's room target. */
   function close(): void {
@@ -47,10 +40,9 @@
 
   async function send(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    if (!activeSelected.length || sending || !canSend) return;
+    if (!selected.length || sending || !canSend) return;
     const snapshot = session.snapshot();
     const targetRoom = room.id;
-    const recipients = [...activeSelected];
     const shareHistory = room.isPrivate && room.viewerCanShareHistory && includeHistory;
     const direct = room.isConversation;
     const current = () =>
@@ -58,27 +50,13 @@
     sending = true;
     error = null;
     try {
-      const failed = await submitRoomMembers(
-        recipients,
-        current,
-        direct ? 'room.create.person_failed' : 'room.invitation.failed',
-        (userId) => {
-          if (direct) {
-            return scope.connection.getAPI(createRoomCommandAPI).addMember({
-              roomId: targetRoom,
-              userId,
-              includeHistory: shareHistory
-            });
-          }
-          const api = scope.connection.getAPI(createRoomInvitationAPI);
-          return shareHistory
-            ? api.createInvitation(targetRoom, userId, { includeHistory: true })
-            : api.createInvitation(targetRoom, userId);
-        }
-      );
+      const result = await sendRoomInvitations(scope, targetRoom, selected, current, {
+        direct,
+        includeHistory: shareHistory
+      });
       if (!current()) return;
-      selected = failed.map((item) => item.recipient);
-      error = failed.map((item) => item.message).join(' ') || null;
+      selected = result.selected;
+      error = result.error;
     } catch (cause) {
       if (!(cause instanceof StaleResponseError)) throw cause;
       if (current()) close();
@@ -101,7 +79,7 @@
   submitLabel={room.isConversation ? m('room.create.add_people') : m('room.invitation.send')}
   submitIcon="iconify icon-[uil--user-plus]"
   loading={sending}
-  disabled={!activeSelected.length || !canSend}
+  disabled={!selected.length || !canSend}
   {error}
   onsubmit={send}
   oncloserequest={() => session.invalidate()}

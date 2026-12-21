@@ -19,6 +19,11 @@
   import { Button } from '$lib/ui/form';
 
   let visible = $state(false);
+  let formats = $state(true);
+  let failJoin = false;
+  function close() {
+    visible = false;
+  }
 
   const roomAPI: Pick<RoomCommandAPI, 'createRoom' | 'joinRoom'> = {
     createRoom: async (input) => ({
@@ -32,7 +37,13 @@
       slowModeSeconds: 0,
       threadingMode: input.threadingMode ?? RoomThreadingMode.ENABLED
     }),
-    joinRoom: async () => null
+    joinRoom: async () => {
+      if (failJoin) {
+        failJoin = false;
+        throw new Error('Try again');
+      }
+      return null;
+    }
   };
 
   provideServerScope({
@@ -44,8 +55,12 @@
       serverInfo: {
         supportsPrivateRooms: true,
         supportsPrivateRoomHistory: true,
-        supportsRoomFormats: true
+        get supportsRoomFormats() {
+          return formats;
+        }
       },
+      onRoomAccessLost: () => () => {},
+      projection: { users: new Map() },
       permissions: { canStartDMs: true },
       ensureRoomAvailable: async () => {}
     } as unknown as ServerStateStore,
@@ -53,22 +68,53 @@
   });
 </script>
 
-<Story name="Default" asChild>
-  <Button onclick={() => (visible = true)}>Create room...</Button>
+{#snippet example(voice = true, retry = false)}
+  <Button
+    onclick={() => {
+      formats = voice;
+      failJoin = retry;
+      visible = true;
+    }}>New room</Button
+  >
   {#if visible}
     <CreateRoom
-      groups={[
-        { id: 'product', name: 'Product' },
-        { id: 'lobby', name: 'Lobby' }
-      ]}
+      group={{ id: 'product', name: 'Product' }}
+      initialName="design-systems"
       bind:visible
-      groupId="product"
-      onclose={() => (visible = false)}
-      onroomcreated={() => (visible = false)}
+      onclose={close}
+      onopenroom={close}
+      onopensettings={close}
     />
   {/if}
-</Story>
-
+{/snippet}
+<Story name="Fixed group" asChild>{@render example()}</Story>
+<Story name="Voice unsupported" asChild>{@render example(false)}</Story>
+<Story
+  name="Private"
+  asChild
+  play={async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'New room' }));
+    await userEvent.click(await canvas.findByRole('radio', { name: /Private/ }));
+  }}>{@render example()}</Story
+>
+<Story
+  name="Retry"
+  asChild
+  play={async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'New room' }));
+    await userEvent.click(await canvas.findByRole('button', { name: 'Create room' }));
+    await canvas.findByRole('alert');
+  }}>{@render example(true, true)}</Story
+>
+<Story
+  name="Success"
+  asChild
+  play={async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'New room' }));
+    await userEvent.click(await canvas.findByRole('button', { name: 'Create room' }));
+    await canvas.findByRole('combobox');
+  }}>{@render example()}</Story
+>
 <Story name="Direct Messages" asChild>
   <Button onclick={() => (visible = true)}>New conversation...</Button>
   {#if visible}

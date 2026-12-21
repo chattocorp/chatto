@@ -73,7 +73,9 @@
           "description": "الوصف",
           "welcome_message": "رسالة الترحيب"
         }
-      }
+      },
+      "rooms_to_join": "غرف للانضمام إليها",
+      "show_all_rooms": "اعرض كل الغرف"
     },
     "server_nav": {
       "back_to_server": "العودة إلى الخادم"

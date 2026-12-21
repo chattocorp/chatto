@@ -41,6 +41,7 @@ export const messageLink = (roomId: string, messageId: string) =>
 
 // --- Server navigation ---
 
+export const serverRooms = `/chat/${HOME}/rooms`;
 export const serverOverview = `/chat/${HOME}/overview`;
 export const threads = `/chat/${HOME}/threads`;
 export const preferences = `/chat/${HOME}/preferences`;
