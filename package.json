@@ -18,6 +18,7 @@
     "knip:prepare": "pnpm turbo run prepare --filter=chatto-frontend",
     "lint": "pnpm turbo run lint --concurrency=1",
     "lint:frontend": "pnpm turbo run lint --filter=chatto-frontend",
+    "lint:frontend:changed": "pnpm turbo run lint:changed --filter=chatto-frontend",
     "format": "prettier --write",
     "format:check": "prettier --check",
     "format:changed": "node tools/check-format.mjs",

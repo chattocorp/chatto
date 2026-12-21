@@ -24,6 +24,8 @@ Use the requested phases. Keep optional notes in `.context/`.
 - Implement the requested change. Update affected tests and documentation.
   Verify at the layer that can catch the regression. Check visual changes in
   a browser and changed concurrency with an appropriate race or concurrency test.
+  For `apps/frontend/`, follow its [testing rules](../../../apps/frontend/AGENTS.md#testing)
+  on focused checks and the single full suite run.
 - Simplify the changed code during review. Group related changes in logical
   commits. Review the complete diff against the workspace base. If the
   workspace supplies no base, fetch and compare with the remote target
