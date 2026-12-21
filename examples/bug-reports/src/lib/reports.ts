@@ -106,17 +106,52 @@ export function remember(key: string, id: string | null) {
   }
 }
 
+/** Exclude sentence punctuation and closing parentheses outside the URL. */
+function linkEnd(text: string) {
+  let balance = 0;
+  for (const char of text) {
+    if (char === '(') balance++;
+    if (char === ')') balance--;
+  }
+  let end = text.length;
+  while (end) {
+    const char = text[end - 1];
+    if (char === ')' && balance < 0) balance++;
+    else if (!'.,;:!?'.includes(char)) break;
+    end--;
+  }
+  return end;
+}
+
 /** Preserve every character and let the browser parse only explicit HTTP(S) links. */
 export function splitLinks(body: string) {
-  return body.split(/(https?:\/\/[^\s<>"']+)/gi).map((text, index) => {
-    if (index % 2) {
-      try {
-        const url = new URL(text);
-        if (url.protocol === 'http:' || url.protocol === 'https:') return { text, href: url.href };
-      } catch {
-        /* Leave malformed URLs as text. */
-      }
-    }
-    return { text, href: null };
-  });
+  const parts: { text: string; href: string | null }[] = [];
+  let start = 0;
+  for (const match of body.matchAll(/https?:\/\/[^\s<>"']+/gi)) {
+    const text = match[0].slice(0, linkEnd(match[0]));
+    if (!URL.canParse(text)) continue;
+    const url = new URL(text);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') continue;
+    if (match.index > start) parts.push({ text: body.slice(start, match.index), href: null });
+    parts.push({ text, href: url.href });
+    start = match.index + text.length;
+  }
+  if (start < body.length) parts.push({ text: body.slice(start), href: null });
+  return parts;
+}
+
+/** Only messages following a known tail are arrivals. Earlier pages are history. */
+export function newRows<T extends Pick<TimelineEventView, 'id' | 'actorId'>>(
+  rows: T[],
+  tail: string | undefined,
+  viewerId: string
+) {
+  const index = rows.findIndex((row) => row.id === tail);
+  const added = index < 0 ? [] : rows.slice(index + 1);
+  return {
+    initial: index < 0,
+    added,
+    mine: added.some((row) => row.actorId === viewerId),
+    other: added.filter((row) => row.actorId !== viewerId)
+  };
 }

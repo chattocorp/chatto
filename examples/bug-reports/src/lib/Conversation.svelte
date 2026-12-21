@@ -4,7 +4,7 @@
   import { StaleResponseError } from '@chatto/client/api/connect';
   import { createMessageAPI } from '@chatto/client/api/messages';
   import { botName, roomName, serverName } from './config';
-  import { messageBody } from './reports';
+  import { messageBody, newRows } from './reports';
   import type { ReportRoom } from './session';
   import Star from './Star.svelte';
   import Message from './Message.svelte';
@@ -43,7 +43,14 @@
   let headline = $state<HTMLHeadingElement>();
   let disconnected = $state(false);
   let status = $state('');
-  let working = $state('');
+  let actor = $state<string>();
+  const botWorking = $derived(actor === room.bot.id);
+  const working = $derived.by(() => {
+    if (!actor) return '';
+    if (botWorking) return botName + ' is working';
+    const user = room.server.projection.users.get(actor)?.user;
+    return (user?.displayName || user?.login || 'Someone') + ' is typing';
+  });
   let more = $state(false);
   let log = $state<string[]>([]);
   const lifetime = new AbortController();
@@ -59,8 +66,6 @@
   let slow = $state(false);
 
   onMount(() => {
-    // The scroll region must be keyboard accessible even without links.
-    content.tabIndex = 0;
     resize();
     focusComposer();
   });
@@ -84,14 +89,12 @@
   // Transient typing belongs to exactly one room and thread.
   $effect(() => {
     const id = rootId;
-    const { server, roomId, viewerId, bot } = room;
+    const { server, roomId, viewerId } = room;
     if (!id) return;
-    let actor: string | undefined;
     let timer: ReturnType<typeof setTimeout>;
     function reset() {
       clearTimeout(timer);
       actor = undefined;
-      working = '';
     }
     const unsubscribe = server.onUpdate(({ event }) => {
       if (!event?.actorId || event.actorId === viewerId) return;
@@ -103,11 +106,10 @@
         return;
       }
       actor = event.actorId;
-      const user = server.projection.users.get(actor)?.user;
-      working =
-        actor === bot.id
-          ? botName + ' is working'
-          : (user?.displayName || user?.login || 'Someone') + ' is typing';
+      if (nearEnd())
+        void tick().then(() => {
+          if (content) bottom();
+        });
       clearTimeout(timer);
       timer = setTimeout(reset, 6000);
     });
@@ -149,7 +151,6 @@
   $effect.pre(() => {
     const messages = rows;
     const current = ready;
-    const typing = working;
     untrack(() => {
       if (!rootId) {
         tail = undefined;
@@ -158,11 +159,8 @@
         return;
       }
       if (!current) catchingUp = true;
-      const index = messages.findIndex((row) => row.id === tail);
-      const added = index < 0 ? [] : messages.slice(index + 1);
+      const { initial, added, mine, other } = newRows(messages, tail, room.viewerId);
       if (added.length && !catchingUp) fresh = added.map((row) => row.id);
-      const mine = added.some((row) => row.actorId === room.viewerId);
-      const other = added.filter((row) => row.actorId !== room.viewerId);
       if (other.length) {
         log = catchingUp
           ? [`${other.length} new messages`]
@@ -175,11 +173,11 @@
             });
       }
       if (current) catchingUp = false;
-      if (index < 0 || mine || nearEnd()) {
+      if (initial || mine || nearEnd()) {
         void tick().then(() => {
           if (content) bottom();
         });
-      } else if (added.length || typing) more = true;
+      } else if (added.length) more = true;
       tail = messages.at(-1)?.id;
     });
   });
@@ -248,7 +246,8 @@
 </script>
 
 <main
-  class="flex flex-col flex-1 min-h-0 overflow-y-auto pb-[18px] wide:pb-5"
+  tabindex="-1"
+  class="relative flex flex-col flex-1 min-h-0 overflow-y-auto pb-[18px] wide:pb-5"
   role="region"
   aria-label="Conversation"
   bind:this={content}
@@ -323,7 +322,7 @@
       <div class="mt-4 flex gap-3 items-center text-pink">
         <span class="size-[42px] progress-star"><Star /></span>Loading messages
       </div>
-    {:else if working === botName + ' is working'}
+    {:else if botWorking}
       <div class="mt-5 grid grid-cols-[36px_minmax(0,1fr)] items-center gap-3 text-pink">
         <span class="size-[42px] -ms-[3px] working-star"><Star /></span>
         <span class="text-[1.1875rem] font-semibold italic leading-[1.3]">{working}</span>
@@ -358,7 +357,10 @@
   <div class="relative">
     <button
       class="absolute bottom-3 start-1/2 -translate-x-1/2 flex whitespace-nowrap items-center gap-2 rounded-full font-bold bg-lime text-on-lime px-4 shadow-sm"
-      onclick={bottom}
+      onclick={() => {
+        bottom();
+        content.focus({ preventScroll: true });
+      }}
     >
       <span class="icon-[lucide--arrow-down]" aria-hidden="true"></span>New messages
     </button>

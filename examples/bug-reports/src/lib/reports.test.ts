@@ -9,6 +9,7 @@ import {
   messageBody,
   threadKey,
   splitLinks,
+  newRows,
   ownText,
   forbidden,
   unavailable
@@ -127,4 +128,31 @@ it('lists only matching viewer reports by newest activity, including replies', (
   );
   expect(matches.map((item) => item.id)).toEqual(['active', 'another', 'older']);
   expect(matches[0]).toMatchObject({ title: 'Help', date: '2026-05-04T10:00:00Z' });
+});
+
+it('leaves punctuation outside links and preserves balanced parentheses', () => {
+  const text =
+    '(https://example.org/a_(b)). http://example.org/x,;:!? https://example.org/inside(z)';
+  const parts = splitLinks(text);
+  expect(parts.map((part) => part.text).join('')).toBe(text);
+  expect(parts.filter((part) => part.href).map((part) => part.text)).toEqual([
+    'https://example.org/a_(b)',
+    'http://example.org/x',
+    'https://example.org/inside(z)'
+  ]);
+});
+it('distinguishes arrivals from hydration, history and typing-only changes', () => {
+  const old = { id: 'old', actorId: 'viewer' };
+  const last = { id: 'last', actorId: 'bot' };
+  const own = { id: 'own', actorId: 'viewer' };
+  const reply = { id: 'reply', actorId: 'bot' };
+  expect(newRows([last], undefined, 'viewer').initial).toBe(true);
+  expect(newRows([last], 'last', 'viewer').added).toEqual([]);
+  expect(newRows([old, last], 'last', 'viewer').added).toEqual([]);
+  expect(newRows([last, own, reply], 'last', 'viewer')).toEqual({
+    initial: false,
+    added: [own, reply],
+    mine: true,
+    other: [reply]
+  });
 });
