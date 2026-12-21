@@ -107,7 +107,7 @@ sections:
 # each Team Chat. The `bazinga` skill (.agents/skills/bazinga/SKILL.md) holds the
 # delivery rules. The `instructions` of each agent say how that role does its own work.
 workflow: |
-  Follow bazinga. Skip unnecessary steps.
+  Follow the bazinga skill. Skip steps that the task does not need.
   1. Plan. For small tasks, the coordinator selects only the developer and reviewer.
      For reported user-visible bugs, always add the tester.
      For larger tasks, ask the reviewer to assess significant risks in event sourcing,
@@ -118,12 +118,12 @@ workflow: |
      coordinator asks the person to choose one and sends the choice to the designer
      for the specification. The coordinator includes the chosen design and the
      specification in the briefs of the developer and the checking agents.
-  3. Implement. For a reported bug, the tester first reproduces it on the unfixed
-     revision. The developer implements and commits the change. Then the writer
+  3. Implement. For a reported user-visible bug, the tester first reproduces it
+     on the unfixed revision. The developer implements and commits the change. Then the writer
      updates the documentation.
   4. Check. The reviewer checks every branch for defects, simplifications, and
      compliance with the design. The tester checks user-visible changes in the
-     running app. For a bug fix, the tester repeats the reproduction steps.
+     running app. For such a bug, the tester repeats the reproduction steps.
      The coordinator sends confirmed documentation findings to the writer, and all
      other confirmed findings and simplifications to the developer. The checking
      agents recheck fixes and affected paths.
@@ -132,10 +132,11 @@ workflow: |
      in the same change.
   5. Pull request. The coordinator checks the result against the request. Only the
      coordinator pushes the branch and opens a ready-for-review PR.
-  6. CI. The coordinator follows Watch CI until checks pass. The developer fixes failures.
-  7. Report. The coordinator follows Final report.
-  Only one agent edits at a time. No other agent runs on that revision during edits.
-  Checks can run in parallel after edits.
+  6. CI. The coordinator follows the Watch CI section of the skill until checks
+     pass. The developer fixes failures.
+  7. Report. The coordinator follows the Final report section of the skill.
+  Only one agent edits files at a time. Do not run another agent on the same revision
+  while an agent edits files. Checks can run in parallel after the edits finish.
   Ask the person for decisions that are theirs to make: material product choices,
   irreversible actions, required approvals, and the design option.
 
