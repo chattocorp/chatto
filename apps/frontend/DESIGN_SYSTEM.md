@@ -471,7 +471,7 @@ width, not a viewport breakpoint, and applies to both text and rich subtitles.
 
 By default, `Panel` reserves 18rem for the title before header actions wrap.
 Use `compactActions` for a short title and small actions. The title then uses
-its natural width, and the horizontal gap narrows below 768px. Actions wrap
+its natural width, and the horizontal gap narrows below 768 px. Actions wrap
 below the title when they no longer fit.
 
 Use `Button size="compact"` for actions that must fit a panel's 24 px title
