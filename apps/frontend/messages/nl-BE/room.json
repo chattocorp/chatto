@@ -113,7 +113,6 @@
       "empty": "Nog geen kamers op deze server.",
       "no_results": "Er zijn geen kamers die overeenkomen met je filter.",
       "universal": "Universeel",
-      "joined_title": "Lid geworden van #{room} - klik om te vertrekken",
       "leaving": "Vertrek",
       "joining": "Deelnemen",
       "join": "Doe mee",
@@ -137,8 +136,12 @@
       "title_subtitle_join": "Zoek een kamer om aan deel te nemen.",
       "new_room": "Nieuwe kamer",
       "new_room_in_group": "Nieuwe kamer in {group}",
-      "new_room_hint": "Maak een kamer in deze groep.",
-      "new_room_named": "Naam: ‘{name}’"
+      "everyone": "Iedereen",
+      "join_room": "Lid worden van {room}",
+      "joined_leave": "Al lid: {room} verlaten",
+      "join_all_in_group": "Lid worden van alle kamers in {group}",
+      "group_empty": "Er zijn nog geen kamers in deze groep.",
+      "group_no_match_named": "Geen kamers gevonden. ‘Nieuwe kamer’ gebruikt ‘{name}’ als naam."
     },
     "server": {
       "remove_title": "Server verwijderen",

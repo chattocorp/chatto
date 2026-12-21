@@ -69,7 +69,9 @@
           "description": "beskrivelse",
           "welcome_message": "velkomstmelding"
         }
-      }
+      },
+      "rooms_to_join": "Rom du kan bli med i",
+      "show_all_rooms": "Vis alle rom"
     },
     "server_nav": {
       "back_to_server": "Tilbake til server"

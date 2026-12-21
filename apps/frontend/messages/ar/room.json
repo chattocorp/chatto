@@ -117,7 +117,6 @@
       "empty": "لا توجد غرف في هذا الخادم حتى الآن.",
       "no_results": "لا توجد غرف تطابق المرشح.",
       "universal": "عالمي",
-      "joined_title": "تم الانضمام إلى #{room} — انقر للمغادرة",
       "leaving": "جارٍ المغادرة",
       "joining": "جارٍ الانضمام",
       "join": "انضم",
@@ -141,8 +140,12 @@
       "title_subtitle_join": "ابحث عن غرفة للانضمام إليها.",
       "new_room": "غرفة جديدة",
       "new_room_in_group": "غرفة جديدة في {group}",
-      "new_room_hint": "أنشئ غرفة في هذه المجموعة.",
-      "new_room_named": "الاسم: «{name}»"
+      "everyone": "الجميع",
+      "join_room": "انضم إلى {room}",
+      "joined_leave": "تم الانضمام: غادر {room}",
+      "join_all_in_group": "انضم إلى كل الغرف في {group}",
+      "group_empty": "لا توجد غرف في هذه المجموعة بعد.",
+      "group_no_match_named": "لا توجد غرف مطابقة. سيستخدم خيار «غرفة جديدة» الاسم «{name}»."
     },
     "server": {
       "remove_title": "إزالة الخادم",

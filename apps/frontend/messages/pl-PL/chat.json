@@ -71,7 +71,9 @@
           "description": "opis",
           "welcome_message": "wiadomość powitalna"
         }
-      }
+      },
+      "rooms_to_join": "Pokoje, do których możesz dołączyć",
+      "show_all_rooms": "Pokaż wszystkie pokoje"
     },
     "server_nav": {
       "back_to_server": "Powrót do serwera"

@@ -113,7 +113,6 @@
       "empty": "Aún no hay salas en este servidor.",
       "no_results": "Ninguna sala coincide con tu filtro.",
       "universal": "Universales",
-      "joined_title": "Se unió a #{room} - haz clic para salir",
       "leaving": "Saliendo",
       "joining": "Uniéndose",
       "join": "Unirse",
@@ -137,8 +136,12 @@
       "title_subtitle_join": "Busca una sala para unirte.",
       "new_room": "Nueva sala",
       "new_room_in_group": "Nueva sala en {group}",
-      "new_room_hint": "Crea una sala en este grupo.",
-      "new_room_named": "Nombre: «{name}»"
+      "everyone": "Todos",
+      "join_room": "Unirte a {room}",
+      "joined_leave": "Ya eres miembro: salir de {room}",
+      "join_all_in_group": "Unirte a todas las salas de {group}",
+      "group_empty": "Aún no hay salas en este grupo.",
+      "group_no_match_named": "No hay salas que coincidan. «Nueva sala» usará «{name}» como nombre."
     },
     "server": {
       "remove_title": "Eliminar servidor",

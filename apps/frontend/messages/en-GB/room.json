@@ -113,7 +113,6 @@
       "empty": "No rooms in this server yet.",
       "no_results": "No rooms match your filter.",
       "universal": "Universal",
-      "joined_title": "Joined #{room} - click to leave",
       "leaving": "Leaving",
       "joining": "Joining",
       "join": "Join",
@@ -137,8 +136,12 @@
       "title_subtitle_join": "Find a room to join.",
       "new_room": "New room",
       "new_room_in_group": "New room in {group}",
-      "new_room_hint": "Start a room in this group.",
-      "new_room_named": "Name: “{name}”"
+      "everyone": "Everyone",
+      "join_room": "Join {room}",
+      "joined_leave": "Joined: leave {room}",
+      "join_all_in_group": "Join all rooms in {group}",
+      "group_empty": "No rooms in this group yet.",
+      "group_no_match_named": "No rooms match. New room uses “{name}” as the name."
     },
     "server": {
       "remove_title": "Remove Server",

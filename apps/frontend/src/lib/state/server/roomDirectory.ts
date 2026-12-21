@@ -9,6 +9,7 @@ export type DirectoryRoom = {
   id: string;
   name: string;
   description?: string | null;
+  memberCount?: number;
   archived: boolean;
   isUniversal: boolean;
   /** True when access requires explicit membership. */
@@ -80,6 +81,7 @@ export class RoomDirectoryStore {
           !!room.isConversation && !room.name && room.members.some((member) => !member.deleted),
         description: room.description,
         archived: false,
+        memberCount: room.memberCount,
         isUniversal: room.isUniversal,
         isPrivate: room.isPrivate,
         isConversation: room.isConversation,

@@ -113,7 +113,6 @@
       "empty": "Inga rum på den här servern än.",
       "no_results": "Inga rum matchar ditt filter.",
       "universal": "Universal",
-      "joined_title": "Gick med i #{room} – klicka för att lämna",
       "leaving": "Lämnar",
       "joining": "Går med",
       "join": "Gå med",
@@ -137,8 +136,12 @@
       "title_subtitle_join": "Hitta ett rum att gå med i.",
       "new_room": "Nytt rum",
       "new_room_in_group": "Nytt rum i {group}",
-      "new_room_hint": "Skapa ett rum i den här gruppen.",
-      "new_room_named": "Namn: ”{name}”"
+      "everyone": "Alla",
+      "join_room": "Gå med i {room}",
+      "joined_leave": "Redan medlem: lämna {room}",
+      "join_all_in_group": "Gå med i alla rum i {group}",
+      "group_empty": "Det finns inga rum i den här gruppen än.",
+      "group_no_match_named": "Inga rum matchar sökningen. ”Nytt rum” använder namnet ”{name}”."
     },
     "server": {
       "remove_title": "Ta bort server",

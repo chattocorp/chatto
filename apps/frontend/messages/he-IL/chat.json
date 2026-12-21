@@ -70,7 +70,9 @@
           "description": "תיאור",
           "welcome_message": "הודעת פתיחה"
         }
-      }
+      },
+      "rooms_to_join": "חדרים להצטרפות",
+      "show_all_rooms": "הצג את כל החדרים"
     },
     "server_nav": {
       "back_to_server": "חזרה לשרת"

@@ -69,7 +69,9 @@
           "description": "beskrivning",
           "welcome_message": "välkomstmeddelande"
         }
-      }
+      },
+      "rooms_to_join": "Rum du kan gå med i",
+      "show_all_rooms": "Visa alla rum"
     },
     "server_nav": {
       "back_to_server": "Tillbaka till servern"

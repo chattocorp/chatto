@@ -113,7 +113,6 @@
       "empty": "此伺服器尚無聊天室。",
       "no_results": "沒有符合篩選條件的聊天室。",
       "universal": "全員",
-      "joined_title": "已加入 #{room}－點一下即可離開",
       "leaving": "正在離開",
       "joining": "正在加入",
       "join": "加入",
@@ -137,8 +136,12 @@
       "title_subtitle_join": "尋找要加入的聊天室。",
       "new_room": "新增聊天室",
       "new_room_in_group": "在{group}中新增聊天室",
-      "new_room_hint": "在此群組中新增聊天室。",
-      "new_room_named": "名稱：「{name}」"
+      "everyone": "所有人",
+      "join_room": "加入 {room}",
+      "joined_leave": "已加入：離開 {room}",
+      "join_all_in_group": "加入 {group} 中的所有聊天室",
+      "group_empty": "此群組中尚無聊天室。",
+      "group_no_match_named": "沒有符合的聊天室。「新增聊天室」會使用「{name}」作為名稱。"
     },
     "server": {
       "remove_title": "移除伺服器",

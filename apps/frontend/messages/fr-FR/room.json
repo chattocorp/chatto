@@ -113,7 +113,6 @@
       "empty": "Aucune salle sur ce serveur pour l'instant.",
       "no_results": "Aucune pièce ne correspond à votre filtre.",
       "universal": "Universel",
-      "joined_title": "A rejoint #{room} - cliquez pour quitter",
       "leaving": "Partir",
       "joining": "Rejoindre",
       "join": "Rejoindre",
@@ -137,8 +136,12 @@
       "title_subtitle_join": "Trouvez une salle à rejoindre.",
       "new_room": "Nouvelle salle",
       "new_room_in_group": "Nouvelle salle dans {group}",
-      "new_room_hint": "Créez une salle dans ce groupe.",
-      "new_room_named": "Nom : « {name} »"
+      "everyone": "Tout le monde",
+      "join_room": "Rejoindre {room}",
+      "joined_leave": "Membre de la salle : quitter {room}",
+      "join_all_in_group": "Rejoindre toutes les salles de {group}",
+      "group_empty": "Ce groupe ne contient pas encore de salles.",
+      "group_no_match_named": "Aucune salle ne correspond. « Nouvelle salle » utilisera le nom « {name} »."
     },
     "server": {
       "remove_title": "Retirer le serveur",

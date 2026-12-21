@@ -71,7 +71,9 @@
           "description": "опис",
           "welcome_message": "привітання"
         }
-      }
+      },
+      "rooms_to_join": "Кімнати, до яких можна приєднатися",
+      "show_all_rooms": "Показати всі кімнати"
     },
     "server_nav": {
       "back_to_server": "Назад на сервер"

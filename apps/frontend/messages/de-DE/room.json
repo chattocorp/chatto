@@ -113,7 +113,6 @@
       "empty": "Noch keine Räume auf diesem Server.",
       "no_results": "Keine Räume passen zu deinem Filter.",
       "universal": "Universell",
-      "joined_title": "#{room} beigetreten - klicken zum Verlassen",
       "leaving": "Wird verlassen",
       "joining": "Beitritt läuft",
       "join": "Beitreten",
@@ -137,8 +136,12 @@
       "title_subtitle_join": "Finde einen Raum zum Beitreten.",
       "new_room": "Neuer Raum",
       "new_room_in_group": "Neuer Raum in {group}",
-      "new_room_hint": "Erstelle einen Raum in dieser Gruppe.",
-      "new_room_named": "Name: „{name}“"
+      "everyone": "Alle",
+      "join_room": "{room} beitreten",
+      "joined_leave": "Beigetreten: {room} verlassen",
+      "join_all_in_group": "Allen Räumen in {group} beitreten",
+      "group_empty": "In dieser Gruppe gibt es noch keine Räume.",
+      "group_no_match_named": "Keine passenden Räume. „Neuer Raum“ übernimmt „{name}“ als Namen."
     },
     "server": {
       "remove_title": "Server entfernen",

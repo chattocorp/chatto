@@ -113,7 +113,6 @@
       "empty": "Na tomto serveru zatím nejsou žádné místnosti.",
       "no_results": "Vašemu filtru neodpovídají žádné pokoje.",
       "universal": "Univerzální",
-      "joined_title": "Připojil se k #{room} – kliknutím odejdete",
       "leaving": "Odcházím",
       "joining": "Připojování",
       "join": "Připojte se",
@@ -137,8 +136,12 @@
       "title_subtitle_join": "Najděte místnost, ke které se chcete připojit.",
       "new_room": "Nová místnost",
       "new_room_in_group": "Nová místnost ve skupině {group}",
-      "new_room_hint": "Vytvořte místnost v této skupině.",
-      "new_room_named": "Název: „{name}“"
+      "everyone": "Všichni",
+      "join_room": "Připojte se k místnosti {room}",
+      "joined_leave": "Připojeno: odejděte z místnosti {room}",
+      "join_all_in_group": "Připojte se ke všem místnostem ve skupině {group}",
+      "group_empty": "V této skupině zatím nejsou žádné místnosti.",
+      "group_no_match_named": "Žádná místnost neodpovídá hledání. Volba „Nová místnost“ použije název „{name}“."
     },
     "server": {
       "remove_title": "Odebrat server",

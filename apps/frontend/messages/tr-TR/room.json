@@ -113,7 +113,6 @@
       "empty": "Bu sunucuda henüz oda yok.",
       "no_results": "Filtrenizle eşleşen oda yok.",
       "universal": "Evrensel",
-      "joined_title": "#{room}'e katıldık - ayrılmak için tıklayın",
       "leaving": "Ayrılıyorum",
       "joining": "Katılıyor",
       "join": "Katıl",
@@ -137,8 +136,12 @@
       "title_subtitle_join": "Katılmak için bir oda bulun.",
       "new_room": "Yeni oda",
       "new_room_in_group": "{group} grubunda yeni oda",
-      "new_room_hint": "Bu grupta bir oda oluşturun.",
-      "new_room_named": "Ad: “{name}”"
+      "everyone": "Herkes",
+      "join_room": "{room} odasına katılın",
+      "joined_leave": "Katıldınız: {room} odasından ayrılın",
+      "join_all_in_group": "{group} grubundaki tüm odalara katılın",
+      "group_empty": "Bu grupta henüz oda yok.",
+      "group_no_match_named": "Eşleşen oda yok. “Yeni oda” seçeneği “{name}” adını kullanır."
     },
     "server": {
       "remove_title": "Sunucuyu Kaldır",

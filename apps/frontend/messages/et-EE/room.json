@@ -113,7 +113,6 @@
       "empty": "Selles serveris pole veel ruume.",
       "no_results": "Ükski tuba ei vasta teie filtrile.",
       "universal": "Universaalne",
-      "joined_title": "Liitus #{room} – klõpsake lahkumiseks",
       "leaving": "Lahkumine",
       "joining": "Liitumine",
       "join": "Liitu",
@@ -137,8 +136,12 @@
       "title_subtitle_join": "Leidke ruum, millega liituda.",
       "new_room": "Uus ruum",
       "new_room_in_group": "Uus ruum rühmas {group}",
-      "new_room_hint": "Looge selles rühmas ruum.",
-      "new_room_named": "Nimi: „{name}“"
+      "everyone": "Kõik",
+      "join_room": "Liituge ruumiga {room}",
+      "joined_leave": "Liitunud: lahkuge ruumist {room}",
+      "join_all_in_group": "Liituge rühma {group} kõigi ruumidega",
+      "group_empty": "Selles rühmas pole veel ruume.",
+      "group_no_match_named": "Sobivaid ruume ei leitud. „Uus ruum“ kasutab nime „{name}“."
     },
     "server": {
       "remove_title": "Eemalda server",

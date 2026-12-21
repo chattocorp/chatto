@@ -113,7 +113,6 @@
       "empty": "Ankoraŭ neniuj ĉambroj en ĉi tiu servilo.",
       "no_results": "Neniuj ĉambroj kongruas kun via filtrilo.",
       "universal": "Universala",
-      "joined_title": "Aliĝis al #{room} - klaku por foriri",
       "leaving": "Forirante",
       "joining": "Aliĝo",
       "join": "Aliĝu",
@@ -137,8 +136,12 @@
       "title_subtitle_join": "Trovu ĉambron por aliĝi.",
       "new_room": "Nova ĉambro",
       "new_room_in_group": "Nova ĉambro en {group}",
-      "new_room_hint": "Kreu ĉambron en ĉi tiu grupo.",
-      "new_room_named": "Nomo: «{name}»"
+      "everyone": "Ĉiuj",
+      "join_room": "Aliĝu al {room}",
+      "joined_leave": "Aliĝis: forlasu la ĉambron {room}",
+      "join_all_in_group": "Aliĝu al ĉiuj ĉambroj en {group}",
+      "group_empty": "Ankoraŭ ne estas ĉambroj en ĉi tiu grupo.",
+      "group_no_match_named": "Neniu ĉambro kongruas. „Nova ĉambro“ uzos la nomon „{name}“."
     },
     "server": {
       "remove_title": "Forigi servilon",

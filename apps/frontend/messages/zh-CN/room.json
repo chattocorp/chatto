@@ -113,7 +113,6 @@
       "empty": "此服务器中还没有聊天室。",
       "no_results": "没有符合筛选条件的聊天室。",
       "universal": "全员",
-      "joined_title": "已加入 #{room} - 点击退出",
       "leaving": "正在退出",
       "joining": "正在加入",
       "join": "加入",
@@ -137,8 +136,12 @@
       "title_subtitle_join": "查找要加入的聊天室。",
       "new_room": "新建聊天室",
       "new_room_in_group": "在{group}中新建聊天室",
-      "new_room_hint": "在此分组中新建聊天室。",
-      "new_room_named": "名称：“{name}”"
+      "everyone": "所有人",
+      "join_room": "加入 {room}",
+      "joined_leave": "已加入：退出 {room}",
+      "join_all_in_group": "加入 {group} 中的所有聊天室",
+      "group_empty": "此群组中还没有聊天室。",
+      "group_no_match_named": "没有匹配的聊天室。“新建聊天室”将使用“{name}”作为名称。"
     },
     "server": {
       "remove_title": "移除服务器",

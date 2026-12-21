@@ -24,6 +24,10 @@
       : m('room.directory.title_subtitle_join')}
   />
   <PaneContent wide>
-    <RoomDirectory directory={ui.roomDirectory} {serverSegment} />
+    <RoomDirectory
+      activeCallRooms={ui.activeCallRooms}
+      directory={ui.roomDirectory}
+      {serverSegment}
+    />
   </PaneContent>
 </div>

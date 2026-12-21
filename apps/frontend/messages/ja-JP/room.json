@@ -113,7 +113,6 @@
       "empty": "このサーバーにはまだルームがありません。",
       "no_results": "フィルターに一致する部屋はありません。",
       "universal": "ユニバーサル",
-      "joined_title": "#{room} に参加しました - クリックして退会します",
       "leaving": "出発します",
       "joining": "参加中",
       "join": "参加します",
@@ -137,8 +136,12 @@
       "title_subtitle_join": "参加するルームを探してください。",
       "new_room": "新しいルーム",
       "new_room_in_group": "{group} に新しいルームを作成",
-      "new_room_hint": "このグループにルームを作成します。",
-      "new_room_named": "名前：「{name}」"
+      "everyone": "全員",
+      "join_room": "{room} に参加",
+      "joined_leave": "参加済み：{room} から退出",
+      "join_all_in_group": "{group} のすべてのルームに参加",
+      "group_empty": "このグループにはまだルームがありません。",
+      "group_no_match_named": "一致するルームがありません。「新しいルーム」では「{name}」が名前になります。"
     },
     "server": {
       "remove_title": "サーバーを削除",

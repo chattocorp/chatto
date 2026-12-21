@@ -113,7 +113,6 @@
       "empty": "Ingen rom på denne serveren ennå.",
       "no_results": "Ingen rom samsvarer med filteret ditt.",
       "universal": "Universal",
-      "joined_title": "Ble med i #{room} – klikk for å forlate",
       "leaving": "Forlater",
       "joining": "Blir med",
       "join": "Bli med",
@@ -137,8 +136,12 @@
       "title_subtitle_join": "Finn et rom å bli med i.",
       "new_room": "Nytt rom",
       "new_room_in_group": "Nytt rom i {group}",
-      "new_room_hint": "Opprett et rom i denne gruppen.",
-      "new_room_named": "Navn: «{name}»"
+      "everyone": "Alle",
+      "join_room": "Bli med i {room}",
+      "joined_leave": "Allerede medlem: forlat {room}",
+      "join_all_in_group": "Bli med i alle rom i {group}",
+      "group_empty": "Det er ingen rom i denne gruppen ennå.",
+      "group_no_match_named": "Ingen rom passer til søket. «Nytt rom» bruker «{name}» som navn."
     },
     "server": {
       "remove_title": "Fjern server",

@@ -113,7 +113,6 @@
       "empty": "Nie ma jeszcze pokoi na tym serwerze.",
       "no_results": "Żadne pokoje nie pasują do Twojego filtra.",
       "universal": "Uniwersalny",
-      "joined_title": "Dołączono do #{room} - kliknij, aby opuścić",
       "leaving": "Wychodzę",
       "joining": "Dołączam",
       "join": "Dołącz",
@@ -137,8 +136,12 @@
       "title_subtitle_join": "Znajdź pokój, do którego chcesz dołączyć.",
       "new_room": "Nowy pokój",
       "new_room_in_group": "Nowy pokój w grupie {group}",
-      "new_room_hint": "Utwórz pokój w tej grupie.",
-      "new_room_named": "Nazwa: „{name}”"
+      "everyone": "Wszyscy",
+      "join_room": "Dołącz do pokoju {room}",
+      "joined_leave": "Należysz do pokoju: opuść {room}",
+      "join_all_in_group": "Dołącz do wszystkich pokoi w grupie {group}",
+      "group_empty": "W tej grupie nie ma jeszcze pokoi.",
+      "group_no_match_named": "Brak pasujących pokoi. Opcja „Nowy pokój” użyje nazwy „{name}”."
     },
     "server": {
       "remove_title": "Usuń serwer",

@@ -69,7 +69,9 @@
           "description": "beschrijving",
           "welcome_message": "welkomstbericht"
         }
-      }
+      },
+      "rooms_to_join": "Kamers waarvan je lid kunt worden",
+      "show_all_rooms": "Alle kamers tonen"
     },
     "server_nav": {
       "back_to_server": "Terug naar de server"

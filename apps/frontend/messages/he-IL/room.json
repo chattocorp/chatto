@@ -114,7 +114,6 @@
       "empty": "עדיין אין חדרים בשרת זה.",
       "no_results": "אין חדרים שתואמים למסנן שלך.",
       "universal": "אוניברסלי",
-      "joined_title": "הצטרף #{room} - לחץ כדי לצאת",
       "leaving": "עוזב",
       "joining": "מצטרף",
       "join": "הצטרפו",
@@ -138,8 +137,12 @@
       "title_subtitle_join": "חפש חדר להצטרף אליו.",
       "new_room": "חדר חדש",
       "new_room_in_group": "חדר חדש בקבוצה {group}",
-      "new_room_hint": "צור חדר בקבוצה זו.",
-      "new_room_named": "שם: ״{name}״"
+      "everyone": "כולם",
+      "join_room": "הצטרף אל {room}",
+      "joined_leave": "כבר הצטרפת: עזוב את {room}",
+      "join_all_in_group": "הצטרף לכל החדרים בקבוצה {group}",
+      "group_empty": "עדיין אין חדרים בקבוצה זו.",
+      "group_no_match_named": "אין חדרים תואמים. האפשרות ״חדר חדש״ תשתמש בשם ״{name}״."
     },
     "server": {
       "remove_title": "הסר שרת",

@@ -113,7 +113,6 @@
       "empty": "Ancora nessuna stanza in questo server.",
       "no_results": "Nessuna stanza corrisponde al filtro.",
       "universal": "Universale",
-      "joined_title": "Ti sei iscritto a #{room}: fai clic per uscire",
       "leaving": "In partenza",
       "joining": "Unirsi",
       "join": "Partecipa",
@@ -137,8 +136,12 @@
       "title_subtitle_join": "Trova una stanza a cui unirti.",
       "new_room": "Nuova stanza",
       "new_room_in_group": "Nuova stanza in {group}",
-      "new_room_hint": "Crea una stanza in questo gruppo.",
-      "new_room_named": "Nome: «{name}»"
+      "everyone": "Tutti",
+      "join_room": "Unisciti a {room}",
+      "joined_leave": "Iscritto: lascia {room}",
+      "join_all_in_group": "Unisciti a tutte le stanze di {group}",
+      "group_empty": "Non ci sono ancora stanze in questo gruppo.",
+      "group_no_match_named": "Nessuna stanza corrisponde alla ricerca. «Nuova stanza» userà «{name}» come nome."
     },
     "server": {
       "remove_title": "Rimuovi server",

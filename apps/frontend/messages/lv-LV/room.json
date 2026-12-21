@@ -113,7 +113,6 @@
       "empty": "Šajā serverī vēl nav nevienas telpas.",
       "no_results": "Neviena telpa neatbilst jūsu filtram.",
       "universal": "Universāls",
-      "joined_title": "Pievienojies #{room} — noklikšķiniet, lai izietu",
       "leaving": "Aizbraukšana",
       "joining": "Pievienošanās",
       "join": "Pievienojieties",
@@ -137,8 +136,12 @@
       "title_subtitle_join": "Atrodiet telpu, kurai pievienoties.",
       "new_room": "Jauna telpa",
       "new_room_in_group": "Jauna telpa grupā {group}",
-      "new_room_hint": "Izveidojiet telpu šajā grupā.",
-      "new_room_named": "Nosaukums: “{name}”"
+      "everyone": "Visi",
+      "join_room": "Pievienojieties telpai {room}",
+      "joined_leave": "Jūs jau piedalāties: atstājiet telpu {room}",
+      "join_all_in_group": "Pievienojieties visām grupas {group} telpām",
+      "group_empty": "Šajā grupā vēl nav nevienas telpas.",
+      "group_no_match_named": "Nav atbilstošu telpu. Izvēloties “Jauna telpa”, tiks izmantots nosaukums “{name}”."
     },
     "server": {
       "remove_title": "Noņemt serveri",

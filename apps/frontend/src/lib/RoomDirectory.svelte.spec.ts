@@ -1,3 +1,4 @@
+import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import '../app.css';
 import { afterEach, describe, it, expect, vi } from 'vitest';
@@ -28,6 +29,8 @@ const room = (id: string, overrides: Partial<DirectoryRoom> = {}): DirectoryRoom
   isUniversal: overrides.isUniversal ?? false,
   viewerCanJoinRoom: overrides.viewerCanJoinRoom ?? true,
   viewerInvitation: overrides.viewerInvitation,
+  format: overrides.format,
+  memberCount: overrides.memberCount,
   createdAt: overrides.createdAt
 });
 
@@ -156,14 +159,14 @@ describe('RoomDirectory', () => {
     await expect.element(getByRole('textbox')).toHaveFocus();
   });
 
-  it('keeps an empty creatable group through search and membership filters', async () => {
+  it('shows empty creatable groups except under Joined and proposes the search as the name', async () => {
     const createRoom = vi.fn().mockResolvedValue({ id: 'new-room' });
     createTestServerScope({
       api: { createRoom, joinRoom: vi.fn() },
       store: { ensureRoomAvailable: vi.fn() }
     });
     const { getByRole } = render(Harness, {
-      initialRooms: [],
+      initialRooms: [room('other')],
       roomGroups: [
         {
           id: 'a',
@@ -181,13 +184,18 @@ describe('RoomDirectory', () => {
         }
       ]
     });
-    await expect.element(getByRole('region', { name: 'Lobby' })).not.toBeInTheDocument();
+    await expect.element(getByRole('heading', { name: /Lobby/ })).not.toBeInTheDocument();
+    await expect.element(page.getByText('No rooms in this group yet.')).toBeVisible();
     await getByRole('textbox').fill('  board  ');
-    for (const name of ['Joined', 'Not joined', 'All']) {
+    await getByRole('radio', { name: 'Joined', exact: true }).click();
+    await expect.element(getByRole('heading', { name: /Art/ })).not.toBeInTheDocument();
+    await expect.element(getByRole('button', { name: 'New room', exact: true })).toBeVisible();
+    await expect.element(page.getByText('No rooms match your filter.')).toBeVisible();
+    for (const name of ['Not joined', 'All']) {
       await getByRole('radio', { name, exact: true }).click();
       await expect
         .element(getByRole('button', { name: 'New room in Art' }))
-        .toHaveAccessibleDescription('Name: “board”');
+        .toHaveAccessibleDescription('No rooms match. New room uses “board” as the name.');
     }
     await getByRole('button', { name: 'New room in Art' }).click();
     const dialog = getByRole('dialog', { name: 'New room in Art' });
@@ -245,8 +253,8 @@ describe('RoomDirectory', () => {
     const joinedRow = [...container.querySelectorAll('li')].find((item) =>
       item.textContent?.includes('r1')
     ) as HTMLElement;
-    // A joined tile opens the room, so it shows the interactive surface.
-    expect(joinedRow.className).toContain('tile-interactive');
+    // A joined row opens the room, so it shows the interactive surface.
+    expect(joinedRow.className).toContain('selectable-list-item');
   });
 
   it('renders universal joined rooms without a leave action', () => {
@@ -263,7 +271,9 @@ describe('RoomDirectory', () => {
     expect(container.textContent).not.toContain('Universal');
     expect(container.querySelector('[role="img"][aria-label="Universal"]')).not.toBeNull();
     // Scope to the room list: the membership filter also has a "Joined" option.
-    expect(container.querySelector('ul')?.textContent).not.toContain('Joined');
+    expect(container.querySelector('ul')?.textContent).toContain('Joined');
+    expect(container.querySelector('ul')?.textContent).toContain('Everyone');
+    expect(container.querySelector('ul button')).toBeNull();
     expect(container.textContent).not.toContain('Leave');
     expect(findButton(container, 'Universal')).toBeUndefined();
   });
@@ -422,11 +432,10 @@ describe('RoomDirectory', () => {
     // The section header is rendered.
     expect(container.textContent).toContain('Important');
 
-    // Each group is a labelled section with its own grid of room tiles.
-    const section = container.querySelector('section[aria-label="Important"]') as HTMLElement;
-    expect(section).not.toBeNull();
-    const tiles = [...section.querySelectorAll('li')];
-    expect(tiles.map((tile) => tile.textContent)).toEqual([expect.stringContaining('general')]);
+    expect(container.querySelector('h2')?.textContent).toContain('(1)');
+    const list = container.querySelector('ul[aria-label="Important"]')!;
+    expect(list.querySelectorAll('li')).toHaveLength(1);
+    expect(list.querySelector('bdi')?.textContent).toBe('general');
   });
 
   // -- "Join all" group action -----------------------------------------------
@@ -580,5 +589,109 @@ describe('RoomDirectory', () => {
     expect(hasNewDot('fresh')).toBe(true);
     expect(hasNewDot('joined-fresh')).toBe(false);
     expect(hasNewDot('old')).toBe(false);
+  });
+});
+
+describe('Directory panels', () => {
+  it.each([false, true])('shows loading instead of empty copy (overview=%s)', async (overview) => {
+    const { getByRole } = render(Harness, { initialRooms: [], overview, loading: true });
+    await expect.element(getByRole('status')).toBeVisible();
+    await expect.element(page.getByText('No rooms in this server yet.')).not.toBeInTheDocument();
+  });
+
+  it.each([true, false])(
+    'recovers focus when a focused creation action disappears (toolbar=%s)',
+    async (toolbar) => {
+      const { getByRole, rerender } = render(Harness, {
+        initialRooms: [],
+        roomGroups: [directoryGroup('Art', true)]
+      });
+      const action = getByRole('button', {
+        name: toolbar ? 'New room' : 'New room in Art',
+        exact: true
+      });
+      (action.element() as HTMLElement).focus();
+      await expect.element(action).toHaveFocus();
+      await rerender({ roomGroups: [directoryGroup('Art', false)] });
+      await expect.element(getByRole('textbox')).toHaveFocus();
+    }
+  );
+
+  it('orders rows by name, labels actions and exposes only supplied counts and joined calls', async () => {
+    const { getByRole, container } = render(Harness, {
+      initialRooms: [
+        room('zoo', { memberCount: 0, description: 'ideas' }),
+        room('art', { format: RoomFormat.CALL, memberCount: 1 }),
+        room('closed', { viewerCanJoinRoom: false })
+      ],
+      joinedRooms: [joined('art')],
+      activeCallId: 'art',
+      roomGroups: [{ ...directoryGroup('Fun', true), roomIds: ['zoo', 'art', 'closed'] }]
+    });
+    expect([...container.querySelectorAll('li bdi')].map((e) => e.textContent)).toEqual([
+      'art',
+      'closed',
+      'zoo'
+    ]);
+    for (const name of [
+      'Join all rooms in Fun',
+      'New room in Fun',
+      'Joined: leave art',
+      'Join zoo'
+    ])
+      await expect.element(getByRole('button', { name })).toBeVisible();
+    expect(container.querySelector('[data-testid="active-call-pulse-icon"]')).not.toBeNull();
+    expect(container.querySelector('[title="1 member"]')).not.toBeNull();
+    expect(container.querySelector('[title="0 members"]')).not.toBeNull();
+    expect(container.querySelectorAll('li')[1].textContent).not.toContain('·');
+  });
+
+  it('keeps the Overview link in the empty panel after joining every room', async () => {
+    const { getByRole } = render(Harness, {
+      overview: true,
+      initialRooms: [room('general')],
+      joinedRooms: [joined('general')]
+    });
+    await expect
+      .element(getByRole('link', { name: 'Show all rooms' }))
+      .toHaveAttribute('href', '/chat/-/rooms');
+    await expect.element(page.getByText("You've joined every room you can join.")).toBeVisible();
+    await expect.element(getByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('ranks five actionable rooms and holds a joined row in place for one Overview visit', async () => {
+    const invite = {
+      id: 'i',
+      senderId: 's',
+      expiresAt: new Date('2099-01-01'),
+      viewerCanAccept: true
+    };
+    const initialRooms = [
+      room('old', { memberCount: 10 }),
+      room('large', { memberCount: 40 }),
+      room('hidden', { viewerCanJoinRoom: false }),
+      room('joined'),
+      room('universal', { isUniversal: true }),
+      room('invite', { viewerInvitation: invite, viewerCanJoinRoom: false }),
+      room('also-invited', { viewerInvitation: invite }),
+      room('recent', { createdAt: new Date(Date.now() - 10000).toISOString() }),
+      room('latest', { createdAt: new Date().toISOString() })
+    ];
+    const { getByRole, container, rerender } = render(Harness, {
+      initialRooms,
+      overview: true,
+      joinedRooms: [joined('joined')]
+    });
+    const names = () => [...container.querySelectorAll('li bdi')].map((e) => e.textContent);
+    const order = ['also-invited', 'invite', 'latest', 'recent', 'large'];
+    expect(names()).toEqual(order);
+    await expect.element(getByRole('heading', { name: 'Rooms to join (6)' })).toBeVisible();
+    await getByRole('button', { name: 'Join latest' }).click();
+    await expect.element(getByRole('heading', { name: 'Rooms to join (5)' })).toBeVisible();
+    await expect.element(getByRole('link', { name: 'latest' })).toHaveFocus();
+    expect(names()).toEqual(order);
+    await rerender({ overview: false });
+    await rerender({ overview: true });
+    expect(names()).toEqual(['also-invited', 'invite', 'recent', 'large', 'old']);
   });
 });
