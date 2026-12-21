@@ -20,6 +20,10 @@ store owns only optimistic join/leave state.
   import { m } from '$lib/i18n/messages';
   import {
     ConfirmDialog,
+    ContextMenu,
+    MenuItem,
+    MenuSection,
+    menuKeyboard,
     EmptyState,
     HelpTooltip,
     Pill,
@@ -42,6 +46,7 @@ store owns only optimistic join/leave state.
   const searchInputId = $props.id();
   let creation = $state<{ group: { id: string; name: string }; name: string } | null>(null);
   function openCreateRoom(group: { id: string; name: string }) {
+    closeGroupMenu();
     const name = searchQuery.trim();
     creation = { group: { id: group.id, name: group.name }, name };
   }
@@ -94,6 +99,31 @@ store owns only optimistic join/leave state.
     if (!roomGroups) return [];
     return roomGroups.filter((s) => s.viewerCanCreateRoom || getSetRooms(s).length > 0);
   });
+
+  const creationGroups = $derived(visibleSets.filter((group) => group.viewerCanCreateRoom));
+  let groupMenu = $state.raw<{ trigger: HTMLElement; anchor: DOMRect } | null>(null);
+
+  function startCreation(event: MouseEvent) {
+    const trigger = event.currentTarget as HTMLButtonElement;
+    // The dialog restores the previously focused element, even on pointer activation.
+    trigger.focus({ preventScroll: true });
+    if (creationGroups.length === 1) return openCreateRoom(creationGroups[0]);
+    groupMenu = { trigger, anchor: trigger.getBoundingClientRect() };
+  }
+
+  function closeGroupMenu() {
+    groupMenu?.trigger.focus({ preventScroll: true });
+    groupMenu = null;
+  }
+
+  function groupMenuKeyboard(node: HTMLElement) {
+    const cleanup = menuKeyboard(node);
+    return () => {
+      cleanup();
+      // A permission change can remove the menu without a dismissal event.
+      closeGroupMenu();
+    };
+  }
 
   const hasLayout = $derived(roomGroups !== null && roomGroups.length > 0);
   const hasVisibleResults = $derived(hasLayout ? visibleSets.length > 0 : filteredRooms.length > 0);
@@ -382,7 +412,34 @@ store owns only optimistic join/leave state.
     value={membershipFilter}
     onchange={(value) => (membershipFilter = value)}
   />
+  {#if creationGroups.length}
+    <Button
+      size="sm"
+      menuExpanded={creationGroups.length > 1 ? !!groupMenu : undefined}
+      onclick={startCreation}
+    >
+      <span class="iconify icon-[uil--plus]" aria-hidden="true"></span>
+      {m('room.directory.new_room')}
+    </Button>
+  {/if}
 </div>
+
+{#if groupMenu && creationGroups.length > 1}
+  <ContextMenu
+    anchor={groupMenu.anchor}
+    presentation="floating"
+    ariaLabel={m('room.directory.new_room')}
+    onclose={closeGroupMenu}
+  >
+    <div {@attach groupMenuKeyboard}>
+      <MenuSection>
+        {#each creationGroups as group (group.id)}
+          <MenuItem onclick={() => openCreateRoom(group)}><bdi>{group.name}</bdi></MenuItem>
+        {/each}
+      </MenuSection>
+    </div>
+  </ContextMenu>
+{/if}
 
 {#if !hasVisibleResults && visibleRooms.length === 0}
   <EmptyState icon="icon-[uil--comments]" title={m('room.directory.empty')} />

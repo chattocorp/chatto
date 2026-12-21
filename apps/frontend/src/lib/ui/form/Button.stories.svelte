@@ -10,6 +10,7 @@
     strongest applicable tone for the action. Labelled buttons share the rounded-xl radius
     of chat input surfaces; icon-only buttons keep rounded-md corners. Filled buttons have a
     quiet shell lighting without a cast shadow. Ghost buttons stay flat; disabled buttons lose the raised finish.
+    For a button that opens a menu, set menuExpanded to the menu’s open state.
     Press a button with touch to see opacity feedback and a 1 px push down and right.
     Mouse and pen input do not trigger these effects.
     A ripple expands from the touch point and finishes after release.

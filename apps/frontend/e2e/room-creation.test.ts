@@ -1,5 +1,5 @@
 import { roomHeaderAction } from './pages/RoomPage';
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { test } from './setup';
 import { createAndLoginTestUser } from './fixtures/testUser';
 import { TIMEOUTS } from './constants';
@@ -7,25 +7,52 @@ import { connectPost } from './fixtures/connectHelpers';
 import { withBootstrapAdminRequest } from './fixtures/adminRequest';
 import * as routes from './routes';
 
+async function createMemberWithGroups(page: Page, serverURL: string, names: string[]) {
+  const member = await createAndLoginTestUser(page);
+  await withBootstrapAdminRequest(serverURL, async (admin) => {
+    for (const name of names) {
+      const { group } = await connectPost<{ group: { id: string } }>(
+        admin,
+        'chatto.admin.v1.AdminRoomLayoutService/CreateRoomGroup',
+        { name }
+      );
+      await connectPost(admin, 'chatto.admin.v1.AdminPermissionService/SetUserPermission', {
+        userId: member.id,
+        permission: 'room.create',
+        decision: 'PERMISSION_DECISION_ALLOW',
+        scope: { kind: 'PERMISSION_SCOPE_KIND_GROUP', id: group.id }
+      });
+    }
+  });
+}
+
+test('a member can choose a group and create a room from the Overview toolbar', async ({
+  page,
+  serverURL,
+  chatPage
+}) => {
+  await createMemberWithGroups(page, serverURL, ['Projects', 'Games']);
+  await page.goto(routes.serverOverview);
+  const search = page.getByPlaceholder('Search rooms...');
+  await search.fill('  board-games  ');
+  await page.getByRole('button', { name: 'New room', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Games', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'New room in Games' })).toBeVisible();
+  await expect(chatPage.roomNameInput).toHaveValue('board-games');
+  await chatPage.roomFormSubmitButton.click();
+  await page.getByRole('button', { name: 'Open room', exact: true }).click();
+  await chatPage.expectRoomHeaderVisible('board-games');
+  await expect(
+    page.getByTestId('server-sidebar').getByRole('button', { name: 'New room in Games' })
+  ).toBeVisible();
+});
+
 test('a member can discover an empty group and create its first room', async ({
   page,
   serverURL,
   chatPage
 }) => {
-  const member = await createAndLoginTestUser(page);
-  await withBootstrapAdminRequest(serverURL, async (admin) => {
-    const { group } = await connectPost<{ group: { id: string } }>(
-      admin,
-      'chatto.admin.v1.AdminRoomLayoutService/CreateRoomGroup',
-      { name: 'Projects' }
-    );
-    await connectPost(admin, 'chatto.admin.v1.AdminPermissionService/SetUserPermission', {
-      userId: member.id,
-      permission: 'room.create',
-      decision: 'PERMISSION_DECISION_ALLOW',
-      scope: { kind: 'PERMISSION_SCOPE_KIND_GROUP', id: group.id }
-    });
-  });
+  await createMemberWithGroups(page, serverURL, ['Projects']);
   await page.goto(routes.serverOverview);
   const sidebar = page.getByTestId('server-sidebar');
   await sidebar.getByRole('link', { name: 'Rooms', exact: true }).click();

@@ -1,7 +1,7 @@
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import '../app.css';
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { flushSync } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { goto } from '$app/navigation';
@@ -51,9 +51,92 @@ function findButton(container: Element, label: string): HTMLButtonElement | unde
     HTMLButtonElement | undefined;
 }
 
+function directoryGroup(name: string, viewerCanCreateRoom: boolean) {
+  return {
+    id: name,
+    name,
+    roomIds: [],
+    viewerCanManageGroup: !viewerCanCreateRoom,
+    viewerCanCreateRoom
+  };
+}
+
 describe('RoomDirectory', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('hides the toolbar action without creation access, even for group managers', async () => {
+    const { getByRole } = render(Harness, {
+      initialRooms: [room('general')],
+      roomGroups: [{ ...directoryGroup('Lobby', false), roomIds: ['general'] }]
+    });
+    await expect
+      .element(getByRole('button', { name: 'New room', exact: true }))
+      .not.toBeInTheDocument();
+  });
+
+  it('opens the only eligible group directly and restores focus on cancellation', async () => {
+    createTestServerScope();
+    const { getByRole } = render(Harness, {
+      initialRooms: [],
+      roomGroups: [directoryGroup('Lobby', false), directoryGroup('Projects', true)]
+    });
+    const trigger = getByRole('button', { name: 'New room', exact: true });
+    await expect.element(trigger).not.toHaveAttribute('aria-haspopup');
+    await expect.element(trigger).not.toHaveAttribute('aria-expanded');
+    await getByRole('textbox').fill('  orchard  ');
+    await userEvent.keyboard('{Tab}{Tab}');
+    await expect.element(trigger).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    const dialog = getByRole('dialog', { name: 'New room in Projects' });
+    await expect.element(dialog.getByRole('textbox')).toHaveValue('orchard');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect.element(trigger).toHaveFocus();
+    await expect.element(getByRole('textbox')).toHaveValue('  orchard  ');
+  });
+
+  it('lists only eligible groups in directory order and restores toolbar focus', async () => {
+    createTestServerScope();
+    const { getByRole, rerender } = render(Harness, {
+      initialRooms: [],
+      roomGroups: [
+        directoryGroup('Zoo', true),
+        directoryGroup('Lobby', false),
+        directoryGroup('Art', true)
+      ]
+    });
+    const trigger = getByRole('button', { name: 'New room', exact: true });
+    await expect.element(trigger).toHaveAttribute('aria-haspopup', 'menu');
+    await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
+    await getByRole('textbox').fill('  sketch  ');
+    await trigger.click();
+    await expect.element(trigger).toHaveAttribute('aria-expanded', 'true');
+    const menu = getByRole('menu', { name: 'New room' });
+    await expect.element(menu.getByRole('menuitem', { name: 'Zoo' })).toHaveFocus();
+    expect(
+      menu
+        .getByRole('menuitem')
+        .elements()
+        .map((item) => item.textContent?.trim())
+    ).toEqual(['Zoo', 'Art']);
+    await userEvent.keyboard('{Escape}');
+    await expect.element(trigger).toHaveFocus();
+    await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.keyboard('{Enter}');
+    await expect.element(menu.getByRole('menuitem', { name: 'Zoo' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    const dialog = getByRole('dialog', { name: 'New room in Art' });
+    await expect.element(dialog.getByRole('textbox')).toHaveValue('sketch');
+    await userEvent.keyboard('{Escape}');
+    await expect.element(trigger).toHaveFocus();
+    await trigger.click();
+    await expect.element(menu).toBeVisible();
+    await rerender({ roomGroups: [directoryGroup('Art', true)] });
+    await expect.element(menu).not.toBeInTheDocument();
+    await expect.element(trigger).not.toHaveAttribute('aria-haspopup');
+    await rerender({ roomGroups: [directoryGroup('Zoo', true), directoryGroup('Art', true)] });
+    await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('keeps an empty creatable group through search and membership filters', async () => {

@@ -17,6 +17,7 @@
     onclick,
     label,
     describedBy,
+    menuExpanded,
     title,
     children
   }: {
@@ -55,6 +56,8 @@
     label?: string;
     /** IDs of elements that describe this action. */
     describedBy?: string;
+    /** Set only on a button that opens a menu. Reports whether the menu is open. */
+    menuExpanded?: boolean;
     /** Optional native hover hint. */
     title?: string;
     children: Snippet;
@@ -145,6 +148,8 @@
     {form}
     onclick={handleClick}
     disabled={disabled || loading}
+    aria-haspopup={menuExpanded === undefined ? undefined : 'menu'}
+    aria-expanded={menuExpanded}
     aria-busy={loading || undefined}
     aria-label={label}
     aria-describedby={describedBy}
