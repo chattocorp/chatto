@@ -194,7 +194,7 @@ rows without handles, for example for archived rooms.
 | Compact one-of-many mode                    | `SegmentedControl`                                                              | Separate buttons or independently styled chips               |
 | Sections of one resource page               | `TabNav` in the `tabs` snippet of `PaneHeader`, with one route for each section | `SegmentedControl` or buttons that switch content in place   |
 | Selectable non-table collection             | `selectable-list` and `selectable-list-item`                                    | Feature-local hover recipes                                  |
-| List whose order users change               | `SortableRow`                                                                   | A second drag, keyboard or move-menu implementation           |
+| List whose order users change               | `SortableRow`                                                                   | A second drag, keyboard or move-menu implementation          |
 | Newest-first activity record                | `ActivityListRow` inside `selectable-list`                                      | Repeating row, unread, pending, and action-shell recipes     |
 | Modal form                                  | `FormDialog`                                                                    | A dialog containing an unrelated hand-rolled form footer     |
 | Confirmation                                | `ConfirmDialog`                                                                 | A custom destructive modal                                   |
