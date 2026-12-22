@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { canRemoveServer, rememberServerRemoval } from '$lib/serverCatalogue';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import type { RemoveServerModalState } from '$lib/modal';
@@ -24,12 +25,13 @@
   let removing = $state(false);
 
   async function removeServer() {
-    if (removing) return;
+    if (removing || !canRemoveServer(modal.serverId)) return;
     removing = true;
     try {
       const removingActiveServer = modal.serverId === activeServerId;
       await unsubscribePushBeforeLeaving(modal.serverId);
       clearLastRoom(modal.serverId);
+      rememberServerRemoval(modal.serverId);
       serverRegistry.removeServer(modal.serverId);
       serverGutterOrder.forget(modal.serverId);
 
@@ -51,22 +53,24 @@
   }
 </script>
 
-<ConfirmDialog
-  title={m('room.server.remove_title')}
-  actionLabel={m('room.server.remove_action')}
-  actionIcon="iconify icon-[uil--minus-circle]"
-  loading={removing}
-  onconfirm={removeServer}
-  {onclose}
->
-  <p>{m('room.server.remove_prompt', { server: modal.spaceName })}</p>
-  <p class="mt-3 text-sm text-muted">
-    {m('room.server.remove_account_prefix')}
-    <a
-      href={resolve('/chat/[serverId]/settings/account', {
-        serverId: serverIdToSegment(modal.serverId)
-      })}
-      class="link">{m('room.server.remove_account_link')}</a
-    >{m('room.server.remove_account_suffix')}
-  </p>
-</ConfirmDialog>
+{#if canRemoveServer(modal.serverId)}
+  <ConfirmDialog
+    title={m('room.server.remove_title')}
+    actionLabel={m('room.server.remove_action')}
+    actionIcon="iconify icon-[uil--minus-circle]"
+    loading={removing}
+    onconfirm={removeServer}
+    {onclose}
+  >
+    <p>{m('room.server.remove_prompt', { server: modal.spaceName })}</p>
+    <p class="mt-3 text-sm text-muted">
+      {m('room.server.remove_account_prefix')}
+      <a
+        href={resolve('/chat/[serverId]/settings/account', {
+          serverId: serverIdToSegment(modal.serverId)
+        })}
+        class="link">{m('room.server.remove_account_link')}</a
+      >{m('room.server.remove_account_suffix')}
+    </p>
+  </ConfirmDialog>
+{/if}

@@ -15,7 +15,7 @@ has no Neighbors or the read fails.
   import { m } from '$lib/i18n/messages';
   import { serverIdToSegment } from '$lib/navigation';
   import { createQuery } from '$lib/query/client';
-  import { findServerByUrl } from '$lib/serverCatalogue';
+  import { canAddServers, findServerByUrl } from '$lib/serverCatalogue';
   import OverviewSection from './OverviewSection.svelte';
 
   let { serverOrigin }: { serverOrigin: string } = $props();
@@ -43,7 +43,9 @@ has no Neighbors or the read fails.
           profile={neighbor.profile}
           href={neighbor.known
             ? resolve('/chat/[serverId]', { serverId: serverIdToSegment(neighbor.known.id) })
-            : resolve('/chat/servers')}
+            : canAddServers()
+              ? resolve('/chat/servers')
+              : undefined}
           actionLabel={neighbor.known
             ? m('chat.overview.open_neighbor', { server: neighbor.profile.name })
             : m('chat.overview.view_neighbor', { server: neighbor.profile.name })}

@@ -21,6 +21,7 @@ vi.mock('$lib/client', async () => ({
 }));
 
 vi.mock('$lib/serverCatalogue', () => ({
+  reconcilePreconfiguredServers: vi.fn(),
   registerOriginServer: mocks.registerOriginServer
 }));
 

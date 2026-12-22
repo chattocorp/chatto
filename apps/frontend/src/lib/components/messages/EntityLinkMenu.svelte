@@ -1,5 +1,6 @@
 <!-- @component Entity actions in the target server's scope. Loaded only when a link menu opens. -->
 <script lang="ts">
+  import { canRemoveServer } from '$lib/serverCatalogue';
   import { roomActionsLabel, archiveRoomLabel, archiveRoomPrompt } from '$lib/render/roomWording';
   import type { Snippet } from 'svelte';
   import { goto, pushState } from '$app/navigation';
@@ -185,7 +186,7 @@
           >
         {/if}
       </MenuSection>
-      {#if !serverRegistry.isOriginServer(serverId)}
+      {#if canRemoveServer(serverId)}
         <MenuSection>
           <MenuItem
             icon="icon-[uil--minus-circle]"

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { canRemoveServer } from '$lib/serverCatalogue';
   import ShieldModeProvider from '$lib/components/ShieldModeProvider.svelte';
   import { page } from '$app/state';
   import { serverRegistry, serverConnectionManager } from '$lib/client';
@@ -59,7 +60,7 @@
         <ServerUnavailable
           reason={compatibilityProblem}
           {registration}
-          removable={!serverRegistry.isOriginServer(serverId)}
+          removable={canRemoveServer(serverId)}
           onretry={() => serverRegistry.recoverServer(serverId)}
         />
       {:else if signedOutRegistration}

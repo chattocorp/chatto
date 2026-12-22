@@ -8,7 +8,7 @@
   import { m } from '$lib/i18n/messages';
   import { serverHost } from '$lib/serverUrl';
   import { serverIdForHostname } from '$lib/navigation/serverHostname';
-  import { addSignedOutServer } from '$lib/serverCatalogue';
+  import { addSignedOutServer, canAddServers } from '$lib/serverCatalogue';
   import { Hint } from '$lib/ui';
   import ServerLogo from '$lib/components/ServerLogo.svelte';
   import chattoIcon from '$lib/assets/chatto-icon.png';
@@ -76,7 +76,9 @@
     </div>
   </div>
   <div class="flex flex-col items-stretch gap-5 p-6 text-center sm:p-8">
-    {#if origin}
+    {#if !canAddServers()}
+      <Hint tone="warning">{m('add_server.unavailable_here')}</Hint>
+    {:else if origin}
       <h1
         class="text-xl leading-tight font-bold tracking-tight wrap-anywhere text-text-top sm:text-2xl"
       >

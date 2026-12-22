@@ -70,7 +70,8 @@ vi.mock('$lib/client', async () => ({
   }
 }));
 
-vi.mock('$lib/serverCatalogue', () => ({
+vi.mock('$lib/serverCatalogue', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$lib/serverCatalogue')>()),
   firstAuthenticatedServerId: vi.fn((excludedId: string) => {
     const originId = mocks.originServer?.id;
     if (originId && originId !== excludedId && mocks.authenticated[originId]) return originId;

@@ -1,5 +1,6 @@
 {
   "add_server": {
+    "unavailable_here": "Este servidor não está disponível aqui.",
     "handoff_notice": "O servidor verá o seu endereço IP.",
     "sign_in": "Iniciar sessão",
     "connecting": "Ligar...",

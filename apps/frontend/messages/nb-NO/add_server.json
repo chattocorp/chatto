@@ -1,5 +1,6 @@
 {
   "add_server": {
+    "unavailable_here": "Denne serveren er ikke tilgjengelig her.",
     "handoff_notice": "Serveren vil se IP-adressen din.",
     "sign_in": "Logg på",
     "connecting": "Kobler til...",

@@ -1,5 +1,6 @@
 {
   "add_server": {
+    "unavailable_here": "Ĉi tiu servilo ne disponeblas ĉi tie.",
     "handoff_notice": "La servilo vidos vian IP-adreson.",
     "sign_in": "Ensalutu",
     "connecting": "Konektante...",

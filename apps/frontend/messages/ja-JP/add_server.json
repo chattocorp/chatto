@@ -1,5 +1,6 @@
 {
   "add_server": {
+    "unavailable_here": "このサーバーはここでは利用できません。",
     "handoff_notice": "接続先のサーバーにはあなたの IP アドレスが伝わります。",
     "sign_in": "サインイン",
     "connecting": "接続中...",
