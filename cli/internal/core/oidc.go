@@ -23,7 +23,9 @@ var (
 	ErrExternalIdentityAlreadyClaimed = errors.New("external identity is already linked to another account")
 )
 
-func externalIdentityHash(issuer, subject string) string {
+// ExternalIdentityHash is the stable lookup hash of an external identity. EVT
+// readers need it for link facts that have no subject_hash.
+func ExternalIdentityHash(issuer, subject string) string {
 	hash := sha256.Sum256([]byte(issuer + ":" + subject))
 	return hex.EncodeToString(hash[:])
 }
@@ -67,7 +69,7 @@ func (c *ChattoCore) CompleteLegacyOIDCIdentityLink(ctx context.Context, userID,
 	if userID == "" || providerID == "" || issuer == "" || subject == "" {
 		return ErrInvalidArgument
 	}
-	hash := externalIdentityHash(issuer, subject)
+	hash := ExternalIdentityHash(issuer, subject)
 	incomplete := func() bool {
 		return slices.ContainsFunc(c.userModel.externalIdentities(userID), func(identity ExternalIdentity) bool {
 			return identity.SubjectHash == hash && identity.Issuer == ""
@@ -121,7 +123,7 @@ func (c *ChattoCore) LinkExternalIdentityAs(ctx context.Context, actorID, provid
 			return ExternalIdentity{}, ErrInvalidArgument
 		}
 	}
-	identity := ExternalIdentity{ProviderID: providerID, ProviderType: providerType, Issuer: issuer, Subject: subject, SubjectHash: externalIdentityHash(issuer, subject)}
+	identity := ExternalIdentity{ProviderID: providerID, ProviderType: providerType, Issuer: issuer, Subject: subject, SubjectHash: ExternalIdentityHash(issuer, subject)}
 	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_UserExternalIdentityLinked{
 		UserExternalIdentityLinked: &evtv1.UserExternalIdentityLinkedEvent{
 			UserId:       userID,

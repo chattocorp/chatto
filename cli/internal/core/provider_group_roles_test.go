@@ -285,7 +285,7 @@ func TestUnlinkingLastProviderIdentityRevokesProviderRoles(t *testing.T) {
 			}
 			unlink := func(subject string) {
 				t.Helper()
-				hash := externalIdentityHash("https://id.example", subject)
+				hash := ExternalIdentityHash("https://id.example", subject)
 				actorID := user.Id
 				if admin {
 					actorID = SystemActorID
@@ -358,7 +358,7 @@ func TestUnlinkingLegacyProviderIDIdentityRevokesOnlyProviderRoles(t *testing.T)
 		t.Fatal(err)
 	}
 	syncGroups(t, core, user.Id, "company", "chat-mods")
-	if err := core.DisconnectExternalIdentityAs(ctx, user.Id, user.Id, externalIdentityHash(testIssuers["company"], "legacy"), ExternalIdentitySignInPolicy{PasswordLoginEnabled: true}); err != nil {
+	if err := core.DisconnectExternalIdentityAs(ctx, user.Id, user.Id, ExternalIdentityHash(testIssuers["company"], "legacy"), ExternalIdentitySignInPolicy{PasswordLoginEnabled: true}); err != nil {
 		t.Fatal(err)
 	}
 	requireRoles(t, core, user.Id, map[string]bool{RoleModerator: false, "helper": true})
@@ -396,7 +396,7 @@ func TestSyncProviderGroupRolesCompletesLegacyHashOnlyLink(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hash := externalIdentityHash(testIssuers["company"], "hash-only")
+	hash := ExternalIdentityHash(testIssuers["company"], "hash-only")
 	legacy := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_UserOidcSubjectLinked{
 		UserOidcSubjectLinked: &evtv1.UserOIDCSubjectLinkedEvent{UserId: user.Id, SubjectHash: hash},
 	}})
@@ -432,7 +432,7 @@ func TestProviderGroupRolesKeepPreUpgradeAssignments(t *testing.T) {
 				t.Fatal(err)
 			}
 			issuer := testIssuers["company"]
-			hash := externalIdentityHash(issuer, "pre-upgrade")
+			hash := ExternalIdentityHash(issuer, "pre-upgrade")
 			if legacyLink {
 				legacy := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_UserOidcSubjectLinked{
 					UserOidcSubjectLinked: &evtv1.UserOIDCSubjectLinkedEvent{UserId: user.Id, SubjectHash: hash},
