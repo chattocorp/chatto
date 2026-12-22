@@ -146,7 +146,7 @@ const pushRun = {
 };
 const manualRun = {
   github: { event_name: 'workflow_dispatch', ref: 'refs/heads/main', event: {} },
-  inputs: { tag: 'v1.0.0', testflight: false }
+  inputs: { tag: 'v1.0.0', mobile: false }
 };
 
 test('CI releases from ci.yml only after every other job', () => {
@@ -199,10 +199,7 @@ test('CI releases from ci.yml only after every other job', () => {
   }
   assert.deepEqual(job.permissions, union);
   assert.equal(job.with.tag, '${{ inputs.tag }}');
-  assert.equal(
-    job.with.testflight,
-    "${{ github.event_name != 'workflow_dispatch' || inputs.testflight }}"
-  );
+  assert.equal(job.with.mobile, "${{ github.event_name != 'workflow_dispatch' || inputs.mobile }}");
   // Push runs are never cancelled or replaced: each run owns its commit range.
   assert.match(ci.concurrency.group, /github\.ref, github\.sha/);
   assert.equal(ci.concurrency['cancel-in-progress'], "${{ github.event_name == 'pull_request' }}");
@@ -254,9 +251,10 @@ test('a push run tags and publishes from the tag outputs', () => {
     publish.with.tags,
     '${{ needs.tag.outputs.tags || needs.describe-tag.outputs.tags }}'
   );
-  assert.equal(publish.with.testflight, '${{ inputs.testflight }}');
-  assert.match(releases.jobs.testflight.if, /^inputs\.testflight && /);
-  const push = { ...pushRun, inputs: { tag: '', testflight: true } };
+  assert.equal(publish.with.mobile, '${{ inputs.mobile }}');
+  assert.match(releases.jobs.testflight.if, /^inputs\.mobile && /);
+  assert.match(releases.jobs.play.if, /^inputs\.mobile && /);
+  const push = { ...pushRun, inputs: { tag: '', mobile: true } };
   assert.deepEqual(simulate('release-gate.yml', push), {
     tag: 'success',
     'describe-tag': 'skipped',
@@ -276,8 +274,8 @@ test('a manual CI run only describes one tag and publishes it', () => {
     required: true,
     type: 'string'
   });
-  assert.equal(dispatch.testflight.type, 'boolean');
-  assert.equal(dispatch.testflight.default, false);
+  assert.equal(dispatch.mobile.type, 'boolean');
+  assert.equal(dispatch.mobile.default, false);
   const describe = gate.jobs['describe-tag'];
   assert.equal(describe.if, "github.event_name == 'workflow_dispatch'");
   assert.deepEqual(describe.permissions, { contents: 'read' });
