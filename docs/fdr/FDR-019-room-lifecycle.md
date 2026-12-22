@@ -341,8 +341,8 @@ the name. Do not put secrets in them.
 Management authority alone does not permit reading messages, but a manager
 with `room.manage` on the room can add any person as a member, also
 themselves, if the room is not archived and the person has no active room
-suspension. The Layout tab does not yet show all private rooms to a manager
-of only one group ([#4110](https://github.com/chattocorp/chatto/issues/4110)).
+suspension. A manager of only one group sees all its private rooms in the
+Layout tab (FDR-017).
 
 ## Permissions
 
