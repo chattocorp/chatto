@@ -458,7 +458,7 @@ describe('RoomDirectory', () => {
     expect(container.querySelector('h2')?.textContent).toContain('(1)');
     const list = container.querySelector('ul[aria-label="Important"]')!;
     expect(list.querySelectorAll('li')).toHaveLength(1);
-    expect(list.querySelector('bdi')?.textContent).toBe('general');
+    expect(list.querySelector('a')?.textContent).toBe('general');
   });
 
   // -- "Join all" group action -----------------------------------------------
@@ -666,7 +666,7 @@ describe('Directory panels', () => {
       roomGroups: [{ ...directoryGroup('Fun', true), roomIds: ['zoo', 'art', 'closed'] }]
     });
     expect(
-      [...container.querySelectorAll('li')].map((e) => e.querySelector('bdi')?.textContent)
+      [...container.querySelectorAll('li')].map((e) => e.querySelector('a')?.textContent)
     ).toEqual(['art', 'closed', 'zoo']);
     for (const name of ['New room in Fun', 'Joined: leave art', 'Join zoo'])
       await expect.element(getByRole('button', { name })).toBeVisible();
@@ -879,3 +879,36 @@ it('spaces the two filtered empty state actions equally', async () => {
   const button = getByRole('button', { name: /^New room “/ }).element();
   expect(button.clientWidth).toBeLessThanOrEqual(container.clientWidth);
 });
+
+it.each([
+  ['rtl', 'ltr', 'project-alpha-migration', 'proje'],
+  ['ltr', 'rtl', 'العربية للمشاريع التجريبية', 'العرب']
+])(
+  'truncates the name in its own direction on a %s page',
+  async (pageDir, nameDir, name, query) => {
+    const { container, getByRole } = render(Harness, {
+      initialRooms: [room('r', { name })],
+      roomGroups: [{ ...directoryGroup('Projects', false), roomIds: ['r'] }]
+    });
+    container.dir = pageDir;
+    container.style.width = '288px';
+    const link = getByRole('link', { name, exact: true });
+    for (const text of ['', query]) {
+      if (text) await getByRole('textbox').fill(text);
+      const anchor = link.element();
+      expect(getComputedStyle(anchor).direction).toBe(nameDir);
+      expect(anchor.scrollWidth).toBeGreaterThan(anchor.clientWidth);
+      if (text) {
+        const mark = anchor.querySelector('mark')!;
+        expect(mark.textContent).toBe(query);
+        expect(getComputedStyle(mark).textDecorationLine).toBe('underline');
+        expect(mark.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+          anchor.getBoundingClientRect().left - 1
+        );
+        expect(mark.getBoundingClientRect().right).toBeLessThanOrEqual(
+          anchor.getBoundingClientRect().right + 1
+        );
+      }
+    }
+  }
+);

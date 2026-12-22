@@ -126,17 +126,13 @@
   <div class="flex min-w-0 flex-1 items-center gap-1.5">
     <a
       bind:this={roomLink}
+      dir="auto"
       data-press-feedback="surface"
       title={room.name}
       href={resolve('/chat/[serverId]/[roomId]', { serverId: serverSegment, roomId: room.id })}
       class="min-w-0 truncate font-semibold text-text-top after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-action"
       aria-label={room.name}
-      ><bdi
-        >{#if result}<SearchMatch
-            text={room.name}
-            ranges={result.name}
-          />{:else}{room.name}{/if}</bdi
-      ></a
+      >{#if result}<SearchMatch text={room.name} ranges={result.name} />{:else}{room.name}{/if}</a
     >
     {#if !joined && isNewRoom(room.createdAt)}
       <!-- Only rooms to discover: a joined room is already known. The dot names itself New. -->
