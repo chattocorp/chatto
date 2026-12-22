@@ -252,10 +252,6 @@ func (s *ReactionModel) mutateAuthorizedReaction(ctx context.Context, input Reac
 	if err := s.core.roomModel.waitForReactions(ctx, events.SubjectPosition(publishSubject, result.Sequences[0])); err != nil {
 		return false, fmt.Errorf("wait for reactions projection: %w", err)
 	}
-	if err := s.core.notificationMaterializer.WaitThrough(ctx, result.Sequences[0]); err != nil {
-		s.core.logger.Warn("Notification effect did not reach the committed reaction mutation before the request completed",
-			"room_id", input.RoomID, "message_event_id", committedMessageEventID, "error", err)
-	}
 	action := "removed"
 	if add {
 		action = "added"

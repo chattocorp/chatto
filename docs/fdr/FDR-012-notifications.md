@@ -386,9 +386,12 @@ acknowledge until its bounded notification output is stored, so recovery does
 not require notification-only events in permanent domain history.
 
 **Tradeoff:** Delivery is eventually consistent with the source activity, and
-changes before materialization can change or suppress its attention. The
-implementation must preserve a recoverable handoff between the domain log and
-the bounded notification lifecycle. ADR-076 defines that architecture.
+changes before materialization can change or suppress its attention. No request
+or notification read waits for this work, so a new notification can appear a
+short time after its source, and "delete all" removes only the notifications
+that exist at that time. The implementation must preserve a recoverable handoff
+between the domain log and the bounded notification lifecycle. ADR-076 defines
+that architecture.
 
 ### 5. Current visibility remains a privacy boundary
 

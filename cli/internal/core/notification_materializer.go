@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"sync"
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
@@ -30,9 +29,9 @@ const (
 	notificationWorkerAckTimeout   = 5 * time.Second
 	// Notification lifecycle is causal: one shared in-flight delivery keeps a
 	// later leave/retraction/removal behind the source it supersedes, including
-	// when several Chatto replicas share the consumer. So a handler must never
-	// wait for this consumer's own progress (WaitThrough, WaitCurrent): the
-	// facts behind its delivery cannot be acknowledged before it returns.
+	// when several Chatto replicas share the consumer. Requests and push
+	// delivery must not wait for this consumer: one failing delivery holds up
+	// all others. They check the current domain state instead.
 	notificationWorkerMaxPending = 1
 	// notificationWorkerStalledAttempts is the number of failed attempts of one
 	// delivery after which the diagnostics report the worker as stalled. With
@@ -60,11 +59,10 @@ var errUnsupportedNotificationEvent = errors.New("unsupported notification event
 // contains no notification-only planning events and RUNTIME_STATE contains no
 // notification work queue.
 type NotificationMaterializer struct {
-	core           *ChattoCore
-	decisions      events.ProjectionHandle[*NotificationDecisionProjection]
-	ready          chan struct{}
-	consumer       jetstream.Consumer
-	consumerInfoMu sync.Mutex
+	core      *ChattoCore
+	decisions events.ProjectionHandle[*NotificationDecisionProjection]
+	ready     chan struct{}
+	consumer  jetstream.Consumer
 }
 
 func NewNotificationMaterializer(core *ChattoCore, decisions events.ProjectionHandle[*NotificationDecisionProjection]) *NotificationMaterializer {
@@ -114,15 +112,6 @@ func (m *NotificationMaterializer) Run(ctx context.Context) error {
 	return err
 }
 
-// consumerInfo serializes Info calls. Concurrent requests that wait for
-// read-your-writes share the consumer handle, and nats.go changes the cached
-// metadata of the handle without a lock.
-func (m *NotificationMaterializer) consumerInfo(ctx context.Context) (*jetstream.ConsumerInfo, error) {
-	m.consumerInfoMu.Lock()
-	defer m.consumerInfoMu.Unlock()
-	return m.consumer.Info(ctx)
-}
-
 // WaitReady waits until the durable consumer exists. Serving must not begin
 // before this boundary: DeliverNew can recover only source facts committed
 // after the consumer was created.
@@ -133,61 +122,6 @@ func (m *NotificationMaterializer) WaitReady(ctx context.Context) error {
 	case <-ctx.Done():
 		return ctx.Err()
 	}
-}
-
-// WaitThrough waits until the shared durable consumer has acknowledged the
-// triggering EVT sequence. Request paths use this only for read-your-writes;
-// the worker remains the sole owner of occurrence creation and cleanup.
-func (m *NotificationMaterializer) WaitThrough(ctx context.Context, streamSequence uint64) error {
-	if m == nil || streamSequence == 0 {
-		return nil
-	}
-	if err := m.WaitReady(ctx); err != nil {
-		return err
-	}
-	ticker := time.NewTicker(5 * time.Millisecond)
-	defer ticker.Stop()
-	for {
-		info, err := m.consumerInfo(ctx)
-		if err != nil {
-			return fmt.Errorf("read notification consumer progress: %w", err)
-		}
-		if info.AckFloor.Stream >= streamSequence ||
-			(info.Delivered.Consumer == 0 && info.NumAckPending == 0 && info.Delivered.Stream >= streamSequence) {
-			return nil
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-ticker.C:
-		}
-	}
-}
-
-// WaitCurrent captures the latest EVT sequence relevant to the notification
-// worker and waits until the durable consumer has acknowledged it. A fresh
-// DeliverNew consumer reports its creation-time stream floor as delivered with
-// consumer sequence zero; that boundary is intentionally considered current
-// because Notifications 2.0 does not replay older facts.
-func (m *NotificationMaterializer) WaitCurrent(ctx context.Context) error {
-	if m == nil {
-		return nil
-	}
-	if err := m.WaitReady(ctx); err != nil {
-		return err
-	}
-	var boundary uint64
-	for _, filter := range notificationWorkerFilterSubjects() {
-		position, err := m.core.EventPublisher.LastSubjectPosition(ctx, filter)
-		if err != nil {
-			return fmt.Errorf("capture current notification worker boundary for %s: %w", filter, err)
-		}
-		boundary = max(boundary, position.Seq)
-	}
-	if err := m.WaitThrough(ctx, boundary); err != nil {
-		return err
-	}
-	return m.core.notificationOccurrences.projection.Projector().WaitForCurrent(ctx)
 }
 
 func notificationWorkerFilterSubjects() []string {
