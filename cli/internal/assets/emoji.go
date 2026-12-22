@@ -35,12 +35,20 @@ type EmojiOptions struct {
 	Crop *image.Rectangle
 }
 
-// ErrEmojiOutputTooLarge means the processed animation needs a smaller source.
-var ErrEmojiOutputTooLarge = errors.New("processed emoji exceeds 256 KiB")
+// Upload handlers can distinguish actionable validation errors without
+// exposing decoder details to clients.
+var (
+	ErrEmojiUploadTooLarge = errors.New("emoji upload exceeds 2 MiB")
+	ErrEmojiFormat         = errors.New("expected PNG, JPEG, static WebP or GIF")
+	ErrEmojiDimensions     = errors.New("emoji dimensions exceed 2048 pixels")
+	ErrEmojiFrameLimit     = errors.New("emoji exceeds 100 frames or 16000000 canvas pixels")
+	ErrEmojiCrop           = errors.New("invalid emoji crop")
+	ErrEmojiOutputTooLarge = errors.New("processed emoji exceeds 256 KiB")
+)
 
 func prepareEmoji(data []byte, opts EmojiOptions) (*ImageTransform, error) {
 	if len(data) > MaxEmojiUploadBytes {
-		return nil, errors.New("emoji upload exceeds 2 MiB")
+		return nil, ErrEmojiUploadTooLarge
 	}
 	info, err := InspectImage(bytes.NewReader(data))
 	if err != nil {
@@ -49,27 +57,27 @@ func prepareEmoji(data []byte, opts EmojiOptions) (*ImageTransform, error) {
 	switch info.Format {
 	case "png":
 		if info.Frames > 0 {
-			return nil, errors.New("animated PNG is not supported for emoji")
+			return nil, ErrEmojiFormat
 		}
 	case "webp":
 		if IsAnimatedWebP(data) {
-			return nil, errors.New("animated WebP is not supported for emoji")
+			return nil, ErrEmojiFormat
 		}
 	case "jpeg", "gif":
 	default:
-		return nil, errors.New("unsupported emoji image format")
+		return nil, ErrEmojiFormat
 	}
 	if info.Width > maxEmojiSourceDim || info.Height > maxEmojiSourceDim {
-		return nil, errors.New("emoji dimensions exceed 2048 pixels")
+		return nil, ErrEmojiDimensions
 	}
 	// Even a single changed pixel requires compositing the whole logical frame.
 	if info.Frames > maxEmojiFrames || int64(info.Width)*int64(info.Height)*int64(info.Frames) > maxEmojiPixels {
-		return nil, errors.New("emoji exceeds 100 frames or 16000000 canvas pixels")
+		return nil, ErrEmojiFrameLimit
 	}
 	if opts.Crop != nil {
 		r := *opts.Crop
 		if r.Empty() || !r.In(image.Rect(0, 0, info.Width, info.Height)) || r.Dx() != r.Dy() {
-			return nil, errors.New("invalid emoji crop")
+			return nil, ErrEmojiCrop
 		}
 		opts.Crop = &r
 	}
@@ -153,7 +161,11 @@ func (src *ImageTransform) renderEmoji(limit int) (*TransformResult, error) {
 // Keep exact colors for small palettes. If scaling or composition introduced
 // too many colors, use a 6x6x6 cube with index zero reserved for transparency.
 func emojiPalette(frame *image.NRGBA) *image.Paletted {
-	dst := image.NewPaletted(frame.Bounds(), color.Palette{color.Transparent})
+	var palette color.Palette
+	if !frame.Opaque() {
+		palette = color.Palette{color.Transparent}
+	}
+	dst := image.NewPaletted(frame.Bounds(), palette)
 	indices := make(map[color.NRGBA]uint8)
 	for i := range dst.Pix {
 		p := frame.Pix[4*i : 4*i+4]
