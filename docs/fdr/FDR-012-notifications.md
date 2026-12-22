@@ -366,8 +366,11 @@ A later reply in the projection does not change this. Thus the decisions for a
 reply do not depend on how far the projection advanced before the materializer
 processed the reply.
 A user's own activity does not notify them. One source activity produces at
-most one notification per recipient within the short duplicate window. The
-broker guard uses the exact source event ID and recipient ID. Different
+most one notification per recipient. A retry adds no other cause when it
+finds the cause that already notified the recipient, also when the recipient
+dismissed that notification. A policy change between the attempts can hide that
+cause from the retry. For concurrent writers, a broker guard covers a short duplicate
+window. The guard uses the exact source event ID and recipient ID. Different
 messages in the same thread remain separate. When several causes match in one
 batch, Push notification takes priority over Notification. Equal modes keep
 the first cause in the stable decision order. The selected occurrence keeps

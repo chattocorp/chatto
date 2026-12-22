@@ -597,6 +597,7 @@
       "push_subscription_cleanup": "Limpeza de assinaturas push",
       "user_key_shredding": "Exclusão de chaves da conta",
       "notification_alert": "Alerta de notificação",
+      "notification_update": "Atualização de notificações",
       "email": "E-mail",
       "queued": "Na fila",
       "running": "Em execução",

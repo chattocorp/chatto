@@ -42,7 +42,8 @@ lists every durable consumer for the owner-only diagnostics.
 - Notification materialization: message, reaction, departure, deletion,
   call, and invitation facts; `chatto-notification-materializer-v4`. The
   [materializer](../../cli/internal/core/notification_materializer.go) writes
-  to `NOTIFICATIONS` or `EVT` directly (ADR-076, ADR-109).
+  to `NOTIFICATIONS` directly (ADR-076, ADR-109). It hands a fact that keeps
+  failing to a `notification_update` job.
 - Notification alert delivery: `notifications.signalled` on `NOTIFICATIONS`;
   `chatto-notification-alert-delivery-v1`; `notification_alert` job.
 - Outbound bot webhook delivery: message-post facts;

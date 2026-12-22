@@ -63,6 +63,8 @@ messages that need no job. `EffectSourceOptions.Handoffs` adds custom
 handoffs (`NewHandoff`) for jobs whose payload is not a reference to the source
 message; each must accept its work once, before it returns. `SourceMayExpire` lets a job succeed when stream
 limits have removed its source and another process owns that outcome.
+An application that runs its own consumer can call `Effect.Enqueue` for one
+message, for example to set aside a message that keeps failing.
 
 ## Application responsibilities
 

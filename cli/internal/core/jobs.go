@@ -81,8 +81,8 @@ type jobPool struct {
 
 // jobPools lists the job pools. Job types with a deadline, a different
 // policy, or heavy work have their own pool. The cleanup and key-deletion
-// effects are rare and share one pool: each separate consumer is a Raft group
-// on every NATS server (ADR-123).
+// effects and notification updates are rare and share one pool: each separate
+// consumer is a Raft group on every NATS server (ADR-123).
 func jobPools() []jobPool {
 	var pools []jobPool
 	for _, kind := range []string{jobTypeEmail, jobTypeWebhook, JobTypeMedia, JobTypeLinkPreviewMedia, jobTypeNotificationAlertDelivery, jobTypeNeighborhoodRefresh} {
