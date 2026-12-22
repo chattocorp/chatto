@@ -1,27 +1,17 @@
-import { renderDiscoverySections } from './render-discovery-docs.mjs';
+import { renderReferenceSections } from './render-reference-docs.mjs';
 import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
-const rawReferencePaths = [
-  path.join(repoRoot, 'apps/docs-website/src/generated/connectrpc-api/auth.raw.mdx'),
-  path.join(repoRoot, '.context/proto-docs/discovery.json'),
-  path.join(repoRoot, 'apps/docs-website/src/generated/connectrpc-api/api.raw.mdx'),
-  path.join(repoRoot, 'apps/docs-website/src/generated/connectrpc-api/admin.raw.mdx'),
-  path.join(repoRoot, 'apps/docs-website/src/generated/connectrpc-api/realtime.raw.mdx')
-];
-const legacyRawReferencePath = path.join(
-  repoRoot,
-  'apps/docs-website/src/generated/connectrpc-api/index.raw.mdx'
+const referencePaths = ['auth', 'discovery', 'api', 'admin', 'realtime'].map((name) =>
+  path.join(repoRoot, `.context/proto-docs/${name}.json`)
 );
-const staleRawReferencePaths = [legacyRawReferencePath];
 const outputDir = path.join(
   repoRoot,
   'apps/docs-website/src/content/docs/reference/connectrpc-api'
 );
-const realtimeProtoDir = path.join(repoRoot, 'proto/chatto/realtime/v1');
 
 const categories = [
   {
@@ -264,94 +254,8 @@ function generatedNotice() {
   return '{/* Generated from proto/chatto/{auth,discovery,api,admin,realtime}/v1/*.proto. Do not edit directly. */}\n\n';
 }
 
-function parseAnchoredSections(source, heading) {
-  const pattern = new RegExp(`<a id="([^"]+)"></a>\\n\\n${heading} ([^\\n]+)\\n`, 'g');
-  const matches = [...source.matchAll(pattern)];
-  const sections = new Map();
-  for (let i = 0; i < matches.length; i += 1) {
-    const match = matches[i];
-    const next = matches[i + 1];
-    sections.set(match[2], {
-      name: match[2],
-      anchor: match[1],
-      content: source.slice(match.index, next?.index ?? source.length).trimEnd()
-    });
-  }
-  return sections;
-}
-
-function rewriteServiceTypeLinks(section) {
-  return section
-    .replace(
-      /\]\(#(chatto-(?:auth|discovery|api|admin)-v1-[^)]+)\)/g,
-      '](/reference/connectrpc-api/types/#$1)'
-    )
-    .replace(
-      /`chatto\.(auth|discovery|api|admin)\.v1\.([A-Za-z][A-Za-z0-9_]*)`/g,
-      (_match, pkg, typeName) =>
-        `[\`chatto.${pkg}.v1.${typeName}\`](/reference/connectrpc-api/types/#chatto-${pkg}-v1-${typeName})`
-    );
-}
-
-function rewriteRealtimeExternalLinks(section) {
-  return section.replace(
-    /\]\(#(chatto-(?:auth|discovery|api|admin)-v1-[^)]+)\)/g,
-    '](/reference/connectrpc-api/types/#$1)'
-  );
-}
-
-function dedupeInlineMethodTypes(content) {
-  const pattern = /<a id="([^"]+)"><\/a>\n\n(#{1,6}) ([^\n]+)\n/g;
-  const matches = [...content.matchAll(pattern)];
-  const seenInlineTypeAnchors = new Set();
-  let output = '';
-  let cursor = 0;
-
-  for (let i = 0; i < matches.length; i += 1) {
-    const match = matches[i];
-    const start = match.index;
-    const end = matches[i + 1]?.index ?? content.length;
-    const anchor = match[1];
-    const headingLevel = match[2];
-    const title = match[3];
-    const inlineTypeMatch = title.match(/^(Input|Result): (.+)$/);
-
-    output += content.slice(cursor, start);
-    if (headingLevel === '####' && inlineTypeMatch && seenInlineTypeAnchors.has(anchor)) {
-      const [, kind, typeName] = inlineTypeMatch;
-      output += `#### ${kind}: [${typeName}](#${anchor})\n\nUses the same ${kind.toLowerCase()} shape documented above.\n\n`;
-    } else {
-      output += content.slice(start, end);
-      if (headingLevel === '####' && inlineTypeMatch) {
-        seenInlineTypeAnchors.add(anchor);
-      }
-    }
-    cursor = end;
-  }
-
-  output += content.slice(cursor);
-  return output;
-}
-
 function isRealtimeType(section) {
   return section.anchor.startsWith('chatto-realtime-v1-');
-}
-
-async function collectRealtimeEventTypeNames() {
-  const names = new Set(['RealtimeEvent']);
-  const entries = await readdir(realtimeProtoDir, { withFileTypes: true });
-  const eventFiles = entries.filter(
-    (entry) => entry.isFile() && /(?:^|_)events\.proto$/.test(entry.name)
-  );
-
-  for (const entry of eventFiles) {
-    const source = await readFile(path.join(realtimeProtoDir, entry.name), 'utf8');
-    for (const match of source.matchAll(/^(?:message|enum)\s+([A-Za-z][A-Za-z0-9_]*)\s*\{/gm)) {
-      names.add(match[1]);
-    }
-  }
-
-  return names;
 }
 
 function renderPage(title, description, body) {
@@ -626,9 +530,7 @@ function renderLanding() {
 }
 
 function renderServicePage(service, serviceSections) {
-  const serviceContent = serviceSections.get(service.name).rendered
-    ? serviceSections.get(service.name).content
-    : dedupeInlineMethodTypes(rewriteServiceTypeLinks(serviceSections.get(service.name).content));
+  const serviceContent = serviceSections.get(service.name).content;
   const body = [
     `Chatto exposes this service below \`/api/connect\`.`,
     '',
@@ -680,8 +582,7 @@ function renderRealtimePage(typeSections, enumSections, eventTypeNames) {
     return 0;
   });
 
-  const renderSections = (sections) =>
-    sections.map((section) => rewriteRealtimeExternalLinks(section.content));
+  const renderSections = (sections) => sections.map((section) => section.content);
 
   const body = [
     'Chatto exposes realtime updates at `GET /api/realtime` using binary protobuf frames from `chatto.realtime.v1`.',
@@ -793,38 +694,15 @@ async function removeStaleGeneratedPages(expectedFilenames) {
 const serviceSections = new Map();
 const typeSections = new Map();
 const enumSections = new Map();
-for (const rawReferencePath of rawReferencePaths) {
-  const raw = await readFile(rawReferencePath, 'utf8');
-  if (rawReferencePath.endsWith('.json')) {
-    const sections = renderDiscoverySections(JSON.parse(raw));
-    for (const [name, section] of sections.services) serviceSections.set(name, section);
-    for (const [name, section] of sections.types) typeSections.set(name, section);
-    for (const [name, section] of sections.enums) enumSections.set(name, section);
-    continue;
-  }
-  const supportingStart = raw.indexOf('\n## Supporting Types\n');
-  const enumsStart = raw.indexOf('\n## Enums\n');
-  if (enumsStart !== -1 && supportingStart !== -1 && enumsStart < supportingStart) {
-    throw new Error(
-      `Generated Enums section appears before Supporting Types in ${rawReferencePath}.`
-    );
-  }
-
-  const serviceEnd =
-    supportingStart === -1 ? (enumsStart === -1 ? raw.length : enumsStart) : supportingStart;
-  const typeEnd = enumsStart === -1 ? raw.length : enumsStart;
-  const serviceSource = raw.slice(0, serviceEnd);
-  const typeSource = supportingStart === -1 ? '' : raw.slice(supportingStart, typeEnd);
-  const enumSource = enumsStart === -1 ? '' : raw.slice(enumsStart);
-
-  for (const [name, section] of parseAnchoredSections(serviceSource, '##')) {
-    serviceSections.set(name, section);
-  }
-  for (const [, section] of parseAnchoredSections(typeSource, '###')) {
-    typeSections.set(section.anchor, section);
-  }
-  for (const [, section] of parseAnchoredSections(enumSource, '###')) {
-    enumSections.set(section.anchor, section);
+let realtimeEventTypeNames;
+for (const referencePath of referencePaths) {
+  const document = JSON.parse(await readFile(referencePath, 'utf8'));
+  const sections = renderReferenceSections(document);
+  for (const [name, section] of sections.services) serviceSections.set(name, section);
+  for (const [name, section] of sections.types) typeSections.set(name, section);
+  for (const [name, section] of sections.enums) enumSections.set(name, section);
+  if (document.files[0].package === 'chatto.realtime.v1') {
+    realtimeEventTypeNames = sections.eventTypeNames;
   }
 }
 
@@ -848,7 +726,6 @@ for (const service of servicePages) {
   generatedPages.set(`${service.slug}.mdx`, renderServicePage(service, serviceSections));
 }
 generatedPages.set('types.mdx', renderTypesPage(typeSections, enumSections));
-const realtimeEventTypeNames = await collectRealtimeEventTypeNames();
 generatedPages.set(
   'realtime.mdx',
   renderRealtimePage(typeSections, enumSections, realtimeEventTypeNames)
@@ -858,15 +735,6 @@ validateGeneratedPages(generatedPages);
 
 await mkdir(outputDir, { recursive: true });
 await removeStaleGeneratedPages(new Set(generatedPages.keys()));
-for (const staleRawReferencePath of staleRawReferencePaths) {
-  try {
-    await unlink(staleRawReferencePath);
-  } catch (error) {
-    if (error.code !== 'ENOENT') {
-      throw error;
-    }
-  }
-}
 for (const [filename, content] of generatedPages.entries()) {
   await writeFile(path.join(outputDir, filename), content);
 }
