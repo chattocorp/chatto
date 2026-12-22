@@ -128,11 +128,12 @@ func badgeTestRoom(t *testing.T, chattoCore *ChattoCore, name string, members in
 	}
 	users := make([]*readmodel.User, 0, members)
 	for index := range members {
-		user, err := chattoCore.CreateUser(ctx, SystemActorID, fmt.Sprintf("%s-member-%03d", name, index), "Badge Member", "password")
+		memberCtx := testContext(t)
+		user, err := chattoCore.CreateUser(memberCtx, SystemActorID, fmt.Sprintf("%s-member-%03d", name, index), "Badge Member", "password")
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := chattoCore.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id); err != nil {
+		if _, err := chattoCore.JoinRoom(memberCtx, user.Id, KindChannel, user.Id, room.Id); err != nil {
 			t.Fatal(err)
 		}
 		users = append(users, user)
@@ -173,8 +174,8 @@ func TestBadgeInvalidationOnlyWhenAttentionTurnsOn(t *testing.T) {
 
 func TestBadgeFanoutInvalidatesEveryRecipientOnce(t *testing.T) {
 	chattoCore, nc := setupTestCore(t)
-	ctx := testContext(t)
 	author, room, members := badgeTestRoom(t, chattoCore, "badge-fanout", 15)
+	ctx := testContext(t)
 	invalidations, err := nc.SubscribeSync("live.sync.user.*.notification_unread")
 	if err != nil {
 		t.Fatal(err)

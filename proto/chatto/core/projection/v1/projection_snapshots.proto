@@ -178,7 +178,7 @@ message NotificationDecisionProjectionSnapshot {
   NotificationBadgeSourcesSnapshot badge_sources = 8;
 }
 
-// Badge source index of the notification decision projection. Room root and
+// Badge source index of the notification source component. Room root and
 // reply lists are rebuilt from the messages, which are in stream order.
 message NotificationBadgeSourcesSnapshot {
   repeated NotificationBadgeMessageSnapshot messages = 1;

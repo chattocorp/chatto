@@ -174,7 +174,7 @@ supersedes, for all kinds of notification.
   shows again if the access returns before it expires. No push follows, because
   the alert was already resolved or expired.
 - A source does not notify a user whose current membership began after it. The
-  decision projection has this start for Badge attention (ADR-109). Implicit
+  source component stores this start for Badge attention (ADR-109). Implicit
   membership of a universal room does not restart after a suspension, so a
   delayed source can then still notify. This start replaces
   the visibility-loss boundaries in `RUNTIME_STATE`, so leaving a room no longer

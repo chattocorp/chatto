@@ -1,7 +1,6 @@
 package core
 
 import (
-	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"slices"
 	"testing"
 	"time"
@@ -9,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 )
@@ -415,6 +415,7 @@ func TestNotificationDecisionContentViewParity(t *testing.T) {
 		join(),
 	}
 	var sources []*evtv1.Event
+	member := false
 	var positions []uint64
 	for i, event := range history {
 		seq := uint64(i + 1)
@@ -429,6 +430,12 @@ func TestNotificationDecisionContentViewParity(t *testing.T) {
 			aggregate = evtstream.ConfigSubjectAggregate("U1")
 		case *evtv1.Event_RbacPermissionGranted, *evtv1.Event_RbacPermissionDenied:
 			aggregate = evtstream.RBACServerAggregate()
+		}
+		switch event.GetEvent().(type) {
+		case *evtv1.Event_UserJoinedRoom:
+			member = true
+		case *evtv1.Event_UserLeftRoom, *evtv1.Event_RoomMemberBanned:
+			member = false
 		}
 		subject := aggregate.SubjectFor(event)
 		for _, p := range []*decisionTestView{shared, replica} {
@@ -465,6 +472,13 @@ func TestNotificationDecisionContentViewParity(t *testing.T) {
 			}
 			want := read(replica)
 			require.Equal(t, want, read(shared), "sequence %d, source %s", seq, source.Id)
+			require.False(t, want.badge, "in-app mode does not produce Badge attention")
+			if member {
+				require.Equal(t, []string{"R1"}, want.rooms)
+			} else {
+				require.Empty(t, want.rooms)
+			}
+			require.Equal(t, member && event.GetRbacPermissionDenied() == nil, want.visible)
 			// Updating metadata leaves the first message eligible. Restoring
 			// read access only revives the message from the current membership.
 			eligible := event == source || source == first && event.GetRoomUpdated() != nil || source == second && event.GetRbacPermissionGranted() != nil
@@ -519,4 +533,28 @@ func (p *decisionTestView) Apply(event *evtv1.Event, seq uint64) error {
 
 func (p *decisionTestView) withCurrent(at time.Time, read func(*notificationDecisionSnapshot) error) error {
 	return read(&notificationDecisionSnapshot{rooms: p.rooms, groups: p.groups, config: p.config, rbac: p.rbac, badges: p.badges, at: at})
+}
+
+func TestUniversalNotificationMembersAfterAccountDeletion(t *testing.T) {
+	p := newDecisionTestView(nil)
+	applyNotificationDecisionEvents(t, p, []*evtv1.Event{
+		{Event: &evtv1.Event_UserAccountCreated{UserAccountCreated: &evtv1.UserAccountCreatedEvent{UserId: "U1"}}},
+		{Event: &evtv1.Event_RoomCreated{RoomCreated: &evtv1.RoomCreatedEvent{RoomId: "R1", Kind: evtv1.RoomKind_ROOM_KIND_CHANNEL, Universal: true}}},
+		{Event: &evtv1.Event_RbacPermissionGranted{RbacPermissionGranted: rbacRolePermissionGrantedEvent(ScopeServer, "", RoleEveryone, PermRoomJoin)}},
+	})
+	check := func(expected ...string) {
+		t.Helper()
+		require.NoError(t, p.withCurrent(time.Unix(1700000000, 0), func(s *notificationDecisionSnapshot) error {
+			require.ElementsMatch(t, expected, s.roomMemberIDs("R1"))
+			return nil
+		}))
+	}
+	check("U1")
+	require.NoError(t, p.Apply(&evtv1.Event{Event: &evtv1.Event_UserAccountDeleted{UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: "U1"}}}, 4))
+	check()
+	data, err := p.view.SnapshotComponents()
+	require.NoError(t, err)
+	p = newDecisionTestView(nil)
+	require.NoError(t, p.view.RestoreComponents(data))
+	check()
 }

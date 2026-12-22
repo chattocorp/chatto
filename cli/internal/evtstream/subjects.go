@@ -763,12 +763,6 @@ func RoomEventTypeFilter(eventType string) string {
 	return AggregateEventTypeFilter(AggregateRoom, eventType)
 }
 
-// GroupEventTypeFilter is the group analogue of RoomEventTypeFilter.
-// Pattern: evt.group.*.{eventType}
-func GroupEventTypeFilter(eventType string) string {
-	return AggregateEventTypeFilter(AggregateGroup, eventType)
-}
-
 // UserEventTypeFilter is the user analogue of RoomEventTypeFilter.
 // Pattern: evt.user.*.{eventType}
 func UserEventTypeFilter(eventType string) string {

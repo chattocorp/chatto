@@ -1427,7 +1427,7 @@ func (x *NotificationDecisionProjectionSnapshot) GetBadgeSources() *Notification
 	return nil
 }
 
-// Badge source index of the notification decision projection. Room root and
+// Badge source index of the notification source component. Room root and
 // reply lists are rebuilt from the messages, which are in stream order.
 type NotificationBadgeSourcesSnapshot struct {
 	state    protoimpl.MessageState              `protogen:"open.v1"`

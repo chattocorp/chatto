@@ -145,8 +145,7 @@ func TestProjectionRegistryDefinesSnapshotEligibility(t *testing.T) {
 
 	wantEligible := map[string]struct{}{
 		projectionsnapshot.ProjectionServerContentViewKey: {},
-
-		projectionsnapshot.ProjectionNotificationsKey: {},
+		projectionsnapshot.ProjectionNotificationsKey:     {},
 	}
 
 	for _, registration := range core.projections {
