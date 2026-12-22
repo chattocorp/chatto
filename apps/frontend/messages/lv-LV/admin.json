@@ -99,7 +99,6 @@
       "rename_cooldown": "Pārdēvējiet atdzišanu",
       "rename_available": "Pieejams pārdēvēšana",
       "admin_rename_description": "Administratora pārdēvēšana apiet 30 dienu pārtraukumu.",
-      "reset": "Atiestatīt",
       "cooldown_active": "Pašpārdēvēšanas atdzišana ir aktīva šim lietotājam — atlikuši {remaining}.",
       "last_self_rename": "Pēdējā pašpārdēvēšana: {time}.",
       "never_renamed": "Lietotājs nekad nav mainījis savu lietotājvārdu.",

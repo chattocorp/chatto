@@ -99,7 +99,6 @@
       "rename_cooldown": "Byt namn på nedkylning",
       "rename_available": "Byt namn tillgängligt",
       "admin_rename_description": "Admin byter namn förbi 30-dagars nedkylning.",
-      "reset": "Återställ",
       "cooldown_active": "Självbytande nedkylning aktiv för denna användare - {remaining} återstår.",
       "last_self_rename": "Senaste självbyte: {time}.",
       "never_renamed": "Användaren har aldrig ändrat sitt användarnamn.",

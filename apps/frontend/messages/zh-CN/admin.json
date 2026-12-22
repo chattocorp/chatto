@@ -99,7 +99,6 @@
       "rename_cooldown": "重命名冷却期",
       "rename_available": "可重命名",
       "admin_rename_description": "管理员重命名不受 30 天冷却期限制。",
-      "reset": "重置",
       "cooldown_active": "此用户正处于自行重命名冷却期，剩余 {remaining}。",
       "last_self_rename": "上次自行重命名：{time}。",
       "never_renamed": "此用户从未更改用户名。",

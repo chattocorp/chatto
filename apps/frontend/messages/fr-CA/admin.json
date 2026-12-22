@@ -99,7 +99,6 @@
       "rename_cooldown": "Renommer le temps de recharge",
       "rename_available": "Renommer disponible",
       "admin_rename_description": "Les noms d'administrateur contournent le délai de récupération de 30 jours.",
-      "reset": "Réinitialiser",
       "cooldown_active": "Temps de recharge d'auto-renommage actif pour cet utilisateur - {remaining} restant.",
       "last_self_rename": "Dernier auto-renommage : {time}.",
       "never_renamed": "L'utilisateur n'a jamais changé son nom d'utilisateur.",

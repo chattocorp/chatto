@@ -1255,9 +1255,10 @@ in the component explaining why Tailwind or a semantic utility is insufficient.
   and links of a room group. Say on the page that changes save immediately.
   Show the new order at once, and restore the server's order after a failure.
   Do not put these actions in one panel with unsaved form fields.
-- Room, room-group, role, server profile, account creation and blocked-username
-  settings use this pattern through `SettingsForm`. Use `DraftField` for a single
-  value. Put Save and Discard below all controls that they apply to. Migrate other administrative settings as separate changes;
+- Room, room-group, role, server profile, account creation, blocked-username and
+  member identity settings use this pattern through `SettingsForm`. Use
+  `DraftField` for a single value. Put Save and Discard below all controls that
+  they apply to. Migrate other administrative settings as separate changes;
   existing immediate-save forms are not the target pattern.
 - Treat each settings panel as one action scope. Its recommended committing
   action uses `action`, whether it submits a form or starts an immediate upload.

@@ -99,7 +99,6 @@
       "rename_cooldown": "Rinomina il tempo di recupero",
       "rename_available": "Rinomina disponibile",
       "admin_rename_description": "Le rinominazioni effettuate dall'amministratore ignorano il tempo di recupero di 30 giorni.",
-      "reset": "Ripristina",
       "cooldown_active": "Tempo di recupero della ridenominazione automatica attivo per questo utente - {remaining} rimanenti.",
       "last_self_rename": "Ultima ridenominazione automatica: {time}.",
       "never_renamed": "L'utente non ha mai cambiato il proprio nome utente.",

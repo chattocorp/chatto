@@ -99,7 +99,6 @@
       "rename_cooldown": "Přejmenovat cooldown",
       "rename_available": "Přejmenování je k dispozici",
       "admin_rename_description": "Admin přejmenování obejde 30denní cooldown.",
-      "reset": "Resetovat",
       "cooldown_active": "Cooldown self-rename aktivní pro tohoto uživatele – zbývá {remaining}.",
       "last_self_rename": "Poslední vlastní přejmenování: {time}.",
       "never_renamed": "Uživatel nikdy nezměnil své uživatelské jméno.",

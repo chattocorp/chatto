@@ -99,7 +99,6 @@
       "rename_cooldown": "Rename cooldown",
       "rename_available": "Rename available",
       "admin_rename_description": "Admin renames bypass the 30-day cooldown.",
-      "reset": "Reset",
       "cooldown_active": "Self-rename cooldown active for this user - {remaining} remaining.",
       "last_self_rename": "Last self-rename: {time}.",
       "never_renamed": "User has never changed their username.",

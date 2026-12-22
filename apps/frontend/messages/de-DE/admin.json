@@ -99,7 +99,6 @@
       "rename_cooldown": "Umbenennsperre",
       "rename_available": "Umbenennen verfügbar",
       "admin_rename_description": "Admin-Umbenennungen umgehen die 30-Tage-Sperre.",
-      "reset": "Zurücksetzen",
       "cooldown_active": "Selbstumbenennungssperre für diesen Benutzer aktiv - {remaining} verbleibend.",
       "last_self_rename": "Letzte Selbstumbenennung: {time}.",
       "never_renamed": "Benutzer hat den Benutzernamen noch nie geändert.",
