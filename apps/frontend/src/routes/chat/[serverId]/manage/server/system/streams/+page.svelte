@@ -27,7 +27,12 @@ consumers, with consumer backlog and acknowledgement state.
 
 {#if system.info.natsAvailable}
   <Panel title={m('admin.system.streams')} icon="iconify icon-[uil--exchange]" noPadding>
-    <DataTable items={streams} columns={6} emptyMessage={m('admin.system.no_streams')}>
+    <DataTable
+      label={m('admin.system.streams')}
+      items={streams}
+      columns={6}
+      emptyMessage={m('admin.system.no_streams')}
+    >
       {#snippet header()}
         <th class="table-header-cell">{m('admin.system.stream')}</th>
         <th class="table-header-cell">{m('admin.system.storage')}</th>
@@ -58,7 +63,12 @@ consumers, with consumer backlog and acknowledgement state.
   </Panel>
 
   <Panel title={m('admin.system.consumers')} icon="iconify icon-[uil--users-alt]" noPadding>
-    <DataTable items={consumers} columns={7} emptyMessage={m('admin.system.no_consumers')}>
+    <DataTable
+      label={m('admin.system.consumers')}
+      items={consumers}
+      columns={7}
+      emptyMessage={m('admin.system.no_consumers')}
+    >
       {#snippet header()}
         <th class="table-header-cell">{m('admin.system.consumer')}</th>
         <th class="table-header-cell">{m('admin.system.mode')}</th>

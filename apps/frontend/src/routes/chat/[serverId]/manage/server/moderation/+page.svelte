@@ -145,6 +145,7 @@
 
       <Panel title={m('admin.moderation.suspensions_title')} noPadding>
         <DataTable
+          label={m('admin.moderation.suspensions_title')}
           items={bans}
           columns={5}
           loading={loading && bans.length === 0}
