@@ -99,7 +99,6 @@
       "rename_cooldown": "クールダウンの名前を変更",
       "rename_available": "名前変更が可能です",
       "admin_rename_description": "管理者が名前を変更すると、30 日間のクールダウンが回避されます。",
-      "reset": "リセット",
       "cooldown_active": "このユーザーの自己名前変更クールダウンが有効です - 残りは {remaining} です。",
       "last_self_rename": "最後の自己名前変更: {time}。",
       "never_renamed": "ユーザーはユーザー名を変更したことがありません。",

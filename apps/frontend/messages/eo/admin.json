@@ -99,7 +99,6 @@
       "rename_cooldown": "Alinomu cooldown",
       "rename_available": "Alinomi disponebla",
       "admin_rename_description": "Administrantaj renomoj preteriras la 30-tagan malvarmigon.",
-      "reset": "Restarigi",
       "cooldown_active": "Mem-alinomita malvarmigo aktiva por ĉi tiu uzanto - {remaining} restas.",
       "last_self_rename": "Lasta mem-alinomo: {time}.",
       "never_renamed": "Uzanto neniam ŝanĝis sian uzantnomon.",

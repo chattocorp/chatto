@@ -99,7 +99,6 @@
       "rename_cooldown": "שינוי שם צינון",
       "rename_available": "שינוי שם זמין",
       "admin_rename_description": "שינויי שמות של מנהל מערכת עוקפים את ההתקררות של 30 יום.",
-      "reset": "איפוס",
       "cooldown_active": "קירור שינוי שם עצמי פעיל עבור משתמש זה - נותרו {remaining}.",
       "last_self_rename": "שינוי שם עצמי אחרון: {time}.",
       "never_renamed": "המשתמש מעולם לא שינה את שם המשתמש שלו.",

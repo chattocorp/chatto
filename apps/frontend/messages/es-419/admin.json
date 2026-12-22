@@ -99,7 +99,6 @@
       "rename_cooldown": "Cambiar nombre del tiempo de reutilización",
       "rename_available": "Cambio de nombre disponible",
       "admin_rename_description": "Los cambios de nombre del administrador omiten el tiempo de reutilización de 30 días.",
-      "reset": "Restablecer",
       "cooldown_active": "Tiempo de reutilización de cambio de nombre automático activo para este usuario: queda {remaining}.",
       "last_self_rename": "Último cambio de nombre: {time}.",
       "never_renamed": "El usuario nunca ha cambiado su nombre de usuario.",

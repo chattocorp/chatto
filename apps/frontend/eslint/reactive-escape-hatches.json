@@ -247,10 +247,6 @@
     "effect": 1,
     "untrack": 0
   },
-  "src/routes/chat/[serverId]/manage/server/members/[userId]/MemberIdentitySettings.svelte": {
-    "effect": 0,
-    "untrack": 1
-  },
   "src/routes/chat/[serverId]/threads/+page.svelte": {
     "effect": 1,
     "untrack": 0

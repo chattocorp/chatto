@@ -99,7 +99,6 @@
       "rename_cooldown": "Renomear tempo de espera",
       "rename_available": "Renomeação disponível",
       "admin_rename_description": "As renomeações de administradores ignoram o período de espera de 30 dias.",
-      "reset": "Redefinir",
       "cooldown_active": "Recarga de auto-renomeação ativa para este usuário - {remaining} restante.",
       "last_self_rename": "Última auto-renomeação: {time}.",
       "never_renamed": "O usuário nunca alterou seu nome de usuário.",

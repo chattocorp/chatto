@@ -99,7 +99,6 @@
       "rename_cooldown": "Gi nytt navn til nedkjøling",
       "rename_available": "Gi nytt navn tilgjengelig",
       "admin_rename_description": "Administratoren endrer navn omgår 30-dagers nedkjøling.",
-      "reset": "Tilbakestill",
       "cooldown_active": "Nedkjøling av selvgi nytt navn er aktiv for denne brukeren – {remaining} gjenstår.",
       "last_self_rename": "Siste selvgi nytt navn: {time}.",
       "never_renamed": "Brukeren har aldri endret brukernavnet sitt.",

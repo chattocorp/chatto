@@ -99,7 +99,6 @@
       "rename_cooldown": "Zmień nazwę czasu odnowienia",
       "rename_available": "Zmiana nazwy dostępna",
       "admin_rename_description": "Zmiana nazwy administratora omija 30-dniowy okres odnowienia.",
-      "reset": "Zresetuj",
       "cooldown_active": "Aktywny czas odnowienia samodzielnej zmiany nazwy dla tego użytkownika - pozostało {remaining}.",
       "last_self_rename": "Ostatnia samozmiana nazwy: {time}.",
       "never_renamed": "Użytkownik nigdy nie zmieniał swojej nazwy użytkownika.",

@@ -99,7 +99,6 @@
       "rename_cooldown": "Bekleme süresini yeniden adlandır",
       "rename_available": "Yeniden adlandırma mevcut",
       "admin_rename_description": "Yönetici yeniden adlandırmaları 30 günlük bekleme süresini atlar.",
-      "reset": "Sıfırla",
       "cooldown_active": "Bu kullanıcı için kendini yeniden adlandırma bekleme süresi etkin - {remaining} kaldı.",
       "last_self_rename": "Son kendini yeniden adlandırma: {time}.",
       "never_renamed": "Kullanıcı kullanıcı adını hiç değiştirmedi.",
