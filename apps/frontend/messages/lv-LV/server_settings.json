@@ -20,8 +20,6 @@
     "load_failed": "Neizdevās ielādēt gadījumu",
     "manage_denied": "Jums nav atļaujas pārvaldīt šo gadījumu",
     "save_failed": "Neizdevās saglabāt izmaiņas",
-    "saving": "Notiek saglabāšana...",
-    "save_button": "Saglabāt izmaiņas",
     "description_help": "Tiek rādīts serveru katalogā un servera informācijas lapā, kā arī izmantots kā saišu priekšskatījumu apraksts.",
     "motd_help": "Tērzēšanas galvenē tiek rādīta pirmā rinda. Atbalsta Markdown.",
     "welcome_message_help": "Tiek rādīts pieteikšanās laikā un servera informācijas lapā. Atbalsta Markdown.",

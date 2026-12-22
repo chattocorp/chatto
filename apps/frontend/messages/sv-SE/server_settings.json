@@ -20,8 +20,6 @@
     "load_failed": "Det gick inte att läsa in instans",
     "manage_denied": "Du har inte behörighet att hantera den här instansen",
     "save_failed": "Det gick inte att spara ändringarna",
-    "saving": "Sparar...",
-    "save_button": "Spara ändringar",
     "description_help": "Visas i serverkatalogen och på sidan Serverinformation, och används som beskrivning för länkförhandsvisningar.",
     "motd_help": "Chattens sidhuvud visar den första raden. Stöder Markdown.",
     "welcome_message_help": "Visas vid inloggning och på sidan Serverinformation. Stöder Markdown.",

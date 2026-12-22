@@ -20,8 +20,6 @@
     "load_failed": "無法載入執行個體",
     "manage_denied": "您沒有管理此執行個體的權限",
     "save_failed": "無法儲存變更",
-    "saving": "儲存中...",
-    "save_button": "儲存變更",
     "description_help": "顯示於伺服器目錄和伺服器資訊頁面，並用作連結預覽的說明。",
     "motd_help": "聊天頂欄顯示第一行。支援 Markdown。",
     "welcome_message_help": "在登入時和伺服器資訊頁面上顯示。支援 Markdown。",

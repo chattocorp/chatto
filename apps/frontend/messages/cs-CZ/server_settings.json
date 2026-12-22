@@ -20,8 +20,6 @@
     "load_failed": "Načtení instance se nezdařilo",
     "manage_denied": "Nemáte oprávnění ke správě této instance",
     "save_failed": "Změny se nepodařilo uložit",
-    "saving": "Ukládání...",
-    "save_button": "Uložit změny",
     "description_help": "Zobrazuje se v adresáři serverů a na stránce Informace o serveru a používá se jako popis pro náhledy odkazů.",
     "motd_help": "Záhlaví chatu zobrazuje první řádek. Podporuje Markdown.",
     "welcome_message_help": "Zobrazuje se při přihlášení a na stránce Informace o serveru. Podporuje Markdown.",

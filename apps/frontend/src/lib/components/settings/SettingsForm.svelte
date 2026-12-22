@@ -15,7 +15,11 @@
     changed: boolean;
     /** The edits cannot be saved, for example because they are not valid. */
     disabled?: boolean;
-    /** Returns true after the accepted response has updated the panel's resource. */
+    /**
+     * Returns true to reset the edits after the accepted response has updated the
+     * panel's resource. Returns false to keep them: after a failure, or when the
+     * panel itself clears only the submitted edits.
+     */
     onSave: () => Promise<boolean>;
     onDiscard: () => void;
     children: Snippet<[boolean]>;

@@ -2,4 +2,6 @@
 type: polish
 ---
 
-Role settings now save together. A change to **Require Shield Mode** or **Allow people to ping this role** takes effect after you select **Save changes**, like the name and description. Role settings, room group settings and the blocked usernames on the Security page also have **Discard changes**. The Security page now warns you before you leave it with unsaved changes.
+Server administration settings now save in the same way. The General, Registration, Security, role and room group settings have **Save changes** and **Discard changes**. The General, Registration and Security pages now warn you before you leave them with unsaved changes.
+
+The choice between open registration and invite codes now takes effect only after you select **Save changes**. The same applies to **Require Shield Mode** and **Allow people to ping this role** in the role settings.

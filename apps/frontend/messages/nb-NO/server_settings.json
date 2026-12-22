@@ -20,8 +20,6 @@
     "load_failed": "Kunne ikke laste forekomsten",
     "manage_denied": "Du har ikke tillatelse til å administrere denne forekomsten",
     "save_failed": "Kunne ikke lagre endringer",
-    "saving": "Lagrer...",
-    "save_button": "Lagre endringer",
     "description_help": "Vises i serverkatalogen og på siden med serverinformasjon, og brukes som beskrivelse for forhåndsvisninger av koblinger.",
     "motd_help": "Chatteoverskriften viser den første linjen. Støtter Markdown.",
     "welcome_message_help": "Vises ved pålogging og på siden med serverinformasjon. Støtter Markdown.",
