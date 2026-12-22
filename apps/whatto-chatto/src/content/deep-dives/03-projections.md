@@ -32,7 +32,11 @@ The important part is the apply barrier. For each event, the projector takes an 
 
 Thus all components always show the same position in the log. A reader never sees a new message in a room that does not exist yet in the room directory.
 
-Some state stays outside the Server Content View and has its own projector, for example authentication data, server-registration invitation capabilities, and notifications. The reasons are privacy or a different lifecycle (ADR-089). Room invitation state belongs to the Server Content View together with room membership. Its snapshot keeps the current invitation choices and history boundaries. The room timeline indexes the creation fact so room history can show who invited whom (FDR-051).
+For a notification, Chatto reads the room members, room groups, permissions and notification settings at the same position in the log. The view also keeps the sources of Badge attention and the start of each membership. A user who leaves and joins again does not get a notification for a message from the previous membership (ADR-089).
+
+The notification list has its own projector. It reads the `NOTIFICATIONS` stream (ADR-076). Authentication data and server-registration invitation capabilities also stay outside the Server Content View (ADR-089).
+
+Room invitation state belongs to the Server Content View together with room membership. Its snapshot keeps the current invitation choices and history boundaries. The room timeline indexes the creation fact so room history can show who invited whom (FDR-051).
 
 ## How a writer sees its own write
 

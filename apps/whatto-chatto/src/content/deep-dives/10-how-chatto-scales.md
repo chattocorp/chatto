@@ -22,7 +22,7 @@ To serve more communities, you run more Chatto servers. Each server has its own 
 
 Projections are in memory, and memory is the important limit. The large projections keep one compact entry for each message. They do not keep the message text. When a request needs the text, Chatto reads the fact from `EVT` (ADR-090).
 
-Chatto measured this cost on a copy of its largest production server (ADR-110). The two largest projections use about 600 bytes for each message. The cost is linear. A server with one million messages needs about 600 MB of memory for these projections, in each process. These measures keep the number small:
+Chatto measured this cost on a copy of its largest production server (ADR-110). In that measurement, the Server Content View and the notification decision index together used about 600 bytes per message. At that rate, one million messages need about 600 MB per process. The notification source index is now part of the Server Content View. These measures keep the number small:
 
 - An event ID is stored once in a table for the process. The indexes use a small number in its place.
 - A record for one message contains no Go pointers. The garbage collector then has less memory to scan.
