@@ -64,6 +64,7 @@ configured provider.
    `mise memory create --input -`. Supply JSON such as
    `{"frontmatter":{"title":"<specific title>","data":{"kind":"lesson"}},"body":"<finding and evidence>"}`.
    Let Means generate the ID.
-4. Run `mise memory doctor` after edits. Review the files
+4. Run `mise x -- pnpm format -- <file>` on each new or changed entry.
+   Run `mise memory doctor` after edits. Review the files
    for accuracy and privacy. Include them in the change that led to the
    finding. If there is no durable finding, leave the collection unchanged.
