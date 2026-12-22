@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package chatto.core.evt.v1;
 
+import "google/protobuf/timestamp.proto";
+
 import "chatto/core/evt/v1/user_preferences.proto";
 import "chatto/core/evt/v1/event_values.proto";
 
@@ -253,6 +255,8 @@ message UserKeyShreddedEvent {
 // before destructive work starts.
 message UserKeyShreddingRequestedEvent {
   string user_id = 1;
+  // Earliest physical erasure. Logical revocation is immediate. Absent means now.
+  google.protobuf.Timestamp erase_at = 2;
 }
 
 enum UserDEKPurpose {

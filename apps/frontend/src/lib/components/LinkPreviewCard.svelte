@@ -2,13 +2,11 @@
 @component
 
 Displays an OpenGraph link preview card with image, title, description, and site name.
-Recognized YouTube and Vimeo videos, social posts, and image or GIF links render rich embeds instead. Supports dismiss (composer) and delete (posted message) actions.
+Recognized YouTube and Vimeo videos, social posts, and image or GIF links render rich embeds instead. The composer uses `ComposerLinkPreviewCard` instead.
 When `canDelete` is true, right-click / long-press opens a context menu with Open link, Copy URL, and Delete.
 
 **Props:**
 - `preview` - The LinkPreview data to display
-- `onDismiss` - Callback when user dismisses the preview (composer mode)
-- `showDismiss` - Whether to show the dismiss button (default: true)
 - `canDelete` - Whether the user can delete this preview (default: false)
 - `serverId` - Server ID (required when canDelete is true, for confirmation dialog)
 - `roomId` - Room ID (required when canDelete is true, for confirmation dialog)
@@ -18,38 +16,27 @@ When `canDelete` is true, right-click / long-press opens a context menu with Ope
   import type { LinkPreviewView } from '@chatto/client/timeline/linkPreviews';
   import { pushState } from '$app/navigation';
   import { m } from '$lib/i18n/messages';
-  import {
-    ContextMenu,
-    MenuItem,
-    MenuSection,
-    LoadingFog,
-    PreviewToolbar,
-    PreviewAction
-  } from '$lib/ui';
+  import { ContextMenu, MenuItem, MenuSection, LoadingFog } from '$lib/ui';
   import { copyToClipboard } from '$lib/utils/copyToClipboard';
   import {
     renderedLinkTarget,
     handleRenderedLinkClick,
     openRenderedLink
   } from '$lib/navigation/renderedLink';
-  import YouTubeEmbed from './YouTubeEmbed.svelte';
-  import VimeoEmbed from './VimeoEmbed.svelte';
+  import LinkPreviewFrame from './LinkPreviewFrame.svelte';
+  import VideoEmbed from './VideoEmbed.svelte';
   import { vimeoEmbedUrl } from './vimeoEmbed';
   import SocialPostEmbed from './SocialPostEmbed.svelte';
   import MediaPreviewEmbed from './MediaPreviewEmbed.svelte';
 
   let {
     preview,
-    onDismiss,
-    showDismiss = true,
     canDelete = false,
     serverId,
     roomId,
     eventId
   }: {
     preview: LinkPreviewView;
-    onDismiss?: () => void;
-    showDismiss?: boolean;
     canDelete?: boolean;
     serverId?: string;
     roomId?: string;
@@ -57,8 +44,21 @@ When `canDelete` is true, right-click / long-press opens a context menu with Ope
   } = $props();
 
   const isYouTube = $derived(preview.embedType === 'youtube' && Boolean(preview.embedId));
-  const vimeoUrl = $derived(vimeoEmbedUrl(preview.url));
-  const hasActions = $derived((showDismiss && Boolean(onDismiss)) || canDelete);
+  const video = $derived.by(() => {
+    if (isYouTube) {
+      return {
+        provider: 'youtube' as const,
+        src: `https://www.youtube-nocookie.com/embed/${preview.embedId}`,
+        title: m('preview.youtube_title')
+      };
+    }
+    const src = vimeoEmbedUrl(preview.url);
+    return src ? { provider: 'vimeo' as const, src, title: preview.title || 'Vimeo' } : null;
+  });
+  const actions = $derived({
+    onContextMenu: handleContextMenu,
+    onDelete: canDelete ? openDeleteConfirmation : undefined
+  });
   let contextMenuPos = $state<{ x: number; y: number } | null>(null);
   let settledImageUrl = $state<string | null>(null);
 
@@ -98,50 +98,19 @@ When `canDelete` is true, right-click / long-press opens a context menu with Ope
   }
 </script>
 
-{#if preview.embedType === 'youtube' && preview.embedId}
-  <YouTubeEmbed
-    videoId={preview.embedId}
-    {onDismiss}
-    {showDismiss}
-    onContextMenu={handleContextMenu}
-    onDelete={canDelete ? openDeleteConfirmation : undefined}
-  />
-{:else if vimeoUrl}
-  <VimeoEmbed
-    embedUrl={vimeoUrl}
-    title={preview.title}
-    {onDismiss}
-    {showDismiss}
-    onContextMenu={handleContextMenu}
-    onDelete={canDelete ? openDeleteConfirmation : undefined}
-  />
+{#if video}
+  <VideoEmbed {...video} {...actions} />
 {:else if preview.media}
-  <MediaPreviewEmbed
-    url={preview.url}
-    media={preview.media}
-    title={preview.title}
-    {onDismiss}
-    {showDismiss}
-    onContextMenu={handleContextMenu}
-    onDelete={canDelete ? openDeleteConfirmation : undefined}
-  />
+  <MediaPreviewEmbed url={preview.url} media={preview.media} title={preview.title} {...actions} />
 {:else if preview.socialPost}
-  <SocialPostEmbed
-    url={preview.url}
-    post={preview.socialPost}
-    {onDismiss}
-    {showDismiss}
-    onContextMenu={handleContextMenu}
-    onDelete={canDelete ? openDeleteConfirmation : undefined}
-  />
+  <SocialPostEmbed url={preview.url} post={preview.socialPost} {...actions} />
 {:else if preview.imageUrl || preview.title || preview.description || preview.siteName}
-  <div class="group/preview relative my-1.5 w-full max-w-md preview-frame">
+  <LinkPreviewFrame {...actions}>
     <a
       {...renderedLinkTarget(preview.url)}
       onclick={(event) => handleRenderedLinkClick(event, preview.url)}
       data-testid="link-preview-card"
       class="flex flex-col"
-      oncontextmenu={handleContextMenu}
     >
       <div class="preview-content">
         {#if preview.imageUrl}
@@ -183,27 +152,9 @@ When `canDelete` is true, right-click / long-press opens a context menu with Ope
         </div>
       </div>
     </a>
-    {#if hasActions}
-      <PreviewToolbar>
-        {#if showDismiss && onDismiss}
-          <PreviewAction
-            label={m('preview.dismiss')}
-            icon="icon-[uil--times]"
-            onclick={onDismiss}
-          />
-        {:else}
-          <PreviewAction
-            label={m('preview.delete')}
-            icon="icon-[uil--times]"
-            onclick={openDeleteConfirmation}
-          />
-        {/if}
-      </PreviewToolbar>
-    {/if}
-  </div>
+  </LinkPreviewFrame>
 {/if}
 
-<!-- Context menu (posted message mode only) -->
 {#if contextMenuPos}
   <ContextMenu position={contextMenuPos} onclose={() => (contextMenuPos = null)}>
     <MenuSection>

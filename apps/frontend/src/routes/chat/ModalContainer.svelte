@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ReportMessageModal from './modals/ReportMessageModal.svelte';
   import ServerSignOutModal from './modals/ServerSignOutModal.svelte';
   import { page } from '$app/state';
   import type { ChatModal } from '$lib/modal';
@@ -36,6 +37,8 @@
       <LeaveRoomModal {modal} onclose={closeModal} />
     {:else if modal.type === 'removeServer'}
       <RemoveServerModal {modal} onclose={closeModal} />
+    {:else if modal.type === 'reportMessage'}
+      <ReportMessageModal {modal} onclose={closeModal} />
     {:else if modal.type === 'deleteMessage' || modal.type === 'deleteAttachment' || modal.type === 'deleteLinkPreview'}
       <DeleteMessageContentModal {modal} onclose={closeModal} />
     {:else if modal.type === 'attachmentViewer'}

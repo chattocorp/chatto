@@ -54,6 +54,10 @@ message ViewerUser {
   bool has_password = 12;
   // Self-service account action snapshots. Absent on older servers.
   AccountActions actions = 13;
+  // Whether this server supports reporting readable messages.
+  bool supports_message_reports = 14;
+  // Days before physical erasure of removed message content. Zero means immediate.
+  uint32 deletion_grace_days = 15;
 }
 
 // Permission-derived capabilities for the authenticated user.

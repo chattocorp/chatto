@@ -509,7 +509,7 @@ func TestPublishMessageEditRejectsRetractionCommittedDuringAttempt(t *testing.T)
 	_, err = chattoCore.publishMessageEditWithAuthorization(ctx, user.Id, agg, room.Id, posted.Id, nil, nil, "", "", nil, func(_ context.Context, _ *evtv1.MessageBody, _ map[string]string) (string, error) {
 		attempts++
 		if attempts == 1 {
-			_, published, err := chattoCore.publishMessageRetract(ctx, user.Id, KindChannel, agg, room.Id, posted.Id, nil)
+			_, published, err := chattoCore.publishMessageRetract(ctx, user.Id, KindChannel, agg, room.Id, posted.Id, nil, nil)
 			require.NoError(t, err)
 			require.True(t, published)
 		}

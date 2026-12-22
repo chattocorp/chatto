@@ -193,6 +193,28 @@ describe('first-run wizard', () => {
     }
   );
 
+  it('shows a password that the server refused until it changes', async () => {
+    mocks.complete.mockRejectedValueOnce(
+      new ConnectError('This password is not allowed', Code.InvalidArgument, {
+        'Chatto-Error-Field': 'password'
+      })
+    );
+    const view = await renderSetup();
+    await view.getByLabelText('Server name').fill('Community');
+    await view.getByLabelText('Username', { exact: true }).fill('founder');
+    await view.getByLabelText('Display name').fill('Founder');
+    const password = view.getByLabelText('Password', { exact: true });
+    await password.fill('password123');
+    await view.getByLabelText('Confirm Password', { exact: true }).fill('password123');
+    await view.getByRole('button', { name: 'Finish setup' }).click();
+
+    await expect.element(view.getByRole('alert')).toHaveTextContent('This password is not allowed');
+    await expect.element(password).toHaveAttribute('aria-describedby', 'setup-password-error');
+
+    await password.fill('password1234');
+    await expect.element(password).not.toHaveAttribute('aria-describedby', 'setup-password-error');
+  });
+
   it('updates mismatch feedback as either password changes without submitting', async () => {
     const view = renderSetup();
     const password = view.getByLabelText('Password', { exact: true });
@@ -226,7 +248,7 @@ describe('first-run wizard', () => {
     await view.getByRole('button', { name: 'Finish setup' }).click();
     await expect
       .element(view.getByLabelText('Confirm Password', { exact: true }))
-      .toHaveAttribute('aria-describedby', 'setup-password-confirmation-error');
+      .toHaveAttribute('aria-describedby', 'setup-password-confirm-error');
     await expect.element(view.getByRole('alert')).toHaveTextContent('Passwords do not match');
     expect(mocks.complete).not.toHaveBeenCalled();
   });

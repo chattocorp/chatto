@@ -225,7 +225,7 @@ func (s *AssetModel) DeleteMessageOwnedAssetsForUser(ctx context.Context, actorI
 	}
 
 	for _, target := range targets {
-		if err := s.RecordAssetDeleted(ctx, actorID, target.roomID, target.assetID); err != nil {
+		if err := s.recordAssetDeleted(ctx, actorID, target.roomID, target.assetID, true); err != nil {
 			s.logger.Warn("Failed to publish asset deletion event during user asset cleanup",
 				"asset_id", target.assetID,
 				"room_id", target.roomID,
@@ -233,7 +233,7 @@ func (s *AssetModel) DeleteMessageOwnedAssetsForUser(ctx context.Context, actorI
 				"error", err)
 			continue
 		}
-		if target.attachment != nil {
+		if target.attachment != nil && s.config.DeletionGraceDays == 0 {
 			if err := s.mediaModel.DeleteAttachmentFromStorage(ctx, target.attachment); err != nil {
 				s.logger.Warn("Failed to delete attachment during user asset cleanup",
 					"asset_id", target.assetID,
@@ -527,6 +527,9 @@ func (s *AssetModel) DeleteAsset(ctx context.Context, actorID, assetID string) e
 
 // RecordAssetDeleted appends a durable AssetDeletedEvent in the asset aggregate.
 func (s *AssetModel) RecordAssetDeleted(ctx context.Context, actorID string, roomID, assetID string) error {
+	return s.recordAssetDeleted(ctx, actorID, roomID, assetID, false)
+}
+func (s *AssetModel) recordAssetDeleted(ctx context.Context, actorID string, roomID, assetID string, messageOwned bool) error {
 	if roomID == "" || assetID == "" {
 		return fmt.Errorf("asset deletion missing room or asset id")
 	}
@@ -538,6 +541,9 @@ func (s *AssetModel) RecordAssetDeleted(ctx context.Context, actorID string, roo
 			AssetDeleted: &evtv1.AssetDeletedEvent{AssetId: assetID},
 		},
 	})
+	if messageOwned {
+		event.GetAssetDeleted().EraseAt = s.erasureDeadline()
+	}
 	_, err := retryOnConflict(ctx, "delete asset", nil, func(int) (struct{}, error) {
 		agg := evtstream.AssetAggregate(assetID)
 		filter := agg.AllEventsFilter()
@@ -619,6 +625,7 @@ func (s *AssetModel) RecordMessageAssetDeleted(ctx context.Context, actorID, roo
 	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_AssetDeleted{
 		AssetDeleted: &evtv1.AssetDeletedEvent{AssetId: assetID},
 	}})
+	event.GetAssetDeleted().EraseAt = s.erasureDeadline()
 	return retryOnConflict(ctx, "delete message asset", nil, func(int) (bool, error) {
 		agg := evtstream.AssetAggregate(assetID)
 		filter := agg.AllEventsFilter()

@@ -1,3 +1,4 @@
+import { pushState } from '$app/navigation';
 import { useRoomWording } from '$lib/render/roomWording';
 import type { TimelineEventView } from '@chatto/client/timeline/timelineEvents';
 import { isMessagePostedEvent } from '@chatto/client/timeline/timelineEvents';
@@ -179,7 +180,21 @@ export class MessageActionTarget {
       (this.isAuthor || this.permissions.canManageOthersMessage) &&
       !!editThreadRootEventId &&
       !!editChannelEchoEventId;
+    const eventId = this.event.id;
+    const contentVersion = this.messageEvent?.contentVersion;
+    const serverId = this.#scope.serverId;
     return buildMessageActionModel({
+      report:
+        !this.isAuthor &&
+        contentVersion &&
+        this.#stores.currentUser?.user?.supportsMessageReports &&
+        this.messageEvent &&
+        (this.messageEvent.body || this.messageEvent.attachments?.length)
+          ? () =>
+              pushState('', {
+                modal: { type: 'reportMessage', serverId, roomId, eventId, contentVersion }
+              })
+          : undefined,
       actions: this.#actions,
       params: {
         serverId: this.#scope.serverId,

@@ -48,6 +48,10 @@
       "name": "Özel oda geçmişi",
       "description": "Yeni üyeler, katıldıktan sonra başlayan sohbetleri okuyabilir."
     },
+    "messageReports": {
+      "name": "Şikâyetler",
+      "description": "Mesajları sunucunun moderatörlerine bildirin."
+    },
     "roomGroupLayout": {
       "name": "Oda grubu düzeni",
       "description": "Yönettiğiniz bir gruptaki tüm odaları ve bağlantıları sıralayın."

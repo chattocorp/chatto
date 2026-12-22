@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package chatto.core.evt.v1;
 
+import "chatto/core/evt/v1/event_values.proto";
+import "chatto/core/evt/v1/user_events.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1;evtv1";
@@ -60,4 +62,72 @@ enum RoomMemberRemovalKind {
   // Manager or moderator action, with or without a private reason.
   ROOM_MEMBER_REMOVAL_KIND_MODERATION = 1;
   ROOM_MEMBER_REMOVAL_KIND_CONVERSATION_MEMBER = 2;
+}
+
+// Server-private case. The first submission ID identifies the case and
+// its only decision. Replay rejects missing or unknown transitions.
+message ModerationCaseChangedEvent {
+  string case_id = 1;
+  oneof change {
+    ReportSubmitted submitted = 30;
+    ReportClosed closed = 31;
+  }
+}
+
+// Only the first submission wraps the key for private reports. This key
+// cannot decrypt a message or an attachment.
+message ReportSubmitted {
+  string message_id = 1;
+  string author_id = 2;
+  WrappedContentKey content_key = 3;
+  // Encrypted PrivateReport bound to the submission ID.
+  EncryptedData report = 4;
+}
+
+// Audit outcome, committed atomically with the action. The case ID is
+// the decision ID. Erase the private report key after commit.
+message ReportClosed {
+  ReportAction action = 1;
+  EncryptedUserString reason = 2;
+  // Domain event committed with the decision. Empty only for dismissal.
+  string action_event_id = 3;
+  // Wrapping key to destroy after the decision commits.
+  string wrapping_key_ref = 4;
+  // Earliest key destruction time, fixed at closure. Absent means immediate.
+  google.protobuf.Timestamp erase_at = 5;
+}
+
+enum ReportAction {
+  REPORT_ACTION_UNSPECIFIED = 0;
+  REPORT_ACTION_DISMISS = 1;
+  REPORT_ACTION_DELETE_MESSAGE = 2;
+  REPORT_ACTION_REMOVE_FROM_ROOM = 3;
+  REPORT_ACTION_DEACTIVATE_ACCOUNT = 4;
+}
+
+enum ReportCategory {
+  REPORT_CATEGORY_UNSPECIFIED = 0;
+  REPORT_CATEGORY_SPAM = 1;
+  REPORT_CATEGORY_HARASSMENT = 2;
+  REPORT_CATEGORY_ILLEGAL = 3;
+  REPORT_CATEGORY_OTHER = 4;
+}
+
+// Private submission encrypted with the case key.
+message PrivateReport {
+  string reporter_id = 1;
+  ReportCategory category = 2;
+  string note = 3;
+  // Reference only. No copy of message text, files or decryption keys.
+  ReportedVersion version = 4;
+}
+
+// Private coordinates. Check message, author, room and body ID on every read.
+message ReportedVersion {
+  string room_id = 1;
+  bool dm = 2;
+  string body_event_id = 3;
+  uint64 body_sequence = 4;
+  google.protobuf.Timestamp posted_at = 5;
+  google.protobuf.Timestamp edited_at = 6;
 }

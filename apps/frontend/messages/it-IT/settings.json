@@ -576,7 +576,7 @@
         "warning_text": "Questa azione è permanente e non può essere annullata.",
         "intro": "Ciò eliminerà definitivamente il tuo account e:",
         "remove_from_rooms": "Rimuoviti da tutte le stanze",
-        "delete_messages": "Elimina tutti i tuoi messaggi (il contenuto sarà irrecuperabile)",
+        "delete_messages": "Eliminare i tuoi messaggi",
         "delete_profile": "Elimina il tuo profilo, avatar e i dati associati",
         "confirm_label": "Digita DELETE per confermare",
         "confirm_placeholder": "DELETE",

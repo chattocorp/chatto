@@ -12,8 +12,8 @@ import (
 	projectionv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
 )
 
-// v13 rebuilds the timeline with historical invitation creation rows.
-var roomTimelineSnapshotContractID = snapshotContractID("v13", &projectionv1.RoomTimelineProjectionSnapshot{})
+// v14 includes deadlines for retained message versions.
+var roomTimelineSnapshotContractID = snapshotContractID("v14", &projectionv1.RoomTimelineProjectionSnapshot{})
 
 func (*RoomTimelineProjection) SnapshotContractID() string {
 	return roomTimelineSnapshotContractID
@@ -75,6 +75,7 @@ func (p *RoomTimelineProjection) Snapshot() ([]byte, error) {
 		return rows
 	}
 	snapshot.TombstonedAt = appendTimes(p.tombstonedAt)
+	snapshot.RetainedBodies = appendTimes(p.retainedBodies)
 	snapshot.ShreddedAt = appendTimes(p.shreddedAt)
 	for _, roomID := range sortedMapKeys(p.pinnedMessagesByRoom) {
 		for _, messageID := range sortedMapKeys(p.pinnedMessagesByRoom[roomID]) {
@@ -221,6 +222,10 @@ func (p *RoomTimelineProjection) Restore(data []byte) error {
 	restored.tombstonedAt, err = restoreTimes(snapshot.GetTombstonedAt())
 	if err != nil {
 		return fmt.Errorf("room timeline tombstones: %w", err)
+	}
+	restored.retainedBodies, err = restoreTimes(snapshot.GetRetainedBodies())
+	if err != nil {
+		return fmt.Errorf("restore retained bodies: %w", err)
 	}
 	restored.shreddedAt, err = restoreTimes(snapshot.GetShreddedAt())
 	if err != nil {

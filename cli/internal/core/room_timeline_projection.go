@@ -33,7 +33,9 @@ type RoomTimelineProjection struct {
 // RoomTimelineProjection. Restore builds a new value and replaces the complete
 // state at once.
 type roomTimelineState struct {
-	entries []timelineRow
+	retainedBodies     map[string]time.Time
+	nextRetentionSweep time.Time
+	entries            []timelineRow
 	// rowByEvent maps an eventIDs handle to its one-based row index.
 	rowByEvent handleSlice[uint32]
 	// rooms and users intern the room and user IDs of rows and body states.
@@ -560,7 +562,7 @@ func (p *RoomTimelineProjection) Apply(event *evtv1.Event, seq uint64) error {
 	p.Lock()
 	defer p.Unlock()
 	if requested := event.GetUserKeyShreddingRequested(); requested != nil {
-		p.applyUserKeyShreddedLocked(requested.GetUserId(), eventCreatedAt(event))
+		p.revokeBodiesLocked(requested.GetUserId(), eventCreatedAt(event), requested.GetEraseAt().AsTime())
 		return nil
 	}
 	if shredded := event.GetUserKeyShredded(); shredded != nil {
@@ -568,6 +570,9 @@ func (p *RoomTimelineProjection) Apply(event *evtv1.Event, seq uint64) error {
 		return nil
 	}
 
+	if x := messageErasure(event); x != nil {
+		p.retainBodyLocked(x.BodyEventId, x.GetEraseAt().AsTime())
+	}
 	roomID := roomIDOfEvent(event)
 	if roomID == "" {
 		return nil
@@ -770,6 +775,10 @@ func (p *RoomTimelineProjection) PinnedMessage(roomID, messageEventID string) (P
 }
 
 func (p *RoomTimelineProjection) applyUserKeyShreddedLocked(userID string, at time.Time) {
+	p.revokeBodiesLocked(userID, at, time.Time{})
+}
+
+func (p *RoomTimelineProjection) revokeBodiesLocked(userID string, at, until time.Time) {
 	if userID == "" {
 		return
 	}
@@ -804,6 +813,10 @@ func (p *RoomTimelineProjection) applyUserKeyShreddedLocked(userID string, at ti
 			continue
 		}
 		eventID := p.eventIDs.Resolve(row.event)
+		// Only a version still active at revocation can inherit this deadline.
+		if state, ok := p.bodyStateLocked(eventID); ok && state.active() && !until.IsZero() {
+			p.retainBodyLocked(p.bodyEventIDs.String(state.currentEventID), until)
+		}
 		p.clearCurrentBodyLocked(eventID)
 		p.retractedFlags[eventID] = struct{}{}
 		p.setTombstonedAtLocked(eventID, at)

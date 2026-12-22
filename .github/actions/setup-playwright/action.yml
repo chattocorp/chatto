@@ -57,7 +57,16 @@ runs:
         restore-keys: |
           playwright-${{ runner.os }}-${{ runner.arch }}-
 
-    - name: Install Playwright dependencies
+    - name: Install and verify Chromium on the host
       if: inputs.use-image != 'true'
       shell: bash
-      run: pnpm --dir "${{ inputs.working-directory }}" exec playwright install chromium --with-deps
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        pnpm exec playwright install chromium
+        # Avoid downloading optional fonts from Ubuntu mirrors when Chromium already runs.
+        mkdir -p "$GITHUB_WORKSPACE/.context"
+        probe=(pnpm exec playwright screenshot --browser chromium about:blank "$GITHUB_WORKSPACE/.context/e2e-chromium.png")
+        if ! "${probe[@]}"; then
+          pnpm exec playwright install-deps chromium
+          "${probe[@]}"
+        fi

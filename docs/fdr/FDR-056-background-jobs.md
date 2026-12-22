@@ -7,7 +7,7 @@
 
 The Jobs page in server settings lets authorised users inspect background work,
 retry failed jobs, and delete failed jobs. It covers outbound webhooks, media processing, file
-cleanup, message-body erasure, server logo and banner cleanup, call-key deletion, push-subscription cleanup, runtime credential cleanup, account-key deletion,
+cleanup, message-body erasure, server logo and banner cleanup, call-key deletion, push-subscription cleanup, runtime credential cleanup, account-key deletion, report-key deletion,
 notification alerts, notification updates that failed at first, and transactional email.
 
 ## Behavior
@@ -105,6 +105,10 @@ Polling needs no new realtime contract or delivery filter.
 **Tradeoff:** Changes appear up to three seconds late, and each open page reads
 the job list repeatedly.
 
+### 5. Schedule erasure from the source fact
+
+An unlimited-retry job can specify an absolute earliest start time. Show it as the next attempt. An early delivery waits for redelivery without running the handler. The delivery count includes early deliveries. A retry or restart keeps the original deadline. This supports FDR-066 and FDR-069.
+
 ## Gates
 
 - `server.manage`: view job summaries, retry eligible failed jobs, and delete
@@ -119,5 +123,4 @@ the job list repeatedly.
 
 ## Open Questions
 
-- Decide how to schedule future configurable deletion grace periods.
 - Add a bulk delete for failed jobs when operators need it.

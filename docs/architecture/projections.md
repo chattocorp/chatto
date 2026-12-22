@@ -26,6 +26,12 @@ token as the first argument of its `snapshotContractID` call.
 Room Timeline, Threads, Reactions, Notification Decisions, and Notifications
 share one process-wide event ID table (ADR-110).
 
+Room Timeline stores [retention deadlines](../../cli/internal/core/deletion_grace.go) by body event ID. The snapshot includes these deadlines. A key revocation only adds a deadline to a version that is still active.
+
+## Moderation
+
+The registered [Moderation projection](../../cli/internal/core/message_reports.go) replays all private report subjects without a snapshot. It indexes open cases by case ID and canonical message ID and keeps the order of first submission. It retains encrypted submissions for open cases and removes them on closure.
+
 ## Projectors outside the registry
 
 - `asset_processing`: a private `AssetProjection` of the asset-processing

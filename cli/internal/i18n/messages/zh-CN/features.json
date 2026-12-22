@@ -48,6 +48,10 @@
       "name": "私密房间历史",
       "description": "新成员可以阅读加入后开始的对话。"
     },
+    "messageReports": {
+      "name": "举报",
+      "description": "向服务器管理员举报消息。"
+    },
     "roomGroupLayout": {
       "name": "房间组布局",
       "description": "排列你管理的组中的所有房间和链接。"

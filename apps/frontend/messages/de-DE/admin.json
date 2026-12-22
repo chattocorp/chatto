@@ -595,6 +595,7 @@
       "call_key_cleanup": "Löschung von Anrufschlüsseln",
       "runtime_credential_cleanup": "Bereinigung von Sitzungen und Tokens",
       "push_subscription_cleanup": "Bereinigung von Push-Abonnements",
+      "report_key_erasure": "Löschen des Meldungsschlüssels",
       "user_key_shredding": "Löschung von Kontoschlüsseln",
       "notification_alert": "Benachrichtigung",
       "notification_update": "Aktualisierung von Benachrichtigungen",

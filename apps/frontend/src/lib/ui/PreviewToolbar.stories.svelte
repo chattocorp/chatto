@@ -47,7 +47,6 @@
       description: 'A quiet morning by the sea.',
       imageUrl: coast
     }}
-    showDismiss={false}
     canDelete
   />
   <LinkPreviewCard
@@ -58,7 +57,6 @@
       description: 'Come join our community!',
       imageUrl: null
     }}
-    showDismiss={false}
     canDelete
   />
   <SocialPostEmbed
@@ -70,7 +68,6 @@
       text: 'A quiet morning by the sea.',
       images: [{ url: coast, alt: 'Brighton coast' }]
     }}
-    showDismiss={false}
     onDelete={() => {}}
   />
   <div class="group/preview attachment-card relative w-64 max-w-full preview-frame">

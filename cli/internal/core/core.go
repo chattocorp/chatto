@@ -32,6 +32,7 @@ import (
 // It provides a unified API for users, rooms, and messages,
 // managing current JetStream resources internally.
 type ChattoCore struct {
+	reports             events.ProjectionHandle[*ModerationProjection]
 	jobs                *jobqueue.Queue
 	jobConsumers        map[string]jetstream.Consumer // JOBS consumer of each job type.
 	mediaHandoff        *jobqueue.Handoff             // Media job handoff of the effect handoff consumer.

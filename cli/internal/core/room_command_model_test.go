@@ -681,7 +681,7 @@ func TestRoomRemovalRejectsUniversalChangeDuringRetry(t *testing.T) {
 	require.NoError(t, err)
 
 	calls := 0
-	err = c.roomMemberships.removeUserWithoutSuspension(ctx, moderator.Id, KindChannel, room.Id, target.Id, "test removal", func() error {
+	err = c.roomMemberships.removeUserWithoutSuspension(ctx, moderator.Id, KindChannel, room.Id, target.Id, "test removal", nil, func() error {
 		calls++
 		if calls == 2 {
 			universal := true

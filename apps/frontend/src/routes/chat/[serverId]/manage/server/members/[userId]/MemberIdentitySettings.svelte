@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { passwordValidationError as validateNewPassword } from '$lib/passwordValidation';
+  import { NewPassword } from '$lib/auth/newPassword.svelte';
+  import NewPasswordFields from '$lib/components/auth/NewPasswordFields.svelte';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { Panel } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
@@ -54,8 +55,7 @@
   let identityError = $state<string | null>(null);
   let savingIdentity = $state(false);
   let clearingCooldown = $state(false);
-  let adminPassword = $state('');
-  let adminConfirmPassword = $state('');
+  const newPassword = new NewPassword();
   let passwordError = $state<string | null>(null);
   let settingPassword = $state(false);
 
@@ -68,22 +68,7 @@
   );
   const cooldownRemaining = $derived(getLoginChangeCooldownRemaining(lastLoginChange));
   const cooldownActive = $derived(cooldownRemaining > 0);
-  const adminPasswordValidationError = $derived(
-    adminPassword ? validateNewPassword(adminPassword) : undefined
-  );
-  const adminConfirmPasswordError = $derived(
-    adminConfirmPassword && adminPassword !== adminConfirmPassword
-      ? m('common.validation.passwords_match')
-      : undefined
-  );
-  const canSetMemberPassword = $derived(
-    !!member &&
-      adminPassword !== '' &&
-      adminConfirmPassword !== '' &&
-      !adminPasswordValidationError &&
-      !adminConfirmPasswordError &&
-      !settingPassword
-  );
+  const canSetMemberPassword = $derived(!!member && newPassword.ready && !settingPassword);
 
   async function saveIdentity(event: SubmitEvent): Promise<void> {
     event.preventDefault();
@@ -168,19 +153,15 @@
   async function setMemberPassword(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (!member || !canSetMemberPassword) {
-      passwordError =
-        adminPasswordValidationError ||
-        adminConfirmPasswordError ||
-        m('common.validation.fix_errors');
+      passwordError = newPassword.error || m('common.validation.fix_errors');
       return;
     }
 
     settingPassword = true;
     passwordError = null;
     try {
-      if (await changePassword(adminPassword)) {
-        adminPassword = '';
-        adminConfirmPassword = '';
+      if (await changePassword(newPassword.value)) {
+        newPassword.clear();
         toast.success(m('admin.members.password_set'));
       }
     } catch (error) {
@@ -273,26 +254,7 @@
             {m('admin.members.set_password_description')}
           </p>
         </div>
-        <TextInput
-          id="admin-member-password"
-          label={m('common.new_password')}
-          type="password"
-          bind:value={adminPassword}
-          placeholder={m('common.password_bytes_placeholder')}
-          disabled={settingPassword}
-          autocomplete="new-password"
-          error={adminPasswordValidationError}
-        />
-        <TextInput
-          id="admin-member-password-confirm"
-          label={m('common.confirm_password')}
-          type="password"
-          bind:value={adminConfirmPassword}
-          placeholder={m('common.password_confirm_placeholder')}
-          disabled={settingPassword}
-          autocomplete="new-password"
-          error={adminConfirmPasswordError}
-        />
+        <NewPasswordFields id="admin-member-password" {newPassword} disabled={settingPassword} />
         {#if passwordError}
           <FormError error={passwordError} />
         {/if}

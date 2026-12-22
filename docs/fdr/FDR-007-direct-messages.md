@@ -1,7 +1,7 @@
 # FDR-007: Direct Messages
 
 **Status:** Active
-**Last reviewed:** 2026-12-19
+**Last reviewed:** 2026-12-20
 
 ## Overview
 
@@ -166,8 +166,9 @@ remains mandatory. An effective owner does not receive access to a DM where
 they are not a participant.
 **Why:** A participant with delegated moderation authority can respond to
 abuse without giving server operators global access to private conversations.
-**Tradeoff:** Operators still need account-level action when no authorized
-participant can manage the content.
+**Exception:** A participant can share one message with a reviewer through
+FDR-068. The reviewer can delete that message from the inbox without becoming
+a participant. No other message becomes visible.
 
 ### 7. Empty rooms are latent conversations
 

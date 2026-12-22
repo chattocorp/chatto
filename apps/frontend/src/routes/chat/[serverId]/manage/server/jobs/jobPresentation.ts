@@ -42,6 +42,8 @@ export function knownJobTypeLabel(type: string): string | null {
       return m('admin.jobs.runtime_credential_cleanup');
     case 'push_subscription_cleanup':
       return m('admin.jobs.push_subscription_cleanup');
+    case 'report_key_erasure':
+      return m('admin.jobs.report_key_erasure');
     case 'user_key_shredding':
       return m('admin.jobs.user_key_shredding');
     case 'notification_alert':

@@ -48,6 +48,10 @@
       "name": "Privaatsete ruumide ajalugu",
       "description": "Uued liikmed saavad lugeda pärast nende liitumist alustatud vestlusi."
     },
+    "messageReports": {
+      "name": "Teated",
+      "description": "Teatage sõnumitest serveri moderaatoritele."
+    },
     "roomGroupLayout": {
       "name": "Tubade rühma paigutus",
       "description": "Järjestage kõik toad ja lingid teie hallatavas rühmas."

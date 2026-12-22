@@ -48,6 +48,10 @@
       "name": "Historio de privataj ĉambroj",
       "description": "Novaj membroj povas legi konversaciojn komencitajn post sia aliĝo."
     },
+    "messageReports": {
+      "name": "Raportoj",
+      "description": "Raportu mesaĝojn al la moderigantoj de la servilo."
+    },
     "roomGroupLayout": {
       "name": "Aranĝo de ĉambrogrupo",
       "description": "Aranĝu ĉiujn ĉambrojn kaj ligilojn en grupo, kiun vi administras."

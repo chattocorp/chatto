@@ -62,6 +62,7 @@
             })}
         />
         <DeleteAccountSection
+          days={currentUser.user?.deletionGraceDays ?? 0}
           canDeleteAccount={accountDeletionAvailabilityWithFallback(
             currentUser.user?.actions?.deleteAccount,
             currentUser.user?.viewerCanDeleteAccount ?? false

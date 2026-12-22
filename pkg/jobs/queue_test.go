@@ -808,3 +808,66 @@ func TestNewRejectsInvalidOptions(t *testing.T) {
 		t.Fatal("Backoff must double from the initial delay to the cap")
 	}
 }
+
+func TestScheduledJobDoesNotBlockWorker(t *testing.T) {
+	q, consumer := testQueue(t, Options{})
+	ctx := t.Context()
+	runView(t, q)
+	called := make(chan time.Time, 1)
+	runWorker(t, q, consumer, func(_ context.Context, job Job) error {
+		if job.ID == "later" {
+			called <- time.Now()
+		}
+		return nil
+	}, 1)
+	spec := testSpec("later")
+	spec.MaxAttempts = UnlimitedAttempts
+	spec.NotBefore = time.Now().Add(time.Second)
+	noError(t, q.Enqueue(ctx, spec))
+	now := testSpec("now")
+	now.MaxAttempts = UnlimitedAttempts
+	now.NotBefore = time.Now().Add(-time.Second)
+	noError(t, q.Enqueue(ctx, now))
+	if got := awaitStatus(t, q, "now", Succeeded).Attempts; got != 1 {
+		t.Fatalf("already due job took %d attempts, want 1", got)
+	}
+	if !time.Now().Before(spec.NotBefore) {
+		t.Fatal("scheduled work blocked the worker")
+	}
+	if got := awaitStatus(t, q, "later", Succeeded).Attempts; got != 1 {
+		t.Fatalf("scheduled job took %d attempts, want 1", got)
+	}
+	if (<-called).Before(spec.NotBefore) {
+		t.Fatal("handler ran early")
+	}
+}
+
+func TestScheduledJobBackoffCountsOnlyAttempts(t *testing.T) {
+	q, _ := testQueue(t, Options{})
+	ctx := t.Context()
+	now := time.Now().UTC()
+	q.now = func() time.Time { return now }
+	spec := testSpec("scheduled")
+	spec.MaxAttempts = UnlimitedAttempts
+	spec.NotBefore = now.Add(time.Hour)
+	spec.RetryDelay = 30 * time.Second
+	noError(t, q.Enqueue(ctx, spec))
+
+	// The first delivery deferred execution until NotBefore.
+	now = spec.NotBefore
+	for i, delay := range []time.Duration{30 * time.Second, time.Minute} {
+		d := queuedDelivery(t, q, spec.ID, uint64(i+2))
+		err := q.process(ctx, d, func(context.Context, Job) error {
+			return &Failure{Category: "not_yet"}
+		})
+		if err == nil {
+			t.Fatal("expected a retry")
+		}
+		f, _, err := q.latestFact(ctx, spec.Type, spec.ID)
+		noError(t, err)
+		if f.NextAttemptAt == nil || !f.NextAttemptAt.Equal(now.Add(delay)) {
+			t.Fatalf("attempt %d: next start = %v, want %v", i+1, f.NextAttemptAt, now.Add(delay))
+		}
+		now = *f.NextAttemptAt
+	}
+}

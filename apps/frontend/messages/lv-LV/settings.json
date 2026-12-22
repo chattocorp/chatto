@@ -576,7 +576,7 @@
         "warning_text": "Šī darbība ir neatgriezeniska, un to nevar atsaukt.",
         "intro": "Tādējādi tiks neatgriezeniski izdzēsts jūsu konts un:",
         "remove_from_rooms": "Izņem jūs no visām istabām",
-        "delete_messages": "Dzēst visus savus ziņojumus (saturs nebūs atkopjams)",
+        "delete_messages": "Dzēst jūsu ziņas",
         "delete_profile": "Dzēsiet savu profilu, iemiesojumu un saistītos datus",
         "confirm_label": "Lai apstiprinātu, ierakstiet DELETE",
         "confirm_placeholder": "DELETE",

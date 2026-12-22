@@ -40,6 +40,10 @@ func (c *ChattoCore) CanChangeUserDeactivation(ctx context.Context, actorID, use
 // written by a login concurrent with this command. Reactivation never restores
 // an old session. Repeated commands do not append another fact.
 func (c *ChattoCore) SetUserDeactivated(ctx context.Context, actorID, userID string, deactivated bool) error {
+	return c.setUserDeactivated(ctx, actorID, userID, deactivated, nil)
+}
+
+func (c *ChattoCore) setUserDeactivated(ctx context.Context, actorID, userID string, deactivated bool, decision *caseDecision) error {
 	if actorID == "" {
 		return ErrNotAuthenticated
 	}
@@ -51,7 +55,7 @@ func (c *ChattoCore) SetUserDeactivated(ctx context.Context, actorID, userID str
 	}})
 	// Include role changes in OCC so a concurrent owner assignment or permission
 	// revocation cannot invalidate the authorization decision before commit.
-	_, err := c.appendUserEvent(ctx, userID, event, evtstream.EventSubjectFilter(), func() error {
+	_, err := c.appendUserEventWithDecision(ctx, userID, event, evtstream.EventSubjectFilter(), decision, func() error {
 		allowed, err := c.CanChangeUserDeactivation(ctx, actorID, userID)
 		if err != nil {
 			return err

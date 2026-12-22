@@ -576,7 +576,7 @@
         "warning_text": "Cette action est permanente et ne peut être annulée.",
         "intro": "Cela supprimera définitivement votre compte et :",
         "remove_from_rooms": "Vous retirer de tous les salons",
-        "delete_messages": "Supprimez tous vos messages (le contenu sera irrécupérable)",
+        "delete_messages": "Supprimer vos messages",
         "delete_profile": "Supprimez votre profil, votre avatar et les données associées",
         "confirm_label": "Tapez DELETE pour confirmer",
         "confirm_placeholder": "DELETE",

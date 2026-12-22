@@ -108,20 +108,6 @@ describe('LinkPreviewCard', () => {
     }
   );
 
-  it('dismisses from the toolbar without activating the preview link', () => {
-    const onDismiss = vi.fn();
-    const { container } = render(LinkPreviewCard, {
-      preview: preview({ title: 'Example' }),
-      onDismiss
-    });
-    const button = container.querySelector<HTMLButtonElement>('[aria-label="Dismiss preview"]')!;
-    expect(button.closest('a')).toBeNull();
-    expect(button.closest('.preview-actions')).not.toBeNull();
-    button.click();
-    expect(onDismiss).toHaveBeenCalledOnce();
-    expect(navigation.goto).not.toHaveBeenCalled();
-  });
-
   it('rewrites Chatto links embedded in social previews', () => {
     const { container } = render(LinkPreviewCard, {
       props: {
@@ -307,24 +293,13 @@ describe('LinkPreviewCard', () => {
     );
   });
 
-  it('dismisses Vimeo from the shared toolbar', () => {
-    const onDismiss = vi.fn();
-    const { container } = render(LinkPreviewCard, {
-      preview: preview({ url: 'https://vimeo.com/76979871' }),
-      onDismiss
-    });
-    container.querySelector<HTMLButtonElement>('[aria-label="Dismiss preview"]')!.click();
-    expect(onDismiss).toHaveBeenCalledOnce();
-  });
-
   it('owns context-menu actions for every preview renderer', async () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     const sharedProps = {
       canDelete: true,
       serverId: 'remote',
       roomId: 'room-1',
-      eventId: 'event-1',
-      showDismiss: false
+      eventId: 'event-1'
     };
     const { container, rerender } = render(LinkPreviewCard, {
       props: {
@@ -406,8 +381,7 @@ describe('LinkPreviewCard', () => {
       canDelete: true,
       serverId: 'remote',
       roomId: 'room-1',
-      eventId: 'event-1',
-      showDismiss: false
+      eventId: 'event-1'
     };
     const { container, rerender } = render(LinkPreviewCard, {
       props: {
@@ -420,7 +394,7 @@ describe('LinkPreviewCard', () => {
       }
     });
 
-    container.querySelector<HTMLButtonElement>('button[aria-label="Delete video"]')?.click();
+    container.querySelector<HTMLButtonElement>('button[aria-label="Delete preview"]')?.click();
     expect(navigation.pushState).toHaveBeenLastCalledWith('', {
       modal: {
         type: 'deleteLinkPreview',
@@ -489,7 +463,6 @@ describe('LinkPreviewCard', () => {
     expect(container.querySelector('[data-testid="link-preview-card"]')).toBeNull();
     const card = container.querySelector<HTMLElement>('[data-testid="social-post-embed"]');
     expect(card).not.toBeNull();
-    expect(card?.dataset.provider).toBe('bluesky');
     expect(card?.querySelector<HTMLAnchorElement>('a')?.href).toBe(
       'https://bsky.app/profile/bsky.app/post/3kq7aeuwbg42k'
     );
@@ -639,16 +612,5 @@ describe('media previews', () => {
       '/assets/server/public/Aconvertedmp41'
     );
     expect(container.querySelector('img')).toBeNull();
-  });
-
-  it('dismisses a media preview in the composer', async () => {
-    const onDismiss = vi.fn();
-    const screen = render(LinkPreviewCard, {
-      preview: preview({ url: 'https://example.com/cat.gif', embedType: 'media', media: gif }),
-      onDismiss
-    });
-
-    await screen.getByRole('button', { name: 'Dismiss preview' }).click();
-    expect(onDismiss).toHaveBeenCalledOnce();
   });
 });

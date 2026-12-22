@@ -842,6 +842,13 @@ export class Message extends Message$1<Message> {
    */
   viewerState?: MessageViewerState;
 
+  /**
+   * Opaque version of the visible content. Required to report this version.
+   *
+   * @generated from field: string content_version = 24;
+   */
+  contentVersion = "";
+
   constructor(data?: PartialMessage<Message>) {
     super();
     proto3.util.initPartial(data, this);
@@ -868,6 +875,7 @@ export class Message extends Message$1<Message> {
     { no: 21, name: "deleted_at", kind: "message", T: Timestamp },
     { no: 22, name: "pinned", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 23, name: "viewer_state", kind: "message", T: MessageViewerState },
+    { no: 24, name: "content_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Message {

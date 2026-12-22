@@ -21,6 +21,17 @@ listeners or the transport, and the update is not delivered again. A reducer
 error closes the transport, and the client connects again, because the projection
 is then not current. A reset still reaches every listener first.
 
+The [moderation inbox](../src/api/messageReports.ts) reads private reports
+through the ConnectRPC Moderation Service. Report events do not enter the
+realtime stream. Each case groups reports by the version that the member
+shared. Send the content version from the selected message when reporting.
+If a version is unavailable, show its reports without content or files.
+Download an attachment with one authorized server stream per file.
+Use the case revision from the review when you submit a decision.
+Refresh the case if another report arrived. Only an explicit
+`ALLOWED` state enables a decision. The frontend refreshes the inbox after
+a decision or rejection and every 30 seconds while the view is mounted.
+
 `ServerStateStore.latestEventCursor` is the opaque cursor of the last realtime
 event that carried one. The reducer records it before it notifies listeners.
 It is `undefined` before the first such event and after a projection reset.

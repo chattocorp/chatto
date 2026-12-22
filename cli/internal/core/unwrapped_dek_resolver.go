@@ -8,6 +8,7 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/dekstore"
 	"github.com/chattocorp/chatto/cli/internal/encryption"
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/cli/internal/kms"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
@@ -416,4 +417,30 @@ func (r *unwrappedDEKResolver) unwrap(ctx context.Context, event *evtv1.UserDEKG
 		return nil, fmt.Errorf("failed to unwrap DEK: %w", err)
 	}
 	return key, nil
+}
+
+// After logical account revocation only this lookup may unwrap a message
+// epoch. Never populate the normal request or process caches with these keys.
+func (r *unwrappedDEKResolver) retainedMessageKey(publisher *evtstream.Publisher, request *evtv1.UserKeyShreddingRequestedEvent) messageKeyLookup {
+	return func(ctx context.Context, author string, epoch int32) (*messageContentKey, error) {
+		if request.GetUserId() != author || !withinGrace(request.GetEraseAt()) {
+			return nil, encryption.ErrKeyNotFound
+		}
+		facts, _, err := publisher.SubjectEvents(ctx, evtstream.UserAggregate(author).Subject(evtstream.EventUserDEKGenerated))
+		if err != nil {
+			return nil, err
+		}
+		for _, fact := range facts {
+			key := fact.GetUserDekGenerated()
+			if key.GetEpoch() != epoch || key.GetUserId() != author || key.GetPurpose() != evtv1.UserDEKPurpose_USER_DEK_PURPOSE_MESSAGE_BODY {
+				continue
+			}
+			raw, err := r.unwrap(ctx, key, key.Purpose)
+			if err != nil {
+				return nil, err
+			}
+			return &messageContentKey{epoch: epoch, purpose: key.Purpose, key: raw}, nil
+		}
+		return nil, encryption.ErrKeyNotFound
+	}
 }

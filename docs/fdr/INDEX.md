@@ -13,10 +13,10 @@ See [`.agents/skills/fdr/SKILL.md`](../../.agents/skills/fdr/SKILL.md) for the F
 | [FDR-001](FDR-001-roles-and-permissions.md)                 | Roles & Permissions (RBAC)            | Active       | 2026-12-22    |
 | [FDR-002](FDR-002-replies-and-threads.md)                   | Replies & Threads                     | Active       | 2026-11-09    |
 | [FDR-003](FDR-003-thread-reply-echo.md)                     | Thread Reply Echo                     | Active       | 2026-09-18    |
-| [FDR-004](FDR-004-message-editing-and-deletion.md)          | Message Editing & Deletion            | Active       | 2026-10-12    |
+| [FDR-004](FDR-004-message-editing-and-deletion.md)          | Message Editing & Deletion            | Active       | 2026-12-22    |
 | [FDR-005](FDR-005-reactions.md)                             | Reactions                             | Active       | 2026-12-22    |
 | [FDR-006](FDR-006-mentions.md)                              | @Mentions                             | Active       | 2026-11-02    |
-| [FDR-007](FDR-007-direct-messages.md)                       | Direct Messages                       | Active       | 2026-12-19    |
+| [FDR-007](FDR-007-direct-messages.md)                       | Direct Messages                       | Active       | 2026-12-20    |
 | [FDR-008](FDR-008-file-attachments-and-video.md)            | File Attachments & Video Processing   | Active       | 2026-12-19    |
 | [FDR-009](FDR-009-link-previews.md)                         | Link Previews                         | Active       | 2026-12-04    |
 | [FDR-010](FDR-010-typing-indicators.md)                     | Typing Indicators                     | Active       | 2026-10-15    |
@@ -27,10 +27,10 @@ See [`.agents/skills/fdr/SKILL.md`](../../.agents/skills/fdr/SKILL.md) for the F
 | [FDR-015](FDR-015-quick-switcher.md)                        | Quick Switcher (Cmd-K)                | Active       | 2026-10-28    |
 | [FDR-016](FDR-016-voice-calls.md)                           | Voice Calls                           | Active       | 2026-12-11    |
 | [FDR-017](FDR-017-room-groups-and-sidebar-layout.md)        | Room Groups & Sidebar Layout          | Active       | 2026-12-22    |
-| [FDR-018](FDR-018-account-lifecycle.md)                     | Account Lifecycle                     | Active       | 2026-10-27    |
+| [FDR-018](FDR-018-account-lifecycle.md)                     | Account Lifecycle                     | Active       | 2026-12-22    |
 | [FDR-019](FDR-019-room-lifecycle.md)                        | Room Lifecycle                        | Active       | 2026-12-22    |
 | [FDR-020](FDR-020-server-branding-and-configuration.md)     | Server Branding & Configuration       | Active       | 2026-09-18    |
-| [FDR-021](FDR-021-admin-dashboard.md)                       | Admin Dashboard & System Monitoring   | Active       | 2026-11-01    |
+| [FDR-021](FDR-021-admin-dashboard.md)                       | Admin Dashboard & System Monitoring   | Active       | 2026-12-20    |
 | [FDR-022](FDR-022-user-profile.md)                          | User Profile                          | Active       | 2026-11-17    |
 | [FDR-023](FDR-023-authentication-and-sessions.md)           | Authentication & Sessions             | Active       | 2026-10-27    |
 | [FDR-024](FDR-024-permission-inspection-tool.md)            | Permission Inspection Tool            | Active       | 2026-08-27    |
@@ -65,7 +65,7 @@ See [`.agents/skills/fdr/SKILL.md`](../../.agents/skills/fdr/SKILL.md) for the F
 | [FDR-053](FDR-053-history-import-export.md)                 | History Import and Export             | Experimental | 2026-10-26    |
 | [FDR-054](FDR-054-room-notices.md)                          | Room Notices                          | Experimental | 2026-10-25    |
 | [FDR-055](FDR-055-keyboard-shortcut-help.md)                | Keyboard Shortcut Help                | Active       | 2026-10-28    |
-| [FDR-056](FDR-056-background-jobs.md)                       | Background Jobs                       | Experimental | 2026-11-17    |
+| [FDR-056](FDR-056-background-jobs.md)                       | Background Jobs                       | Experimental | 2026-12-22    |
 | [FDR-057](FDR-057-search-during-index-rebuild.md)           | Search During Index Rebuild           | Planned      | 2026-11-17    |
 | [FDR-058](FDR-058-atproto-sign-in.md)                       | AT Protocol Sign-In                   | Experimental | 2026-11-12    |
 | [FDR-059](FDR-059-client-experimental-features.md)          | Client Experimental Features          | Active       | 2026-11-19    |
@@ -74,8 +74,8 @@ See [`.agents/skills/fdr/SKILL.md`](../../.agents/skills/fdr/SKILL.md) for the F
 | [FDR-062](FDR-062-hidden-messages-and-threads.md)           | Hidden Messages and Threads           | Proposed     | 2026-12-02    |
 | [FDR-063](FDR-063-user-muting.md)                           | User Muting                           | Proposed     | 2026-12-02    |
 | [FDR-064](FDR-064-user-blocking.md)                         | User Blocking                         | Proposed     | 2026-12-02    |
-| [FDR-065](FDR-065-account-suspension.md)                    | Account Suspension                    | Proposed     | 2026-12-02    |
-| [FDR-066](FDR-066-delayed-crypto-shredding.md)              | Delayed Crypto-Shredding              | Proposed     | 2026-12-02    |
+| [FDR-065](FDR-065-account-suspension.md)                    | Account Suspension                    | Proposed     | 2026-12-22    |
+| [FDR-066](FDR-066-delayed-crypto-shredding.md)              | Delayed Crypto-Shredding              | Active       | 2026-12-22    |
 | [FDR-067](FDR-067-emergency-lockdown.md)                    | Emergency Lockdown                    | Proposed     | 2026-12-02    |
-| [FDR-068](FDR-068-message-reports.md)                       | Message Reports                       | Proposed     | 2026-12-02    |
-| [FDR-069](FDR-069-delayed-message-erasure.md)               | Delayed Message Erasure               | Proposed     | 2026-12-02    |
+| [FDR-068](FDR-068-message-reports.md)                       | Message Reports                       | Active       | 2026-12-22    |
+| [FDR-069](FDR-069-delayed-message-erasure.md)               | Delayed Message Erasure               | Active       | 2026-12-22    |

@@ -23,6 +23,7 @@ const (
 
 // Aggregate type segments. Stable identifiers; once written, never renamed.
 const (
+	AggregateReports       = "reports"
 	AggregateSetup         = "setup"
 	AggregateRoom          = "room"
 	AggregateConfig        = "config"
@@ -314,6 +315,8 @@ func EventTypeOf(e *evtv1.Event) string {
 		return EventRoomInvitationDeclined
 	case *evtv1.Event_RoomMemberAdded:
 		return EventRoomMemberAdded
+	case *evtv1.Event_ModerationCaseChanged:
+		return "moderation_case_changed"
 	case *evtv1.Event_RoomMemberRemoved:
 		return EventRoomMemberRemoved
 	case *evtv1.Event_VoiceCallParticipantJoined:
@@ -851,3 +854,11 @@ func SetupAggregate() Aggregate { return Aggregate{Type: AggregateSetup, ID: "se
 
 // EventImportProgressed is a permanent import receipt, committed with its facts.
 const EventImportProgressed = "import_progressed"
+
+// ReportAggregate serializes cases for one canonical message, including later reports after closure.
+func ReportAggregate(messageID string) Aggregate {
+	return Aggregate{Type: AggregateReports, ID: messageID}
+}
+
+// ReportSubjectFilter covers every message in the private inbox.
+func ReportSubjectFilter() string { return SubjectRoot + AggregateReports + ".>" }

@@ -248,6 +248,8 @@ message Event {
     RoomMemberUnbannedEvent room_member_unbanned = 841;
     RoomMemberAddedEvent room_member_added = 842;
     RoomMemberRemovedEvent room_member_removed = 843;
+    // Server-wide private moderation inbox.
+    ModerationCaseChangedEvent moderation_case_changed = 844;
 
     // ----- Auth/security audit (900-999, durable, evt.auth.server / evt.user.{userId}) -----
     // These facts are intentionally minimal: no raw token, verification code,
