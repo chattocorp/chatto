@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { scoreItem, type Searchable } from './quickSwitcherSearch';
+import {
+  scoreItem,
+  discoverRooms,
+  indexDirectories,
+  type SwitcherDirectory,
+  type Searchable
+} from './quickSwitcherSearch';
 
 const generalEng: Searchable = {
   label: 'general',
@@ -75,5 +81,108 @@ describe('scoreItem', () => {
     // generalEng (label "general") vs generalChatto (label "general"); query
     // "general" alone — both match in label, scores equal.
     expect(scoreItem('general', generalEng)).toBe(scoreItem('general', generalChatto));
+  });
+});
+
+describe('directory suggestions', () => {
+  function room(name: string, fields: Partial<SwitcherDirectory['rooms'][number]> = {}) {
+    return {
+      id: name,
+      name,
+      archived: false,
+      isUniversal: false,
+      viewerCanJoinRoom: true,
+      viewerIsMember: false,
+      ...fields
+    };
+  }
+  function directory(serverId: string, rooms: SwitcherDirectory['rooms'], group = 'Development') {
+    return {
+      serverId,
+      logo: { name: serverId },
+      rooms,
+      groups: [{ name: group, roomIds: rooms.map((r) => r.id) }]
+    };
+  }
+  function search(
+    query: string,
+    servers: SwitcherDirectory[],
+    current: string | null = 'local',
+    listed: { serverId: string; id: string }[] = []
+  ) {
+    return discoverRooms(
+      query,
+      indexDirectories(servers),
+      current,
+      listed,
+      new Intl.Collator('en')
+    );
+  }
+  it('folds every fuzzy field, but keeps subsequence matching out of room discovery', () => {
+    expect(
+      scoreItem('cafe straße Łódź freja', {
+        label: 'Café crew',
+        serverName: 'Lodz',
+        detail: 'STRASSE',
+        searchTerms: ['Fréja']
+      })
+    ).not.toBeNull();
+    expect(scoreItem('bakend', { ...random, label: 'backend' })).not.toBeNull();
+    expect(search('bakend', [directory('local', [room('backend')])]).suggestions).toEqual([]);
+  });
+  it('uses rank before current server, then name, server order and ID, capped at five', () => {
+    const servers = [
+      directory('first', [room('cafe'), room('cafe a', { id: '2' }), room('cafe a', { id: '1' })]),
+      directory('second', [room('cafe a')]),
+      directory('local', [room('Café zoo'), room('Café crew'), room('also cafe')])
+    ];
+    const { suggestions, more } = search('cafe', servers);
+    expect(suggestions.map((s) => s.room.id)).toEqual(['cafe', 'Café crew', 'Café zoo', '1', '2']);
+    expect(more?.serverId).toBe('local');
+    expect(search('cafe', servers, null).more).toBeUndefined();
+  });
+  it('requires a join action or invitation on an active, non-member, non-Universal channel', () => {
+    const servers = [
+      directory('local', [
+        room('open'),
+        room('invited', {
+          viewerCanJoinRoom: false,
+          viewerInvitation: { id: 'i', senderId: 's', expiresAt: new Date(), viewerCanAccept: true }
+        }),
+        room('archived', { archived: true }),
+        room('universal', { isUniversal: true }),
+        room('member', { viewerIsMember: true }),
+        room('conversation', { isConversation: true }),
+        room('restricted', { viewerCanJoinRoom: false })
+      ])
+    ];
+    const { suggestions } = search('dev', servers);
+    expect(suggestions.map((s) => s.room.id)).toEqual(['invited', 'open']);
+    expect(suggestions[0].match.group).toEqual([{ start: 0, end: 3 }]);
+    for (const text of ['archived', 'conversation', '#', ''])
+      expect(search(text, servers).more).toBeUndefined();
+  });
+  it('offers only additional matches on the target server, including descriptions', () => {
+    const servers = [
+      directory('local', [
+        room('recipes', { description: 'Crème brûlée' }),
+        room('crew', { viewerIsMember: true })
+      ])
+    ];
+    expect(search('recipes', servers).more).toBeUndefined();
+    expect(
+      search('crew', servers, 'local', [{ serverId: 'local', id: 'crew' }]).more
+    ).toBeUndefined();
+    const { suggestions, more } = search('creme brulee', servers);
+    expect(suggestions).toEqual([]);
+    expect(more?.serverId).toBe('local');
+    expect(search('creme', servers, null).more).toBeUndefined();
+    expect(
+      search(
+        're',
+        [directory('remote', [room('red'), room('restricted', { viewerCanJoinRoom: false })])],
+        null
+      ).more?.serverId
+    ).toBe('remote');
   });
 });
