@@ -13,7 +13,7 @@ Members can upload individual images, including animated GIFs, for use as emoji 
 
 - Show Custom Emoji below Recently Used in the picker. Include custom names in search and autocomplete. Match without regard to case. Insert the registered spelling, for example `:PogChamp:`, in either editor. Keep manually typed source unchanged.
 - Apply the Markdown boundaries and code exclusions in FDR-032 to messages, replies and edits. Show images in reaction counts, details and notifications. Use the shortcode as accessible text and as a fallback if the image is unavailable.
-- Use the same picker for personal status. Deleting the emoji clears only the image. Keep the status text.
+- Use the same picker for personal status. Deleting the emoji clears only the image. Keep the status text and expiry visible. To save an edited status, select a new emoji. Clearing the status still works.
 - Mix custom and built-in emoji in each server's recent lists. Include custom emoji in recent quick reactions. Replacement updates the image. Deletion removes the item. Registering the name again does not restore a previous status or history entry.
 - Render emoji in public server descriptions and welcome messages before sign-in or registration. Anyone can browse the entire catalogue and load the images. Publish only names, image links and required display metadata. Keep creator, time and management details out of public responses. No extra upload notice or confirmation is required.
 
@@ -48,7 +48,7 @@ Support animated GIFs even when video processing is off. In App Preferences → 
 
 **Why:** Members can type `:pogchamp:` for `:PogChamp:`. Registration also gives old shortcodes and imported reactions their images.
 
-**Tradeoff:** Deletion frees the name immediately. Show the shortcode and keep existing reaction counts and removal available. Block new reactions under that name until registration. Reuse changes the image in old messages and reactions. Group custom reactions under the registered spelling.
+**Tradeoff:** Deletion frees the name immediately. Show the shortcode and keep existing reaction counts and removal available. Block new reactions under that name until registration. Reuse changes the image in old messages and reactions. Group active custom reactions under the registered spelling. Count each person once per group. Removing a reaction clears all of that person’s case variants in the group.
 
 ### 2. Separate ownership from upload permission
 
@@ -71,5 +71,5 @@ Exclude emoji aliases, packs, built-in overrides, stickers, larger emoji-only me
 ## Related
 
 - **ADRs:** ADR-113 (upgrade grants), ADR-131 (rate limits), [ADR-135](../adr/ADR-135-custom-emoji-catalogue.md) (proposed catalogue)
-- **FDRs:** FDR-001 (permissions), FDR-005 (reactions), FDR-032 (message formatting), FDR-038 (bot permissions)
+- **FDRs:** FDR-001 (permissions), FDR-005 (reactions), FDR-022 (custom status), FDR-032 (message formatting), FDR-038 (bot permissions)
 - **Issue:** [#3032](https://github.com/chattocorp/chatto/issues/3032)

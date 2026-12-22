@@ -20,7 +20,7 @@ Make the catalogue a component of `ServerContentView` (ADR-089). Capture the met
 
 Resolve ownership from the creator account, including a bot account directly. Derive loss of ownership from account deletion during live processing and replay. Drop the creator link in the current view and restrict further management to `emoji.manage`. Do not cascade deletion or transfer rights to a bot's human owner.
 
-Validate new reactions against built-in or active custom names. Keep replay, imported reaction reads and reaction removal independent of the current catalogue. Store new custom reactions under the registered spelling. Resolve historical text and imported names against the current catalogue. Group case variants for display without counting an actor twice. Retain the original keys for removal. Never rewrite a message or reaction on catalogue deletion.
+Validate new reactions against built-in or active custom names. Keep replay, imported reaction reads and reaction removal independent of the current catalogue. Store new custom reactions under the registered spelling. Resolve historical text and imported names against the current catalogue. Group case variants for display without counting an actor twice. For a resolved custom name, count the group once toward the per-user reaction limit. Adding is idempotent across variants. Remove all of that actor’s original keys in the group. Preserve exact-key operations for unresolved names. Never rewrite a message or reaction on catalogue deletion.
 
 ### Assets
 
@@ -34,13 +34,15 @@ Store the assets before committing creation or replacement. Publish only committ
 
 ### Public catalogue
 
-Project a public allowlist of names, image links and required display metadata for the entire active catalogue. Serve cacheable images and stills with versioned URLs. Never expose storage pointers, creator data, timestamps or management fields in this view. Use the same resolver for pre-registration content and signed-in messages. Cached copies can outlive deletion.
+Project a public allowlist of names, image links and required display metadata for the entire active catalogue. Use bounded pages for public reads. Serve cacheable images and stills with versioned URLs. Never expose storage pointers, creator data, timestamps or management fields in this view. Use the same resolver for pre-registration content and signed-in messages. Cached copies can outlive deletion.
 
 ### Client projection
 
 Sync active metadata in bounded batches at one consistent cursor. Apply subsequent semantic additions, replacements and removals in the shared client store for that server. Resume after reconnect or replace the catalogue from a fresh sync if the cursor expires. Clear it on account reset. Keep image bytes out of sync payloads and load them on demand.
 
 Key custom status selections, recent emoji and recent quick reactions by server and stable ID. A replacement refreshes those images. A deletion invalidates the selections without clearing status text. Reusing the name cannot restore them.
+
+Keep the status write requirement for both text and an emoji (FDR-022). Resolve the selected ID on reads. After deletion, updated clients display text without an image until the status expires, changes or is cleared. Preserve the required legacy emoji field. Propose a neutral Unicode marker (💬) for older clients for both active and deleted custom selections. Verify this fallback and the additive ID representation during protocol review.
 
 The frontend derives picker results, autocomplete, management and rendering from this store. Refresh rendered messages when the catalogue changes. Preserve readable shortcode fallbacks. Advertise support through `ServerDiscoveryService.ListFeatures` with a localized name and description. Hide creation controls when support is absent. Verify old clients can consume the sync and realtime changes before choosing the wire representation.
 
