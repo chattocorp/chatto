@@ -62,6 +62,11 @@ func TestAccounts(t *testing.T) {
 		}}}
 	}
 
+	withID := func(id string, event *evtv1.Event) *evtv1.Event {
+		event.Id = id
+		return event
+	}
+
 	// Every human has a creation fact, as in real EVT history.
 	humans := func(ids ...string) []*evtv1.Event {
 		events := make([]*evtv1.Event, 0, len(ids))
@@ -94,6 +99,9 @@ func TestAccounts(t *testing.T) {
 		{name: "unlink by a different account", events: with(humans("U1", "U2"), link("E1", "U1", "H1"), unlink("U2", "H1")), human: 1, unverified: 1},
 		{name: "identity moves to a different account", events: with(humans("U1", "U2"), link("E1", "U1", "H1"), link("E2", "U2", "H1")), human: 1, unverified: 1},
 		{name: "repeated link event after unlink", events: with(humans("U1"), link("E1", "U1", "H1"), unlink("U1", "H1"), link("E1", "U1", "H1")), unverified: 1},
+		{name: "repeated unlink event after new link", events: with(humans("U1"), link("E1", "U1", "H1"), withID("E2", unlink("U1", "H1")), link("E3", "U1", "H1"), withID("E2", unlink("U1", "H1"))), human: 1},
+		{name: "repeated reactivation event after deactivation", events: with(humans("U1"), email("U1"), withID("E1", deactivation("U1", true)), withID("E2", deactivation("U1", false)), withID("E3", deactivation("U1", true)), withID("E2", deactivation("U1", false))), deactivated: 1},
+		{name: "repeated deactivation event after reactivation", events: with(humans("U1"), email("U1"), withID("E1", deactivation("U1", true)), withID("E2", deactivation("U1", false)), withID("E1", deactivation("U1", true))), human: 1},
 		{name: "bot", events: []*evtv1.Event{bot("B1")}, bots: 1},
 		{name: "verified bot counts as bot", events: []*evtv1.Event{bot("B1"), email("B1"), link("E1", "B1", "H1")}, bots: 1},
 		{name: "delete", events: with(humans("U1", "U2", "U3"), email("U1"), link("E1", "U2", "H2"), bot("B1"), deleted("U1"), deleted("U2"), deleted("U3"), deleted("B1"))},

@@ -32,10 +32,12 @@ type accountStats struct {
 	verifiedEmail map[string]struct{}
 	// identities maps an external identity hash to the account that holds it.
 	identities map[string]string
-	// linkEvents holds the IDs of applied link facts. The user projections
-	// ignore a repeated event ID, so a repeat must not restore an unlinked
-	// identity.
-	linkEvents map[string]struct{}
+	// reversibleEvents holds the IDs of applied facts that a later fact can
+	// undo: identity links and unlinks, and deactivation changes. EVT history
+	// can hold the same event twice, and the user projections apply only the
+	// first copy during replay. A second copy must not undo a later fact. The
+	// other facts only add to a set, so a second copy has no effect.
+	reversibleEvents map[string]struct{}
 	// deactivated holds accounts that are deactivated now. Reactivation
 	// removes them.
 	deactivated map[string]struct{}
@@ -45,17 +47,30 @@ type accountStats struct {
 
 func newAccountStats() accountStats {
 	return accountStats{
-		humans:        make(map[string]struct{}),
-		bots:          make(map[string]struct{}),
-		verifiedEmail: make(map[string]struct{}),
-		identities:    make(map[string]string),
-		linkEvents:    make(map[string]struct{}),
-		deactivated:   make(map[string]struct{}),
-		removed:       make(map[string]struct{}),
+		humans:           make(map[string]struct{}),
+		bots:             make(map[string]struct{}),
+		verifiedEmail:    make(map[string]struct{}),
+		identities:       make(map[string]string),
+		reversibleEvents: make(map[string]struct{}),
+		deactivated:      make(map[string]struct{}),
+		removed:          make(map[string]struct{}),
 	}
 }
 
 func (a *accountStats) apply(event *evtv1.Event) {
+	switch event.GetEvent().(type) {
+	case *evtv1.Event_UserExternalIdentityLinked,
+		*evtv1.Event_UserOidcSubjectLinked,
+		*evtv1.Event_UserExternalIdentityUnlinked,
+		*evtv1.Event_UserAccountDeactivationChanged:
+		if id := event.GetId(); id != "" {
+			if _, ok := a.reversibleEvents[id]; ok {
+				return
+			}
+			a.reversibleEvents[id] = struct{}{}
+		}
+	}
+
 	switch e := event.GetEvent().(type) {
 	case *evtv1.Event_UserAccountCreated:
 		created := e.UserAccountCreated
@@ -73,10 +88,10 @@ func (a *accountStats) apply(event *evtv1.Event) {
 		}
 	case *evtv1.Event_UserExternalIdentityLinked:
 		linked := e.UserExternalIdentityLinked
-		a.link(event.GetId(), linked.GetUserId(), linked.GetSubjectHash(), linked.GetIssuer(), linked.GetSubject())
+		a.link(linked.GetUserId(), linked.GetSubjectHash(), linked.GetIssuer(), linked.GetSubject())
 	case *evtv1.Event_UserOidcSubjectLinked:
 		linked := e.UserOidcSubjectLinked
-		a.link(event.GetId(), linked.GetUserId(), linked.GetSubjectHash(), linked.GetIssuer(), linked.GetSubject())
+		a.link(linked.GetUserId(), linked.GetSubjectHash(), linked.GetIssuer(), linked.GetSubject())
 	case *evtv1.Event_UserExternalIdentityUnlinked:
 		unlinked := e.UserExternalIdentityUnlinked
 		if a.identities[unlinked.GetSubjectHash()] == unlinked.GetUserId() {
@@ -101,18 +116,12 @@ func (a *accountStats) apply(event *evtv1.Event) {
 	}
 }
 
-func (a *accountStats) link(eventID, userID, hash, issuer, subject string) {
+func (a *accountStats) link(userID, hash, issuer, subject string) {
 	if hash == "" && issuer != "" && subject != "" {
 		hash = core.ExternalIdentityHash(issuer, subject)
 	}
 	if userID == "" || hash == "" {
 		return
-	}
-	if eventID != "" {
-		if _, ok := a.linkEvents[eventID]; ok {
-			return
-		}
-		a.linkEvents[eventID] = struct{}{}
 	}
 	// A link for a removed account must not take the identity from its holder.
 	if _, ok := a.removed[userID]; ok {
