@@ -22,6 +22,8 @@
 
   import { FormSection, Panel, Hint, LoadingDots } from '$lib/ui';
   import { TextInput, TextArea, Button, FormError } from '$lib/ui/form';
+  import SettingsForm from '$lib/components/settings/SettingsForm.svelte';
+  import UnsavedChangesGuard from '$lib/components/UnsavedChangesGuard.svelte';
   import MarkdownEditorField from '$lib/components/composer/MarkdownEditorField.svelte';
   import { userPreferences } from '$lib/state/userPreferences.svelte';
   import { toast } from '$lib/ui/toast';
@@ -233,18 +235,23 @@
     [...welcomeMessage].length > MAX_WELCOME_MESSAGE_LENGTH || [...motd].length > MAX_MOTD_LENGTH
   );
 
-  function handleSave(e: Event) {
-    e.preventDefault();
-    if (nameError || messagesTooLong || !changed || saving) return;
-    saveMutation.mutate({
-      ...mutationScope(),
-      input: {
-        name: name.trim(),
-        description: description.trim(),
-        motd,
-        welcomeMessage
-      }
-    });
+  /** The mutation clears submitted edits and keeps newer input, so the form must not reset. */
+  async function save(): Promise<boolean> {
+    if (saving) return false;
+    try {
+      await saveMutation.mutateAsync({
+        ...mutationScope(),
+        input: {
+          name: name.trim(),
+          description: description.trim(),
+          motd,
+          welcomeMessage
+        }
+      });
+    } catch {
+      // The form shows the mutation error.
+    }
+    return false;
   }
 
   function uploadAsset(file: File | undefined, operation: 'upload-logo' | 'upload-banner') {
@@ -287,13 +294,20 @@
   }
 </script>
 
+<UnsavedChangesGuard enabled={loaded} hasChanges={() => changed || saving} />
+
 {#if loading}
   <LoadingDots class="h-64 w-full" label={m('server_settings.loading')} />
 {:else if loaded}
   <div class="flex flex-col gap-6">
     <!-- Server Details Form -->
     <Panel title={m('server_settings.general')} icon="iconify icon-[uil--edit]">
-      <form onsubmit={handleSave} class="flex flex-col gap-4">
+      <SettingsForm
+        {changed}
+        disabled={saving || !name.trim() || !!nameError || messagesTooLong}
+        onSave={save}
+        onDiscard={() => (draft = {})}
+      >
         <!-- Profile: how the server presents itself in lists and link previews. -->
         <FormSection title={m('server_settings.profile_section')}>
           <div class="flex flex-col gap-4">
@@ -347,19 +361,7 @@
         {#if error}
           <FormError {error} />
         {/if}
-
-        <div class="flex items-center gap-3">
-          <Button
-            type="submit"
-            loading={saving}
-            disabled={!changed || !name.trim() || !!nameError || messagesTooLong}
-            loadingText={m('server_settings.saving')}
-          >
-            <span aria-hidden="true" class="iconify icon-[uil--check]"></span>
-            {m('server_settings.save_button')}
-          </Button>
-        </div>
-      </form>
+      </SettingsForm>
     </Panel>
 
     <!-- Logo Section -->

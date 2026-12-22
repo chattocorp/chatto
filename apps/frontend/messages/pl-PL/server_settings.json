@@ -20,8 +20,6 @@
     "load_failed": "Nie udało się załadować instancji",
     "manage_denied": "Nie masz uprawnień do zarządzania tą instancją",
     "save_failed": "Nie udało się zapisać zmian",
-    "saving": "Zapisywanie...",
-    "save_button": "Zapisz zmiany",
     "description_help": "Wyświetlany w katalogu serwerów i na stronie Informacje o serwerze oraz używany jako opis podglądu linków.",
     "motd_help": "Nagłówek czatu pokazuje pierwszy wiersz. Obsługuje Markdown.",
     "welcome_message_help": "Wyświetlana podczas logowania i na stronie Informacje o serwerze. Obsługuje Markdown.",

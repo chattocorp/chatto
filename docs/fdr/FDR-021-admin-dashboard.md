@@ -21,8 +21,10 @@ The server-management section gives owners and admins visibility into the server
   Discard behavior. The settings of a role also form one form: display name,
   description, Shield Mode requirement, and pingability. System roles show only
   the settings that can change. The `everyone` role has no form.
-- The blocked usernames on the Security page use the same form and the same
-  warning for unsaved changes. OAuth client policies save immediately.
+- The server name, description and messages on the General page, the account
+  creation choice on the Registration page, and the blocked usernames on the
+  Security page use the same form and the same warning for unsaved changes. The
+  server logo and banner save when a person uploads or removes them. OAuth client policies save immediately.
 - Management UI lives under `/chat/[serverId]/manage/`. Server-wide pages live below `/manage/server/`; individual room and room-group settings use sibling resource routes.
 - Legacy `/chat/[serverId]/server-admin/...` deep links permanently redirect to their equivalent management routes so bookmarks and shared links continue to work.
 - Every member can open Settings from the primary server navigation. The server sidebar then shows a unified Settings sidebar with three collapsible groups: App preferences, Your account, and Server configuration. It also shows a Back to Server action. App preferences apply to all servers. Your account and Server configuration apply to the server named in the Settings header. Server configuration links to the pages the viewer can use. While Shield Mode is off, it also shows buttons for pages the server says the viewer can unlock. These buttons open the role picker. The gear and Settings entry open Overview. This page lists the available destinations as a grid, in the same groups and order as the sidebar. On narrow screens, cards form one column, with artwork on the left and text on the right. If Shield Mode is available but inactive and the grid has no shield-marked pages, a notice directs the user to the shield button beside their name. The grid updates when effective permissions change.

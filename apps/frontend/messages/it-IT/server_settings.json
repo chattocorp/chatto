@@ -20,8 +20,6 @@
     "load_failed": "Impossibile caricare l'istanza",
     "manage_denied": "Non hai l'autorizzazione per gestire questa istanza",
     "save_failed": "Impossibile salvare le modifiche",
-    "saving": "Salvataggio...",
-    "save_button": "Salva modifiche",
     "description_help": "Visualizzato nella directory dei server e nella pagina Informazioni sul server, e utilizzato come descrizione per le anteprime dei collegamenti.",
     "motd_help": "L'intestazione della chat mostra la prima riga. Supporta Markdown.",
     "welcome_message_help": "Mostrato all'accesso e nella pagina Informazioni sul server. Supporta Markdown.",

@@ -20,8 +20,6 @@
     "load_failed": "Falha ao carregar instância",
     "manage_denied": "Você não tem permissão para gerenciar esta instância",
     "save_failed": "Falha ao salvar alterações",
-    "saving": "Salvando...",
-    "save_button": "Salvar alterações",
     "description_help": "Exibido no diretório de servidores e na página Informações do servidor, e usado como descrição para visualizações de links.",
     "motd_help": "O cabeçalho do chat mostra a primeira linha. Suporta Markdown.",
     "welcome_message_help": "Exibida ao entrar e na página Informações do servidor. Suporta Markdown.",

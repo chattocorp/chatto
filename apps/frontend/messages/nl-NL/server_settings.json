@@ -20,8 +20,6 @@
     "load_failed": "Kan exemplaar niet laden",
     "manage_denied": "U heeft geen toestemming om deze instantie te beheren",
     "save_failed": "Kan wijzigingen niet opslaan",
-    "saving": "Opslaan...",
-    "save_button": "Wijzigingen opslaan",
     "description_help": "Wordt weergegeven in de servergids en op de pagina Serverinformatie, en gebruikt als beschrijving voor linkvoorbeelden.",
     "motd_help": "De chatkop toont de eerste regel. Ondersteunt Markdown.",
     "welcome_message_help": "Wordt weergegeven bij het inloggen en op de pagina Serverinformatie. Ondersteunt Markdown.",
