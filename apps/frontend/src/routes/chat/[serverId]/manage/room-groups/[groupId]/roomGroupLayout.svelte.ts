@@ -78,18 +78,14 @@ export function roomGroupLayout(scope: ServerScope, groupId: () => string, enabl
     };
   });
   const complete = $derived(layout.data?.group);
-  const limited = $derived(layout.data?.legacy === true && !complete);
+  const legacy = $derived(layout.data?.legacy === true);
+  const limited = $derived(legacy && !complete);
   const rooms = $derived(new SvelteMap(navigation.rooms.map((room) => [room.id, room])));
-  function manageable(item: { room: AdminRoomInfo; manageable?: boolean }) {
-    return layout.data?.legacy
-      ? rooms.get(item.room.id)?.viewerCanManageRoom === true
-      : item.manageable === true;
-  }
   const archives = createQuery(() => {
     const id = groupId();
     return {
       queryKey: [...adminQueryKeys.root(scope), 'archived-rooms', id],
-      enabled: enabled() && limited,
+      enabled: enabled() && legacy,
       queryFn: async ({ signal }) =>
         (
           await directory.listRooms(RoomDirectoryScope.CHANNELS, {
@@ -104,11 +100,21 @@ export function roomGroupLayout(scope: ServerScope, groupId: () => string, enabl
   useProjectionEvent((event) => {
     if (
       enabled() &&
-      limited &&
+      legacy &&
       (event.resource?.case === 'roomGroups' || event.resource?.case === 'rooms')
     )
       void archives.refetch();
   });
+  // Legacy navigation contains only active rooms. Even a server-wide list
+  // needs the archived directory's explicit room permissions.
+  const archiveHints = $derived(
+    new SvelteMap(archives.data?.map((room) => [room.id, room.canManageRoom]))
+  );
+  function manageable(item: { room: AdminRoomInfo; manageable?: boolean }) {
+    if (!legacy) return item.manageable === true;
+    if (item.room.archived) return archiveHints.get(item.room.id) === true;
+    return rooms.get(item.room.id)?.viewerCanManageRoom === true;
+  }
   const archived = $derived.by(() => {
     const rows = limited
       ? (archives.data ?? []).map((room): LayoutEntry => ({
@@ -150,7 +156,7 @@ export function roomGroupLayout(scope: ServerScope, groupId: () => string, enabl
   function refresh() {
     if (!enabled() || !mounted || !scope.isCurrent()) return;
     void layout.refetch();
-    if (limited) void archives.refetch();
+    if (legacy) void archives.refetch();
   }
   return {
     get items() {

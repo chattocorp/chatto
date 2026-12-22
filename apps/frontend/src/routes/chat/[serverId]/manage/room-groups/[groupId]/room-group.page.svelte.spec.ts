@@ -7,12 +7,14 @@ import { ListRoomGroupsResponse, RoomGroup } from '@chatto/api-types/api/v1/room
 import { RealtimeResourceUpdate } from '@chatto/client/api/realtimeResources';
 import { loadLocaleMessages } from '$lib/i18n/messages';
 import { setReactiveLocale } from '$lib/i18n/state.svelte';
+import { adminQueryKeys } from '$lib/query/admin';
 import { queryClient } from '$lib/query/client';
 import { createTestServerScope } from '$lib/test-utils/serverScope.svelte';
 
 const mocks = vi.hoisted(() => ({
   getRoomGroup: vi.fn(),
   listRooms: vi.fn(),
+  deleteGroup: vi.fn(),
   getOrder: vi.fn(),
   getLayout: vi.fn(),
   listGroups: vi.fn(),
@@ -75,6 +77,7 @@ vi.mock('$lib/api/adminRoomLayout', () => ({
       mocks.getRoomGroup(serverId, groupId, options),
     getRoomGroupLayout: mocks.getLayout,
     listRoomGroups: mocks.listGroups,
+    deleteRoomGroup: mocks.deleteGroup,
     moveSidebarItem: mocks.move,
     updateSidebarLink: mocks.updateLink,
     updateRoomGroup: (input: unknown) => mocks.updateRoomGroup(serverId, input)
@@ -224,7 +227,7 @@ describe('room-group management query lifecycle', () => {
     expect(mocks.listGroups).not.toHaveBeenCalled();
   });
 
-  it('keeps the older server-wide list but never assumes room authority', async () => {
+  it('uses archived directory hints for older server-wide lists and keeps missing hints closed', async () => {
     routeId += '/layout';
     createTestServerScope({
       serverId: 'server-a',
@@ -243,17 +246,20 @@ describe('room-group management query lifecycle', () => {
             kind: 'room',
             id: 'room:archived',
             room: { id: 'archived', name: 'Archived private', archived: true }
-          }
+          },
+          { kind: 'room', id: 'room:known', room: { id: 'known', name: 'Known', archived: true } }
         ]
       }
     ]);
+    mocks.listRooms.mockResolvedValue([{ id: 'known', groupId: 'group-a', canManageRoom: true }]);
     const view = render(RoomGroupPage);
-    await vi.waitFor(() => expect(view.container.textContent).toContain('Archived private'));
+    await expect.element(view.getByRole('button', { name: 'Unarchive room #Known' })).toBeVisible();
+    expect(view.container.textContent).toContain('Archived private');
     expect(
       view.container.querySelector('[aria-label="Unarchive room #Archived private"]')
     ).toBeNull();
     expect(mocks.getLayout).not.toHaveBeenCalled();
-    expect(mocks.listRooms).not.toHaveBeenCalled();
+    expect(mocks.listRooms).toHaveBeenCalledOnce();
   });
 
   it('does not replace a successful empty layout with the directory', async () => {
@@ -305,7 +311,7 @@ describe('room-group management query lifecycle', () => {
       rooms: [{ id: 'one', name: 'First', viewerCanManageRoom: true }],
       roomGroups: [{ id: 'group-a', viewerCanManageGroup: true, items }]
     });
-    createTestServerScope({
+    const { scope } = createTestServerScope({
       serverId: 'server-a',
       store: {
         navigation,
@@ -315,6 +321,7 @@ describe('room-group management query lifecycle', () => {
     const view = render(RoomGroupPage);
     return {
       view,
+      scope,
       refresh() {
         navigation.rooms = [{ ...navigation.rooms[0], name: 'Updated' }];
         navigation.roomGroups = [{ ...navigation.roomGroups[0], items: structuredClone(items) }];
@@ -336,6 +343,42 @@ describe('room-group management query lifecycle', () => {
       label: 'Guide',
       url: 'https://example.org/guide'
     });
+  });
+
+  it('writes the confirmed mixed order to the complete layout without changing room permissions', async () => {
+    const first = {
+      kind: 'room',
+      id: 'room:one',
+      room: { id: 'one', name: 'First' },
+      manageable: false
+    };
+    const docs = {
+      kind: 'link',
+      id: 'link:docs',
+      link: { id: 'docs', label: 'Docs', url: '/docs' }
+    };
+    const old = {
+      kind: 'room',
+      id: 'room:old',
+      room: { id: 'old', name: 'Old', archived: true },
+      manageable: true
+    };
+    mocks.getLayout.mockResolvedValue({
+      ...managedGroup('Lobby').group,
+      items: [first, docs, old]
+    });
+    mocks.move.mockResolvedValueOnce([old.id, docs.id, first.id]);
+    const { view, scope } = openLayout();
+    await view.getByRole('button', { name: 'Actions for Docs' }).click();
+    await view.getByRole('menuitem', { name: 'Move up' }).click();
+    await vi.waitFor(() =>
+      expect(
+        queryClient.getQueryData(adminQueryKeys.roomGroupLayout(scope, 'group-a'))
+      ).toMatchObject({
+        group: { items: [old, docs, first], rooms: [old.room, first.room] }
+      })
+    );
+    expect(mocks.getOrder).not.toHaveBeenCalled();
   });
 
   it('bridges the saved relative order until the next live group snapshot', async () => {
@@ -464,6 +507,18 @@ describe('room-group management query lifecycle', () => {
     dispatchGroups(['group-a']);
     await expect.element(view.getByText('Could not load archived rooms.')).toBeVisible();
     await expect.element(action).not.toBeInTheDocument();
+  });
+
+  it('explains a rejected deletion when the complete layout has no remaining rooms', async () => {
+    mocks.getLayout.mockResolvedValue(managedGroup('Lobby').group);
+    mocks.deleteGroup.mockRejectedValueOnce(new ConnectError('not empty', Code.FailedPrecondition));
+    const view = render(RoomGroupPage);
+    await view.getByRole('button', { name: 'Delete group' }).click();
+    await view.getByRole('dialog').getByRole('button', { name: 'Delete group' }).click();
+    expect(mocks.error).toHaveBeenCalledWith(
+      expect.stringContaining('This group still has rooms or links.')
+    );
+    await expect.element(view.getByRole('dialog')).toBeVisible();
   });
 
   it('does not claim the group has items when its layout resets during confirmation', async () => {
