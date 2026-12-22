@@ -51,6 +51,7 @@ Shows matching room members when typing @username in chat input.
 
 <AutocompletePopup
   bind:this={popupRef}
+  {query}
   items={results}
   getKey={(r) => `${r.type}:${r.handle}`}
   onSelect={handleSelect}
