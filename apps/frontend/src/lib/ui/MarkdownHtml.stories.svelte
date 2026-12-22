@@ -150,6 +150,18 @@ Three tasks, two still open.`);
   </div>
 </Story>
 
+<Story name="Message emoji sizes" asChild>
+  <div class="flex flex-col gap-4">
+    {#each ['Hello 👋 :PartyCheck:', '💩 :PartyCheck: :wave:', '👨‍👩‍👧‍👦 🇩🇪 1️⃣ 👍🏾 :wave: 😀😀😀😀', '😀'.repeat(10)] as body (body)}
+      <div class="prose message-prose">
+        {#await renderMarkdown(body, { customEmojis: true, messageEmojiSizes: true }) then html}
+          <MarkdownHtml {html} emojiImage={() => party} />
+        {/await}
+      </div>
+    {/each}
+  </div>
+</Story>
+
 <Story name="Emoji shortcodes" asChild>
   <div class="w-xl max-w-full rounded-md border border-border bg-surface p-3">
     <div class="prose max-w-none min-w-0">

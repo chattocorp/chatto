@@ -162,7 +162,7 @@
   const sourceBody = $derived(body);
   const markdown = $derived.by(() => {
     getLocale();
-    return renderMd(sourceBody, { mentions: true, customEmojis: true });
+    return renderMd(sourceBody, { mentions: true, customEmojis: true, messageEmojiSizes: true });
   });
 
   /** Apply current message metadata without replacing unchanged Markdown DOM. */
@@ -226,7 +226,7 @@
 
 <div
   {@attach retainMentions}
-  class="prose max-w-none min-w-0"
+  class="prose message-prose max-w-none min-w-0"
   dir="auto"
   role="presentation"
   onclick={handleContentClick}

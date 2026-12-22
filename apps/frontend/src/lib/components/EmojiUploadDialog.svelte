@@ -225,7 +225,7 @@
     <div class="mx-auto size-32 rounded bg-surface">{@render preview()}</div>
     <div class="text-center">
       {m('emoji.sample')}
-      <span class="inline-block size-[1.25em] align-middle">{@render preview()}</span>
+      <span class="inline-block size-[1.375em] align-middle">{@render preview()}</span>
     </div>
     <Checkbox id={uid + '-crop'} label={m('emoji.crop')} bind:checked={cropping} disabled={busy} />
     {#if cropping}

@@ -459,7 +459,8 @@ function renderChatLineBreak(tokens: Token[], idx: number): string {
 }
 
 function renderParagraphOpen(tokens: Token[], idx: number): string {
-  return tokens[idx].hidden ? '<span class="list-item-content">' : '<p>';
+  if (tokens[idx].hidden) return '<span class="list-item-content">';
+  return tokens[idx].attrGet('class') === 'emoji-only' ? '<p class="emoji-only">' : '<p>';
 }
 
 function renderParagraphClose(tokens: Token[], idx: number): string {
@@ -661,6 +662,8 @@ export type RenderMarkdownOptions = {
   mentions?: boolean;
   /** Mark possible server emoji for live resolution in MarkdownHtml. */
   customEmojis?: boolean;
+  /** Size emoji in chat messages only, never profile text or previews. */
+  messageEmojiSizes?: boolean;
 };
 
 /**
@@ -668,7 +671,7 @@ export type RenderMarkdownOptions = {
  */
 export async function renderMarkdown(
   body: string,
-  { mentions = false, customEmojis = false }: RenderMarkdownOptions = {}
+  { mentions = false, customEmojis = false, messageEmojiSizes = false }: RenderMarkdownOptions = {}
 ): Promise<string> {
   try {
     await ensureFenceLanguagesLoaded(
@@ -678,6 +681,7 @@ export async function renderMarkdown(
 
     const env = {
       customEmojis,
+      messageEmojiSizes,
       [MENTIONS_ENV_KEY]: mentions,
       [ansiArtKey]: new Map<Token, string>()
     };

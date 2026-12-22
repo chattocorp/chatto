@@ -2,7 +2,7 @@
 import type MarkdownIt from 'markdown-it';
 import type StateCore from 'markdown-it/lib/rules_core/state_core.mjs';
 import type Token from 'markdown-it/lib/token.mjs';
-import { emojiShortcodes } from '@chatto/client/messaging/emojiShortcodes';
+import { emojiNameFromUnicode, emojiShortcodes } from '@chatto/client/messaging/emojiShortcodes';
 import { MENTION_TOKEN_TYPE } from './markdownMentions';
 
 /** Appends shortcode and text tokens directly; unknown names stay literal. */
@@ -77,13 +77,74 @@ function emojiCoreRule(state: StateCore): void {
   }
 }
 
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+/** Keep a family, flag, keycap or skin-tone sequence in one span. */
+function* splitGlyphs(state: StateCore, token: Token) {
+  if (token.type !== 'text' || !/[\p{Emoji_Presentation}\uFE0F\u20e3]/u.test(token.content)) {
+    yield token;
+    return;
+  }
+  let start = 0;
+  function part(type: string, content: string) {
+    const item = new state.Token(type, '', 0);
+    item.level = token.level;
+    item.content = content;
+    return item;
+  }
+  for (const { segment, index } of graphemes.segment(token.content)) {
+    if (!emojiNameFromUnicode(segment) && !/^\p{Emoji_Presentation}[^\uFE0E]*$/u.test(segment))
+      continue;
+    if (index > start) yield part('text', token.content.slice(start, index));
+    yield part('emoji_shortcode', segment);
+    start = index + segment.length;
+  }
+  if (start < token.content.length) yield part('text', token.content.slice(start));
+}
+
+/** Only plain message paragraphs qualify. Catalogue resolution can change after parsing. */
+function sizeMessageEmoji(state: StateCore) {
+  if (!state.env.messageEmojiSizes) return;
+  let count = 0;
+  let plain = true;
+  for (const block of state.tokens) {
+    if (block.type === 'paragraph_open' || block.type === 'paragraph_close') continue;
+    if (block.type !== 'inline' || !block.children) {
+      plain = false;
+      continue;
+    }
+    const children: Token[] = [];
+    for (const child of block.children) {
+      for (const token of splitGlyphs(state, child)) {
+        children.push(token);
+        if (token.type === 'emoji_shortcode' || token.type === 'custom_emoji') count++;
+        else if (
+          token.type === 'text'
+            ? token.content.trim()
+            : token.type !== 'softbreak' && token.type !== 'hardbreak'
+        )
+          plain = false;
+      }
+    }
+    block.children = children;
+  }
+  if (plain && count > 0 && count < 10) {
+    for (const block of state.tokens)
+      if (block.type === 'paragraph_open') block.attrSet('class', 'emoji-only');
+  }
+}
+
 /** Adds built-in emoji rendering to full and inline Markdown surfaces. */
 export function emojiPlugin(md: MarkdownIt): void {
   md.core.ruler.after('text_join', 'emoji_shortcode', emojiCoreRule);
+  md.core.ruler.after('emoji_shortcode', 'message_emoji_sizes', sizeMessageEmoji);
   // Keep the original text until the owning server's catalogue is ready.
   md.renderer.rules.custom_emoji = (tokens, index) => {
     const name = md.utils.escapeHtml(tokens[index].content);
     return `<span data-custom-emoji="${name}">:${name}:</span>`;
   };
-  md.renderer.rules.emoji_shortcode = (tokens, index) => md.utils.escapeHtml(tokens[index].content);
+  md.renderer.rules.emoji_shortcode = (tokens, index, _options, env) => {
+    const glyph = md.utils.escapeHtml(tokens[index].content);
+    return env.messageEmojiSizes ? `<span class="message-emoji">${glyph}</span>` : glyph;
+  };
 }

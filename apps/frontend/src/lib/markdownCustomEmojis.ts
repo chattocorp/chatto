@@ -84,6 +84,7 @@ export function updateCustomEmojis(root: HTMLElement, resolve?: EmojiImage, publ
     const url = resolve?.(name);
     const current = target.firstElementChild;
     if (!url) {
+      target.classList.remove('emoji-resolved');
       if (current) target.textContent = literal;
       continue;
     }
@@ -93,8 +94,12 @@ export function updateCustomEmojis(root: HTMLElement, resolve?: EmojiImage, publ
     image.alt = literal;
     image.referrerPolicy = 'no-referrer';
     image.onerror = () => {
-      if (image.parentNode === target) target.textContent = literal;
+      if (image.parentNode === target) {
+        target.classList.remove('emoji-resolved');
+        target.textContent = literal;
+      }
     };
+    target.classList.add('emoji-resolved');
     target.replaceChildren(image);
     if (publicProfile) {
       const dispose = loadPublicServerImage(url)(image);

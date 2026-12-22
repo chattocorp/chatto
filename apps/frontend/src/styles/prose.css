@@ -328,6 +328,27 @@
     font-weight: 600;
   }
 
+  /* Twemoji advances by about 1.25 em. Match the image box to its visible size. */
+  &.message-prose {
+    --message-emoji-size: 1.375em;
+    --message-emoji-font: 1.1em;
+
+    & .markdown-html:has(.emoji-only):not(:has([data-custom-emoji]:not(.emoji-resolved))) {
+      --message-emoji-size: 3rem;
+      --message-emoji-font: 2.4rem;
+    }
+
+    & .message-emoji {
+      font-size: var(--message-emoji-font);
+    }
+
+    & [data-custom-emoji] img {
+      width: var(--message-emoji-size);
+      height: var(--message-emoji-size);
+      vertical-align: calc(-0.2 * var(--message-emoji-size));
+    }
+  }
+
   /* Images */
   &
     img:not(

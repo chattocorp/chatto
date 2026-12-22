@@ -1062,6 +1062,22 @@ it('hands explicit mailto links to the browser mail handler', async () => {
 });
 
 describe('custom emoji in message prose', () => {
+  it.each([
+    ['👨‍👩‍👧‍👦 🇩🇪 1️⃣ 👍🏾 :wave: 😀😀😀😀', 9, true],
+    ['😀'.repeat(10), 10, false],
+    ['Hi :wave: 💩', 2, false],
+    ['1 😀', 1, false],
+    ['`:wave:` 😀', 1, false],
+    ['😀 :missing:', 1, false],
+    ['😀\n\n:wave:', 2, true]
+  ] as const)('sizes %s by its visible emoji count', async (body, count, large) => {
+    const { container } = render(MessageContent, { body, edited: true });
+    await expect.poll(() => container.querySelectorAll('.message-emoji').length).toBe(count);
+    const glyph = container.querySelector('.message-emoji')!;
+    const font = parseFloat(getComputedStyle(glyph).fontSize);
+    expect(font).toBeCloseTo(large ? 38.4 : 17.6, 1);
+  });
+
   it('updates mounted messages, respects motion settings and keeps the original fallback', async () => {
     const { CustomEmoji } = await import('@chatto/api-types/api/v1/custom_emojis_pb');
     const { userPreferences } = await import('$lib/state/userPreferences.svelte');
@@ -1123,6 +1139,17 @@ describe('custom emoji in message prose', () => {
       expect(image()).toBeTruthy();
       await view.rerender({ emojiSource: null });
       expect(strong?.textContent).toBe(':mYcAt:');
+      await view.rerender({ body: '💩 :MyCat:', emojiSource: source('/assets/emoji/id/first') });
+      const custom = () =>
+        view.container.querySelector<HTMLImageElement>('[data-custom-emoji] img');
+      await expect.poll(() => custom()?.width).toBe(48);
+      custom()?.dispatchEvent(new Event('error'));
+      expect(view.container.textContent).toContain(':MyCat:');
+      expect(getComputedStyle(view.container.querySelector('.message-emoji')!).fontSize).toBe(
+        '17.6px'
+      );
+      await view.rerender({ body: 'Hi :MyCat:', emojiSource: source('/assets/emoji/id/next') });
+      await expect.poll(() => custom()?.width).toBe(22);
     } finally {
       view.unmount();
       set.mockRestore();
