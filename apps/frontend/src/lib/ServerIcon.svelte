@@ -84,7 +84,7 @@
           e.stopPropagation();
           onIndicatorClick(indicator, e);
         }}
-        class="absolute -end-1.5 -top-1.5 z-10 flex h-6 min-w-6 cursor-pointer items-center justify-center notification-dot"
+        class="absolute -end-1.5 -top-1.5 z-10 notification-dot"
         aria-label={indicator === 'notification' && notificationCount > 0
           ? m('chat.server_gutter.go_to_notifications_count', { count: notificationCount })
           : indicator === 'notification'

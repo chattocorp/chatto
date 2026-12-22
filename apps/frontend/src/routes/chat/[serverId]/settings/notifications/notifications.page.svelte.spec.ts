@@ -139,7 +139,7 @@ describe('Notification settings page', () => {
       'pop',
       defaultNotificationSoundFilters
     );
-    await expect.element(softPopButton).toHaveClass(/choice-row-selected/);
+    await expect.element(softPopButton).toBeChecked();
   });
 
   it('keeps sound storage separate for each server', async () => {
@@ -176,7 +176,7 @@ describe('Notification settings page', () => {
 
     expect(notificationPreferences().notificationSound).toBe('silent');
     expect(mocks.playNotificationSound).not.toHaveBeenCalled();
-    await expect.element(silentButton).toHaveClass(/choice-row-selected/);
+    await expect.element(silentButton).toBeChecked();
   });
 
   it('shows this device’s push status first when the server supports push', async () => {

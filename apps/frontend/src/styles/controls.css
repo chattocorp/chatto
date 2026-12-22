@@ -393,12 +393,6 @@
   }
 }
 
-@utility range-travel {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
 @utility range-fill {
   @apply rounded-full shell-lighting;
   position: absolute;
@@ -631,85 +625,40 @@
   }
 }
 
-/* Option rows sit just above the panel work plane; their empty indicators sit below it. */
-@utility option-depth {
+/* Option rows, shared by Checkbox and ChoiceRow. A row sits just above the
+ * panel work plane; its empty indicator sits below it. The components own the
+ * indicator shape and any error colours. */
+@utility option-row {
   @apply surface-raised;
   --lighting-top: rgb(255 255 255 / calc(0.015 * var(--depth-strength)));
   --lighting-bottom: rgb(0 0 0 / calc(0.01 * var(--depth-strength)));
   --lighting-midpoint: 60%;
   --lighting-edge-top: rgb(255 255 255 / calc(0.02 * var(--depth-strength)));
   --lighting-edge-bottom: transparent;
-
-  &:disabled,
-  &:has(input:disabled) {
-    @apply shadow-none inset-shadow-none;
-    background-image: none;
-  }
-
-  &:disabled .choice-indicator,
-  &:has(input:disabled) .checkbox-box {
-    @apply shadow-none inset-shadow-none;
-    background-image: none;
-  }
-}
-
-@utility checkbox-option {
-  @apply option-depth;
-  @apply flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 leading-5;
+  @apply flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 text-start leading-5;
   @apply transition-[background-color,border-color,box-shadow] feedback-quick;
   @apply hover:border-input-border hover:bg-surface;
+
+  &:disabled,
+  &:has(input:disabled),
+  &:disabled .option-indicator,
+  &:has(input:disabled) .option-indicator {
+    @apply shadow-none inset-shadow-none;
+    background-image: none;
+  }
 }
 
-@utility checkbox-option-selected {
+@utility option-row-selected {
   @apply border-action bg-action/10 hover:border-action hover:bg-action/10;
 }
 
-@utility checkbox-option-error {
-  @apply border-error/70 bg-error/5 hover:border-error/80 hover:bg-error/10;
-}
-
-@utility checkbox-box {
+@utility option-indicator {
   @apply surface-lowered;
-  @apply grid h-5 w-5 shrink-0 place-items-center rounded-md border-2 border-muted bg-transparent text-transparent;
+  @apply grid h-5 w-5 shrink-0 place-items-center border-2 border-muted text-transparent;
   @apply transition-[background-color,border-color,color] feedback-quick;
 }
 
-@utility checkbox-box-selected {
+@utility option-indicator-selected {
   @apply selection-indicator;
   @apply border-action bg-action text-on-action;
-}
-
-@utility checkbox-box-error {
-  @apply border-error;
-}
-
-/* Single-choice rows used by settings radio groups. */
-@utility choice-row {
-  @apply option-depth;
-  @apply flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 text-start leading-5 transition-colors feedback-quick;
-  @apply hover:border-input-border hover:bg-surface;
-  @apply disabled:cursor-not-allowed disabled:opacity-50;
-}
-
-@utility choice-row-selected {
-  @apply border-action bg-action/10 hover:border-action hover:bg-action/10;
-}
-
-@utility choice-indicator {
-  @apply surface-lowered;
-  @apply flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-muted transition-colors feedback-quick;
-}
-
-@utility choice-indicator-selected {
-  @apply selection-indicator;
-  @apply border-action bg-action;
-}
-
-@utility choice-indicator-dot {
-  @apply h-2 w-2 rounded-full bg-on-action;
-}
-
-/* Form error utility */
-@utility form-error {
-  @apply text-sm text-error;
 }

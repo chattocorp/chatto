@@ -74,9 +74,9 @@ the DOM for form semantics, keyboard focus, and screen-reader state.
   for={id}
   aria-busy={loading || pending || undefined}
   class={[
-    'relative checkbox-option',
-    checked && !error && 'checkbox-option-selected',
-    error && 'checkbox-option-error',
+    'relative option-row',
+    checked && !error && 'option-row-selected',
+    error && 'border-error/70 bg-error/5 hover:border-error/80 hover:bg-error/10',
     disabled && 'cursor-not-allowed opacity-60',
     disabled && !checked && !error && 'hover:border-border hover:bg-transparent'
   ]}
@@ -108,10 +108,10 @@ the DOM for form semantics, keyboard focus, and screen-reader state.
 
   <span
     class={[
-      'checkbox-box',
+      'option-indicator rounded-md',
       'peer-focus-visible:ring-2 peer-focus-visible:ring-action/35 peer-focus-visible:ring-offset-0',
-      checked && 'checkbox-box-selected',
-      error && 'checkbox-box-error peer-focus-visible:ring-error/30',
+      checked && 'option-indicator-selected',
+      error && 'border-error peer-focus-visible:ring-error/30',
       (loading || pending) && 'animate-pulse'
     ]}
     aria-hidden="true"

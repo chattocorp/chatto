@@ -884,7 +884,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   <button
     type="button"
     onclick={(e) => handleNotificationBadgeClick(e, roomId, isDM, attentionLevel)}
-    class="flex h-6 min-w-6 cursor-pointer items-center justify-center notification-dot"
+    class="notification-dot"
     aria-label={!important
       ? m('room_list.go_to_other_notifications', { count })
       : isDM
