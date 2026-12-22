@@ -1,6 +1,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import { resolve } from '$app/paths';
+  import DestinationCard from './DestinationCard.svelte';
   import SettingsCardArtwork from './SettingsCardArtwork.svelte';
 
   const { Story } = defineMeta({
@@ -44,4 +45,27 @@
       </div>
     </div>
   </a>
+</Story>
+
+<Story name="Destinations" asChild>
+  <div class="grid max-w-3xl grid-cols-1 gap-5 sm:grid-cols-3">
+    <DestinationCard
+      href="/chat/preferences/shortcuts"
+      icon="iconify icon-[uil--keyboard]"
+      label="Keyboard shortcuts"
+      description="Choose keys for common actions"
+    />
+    <DestinationCard
+      href="/chat/-/manage/server/roles"
+      icon="iconify icon-[uil--shield]"
+      label="Roles"
+      description="Manage roles and their members."
+    />
+    <DestinationCard
+      href="/chat/-/manage/server/jobs"
+      icon="iconify icon-[uil--process]"
+      label="Jobs"
+      description="Inspect background jobs."
+    />
+  </div>
 </Story>

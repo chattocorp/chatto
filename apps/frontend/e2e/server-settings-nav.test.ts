@@ -89,7 +89,7 @@ test.describe('Server Admin Navigation Permissions', () => {
 
       // Navigate to server
       await page.goto(routes.chat);
-      await expect(page.getByRole('heading', { name: server.name })).toBeVisible();
+      await expect(page.getByRole('heading', { name: server.name, level: 1 })).toBeVisible();
 
       // Every member sees Settings; permissions filter its Server Configuration group.
       await serverAdminPage.expectSettingsLinkVisible();
@@ -108,7 +108,7 @@ test.describe('Server Admin Navigation Permissions', () => {
       await loginUser(page, member.login, member.password);
       // Navigate to server
       await page.goto(routes.chat);
-      await expect(page.getByRole('heading', { name: server.name })).toBeVisible();
+      await expect(page.getByRole('heading', { name: server.name, level: 1 })).toBeVisible();
 
       // Bots stays available to every signed-in human for owned bots, so it is
       // this member's only Server Configuration page. Settings still starts at
@@ -137,7 +137,7 @@ test.describe('Server Admin Navigation Permissions', () => {
       await loginUser(page, member.login, member.password);
       // Navigate to server
       await page.goto(routes.chat);
-      await expect(page.getByRole('heading', { name: server.name })).toBeVisible();
+      await expect(page.getByRole('heading', { name: server.name, level: 1 })).toBeVisible();
 
       // Settings also contains the member's User Preferences.
       await serverAdminPage.expectSettingsLinkVisible();
@@ -164,7 +164,7 @@ test.describe('Server Admin Navigation Permissions', () => {
       await loginUser(page, member.login, member.password);
       // Navigate to server
       await page.goto(routes.chat);
-      await expect(page.getByRole('heading', { name: server.name })).toBeVisible();
+      await expect(page.getByRole('heading', { name: server.name, level: 1 })).toBeVisible();
 
       // Settings also contains the member's User Preferences.
       await serverAdminPage.expectSettingsLinkVisible();
@@ -186,7 +186,7 @@ test.describe('Server Admin Navigation Permissions', () => {
       await loginUser(page, member.login, member.password);
       // Navigate to server
       await page.goto(routes.chat);
-      await expect(page.getByRole('heading', { name: server.name })).toBeVisible();
+      await expect(page.getByRole('heading', { name: server.name, level: 1 })).toBeVisible();
 
       // Settings also contains the member's User Preferences.
       await serverAdminPage.expectSettingsLinkVisible();
