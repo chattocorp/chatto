@@ -1,6 +1,7 @@
 package core
 
 import (
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"slices"
 	"testing"
 	"time"
@@ -418,15 +419,39 @@ func TestNotificationDecisionContentViewParity(t *testing.T) {
 	for i, event := range history {
 		seq := uint64(i + 1)
 		event.CreatedAt = timestamppb.New(at)
-		if event.GetRoomUpdated() == nil {
+		aggregate := evtstream.RoomAggregate("R1")
+		switch event.GetEvent().(type) {
+		case *evtv1.Event_UserAccountCreated:
+			aggregate = evtstream.UserAggregate("U1")
+		case *evtv1.Event_RoomGroupCreated, *evtv1.Event_RoomAddedToGroup:
+			aggregate = evtstream.GroupAggregate("G1")
+		case *evtv1.Event_UserNotificationPolicyChanged:
+			aggregate = evtstream.ConfigSubjectAggregate("U1")
+		case *evtv1.Event_RbacPermissionGranted, *evtv1.Event_RbacPermissionDenied:
+			aggregate = evtstream.RBACServerAggregate()
+		}
+		subject := aggregate.SubjectFor(event)
+		if projectionBenchmarkMatchesAnySubject(legacy.Subjects(), subject) {
 			require.NoError(t, legacy.Apply(event, seq))
 		}
-		require.NoError(t, shared.rooms.Apply(event, seq))
-		require.NoError(t, shared.groups.Apply(event, seq))
-		require.NoError(t, shared.config.Apply(event, seq))
-		require.NoError(t, shared.rbac.Apply(event, seq))
+		view := newServerContentView(
+			newServerContentComponent("rooms", shared.rooms, shared.rooms),
+			newInfallibleServerContentComponent("groups", shared.groups, shared.groups.Apply),
+			newInfallibleServerContentComponent("config", shared.config, shared.config.Apply),
+			newInfallibleServerContentComponent("rbac", shared.rbac, shared.rbac.Apply),
+		)
+		mutation, err := view.PrepareSubject(event, subject, seq)
+		require.NoError(t, err)
+		mutation.Commit()
 		require.NoError(t, applyNotificationDecisionState(NewConfigProjection(), shared.activeUsers, event, seq))
 		shared.badges.apply(event, seq)
+		if event == first {
+			for _, p := range []*NotificationDecisionProjection{legacy, shared} {
+				data, err := p.Snapshot()
+				require.NoError(t, err)
+				require.NoError(t, p.Restore(data))
+			}
+		}
 		if event.GetMessagePosted() != nil {
 			sources = append(sources, event)
 			positions = append(positions, seq)
@@ -434,10 +459,14 @@ func TestNotificationDecisionContentViewParity(t *testing.T) {
 		for j, source := range sources {
 			type result struct {
 				visible    bool
+				badge      bool
+				rooms      []string
 				recipients []notificationRecipientDecision
 			}
 			read := func(p *NotificationDecisionProjection) (out result) {
 				require.NoError(t, p.withCurrent(at, func(s *notificationDecisionSnapshot) error {
+					out.badge = s.hasBadgeAttention(badgeQuery{userID: "U1", roomID: "R1", now: at})
+					out.rooms = s.badgeRoomsForUser("U1")
 					out.visible = s.notificationVisibilityExists("U1", "R1")
 					out.recipients = buildMessageNotificationDecisions(s, source, positions[j], "")
 					return nil
