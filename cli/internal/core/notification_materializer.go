@@ -387,7 +387,7 @@ func (m *NotificationMaterializer) materializeReaction(ctx context.Context, even
 	if createdAt := event.GetCreatedAt(); createdAt != nil && !createdAt.AsTime().UTC().Add(notificationTTL).After(time.Now().UTC()) {
 		return nil
 	}
-	current := m.core.roomModel.reactionMutationSnapshot(reaction.GetRoomId(), reaction.GetMessageEventId(), reaction.GetEmoji(), event.GetActorId())
+	current := m.core.roomModel.reactionMutationSnapshot(reaction.GetMessageEventId(), reaction.GetEmoji(), event.GetActorId())
 	if !current.Exists || current.SourceEventID != event.GetId() {
 		return nil
 	}

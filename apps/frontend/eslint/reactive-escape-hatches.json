@@ -255,10 +255,6 @@
     "effect": 0,
     "untrack": 1
   },
-  "src/routes/chat/[serverId]/manage/server/roles/[name]/RoleMetadataPanel.svelte": {
-    "effect": 0,
-    "untrack": 3
-  },
   "src/routes/chat/[serverId]/threads/+page.svelte": {
     "effect": 1,
     "untrack": 0

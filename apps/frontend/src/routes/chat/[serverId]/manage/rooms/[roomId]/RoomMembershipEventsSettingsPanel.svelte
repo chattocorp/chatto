@@ -4,7 +4,7 @@
   import type { AdminManagedRoom } from '$lib/api/adminRoomLayout';
   import { Hint, Panel } from '$lib/ui';
   import { Checkbox } from '$lib/ui/form';
-  import RoomSettingsForm from './RoomSettingsForm.svelte';
+  import SettingsForm from '$lib/components/settings/SettingsForm.svelte';
   import { m } from '$lib/i18n/messages';
   import type { RoomSettingsPatch } from './roomSettings';
 
@@ -19,16 +19,11 @@
 
   const showEvents = new DraftField(() => room.showMembershipEvents ?? true);
   const supported = $derived(room.showMembershipEvents !== undefined);
-  const changed = $derived(showEvents.value !== showEvents.original);
-  let form = $state<RoomSettingsForm>();
+  let form = $state<SettingsForm>();
 
   /** Includes pending saves in the page's navigation guard. */
   export function hasChanges(): boolean {
-    return form?.hasChanges() ?? changed;
-  }
-
-  function discard(): void {
-    showEvents.value = room.showMembershipEvents ?? true;
+    return form?.hasChanges() ?? showEvents.changed;
   }
 </script>
 
@@ -36,12 +31,12 @@
   title={m('admin.rooms_admin.settings.membership_events_title')}
   icon="iconify icon-[uil--users-alt]"
 >
-  <RoomSettingsForm
+  <SettingsForm
     bind:this={form}
-    {changed}
+    changed={showEvents.changed}
     disabled={!supported}
     onSave={() => onSave({ showMembershipEvents: showEvents.value })}
-    onDiscard={discard}
+    onDiscard={() => showEvents.reset()}
   >
     {#snippet children(saving: boolean)}
       <Checkbox
@@ -61,5 +56,5 @@
         <Hint>{m('admin.rooms_admin.settings.membership_events_unavailable')}</Hint>
       {/if}
     {/snippet}
-  </RoomSettingsForm>
+  </SettingsForm>
 </Panel>

@@ -7,7 +7,8 @@ Slow Mode of a room. The interval stays local until the form submits.
   import { DraftField } from '$lib/components/settings/DraftField.svelte';
   import type { AdminManagedRoom } from '$lib/api/adminRoomLayout';
   import { Hint, Panel } from '$lib/ui';
-  import { Button, Select } from '$lib/ui/form';
+  import { Select } from '$lib/ui/form';
+  import SettingsForm from '$lib/components/settings/SettingsForm.svelte';
   import { m } from '$lib/i18n/messages';
   import { getLocale } from '$lib/i18n/runtime';
   import { formatSlowModeInterval, SLOW_MODE_PRESETS } from '$lib/slowMode';
@@ -24,20 +25,19 @@ Slow Mode of a room. The interval stays local until the form submits.
 
   const interval = new DraftField(() => String(room.slowModeSeconds));
   const threadInterval = new DraftField(() => String(room.threadSlowModeSeconds ?? 0));
-  let saving = $state(false);
+  let form = $state<SettingsForm>();
   const changed = $derived(
-    interval.value !== interval.original ||
-      (room.threadSlowModeSeconds !== undefined && threadInterval.value !== threadInterval.original)
+    interval.changed || (room.threadSlowModeSeconds !== undefined && threadInterval.changed)
   );
 
   /** Lets the page guard navigation without copying the section's draft state. */
   export function hasChanges(): boolean {
-    return changed || saving;
+    return form?.hasChanges() ?? changed;
   }
 
   function discard(): void {
-    interval.value = String(room.slowModeSeconds);
-    threadInterval.value = String(room.threadSlowModeSeconds ?? 0);
+    interval.reset();
+    threadInterval.reset();
   }
 
   function intervalOptions(saved: number, draft: string) {
@@ -67,23 +67,13 @@ Slow Mode of a room. The interval stays local until the form submits.
     intervalOptions(room.threadSlowModeSeconds ?? 0, threadInterval.value)
   );
 
-  async function save(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    if (saving || !changed) return;
+  function save(): Promise<boolean> {
     const patch: RoomSettingsPatch = {};
-    if (interval.value !== interval.original) patch.slowModeSeconds = Number(interval.value);
-    if (
-      room.threadSlowModeSeconds !== undefined &&
-      threadInterval.value !== threadInterval.original
-    ) {
+    if (interval.changed) patch.slowModeSeconds = Number(interval.value);
+    if (room.threadSlowModeSeconds !== undefined && threadInterval.changed) {
       patch.threadSlowModeSeconds = Number(threadInterval.value);
     }
-    saving = true;
-    try {
-      if (await onSave(patch)) discard();
-    } finally {
-      saving = false;
-    }
+    return onSave(patch);
   }
 </script>
 
@@ -96,35 +86,29 @@ Slow Mode of a room. The interval stays local until the form submits.
   )}
   icon="iconify icon-[uil--stopwatch]"
 >
-  <form class="flex max-w-2xl flex-col gap-4" onsubmit={save}>
-    <Select
-      id="room-settings-slow-mode"
-      bind:value={interval.value}
-      disabled={saving}
-      label={room.threadSlowModeSeconds === undefined
-        ? m('admin.rooms_admin.settings.slow_mode_interval')
-        : m('admin.rooms_admin.settings.channel_slow_mode_interval')}
-      {options}
-    />
-    {#if room.threadSlowModeSeconds !== undefined}
+  <SettingsForm bind:this={form} {changed} onSave={save} onDiscard={discard}>
+    {#snippet children(saving: boolean)}
       <Select
-        id="room-settings-thread-slow-mode"
-        bind:value={threadInterval.value}
+        id="room-settings-slow-mode"
+        bind:value={interval.value}
         disabled={saving}
-        label={m('admin.rooms_admin.settings.thread_slow_mode_interval')}
-        options={threadOptions}
+        label={room.threadSlowModeSeconds === undefined
+          ? m('admin.rooms_admin.settings.slow_mode_interval')
+          : m('admin.rooms_admin.settings.channel_slow_mode_interval')}
+        {options}
       />
-      <Hint>{m('admin.rooms_admin.settings.independent_slow_mode_help')}</Hint>
-    {:else}
-      <Hint>{m('admin.rooms_admin.settings.slow_mode_help')}</Hint>
-    {/if}
-    <div class="flex justify-end gap-2">
-      <Button variant="secondary" disabled={saving || !changed} onclick={discard}>
-        {m('admin.rooms_admin.settings.discard_changes')}
-      </Button>
-      <Button type="submit" loading={saving} disabled={!changed}>
-        {m('admin.permissions.save_changes')}
-      </Button>
-    </div>
-  </form>
+      {#if room.threadSlowModeSeconds !== undefined}
+        <Select
+          id="room-settings-thread-slow-mode"
+          bind:value={threadInterval.value}
+          disabled={saving}
+          label={m('admin.rooms_admin.settings.thread_slow_mode_interval')}
+          options={threadOptions}
+        />
+        <Hint>{m('admin.rooms_admin.settings.independent_slow_mode_help')}</Hint>
+      {:else}
+        <Hint>{m('admin.rooms_admin.settings.slow_mode_help')}</Hint>
+      {/if}
+    {/snippet}
+  </SettingsForm>
 </Panel>

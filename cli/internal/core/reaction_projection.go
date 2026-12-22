@@ -11,9 +11,8 @@ import (
 )
 
 // ReactionProjection derives current reaction state from durable room
-// aggregate events. It consumes the full room namespace so mutation snapshots
-// can carry the per-room OCC position even when the latest room fact is not a
-// reaction. v1 intentionally keeps the whole current reaction set in RAM;
+// aggregate events. Room OCC belongs to the publisher mutation boundary.
+// The projection keeps the whole current reaction set in RAM;
 // bounded/windowed variants can build on this once real access patterns are
 // known.
 type ReactionProjection struct {
@@ -29,26 +28,21 @@ type ReactionProjection struct {
 // reactionState is the snapshot-restorable state of a ReactionProjection.
 // Restore builds a new value and replaces the complete state at once.
 type reactionState struct {
-	// ids interns emoji, user, and room IDs as handles. Reaction source event
+	// ids interns emoji and user IDs as handles. Reaction source event
 	// IDs are unique per reaction, so entries keep them as strings; interning
 	// them would only grow the append-only table.
 	ids projectionIDTable[reactionIDKind]
 	// byMessage maps a canonical message handle to its active reactions,
 	// sorted by emoji handle and then user handle. Each pair appears once.
 	byMessage map[eventHandle][]reactionProjectionEntry
-	roomSeq   map[string]uint64
-	// messageRooms holds the ids room handle of each posted message handle.
-	messageRooms handleSlice[reactionHandle]
 	// echoOriginal maps an echo message handle to its original message handle.
 	echoOriginal map[eventHandle]eventHandle
-	assetRoom    map[string]string
 	replayGuard  projectionReplayGuard
 }
 
 type ReactionMutationSnapshot struct {
 	Exists            bool
 	UserReactionCount int
-	Seq               uint64
 	SourceEventID     string
 }
 
@@ -72,9 +66,7 @@ func newReactionProjection(messages *eventIDTable) *ReactionProjection {
 	}
 	return &ReactionProjection{messages: messages, sharedEventIDs: shared, reactionState: reactionState{
 		byMessage:    make(map[eventHandle][]reactionProjectionEntry),
-		roomSeq:      make(map[string]uint64),
 		echoOriginal: make(map[eventHandle]eventHandle),
-		assetRoom:    make(map[string]string),
 		replayGuard:  newProjectionReplayGuard(),
 	}}
 }
@@ -84,19 +76,16 @@ func (p *ReactionProjection) Subjects() []string {
 }
 
 func (p *ReactionProjection) Apply(event *evtv1.Event, seq uint64) error {
-	if event == nil {
+	if event == nil || roomIDOfEvent(event) == "" {
 		return nil
 	}
 
 	p.Lock()
 	defer p.Unlock()
 
-	roomID := p.roomSeqIDLocked(event)
-	if roomID == "" {
-		return nil
+	if posted := event.GetMessagePosted(); posted != nil && event.GetId() != "" && posted.GetEchoOfEventId() != "" {
+		p.echoOriginal[p.messages.Intern(event.GetId())] = p.messages.Intern(posted.GetEchoOfEventId())
 	}
-	p.noteRoomSeqLocked(roomID, seq)
-	p.noteRoomOwnershipLocked(event, roomID)
 
 	payload := event.GetEvent()
 	switch payload.(type) {
@@ -126,72 +115,6 @@ func (p *ReactionProjection) CompleteStartupReplay() {
 	p.Lock()
 	defer p.Unlock()
 	p.replayGuard.completeReplay()
-}
-
-func (p *ReactionProjection) roomSeqIDLocked(event *evtv1.Event) string {
-	if roomID := roomIDOfEvent(event); roomID != "" {
-		return roomID
-	}
-	switch e := event.GetEvent().(type) {
-	case *evtv1.Event_AssetCreated:
-		return assetCreatedRoomID(e.AssetCreated)
-	case *evtv1.Event_AssetProcessingStarted:
-		if roomID := p.messageRoomLocked(e.AssetProcessingStarted.GetMessageEventId()); roomID != "" {
-			return roomID
-		}
-		return p.assetRoom[e.AssetProcessingStarted.GetAssetId()]
-	case *evtv1.Event_AssetProcessingSucceeded:
-		if roomID := p.messageRoomLocked(e.AssetProcessingSucceeded.GetMessageEventId()); roomID != "" {
-			return roomID
-		}
-		return p.assetRoom[e.AssetProcessingSucceeded.GetAssetId()]
-	case *evtv1.Event_AssetProcessingFailed:
-		if roomID := p.messageRoomLocked(e.AssetProcessingFailed.GetMessageEventId()); roomID != "" {
-			return roomID
-		}
-		return p.assetRoom[e.AssetProcessingFailed.GetAssetId()]
-	case *evtv1.Event_AssetDeleted:
-		return p.assetRoom[e.AssetDeleted.GetAssetId()]
-	default:
-		return ""
-	}
-}
-
-func (p *ReactionProjection) noteRoomSeqLocked(roomID string, seq uint64) {
-	if seq > p.roomSeq[roomID] {
-		p.roomSeq[roomID] = seq
-	}
-}
-
-func (p *ReactionProjection) noteRoomOwnershipLocked(event *evtv1.Event, roomID string) {
-	if roomID == "" {
-		return
-	}
-	switch e := event.GetEvent().(type) {
-	case *evtv1.Event_MessagePosted:
-		if event.GetId() != "" {
-			message := p.messages.Intern(event.GetId())
-			p.messageRooms.set(message, p.ids.Intern(roomID))
-			if originalID := e.MessagePosted.GetEchoOfEventId(); originalID != "" {
-				p.echoOriginal[message] = p.messages.Intern(originalID)
-			}
-		}
-	case *evtv1.Event_AssetCreated:
-		if assetID := e.AssetCreated.GetAsset().GetId(); assetID != "" {
-			p.assetRoom[assetID] = roomID
-		}
-	case *evtv1.Event_AssetDeleted:
-		delete(p.assetRoom, e.AssetDeleted.GetAssetId())
-	}
-}
-
-func (p *ReactionProjection) messageRoomLocked(messageEventID string) string {
-	message, ok := p.messages.Lookup(messageEventID)
-	if !ok {
-		return ""
-	}
-	room, _ := p.messageRooms.get(message)
-	return p.ids.Resolve(room)
 }
 
 func (p *ReactionProjection) applyAdded(e *evtv1.ReactionAddedEvent, userID string, nanos int64, sourceEventID string) {
@@ -271,14 +194,14 @@ func (p *ReactionProjection) reactionsForMessageLocked(messageEventID string) []
 }
 
 func (p *ReactionProjection) HasReaction(messageEventID, emoji, userID string) bool {
-	return p.ReactionMutationSnapshot("", messageEventID, emoji, userID).Exists
+	return p.ReactionMutationSnapshot(messageEventID, emoji, userID).Exists
 }
 
-func (p *ReactionProjection) ReactionMutationSnapshot(roomID, messageEventID, emoji, userID string) ReactionMutationSnapshot {
+func (p *ReactionProjection) ReactionMutationSnapshot(messageEventID, emoji, userID string) ReactionMutationSnapshot {
 	p.RLock()
 	defer p.RUnlock()
 
-	snapshot := ReactionMutationSnapshot{Seq: p.roomSeq[roomID]}
+	snapshot := ReactionMutationSnapshot{}
 	user, ok := p.ids.Lookup(userID)
 	if !ok {
 		return snapshot

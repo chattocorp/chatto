@@ -403,55 +403,80 @@ describe('role management page identity', () => {
     ).toBe('Role A updated');
   });
 
-  it('toggles Shield Mode with a sparse patch', async () => {
+  it('saves checkboxes only after submission and sends only changed fields', async () => {
     mocks.getRole.mockResolvedValue(details('role-a', 'Role A', ''));
     mocks.updateRole.mockResolvedValue({
       ...role('role-a', 'Role A', ''),
+      pingable: true,
       requiresShieldMode: true
     });
     const { container } = render(RolePage);
     await vi.waitFor(() => expect(container.querySelector('#requires-shield-mode')).not.toBeNull());
-    container.querySelector<HTMLInputElement>('#requires-shield-mode')!.click();
+    const shield = container.querySelector<HTMLInputElement>('#requires-shield-mode')!;
+    const submit = container.querySelector<HTMLButtonElement>('form button[type="submit"]')!;
+    expect(submit.disabled).toBe(true);
+    shield.click();
+    container.querySelector<HTMLInputElement>('#pingable')!.click();
+    await settle();
+    expect(mocks.updateRole).not.toHaveBeenCalled();
+    submit.click();
     await vi.waitFor(() =>
-      expect(mocks.updateRole).toHaveBeenCalledWith({ name: 'role-a', requiresShieldMode: true })
+      expect(mocks.updateRole).toHaveBeenCalledExactlyOnceWith({
+        name: 'role-a',
+        pingable: true,
+        requiresShieldMode: true
+      })
+    );
+    await vi.waitFor(() => expect(shield.disabled).toBe(false));
+    expect(shield.checked).toBe(true);
+    expect(submit.disabled).toBe(true);
+  });
+
+  it('discards all edits without a request', async () => {
+    mocks.getRole.mockResolvedValue(details('role-a', 'Role A', 'Original description'));
+    const { container } = render(RolePage);
+    await vi.waitFor(() => expect(container.querySelector('#displayName')).not.toBeNull());
+    const displayName = container.querySelector<HTMLInputElement>('#displayName')!;
+    const pingable = container.querySelector<HTMLInputElement>('#pingable')!;
+    const discard = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Discard changes'
+    )!;
+    expect(discard.disabled).toBe(true);
+    displayName.value = 'Draft';
+    displayName.dispatchEvent(new Event('input', { bubbles: true }));
+    pingable.click();
+    await settle();
+    discard.click();
+    await settle();
+    expect(displayName.value).toBe('Role A');
+    expect(pingable.checked).toBe(false);
+    expect(discard.disabled).toBe(true);
+    expect(mocks.updateRole).not.toHaveBeenCalled();
+  });
+
+  it('keeps the draft after a failed save', async () => {
+    mocks.getRole.mockResolvedValue(details('role-a', 'Role A', ''));
+    mocks.updateRole.mockRejectedValue(new ConnectError('Denied', Code.PermissionDenied));
+    const { container } = render(RolePage);
+    await vi.waitFor(() => expect(container.querySelector('#pingable')).not.toBeNull());
+    container.querySelector<HTMLInputElement>('#pingable')!.click();
+    await settle();
+    container.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click();
+    await vi.waitFor(() => expect(container.querySelector('[role="alert"]')).not.toBeNull());
+    expect(container.querySelector<HTMLInputElement>('#pingable')!.checked).toBe(true);
+    expect(container.querySelector<HTMLButtonElement>('form button[type="submit"]')!.disabled).toBe(
+      false
     );
   });
 
-  it('preserves dirty metadata drafts when pingable saves immediately', async () => {
-    const pingSave = deferred<ServerRole>();
-    mocks.getRole.mockResolvedValue(details('role-a', 'Role A', 'Original description'));
-    mocks.updateRole.mockReturnValue(pingSave.promise);
+  it('offers no form for the everyone role', async () => {
+    activeRoleName = 'everyone';
+    const everyone = details('everyone', 'Everyone', '');
+    mocks.getRole.mockResolvedValue({ ...everyone, role: { ...everyone.role!, isSystem: true } });
     const { container } = render(RolePage);
-    await vi.waitFor(() => expect(container.querySelector('#displayName')).not.toBeNull());
-
-    const displayName = container.querySelector('#displayName') as HTMLInputElement;
-    const description = container.querySelector('#description') as HTMLTextAreaElement;
-    displayName.value = 'Unsaved display name';
-    displayName.dispatchEvent(new Event('input', { bubbles: true }));
-    description.value = 'Unsaved description';
-    description.dispatchEvent(new Event('input', { bubbles: true }));
-    const pingable = container.querySelector('#pingable') as HTMLInputElement;
-    pingable.checked = true;
-    pingable.dispatchEvent(new Event('change', { bubbles: true }));
-
-    await vi.waitFor(() =>
-      expect(mocks.updateRole).toHaveBeenCalledWith({
-        name: 'role-a',
-        pingable: true
-      })
-    );
-    displayName.value = 'Newest display name';
-    displayName.dispatchEvent(new Event('input', { bubbles: true }));
-    description.value = 'Newest description';
-    description.dispatchEvent(new Event('input', { bubbles: true }));
-    flushSync();
-    pingSave.resolve({
-      ...role('role-a', 'Role A', 'Original description'),
-      pingable: true
-    });
-    await settle();
-    expect(displayName.value).toBe('Newest display name');
-    expect(description.value).toBe('Newest description');
+    await vi.waitFor(() => expect(container.querySelector('#requires-shield-mode')).not.toBeNull());
+    expect(container.querySelector<HTMLInputElement>('#requires-shield-mode')!.disabled).toBe(true);
+    expect(container.querySelector('form')).toBeNull();
   });
 
   it('removes a deleted role query and invalidates its derived caches', async () => {

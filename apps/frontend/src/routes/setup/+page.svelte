@@ -1,6 +1,7 @@
 <script lang="ts">
   import { MAX_LOGIN_LENGTH } from '$lib/validation/login';
-  import { passwordValidationError } from '$lib/passwordValidation';
+  import { NewPassword } from '$lib/auth/newPassword.svelte';
+  import NewPasswordFields from '$lib/components/auth/NewPasswordFields.svelte';
   import { Code, ConnectError } from '@connectrpc/connect';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -18,17 +19,11 @@
   let description = $state('');
   let login = $state('');
   let displayName = $state('');
-  let password = $state('');
-  let passwordConfirmation = $state('');
+  const newPassword = new NewPassword();
   let fieldErrors = $state<Record<string, string>>({});
   let busy = $state(false);
   let error = $state('');
   let closed = $state(false);
-  const confirmationError = $derived(
-    passwordConfirmation && password !== passwordConfirmation
-      ? m('common.validation.passwords_match')
-      : undefined
-  );
 
   /**
    * Sign in with the new owner credentials through the normal password login.
@@ -36,11 +31,10 @@
    * still sign in on the login page.
    */
   async function signInAsOwner() {
-    const credentials = { login, password };
-    password = '';
-    passwordConfirmation = '';
+    const password = newPassword.value;
+    newPassword.clear();
     try {
-      await signInWithPassword(credentials.login, credentials.password, m('auth.login.failed'));
+      await signInWithPassword(login, password, m('auth.login.failed'));
       const { completeOriginAuthentication } = await import('$lib/auth/originAuthentication');
       if (await completeOriginAuthentication({ resumeReturnNavigation: false })) return;
       await goto(resolve('/chat'));
@@ -51,18 +45,10 @@
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !newPassword.ready) return;
 
     error = '';
     fieldErrors = {};
-    const passwordError = passwordValidationError(password);
-    if (passwordError) {
-      fieldErrors.password = passwordError;
-      return;
-    }
-    if (password !== passwordConfirmation) {
-      return;
-    }
     busy = true;
     try {
       await completeServerSetup(window.location.origin, {
@@ -70,7 +56,7 @@
         description,
         login,
         displayName,
-        password
+        password: newPassword.value
       });
       markOwnerOnboardingPending();
       await signInAsOwner();
@@ -83,8 +69,7 @@
         /* Keep the draft for a retry. */
       }
       if (closed) {
-        password = '';
-        passwordConfirmation = '';
+        newPassword.clear();
       }
       const field = cause instanceof ConnectError ? cause.metadata.get('Chatto-Error-Field') : null;
       if (
@@ -93,7 +78,8 @@
         field &&
         ['login', 'display_name', 'password'].includes(field)
       ) {
-        fieldErrors[field] = cause.rawMessage;
+        if (field === 'password') newPassword.reject(cause.rawMessage);
+        else fieldErrors[field] = cause.rawMessage;
       } else {
         error =
           cause instanceof ConnectError && cause.code === Code.InvalidArgument
@@ -201,29 +187,12 @@
                   required
                   disabled={busy}
                 />
-                <TextInput
+                <NewPasswordFields
                   id="setup-password"
-                  error={fieldErrors.password}
-                  oninput={() => {
-                    delete fieldErrors.password;
-                  }}
                   label={m('common.password')}
-                  type="password"
-                  bind:value={password}
-                  autocomplete="new-password"
-                  placeholder={m('common.password_bytes_placeholder')}
-                  required
+                  {newPassword}
                   disabled={busy}
-                />
-                <TextInput
-                  id="setup-password-confirmation"
-                  label={m('common.confirm_password')}
-                  type="password"
-                  bind:value={passwordConfirmation}
-                  autocomplete="new-password"
-                  error={confirmationError}
                   required
-                  disabled={busy}
                 />
               </div>
             </FormSection>

@@ -11,6 +11,9 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
+
+	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
 func TestSeedDataStoresOptionalAvatars(t *testing.T) {
@@ -68,6 +71,12 @@ func TestSeedNotificationHistory(t *testing.T) {
 		}
 		if occurrence.Signal.GetReactionReceived() != nil {
 			require.NotZero(t, occurrence.SourceStreamSequence)
+			raw, err := c.storage.serverEvtStream.GetMsg(ctx, occurrence.SourceStreamSequence)
+			require.NoError(t, err)
+			source := &evtv1.Event{}
+			require.NoError(t, proto.Unmarshal(raw.Data, source))
+			require.Equal(t, occurrence.SourceEventId, source.GetId())
+			require.Equal(t, ref.EventId, source.GetReactionAdded().GetMessageEventId())
 		}
 		_, err := c.GetRoomEventByEventID(ctx, KindChannel, ref.RoomId, ref.EventId)
 		require.NoError(t, err)

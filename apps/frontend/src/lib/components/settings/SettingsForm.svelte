@@ -1,4 +1,4 @@
-<!-- @component Shared Save/Discard behavior for independent room settings panels. -->
+<!-- @component Shared Save/Discard behavior for independent administrative settings panels. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { Button } from '$lib/ui/form';
@@ -11,9 +11,11 @@
     onDiscard,
     children
   }: {
+    /** The panel has edits to discard. */
     changed: boolean;
+    /** The edits cannot be saved, for example because they are not valid. */
     disabled?: boolean;
-    /** Returns true after the accepted response has updated the panel's room. */
+    /** Returns true after the accepted response has updated the panel's resource. */
     onSave: () => Promise<boolean>;
     onDiscard: () => void;
     children: Snippet<[boolean]>;

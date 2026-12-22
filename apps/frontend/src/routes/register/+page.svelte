@@ -3,7 +3,8 @@
   import { validateLogin } from '$lib/validation/login';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
-  import { passwordValidationError as validateNewPassword } from '$lib/passwordValidation';
+  import { postAuthRequest } from '$lib/auth/authRequest';
+  import { NewPassword } from '$lib/auth/newPassword.svelte';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { resolve } from '$app/paths';
   import { onDestroy } from 'svelte';
@@ -13,11 +14,20 @@
   import { completeOriginAuthentication } from '$lib/auth/originAuthentication';
   import { acceptRegistrationInvitation } from '$lib/auth/registrationAdmission';
   import { navigateAfterAuthentication } from '$lib/auth/returnNavigation';
+  import NewPasswordFields from '$lib/components/auth/NewPasswordFields.svelte';
   import OriginProviderButtons from '$lib/components/auth/OriginProviderButtons.svelte';
   import AuthLayout from '$lib/components/AuthLayout.svelte';
   import { m } from '$lib/i18n/messages';
   import { Divider, Hint, PageTitle } from '$lib/ui';
-  import { Button, FormError, TextInput, VerificationCodeInput, validate, z } from '$lib/ui/form';
+  import {
+    Button,
+    Form,
+    FormError,
+    TextInput,
+    VerificationCodeInput,
+    validate,
+    z
+  } from '$lib/ui/form';
 
   const { data } = $props();
   const compact = $derived(data.redirectUrl.startsWith('/oauth/'));
@@ -43,8 +53,7 @@
   let code = $state('');
   let completionToken = $state('');
   let login = $state('');
-  let password = $state('');
-  let confirmPassword = $state('');
+  const newPassword = new NewPassword();
   let error = $state('');
   let isLoading = $state(false);
   let isResending = $state(false);
@@ -58,22 +67,8 @@
   const emailError = $derived(email ? validate(emailSchema, email) : undefined);
   const codeComplete = $derived(code.length === 6);
   const loginError = $derived(login ? validateLogin(login).error : undefined);
-  const passwordError = $derived(password ? validateNewPassword(password) : undefined);
-  const confirmError = $derived(
-    confirmPassword && password !== confirmPassword
-      ? m('common.validation.passwords_match')
-      : undefined
-  );
   const canSubmitEmail = $derived(normalizedEmail && !emailError);
-  const canSubmitDetails = $derived(
-    completionToken &&
-      login &&
-      password &&
-      confirmPassword &&
-      !loginError &&
-      !passwordError &&
-      !confirmError
-  );
+  const canSubmitDetails = $derived(completionToken && login && !loginError && newPassword.ready);
 
   function providerLoginHref(provider: PublicAuthProvider): string {
     const url = new URL(provider.loginUrl, window.location.origin);
@@ -82,8 +77,7 @@
     return url.href;
   }
 
-  async function handleInvitationSubmit(event: Event) {
-    event.preventDefault();
+  async function handleInvitationSubmit() {
     error = '';
     isLoading = true;
     try {
@@ -126,22 +120,16 @@
     }
 
     try {
-      const response = await fetch('/auth/register', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
+      await postAuthRequest(
+        '/auth/register',
+        { email: normalizedEmail, admissionId },
+        m('auth.register.failed'),
+        {
           // The server writes the registration email in this language.
           'Accept-Language': getLocale(),
           ...browserCookieAuthenticationHeaders
-        },
-        body: JSON.stringify({ email: normalizedEmail, admissionId })
-      });
-      const body = await response.json();
-
-      if (!response.ok) {
-        error = body.error || m('auth.register.failed');
-        return;
-      }
+        }
+      );
 
       code = '';
       completionToken = '';
@@ -154,8 +142,7 @@
     }
   }
 
-  async function handleEmailSubmit(e: Event) {
-    e.preventDefault();
+  async function handleEmailSubmit() {
     await requestRegistrationCode();
   }
 
@@ -169,17 +156,12 @@
     error = '';
     isLoading = true;
     try {
-      const response = await fetch('/auth/register/verify-code', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: normalizedEmail, code })
-      });
+      const response = await postAuthRequest(
+        '/auth/register/verify-code',
+        { email: normalizedEmail, code },
+        m('auth.register.code.invalid')
+      );
       const body = await response.json();
-
-      if (!response.ok) {
-        error = body.error || m('auth.register.code.invalid');
-        return;
-      }
       completionToken = body.completionToken;
       step = 'details';
     } catch (err) {
@@ -189,36 +171,26 @@
     }
   }
 
-  async function handleDetailsSubmit(e: Event) {
-    e.preventDefault();
-    if (!completionToken || loginError || passwordError || confirmError) {
-      error = loginError || passwordError || confirmError || m('common.validation.fix_errors');
+  async function handleDetailsSubmit() {
+    if (!canSubmitDetails) {
+      error = loginError || newPassword.error || m('common.validation.fix_errors');
       return;
     }
 
     error = '';
     isLoading = true;
     try {
-      const response = await fetch('/auth/browser/register/complete', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...browserCookieAuthenticationHeaders
-        },
-        body: JSON.stringify({
+      await postAuthRequest(
+        '/auth/browser/register/complete',
+        {
           token: completionToken,
           login,
-          password,
-          passwordConfirmation: confirmPassword
-        }),
-        credentials: 'include'
-      });
-      const body = await response.json();
-
-      if (!response.ok) {
-        error = body.error || m('auth.register.failed');
-        return;
-      }
+          password: newPassword.value,
+          passwordConfirmation: newPassword.confirmation
+        },
+        m('auth.register.failed'),
+        browserCookieAuthenticationHeaders
+      );
 
       const resumedReturnNavigation = await completeOriginAuthentication();
       if (!resumedReturnNavigation) {
@@ -245,7 +217,7 @@
   {#if !selfServiceAvailable}
     <Hint>{m('auth.register.unavailable')}</Hint>
   {:else if invitationRequired && !admissionId}
-    <form onsubmit={handleInvitationSubmit} class="flex flex-col gap-4">
+    <Form onsubmit={handleInvitationSubmit}>
       <p class="text-muted">{m('auth.register.invitation.required')}</p>
       <TextInput
         id="invitation-code"
@@ -260,7 +232,7 @@
       <Button type="submit" size="lg" loading={isLoading} disabled={!invitationCode.trim()}>
         {m('common.continue')}
       </Button>
-    </form>
+    </Form>
   {:else if step === 'email'}
     {#if registrationProviders.length > 0}
       <OriginProviderButtons providers={registrationProviders} href={providerLoginHref} {compact} />
@@ -271,7 +243,7 @@
     {/if}
 
     {#if registrationEnabled}
-      <form onsubmit={handleEmailSubmit} class="flex flex-col gap-4">
+      <Form onsubmit={handleEmailSubmit}>
         <TextInput
           id="email"
           description={m('auth.register.email_help')}
@@ -298,7 +270,7 @@
           {m('common.continue')}
           <span aria-hidden="true" class="iconify icon-[uil--arrow-right] rtl:-scale-x-100"></span>
         </Button>
-      </form>
+      </Form>
     {/if}
   {:else if step === 'code'}
     <form onsubmit={handleCodeSubmit} class="flex flex-col gap-5">
@@ -352,7 +324,7 @@
       </Button>
     </form>
   {:else}
-    <form onsubmit={handleDetailsSubmit} class="flex flex-col gap-4">
+    <Form onsubmit={handleDetailsSubmit}>
       <TextInput
         id="login"
         label={m('common.username')}
@@ -364,28 +336,12 @@
         error={loginError}
       />
 
-      <TextInput
+      <NewPasswordFields
         id="password"
         label={m('common.password')}
-        type="password"
-        bind:value={password}
-        placeholder={m('common.password_bytes_placeholder')}
+        {newPassword}
         disabled={isLoading}
         required
-        autocomplete="new-password"
-        error={passwordError}
-      />
-
-      <TextInput
-        id="confirmPassword"
-        label={m('common.confirm_password')}
-        type="password"
-        bind:value={confirmPassword}
-        placeholder={m('common.password_confirm_placeholder')}
-        disabled={isLoading}
-        required
-        autocomplete="new-password"
-        error={confirmError}
       />
 
       <FormError {error} />
@@ -400,7 +356,7 @@
         <span aria-hidden="true" class="iconify icon-[uil--user-plus]"></span>
         {m('common.create_account')}
       </Button>
-    </form>
+    </Form>
   {/if}
 
   {#if data.externalIdentityToken}

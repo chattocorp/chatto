@@ -11,10 +11,11 @@ export interface RoomGroupManagementContext {
   readonly group: AdminRoomGroup;
   readonly canManageGroup: boolean;
   readonly saving: boolean;
-  /** Changes after an accepted save to reset the draft baseline. */
-  readonly formRevision: number;
-  /** Saves a sparse patch with session, route, and snapshot protection. */
-  saveGeneralSettings(input: ReturnType<typeof buildRoomGroupSettingsUpdate>): void;
+  /**
+   * Saves a sparse patch with session, route, and snapshot protection. Resolves
+   * to true when the group accepted the patch and the page still shows that group.
+   */
+  saveGeneralSettings(input: ReturnType<typeof buildRoomGroupSettingsUpdate>): Promise<boolean>;
 }
 const [getRoomGroupManagement, setRoomGroupManagement] =
   createContext<RoomGroupManagementContext>();

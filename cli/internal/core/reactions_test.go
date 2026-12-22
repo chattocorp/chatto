@@ -302,7 +302,7 @@ func TestReactionModel_PreservesHistoricalReactionsAboveLimit(t *testing.T) {
 	if err := core.roomModel.waitForReactions(ctx, lastPosition); err != nil {
 		t.Fatalf("wait for historical reactions: %v", err)
 	}
-	if got := core.roomModel.reactionMutationSnapshot(room.Id, eventID, "joy", user.Id).UserReactionCount; got != MaxReactionsPerUserPerMessage+1 {
+	if got := core.roomModel.reactionMutationSnapshot(eventID, "joy", user.Id).UserReactionCount; got != MaxReactionsPerUserPerMessage+1 {
 		t.Fatalf("historical reaction count = %d, want %d", got, MaxReactionsPerUserPerMessage+1)
 	}
 

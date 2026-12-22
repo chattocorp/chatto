@@ -625,31 +625,21 @@ func (p *ReactionProjection) adminProjectionEstimate() (int64, int64, []Projecti
 			}
 		}
 	}
-	var roomSeqBytes int64
-	for roomID := range p.roomSeq {
-		roomSeqBytes += projectionMapEntryOverhead + int64(len(roomID)) + 8
-	}
 	idTableBytes := p.ids.EstimatedBytes()
 	if !p.sharedEventIDs {
 		idTableBytes += p.messages.EstimatedBytes()
 	}
-	messageRoomBytes := int64(len(p.messageRooms))*4 + int64(len(p.echoOriginal))*(projectionCompactMapEntryOverhead+8)
-	var assetRoomBytes int64
-	for assetID, roomID := range p.assetRoom {
-		assetRoomBytes += projectionMapEntryOverhead + int64(len(assetID)+len(roomID))
-	}
+	echoBytes := int64(len(p.echoOriginal)) * (projectionCompactMapEntryOverhead + 8)
 	retainedEventIDs := p.replayGuard.retainedEventIDs()
 	seenBytes := estimateStringSetBytes(retainedEventIDs)
 	reactionBytes := bytes
-	bytes += roomSeqBytes + idTableBytes + messageRoomBytes + assetRoomBytes + seenBytes
+	bytes += idTableBytes + echoBytes + seenBytes
 	return active, bytes, []ProjectionAdminMetric{
 		{Name: "messages", Value: int64(len(p.byMessage)), Bytes: 0},
 		{Name: "emoji_groups", Value: emojiGroups, Bytes: 0},
 		{Name: "active_reactions", Value: active, Bytes: reactionBytes},
-		{Name: "room_seq_index", Value: int64(len(p.roomSeq)), Bytes: roomSeqBytes},
+		{Name: "echo_original_index", Value: int64(len(p.echoOriginal)), Bytes: echoBytes},
 		{Name: "interned_ids", Value: int64(p.ids.Len()) + privateEventIDCount(p.sharedEventIDs, p.messages), Bytes: idTableBytes},
-		{Name: "message_room_index", Value: int64(len(p.messageRooms)), Bytes: messageRoomBytes},
-		{Name: "asset_room_index", Value: int64(len(p.assetRoom)), Bytes: assetRoomBytes},
 		{Name: "seen_event_ids", Value: int64(len(retainedEventIDs)), Bytes: seenBytes},
 		{Name: "event_id_compatibility_mode", Value: p.replayGuard.compatibilityValue(), Bytes: 0},
 	}
