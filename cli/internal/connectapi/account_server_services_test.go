@@ -145,6 +145,9 @@ func TestViewerServicePrivilegedModeLifecycle(t *testing.T) {
 	if !activated.Msg.GetPrivilegedMode().GetActive() || activated.Msg.GetPrivilegedMode().GetExpiresAt() == nil {
 		t.Fatalf("activated privileged mode = %+v, want active deadline", activated.Msg.GetPrivilegedMode())
 	}
+	if !apiCapabilityGranted(activated.Msg.GetCapabilities().GetGrants(), viewerCapabilityReviewReports) {
+		t.Fatal("incorrect report review grant after activated response")
+	}
 	if !apiCapabilityGranted(activated.Msg.GetCapabilities().GetGrants(), viewerCapabilityAdminViewSystem) {
 		t.Fatal("activation response lacks newly effective system capability")
 	}
@@ -184,6 +187,9 @@ func TestViewerServicePrivilegedModeLifecycle(t *testing.T) {
 	deactivated, err := env.viewerService.DeactivatePrivilegedMode(armedContext, connect.NewRequest(&apiv1.DeactivatePrivilegedModeRequest{}))
 	if err != nil {
 		t.Fatalf("DeactivatePrivilegedMode: %v", err)
+	}
+	if apiCapabilityGranted(deactivated.Msg.GetCapabilities().GetGrants(), viewerCapabilityReviewReports) {
+		t.Fatal("incorrect report review grant after deactivated response")
 	}
 	if apiCapabilityGranted(deactivated.Msg.GetCapabilities().GetGrants(), viewerCapabilityAdminViewSystem) {
 		t.Fatal("deactivation response retains system capability")

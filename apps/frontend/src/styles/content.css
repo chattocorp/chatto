@@ -21,6 +21,29 @@
   -webkit-touch-callout: none;
 }
 
+/* Keep small status labels readable even at the soft end of the contrast slider. */
+@utility pill-neutral {
+  @apply bg-surface-emphasized;
+  color: color-mix(
+    in srgb,
+    var(--pill-text, var(--contrast-base-text)),
+    var(--contrast-strong-text) var(--contrast-strong-mix)
+  );
+}
+
+@utility pill-muted {
+  --pill-text: color-mix(in srgb, var(--contrast-base-muted) 65%, var(--contrast-base-text));
+}
+
+/* An opaque tint keeps the contrast independent of the parent surface. */
+@utility pill-tint {
+  background-color: color-mix(in srgb, currentColor 10%, var(--color-background));
+}
+
+@utility pill-action {
+  color: color-mix(in srgb, var(--color-action) 90%, var(--contrast-strong-text));
+}
+
 /* Inline actions share geometry across native links, buttons, and generated DOM. */
 @utility inline-pill {
   --inline-pill-radius: 6px;

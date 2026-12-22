@@ -1,7 +1,7 @@
 # FDR-021: Admin Dashboard & System Monitoring
 
 **Status:** Active
-**Last reviewed:** 2026-11-01
+**Last reviewed:** 2026-12-20
 
 ## Overview
 
@@ -54,7 +54,7 @@ The server-management section gives owners and admins visibility into the server
 
 **Decision:** Admins can see who exists, what rooms exist, who's a member, who has which roles. They cannot see message content, private messages, file contents, or user passwords.
 **Why:** "Operate the system" and "read user conversations" are different jobs. Conflating them would mean every operator needs the trust level of a moderator with access to every conversation. Keeping the boundary explicit lets owners hire operators without granting message visibility.
-**Tradeoff:** Moderation tools that need to read content (rare cases) would need a separate, auditable feature with explicit consent. None exists today.
+**Tradeoff:** The separate Reports tab (FDR-068) lets a member explicitly share one message with reviewers. The audit payload for a completed decision contains only the action. Other report events have an empty audit payload.
 
 ### 4. Live data, not cached
 

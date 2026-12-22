@@ -15,6 +15,10 @@ only when they materially simplify the change.
 
 - Compare defaults, limits, retries, timeouts and retention with the base.
   Check whether differences cause unintended behavior.
+- Review every changed Chatto `.proto` source with the
+  [schema design review](../../../proto/AGENTS.md#schema-design-review).
+  Flag duplicated value groups, invalid states and unnecessary legacy
+  fields even when Buf passes. Explain the affected reader or writer.
 - For public contracts use `chatto-api-compatibility`. Apply the
   [protobuf rules](../../../proto/AGENTS.md#compatibility) to removals.
   Check [field shapes](../../../proto/AGENTS.md#presence-and-api-shape)

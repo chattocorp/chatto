@@ -48,6 +48,10 @@
       "name": "Özel oda geçmişi",
       "description": "Yeni üyeler, katıldıktan sonra başlayan sohbetleri okuyabilir."
     },
+    "messageReports": {
+      "name": "Şikâyetler",
+      "description": "Mesajları sunucunun moderatörlerine bildirin."
+    },
     "pendingInvitees": {
       "name": "Oda davetleri",
       "description": "Bekleyen davetleri ve oda geçmişinde kimin kimi davet ettiğini görün."

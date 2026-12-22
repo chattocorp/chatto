@@ -23,9 +23,10 @@ view.
   one handler. The consumer filters to `Queue.FilterSubjects` of its job
   types, which are their `queued` and `retried` facts. The acknowledgement
   wait is the claim, renewed by a progress heartbeat. The delivery count is
-  the attempt number. Several processes can share one consumer. Job types on
-  one consumer share its capacity; give a type its own consumer when one type
-  must not delay another.
+  the attempt number for ordinary jobs. Scheduled jobs count recorded attempts
+  to exclude deliveries before the start time. Several processes can share
+  one consumer. Job types on one consumer share its capacity. Give a type
+  its own consumer when one type must not delay another.
 - **Retries.** A failed attempt returns its delivery with exponential backoff,
   capped at thirty minutes. The waiting job holds an unacknowledged delivery,
   so the consumer should not limit pending acknowledgements. A `*jobs.Failure`

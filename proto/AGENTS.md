@@ -1,5 +1,37 @@
 # Instructions for Agents Working in `proto/`
 
+## Schema Design Review
+
+Review the source schema before you generate code or implement consumers.
+Repeat the review on the final diff against the target branch. Include
+internal events, stored records and transient messages as well as public APIs.
+
+1. **Identify the contract.** Who writes and reads the message? Where does
+   it persist, who can see it, and how long must readers support it? Follow
+   [ADR-045](../docs/adr/ADR-045-public-api-stability-tiers.md) and
+   [core package ownership](chatto/core/AGENTS.md#package-ownership).
+2. **Model values as units.** Search related schemas for the same concept.
+   Group fields that travel together and share an invariant in a named
+   message. For example, use `EncryptedData` for ciphertext and its nonce
+   and `WrappedContentKey` for the KMS result and key reference. Reuse a type
+   only when meaning, visibility and lifecycle agree. Keep unrelated storage
+   and API contracts independent.
+3. **Check valid states.** Walk through a real example of each operation or
+   event transition. List which fields must be present, absent or mutually
+   exclusive. Use enums for closed sets and define how readers handle zero
+   and unknown values. Use `oneof` for exclusive payloads. Document and
+   validate invariants that the schema cannot express.
+4. **Check evolution.** Compare field numbers, types, names, presence and
+   enum values with the target branch and supported stored schemas. Apply
+   the [compatibility rules](#compatibility). Remove superseded fields and
+   fallback code from the same unmerged change. Handle local development
+   data separately and flag any risk before a reset or migration.
+5. **Verify the contract.** Read the final message definitions together
+   without the generated diff. Check that names, units and comments explain
+   their use. Fix design issues before handoff. Regenerate bindings, run Buf
+   lint and the applicable compatibility checks, and test the actual readers
+   and writers, including replay for stored events.
+
 ## Public API Protos
 
 Follow the local package instructions and `chatto-api-rules` for public APIs.
@@ -108,7 +140,7 @@ Use `chatto-api-compatibility` when reviewing API changes.
 
 ## Code Generation
 
-- Public `.proto` or ConnectRPC service changes require `mise codegen-proto`.
+- Run `mise codegen-proto` for public and internal `.proto` changes.
 - Commit all generated Go/TypeScript bindings and docs-website ConnectRPC
   reference outputs.
 - `mise codegen-proto` does not remove stale generated Go files. When a symbol

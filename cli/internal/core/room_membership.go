@@ -399,6 +399,10 @@ func newRoomRemovalEvent(actorID, roomID, userID string, kind evtv1.RoomMemberRe
 // The first fact ends membership and sets the notification cutoff. Commit
 // any suspension, call cleanup and automatic archive in the same batch.
 func (m *RoomMembershipModel) appendRoomLeaveBatch(ctx context.Context, kind RoomKind, expectedSeq uint64, event *evtv1.Event, related ...*evtv1.Event) error {
+	return m.appendRoomLeaveWithDecision(ctx, kind, expectedSeq, nil, event, related...)
+}
+
+func (m *RoomMembershipModel) appendRoomLeaveWithDecision(ctx context.Context, kind RoomKind, expectedSeq uint64, decision *caseDecision, event *evtv1.Event, related ...*evtv1.Event) error {
 	departure, ok := RoomDepartureOf(event)
 	if !ok {
 		return fmt.Errorf("expected a room departure, got %T", event.GetEvent())
@@ -454,7 +458,7 @@ func (m *RoomMembershipModel) appendRoomLeaveBatch(ctx context.Context, kind Roo
 		})
 	}
 
-	seqs, err := m.publisher.AppendBatch(ctx, entries)
+	seqs, err := decision.commit(ctx, m.publisher, entries)
 	if err != nil {
 		return fmt.Errorf("publish room leave batch: %w", err)
 	}

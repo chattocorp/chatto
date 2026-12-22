@@ -1,9 +1,14 @@
 import '../../app.css';
+import { render } from 'vitest-browser-svelte';
+import { testSnippet } from '$lib/test-utils';
+import Pill from '$lib/ui/Pill.svelte';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import {
   accentColors,
   applyContrastAge,
   applySurfaceTones,
+  defaultAccentColor,
+  contrastAgeStep,
   hexFromComputedColor,
   surfaceTones
 } from './userPreferences.svelte';
@@ -47,6 +52,37 @@ function contrast(a: number[], b: number[]): number {
   const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
   return (high + 0.05) / (low + 0.05);
 }
+
+it.each(['default', 'neutral', 'muted', 'success', 'danger', 'action', 'server'] as const)(
+  '%s pill keeps opaque colours and at least 4.5:1 text contrast',
+  (tone) => {
+    const { container } = render(Pill, {
+      props: { tone, children: testSnippet('<span>Label</span>') }
+    });
+    const style = getComputedStyle(container.firstElementChild!);
+    const root = document.documentElement;
+    const accents = tone === 'action' ? accentColors : [defaultAccentColor];
+    for (const theme of ['light', 'dark']) {
+      root.dataset.theme = theme;
+      for (const palette of surfaceTones) {
+        root.dataset.lightTone = root.dataset.darkTone = palette;
+        for (let age = 20; age <= 40; age += contrastAgeStep) {
+          applyContrastAge(age);
+          for (const accent of accents) {
+            root.dataset.accent = accent;
+            const label = [tone, theme, palette, age, accent].join('/');
+            const text = rgba(style.color);
+            const fill = rgba(style.backgroundColor);
+            // Opaque colours keep the same contrast on every parent surface.
+            expect(fill[3], label).toBe(1);
+            expect(text[3], label).toBe(1);
+            expect(contrast(text, fill), label).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      }
+    }
+  }
+);
 
 it.each(accentColors)(
   '%s preserves readable accent text and white button labels in both themes',

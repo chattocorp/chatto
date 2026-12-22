@@ -135,7 +135,7 @@ A member deletes their account in **Account Settings**. This needs
 Administration**. The administrator confirms the login of the account but does not
 enter a password again.
 
-Deletion destroys the keys of the account (crypto-shredding). After that,
+Deletion immediately blocks normal access. Once cleanup destroys the account keys (crypto-shredding),
 Chatto cannot read the message text or protected profile fields of the member,
 and it shows their messages as unavailable. Chatto also deletes their
 attachments, avatar, settings, and memberships. The user ID, timestamps, room
@@ -146,6 +146,23 @@ relationships, and other metadata stay in the event history.
   does not prove that all cleanup is complete. Monitor the server log for
   account-deletion warnings.
 </Aside>
+
+### Allow time to review reported messages
+
+Set `deletion_grace_days` in the `[core]` section of your server configuration or set
+`CHATTO_CORE_DELETION_GRACE_DAYS`. Upgrade all replicas before you enable a delay. Older workers can erase content early. Use the same value on all replicas. The default
+is `0` for immediate cleanup. Set `7` for one week. The maximum is `30` days.
+
+This setting keeps account keys, replaced message versions and removed message
+attachments longer, even for messages that nobody reported. Members lose access
+immediately. Reviewers can still read the exact version in an open report until
+the first applicable deadline. Each day is 24 hours from the edit or deletion.
+Reports never extend the deadline.
+
+Closing a case ends access to its reports immediately. The same delay starts
+at closure for the key that protects reporter identities, categories, notes
+and version references. Changes to the setting affect only future deletions,
+edits and case closures. Inform members before you enable a delay.
 
 ### Backups and keys
 

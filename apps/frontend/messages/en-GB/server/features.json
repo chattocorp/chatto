@@ -48,6 +48,10 @@
       "name": "Private room history",
       "description": "Choose whether new private-room members can read earlier conversations."
     },
+    "messageReports": {
+      "name": "Reports",
+      "description": "Report messages to the server moderators for review."
+    },
     "pendingInvitees": {
       "name": "Room invitations",
       "description": "See pending invitees in the member list and who invited whom in the room history."

@@ -48,6 +48,10 @@
       "name": "私密房间历史",
       "description": "新成员可以阅读加入后开始的对话。"
     },
+    "messageReports": {
+      "name": "举报",
+      "description": "向服务器管理员举报消息。"
+    },
     "pendingInvitees": {
       "name": "房间邀请",
       "description": "查看待回复的邀请，并在房间历史记录中查看谁邀请了谁。"

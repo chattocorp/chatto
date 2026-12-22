@@ -80,7 +80,7 @@ export const JOURNEY: TourItem[] = [
   {
     icon: 'icon-[lucide--lock]',
     title: 'The text is encrypted',
-    text: 'Chatto encrypts the message text with a key that belongs to the author. When the account is deleted, Chatto destroys the key. After that, no one can read the text.',
+    text: 'Chatto encrypts the message text with a key that belongs to the author. Deleting the account ends normal access immediately. Chatto destroys the key after the configured delay.',
     refs: ['ADR-007'],
     more: 'encryption-and-deletion'
   },
@@ -124,7 +124,7 @@ export const STORES: Store[] = [
   },
   {
     name: 'ENCRYPTION_KEYS',
-    text: 'The keys that protect the keys of each user.',
+    text: 'The keys that protect user keys and private moderation case keys.',
     refs: ['ADR-007']
   },
   {

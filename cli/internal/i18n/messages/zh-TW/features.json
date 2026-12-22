@@ -48,6 +48,10 @@
       "name": "私人房間記錄",
       "description": "新成員可以閱讀加入後開始的對話。"
     },
+    "messageReports": {
+      "name": "檢舉",
+      "description": "向伺服器管理員檢舉訊息。"
+    },
     "pendingInvitees": {
       "name": "房間邀請",
       "description": "查看待回覆的邀請，並在房間歷史記錄中查看誰邀請了誰。"

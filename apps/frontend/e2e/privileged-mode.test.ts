@@ -103,6 +103,9 @@ test('Moderation follows effective permission on direct access and mode changes'
     .getByRole('button', { name: 'Enable privileged mode' })
     .click();
   await expect(moderation).toBeVisible();
+  await expect(page.getByText('No open reports', { exact: true })).toBeVisible();
+  expect(suspensionRequests).toHaveLength(0);
+  await page.getByRole('radio', { name: 'Room suspensions' }).check();
   await expect(emptySuspensions).toBeVisible();
   expect(suspensionRequests.length).toBeGreaterThan(0);
 
@@ -118,6 +121,8 @@ test('Moderation follows effective permission on direct access and mode changes'
     .getByRole('button', { name: 'Enable privileged mode' })
     .click();
   await expect(moderation).toBeVisible();
+  await expect(page.getByText('No open reports', { exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: 'Room suspensions' }).check();
   await expect(emptySuspensions).toBeVisible();
   expect(pageErrors).toEqual([]);
 });

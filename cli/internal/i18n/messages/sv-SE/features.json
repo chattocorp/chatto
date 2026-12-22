@@ -48,6 +48,10 @@
       "name": "Historik i privata rum",
       "description": "Nya medlemmar kan läsa konversationer som startar efter att de har gått med."
     },
+    "messageReports": {
+      "name": "Anmälningar",
+      "description": "Anmäl meddelanden till serverns moderatorer."
+    },
     "pendingInvitees": {
       "name": "Rumsinbjudningar",
       "description": "Se väntande inbjudningar och vem som bjöd in vem i rummets historik."

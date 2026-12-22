@@ -11,6 +11,7 @@
     "neighborhood_refresh",
     "notification_alert",
     "push_subscription_cleanup",
+    "report_key_erasure",
     "runtime_credential_cleanup",
     "user_key_shredding",
     "webhook"

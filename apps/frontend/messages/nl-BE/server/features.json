@@ -48,6 +48,10 @@
       "name": "Geschiedenis van privékamers",
       "description": "Nieuwe leden kunnen gesprekken lezen die na hun toetreding beginnen."
     },
+    "messageReports": {
+      "name": "Meldingen",
+      "description": "Meld berichten bij de moderators van de server."
+    },
     "pendingInvitees": {
       "name": "Kameruitnodigingen",
       "description": "Bekijk openstaande uitnodigingen en zie in de kamergeschiedenis wie wie heeft uitgenodigd."

@@ -48,6 +48,10 @@
       "name": "Histórico de salas privadas",
       "description": "Novos membros podem ler as conversas que começarem depois que entrarem na sala."
     },
+    "messageReports": {
+      "name": "Denúncias",
+      "description": "Denuncie mensagens à moderação do servidor."
+    },
     "pendingInvitees": {
       "name": "Convites para a sala",
       "description": "Veja os convites pendentes e quem convidou quem no histórico da sala."

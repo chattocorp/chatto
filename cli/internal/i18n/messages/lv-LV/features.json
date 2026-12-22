@@ -48,6 +48,10 @@
       "name": "Privāto istabu vēsture",
       "description": "Jaunie dalībnieki var lasīt sarunas, kas sāktas pēc viņu pievienošanās."
     },
+    "messageReports": {
+      "name": "Ziņojumi",
+      "description": "Ziņojiet par ziņām servera moderatoriem."
+    },
     "pendingInvitees": {
       "name": "Uzaicinājumi uz telpu",
       "description": "Skatiet neatbildētos uzaicinājumus un telpas vēsturē uzziniet, kurš kuru uzaicināja."

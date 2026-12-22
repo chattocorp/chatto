@@ -18,6 +18,10 @@ For later fixes, recheck affected paths and confirm the final scope.
   [Writing change notes](../../../CONTRIBUTING.md#writing-change-notes).
 - Review the code with
   [chatto-code-review](../chatto-code-review/SKILL.md).
+- For Chatto `.proto` changes, confirm the
+  [schema design review](../../../proto/AGENTS.md#schema-design-review)
+  covers the final diff. Include material schema decisions, compatibility
+  effects and verification results in the PR description.
 - For public API or protocol changes, use
   [chatto-api-compatibility](../chatto-api-compatibility/SKILL.md).
 - For Chatto release PRs, run the

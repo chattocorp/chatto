@@ -583,6 +583,7 @@
       "call_key_cleanup": "删除通话密钥",
       "runtime_credential_cleanup": "清理会话和令牌",
       "push_subscription_cleanup": "清理推送订阅",
+      "report_key_erasure": "删除举报密钥",
       "user_key_shredding": "删除账户密钥",
       "notification_alert": "通知提醒",
       "email": "邮箱",

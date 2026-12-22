@@ -131,7 +131,7 @@ Keys and other records:
 
 ## ENCRYPTION_KEYS keys
 
-- `kek.{keyId}`: protobuf `UserKeyEncryptionKey`. Per-user KEK; the key is
+- `kek.{keyId}`: protobuf `UserKeyEncryptionKey`. Per-user or per-case KEK; the key is
   the KMS key ref.
 - `user.{userId}`: raw 32-byte legacy per-user key for message bodies written
   before envelope encryption (`kms.LegacyUserKeyRef`).

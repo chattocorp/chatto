@@ -48,6 +48,10 @@
       "name": "Historique des salons privés",
       "description": "Les nouveaux membres peuvent lire les conversations qui commencent après leur arrivée."
     },
+    "messageReports": {
+      "name": "Signalements",
+      "description": "Signalez des messages aux modérateurs du serveur."
+    },
     "pendingInvitees": {
       "name": "Invitations au salon",
       "description": "Consultez les invitations en attente et voyez qui a invité qui dans l’historique du salon."

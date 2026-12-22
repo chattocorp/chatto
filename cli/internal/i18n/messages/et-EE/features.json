@@ -48,6 +48,10 @@
       "name": "Privaatsete ruumide ajalugu",
       "description": "Uued liikmed saavad lugeda pärast nende liitumist alustatud vestlusi."
     },
+    "messageReports": {
+      "name": "Teated",
+      "description": "Teatage sõnumitest serveri moderaatoritele."
+    },
     "pendingInvitees": {
       "name": "Ruumikutsed",
       "description": "Vaadake ootel kutseid ja ruumi ajaloost, kes keda kutsus."

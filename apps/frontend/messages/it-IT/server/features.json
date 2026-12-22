@@ -48,6 +48,10 @@
       "name": "Cronologia delle stanze private",
       "description": "I nuovi membri possono leggere le conversazioni iniziate dopo il loro ingresso."
     },
+    "messageReports": {
+      "name": "Segnalazioni",
+      "description": "Segnala messaggi ai moderatori del server."
+    },
     "pendingInvitees": {
       "name": "Inviti alla stanza",
       "description": "Vedi gli inviti in sospeso e chi ha invitato chi nella cronologia della stanza."

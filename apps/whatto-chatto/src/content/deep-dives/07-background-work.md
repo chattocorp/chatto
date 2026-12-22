@@ -48,6 +48,8 @@ Video is a good example. A user posts a message with a video. Chatto appends a p
 
 Other effects use the same pattern, such as the deletion of the stored bytes of a deleted attachment. The same durable consumer on `EVT` also reads the facts of all cleanup and key-deletion effects. One fact can start more than one effect. For example, an account deletion starts the cleanup of credentials and of push subscriptions. The consumer adds one job for each effect (ADR-123). Each replicated consumer adds work to every NATS server, so one shared consumer costs less than one consumer for each effect.
 
+For example, the report key deletion job uses the deadline in the case closure fact. Without a deadline, it can start immediately. It can finish even if no reviewer opens the inbox again.
+
 Such a job stores only a reference to its source fact, never content or credentials. Each attempt reads the source fact again.
 
 ## Webhooks and push notifications
@@ -59,6 +61,8 @@ Push notifications use two steps. First, a durable consumer on `EVT` writes noti
 Delivery to an external system is at least once. If a process crashes after the other system accepted the request, the next attempt can send it again. Thus, a webhook request or a push can arrive twice.
 
 ## Failed jobs stay visible
+
+A cleanup job can have an earliest start time. If the consumer receives it early, it requests another delivery at that time. The worker stays free for other jobs. Only jobs with unlimited retries use this option. The delivery count includes early deliveries.
 
 The Jobs page in the server settings shows the jobs with their state and attempt count (FDR-056). The page reads a projection of the `JOBS` stream that each server process keeps in memory.
 

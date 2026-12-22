@@ -36,6 +36,9 @@ export type CurrentUser = {
   publicTimezone?: string | null;
   customStatus?: CustomUserStatus | null;
   presenceStatus: PresenceStatus;
+  supportsMessageReports?: boolean;
+  deletionGraceDays?: number;
+  canReviewReports?: boolean;
   hasVerifiedEmail: boolean;
   hasPassword: boolean;
   /** Resource-scoped account action snapshots, absent on older servers. */
@@ -134,6 +137,7 @@ export function createPrivilegedModeAPI(config: ConnectAPIConfig): PrivilegedMod
 }
 
 const capabilityKeys = {
+  reviewReports: 'message.review-reports',
   adminView: 'admin.view',
   dmStart: 'dm.start',
   adminViewUsers: 'admin.view-users',
@@ -196,6 +200,11 @@ export function viewerResponseToState(response: GetViewerResponse): ViewerState 
           }
         : null,
       presenceStatus: presenceStatusOrOffline(user.presenceStatus),
+      supportsMessageReports: response.user.supportsMessageReports,
+      deletionGraceDays: response.user.deletionGraceDays,
+      canReviewReports: response.capabilities?.grants.some(
+        (grant) => grant.capability === capabilityKeys.reviewReports && grant.granted
+      ),
       hasVerifiedEmail: response.user.hasVerifiedEmail,
       hasPassword: response.user.hasPassword ?? false,
       actions: response.user.actions

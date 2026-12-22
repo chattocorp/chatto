@@ -48,6 +48,10 @@
       "name": "Historio de privataj ĉambroj",
       "description": "Novaj membroj povas legi konversaciojn komencitajn post sia aliĝo."
     },
+    "messageReports": {
+      "name": "Raportoj",
+      "description": "Raportu mesaĝojn al la moderigantoj de la servilo."
+    },
     "pendingInvitees": {
       "name": "Invitoj al ĉambro",
       "description": "Vidu pritraktotajn invitojn kaj kiu invitis kiun en la historio de la ĉambro."

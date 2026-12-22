@@ -595,6 +595,7 @@
       "call_key_cleanup": "Arama anahtarı silme",
       "runtime_credential_cleanup": "Oturum ve belirteç temizliği",
       "push_subscription_cleanup": "Anlık bildirim aboneliği temizliği",
+      "report_key_erasure": "Şikâyet anahtarını silme",
       "user_key_shredding": "Hesap anahtarı silme",
       "notification_alert": "Bildirim uyarısı",
       "email": "E-posta",

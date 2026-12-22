@@ -107,3 +107,22 @@ func TestMarshalEventLogPayloadJSONRedactsBotIncomingWebhookVerifier(t *testing.
 		t.Fatal("durable webhook verifier was mutated")
 	}
 }
+
+func TestMarshalEventLogPayloadJSONRedactsReports(t *testing.T) {
+	if strings.Contains(auditSubject("evt.reports.private-id.moderation_case_changed"), "private-id") {
+		t.Fatal("target leaked in event log subject")
+	}
+	sub := &evtv1.ReportSubmitted{MessageId: "message", AuthorId: "author", ContentKey: &evtv1.WrappedContentKey{WrappingKeyRef: "ref"}, Report: &evtv1.EncryptedData{Ciphertext: []byte("private")}}
+	event := newReportEvent(SystemActorID, &evtv1.ModerationCaseChangedEvent{CaseId: "entry", Change: &evtv1.ModerationCaseChangedEvent_Submitted{Submitted: sub}})
+	if data, err := marshalEventLogPayloadJSON(event); err != nil || string(data) != "{}" {
+		t.Fatal("submission leaked into the audit payload")
+	}
+	if sub.ContentKey == nil || sub.Report == nil {
+		t.Fatal("redaction modified the stored evidence")
+	}
+	closed := &evtv1.ReportClosed{Action: reportDismiss, Reason: &evtv1.EncryptedUserString{EncryptedValue: []byte("private")}}
+	event = newReportEvent("reviewer", &evtv1.ModerationCaseChangedEvent{CaseId: "entry", Change: &evtv1.ModerationCaseChangedEvent_Closed{Closed: closed}})
+	if data, err := marshalEventLogPayloadJSON(event); err != nil || string(data) != `{"action":"REPORT_ACTION_DISMISS"}` {
+		t.Fatal("expected only the completed decision")
+	}
+}

@@ -595,6 +595,7 @@
       "call_key_cleanup": "Eliminación de claves de llamada",
       "runtime_credential_cleanup": "Limpieza de sesiones y tokens",
       "push_subscription_cleanup": "Limpieza de suscripciones push",
+      "report_key_erasure": "Eliminación de la clave de denuncia",
       "user_key_shredding": "Eliminación de claves de cuenta",
       "notification_alert": "Alerta de notificación",
       "email": "Correo electrónico",
