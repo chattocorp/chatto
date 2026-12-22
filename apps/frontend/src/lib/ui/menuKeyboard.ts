@@ -1,8 +1,8 @@
 /** Focus the first available command after the popover opens. Skip disabled
  * items and leave navigation in a nested menu to its own keyboard handler. */
 export function menuKeyboard(node: HTMLElement) {
-  // Lazy content can attach after its submenu. Focus the complete list again
-  // (including Back), but leave key events to the outer attachment.
+  // Lazy content can attach after its submenu. Use the complete list (including
+  // Back), but leave key events to the outer attachment.
   const panel = node.closest<HTMLElement>('[data-submenu]') ?? node;
   function items() {
     return Array.from(panel.querySelectorAll<HTMLElement>('button:enabled, a[href]')).filter(
@@ -11,7 +11,11 @@ export function menuKeyboard(node: HTMLElement) {
         item.closest('[role="menu"]') === panel.closest('[role="menu"]')
     );
   }
-  const frame = requestAnimationFrame(() => items()[0]?.focus({ preventScroll: true }));
+  const frame = requestAnimationFrame(() => {
+    // The user can already have moved inside the panel before lazy content attaches.
+    if (panel.contains(document.activeElement)) return;
+    items()[0]?.focus({ preventScroll: true });
+  });
   if (panel !== node) return () => cancelAnimationFrame(frame);
 
   function keydown(event: KeyboardEvent) {
