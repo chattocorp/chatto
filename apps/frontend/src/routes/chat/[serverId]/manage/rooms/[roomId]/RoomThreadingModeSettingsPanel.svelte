@@ -24,15 +24,10 @@ Threading Mode of a room. Selecting a mode edits a draft until the form submits.
 
   const mode = new DraftField(() => room.threadingMode);
   let form = $state<RoomSettingsForm>();
-  const changed = $derived(mode.value !== mode.original);
 
   /** Lets the page guard navigation without copying the section's draft state. */
   export function hasChanges(): boolean {
-    return form?.hasChanges() ?? changed;
-  }
-
-  function discard(): void {
-    mode.value = room.threadingMode;
+    return form?.hasChanges() ?? mode.changed;
   }
 
   const options = $derived([
@@ -66,9 +61,9 @@ Threading Mode of a room. Selecting a mode edits a draft until the form submits.
 >
   <RoomSettingsForm
     bind:this={form}
-    {changed}
+    changed={mode.changed}
     onSave={() => onSave({ threadingMode: mode.value })}
-    onDiscard={discard}
+    onDiscard={() => mode.reset()}
   >
     {#snippet children(saving: boolean)}
       <div
