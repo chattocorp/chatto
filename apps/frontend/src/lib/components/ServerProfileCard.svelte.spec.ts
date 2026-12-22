@@ -241,7 +241,7 @@ it('uses discovery only for matching text and follows the completed server catal
   const store = {
     connection: { connectBaseUrl: origin + '/api/connect' },
     serverInfo: { discovery, description: discovery.description, welcomeMessage: null },
-    customEmojis: { byName, status: 'complete' as const },
+    customEmojis: { byName, status: 'loading' as 'loading' | 'complete' },
     isAuthenticated: false
   };
   const lookup = () => publicEmojiImages(profileEmojis(store, 'description'), false)?.('catmeow');
@@ -255,6 +255,7 @@ it('uses discovery only for matching text and follows the completed server catal
   );
   expect(lookup()).toBe(origin + '/assets/emoji/id/new');
   store.serverInfo.description = discovery.description;
+  store.customEmojis.status = 'complete';
   byName.clear();
   expect(lookup()).toBeUndefined();
 });

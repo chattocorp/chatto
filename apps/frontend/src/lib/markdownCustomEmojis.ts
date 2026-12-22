@@ -49,7 +49,14 @@ export function profileEmojis(
   field: 'description' | 'welcomeMessage'
 ): ProfileEmojis | undefined {
   if (!store) return;
-  if (store.isAuthenticated && store.customEmojis?.status === 'complete') return store;
+  // A warm refresh retains usable rows. A complete empty catalogue also
+  // overrides discovery, including after deletion of the last emoji.
+  if (
+    store.isAuthenticated &&
+    store.customEmojis &&
+    (store.customEmojis.status === 'complete' || store.customEmojis.byName.size > 0)
+  )
+    return store;
   return discoveryEmojis(store.serverInfo, field);
 }
 
