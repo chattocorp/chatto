@@ -556,9 +556,10 @@ Live changes fetch up to 100 IDs per request at the latest event cursor.
 The cursor waits for these reads. A missing ID or deletion prevents late
 responses from restoring that ID. A change to a name can merge or split
 reaction groups. The client reads affected loaded messages again at the
-same cursor. An image replacement keeps the name and ID.
+latest received cursor. An image replacement keeps the name and ID.
 
 Permission changes reload action availability. Deleted creators lose their
-link. Reset and disposal abort reads and clear the catalogue. An older
+link. A warm snapshot retains visible rows until the new scan completes.
+Account reset and disposal abort reads and clear the catalogue. An older
 server can return `UNIMPLEMENTED`. The client retries after a version change.
 No image bytes or catalogue entries go into device storage.

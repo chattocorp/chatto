@@ -82,6 +82,32 @@ describe('CustomEmojiStore', () => {
     await store.change('unknown', true, 'deleted');
     expect(regroup).toHaveBeenCalledWith(null, 'deleted');
   });
+  it('retains rows across a warm snapshot and clears them on account reset', async () => {
+    const { store } = setup();
+    store.catchUp('start');
+    await vi.waitFor(() => expect(store.status).toBe('complete'));
+    store.reset(true);
+    expect(store.status).toBe('idle');
+    expect(store.resolve('MyCat')?.id).toBe('a');
+    store.reset();
+    expect(store.byId.size).toBe(0);
+    expect(store.byName.size).toBe(0);
+  });
+  it('regroups at the latest message cursor when a page arrives late', async () => {
+    const { store, regroup } = setup();
+    store.catchUp('start');
+    store.observeCursor('edit');
+    await vi.waitFor(() => expect(store.status).toBe('complete'));
+    expect(regroup).toHaveBeenCalledWith(new Set(['mycat']), 'edit');
+  });
+  it('keeps an unknown deletion through a scan restart', async () => {
+    const { store, regroup } = setup();
+    store.catchUp('start');
+    store.change('unknown', true, 'deleted');
+    store.permissionsChanged('rights');
+    await vi.waitFor(() => expect(store.status).toBe('complete'));
+    expect(regroup).toHaveBeenCalledWith(null, 'rights');
+  });
   it('fences late pages and batch results across reset and deletion', async () => {
     const { store, readEmojis } = setup();
     store.catchUp('before');

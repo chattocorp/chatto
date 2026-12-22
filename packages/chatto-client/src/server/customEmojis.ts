@@ -51,14 +51,17 @@ export class CustomEmojiStore {
     return /^[a-zA-Z0-9_-]{2,64}$/.test(name) ? this.byName.get(name.toLowerCase()) : undefined;
   }
 
-  reset() {
+  reset(retainView = false) {
     this.#cancel();
     this.#deleted.clear();
     this.#cursor = '';
     this.#version = undefined;
     batch(() => {
-      this.#rows.set(new Map());
-      this.#names.set(new Map());
+      if (!retainView) {
+        this.#unknownDeletion = false;
+        this.#rows.set(new Map());
+        this.#names.set(new Map());
+      }
       this.#error.set(null);
       this.#status.set('idle');
     });
@@ -68,10 +71,19 @@ export class CustomEmojiStore {
     this.#controller = new AbortController();
     this.#running = undefined;
     this.#pending.clear();
-    this.#unknownDeletion = false;
+  }
+  /** A delayed regroup must not replace a newer queued message cursor. */
+  observeCursor(cursor: string) {
+    this.#cursor = cursor;
   }
   /** Start after subscription. Replay before the first list is covered by its minimum cursor. */
-  catchUp(cursor: string, version?: string, permissionsChanged = false) {
+  catchUp(cursor: string, version?: string, permissionsChanged = false, inactivePoll = false) {
+    if (inactivePoll) {
+      if (permissionsChanged) this.reset(true);
+      this.observeCursor(cursor);
+      return;
+    }
+    this.observeCursor(cursor);
     const upgraded = this.#version !== version;
     this.#version = version;
     if (this.status === 'unsupported' && !upgraded) return;

@@ -2209,6 +2209,25 @@ describe('ServerStateStore room search state', () => {
     release();
     store.dispose();
   });
+  it.each([true, false])(
+    'refreshes emoji rights after privilege expiry (inactive poll %s)',
+    async (inactive) => {
+      const store = makeStore(new FakeServerConnection([]));
+      await store.completeRealtimeCatchUp('start');
+      await vi.waitFor(() => expect(store.customEmojis.status).toBe('complete'));
+      apiMocks.readEmojiPage.mockClear();
+      const generation = store.realtimeSync.invalidateAuthorization();
+      await store.completeRealtimeCatchUp('expiry', undefined, inactive);
+      store.realtimeSync.markCaughtUp('expiry', generation);
+      if (inactive) {
+        expect(apiMocks.readEmojiPage).not.toHaveBeenCalled();
+        await store.completeRealtimeCatchUp('active');
+      }
+      await vi.waitFor(() => expect(store.customEmojis.status).toBe('complete'));
+      expect(apiMocks.readEmojiPage).toHaveBeenCalledTimes(1);
+      store.dispose();
+    }
+  );
   it('starts the emoji catalogue on active catch-up and hydrates live IDs at the event cursor', async () => {
     const store = makeStore(new FakeServerConnection([]));
     apiMocks.readEmojiPage.mockClear();

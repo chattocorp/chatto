@@ -186,7 +186,10 @@ export class ServerStateStore {
   /** Stable canonical reducer installed before a projection transport starts. */
   readonly realtimeProjectionHandler: ProjectionHandler = (update) => {
     if (update.reset) this.#latestEventCursor = undefined;
-    if (update.event && update.cursor) this.#latestEventCursor = update.cursor;
+    if (update.event && update.cursor) {
+      this.#latestEventCursor = update.cursor;
+      this.customEmojis.observeCursor(update.cursor);
+    }
     const applied = this.ingestProjectionEvent(update);
     const event = update.event;
     if (event?.event.case === 'presenceChanged' && event.actorId) {
@@ -677,7 +680,7 @@ export class ServerStateStore {
     if (this.#privacyCleanupFailed) throw new Error('Private data cleanup did not complete');
     if (authorizationRefreshGeneration !== undefined && !this.#realtimeSnapshotPending) {
       await this.completePrivilegedModeRefresh(cursor, authorizationRefreshGeneration);
-      if (!inactivePoll) this.customEmojis.catchUp(cursor, this.projection.server?.version, true);
+      this.customEmojis.catchUp(cursor, this.projection.server?.version, true, inactivePoll);
       return;
     }
     const generation = this.#realtimeProjectionGeneration;
@@ -770,7 +773,12 @@ export class ServerStateStore {
     }
     await this.waitForRealtimeReconciliation(transportGeneration);
     this.requireCurrentRealtimeProjection(generation, transportGeneration);
-    if (!inactivePoll) this.customEmojis.catchUp(cursor, this.projection.server?.version);
+    this.customEmojis.catchUp(
+      cursor,
+      this.projection.server?.version,
+      this.realtimeSync.authorizationRefreshRequired,
+      inactivePoll
+    );
     // A resumed stream may have no events. Reconcile retained lists at its boundary too.
     for (const store of this.#rooms.all('pendingInvitees')) store.invalidate(cursor);
     // The directory load does not delay catch-up. A polled server does not
@@ -1529,7 +1537,7 @@ export class ServerStateStore {
     const sourceEvent = update.event;
 
     if (update.reset) {
-      this.customEmojis.reset();
+      this.customEmojis.reset(update.retainView && !update.privacyReset);
       for (const store of this.#rooms.all('pendingInvitees')) store.reset(update.privacyReset);
       this.#timelines.reset();
       this.#permissionCheckGeneration++;
