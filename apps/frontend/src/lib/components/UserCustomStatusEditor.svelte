@@ -386,6 +386,7 @@ touch screens.
         onclose={() => (emojiPickerAnchor = null)}
       >
         <EmojiPicker
+          mode="unicode"
           serverId={config.serverId}
           onSelect={handleEmojiSelect}
           onClose={() => (emojiPickerAnchor = null)}

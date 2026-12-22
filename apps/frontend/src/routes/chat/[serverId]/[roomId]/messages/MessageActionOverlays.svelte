@@ -99,9 +99,9 @@ when the virtualizer unmounts the row of its message. `EventList` renders it onl
     });
   }
 
-  async function handleEmojiSelect(emoji: string): Promise<void> {
+  async function handleEmojiSelect(emoji: string, customId?: string): Promise<void> {
     const { serverId, toggleReaction } = action;
-    getRecentEmojis(serverId).recordReaction(emoji);
+    getRecentEmojis(serverId).recordReaction(emoji, customId);
     close('emoji');
     await toggleReaction(emoji);
   }
@@ -157,6 +157,7 @@ when the virtualizer unmounts the row of its message. `EventList` renders it onl
       <LoadingDots class="m-2 h-28 w-64 max-w-full" />
     {:then { default: EmojiPicker }}
       <EmojiPicker
+        mode="reaction"
         serverId={action.serverId}
         onSelect={handleEmojiSelect}
         onClose={() => close('emoji')}

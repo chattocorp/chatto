@@ -560,6 +560,32 @@ describe('MessageComposer', () => {
   );
 
   describe.each(['visual', 'markdown'] as const)('%s emoji picker', (kind) => {
+    it('inserts the registered custom spelling from picker and autocomplete', async () => {
+      const { CustomEmoji } = await import('@chatto/api-types/api/v1/custom_emojis_pb');
+      const row = new CustomEmoji({
+        id: 'kitty',
+        display: { name: 'PartyKitty', imageUrl: '/assets/emoji/id/first' }
+      });
+      const byName = new SvelteMap<string, InstanceType<typeof CustomEmoji>>();
+      Object.assign(server.scope.store, {
+        customEmojis: { byName, byId: new Map([[row.id, row]]) }
+      });
+      userPreferences.composerEditor = kind;
+      const { container } = renderMessageComposer({ roomId: 'custom-emoji' });
+      const editor = await findEditor(container);
+      await userEvent.click(editor);
+      await userEvent.keyboard(':partykitt');
+      byName.set('partykitty', row);
+      await expect.element(page.getByText(':PartyKitty:', { exact: true }).first()).toBeVisible();
+      await userEvent.keyboard('{Tab}');
+      await expect.element(editor).toHaveTextContent(':PartyKitty:');
+      await page.getByRole('button', { name: 'Insert emoji', exact: true }).click();
+      await page.getByRole('textbox', { name: 'Search emojis...' }).fill('PARTYKITTY');
+      await page.getByTitle('PartyKitty', { exact: true }).click();
+      await expect.element(editor).toHaveTextContent(':PartyKitty: :PartyKitty:');
+      expect(createMessageConnectMock).not.toHaveBeenCalled();
+    });
+
     it.each([false, true])(
       'inserts at the selection and restores focus with touch=%s',
       async (touch) => {
@@ -5274,3 +5300,10 @@ describe('MessageComposer', () => {
     });
   });
 });
+
+// Keep the asset version observable without contacting a server.
+vi.mock('@chatto/client/util/assetUrls', async (original) => ({
+  ...(await original<typeof import('@chatto/client/util/assetUrls')>()),
+  emojiAssetUrl: (path: string) =>
+    'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==#' + path
+}));

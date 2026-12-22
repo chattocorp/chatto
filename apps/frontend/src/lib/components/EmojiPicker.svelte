@@ -7,10 +7,19 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
 
 **Props:**
 - `serverId` - The active server. Used to scope the per-server "Recently Used" list.
+- `mode` - Insert a shortcode, send a reaction name and ID, or limit choices to Unicode.
 - `onSelect` - Callback when an emoji is selected
 - `onClose` - Callback to dismiss the picker (Escape key)
 -->
 <script lang="ts">
+  import {
+    customChoices,
+    recentChoices,
+    usePickerSource,
+    type PickerSource
+  } from '$lib/emojiChoices';
+  import type { EmojiResult } from '$lib/emoji';
+  import EmojiChoiceImage from './EmojiChoiceImage.svelte';
   import { tick } from 'svelte';
   import { emojiToneBase } from '$lib/emojiTones';
   import { m } from '$lib/i18n/messages';
@@ -20,13 +29,18 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
   import { shouldAutoFocus } from '$lib/utils/shouldAutoFocus';
   import { getRecentEmojis } from '$lib/state/recentEmojis.svelte';
 
+  const scopedSource = usePickerSource();
   let {
     serverId,
+    source,
+    mode = 'composer',
     onSelect,
     onClose
   }: {
     serverId: string;
-    onSelect: (emoji: string) => void;
+    source?: PickerSource;
+    mode?: 'composer' | 'reaction' | 'unicode';
+    onSelect: (emoji: string, customId?: string) => void;
     onClose: () => void;
   } = $props();
 
@@ -36,14 +50,17 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
   let returnFocus: HTMLButtonElement | null = null;
 
   const recentStore = $derived(getRecentEmojis(serverId));
-  const recent = $derived(recentStore.recent);
+  const catalogue = $derived(mode === 'unicode' ? undefined : (source ?? scopedSource(serverId)));
+  const recent = $derived(recentChoices(recentStore.recent, catalogue));
+  const custom = $derived(customChoices(catalogue));
 
   const searchResults = $derived(
     query.trim()
-      ? searchEmojis(query.trim(), 50).map((result) => ({
-          ...result,
-          ...emojiWithTone(result.name, emojiPreferences.tone)
-        }))
+      ? searchEmojis(query.trim(), 50, custom).map((result) =>
+          result.custom
+            ? result
+            : { ...result, ...emojiWithTone(result.name, emojiPreferences.tone) }
+        )
       : []
   );
   const categories = $derived(
@@ -80,6 +97,13 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
     onSelect(emoji);
   }
 
+  function selectCustom(entry: EmojiResult) {
+    if (!entry.custom) return;
+    recentStore.recordCustom(entry.custom.id);
+    if (mode === 'reaction') onSelect(entry.name, entry.custom.id);
+    else onSelect(entry.emoji);
+  }
+
   function backToResults() {
     qualifying = null;
     void tick().then(() => returnFocus?.focus());
@@ -95,6 +119,29 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
     }
   }
 </script>
+
+{#snippet grid(entries: EmojiResult[], isRecent = false)}
+  <div class="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] compact-density:grid-cols-8">
+    {#each entries as entry (entry.name)}
+      <button
+        type="button"
+        class="flex min-h-11 cursor-pointer items-center justify-center rounded text-xl hover:bg-surface active:bg-surface compact-density:min-h-8 compact-density:text-base"
+        onclick={(event) => {
+          if (entry.custom) selectCustom(entry);
+          else if (isRecent) selectEmoji(entry.emoji);
+          else chooseEmoji(entry, event.currentTarget);
+        }}
+        title={isRecent && !entry.custom ? undefined : entry.name}
+      >
+        {#if entry.custom}
+          <EmojiChoiceImage custom={entry.custom} name={entry.name} />
+        {:else}
+          {entry.emoji}
+        {/if}
+      </button>
+    {/each}
+  </div>
+{/snippet}
 
 <!-- Escape returns to results before dismissing the picker. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -132,20 +179,7 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
           {#if searchResults.length === 0}
             <div class="py-6 text-center text-sm text-muted">{m('emoji.no_results')}</div>
           {:else}
-            <div
-              class="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] compact-density:grid-cols-8"
-            >
-              {#each searchResults as result (result.name)}
-                <button
-                  type="button"
-                  class="flex min-h-11 cursor-pointer items-center justify-center rounded text-xl hover:bg-surface active:bg-surface compact-density:min-h-8 compact-density:text-base"
-                  onclick={(event) => chooseEmoji(result, event.currentTarget)}
-                  title={result.name}
-                >
-                  {result.emoji}
-                </button>
-              {/each}
-            </div>
+            {@render grid(searchResults)}
           {/if}
         {:else}
           {#if recent.length > 0}
@@ -154,19 +188,15 @@ Uses the same section styling as MessageActionMenu (rounded-md bg-background sec
             >
               {m('emoji.recently_used')}
             </div>
+            {@render grid(recent, true)}
+          {/if}
+          {#if custom.length}
             <div
-              class="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] compact-density:grid-cols-8"
+              class="mt-1 mb-1 px-1 text-sm font-medium text-muted compact-density:mt-0 compact-density:mb-0.5 compact-density:px-0 compact-density:text-xs"
             >
-              {#each recent as emoji (emoji)}
-                <button
-                  type="button"
-                  class="flex min-h-11 cursor-pointer items-center justify-center rounded text-xl hover:bg-surface active:bg-surface compact-density:min-h-8 compact-density:text-base"
-                  onclick={() => selectEmoji(emoji)}
-                >
-                  {emoji}
-                </button>
-              {/each}
+              {m('emoji.custom')}
             </div>
+            {@render grid(custom)}
           {/if}
           {#each categories as cat (cat.name)}
             <div

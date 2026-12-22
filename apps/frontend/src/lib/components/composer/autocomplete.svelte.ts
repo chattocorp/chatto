@@ -1,4 +1,6 @@
-import { searchEmojis, type EmojiResult } from '$lib/emoji';
+import { customChoices } from '$lib/emojiChoices';
+import type { EmojiSource } from '$lib/markdownCustomEmojis';
+import { searchEmojis } from '$lib/emoji';
 import { emojiShortcodeQuery } from '@chatto/client/messaging/emojiShortcodes';
 import type { ComposerEditorApi } from './editorTypes';
 
@@ -17,7 +19,16 @@ type AutocompleteQuery = {
 
 export class AutocompleteState {
   /** The same matches control popup visibility and populate its list. */
-  emoji = $state.raw<(AutocompleteQuery & { results: EmojiResult[] }) | null>(null);
+  private emojiQuery = $state.raw<AutocompleteQuery | null>(null);
+  private query = $derived(this.emojiQuery?.query);
+  private custom = $derived.by(() => customChoices(this.options.emojiSource));
+  private matches = $derived.by(() => {
+    if (!this.query) return [];
+    return searchEmojis(this.query, Infinity, this.custom);
+  });
+  emoji = $derived(
+    this.emojiQuery && this.matches.length ? { ...this.emojiQuery, results: this.matches } : null
+  );
   emojiRef = $state<{ handleKeyDown: (e: KeyboardEvent) => boolean } | null>(null);
   mention = $state<AutocompleteQuery | null>(null);
   mentionRef = $state<{ handleKeyDown: (e: KeyboardEvent) => boolean } | null>(null);
@@ -27,11 +38,16 @@ export class AutocompleteState {
 
   constructor(
     private readonly getEditorApi: () => ComposerEditorApi | null,
-    private readonly options: { openOnAt?: boolean; emojis?: boolean; rooms?: boolean } = {}
+    private readonly options: {
+      openOnAt?: boolean;
+      emojis?: boolean;
+      emojiSource?: EmojiSource;
+      rooms?: boolean;
+    } = {}
   ) {}
 
   reset(): void {
-    this.emoji = null;
+    this.emojiQuery = null;
     this.mention = null;
     this.room = null;
   }
@@ -68,13 +84,13 @@ export class AutocompleteState {
     const match = /\s$/u.test(text) ? null : text.match(/(?:^|\s)#([^\s#]*)$/u);
     this.room = match ? { query: match[1], triggerStart: text.length - match[1].length - 1 } : null;
     if (this.room) {
-      this.emoji = null;
+      this.emojiQuery = null;
       this.mention = null;
     }
   }
 
   closeEmoji(): void {
-    this.emoji = null;
+    this.emojiQuery = null;
   }
 
   closeMention(): void {
@@ -85,7 +101,7 @@ export class AutocompleteState {
   selectEmoji(emoji: string): void {
     if (!this.emoji) return;
     this.applyCompletion(emoji, this.emoji.triggerStart);
-    this.emoji = null;
+    this.emojiQuery = null;
   }
 
   /** Insert the selected @handle with a trailing space and close its suggestions. */
@@ -99,22 +115,7 @@ export class AutocompleteState {
   private updateEmoji(): void {
     if (this.options.emojis === false) return;
     const partial = this.getEmojiPartialAtCursor();
-    // Keep the result identity so edits outside the query preserve keyboard selection.
-    const results = partial
-      ? partial.query === this.emoji?.query
-        ? this.emoji.results
-        : searchEmojis(partial.query, Infinity)
-      : [];
-    if (partial && results.length > 0) {
-      this.emoji = {
-        query: partial.query,
-        triggerStart: partial.start,
-        results
-      };
-      this.mention = null;
-    } else {
-      this.emoji = null;
-    }
+    this.emojiQuery = partial ? { query: partial.query, triggerStart: partial.start } : null;
   }
 
   private updateMention(): void {

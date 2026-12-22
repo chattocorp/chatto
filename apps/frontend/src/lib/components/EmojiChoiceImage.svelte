@@ -1,0 +1,45 @@
+<!-- @component A custom picker thumbnail plays only on interaction. -->
+<script lang="ts">
+  import type { EmojiResult } from '$lib/emoji';
+  import { userPreferences } from '$lib/state/userPreferences.svelte';
+
+  let {
+    custom,
+    name,
+    selected = false
+  }: { custom: NonNullable<EmojiResult['custom']>; name: string; selected?: boolean } = $props();
+  let active = $state(false);
+  const src = $derived(
+    !userPreferences.reducedMotion && (active || selected)
+      ? custom.imageUrl
+      : (custom.stillUrl ?? custom.imageUrl)
+  );
+  let failed = $state<string>();
+  function trackButton(image: HTMLImageElement) {
+    const button = image.closest('button');
+    if (!button || !custom.stillUrl) return;
+    const update = () => {
+      active = button.matches(':hover, :focus-visible');
+    };
+    const events = ['pointerenter', 'pointerleave', 'focus', 'blur'];
+    for (const event of events) button.addEventListener(event, update);
+    update();
+    return () => {
+      for (const event of events) button.removeEventListener(event, update);
+    };
+  }
+</script>
+
+{#if failed === src}
+  <span class="max-w-full truncate text-xs">:{name}:</span>
+{:else}
+  <img
+    {@attach trackButton}
+    {src}
+    alt={`:${name}:`}
+    loading="lazy"
+    referrerpolicy="no-referrer"
+    class="size-[1.25em] object-contain"
+    onerror={() => (failed = src)}
+  />
+{/if}
