@@ -22,4 +22,13 @@ export class DraftField<T extends string | number | boolean> {
       });
     });
   }
+
+  get changed(): boolean {
+    return this.value !== this.original;
+  }
+
+  /** Return to the saved value. Also call it after a save to accept later remote changes. */
+  reset(): void {
+    this.value = this.original;
+  }
 }

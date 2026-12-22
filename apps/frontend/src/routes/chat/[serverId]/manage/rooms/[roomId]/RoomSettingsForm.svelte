@@ -11,7 +11,9 @@
     onDiscard,
     children
   }: {
+    /** The panel has edits to discard. */
     changed: boolean;
+    /** The edits cannot be saved, for example because they are not valid. */
     disabled?: boolean;
     /** Returns true after the accepted response has updated the panel's room. */
     onSave: () => Promise<boolean>;

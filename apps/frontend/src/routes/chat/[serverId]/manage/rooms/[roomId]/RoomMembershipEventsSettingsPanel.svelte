@@ -19,16 +19,11 @@
 
   const showEvents = new DraftField(() => room.showMembershipEvents ?? true);
   const supported = $derived(room.showMembershipEvents !== undefined);
-  const changed = $derived(showEvents.value !== showEvents.original);
   let form = $state<RoomSettingsForm>();
 
   /** Includes pending saves in the page's navigation guard. */
   export function hasChanges(): boolean {
-    return form?.hasChanges() ?? changed;
-  }
-
-  function discard(): void {
-    showEvents.value = room.showMembershipEvents ?? true;
+    return form?.hasChanges() ?? showEvents.changed;
   }
 </script>
 
@@ -38,10 +33,10 @@
 >
   <RoomSettingsForm
     bind:this={form}
-    {changed}
+    changed={showEvents.changed}
     disabled={!supported}
     onSave={() => onSave({ showMembershipEvents: showEvents.value })}
-    onDiscard={discard}
+    onDiscard={() => showEvents.reset()}
   >
     {#snippet children(saving: boolean)}
       <Checkbox
