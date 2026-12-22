@@ -16,6 +16,11 @@
       "prompt": "在 ? 後輸入內容，搜尋所有伺服器中的訊息",
       "no_results": "找不到訊息"
     },
-    "start_dm_failed": "無法開始私訊"
+    "start_dm_failed": "無法開始私訊",
+    "show_all_in_rooms": "在聊天室中顯示所有結果",
+    "show_all_in_rooms_server": "在聊天室中顯示所有結果 · {server}",
+    "results_count": {
+      "other": "{count} 個結果"
+    }
   }
 }

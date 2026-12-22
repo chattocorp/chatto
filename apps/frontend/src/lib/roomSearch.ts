@@ -30,18 +30,18 @@ function fold(text: string) {
 export function searchName(text: string) {
   return text.trim().replace(/^#\s*/, '');
 }
-function normalize(text: string) {
+export function normalizeSearch(text: string) {
   return fold(searchName(text)).trim();
 }
 export function roomQuery(text: string) {
-  const normalized = normalize(text);
+  const normalized = normalizeSearch(text);
   const terms = normalized.split(boundary).filter(Boolean);
   return terms.length ? { normalized, terms } : null;
 }
 
 export type Range = { start: number; end: number };
 export function searchField(text: string) {
-  const value = normalize(text);
+  const value = normalizeSearch(text);
   // Build offsets only for displayed matches. Each folded code unit maps to
   // its entire original grapheme, including expansions such as ß to ss.
   let offsets: Range[] | undefined;
@@ -130,6 +130,18 @@ export function matchRoom(
   };
 }
 export type RoomMatch = NonNullable<ReturnType<typeof matchRoom>>;
+
+/** The same visible channel set backs both the directory and its switcher shortcut. */
+export function directoryCandidates<
+  R extends { id: string; isConversation?: boolean; archived?: boolean }
+>(rooms: R[], groups: { name: string; roomIds: string[] }[]) {
+  const byRoom = new Map(
+    groups.flatMap((g, index) => g.roomIds.map((id) => [id, { name: g.name, index }] as const))
+  );
+  return rooms
+    .filter((r) => !r.archived && !r.isConversation && (!groups.length || byRoom.has(r.id)))
+    .map((room) => ({ room, group: byRoom.get(room.id) }));
+}
 
 // Memoize folded fields across membership updates, dropping text that has
 // left the current directory. Each page owns a separate cache.

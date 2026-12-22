@@ -13,6 +13,8 @@ keyboard navigation; optional trailing content holds palette actions or hints.
     placeholder = label,
     loading = false,
     focusOnMount = false,
+    listboxId,
+    activeOptionId,
     class: className,
     onvaluechange,
     onkeydown,
@@ -24,6 +26,9 @@ keyboard navigation; optional trailing content holds palette actions or hints.
     loading?: boolean;
     /** Use when the palette itself does not already focus its first field. */
     focusOnMount?: boolean;
+    /** Set for palettes with a listbox that stays visible while the input is mounted. */
+    listboxId?: string;
+    activeOptionId?: string;
     class?: ClassValue;
     onvaluechange?: (value: string) => void;
     onkeydown?: (event: KeyboardEvent) => void;
@@ -49,6 +54,11 @@ keyboard navigation; optional trailing content holds palette actions or hints.
       type="text"
       {placeholder}
       aria-label={label}
+      role={listboxId ? 'combobox' : undefined}
+      aria-expanded={listboxId ? true : undefined}
+      aria-autocomplete={listboxId ? 'list' : undefined}
+      aria-controls={listboxId}
+      aria-activedescendant={activeOptionId}
       class="min-w-0 flex-1 bg-transparent text-[16px] text-text outline-none placeholder:text-muted"
     />
     {#if loading}

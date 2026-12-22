@@ -18,7 +18,7 @@ import { openCallRoom } from '$lib/navigation/joinRoomCall';
 import { conversationPath } from '$lib/navigation/conversationPath';
 import { m } from '$lib/i18n/messages';
 import { buildMessageLinkPath } from '$lib/chatLinks';
-import { serverIdToSegment } from '$lib/navigation';
+import { segmentToServerId, serverIdToSegment } from '$lib/navigation';
 import {
   buildDirectMessagePresentation,
   type UserAvatarUserView
@@ -30,7 +30,15 @@ import { quickSwitcher } from '$lib/state/globals.svelte';
 import { recentQuickSwitcher } from '$lib/state/recentQuickSwitcher.svelte';
 import { serverRegistry, serverConnectionManager } from '$lib/client';
 import { isNavigationVisibleRoom } from '$lib/state/server/navigation';
-import { scoreItem } from './quickSwitcherSearch';
+import { page } from '$app/state';
+import { getLocale } from '$lib/i18n/runtime';
+import { searchName, type RoomMatch } from '$lib/roomSearch';
+import {
+  scoreItem,
+  discoverRooms,
+  indexDirectories,
+  type SwitcherDirectory
+} from './quickSwitcherSearch';
 
 export type QuickSwitcherAvatarUser = Pick<
   UserAvatarUserView,
@@ -60,6 +68,8 @@ export type QuickSwitcherItem = {
   href?: string;
   icon?: string;
   message?: MessageSearchResult;
+  discovery?: { match: RoomMatch; membership: string };
+  roomSearch?: string;
   score: number;
 };
 
@@ -122,6 +132,10 @@ export class QuickSwitcherModel {
   selectedIndex = $state(0);
 
   #allItems = $state.raw<QuickSwitcherItem[]>([]);
+  #directories = $state.raw<SwitcherDirectory[]>([]);
+  // Lazy: the empty palette, # alone and message searches do not build a room index.
+  #indexed = $derived(indexDirectories(this.#directories));
+  #collator = $derived(new Intl.Collator(getLocale()));
   #catalogLoading = $state(false);
   #messageSearch = new SearchChannel<QuickSwitcherItem>();
   #messageSearchServerKey = '';
@@ -192,10 +206,55 @@ export class QuickSwitcherModel {
         score: matchScore + (recentIndex === -1 ? 0 : 300 - recentIndex * 20)
       });
     }
-    // Known users supplement navigation; even an exact user match follows conversations.
-    return scored.sort(
-      (a, b) => Number(a.kind === 'user') - Number(b.kind === 'user') || b.score - a.score
+    scored.sort((a, b) => b.score - a.score);
+    const own = scored.filter((item) => item.kind !== 'user');
+    const current = page.params.serverId ? segmentToServerId(page.params.serverId) : null;
+    const { suggestions, more } = discoverRooms(
+      query,
+      this.#indexed,
+      current,
+      own.filter((item) => item.kind === 'room'),
+      this.#collator
     );
+    const multiple = serverRegistry.servers.length > 1;
+    for (const { server, room, match } of suggestions) {
+      own.push({
+        kind: 'room',
+        id: room.id,
+        label: room.name,
+        roomFormat: room.format,
+        roomIsPrivate: room.isPrivate,
+        serverId: server.serverId,
+        serverName: server.logo.name,
+        serverLogo: server.logo,
+        detail: multiple ? server.logo.name : '',
+        score: 0,
+        discovery: {
+          match,
+          membership: room.viewerInvitation
+            ? m('room.directory.invited')
+            : room.memberCount !== undefined
+              ? m('room.join.member_count', { count: room.memberCount })
+              : ''
+        }
+      });
+    }
+    if (more) {
+      own.push({
+        kind: 'destination',
+        id: 'room-search',
+        icon: 'icon-[uil--search]',
+        serverId: more.serverId,
+        serverName: more.logo.name,
+        detail: multiple ? more.logo.name : '',
+        score: 0,
+        label: multiple
+          ? m('quick_switcher.show_all_in_rooms_server', { server: '{name}' })
+          : m('quick_switcher.show_all_in_rooms'),
+        roomSearch: searchName(raw)
+      });
+    }
+    return [...own, ...scored.filter((item) => item.kind === 'user')];
   });
 
   get loading(): boolean {
@@ -206,12 +265,14 @@ export class QuickSwitcherModel {
     this.query = '';
     this.selectedIndex = 0;
     this.#allItems = [];
+    this.#directories = [];
     this.#catalogLoading = false;
     this.#messageSearch.fence();
   }
 
   deactivate(): void {
     this.#allItems = [];
+    this.#directories = [];
     this.#catalogLoading = false;
     this.#messageSearch.fence();
   }
@@ -269,10 +330,17 @@ export class QuickSwitcherModel {
     }
     quickSwitcher.close();
 
+    if (item.roomSearch) {
+      await goto(
+        resolve('/chat/[serverId]/rooms', { serverId: serverIdToSegment(item.serverId) }),
+        { state: { roomSearch: item.roomSearch } }
+      );
+      return;
+    }
     const url = this.#itemUrl(item);
     if (!url) return;
     if (item.kind !== 'message') recentQuickSwitcher.record(url);
-    if (item.kind === 'room') {
+    if (item.kind === 'room' && !item.discovery) {
       const store = serverRegistry.tryGetStore(item.serverId);
       const entry = store?.projection.rooms.get(item.id);
       if (
@@ -294,11 +362,22 @@ export class QuickSwitcherModel {
     await goto(resolve(url as '/'));
   }
 
-  groupHeader(index: number): string | null {
+  sections = $derived.by(() => {
+    const sections: { title: string | null; start: number; items: QuickSwitcherItem[] }[] = [];
+    for (const [index, item] of this.filtered.entries()) {
+      const title = this.#groupHeader(index);
+      if (!index || title || item.roomSearch) sections.push({ title, start: index, items: [] });
+      sections.at(-1)!.items.push(item);
+    }
+    return sections;
+  });
+
+  #groupHeader(index: number): string | null {
     const item = this.filtered[index];
     if (!item) return null;
     const previous = index > 0 ? this.filtered[index - 1] : null;
     if (this.query.trim()) {
+      if (item.discovery && !previous?.discovery) return m('chat.overview.rooms_to_join');
       return item.kind === 'user' && previous?.kind !== 'user' ? this.kindLabels.user : null;
     }
     const recent = this.#isRecent(item);
@@ -320,6 +399,7 @@ export class QuickSwitcherModel {
       void store?.permissions.canStartDMs;
       if (store) for (const member of store.projection.users.values()) void member;
       void (store && serverUi(store).navigation.rooms);
+      void (store && serverUi(store).navigation.roomGroups);
       void (store && serverUi(store).navigation.isInitialLoading);
     }
     untrack(() => this.#loadCatalog());
@@ -371,6 +451,7 @@ export class QuickSwitcherModel {
     const instances = serverRegistry.servers;
     const multiInstance = instances.length > 1;
     const items: QuickSwitcherItem[] = [];
+    const directories: SwitcherDirectory[] = [];
     this.#catalogLoading = instances.some((instance) => {
       const store = serverRegistry.tryGetStore(instance.id);
       return store?.isAuthenticated && serverUi(store).navigation.isInitialLoading;
@@ -396,7 +477,30 @@ export class QuickSwitcherModel {
         score: 0
       });
 
-      for (const room of store ? serverUi(store).navigation.rooms : []) {
+      const navigation = store && serverUi(store).navigation;
+      const rooms = navigation?.rooms ?? [];
+      if (
+        store?.isAuthenticated &&
+        store.realtimeSync.hasUsableProjection &&
+        navigation &&
+        !navigation.isInitialLoading
+      ) {
+        directories.push({
+          serverId: instance.id,
+          logo,
+          groups: navigation.roomGroups,
+          get rooms() {
+            return rooms
+              .filter((room) => room.type === RoomKind.CHANNEL)
+              .map((room) => ({
+                ...room,
+                archived: false,
+                name: roomDisplayName(room, currentUserId, roomLabels)
+              }));
+          }
+        });
+      }
+      for (const room of rooms) {
         if (room.type === RoomKind.DM) {
           if (!isNavigationVisibleRoom(room)) continue;
           const participants = room.members;
@@ -499,6 +603,7 @@ export class QuickSwitcherModel {
     // Catalogue updates must not move keyboard selection to a different destination.
     const selected = this.filtered[this.selectedIndex];
     this.#allItems = items;
+    this.#directories = directories;
     const selectedIndex = selected
       ? this.filtered.findIndex(
           (item) =>

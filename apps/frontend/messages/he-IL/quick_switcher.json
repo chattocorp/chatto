@@ -16,6 +16,13 @@
       "prompt": "סוג אחרי ? כדי לחפש הודעות בשרתים שלך",
       "no_results": "לא נמצאו הודעות"
     },
-    "start_dm_failed": "פתיחת הודעה ישירה נכשלה"
+    "start_dm_failed": "פתיחת הודעה ישירה נכשלה",
+    "show_all_in_rooms": "הצגת כל התוצאות בחדרים",
+    "show_all_in_rooms_server": "הצגת כל התוצאות בחדרים · {server}",
+    "results_count": {
+      "one": "{count} תוצאה",
+      "two": "{count} תוצאות",
+      "other": "{count} תוצאות"
+    }
   }
 }

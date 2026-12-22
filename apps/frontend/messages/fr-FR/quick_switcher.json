@@ -16,6 +16,13 @@
       "prompt": "Tapez après ? pour rechercher des messages sur tous vos serveurs",
       "no_results": "Aucun message trouvé"
     },
-    "start_dm_failed": "Échec de l'ouverture du DM"
+    "start_dm_failed": "Échec de l'ouverture du DM",
+    "show_all_in_rooms": "Afficher tous les résultats dans Chambres",
+    "show_all_in_rooms_server": "Afficher tous les résultats dans Chambres · {server}",
+    "results_count": {
+      "one": "{count} résultat",
+      "many": "{count} résultats",
+      "other": "{count} résultats"
+    }
   }
 }

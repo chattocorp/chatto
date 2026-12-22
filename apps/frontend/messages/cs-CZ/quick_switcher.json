@@ -16,6 +16,14 @@
       "prompt": "Zadejte po ? pro vyhledávání zpráv na vašich serverech",
       "no_results": "Nebyly nalezeny žádné zprávy"
     },
-    "start_dm_failed": "Nepodařilo se zahájit DM"
+    "start_dm_failed": "Nepodařilo se zahájit DM",
+    "show_all_in_rooms": "Zobrazit všechny výsledky v sekci Pokoje",
+    "show_all_in_rooms_server": "Zobrazit všechny výsledky v sekci Pokoje · {server}",
+    "results_count": {
+      "one": "{count} výsledek",
+      "few": "{count} výsledky",
+      "many": "{count} výsledku",
+      "other": "{count} výsledků"
+    }
   }
 }
