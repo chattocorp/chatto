@@ -93,6 +93,7 @@ puts scopes there. The caller owns the data, the column headings and the cells.
     </div>
   {/snippet}
   <MatrixTable
+    label={title}
     {rows}
     {columns}
     getRowKey={(row) => row}

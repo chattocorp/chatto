@@ -509,6 +509,7 @@ for (const index of storyIndexes) {
 // Storybook groups follow DESIGN_SYSTEM.md, "Storybook Contract". A story next to
 // a component of the same name uses that name, so a search finds both.
 const storyGroups = [
+  'Screens',
   'Foundations',
   ...['Actions', 'Forms', 'Layout', 'Lists and data', 'Media', 'Overlays', 'Status'].map(
     (name) => `UI/${name}`
@@ -533,7 +534,6 @@ for (const file of allFiles) {
   const title = (await readFile(file, 'utf8')).match(
     /defineMeta\(\{[\s\S]*?\btitle:\s*'([^']+)'/
   )?.[1];
-  if (title === 'Screens') continue;
 
   const separator = title?.lastIndexOf('/') ?? -1;
   if (!title || !storyGroups.includes(title.slice(0, separator))) {
