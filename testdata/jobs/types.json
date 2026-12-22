@@ -4,6 +4,8 @@
     "asset_cleanup",
     "branding_cleanup",
     "call_key_cleanup",
+    "emoji_cleanup",
+    "emoji_upload_check",
     "email",
     "link_preview_media",
     "media",

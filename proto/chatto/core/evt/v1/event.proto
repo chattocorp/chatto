@@ -4,6 +4,7 @@ package chatto.core.evt.v1;
 
 import "google/protobuf/timestamp.proto";
 import "chatto/core/evt/v1/auth_events.proto";
+import "chatto/core/evt/v1/emoji_events.proto";
 import "chatto/core/evt/v1/setup_events.proto";
 import "chatto/core/evt/v1/import_events.proto";
 import "chatto/core/evt/v1/authorization_events.proto";
@@ -285,6 +286,10 @@ message Event {
     BotOutboundWebhookConfiguredEvent bot_outbound_webhook_configured = 940;
     BotOutboundWebhookUpdatedEvent bot_outbound_webhook_updated = 943;
     BotOutboundWebhookRevokedEvent bot_outbound_webhook_revoked = 944;
+
+    CustomEmojiCreatedEvent custom_emoji_created = 960;
+    CustomEmojiImageReplacedEvent custom_emoji_image_replaced = 961;
+    CustomEmojiDeletedEvent custom_emoji_deleted = 962;
 
     // ----- Reactions (1050-1059) — durable legacy-tag exception -----
     // Reaction events are stored on EVT today. They kept the legacy

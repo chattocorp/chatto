@@ -52,6 +52,10 @@
       "name": "通報",
       "description": "サーバーのモデレーターにメッセージを通報できます。"
     },
+    "customEmoji": {
+      "name": "カスタム絵文字",
+      "description": "カスタム絵文字をアップロード"
+    },
     "roomGroupLayout": {
       "name": "ルームグループのレイアウト",
       "description": "管理するグループ内のすべてのルームとリンクを並べ替えられます。"

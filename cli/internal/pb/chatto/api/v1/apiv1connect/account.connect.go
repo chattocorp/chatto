@@ -144,7 +144,7 @@ type MyAccountServiceClient interface {
 	// every 30 seconds; liveness expires after 60 seconds without a refresh.
 	// Accounts with a saved OFFLINE choice may refresh without public presence signals.
 	RefreshPresence(context.Context, *connect.Request[v1.RefreshPresenceRequest]) (*connect.Response[v1.RefreshPresenceResponse], error)
-	// Sets the current user's complete custom status. Emoji and text are required.
+	// Sets the current user's complete custom status. Provide text and exactly one Unicode emoji or active custom emoji ID.
 	// Omit expires_at for no expiry, or supply a future time.
 	SetCustomStatus(context.Context, *connect.Request[v1.SetCustomStatusRequest]) (*connect.Response[v1.SetCustomStatusResponse], error)
 	// Deletes the current user's custom status. The call is idempotent and returns
@@ -449,7 +449,7 @@ type MyAccountServiceHandler interface {
 	// every 30 seconds; liveness expires after 60 seconds without a refresh.
 	// Accounts with a saved OFFLINE choice may refresh without public presence signals.
 	RefreshPresence(context.Context, *connect.Request[v1.RefreshPresenceRequest]) (*connect.Response[v1.RefreshPresenceResponse], error)
-	// Sets the current user's complete custom status. Emoji and text are required.
+	// Sets the current user's complete custom status. Provide text and exactly one Unicode emoji or active custom emoji ID.
 	// Omit expires_at for no expiry, or supply a future time.
 	SetCustomStatus(context.Context, *connect.Request[v1.SetCustomStatusRequest]) (*connect.Response[v1.SetCustomStatusResponse], error)
 	// Deletes the current user's custom status. The call is idempotent and returns

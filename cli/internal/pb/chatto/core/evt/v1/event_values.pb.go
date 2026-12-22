@@ -235,10 +235,12 @@ func (SidebarGroupEntry_Kind) EnumDescriptor() ([]byte, []int) {
 // CustomUserStatus is a durable, public user-authored status that is
 // independent of live online/away presence.
 type CustomUserStatus struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Emoji         string                 `protobuf:"bytes,1,opt,name=emoji,proto3" json:"emoji,omitempty"`
-	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
-	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Emoji     string                 `protobuf:"bytes,1,opt,name=emoji,proto3" json:"emoji,omitempty"`
+	Text      string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	// Stable selection. Keep the ID after catalogue deletion and use 💬 in emoji.
+	CustomEmojiId *string `protobuf:"bytes,4,opt,name=custom_emoji_id,json=customEmojiId,proto3,oneof" json:"custom_emoji_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -292,6 +294,13 @@ func (x *CustomUserStatus) GetExpiresAt() *timestamppb.Timestamp {
 		return x.ExpiresAt
 	}
 	return nil
+}
+
+func (x *CustomUserStatus) GetCustomEmojiId() string {
+	if x != nil && x.CustomEmojiId != nil {
+		return *x.CustomEmojiId
+	}
+	return ""
 }
 
 // AuditRequestMetadata captures request details that are safe to persist in
@@ -1779,12 +1788,14 @@ var File_chatto_core_evt_v1_event_values_proto protoreflect.FileDescriptor
 
 const file_chatto_core_evt_v1_event_values_proto_rawDesc = "" +
 	"\n" +
-	"%chatto/core/evt/v1/event_values.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"w\n" +
+	"%chatto/core/evt/v1/event_values.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb8\x01\n" +
 	"\x10CustomUserStatus\x12\x14\n" +
 	"\x05emoji\x18\x01 \x01(\tR\x05emoji\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x129\n" +
 	"\n" +
-	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"N\n" +
+	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12+\n" +
+	"\x0fcustom_emoji_id\x18\x04 \x01(\tH\x00R\rcustomEmojiId\x88\x01\x01B\x12\n" +
+	"\x10_custom_emoji_id\"N\n" +
 	"\x14AuditRequestMetadata\x12\x1d\n" +
 	"\n" +
 	"user_agent\x18\x01 \x01(\tR\tuserAgent\x12\x17\n" +
@@ -2008,6 +2019,7 @@ func file_chatto_core_evt_v1_event_values_proto_init() {
 	if File_chatto_core_evt_v1_event_values_proto != nil {
 		return
 	}
+	file_chatto_core_evt_v1_event_values_proto_msgTypes[0].OneofWrappers = []any{}
 	file_chatto_core_evt_v1_event_values_proto_msgTypes[2].OneofWrappers = []any{
 		(*DeprecatedAsset_Nats)(nil),
 		(*DeprecatedAsset_S3)(nil),

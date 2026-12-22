@@ -590,6 +590,8 @@
       "link_preview_media": "Μετατροπή GIF προεπισκοπήσεων συνδέσμων",
       "neighborhood_refresh": "Ανανέωση γειτονιάς",
       "message_body_erasure": "Διαγραφή περιεχομένου μηνυμάτων",
+      "emoji_cleanup": "Εκκαθάριση emoji",
+      "emoji_upload_check": "Έλεγχος μεταφορτωμένων emoji",
       "branding_cleanup": "Εκκαθάριση λογότυπων και μπάνερ διακομιστή",
       "asset_cleanup": "Εκκαθάριση αρχείων",
       "call_key_cleanup": "Διαγραφή κλειδιών κλήσεων",

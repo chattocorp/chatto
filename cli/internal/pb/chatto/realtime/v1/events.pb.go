@@ -3534,6 +3534,146 @@ func (x *PendingInviteesChangedEvent) GetRoomId() string {
 	return ""
 }
 
+// Read the new entry at this cursor. Refetch loaded messages with matching
+// reactions because previously distinct groups can merge.
+type CustomEmojiCreatedEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Stable server emoji ID.
+	CustomEmojiId string `protobuf:"bytes,1,opt,name=custom_emoji_id,json=customEmojiId,proto3" json:"custom_emoji_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CustomEmojiCreatedEvent) Reset() {
+	*x = CustomEmojiCreatedEvent{}
+	mi := &file_chatto_realtime_v1_events_proto_msgTypes[61]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CustomEmojiCreatedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CustomEmojiCreatedEvent) ProtoMessage() {}
+
+func (x *CustomEmojiCreatedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_realtime_v1_events_proto_msgTypes[61]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CustomEmojiCreatedEvent.ProtoReflect.Descriptor instead.
+func (*CustomEmojiCreatedEvent) Descriptor() ([]byte, []int) {
+	return file_chatto_realtime_v1_events_proto_rawDescGZIP(), []int{61}
+}
+
+func (x *CustomEmojiCreatedEvent) GetCustomEmojiId() string {
+	if x != nil {
+		return x.CustomEmojiId
+	}
+	return ""
+}
+
+// Refresh the image URLs. Apply in cursor order.
+type CustomEmojiImageReplacedEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Stable server emoji ID.
+	CustomEmojiId string `protobuf:"bytes,1,opt,name=custom_emoji_id,json=customEmojiId,proto3" json:"custom_emoji_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CustomEmojiImageReplacedEvent) Reset() {
+	*x = CustomEmojiImageReplacedEvent{}
+	mi := &file_chatto_realtime_v1_events_proto_msgTypes[62]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CustomEmojiImageReplacedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CustomEmojiImageReplacedEvent) ProtoMessage() {}
+
+func (x *CustomEmojiImageReplacedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_realtime_v1_events_proto_msgTypes[62]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CustomEmojiImageReplacedEvent.ProtoReflect.Descriptor instead.
+func (*CustomEmojiImageReplacedEvent) Descriptor() ([]byte, []int) {
+	return file_chatto_realtime_v1_events_proto_rawDescGZIP(), []int{62}
+}
+
+func (x *CustomEmojiImageReplacedEvent) GetCustomEmojiId() string {
+	if x != nil {
+		return x.CustomEmojiId
+	}
+	return ""
+}
+
+// Remember the name before discarding this ID. Refetch loaded messages
+// with matching reactions because the group can split. A reused name has a new ID.
+type CustomEmojiDeletedEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Stable server emoji ID.
+	CustomEmojiId string `protobuf:"bytes,1,opt,name=custom_emoji_id,json=customEmojiId,proto3" json:"custom_emoji_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CustomEmojiDeletedEvent) Reset() {
+	*x = CustomEmojiDeletedEvent{}
+	mi := &file_chatto_realtime_v1_events_proto_msgTypes[63]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CustomEmojiDeletedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CustomEmojiDeletedEvent) ProtoMessage() {}
+
+func (x *CustomEmojiDeletedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_realtime_v1_events_proto_msgTypes[63]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CustomEmojiDeletedEvent.ProtoReflect.Descriptor instead.
+func (*CustomEmojiDeletedEvent) Descriptor() ([]byte, []int) {
+	return file_chatto_realtime_v1_events_proto_rawDescGZIP(), []int{63}
+}
+
+func (x *CustomEmojiDeletedEvent) GetCustomEmojiId() string {
+	if x != nil {
+		return x.CustomEmojiId
+	}
+	return ""
+}
+
 var File_chatto_realtime_v1_events_proto protoreflect.FileDescriptor
 
 const file_chatto_realtime_v1_events_proto_rawDesc = "" +
@@ -3721,7 +3861,13 @@ const file_chatto_realtime_v1_events_proto_rawDesc = "" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12#\n" +
 	"\rinvitation_id\x18\x02 \x01(\tR\finvitationId\"6\n" +
 	"\x1bPendingInviteesChangedEvent\x12\x17\n" +
-	"\aroom_id\x18\x01 \x01(\tR\x06roomId*\xb2\x01\n" +
+	"\aroom_id\x18\x01 \x01(\tR\x06roomId\"A\n" +
+	"\x17CustomEmojiCreatedEvent\x12&\n" +
+	"\x0fcustom_emoji_id\x18\x01 \x01(\tR\rcustomEmojiId\"G\n" +
+	"\x1dCustomEmojiImageReplacedEvent\x12&\n" +
+	"\x0fcustom_emoji_id\x18\x01 \x01(\tR\rcustomEmojiId\"A\n" +
+	"\x17CustomEmojiDeletedEvent\x12&\n" +
+	"\x0fcustom_emoji_id\x18\x01 \x01(\tR\rcustomEmojiId*\xb2\x01\n" +
 	"\x1aAssetProcessingFailureCode\x12-\n" +
 	")ASSET_PROCESSING_FAILURE_CODE_UNSPECIFIED\x10\x00\x123\n" +
 	"/ASSET_PROCESSING_FAILURE_CODE_PROCESSING_FAILED\x10\x01\x120\n" +
@@ -3741,7 +3887,7 @@ func file_chatto_realtime_v1_events_proto_rawDescGZIP() []byte {
 }
 
 var file_chatto_realtime_v1_events_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chatto_realtime_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 61)
+var file_chatto_realtime_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 64)
 var file_chatto_realtime_v1_events_proto_goTypes = []any{
 	(AssetProcessingFailureCode)(0),                    // 0: chatto.realtime.v1.AssetProcessingFailureCode
 	(*RoleCreatedEvent)(nil),                           // 1: chatto.realtime.v1.RoleCreatedEvent
@@ -3805,25 +3951,28 @@ var file_chatto_realtime_v1_events_proto_goTypes = []any{
 	(*RoomInvitationAcceptedEvent)(nil),                // 59: chatto.realtime.v1.RoomInvitationAcceptedEvent
 	(*RoomInvitationDeclinedEvent)(nil),                // 60: chatto.realtime.v1.RoomInvitationDeclinedEvent
 	(*PendingInviteesChangedEvent)(nil),                // 61: chatto.realtime.v1.PendingInviteesChangedEvent
-	(v1.RoomKind)(0),                                   // 62: chatto.api.v1.RoomKind
-	(v1.RoomThreadingMode)(0),                          // 63: chatto.api.v1.RoomThreadingMode
-	(v1.RoomFormat)(0),                                 // 64: chatto.api.v1.RoomFormat
-	(v1.PresenceStatus)(0),                             // 65: chatto.api.v1.PresenceStatus
+	(*CustomEmojiCreatedEvent)(nil),                    // 62: chatto.realtime.v1.CustomEmojiCreatedEvent
+	(*CustomEmojiImageReplacedEvent)(nil),              // 63: chatto.realtime.v1.CustomEmojiImageReplacedEvent
+	(*CustomEmojiDeletedEvent)(nil),                    // 64: chatto.realtime.v1.CustomEmojiDeletedEvent
+	(v1.RoomKind)(0),                                   // 65: chatto.api.v1.RoomKind
+	(v1.RoomThreadingMode)(0),                          // 66: chatto.api.v1.RoomThreadingMode
+	(v1.RoomFormat)(0),                                 // 67: chatto.api.v1.RoomFormat
+	(v1.PresenceStatus)(0),                             // 68: chatto.api.v1.PresenceStatus
 }
 var file_chatto_realtime_v1_events_proto_depIdxs = []int32{
-	62, // 0: chatto.realtime.v1.RoomCreatedEvent.kind:type_name -> chatto.api.v1.RoomKind
-	63, // 1: chatto.realtime.v1.RoomCreatedEvent.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
-	64, // 2: chatto.realtime.v1.RoomCreatedEvent.format:type_name -> chatto.api.v1.RoomFormat
-	64, // 3: chatto.realtime.v1.RoomFormatChangedEvent.format:type_name -> chatto.api.v1.RoomFormat
-	63, // 4: chatto.realtime.v1.RoomThreadingModeChangedEvent.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
+	65, // 0: chatto.realtime.v1.RoomCreatedEvent.kind:type_name -> chatto.api.v1.RoomKind
+	66, // 1: chatto.realtime.v1.RoomCreatedEvent.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
+	67, // 2: chatto.realtime.v1.RoomCreatedEvent.format:type_name -> chatto.api.v1.RoomFormat
+	67, // 3: chatto.realtime.v1.RoomFormatChangedEvent.format:type_name -> chatto.api.v1.RoomFormat
+	66, // 4: chatto.realtime.v1.RoomThreadingModeChangedEvent.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
 	31, // 5: chatto.realtime.v1.MessagePostedEvent.mentions:type_name -> chatto.realtime.v1.MessageMention
-	62, // 6: chatto.realtime.v1.MessagePostedEvent.room_kind:type_name -> chatto.api.v1.RoomKind
+	65, // 6: chatto.realtime.v1.MessagePostedEvent.room_kind:type_name -> chatto.api.v1.RoomKind
 	27, // 7: chatto.realtime.v1.MessageMention.direct:type_name -> chatto.realtime.v1.DirectUserMention
 	28, // 8: chatto.realtime.v1.MessageMention.role:type_name -> chatto.realtime.v1.RoleMessageMention
 	29, // 9: chatto.realtime.v1.MessageMention.here:type_name -> chatto.realtime.v1.HereMessageMention
 	30, // 10: chatto.realtime.v1.MessageMention.all:type_name -> chatto.realtime.v1.AllMessageMention
 	0,  // 11: chatto.realtime.v1.AssetProcessingFailedEvent.failure_code:type_name -> chatto.realtime.v1.AssetProcessingFailureCode
-	65, // 12: chatto.realtime.v1.PresenceChangedEvent.status:type_name -> chatto.api.v1.PresenceStatus
+	68, // 12: chatto.realtime.v1.PresenceChangedEvent.status:type_name -> chatto.api.v1.PresenceStatus
 	13, // [13:13] is the sub-list for method output_type
 	13, // [13:13] is the sub-list for method input_type
 	13, // [13:13] is the sub-list for extension type_name
@@ -3852,7 +4001,7 @@ func file_chatto_realtime_v1_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_realtime_v1_events_proto_rawDesc), len(file_chatto_realtime_v1_events_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   61,
+			NumMessages:   64,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

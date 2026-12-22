@@ -118,7 +118,7 @@ func TestEachJobPoolHasItsOwnConsumer(t *testing.T) {
 		names[pool.consumer] = true
 	}
 	require.Len(t, names, len(jobPools()))
-	require.Equal(t, effectJobTypes(), testJobPool(t, cleanupJobsConsumerName).types)
+	require.Equal(t, append(effectJobTypes(), jobTypeEmojiCheck), testJobPool(t, cleanupJobsConsumerName).types)
 	require.Equal(t, "chatto-jobs-media-v1", JobsConsumerName(JobTypeMedia))
 }
 

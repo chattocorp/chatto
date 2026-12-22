@@ -19,6 +19,7 @@ type ConfigProjection struct {
 }
 
 type serverConfigState struct {
+	emojis                emojiCatalogue
 	registrationAdmission evtv1.RegistrationAdmission
 	serverName            string
 	description           string
@@ -55,6 +56,7 @@ func (p *ConfigProjection) Subjects() []string {
 	return []string{
 		evtstream.ConfigSubjectFilter(),
 		evtstream.UserEventTypeFilter(evtstream.EventUserServerPreferencesChanged),
+		evtstream.UserEventTypeFilter(evtstream.EventUserKeyShreddingRequested),
 		evtstream.UserEventTypeFilter(evtstream.EventUserAccountDeleted),
 	}
 }
@@ -80,6 +82,10 @@ func (p *ConfigProjection) Apply(event *evtv1.Event, _ uint64) error {
 	case *evtv1.Event_ServerBlockedUsernamesChanged:
 		blocked := e.ServerBlockedUsernamesChanged.GetBlockedUsernames()
 		p.server.blockedUsernames = &blocked
+	case *evtv1.Event_CustomEmojiCreated, *evtv1.Event_CustomEmojiImageReplaced, *evtv1.Event_CustomEmojiDeleted:
+		return p.server.emojis.apply(event)
+	case *evtv1.Event_UserKeyShreddingRequested:
+		p.server.emojis.detach(e.UserKeyShreddingRequested.GetUserId())
 	case *evtv1.Event_ServerLogoSet:
 		p.server.logo = cloneAssetRecord(e.ServerLogoSet.GetAsset())
 	case *evtv1.Event_ServerLogoCleared:
@@ -171,6 +177,7 @@ func (p *ConfigProjection) Apply(event *evtv1.Event, _ uint64) error {
 	case *evtv1.Event_UserServerPreferencesChanged:
 		p.applyLegacyUserPreferencesLocked(e.UserServerPreferencesChanged)
 	case *evtv1.Event_UserAccountDeleted:
+		p.server.emojis.detach(e.UserAccountDeleted.GetUserId())
 		delete(p.users, e.UserAccountDeleted.GetUserId())
 	}
 	return nil

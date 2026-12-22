@@ -33,6 +33,13 @@ export class CustomUserStatus extends Message<CustomUserStatus> {
    */
   expiresAt?: Timestamp;
 
+  /**
+   * When set, emoji is 💬 for older clients. A deleted ID hides only the image.
+   *
+   * @generated from field: optional string custom_emoji_id = 4;
+   */
+  customEmojiId?: string;
+
   constructor(data?: PartialMessage<CustomUserStatus>) {
     super();
     proto3.util.initPartial(data, this);
@@ -44,6 +51,7 @@ export class CustomUserStatus extends Message<CustomUserStatus> {
     { no: 1, name: "emoji", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "text", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "expires_at", kind: "message", T: Timestamp },
+    { no: 4, name: "custom_emoji_id", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CustomUserStatus {
@@ -64,15 +72,15 @@ export class CustomUserStatus extends Message<CustomUserStatus> {
 }
 
 /**
- * Request to replace the current user's complete custom status. Emoji and text
- * are required. Omitted expires_at removes any previous expiry. Use
+ * Request to replace the current user's complete custom status. Provide text and
+ * exactly one of emoji and custom_emoji_id. Omitted expires_at removes any previous expiry. Use
  * DeleteCustomStatus to clear the status.
  *
  * @generated from message chatto.api.v1.SetCustomStatusRequest
  */
 export class SetCustomStatusRequest extends Message<SetCustomStatusRequest> {
   /**
-   * Short emoji marker displayed with the status.
+   * Unicode marker. Supply exactly one of emoji and custom_emoji_id.
    *
    * @generated from field: string emoji = 1;
    */
@@ -92,6 +100,13 @@ export class SetCustomStatusRequest extends Message<SetCustomStatusRequest> {
    */
   expiresAt?: Timestamp;
 
+  /**
+   * For a custom selection send only an existing, non-conflicting ID and leave emoji empty.
+   *
+   * @generated from field: optional string custom_emoji_id = 4;
+   */
+  customEmojiId?: string;
+
   constructor(data?: PartialMessage<SetCustomStatusRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -103,6 +118,7 @@ export class SetCustomStatusRequest extends Message<SetCustomStatusRequest> {
     { no: 1, name: "emoji", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "text", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "expires_at", kind: "message", T: Timestamp },
+    { no: 4, name: "custom_emoji_id", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SetCustomStatusRequest {

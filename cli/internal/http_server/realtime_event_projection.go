@@ -164,6 +164,12 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 		target.Event = &realtimev1.RealtimeEvent_AssetProcessingFailed{AssetProcessingFailed: &realtimev1.AssetProcessingFailedEvent{AssetId: v.GetAssetId(), FailureCode: realtimeAssetProcessingFailureCode(v.GetFailureCode()), MessageEventId: v.GetMessageEventId()}}
 	case *evtv1.Event_AssetDeleted:
 		target.Event = &realtimev1.RealtimeEvent_AssetDeleted{AssetDeleted: &realtimev1.AssetDeletedEvent{AssetId: e.AssetDeleted.GetAssetId()}}
+	case *evtv1.Event_CustomEmojiCreated:
+		target.Event = &realtimev1.RealtimeEvent_CustomEmojiCreated{CustomEmojiCreated: &realtimev1.CustomEmojiCreatedEvent{CustomEmojiId: e.CustomEmojiCreated.GetEmojiId()}}
+	case *evtv1.Event_CustomEmojiImageReplaced:
+		target.Event = &realtimev1.RealtimeEvent_CustomEmojiImageReplaced{CustomEmojiImageReplaced: &realtimev1.CustomEmojiImageReplacedEvent{CustomEmojiId: e.CustomEmojiImageReplaced.GetEmojiId()}}
+	case *evtv1.Event_CustomEmojiDeleted:
+		target.Event = &realtimev1.RealtimeEvent_CustomEmojiDeleted{CustomEmojiDeleted: &realtimev1.CustomEmojiDeletedEvent{CustomEmojiId: e.CustomEmojiDeleted.GetEmojiId()}}
 	case *evtv1.Event_ServerMotdChanged:
 		target.Event = &realtimev1.RealtimeEvent_ServerMotdChanged{ServerMotdChanged: &realtimev1.ServerMotdChangedEvent{Motd: e.ServerMotdChanged.GetMotd()}}
 	case *evtv1.Event_ServerNameChanged,

@@ -612,3 +612,23 @@ message RoomInvitationDeclinedEvent {
 message PendingInviteesChangedEvent {
   string room_id = 1;
 }
+
+// Read the new entry at this cursor. Refetch loaded messages with matching
+// reactions because previously distinct groups can merge.
+message CustomEmojiCreatedEvent {
+  // Stable server emoji ID.
+  string custom_emoji_id = 1;
+}
+
+// Refresh the image URLs. Apply in cursor order.
+message CustomEmojiImageReplacedEvent {
+  // Stable server emoji ID.
+  string custom_emoji_id = 1;
+}
+
+// Remember the name before discarding this ID. Refetch loaded messages
+// with matching reactions because the group can split. A reused name has a new ID.
+message CustomEmojiDeletedEvent {
+  // Stable server emoji ID.
+  string custom_emoji_id = 1;
+}

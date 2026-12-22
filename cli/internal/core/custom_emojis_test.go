@@ -1,0 +1,117 @@
+// SPDX-FileCopyrightText: 2026-present Chatto contributors
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package core
+
+import (
+	"bytes"
+	"image"
+	"image/color"
+	"image/gif"
+	"testing"
+	"time"
+
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/stretchr/testify/require"
+)
+
+func TestCustomEmojiRegistrationAndReactions(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	user, room, msg := setupReactionTest(t, c, ctx)
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, user.Id, PermEmojiCreate))
+	src := EmojiSource{Data: createTestPNG(32, 32)}
+	results := make(chan error, 2)
+	for _, name := range []string{"ChattoWave", "chattowave"} {
+		go func() { _, err := c.UploadCustomEmoji(ctx, user.Id, "", name, src); results <- err }()
+	}
+	a, b := <-results, <-results
+	if a != nil {
+		a, b = b, a
+	}
+	require.NoError(t, a)
+	require.ErrorIs(t, b, ErrEmojiNameTaken)
+	row := c.ResolveCustomEmoji("CHATTOWAVE")
+	require.NotNil(t, row)
+	other := joinedReactionTestUser(t, c, room.Id, "other")
+	require.ErrorIs(t, c.DeleteCustomEmoji(ctx, other, row.Id), ErrPermissionDenied)
+	for _, name := range []string{"ChattoWave", "chattowave"} {
+		event := newReactionAddedEvent(user.Id, room.Id, msg, name)
+		subject := evtstream.RoomAggregate(room.Id).SubjectFor(event)
+		seq, err := c.EventPublisher.AppendEventually(ctx, subject, event)
+		require.NoError(t, err)
+		require.NoError(t, c.roomModel.waitForReactions(ctx, events.SubjectPosition(subject, seq)))
+	}
+	input := ReactionMutationInput{ActorID: user.Id, RoomID: room.Id, MessageEventID: msg, Emoji: "CHATTOWAVE"}
+	added, err := c.ReactionModel().AddReaction(ctx, input)
+	require.NoError(t, err)
+	require.False(t, added)
+	page, err := c.RoomTimelineReads().ListReactionUsers(ctx, user.Id, room.Id, msg, input.Emoji, 50, 0)
+	require.NoError(t, err)
+	require.Equal(t, []string{user.Id}, page.UserIDs)
+	removed, err := c.ReactionModel().RemoveReaction(ctx, input)
+	require.NoError(t, err)
+	require.True(t, removed)
+	require.Empty(t, c.roomModel.reactionsForMessage(msg))
+	added, err = c.ReactionModel().AddReaction(ctx, input)
+	require.NoError(t, err)
+	require.True(t, added)
+	require.Equal(t, row.Name, c.roomModel.reactionsForMessage(msg)[0].Emoji)
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, other, PermEmojiManage))
+	require.NoError(t, c.DeleteCustomEmoji(ctx, other, row.Id))
+	require.Eventually(t, func() bool {
+		_, err := c.storage.serverAssets.GetBytes(ctx, row.Images.Image.GetNats().Key)
+		return err != nil
+	}, 5*time.Second, 25*time.Millisecond)
+}
+
+func TestCustomEmojiSnapshotAndErasure(t *testing.T) {
+	p := NewConfigProjection()
+	creation := newEvent("bot", &evtv1.Event{Event: &evtv1.Event_CustomEmojiCreated{CustomEmojiCreated: &evtv1.CustomEmojiCreatedEvent{EmojiId: "E1", Name: "WavingCat", Images: &evtv1.CustomEmojiImages{Image: &evtv1.AssetRecord{Id: "A1"}}}}})
+	require.NoError(t, p.Apply(creation, 1))
+	data, err := p.Snapshot()
+	require.NoError(t, err)
+	q := NewConfigProjection()
+	require.NoError(t, q.Restore(data))
+	require.Equal(t, "E1", q.server.emojis.names["wavingcat"])
+	require.Equal(t, "bot", q.server.emojis.rows["E1"].CreatorId)
+	require.NoError(t, q.Apply(&evtv1.Event{Event: &evtv1.Event_UserKeyShreddingRequested{UserKeyShreddingRequested: &evtv1.UserKeyShreddingRequestedEvent{UserId: "bot"}}}, 2))
+	require.Empty(t, q.server.emojis.rows["E1"].CreatorId)
+	require.Equal(t, "A1", q.server.emojis.rows["E1"].Images.Image.Id)
+}
+
+func TestCustomEmojiAnimationRecordedBucket(t *testing.T) {
+	c, _, storage := setupTestCoreWithS3(t)
+	ctx := testContext(t)
+	user, err := c.CreateUser(ctx, SystemActorID, "animator", "Animator", "password123")
+	require.NoError(t, err)
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, user.Id, PermEmojiCreate))
+	palette := color.Palette{color.Black, color.White}
+	first := image.NewPaletted(image.Rect(0, 0, 8, 8), palette)
+	second := image.NewPaletted(first.Bounds(), palette)
+	second.Pix[0] = 1
+	var data bytes.Buffer
+	require.NoError(t, gif.EncodeAll(&data, &gif.GIF{Image: []*image.Paletted{first, second}, Delay: []int{2, 3}}))
+	row, err := c.UploadCustomEmoji(ctx, user.Id, "", "MovingCat", EmojiSource{Data: data.Bytes()})
+	require.NoError(t, err)
+	require.NotNil(t, row.Images.Still)
+	require.Equal(t, storage.Bucket(), row.Images.Image.GetS3().GetBucket())
+	require.Equal(t, storage.Bucket(), row.Images.Still.GetS3().GetBucket())
+	// Simulate a later default bucket. The verification client keeps the original.
+	c.s3Client.bucket = "another-bucket"
+	for _, asset := range []*evtv1.AssetRecord{row.Images.Image, row.Images.Still} {
+		b, mime, err := c.ReadEmojiImage(ctx, row.Id, asset.Id)
+		require.NoError(t, err)
+		require.NotEmpty(t, b)
+		require.Equal(t, asset.ContentType, mime)
+	}
+	require.NoError(t, c.DeleteCustomEmoji(ctx, user.Id, row.Id))
+	require.Eventually(t, func() bool {
+		_, err := storage.StatObject(ctx, row.Images.Image.GetS3().Key)
+		_, stillErr := storage.StatObject(ctx, row.Images.Still.GetS3().Key)
+		return IsNoSuchKeyError(err) && IsNoSuchKeyError(stillErr)
+	}, 5*time.Second, 25*time.Millisecond)
+}

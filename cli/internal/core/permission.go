@@ -30,6 +30,7 @@ const (
 	CategoryRole    PermissionCategory = "role"
 	CategoryAdmin   PermissionCategory = "admin"
 	CategoryUser    PermissionCategory = "user"
+	CategoryEmoji   PermissionCategory = "emoji"
 	CategoryBot     PermissionCategory = "bot"
 )
 
@@ -187,6 +188,10 @@ const (
 
 	// ===== Bot Account Permissions =====
 
+	// PermEmojiCreate allows registration of a custom emoji.
+	PermEmojiCreate Permission = "emoji.create"
+	// PermEmojiManage allows replacement and deletion across creators.
+	PermEmojiManage Permission = "emoji.manage"
 	// PermBotCreate allows bot creation for the caller's human owner (or the
 	// caller itself when human). Newly created bots have no permission grants.
 	PermBotCreate Permission = "bot.create"
@@ -261,6 +266,8 @@ var allPermissions = []PermissionMetadata{
 	{Permission: PermUserManagePermissions, Category: CategoryUser, Scopes: []PermissionScope{ScopeServer}},
 
 	// Bot accounts
+	{Permission: PermEmojiCreate, Category: CategoryEmoji, Scopes: []PermissionScope{ScopeServer}},
+	{Permission: PermEmojiManage, Category: CategoryEmoji, Scopes: []PermissionScope{ScopeServer}},
 	{Permission: PermBotCreate, Category: CategoryBot, Scopes: []PermissionScope{ScopeServer}},
 	{Permission: PermBotManage, Category: CategoryBot, Scopes: []PermissionScope{ScopeServer}},
 }
@@ -450,6 +457,8 @@ func DefaultAdminPermissions() []Permission {
 		PermUserDeleteSelf,
 		PermUserManageAccounts,
 		PermUserManagePermissions,
+		PermEmojiCreate,
+		PermEmojiManage,
 		PermBotCreate,
 		PermBotManage,
 	}

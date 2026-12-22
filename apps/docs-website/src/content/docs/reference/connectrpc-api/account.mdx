@@ -493,7 +493,7 @@ Current private choice after refreshing liveness.
 
 ### SetCustomStatus
 
-Sets the current user's complete custom status. Emoji and text are required.
+Sets the current user's complete custom status. Provide text and exactly one Unicode emoji or active custom emoji ID.
 Omit expires_at for no expiry, or supply a future time.
 
 ```http
@@ -504,15 +504,16 @@ POST /api/connect/chatto.api.v1.MyAccountService/SetCustomStatus
 
 #### Input: SetCustomStatusRequest
 
-Request to replace the current user's complete custom status. Emoji and text
-are required. Omitted expires_at removes any previous expiry. Use
+Request to replace the current user's complete custom status. Provide text and
+exactly one of emoji and custom_emoji_id. Omitted expires_at removes any previous expiry. Use
 DeleteCustomStatus to clear the status.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `emoji` | `string` | Short emoji marker displayed with the status. |
+| `emoji` | `string` | Unicode marker. Supply exactly one of emoji and custom_emoji_id. |
 | `text` | `string` | User-written status text. |
 | `expires_at` | `google.protobuf.Timestamp` | Optional future time after which clients should stop showing the status. |
+| `custom_emoji_id` | `optional string` | For a custom selection send only an existing, non-conflicting ID and leave emoji empty. |
 
 
 <a id="chatto-api-v1-SetCustomStatusResponse"></a>

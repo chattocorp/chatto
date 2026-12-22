@@ -628,8 +628,26 @@ func (c *ChattoCore) ClearLoginChangeCooldownAs(ctx context.Context, actorID, us
 // Expiry is modeled on the event itself; readers hide expired statuses without
 // writing auxiliary runtime state.
 func (c *ChattoCore) SetUserCustomStatus(ctx context.Context, userID, emoji, text string, expiresAt *time.Time) (*readmodel.User, error) {
+	return c.SetUserStatusSelection(ctx, userID, emoji, "", text, expiresAt)
+}
+
+// SetUserStatusSelection accepts one Unicode emoji or a stable custom ID.
+func (c *ChattoCore) SetUserStatusSelection(ctx context.Context, userID, emoji, customID, text string, expiresAt *time.Time) (*readmodel.User, error) {
 	if err := c.requireHumanUser(ctx, userID); err != nil {
 		return nil, err
+	}
+	if customID != "" {
+		if emoji != "" {
+			return nil, ErrCustomStatusEmojiInvalid
+		}
+		if _, _, _, err := c.configModel.prepareSubject(ctx, ConfigSubjectServer); err != nil {
+			return nil, err
+		}
+		row := c.CustomEmoji(customID)
+		if row == nil || ReservedEmojiName(row.Name) {
+			return nil, ErrCustomStatusEmojiInvalid
+		}
+		emoji = "💬"
 	}
 	emoji = strings.TrimSpace(emoji)
 	text = strings.TrimSpace(text)
@@ -655,9 +673,9 @@ func (c *ChattoCore) SetUserCustomStatus(ctx context.Context, userID, emoji, tex
 		return nil, fmt.Errorf("user not found: %w", err)
 	}
 
-	status := &evtv1.CustomUserStatus{
-		Emoji: emoji,
-		Text:  text,
+	status := &evtv1.CustomUserStatus{Emoji: emoji, Text: text}
+	if customID != "" {
+		status.CustomEmojiId = &customID
 	}
 	if expiresAt != nil {
 		status.ExpiresAt = timestamppb.New(*expiresAt)

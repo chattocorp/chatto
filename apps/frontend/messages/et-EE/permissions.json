@@ -29,6 +29,8 @@
       "user_invite": "Loo ja halda enda kutsekoode.",
       "user_manage_accounts": "Looge kasutajaid, muutke konto identiteeti, lähtestage paroolid, lisage kinnitatud e-kirjad ja tühjendage sisselogimisperioodid",
       "user_manage_permissions": "Muutke otse kasutajapõhiseid lubade alistamisi",
+      "emoji_create": "Laadi üles kohandatud emojisid",
+      "emoji_manage": "Halda kõiki kohandatud emojisid",
       "bot_create": "Botikontode loomine",
       "bot_manage": "Vaata ja halda kõiki botikontosid",
       "call_start": "Kõne alustamine (nõuab ka õigust call.join)",

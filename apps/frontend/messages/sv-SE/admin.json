@@ -590,6 +590,8 @@
       "link_preview_media": "GIF-konvertering för länkförhandsvisningar",
       "neighborhood_refresh": "Uppdatering av grannskapet",
       "message_body_erasure": "Radering av meddelandeinnehåll",
+      "emoji_cleanup": "Rensning av emojier",
+      "emoji_upload_check": "Kontroll av uppladdade emojier",
       "branding_cleanup": "Rensning av serverlogotyper och banderoller",
       "asset_cleanup": "Filrensning",
       "call_key_cleanup": "Radering av samtalsnycklar",

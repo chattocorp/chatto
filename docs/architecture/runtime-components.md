@@ -69,7 +69,7 @@ ownership in its Go doc comment.
 - [`ServerContentView`](../../cli/internal/core/server_content_view.go): one
   apply barrier for the client-readable `EVT` components.
 - [`ConfigModel`](../../cli/internal/core/config_model.go): server and user
-  configuration and Neighbors.
+  configuration, Neighbors and the [custom emoji catalogue](../../cli/internal/core/custom_emojis.go).
 - [`NotificationPolicyModel`](../../cli/internal/core/notification_policy.go):
   notification policy for each signal class.
 - [`NotificationOccurrenceModel`](../../cli/internal/core/notification_occurrence_model.go):

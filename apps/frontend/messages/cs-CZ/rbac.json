@@ -100,6 +100,7 @@
     },
     "permission_categories": {
       "admin": "Správa",
+      "emoji": "Vlastní emoji",
       "bot": "Boti",
       "message": "Zprávy",
       "role": "Role",
@@ -138,6 +139,8 @@
       "user_invite": "Vytvářet a spravovat vlastní kódy pozvánek.",
       "user_manage_accounts": "Umožňuje účtu vytvářet účty, měnit identitu účtu, resetovat hesla, připojovat ověřené e-mailové adresy a rušit prodlevy přihlášení u jiných členů. Umožňuje také přidat účet do místnosti nebo ho z ní odebrat pomocí řádku Připojeno.",
       "user_manage_permissions": "Umožňuje účtu přímo měnit nastavení oprávnění jednoho člena nebo bota, mimo role. Je také nutné k zobrazení efektivních oprávnění osoby.",
+      "emoji_create": "Nahrávat vlastní emoji",
+      "emoji_manage": "Nahraďte nebo odstraňte emoji kteréhokoli člena.",
       "bot_create": "Lidé vytvářejí boty, které vlastní. Boti vytvářejí boty pro svého lidského vlastníka. Noví boti nemají přidělena žádná oprávnění.",
       "bot_manage": "Spravovat všechny boty včetně jejich klíčů a vlastníků. To zahrnuje vydávání klíčů pro boty s většími oprávněními, než má volající účet. Toto oprávnění udělte pouze tehdy, pokud chcete předat takovou pravomoc.",
       "call_start": "Umožňuje účtu zahájit hovor v místnosti nebo přímé zprávě. K účasti na hovoru potřebuje také call.join.",

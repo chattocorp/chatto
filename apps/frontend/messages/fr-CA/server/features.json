@@ -52,6 +52,10 @@
       "name": "Signalements",
       "description": "Signalez des messages aux modérateurs du serveur."
     },
+    "customEmoji": {
+      "name": "Émojis personnalisés",
+      "description": "Importer des émojis personnalisés"
+    },
     "roomGroupLayout": {
       "name": "Disposition du groupe de salons",
       "description": "Organisez tous les salons et les liens d’un groupe que vous gérez."

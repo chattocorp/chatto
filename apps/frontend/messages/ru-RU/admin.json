@@ -614,6 +614,8 @@
       "link_preview_media": "Преобразование GIF в предпросмотре ссылок",
       "neighborhood_refresh": "Обновление соседства",
       "message_body_erasure": "Удаление содержимого сообщений",
+      "emoji_cleanup": "Очистка эмодзи",
+      "emoji_upload_check": "Проверка загруженных эмодзи",
       "branding_cleanup": "Очистка логотипов и баннеров сервера",
       "asset_cleanup": "Очистка файлов",
       "call_key_cleanup": "Удаление ключей звонков",

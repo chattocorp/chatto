@@ -29,6 +29,8 @@
       "user_invite": "Opprett og administrer dine egne invitasjonskoder.",
       "user_manage_accounts": "Opprett brukere, rediger kontoidentitet, tilbakestill passord, legg ved bekreftede e-poster og fjern påloggingsavkjølinger",
       "user_manage_permissions": "Rediger direkte overstyringer av tillatelser per bruker",
+      "emoji_create": "Last opp egne emojier",
+      "emoji_manage": "Administrer alle egne emojier",
       "bot_create": "Opprette botkontoer",
       "bot_manage": "Vis og administrer alle botkontoer",
       "call_start": "Starte en samtale (krever også call.join)",

@@ -29,6 +29,8 @@
       "user_invite": "Create and manage your own invitation codes.",
       "user_manage_accounts": "Create users, edit account identity, reset passwords, attach verified emails, and clear login cooldowns",
       "user_manage_permissions": "Edit direct per-user permission overrides",
+      "emoji_create": "Upload custom emoji",
+      "emoji_manage": "Manage all custom emoji",
       "bot_create": "Create bot accounts",
       "bot_manage": "View and manage every bot account",
       "call_start": "Start a call (also requires call.join)",

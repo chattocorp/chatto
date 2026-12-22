@@ -614,6 +614,8 @@
       "link_preview_media": "Převod GIF v náhledech odkazů",
       "neighborhood_refresh": "Aktualizace sousedství",
       "message_body_erasure": "Výmaz obsahu zpráv",
+      "emoji_cleanup": "Úklid emoji",
+      "emoji_upload_check": "Kontrola nahraných emoji",
       "branding_cleanup": "Úklid log a bannerů serveru",
       "asset_cleanup": "Čištění souborů",
       "call_key_cleanup": "Mazání klíčů hovorů",

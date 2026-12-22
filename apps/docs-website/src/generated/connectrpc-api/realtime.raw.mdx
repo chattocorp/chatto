@@ -90,6 +90,44 @@ Read the message resource for current content and interactions.
 
 
 
+<a id="chatto-realtime-v1-CustomEmojiCreatedEvent"></a>
+
+### CustomEmojiCreatedEvent
+
+Read the new entry at this cursor. Refetch loaded messages with matching
+reactions because previously distinct groups can merge.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `custom_emoji_id` | `string` | Stable server emoji ID. |
+
+
+
+<a id="chatto-realtime-v1-CustomEmojiDeletedEvent"></a>
+
+### CustomEmojiDeletedEvent
+
+Remember the name before discarding this ID. Refetch loaded messages
+with matching reactions because the group can split. A reused name has a new ID.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `custom_emoji_id` | `string` | Stable server emoji ID. |
+
+
+
+<a id="chatto-realtime-v1-CustomEmojiImageReplacedEvent"></a>
+
+### CustomEmojiImageReplacedEvent
+
+Refresh the image URLs. Apply in cursor order.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `custom_emoji_id` | `string` | Stable server emoji ID. |
+
+
+
 <a id="chatto-realtime-v1-DirectUserMention"></a>
 
 ### DirectUserMention
@@ -1003,6 +1041,9 @@ a snapshot or a ConnectRPC resource.
 | `event.room_membership_events_visibility_changed` | [`RoomMembershipEventsVisibilityChangedEvent`](#chatto-realtime-v1-RoomMembershipEventsVisibilityChangedEvent) | No field description provided. |
 | `event.room_format_changed` | [`RoomFormatChangedEvent`](#chatto-realtime-v1-RoomFormatChangedEvent) | No field description provided. |
 | `event.pending_invitees_changed` | [`PendingInviteesChangedEvent`](#chatto-realtime-v1-PendingInviteesChangedEvent) | No field description provided. |
+| `event.custom_emoji_created` | [`CustomEmojiCreatedEvent`](#chatto-realtime-v1-CustomEmojiCreatedEvent) | No field description provided. |
+| `event.custom_emoji_image_replaced` | [`CustomEmojiImageReplacedEvent`](#chatto-realtime-v1-CustomEmojiImageReplacedEvent) | No field description provided. |
+| `event.custom_emoji_deleted` | [`CustomEmojiDeletedEvent`](#chatto-realtime-v1-CustomEmojiDeletedEvent) | No field description provided. |
 
 
 

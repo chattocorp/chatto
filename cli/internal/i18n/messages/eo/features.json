@@ -52,6 +52,10 @@
       "name": "Raportoj",
       "description": "Raportu mesaĝojn al la moderigantoj de la servilo."
     },
+    "customEmoji": {
+      "name": "Propraj emoĝioj",
+      "description": "Alŝuti proprajn emoĝiojn"
+    },
     "roomGroupLayout": {
       "name": "Aranĝo de ĉambrogrupo",
       "description": "Aranĝu ĉiujn ĉambrojn kaj ligilojn en grupo, kiun vi administras."

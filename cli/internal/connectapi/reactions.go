@@ -69,7 +69,7 @@ func (s *messageService) reactionSummary(ctx context.Context, viewerID, roomID, 
 		return nil
 	}
 	for _, summary := range summaries {
-		if summary.Emoji != emoji {
+		if summary.Emoji != s.api.core.ReactionGroup(emoji) {
 			continue
 		}
 		userIDs := firstN(summary.UserIDs, 5)

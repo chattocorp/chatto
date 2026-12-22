@@ -2426,7 +2426,7 @@ Current private choice after refreshing liveness.
 
 ### SetCustomStatus
 
-Sets the current user's complete custom status. Emoji and text are required.
+Sets the current user's complete custom status. Provide text and exactly one Unicode emoji or active custom emoji ID.
 Omit expires_at for no expiry, or supply a future time.
 
 ```http
@@ -2437,15 +2437,16 @@ POST /api/connect/chatto.api.v1.MyAccountService/SetCustomStatus
 
 #### Input: SetCustomStatusRequest
 
-Request to replace the current user's complete custom status. Emoji and text
-are required. Omitted expires_at removes any previous expiry. Use
+Request to replace the current user's complete custom status. Provide text and
+exactly one of emoji and custom_emoji_id. Omitted expires_at removes any previous expiry. Use
 DeleteCustomStatus to clear the status.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `emoji` | `string` | Short emoji marker displayed with the status. |
+| `emoji` | `string` | Unicode marker. Supply exactly one of emoji and custom_emoji_id. |
 | `text` | `string` | User-written status text. |
 | `expires_at` | `google.protobuf.Timestamp` | Optional future time after which clients should stop showing the status. |
+| `custom_emoji_id` | `optional string` | For a custom selection send only an existing, non-conflicting ID and leave emoji empty. |
 
 
 <a id="chatto-api-v1-SetCustomStatusResponse"></a>
@@ -3282,6 +3283,206 @@ permission allowlist are unchanged.
 | `bot` | [`Bot`](#chatto-api-v1-Bot) | Reassigned bot. |
 
 
+<a id="chatto-api-v1-CustomEmojiService"></a>
+
+## CustomEmojiService
+
+Signed-in server catalogue. Upload throttling returns RESOURCE_EXHAUSTED
+with retry guidance. Mutations check current rights on each request.
+
+<a id="chatto-api-v1-CustomEmojiService-ListCustomEmojis"></a>
+
+### ListCustomEmojis
+
+List all entries in bounded pages, including management-only conflicts.
+
+```http
+POST /api/connect/chatto.api.v1.CustomEmojiService/ListCustomEmojis
+```
+
+<a id="chatto-api-v1-ListCustomEmojisRequest"></a>
+
+#### Input: ListCustomEmojisRequest
+
+Omit after_id to start a complete catalogue read.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `after_id` | `string` | Exclusive ID from the previous page. Send the initial realtime minimum cursor header on every page. |
+
+
+<a id="chatto-api-v1-ListCustomEmojisResponse"></a>
+
+#### Result: ListCustomEmojisResponse
+
+Up to 500 entries by ID, including conflicts. Replace the local catalogue
+only after the last page. Apply changes since the initial realtime boundary.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `emojis` | repeated [`CustomEmoji`](#chatto-api-v1-CustomEmoji) | Current entries and caller actions. |
+| `next_after_id` | `string` | Empty on the final page. |
+
+
+<a id="chatto-api-v1-CustomEmojiService-GetCustomEmoji"></a>
+
+### GetCustomEmoji
+
+Read one entry. Missing IDs return NOT_FOUND.
+
+```http
+POST /api/connect/chatto.api.v1.CustomEmojiService/GetCustomEmoji
+```
+
+<a id="chatto-api-v1-GetCustomEmojiRequest"></a>
+
+#### Input: GetCustomEmojiRequest
+
+Read one emoji by stable ID.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `custom_emoji_id` | `string` | Required stable catalogue ID. |
+
+
+<a id="chatto-api-v1-GetCustomEmojiResponse"></a>
+
+#### Result: GetCustomEmojiResponse
+
+Current emoji and caller rights.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `emoji` | [`CustomEmoji`](#chatto-api-v1-CustomEmoji) | No field description provided. |
+
+
+<a id="chatto-api-v1-CustomEmojiService-BatchGetCustomEmojis"></a>
+
+### BatchGetCustomEmojis
+
+Read up to 100 entries. Missing IDs are omitted.
+
+```http
+POST /api/connect/chatto.api.v1.CustomEmojiService/BatchGetCustomEmojis
+```
+
+<a id="chatto-api-v1-BatchGetCustomEmojisRequest"></a>
+
+#### Input: BatchGetCustomEmojisRequest
+
+Read 1–100 IDs after receiving change events.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `custom_emoji_ids` | `repeated string` | Required stable catalogue IDs. |
+
+
+<a id="chatto-api-v1-BatchGetCustomEmojisResponse"></a>
+
+#### Result: BatchGetCustomEmojisResponse
+
+Distinct results in first request order. Missing IDs are omitted.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `emojis` | repeated [`CustomEmoji`](#chatto-api-v1-CustomEmoji) | Current entries and caller actions. |
+
+
+<a id="chatto-api-v1-CustomEmojiService-CreateCustomEmoji"></a>
+
+### CreateCustomEmoji
+
+Requires emoji.create. Bots own their own uploads.
+
+```http
+POST /api/connect/chatto.api.v1.CustomEmojiService/CreateCustomEmoji
+```
+
+<a id="chatto-api-v1-CreateCustomEmojiRequest"></a>
+
+#### Input: CreateCustomEmojiRequest
+
+Register a name for the calling account. Names and built-in aliases
+collide without regard to ASCII case. ALREADY_EXISTS indicates a collision.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | Required name without colons. Case is preserved. |
+| `image` | [`CustomEmojiUpload`](#chatto-api-v1-CustomEmojiUpload) | Required source and optional crop. |
+
+
+<a id="chatto-api-v1-CreateCustomEmojiResponse"></a>
+
+#### Result: CreateCustomEmojiResponse
+
+Newly registered emoji.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `emoji` | [`CustomEmoji`](#chatto-api-v1-CustomEmoji) | No field description provided. |
+
+
+<a id="chatto-api-v1-CustomEmojiService-ReplaceCustomEmojiImage"></a>
+
+### ReplaceCustomEmojiImage
+
+Requires ownership or emoji.manage. Missing IDs return NOT_FOUND.
+
+```http
+POST /api/connect/chatto.api.v1.CustomEmojiService/ReplaceCustomEmojiImage
+```
+
+<a id="chatto-api-v1-ReplaceCustomEmojiImageRequest"></a>
+
+#### Input: ReplaceCustomEmojiImageRequest
+
+Replace the complete image without changing identity, name or creator.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `custom_emoji_id` | `string` | Required stable catalogue ID. |
+| `image` | [`CustomEmojiUpload`](#chatto-api-v1-CustomEmojiUpload) | Required source and optional crop. |
+
+
+<a id="chatto-api-v1-ReplaceCustomEmojiImageResponse"></a>
+
+#### Result: ReplaceCustomEmojiImageResponse
+
+Current emoji with new image URLs.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `emoji` | [`CustomEmoji`](#chatto-api-v1-CustomEmoji) | No field description provided. |
+
+
+<a id="chatto-api-v1-CustomEmojiService-DeleteCustomEmoji"></a>
+
+### DeleteCustomEmoji
+
+Requires ownership or emoji.manage. Missing IDs return NOT_FOUND.
+
+```http
+POST /api/connect/chatto.api.v1.CustomEmojiService/DeleteCustomEmoji
+```
+
+<a id="chatto-api-v1-DeleteCustomEmojiRequest"></a>
+
+#### Input: DeleteCustomEmojiRequest
+
+Delete by ID so retries cannot delete a later registration of the name.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `custom_emoji_id` | `string` | Required stable catalogue ID. |
+
+
+<a id="chatto-api-v1-DeleteCustomEmojiResponse"></a>
+
+#### Result: DeleteCustomEmojiResponse
+
+Successful deletion releases the name immediately.
+
+
 <a id="chatto-api-v1-ThreadService"></a>
 
 ## ThreadService
@@ -3752,7 +3953,7 @@ POST /api/connect/chatto.api.v1.MessageService/ListReactionUsers
 #### Input: ListReactionUsersRequest
 
 Request all users with one emoji reaction on a message. Echo IDs resolve to
-the original message. Users are ordered by user ID ascending.
+the original message. Group non-conflicting registered names across ASCII case variants. Return distinct user IDs in ascending order.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -4135,8 +4336,9 @@ message; adding an emoji that already exists remains an idempotent success.
 Names contain 1–128 ASCII letters, digits, underscores, plus signs, or hyphens,
 without surrounding colons. Known emoji also accept valid Slack-style skin-tone
 suffixes, such as thumbsup::skin-tone-4. The full name must fit in 128 characters.
-Names are case-sensitive, must be in the bundled emoji catalogue, and are
-stored unchanged. Unknown names return INVALID_ARGUMENT. Unicode glyphs are
+Built-ins are case-sensitive. Active (existing, non-conflicting) custom names match without regard to
+ASCII case. The result uses the registered spelling. Each actor counts once
+per group, including for the 20-reaction limit. Unknown names return INVALID_ARGUMENT. Unicode glyphs are
 not accepted; clients must send a supported shortcode name.
 
 | Field | Type | Description |
@@ -4179,6 +4381,7 @@ Request to remove the current user's reaction from a message.
 When `message_event_id` names a channel echo of a thread reply, the server
 treats it as an alias for the original thread reply and removes the reaction
 from that original event.
+For non-conflicting registered names remove all case variants for the caller. Otherwise match exactly.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -5594,6 +5797,7 @@ Custom status shown on a user profile, separate from presence.
 | `emoji` | `string` | Short emoji marker displayed with the status. |
 | `text` | `string` | User-written status text. |
 | `expires_at` | `google.protobuf.Timestamp` | Optional time after which clients should stop showing the status. |
+| `custom_emoji_id` | `optional string` | When set, emoji is 💬 for older clients. A deleted ID hides only the image. |
 
 
 
@@ -5995,7 +6199,7 @@ user has reacted with the same emoji.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `emoji` | `string` | Emoji or reaction key. |
+| `emoji` | `string` | Registered spelling for a non-conflicting registered emoji, otherwise the exact reaction key. |
 | `count` | `int32` | Number of users who reacted with this emoji. |
 | `has_reacted` | `bool` | True when the current user reacted with this emoji. |
 | `preview_user_ids` | `repeated string` | Preview of up to five user IDs that reacted with this emoji. |
@@ -6879,6 +7083,67 @@ Safe summary of one recorded outbound webhook failure.
 
 
 
+<a id="chatto-api-v1-CustomEmoji"></a>
+
+### CustomEmoji
+
+Server emoji visible to a signed-in caller. Actions are caller-specific hints.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Stable across image replacement. Registering a released name allocates a new ID. |
+| `display` | [`CustomEmojiDisplay`](#chatto-api-v1-CustomEmojiDisplay) | Current name and image URLs. |
+| `creator_id` | `optional string` | Absent after deletion of the human or bot account. |
+| `created_at` | `google.protobuf.Timestamp` | Original registration time. |
+| `conflicts_with_builtin` | `bool` | A built-in name now takes precedence. Exclude from new selections and name matching. Existing status IDs still display the image. |
+| `replace_image_availability` | optional [`CustomEmojiReplaceImageAvailability`](#chatto-api-v1-CustomEmojiReplaceImageAvailability) | Check upload throttling separately. |
+| `delete_availability` | optional [`CustomEmojiDeleteAvailability`](#chatto-api-v1-CustomEmojiDeleteAvailability) | Independent of the permission to register new names. |
+
+
+
+<a id="chatto-api-v1-CustomEmojiCrop"></a>
+
+### CustomEmojiCrop
+
+Square in oriented source pixels, relative to the upper left. Must fit every composited frame.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `left` | `uint32` | Horizontal offset in pixels. |
+| `top` | `uint32` | Vertical offset in pixels. |
+| `side` | `uint32` | Positive length of each side in pixels. |
+
+
+
+<a id="chatto-api-v1-CustomEmojiDisplay"></a>
+
+### CustomEmojiDisplay
+
+Any field here can be returned before sign-in. URLs change on replacement. Never use a URL as the emoji ID.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | Registered spelling without colons. |
+| `image_url` | `string` | Cacheable public PNG or animated GIF. |
+| `still_url` | `optional string` | Public first-frame PNG for animations. Absent for static images. |
+
+
+
+<a id="chatto-api-v1-CustomEmojiUpload"></a>
+
+### CustomEmojiUpload
+
+Upload PNG, JPEG, static WebP or GIF. At most 2 MiB, 2048 pixels per side,
+100 frames and 16 million full-canvas pixels. Output must fit 128 pixels
+per side and 256 KiB. Creation and replacement share 10 attempts per minute per account.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `source` | [`ImageUpload`](#chatto-api-v1-ImageUpload) | Required image bytes. The filename and media type do not establish format. |
+| `crop` | [`CustomEmojiCrop`](#chatto-api-v1-CustomEmojiCrop) | Omit to fit and pad with transparency. Smaller images are never enlarged. |
+
+
+
 <a id="chatto-api-v1-FollowedThread"></a>
 
 ### FollowedThread
@@ -7745,6 +8010,32 @@ Availability of best-effort credential last-use telemetry.
 | `CREDENTIAL_LAST_USED_STATE_NO_USE_RECORDED` | `1` | The server has no recorded use for the credential. |
 | `CREDENTIAL_LAST_USED_STATE_RECORDED` | `2` | last_used_at contains the most recent recorded authentication time. |
 | `CREDENTIAL_LAST_USED_STATE_UNAVAILABLE` | `3` | Last-use telemetry is temporarily unavailable. |
+
+
+<a id="chatto-api-v1-CustomEmojiDeleteAvailability"></a>
+
+### CustomEmojiDeleteAvailability
+
+Deletion rights for this emoji. No upload limit applies.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `CUSTOM_EMOJI_DELETE_AVAILABILITY_UNSPECIFIED` | `0` | No usable decision. |
+| `CUSTOM_EMOJI_DELETE_AVAILABILITY_ALLOWED` | `1` | The caller owns or manages this emoji. |
+| `CUSTOM_EMOJI_DELETE_AVAILABILITY_PERMISSION_DENIED` | `2` | The caller lacks management rights. |
+
+
+<a id="chatto-api-v1-CustomEmojiReplaceImageAvailability"></a>
+
+### CustomEmojiReplaceImageAvailability
+
+Image replacement rights for this emoji. Upload limits apply separately.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `CUSTOM_EMOJI_REPLACE_IMAGE_AVAILABILITY_UNSPECIFIED` | `0` | No usable decision. |
+| `CUSTOM_EMOJI_REPLACE_IMAGE_AVAILABILITY_ALLOWED` | `1` | The caller owns or manages this emoji. |
+| `CUSTOM_EMOJI_REPLACE_IMAGE_AVAILABILITY_PERMISSION_DENIED` | `2` | The caller lacks management rights. |
 
 
 <a id="chatto-api-v1-ThreadOrder"></a>

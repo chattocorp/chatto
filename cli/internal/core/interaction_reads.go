@@ -46,7 +46,8 @@ func (s *RoomTimelineReadModel) ListReactionUsers(ctx context.Context, actorID, 
 	if err := s.core.roomModel.waitForReactionsCurrent(ctx, s.core.EventPublisher, roomID); err != nil {
 		return nil, err
 	}
-	for _, reaction := range s.core.roomModel.reactionsForMessage(canonical) {
+	emoji = s.core.ReactionGroup(emoji)
+	for _, reaction := range s.core.groupReactions(s.core.roomModel.reactionsForMessage(canonical)) {
 		if reaction.Emoji == emoji {
 			return interactionUserPage(append([]string(nil), reaction.UserIDs...), limit, offset), nil
 		}

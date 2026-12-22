@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package chatto.core.evt.v1;
+
+import "chatto/core/evt/v1/event_values.proto";
+
+option go_package = "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1;evtv1";
+
+// evt.config.server.custom_emoji_* stores keys as emoji/<asset ID>.
+// The main image is required.
+// Processed image pair. A still exists only for animations.
+message CustomEmojiImages {
+  AssetRecord image = 1;
+  AssetRecord still = 2;
+}
+
+// Durable server catalogue facts (960–962). Event actor owns a new emoji.
+// Keep filename empty. Record the actual bucket for every S3 pointer.
+message CustomEmojiCreatedEvent {
+  string emoji_id = 1;
+  string name = 2;
+  CustomEmojiImages images = 3;
+}
+
+// The registered name supports audit reads after deletion. Ownership stays unchanged.
+message CustomEmojiImageReplacedEvent {
+  string emoji_id = 1;
+  string name = 2;
+  CustomEmojiImages images = 3;
+  // Retired storage references for idempotent physical cleanup.
+  CustomEmojiImages retired = 4;
+}
+
+// Release the name without erasing the identity of the deleted entry.
+message CustomEmojiDeletedEvent {
+  string emoji_id = 1;
+  string name = 2;
+  CustomEmojiImages retired = 3;
+}

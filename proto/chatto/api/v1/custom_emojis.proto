@@ -1,0 +1,166 @@
+syntax = "proto3";
+
+package chatto.api.v1;
+
+import "buf/validate/validate.proto";
+import "chatto/api/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+// Any field here can be returned before sign-in. URLs change on replacement. Never use a URL as the emoji ID.
+message CustomEmojiDisplay {
+  // Registered spelling without colons.
+  string name = 1;
+  // Cacheable public PNG or animated GIF.
+  string image_url = 2;
+  // Public first-frame PNG for animations. Absent for static images.
+  optional string still_url = 3;
+}
+
+// Server emoji visible to a signed-in caller. Actions are caller-specific hints.
+message CustomEmoji {
+  // Stable across image replacement. Registering a released name allocates a new ID.
+  string id = 1;
+  // Current name and image URLs.
+  CustomEmojiDisplay display = 2;
+  // Absent after deletion of the human or bot account.
+  optional string creator_id = 3;
+  // Original registration time.
+  google.protobuf.Timestamp created_at = 4;
+  // A built-in name now takes precedence. Exclude from new selections and name matching. Existing status IDs still display the image.
+  bool conflicts_with_builtin = 5;
+  // Check upload throttling separately.
+  optional CustomEmojiReplaceImageAvailability replace_image_availability = 6;
+  // Independent of the permission to register new names.
+  optional CustomEmojiDeleteAvailability delete_availability = 7;
+}
+
+// Image replacement rights for this emoji. Upload limits apply separately.
+enum CustomEmojiReplaceImageAvailability {
+  // No usable decision.
+  CUSTOM_EMOJI_REPLACE_IMAGE_AVAILABILITY_UNSPECIFIED = 0;
+  // The caller owns or manages this emoji.
+  CUSTOM_EMOJI_REPLACE_IMAGE_AVAILABILITY_ALLOWED = 1;
+  // The caller lacks management rights.
+  CUSTOM_EMOJI_REPLACE_IMAGE_AVAILABILITY_PERMISSION_DENIED = 2;
+}
+
+// Deletion rights for this emoji. No upload limit applies.
+enum CustomEmojiDeleteAvailability {
+  // No usable decision.
+  CUSTOM_EMOJI_DELETE_AVAILABILITY_UNSPECIFIED = 0;
+  // The caller owns or manages this emoji.
+  CUSTOM_EMOJI_DELETE_AVAILABILITY_ALLOWED = 1;
+  // The caller lacks management rights.
+  CUSTOM_EMOJI_DELETE_AVAILABILITY_PERMISSION_DENIED = 2;
+}
+
+// Square in oriented source pixels, relative to the upper left. Must fit every composited frame.
+message CustomEmojiCrop {
+  // Horizontal offset in pixels.
+  uint32 left = 1;
+  // Vertical offset in pixels.
+  uint32 top = 2;
+  // Positive length of each side in pixels.
+  uint32 side = 3 [(buf.validate.field).uint32.gt = 0];
+}
+
+// Upload PNG, JPEG, static WebP or GIF. At most 2 MiB, 2048 pixels per side,
+// 100 frames and 16 million full-canvas pixels. Output must fit 128 pixels
+// per side and 256 KiB. Creation and replacement share 10 attempts per minute per account.
+message CustomEmojiUpload {
+  // Required image bytes. The filename and media type do not establish format.
+  ImageUpload source = 1 [(buf.validate.field).required = true];
+  // Omit to fit and pad with transparency. Smaller images are never enlarged.
+  CustomEmojiCrop crop = 2;
+}
+
+// Omit after_id to start a complete catalogue read.
+message ListCustomEmojisRequest {
+  // Exclusive ID from the previous page. Send the initial realtime minimum cursor header on every page.
+  string after_id = 1 [(buf.validate.field).string.max_len = 128];
+}
+
+// Up to 500 entries by ID, including conflicts. Replace the local catalogue
+// only after the last page. Apply changes since the initial realtime boundary.
+message ListCustomEmojisResponse {
+  // Current entries and caller actions.
+  repeated CustomEmoji emojis = 1;
+  // Empty on the final page.
+  string next_after_id = 2;
+}
+
+// Read one emoji by stable ID.
+message GetCustomEmojiRequest {
+  // Required stable catalogue ID.
+  string custom_emoji_id = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+// Current emoji and caller rights.
+message GetCustomEmojiResponse {
+  CustomEmoji emoji = 1;
+}
+
+// Read 1–100 IDs after receiving change events.
+message BatchGetCustomEmojisRequest {
+  // Required stable catalogue IDs.
+  repeated string custom_emoji_ids = 1 [(buf.validate.field).repeated = {min_items: 1, max_items: 100, items: {string: {min_len: 1}}}];
+}
+
+// Distinct results in first request order. Missing IDs are omitted.
+message BatchGetCustomEmojisResponse {
+  // Current entries and caller actions.
+  repeated CustomEmoji emojis = 1;
+}
+
+// Register a name for the calling account. Names and built-in aliases
+// collide without regard to ASCII case. ALREADY_EXISTS indicates a collision.
+message CreateCustomEmojiRequest {
+  // Required name without colons. Case is preserved.
+  string name = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{2,64}$"];
+  // Required source and optional crop.
+  CustomEmojiUpload image = 2 [(buf.validate.field).required = true];
+}
+
+// Newly registered emoji.
+message CreateCustomEmojiResponse {
+  CustomEmoji emoji = 1;
+}
+
+// Replace the complete image without changing identity, name or creator.
+message ReplaceCustomEmojiImageRequest {
+  // Required stable catalogue ID.
+  string custom_emoji_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Required source and optional crop.
+  CustomEmojiUpload image = 2 [(buf.validate.field).required = true];
+}
+
+// Current emoji with new image URLs.
+message ReplaceCustomEmojiImageResponse {
+  CustomEmoji emoji = 1;
+}
+
+// Delete by ID so retries cannot delete a later registration of the name.
+message DeleteCustomEmojiRequest {
+  // Required stable catalogue ID.
+  string custom_emoji_id = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+// Successful deletion releases the name immediately.
+message DeleteCustomEmojiResponse {}
+
+// Signed-in server catalogue. Upload throttling returns RESOURCE_EXHAUSTED
+// with retry guidance. Mutations check current rights on each request.
+service CustomEmojiService {
+  // List all entries in bounded pages, including management-only conflicts.
+  rpc ListCustomEmojis(ListCustomEmojisRequest) returns (ListCustomEmojisResponse) { option idempotency_level = NO_SIDE_EFFECTS; }
+  // Read one entry. Missing IDs return NOT_FOUND.
+  rpc GetCustomEmoji(GetCustomEmojiRequest) returns (GetCustomEmojiResponse) { option idempotency_level = NO_SIDE_EFFECTS; }
+  // Read up to 100 entries. Missing IDs are omitted.
+  rpc BatchGetCustomEmojis(BatchGetCustomEmojisRequest) returns (BatchGetCustomEmojisResponse) { option idempotency_level = NO_SIDE_EFFECTS; }
+  // Requires emoji.create. Bots own their own uploads.
+  rpc CreateCustomEmoji(CreateCustomEmojiRequest) returns (CreateCustomEmojiResponse);
+  // Requires ownership or emoji.manage. Missing IDs return NOT_FOUND.
+  rpc ReplaceCustomEmojiImage(ReplaceCustomEmojiImageRequest) returns (ReplaceCustomEmojiImageResponse);
+  // Requires ownership or emoji.manage. Missing IDs return NOT_FOUND.
+  rpc DeleteCustomEmoji(DeleteCustomEmojiRequest) returns (DeleteCustomEmojiResponse);
+}

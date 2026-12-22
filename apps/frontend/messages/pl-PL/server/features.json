@@ -52,6 +52,10 @@
       "name": "Zgłoszenia",
       "description": "Zgłaszaj wiadomości moderatorom serwera."
     },
+    "customEmoji": {
+      "name": "Własne emoji",
+      "description": "Przesyłaj własne emoji"
+    },
     "roomGroupLayout": {
       "name": "Układ grupy pokoi",
       "description": "Uporządkuj wszystkie pokoje i linki w grupie, którą zarządzasz."

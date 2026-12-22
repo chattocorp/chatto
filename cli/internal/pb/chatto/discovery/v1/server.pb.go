@@ -70,6 +70,10 @@ type GetServerResponse struct {
 	Login *v1.ServerLogin `protobuf:"bytes,2,opt,name=login,proto3" json:"login,omitempty"`
 	// Whether first-run setup is available before normal registration.
 	SetupRequired bool `protobuf:"varint,3,opt,name=setup_required,json=setupRequired,proto3" json:"setup_required,omitempty"`
+	// Active custom emoji used in this profile's description or welcome message.
+	// Each appears once across both fields, regardless of shortcode case.
+	// Treat missing entries as literal text. The profile source stays unchanged.
+	CustomEmojis  []*v1.CustomEmojiDisplay `protobuf:"bytes,4,rep,name=custom_emojis,json=customEmojis,proto3" json:"custom_emojis,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -123,6 +127,13 @@ func (x *GetServerResponse) GetSetupRequired() bool {
 		return x.SetupRequired
 	}
 	return false
+}
+
+func (x *GetServerResponse) GetCustomEmojis() []*v1.CustomEmojiDisplay {
+	if x != nil {
+		return x.CustomEmojis
+	}
+	return nil
 }
 
 // Optional filters for the public feature catalog.
@@ -568,12 +579,13 @@ var File_chatto_discovery_v1_server_proto protoreflect.FileDescriptor
 
 const file_chatto_discovery_v1_server_proto_rawDesc = "" +
 	"\n" +
-	" chatto/discovery/v1/server.proto\x12\x13chatto.discovery.v1\x1a\x1achatto/api/v1/server.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x12\n" +
-	"\x10GetServerRequest\"\xaa\x01\n" +
+	" chatto/discovery/v1/server.proto\x12\x13chatto.discovery.v1\x1a!chatto/api/v1/custom_emojis.proto\x1a\x1achatto/api/v1/server.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x12\n" +
+	"\x10GetServerRequest\"\xf2\x01\n" +
 	"\x11GetServerResponse\x12<\n" +
 	"\aprofile\x18\x01 \x01(\v2\".chatto.api.v1.ServerPublicProfileR\aprofile\x120\n" +
 	"\x05login\x18\x02 \x01(\v2\x1a.chatto.api.v1.ServerLoginR\x05login\x12%\n" +
-	"\x0esetup_required\x18\x03 \x01(\bR\rsetupRequired\"\x99\x01\n" +
+	"\x0esetup_required\x18\x03 \x01(\bR\rsetupRequired\x12F\n" +
+	"\rcustom_emojis\x18\x04 \x03(\v2!.chatto.api.v1.CustomEmojiDisplayR\fcustomEmojis\"\x99\x01\n" +
 	"\x13ListFeaturesRequest\x12\x1b\n" +
 	"\x06locale\x18\x01 \x01(\tH\x00R\x06locale\x88\x01\x01\x12=\n" +
 	"\x18introduced_after_version\x18\x02 \x01(\tH\x01R\x16introducedAfterVersion\x88\x01\x01B\t\n" +
@@ -631,28 +643,30 @@ var file_chatto_discovery_v1_server_proto_goTypes = []any{
 	(*ListNeighborhoodServersResponse)(nil), // 9: chatto.discovery.v1.ListNeighborhoodServersResponse
 	(*v1.ServerPublicProfile)(nil),          // 10: chatto.api.v1.ServerPublicProfile
 	(*v1.ServerLogin)(nil),                  // 11: chatto.api.v1.ServerLogin
-	(*timestamppb.Timestamp)(nil),           // 12: google.protobuf.Timestamp
+	(*v1.CustomEmojiDisplay)(nil),           // 12: chatto.api.v1.CustomEmojiDisplay
+	(*timestamppb.Timestamp)(nil),           // 13: google.protobuf.Timestamp
 }
 var file_chatto_discovery_v1_server_proto_depIdxs = []int32{
 	10, // 0: chatto.discovery.v1.GetServerResponse.profile:type_name -> chatto.api.v1.ServerPublicProfile
 	11, // 1: chatto.discovery.v1.GetServerResponse.login:type_name -> chatto.api.v1.ServerLogin
-	4,  // 2: chatto.discovery.v1.ListFeaturesResponse.features:type_name -> chatto.discovery.v1.ServerFeature
-	10, // 3: chatto.discovery.v1.NeighborhoodServer.profile:type_name -> chatto.api.v1.ServerPublicProfile
-	8,  // 4: chatto.discovery.v1.ListNeighborhoodServersResponse.servers:type_name -> chatto.discovery.v1.NeighborhoodServer
-	12, // 5: chatto.discovery.v1.ListNeighborhoodServersResponse.refreshed_at:type_name -> google.protobuf.Timestamp
-	0,  // 6: chatto.discovery.v1.ServerDiscoveryService.GetServer:input_type -> chatto.discovery.v1.GetServerRequest
-	2,  // 7: chatto.discovery.v1.ServerDiscoveryService.ListFeatures:input_type -> chatto.discovery.v1.ListFeaturesRequest
-	5,  // 8: chatto.discovery.v1.ServerDiscoveryService.ListNeighbors:input_type -> chatto.discovery.v1.ListNeighborsRequest
-	7,  // 9: chatto.discovery.v1.ServerDiscoveryService.ListNeighborhoodServers:input_type -> chatto.discovery.v1.ListNeighborhoodServersRequest
-	1,  // 10: chatto.discovery.v1.ServerDiscoveryService.GetServer:output_type -> chatto.discovery.v1.GetServerResponse
-	3,  // 11: chatto.discovery.v1.ServerDiscoveryService.ListFeatures:output_type -> chatto.discovery.v1.ListFeaturesResponse
-	6,  // 12: chatto.discovery.v1.ServerDiscoveryService.ListNeighbors:output_type -> chatto.discovery.v1.ListNeighborsResponse
-	9,  // 13: chatto.discovery.v1.ServerDiscoveryService.ListNeighborhoodServers:output_type -> chatto.discovery.v1.ListNeighborhoodServersResponse
-	10, // [10:14] is the sub-list for method output_type
-	6,  // [6:10] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	12, // 2: chatto.discovery.v1.GetServerResponse.custom_emojis:type_name -> chatto.api.v1.CustomEmojiDisplay
+	4,  // 3: chatto.discovery.v1.ListFeaturesResponse.features:type_name -> chatto.discovery.v1.ServerFeature
+	10, // 4: chatto.discovery.v1.NeighborhoodServer.profile:type_name -> chatto.api.v1.ServerPublicProfile
+	8,  // 5: chatto.discovery.v1.ListNeighborhoodServersResponse.servers:type_name -> chatto.discovery.v1.NeighborhoodServer
+	13, // 6: chatto.discovery.v1.ListNeighborhoodServersResponse.refreshed_at:type_name -> google.protobuf.Timestamp
+	0,  // 7: chatto.discovery.v1.ServerDiscoveryService.GetServer:input_type -> chatto.discovery.v1.GetServerRequest
+	2,  // 8: chatto.discovery.v1.ServerDiscoveryService.ListFeatures:input_type -> chatto.discovery.v1.ListFeaturesRequest
+	5,  // 9: chatto.discovery.v1.ServerDiscoveryService.ListNeighbors:input_type -> chatto.discovery.v1.ListNeighborsRequest
+	7,  // 10: chatto.discovery.v1.ServerDiscoveryService.ListNeighborhoodServers:input_type -> chatto.discovery.v1.ListNeighborhoodServersRequest
+	1,  // 11: chatto.discovery.v1.ServerDiscoveryService.GetServer:output_type -> chatto.discovery.v1.GetServerResponse
+	3,  // 12: chatto.discovery.v1.ServerDiscoveryService.ListFeatures:output_type -> chatto.discovery.v1.ListFeaturesResponse
+	6,  // 13: chatto.discovery.v1.ServerDiscoveryService.ListNeighbors:output_type -> chatto.discovery.v1.ListNeighborsResponse
+	9,  // 14: chatto.discovery.v1.ServerDiscoveryService.ListNeighborhoodServers:output_type -> chatto.discovery.v1.ListNeighborhoodServersResponse
+	11, // [11:15] is the sub-list for method output_type
+	7,  // [7:11] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_chatto_discovery_v1_server_proto_init() }

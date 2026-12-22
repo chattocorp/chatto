@@ -590,6 +590,8 @@
       "link_preview_media": "GIF-Umwandlung für Linkvorschauen",
       "neighborhood_refresh": "Nachbarschaft aktualisieren",
       "message_body_erasure": "Nachrichteninhalte löschen",
+      "emoji_cleanup": "Emoji-Bereinigung",
+      "emoji_upload_check": "Emoji-Upload prüfen",
       "branding_cleanup": "Serverlogos und Banner bereinigen",
       "asset_cleanup": "Dateibereinigung",
       "call_key_cleanup": "Löschung von Anrufschlüsseln",

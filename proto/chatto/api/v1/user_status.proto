@@ -19,18 +19,22 @@ message CustomUserStatus {
   }];
   // Optional time after which clients should stop showing the status.
   google.protobuf.Timestamp expires_at = 3;
+  // When set, emoji is 💬 for older clients. A deleted ID hides only the image.
+  optional string custom_emoji_id = 4;
 }
 
-// Request to replace the current user's complete custom status. Emoji and text
-// are required. Omitted expires_at removes any previous expiry. Use
+// Request to replace the current user's complete custom status. Provide text and
+// exactly one of emoji and custom_emoji_id. Omitted expires_at removes any previous expiry. Use
 // DeleteCustomStatus to clear the status.
 message SetCustomStatusRequest {
-  // Short emoji marker displayed with the status.
+  // Unicode marker. Supply exactly one of emoji and custom_emoji_id.
   string emoji = 1;
   // User-written status text.
   string text = 2;
   // Optional future time after which clients should stop showing the status.
   google.protobuf.Timestamp expires_at = 3;
+  // For a custom selection send only an existing, non-conflicting ID and leave emoji empty.
+  optional string custom_emoji_id = 4;
 }
 
 // Result of setting the current user's complete custom status.
