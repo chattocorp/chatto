@@ -236,3 +236,27 @@ func TestLateNotificationDeparture(t *testing.T) {
 	require.Len(t, stored, 1)
 	require.Equal(t, "E-1", stored[0].GetSourceEventId())
 }
+
+// TestUniversalRoomRecipientLeft pins that only a suspension counts as a
+// departure of an implicit member. The loss of room.join does not.
+func TestUniversalRoomRecipientLeft(t *testing.T) {
+	f := newBadgeTestFixture(t)
+	f.apply(&evtv1.Event{Event: &evtv1.Event_RoomUniversalChanged{RoomUniversalChanged: &evtv1.RoomUniversalChangedEvent{RoomId: "R1", Universal: true}}})
+	f.apply(&evtv1.Event{Event: &evtv1.Event_UserAccountCreated{UserAccountCreated: &evtv1.UserAccountCreatedEvent{UserId: "U3"}}})
+	occurrence := &notificationv1.NotificationOccurrence{
+		RecipientId: "U3", SourceStreamSequence: f.post("source", "U1", ""),
+		Signal: testNotificationSignal(notificationTestSignalRoomMessage, "R1", "source"),
+	}
+	requireLeft := func(want bool) {
+		t.Helper()
+		require.NoError(t, f.p.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
+			require.Equal(t, want, snapshot.recipientLeft(occurrence))
+			return nil
+		}))
+	}
+	requireLeft(false)
+	f.apply(&evtv1.Event{Event: &evtv1.Event_RbacPermissionDenied{RbacPermissionDenied: rbacRolePermissionDeniedEvent(ScopeRoom, "R1", RoleEveryone, PermRoomJoin)}})
+	requireLeft(false)
+	f.apply(&evtv1.Event{Event: &evtv1.Event_RoomMemberBanned{RoomMemberBanned: &evtv1.RoomMemberBannedEvent{RoomId: "R1", UserId: "U3", Reason: "test"}}})
+	requireLeft(true)
+}

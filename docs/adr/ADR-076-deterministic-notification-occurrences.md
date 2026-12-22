@@ -208,6 +208,8 @@ supersedes, for all kinds of notification.
   consumer. When the recipient leaves the room, or the account is deleted, while
   the job creates an occurrence, the cleanup can miss it. The job therefore
   checks both again after it creates occurrences, and removes those that ended.
+  This includes implicit members of a room that is no longer universal, because
+  their state does not differ from a departure.
   It does not check other ends, such as a deleted message or an ended call.
   Such an occurrence stays hidden until it expires.
 - A set-aside fact does not help when a projection does not advance. The

@@ -270,6 +270,9 @@ Keep the following execution contracts for the Chatto server:
 - **Notification materialization.** The materializer consumer acknowledges EVT
   after it writes its derived state (ADR-076). Its order keeps a retraction
   behind the source that it supersedes. Requests and reads do not wait for it.
+  A crash before
+  acknowledgement replays the source against idempotent output. Once an alert
+  signal exists, Web Push is a separate delivery with a deadline and a job.
   **Updated 2026-12-22 (#4121):** a fact that fails three times becomes a
   `notification_update` job, so that later facts can proceed. The job runs the
   same handler, out of order. It uses the cleanup pool because it is rare and
@@ -278,9 +281,6 @@ Keep the following execution contracts for the Chatto server:
   the shared consumer. The consumer can then pass over a job of that type, which
   stays queued. No stable version has the pool without this type. A later new
   type needs its own consumer, or a new version of the shared consumer.
-  A crash before
-  acknowledgement replays the source against idempotent output. Once an alert
-  signal exists, Web Push is a separate delivery with a deadline and a job.
 - **Reconciliation and backfill.** A pass discovers work by comparing current
   state. LiveKit observations, upload expiry, read boundaries, pending alerts,
   orphan push records, and snapshot eligibility can all change between passes.

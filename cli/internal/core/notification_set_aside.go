@@ -67,14 +67,18 @@ func (m *NotificationMaterializer) runSetAside(ctx context.Context, delivery eve
 	}); err != nil {
 		return err
 	}
+	if len(ended) == 0 {
+		return nil
+	}
 	_, err := occurrences.deleteOccurrences(ctx, ended)
 	return err
 }
 
 // recipientLeft reports whether the recipient's account is deleted, or whether
 // the recipient left the room after the source of the occurrence. A loss of
-// permissions does not count: it only hides a notification. Implicit membership
-// of a universal room can end only through a suspension.
+// permissions does not count: it only hides a notification. Implicit members of
+// a universal room leave through a suspension. They also count as left when the
+// room stops being universal: the state does not differ from a departure.
 func (s *notificationDecisionSnapshot) recipientLeft(occurrence *notificationv1.NotificationOccurrence) bool {
 	userID := occurrence.GetRecipientId()
 	if _, active := s.activeUsers[userID]; !active {
@@ -100,8 +104,8 @@ func (p *NotificationProjection) sourceOccurrences(sourceEventID string) []*noti
 	defer p.RUnlock()
 	var matches []*notificationv1.NotificationOccurrence
 	for _, row := range p.rows.byID {
-		if occurrence := p.rows.occurrence(row); occurrence.GetSourceEventId() == sourceEventID {
-			matches = append(matches, occurrence)
+		if p.rows.sourceEventID(row) == sourceEventID {
+			matches = append(matches, p.rows.occurrence(row))
 		}
 	}
 	return matches
