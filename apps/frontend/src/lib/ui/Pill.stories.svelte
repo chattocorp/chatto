@@ -4,7 +4,7 @@
 
   const componentDescription = `
 Use Pill for compact status, source, or category labels. Pills should describe state rather than
-act like buttons; use ToggleChip or Button when the element changes something.
+act like buttons; use Button or IconButton when the element changes something.
 `.trim();
 
   const { Story } = defineMeta({

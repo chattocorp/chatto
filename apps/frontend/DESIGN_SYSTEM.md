@@ -215,7 +215,7 @@ rows without handles, for example for archived rooms.
 
 | Title outside a pane header or `Panel` | `title-hero`, `title-page`, or `title-section` | Repeating text size and weight recipes |
 | Name for a group of items | `section-label` with a text colour | Repeating `text-xs` uppercase recipes |
-| Status or scope label | `Pill`; `ToggleChip` when independently interactive | One-off colored badges |
+| Status or scope label | `Pill` | One-off colored badges |
 | Inline contextual notice | `Hint` | A panel used as an alert |
 | Short note below a form or action | `Hint` with `plain` | A boxed `Hint` or hand-styled muted paragraph |
 | Transient feedback | `toast` | Persistent inline copy that disappears automatically |
@@ -613,15 +613,9 @@ communicate status.
 Filled buttons use the same quiet finish as the composer: a faint top highlight
 and soft rim over the semantic fill, without a cast shadow. Pressed buttons
 change fill. Ghost buttons stay flat. Disabled buttons have no lighting or raised edge.
-`ToggleChip` uses the same `btn` foundation through `toggle-chip`, including
-compact admin actions. It uses quiet `shell-lighting` without an outer shadow
-so dense action rows stay subtle. Neutral chips use `input-border` to keep
-a visible boundary on grey surfaces. Its labelled form uses the standard button radius;
-its square form uses the compact icon radius.
-Coloured fills retain a matched tonal border. Secondary buttons use a quiet
-`surface-emphasized` fill and transparent border space. Filled buttons and Select fields
-share the `control-raised` finish. Header icons stay flat. Do not add
-local gloss, blur, transparency, or extra shadows.
+Icon-only actions in table rows use `IconButton`, so dense action rows stay
+quiet. Secondary buttons use a quiet `surface-emphasized` fill and transparent
+border space. Filled buttons and Select fields share the `control-raised` finish. Header icons stay flat. Do not add local gloss, blur, transparency, or extra shadows.
 
 Compact standalone composer actions and user-card and participant-card actions, except mode toggles, use
 `CompactActionButton`. Their backgrounds are transparent at rest and show
@@ -701,8 +695,8 @@ or touch sheet. Composer preview requests keep their existing flow.
 ### Inline pills
 
 Use the `inline-pill` utilities for compact actions inside text, including
-entity links, message links, and timestamp buttons. Use `Pill` for status labels
-and `ToggleChip` for selection controls. Ordinary URLs remain text links.
+entity links, message links, and timestamp buttons. Use `Pill` for status
+labels. Ordinary URLs remain text links.
 
 The utilities work with native links and buttons, including generated Markdown
 DOM. Keep navigation, menus, and timestamp dialogs with their existing owners.
