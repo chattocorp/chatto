@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { RoomKind } from '@chatto/client/api/roomDirectory';
+import type { DirectoryRoom } from '$lib/state/server/roomDirectory';
 import type { RoomsListItem } from '$lib/state/server/navigation';
 import {
   catchUpRooms,
   isNewRoom,
   missingProfileItems,
-  recentDirectMessages
+  recentDirectMessages,
+  roomsToJoin
 } from './serverOverview';
 
 function listed(id: string, overrides: Partial<RoomsListItem> = {}): RoomsListItem {
@@ -85,6 +87,71 @@ describe('isNewRoom', () => {
   it('treats unknown or invalid creation times as not new', () => {
     expect(isNewRoom(null, now)).toBe(false);
     expect(isNewRoom('not a date', now)).toBe(false);
+  });
+});
+
+describe('roomsToJoin', () => {
+  const now = Date.parse('2026-11-26T12:00:00Z');
+  function room(name: string, memberCount?: number, daysAgo = 10): DirectoryRoom {
+    return {
+      id: name,
+      name,
+      memberCount,
+      createdAt: new Date(now - daysAgo * 86_400_000).toISOString(),
+      archived: false,
+      isUniversal: false,
+      viewerCanJoinRoom: true
+    };
+  }
+  function invited(name: string): DirectoryRoom {
+    return {
+      ...room(name, 0, 0),
+      viewerInvitation: {
+        id: name,
+        senderId: 's',
+        expiresAt: new Date(now + 1000),
+        viewerCanAccept: true
+      }
+    };
+  }
+  function order(...rooms: DirectoryRoom[]) {
+    return roomsToJoin(rooms, new Intl.Collator('en'), now).map((r) => r.name);
+  }
+
+  it('reserves only two places for new rooms after invitations', () => {
+    expect(
+      order(
+        invited('gdpr'),
+        room('team-10', 0, 2),
+        room('team-11', 0, 1),
+        room('team-12', 0, 0),
+        room('launch', 30, 6),
+        room('memes', 170),
+        room('coffee', 155),
+        room('chess', 4)
+      )
+    ).toEqual(['gdpr', 'team-12', 'team-11', 'memes', 'coffee']);
+  });
+
+  it('breaks time and count ties by name and ranks the other new rooms by size', () => {
+    expect(
+      order(room('z', 40, 1), room('b', 0, 1), room('a', 0, 1), room('y', 40), room('x', 30))
+    ).toEqual(['a', 'b', 'y', 'z', 'x']);
+  });
+
+  it('treats an unknown count as zero and returns a short list as is', () => {
+    expect(order(room('zero', 0), room('unknown'), room('small', 1))).toEqual([
+      'small',
+      'unknown',
+      'zero'
+    ]);
+  });
+
+  it('allows invitations to take the last place ahead of even the newest room', () => {
+    const invitations = ['f', 'e', 'd', 'c', 'b', 'a'].map(invited);
+    const latest = room('latest', 200, 0);
+    expect(order(latest, ...invitations)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(order(latest, ...invitations.slice(2))).toEqual(['a', 'b', 'c', 'd', 'latest']);
   });
 });
 
