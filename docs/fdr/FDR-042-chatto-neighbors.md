@@ -1,7 +1,7 @@
 # FDR-042: Chatto Neighbors
 
 **Status:** Experimental
-**Last reviewed:** 2026-10-27
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -72,6 +72,11 @@ recommendation, not a trust or reciprocal relationship.
   website at `https://chatto.run`. The link opens in a new tab without referrer
   data. The website receives the user's IP address only when they open it.
   An empty standalone catalogue does not contact a default third-party directory.
+  The operator of a standalone frontend can preconfigure servers (FDR-049).
+  The browser contacts these servers at page load, so they see the user's IP
+  address before any user action. When the operator locks the list, the Server
+  Directory is not available, and Neighbors on the server Overview that are
+  not registered have no link.
 - The directory and Neighbors administration share the server profile card.
   Each card reserves a fixed area for its description and scrolls longer text.
   Shared scroll fades indicate text beyond the visible edges.
@@ -144,6 +149,9 @@ recommendation, not a trust or reciprocal relationship.
   request keeps the hostname and offers a retry. Both saved and new server
   links keep the query string when navigating within the web app. Discovery
   receives only the server origin.
+  When the operator locks the server list, a link to a new hostname shows that
+  the server is not available here. It offers no **Add Server** action and
+  sends no request to that server.
 - A user can enter a server address directly when the wanted server is not in
   the directory.
 - Neighbor administration does not contact a Neighbor, on the server or in

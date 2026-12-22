@@ -129,19 +129,20 @@
     }
   },
   "the-client": {
-    "reviewed": "2026-12-01",
+    "reviewed": "2026-12-22",
     "records": {
       "ADR-018": "48db8f14d3be",
       "ADR-025": "b522c60910df",
       "ADR-048": "326c4caf8388",
       "ADR-062": "07b2277fde87",
-      "ADR-074": "4910c43d2eca",
+      "ADR-074": "3ba64ce61bcf",
       "ADR-101": "03b9b617e728",
       "ADR-107": "07ccdac0bbcf",
       "ADR-111": "cadf0d3641ae",
       "ADR-112": "5bd7855cb02b",
       "ADR-116": "da0786550dec",
-      "ADR-130": "0d107afd122b"
+      "ADR-130": "0d107afd122b",
+      "FDR-049": "51bcdc1b2a55"
     }
   },
   "more-than-one-process": {
@@ -176,7 +177,7 @@
     }
   },
   "the-public-api": {
-    "reviewed": "2026-12-05",
+    "reviewed": "2026-12-22",
     "records": {
       "ADR-008": "d92294479305",
       "ADR-042": "705ba8ae978e",
@@ -184,7 +185,7 @@
       "ADR-045": "11eb3833f5c8",
       "ADR-084": "a76b923e17eb",
       "ADR-093": "4cb29864a9a1",
-      "FDR-031": "f2138c6ba5ed"
+      "FDR-031": "95d70d10b885"
     }
   }
 }

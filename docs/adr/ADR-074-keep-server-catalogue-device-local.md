@@ -45,7 +45,11 @@ configured origin server as signed out. It has no Authling-specific cleanup.
 - Multi-server routing and signed-out known servers continue to work on one
   device.
 - A new browser or device starts with an empty catalogue except for an
-  auto-detected origin server; users add or connect servers again.
+  auto-detected origin server; users add or connect servers again. The operator
+  of a standalone frontend can supply preconfigured servers, which the frontend
+  adds signed out on each device
+  ([FDR-049](../fdr/FDR-049-server-gutter.md)). The catalogue stays
+  device-local.
 - The frontend no longer holds an Authling application-data token or TinyBase
   state, reducing its authentication and persistence surface.
 - Old synced registrations are preserved on the upgrading device, but changes

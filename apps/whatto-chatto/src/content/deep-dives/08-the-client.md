@@ -56,7 +56,7 @@ The URL selects the active server. The path segment `-` means the server that se
 
 The server that served the app uses a cookie session. Each other server uses bearer tokens that the app gets through a separate sign-in on that server. Only the active server keeps a WebSocket open. For the other servers, the client opens a short connection at intervals to catch up.
 
-The list of servers that you added is the server catalogue. It stays on your device and is not synchronized through an account (ADR-074). ADR-112 makes the catalogue a part of the web app, not of the package, because a bot only needs to connect to a server. That move is not complete: the package still stores the list on the device.
+The list of your servers is the server catalogue. You add servers to it, and the operator of a standalone web app can also supply some (FDR-049). It stays on your device and is not synchronized through an account (ADR-074). ADR-112 makes the catalogue a part of the web app, not of the package, because a bot only needs to connect to a server. That move is not complete: the package still stores the list on the device.
 
 The client does not store chat data on the device (ADR-107). Messages, member lists, and notification state exist only in memory. Device storage holds the server catalogue, the authentication records, and UI preferences, such as pane widths.
 

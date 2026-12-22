@@ -1,7 +1,7 @@
 # FDR-031: Client–Server Compatibility Discovery
 
 **Status:** Experimental
-**Last reviewed:** 2026-10-30
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -121,7 +121,9 @@ Chatto's pre-1.0 API remains experimental.
   again. When the result allows a connection, the server opens normally.
   The screen stays visible while a new attempt runs. For a remote server, the
   screen also offers **Remove server**, with the same confirmation as the
-  gutter menu. The origin server cannot be removed.
+  gutter menu. The origin server cannot be removed. A listed
+  server in a locked list of preconfigured servers cannot be removed either
+  (FDR-049).
 - The Server Directory allows users to add limited and unknown versions when
   sign-in is available. Versions below the connection threshold still link to
   their own client. Chatto 0.4 servers are the exception. They do not accept

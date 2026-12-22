@@ -45,6 +45,61 @@ An invalid value stops startup. An unset or empty value removes the generated
 metadata file and leaves static serving enabled; the metadata URL returns 404.
 Use a different origin for each deployment. No image rebuild is needed.
 
+## Standalone frontend preconfigured servers
+
+Set these variables on the `chatto-client` container to give each user a list
+of Chatto servers:
+
+| Variable                         | Default | Use                                                                        |
+| -------------------------------- | ------- | -------------------------------------------------------------------------- |
+| `CHATTO_FRONTEND_SERVERS`        | Empty   | Comma-separated HTTPS origins that the frontend adds to the user's servers |
+| `CHATTO_FRONTEND_SERVERS_LOCKED` | `false` | `true`: users cannot add servers and cannot remove the servers in the list |
+
+For example:
+
+```sh
+docker run \
+  -e CHATTO_FRONTEND_ORIGIN=https://chat.example.com \
+  -e CHATTO_FRONTEND_SERVERS=https://sales.example.com,https://support.example.com \
+  -e CHATTO_FRONTEND_SERVERS_LOCKED=true \
+  ghcr.io/chattocorp/chatto-client
+```
+
+**Tell your users about the connections.** At each page load, the browser
+contacts every server in the list before the user does anything. Each of these
+servers receives the user's IP address, also when the user never signs in to it.
+
+Each origin follows the same rules as `CHATTO_FRONTEND_ORIGIN`. Do not put
+spaces or empty entries in the list. Startup removes duplicates and keeps the
+order. Startup stops for an invalid origin, for a lock value other than `true`
+or `false`, and for a lock without servers. An empty lock value is also invalid.
+
+Before you deploy the list, check these conditions for sign-in:
+
+- Each origin must be the origin of the `webserver.url` setting of that
+  server. With a different address, such as an alias, sign-in fails.
+- Set `CHATTO_FRONTEND_ORIGIN`. Without it, startup shows a warning and users
+  cannot sign in to the servers.
+- Each server must be able to fetch the client metadata of the frontend at a
+  public network address. Servers reject private addresses, so users cannot
+  sign in from a frontend that has only a private address. See
+  [issue #4126](https://github.com/chattocorp/chatto/issues/4126).
+
+The frontend adds missing servers at each page load, signed out. Without the
+lock, a server that a user removes stays removed on that device until the user
+adds it again. With the lock, the frontend always adds it again.
+
+The lock changes only the interface of this frontend. It is not access control:
+users can connect to any server with a different frontend. Use the settings of
+each server to control who can sign in.
+
+When you remove a server from the list, it stays on devices that already have
+it. Users can remove it, also when the list is locked. The same applies to
+servers that users added before you locked the list.
+
+These settings apply only to the `chatto-client` image. They do not change the
+frontend that a Chatto server includes, or the desktop and mobile apps.
+
 ## Standalone frontend link previews
 
 The entrypoint also writes the page title, description, OpenGraph tags, and
@@ -78,7 +133,8 @@ docker run --read-only --tmpfs /var/cache/nginx --tmpfs /var/run ghcr.io/chattoc
 ```
 
 Run `sh docker/frontend-entrypoint_test.sh` to check metadata generation,
-link-preview rendering, input validation, restart cleanup, and command
-forwarding. Run `sh docker/frontend-image_test.sh <image>` to check a built
-image on a read-only root file system. CI runs it on the amd64 image before
-it publishes a main-branch or release image.
+preconfigured servers, link-preview rendering, input validation, restart
+cleanup, and command forwarding. Run
+`sh docker/frontend-image_test.sh <image>` to check a built image on a
+read-only root file system. CI runs it on the amd64 image before it publishes
+a main-branch or release image.
