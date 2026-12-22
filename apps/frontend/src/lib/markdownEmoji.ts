@@ -19,12 +19,22 @@ function appendEmojiText(state: StateCore, token: Token, previous: string, resul
 
   for (const match of emojiShortcodes(previous + token.content)) {
     // The preceding character checks the boundary; it is not part of this token.
-    if (match.start < previous.length || match.resolution.kind === 'unknown') continue;
+    if (match.start < previous.length) continue;
+    const resolution = match.resolution;
+    if (
+      resolution.kind === 'unknown' &&
+      (!state.env.customEmojis || !/^[a-zA-Z0-9_-]{2,64}$/.test(resolution.name))
+    )
+      continue;
     const matchStart = match.start - previous.length;
     const matchEnd = match.end - previous.length;
     appendText(matchStart);
-    const emoji = new state.Token('emoji_shortcode', '', 0);
-    emoji.content = match.resolution.emoji;
+    const emoji = new state.Token(
+      resolution.kind === 'unicode' ? 'emoji_shortcode' : 'custom_emoji',
+      '',
+      0
+    );
+    emoji.content = resolution.kind === 'unicode' ? resolution.emoji : resolution.name;
     emoji.markup = token.content.slice(matchStart, matchEnd);
     emoji.level = token.level;
     result.push(emoji);
@@ -70,5 +80,10 @@ function emojiCoreRule(state: StateCore): void {
 /** Adds built-in emoji rendering to full and inline Markdown surfaces. */
 export function emojiPlugin(md: MarkdownIt): void {
   md.core.ruler.after('text_join', 'emoji_shortcode', emojiCoreRule);
+  // Keep the original text until the owning server's catalogue is ready.
+  md.renderer.rules.custom_emoji = (tokens, index) => {
+    const name = md.utils.escapeHtml(tokens[index].content);
+    return `<span data-custom-emoji="${name}">:${name}:</span>`;
+  };
   md.renderer.rules.emoji_shortcode = (tokens, index) => md.utils.escapeHtml(tokens[index].content);
 }

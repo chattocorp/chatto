@@ -631,9 +631,12 @@ function initialize(): void {
  * Renders inline formatting and safe links on one line, without block markup.
  * `@handle` stays plain text.
  */
-export function renderInlineMarkdown(body: string): string {
+export function renderInlineMarkdown(
+  body: string,
+  { customEmojis = false }: Pick<RenderMarkdownOptions, 'customEmojis'> = {}
+): string {
   initialize();
-  return md!.renderInline(body.replace(/[\r\n]+/g, ' '));
+  return md!.renderInline(body.replace(/[\r\n]+/g, ' '), { customEmojis });
 }
 
 /**
@@ -656,6 +659,8 @@ export type RenderMarkdownOptions = {
    * mentions; the default leaves `@handle` as plain text.
    */
   mentions?: boolean;
+  /** Mark possible server emoji for live resolution in MarkdownHtml. */
+  customEmojis?: boolean;
 };
 
 /**
@@ -663,7 +668,7 @@ export type RenderMarkdownOptions = {
  */
 export async function renderMarkdown(
   body: string,
-  { mentions = false }: RenderMarkdownOptions = {}
+  { mentions = false, customEmojis = false }: RenderMarkdownOptions = {}
 ): Promise<string> {
   try {
     await ensureFenceLanguagesLoaded(
@@ -671,7 +676,11 @@ export async function renderMarkdown(
     );
     initialize();
 
-    const env = { [MENTIONS_ENV_KEY]: mentions, [ansiArtKey]: new Map<Token, string>() };
+    const env = {
+      customEmojis,
+      [MENTIONS_ENV_KEY]: mentions,
+      [ansiArtKey]: new Map<Token, string>()
+    };
     const tokens = md!.parse(body, env);
     // Work from parsed fences so quoted/list blocks work and inline examples do
     // not load the terminal parser. Keep the results local to this render call.

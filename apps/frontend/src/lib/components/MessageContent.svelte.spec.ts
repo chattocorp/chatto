@@ -1060,3 +1060,69 @@ it('hands explicit mailto links to the browser mail handler', async () => {
   expect(preventedByMessage).toBe(false);
   expect(window.open).not.toHaveBeenCalled();
 });
+
+describe('custom emoji in message prose', () => {
+  it('updates mounted messages, respects motion settings and keeps the original fallback', async () => {
+    const { CustomEmoji } = await import('@chatto/api-types/api/v1/custom_emojis_pb');
+    const { userPreferences } = await import('$lib/state/userPreferences.svelte');
+    const motion = vi.spyOn(userPreferences, 'reducedMotion', 'get').mockReturnValue(false);
+    // Keep requests in the browser fixture and load a real one-pixel image.
+    const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!;
+    const set = vi.spyOn(HTMLImageElement.prototype, 'src', 'set').mockImplementation(function (
+      this: HTMLImageElement,
+      url: string
+    ) {
+      this.dataset.request = url;
+      src.set!.call(this, 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==');
+    });
+    const source = (imageUrl: string) => ({
+      connection: { connectBaseUrl: window.location.origin + '/api/connect' },
+      customEmojis: {
+        byName: new Map([
+          [
+            'mycat',
+            new CustomEmoji({
+              display: { name: 'MyCat', imageUrl, stillUrl: '/assets/emoji/id/still' }
+            })
+          ]
+        ])
+      }
+    });
+    const view = render(MessageContent, {
+      body: '**:mYcAt:** `:mycat:` :absent: :wave:',
+      emojiSource: null
+    });
+    const image = () => view.container.querySelector('strong img') as HTMLImageElement | null;
+    try {
+      await expect.poll(() => view.container.querySelector('strong')?.textContent).toBe(':mYcAt:');
+      const strong = view.container.querySelector('strong');
+      await view.rerender({ emojiSource: source('/assets/emoji/id/first') });
+      await expect.poll(() => image()?.naturalWidth).toBe(1);
+      expect(image()?.alt).toBe(':mYcAt:');
+      expect(image()?.dataset.request).toBe(window.location.origin + '/assets/emoji/id/first');
+      expect(view.container.querySelector('code')?.textContent).toBe(':mycat:');
+      expect(view.container.textContent).toContain(':absent: 👋');
+      expect(view.container.querySelector('strong')).toBe(strong);
+      const old = image()!;
+      await view.rerender({ emojiSource: source('/assets/emoji/id/second') });
+      old.dispatchEvent(new Event('error'));
+      expect(image()?.dataset.request).toContain('/assets/emoji/id/second');
+      motion.mockReturnValue(true);
+      await view.rerender({ emojiSource: source('/assets/emoji/id/second') });
+      expect(image()?.dataset.request).toContain('/assets/emoji/id/still');
+      image()!.dispatchEvent(new Event('error'));
+      expect(strong?.textContent).toBe(':mYcAt:');
+      motion.mockReturnValue(false);
+      await view.rerender({ emojiSource: source('https://unrelated.example/assets/emoji/id/bad') });
+      expect(image()).toBeNull();
+      await view.rerender({ emojiSource: source('/assets/emoji/id/new') });
+      expect(image()).toBeTruthy();
+      await view.rerender({ emojiSource: null });
+      expect(strong?.textContent).toBe(':mYcAt:');
+    } finally {
+      view.unmount();
+      set.mockRestore();
+      motion.mockRestore();
+    }
+  });
+});

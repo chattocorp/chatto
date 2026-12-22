@@ -12,6 +12,7 @@ This component also owns link navigation, code copy actions, and footnote naviga
 targets are unique to each component, including when callers reuse rendered HTML.
 -->
 <script lang="ts">
+  import { updateCustomEmojis, type EmojiImage } from '$lib/markdownCustomEmojis';
   import { m } from '$lib/i18n/messages';
   import { trustedMarkdownHtml, parseTrustedMarkdownHtml } from '$lib/security/trustedHtml';
   import { renderArtifactFallback } from '$lib/markdown';
@@ -25,10 +26,13 @@ targets are unique to each component, including when callers reuse rendered HTML
 
   let {
     html,
+    emojiImage,
     artifactOwner,
     enhanceLink
   }: {
     html: string;
+    /** Trusted image URLs for the server that owns the Markdown. */
+    emojiImage?: EmojiImage;
     /** Loaded message identity; images and layouts can survive virtualized row remounts. */
     artifactOwner?: object;
     /** Optional message-owned enhancement; its lifetime follows this rendered HTML. */
@@ -39,6 +43,12 @@ targets are unique to each component, including when callers reuse rendered HTML
   // Parent metadata updates can invalidate prop getters while their values stay
   // equal. Compare the values before creating another artifact attachment.
   const markup = $derived(html);
+  // The catalogue can arrive after parsing. Do not remount code frames or links.
+  function attachCustomEmojis(root: HTMLDivElement) {
+    if (markup.includes('data-custom-emoji=')) {
+      updateCustomEmojis(root, emojiImage);
+    }
+  }
   const previewOwner = $derived(artifactOwner);
   const trusted = $derived(trustedMarkdownHtml(scopeFootnotes(markup)));
 
@@ -133,6 +143,7 @@ targets are unique to each component, including when callers reuse rendered HTML
 
 <div
   class="markdown-html contents"
+  {@attach attachCustomEmojis}
   {@attach attachMarkdownActions}
   {@attach attachCodeFrames(markup, footnoteScope, showArtifactSource, previewOwner)}
   {@attach attachCodeScrollFades(markup)}

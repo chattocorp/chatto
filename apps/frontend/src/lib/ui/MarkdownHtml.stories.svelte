@@ -12,12 +12,18 @@
 <script lang="ts">
   import { renderMarkdown } from '$lib/markdown';
 
+  const party =
+    'data:image/svg+xml,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#6246cc"/><path d="M8 17l6 6 11-13" fill="none" stroke="white" stroke-width="4"/></svg>'
+    );
   const emojiHtml = renderMarkdown(
     'Hello :wave: **Great work :+1:** :heart:\n\n' +
-      '> A quoted :rocket: and an unknown :custom-party:.\n\n' +
+      '> A quoted :rocket: and a custom :PartyCheck:. Unknown :missing:.\n\n' +
       'Literal code: `:wave:`. Unicode still works: 👋.\n\n' +
       'Boundaries: omg:poop:foo stays literal. (:poop:)! :wave::heart:\n\n' +
-      '[:heart: Documentation](https://example.com/:wave:)'
+      '[:heart: Documentation](https://example.com/:wave:)',
+    { customEmojis: true }
   );
 
   const tableHtml = renderMarkdown(`| Release | Status | Owner | Compatibility | Notes |
@@ -148,7 +154,10 @@ Three tasks, two still open.`);
   <div class="w-xl max-w-full rounded-md border border-border bg-surface p-3">
     <div class="prose max-w-none min-w-0">
       {#await emojiHtml then html}
-        <MarkdownHtml {html} />
+        <MarkdownHtml
+          {html}
+          emojiImage={(name) => (name.toLowerCase() === 'partycheck' ? party : undefined)}
+        />
       {/await}
     </div>
   </div>

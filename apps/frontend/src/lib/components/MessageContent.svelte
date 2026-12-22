@@ -20,6 +20,10 @@
   import { getAllContexts } from 'svelte';
   import { enhanceEntityLinks } from './messages/enhanceEntityLinks';
 
+  import { hasServerScope, useServerScope } from '$lib/state/server/scope.svelte';
+  import { userPreferences } from '$lib/state/userPreferences.svelte';
+  import { emojiImages, type EmojiSource } from '$lib/markdownCustomEmojis';
+  const scope = hasServerScope() ? useServerScope() : undefined;
   const enhanceLink = enhanceEntityLinks(getAllContexts());
 
   const fallbackTimestampSettings: TimeFormatSettings = {
@@ -38,6 +42,7 @@
 
   let {
     body,
+    emojiSource = scope?.store,
     artifactOwner,
     members = [],
     mentionStore,
@@ -50,6 +55,8 @@
     onMentionClick
   }: {
     body: string;
+    /** Cross-server previews must supply their own source, or null. */
+    emojiSource?: EmojiSource | null;
     /** Loaded message identity that owns reusable images and diagram layouts. */
     artifactOwner?: object;
     members?: RoomMember[];
@@ -155,7 +162,7 @@
   const sourceBody = $derived(body);
   const markdown = $derived.by(() => {
     getLocale();
-    return renderMd(sourceBody, { mentions: true });
+    return renderMd(sourceBody, { mentions: true, customEmojis: true });
   });
 
   /** Apply current message metadata without replacing unchanged Markdown DOM. */
@@ -238,7 +245,12 @@
       timestampLocale
     )}
     {#if html !== null}
-      <MarkdownHtml {html} {enhanceLink} {artifactOwner} />
+      <MarkdownHtml
+        {html}
+        emojiImage={emojiImages(emojiSource, userPreferences.reducedMotion)}
+        {enhanceLink}
+        {artifactOwner}
+      />
     {:else}
       {body}
     {/if}

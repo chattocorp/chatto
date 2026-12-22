@@ -332,6 +332,7 @@
   &
     img:not(
       [data-canvas-image],
+      [data-custom-emoji] img,
       .entity-link img,
       .link-hover-card img,
       .preview-frame img,

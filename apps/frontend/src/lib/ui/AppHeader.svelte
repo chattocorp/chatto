@@ -43,7 +43,8 @@
 
   // The MOTD and the connection warning follow the active server. Without a
   // server in the URL, the active server is the origin.
-  const motd = $derived(serverRegistry.tryGetStore(getActiveServer())?.serverInfo.motd);
+  const motdStore = $derived(serverRegistry.tryGetStore(getActiveServer()));
+  const motd = $derived(motdStore?.serverInfo.motd);
   // A server without a signed-in user has no connection to warn about.
   const connectionWarning = $derived.by(() => {
     const serverId = getActiveServer();
@@ -220,6 +221,7 @@
   {#if motd}
     <MotdContent
       {motd}
+      emojiSource={motdStore}
       enhanceLink={enhanceMotdLink}
       onclick={() => pushState('', { modal: { type: 'motd', motd } })}
     />
