@@ -3,6 +3,14 @@
 **Status:** Accepted
 **Date:** 2026-08-30
 
+> **Amended 2026-12-22:** At start, the server completes room deletions that an
+> older writer committed without the group removal. It appends the missing
+> `RoomRemovedFromGroupEvent` only if the room is absent from the catalog and EVT
+> has its `RoomDeletedEvent`. The append guards the `evt.group.>` tail and the
+> whole stream, so concurrent starts and other writers are safe. A reference
+> without a deletion event stays. After repeated conflicts, the repair waits for
+> a later start. New deletions still commit both facts in one batch.
+
 ## Context
 
 Room groups, room membership in groups, and sidebar ordering are durable EVT

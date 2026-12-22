@@ -253,8 +253,7 @@ func TestAdminRoomGroupLayoutLegacyDeletion(t *testing.T) {
 	kept, err := c.CreateRoom(ctx, SystemActorID, KindChannel, group.Id, "kept", "")
 	require.NoError(t, err)
 	// Reproduce a deletion committed before the group removal (ADR-086).
-	_, err = layout.rooms.appendDirectoryEventually(ctx, c.EventPublisher, evtstream.RoomAggregate(deleted.Id), newEvent(SystemActorID, roomDeletedEvent(deleted.Id)))
-	require.NoError(t, err)
+	deleteCatalogRoomOnly(t, ctx, c, deleted.Id)
 	before, err := c.EventPublisher.LastStreamSeq(ctx)
 	require.NoError(t, err)
 	result, err := layout.GetRoomGroupLayout(ctx, user.Id, group.Id)
@@ -270,14 +269,23 @@ func TestAdminRoomGroupLayoutLegacyDeletion(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, before, after)
 
-	// A group with only the stale reference looks empty but still cannot be deleted.
-	require.NoError(t, layout.DeleteSidebarLink(ctx, SystemActorID, link.Id))
-	_, err = layout.rooms.appendDirectoryEventually(ctx, c.EventPublisher, evtstream.RoomAggregate(kept.Id), newEvent(SystemActorID, roomDeletedEvent(kept.Id)))
+	require.NoError(t, c.ensureChannelRoomsAreInAGroup(ctx))
+	stored, err = layout.GetRoomGroup(ctx, group.Id)
 	require.NoError(t, err)
+	require.Equal(t, result.Group.RoomIds, stored.RoomIds)
+	require.Equal(t, sidebarEntryKeys(result.Group.Entries), sidebarEntryKeys(stored.Entries))
+	require.Empty(t, layout.rooms.roomGroupForRoom(deleted.Id))
+	require.ErrorIs(t, layout.AdminDeleteRoomGroup(ctx, user.Id, group.Id), ErrRoomGroupHasRooms)
+
+	// A group with only a stale reference cannot be deleted until repair.
+	require.NoError(t, layout.DeleteSidebarLink(ctx, SystemActorID, link.Id))
+	deleteCatalogRoomOnly(t, ctx, c, kept.Id)
 	result, err = layout.GetRoomGroupLayout(ctx, user.Id, group.Id)
 	require.NoError(t, err)
 	require.Empty(t, result.Group.Entries)
 	require.ErrorIs(t, layout.AdminDeleteRoomGroup(ctx, user.Id, group.Id), ErrRoomGroupHasRooms)
+	require.NoError(t, c.ensureChannelRoomsAreInAGroup(ctx))
+	require.NoError(t, layout.AdminDeleteRoomGroup(ctx, user.Id, group.Id))
 }
 
 func TestAdminRoomGroupLayoutRejectsWrongKind(t *testing.T) {
@@ -293,6 +301,8 @@ func TestAdminRoomGroupLayoutRejectsWrongKind(t *testing.T) {
 	require.NoError(t, err)
 	_, err = layout.appendGroupLayoutMutation(ctx, evtstream.GroupAggregate(group.Id), newEvent(SystemActorID, roomAddedToGroupEvent(group.Id, dm.Id)), func() error { return nil })
 	require.NoError(t, err)
+	require.NoError(t, c.ensureChannelRoomsAreInAGroup(ctx))
+	require.Equal(t, group.Id, layout.rooms.roomGroupForRoom(dm.Id))
 	result, err := layout.GetRoomGroupLayout(ctx, user.Id, group.Id)
 	require.ErrorContains(t, err, "non-channel")
 	require.Nil(t, result)
