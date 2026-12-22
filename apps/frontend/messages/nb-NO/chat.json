@@ -13,8 +13,8 @@
       "confirmation": "I 15 minutter aktiverer dette tilleggstillatelsene du har fått på denne serveren."
     },
     "notifications": {
-      "all_notifications": "Alle varsler",
-      "all_types": "Alle typer",
+      "all_notifications": "Alle",
+      "all_types": "Alle",
       "filter_status": "Status",
       "filter_type": "Type",
       "reactions": "Reaksjoner",

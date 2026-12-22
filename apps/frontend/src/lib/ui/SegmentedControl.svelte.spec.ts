@@ -93,4 +93,42 @@ describe('SegmentedControl', () => {
     await userEvent.keyboard('{ArrowRight}');
     expect(onchange).toHaveBeenCalledWith('newest');
   });
+
+  it.each(['ltr', 'rtl'])('keeps the selected option in view in a narrow %s track', async (dir) => {
+    const long = ['First option', 'Second option', 'Third option', 'Fourth option'].map(
+      (label) => ({ value: label, label })
+    );
+    const target = document.body.appendChild(document.createElement('div'));
+    target.dir = dir;
+    target.style.width = '200px';
+    const props = { label: 'Type', options: long, onchange: vi.fn() };
+    const rendered = render(SegmentedControl, {
+      target,
+      props: { ...props, value: 'Fourth option' }
+    });
+    const track = target.querySelector<HTMLElement>('[role="radiogroup"]')!;
+    const indicator = track.querySelector('.segmented-selection')!;
+
+    for (const value of ['Fourth option', 'First option', 'Third option']) {
+      await rendered.rerender({ ...props, value });
+      await expect
+        .poll(() => {
+          const bounds = track.getBoundingClientRect();
+          const option = track.querySelector('input:checked')!.getBoundingClientRect();
+          return option.left >= bounds.left && option.right <= bounds.right;
+        })
+        .toBe(true);
+      await expect
+        .poll(() =>
+          Math.abs(
+            indicator.getBoundingClientRect().left -
+              track.querySelector('input:checked')!.getBoundingClientRect().left
+          )
+        )
+        .toBeLessThan(1);
+    }
+    expect(track.scrollWidth).toBeGreaterThan(track.clientWidth);
+    await rendered.unmount();
+    target.remove();
+  });
 });

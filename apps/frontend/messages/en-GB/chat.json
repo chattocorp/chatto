@@ -13,8 +13,8 @@
       "confirmation": "For 15 minutes, this enables the additional permissions assigned to you on this server."
     },
     "notifications": {
-      "all_notifications": "All notifications",
-      "all_types": "All types",
+      "all_notifications": "All",
+      "all_types": "All",
       "filter_status": "Status",
       "filter_type": "Type",
       "reactions": "Reactions",

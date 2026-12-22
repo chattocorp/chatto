@@ -13,8 +13,8 @@
       "confirmation": "Αυτό ενεργοποιεί για 15 λεπτά τα πρόσθετα δικαιώματα που σας έχουν εκχωρηθεί σε αυτόν τον διακομιστή."
     },
     "notifications": {
-      "all_notifications": "Όλες οι ειδοποιήσεις",
-      "all_types": "Όλοι οι τύποι",
+      "all_notifications": "Όλες",
+      "all_types": "Όλοι",
       "filter_status": "Κατάσταση",
       "filter_type": "Τύπος",
       "reactions": "Αντιδράσεις",
