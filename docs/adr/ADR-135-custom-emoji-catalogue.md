@@ -16,7 +16,7 @@ Use one server-wide emoji aggregate. Store only durable catalogue facts in EVT. 
 
 ### Server projection
 
-Make the catalogue a component of `ServerContentView` (ADR-089). Capture the metadata and sync cursor together under its apply barrier. Index active entries by stable ID and ASCII lowercase name. Preserve the registered spelling. Use the same folded key to reserve built-in names and aliases. Recompute conflicts on catalogue upgrades. Suppress conflicting custom resolution while retaining the entry for management. Keep built-in matching case-sensitive. Check registration against the built-in catalogue including aliases and the current aggregate projection. Append with the expected aggregate sequence. After a conflict, catch up and repeat validation. Wait for the local `ServerContentView` projector to apply the write before returning success.
+Make the catalogue a component of `ServerContentView` (ADR-089). Capture each page under its apply barrier after satisfying the requested minimum cursor. Index active entries by stable ID and ASCII lowercase name. Preserve the registered spelling. Use the same folded key to reserve built-in names and aliases. Recompute conflicts on catalogue upgrades. Suppress conflicting custom resolution while retaining the entry for management. Keep built-in matching case-sensitive. Check registration against the built-in catalogue including aliases and the current aggregate projection. Append with the expected aggregate sequence. After a conflict, catch up and repeat validation. Wait for the local `ServerContentView` projector to apply the write before returning success.
 
 Resolve ownership from the creator account, including a bot account directly. Derive loss of ownership from account deletion during live processing and replay. Drop the creator link in the current view and restrict further management to `emoji.manage`. Do not cascade deletion or transfer rights to a bot's human owner.
 
@@ -28,7 +28,7 @@ Apply the shared limiter (ADR-131) before processing. Use one account bucket for
 
 Reuse the existing GIF inspection and decoding safeguards. Share improvements with attachments while keeping emoji limits and attachment video policies separate. Verify format and dimensions from the data. Bound frame count and full canvas width × height × frame count before decoding all frames. Composite frames before applying a common crop or fit. Preserve timing, transparency and looping without video processing. Strip extraneous metadata, generate a still from the first displayed frame and discard the original.
 
-Write processed images and still previews to the currently configured asset backend (ADR-021). Record the storage pointer for each object. Read and delete through that object's recorded backend even after configuration changes. Do not migrate existing assets automatically.
+Write processed images and still previews to the currently configured asset backend (ADR-021). Record the storage pointer for each object, including the actual S3 bucket. Resolve public image requests through the current catalogue entry and its version. Probing storage by object ID alone can serve an obsolete image or use the wrong bucket. Read and delete through that object's recorded backend even after configuration changes. Do not migrate existing assets automatically.
 
 Store the assets before committing creation or replacement. Publish only committed entries. Reconcile abandoned uploads against committed references after a grace period. Resolve uncertain writes before cleanup. After deletion or replacement, stop serving obsolete references and retry cleanup idempotently. Never remove the previous image before a replacement commits. Replay must rebuild metadata without downloading images or repeating storage side effects.
 
@@ -36,15 +36,26 @@ Store the assets before committing creation or replacement. Publish only committ
 
 Project a public allowlist of names, image links and required display metadata for the entire active catalogue. Use bounded pages for public reads. Serve cacheable images and stills with versioned URLs. Never expose storage pointers, creator data, timestamps or management fields in this view. Use the same resolver for pre-registration content and signed-in messages. Cached copies can outlive deletion.
 
+### Protobuf contracts
+
+- In the stored EVT union, propose tags 960–962 for `CustomEmojiCreatedEvent`, `CustomEmojiImageReplacedEvent` and `CustomEmojiDeletedEvent`. Use the creation actor as owner. Each fact carries the stable ID and immutable name for audit. Creation and replacement embed a processed `AssetRecord` and, for animation, a still. Omit the original filename.
+- `ServerDiscoveryService.ListPublicCustomEmojis` returns only `CustomEmojiDisplay` (name, image URL, optional still URL). Resolve up to 100 names at once or page by exclusive folded name, up to 100 entries. Never resolve a different server's description against the local catalogue.
+- Authenticated `CustomEmojiService` offers List, Get, BatchGet, Create, ReplaceImage and Delete operations. The canonical resource adds ID, optional creator ID, creation time, built-in conflict and viewer-specific replacement and deletion availability. Commands recheck authority. Reuse `ImageUpload` with an optional square in oriented source pixels. Use stable IDs for mutations of existing entries.
+- Realtime protocol 4 uses three independent public payloads (proposed tags 77–79), each with only the affected ID. Older clients can skip these variants and retain their cursor. Do not send storage records, viewer-specific resources or the full catalogue in realtime frames.
+
 ### Client projection
 
-Sync active metadata in bounded batches at one consistent cursor. Apply subsequent semantic additions, replacements and removals in the shared client store for that server. Resume after reconnect or replace the catalogue from a fresh sync if the cursor expires. Clear it on account reset. Keep image bytes out of sync payloads and load them on demand.
+Subscribe first. Buffer changes after the caught-up cursor. List up to 500 entries per page in stable ID order with an exclusive `after_id`. Send the same `Chatto-Realtime-Minimum-Cursor` on each page. This is a lower bound. Pages can include later changes. Stage the results, reconcile buffered changes in order and prevent late reads from restoring deleted IDs. Resume after reconnect or restart the list if recovery fails. Clear the store on account reset.
+
+Hydrate additions and replacements with BatchGet (up to 100 IDs) at the event's minimum cursor. Remember the old name before removing a deleted ID. Registration and deletion can merge or split groups. Refetch affected loaded reactions because preview user IDs cannot establish distinct counts. Refresh action availability on permission changes and clear creator links on account deletion. Load images on demand.
 
 Key custom status selections, recent emoji and recent quick reactions by server and stable ID. A replacement refreshes those images. A deletion invalidates the selections without clearing status text. Reusing the name cannot restore them.
 
-Keep the status write requirement for both text and an emoji (FDR-022). Resolve the selected ID on reads. After deletion, updated clients display text without an image until the status expires, changes or is cleared. Preserve the required legacy emoji field. Propose a neutral Unicode marker (💬) for older clients for both active and deleted custom selections. Verify this fallback and the additive ID representation during protocol review.
+Add optional `custom_emoji_id` at tag 4 in `SetCustomStatusRequest` and both public and stored `CustomUserStatus`. Require text and exactly one of a Unicode emoji or a selectable ID. Send an empty legacy emoji with an ID so an older server rejects the write instead of saving a placeholder. Store and return 💬 in the legacy field for a custom selection. An older client can turn that marker into a literal emoji when it saves edits.
 
-The frontend derives picker results, autocomplete, management and rendering from this store. Refresh rendered messages when the catalogue changes. Preserve readable shortcode fallbacks. Advertise support through `ServerDiscoveryService.ListFeatures` with a localized name and description. Hide creation controls when support is absent. Verify old clients can consume the sync and realtime changes before choosing the wire representation.
+Keep returning the ID after catalogue deletion. Once the catalogue is loaded, hide the missing image and retain text and expiry. A built-in name conflict blocks new selections but leaves existing ID-based statuses unambiguous.
+
+Keep `ListFeatures` advisory. Gate the bundled client by the server release that introduces support and handle `UNIMPLEMENTED` with literal shortcodes and unavailable controls. Preserve the existing connection floor.
 
 ## Consequences
 
