@@ -79,4 +79,4 @@ See [`.agents/skills/fdr/SKILL.md`](../../.agents/skills/fdr/SKILL.md) for the F
 | [FDR-067](FDR-067-emergency-lockdown.md)                    | Emergency Lockdown                    | Proposed     | 2026-12-02    |
 | [FDR-068](FDR-068-message-reports.md)                       | Message Reports                       | Proposed     | 2026-12-02    |
 | [FDR-069](FDR-069-delayed-message-erasure.md)               | Delayed Message Erasure               | Proposed     | 2026-12-02    |
-| [FDR-070](FDR-070-custom-emoji.md)                          | Custom Emoji                          | Proposed     | 2026-12-22    |
+| [FDR-071](FDR-071-custom-emoji.md)                          | Custom Emoji                          | Proposed     | 2026-12-22    |

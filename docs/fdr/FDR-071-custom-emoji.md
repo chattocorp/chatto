@@ -1,4 +1,4 @@
-# FDR-070: Custom Emoji
+# FDR-071: Custom Emoji
 
 **Status:** Proposed
 **Last reviewed:** 2026-12-22
@@ -21,7 +21,7 @@ Members can add images to their server and use them by name in messages and reac
 
 ### 1. Reserve built-in names
 
-**Decision:** Each server has its own names. Reject duplicates and every built-in name and alias, including `heart` and `+1`. Offer creation and deletion only in the first version.
+**Decision:** Each server has its own names. Proposed syntax is 2–64 lowercase ASCII letters, digits, underscores or hyphens. Match exactly. Reserve built-in names and aliases also in lowercase. Reject duplicates and every built-in name and alias, including `heart` and `+1`. Offer creation and deletion only in the first version.
 
 **Why:** Members can rely on built-in shortcodes across servers. Another server can use the same custom name for a different image.
 
@@ -29,7 +29,7 @@ Members can add images to their server and use them by name in messages and reac
 
 ### 2. Separate creation from moderation
 
-**Decision:** Follow the ownership model in FDR-038. Creators can delete their own emoji even after they lose permission to upload. Managers can delete any emoji.
+**Decision:** Use only the distinction between creation and management from FDR-038. Bot account deletion and ownership transfer rules do not apply by analogy. Creators can delete their own emoji even after they lose permission to upload. Managers can delete any emoji.
 
 **Why:** Operators can delegate moderation independently of uploads.
 
@@ -44,8 +44,10 @@ Members can add images to their server and use them by name in messages and reac
 
 ## Open Questions
 
+- What happens when the creator deletes their account? The proposal is to keep the emoji, show a deleted creator and require `emoji.manage` for deletion. If bots can upload, should the bot or its human owner own the emoji?
+- What per-server count or sync size limit keeps the initial catalogue bounded?
 - Can a deleted name be reused? Reserving it prevents a replacement from changing old messages but consumes names permanently. Decide how to treat earlier literal shortcodes, imported reactions and future additions to the built-in catalogue.
-- Test these candidate limits with real GIFs before adoption. Accept PNG, JPEG, static WebP and GIF up to 2 MiB and 2048 × 2048 pixels. Fit inside 128 × 128 pixels without stretching or enlarging. Target PNG or animated GIF up to 256 KiB and at most 100 frames. Set a separate decoded pixel budget.
+- Test these candidate limits with real GIFs before adoption. Accept PNG, JPEG, static WebP and GIF up to 2 MiB and 2048 × 2048 pixels. Fit inside 128 × 128 pixels without stretching or enlarging. Target PNG or animated GIF up to 256 KiB and at most 100 frames. Reject output above either limit. Set a separate decoded pixel budget.
 
 ## Related
 
