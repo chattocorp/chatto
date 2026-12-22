@@ -69,10 +69,16 @@ docker run \
 contacts every server in the list before the user does anything. Each of these
 servers receives the user's IP address, also when the user never signs in to it.
 
-Each origin follows the same rules as `CHATTO_FRONTEND_ORIGIN`. Do not put
-spaces or empty entries in the list. Startup removes duplicates and keeps the
-order. Startup stops for an invalid origin, for a lock value other than `true`
-or `false`, and for a lock without servers. An empty lock value is also invalid.
+Each origin follows the same rules as `CHATTO_FRONTEND_ORIGIN`. Startup removes
+spaces around entries, removes duplicates, and keeps the order. An empty lock
+value counts as `false`. Startup stops in these cases:
+
+- An entry is invalid or empty. A comma at the end of the list also makes an
+  empty entry. The error gives the position of the entry, not its value.
+- Two origins have the same hostname and different ports. The frontend
+  identifies each server by its hostname, so it cannot tell them apart.
+- The lock value is not `true` or `false`.
+- The lock is `true` and the list is empty.
 
 Before you deploy the list, check these conditions for sign-in:
 
@@ -83,7 +89,9 @@ Before you deploy the list, check these conditions for sign-in:
 - Each server must be able to fetch the client metadata of the frontend at a
   public network address. Servers reject private addresses, so users cannot
   sign in from a frontend that has only a private address. See
-  [issue #4126](https://github.com/chattocorp/chatto/issues/4126).
+  [issue #4126](https://github.com/chattocorp/chatto/issues/4126). Exception:
+  a frontend that is open on a loopback address, such as `localhost`, can sign
+  in to servers that enable `auth.loopback_client_enabled`.
 
 The frontend adds missing servers at each page load, signed out. Without the
 lock, a server that a user removes stays removed on that device until the user

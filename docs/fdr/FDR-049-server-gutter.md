@@ -47,9 +47,14 @@ frontend. The order belongs to this browser or app installation.
 - When the operator locks the list, users cannot add servers and cannot remove
   listed servers. A listed server that the user removed before the lock
   returns. The start page, the sign-in page, and the Server Directory address
-  open the Overview of a signed-in server. When there is none, they open the
-  first listed server. A web link to an unregistered server shows that the
-  server is not available here.
+  open a signed-in server. When there is none, they open the first listed
+  server. The server opens at its last room, or at its Overview when no last
+  room is known (FDR-026).
+- When the list is locked, a web link to an unregistered server shows that the
+  server is not available here. This also applies to links to its Overview and
+  its rooms. A link to the server that hosts the frontend (`/chat/-`) shows the
+  same message when that host is not a Chatto server. The frontend does not
+  open a different server instead.
 - Servers that are not in the list stay visible and removable, also when the
   list is locked. This includes servers that the operator removes from the
   list.
@@ -125,6 +130,7 @@ device until the user removes it.
   [ADR-112](../adr/ADR-112-keep-the-server-catalogue-in-the-frontend.md)
 - **Operator reference:** [Docker assets](../../docker/README.md#standalone-frontend-preconfigured-servers)
 - **FDRs:** [FDR-023](FDR-023-authentication-and-sessions.md),
+  [FDR-026](FDR-026-last-room-memory.md),
   [FDR-031](FDR-031-client-server-compatibility-discovery.md),
   [FDR-042](FDR-042-chatto-neighbors.md)
 - **Issue:** [#2856](https://github.com/chattocorp/chatto/issues/2856)

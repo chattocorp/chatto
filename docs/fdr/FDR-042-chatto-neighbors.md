@@ -149,9 +149,9 @@ recommendation, not a trust or reciprocal relationship.
   request keeps the hostname and offers a retry. Both saved and new server
   links keep the query string when navigating within the web app. Discovery
   receives only the server origin.
-  When the operator locks the server list, a link to a new hostname shows that
-  the server is not available here. It offers no **Add Server** action and
-  sends no request to that server.
+  When the operator locks the server list, a link to a new hostname, or to a
+  page or room below it, shows that the server is not available here. It offers
+  no **Add Server** action and sends no request to that server (FDR-049).
 - A user can enter a server address directly when the wanted server is not in
   the directory.
 - Neighbor administration does not contact a Neighbor, on the server or in
