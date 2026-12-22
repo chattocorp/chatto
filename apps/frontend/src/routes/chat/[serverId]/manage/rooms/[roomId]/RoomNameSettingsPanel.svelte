@@ -9,7 +9,7 @@ one form with Save and Discard actions. A successful save resets only this form.
   import type { AdminManagedRoom } from '$lib/api/adminRoomLayout';
   import { Panel } from '$lib/ui';
   import { TextArea, TextInput } from '$lib/ui/form';
-  import RoomSettingsForm from './RoomSettingsForm.svelte';
+  import SettingsForm from '$lib/components/settings/SettingsForm.svelte';
   import { normalizeRoomName, roomNameValidationError } from '@chatto/client/util/roomName';
   import { m } from '$lib/i18n/messages';
   import { buildRoomDetailsPatch, type RoomSettingsPatch } from './roomSettings';
@@ -25,7 +25,7 @@ one form with Save and Discard actions. A successful save resets only this form.
 
   const name = new DraftField(() => room.name);
   const description = new DraftField(() => room.description ?? '');
-  let form = $state<RoomSettingsForm>();
+  let form = $state<SettingsForm>();
 
   const normalizedName = $derived(normalizeRoomName(name.value));
   const trimmedDescription = $derived(description.value.trim());
@@ -80,7 +80,7 @@ one form with Save and Discard actions. A successful save resets only this form.
   subtitle={room.isConversation ? undefined : m('admin.rooms_admin.settings.name_subtitle')}
   icon="iconify icon-[uil--edit]"
 >
-  <RoomSettingsForm
+  <SettingsForm
     bind:this={form}
     changed={edited}
     disabled={nameMissing || !!nameError || !changed}
@@ -109,5 +109,5 @@ one form with Save and Discard actions. A successful save resets only this form.
           : m('admin.rooms_admin.room_description_placeholder')}
       />
     {/snippet}
-  </RoomSettingsForm>
+  </SettingsForm>
 </Panel>
