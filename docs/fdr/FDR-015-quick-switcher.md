@@ -63,9 +63,10 @@ fuzzy matching and remembers recent destinations on the device.
 - **Show all results in Rooms** follows the rooms to join. It shows only when
   the room directory of the target server has a match that the palette does not
   list, for example a match in a description or a restricted room. The target
-  is the server in view. If no server is in view, it is the server of the first
-  room to join. The row opens the room directory with the search text as a new
-  visit (FDR-017).
+  is the server in view. On a page without a server, such as Notifications, it
+  is the server of the first room to join. If there is no room to join, it is
+  the first server, in server order, that has such a match. The row opens the
+  room directory with the search text as a new visit (FDR-017).
 - Typing `#` as the first character restricts results to rooms, rooms to join, and **Show all results in Rooms**. The `#` is stripped before matching the rest. `#` alone shows only joined rooms.
 - Typing `?` as the first character switches to message search. The client asks every registered server whose Search feature is supported and ready or degraded for its top results, then combines them by the provider relevance score. A failed or unavailable server does not hide results from the others.
 - Message results identify their author, room, and server. Selecting one opens that message in its room or thread context; message results are not recorded as recent destinations.

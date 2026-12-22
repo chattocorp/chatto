@@ -285,7 +285,9 @@ Palette results that the user selects from the search field form a listbox:
 - Let the listbox scroll, not the section around it. Set `tabindex="-1"` on
   the listbox, so that a scrollable list is not a Tab stop.
 - Give each result `role="option"`, a stable ID, `aria-selected` and
-  `tabindex="-1"`. Focus stays in the input, also after a pointer press.
+  `tabindex="-1"`.
+- Prevent the default action of `mousedown` on the listbox. Focus then stays in
+  the input, also after a press on a heading or between results.
 - Put the results below a `command-palette-heading` in a `role="group"` that
   the heading names.
 - Keep the loading and empty content outside the listbox. Announce the number
