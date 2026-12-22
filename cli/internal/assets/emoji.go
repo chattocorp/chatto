@@ -38,6 +38,7 @@ type EmojiOptions struct {
 // Upload handlers can distinguish actionable validation errors without
 // exposing decoder details to clients.
 var (
+	ErrEmojiInvalid        = errors.New("invalid emoji image")
 	ErrEmojiUploadTooLarge = errors.New("emoji upload exceeds 2 MiB")
 	ErrEmojiFormat         = errors.New("expected PNG, JPEG, static WebP or GIF")
 	ErrEmojiDimensions     = errors.New("emoji dimensions exceed 2048 pixels")
@@ -52,7 +53,16 @@ func prepareEmoji(data []byte, opts EmojiOptions) (*ImageTransform, error) {
 	}
 	info, err := InspectImage(bytes.NewReader(data))
 	if err != nil {
-		return nil, err
+		switch {
+		case errors.Is(err, image.ErrFormat):
+			return nil, ErrEmojiFormat
+		case errors.Is(err, errImageDimensions):
+			return nil, ErrEmojiDimensions
+		case errors.Is(err, errAnimationLimit):
+			return nil, ErrEmojiFrameLimit
+		default:
+			return nil, ErrEmojiInvalid
+		}
 	}
 	switch info.Format {
 	case "png":
@@ -115,7 +125,7 @@ func (src *ImageTransform) renderEmoji(limit int) (*TransformResult, error) {
 	if src.info.Format != "gif" {
 		img, _, err := imageorient.Decode(bytes.NewReader(src.data))
 		if err != nil {
-			return nil, fmt.Errorf("decode emoji: %w", err)
+			return nil, ErrEmojiInvalid
 		}
 		data, err := emojiPNG(src.emojiFrame(img, limit))
 		if err != nil {
@@ -125,7 +135,7 @@ func (src *ImageTransform) renderEmoji(limit int) (*TransformResult, error) {
 	}
 	g, err := gif.DecodeAll(bytes.NewReader(src.data))
 	if err != nil {
-		return nil, fmt.Errorf("decode emoji GIF: %w", err)
+		return nil, ErrEmojiInvalid
 	}
 	out := &gif.GIF{Delay: g.Delay, LoopCount: g.LoopCount}
 	var first *image.NRGBA

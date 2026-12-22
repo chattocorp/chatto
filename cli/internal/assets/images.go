@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"hash/crc32"
 	"image"
@@ -76,6 +77,11 @@ func validateDecodedImageSize(data []byte) error {
 	return err
 }
 
+var (
+	errImageDimensions = errors.New("image exceeds supported dimensions")
+	errAnimationLimit  = errors.New("animated image exceeds supported frame limits")
+)
+
 // ImageInfo describes an image from its headers, without its pixel data.
 type ImageInfo struct {
 	// Width and Height are the display dimensions after EXIF orientation.
@@ -121,11 +127,11 @@ func inspectImage(r io.ReadSeeker, enforceAnimationLimits bool) (ImageInfo, erro
 		}
 	}
 	if config.Width <= 0 || config.Height <= 0 || config.Width > MaxDecodedImageDimension || config.Height > MaxDecodedImageDimension {
-		return ImageInfo{}, fmt.Errorf("image dimensions %dx%d exceed the supported limit", config.Width, config.Height)
+		return ImageInfo{}, fmt.Errorf("%w: %dx%d", errImageDimensions, config.Width, config.Height)
 	}
 	pixels := int64(config.Width) * int64(config.Height)
 	if pixels > MaxDecodedImagePixels {
-		return ImageInfo{}, fmt.Errorf("image contains %d pixels, exceeding the supported limit of %d", pixels, MaxDecodedImagePixels)
+		return ImageInfo{}, fmt.Errorf("%w: %d pixels, maximum %d", errImageDimensions, pixels, MaxDecodedImagePixels)
 	}
 	info := ImageInfo{Width: config.Width, Height: config.Height, Format: format}
 	if format == "png" {
@@ -237,7 +243,7 @@ func inspectGIFFrames(input io.Reader, enforceAnimationLimits bool) (int, error)
 			frames++
 			cumulativePixels += framePixels
 			if enforceAnimationLimits && (frames > MaxAnimatedImageFrames || cumulativePixels > MaxAnimatedImageCumulativePixels) {
-				return 0, fmt.Errorf("animated image exceeds supported frame limits")
+				return 0, errAnimationLimit
 			}
 			if err := skipGIFColorTable(r, descriptor[8]); err != nil {
 				return 0, io.ErrUnexpectedEOF

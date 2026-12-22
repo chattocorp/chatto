@@ -120,7 +120,10 @@ func TestEmojiRejectsBeforeDecode(t *testing.T) {
 		want error
 	}{
 		{make([]byte, MaxEmojiUploadBytes+1), ErrEmojiUploadTooLarge},
+		{[]byte("unknown format"), ErrEmojiFormat},
 		{createPNGHeader(2049, 10), ErrEmojiDimensions},
+		{createPNGHeader(20000, 10), ErrEmojiDimensions},
+		{createAnimatedGIF(1, 1, 300), ErrEmojiFrameLimit},
 		{createAnimatedGIF(1, 1, 101), ErrEmojiFrameLimit},
 	} {
 		if _, err := PrepareTransform(tc.data, opts); !errors.Is(err, tc.want) {
@@ -259,5 +262,15 @@ func TestEmojiPreservesFullOpaquePalette(t *testing.T) {
 		if got := color.GrayModel.Convert(g.Image[0].At(x, y)); got != palette[i] {
 			t.Fatalf("color %d became %v", i, got)
 		}
+	}
+}
+
+func TestEmojiRejectsMissingPixels(t *testing.T) {
+	src, err := PrepareTransform(createPNGHeader(16, 16), &TransformOptions{Emoji: &EmojiOptions{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = src.Transform(MaxEmojiDim, MaxEmojiDim, FitContain); !errors.Is(err, ErrEmojiInvalid) {
+		t.Fatalf("expected invalid image, got %v", err)
 	}
 }
