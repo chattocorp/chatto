@@ -310,6 +310,7 @@
           {/if}
         {/snippet}
         <DataTable
+          label={m('admin.system.events')}
           items={eventLog.entries}
           columns={5}
           loading={eventLog.loading}

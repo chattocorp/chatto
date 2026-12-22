@@ -124,7 +124,6 @@
         'flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 selectable-list-item px-3 py-2 text-start',
         editing === action && 'bg-surface'
       ]}
-      aria-label={label + ' · ' + (bindingText(chord) || m('common.edit'))}
       aria-pressed={editing === action}
       onclick={(event) => {
         event.currentTarget.focus();
@@ -135,7 +134,9 @@
       onblur={stop}
       onkeydown={(event) => record(event, action)}
     >
-      <span class="min-w-0">{label}</span>
+      <span class="min-w-0"
+        >{label}<span class="sr-only">{' · ' + (chord ? bindingText(chord) : '')}</span></span
+      >
       {#if editing === action}
         <span class="max-w-[55%] text-end text-action">{recordingHint(action)}</span>
       {:else if chord}

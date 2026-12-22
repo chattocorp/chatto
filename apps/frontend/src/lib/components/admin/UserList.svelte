@@ -22,6 +22,7 @@ When `clickable` is set, each row links to the member's Server Admin page.
 
   let {
     users,
+    label,
     loading = false,
     clickable = true,
     emptyMessage = m('common.no_users'),
@@ -31,6 +32,8 @@ When `clickable` is set, each row links to the member's Server Admin page.
     loadMoreRoot
   }: {
     users: User[];
+    /** Names the scroll region of the table. Pass the title of the surrounding panel. */
+    label?: string;
     loading?: boolean;
     clickable?: boolean;
     emptyMessage?: string;
@@ -54,6 +57,7 @@ When `clickable` is set, each row links to the member's Server Admin page.
   <LoadingDots class="m-5 h-32" label={m('admin.users.loading')} />
 {:else}
   <DataTable
+    {label}
     items={users}
     columns={3}
     {emptyMessage}

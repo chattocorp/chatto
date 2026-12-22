@@ -149,6 +149,7 @@
     <div class="p-5"><Hint tone="danger">{errorMessage(invitationsQuery.error)}</Hint></div>
   {/if}
   <DataTable
+    label={m('admin.invitations.list_title')}
     items={invitations}
     columns={5}
     getKey={(invitation) => invitation.id}

@@ -1,6 +1,7 @@
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import { RoomKind } from '@chatto/client/api/roomDirectory';
+import { expect, waitFor, within } from 'storybook/test';
 import { NO_SERVER_PERMISSIONS, type ServerPermissions } from '@chatto/client/server/permissions';
 import type { RoomsListGroup, RoomsListItem } from '$lib/state/server/navigation';
 import type { UserAvatarUserView } from '@chatto/client/timeline/users';
@@ -110,4 +111,13 @@ export function routeParameters(id: string, params: Record<string, string> = {})
       }
     }
   };
+}
+
+/** Play function that waits until the text editor on the page has loaded and its toolbar works. */
+export async function waitForTextEditor({ canvasElement }: { canvasElement: HTMLElement }) {
+  await waitFor(() => {
+    for (const button of within(canvasElement).getAllByRole('button', { name: 'Bold' })) {
+      expect(button).toBeEnabled();
+    }
+  });
 }

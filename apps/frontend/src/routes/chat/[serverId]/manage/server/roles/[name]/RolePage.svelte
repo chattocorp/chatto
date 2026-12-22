@@ -353,6 +353,7 @@
             <div class="p-5"><FormError error={membersError} /></div>
           {:else}
             <UserList
+              label={m('admin.permissions.users_with_role')}
               users={roleUsers}
               loading={membersQuery.isPending}
               hasMore={membersQuery.hasNextPage && !membersError}

@@ -442,6 +442,7 @@
     <LoadingDots class="m-5 h-32" label={m('admin.members.loading')} />
   {:else}
     <DataTable
+      label={m('chat.management_nav.members')}
       items={members}
       {columns}
       emptyMessage={m('admin.members.empty')}

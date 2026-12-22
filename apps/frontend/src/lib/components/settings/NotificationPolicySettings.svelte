@@ -264,6 +264,7 @@ Rows are notification causes. Columns follow the current navigation layout.
   {/if}
 
   <MatrixTable
+    label={m('settings.notifications.policy.title')}
     rows={visibleRows}
     {columns}
     getRowKey={(row) => row.field}

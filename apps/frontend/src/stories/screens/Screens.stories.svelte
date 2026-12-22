@@ -1,21 +1,16 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf';
-  import AccountScreen from './AccountScreen.svelte';
-  import AppearanceScreen from './AppearanceScreen.svelte';
   import LoginScreen from './LoginScreen.svelte';
-  import MembersScreen from './MembersScreen.svelte';
   import NotificationsScreen from './NotificationsScreen.svelte';
   import OverviewScreen from './OverviewScreen.svelte';
-  import RolesScreen from './RolesScreen.svelte';
   import RoomDirectoryScreen from './RoomDirectoryScreen.svelte';
   import RoomScreen from './RoomScreen.svelte';
   import SearchScreen from './SearchScreen.svelte';
-  import SystemScreen from './SystemScreen.svelte';
   import ThreadsScreen from './ThreadsScreen.svelte';
   import { routeParameters } from './fixtures';
 
   const { Story } = defineMeta({
-    title: 'Screens',
+    title: 'Screens/App',
     parameters: { layout: 'fullscreen' }
   });
 
@@ -50,39 +45,4 @@
 </Story>
 <Story name="Notifications" parameters={routeParameters('/chat/[serverId]/notifications')} asChild>
   <NotificationsScreen />
-</Story>
-<Story
-  name="Appearance settings"
-  parameters={routeParameters('/chat/[serverId]/settings/appearance')}
-  asChild
->
-  <AppearanceScreen />
-</Story>
-<Story
-  name="Account settings"
-  parameters={routeParameters('/chat/[serverId]/settings/account')}
-  asChild
->
-  <AccountScreen />
-</Story>
-<Story
-  name="Admin members"
-  parameters={routeParameters('/chat/[serverId]/manage/server/members')}
-  asChild
->
-  <MembersScreen />
-</Story>
-<Story
-  name="Admin roles"
-  parameters={routeParameters('/chat/[serverId]/manage/server/roles')}
-  asChild
->
-  <RolesScreen />
-</Story>
-<Story
-  name="Admin system"
-  parameters={routeParameters('/chat/[serverId]/manage/server/system')}
-  asChild
->
-  <SystemScreen />
 </Story>
