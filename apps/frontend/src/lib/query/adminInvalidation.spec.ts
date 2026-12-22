@@ -40,10 +40,13 @@ beforeEach(() => {
 });
 
 describe('admin room-layout query invalidation', () => {
-  it('invalidates only the named room and group snapshots', () => {
+  it('invalidates the named room and group snapshots and the management list', () => {
+    const groupsKey = adminQueryKeys.roomGroups(scope);
+    queryClient.setQueryData(groupsKey, []);
     queryClient.setQueryData(layoutKey, { items: ['private'] });
     invalidateAdminRoomLayoutQueries(scope, 'room-1', 'group-1');
 
+    expect(queryClient.getQueryState(groupsKey)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(roomKey)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(layoutKey)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(groupKey)?.isInvalidated).toBe(true);

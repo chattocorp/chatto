@@ -18,7 +18,7 @@
     SortableRow
   } from '$lib/ui';
   import { Button, TextInput } from '$lib/ui/form';
-  import type { AdminRoomLayoutStore } from '$lib/state/server/adminRoomLayout';
+  import type { AdminRoomLayout } from '$lib/query/adminRoomLayout.svelte';
   import type { AdminRoomGroup } from '$lib/api/adminRoomLayout';
   import { toast } from '$lib/ui/toast';
   import { m } from '$lib/i18n/messages';
@@ -27,7 +27,7 @@
     layout,
     serverSegment,
     canSave
-  }: { layout: AdminRoomLayoutStore; serverSegment: string; canSave?: () => boolean } = $props();
+  }: { layout: AdminRoomLayout; serverSegment: string; canSave?: () => boolean } = $props();
   let createGroupDialogVisible = $state(false);
   let newGroupName = $state('');
   let deleting = $state<string>();
