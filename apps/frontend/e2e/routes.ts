@@ -59,6 +59,8 @@ export const preferences = `/chat/${HOME}/preferences`;
 export const serverAdmin = (sub?: string) =>
   sub ? `/chat/${HOME}/manage/server/${sub}` : `/chat/${HOME}/manage/server`;
 export const serverAdminGeneral = serverAdmin('general');
+export const roomGroupLayout = (groupId: string) =>
+  `/chat/${HOME}/manage/room-groups/${groupId}/layout`;
 export const serverAdminRooms = `/chat/${HOME}/manage/rooms`;
 export const serverAdminRoles = serverAdmin('roles');
 export const serverAdminPermissions = serverAdmin('permissions');

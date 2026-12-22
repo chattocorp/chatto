@@ -48,6 +48,10 @@
       "name": "Verlauf privater Räume",
       "description": "Neue Mitglieder können Unterhaltungen lesen, die nach ihrem Beitritt beginnen."
     },
+    "roomGroupLayout": {
+      "name": "Raumgruppenlayout",
+      "description": "Ordne alle Räume und Links in einer Gruppe an, die du verwaltest."
+    },
     "pendingInvitees": {
       "name": "Raumeinladungen",
       "description": "Sieh offene Einladungen und im Raumverlauf, wer wen eingeladen hat."

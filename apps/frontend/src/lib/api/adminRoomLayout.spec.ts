@@ -23,6 +23,29 @@ describe('createAdminRoomLayoutAPI', () => {
     vi.resetAllMocks();
   });
 
+  it('sends the minimum cursor and preserves explicit room permissions in layout order', async () => {
+    mocks.getRoomGroupLayout.mockReturnValue({
+      group: {
+        id: 'g1',
+        items: [
+          { item: { case: 'room', value: { id: 'r1' } }, viewerCanManageRoom: false },
+          { item: { case: 'sidebarLink', value: { id: 'docs' } } },
+          { item: { case: 'room', value: { id: 'r2', archived: true } }, viewerCanManageRoom: true }
+        ]
+      }
+    });
+    const layout = await roomLayoutAPI().getRoomGroupLayout('g1', { minimumCursor: 'after-move' });
+    expect(receivedRequest(mocks.getRoomGroupLayout)).toMatchObject({ groupId: 'g1' });
+    expect(
+      receivedContext(mocks.getRoomGroupLayout)?.requestHeader.get('Chatto-Realtime-Minimum-Cursor')
+    ).toBe('after-move');
+    expect(layout.items).toMatchObject([
+      { id: 'room:r1', manageable: false },
+      { id: 'link:docs' },
+      { id: 'room:r2', manageable: true }
+    ]);
+  });
+
   it('reads layout and sends group, room, link, and reorder commands through Connect', async () => {
     mocks.getRoom.mockReturnValue({
       room: { id: 'r2', name: 'Private project', private: true },

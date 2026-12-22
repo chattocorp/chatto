@@ -48,6 +48,10 @@
       "name": "Cronologia delle stanze private",
       "description": "I nuovi membri possono leggere le conversazioni iniziate dopo il loro ingresso."
     },
+    "roomGroupLayout": {
+      "name": "Disposizione del gruppo di stanze",
+      "description": "Ordina tutte le stanze e i link di un gruppo che gestisci."
+    },
     "pendingInvitees": {
       "name": "Inviti alla stanza",
       "description": "Vedi gli inviti in sospeso e chi ha invitato chi nella cronologia della stanza."

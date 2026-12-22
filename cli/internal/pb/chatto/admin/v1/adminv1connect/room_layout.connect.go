@@ -39,6 +39,9 @@ const (
 	// AdminRoomLayoutServiceGetRoomGroupProcedure is the fully-qualified name of the
 	// AdminRoomLayoutService's GetRoomGroup RPC.
 	AdminRoomLayoutServiceGetRoomGroupProcedure = "/chatto.admin.v1.AdminRoomLayoutService/GetRoomGroup"
+	// AdminRoomLayoutServiceGetRoomGroupLayoutProcedure is the fully-qualified name of the
+	// AdminRoomLayoutService's GetRoomGroupLayout RPC.
+	AdminRoomLayoutServiceGetRoomGroupLayoutProcedure = "/chatto.admin.v1.AdminRoomLayoutService/GetRoomGroupLayout"
 	// AdminRoomLayoutServiceListRoomGroupsProcedure is the fully-qualified name of the
 	// AdminRoomLayoutService's ListRoomGroups RPC.
 	AdminRoomLayoutServiceListRoomGroupsProcedure = "/chatto.admin.v1.AdminRoomLayoutService/ListRoomGroups"
@@ -88,6 +91,11 @@ type AdminRoomLayoutServiceClient interface {
 	// Gets management-authorized room group metadata. Requires role.manage or
 	// effective room.manage for the group.
 	GetRoomGroup(context.Context, *connect.Request[v1.GetRoomGroupRequest]) (*connect.Response[v1.GetRoomGroupResponse], error)
+	// Gets one complete layout. Requires effective room.manage in the group.
+	// A deny on a room prevents managing that room but leaves it in the layout
+	// for reordering and moves. Omits stale entries for rooms that no longer exist.
+	// Returns NOT_FOUND only if the caller has access but the group is missing.
+	GetRoomGroupLayout(context.Context, *connect.Request[v1.GetRoomGroupLayoutRequest]) (*connect.Response[v1.GetRoomGroupLayoutResponse], error)
 	// Lists the editable room group layout. Requires server-scope room.manage
 	// and includes archived rooms for administrative actions such as unarchiving.
 	ListRoomGroups(context.Context, *connect.Request[v1.ListRoomGroupsRequest]) (*connect.Response[v1.ListRoomGroupsResponse], error)
@@ -145,6 +153,12 @@ func NewAdminRoomLayoutServiceClient(httpClient connect.HTTPClient, baseURL stri
 			httpClient,
 			baseURL+AdminRoomLayoutServiceGetRoomGroupProcedure,
 			connect.WithSchema(adminRoomLayoutServiceMethods.ByName("GetRoomGroup")),
+			connect.WithClientOptions(opts...),
+		),
+		getRoomGroupLayout: connect.NewClient[v1.GetRoomGroupLayoutRequest, v1.GetRoomGroupLayoutResponse](
+			httpClient,
+			baseURL+AdminRoomLayoutServiceGetRoomGroupLayoutProcedure,
+			connect.WithSchema(adminRoomLayoutServiceMethods.ByName("GetRoomGroupLayout")),
 			connect.WithClientOptions(opts...),
 		),
 		listRoomGroups: connect.NewClient[v1.ListRoomGroupsRequest, v1.ListRoomGroupsResponse](
@@ -232,6 +246,7 @@ func NewAdminRoomLayoutServiceClient(httpClient connect.HTTPClient, baseURL stri
 type adminRoomLayoutServiceClient struct {
 	getRoom                    *connect.Client[v1.GetRoomRequest, v1.GetRoomResponse]
 	getRoomGroup               *connect.Client[v1.GetRoomGroupRequest, v1.GetRoomGroupResponse]
+	getRoomGroupLayout         *connect.Client[v1.GetRoomGroupLayoutRequest, v1.GetRoomGroupLayoutResponse]
 	listRoomGroups             *connect.Client[v1.ListRoomGroupsRequest, v1.ListRoomGroupsResponse]
 	createRoomGroup            *connect.Client[v1.CreateRoomGroupRequest, v1.CreateRoomGroupResponse]
 	updateRoomGroup            *connect.Client[v1.UpdateRoomGroupRequest, v1.UpdateRoomGroupResponse]
@@ -255,6 +270,11 @@ func (c *adminRoomLayoutServiceClient) GetRoom(ctx context.Context, req *connect
 // GetRoomGroup calls chatto.admin.v1.AdminRoomLayoutService.GetRoomGroup.
 func (c *adminRoomLayoutServiceClient) GetRoomGroup(ctx context.Context, req *connect.Request[v1.GetRoomGroupRequest]) (*connect.Response[v1.GetRoomGroupResponse], error) {
 	return c.getRoomGroup.CallUnary(ctx, req)
+}
+
+// GetRoomGroupLayout calls chatto.admin.v1.AdminRoomLayoutService.GetRoomGroupLayout.
+func (c *adminRoomLayoutServiceClient) GetRoomGroupLayout(ctx context.Context, req *connect.Request[v1.GetRoomGroupLayoutRequest]) (*connect.Response[v1.GetRoomGroupLayoutResponse], error) {
+	return c.getRoomGroupLayout.CallUnary(ctx, req)
 }
 
 // ListRoomGroups calls chatto.admin.v1.AdminRoomLayoutService.ListRoomGroups.
@@ -332,6 +352,11 @@ type AdminRoomLayoutServiceHandler interface {
 	// Gets management-authorized room group metadata. Requires role.manage or
 	// effective room.manage for the group.
 	GetRoomGroup(context.Context, *connect.Request[v1.GetRoomGroupRequest]) (*connect.Response[v1.GetRoomGroupResponse], error)
+	// Gets one complete layout. Requires effective room.manage in the group.
+	// A deny on a room prevents managing that room but leaves it in the layout
+	// for reordering and moves. Omits stale entries for rooms that no longer exist.
+	// Returns NOT_FOUND only if the caller has access but the group is missing.
+	GetRoomGroupLayout(context.Context, *connect.Request[v1.GetRoomGroupLayoutRequest]) (*connect.Response[v1.GetRoomGroupLayoutResponse], error)
 	// Lists the editable room group layout. Requires server-scope room.manage
 	// and includes archived rooms for administrative actions such as unarchiving.
 	ListRoomGroups(context.Context, *connect.Request[v1.ListRoomGroupsRequest]) (*connect.Response[v1.ListRoomGroupsResponse], error)
@@ -385,6 +410,12 @@ func NewAdminRoomLayoutServiceHandler(svc AdminRoomLayoutServiceHandler, opts ..
 		AdminRoomLayoutServiceGetRoomGroupProcedure,
 		svc.GetRoomGroup,
 		connect.WithSchema(adminRoomLayoutServiceMethods.ByName("GetRoomGroup")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminRoomLayoutServiceGetRoomGroupLayoutHandler := connect.NewUnaryHandler(
+		AdminRoomLayoutServiceGetRoomGroupLayoutProcedure,
+		svc.GetRoomGroupLayout,
+		connect.WithSchema(adminRoomLayoutServiceMethods.ByName("GetRoomGroupLayout")),
 		connect.WithHandlerOptions(opts...),
 	)
 	adminRoomLayoutServiceListRoomGroupsHandler := connect.NewUnaryHandler(
@@ -471,6 +502,8 @@ func NewAdminRoomLayoutServiceHandler(svc AdminRoomLayoutServiceHandler, opts ..
 			adminRoomLayoutServiceGetRoomHandler.ServeHTTP(w, r)
 		case AdminRoomLayoutServiceGetRoomGroupProcedure:
 			adminRoomLayoutServiceGetRoomGroupHandler.ServeHTTP(w, r)
+		case AdminRoomLayoutServiceGetRoomGroupLayoutProcedure:
+			adminRoomLayoutServiceGetRoomGroupLayoutHandler.ServeHTTP(w, r)
 		case AdminRoomLayoutServiceListRoomGroupsProcedure:
 			adminRoomLayoutServiceListRoomGroupsHandler.ServeHTTP(w, r)
 		case AdminRoomLayoutServiceCreateRoomGroupProcedure:
@@ -512,6 +545,10 @@ func (UnimplementedAdminRoomLayoutServiceHandler) GetRoom(context.Context, *conn
 
 func (UnimplementedAdminRoomLayoutServiceHandler) GetRoomGroup(context.Context, *connect.Request[v1.GetRoomGroupRequest]) (*connect.Response[v1.GetRoomGroupResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.admin.v1.AdminRoomLayoutService.GetRoomGroup is not implemented"))
+}
+
+func (UnimplementedAdminRoomLayoutServiceHandler) GetRoomGroupLayout(context.Context, *connect.Request[v1.GetRoomGroupLayoutRequest]) (*connect.Response[v1.GetRoomGroupLayoutResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.admin.v1.AdminRoomLayoutService.GetRoomGroupLayout is not implemented"))
 }
 
 func (UnimplementedAdminRoomLayoutServiceHandler) ListRoomGroups(context.Context, *connect.Request[v1.ListRoomGroupsRequest]) (*connect.Response[v1.ListRoomGroupsResponse], error) {

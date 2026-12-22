@@ -21,6 +21,14 @@ listeners or the transport, and the update is not delivered again. A reducer
 error closes the transport, and the client connects again, because the projection
 is then not current. A reset still reaches every listener first.
 
+`ServerStateStore.latestEventCursor` is the opaque cursor of the last realtime
+event that carried one. The reducer records it before it notifies listeners.
+It is `undefined` before the first such event and after a projection reset.
+Read it when a snapshot request starts, including when a view opens after an
+event. Pass it to `minimumCursorHeaders` so the serving replica waits for that
+boundary. For example, the room group editor refreshes its layout even when
+the event does not change the viewer's sidebar.
+
 When this client deletes or changes a message, `ServerStateStore` updates every
 loaded timeline of that room, including closed threads. It does this before the
 realtime event arrives.

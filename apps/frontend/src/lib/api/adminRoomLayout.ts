@@ -1,5 +1,9 @@
 import { updateMask } from '@chatto/client/api/updateMask';
-import { createChattoClient, type ConnectAPIConfig } from '@chatto/client/api/connect';
+import {
+  createChattoClient,
+  minimumCursorHeaders,
+  type ConnectAPIConfig
+} from '@chatto/client/api/connect';
 import { AdminRoomLayoutService } from '@chatto/api-types/admin/v1/room_layout_connect';
 import {
   type AdminRoomLayoutGroup as APIAdminRoomLayoutGroup,
@@ -47,6 +51,8 @@ export type AdminSidebarItem =
       id: string;
       kind: 'room';
       room: AdminRoomInfo;
+      /** Guaranteed only by GetRoomGroupLayout. Absence grants no authority. */
+      manageable?: boolean;
     }
   | {
       id: string;
@@ -105,6 +111,21 @@ export function createAdminRoomLayoutAPI(config: ConnectAPIConfig) {
         : null;
     },
 
+    async getRoomGroupLayout(
+      groupId: string,
+      options: { signal?: AbortSignal; minimumCursor?: string } = {}
+    ): Promise<AdminRoomGroup> {
+      const response = await layout.getRoomGroupLayout(
+        { groupId },
+        {
+          signal: options.signal,
+          headers: minimumCursorHeaders(options.minimumCursor)
+        }
+      );
+      if (!response.group) throw new Error('Room group layout returned no group');
+      return mapAdminRoomLayoutGroup(response.group);
+    },
+
     async listRoomGroups(): Promise<AdminRoomGroup[]> {
       const response = await layout.listRoomGroups({});
       return response.groups.map(mapAdminRoomLayoutGroup);
@@ -151,14 +172,14 @@ export function createAdminRoomLayoutAPI(config: ConnectAPIConfig) {
       return response.groups.map(mapAdminRoomLayoutGroup);
     },
 
-    /** The returned admin snapshot can include rows outside the viewer’s directory. Discard it. */
+    /** Use only the confirmed order. The move response does not carry room permissions. */
     async moveSidebarItem(input: {
       item: AdminRoomLayoutItemMutationInput;
       groupId: string;
       before?: AdminRoomLayoutItemMutationInput;
-    }): Promise<void> {
+    }): Promise<string[] | undefined> {
       // A reopened Layout tab waits for this queue to finish. Bound each write.
-      await layout.moveSidebarItem(
+      const response = await layout.moveSidebarItem(
         {
           item: adminRoomLayoutItemInput(input.item),
           groupId: input.groupId,
@@ -166,6 +187,7 @@ export function createAdminRoomLayoutAPI(config: ConnectAPIConfig) {
         },
         { timeoutMs: 10_000 }
       );
+      return response.group && mapAdminRoomLayoutGroup(response.group).items.map((item) => item.id);
     },
 
     async createSidebarLink(input: {
@@ -222,7 +244,7 @@ function adminRoomLayoutItemInput(item: AdminRoomLayoutItemMutationInput) {
 function mapAdminRoomLayoutItem(item: APIAdminRoomLayoutItem): AdminSidebarItem | null {
   if (item.item.case === 'room') {
     const room = mapAdminRoom(item.item.value);
-    return { id: `room:${room.id}`, kind: 'room', room };
+    return { id: `room:${room.id}`, kind: 'room', room, manageable: item.viewerCanManageRoom };
   }
   if (item.item.case === 'sidebarLink') {
     const link = mapSidebarLink(item.item.value);

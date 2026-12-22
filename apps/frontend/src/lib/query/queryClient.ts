@@ -266,7 +266,9 @@ export function reconcileAdminRoomGroupQueries(
   };
   const groupQueries = queryClient.getQueryCache().findAll({
     predicate: (query) =>
-      isAdminQueryForServer(query.queryKey, serverId) && query.queryKey[5] === 'room-group'
+      isAdminQueryForServer(query.queryKey, serverId) &&
+      (query.queryKey[5] === 'room-group' ||
+        (query.queryKey[5] === 'room-group-layout' && !visible.has(String(query.queryKey[6]))))
   });
 
   for (const query of groupQueries) {
@@ -299,5 +301,13 @@ queryCaches.server = {
     });
   },
   removeAdminUser: removeAdminUserQueries,
+  refreshRoomLayouts(serverId) {
+    const filters = {
+      predicate: (query: { queryKey: QueryKey }) =>
+        isAdminQueryForServer(query.queryKey, serverId) && query.queryKey[5] === 'room-group-layout'
+    };
+    // Cancel even a pending first load. It can predate the event cursor.
+    void queryClient.cancelQueries(filters).then(() => queryClient.invalidateQueries(filters));
+  },
   reconcileAdminRoomGroups: reconcileAdminRoomGroupQueries
 };

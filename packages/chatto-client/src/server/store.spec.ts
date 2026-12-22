@@ -5881,11 +5881,16 @@ describe('ServerStateStore realtime resource hints', () => {
     store.projection.rooms.set('team-room', room('team-room', 'group-1'));
     store.realtimeProjectionHandler(
       new RealtimeProjectionUpdate({
+        cursor: 'layout-cursor',
         event: new RealtimeEvent({ id: 'E1', event: { case: 'roomLayoutChanged', value: {} } })
       })
     );
     await store.waitForRealtimeReconciliation();
-    expect(apiMocks.readRealtimeRooms).toHaveBeenCalledWith(new Set(['conversation']), undefined);
+    expect(store.latestEventCursor).toBe('layout-cursor');
+    expect(apiMocks.readRealtimeRooms).toHaveBeenCalledWith(
+      new Set(['conversation']),
+      'layout-cursor'
+    );
   });
 
   it('reloads mention roles when roles change', async () => {
