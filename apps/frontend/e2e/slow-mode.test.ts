@@ -2,7 +2,7 @@ import { expect } from '@playwright/test';
 import { test } from './setup';
 import { TIMEOUTS } from './constants';
 import { createAndLoginTestUser, loginAsAdmin, openServer } from './fixtures/testUser';
-import * as routes from './routes';
+import { ServerAdminRoomsPage } from './pages/ServerAdminRoomsPage';
 
 test('Slow Mode updates channel and thread timers independently', async ({
   browser,
@@ -20,9 +20,9 @@ test('Slow Mode updates channel and thread timers independently', async ({
   try {
     await loginAsAdmin(adminPage);
     await openServer(adminPage);
-    await adminPage.goto(routes.serverAdminRooms);
-    const generalRow = adminPage.locator('.cursor-grab', { hasText: 'general' });
-    await generalRow.getByTitle('Edit room').click();
+    const editor = new ServerAdminRoomsPage(adminPage);
+    await editor.returnToOverview();
+    await editor.clickEdit('general');
     const slowModeSelect = adminPage.locator('#room-settings-slow-mode');
     const threadSlowModeSelect = adminPage.locator('#room-settings-thread-slow-mode');
     const saveSlowMode = adminPage
