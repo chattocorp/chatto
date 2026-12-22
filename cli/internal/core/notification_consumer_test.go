@@ -4,14 +4,17 @@ import (
 	"context"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	"github.com/chattocorp/chatto/cli/internal/natsresources"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/chattocorp/chatto/pkg/events"
@@ -163,4 +166,102 @@ func TestNotificationReplayChangesNothing(t *testing.T) {
 	current, err := c.EventPublisher.LastSubjectPosition(ctx, evtstream.RBACSubjectFilter())
 	require.NoError(t, err)
 	require.Equal(t, facts, current, "a repeated identity fact must not assign the role again")
+}
+
+// TestInvalidNotificationDoesNotBlockLaterFacts pins that a fact with invalid
+// output is dropped. An invitation that expires before its creation is still
+// pending when its creation time is in the future, and never becomes valid.
+func TestInvalidNotificationDoesNotBlockLaterFacts(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	sender, recipient, room := invitationNotificationFixture(t, c, ctx)
+	invite, err := c.RoomInvitations().Create(ctx, sender, room, recipient, false)
+	require.NoError(t, err)
+	require.Len(t, testNotificationOccurrences(t, c, recipient), 1)
+
+	event := newEvent(sender, &evtv1.Event{Event: &evtv1.Event_RoomInvitationCreated{RoomInvitationCreated: &evtv1.RoomInvitationCreatedEvent{
+		InvitationId: invite.ID, RoomId: room, RecipientId: recipient,
+	}}})
+	event.CreatedAt = timestamppb.New(invite.ExpiresAt.Add(time.Hour))
+	data, err := proto.Marshal(event)
+	require.NoError(t, err)
+	err = c.notificationMaterializer.processDelivery(ctx, events.DurableDelivery{Subject: "evt.room.test", Data: data, StreamSequence: 1})
+	require.ErrorIs(t, err, ErrInvalidArgument)
+	_, terminated := events.TerminationReason(err)
+	require.True(t, terminated, "an invalid notification must not retry")
+
+	// Other failures retry.
+	unknown, err := proto.Marshal(&evtv1.Event{Id: "future"})
+	require.NoError(t, err)
+	unknown = append(unknown, 0xfa, 0xff, 0x7f, 0x00) // an unknown field
+	err = c.notificationMaterializer.processDelivery(ctx, events.DurableDelivery{Subject: "evt.room.test", Data: unknown, StreamSequence: 1})
+	require.Error(t, err)
+	_, terminated = events.TerminationReason(err)
+	require.False(t, terminated, "an event type of a newer version must retry")
+}
+
+// TestNotificationWorkerStallsOnOneFailingDelivery checks the attempt count
+// against the consumer state of a real broker, also after recovery.
+func TestNotificationWorkerStallsOnOneFailingDelivery(t *testing.T) {
+	_, nc := testutil.StartNATS(t)
+	ctx := testContext(t)
+	js, err := jetstream.New(nc)
+	require.NoError(t, err)
+	stream, err := js.CreateStream(ctx, jetstream.StreamConfig{Name: natsresources.EVT, Subjects: []string{"evt.>"}, Storage: jetstream.MemoryStorage})
+	require.NoError(t, err)
+	consumer, err := ensureNotificationConsumer(ctx, stream)
+	require.NoError(t, err)
+	health := func() DurableWorkerHealth {
+		t.Helper()
+		info, err := consumer.Info(ctx)
+		require.NoError(t, err)
+		statuses := durableWorkerAdminStatuses(&JetStreamStats{Consumers: []ConsumerStats{{
+			Stream: info.Stream, Name: info.Name, Pending: info.NumPending, AckPending: info.NumAckPending, Waiting: 1,
+			DeliveredConsumerSeq: info.Delivered.Consumer, AckFloorConsumerSeq: info.AckFloor.Consumer,
+		}}}, false)
+		for _, status := range statuses {
+			if status.Key == "notification_materializer" {
+				return status.Health
+			}
+		}
+		t.Fatal("notification worker status is missing")
+		return 0
+	}
+	next := func() jetstream.Msg {
+		t.Helper()
+		msg, err := consumer.Next(jetstream.FetchMaxWait(5 * time.Second))
+		require.NoError(t, err)
+		return msg
+	}
+	// Many successful deliveries do not count as attempts.
+	subject := evtstream.RoomAggregate("R1").Subject(evtstream.EventMessagePosted)
+	for range 2 * notificationWorkerStalledAttempts {
+		_, err = js.Publish(ctx, subject, nil)
+		require.NoError(t, err)
+		require.NoError(t, next().DoubleAck(ctx))
+	}
+	require.Equal(t, DurableWorkerHealthHealthy, health())
+
+	_, err = js.Publish(ctx, subject, nil)
+	require.NoError(t, err)
+	var failing jetstream.Msg
+	for attempt := 1; attempt <= notificationWorkerStalledAttempts; attempt++ {
+		require.NotEqual(t, DurableWorkerHealthStalled, health(), "attempt %d", attempt)
+		failing = next()
+		if attempt < notificationWorkerStalledAttempts {
+			require.NoError(t, failing.Nak())
+		}
+	}
+	require.Equal(t, DurableWorkerHealthStalled, health())
+
+	// The next failure starts from zero after a success or a termination.
+	require.NoError(t, failing.DoubleAck(ctx))
+	require.Equal(t, DurableWorkerHealthHealthy, health())
+	_, err = js.Publish(ctx, subject, nil)
+	require.NoError(t, err)
+	failing = next()
+	require.Equal(t, DurableWorkerHealthWorking, health())
+	require.NoError(t, failing.Nak())
+	require.NoError(t, next().TermWithReason("invalid"))
+	require.Eventually(t, func() bool { return health() == DurableWorkerHealthHealthy }, 5*time.Second, 10*time.Millisecond)
 }

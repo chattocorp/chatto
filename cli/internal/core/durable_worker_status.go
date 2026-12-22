@@ -36,6 +36,12 @@ type durableWorkerDiagnosticSpec struct {
 	streamName   string
 	consumerName string
 	required     bool
+	// stalledAttempts is the number of attempts of one unacknowledged delivery
+	// from which the worker counts as stalled. Zero disables the rule. Set it
+	// only for a consumer with one delivery in flight: there, the deliveries
+	// since the acknowledgement floor are the attempts of that delivery, and
+	// all later work waits for it.
+	stalledAttempts uint64
 }
 
 // durableWorkerDiagnosticSpecs lists every durable consumer that Chatto
@@ -45,7 +51,7 @@ type durableWorkerDiagnosticSpec struct {
 func durableWorkerDiagnosticSpecs(videoUploadsEnabled bool) []durableWorkerDiagnosticSpec {
 	specs := []durableWorkerDiagnosticSpec{
 		{key: "effect_handoff", streamName: natsresources.EVT, consumerName: effectHandoffConsumerName, required: true},
-		{key: "notification_materializer", streamName: natsresources.EVT, consumerName: notificationWorkerConsumerName, required: true},
+		{key: "notification_materializer", streamName: natsresources.EVT, consumerName: notificationWorkerConsumerName, required: true, stalledAttempts: notificationWorkerStalledAttempts},
 		{key: "notification_alert_delivery", streamName: notificationstream.StreamName, consumerName: notificationAlertConsumerName, required: true},
 		{key: "bot_webhook_source", streamName: natsresources.EVT, consumerName: botWebhookSourceConsumer, required: true},
 	}
@@ -92,6 +98,9 @@ func durableWorkerAdminStatuses(stats *JetStreamStats, videoUploadsEnabled bool)
 		switch {
 		case !spec.required:
 			// An optional consumer without a worker is expected, not stalled.
+		case spec.stalledAttempts > 0 && consumer.AckPending > 0 &&
+			consumer.DeliveredConsumerSeq >= consumer.AckFloorConsumerSeq+spec.stalledAttempts:
+			health = DurableWorkerHealthStalled
 		case consumer.Waiting > 0 && hasUnacknowledgedWork:
 			health = DurableWorkerHealthWorking
 		case consumer.Waiting > 0:

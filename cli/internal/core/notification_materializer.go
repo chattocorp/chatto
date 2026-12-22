@@ -12,6 +12,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	"github.com/chattocorp/chatto/cli/internal/notificationstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
 	"github.com/chattocorp/chatto/pkg/events"
@@ -33,6 +34,10 @@ const (
 	// wait for this consumer's own progress (WaitThrough, WaitCurrent): the
 	// facts behind its delivery cannot be acknowledged before it returns.
 	notificationWorkerMaxPending = 1
+	// notificationWorkerStalledAttempts is the number of failed attempts of one
+	// delivery after which the diagnostics report the worker as stalled. With
+	// notificationWorkerRetryDelay, this is approximately five minutes.
+	notificationWorkerStalledAttempts = 30
 )
 
 // retiredNotificationConsumerNames are the durable EVT consumers that
@@ -244,7 +249,18 @@ func sameNotificationWorkerFilterSubjects(left, right []string) bool {
 	return slices.Equal(slices.Sorted(slices.Values(left)), slices.Sorted(slices.Values(right)))
 }
 
+// processDelivery drops a source fact whose notification output is invalid.
+// Every attempt would build the same output, and a fact that keeps failing
+// holds up all later notification work. Other errors retry.
 func (m *NotificationMaterializer) processDelivery(ctx context.Context, delivery events.DurableDelivery) error {
+	err := m.applyDelivery(ctx, delivery)
+	if errors.Is(err, notificationstream.ErrInvalidEvent) {
+		return events.TerminateDelivery("invalid notification", err)
+	}
+	return err
+}
+
+func (m *NotificationMaterializer) applyDelivery(ctx context.Context, delivery events.DurableDelivery) error {
 	var event evtv1.Event
 	if err := proto.Unmarshal(delivery.Data, &event); err != nil {
 		m.core.logger.Error("Terminating malformed notification delivery", "error", err)
