@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   getLayout: vi.fn(),
   listGroups: vi.fn(),
   move: vi.fn(),
+  createLink: vi.fn(),
   updateLink: vi.fn(),
   updateRoomGroup: vi.fn(),
   refreshLayout: vi.fn(),
@@ -79,6 +80,7 @@ vi.mock('$lib/api/adminRoomLayout', () => ({
     listRoomGroups: mocks.listGroups,
     deleteRoomGroup: mocks.deleteGroup,
     moveSidebarItem: mocks.move,
+    createSidebarLink: mocks.createLink,
     updateSidebarLink: mocks.updateLink,
     updateRoomGroup: (input: unknown) => mocks.updateRoomGroup(serverId, input)
   })
@@ -328,6 +330,82 @@ describe('room-group management query lifecycle', () => {
       }
     };
   }
+
+  it('validates new links before submission and counts UTF-8 bytes after normalisation', async () => {
+    const { view } = openLayout();
+    await view.getByRole('button', { name: 'New link' }).click();
+    const label = view.getByLabelText('Label');
+    const url = view.getByLabelText('URL');
+    const create = view.getByRole('button', { name: 'Create link' });
+    await expect.element(create).toBeDisabled();
+    await expect.element(label).not.toHaveAttribute('aria-invalid');
+    await expect.element(url).not.toHaveAttribute('aria-invalid');
+    await label.fill('Docs');
+    for (const value of [
+      'not a url',
+      '//example.org',
+      '/\\example.org',
+      'ftp://example.org',
+      'https:///docs',
+      '/bad%zz'
+    ]) {
+      await url.fill(value);
+      await expect.element(create).toBeDisabled();
+      await expect
+        .element(url)
+        .toHaveAccessibleDescription('Enter an HTTP or HTTPS URL or a path like /docs.');
+    }
+    const host = 'example.org/' + 'é'.repeat(1014);
+    await url.fill(host + 'a');
+    await expect.element(create).toBeDisabled();
+    await expect.element(url).toHaveAccessibleDescription('Use at most 2048 bytes.');
+    for (const value of ['http://example.org', '/docs and help', '  ' + host + '  ']) {
+      await url.fill(value);
+      await expect.element(create).toBeEnabled();
+      await expect.element(url).not.toHaveAttribute('aria-invalid');
+    }
+    await label.fill('   ');
+    await expect.element(create).toBeDisabled();
+    await expect.element(label).toHaveAttribute('aria-invalid', 'true');
+    const name = 'é'.repeat(40);
+    await label.fill(name + 'a');
+    await expect.element(create).toBeDisabled();
+    await expect.element(label).toHaveAccessibleDescription('Use at most 80 bytes.');
+    expect(mocks.createLink).not.toHaveBeenCalled();
+    await label.fill(' ' + name + ' ');
+    await create.click();
+    expect(mocks.createLink).toHaveBeenCalledWith({
+      groupId: 'group-a',
+      label: name,
+      url: 'https://' + host
+    });
+  });
+
+  it('localises a server validation error and allows the link to be corrected', async () => {
+    mocks.updateLink.mockRejectedValueOnce(
+      new ConnectError('raw validation error', Code.InvalidArgument)
+    );
+    const { view } = openLayout();
+    await view.getByRole('button', { name: 'Actions for Docs' }).click();
+    await view.getByRole('menuitem', { name: 'Edit link' }).click();
+    const url = view.getByLabelText('URL');
+    const save = view.getByRole('button', { name: 'Save', exact: true });
+    await url.fill('https:/docs');
+    await expect.element(save).toBeDisabled();
+    await expect.element(url).toHaveAttribute('aria-invalid', 'true');
+    await url.fill('/help');
+    await save.click();
+    await expect.element(view.getByText('Check the label and URL.')).toBeVisible();
+    expect(mocks.error).not.toHaveBeenCalled();
+    await url.fill('/guide');
+    await expect.element(view.getByText('Check the label and URL.')).not.toBeInTheDocument();
+    await save.click();
+    expect(mocks.updateLink).toHaveBeenLastCalledWith({
+      linkId: 'docs',
+      label: 'Docs',
+      url: '/guide'
+    });
+  });
 
   it('keeps both link fields while a live room update replaces the rows', async () => {
     const { view, refresh } = openLayout();
