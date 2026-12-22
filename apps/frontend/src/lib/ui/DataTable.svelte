@@ -22,6 +22,7 @@ buttons, and context menus in the row keep their own behaviour.
   let {
     items,
     columns,
+    label,
     header,
     row,
     beforeRow,
@@ -46,6 +47,8 @@ buttons, and context menus in the row keep their own behaviour.
   }: {
     items: T[];
     columns: number;
+    /** Names the scroll region of a wide table. Set it when the page has other scroll regions. */
+    label?: string;
     header: Snippet;
     row: Snippet<[T]>;
     /** Optional semantic table rows before each item, such as stacked matrix headings. */
@@ -237,6 +240,7 @@ buttons, and context menus in the row keep their own behaviour.
     top
     bottom
     scrollX
+    aria-label={label}
     topFadeOffset={stickyHeaderFadeOffset}
     class={`data-table-viewport ${fillHeight ? 'min-h-0 flex-1' : 'max-h-[70dvh]'}`}
   >
@@ -249,6 +253,7 @@ buttons, and context menus in the row keep their own behaviour.
   <div
     class="overflow-x-auto data-table-viewport"
     role={viewportOverflows ? 'region' : undefined}
+    aria-label={viewportOverflows ? label : undefined}
     tabindex={viewportOverflows ? 0 : undefined}
     {@attach trackViewportOverflow}
   >

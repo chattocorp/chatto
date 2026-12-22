@@ -1,76 +1,46 @@
-<!-- @component Story-only admin screen: metrics, a filterable table, and a form. -->
+<!-- @component Story-only screen around the real member administration page. -->
 <script lang="ts">
-  import UserAvatar from '$lib/components/UserAvatar.svelte';
-  import { DataTable, Hint, PaneContent, PaneHeader, Panel, Pill, StatCard } from '$lib/ui';
-  import { Button, TextInput } from '$lib/ui/form';
-  import ScreenFrame from './ScreenFrame.svelte';
-  import ScreenSettingsNav from './ScreenSettingsNav.svelte';
-  import { people } from './fixtures';
+  import type { AdminMember, AdminUserManagementAPI } from '$lib/api/adminUsers';
+  import MembersPage from '../../routes/chat/[serverId]/manage/server/members/+page.svelte';
+  import { ownerPermissions, people } from './fixtures';
+  import ServerScreen from './ServerScreen.svelte';
 
-  const users = Object.values(people);
-  const roles: Record<string, string> = { alice: 'Owner', bob: 'Moderator', priya: 'Moderator' };
+  const roles: Record<string, string> = { alice: 'owner', bob: 'moderator', priya: 'moderator' };
+  const users = Object.values(people).map((person, index): AdminMember => {
+    const email = person.login === 'ingrid' ? null : `${person.login}@example.com`;
+    return {
+      id: person.id,
+      login: person.login,
+      displayName: person.displayName,
+      avatarUrl: null,
+      roles: ['everyone', ...(roles[person.login] ? [roles[person.login]] : [])],
+      createdAt: `2026-${String(index + 3).padStart(2, '0')}-14T10:00:00Z`,
+      deleted: false,
+      hasVerifiedEmail: email !== null,
+      verifiedEmails: email ? [email] : [],
+      primaryVerifiedEmail: email,
+      viewerCanDeleteAccount: true
+    };
+  });
+  const api: Pick<AdminUserManagementAPI, 'listMembers'> = {
+    listMembers: async ({ search }) => {
+      const matches = users.filter((user) =>
+        `${user.displayName} ${user.login}`.toLowerCase().includes(search?.toLowerCase() ?? '')
+      );
+      return {
+        users: matches,
+        roles: [
+          { name: 'owner', displayName: 'Owner' },
+          { name: 'moderator', displayName: 'Moderator' }
+        ],
+        totalCount: matches.length,
+        hasMore: false,
+        consumedCount: matches.length
+      };
+    }
+  };
 </script>
 
-<ScreenFrame>
-  {#snippet sidebar()}<ScreenSettingsNav />{/snippet}
-  <div class="pane-page">
-    <PaneHeader title="Members" subtitle="View and manage server members and their roles" />
-    <PaneContent>
-      <div class="flex flex-col gap-6">
-        <div class="grid gap-4 sm:grid-cols-3">
-          <StatCard label="Members" value={users.length} icon="iconify icon-[uil--users-alt]" />
-          <StatCard label="Online" value={2} icon="iconify icon-[uil--signal]" color="success" />
-          <StatCard
-            label="Open invites"
-            value={1}
-            icon="iconify icon-[uil--envelope]"
-            color="warning"
-          />
-        </div>
-        <Hint>New members can join with an invite link.</Hint>
-        <Panel title="Members" count={users.length} noPadding>
-          {#snippet actions()}
-            <div class="w-48 sm:w-64">
-              <TextInput
-                label="Search members"
-                labelHidden
-                leadingIcon="iconify icon-[uil--search]"
-                placeholder="Search members"
-              />
-            </div>
-          {/snippet}
-          <DataTable items={users} columns={4}>
-            {#snippet header()}
-              <th class="table-header-cell">User</th>
-              <th class="table-header-cell">Login</th>
-              <th class="table-header-cell">Joined</th>
-              <th class="table-header-cell">Roles</th>
-            {/snippet}
-            {#snippet row(user)}
-              <td class="px-4 py-3">
-                <div class="flex items-center gap-2">
-                  <UserAvatar {user} size="sm" />{user.displayName}
-                </div>
-              </td>
-              <td class="px-4 py-3 text-muted">@{user.login}</td>
-              <td class="px-4 py-3 text-muted">21 Dec 2026</td>
-              <td class="px-4 py-3">
-                {#if roles[user.login]}<Pill>{roles[user.login]}</Pill>{/if}
-              </td>
-            {/snippet}
-          </DataTable>
-        </Panel>
-        <Panel title="Invite someone" icon="iconify icon-[uil--envelope]">
-          <div class="flex flex-col gap-4">
-            <TextInput label="Email address" placeholder="name@example.com" />
-            <div class="flex gap-2">
-              <Button>Send invite</Button>
-              <Button variant="secondary">Copy link</Button>
-              <Button variant="ghost">Cancel</Button>
-            </div>
-          </div>
-        </Panel>
-      </div>
-    </PaneContent>
-  </div>
-</ScreenFrame>
+<ServerScreen name="members" scope={{ api, permissions: ownerPermissions }}>
+  <MembersPage />
+</ServerScreen>

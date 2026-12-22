@@ -1,6 +1,7 @@
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import { RoomKind } from '@chatto/client/api/roomDirectory';
+import { NO_SERVER_PERMISSIONS, type ServerPermissions } from '@chatto/client/server/permissions';
 import type { RoomsListGroup, RoomsListItem } from '$lib/state/server/navigation';
 import type { UserAvatarUserView } from '@chatto/client/timeline/users';
 
@@ -22,7 +23,7 @@ export const people = {
   ingrid: person('ingrid', 'Ingrid Halvorsen')
 };
 
-function room(
+export function room(
   id: string,
   description: string,
   memberCount: number,
@@ -75,3 +76,34 @@ export const roomGroups: RoomsListGroup[] = [
     viewerCanManageGroup: false
   }
 ];
+
+/** Every permission flag, as an owner has them. */
+export const ownerPermissions = Object.fromEntries(
+  Object.keys(NO_SERVER_PERMISSIONS).map((permission) => [permission, true])
+) as ServerPermissions;
+
+/** Sidebar state over the shared rooms, for pages that read `serverUi(store).navigation`. */
+export const navigation = {
+  rooms,
+  roomGroups,
+  currentUserId: people.alice.id,
+  isInitialLoading: false,
+  isRoomMember: (id: string) => rooms.some((room) => room.id === id && room.viewerIsMember)
+};
+
+/** Story parameters that make `$app/state` report the given route as the current page. */
+export function routeParameters(id: string) {
+  const path = id.replace('[serverId]', '-');
+  return {
+    sveltekit_experimental: {
+      state: {
+        page: {
+          url: new URL(path, 'https://chatto.example.test'),
+          params: id.includes('[serverId]') ? { serverId: '-' } : {},
+          route: { id },
+          state: {}
+        }
+      }
+    }
+  };
+}
