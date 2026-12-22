@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -20,8 +21,8 @@ const (
 	retiredConsumerGrace = 15 * time.Minute
 	// retiredConsumerCheckEvery is the time between two retirement passes in
 	// each replica. A pass reads the info of each retired consumer that still
-	// exists, and deletes those that the grace period allows: at most 28
-	// JetStream API requests for the two retirements. A replica stops its
+	// exists, and deletes those that the grace period allows: at most two
+	// JetStream API requests for each retired consumer. A replica stops its
 	// passes when no retired consumer exists. An earlier version creates them
 	// again only while it runs, and a later start of this version checks again.
 	retiredConsumerCheckEvery = 5 * time.Minute
@@ -30,16 +31,105 @@ const (
 // consumerRetirement names durable consumers of one stream that a replacement
 // consumer replaced. Deleting them skips the rollback window of ADR-069 on
 // purpose (ADR-123): an earlier version creates them again at their configured
-// start, and its idempotent handlers repeat retained work.
+// start. Idempotent handlers then repeat retained work, or, for the
+// notification consumers, skip the facts before the rollback.
 type consumerRetirement struct {
 	stream jetstream.Stream
 	names  []string
+}
+
+// createReplacementConsumer creates a consumer that takes over the work of
+// retired consumers. It starts after the lowest position of the retired
+// consumers that still exist. When none exists, config selects the start. It
+// returns jetstream.ErrConsumerExists when another replica created the
+// consumer with a different start.
+func createReplacementConsumer(ctx context.Context, js jetstream.JetStream, stream jetstream.Stream, config jetstream.ConsumerConfig, retired []string) (jetstream.Consumer, error) {
+	start, found, err := retiredConsumersStart(ctx, js, stream, retired)
+	if err != nil {
+		return nil, err
+	}
+	if found {
+		config.DeliverPolicy, config.OptStartSeq = jetstream.DeliverByStartSequencePolicy, start
+	}
+	return stream.CreateConsumer(ctx, config)
+}
+
+// retiredConsumersStart returns the first sequence after the lowest position
+// of the named consumers, and whether one exists.
+func retiredConsumersStart(ctx context.Context, js jetstream.JetStream, stream jetstream.Stream, names []string) (uint64, bool, error) {
+	info, err := currentStreamInfo(ctx, js, stream.CachedInfo().Config.Name)
+	if err != nil {
+		return 0, false, fmt.Errorf("read stream tail: %w", err)
+	}
+	var lowest uint64
+	found := false
+	for _, name := range names {
+		consumer, err := stream.Consumer(ctx, name)
+		if errors.Is(err, jetstream.ErrConsumerNotFound) {
+			continue
+		}
+		if err != nil {
+			return 0, false, fmt.Errorf("read retired consumer %s: %w", name, err)
+		}
+		position, err := retiredConsumerPosition(ctx, stream, consumer.CachedInfo(), info.State.LastSeq)
+		if err != nil {
+			return 0, false, fmt.Errorf("read position of retired consumer %s: %w", name, err)
+		}
+		if !found || position < lowest {
+			lowest = position
+		}
+		found = true
+	}
+	return lowest + 1, found, nil
+}
+
+// retiredConsumerPosition returns the last sequence through which a consumer
+// has handled every matching fact. tail is a stream tail that was read before
+// info.
+//
+// The acknowledgement floor alone is too low for a consumer with rare facts:
+// it stays at the last matching fact, or at zero. Without pending work the
+// position is the tail. With pending work it is the sequence before the first
+// matching fact after the floor. Thus one pending rare fact does not make the
+// replacement read all other facts since the previous one again.
+func retiredConsumerPosition(ctx context.Context, stream jetstream.Stream, info *jetstream.ConsumerInfo, tail uint64) (uint64, error) {
+	floor := info.AckFloor.Stream
+	if info.NumAckPending == 0 {
+		if info.NumPending == 0 {
+			return max(floor, tail), nil
+		}
+		// Every delivery is acknowledged. A consumer that delivered nothing
+		// reports the sequence before its start here.
+		floor = max(floor, info.Delivered.Stream)
+	}
+	filters := info.Config.FilterSubjects
+	if len(filters) == 0 {
+		filters = []string{cmp.Or(info.Config.FilterSubject, ">")}
+	}
+	var first uint64
+	for _, filter := range filters {
+		msg, err := stream.GetMsg(ctx, floor+1, jetstream.WithGetMsgSubject(filter))
+		if errors.Is(err, jetstream.ErrMsgNotFound) {
+			continue
+		}
+		if err != nil {
+			return 0, err
+		}
+		if first == 0 || msg.Sequence < first {
+			first = msg.Sequence
+		}
+	}
+	if first == 0 {
+		return floor, nil
+	}
+	return first - 1, nil
 }
 
 // retiredConsumers lists the consumer retirements of this version.
 func (c *ChattoCore) retiredConsumers() []consumerRetirement {
 	return []consumerRetirement{
 		{stream: c.storage.serverEvtStream, names: retiredEffectConsumerNames},
+		{stream: c.storage.serverEvtStream, names: retiredNotificationConsumerNames},
 		{stream: c.storage.jobsStream, names: retiredCleanupJobConsumerNames},
 	}
 }

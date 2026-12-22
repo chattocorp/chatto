@@ -86,7 +86,7 @@ func TestDelayedCallStartSkipsDepartedMember(t *testing.T) {
 	page, err := c.EventPublisher.SubjectRecordsAfterPage(ctx, subject, previous.StartSequence, 10, 1<<20)
 	require.NoError(t, err)
 	require.Len(t, page.Records, 1)
-	require.NoError(t, c.notificationMaterializer.processCallDelivery(ctx, events.DurableDelivery{Data: page.Records[0].Data}))
+	require.NoError(t, c.notificationMaterializer.processDelivery(ctx, events.DurableDelivery{Data: page.Records[0].Data}))
 	occurrences := c.notificationOccurrences
 	require.NoError(t, occurrences.projection.Projector().WaitForCurrent(ctx))
 	call, ok := c.callModel.activeCall(room.Id)

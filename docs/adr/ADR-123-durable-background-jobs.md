@@ -177,7 +177,8 @@ consumers that still exist, or at the start of EVT when none exists. The
 position of a retired consumer is its acknowledgement floor. A retired
 consumer with no pending and no unacknowledged facts is at the stream tail
 instead: a filtered consumer that never received a fact keeps floor zero, and
-that floor would replay all of EVT. The new consumer hands off some facts
+that floor would replay all of EVT. With pending or unacknowledged facts, the
+position is directly before the first matching fact after the floor. The new consumer hands off some facts
 again. Those handoffs make no new job while JOBS keeps the job, and the
 handlers are idempotent.
 
@@ -267,8 +268,8 @@ acknowledge after JOBS accepts it. Its acknowledgement then proves acceptance.
 
 Keep the following execution contracts for the Chatto server:
 
-- **Notification materialization.** The message and policy, invitation, and
-  role-protection consumers acknowledge EVT after writing their derived state.
+- **Notification materialization.** The materializer consumer acknowledges EVT
+  after it writes its derived state (ADR-076).
   Reads that wait for materialization depend on that progress. A crash before
   acknowledgement replays the source against idempotent output. Once an alert
   signal exists, Web Push is a separate delivery with a deadline and a job.

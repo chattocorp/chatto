@@ -112,7 +112,7 @@ func effectHandoffConsumerConfig(filters []string) (jetstream.ConsumerConfig, er
 //
 // A new consumer starts after the lowest position of the retired consumers
 // that still exist, so it delivers every fact that one of them had not handed
-// off (see retiredEffectConsumersStart). It delivers some facts again that another retired
+// off (see createReplacementConsumer). It delivers some facts again that another retired
 // consumer had handed off. Those handoffs make no new job while JOBS keeps the
 // job (ADR-123), and the effect handlers are idempotent. Without a retired
 // consumer, it starts at the start of EVT.
@@ -138,57 +138,13 @@ func ensureEffectHandoffConsumer(ctx context.Context, js jetstream.JetStream, st
 		if !errors.Is(err, jetstream.ErrConsumerNotFound) {
 			return nil, err
 		}
-		start, found, err := retiredEffectConsumersStart(ctx, js, stream)
-		if err != nil {
-			return nil, err
-		}
-		if found {
-			config.DeliverPolicy, config.OptStartSeq = jetstream.DeliverByStartSequencePolicy, start
-		}
-		consumer, err := stream.CreateConsumer(ctx, config)
+		consumer, err := createReplacementConsumer(ctx, js, stream, config, retiredEffectConsumerNames)
 		if errors.Is(err, jetstream.ErrConsumerExists) {
 			// Another replica created it with a different start. Use that one.
 			continue
 		}
 		return consumer, err
 	}
-}
-
-// retiredEffectConsumersStart returns the first sequence after the lowest
-// position of the retired consumers, and whether one exists.
-//
-// The position of a consumer is its acknowledgement floor, except when it has
-// no pending and no unacknowledged facts. Then it has handed off every
-// matching fact up to the stream tail that was read before its info. A
-// filtered consumer that never received a fact keeps floor zero, so the floor
-// alone would replay all of EVT.
-func retiredEffectConsumersStart(ctx context.Context, js jetstream.JetStream, stream jetstream.Stream) (uint64, bool, error) {
-	info, err := currentStreamInfo(ctx, js, stream.CachedInfo().Config.Name)
-	if err != nil {
-		return 0, false, fmt.Errorf("read stream tail: %w", err)
-	}
-	tail := info.State.LastSeq
-	var lowest uint64
-	found := false
-	for _, name := range retiredEffectConsumerNames {
-		consumer, err := stream.Consumer(ctx, name)
-		if errors.Is(err, jetstream.ErrConsumerNotFound) {
-			continue
-		}
-		if err != nil {
-			return 0, false, fmt.Errorf("read retired consumer %s: %w", name, err)
-		}
-		consumerInfo := consumer.CachedInfo()
-		position := consumerInfo.AckFloor.Stream
-		if consumerInfo.NumPending == 0 && consumerInfo.NumAckPending == 0 {
-			position = max(position, tail)
-		}
-		if !found || position < lowest {
-			lowest = position
-		}
-		found = true
-	}
-	return lowest + 1, found, nil
 }
 
 // runEffectHandoff hands EVT facts to the effect jobs until cancellation.

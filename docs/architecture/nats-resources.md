@@ -58,15 +58,20 @@ gives its filter and deliver policy.
 
 All durable consumers are file-backed and required. Cleanup, shredding, media,
 webhook, and alert sources acknowledge a source message after `JOBS` accepts
-its job. The other notification consumers write notification output.
+its job. The notification materializer writes notification output.
 
 Retired durable consumers: `chatto-asset-cleanup-v1`,
 `chatto-branding-cleanup-v1`, `chatto-call-key-cleanup-v1`,
 `chatto-message-body-erasure-v1`, `chatto-runtime-credential-cleanup-v1`,
 `chatto-user-key-shredding-v1`, `chatto-user-push-subscription-cleanup-v1`,
 `chatto-effect-handoff-v1`, and `chatto-asset-processing-v1`.
-`chatto-effect-handoff-v2` replaces them; a replica deletes each one after it
-saw it unused for fifteen minutes
+`chatto-effect-handoff-v2` replaces them.
+`chatto-notification-materializer-v2` replaces
+`chatto-notification-materializer-v1`, `chatto-call-notifications-v1`,
+`chatto-invitation-notifications-v1`,
+`chatto-role-protection-notifications-v1`, and
+`chatto-configured-did-owners-v1`. A replica deletes each one after it saw it
+unused for fifteen minutes
 ([`consumer_retirement.go`](../../cli/internal/core/consumer_retirement.go), ADR-123).
 
 ## Job consumers
