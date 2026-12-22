@@ -136,6 +136,8 @@ mise test-e2e
 - Use addon-svelte-csf v5 conventions; pass `asChild` on `<Story>` blocks that
   contain markup.
 - Stories should document behavior through realistic variants, not long prose.
+- `.storybook/preview.ts` sets the wait limit of `waitFor` and `findBy*` for all
+  play functions. Do not add a limit to a single story.
 - Literal fixture copy local to a story is exempt from application catalogs.
   For production strings follow the [catalog conventions](../../.agents/skills/chatto-i18n-hygiene/catalogs.md).
 - The app preview uses Chatto tokens; do not retint Storybook manager/docs chrome.
