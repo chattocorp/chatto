@@ -60,6 +60,7 @@ and forwards keys; selecting a result inserts its owning server's share URL.
 
 <AutocompletePopup
   bind:this={popup}
+  {query}
   items={results}
   getKey={({ url }) => url}
   onSelect={({ url }, key) => onSelect(url, key)}
