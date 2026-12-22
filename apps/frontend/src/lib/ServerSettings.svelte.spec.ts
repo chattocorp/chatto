@@ -1,3 +1,4 @@
+import '../app.css';
 import { beforeAll } from 'vitest';
 import { loadLocaleMessages } from '$lib/i18n/messages';
 
@@ -192,6 +193,34 @@ describe('ServerSettings', () => {
     expect(removeButtons).toHaveLength(2);
     for (const button of removeButtons) {
       expect(button).toHaveClass('btn-danger-secondary');
+    }
+  });
+
+  it('keeps the logo and banner controls inside a phone-width page', async () => {
+    mocks.getAuthenticatedServerState.mockResolvedValue({
+      name: 'Example server',
+      description: '',
+      motd: '',
+      welcomeMessage: '',
+      logoUrl: 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=',
+      bannerUrl: 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=',
+      viewerCanManageServer: true
+    });
+    const { container } = await renderSettings();
+    container.style.width = '334px';
+
+    // Without room for all controls, the preview must not shrink away.
+    const logo = container.querySelector('img[src^="data:"]')!;
+    expect(logo.getBoundingClientRect().width).toBe(96);
+    for (const zone of ['logo', 'banner']) {
+      const area = container.querySelector(`[data-testid="${zone}-drop-zone"]`)!;
+      const buttons = area.querySelectorAll('button');
+      expect(buttons).toHaveLength(2);
+      for (const button of buttons) {
+        expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(
+          area.getBoundingClientRect().right
+        );
+      }
     }
   });
 

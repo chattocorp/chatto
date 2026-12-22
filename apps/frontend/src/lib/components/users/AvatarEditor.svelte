@@ -91,7 +91,7 @@
 
 <Panel title={m('settings.profile.avatar.title')} icon="iconify icon-[uil--image]">
   <div
-    class="relative flex max-w-md items-start gap-6"
+    class="relative flex max-w-md items-start gap-4"
     data-testid="avatar-drop-zone"
     role="group"
     aria-label={`${m('settings.profile.avatar.title')}: ${formatAccountName(user.displayName, user)}`}
@@ -105,9 +105,9 @@
 
     <UserAvatar user={avatarUser} size="xl" useLiveProfile={false} class="shadow-md" />
 
-    <div class="flex flex-col gap-3">
+    <div class="flex min-w-0 flex-col gap-3">
       <p class="text-sm text-muted">{m('settings.profile.avatar.description')}</p>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <input
           type="file"
           accept="image/*"
